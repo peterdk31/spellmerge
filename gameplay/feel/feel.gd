@@ -199,6 +199,7 @@ const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
@@ -666,6 +667,8 @@ var _fall_motes: Callable = Callable()
 var _spawn_look: SpawnLook = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
+## The sign that a hover for a while is about to end (`hover_end_look.gd`).
+var _hover_end_look: HoverEndLookScript = null
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
 var party_camera: PartyCameraScript = PartyCameraScript.new()
 ## The telegraph lanes of casts winding up (`lane` cue parts; docs/milestones/cast-timing.md, T6b).
@@ -1200,6 +1203,10 @@ func _ready() -> void:
 	_fade_look.z_index = MARK_Z
 	_fade_look.play_cue = _job_cues._play_fade_cue
 	add_child(_fade_look)
+	_hover_end_look = HoverEndLookScript.new()
+	_hover_end_look.name = "HoverEndLook"
+	_hover_end_look.z_index = MARK_Z
+	add_child(_hover_end_look)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
 	# Over the shots and every flash, so a shot's telegraph is never hidden.
@@ -1727,6 +1734,8 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
+	if _hover_end_look != null:
+		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

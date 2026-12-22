@@ -266,6 +266,7 @@ func setup(owner_actor: Actor) -> void:
 	# a relic taken before its start worn in a free one, as if taken now; a loadout's slots as it said.
 	if not _staffs_given:
 		_wear_unsaid = true
+		_take_data_relics()
 	_settle_worn(slots)
 	var caster: Caster = actor.caster
 	if not _staffs_given:
@@ -1108,6 +1109,17 @@ func relics() -> Array[RelicBase]:
 ## What its relics do (run loop RL7c, `RelicEffects`): worked out from the worn ones, each copy counted.
 func relic_effects() -> RelicEffects:
 	return RelicEffects.of(relics())
+
+
+## The relics its enemy's data wears (`EnemyBase.relics`), in its bag before it starts: as its data made
+## it, so it stays at rest (`at_rest`).
+func _take_data_relics() -> void:
+	if actor.data == null:
+		return
+	var was_edited: bool = _edited
+	for id: StringName in actor.data.relics:
+		add(ItemStack.of(ItemKinds.RELIC, id, 1))
+	_edited = was_edited
 
 
 # --- Relic slots (the owner, 2026-12-07) ------------------------------------------------

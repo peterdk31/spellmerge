@@ -62,6 +62,8 @@ var _on_void: bool = false
 var _air_height: float = 0.0
 var _hovers: bool = false
 var _over_props: bool = false
+var _hover_left: float = INF
+var _hover_age: float = 0.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
@@ -263,11 +265,25 @@ func air_height() -> float:
 
 ## `Actor.hovers`, and whether it is over a prop's ground now (`Mover.over_props`; graveyard GY13).
 func hovers() -> bool:
-	return _hovers if _of != null and _of.detached else (_body.mover != null and _body.mover.hovers)
+	return _hovers if _of != null and _of.detached else _body.hovers()
 
 
 func is_over_props() -> bool:
 	return _over_props if _of != null and _of.detached else (_body.mover != null and _body.mover.over_props)
+
+
+## The seconds left before it hovers no more, INF for one that does not hover or that a relic it wears
+## holds up; and how long it has hovered, to `Mover.HOVER_AGE_MOST` (`Mover.hover_left`, `hover_age`).
+func hover_left() -> float:
+	return _hover_left if _of != null and _of.detached else _left_of(_body)
+
+
+func hover_age() -> float:
+	return _hover_age if _of != null and _of.detached else (_body.mover.hover_age if _body.mover != null else 0.0)
+
+
+static func _left_of(body: Actor) -> float:
+	return body.mover.hover_left if body.hovers() and not body.mover.hover_worn else INF
 
 
 ## How much of the body shows, 0 to 1, how far the glow where it will appear has come, and whether it
@@ -509,7 +525,9 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_dashing = moving and mover.is_dashing()
 		_airborne = moving and mover.is_airborne()
 		_on_void = mover.on_void
-		_hovers = mover.hovers
+		_hovers = body.hovers()
+		_hover_left = _left_of(body)
+		_hover_age = mover.hover_age
 		_over_props = mover.over_props
 		_move_direction = mover._moved.normalized()
 	else:
@@ -518,6 +536,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_airborne = false
 		_on_void = false
 		_hovers = false
+		_hover_left = INF
+		_hover_age = 0.0
 		_over_props = false
 		_move_direction = Vector2.ZERO
 	_air_height = body.air_height() if _airborne else 0.0

@@ -39,7 +39,11 @@ func test_usable_is_exactly_having_a_use_for_every_item() -> void:
 		var content := ItemKinds.content(item[0], item[1], _world.registry) as ItemContent
 		var has_use: bool = content != null and content.use_of() != null
 		check_equal(ItemKinds.usable(ItemKinds.bag_of(item[0]), item[1], _world.registry), has_use, "%s %s: usable exactly when it has a use" % item)
-		check_equal(has_use, item[0] == ItemKinds.POTION or item[0] == ItemKinds.CURIO, "%s %s: today the potions and the curios (the rift shard) have one, nothing else" % item)
+		if item[0] == ItemKinds.POTION or item[0] == ItemKinds.CURIO:
+			check(has_use, "%s %s: every potion and curio has one" % item)
+		elif has_use:
+			check_equal(item[0], ItemKinds.RELIC, "%s %s: else only a relic may" % item)
+			check(not content.use_of().consumed and content.use_of().cooldown > 0.0, "%s: an active relic is kept and recharges" % item[1])
 		if item[0] == ItemKinds.POTION:
 			potions += 1
 			check(content.use_of().consumed and content.use_of().cooldown == 0.0, "%s: a potion's use is consumed, with no cooldown" % item[1])
@@ -49,11 +53,14 @@ func test_usable_is_exactly_having_a_use_for_every_item() -> void:
 func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 	var wizard: Actor = _world.wizard(0, Vector2.ZERO)
 	_world.run(1)
+	var kept: int = 0
 	for item: Array in _every_item():
 		var bag: StringName = ItemKinds.bag_of(item[0])
 		var id: StringName = item[1]
 		if not ItemKinds.usable(bag, id, _world.registry):
 			continue
+		# Whatever the last one began on the body is over.
+		wizard.placed()
 		for slot in Inventory.QUICK_SLOTS:
 			wizard.inventory.bind_quick(slot, &"", &"")
 		check(wizard.inventory.add(ItemStack.of(item[0], id, 1)), "%s taken" % id)
@@ -69,8 +76,15 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 		_world.bus.quick_use_requested.emit(0, 2)
 		_world.run(1)
 		_world.bus.pocket_open_requested.disconnect(heard)
-		check_equal(wizard.inventory.count_of(bag, id), 0, "%s: its arm used one" % id)
 		var use: ItemUse = ItemKinds.use_of(bag, id, _world.registry)
+		if use.consumed:
+			check_equal(wizard.inventory.count_of(bag, id), 0, "%s: its arm used one" % id)
+		else:
+			kept += 1
+			check_equal(wizard.inventory.count_of(bag, id), 1, "%s: kept" % id)
+			check(wizard.inventory.recharge_left(bag, id) > 0.0, "%s: and it recharges" % id)
+		if use.effect != null:
+			check(wizard.hovers(), "%s: and its effect began" % id)
 		if use.gives_health():
 			check(wizard.health.health > before, "%s: and it did something" % id)
 		if use.opens_pocket:
@@ -78,6 +92,10 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 			check_equal(rifts, [[wizard.id, item[0], id]], "%s: and it asked for a pocket's portal" % id)
 		check_equal(_refused, [] as Array[String], "%s: nothing refused" % id)
 		wizard.health.health = wizard.health.max_health
+		if not use.consumed:
+			# Its relic slot for the next.
+			wizard.inventory.take(bag, id, 1)
+	check(kept >= 1, "active relics met: %d" % kept)
 
 
 ## A test-only active relic: heals 25, kept, recharging for COOLDOWN seconds.

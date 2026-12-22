@@ -651,6 +651,23 @@ func leave_room() -> void:
 			_cancel_wind(actor * SpellLimits.STAFFS + staff)
 
 
+## Every live spell of `actor` ends now, quietly (no blast, no payload, no end point), and it plays on
+## with its staffs as they are: its casts winding up fizzle, its waiting launches and its payloads
+## go, its held carriers are switched off, every carrier's rows end and its shots leave the air
+## (`ProjectileManager.remove_by_actor`). What another turned to its own (a deflect) is that one's.
+func clear_air(actor: int) -> void:
+	if actor < 0 or actor >= Runtime.ACTORS:
+		return
+	interrupt_winds(actor)
+	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return launch.actor == actor)
+	for staff in SpellLimits.STAFFS:
+		_job_generations._release_hold(actor * SpellLimits.STAFFS + staff)
+	for carrier: Carrier in rt._carriers.values():
+		carrier.clear_actor(actor)
+	if rt.projectiles != null:
+		rt.projectiles.remove_by_actor(actor)
+
+
 ## A caster's own state back to new (its builds are handled by the caller).
 func _reset_caster(caster: int) -> void:
 	for staff in SpellLimits.STAFFS:

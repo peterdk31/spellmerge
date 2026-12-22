@@ -85,6 +85,15 @@ func orphan(body: Node) -> void:
 			callers[i] = null
 
 
+## `caller` lets go of the adds of its entry `key`: they have no caller now, so they crumble, but for
+## one that stays.
+func dismiss(caller: Node, key: int) -> void:
+	for i in callers.size():
+		if callers[i] == caller and keys[i] == key and stays[i] == 0:
+			callers[i] = null
+			changed = true
+
+
 ## The adds whose caller is gone, in the order they stood (they crumble), and those freed without a
 ## death told (null: Flow forgets them).
 func orphans() -> Array[Node]:

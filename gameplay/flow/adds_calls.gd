@@ -67,6 +67,13 @@ func step(delta: float, stand: Callable) -> bool:
 	return ended
 
 
+## The calls of `caller`'s entry `key` end: none of their adds still to come does.
+func drop(caller: Node, key: int) -> void:
+	for i in range(callers.size() - 1, -1, -1):
+		if callers[i] == caller and keys[i] == key:
+			_forget(i)
+
+
 ## No calls (the room's enemies went).
 func clear() -> void:
 	for i in range(callers.size() - 1, -1, -1):

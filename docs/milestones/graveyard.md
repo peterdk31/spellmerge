@@ -297,7 +297,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY9** | The Mourner's body and look, the owner reviewing it alone | the owner's pick from the second round |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. Until GY13 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 (GY3 if approved) |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
-| **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
+| **GY12** (done) | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | **GY13** | Moving: hovering, fading elsewhere | nothing |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md | GY14 and PR #1492 |

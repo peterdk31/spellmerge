@@ -483,6 +483,12 @@ func end_actor(_actor: int) -> void:
 	pass
 
 
+## Ends its rows of `actor`, who plays on (`Spells.clear_air`): as `end_actor`, and any body a row
+## stands for is told to go.
+func clear_actor(actor: int) -> void:
+	end_actor(actor)
+
+
 ## Every row of it gone at once, quietly (`Spells.clear`).
 func clear() -> void:
 	pass

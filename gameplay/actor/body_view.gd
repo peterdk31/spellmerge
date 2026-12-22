@@ -67,6 +67,7 @@ var _foot_radius: float = -1.0
 var _health: float = 0.0
 var _max_health: float = 0.0
 var _protect_left: float = 0.0
+var _held: bool = false
 var _staff_current: int = 0
 var _staff: StaffBase = null
 var _mana: float = 0.0
@@ -344,7 +345,7 @@ func wall_radius() -> float:
 
 ## `Health.is_protected` and `protect_left` (false and 0 with no Health).
 func is_protected() -> bool:
-	return protect_left() > 0.0
+	return protect_left() > 0.0 or (_held if _of != null and _of.detached else _body.health != null and _body.health.held)
 
 
 func protect_left() -> float:
@@ -481,10 +482,12 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_health = life.health
 		_max_health = life.max_health
 		_protect_left = life._protect_left
+		_held = life.held
 	else:
 		_health = 0.0
 		_max_health = 0.0
 		_protect_left = 0.0
+		_held = false
 	var caster: Caster = body.caster
 	if caster != null:
 		var pools: PackedFloat32Array = caster._mana

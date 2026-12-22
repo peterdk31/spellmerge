@@ -24,6 +24,15 @@ extends ActorComponent
 ## them crumble when the body dies; the next phase's adds replace the last's waves. Flow tells it how
 ## many of each entry it still has (`count_adds`), so a phase may ask (`adds_left`, `adds_left_of`).
 ##
+## **A phase that holds and dazes it** (graveyard GY12): the adds of its entries that hold
+## (`EnemyAdds.holds`) keep the body unhurt (`Health.hold`) from the phase's start until none is left, or
+## for `held_most` seconds, when they are let go (`adds_dismissed`: they crumble) with no daze. As the
+## last add of its entries that daze (`EnemyAdds.dazes`) falls, Combat dazes the body
+## (`Combat.daze`), each time a wave of them is broken. The next phase waits for both to end.
+##
+## **A phase that clears the air** (`EnemyPhase.clears_air`): before anything else of it, the body's live
+## spells end (`Spells.clear_air`) and the adds of its earlier phases are let go.
+##
 ## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
 ## stands its `transition` out, protected, as any phase's; then it asks for its burst
 ## (`burst_requested`): Flow stands its adds (not as the phase starts) and, if any stood, crumbles the
@@ -63,6 +72,14 @@ var wave_left: PackedFloat64Array = PackedFloat64Array()
 var adds_up: PackedInt32Array = PackedInt32Array()
 ## Seconds until the phase in play bursts (`EnemyPhase.bursts`; below 0: none due).
 var burst_left: float = -1.0
+## True while adds of the phase in play hold the body unhurt, and for how many seconds more at the
+## most (0 with `held`: no limit).
+var held: bool = false
+var held_left: float = 0.0
+## True while adds that daze the body as the last of them falls are up.
+var daze_armed: bool = false
+## Seconds left of the daze the phase in play asked for.
+var daze_left: float = 0.0
 
 ## How many adds entries a phase may have: an entry's `key` is its phase's index times this, plus
 ## its own index.
@@ -77,11 +94,12 @@ func setup(owner_actor: Actor) -> void:
 ## Move time on and start the next phase when its condition holds.
 func step(delta: float) -> void:
 	elapsed += delta
+	_watch_holders(delta)
 	if actor.possessed_by == null:
 		_count_waves(delta)
 		_count_burst(delta)
 	var next: int = current + 1
-	if next >= list.size():
+	if next >= list.size() or held or daze_left > 0.0:
 		return
 	var phase: EnemyPhase = list[next]
 	if phase == null or actor.possessed_by != null or not _holds(phase):
@@ -96,6 +114,9 @@ func begin(index: int) -> void:
 	current = index
 	actor.view_due = true
 	var phase: EnemyPhase = list[index]
+	_let_go()
+	if phase.clears_air:
+		_clear_air(index)
 	# The stats first: the staffs below are built at their spell scale.
 	var rescaled: bool = phase.stats != null and actor.stats != null and actor.stats.apply(phase.stats)
 	if phase.transition > 0.0 and actor.health != null:
@@ -156,6 +177,75 @@ func adds_left() -> int:
 	return many
 
 
+## Nothing of the phase before holds the body or is to daze it.
+func _let_go() -> void:
+	_hold(false)
+	daze_armed = false
+	daze_left = 0.0
+
+
+func _hold(on: bool) -> void:
+	held = on
+	if actor.health != null:
+		actor.health.hold(on)
+
+
+## The body's live spells end, and the adds of the phases before `index` are let go.
+func _clear_air(index: int) -> void:
+	# None of them is counted for the phase that starts.
+	adds_up.resize(0)
+	if actor.caster != null:
+		actor.caster.forget_waits()
+	if actor.spells != null:
+		actor.spells.clear_air(actor.id)
+	for at in index:
+		if list[at] != null:
+			for entry in mini(list[at].adds.size(), ADDS_MOST):
+				_dismiss(adds_key(at, entry))
+
+
+func _dismiss(key: int) -> void:
+	if actor.events != null:
+		actor.events.adds_dismissed.emit(actor.id, key)
+
+
+## The adds that hold and daze the body, watched for a step of `delta`: free as none is left to hold
+## it or their time is up, dazed as the last that dazes fell. Not stopped by a possession: the
+## body is never held for good.
+func _watch_holders(delta: float) -> void:
+	daze_left = maxf(daze_left - delta, 0.0)
+	if current < 0:
+		return
+	var phase: EnemyPhase = list[current]
+	if held:
+		var limited: bool = held_left > 0.0
+		held_left = maxf(held_left - delta, 0.0)
+		if _count_up(phase, true) == 0:
+			_hold(false)
+		elif limited and held_left == 0.0:
+			_hold(false)
+			for k in adds_up.size():
+				if phase.adds[k] != null and phase.adds[k].holds:
+					_dismiss(adds_key(current, k))
+			# Those that are left, if any, still count.
+			daze_armed = _count_up(phase, false) > 0
+	var dazers: int = _count_up(phase, false)
+	if daze_armed and dazers == 0:
+		daze_left = phase.daze_seconds
+		if actor.combat != null:
+			actor.combat.daze(actor, phase.daze_seconds, phase.daze_takes)
+	daze_armed = dazers > 0
+
+
+## How many adds of `phase`'s entries that hold the body (`holding`), or that daze it, are up.
+func _count_up(phase: EnemyPhase, holding: bool) -> int:
+	var many: int = 0
+	for k in adds_up.size():
+		if adds_up[k] > 0 and phase.adds[k] != null and (phase.adds[k].holds if holding else phase.adds[k].dazes):
+			many += adds_up[k]
+	return many
+
+
 ## The phase's burst of adds, and its waves' count started.
 func _call_adds(index: int, phase: EnemyPhase) -> void:
 	var entries: int = mini(phase.adds.size(), ADDS_MOST)
@@ -167,6 +257,11 @@ func _call_adds(index: int, phase: EnemyPhase) -> void:
 		wave_left[k] = adds.wave_wait() if adds != null and adds.has_waves() else 0.0
 		if adds != null and adds.count + adds.per_player > 0:
 			_ask(adds, adds_key(index, k), false)
+	# Held only by adds that stood or are to come: a body Flow stands none for is as it was.
+	if _count_up(phase, true) > 0:
+		held_left = phase.held_most
+		_hold(true)
+	daze_armed = _count_up(phase, false) > 0
 
 
 ## The burst of the phase in play, when its time is up.

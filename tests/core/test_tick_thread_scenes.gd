@@ -61,12 +61,16 @@ const WAKER_AT: int = 1036
 const WOKEN_FALLS_AT: int = 1104
 const WAKER: EnemyBase = preload("res://content/enemies/shooting_dummy/shooting_dummy.tres")
 const CRATE: PropBase = preload("res://content/props/crate/crate.tres")
+## Another is held by one add, dazed as that falls, and then clears the air: its totem and an add go.
+const HELD_AT: int = 1030
+const HOLDER_FALLS_AT: int = 1096
 const WAKES: StringName = &"test_thread_wakes"
 const BOTS: int = 2
 
 ## What the run in play saw of its scenes.
 var _seen: Dictionary[String, int] = {}
 var _boss: Actor = null
+var _held_body: Actor = null
 ## Whether the script emptied the boss's health (BOSS_DIES_AT).
 var _boss_emptied: bool = false
 ## Ticks of the run in play that the game held (a hit-stop's game-wide hold, `Sim.hold`: a wizard
@@ -117,7 +121,7 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	check_equal(_seen, seen_plain, "both runs saw the same scenes")
 	print("TICK THREAD SCENES: %s" % _seen)
 	check_equal(int(_seen.get("builds", 0)), BUILDS.size(), "every build was taken onto the staff")
-	for scene: String in ["totems", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths", "woken props", "props left"]:
+	for scene: String in ["totems", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths", "woken props", "props left", "held", "phase dazes", "air cleared"]:
 		check(int(_seen.get(scene, 0)) > 0, "the run played the scene: %s (%s)" % [scene, _seen])
 
 
@@ -167,6 +171,7 @@ func test_the_scenes_threaded_compute_the_same() -> void:
 func _begin() -> void:
 	_seen = {}
 	_boss = null
+	_held_body = null
 	_boss_emptied = false
 	_held_ticks = 0
 
@@ -245,6 +250,16 @@ func _script(i: int, events: EventBus) -> void:
 		for enemy: Actor in _foes(99):
 			enemy.health.health = minf(enemy.health.health, 1.0)
 			_note("possessed deaths", 1 if enemy.possessed_by != null else 0)
+	if i == HELD_AT:
+		_held_body = _stand_held(flow, wizard.place())
+	if i == HOLDER_FALLS_AT:
+		for enemy: Actor in _foes(99):
+			if enemy.called_as != null and enemy.called_as.holds:
+				root.get_node("Combat").call("apply_status", -1, enemy, &"burn", 3.0, 1.0e6)
+	if _alive(_held_body) and i > HELD_AT:
+		_note("held", 1 if _held_body.phases.held else 0)
+		_note("phase dazes", 1 if _held_body.phases.daze_left > 0.0 else 0)
+		_note("air cleared", 1 if _held_body.phases.current == 1 else 0)
 	if i == WAKER_AT:
 		_stand_waker(flow, wizard.place())
 	if i == WOKEN_FALLS_AT:
@@ -300,6 +315,37 @@ func _stand_waker(flow: Node, at: Vector2) -> void:
 	for k in 2:
 		(flow.get("contents") as RoomContents).stand_prop(world, prop, at + Vector2(30.0 + 30.0 * float(k), 30.0))
 	flow.call("_stand_enemy", world, data, at + Vector2(40.0, 0.0))
+
+
+## The body of `HELD_AT`, which casts totems.
+func _stand_held(flow: Node, at: Vector2) -> Actor:
+	var holder := EnemyAdds.new()
+	holder.enemy = &"shooting_dummy"
+	holder.count = 1
+	holder.holds = true
+	holder.dazes = true
+	holder.health = 10000.0
+	var other := EnemyAdds.new()
+	other.enemy = &"shooting_dummy"
+	other.count = 1
+	other.health = 10000.0
+	var first := EnemyPhase.new()
+	first.after_seconds = 0.01
+	first.transition = 0.0
+	first.adds = [holder, other] as Array[EnemyAdds]
+	first.daze_seconds = 0.2
+	first.daze_takes = 1.5
+	var second := EnemyPhase.new()
+	second.after_seconds = 0.02
+	second.transition = 0.0
+	second.clears_air = true
+	var staff: StaffBase = WAKER.staffs[0].staff.duplicate() as StaffBase
+	staff.slots = 2
+	var data: EnemyBase = WAKER.duplicate() as EnemyBase
+	data.max_health = 10000.0
+	data.staffs = [StaffCards.make(staff, [&"totem", &"bolt"] as Array[StringName])] as Array[StaffCards]
+	data.phases = [first, second] as Array[EnemyPhase]
+	return flow.call("_stand_enemy", flow.get("world"), data, at + Vector2(-40.0, 20.0)) as Actor
 
 
 ## The staff build `build` goes onto.

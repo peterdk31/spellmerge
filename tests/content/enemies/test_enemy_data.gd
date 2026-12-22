@@ -157,6 +157,8 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		{"gap": 0.5, "after_last": 12.0, "wave_count": 1},
 		{"health": 60.0, "health_per_player": 0.0, "staffs": [StaffCards.make(StaffBase.new(), [&"bolt"] as Array[StringName])] as Array[StaffCards]},
 		{"circle_radius": 92.0, "circle_speed": -20.0},
+		{"holds": true, "dazes": true},
+		{"dazes": true, "after_last": 4.0, "wave_count": 1},
 	]
 	var bad: Array[Dictionary] = [
 		{"at": EnemyAdds.At.PROPS},
@@ -173,6 +175,9 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		{"circle_radius": 100.0, "circle_speed": 90.0},
 		{"circle_radius": -1.0},
 		{"circle_radius": 50.0, "circle_slide": 0.0},
+		{"holds": true, "after_last": 4.0, "wave_count": 1},
+		{"holds": true, "count": 0, "per_player": 1},
+		{"dazes": true, "stays": true},
 	]
 	for fields: Dictionary in good + bad:
 		var entry := EnemyAdds.new()
@@ -181,6 +186,34 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		for name: String in fields:
 			entry.set(name, fields[name])
 		check_equal(entry.problems().size(), 1 if bad.has(fields) else 0, "%s: %s" % [fields, entry.problems()])
+
+
+## Graveyard GY12: a phase's hold and its daze each need an adds entry that does it, and the other way round.
+func test_what_a_phase_s_hold_and_daze_need_is_checked() -> void:
+	var good: Array = [
+		[{}, {}],
+		[{"held_most": 30.0, "daze_seconds": 4.0, "daze_takes": 1.5}, {"holds": true, "dazes": true}],
+		[{}, {"holds": true}],
+		[{"daze_seconds": 4.0, "clears_air": true}, {"dazes": true}],
+	]
+	var bad: Array = [
+		[{"held_most": 30.0}, {}],
+		[{"held_most": -1.0}, {"holds": true}],
+		[{"daze_seconds": 4.0}, {"holds": true}],
+		[{}, {"dazes": true}],
+		[{"daze_takes": 1.5}, {}],
+		[{"daze_seconds": 4.0, "daze_takes": 0.5}, {"dazes": true}],
+		[{"bursts": true}, {"holds": true}],
+	]
+	for row: Array in good + bad:
+		var phase := EnemyPhase.new()
+		var entry := EnemyAdds.new()
+		for name: String in row[0]:
+			phase.set(name, row[0][name])
+		for name: String in row[1]:
+			entry.set(name, row[1][name])
+		phase.adds = [entry] as Array[EnemyAdds]
+		check_equal(phase.hold_problems().size(), 1 if bad.has(row) else 0, "%s: %s" % [row, phase.hold_problems()])
 
 
 ## A phase that bursts (`EnemyPhase.bursts`) is the last, and leaves adds that stay behind it.

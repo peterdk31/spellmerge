@@ -55,6 +55,9 @@ var protecting: bool = false
 ## stays as it was, so it is never depleted by a hit.
 var invincible: bool = false
 
+## True while something holds the body unhurt, for as long as it says (`hold`; a boss its adds hold).
+var held: bool = false
+
 ## Seconds left of `protect`.
 var _protect_left: float = 0.0
 
@@ -163,8 +166,13 @@ func protect(seconds: float) -> void:
 		protecting = _protect_left > 0.0
 
 
+## Unhurtable from now on (`on`), or no more: as `protect`, with no time of its own.
+func hold(on: bool) -> void:
+	held = on
+
+
 func is_protected() -> bool:
-	return _protect_left > 0.0
+	return _protect_left > 0.0 or held
 
 
 ## Seconds of protection left.
@@ -179,4 +187,4 @@ func is_depleted() -> bool:
 ## Full and not protected (props W2: what the actor's `rest_leaf` adds is the health itself and
 ## `invincible`).
 func at_rest() -> bool:
-	return health == max_health and _protect_left == 0.0 and not protecting
+	return health == max_health and _protect_left == 0.0 and not protecting and not held

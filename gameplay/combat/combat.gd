@@ -564,7 +564,8 @@ func _on_hit_room_asked(target: Node, room: HitRoom) -> void:
 		return
 	var row: int = _row_of_node(target)
 	# A warded body (RL7b) takes less than a spell's damage, which the pass cannot foresee: unknown.
-	if row == ActorsScript.NONE or _wards[row] != 0:
+	# So is one in a daze that takes more.
+	if row == ActorsScript.NONE or _wards[row] != 0 or stagger.takes(row) != 1.0:
 		return
 	var health: float = _health[row]
 	if _body[row] == BODY_ACTOR:
@@ -787,6 +788,16 @@ func own_dazed(actor: Node2D, id: int) -> bool:
 		var row: int = _row_of_node(actor)
 		return row != ActorsScript.NONE and stagger.is_dazed(row)
 	return stagger.is_dazed(id)
+
+
+## The body `actor` (an id or its node) is dazed for `seconds`, each hit taking `takes` times its damage
+## meanwhile (`CombatStagger.daze`; a phase's daze, `EnemyPhase.daze_seconds`). False for a body with no row.
+func daze(actor: Variant, seconds: float, takes: float = 1.0) -> bool:
+	var row: int = _row_of(actor)
+	if row == ActorsScript.NONE:
+		return false
+	stagger.daze(row, seconds, takes)
+	return true
 
 
 ## `own_dazed` for `actor` given as an id or a node: seconds of its daze left (0: none).
@@ -1143,6 +1154,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			# A hit with no way of its own (contact) is drawn as one from straight above.
 			_send_barrier(row, direction if direction != Vector2.ZERO else Vector2.DOWN)
 		return false
+	# In a phase's daze it takes more of anything, a status's tick too.
+	amount *= stagger.takes(row)
 	var discharge_share: float = 0.0
 	var charger: int = EventsScript.NO_PLAYER
 	if team == TEAM_UNREAD:

@@ -248,6 +248,8 @@ func problems() -> PackedStringArray:
 					found.append("%s: phase %d bursts, so its adds '%s' never call waves (the body is gone); take the waves out." % [id, at, entry.enemy])
 				if entry != null and (entry.gap > 0.0 or entry.circles() or entry.lends != &""):
 					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller: no gap, circle or lends." % [id, at, entry.enemy])
+		for line: String in phase.hold_problems():
+			found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.staffs.size() > MAX_STAFFS:
 			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), MAX_STAFFS])
 		for k in phase.staffs.size():

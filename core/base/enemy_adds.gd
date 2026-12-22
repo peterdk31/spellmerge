@@ -10,7 +10,8 @@ extends Resource
 ## More an entry may say, each by itself (graveyard GY11, content/bosses/README.md, "Adds"): its adds
 ## wake props (`At.PROPS`), come one after another (`gap`), call again so long after the last fell
 ## (`after_last`), have numbers of their own (`health`, `staffs`), lend their caller an element
-## (`lends`) and circle it (`circle_radius`). A field left alone changes nothing.
+## (`lends`), hold it unhurt (`holds`), daze it as they fall (`dazes`) and circle it (`circle_radius`).
+## A field left alone changes nothing.
 
 ## Where they stand.
 enum At {
@@ -70,6 +71,12 @@ const SLIDE_OVER: float = 1.25
 @export var staffs: Array[StaffCards] = []
 
 @export_group("What they do for their caller")
+## They hold their caller: it can't be hurt from its phase's start while one of them lives or is still
+## to come, for `EnemyPhase.held_most` seconds at the most (several entries may hold it together).
+@export var holds: bool = false
+## Their caller is dazed as the last of them falls, as its phase says (`EnemyPhase.daze_seconds`); of
+## several such entries, as the last of them all does. Again each time a wave of them is broken.
+@export var dazes: bool = false
 ## The element card their caller's staffs take on while one of them lives (none: nothing). Of several
 ## alive the last raised lends (`RoomAdds.lent_to`, `Caster.lend`).
 @export var lends: StringName = &""
@@ -158,6 +165,18 @@ func problems() -> PackedStringArray:
 		found.append("health_per_player is %s; -1 (the enemy's own), or 0 or more." % health_per_player)
 	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
 	found.append_array(_circle_problems())
+	found.append_array(_hold_problems())
+	return found
+
+
+func _hold_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if holds and has_waves():
+		found.append("it holds its caller, which it does from the phase's start: no waves.")
+	if holds and count == 0:
+		found.append("it holds its caller, but nobody stands with one player: give it a count.")
+	if stays and (holds or dazes):
+		found.append("it stays when its caller dies, so it neither holds nor dazes it.")
 	return found
 
 

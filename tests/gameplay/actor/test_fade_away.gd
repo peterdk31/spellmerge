@@ -160,7 +160,7 @@ func test_it_comes_back_far_from_every_wizard_on_clear_floor_within_reach() -> v
 			var over: int = 0
 			var spots: Dictionary = {}
 			for n in 60:
-				var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 60.0)
+				var at: Vector2 = AILanding.find(body, _plan(), 0.0, 220.0, 1.5, n / 60.0)
 				if not at.is_finite():
 					check(false, "a place is always found (%d players)" % count)
 					break
@@ -175,14 +175,13 @@ func test_it_comes_back_far_from_every_wizard_on_clear_floor_within_reach() -> v
 			check((over > 0) == hovers, "over a prop or a pit only when it hovers: %d" % over)
 
 
-func test_nobody_is_farther_below_it_than_its_plan_lets() -> void:
+func test_nobody_is_farther_below_it_than_its_profile_lets() -> void:
 	fx.players[0].set_local_place(Vector2(240.0, 240.0))
 	var body: Actor = _still()
 	var plan: RelicPlan = _plan()
-	plan.most_below = 64.0
 	var found: int = 0
 	for n in 40:
-		var at: Vector2 = AILanding.find(body, plan, 220.0, 1.5, n / 40.0)
+		var at: Vector2 = AILanding.find(body, plan, 64.0, 220.0, 1.5, n / 40.0)
 		if at.is_finite():
 			found += 1
 			check(at.y >= 176.0, "at most 64 above the wizard: %s" % at)
@@ -196,12 +195,12 @@ func test_a_hover_too_short_lands_on_ground() -> void:
 	var body: Actor = _still()
 	body.mover.hover_for(2.0)
 	for n in 20:
-		var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)
+		var at: Vector2 = AILanding.find(body, _plan(), 0.0, 220.0, 1.5, n / 20.0)
 		check(not at.is_finite() or not fx.projectiles.is_hole(at), "on ground: %s" % at)
 	body.mover.hover_for(6.0)
 	var over: int = 0
 	for n in 20:
-		over += int(fx.projectiles.is_hole(AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)))
+		over += int(fx.projectiles.is_hole(AILanding.find(body, _plan(), 0.0, 220.0, 1.5, n / 20.0)))
 	check(over > 0, "one long enough does")
 
 
@@ -219,7 +218,7 @@ func test_it_finds_the_one_place_there_is() -> void:
 	fx.players[0].set_local_place(Vector2(110.0, 80.0))
 	var body: Actor = _still()
 	for n in 20:
-		var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)
+		var at: Vector2 = AILanding.find(body, _plan(), 0.0, 220.0, 1.5, n / 20.0)
 		check(Rect2(210.0, 48.0, 78.0, 64.0).has_point(at), "the pocket: %s" % at)
 
 

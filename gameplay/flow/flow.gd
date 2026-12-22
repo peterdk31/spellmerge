@@ -2170,6 +2170,9 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 			stood += 1
 			if entry.stays:
 				bursts.track(piece, caller.id, caller.data.id)
+	if stood == 0 and adds_calls.callers.has(caller):
+		# Its first come later (`EnemyAdds.wait`); nothing to pay off now.
+		return
 	if stood == 0:
 		push_warning("Flow: '%s' could not burst (no piece stood); it fights on." % caller.name)
 		return
@@ -2181,7 +2184,7 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 ## The adds `entry` of `caller` (its entry `key`; a `wave` or its phase's burst) called: as many as the
 ## entry names for the wizards in play (every prop it may wake: `EnemyAdds.every_prop`), under its cap
 ## of those alive and still to come. All at once, or with a `gap` the first now and the rest one after
-## another (`adds_calls`). Those that stood now.
+## another, or none before its `wait` is over (`adds_calls`). Those that stood now.
 func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array[Actor]:
 	var stood: Array[Actor] = []
 	var data: EnemyBase = _enemy_data_of(entry.enemy)
@@ -2190,18 +2193,20 @@ func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array
 		return stood
 	var players: int = _players_in_play()
 	var wanted: int = entry.wave_for(players) if wave else entry.burst_for(players)
-	if entry.at == EnemyAdds.At.PROPS and entry.every_prop:
+	if entry.at == EnemyAdds.At.PROPS and entry.every_prop and players >= entry.least_players:
 		# Those a call still under way is to wake are spoken for.
 		wanted = maxi(wanted, _wakeable(caller, entry).size() - adds_calls.to_come(caller, key))
 	var count: int = entry.allowed(wanted, adds.alive(caller, key) + adds_calls.to_come(caller, key), players)
 	var turn: int = adds.stood
-	var now: int = mini(count, 1) if entry.gap > 0.0 else count
+	var now: int = 0 if entry.wait > 0.0 else mini(count, 1) if entry.gap > 0.0 else count
 	for n: int in now:
 		var add: Actor = _stand_add(caller, entry, key, n, count, turn)
 		if add != null:
 			stood.append(add)
-	if entry.gap > 0.0:
+	if now < count:
 		adds_calls.add(caller, entry, key, now, count, turn)
+		# Those to come count at once: a caller held by them is not let go by the first one's fall.
+		adds.changed = true
 	_tell_callers()
 	return stood
 

@@ -295,12 +295,14 @@ func _count_waves(delta: float) -> void:
 	if current < 0 or wave_left.is_empty():
 		return
 	var phase: EnemyPhase = list[current]
+	# Asked once: a wave called below is up at once, and the others due with it still come.
+	var any_up: int = adds_left()
 	for k in wave_left.size():
 		if wave_left[k] <= 0.0:
 			continue
 		var adds: EnemyAdds = phase.adds[k]
-		if adds.after_last > 0.0 and adds_up[k] > 0:
-			# Its time runs from the last one's fall.
+		if adds.after_last > 0.0 and (any_up if adds.after_all else adds_up[k]) > 0:
+			# Its time runs from the last one's fall, of its own or of all.
 			wave_left[k] = adds.after_last
 			continue
 		wave_left[k] -= delta

@@ -102,7 +102,7 @@ func ranges() -> Dictionary:
 		"slots": Vector2(1, 64),
 		"draw": Vector2(1, 4),
 		"wind_up": Vector2(0.0, 2.0),
-		"cooldown": Vector2(0.0, 30.0),
+		"cooldown": Vector2(0.0, 60.0),
 		"first_wait": Vector2(0.0, 60.0),
 		"spread": Vector2(0.0, 45.0),
 		"tip": Vector2(0.0, 32.0),

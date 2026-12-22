@@ -275,6 +275,8 @@ var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
 ## lists none). Behaviours are offered a staff through `offered`.
 var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## When each staff may be pressed by its enemy's data (`StaffCards.when`).
+var whens: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## Per staff: since when (`clock`) its next cast has been stuck (`_skip_stuck`), INF while it is not.
 var _stuck_since: PackedFloat64Array = PackedFloat64Array([INF, INF, INF, INF])
 ## Of its staffs whose next cast moves it and hurts and that a fight may press, the one a body that
@@ -557,6 +559,8 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_to_chase()
 		State.CALL:
 			_call(delta, intent)
+	if profile.most_below > 0.0 or profile.has_rest():
+		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
@@ -574,7 +578,7 @@ func _use_relic() -> bool:
 		if clock < float(_relic_at.get(plan.relic, plan.every)) or ItemUses.refusal(actor, bag, plan.relic) != "":
 			continue
 		var effect: UseEffect = actor.inventory.use_of(bag, plan.relic).effect
-		if effect != null and effect.reach() > 0.0 and not AILanding.find(actor, plan, effect.reach(), effect.takes(), _roll()).is_finite():
+		if effect != null and effect.reach() > 0.0 and not _land(plan, effect.reach(), effect.takes()).is_finite():
 			_relic_at[plan.relic] = clock + RELIC_RETRY
 			continue
 		ItemUses.use(actor, bag, plan.relic, actor.events)
@@ -595,9 +599,20 @@ func _steer_glow(delta: float, intent: ActorIntent) -> void:
 		_landing_sought = true
 		var plan: RelicPlan = _plan_of(_relic_used)
 		if plan != null:
-			_landing = AILanding.find(actor, plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds, _roll())
+			_landing = _land(plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds)
 	if _landing.is_finite():
 		intent.move = ((_landing - actor.place()) / maxf(actor.fade.move.steer_speed * delta, 0.0001)).limit_length(1.0)
+
+
+## Where a relic used by `plan` takes it, at most `reach` pixels off and `seconds` until it is back: its
+## resting place when it is to be there soon, else where a roll says (`AILanding`); Vector2.INF for nowhere.
+func _land(plan: RelicPlan, reach: float, seconds: float) -> Vector2:
+	var rest: Vector2 = AIStation.rest_spot(self)
+	if rest.is_finite() and AIStation.rest_is_due(self, rest):
+		var far: float = actor.place().distance_squared_to(rest)
+		var there: bool = far >= AILanding.LEAST_WAY * AILanding.LEAST_WAY and far <= reach * reach and AILanding.serves(actor, rest, plan, profile.most_below, seconds)
+		return rest if there else Vector2.INF
+	return AILanding.find(actor, plan, profile.most_below, reach, seconds, _roll())
 
 
 ## Its profile's plan for `relic`, or null.
@@ -608,10 +623,11 @@ func _plan_of(relic: StringName) -> RelicPlan:
 	return null
 
 
-## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, and the
-## quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
+## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, its
+## profile casts at all, the quiet after a relic's use (`RelicPlan.quiet_seconds`) is over, and it is
+## the staff's time (`StaffCards.when`).
 func _may_press(within: float, at: int) -> bool:
-	return clock >= _quiet_until and actor.caster.cast_ready(within, at)
+	return clock >= _quiet_until and not profile.holds_fire and actor.caster.cast_ready(within, at) and (whens[at] == StaffCards.When.ANY or AIStation.serves_now(self, at))
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
@@ -822,6 +838,9 @@ func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 		# A body that hops keeps its lesser moves for getting about (`behaviours/hop.gd`), unless its
 		# data says what the staff is for.
 		return false
+	if whens[at] == StaffCards.When.AT_REST:
+		# A pattern for the whole room: cast wherever its target is.
+		return true
 	if not reaches(sense):
 		return false
 	if sense.blast_on_caster or (sense.blast > 0.0 and not sense.moves_caster and distance < sense.blast + blast_margin):
@@ -1367,10 +1386,14 @@ func _read_staffs() -> void:
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
 		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1, actor.own_staffs()) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
+		whens[at] = entry.when if entry != null else StaffCards.When.ANY
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
 			# Nothing a fight may press: it gives no range band and is no strike.
+			continue
+		if whens[at] == StaffCards.When.AT_REST:
+			# Cast from its resting place, not from a distance to its target.
 			continue
 		if sense.moves_caster:
 			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):
@@ -1472,6 +1495,13 @@ func walk_round(goal: Vector2) -> void:
 	else:
 		plan_via = Vector2.INF
 		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE, actor.hovers_on())
+
+
+## The walk of this step along the way round to `goal` (`walk_round`), for a walk its plan did not make
+## (`AIStation`).
+func way_round(goal: Vector2) -> Vector2:
+	walk_round(goal)
+	return _way_now()
 
 
 ## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: `goal` is near the
@@ -2241,9 +2271,11 @@ static func _nearest_in(from_actor: Actor, from: Vector2, ring: float, past: Nod
 	return null
 
 
-## True for a body the other teams pick only when no other foe is found (a totem).
+## True for a body the other teams pick only when no other foe is found: a totem, and one that others
+## hold unhurt (`EnemyAdds.holds`), whose holders are the ones to hit.
 static func _is_shunned(node: Node2D) -> bool:
-	return node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED
+	var body := node as Actor
+	return body != null and (body.target_rank == Actor.RANK_SHUNNED or (body.health != null and body.health.held))
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down

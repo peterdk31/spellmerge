@@ -224,9 +224,10 @@ func telegraph_progress() -> float:
 	return brain.telegraph_progress()
 
 
-## True while its brain stands through a phase change (`ActorController.is_transitioning`).
+## True while its brain stands through a phase change, or others hold its body unhurt
+## (`ActorController.is_transitioning`).
 func is_transitioning() -> bool:
-	return brain.state == AIBrain.State.TRANSITION
+	return brain.state == AIBrain.State.TRANSITION or (_actor != null and _actor.health != null and _actor.health.held)
 
 
 ## The staff its telegraph is for (the one wound up).

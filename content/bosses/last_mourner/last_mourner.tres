@@ -1,13 +1,19 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="3_stats"]
-[ext_resource type="Resource" path="res://content/enemies/profiles/post.tres" id="4_profile"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="4_profile"]
 [ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="5_entrance"]
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="6_stage"]
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="7_intro"]
 [ext_resource type="Texture2D" path="res://content/bosses/last_mourner/portrait@2x.png" id="8_portrait"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="9_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="10_entry"]
+[ext_resource type="Script" path="res://core/base/relic_plan.gd" id="11_plan"]
+[ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="12_phase"]
+[ext_resource type="Script" path="res://core/base/enemy_adds.gd" id="13_adds"]
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="14_music"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
@@ -101,6 +107,311 @@ lines = Array[String](["You fell a long way. You must be tired.", "I have dug yo
 accent = &"ice"
 dark_cue = &"mourner_intro_dark"
 
+[sub_resource type="Resource" id="Staff_watch"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Watch-light"
+slots = 5
+draw = 1
+wind_up = 1.2
+cooldown = 34.75
+spread = 0.0
+max_mana = 40.0
+mana_regen = 20.0
+orbit_turns_back = true
+
+[sub_resource type="Resource" id="Cards_watch"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_watch")
+cards = Array[StringName]([&"mirror", &"slow", &"slow", &"orbit", &"beam"])
+when = 1
+
+[sub_resource type="Resource" id="Staff_knell"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Knell"
+slots = 4
+draw = 1
+wind_up = 0.4
+cooldown = 0.8
+spread = 0.0
+max_mana = 40.0
+mana_regen = 20.0
+
+[sub_resource type="Resource" id="Cards_knell"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_knell")
+cards = Array[StringName]([&"nova", &"bigger", &"slow", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_eight"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Eight lights"
+slots = 8
+draw = 1
+wind_up = 1.2
+cooldown = 36.25
+spread = 0.0
+max_mana = 40.0
+mana_regen = 20.0
+orbit_turns_back = true
+
+[sub_resource type="Resource" id="Cards_eight"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_eight")
+cards = Array[StringName]([&"nova", &"slow", &"slow", &"orbit", &"", &"", &"", &"beam"])
+when = 1
+
+[sub_resource type="Resource" id="Staff_knell_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Knell"
+slots = 7
+draw = 1
+wind_up = 0.4
+cooldown = 0.8
+spread = 0.0
+max_mana = 40.0
+mana_regen = 20.0
+
+[sub_resource type="Resource" id="Cards_knell_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_knell_2")
+cards = Array[StringName]([&"nova", &"bigger", &"slow", &"", &"", &"", &"bolt"])
+when = 3
+
+[sub_resource type="Resource" id="Staff_spiral"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Spiral"
+slots = 8
+draw = 1
+wind_up = 0.2
+cooldown = 0.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 3.0
+
+[sub_resource type="Resource" id="Cards_spiral"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_spiral")
+cards = Array[StringName]([&"faster_casting", &"nova", &"bigger", &"slow", &"", &"", &"", &"bolt"])
+when = 2
+
+[sub_resource type="Resource" id="Staff_shroud"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Shroud"
+slots = 8
+draw = 1
+wind_up = 0.6
+cooldown = 3.0
+spread = 0.0
+max_mana = 40.0
+mana_regen = 20.0
+
+[sub_resource type="Resource" id="Cards_shroud"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_shroud")
+cards = Array[StringName]([&"plus_three", &"plus_three", &"bigger", &"slow", &"", &"", &"", &"bolt"])
+when = 2
+
+[sub_resource type="Resource" id="Plan_cape"]
+script = ExtResource("11_plan")
+relic = &"glimmer_cape"
+every = 12.0
+quiet_seconds = 0.5
+clearance = 96.0
+
+[sub_resource type="Resource" id="Profile_mourner"]
+script = ExtResource("4_profile")
+name = "last mourner: burying"
+aggression = 0.6
+caution = 0.0
+lead = 0.0
+reaction = 0.15
+dodge = 0.0
+rest_scale = 0.0
+press_on = 0.6
+turns = 0.5
+randomness = 0.0
+teamwork = 0.0
+most_below = 64.0
+rest_at = Vector2(0.5, 0.727273)
+relic_plans = Array[ExtResource("11_plan")]([SubResource("Plan_cape")])
+
+[sub_resource type="Resource" id="Profile_ghost"]
+script = ExtResource("4_profile")
+name = "last mourner: a ghost, held"
+aggression = 0.6
+caution = 0.0
+lead = 0.0
+reaction = 0.15
+dodge = 0.0
+rest_scale = 0.0
+press_on = 0.6
+turns = 0.5
+randomness = 0.0
+teamwork = 0.0
+most_below = 64.0
+rest_at = Vector2(0.5, 0.727273)
+rests = true
+holds_fire = true
+
+[sub_resource type="Resource" id="Adds_hold_fire"]
+script = ExtResource("13_adds")
+enemy = &"fallen_fire"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_holding_crook"])
+leaves_prop = true
+health = 60.0
+health_per_player = 0.666667
+holds = true
+dazes = true
+
+[sub_resource type="Resource" id="Adds_hold_frost"]
+script = ExtResource("13_adds")
+enemy = &"fallen_frost"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_holding_claw"])
+wait = 0.8
+leaves_prop = true
+health = 60.0
+health_per_player = 0.666667
+holds = true
+dazes = true
+
+[sub_resource type="Resource" id="Adds_hold_storm"]
+script = ExtResource("13_adds")
+enemy = &"fallen_storm"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_holding_ring"])
+wait = 1.6
+leaves_prop = true
+health = 60.0
+health_per_player = 0.666667
+holds = true
+dazes = true
+
+[sub_resource type="Resource" id="Adds_wake_fire"]
+script = ExtResource("13_adds")
+enemy = &"fallen_fire"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_crook"])
+wave_count = 1
+after_last = 12.0
+after_all = true
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"fire"
+
+[sub_resource type="Resource" id="Adds_wake_frost"]
+script = ExtResource("13_adds")
+enemy = &"fallen_frost"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_claw"])
+wave_count = 1
+after_last = 12.0
+after_all = true
+wait = 1.0
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"frost"
+
+[sub_resource type="Resource" id="Adds_wake_storm"]
+script = ExtResource("13_adds")
+enemy = &"fallen_storm"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_ring"])
+wave_count = 1
+after_last = 12.0
+after_all = true
+wait = 2.0
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"lightning"
+
+[sub_resource type="Resource" id="Adds_wake_fire_more"]
+script = ExtResource("13_adds")
+enemy = &"fallen_fire"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_crook"])
+least_players = 2
+wave_count = 1
+after_last = 12.0
+after_all = true
+wait = 0.5
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"fire"
+
+[sub_resource type="Resource" id="Adds_wake_frost_more"]
+script = ExtResource("13_adds")
+enemy = &"fallen_frost"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_claw"])
+least_players = 3
+wave_count = 1
+after_last = 12.0
+after_all = true
+wait = 1.5
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"frost"
+
+[sub_resource type="Resource" id="Adds_wake_storm_more"]
+script = ExtResource("13_adds")
+enemy = &"fallen_storm"
+count = 1
+at = 2
+prop_roles = Array[StringName]([&"wakes_ring"])
+least_players = 4
+wave_count = 1
+after_last = 12.0
+after_all = true
+wait = 2.5
+leaves_prop = true
+health = 40.0
+health_per_player = 0.35
+lends = &"lightning"
+
+[sub_resource type="Resource" id="Phase_ghost"]
+script = ExtResource("12_phase")
+health_below = 0.65
+profile = SubResource("Profile_ghost")
+adds = Array[ExtResource("13_adds")]([SubResource("Adds_hold_fire"), SubResource("Adds_hold_frost"), SubResource("Adds_hold_storm")])
+transition = 1.0
+held_most = 30.0
+daze_seconds = 4.0
+daze_takes = 1.5
+clears_air = true
+
+[sub_resource type="Resource" id="Phase_waking"]
+script = ExtResource("12_phase")
+health_below = 0.65
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_eight"), SubResource("Cards_knell_2"), SubResource("Cards_spiral"), SubResource("Cards_shroud")])
+profile = SubResource("Profile_mourner")
+adds = Array[ExtResource("13_adds")]([SubResource("Adds_wake_fire"), SubResource("Adds_wake_frost"), SubResource("Adds_wake_storm"), SubResource("Adds_wake_fire_more"), SubResource("Adds_wake_frost_more"), SubResource("Adds_wake_storm_more")])
+transition = 1.0
+
+[sub_resource type="Resource" id="Resource_music"]
+script = ExtResource("14_music")
+layers = Array[StringName]([&"staff_graveyard"])
+fade = 1.5
+
 [resource]
 script = ExtResource("1_base")
 id = &"last_mourner"
@@ -116,5 +427,14 @@ boss_intro = SubResource("Resource_intro")
 entrance = SubResource("Resource_entrance")
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
-profile = ExtResource("4_profile")
+profile = SubResource("Profile_mourner")
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_watch"), SubResource("Cards_knell")])
+phases = Array[ExtResource("12_phase")]([SubResource("Phase_ghost"), SubResource("Phase_waking")])
+music = SubResource("Resource_music")
 stagger = &"boss"
+relics = Array[StringName]([&"glimmer_cape", &"trailing_hem"])
+relic_drops = Dictionary[StringName, float]({
+&"trailing_hem": 0.25
+})
+coins = 25
+biomes = Array[StringName]([&"graveyard"])

@@ -4,6 +4,19 @@ extends Resource
 ## data"): one entry of `EnemyBase.staffs` or of a phase's staffs. The AI reads what each staff
 ## casts next (`CastSense`); `uses` may say what the staff is for, and with none the AI decides.
 
+## When the AI may press the staff (graveyard GY10).
+enum When {
+	## Whenever its cast serves.
+	ANY,
+	## Only at its profile's resting place (`AIProfile.rest_at`), wherever its target is: a pattern for
+	## the whole room. As it comes ready the body goes there, and it stays while the cast is out.
+	AT_REST,
+	## Only while no beam, swing or burst of its own is out (`Spells.in_hand`).
+	BETWEEN,
+	## Only while one is out.
+	MEANWHILE,
+}
+
 ## The staff (`StaffBase`: its slots, draw, delay and mana pool).
 @export var staff: StaffBase = null
 ## Card ids by slot (`&""` for an empty slot); no more than the staff's slots.
@@ -17,6 +30,7 @@ extends Resource
 ## only restricts: a behaviour presses the staff when this is empty or names it, and the cast can do
 ## that job from where it stands. Empty: the AI decides (every enemy before this).
 @export var uses: Array[StringName] = []
+@export var when: When = When.ANY
 
 
 ## `uses` as a mask (`StaffUses.mask`), worked out once: the entry is content, made whole before play.

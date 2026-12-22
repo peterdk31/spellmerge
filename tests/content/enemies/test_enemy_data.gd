@@ -123,6 +123,9 @@ func test_adds_count_by_the_players_in_play() -> void:
 	check_equal(adds.allowed(10, 0, 4), 10, "under the cap: all")
 	check_equal(adds.allowed(4, 9, 4), 3, "the cap's room only")
 	check_equal(adds.allowed(4, 14, 4), 0, "never fewer than none")
+	adds.least_players = 3
+	check_equal([adds.burst_for(2), adds.wave_for(2), adds.burst_for(3)], [0, 0, 8], "only for three players or more")
+	adds.least_players = 1
 	adds.cap = 0
 	check_equal(adds.allowed(40, 100, 1), 40, "no cap")
 	check_equal(adds.problems(), PackedStringArray(), "sound")

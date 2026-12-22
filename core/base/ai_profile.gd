@@ -65,6 +65,21 @@ extends Resource
 ## be used first. A relic with no plan is never used. A phase's profile gives its own, or none.
 @export var relic_plans: Array[RelicPlan] = []
 
+@export_group("Where in its room")
+## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
+## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
+## that over the lowest of them and comes down when one goes below it, and a relic takes it only to
+## where it holds (`RelicPlan`).
+@export_range(0.0, 1000.0) var most_below: float = 0.0
+## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
+## none): where it goes to cast its staffs that are cast there (`StaffCards.When.AT_REST`), in time for
+## each as it recharges, and stays while such a cast is out.
+@export var rest_at: Vector2 = Vector2(-1.0, -1.0)
+## It stays at its resting place whatever it casts.
+@export var rests: bool = false
+## It casts nothing (a ghost waiting to be freed). It still walks.
+@export var holds_fire: bool = false
+
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
 
@@ -74,6 +89,28 @@ static func fallback() -> AIProfile:
 	if _fallback == null:
 		_fallback = AIProfile.new()
 	return _fallback
+
+
+## True when it has a resting place.
+func has_rest() -> bool:
+	return rest_at.x >= 0.0 and rest_at.y >= 0.0
+
+
+## What is wrong with its places in its room, one line each, for a body that holds `staffs`.
+func place_problems(staffs: Array[StaffCards]) -> PackedStringArray:
+	var found := PackedStringArray()
+	if not is_finite(most_below) or most_below < 0.0:
+		found.append("most_below is %s; 0 (no limit) or more pixels." % most_below)
+	if has_rest() and not Rect2(0.0, 0.0, 1.0, 1.0).has_point(rest_at):
+		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
+	if has_rest():
+		return found
+	if rests:
+		found.append("it rests, with no resting place (rest_at).")
+	for at in staffs.size():
+		if staffs[at] != null and staffs[at].when == StaffCards.When.AT_REST:
+			found.append("staff %d is cast at its resting place, but it has none (rest_at)." % at)
+	return found
 
 
 ## What is wrong with its relic plans, one line each, for an enemy that wears `worn`.

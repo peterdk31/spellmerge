@@ -36,6 +36,13 @@ const vec2 HEART = vec2(0.0, 5.0);
 const float FACE_Y = -40.5;
 const float FLOOR_Y = 56.0;
 
+// Its node's and its body's own tint (a spawn's fade, a fall's): written over the light it draws.
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
+
 // A whole-number hash: the same speckle on every GPU, however long the clock has run.
 float hash(vec2 cell) {
 	uvec2 q = uvec2(ivec2(cell) + 32768) * uvec2(1597334677u, 3812015801u);
@@ -259,4 +266,5 @@ void fragment() {
 		c = over(vec4(mix(pale, vec3(1.0), wind * 0.5), wisp), c);
 		COLOR = c;
 	}
+	COLOR *= tint;
 }

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_cloak/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_cloak/mourner_cloak.sound.json",
+			"recipe_hash": "sha256:03643bfbe62804a94c3a18ea75c27f93f45269e71776b5d78907f8cf17e2d4c2",
+			"audio_hash": "sha256:d5653e0f852a1738d996a0273765aec0706166d37e306c52d3279edd57b2f111",
+			"loudness": -18.0,
+			"peak": -3.1
+		},
+		{
+			"path": "audio/sfx/mourner_cloak/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_cloak/mourner_cloak.sound.json",
+			"recipe_hash": "sha256:03643bfbe62804a94c3a18ea75c27f93f45269e71776b5d78907f8cf17e2d4c2",
+			"audio_hash": "sha256:04e16104961897f1c70baa096ef9b316721eb049f27795fea52c817f78e017b0",
+			"loudness": -18.0,
+			"peak": -3.4
+		},
+		{
+			"path": "audio/sfx/mourner_cloak/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_cloak/mourner_cloak.sound.json",
+			"recipe_hash": "sha256:03643bfbe62804a94c3a18ea75c27f93f45269e71776b5d78907f8cf17e2d4c2",
+			"audio_hash": "sha256:33fa872953b1bd3ede8b064a948f1f25f6e750d8bd08780697826651d556e51d",
+			"loudness": -18.0,
+			"peak": -3.3
+		}
+	]
+}

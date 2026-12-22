@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_tear/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tear/mourner_tear.sound.json",
+			"recipe_hash": "sha256:b9e7da08760e4661a603a4abbdc7b2b5add90a245d629bbcfcea21bd976c39e8",
+			"audio_hash": "sha256:ede3db58eb9a6515589b995ef3b9aa6929c1ae0c3c94909476ee0d4a0b9101be",
+			"loudness": -24.0,
+			"peak": -3.1
+		},
+		{
+			"path": "audio/sfx/mourner_tear/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tear/mourner_tear.sound.json",
+			"recipe_hash": "sha256:b9e7da08760e4661a603a4abbdc7b2b5add90a245d629bbcfcea21bd976c39e8",
+			"audio_hash": "sha256:37519cf48923478b1119eefb8300d138bef52e14c78f97e690efa8fa3a580e6e",
+			"loudness": -24.0,
+			"peak": -2.9
+		},
+		{
+			"path": "audio/sfx/mourner_tear/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tear/mourner_tear.sound.json",
+			"recipe_hash": "sha256:b9e7da08760e4661a603a4abbdc7b2b5add90a245d629bbcfcea21bd976c39e8",
+			"audio_hash": "sha256:ead7952bfb8aa6b24582ba413e0d744b39745fd37fa5a8d60fbbbd7e670ab0b7",
+			"loudness": -24.0,
+			"peak": -3.0
+		}
+	]
+}

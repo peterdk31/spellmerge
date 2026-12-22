@@ -191,3 +191,32 @@ func test_the_hall_has_a_staff_for_each_it_raises() -> void:
 			wanted[entry.prop_roles[0]] = wanted.get(entry.prop_roles[0], 0) + entry.burst_for(4)
 		for role: StringName in wanted:
 			check(roles.count(role) >= wanted[role], "%d %s of %d" % [wanted[role], role, roles.count(role)])
+
+
+## The owner, 2026-12-22: "All good". Each beat has its own sound, and nothing of it is still heard when
+## the world stops for the intro; between the dark and the reveal there is room for the first only.
+func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
+	var entrance: BossEntrance = MOURNER.entrance
+	for stage: EntranceStage in entrance.stages:
+		if stage.id == &"dark":  # the room's light going down: silent on purpose
+			check_equal(stage.cue, &"", "the dark comes unheard")
+			continue
+		check(String(stage.cue).begins_with("mourner_"), "%s has a cue of its own" % stage.id)
+		check(stage.from + _longest(stage.cue) <= entrance.seconds + 0.01, "%s is over when it stands" % stage.cue)
+	var intro: BossIntro = MOURNER.boss_intro
+	check(_longest(intro.dark_cue) <= BossIntro.REVEAL_AT - BossIntro.DARK_AT, "its shape in the dark is heard before it is seen")
+	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
+
+
+## The seconds of the longest variant of the sound that `cue` plays, which has its name.
+func _longest(cue: StringName) -> float:
+	var registry: Node = root.get_node("Registry")
+	var played := registry.call("get_resource", &"cues", cue) as CueBase
+	check(played != null and played.sound == cue, "%s plays its sound" % cue)
+	var variants := registry.call("get_sound", cue) as AudioStreamRandomizer
+	check(variants != null and variants.streams_count > 0, "%s has its files" % cue)
+	var longest: float = 0.0
+	for at in variants.streams_count if variants != null else 0:
+		longest = maxf(longest, variants.get_stream(at).get_length())
+	check(longest > 0.0, "%s is heard" % cue)
+	return longest

@@ -106,6 +106,7 @@ portrait = ExtResource("8_portrait")
 lines = Array[String](["You fell a long way. You must be tired.", "I have dug you a good one. It faces the light.", "Please. Lie down."])
 accent = &"ice"
 dark_cue = &"mourner_intro_dark"
+reveal_cue = &"mourner_intro_reveal"
 
 [sub_resource type="Resource" id="Staff_watch"]
 script = ExtResource("9_staff")

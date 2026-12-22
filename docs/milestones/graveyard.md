@@ -99,6 +99,11 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 ### Sound
 
 - **Music:** `staff_graveyard` is dramatic, so it is the boss's. The rooms have a quiet relative of it, `graveyard_rooms` (picked by the owner, 2026-12-22): one voice far off, the Mourner's, has the boss's melody in pieces, and a second layer, `graveyard_rooms_fight`, joins while a room's fight is on. Both are the layers of `content/rooms/graveyard/graveyard_music.tres`, `stacked`.
+- **The Last Mourner's own sounds** (`audio/sfx/mourner_*`): a ghostly old staff that mourns, and buried wood, stone and earth. The one far voice of `graveyard_rooms` is its voice, and sings the first notes of its melody as its shroud forms. Everything is in D minor, as its music is.
+  - **Its entrance,** each cut to its beat and died away in the pause and the stillness: `mourner_wake`, `_quake`, `_rise`, `_seep`, `_light`, `_cloak`, `_eyes`, `_tear`; its intro: `mourner_intro_dark`, `mourner_intro_reveal`.
+  - **Made for the fight, each with its cue, waiting for the step that plays it:** `mourner_knell` (a ring of bolts' warning, 0.4 s, GY10), `mourner_vanish` and `mourner_appear` (fading elsewhere, GY14), `mourner_thread` (a holding staff breaks and its thread snaps, GY14), `mourner_fall` (the last one is gone and it drops, stunned, GY14).
+  - **Still to be made, when their timing is settled:** its death (the entrance backwards, the earth closing); the lanes' warning (1.2 s) before the beams and the Shroud's (0.6 s); going into ghost form and coming out of it; the staffs raised over 2 s and a thread tied; Last Rites: the ring sliding in, turning and firing. The bolts and beams are players' cards and sound already.
+  - **Its fight's music** is `staff_graveyard`, to be handed to the fight in GY15. It starts once the intro is over (never while the boss lies asleep). Today it is one layer, so a phase (`EnemyPhase.intensity`) has nothing to raise: it needs layers that follow the phases (the Vigil held back, ghost form nearly only the voice and piano, the Waking all of it, Last Rites the choir on top), stacked, so a change of phase never restarts it. Not built before GY10.
 - **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
 
 ## Part 2: the boss
@@ -336,7 +341,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 (done) | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** | The second ghost form at 30% and Last Rites | GY7, GY10 to GY13, the two relics |
-| **GY15** | Sound (the entrance's silent cues `mourner_*` too), canon in docs/STORY.md (its music plays since GY10) | GY14 |
+| **GY15** | Sound (the entrance's, the intro's and the fight's are in; the rest: "Sound" above), canon in docs/STORY.md (its music plays since GY10) | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 

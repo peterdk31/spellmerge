@@ -32,26 +32,27 @@ def card(path, letter, title, line, dim=False):
     im.save(path)
 
 
-boss = analyse.read(REPO / "audio/music/staff_graveyard/staff_graveyard.ogg")[:20 * RATE].copy()
-boss[-int(1.5 * RATE):] *= np.linspace(1, 0, int(1.5 * RATE))[:, None] ** 2
-sound, show, at = [], [], 0.0
-for name, (title, line) in SAYS.items():
-    x = analyse.read(OUT / f"{name}.wav")
-    heard = np.nonzero(np.abs(x).max(axis=1) > 10 ** (-58 / 20))[0]
-    x = x[:heard[-1]].copy()
-    x[-RATE:] *= np.linspace(1, 0, RATE)[:, None]
-    parts = [(x, name, title, line, False), (np.zeros((5 * RATE, 2)), name, "silence", "next: the boss's piece", True),
-             (boss, name, "The boss's piece", f"its first 20 seconds, to hear beside {name}", False), (np.zeros((3 * RATE, 2)), "", "", "", True)]
-    for k, (y, letter, t, l, dim) in enumerate(parts):
-        file = OUT / f"card_{name}{k}.png"
-        card(file, letter, t, l, dim)
-        print(f"{int(at // 60)}:{at % 60:04.1f}  {letter} {t} ({len(y) / RATE:.1f} s)")
-        sound.append(y), show.append((file, len(y) / RATE))
-        at += len(y) / RATE
-whole = np.concatenate(sound) * LOUDER
-print("peak", np.abs(whole).max())
-save(OUT / "all.wav", whole)
-(OUT / "cards.txt").write_text("".join(f"file '{f.resolve()}'\nduration {s:.3f}\n" for f, s in show) + f"file '{show[-1][0].resolve()}'\n")
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(OUT / "cards.txt"), "-i", str(OUT / "all.wav"),
-                "-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-crf", "24", "-g", "50", "-c:a", "aac", "-b:a", "128k", "-t", f"{at:.2f}",
-                "-movflags", "+faststart", str(OUT / "graveyard_music.mp4")], check=True)
+if __name__ == "__main__":
+    boss = analyse.read(REPO / "audio/music/staff_graveyard/staff_graveyard.ogg")[:20 * RATE].copy()
+    boss[-int(1.5 * RATE):] *= np.linspace(1, 0, int(1.5 * RATE))[:, None] ** 2
+    sound, show, at = [], [], 0.0
+    for name, (title, line) in SAYS.items():
+        x = analyse.read(OUT / f"{name}.wav")
+        heard = np.nonzero(np.abs(x).max(axis=1) > 10 ** (-58 / 20))[0]
+        x = x[:heard[-1]].copy()
+        x[-RATE:] *= np.linspace(1, 0, RATE)[:, None]
+        parts = [(x, name, title, line, False), (np.zeros((5 * RATE, 2)), name, "silence", "next: the boss's piece", True),
+                 (boss, name, "The boss's piece", f"its first 20 seconds, to hear beside {name}", False), (np.zeros((3 * RATE, 2)), "", "", "", True)]
+        for k, (y, letter, t, l, dim) in enumerate(parts):
+            file = OUT / f"card_{name}{k}.png"
+            card(file, letter, t, l, dim)
+            print(f"{int(at // 60)}:{at % 60:04.1f}  {letter} {t} ({len(y) / RATE:.1f} s)")
+            sound.append(y), show.append((file, len(y) / RATE))
+            at += len(y) / RATE
+    whole = np.concatenate(sound) * LOUDER
+    print("peak", np.abs(whole).max())
+    save(OUT / "all.wav", whole)
+    (OUT / "cards.txt").write_text("".join(f"file '{f.resolve()}'\nduration {s:.3f}\n" for f, s in show) + f"file '{show[-1][0].resolve()}'\n")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(OUT / "cards.txt"), "-i", str(OUT / "all.wav"),
+                    "-vf", "fps=10,format=yuv420p", "-c:v", "libx264", "-crf", "24", "-g", "50", "-c:a", "aac", "-b:a", "128k", "-t", f"{at:.2f}",
+                    "-movflags", "+faststart", str(OUT / "graveyard_music.mp4")], check=True)

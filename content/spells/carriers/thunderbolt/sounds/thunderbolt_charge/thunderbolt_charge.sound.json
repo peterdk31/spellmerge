@@ -1,54 +1,100 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 2020
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 600,
-				"to": 1800
-			},
-			"length": 0.24,
-			"gain": -5,
-			"amp": {
-				"attack": 0.2,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "saw",
-			"pitch": {
-				"from": 110,
-				"to": 330
-			},
-			"crush": 6,
-			"filter": {
-				"type": "band",
-				"from": 500,
-				"to": 1400,
-				"q": 1.1
-			},
-			"length": 0.24,
-			"gain": -9,
-			"amp": {
-				"attack": 0.18,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A thunderbolt's cast: the sky called down, a short charge-up crackle (stepped noise rising from 600 Hz to 1.8 kHz over a crushed saw buzz rising from 110 to 330 Hz through a band), under a 2.2 kHz lowpass, swelling over a fifth of a second into a cut, so it leads into the strike's own crack (`thunderbolt_crack`). It sits 8 dB under the family's level, as the other casts.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 2200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 32
+ },
+ "layers": [
+  {
+   "name": "gathering",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 4200
+   },
+   "count": 46,
+   "over": 0.36,
+   "bunch": 0.45,
+   "even": 1.4,
+   "gain": -13,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 5000,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "air",
+   "source": "painted",
+   "tone": [
+    [
+     60,
+     -6
+    ],
+    [
+     150,
+     0
+    ],
+    [
+     400,
+     -3
+    ],
+    [
+     1200,
+     -10
+    ],
+    [
+     5000,
+     -26
+    ]
+   ],
+   "depth": 0.9,
+   "rate": 38,
+   "share": 0.7,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.2,
+      0.35
+     ],
+     [
+      0.36,
+      1
+     ],
+     [
+      0.4,
+      0
+     ]
+    ]
+   },
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The air tightens before the strike: snaps coming faster, a low shudder swelling under them, cut off."
 }

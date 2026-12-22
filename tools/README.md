@@ -18,14 +18,50 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 - `tools/void_art.py`: the hub's deep void (hub awakening HA6, docs/milestones/hub-awakening.md, "The void"): its far layers' pictures in `art/tilesets/hub/` (the far stars' tile, a quarter of the colossal ring, the rings' glyphs, the far debris' slabs) and the near motes' mask (`void_motes_mask.png`, never drawn: the void off the island's baked floor and rock face, grown by a margin; drawn again after the hub's ground changes); `--check`.
 - `tools/platform_hashes.py run | play NAME --build DIR | compare LOG...`: exports and plays recorded runs on Linux, Windows (WSL) and web, naming the first tick, area and members where a platform parts from Linux (`tests/platforms/replay_hashes_runner.gd`). Writes only under `build/`.
 - Online: `tools/online_pair.sh [ticks]`, `tools/online_signal.sh`, `tools/online_room.sh [ticks]`, `tools/online_party.sh [ticks]` (Node 22+ for the last three): play the real game across processes and pass when every hash check agreed.
-- **The sound tools:** `tools/sound.py bake [recipe or id ...]` bakes `<id>.sound.json` recipes (in a folder of their own named `<id>`: `audio/sfx/<id>/` or a content item's `sounds/<id>/`; instruments in `audio/patches/<name>.patch.json`) with `sound_synth.py` and `sound_meter.py` (targets read from docs/STYLE.md, "Sound"). It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot) or `<id>.ogg` with a `loop=true` `.import` (held), and the folder's `assets.json`; unchanged audio and existing `.import` files are never rewritten. **Music** is `<track>.score.json` under `audio/music/<track>/`, rendered by `sound_score.py` into `<layer id>.ogg` layers. `sound.py sheet ... --out DIR` writes a contact sheet outside the repository. `sound.py check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty). Raise `GENERATOR` (and `VERSION` in `sound_score.py`) when the synth's sound changes.
+- **The sound tools** ("Sound" below): `tools/sound.py bake | sheet | measure | check`, and `tools/sound_compare.py <id ...> --out DIR` (a sound's files at a git ref, then as they are now, in one `.mp4`).
 - `tools/sound_fixtures.py bake | check`: the sound room's fixtures in `tests/sound_room/fixtures/<id>/`.
 - **Editor scripts** (`@tool`, allowed only here and in core/; AGENTS.md hard rule 4): `cover_preview.gd` (`CoverPreview`), `prop_stand_in.gd` (`PropStandIn`), `enemy_stand_in.gd` (`EnemyStandIn`), `item_stand_in.gd` (`ItemStandIn`), `socket_preview.gd` (`SocketPreview`). They never run in play: Flow takes them out of the room and reads only their `prop`, `enemy` or `item`.
+
+## Sound
+
+`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak or, in version 1, its top (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
+
+**Two engines,** by the recipe's `version` (`sound_engines.py`; both check with `sound_schema.py`): 2, `acoustic/`, for everything new; 1, `sound_synth.py` and `sound_score.py`, until the last old recipe is made again.
+
+| In `acoustic/` | What it has |
+| --- | --- |
+| `recipe.py`, `score.py`, `lines.py` | what a recipe, a score and a written line of music may say (their heads show the format) |
+| `materials.py`, `rooms.py`, `instruments.py` | the materials, the rooms, the instruments' keys: data |
+| `struck.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
+| `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
+| `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
+| `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
+| `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
+| `pieces.py` | what of the engine a recipe is played by |
+| `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |
+
+The same recipe gives the same samples (chance comes from `dsp.dice` with named keys, never the clock). **A sound is stale when a piece of the engine it is played by changes, and only then** (`pieces.py`): its hash has the checked recipe as the engine is handed it and the source of every function and value reached from it, the meters that set its level too, so a new source, instrument, room or effect, which is a new row in a table, makes nothing stale, and a change to a shared part names all that use it. A new table of kinds is listed in `pieces.TABLES`. **After changing `acoustic/`** run `python3 tools/test_acoustic_golden.py --write` (numpy; it says which reference sounds moved) and rebake what `sound.py check` names; a rebake that sounds the same rewrites only the hash. CI, which has no numpy, fails when either was forgotten.
+
+### Making a good sound
+
+1. **Say what it is, as a thing:** "a slab of ice cracks and its splinters settle", never "a bright sweep". Write that in `notes`.
+2. **Start from a whole blow** (`impact`, `shove`, `shot`, `lightning`): turn its knobs, set its `size`, and it may be done. Add what the thing is made of (`body`, `debris`, `breaks`, `chatter`) only where it must be told from another. Two to five layers. Every layer at `gain` 0 is equally loud, so gains are the balance.
+3. **Use events, never a steady noise:** a noise that runs on is heard as wind or static. A held sound is bouts with silence between (`chatter`, `breaks`). Real things do not start or end together: set `start` 10 to 40 ms apart.
+4. **Keep it low.** Pitch it half of what you first think. A sound heard many a second also takes a `high` in `master.eq` at 70 to 100 Hz, so twenty of them are no mud.
+5. **A little room** (`close` for the fight, `open`, `chamber` or `crypt` for something big; `mix` -14 to -20), and `limit` 13 to 15 so the blow stays a blow.
+6. **Variants** come from `vary` (`pitch` 0.05, `time` 0.05); a sound heard all the time also takes `each`.
+7. **Measure and compare:** `tools/sound.py measure <id> --pictures DIR` (numbers, and spectrograms), and `sound_compare.py` against main. A blow: attack under 15 ms, crest over 10 dB, centroid under about 400 Hz, most of it under 250 Hz. Then have someone listen: no number says whether it is good.
+
+**Music:** write a few sections of 8 to 16 bars that differ in who plays, and a `form` that brings the first back changed. Give one line at a time the melody. Mark every line's loudness and move it (`p < f`): the tone opens as it gets louder, and that is most of what sounds alive. Slur by writing notes with no rest between them; put rests where a player would breathe. `breath` 0.02 to 0.05 lets the tempo lean into phrases. Basses and cellos an octave apart, chords spread wide and low, nothing below E1. Pan as an orchestra sits: basses and cellos right, violas and horns left, brass and drums at the back (`send` up).
+
+**A new source** is a function `(layer, n, pitch, time, r) -> samples` in the module it belongs to, a row in `render.SOURCES`, its keys in `recipe.SOURCES`, a reference in `test_acoustic_golden.py` and a test of what it promises in `test_acoustic.py` (`BlockTest`). A new instrument is the same with a row in `instruments.DEFAULTS` and in `players.PLAYERS` (and `players.STRUCK` if it is struck). **Name it as no recipe key is named** (never `high`, `gain` or `seed`): a row is played by whoever says its key.
+
+**How long it takes:** on four cores, everything made so far takes about five minutes; an effect a second or two, a 90-second track one and a half to two minutes.
 
 ## Contract
 
 - Tools only read the repository and report, or write the files they are asked for (`atlas.py` its out file, `pixel_grid.py` a grid's SVGs, `font_art.py` the font's sheet and metrics, `ground_shape.py` and `magic_field.py` the named shapes' ground, `void_art.py` the hub's void, `folk_art.py` the folk's looks and their cage's, `sound.py bake` each recipe's own folder then Godot's import, `sheet` only outside the repository). They never change anything else, push or open PRs.
-- They depend on git and Python 3.10 or newer, standard library only, nothing else (`ptest.sh` also needs bash and the pinned Godot). Only `sound.py bake` and `sheet` need ffmpeg (libvorbis; the video libx264 and aac); a bake without it stops and says what to install; `sound.py check` and every test need only Python.
+- They depend on git and Python 3.10 or newer, standard library only, nothing else (`ptest.sh` also needs bash and the pinned Godot). Rendering a version 2 sound also needs numpy (`sound.py bake`, `sheet`, `measure`, `sound_compare.py`); checking one does not, so CI needs none. Only `sound.py bake`, `sheet` and `measure` and `sound_compare.py` need ffmpeg (libvorbis; the video libx264 and aac); a bake without it stops and says what to install; `sound.py check` and every test need only Python (the tests that render version 2 skip themselves without numpy: run them with it after changing `acoustic/`).
 - Pipeline Python lives in `ci/smbot/` (owner-only); `check.sh` is a thin wrapper around it.
 - They work in any clone with an `origin` remote, and still run on the local copy when they can't fetch.
 - Generated art and ground are deterministic: the same inputs give the same bytes.
@@ -55,7 +91,7 @@ Each problem is printed as rule, file and line, what is wrong and how to fix it.
 
 ## Tests
 
-`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_synth.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_golden.py`, `test_sound_hashes.py`, `test_sound_score.py`, `test_sound_fixtures.py`.
+`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_synth.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_golden.py`, `test_sound_hashes.py`, `test_sound_score.py`, `test_sound_fixtures.py`, `test_acoustic.py`, `test_acoustic_golden.py`.
 
 ```sh
 tools/check.sh                              # your change, as an outside contributor
@@ -66,7 +102,7 @@ PYTHONPATH=ci python3 -m unittest discover -s ci/tests -t ci   # the rules' own 
 ## Rating questions
 
 - Does it only read and report, with no side effects on the checkout or GitHub?
-- Does it run with just git and Python 3.10+ (and ffmpeg, only to bake sound), and keep working offline?
+- Does it run with just git and Python 3.10+ (and ffmpeg and numpy, only to bake sound), and keep working offline?
 - Does it give the same answer as the `rules` check in CI?
 
 History and reasons: [docs/history/tools-README.md](../docs/history/tools-README.md).

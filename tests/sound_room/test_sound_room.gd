@@ -201,6 +201,16 @@ func test_the_game_names_no_sound_without_a_file() -> void:
 	check(room.count_of(SoundRoomScript.State.HEARD) >= 63, "the game's sounds are listed: %d" % room.count_of(SoundRoomScript.State.HEARD))
 
 
+## A track waiting for its place (`SoundNames.WAITING_MUSIC`) has its file and a row that plays it, and
+## no data names it yet: one that is used is off the list.
+func test_waiting_music_is_heard_and_not_used_yet() -> void:
+	_open()
+	for id: StringName in SoundNames.WAITING_MUSIC:
+		var row: SoundRoomScript.Row = room.row_of.get(id) as SoundRoomScript.Row
+		check(row != null and row.state == SoundRoomScript.State.HEARD and row.kind == SoundNames.Kind.MUSIC, "%s has its file and a row" % id)
+		check_equal(row.where, "music of %s" % SoundNames.WAITING_MUSIC[id], "%s waits: take it off WAITING_MUSIC once it is used" % id)
+
+
 ## The one-shots Feel plays by its own constant (not from data) are named by `SoundNames.feel_names`:
 ## regression for MP7's `islet_rise` and MP8's `folk_freed`, which came with their files but were
 ## left out of that list, so their rows were red ("no data names it").

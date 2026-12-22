@@ -1,26 +1,114 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.45,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.08,
-		"seed": 202
-	},
-	"layers": [
-		{
-			"patch": "frost_glass",
-			"gain": 0
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 2800
-	},
-	"notes": "Frost's hint on a cast: one low struck bell of glass, frost's own voice. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.62,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 41
+ },
+ "layers": [
+  {
+   "name": "takes",
+   "source": "breaks",
+   "pitch": {
+    "from": 650,
+    "to": 3600
+   },
+   "count": 30,
+   "over": 0.24,
+   "bunch": 1.5,
+   "even": 0.9,
+   "gain": -9,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 5200,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "ice",
+   "pitch": 310,
+   "hardness": 0.55,
+   "ring": 0.35,
+   "gain": -3
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 120,
+   "to": 66,
+   "fall": 0.02,
+   "ring": 0.22,
+   "rough": 0.4,
+   "gain": -4
+  },
+  {
+   "name": "shiver",
+   "source": "painted",
+   "tone": [
+    [
+     200,
+     -22
+    ],
+    [
+     900,
+     -6
+    ],
+    [
+     2200,
+     0
+    ],
+    [
+     5000,
+     -6
+    ],
+    [
+     12000,
+     -24
+    ]
+   ],
+   "fall": [
+    [
+     200,
+     0.2
+    ],
+    [
+     2200,
+     0.24
+    ],
+    [
+     9000,
+     0.1
+    ]
+   ],
+   "attack": 0.03,
+   "depth": 1.1,
+   "rate": 46,
+   "sparse": 0.8,
+   "gain": -16
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.4,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 3,
+  "limit": 15
+ },
+ "gain": -4,
+ "notes": "Frost on a cast: water taken by ice all at once. Small cracks running out from one place, a slab giving a low knock."
 }

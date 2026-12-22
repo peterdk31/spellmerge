@@ -22,6 +22,12 @@ const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 
+## Music finished before its place is built, and what it waits for: heard here, and no file nothing names.
+## When the place's data names a track, its line here goes (a test says so).
+const WAITING_MUSIC: Dictionary[StringName, String] = {
+	&"staff_graveyard": "the graveyard of the fallen staffs, a boss's place still to be built",
+}
+
 ## How a sound is played: a one-shot (SFX), held while its moment lasts (SFX), a layer of a music
 ## track (MusicDuck), a room's bed loop or one of its accents (Ambience), or a menu's sound (UI).
 enum Kind { ONE_SHOT, HELD, MUSIC, BED, ACCENT, UI }
@@ -93,6 +99,11 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 				var room := resource as RoomBase
 				_read_track(room.music, "room %s" % room.id)
 				_read_bed(room.ambience, "room %s" % room.id)
+	for id: StringName in WAITING_MUSIC:
+		if not kinds.has(id):
+			var track := MusicTrack.new()
+			track.layers = [id]
+			_read_track(track, WAITING_MUSIC[id])
 
 
 ## Every named id, in id order.

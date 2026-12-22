@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:ef1c8a19b6129bba0bcc51a8e2dcb4e3c05c93b90c21931cc939e079ffd919f4",
-			"audio_hash": "sha256:a7b303278f4e8641edb88d97ec401a5f086ec9a815b04ad07092b3958f1d9b3b",
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
+			"audio_hash": "sha256:fa06956fa2f69e1f419ee2eac2f98a4d2a8e9641f634c1f8dec8f5c23a7f97f8",
 			"loudness": -30.0,
-			"peak": -18.1
+			"peak": -11.7
 		},
 		{
 			"path": "content/spells/elements/frost/sounds/frost_hint/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:ef1c8a19b6129bba0bcc51a8e2dcb4e3c05c93b90c21931cc939e079ffd919f4",
-			"audio_hash": "sha256:7ba3fd51dfdb946456b2ca16de70beade0e1343a2f9cc4ec284a0a06d64ed898",
-			"loudness": -29.6,
-			"peak": -18.2
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
+			"audio_hash": "sha256:7d00d33f3ca772a2c005a346e4f5248ead11c943d36ef600318d12f09a28313b",
+			"loudness": -30.0,
+			"peak": -10.6
 		},
 		{
 			"path": "content/spells/elements/frost/sounds/frost_hint/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:ef1c8a19b6129bba0bcc51a8e2dcb4e3c05c93b90c21931cc939e079ffd919f4",
-			"audio_hash": "sha256:167c3d760a8da1d48c694db841822f6083f7c67d961449397be0ed1eafd8ff7f",
-			"loudness": -30.7,
-			"peak": -18.3
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
+			"audio_hash": "sha256:35323bab4c4fe1b31598d731c4be2a203b5ccb24c97d6018c8e4cb3ad2783310",
+			"loudness": -30.0,
+			"peak": -9.6
 		},
 		{
 			"path": "content/spells/elements/frost/sounds/frost_hint/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:ef1c8a19b6129bba0bcc51a8e2dcb4e3c05c93b90c21931cc939e079ffd919f4",
-			"audio_hash": "sha256:c84d784426474d3e521ecc7b2a2001899db5d6c12fecdbd2f642cc72a7aa5ed9",
-			"loudness": -29.7,
-			"peak": -18.1
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
+			"audio_hash": "sha256:2e23152da4dc598d883b8560fece4286983b68e94f53718212184f856743d9ff",
+			"loudness": -30.0,
+			"peak": -11.2
 		}
 	]
 }

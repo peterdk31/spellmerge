@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/pulse/sounds/pulse_hit/pulse_hit.sound.json",
-			"recipe_hash": "sha256:399fdacf019a12430819a4b60bcce6c7de016090b0b28d20b3091def6bc38a87",
-			"audio_hash": "sha256:2bf47ba110ae2b18c38ec0334738184664305a2d145d580e305308df7103cf33",
-			"loudness": -33.6,
-			"peak": -14.6
+			"recipe_hash": "sha256:5a374227c25c54f3cd0bc7e7a41a88c2b101cbf8e1593936b9c7fd330a38298a",
+			"audio_hash": "sha256:0b34fa55a5fc2a09fe3b4cefa5a8dd5af50d5852b91b0560d946101f7e8d83f4",
+			"loudness": -34.0,
+			"peak": -13.3
 		},
 		{
 			"path": "content/spells/carriers/pulse/sounds/pulse_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/pulse/sounds/pulse_hit/pulse_hit.sound.json",
-			"recipe_hash": "sha256:399fdacf019a12430819a4b60bcce6c7de016090b0b28d20b3091def6bc38a87",
-			"audio_hash": "sha256:e4911d0bc54e9138cd402aabb698eaef1bfaadc92868c44c6e0bec35f5c83f0e",
-			"loudness": -32.6,
-			"peak": -11.8
+			"recipe_hash": "sha256:5a374227c25c54f3cd0bc7e7a41a88c2b101cbf8e1593936b9c7fd330a38298a",
+			"audio_hash": "sha256:2389acca397d474a4ae08e294594f84874f2305fac58ff8c703cf02b2550d756",
+			"loudness": -34.0,
+			"peak": -12.3
 		},
 		{
 			"path": "content/spells/carriers/pulse/sounds/pulse_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/pulse/sounds/pulse_hit/pulse_hit.sound.json",
-			"recipe_hash": "sha256:399fdacf019a12430819a4b60bcce6c7de016090b0b28d20b3091def6bc38a87",
-			"audio_hash": "sha256:6089cb374b27c7ceb1b1d1d73801cf57f1f6244e18e97ad0739018472258993f",
-			"loudness": -32.9,
-			"peak": -13.9
+			"recipe_hash": "sha256:5a374227c25c54f3cd0bc7e7a41a88c2b101cbf8e1593936b9c7fd330a38298a",
+			"audio_hash": "sha256:83ad156d5c8b06cba8350ac7a49dabfc9534a1b7a2a6506cd1d12445a6a7f8f4",
+			"loudness": -34.0,
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/carriers/pulse/sounds/pulse_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/pulse/sounds/pulse_hit/pulse_hit.sound.json",
-			"recipe_hash": "sha256:399fdacf019a12430819a4b60bcce6c7de016090b0b28d20b3091def6bc38a87",
-			"audio_hash": "sha256:3c5b855e87e4a1333d2cff8df13c34f2eac6551bf921e7d7f25b7f95b89c3a81",
-			"loudness": -33.0,
-			"peak": -13.2
+			"recipe_hash": "sha256:5a374227c25c54f3cd0bc7e7a41a88c2b101cbf8e1593936b9c7fd330a38298a",
+			"audio_hash": "sha256:efec1a03894ba08b477488c37b0ebe57adf900a7e15b3dc659b2b5e0e0fef724",
+			"loudness": -34.0,
+			"peak": -12.2
 		}
 	]
 }

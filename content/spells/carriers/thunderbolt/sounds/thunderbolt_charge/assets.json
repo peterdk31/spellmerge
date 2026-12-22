@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:31233243dacf29829a859c6ebbe4e6d69ed16312a03b16d0c2614293655139d6",
-			"audio_hash": "sha256:e366030a58fd23be3648b084dd249aa219426dc1a9c6cae9ac9bdba39ebd0c29",
-			"loudness": -33.7,
-			"peak": -16.8
+			"recipe_hash": "sha256:218a294e577d3db229fb4d48e0f38589702a5e49f790a70fe1b8f58d2b030d36",
+			"audio_hash": "sha256:17f06e66f9fe3fd51f24473d8061f2930379f19bb4201f53e9694706083b687c",
+			"loudness": -33.0,
+			"peak": -16.0
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:31233243dacf29829a859c6ebbe4e6d69ed16312a03b16d0c2614293655139d6",
-			"audio_hash": "sha256:f4acf2661ef6b5624a7c0e1c1cfc3fb17e4748a4c569030c9aa2b50b1dea544b",
-			"loudness": -33.9,
-			"peak": -17.2
+			"recipe_hash": "sha256:218a294e577d3db229fb4d48e0f38589702a5e49f790a70fe1b8f58d2b030d36",
+			"audio_hash": "sha256:c27f30bb805ab9f7d228deb756913ba0a9d3c1a796871a2a0df532077feddc0f",
+			"loudness": -33.0,
+			"peak": -12.0
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:31233243dacf29829a859c6ebbe4e6d69ed16312a03b16d0c2614293655139d6",
-			"audio_hash": "sha256:f7aea1c06ecd3535b93f6ddabb96ca28f717d4dc8f91b1870781043d1398df1a",
-			"loudness": -34.3,
-			"peak": -16.8
+			"recipe_hash": "sha256:218a294e577d3db229fb4d48e0f38589702a5e49f790a70fe1b8f58d2b030d36",
+			"audio_hash": "sha256:045bae88a2ee19bf68371f1e9d81fb5a20eacb633cbe20e0adeaa966a6bdd913",
+			"loudness": -33.0,
+			"peak": -15.8
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:31233243dacf29829a859c6ebbe4e6d69ed16312a03b16d0c2614293655139d6",
-			"audio_hash": "sha256:756c34e67d2c84c64bf96def49e9e13824fa112fef094230bbe47527fc5ebae9",
-			"loudness": -34.0,
-			"peak": -16.3
+			"recipe_hash": "sha256:218a294e577d3db229fb4d48e0f38589702a5e49f790a70fe1b8f58d2b030d36",
+			"audio_hash": "sha256:59d76a73a491a1b92306c22c95ebfef99ebb613c909b706670a955d3d1efe970",
+			"loudness": -33.0,
+			"peak": -14.4
 		}
 	]
 }

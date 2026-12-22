@@ -1,80 +1,36 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.34,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 611
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 500,
-				"q": 1.4,
-				"to": 1600
-			},
-			"length": 0.3,
-			"gain": -4,
-			"amp": {
-				"attack": 0.03,
-				"shape": "arch",
-				"power": 1.4
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"q": 2.0,
-				"to": 1400
-			},
-			"start": 0.06,
-			"length": 0.22,
-			"gain": -9,
-			"amp": {
-				"attack": 0.02,
-				"shape": "arch",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1300,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.08
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.05
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.03
-				}
-			],
-			"start": 0.0,
-			"length": 0.08,
-			"gain": -9,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		}
-	],
-	"notes": "A chakram's throw: the ring leaving the staff with one bright ring of steel (inharmonic partials at 1700 Hz), then the whirr of a spinning blade cutting the air, a band of noise rising 500 to 1600 Hz with a thinner, higher one over it.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1900
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 17
+ },
+ "layers": [
+  {
+   "source": "shove",
+   "sharp": 0.7,
+   "weight": 0.15,
+   "size": 0.95
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 40
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Chakram is thrown: a sliding shove of air, longer than the Bolt's, as a ring turns away."
 }

@@ -146,6 +146,7 @@ const EVENTS: Dictionary = {
 	&"body_fell": [["actor", TYPE_INT]],
 	&"body_returned": [["actor", TYPE_INT], ["at", TYPE_VECTOR2]],
 	&"enemy_standing": [["enemy", TYPE_OBJECT]],
+	&"adds_dismissed": [["actor", TYPE_INT], ["key", TYPE_INT]],
 	&"adds_requested": [["actor", TYPE_INT], ["adds", TYPE_OBJECT], ["key", TYPE_INT], ["wave", TYPE_BOOL]],
 	&"crumble_requested": [["actor", TYPE_INT]],
 	&"burst_requested": [["actor", TYPE_INT], ["phase", TYPE_INT]],

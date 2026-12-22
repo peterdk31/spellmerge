@@ -1295,6 +1295,13 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	return _job_casts.cast_staff(actor, staff, origin, direction, mana, walk)
 
 
+## Every live spell of `actor` ends now, quietly, and it plays on with its staffs as they are (a phase
+## that clears the air, `EnemyPhase.clears_air`): its casts winding up fizzle; its waiting launches,
+## held carriers, every carrier's rows (beams, totems...) and its shots in the air go.
+func clear_air(actor: int) -> void:
+	_job_casts.clear_air(actor)
+
+
 ## `actor`'s winding casts leave no more and its staffs are free (a new driver took the body: the
 ## cast was the old one's; docs/milestones/cast-timing.md).
 func cancel_winds(actor: int) -> void:

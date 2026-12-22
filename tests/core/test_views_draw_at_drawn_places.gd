@@ -39,7 +39,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/body_sounds.gd": [1, "whether a body's music is heard: a sound"],
 	"res://gameplay/feel/source_motes.gd": [1, "a source that is no body"],
 	"res://gameplay/feel/near_bodies.gd": [1, "which bodies are near the views: a cull, with a margin"],
-	"res://gameplay/feel/carried_lights.gd": [3, "the row's staff tip, and a lamp, moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
+	"res://gameplay/feel/carried_lights.gd": [3, "the row's staff tip and a body's lamp, each moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
 	"res://hud/panels/player_panel/cast_strip.gd": [1, "a panel's controls, no body"],
 	"res://hud/panels/player_panel/player_panel.gd": [3, "a panel's controls, no body"],
 	"res://gameplay/feel/loot_markers.gd": [1, "whether a body is within reach of a mark: a test of reach"],

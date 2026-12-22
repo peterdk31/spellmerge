@@ -536,6 +536,7 @@ func _ready() -> void:
 	events.run_biome_chosen.connect(_on_run_biome_chosen)
 	events.run_prop_placed.connect(_on_run_prop_placed)
 	events.adds_requested.connect(_on_adds_requested)
+	events.adds_dismissed.connect(_on_adds_dismissed)
 	events.burst_requested.connect(_on_burst_requested)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
@@ -2127,6 +2128,18 @@ func _on_adds_requested(actor: int, entry: EnemyAdds, key: int, wave: bool) -> v
 		_stand_adds(caller, entry, key, wave)
 
 
+## The body `actor` lets go of the adds of its entry `key` (`adds_dismissed`): those standing crumble
+## (`_crumble_orphans`), those to come do not.
+func _on_adds_dismissed(actor: int, key: int) -> void:
+	var caller: Actor = _enemy_of(actor)
+	if caller == null:
+		return
+	adds.dismiss(caller, key)
+	if adds_calls.drop(caller, key):
+		adds.changed = true
+	_tell_callers()
+
+
 ## The body `actor` bursts into the adds of its phase `phase` (`burst_requested`, `EnemyPhase.bursts`):
 ## each entry's burst stands as `adds_requested` stands one, and the pieces of the entries that stay
 ## are its line (`bursts`); if any piece stood, the body is marked `bursting` and crumbles, its payoff
@@ -2275,7 +2288,7 @@ func _leave_prop(add: Actor) -> void:
 
 
 ## As an add stood or went (or a call ended), every body that calls adds is told of its own: how many of
-## each entry of its phase live or are to come (`Phases.count_adds`), and the element it is lent
+## each entry of its phase live or are to come (`Phases.count_adds`), and the elements it is lent
 ## (`Caster.lend`).
 func _tell_callers() -> void:
 	if not adds.changed:

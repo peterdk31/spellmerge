@@ -155,6 +155,13 @@ func _lc_leave(tag: int, every: bool) -> void:
 		i -= 1
 
 
+## Every live carrier of `actor`'s cards leaves (`Spells.clear_air`).
+func _lc_leave_actor(actor: int) -> void:
+	for i in range(rt._lc_count - 1, -1, -1):
+		if SpellTag.caster_of(_lc_tag[i]) == actor:
+			_lc_remove(i)
+
+
 ## The entity with `key` (`entity_key`) of `tag` ended: its entries leave, and no other entity's
 ## of that tag (each totem is its own body).
 func _lc_leave_key(tag: int, key: int) -> void:

@@ -251,6 +251,23 @@ func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	lamp.free()
 
 
+## Between two ticks a body is drawn on its way (core/actors/drawn_places.gd): its lamp's light with it.
+func test_a_lamp_lights_where_its_body_is_drawn() -> void:
+	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
+	var lamp := BodyLamp.new()
+	lamp.position = Vector2(0.0, -30.0)
+	ghost.add_child(lamp)
+	var view: ActorsView = _world.table.view
+	var ids := PackedInt32Array([ghost.id])
+	view.drawn.turn(view, ids, 1)
+	ghost.set_place(Vector2(304.0, 80.0))
+	view.drawn.turn(view, ids, 1)
+	view.drawn.follow(view, ids, 1, 0.5)
+	check_equal(ghost.seen.place_seen(), Vector2(302.0, 80.0), "drawn half way")
+	_lamps_settle()
+	check((_row(0)[0] as Vector2).is_equal_approx(Vector2(302.0, 50.0)), "its light is there too: %s" % _row(0)[0])
+
+
 func test_more_lamps_than_there_are_rows_are_left_out() -> void:
 	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
 	for i in CarriedLightsScript.LAMPS + 3:

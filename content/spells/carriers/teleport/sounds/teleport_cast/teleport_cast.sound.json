@@ -1,48 +1,58 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.15400000000000003,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 215
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 170,
-				"to": 330
-			},
-			"length": 0.066,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 800,
-				"q": 0.6,
-				"to": 296.0
-			},
-			"length": 0.08800000000000001,
-			"gain": -3,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A teleport's cast: a pop that rises (170 to 330 Hz), as the body leaves. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.36,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 813
+ },
+ "layers": [
+  {
+   "name": "shuts",
+   "source": "shock",
+   "last": 0.0055,
+   "edge": 0.00012,
+   "rough": 0.3,
+   "gain": 0
+  },
+  {
+   "name": "clap",
+   "source": "shot",
+   "sharp": 0.55,
+   "weight": 0.3,
+   "dry": 1,
+   "size": 1.0,
+   "gain": 3
+  },
+  {
+   "name": "fills",
+   "source": "push",
+   "from": 190,
+   "to": 58,
+   "fall": 0.028,
+   "ring": 0.18,
+   "rough": 0.4,
+   "start": 0.004,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "Somebody is gone from where they stood: the air claps shut on the empty place, once, hard and dry."
 }

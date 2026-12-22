@@ -85,6 +85,17 @@ func reset_actor(actor: int) -> void:
 			_others.erase(key)
 
 
+## The moves under way of shots that cards of `actor` made pay nothing off (`Spells.clear_air`), and
+## its bodies' answers no more (`reset_actor`).
+func clear_actor(actor: int) -> void:
+	reset_actor(actor)
+	for i in range(_mv_count - 1, -1, -1):
+		if SpellTag.caster_of(_mv_tag[i]) == actor:
+			var tag: int = _mv_tag[i]
+			_remove(i)
+			kit.shot_ended(tag)
+
+
 ## The body of the actor `body` was asked for a move that strikes where it lands, at `goal`
 ## (`CarrierMove.launch`): kept until that move, and any other such move of the body, has ended.
 func aim_goal(body: int, goal: Vector2) -> void:
@@ -146,15 +157,20 @@ func step(delta: float) -> void:
 		var tag: int = _mv_tag[i]
 		var at: Vector2 = _mv_at[i]
 		var heading: Vector2 = _mv_heading[i]
-		_mv_count -= 1
-		_mv_slot[i] = _mv_slot[_mv_count]
-		_mv_seq[i] = _mv_seq[_mv_count]
-		_mv_tag[i] = _mv_tag[_mv_count]
-		_mv_left[i] = _mv_left[_mv_count]
-		_mv_heading[i] = _mv_heading[_mv_count]
-		_mv_at[i] = _mv_at[_mv_count]
+		_remove(i)
 		end(tag, at, heading, shot if alive else SpellRuntime.CASTER_POINT)
 		kit.shot_ended(tag)
+
+
+## Takes the shot move `i` off the list (the last one takes its place).
+func _remove(i: int) -> void:
+	_mv_count -= 1
+	_mv_slot[i] = _mv_slot[_mv_count]
+	_mv_seq[i] = _mv_seq[_mv_count]
+	_mv_tag[i] = _mv_tag[_mv_count]
+	_mv_left[i] = _mv_left[_mv_count]
+	_mv_heading[i] = _mv_heading[_mv_count]
+	_mv_at[i] = _mv_at[_mv_count]
 
 
 ## A move by the carrier `tag` ended at `at`: it is shown ending there (`carrier_ended`, its card's

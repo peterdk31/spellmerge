@@ -140,7 +140,7 @@ func _step_lamps(delta: float) -> void:
 		_lamp_id[slot] = lamp.get_instance_id()
 		_lamp_want[slot] = lamp.strength * lamp.level * (body.seen.fade_shown() if body != null else 1.0)
 		_lamp_whole[slot] = maxf(lamp.strength, OUT)
-		# Carried where its body is drawn, as a staff's tip is.
+		# Where its body is drawn, as the staffs' tips above.
 		_lamp_at[slot] = lamp.global_position + (body.seen.place_seen() - body.global_position if body != null else Vector2.ZERO)
 		_lamp_ground[slot] = lamp.ground
 		_lamp_reach[slot] = lamp.reach

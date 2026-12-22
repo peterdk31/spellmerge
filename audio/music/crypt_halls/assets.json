@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/crypt_halls/crypt_halls.score.json",
-			"recipe_hash": "sha256:dbf49caaba338ef2f2de4360f8cbb8c031b54b92df376fd0408b4488561c2b22",
-			"audio_hash": "sha256:d985526ea1842999b16c2f4909a5a2a88c3f30e8a44ace4764d8dc3abc6037d1",
+			"recipe_hash": "sha256:fac28e651b906519f04872aea1dfad80c3e10142912f05a08f89fd5051476b32",
+			"audio_hash": "sha256:4795e87dc02941dd8976318ae464fb5b36e3ed8f4846c8eb78f982e7233d434b",
 			"loudness": -23.0,
-			"peak": -7.7
+			"peak": -5.6
 		}
 	]
 }

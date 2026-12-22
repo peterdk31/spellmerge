@@ -24,7 +24,7 @@ func before_each() -> void:
 	reg.base.scan()
 	own(reg.base)
 	own(reg)
-	for id: StringName in [&"bolt_hit", &"fire_hint", &"fire_hit", &"frost_hint", &"storm_hint", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum"]:
+	for id: StringName in [&"bolt_hit", &"fire_hit", &"frost_hit", &"storm_hit", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum"]:
 		reg.known[id] = true
 	fx = Fixture.new(root, 1)
 	feel = fx.with_feel() as FeelScript

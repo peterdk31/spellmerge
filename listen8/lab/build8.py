@@ -1,3 +1,4 @@
+import src8  # first, so the engine is the worktree one
 import build6 as b6; from build6 import *; import src8; from src8 import one,play,TUNE
 O=pathlib.Path('/tmp/claude-0/s/502369666628/scratchpad/listen8'); O.mkdir(exist_ok=True); b6.OUT=O
 R_=lambda d,v=1:st(render.sound(recipe.validate(d,{}),v))

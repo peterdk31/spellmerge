@@ -21,6 +21,26 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 - Every sound plays through the Audio service (core/audio) on its bus of `default_bus_layout.tres`: music on `MusicDuck`, effects on `SFX`, rooms on `Ambience`, menus on `UI`.
 - A held sound loops while its moment lasts; a track's layers start together, so make them the same length. Ambience ids start `amb_`.
 
+## How soon a sound is heard
+
+A cast or a hit must sound as it is seen (the owner, 2026-12-22). What core/audio does for it:
+
+- **A placed voice (but a bed's accent) starts in the call that plays it** (`PlacedVoice`). Godot's `AudioStreamPlayer2D.play()` alone waits for its next physics step, up to a drawn frame later.
+- **A voice plays a variant's own `.ogg`** (`SoundVariants` picks it and its jitter), never the `AudioStreamRandomizer` (but for a bed's accents). In a browser an `.ogg` plays as a sample, at once; Godot has to mix a randomizer itself, behind the web's 50 ms buffer.
+- **Every effect is loaded, and on the web decoded, behind the first loading screen** (`sound_warmup.gd`, a LoadTask in `Flow.play_tasks`): everything but `music/` and `ambience/`. So keep an effect or a held loop under 10 s (a test holds it): decoded, a second is about 0.35 MB of the browser's memory, 165 MB for all of them (2026-12-22).
+- **Music and the rooms' beds are streamed** (`PLAYBACK_TYPE_STREAM`), or a browser would decode each whole on the main thread as it starts, and the game stands still. They go through the 50 ms buffer, which nobody hears in a bed. Leave `audio/driver/output_latency.web` at Godot's 50: lower risks crackling, and nothing that must be on time goes through it.
+- A recipe's own attack counts too: a cast or a hit should reach its loudness within a few milliseconds.
+
+What is left is the machine's: the browser's and the system's own buffers, and the headphones. Bluetooth ones add 100 to 200 ms. To tell in ten seconds: play with the computer's speakers or a wired headphone; if the delay goes, it was the headphones.
+
+## How loud a sound is
+
+A file is baked to its family's level (docs/STYLE.md, "Sound"), and the game keeps the balance between the families (the owner, 2026-12-22):
+
+- **A placed sound in the middle of the picture plays at its own level** (`PlacedVoice.MIDDLE`): Godot's pan takes 6 dB off there, and it is put back. Don't make up for it in a file or a call.
+- **Everything plays 3 dB down together** (`HEADROOM`, `core/audio/buses.gd`): room for a crowd, since a browser's samples pass no limiter. Measured with four players' spells in a full room over the fight's music, 19 s: no second over full scale, the loudest twentieth at -0.6 dB (at 0 dB down, 47% of the seconds went over).
+- A crowd has all 12 one-shot voices busy, so another effect takes a voice, not room. Held loops (16) do add: keep many alike to one or two loops.
+
 ## Allowed files
 
 `.ogg` audio, plus Godot's `.import` files, `.license` files and the manifest; and for generated sound a recipe (`<id>.sound.json`), the `AudioStreamRandomizer` of its variants (`<id>.tres`), a sound folder's `assets.json`, shared instruments (`patches/<name>.patch.json`) and a music track's score (`<track>.score.json`). Limits: **5 MB per `.ogg`**, 1 MB for anything else.

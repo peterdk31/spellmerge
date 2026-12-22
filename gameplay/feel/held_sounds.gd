@@ -134,7 +134,7 @@ func volume_of(caster: int, id: StringName) -> float:
 	for i in count:
 		if _caster[i] == caster and _id[i] == id:
 			var voice: AudioStreamPlayer2D = audio.held.voice_of(_handle[i])
-			return voice.volume_db if voice != null else NAN
+			return PlacedVoice.level_of(voice) if voice != null else NAN
 	return NAN
 
 

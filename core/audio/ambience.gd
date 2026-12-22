@@ -73,6 +73,9 @@ func _exit_tree() -> void:
 func _bed_player() -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.bus = bus
+	# Mixed, never a browser's sample: a sample is decoded whole on the main thread as it starts, a
+	# long one for up to half a second (audio/README.md, "How soon a sound is heard").
+	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	player.volume_db = linear_to_db(0.0)
 	add_child(player)
 	return player
@@ -124,7 +127,7 @@ func play_accent(stream: AudioStream, at: Vector2, volume: float, pitch: float) 
 	var voice: AudioStreamPlayer2D = _voices[used]
 	_next_voice = (_next_voice + 1) % ACCENT_VOICES
 	voice.stream = stream
-	voice.volume_db = volume
+	PlacedVoice.set_level(voice, volume)
 	voice.pitch_scale = pitch
 	voice.global_position = at
 	if audible:

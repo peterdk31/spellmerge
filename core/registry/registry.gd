@@ -192,6 +192,11 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	set_process(not _unloaded.is_empty())
 
 
+## The file of the sound `id` ("" for none).
+func sound_path(id: StringName) -> String:
+	return _sound_paths.get(id, "")
+
+
 ## Every sound id with a file, in id order (the sound room lists them, tests/sound_room).
 func sound_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []

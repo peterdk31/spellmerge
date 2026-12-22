@@ -1,68 +1,67 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.13999999999999999,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 316005
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 550,
-				"q": 0.6,
-				"to": 253.0
-			},
-			"length": 0.096,
-			"gain": -4,
-			"amp": {
-				"attack": 0.014,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 100,
-				"to": 79.0
-			},
-			"length": 0.072,
-			"gain": -10,
-			"amp": {
-				"attack": 0.015,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 450,
-				"to": 193.5
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6
-			},
-			"length": 0.072,
-			"gain": -4,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A wall's hit: a coarse snow, its grain low and thick. It sits 10 dB under the family's level (gain -10): hits come many a second, and a short sound reads low on the meter, so this keeps it a soft patter under the casts.",
-	"gain": -10,
-	"fx": {
-		"lowpass": 1200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.34,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 820
+ },
+ "layers": [
+  {
+   "name": "thud",
+   "source": "impact",
+   "weight": 0.7,
+   "dry": 0.9,
+   "size": 0.95
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "stone",
+   "pitch": 112,
+   "hardness": 0.34,
+   "ring": 0.8,
+   "gain": -3
+  },
+  {
+   "name": "grit",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 330,
+    "to": 1200
+   },
+   "count": 7,
+   "over": 0.16,
+   "bunch": 1.4,
+   "hardness": 0.5,
+   "ring": 0.5,
+   "start": 0.04,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   },
+   {
+    "type": "high_shelf",
+    "hz": 800,
+    "gain": -5
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -9,
+ "notes": "A body runs into the wall: flesh on a slab that does not move, and a little grit shaken off it."
 }

@@ -1,74 +1,105 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.9,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.05,
-		"seed": 50505
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 200,
-				"q": 0.7,
-				"to": 900.0
-			},
-			"length": 0.4,
-			"gain": -4,
-			"amp": {
-				"attack": 0.3,
-				"shape": "perc",
-				"power": 1.3
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 90,
-				"to": 38
-			},
-			"start": 0.38,
-			"length": 0.5,
-			"gain": 0,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 420,
-				"to": 160.0
-			},
-			"filter": {
-				"type": "low",
-				"from": 700,
-				"q": 0.6
-			},
-			"start": 0.38,
-			"length": 0.14,
-			"gain": -7,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 2.4
-			}
-		}
-	],
-	"notes": "A hole collapsing: a swell drawn in (0.38 s), then a dull thump (90 to 38 Hz) with a short crunch. Void's voice: quiet and a little rude, so 4 dB under the family's level.",
-	"gain": -4,
-	"fx": {
-		"lowpass": 1200,
-		"reverb": {
-			"mix": 0.2,
-			"size": 1.3
-		}
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.35,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 806
+ },
+ "layers": [
+  {
+   "name": "in",
+   "source": "rolling",
+   "pitch": 150,
+   "turn": {
+    "from": 0.5,
+    "to": 0.07
+   },
+   "stones": 3,
+   "grain": 17,
+   "length": 0.35,
+   "env": {
+    "points": [
+     [
+      0,
+      0.3
+     ],
+     [
+      0.34,
+      1
+     ]
+    ]
+   },
+   "gain": -9,
+   "send": -8
+  },
+  {
+   "name": "last",
+   "source": "hollow",
+   "pitch": 84,
+   "last": 0.35,
+   "rate": 0.4,
+   "sink": 7,
+   "cold": 0.4,
+   "length": 0.355,
+   "gain": -11,
+   "send": -8
+  },
+  {
+   "name": "shut",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.35,
+   "dry": 0.2,
+   "size": 0.62,
+   "start": 0.41,
+   "gain": 2
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 118,
+   "to": 38,
+   "fall": 0.05,
+   "ring": 0.6,
+   "rough": 0.4,
+   "start": 0.41,
+   "gain": 0
+  },
+  {
+   "name": "rubble",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 110,
+    "to": 620
+   },
+   "count": 22,
+   "over": 0.6,
+   "bunch": 1.6,
+   "hardness": 0.5,
+   "ring": 0.8,
+   "start": 0.46,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -4,
+ "notes": "A hole shuts: all that went round it goes down the funnel at once, quicker and quicker, a blink of silence, and it slams to with the weight of everything it ate. Rubble falls after."
 }

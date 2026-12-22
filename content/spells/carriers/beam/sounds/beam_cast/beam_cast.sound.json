@@ -1,64 +1,51 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.14,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 202
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 300,
-				"to": 170
-			},
-			"length": 0.06,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 800,
-				"q": 0.6,
-				"to": 296.0
-			},
-			"length": 0.08,
-			"gain": -3,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 600,
-				"q": 0.6,
-				"to": 400
-			},
-			"length": 0.22,
-			"gain": -8,
-			"amp": {
-				"attack": 0.04,
-				"shape": "perc",
-				"power": 1.4
-			}
-		}
-	],
-	"notes": "A beam's cast: the muffled pop of the casts (a sine falling from 300 to 170 Hz) easing into a soft rush of air as the beam opens; its hum while it lasts is its held sound. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 801
+ },
+ "layers": [
+  {
+   "name": "lets_go",
+   "source": "shot",
+   "weight": 0.35,
+   "dry": 1,
+   "size": 1.25
+  },
+  {
+   "name": "leans",
+   "source": "thrum",
+   "pitch": 96,
+   "rate": 26,
+   "ring": 0.12,
+   "bite": 0.3,
+   "start": 0.03,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.26
+   },
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -9,
+ "notes": "A beam lets go: a gate thrown open on something under pressure, one short dry shot and the first shoves of what the hum goes on with."
 }

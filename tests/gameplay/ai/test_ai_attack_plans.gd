@@ -109,6 +109,37 @@ func test_it_stands_while_it_attacks_and_holds_its_line_or_follows() -> void:
 		fx.free_all() if not follows else null
 
 
+## Regression: a body looking for a clear line (`REPOSITION`) never came back to its attacks: up against a
+## wall it chose the same way again for good, and the Last Mourner stood there silent.
+func test_a_due_attack_waits_for_no_clear_line() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 1.0, 0.5)] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.ATTACK:
+			return check(true, "it attacks")
+		brain.state = AIBrain.State.REPOSITION
+		brain._state_left = 1.0
+	check(false, "it never attacked")
+
+
+## Regression: a wind-up held back (a chill, a freeze) past the pause ran into the next attack.
+func test_no_attack_starts_while_the_last_winds_up() -> void:
+	var body: Actor = _enemy(2, [_plan([0], 0.5, 0.2), _plan([1], 0.5, 0.2)] as Array[AttackPlan], 0.9)
+	var brain: AIBrain = Fixture.ai(body).brain
+	var overlaps: int = 0
+	var begun: int = 0
+	var was: AIBrain.State = brain.state
+	for i in roundi(8.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
+			begun += 1
+		if brain.state == AIBrain.State.ATTACK and body.caster.is_winding(0) and body.caster.is_winding(1):
+			overlaps += 1
+		was = brain.state
+	check(begun >= 4 and overlaps == 0, "%d attacks, %d ticks of two at once" % [begun, overlaps])
+
+
 func test_only_its_plans_cast_their_staffs() -> void:
 	var body: Actor = _enemy(2, [_plan([0], 0.5, 2.0)] as Array[AttackPlan])
 	var number: int = body.caster.number

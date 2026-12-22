@@ -149,14 +149,40 @@ func test_its_lights_are_one_attack_of_five_seconds() -> void:
 func test_one_attack_at_a_time_then_two_mixed() -> void:
 	for phase in [-1, 1]:
 		var used: Dictionary[int, bool] = {}
+		var mixed: int = 0
 		for plan: AttackPlan in _plans(phase):
-			check_equal(plan.staffs.size(), 1 if phase < 0 else 2, "its staffs at once")
+			var names: Dictionary[String, bool] = {}
 			check(plan.pause >= 1.0, "then a breather")
 			for at: int in plan.staffs:
 				used[at] = true
+				names[_staffs(phase)[at].staff.display_name] = true
 				check(_staffs(phase)[at].staff.wind_up >= 0.4, "%s is warned of" % _staffs(phase)[at].staff.display_name)
+			mixed += int(names.size() == 2)
+			# Measured, it leaves too little room (docs/milestones/graveyard.md, "Fairness").
+			check(not (names.has("Winding sheet") and names.has("Watch-lights")), "the sheet and the lights are no pair")
+			check_equal(plan.raises > 0, names.has("Watch-lights"), "stones rise for the lights")
+		check_equal(mixed, 0 if phase < 0 else 5, "how many are two at once")
 		check_equal(used.size(), _staffs(phase).size(), "every staff has its turn")
 	check(_plans(0).is_empty(), "a ghost makes none")
+
+
+## The owner, 2026-12-22: a set opening for each form, and each quicker the worse it fares.
+func test_each_form_has_its_opening() -> void:
+	for phase in [-1, 1]:
+		var opens: Array = _plans(phase).filter(func(plan: AttackPlan) -> bool: return plan.opens)
+		check_equal(opens.size(), 1, "one")
+		check_equal(_staffs(phase)[(opens[0] as AttackPlan).staffs[0]].staff.display_name, "Knell" if phase < 0 else "Winding sheet", "its name")
+
+
+## The stones it calls up stand before the lights burn.
+func test_the_stones_stand_before_the_lights() -> void:
+	var registry: Node = root.get_node("Registry")
+	var hall := registry.call("get_resource", &"rooms", &"boss_mourner") as RoomBase
+	var rise := registry.call("get_resource", SpawnStyle.FOLDER, hall.regrowth.style) as SpawnStyle
+	for phase in [-1, 1]:
+		for plan: AttackPlan in _plans(phase):
+			if plan.raises > 0:
+				check(_staffs(phase)[plan.staffs[0]].staff.wind_up > rise.seconds + 0.2, "in time")
 
 
 func test_its_resting_place_is_the_halls_and_its_picture_holds_it() -> void:

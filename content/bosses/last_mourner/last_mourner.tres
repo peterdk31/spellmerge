@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=78 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=101 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
@@ -226,6 +226,60 @@ script = ExtResource("10_entry")
 staff = SubResource("Staff_wheel")
 cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"bolt"])
 
+[sub_resource type="Resource" id="Staff_lament"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Lament"
+slots = 4
+draw = 1
+wind_up = 0.6
+cooldown = 0.35
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+pours = true
+
+[sub_resource type="Resource" id="Cards_lament"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_lament")
+cards = Array[StringName]([&"plus_two", &"plus_two", &"slow", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_breath"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Last breath"
+slots = 5
+draw = 1
+wind_up = 0.8
+cooldown = 1.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+
+[sub_resource type="Resource" id="Cards_breath"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_breath")
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_threads"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Threads"
+slots = 6
+draw = 1
+wind_up = 0.8
+cooldown = 0.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+ring_turn = 0.0
+pours = true
+
+[sub_resource type="Resource" id="Cards_threads"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_threads")
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"spiral", &"slow", &"bolt"])
+
 [sub_resource type="Resource" id="Staff_lights"]
 script = ExtResource("9_staff")
 id = &"last_mourner"
@@ -245,24 +299,7 @@ staff = SubResource("Staff_lights")
 cards = Array[StringName]([&"mirror", &"heavy", &"heavy", &"bigger", &"orbit", &"beam"])
 levels = PackedInt32Array(1, 1, 1, 1, 3, 1)
 
-[sub_resource type="Resource" id="Staff_breath"]
-script = ExtResource("9_staff")
-id = &"last_mourner"
-display_name = "Last breath"
-slots = 5
-draw = 1
-wind_up = 0.8
-cooldown = 1.0
-spread = 0.0
-max_mana = 200.0
-mana_regen = 200.0
-
-[sub_resource type="Resource" id="Cards_breath"]
-script = ExtResource("10_entry")
-staff = SubResource("Staff_breath")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"bolt"])
-
-[sub_resource type="Resource" id="Staff_sheet"]
+[sub_resource type="Resource" id="Staff_sheet_2"]
 script = ExtResource("9_staff")
 id = &"last_mourner"
 display_name = "Winding sheet"
@@ -275,12 +312,12 @@ max_mana = 200.0
 mana_regen = 200.0
 pours = true
 
-[sub_resource type="Resource" id="Cards_sheet"]
+[sub_resource type="Resource" id="Cards_sheet_2"]
 script = ExtResource("10_entry")
-staff = SubResource("Staff_sheet")
+staff = SubResource("Staff_sheet_2")
 cards = Array[StringName]([&"plus_three", &"plus_three", &"plus_three", &"nova", &"spiral", &"slow", &"", &"", &"", &"bolt"])
 
-[sub_resource type="Resource" id="Staff_seeds"]
+[sub_resource type="Resource" id="Staff_seeds_2"]
 script = ExtResource("9_staff")
 id = &"last_mourner"
 display_name = "Grave seeds"
@@ -292,12 +329,12 @@ spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
 
-[sub_resource type="Resource" id="Cards_seeds"]
+[sub_resource type="Resource" id="Cards_seeds_2"]
 script = ExtResource("10_entry")
-staff = SubResource("Staff_seeds")
+staff = SubResource("Staff_seeds_2")
 cards = Array[StringName]([&"nova", &"slow", &"on_expire", &"", &"", &"", &"bolt", &"nova", &"slow", &"", &"", &"", &"bolt"])
 
-[sub_resource type="Resource" id="Staff_lament"]
+[sub_resource type="Resource" id="Staff_lament_2"]
 script = ExtResource("9_staff")
 id = &"last_mourner"
 display_name = "Lament"
@@ -310,9 +347,9 @@ max_mana = 200.0
 mana_regen = 200.0
 pours = true
 
-[sub_resource type="Resource" id="Cards_lament"]
+[sub_resource type="Resource" id="Cards_lament_2"]
 script = ExtResource("10_entry")
-staff = SubResource("Staff_lament")
+staff = SubResource("Staff_lament_2")
 cards = Array[StringName]([&"plus_two", &"plus_two", &"slow", &"", &"", &"", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_lights_2"]
@@ -334,55 +371,228 @@ staff = SubResource("Staff_lights_2")
 cards = Array[StringName]([&"mirror", &"heavy", &"heavy", &"bigger", &"orbit", &"", &"", &"", &"beam"])
 levels = PackedInt32Array(1, 1, 1, 1, 3, 1, 1, 1, 1)
 
+[sub_resource type="Resource" id="Staff_knell_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Knell"
+slots = 7
+draw = 1
+wind_up = 0.4
+wind_cue = &"mourner_knell"
+cooldown = 0.8
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+
+[sub_resource type="Resource" id="Cards_knell_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_knell_2")
+cards = Array[StringName]([&"nova", &"bigger", &"slow", &"", &"", &"", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_wheel_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Pinwheel"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 0.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+ring_turn = 0.11
+pours = true
+
+[sub_resource type="Resource" id="Cards_wheel_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_wheel_2")
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"", &"", &"", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_breath_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Last breath"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 1.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+
+[sub_resource type="Resource" id="Cards_breath_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_breath_2")
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"", &"", &"", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_toll_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Toll"
+slots = 14
+draw = 1
+wind_up = 0.8
+cooldown = 1.2
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+pours = true
+
+[sub_resource type="Resource" id="Cards_toll_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_toll_2")
+cards = Array[StringName]([&"double", &"nova", &"plus_two", &"slow", &"", &"", &"", &"bolt", &"nova", &"plus_two", &"", &"", &"", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_wreath_a_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Wreath"
+slots = 7
+draw = 1
+wind_up = 0.8
+cooldown = 0.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+ring_turn = 0.2
+pours = true
+
+[sub_resource type="Resource" id="Cards_wreath_a_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_wreath_a_2")
+cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"", &"", &"", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_wreath_b_2"]
+script = ExtResource("9_staff")
+id = &"last_mourner"
+display_name = "Wreath"
+slots = 7
+draw = 1
+wind_up = 0.8
+cooldown = 0.0
+spread = 0.0
+max_mana = 200.0
+mana_regen = 200.0
+ring_turn = -0.2
+pours = true
+
+[sub_resource type="Resource" id="Cards_wreath_b_2"]
+script = ExtResource("10_entry")
+staff = SubResource("Staff_wreath_b_2")
+cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"", &"", &"", &"bolt"])
+
 [sub_resource type="Resource" id="Attack_knell"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(0)
 seconds = 4.4
 pause = 1.0
+opens = true
+far_lean = -1.0
 
 [sub_resource type="Resource" id="Attack_wheel"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(1)
 seconds = 6.0
 pause = 1.5
+far_lean = -0.5
 
-[sub_resource type="Resource" id="Attack_lights"]
+[sub_resource type="Resource" id="Attack_lament"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(2)
-seconds = 6.2
-pause = 1.0
-at_rest = true
+seconds = 5.0
+pause = 1.2
+follows = true
+far_lean = 1.0
 
 [sub_resource type="Resource" id="Attack_breath"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(3)
 seconds = 5.5
 pause = 1.5
+far_lean = -0.5
 
-[sub_resource type="Resource" id="Attack_seeds_lament"]
+[sub_resource type="Resource" id="Attack_threads"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(4)
+seconds = 6.0
+pause = 1.5
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Attack_lights"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(5)
+seconds = 6.2
+pause = 1.0
+at_rest = true
+raises = 4
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Attack_2_sheet"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(0)
+seconds = 6.5
+pause = 1.5
+opens = true
+
+[sub_resource type="Resource" id="Attack_2_toll"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(7)
+seconds = 6.0
+pause = 1.5
+weight = 0.7
+far_lean = -0.5
+
+[sub_resource type="Resource" id="Attack_2_wreath"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(8, 9)
+seconds = 6.0
+pause = 1.5
+weight = 0.7
+
+[sub_resource type="Resource" id="Attack_2_seeds_lament"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(1, 2)
 gap = 1.2
 seconds = 6.5
-pause = 1.2
+pause = 1.5
+follows = true
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Attack_2_wheel_lament"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(5, 2)
+gap = 1.2
+seconds = 6.0
+pause = 1.5
 follows = true
 
-[sub_resource type="Resource" id="Attack_lights_lament"]
+[sub_resource type="Resource" id="Attack_2_sheet_lament"]
 script = ExtResource("15_attack")
-staffs = PackedInt32Array(3, 2)
+staffs = PackedInt32Array(0, 2)
+gap = 1.2
+seconds = 6.0
+pause = 1.5
+follows = true
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Attack_2_lights_knell"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(3, 4)
 gap = 1.2
 seconds = 6.2
 pause = 1.2
 at_rest = true
-follows = true
+raises = 4
+weight = 1.3
+far_lean = -0.5
 
-[sub_resource type="Resource" id="Attack_sheet_lament"]
+[sub_resource type="Resource" id="Attack_2_breath_seeds"]
 script = ExtResource("15_attack")
-staffs = PackedInt32Array(0, 2)
+staffs = PackedInt32Array(6, 1)
 gap = 2.0
 seconds = 6.0
 pause = 1.5
-follows = true
+far_lean = -0.5
 
 [sub_resource type="Resource" id="Plan_cape"]
 script = ExtResource("11_plan")
@@ -407,7 +617,8 @@ teamwork = 0.0
 most_below = 64.0
 rest_at = Vector2(0.5, 0.727273)
 relic_plans = Array[ExtResource("11_plan")]([SubResource("Plan_cape")])
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_knell"), SubResource("Attack_wheel"), SubResource("Attack_lights"), SubResource("Attack_breath")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_knell"), SubResource("Attack_wheel"), SubResource("Attack_lament"), SubResource("Attack_breath"), SubResource("Attack_threads"), SubResource("Attack_lights")])
+attack_pause_least = 0.5
 
 [sub_resource type="Resource" id="Profile_waking"]
 script = ExtResource("4_profile")
@@ -425,7 +636,8 @@ teamwork = 0.0
 most_below = 64.0
 rest_at = Vector2(0.5, 0.727273)
 relic_plans = Array[ExtResource("11_plan")]([SubResource("Plan_cape")])
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_seeds_lament"), SubResource("Attack_lights_lament"), SubResource("Attack_sheet_lament")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_2_sheet"), SubResource("Attack_2_toll"), SubResource("Attack_2_wreath"), SubResource("Attack_2_seeds_lament"), SubResource("Attack_2_wheel_lament"), SubResource("Attack_2_sheet_lament"), SubResource("Attack_2_lights_knell"), SubResource("Attack_2_breath_seeds")])
+attack_pause_least = 0.5
 
 [sub_resource type="Resource" id="Profile_ghost"]
 script = ExtResource("4_profile")
@@ -589,7 +801,7 @@ clears_air = true
 [sub_resource type="Resource" id="Phase_waking"]
 script = ExtResource("12_phase")
 health_below = 0.65
-staffs = Array[ExtResource("10_entry")]([SubResource("Cards_sheet"), SubResource("Cards_seeds"), SubResource("Cards_lament"), SubResource("Cards_lights_2")])
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_sheet_2"), SubResource("Cards_seeds_2"), SubResource("Cards_lament_2"), SubResource("Cards_lights_2"), SubResource("Cards_knell_2"), SubResource("Cards_wheel_2"), SubResource("Cards_breath_2"), SubResource("Cards_toll_2"), SubResource("Cards_wreath_a_2"), SubResource("Cards_wreath_b_2")])
 profile = SubResource("Profile_waking")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_wake_fire"), SubResource("Adds_wake_frost"), SubResource("Adds_wake_storm"), SubResource("Adds_wake_fire_more"), SubResource("Adds_wake_frost_more"), SubResource("Adds_wake_storm_more")])
 transition = 1.0
@@ -616,7 +828,7 @@ burial = SubResource("Resource_burial")
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
 profile = SubResource("Profile_mourner")
-staffs = Array[ExtResource("10_entry")]([SubResource("Cards_knell"), SubResource("Cards_wheel"), SubResource("Cards_lights"), SubResource("Cards_breath")])
+staffs = Array[ExtResource("10_entry")]([SubResource("Cards_knell"), SubResource("Cards_wheel"), SubResource("Cards_lament"), SubResource("Cards_breath"), SubResource("Cards_threads"), SubResource("Cards_lights")])
 phases = Array[ExtResource("12_phase")]([SubResource("Phase_ghost"), SubResource("Phase_waking")])
 music = SubResource("Resource_music")
 stagger = &"boss"

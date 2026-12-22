@@ -96,8 +96,8 @@ static func far_share(brain: AIBrain) -> float:
 	return sum / count if count > 0 else 0.5
 
 
-## Starts the next attack when it is due: its pause and the quiet after a relic's use are over, it has a
-## target, and it stands where the attack is made. Returns whether it did.
+## Starts the next attack when it is due: its pause and the quiet after a relic's use are over, nothing of
+## the last one winds up any more, it has a target, and it stands where the attack is made. Returns whether it did.
 static func begin(brain: AIBrain) -> bool:
 	if brain.attack_waits.size() != brain.profile.attack_plans.size():
 		# Its profile was handed to it since it began.
@@ -109,9 +109,15 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
+	for hand in brain.actor.caster.staff_count:
+		if has(brain, hand) and brain.actor.caster.is_winding(hand):
+			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
+			return false
 	for at: int in plan.staffs:
 		_take_up(brain, plan, at)
 	brain.begin_attack(plan.seconds)
+	if plan.raises > 0 and brain.actor.events != null:
+		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
 
 

@@ -20,6 +20,10 @@ extends Resource
 @export var at_rest: bool = false
 ## Its aim goes with its target all through; else it holds the line it began with.
 @export var follows: bool = false
+## How many broken props of its room rise again as it starts (`RoomBase.regrowth`), dealt round the
+## standing players, the nearest to each first: cover from what is coming. They stand before it hits if
+## its wind-up is longer than their rise.
+@export_range(0, 16) var raises: int = 0
 
 @export_group("When it is drawn")
 ## The first attack of its profile, always; after that it is drawn like the others. One plan at most.
@@ -46,6 +50,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	if raises < 0:
+		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:
 		found.append("it is made at its resting place, but it has none (rest_at).")
 	if not (weight > 0.0) or not is_finite(weight) or not (absf(far_lean) <= 1.0):

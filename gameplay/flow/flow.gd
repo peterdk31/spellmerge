@@ -438,6 +438,8 @@ var party_map: PartyMap = PartyMap.new()
 var run_props: RunProps = RunProps.new()
 ## Where the bosses that are buried lie, and what is still to stand there (`EnemyBase.burial`).
 var graves: Graves = Graves.new()
+## The broken props that rise again while their room's fight lasts (`RoomBase.regrowth`).
+var regrowth: Regrowth = Regrowth.new()
 var _biome_reveal: int = 0
 ## The room kinds the party's map shows from a biome's start (their `RoomKind.shown_by` run stat above
 ## 0 as the run began: the perks Cartographer and Dowsing Rod, meta progression MP14), sorted.
@@ -550,6 +552,8 @@ func _ready() -> void:
 	events.adds_requested.connect(_on_adds_requested)
 	events.adds_dismissed.connect(_on_adds_dismissed)
 	events.burst_requested.connect(_on_burst_requested)
+	events.prop_state_changed.connect(_on_prop_state_changed)
+	events.props_raise_requested.connect(_on_props_raise_requested)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
@@ -576,6 +580,7 @@ func step(delta: float) -> void:
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
+		_step_regrowth(delta)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -2117,6 +2122,7 @@ func _forget_enemies() -> void:
 	bursts.clear()
 	entrances.clear()
 	graves.clear()
+	regrowth.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -2248,7 +2254,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	if add == null:
 		return null
 	if prop != null:
-		_wake_prop(caller, prop)
+		_replace_prop(caller.id, prop)
 	adds.track(add, caller, key, entry.stays)
 	if entry.circles():
 		adds_circles.join(add, caller, key, maxi(of, entry.places_for(_players_in_play())))
@@ -2284,12 +2290,12 @@ func _room_at(at: Vector2) -> int:
 	return projectiles.grid().place_at(at)
 
 
-## The prop `prop` goes, an add of `caller` in its place: told (`prop_woken`), then gone quietly, as one a black
-## hole swallows.
-func _wake_prop(caller: Actor, prop: Actor) -> void:
+## The prop `prop` goes, another body in its place (an add of the actor `by`, or a prop risen again: NO_PLAYER):
+## told (`prop_woken`), then gone quietly, as one a black hole swallows.
+func _replace_prop(by: int, prop: Actor) -> void:
 	contents.forget(prop)
 	if events != null:
-		events.prop_woken.emit(caller.id, prop)
+		events.prop_woken.emit(by, prop)
 	prop.die(EventsScript.NO_PLAYER)
 
 
@@ -2375,17 +2381,97 @@ func _stand_on_grave(row: int) -> bool:
 	if data == null:
 		push_warning("Flow: the prop '%s' a grave leaves is not in the registry, so it does not stand." % graves.props[row])
 		return true
-	var room: int = graves.rooms[row]
+	if not _may_rise(data, graves.places[row], graves.rooms[row]):
+		return false
+	_raise_prop(data, graves.places[row], graves.rooms[row], graves.styles[row])
+	return true
+
+
+## Whether the prop `data` may rise at `at` (world-local) of `room` now: the room laid and awake, nobody in its way.
+func _may_rise(data: PropBase, at: Vector2, room: int) -> bool:
 	if mode == MODE_RUN and room >= 0 and room < life.rooms() and not (laying.is_laid(room) and life.is_awake(room)):
 		return false
-	var feet: Vector2 = _world_global(graves.places[row])
-	if not _nobody_on(Rect2(feet + data.ground_rect().position, data.ground_rect().size)):
-		return false
-	var style: SpawnStyle = registry.get_resource(SpawnStyle.FOLDER, graves.styles[row]) as SpawnStyle
-	var stone := contents.stand_prop(world, data, graves.places[row], _places_for(room), _actor_services(), style if style != null else SpawnStyle.from_default()) as Actor
-	if stone != null:
-		stone.find_room()
-	return true
+	return _nobody_on(Rect2(_world_global(at) + data.ground_rect().position, data.ground_rect().size))
+
+
+## The prop `data` rises out of the ground at `at` (world-local) of `room`, in the style `style_id`.
+func _raise_prop(data: PropBase, at: Vector2, room: int, style_id: StringName) -> void:
+	var style: SpawnStyle = registry.get_resource(SpawnStyle.FOLDER, style_id) as SpawnStyle
+	var risen := contents.stand_prop(world, data, at, _places_for(room), _actor_services(), style if style != null else SpawnStyle.from_default()) as Actor
+	if risen != null:
+		risen.find_room()
+
+
+# --- Props that rise again ----------------------------------------------------------------
+
+
+## How the props of `room` rise again, or null.
+func _regrowth_of(room: int) -> PropRegrowth:
+	if mode != MODE_RUN or biome.map == null or registry == null or room < 0 or room >= biome.map.rooms():
+		return null
+	var template := registry.get_resource(ROOM_FOLDER, biome.map.room_templates[room]) as RoomBase
+	return template.regrowth if template != null else null
+
+
+## A prop came into another state: broken where its room lets it rise again, its time begins.
+func _on_prop_state_changed(actor: int, to: StringName) -> void:
+	var prop := actors.node_of(actor) as Actor if actors != null else null
+	if prop == null or prop.prop == null:
+		return
+	var room: int = _room_at(prop.place())
+	var rule: PropRegrowth = _regrowth_of(room)
+	if rule != null and rule.takes(prop.prop.id, to) and not life.has(room, RoomLife.CLEARED):
+		regrowth.broke(room, actor, rule.after)
+
+
+## The attack of `actor` calls `count` broken props of its room up.
+func _on_props_raise_requested(actor: int, count: int) -> void:
+	var caller := actors.node_of(actor) as Actor if actors != null else null
+	if caller == null or regrowth.rooms.is_empty():
+		return
+	var room: int = _room_at(caller.place())
+	var players := PackedVector2Array()
+	for seat in PLAYER_SLOTS:
+		var id: int = actors.actor_of_seat(seat)
+		var wizard := actors.node_of(id) as Actor if id >= 0 else null
+		if wizard != null and not wizard.is_down() and _room_at(wizard.place()) == room:
+			players.append(wizard.place())
+	regrowth.call_up(room, count, players, func(row: int) -> Vector2:
+		var broken := actors.node_of(regrowth.actors[row]) as Actor
+		return broken.place() if broken != null else Vector2.INF)
+
+
+## The broken props' step, while their rooms' fights last: the due ones rise in the order they broke, no more
+## at a time than their room says but for those called up. A room cleared keeps what is broken.
+func _step_regrowth(delta: float) -> void:
+	var row: int = 0
+	while row < regrowth.rooms.size():
+		var room: int = regrowth.rooms[row]
+		var rule: PropRegrowth = _regrowth_of(room)
+		var broken := actors.node_of(regrowth.actors[row]) as Actor if actors != null else null
+		if rule == null or life.has(room, RoomLife.CLEARED) or broken == null or broken.is_dying() or broken.prop == null or not rule.takes(broken.prop.id, broken.state_triggers.state_id()):
+			regrowth.remove(row)
+			continue
+		if life.has(room, RoomLife.STARTED):
+			regrowth.left[row] = maxf(regrowth.left[row] - delta, 0.0)
+			if regrowth.left[row] <= 0.0 and (regrowth.called[row] != 0 or _rising_in(room, rule) < rule.at_once) and _may_rise(broken.prop, _world_local(broken.place()), room):
+				var data: PropBase = broken.prop
+				var at: Vector2 = _world_local(broken.place())
+				regrowth.remove(row)
+				_replace_prop(EventsScript.NO_PLAYER, broken)
+				_raise_prop(data, at, room, rule.style)
+				continue
+		row += 1
+
+
+## How many props of `room` that `rule` lets rise are rising now.
+func _rising_in(room: int, rule: PropRegrowth) -> int:
+	var count: int = 0
+	for node: Node in contents.of_kind(PropBase):
+		var prop := node as Actor
+		if prop != null and prop.is_spawning() and rule.props.has(prop.prop.id) and _room_at(prop.place()) == room:
+			count += 1
+	return count
 
 
 ## Whether no body stands in the way of `ground` (world pixels): one that can move near it, or another's solid

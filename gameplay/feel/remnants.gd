@@ -14,6 +14,8 @@ extends Node2D
 ## pool of MOST pieces (one more takes the place of the oldest); nothing allocates after it is made,
 ## but a `PartLeaving` as its body dies.
 
+## How fast a piece comes to its own colours from its body's tint (shares a second).
+const CLEAR_RATE: float = 6.0
 ## The most pieces at once.
 const MOST: int = 32
 ## How fast a piece flies off at `fling` 1 (px/s along the floor, and up), how hard it falls (px/s²),
@@ -131,7 +133,8 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	sprite.flip_h = part.flip_h
 	sprite.flip_v = part.flip_v
 	sprite.material = null
-	sprite.modulate = Color.WHITE
+	# As it was tinted (a piece seen in a ghost's grey, say): it comes to its own colours as it flies.
+	sprite.modulate = part.modulate
 	var shown: Transform2D = unsquash * part.global_transform
 	sprite.rotation = shown.get_rotation()
 	sprite.scale = shown.get_scale()
@@ -189,6 +192,7 @@ func _step_piece(at: int, delta: float) -> void:
 		if _lying[at] > LIE:
 			sprite.modulate.a = 1.0 - (_lying[at] - LIE) / FADE
 		return
+	sprite.modulate = sprite.modulate.lerp(Color.WHITE, 1.0 - exp(-delta * CLEAR_RATE))
 	_ground[at] += _velocity[at] * delta
 	_rise[at] -= GRAVITY * delta
 	_height[at] += _rise[at] * delta

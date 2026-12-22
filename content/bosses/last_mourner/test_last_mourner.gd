@@ -41,5 +41,5 @@ func test_it_is_as_tall_as_planned() -> void:
 
 func test_its_shader_hears_all_its_body_tells() -> void:
 	var heard: Array = SHROUD.get_shader_uniform_list().map(func(row: Dictionary) -> StringName: return row["name"])
-	for told: StringName in [&"clock", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo"]:
+	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo"]:
 		check(heard.has(told), "'%s'" % told)

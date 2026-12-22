@@ -10,6 +10,7 @@ extends BodyPart
 ## | Uniform | What |
 ## | --- | --- |
 ## | `clock` | seconds of the look's own clock |
+## | `hurry` | seconds a beam of its own has been out, all told: what moves faster under one adds these to its clock, never multiplies it (a rate that changes would jump) |
 ## | `trail` | how far its lower part hangs behind the way it goes (world px) |
 ## | `gaze` | the way it looks (its aim, at most one long) |
 ## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
@@ -75,6 +76,8 @@ var _wind: float = 0.0
 var _beam: float = 0.0
 var _ghost: float = 0.0
 var _hurt: float = 0.0
+## Seconds a beam of its own has been out, all told.
+var _hurry: float = 0.0
 var _trail: Vector2 = Vector2.ZERO
 var _gaze: Vector2 = Vector2.ZERO
 ## The shaders told (its own, then an echo's each), and the echoes.
@@ -152,6 +155,7 @@ func _set_up(time: float) -> void:
 func _ease(body: BodyPose, delta: float) -> void:
 	_wind = maxf(body.progress, move_toward(_wind, 0.0, WIND_OUT * delta))
 	_beam = move_toward(_beam, 1.0 if body.beaming else 0.0, BEAM_RATE * delta)
+	_hurry += _beam * delta
 	_ghost = move_toward(_ghost, 1.0 if body.pose == BodyPose.Pose.TRANSITION else 0.0, GHOST_RATE * delta)
 	var hurting: bool = body.pose == BodyPose.Pose.HURT
 	_hurt = move_toward(_hurt, 1.0 if hurting else 0.0, (HURT_IN if hurting else HURT_OUT) * delta)
@@ -169,12 +173,15 @@ func _tell(body: BodyPose) -> void:
 			continue
 		shade.set_shader_parameter(&"clock", body.time)
 		shade.set_shader_parameter(&"trail", _trail)
+		# An echo is told all of its shape whenever it shows: it may have been hidden when it changed.
 		if at > 0 or state_new:
 			shade.set_shader_parameter(&"state", state)
+		if at > 0 or casting_new:
+			shade.set_shader_parameter(&"casting", casting)
+		if at > 0 or _beam > 0.0:
+			shade.set_shader_parameter(&"hurry", _hurry)
 		if at == 0:
 			shade.set_shader_parameter(&"gaze", _gaze)
-			if casting_new:
-				shade.set_shader_parameter(&"casting", casting)
 	_told_state = state
 	_told_casting = casting
 	var tint: Color = Color.WHITE.lerp(ghost_tint, _ghost)

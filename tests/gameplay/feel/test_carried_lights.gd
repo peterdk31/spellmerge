@@ -202,6 +202,11 @@ func test_the_spell_light_draws_what_it_is_handed() -> void:
 	check_equal(light.carried_count(), 0, "none when none are carried")
 
 
+## Frames enough for a lamp to have come or gone.
+func _lamps_settle() -> void:
+	_frames(ceili(CarriedLightsScript.LAMP_SECONDS / FRAME) + 2)
+
+
 func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	_body(Vector2(100.0, 80.0), 0)
 	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
@@ -211,7 +216,7 @@ func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	lamp.strength = 0.6
 	lamp.tint = Color.AQUA
 	ghost.add_child(lamp)
-	_settle()
+	_lamps_settle()
 	check_equal(_lights.count, 2, "the wizard's light and the lamp")
 	var row: Array = _row(1)
 	check((row[0] as Vector2).is_equal_approx(lamp.global_position), "where the lamp is")
@@ -219,18 +224,23 @@ func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	check((row[2] as Color).is_equal_approx(Color.AQUA), "its colour")
 	check_equal(_lights.owners[1], ghost.id, "its body's own")
 	lamp.level = 0.5
-	_frames(1)
+	_lamps_settle()
 	check(is_equal_approx(float(_row(1)[3]), 0.3), "dimmed by its look")
 	lamp.level = 0.0
-	_frames(1)
+	_lamps_settle()
 	check_equal(_lights.count, 1, "out: no row")
 	lamp.level = 1.0
 	ghost.visible = false
-	_frames(1)
+	_lamps_settle()
 	check_equal(_lights.count, 1, "a hidden body's lamp is out")
 	ghost.visible = true
+	_lamps_settle()
+	var last: Vector2 = lamp.global_position
 	ghost.remove_child(lamp)
-	_frames(1)
+	_frames(3)
+	check_equal(_lights.count, 2, "one whose body is gone does not pop")
+	check((_row(1)[0] as Vector2).is_equal_approx(last) and float(_row(1)[3]) < 0.6, "it fades where it was")
+	_lamps_settle()
 	check_equal(_lights.count, 1, "and one that is gone")
 	lamp.free()
 
@@ -239,5 +249,5 @@ func test_more_lamps_than_there_are_rows_are_left_out() -> void:
 	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
 	for i in CarriedLightsScript.LAMPS + 3:
 		ghost.add_child(BodyLamp.new())
-	_frames(1)
+	_lamps_settle()
 	check_equal(_lights.count, CarriedLightsScript.LAMPS, "LAMPS at most")

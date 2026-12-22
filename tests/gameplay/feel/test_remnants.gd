@@ -238,3 +238,17 @@ func test_a_new_room_clears_what_is_leaving() -> void:
 	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
 	remnants.clear()
 	check(remnants.leaving().is_empty(), "nothing left behind")
+
+
+func test_a_tinted_piece_comes_to_its_own_colours() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	var grey := Color(0.5, 0.5, 0.6)
+	(body.get_node("Sprite/Head") as BodyPart).modulate = grey
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	check_equal(remnants.piece(0).modulate, grey, "it starts as it was drawn")
+	remnants.step(STEP)
+	check(remnants.piece(0).modulate.r < 0.7, "changes a little a frame")
+	for i in 60:
+		remnants.step(STEP)
+	check(remnants.piece(0).modulate.r > 0.98, "and ends in its own colours")

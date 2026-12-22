@@ -12,6 +12,7 @@ render_mode unshaded, blend_mix;
 // staff's pieces are sprites under this one, seen through it.
 
 uniform float clock = 0.0;
+uniform float hurry = 0.0;         // seconds a beam of its own has been out: it moves faster by them
 uniform vec2 trail = vec2(0.0);   // how far its lower part hangs behind (world px)
 uniform vec2 gaze = vec2(0.0);    // the way it looks
 uniform vec2 casting = vec2(0.0); // x its wind-up, y a beam of its own is out
@@ -74,7 +75,7 @@ void fragment() {
 	float hurt = state.z;
 	float gone = max(state.w, parting);
 	// The light in it: up with a wind-up and a beam, unsteady while dazed, out in ghost form.
-	float beat = 0.9 + 0.1 * sin(clock * 2.2) - daze * 0.35 * step(0.55, noise(vec2(clock * 9.0, 3.0)));
+	float beat = 0.9 + 0.1 * sin(clock * 2.2) - daze * 0.35 * smoothstep(0.35, 0.75, noise(vec2(clock * 7.0, 3.0)));
 	float light = beat * (1.0 - ghost) * (1.0 - state.w) * (1.0 - smoothstep(0.55, 1.0, parting));
 
 	// --- The robe: `d` is how far inside it a point is.
@@ -87,11 +88,12 @@ void fragment() {
 	float x = p.x - sin(clock * 1.5 - t * 3.6) * (7.0 + 3.0 * beam) * hang - trail.x / UNIT * hang - nod;
 	// A flinch runs down it.
 	x += hurt * 1.7 * sin(y * 0.35 + clock * 40.0) * (1.0 - t);
-	float hood = 18.5 * sqrt(max(0.0, 1.0 - pow((y + 38.0) / 23.0, 2.0)));
+	float over_brow = (y + 38.0) / 23.0;
+	float hood = 18.5 * sqrt(max(0.0, 1.0 - over_brow * over_brow));
 	float robe = 0.0;
 	if (y > -40.0) {
 		robe = mix(17.5, 38.0 - 7.0 * wind + 5.0 * beam + 6.0 * daze, smoothstep(-34.0, 30.0, y));
-		robe += sin(y * 0.16 - clock * (2.4 + 2.0 * beam)) * (2.0 + 1.5 * beam) * t;
+		robe += sin(y * 0.16 - clock * 2.4 - hurry * 2.0) * (2.0 + 1.5 * beam) * t;
 	}
 	float wide = max(hood, robe * smoothstep(-42.0, -24.0, y));
 	if (y > -40.0 && y < -20.0) {
@@ -99,7 +101,7 @@ void fragment() {
 	}
 	float d = y < -61.0 ? -9.0 : min(wide - abs(x), y + 61.0);
 	// The hem comes apart, from lower down the stiller it stands.
-	float tear = cloud(vec2(x * 0.13, y * 0.035 - clock * (0.75 + 0.6 * beam)));
+	float tear = cloud(vec2(x * 0.13, y * 0.035 - clock * 0.75 - hurry * 0.6));
 	d -= smoothstep(0.5, 1.0, t) * 62.0 * max(tear - 0.12, 0.0) + max(0.0, y - 36.0 + trail.y * 0.5) * 1.1;
 	// Fading away it is eaten from its hem to its hood, its last light its face's.
 	float eaten = cloud(vec2(p.x * 0.16, p.y * 0.11 - clock * 0.8));
@@ -152,7 +154,7 @@ void fragment() {
 			// How open its eyes are: heavy at rest, wide as it casts, squeezed by a hit, shut in
 			// ghost form and at its end; it blinks now and then.
 			float beat_at = clock * 0.23;
-			float blink = step(0.965, fract(beat_at)) * (1.0 - daze);
+			float blink = smoothstep(0.945, 0.965, fract(beat_at)) * (1.0 - smoothstep(0.98, 1.0, fract(beat_at))) * (1.0 - daze);
 			float open = mix(1.0, 1.75, max(wind, beam));
 			open *= (1.0 - 0.75 * hurt) * (1.0 - 0.9 * blink);
 			open *= 1.0 - 0.9 * max(ghost, smoothstep(0.0, 0.25, parting));
@@ -162,7 +164,7 @@ void fragment() {
 			e.y -= e.x * (0.55 - 0.35 * hurt);
 			float eye = oval(e, vec2(2.9, max(1.9 * open, 0.45)));
 			// Dazed they are rings, seeing nothing.
-			eye = min(eye, mix(9.0, 1.2 - eye, step(0.5, daze)));
+			eye = min(eye, mix(3.0, 1.2 - eye, daze));
 			lit = max(lit, eye);
 			// Its brows: two short strokes, their inner ends raised; higher the more it asks of itself.
 			vec2 b = vec2(f.x * side - 4.2, f.y + 3.9 + 1.0 * max(wind, beam) - 1.4 * hurt);
@@ -176,19 +178,21 @@ void fragment() {
 		c = over(skin, c);
 		c = over(core, c);
 		if (lit > 0.0) {
-			c = vec4(lit > 0.7 || beam > 0.5 ? vec3(1.0) : pale, 1.0);
+			c = vec4(lit > 0.7 ? vec3(1.0) : mix(pale, vec3(1.0), beam), 1.0);
 		}
 
 		// --- Tears of light: a drop from each eye now and then, streams while a beam is out.
 		vec2 w = vec2(abs(x) - 4.8, y - FACE_Y);
 		float which = x < 0.0 ? 0.0 : 0.45;
-		float fall = fract(clock * mix(0.45, 1.1, beam) + which);
+		float fall = fract(clock * 0.45 + hurry * 0.65 + which);
 		float drop = oval(w - vec2(0.0, 3.0 + fall * 27.0), vec2(0.95, 2.1 + 3.0 * beam));
 		if (beam > 0.0 && abs(w.x) < 0.5 && w.y > 2.0 && w.y < 2.0 + 24.0 * beam && noise(vec2(which * 9.0, w.y * 0.3 - clock * 7.0)) > 0.35) {
 			drop = 1.0;
 		}
-		if (drop > 0.0 && d > 0.0 && ghost < 0.5 && daze < 0.5) {
-			c = vec4(mix(pale, vec3(1.0), 0.6), 1.0 - smoothstep(0.75, 1.0, fall) * (1.0 - beam));
+		if (drop > 0.0 && d > 0.0) {
+			// Dried up while it is dazed, and in ghost form.
+			float wet = (1.0 - ghost) * (1.0 - daze) * (1.0 - smoothstep(0.75, 1.0, fall) * (1.0 - beam));
+			c = mix(c, vec4(mix(pale, vec3(1.0), 0.6), 1.0), wet);
 		}
 
 		// --- Struck: light runs over it, its edge last.
@@ -250,7 +254,7 @@ void fragment() {
 			float in_it = 52.0 * (1.0 - fract(clock * 1.5 + own_spoke)) + 6.0;
 			vec2 mote_at = vec2(cos((spoke + 0.5) / 3.0), sin((spoke + 0.5) / 3.0)) * in_it;
 			vec2 m = abs(h - mote_at);
-			wisp = max(wisp, step(max(m.x, m.y), 0.95) * wind * smoothstep(58.0, 44.0, in_it));
+			wisp = max(wisp, step(max(m.x, m.y), 0.95) * wind * (1.0 - smoothstep(44.0, 58.0, in_it)));
 		}
 		c = over(vec4(mix(pale, vec3(1.0), wind * 0.5), wisp), c);
 		COLOR = c;

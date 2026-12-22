@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const STEP: float = 1.0 / 60.0
 const Pose := BodyPose.Pose
-const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;"
+const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;"
 
 var pose: BodyPose
 var spirit: SpiritBody
@@ -174,3 +174,44 @@ func test_a_dazed_part_slumps() -> void:
 	pose.daze = 0.5
 	part.show_pose(pose)
 	check(is_equal_approx(part.position.y, 3.0) and is_equal_approx(part.rotation, deg_to_rad(10.0)), "half dazed: half way")
+
+
+func test_a_beams_hurry_is_added_up_never_jumps() -> void:
+	pose.time = 400.0
+	_frames(5)
+	pose.beaming = true
+	var most: float = _most_change(60, func() -> float:
+		var hurry: Variant = _told(&"hurry")
+		return hurry if hurry is float else 0.0)
+	check(most > 0.0 and most <= STEP + 0.001, "however long the fight, at most a frame's seconds a frame (%.4f)" % most)
+
+
+func test_an_afterimage_has_its_bodys_shape() -> void:
+	_frames(2)
+	pose.progress = 0.6
+	_frames(1)
+	_frames(30, Vector2(1.5, 0.0))
+	var echo := spirit.echo_sprites()[0]
+	check(echo.visible, "an afterimage shows")
+	check_equal((echo.material as ShaderMaterial).get_shader_parameter(&"casting"), _told(&"casting"), "winding up as its body does")
+
+
+func test_dying_lets_go_of_the_look_it_died_with() -> void:
+	pose.pose = Pose.HURT
+	pose.daze = 1.0
+	pose.progress = 1.0
+	_frames(40, Vector2(1.5, 0.0))
+	var stood: Vector2 = spirit.echo_sprites()[0].global_position
+	var going := own(spirit.depart()) as SpiritLeaving
+	root.add_child(going)
+	var told: Callable = func(what: StringName) -> Variant: return (going.material as ShaderMaterial).get_shader_parameter(what)
+	going.step(STEP)
+	var state: Vector4 = told.call(&"state")
+	check(state.y > 0.9 and state.z > 0.9, "first as it was (%s)" % state)
+	var kept := going.get_child(0) as Sprite2D
+	check(kept.visible and kept.global_position.is_equal_approx(stood), "its afterimages stay where they stood")
+	for i in 40:
+		going.step(STEP)
+	state = told.call(&"state")
+	check(is_zero_approx(state.y) and is_zero_approx(state.z) and (told.call(&"casting") as Vector2).is_zero_approx(), "then it lets go")
+	check(not kept.visible, "and they are gone")

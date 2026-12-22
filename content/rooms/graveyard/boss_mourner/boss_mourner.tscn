@@ -149,7 +149,7 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("broken_crook_lying")
 
 [node name="BrokenClawLying1" type="Node2D" parent="Props"]
-position = Vector2(410, 214)
+position = Vector2(242, 234)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("broken_claw_lying")
 

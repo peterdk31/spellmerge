@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/heal/heal.sound.json",
-			"recipe_hash": "sha256:35ea2cd77cfaa9ff68fc1698088b42cd07709a891ee601ff12999d6a471abee3",
+			"recipe_hash": "sha256:e9548d573c01ea8a392d49ef3f8a2ddb09983aa48aa5470962558f3c1fd1364f",
 			"audio_hash": "sha256:705386f0f17690749bf8cae94d4117e2d38582f814dad549db0fdddceb3c6008",
 			"loudness": -28.0,
 			"peak": -16.1
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/heal/heal.sound.json",
-			"recipe_hash": "sha256:35ea2cd77cfaa9ff68fc1698088b42cd07709a891ee601ff12999d6a471abee3",
+			"recipe_hash": "sha256:e9548d573c01ea8a392d49ef3f8a2ddb09983aa48aa5470962558f3c1fd1364f",
 			"audio_hash": "sha256:3bdee7854a3b5ee208cd81f056bcd2e84436cc1e0edf149f0182df3d4bce33f7",
 			"loudness": -28.0,
 			"peak": -18.1
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/heal/heal.sound.json",
-			"recipe_hash": "sha256:35ea2cd77cfaa9ff68fc1698088b42cd07709a891ee601ff12999d6a471abee3",
+			"recipe_hash": "sha256:e9548d573c01ea8a392d49ef3f8a2ddb09983aa48aa5470962558f3c1fd1364f",
 			"audio_hash": "sha256:bdeaae651027df85aa54a13ab44ea0adf7de101977a8641607148dc6d455001d",
 			"loudness": -28.0,
 			"peak": -18.4
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/heal/heal.sound.json",
-			"recipe_hash": "sha256:35ea2cd77cfaa9ff68fc1698088b42cd07709a891ee601ff12999d6a471abee3",
+			"recipe_hash": "sha256:e9548d573c01ea8a392d49ef3f8a2ddb09983aa48aa5470962558f3c1fd1364f",
 			"audio_hash": "sha256:f4334cb87dc7401e25d9243eace6ce9afc36ec4bde09228adf2296216a5efa69",
 			"loudness": -28.0,
 			"peak": -15.8

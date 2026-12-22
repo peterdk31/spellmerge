@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/revive/revive.sound.json",
-			"recipe_hash": "sha256:301576eea3dc7146ac92fb56d9430c25a34a73fa9a2a48ea3f28ab81d27915bc",
+			"recipe_hash": "sha256:cedf3f5a5f67e701d68b1b7b2f67538961dc6e660692be13e8b5b9e07aeb1dd0",
 			"audio_hash": "sha256:38722d7d45fa3832444cdf94d44f6f3be616cc1a9117963eecae20a6aa2f76c7",
 			"loudness": -19.0,
 			"peak": -9.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/revive/revive.sound.json",
-			"recipe_hash": "sha256:301576eea3dc7146ac92fb56d9430c25a34a73fa9a2a48ea3f28ab81d27915bc",
+			"recipe_hash": "sha256:cedf3f5a5f67e701d68b1b7b2f67538961dc6e660692be13e8b5b9e07aeb1dd0",
 			"audio_hash": "sha256:c5641962a075a61a8a3d344847b7861c19ae46ca1781b7468b8c84d49c7c4bcc",
 			"loudness": -19.0,
 			"peak": -7.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/revive/revive.sound.json",
-			"recipe_hash": "sha256:301576eea3dc7146ac92fb56d9430c25a34a73fa9a2a48ea3f28ab81d27915bc",
+			"recipe_hash": "sha256:cedf3f5a5f67e701d68b1b7b2f67538961dc6e660692be13e8b5b9e07aeb1dd0",
 			"audio_hash": "sha256:fbefd996deff62d27ce57367788f482149e49221c9a664294db802cc8d34922e",
 			"loudness": -19.0,
 			"peak": -9.3

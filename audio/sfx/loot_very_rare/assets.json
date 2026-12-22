@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_very_rare/loot_very_rare.sound.json",
-			"recipe_hash": "sha256:a8e66d7e9e1476603b5d67c3fce1dd3aba76158b31a8f719ce8f3c7916297aad",
+			"recipe_hash": "sha256:c1cced18925152a79a07b7f25b0d1e306a493c64a5850538a6d7307d677fba69",
 			"audio_hash": "sha256:9fa442931325417cf34bc0dee924d5d12dad895f7a67f318162e812c86d92815",
 			"loudness": -19.5,
 			"peak": -6.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_very_rare/loot_very_rare.sound.json",
-			"recipe_hash": "sha256:a8e66d7e9e1476603b5d67c3fce1dd3aba76158b31a8f719ce8f3c7916297aad",
+			"recipe_hash": "sha256:c1cced18925152a79a07b7f25b0d1e306a493c64a5850538a6d7307d677fba69",
 			"audio_hash": "sha256:c4280cdfefb8190e9d562af1c2cc609b87b4393cec6add2bdc1074beca9d918c",
 			"loudness": -19.5,
 			"peak": -7.0
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_very_rare/loot_very_rare.sound.json",
-			"recipe_hash": "sha256:a8e66d7e9e1476603b5d67c3fce1dd3aba76158b31a8f719ce8f3c7916297aad",
+			"recipe_hash": "sha256:c1cced18925152a79a07b7f25b0d1e306a493c64a5850538a6d7307d677fba69",
 			"audio_hash": "sha256:1db07bc4029622912daf5446c9cfe786b9b4860b6ddeccde0bdc1ca460b152bb",
 			"loudness": -19.5,
 			"peak": -6.4

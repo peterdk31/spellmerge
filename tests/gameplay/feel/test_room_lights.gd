@@ -133,6 +133,7 @@ func test_one_look_runs_softly_into_the_next() -> void:
 
 func test_a_world_lit_alike_has_no_map() -> void:
 	var lights: RoomLightsScript = _begin(_alike())
+	check(not lights.lifts(), "no body is lifted in the crypt")
 	check(lights.map == null and lights.airs.is_empty(), "a world of the crypt alone: one light, one air")
 	var light: SpellLightScript = _spectacle().light
 	check(not light.dark_mapped, "the light's pass reads its one ambient")
@@ -154,9 +155,11 @@ func test_each_room_is_lit_by_its_own_template() -> void:
 		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
 			own_rooms += 1
 			check(_is_dark(got, BorrowingBiome.AMBIENT, BorrowingBiome.SHADE), "room %d (%s) is the moor's: %s" % [room, walk.map.room_templates[room], got])
+			check(absf(got.a - BorrowingBiome.SOFT) < NEAR_IN_ROOM and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light soft and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 		else:
 			borrowed += 1 if walk.map.biome_of(room) == 1 else 0
 			check(_is_dark(got, crypt.ambient, crypt.shade), "room %d (%s) is the crypt's: %s" % [room, walk.map.room_templates[room], got])
+			check(got.a < NEAR_IN_ROOM and lights.lift_at(_middle(room)) == 1.0, "its light in bands and its bodies as dark as its floor: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 	check(own_rooms > 0 and borrowed > 0, "%d of the moor's own, %d borrowed" % [own_rooms, borrowed])
 
 

@@ -96,9 +96,9 @@ The player colours belong to the players: enemies, props and tiles don't use the
 - Shade with the three shades of the material. The base shade covers most of the shape, the light shade the top-left edge and the shadow shade the bottom-right edge.
 - **No gradients, no dithering for smooth fades, no glow halos.** A glow is one or two flat rings in the light shade.
 - **The exception: spell shots glow.** The shot shaders (`core/projectiles/shot_*.gdshader`: core/README.md, "The shot shaders") add a soft light in the shot's colour round its core and tail. It is the shader's, never baked into an asset.
-- **The world may take light from spells:** blasts, flashes, cues and torches light what is round them (`gameplay/feel/spell_light.gd`), in the light's colour and `bands`; shots and beams do not (the owner, 2026-12-14: their own glow is their light). Drawn by the game over the art, never baked in; a room's `ambient` only darkens evenly, running softly into the next room's where the two differ.
+- **The world may take light from spells:** blasts, flashes, cues and torches light what is round them (`gameplay/feel/spell_light.gd`), in the light's colour and `bands`; shots and beams do not (the owner, 2026-12-14: their own glow is their light). Drawn by the game over the art, never baked in; a room's `ambient` only darkens evenly, running softly into the next room's where the two differ. A dark room may let its light fall off with no `bands` (`RoomBase.soft_light`) and draw its bodies brighter than its floor (`RoomBase.body_lift`), so foes and players stand out of a night.
 - **The exception: the floor mist is soft.** A room's low mist (`RoomBase.mist`, `gameplay/feel/mist.gd`) alone may be soft and see-through, a world pixel at a time; drawn over the floor and under every body, never baked into art; thin over a fight's middle ("Readability").
-- **The exception: a body of light** (proposed with the Last Mourner, the owner's pick of 2026-12-22). A ghost, a flame or another body made of light may be see-through and glow. It is drawn by a shader (`SpiritBody`, gameplay/actor/README.md), never baked into a sprite, on the art's own pixels: its shape, edge and shades stay hard, with its outline; only its glow is soft. Everything solid about it (a ghost's staff) is drawn as any sprite. It never takes a player's colour, and what must be read in a fight (a cast's lane, a beam, a hit) is drawn as clearly over it as over any body.
+- **The exception: a body of light** (proposed with the Last Mourner, the owner's pick of 2026-12-22). A ghost, a flame or another body made of light may be see-through and glow. It is drawn by a shader (`SpiritBody`, gameplay/actor/README.md), never baked into a sprite, on the art's own pixels: its shape, edge and shades stay hard, with its outline; only its glow is soft. Everything solid about it (a ghost's staff) is drawn as any sprite. It never takes a player's colour, and what must be read in a fight (a cast's lane, a beam, a hit) is drawn as clearly over it as over any body. Its body may lie over beams that start inside it (the Mourner's staff under its cloak, the owner, 2026-12-22): they shine through it in its colour, clearly seen, and are at full strength from its edge out.
 - **No baked drop shadow** under a sprite (it needs partial transparency). The game draws shadows.
 - Never mix shades of different materials on one surface to fake a fourth shade.
 
@@ -162,7 +162,7 @@ The art only shows timing; it doesn't set it. The telegraph's length and the mom
 
 ## Sound
 
-The game's sound is made from code, and it is **heavy, real and orchestral** (the owner, 2026-12-21; docs/milestones/sound-remake.md): effects are things with weight struck, torn and burnt in a real place, music is a dark orchestra. Nothing sounds like a synthesiser: no bare oscillator, no sweep, no beep, and no recording or outside service either. Sounds not made again yet are in the style before it (docs/milestones/sound.md).
+The game's sound is made from code, and it is **heavy, real and orchestral** (the owner, 2026-12-21; docs/milestones/sound-remake.md): effects are things with weight struck, torn and burnt in a real place, music is a dark orchestra. Nothing sounds like a synthesiser: no bare oscillator, no sweep, no beep, and no recording or outside service either.
 
 - **Format:** `.ogg` (Vorbis), 44.1 kHz, mono for effects and UI, mono or stereo for music, at most 5 MB.
 - **No clicks:** every sound starts and ends at silence (a 2 ms ramp at least). A loop folds its tail over its start, and a duck ramps.
@@ -170,20 +170,20 @@ The game's sound is made from code, and it is **heavy, real and orchestral** (th
 - **Deep, never piercing.** A cue's weight is below about 1 kHz. Highs are the edge of an event (a crack, a break) and are gone at once; nothing high rings or runs on. A hit that comes again soon plays quieter.
 - **Made of events, not of noise.** A blow is a front of pressure, the thing it landed on giving way in many small breaks, and its weight. Fire, ice and lightning are known by their cracks, groans and spits and by the silence between. A steady noise is heard as wind or static whatever it was meant to be (the owner, 2026-12-22), so none runs under a sound, a player's bow and a singer's breath included.
 - **Weight by size.** What comes many a second (`atom_cast`, `atom_hit`) is thin below 100 Hz, short and quiet; what is large or seldom has the low end (`hammer_hit`, `thunderbolt_crack`).
-- **Each element has a voice,** its own source or mix of sources (tools/README.md, "Sound"): Fire is a campfire's crackle with silence between its breaks and only a little flame (no roar, gust or burst of air: the owner, 2026-12-22), Frost is ice breaking and straining, Water is something thrown in and bubbles rising, a storm is gusts that come and pass, the Void a swell that stops dead, Lightning the Thunderbolt's crack at a hand's size. A reaction mixes its two elements' voices. Every lightning strike has a deep blow under it. (Version 1 sounds share theirs through patches: `fire_roar`, `frost_glass`, ...)
+- **Each element has a voice,** its own source or mix of sources (tools/README.md, "Sound"): Fire is a campfire's crackle with silence between its breaks and only a little flame (no roar, gust or burst of air: the owner, 2026-12-22), Frost is ice breaking and straining, Water is something thrown in and bubbles rising, a storm is gusts that come and pass, the Void a swell that stops dead, Lightning the Thunderbolt's crack at a hand's size. A reaction mixes its two elements' voices. Every lightning strike has a deep blow under it.
 - **Music is a dark fantasy orchestra:** low strings, a cello's line, low voices, low brass, deep drums, and a piano played sparely. The hub is calm, the crypt tense, a boss big. The melody sits below about C5. A piece develops before it comes round, and it leaves room for the fight: nothing in it is busy above 2 kHz.
 
-| Family | Loudness (LUFS) | True peak | Variants | Pitch jitter | Volume jitter | Top (above 2 kHz) |
-| --- | --- | --- | --- | --- | --- | --- |
-| `combat` (cast, hit, small effects) | -26 momentary | -3 dBTP | 4 | ±4% | ±1.5 dB | -10 LU |
-| `big` (reactions, deaths, downed, revive) | -17 momentary | -2 dBTP | 3 | ±3% | ±1 dB | -9 LU |
-| `boss` (the boss's moves, intro, slams) | -15 momentary | -1 dBTP | 3 | ±2% | ±1 dB | -9 LU |
-| `held` (loops) | -24 integrated | -6 dBTP | 1 | none | none | -9 LU |
-| `ambience` (a room's accents: drips, gusts, rumbles) | -21 momentary | -6 dBTP | 3 | none | none | -9 LU |
-| `ui` | -24 momentary | -6 dBTP | 2 | ±2% | none | -9 LU |
-| `music` (all layers together) | -23 integrated | -1 dBTP | 1 | none | none | none |
+| Family | Loudness (LUFS) | True peak | Variants | Pitch jitter | Volume jitter |
+| --- | --- | --- | --- | --- | --- |
+| `combat` (cast, hit, small effects) | -26 momentary | -3 dBTP | 4 | ±4% | ±1.5 dB |
+| `big` (reactions, deaths, downed, revive) | -17 momentary | -2 dBTP | 3 | ±3% | ±1 dB |
+| `boss` (the boss's moves, intro, slams) | -15 momentary | -1 dBTP | 3 | ±2% | ±1 dB |
+| `held` (loops) | -24 integrated | -6 dBTP | 1 | none | none |
+| `ambience` (a room's accents: drips, gusts, rumbles) | -21 momentary | -6 dBTP | 3 | none | none |
+| `ui` | -24 momentary | -6 dBTP | 2 | ±2% | none |
+| `music` (all layers together) | -23 integrated | -1 dBTP | 1 | none | none |
 
-The table is read by `tools/sound.py` and is the one home of these numbers. The last column holds for version 1 recipes only. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it; the top is the loudness above the header's frequency (24 dB an octave high pass) in LU from the sound's level, and the bake fails a variant over its family's (a recipe's `top`, with a note, sets its own). The owner tunes these by ear.
+The table is read by `tools/sound.py` and is the one home of these numbers. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it. The owner tunes these by ear.
 
 ## File formats
 

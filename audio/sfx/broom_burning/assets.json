@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_burning/broom_burning.sound.json",
-			"recipe_hash": "sha256:a75e8628b7d3ce7e3944ac97ee307151e9163b04204a747a8d54a637af99e8bc",
+			"recipe_hash": "sha256:36b931c2156dbf6645cd5ff21b5e72a941465276790c8e5cf8c3a5d171bb6886",
 			"audio_hash": "sha256:a0e1bed40d375a0d155123b260554dc7d7922fedb29d0e7e93fad5f4d3fc1c5f",
 			"loudness": -30.5,
 			"peak": -7.1

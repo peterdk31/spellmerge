@@ -9,11 +9,12 @@ extends "res://tests/support/suite.gd"
 
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
+const BodyContrast := preload("res://tests/support/body_contrast.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
-## The darkest a 32 px cell of a ground's floor may average in a room's middle two thirds (Stone
-## shadow's luminance), and the least the whole of it may (Stone base's): rule 6, read from the art,
-## so it holds with spell light off.
+## The room of the crypt whose light rule 6 measures a darker floor against.
+const CRYPT_ROOM: StringName = &"arena_11"
+## The cells rule 6 reads a floor in (px).
 const FLOOR_CELL: int = 32
 
 var templates: Array[RoomBase] = []
@@ -84,40 +85,56 @@ func _is_ground(node: Node) -> bool:
 	return node != null and node.has_meta(&"ground_inputs")
 
 
-## Rule 6: in the middle two thirds of a room drawn from a shape, its floor's pixels average at least
-## Stone base's luminance and no 32 px cell of them averages below Stone shadow's, so the fight is
-## never on the dark.
+## Rule 6: a fight on a ground drawn from a shape is readable. In the middle two thirds of the room its
+## floor's pixels average at least Stone base's luminance and no 32 px cell of them averages below Stone
+## shadow's; or, for a darker floor, every body that fights in its biome (`BodyContrast`: foes, bosses,
+## the wizards' staffs) is at least as clear on it as on the crypt's Stone base: with spell light off, and in
+## the room's own light with its bodies lifted, against the crypt's rooms in theirs.
 func test_a_grounds_floor_is_readable() -> void:
 	var stone: PackedColorArray = Palette.shades_of(&"stone")
+	var crypt: Array = BodyContrast.light_of(root.get_node("Registry").call(&"get_resource", &"rooms", CRYPT_ROOM) as RoomBase)
+	var of_biome: Dictionary[StringName, BodyContrast] = {}
 	var checked: int = 0
 	for room in templates:
 		var ground: Sprite2D = _layout(room).get_node_or_null("Floor") as Sprite2D
 		if not _is_ground(ground):
 			continue
 		checked += 1
-		var art: Image = ground.texture.get_image()
-		var size: Vector2i = art.get_size()
-		var middle := Rect2i(size / 6, size - size / 6 * 2)
-		var total: float = 0.0
-		var count: int = 0
-		var darkest: float = 1.0
-		for cy in range(middle.position.y, middle.end.y - FLOOR_CELL + 1, FLOOR_CELL):
-			for cx in range(middle.position.x, middle.end.x - FLOOR_CELL + 1, FLOOR_CELL):
-				var cell_total: float = 0.0
-				var cell_count: int = 0
-				for y in range(cy, cy + FLOOR_CELL):
-					for x in range(cx, cx + FLOOR_CELL):
-						var pixel: Color = art.get_pixel(x, y)
-						if pixel.a > 0.99:
-							cell_total += pixel.get_luminance()
-							cell_count += 1
-				if cell_count > 0:
-					darkest = minf(darkest, cell_total / cell_count)
-					total += cell_total
-					count += cell_count
-		check(count > 0 and total / count >= stone[1].get_luminance(), "%s: the floor's middle averages %.3f, at least Stone base's %.3f" % [room.id, total / maxi(count, 1), stone[1].get_luminance()])
-		check(darkest >= stone[0].get_luminance(), "%s: its darkest 32 px cell averages %.3f, at least Stone shadow's %.3f" % [room.id, darkest, stone[0].get_luminance()])
+		var floors: Array[Color] = _floor_colours(ground.texture.get_image())
+		if floors[0].get_luminance() >= stone[1].get_luminance() and floors[1].get_luminance() >= stone[0].get_luminance():
+			continue
+		if not of_biome.has(room.biome):
+			of_biome[room.biome] = BodyContrast.new(root.get_node("Registry"), room.biome)
+		var bodies: BodyContrast = of_biome[room.biome]
+		check(bodies.foes > 0 and bodies.staffs > 0, "%s: the biome's foes (%d) and the staffs (%d) are found" % [room.id, bodies.foes, bodies.staffs])
+		for id: StringName in bodies.bodies:
+			for lit: bool in [false, true]:
+				var asked: float = bodies.contrast(id, stone[1], crypt if lit else BodyContrast.OFF)
+				for floor_colour: Color in floors:
+					var got: float = bodies.contrast(id, floor_colour, BodyContrast.light_of(room) if lit else BodyContrast.OFF)
+					check(got >= asked, "%s: its floor averages %.3f, under Stone base's %.3f, and %s is less clear on it than on the crypt's (spell light %s): %.2f, %.2f there" % [room.id, floors[0].get_luminance(), stone[1].get_luminance(), id, "on" if lit else "off", got, asked])
 	check(checked >= 1, "a template is drawn from a shape (%d)" % checked)
+
+
+## What a floor's art averages over the middle two thirds of the room, and in its darkest 32 px cell there.
+func _floor_colours(art: Image) -> Array[Color]:
+	var size: Vector2i = art.get_size()
+	var middle := Rect2i(size / 6, size - size / 6 * 2)
+	var total := Color(0.0, 0.0, 0.0, 0.0)
+	var darkest := Color.WHITE
+	for cy in range(middle.position.y, middle.end.y - FLOOR_CELL + 1, FLOOR_CELL):
+		for cx in range(middle.position.x, middle.end.x - FLOOR_CELL + 1, FLOOR_CELL):
+			var cell := Color(0.0, 0.0, 0.0, 0.0)
+			for y in range(cy, cy + FLOOR_CELL):
+				for x in range(cx, cx + FLOOR_CELL):
+					var pixel: Color = art.get_pixel(x, y)
+					if pixel.a > 0.99:
+						cell += pixel
+			if cell.a > 0.0:
+				total += cell
+				if (cell / cell.a).get_luminance() < darkest.get_luminance():
+					darkest = cell / cell.a
+	return [total / maxf(total.a, 1.0), darkest]
 
 
 func test_every_wall_sprite_draws_over_a_collision_shape() -> void:

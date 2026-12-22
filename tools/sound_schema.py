@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What both sound engines' recipes share: the checks a recipe's keys go through, naming the key and
+"""The checks a sound recipe's or score's keys go through, naming the key and
 what is wrong with it, and how a patch or a variant's changes are laid over a layer. Standard library
 only (a check runs where there is no numpy: tools/README.md, "Sound").
 """

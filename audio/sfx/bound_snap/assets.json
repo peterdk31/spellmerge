@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
-			"recipe_hash": "sha256:fb9370cae3291fe53d0a6873331ea93e74c5bdda5c2cb1f2afcb10f13b6f2e64",
+			"recipe_hash": "sha256:9e39395c9460afffad777b8cc17f07520f4dbe0f2b1b850cc3eae7e1b3924b69",
 			"audio_hash": "sha256:763e874a02523f2824e2b6fbebe55cf60fe748364e5d8840f738b2d40a40d1ed",
 			"loudness": -20.5,
 			"peak": -3.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
-			"recipe_hash": "sha256:fb9370cae3291fe53d0a6873331ea93e74c5bdda5c2cb1f2afcb10f13b6f2e64",
+			"recipe_hash": "sha256:9e39395c9460afffad777b8cc17f07520f4dbe0f2b1b850cc3eae7e1b3924b69",
 			"audio_hash": "sha256:1d5c8fe208dc78abb68e5b363f62cb0b13693462eeb0f019c255bc4b4f90eaf0",
 			"loudness": -20.5,
 			"peak": -5.1
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_snap/bound_snap.sound.json",
-			"recipe_hash": "sha256:fb9370cae3291fe53d0a6873331ea93e74c5bdda5c2cb1f2afcb10f13b6f2e64",
+			"recipe_hash": "sha256:9e39395c9460afffad777b8cc17f07520f4dbe0f2b1b850cc3eae7e1b3924b69",
 			"audio_hash": "sha256:9ae129fc1554fd86e2815b5441c4750a1600e130ece2c64fa76231764c001055",
 			"loudness": -20.5,
 			"peak": -4.1

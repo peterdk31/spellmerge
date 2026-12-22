@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"recipe_hash": "sha256:6c98d63add73c3bb519e1cec6a1f23584b4e4b75ef6e57a4f7866986d11ad196",
 			"audio_hash": "sha256:04574ccea44e5a8bd9ed9b863c9b14a9c933a5ec5890c43d54cf45174a339b67",
 			"loudness": -31.0,
 			"peak": -13.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"recipe_hash": "sha256:6c98d63add73c3bb519e1cec6a1f23584b4e4b75ef6e57a4f7866986d11ad196",
 			"audio_hash": "sha256:8fc9c49d454c18bb7ff67474872d68be66b532a4bcd1146d3da7adefecca0f50",
 			"loudness": -31.0,
 			"peak": -12.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"recipe_hash": "sha256:6c98d63add73c3bb519e1cec6a1f23584b4e4b75ef6e57a4f7866986d11ad196",
 			"audio_hash": "sha256:6bb23bfc9c303f5523be0a9fe84ab1905322e0b9d12a9f1b3426094952481064",
 			"loudness": -31.0,
 			"peak": -13.0
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"recipe_hash": "sha256:6c98d63add73c3bb519e1cec6a1f23584b4e4b75ef6e57a4f7866986d11ad196",
 			"audio_hash": "sha256:c3a537409bdc0df1213a7a547668889847d6b93865149649ed973aae9446d792",
 			"loudness": -31.0,
 			"peak": -14.0

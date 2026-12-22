@@ -11,8 +11,8 @@ extends Node2D
 ## begins then ("A lane never comes or goes in one frame", below). A carrier
 ## that is not aimed (a nova, an orbit) shows none, but a beam that goes round its caster (Orbit; the
 ## owner's boss, docs/milestones/graveyard.md): a lane for each copy of it (Mirror's, Nova's, Split's;
-## `SpellsView.carrier_lanes`, eight at most), each where that copy will start, out from the circle round
-## its caster's body, its arrowhead pointing the way it will turn. They are lanes like any other, which
+## `SpellsView.carrier_lanes`, eight at most), each where that copy will start, out from its
+## caster's staff tip, its arrowhead pointing the way it will turn. They are lanes like any other, which
 ## open, follow the aim, flash, break and end together. A move that strikes only where it sets its
 ## caster down (a leap; `Spells.carrier_landing`) shows a ring on the floor there in place of a
 ## lane, as wide as it will strike (the owner, 2026-11-30: "a ring on the floor where the enemy will
@@ -539,18 +539,14 @@ func _close(i: int, delta: float) -> bool:
 
 
 ## Lane `i` where its caster holds its staff and aims now, and its progress; false when its caster
-## has no aim any more. One of a beam that goes round its caster starts on the circle round it instead.
+## has no aim any more. One of a beam that goes round its caster points as its own copy of it will.
 func _place(i: int) -> bool:
 	var origin: Vector2 = _seen.call("aim_origin_of", _caster[i])
 	var way: Vector2 = _seen.call("aim_of", _caster[i])
 	if not origin.is_finite() or not way.is_finite():
 		return false
 	if _round[i] != 0.0:
-		var circle: Vector3 = _seen.call(&"carrier_circle", _tag[i], _caster[i])
-		if circle.z <= 0.0:
-			return false
 		way = way.rotated(_off[i])
-		origin = Vector2(circle.x, circle.y) + way * circle.z
 	var sprite: Sprite2D = _sprites[i]
 	sprite.global_position = origin
 	sprite.rotation = way.angle()

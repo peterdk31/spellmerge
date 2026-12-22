@@ -20,6 +20,8 @@ const HEART: float = 42.0
 const RAISED_LEAST: float = 285.0
 ## How far from it the players start at least.
 const PLAYERS_LEAST: float = 200.0
+## How far round it nothing stands or lies.
+const CLEAR: float = 90.0
 ## The look of each Fallen Staff's element, as its role ends.
 const LOOKS: Array[String] = ["crook", "claw", "ring"]
 ## No holding or raised staff within this much of a corner of the hall's floor.
@@ -58,9 +60,10 @@ func test_it_has_a_rest_a_hall_and_eight_fights() -> void:
 
 func test_its_rooms_share_one_light_mist_and_sound() -> void:
 	var first: RoomBase = _rooms()[0]
-	check(first.ambient >= 0.62 and first.ambient <= 0.66, "the plan's light: %s" % first.ambient)
+	check(is_equal_approx(first.ambient, 0.55), "the owner's pick, clearly darker: %s" % first.ambient)
+	check(first.body_lift * first.ambient > 0.9, "and its bodies lifted out of it: %.2f" % first.body_lift)
 	for room: RoomBase in _rooms():
-		check_equal([room.ambient, room.shade], [first.ambient, first.shade], "%s: one light" % room.id)
+		check_equal([room.ambient, room.shade, room.soft_light, room.body_lift], [first.ambient, first.shade, first.soft_light, first.body_lift], "%s: one light" % room.id)
 		check(room.air != null and room.air == first.air, "%s: one air" % room.id)
 		check(room.mist != null and room.mist == first.mist, "%s: one mist" % room.id)
 		check(room.ambience != null and room.ambience == first.ambience, "%s: one ambience" % room.id)
@@ -109,6 +112,16 @@ func test_the_hall_has_its_stones_and_its_staffs() -> void:
 		check_equal((places.get(StringName(PropBase.ROLE_WAKES + look), []) as PackedVector2Array).size(), 2, "two %s staffs to be raised" % look)
 		check_equal((places.get(StringName(PropBase.ROLE_WAKES + "holding_" + look), []) as PackedVector2Array).size(), 1, "one %s staff to hold" % look)
 	check_equal((places.get(&"wakes_lying", []) as PackedVector2Array).size(), 3, "three more lie about")
+
+
+## The boss rises from the ground in the middle (the owner, 2026-12-22): clear, open floor round its place.
+func test_the_hall_s_middle_is_clear() -> void:
+	var hall: RoomBase = _rooms(&"boss")[0]
+	check_equal(hall.places().enemy_spawns[0], RESTING, "the boss's place")
+	var props: PackedVector2Array = hall.places().placed_at_of(PropBase)
+	check(props.size() >= 20, "the hall's props are found: %d" % props.size())
+	for at: Vector2 in props:
+		check(at.distance_to(RESTING) >= CLEAR, "the prop at %s is %.0f px from it" % [at, at.distance_to(RESTING)])
 
 
 ## A wizard who comes through the boss's gate late lands on a player's spot: never at the boss's feet.

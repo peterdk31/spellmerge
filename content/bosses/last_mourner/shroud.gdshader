@@ -1,5 +1,5 @@
 shader_type canvas_item;
-render_mode unshaded, blend_mix;
+render_mode unshaded, blend_premul_alpha;
 // The Last Mourner's shroud (docs/milestones/graveyard.md, "The body"; the owner's pick D of
 // 2026-12-22): a hooded robe of light, see-through and lit from inside, a sad face in the dark of
 // its hood, tears of light, a hem that comes apart into wisps, and a soft glow round all of it.
@@ -18,6 +18,8 @@ uniform vec2 gaze = vec2(0.0);    // the way it looks
 uniform vec2 casting = vec2(0.0); // x its wind-up, y a beam of its own is out
 uniform vec4 state = vec4(0.0);   // x ghost form, y dazed, z hurt, w faded away
 uniform float parting = 0.0;      // on its way out for good
+uniform int layer = 0;            // 0 all of it, 1 its glow only, 2 only what it is made of
+uniform float lets_through = 0.0; // how much of its beams' light shines through its cloth
 uniform float echo = 0.0;         // above 0: an afterimage, this far gone
 
 // Its light: the palette's Ice leaned toward a moonlit blue, as the owner picked it, and stopped
@@ -117,7 +119,8 @@ void fragment() {
 	if (echo > 0.0) {
 		// An afterimage: its thin light, a little brighter at its edge.
 		float shown = d > 0.0 ? (d < 1.6 ? 0.42 : 0.16) * (1.0 - echo) : 0.0;
-		COLOR = vec4(mix(mid, low, echo), shown * step(eaten * 0.7, 1.0 - echo * 0.6));
+		float a = shown * step(eaten * 0.7, 1.0 - echo * 0.6);
+		COLOR = vec4(mix(mid, low, echo) * a, a);
 	} else {
 		// --- The glow round it, soft: about its body, at its heart and in a pool on the floor.
 		vec4 c = vec4(mid, 0.0);
@@ -265,6 +268,15 @@ void fragment() {
 		}
 		c = over(vec4(mix(pale, vec3(1.0), wind * 0.5), wisp), c);
 		COLOR = c;
+		// What it is made of lies over its beams, all its glow and its wisps under them.
+		bool made = d > -1.0;
+		if (layer > 0 && made != (layer == 2)) {
+			c.a = 0.0;
+		}
+		COLOR = vec4(c.rgb * c.a, c.a);
+		// Its beams' light comes through its cloth and is added to the cloth's own, so it shines there in
+		// the cloth's colour; not through its face.
+		COLOR.a *= 1.0 - (hollow > 0.0 ? 0.0 : lets_through * beam * (1.0 - core.a));
 	}
-	COLOR *= tint;
+	COLOR *= vec4(tint.rgb * tint.a, tint.a);
 }

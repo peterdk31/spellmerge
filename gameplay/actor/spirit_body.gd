@@ -15,6 +15,7 @@ extends BodyPart
 ## | `gaze` | the way it looks (its aim, at most one long) |
 ## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
 ## | `state` | x ghost form, y dazed, z hurt, w faded away |
+## | `forming` | its entrance: x how much of it is still to come, y how shut its eyes are, z how far its first tear has fallen |
 ## | `parting` | how far it is on its way out, for good (`SpiritLeaving`) |
 ## | `layer` | which of it this one draws: 0 all of it, 1 its glow only, 2 only what it is made of |
 ## | `lets_through` | how much of the light under what it is made of shines through while a beam of its own is out |
@@ -67,6 +68,8 @@ const LAYER_FRONT: int = 2
 ## How much of its light on the world is left in ghost form, and how much a beam adds.
 const GHOST_LIGHT: float = 0.08
 const BEAM_LIGHT: float = 0.35
+## How much of it is there before its body has come, in the ground.
+const BURIED_LIGHT: float = 0.3
 
 ## Its afterimages, and the seconds between two.
 @export_range(0, 6) var echoes: int = 3
@@ -75,6 +78,10 @@ const BEAM_LIGHT: float = 0.35
 @export var ghost_tint: Color = Color(0.5, 0.55, 0.65)
 ## How much of its own beams' light it lets through where it lies over them (0 to 1).
 @export_range(0.0, 1.0, 0.05) var lets_through: float = 0.35
+## The stages of its body's entrance its eyes open in and its first tear falls in (`BossEntrance`; what
+## it is made of comes in its `comes`).
+@export var eyes_open: StringName = &""
+@export var tear_falls: StringName = &""
 ## The light it carries (null: none).
 @export var lamp: BodyLamp = null
 
@@ -102,6 +109,7 @@ var _last_time: float = 0.0
 ## What the shaders and the pieces were last told.
 var _told_state: Vector4 = Vector4(NAN, NAN, NAN, NAN)
 var _told_casting: Vector2 = Vector2(NAN, NAN)
+var _told_forming: Vector3 = Vector3(NAN, NAN, NAN)
 var _told_tint: Color = Color.WHITE
 
 
@@ -214,6 +222,13 @@ func _tell(body: BodyPose) -> void:
 	if _front_lit != null:
 		_tell_one(_front_lit, body.time, state_new, state, casting_new, casting)
 		_front_lit.set_shader_parameter(&"gaze", _gaze)
+	var forming := Vector3(1.0 - body.came(comes), 1.0 - body.came(eyes_open), body.came(tear_falls))
+	if forming != _told_forming:
+		_told_forming = forming
+		for shade in _lit:
+			shade.set_shader_parameter(&"forming", forming)
+		if _front_lit != null:
+			_front_lit.set_shader_parameter(&"forming", forming)
 	_told_state = state
 	_told_casting = casting
 	var tint: Color = Color.WHITE.lerp(ghost_tint, _ghost)
@@ -222,7 +237,7 @@ func _tell(body: BodyPose) -> void:
 		for piece in _pieces:
 			piece.modulate = tint
 	if lamp != null:
-		lamp.level = lerpf(1.0 + BEAM_LIGHT * _beam, GHOST_LIGHT, _ghost)
+		lamp.level = lerpf(1.0 + BEAM_LIGHT * _beam, GHOST_LIGHT, _ghost) * lerpf(1.0, BURIED_LIGHT, forming.x)
 
 
 func _tell_one(shade: ShaderMaterial, clock: float, state_too: bool, state: Vector4, casting_too: bool, casting: Vector2) -> void:

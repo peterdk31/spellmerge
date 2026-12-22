@@ -53,7 +53,7 @@ func open_in(enemies: Array[Node], game: Sim) -> bool:
 		var actor := enemy as Actor
 		if actor == null or not is_instance_valid(actor) or not TreeLater.in_play(actor) or actor.id == ActorsScript.NONE:
 			continue
-		if actor.data == null or not actor.data.boss or actor.data.boss_intro == null:
+		if actor.is_spawning() or actor.data == null or not actor.data.boss or actor.data.boss_intro == null:
 			continue
 		boss = actor
 		boss_id = actor.id

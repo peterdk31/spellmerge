@@ -64,7 +64,8 @@ func _play_spawn_cue(cue: StringName, at: Vector2, weighted: bool) -> void:
 	play_cue(cue, ActorsScript.NONE, at, Vector2.ZERO, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, weighted)
 
 
-## A body fades out for good, or comes back (`fade_look.gd`): its cue `cue` at `at`, as Teleport's.
+## A body fades out for good, or comes back (`fade_look.gd`), or a stage of its entrance begins
+## (`entrance_look.gd`): its cue `cue` at `at`.
 func _play_fade_cue(cue: StringName, actor: int, at: Vector2) -> void:
 	play_cue(cue, actor, at)
 

@@ -637,6 +637,109 @@ def mourner_shroud() -> Canvas:
     return out
 
 
+PORTRAIT = 96
+
+
+def _mourner_portrait(frame: int) -> Canvas:
+    """One frame of its intro portrait (96x96): its hood and shoulders close up, its broken ring round
+    the dark of its face. `frame` 0 rests, eyes heavy; 1 it sees you: its eyes wide and streaming, its
+    light up; 2 only what is lit in the dark, its eyes as it rests."""
+    side = PORTRAIT * sr.DETAIL
+    low, mid, pale = PALETTE["Ice"]
+    awake = frame == 1
+    out = Canvas(side, side)
+    face_x, face_y = 48.0, 45.0 if awake else 48.0
+    top = 3.0 if awake else 8.0
+
+    def edge(y: float) -> float:
+        if y < top:
+            return -9.0
+        up = (y - (top + 34.0)) / 34.0
+        hood = 35.0 * max(0.0, 1.0 - up * up) ** 0.5 if y < top + 34.0 else 35.0
+        t = min(max((y - 58.0) / 34.0, 0.0), 1.0)
+        return hood - 2.5 * math.sin(min(max((y - 40.0) / 30.0, 0.0), 1.0) * math.pi) + (17.0 if awake else 12.0) * t * t
+
+    def eye(x: float, y: float) -> float:
+        """How far inside an eye, or a tear's stream, a point is (0 and below: outside)."""
+        across, down = abs(x - face_x) - 7.6, y - face_y - 1.0
+        down -= across * (0.42 if awake else 0.55)
+        inside = 1.0 - (across / 5.4) ** 2 - (down / (4.7 if awake else 2.7)) ** 2
+        return inside
+
+    def brow(x: float, y: float) -> bool:
+        across = abs(x - face_x) - 7.8
+        return abs(across) < 4.8 and abs(y - face_y + (9.4 if awake else 6.4) - across * 0.62) < 0.8
+
+    def tear(x: float, y: float) -> bool:
+        across, down = abs(x - face_x) - 8.6, y - face_y - 4.0
+        if not awake:
+            # One, hanging.
+            return x < face_x and (across / 1.5) ** 2 + ((down - 5.5) / 3.0) ** 2 < 1.0
+        return 0.0 < down < 44.0 and abs(across - 0.05 * down) < 1.2 - 0.2 * math.sin(down * 0.9) and math.sin(down * 0.55 + (1.0 if x < face_x else 3.4)) > -0.75
+
+    if frame < 2:
+        for ay in range(side):
+            for ax in range(side):
+                x, y = (ax + 0.5) / 2.0, (ay + 0.5) / 2.0
+                wide = edge(y)
+                d = min(wide - abs(x - 48.0), y - top)
+                if d <= 0.0:
+                    continue
+                fold = math.sin((x - 48.0) / wide * 7.5 + math.sin(y * 0.07) * 1.4)
+                light = 0.42 + 0.34 * fold + 0.3 * (1.0 - y / 96.0) + (0.14 if awake else 0.0)
+                colour = low if light < (0.45 if awake else 0.6) else mid
+                if d < 3.4:
+                    colour = mid
+                if d < 1.6:
+                    colour = pale
+                out.pixels[ay][ax] = colour
+        # Its shaft's stump under the cloth, then the ring over it, round its face.
+        whole = ring((face_x, face_y), 25.5, 18.4, seed=3, material="Bone", surface="pores")
+        test = whole.test
+        whole.test = lambda x, y: None if x > face_x + 5.0 + (y % 5.0) * 0.6 and face_y - 21.0 + (x % 4.0) * 0.8 < y < face_y - 1.0 - (x % 4.6) * 0.7 else test(x, y)
+        whole.cracks = [[(face_x - 23.0, face_y - 9.0), (face_x - 20.4, face_y - 5.0), (face_x - 21.4, face_y)], [(face_x - 6.0, face_y + 20.0), (face_x - 3.0, face_y + 24.0)]]
+        head = sr.draw([
+            rod((face_x, face_y + 24.0), (face_x, 95.5), 4.2, seed=4, material="Wood", surface="grain"),
+            whole,
+            box(face_x - 6.0, face_y + 22.0, face_x + 6.0, face_y + 31.0, corner=1.4, material="Bone", surface="wrap"),
+        ], PORTRAIT, PORTRAIT)
+        for ay in range(side):
+            for ax in range(side):
+                x, y = (ax + 0.5) / 2.0, (ay + 0.5) / 2.0
+                if math.hypot(x - face_x, y - face_y) < 18.4:
+                    rim = math.hypot(x - face_x, y - face_y) > 17.0
+                    out.pixels[ay][ax] = low if rim else OUTLINE
+                if head.pixels[ay][ax] is not None:
+                    out.pixels[ay][ax] = head.pixels[ay][ax]
+        _outline(out)
+    for ay in range(side):
+        for ax in range(side):
+            x, y = (ax + 0.5) / 2.0, (ay + 0.5) / 2.0
+            inside = eye(x, y)
+            if inside > 0.0:
+                out.pixels[ay][ax] = pale
+            elif brow(x, y) or tear(x, y):
+                out.pixels[ay][ax] = pale
+    return out
+
+
+def _outline(canvas: Canvas) -> None:
+    """A dark line round what `canvas` holds."""
+    held = [[pixel is not None for pixel in row] for row in canvas.pixels]
+    for ay, row in enumerate(held):
+        for ax, is_held in enumerate(row):
+            if not is_held and any(held[ny][nx] for ny in range(max(ay - 1, 0), min(ay + 2, len(held))) for nx in range(max(ax - 1, 0), min(ax + 2, len(row)))):
+                canvas.pixels[ay][ax] = OUTLINE
+
+
+def mourner_portrait() -> Canvas:
+    """Its intro portrait (three 96x96 frames: rest, mean, eyes; BossIntro)."""
+    sheet = Canvas(PORTRAIT * sr.DETAIL * 3, PORTRAIT * sr.DETAIL)
+    for frame in range(3):
+        sheet.blit(_mourner_portrait(frame), frame * PORTRAIT * sr.DETAIL, 0)
+    return sheet
+
+
 SPRITES: dict[str, Callable[[], list[Part]]] = {
     "bone_husk": bone_husk,
     "bone_scepter": bone_scepter,
@@ -673,6 +776,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[MOURNER / "shaft_lower@2x.png"] = lambda: sr.draw(_splintered(13.0, 16.0, 32.0, 6), 16, 32)
     out[MOURNER / "foot@2x.png"] = lambda: sr.draw(_splintered(7.0, 16.0, 24.0, 7, True), 16, 24)
     out[MOURNER / "shroud@2x.png"] = mourner_shroud
+    out[MOURNER / "portrait@2x.png"] = mourner_portrait
     out[BOUND / "flare_eyes@2x.png"] = lambda: bound_eyes("Fire")
     out[BOUND / "rime_eyes@2x.png"] = lambda: bound_eyes("Ice")
     return out

@@ -162,6 +162,11 @@ func use_room(room: RoomBase) -> void:
 	_floor_shades = PackedColorArray([colours[0], colours[mini(1, colours.size() - 1)], colours[mini(2, colours.size() - 1)]])
 
 
+## The floor's shades of the room played in now (light, base, shadow).
+func floor_shades() -> PackedColorArray:
+	return _floor_shades
+
+
 ## The shades of `style`'s `colours` (light, base, shadow): the room's floor's for `floor` (and for a
 ## name the palette does not have), else the palette material's (docs/STYLE.md, "Palette").
 func shades_for(style: SpawnStyle) -> PackedColorArray:
@@ -245,7 +250,7 @@ func step(actor_table: ActorsScript, real_delta: float) -> void:
 			if flags[_ids[n]] & ActorsScript.FLAG_SPAWNING == 0:
 				continue
 			var body := table.node_of(_ids[n]) as Actor
-			if body == null or not body.seen.is_spawning() or not body.is_inside_tree():
+			if body == null or not _draws(body) or not body.is_inside_tree():
 				continue
 			var style: SpawnStyle = style_for(body)
 			var motion: SpawnMotionScript = _motion_of(style)
@@ -277,7 +282,7 @@ func cut() -> void:
 			if flags[_ids[n]] & ActorsScript.FLAG_SPAWNING == 0:
 				continue
 			var body := _table.node_of(_ids[n]) as Actor
-			if body == null or not body.seen.is_spawning() or not body.is_inside_tree():
+			if body == null or not _draws(body) or not body.is_inside_tree():
 				continue
 			spawning += 1
 			var style: SpawnStyle = style_for(body)
@@ -291,6 +296,11 @@ func cut() -> void:
 			motion.apply(body, body.seen.spawn_share(), style)
 	if _cut.size() > spawning:
 		_put_back()
+
+
+## Whether `body` spawns in in a style (a boss with an entrance is its own parts' to draw, `EntranceLook`).
+static func _draws(body: Actor) -> bool:
+	return body.seen.is_spawning() and body.seen.spawn_style != BossEntrance.STYLE
 
 
 ## Lay `body`'s mark at `share` of its spawn as `style` says, if it has one now: its strip's frame,

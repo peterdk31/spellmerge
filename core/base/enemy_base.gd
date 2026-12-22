@@ -48,6 +48,9 @@ extends Resource
 ## overlay that stops the game as its fight starts, its portrait, lines, accent and cues. A
 ## sub-resource of its data, as its music is.
 @export var boss_intro: BossIntro = null
+## How it comes into its fight (`BossEntrance`; null: it stands as the fight starts): asleep in the
+## ground until a player is near, then a stage at a time. A boss's only.
+@export var entrance: BossEntrance = null
 
 ## The body's scale (1: as drawn); a boss is bigger.
 @export var size: float = 1.0
@@ -225,6 +228,10 @@ func problems() -> PackedStringArray:
 		found.append_array(music.problems(String(id)))
 	if boss_intro != null:
 		found.append_array(boss_intro.problems(String(id)))
+	if entrance != null:
+		found.append_array(entrance.problems(String(id)))
+		if not boss:
+			found.append("%s: it has an entrance but is no boss; a foe has a spawn_style." % id)
 	if not is_finite(health_per_player) or health_per_player < 0.0:
 		found.append("%s: its health_per_player is %s; 0 or more." % [id, health_per_player])
 	if cost < 1:

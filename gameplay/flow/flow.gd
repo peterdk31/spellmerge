@@ -123,14 +123,16 @@ extends Node
 ## the frames service and net/ end their part themselves. Not a command: only this machine leaves.
 ##
 ## A boss's intro (docs/milestones/boss-intro.md): as a room's fight starts
-## (`_open_biome_boss_intro`), the first boss with an intro among the room's own enemies (`EnemyBase.boss_intro`; never a phase's adds) stops the game on
+## (`_open_boss_intro`), the first boss with an intro among the room's own enemies (`EnemyBase.boss_intro`; never a phase's adds) stops the game on
 ## that tick (`boss_intro`, `BossIntroHold`), when the run's rules have intros on
 ## (`SessionRules.boss_intros`, off for automation where `intro_enabled` is). The command
 ## `boss_intro_next_requested` (any seat's A, from the HUD) turns its pages; past the last the game goes
 ## on. It closes by itself when its boss leaves the tree (a step that runs through its stop: Flow's
 ## own does not run while the game is stopped) or the last seat leaves, and goes with the room's
 ## enemies. Presses made while it stood still, and on the tick it closes, are dropped
-## (`Frames.drop_presses`), so a staff pressed during it casts nothing as the fight starts.
+## (`Frames.drop_presses`), so a staff pressed during it casts nothing as the fight starts. A boss with
+## an entrance (`EnemyBase.entrance`, `entrances`) lies asleep until a player is near and comes in first:
+## its intro opens once it stands.
 ##
 ## A run's new world waits for its screens (`screen_wait`, `ScreenWait`; the owner, 2026-12-15: "the
 ## run starts when the screen goes"): made in `start_run`, it stands stopped (`Sim.WORLD_SHOWN`, its
@@ -359,6 +361,8 @@ var adds_circles: AddsCircles = AddsCircles.new()
 var bursts: BurstLines = BurstLines.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
 var boss_intro: BossIntroHold = BossIntroHold.new()
+## The bosses still asleep or on their way in (`BossEntrances`).
+var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
 var screen_wait: ScreenWait = ScreenWait.new()
 ## A biome's world (connected biomes CB3; its map is the state), its rooms' life, and what the
@@ -562,6 +566,7 @@ func step(delta: float) -> void:
 		_tell_callers()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
+		_step_entrances()
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -1305,12 +1310,9 @@ func _on_dev_spawn_requested(player: int, id: StringName) -> void:
 	# No home room: it draws on no room's drops (`Actor.home_room`, the loot budget), so a run's loot is
 	# as it would have been.
 	var enemy: Actor = _stand_enemy(world, data, at, not data.boss, &"", false, RoomGrid.NO_PLACE)
-	if enemy == null or not data.boss or boss_intro.opened:
-		return
-	var game: Sim = Sim.found(self)
-	boss_intro.clear(game)
-	var bosses: Array[Node] = [enemy]
-	boss_intro.open_in(bosses, game)
+	if enemy != null and data.boss:
+		var bosses: Array[Node] = [enemy]
+		_open_boss_intro(bosses)
 
 
 ## The run, from the hub's stone, for seat `seat`: every wizard goes in as the player it
@@ -2056,6 +2058,8 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	if spawn_in:
 		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
 		enemy.spawn(style.seconds, style.id)
+	elif data.entrance != null:
+		entrances.lay(enemy)
 	if events != null:
 		events.enemy_standing.emit(enemy)
 	# In play at once; in the tick's steps its node joins `parent` after them (perf plan change 4).
@@ -2097,6 +2101,7 @@ func _forget_enemies() -> void:
 	adds_calls.clear()
 	adds_circles.clear()
 	bursts.clear()
+	entrances.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -3286,7 +3291,7 @@ func _enter_biome_room(room: int) -> void:
 			if actor != null and actor.room == room and not actor.is_down():
 				events.cue_shown.emit(actor.id, ROOM_START_CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 	_check_biome_room(room)
-	_open_biome_boss_intro(stood)
+	_open_boss_intro(stood)
 
 
 ## Room `room`'s fight began (it sealed; before its foes stand): `room_fight_begun` with the seats
@@ -3304,16 +3309,22 @@ func _tell_fight_begun(room: int) -> void:
 	events.room_fight_begun.emit(room, seats)
 
 
-## A biome's room's fight began with `bosses` standing (connected biomes CB7; docs/milestones/
-## boss-intro.md): the first with an intro opens it, as a row run's room's does, and the game stops on
-## this tick for everyone (any seat's A moves it on). A room is entered once, so its intro opens once.
-func _open_biome_boss_intro(bosses: Array[Node]) -> void:
-	if bosses.is_empty() or state != State.RUNNING:
+## `bosses` stand and their fight starts (a room's as it is entered, one with an entrance once it has
+## come in, the developer menu's; docs/milestones/boss-intro.md): the first with an intro opens it and
+## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open.
+func _open_boss_intro(bosses: Array[Node]) -> void:
+	if bosses.is_empty() or state != State.RUNNING or boss_intro.opened:
 		return
 	var game: Sim = Sim.found(self)
-	# The last room's intro is done with (it closed before anyone could walk on): this room's may open.
+	# The last one's intro is done with (it closed before anyone could walk on): this one's may open.
 	boss_intro.clear(game)
 	boss_intro.open_in(bosses, game)
+
+
+## The bosses asleep are woken by whoever comes near; the intro of one that stands now opens.
+func _step_entrances() -> void:
+	if not entrances.bodies.is_empty():
+		_open_boss_intro(entrances.step(_driven_bodies()))
 
 
 ## Room `room`'s queue `delta` seconds on: each enemy it calls spawns in at the room's spawns

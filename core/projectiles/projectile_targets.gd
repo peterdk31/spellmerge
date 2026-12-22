@@ -384,14 +384,22 @@ func _native_refresh(from: int, teams: PackedInt32Array, rows: PackedVector2Arra
 ## an arc's zap).
 ## The hit shape's centre of the target returned is left in `nearest_point`. Allocation-free.
 func nearest_target(point: Vector2, radius: float, layers: int, exclude: Node2D = null, exclude_also: Node2D = null, team: int = Manager.ActorsScript.NONE) -> Node2D:
-	var _kernel: Object = pm._kernel
 	pm.nearest_point = Vector2.INF
 	if not point.is_finite() or not is_finite(radius):
 		return null
-	var best: int = -1
 	_query_ready()
-	var skip: int = pm._target_row(exclude)
-	var skip_also: int = pm._target_row(exclude_also)
+	var best: int = nearest_row(point, radius, layers, pm._target_row(exclude), pm._target_row(exclude_also), team)
+	if best < 0:
+		return null
+	pm.nearest_point = _target_pos[best]
+	return _targets[best]
+
+
+## `nearest_target`'s search by rows, over a grid that is ready (`_query_ready`): the row of the nearest
+## target, or -1; the rows `skip` and `skip_also` (-1: none) are skipped.
+func nearest_row(point: Vector2, radius: float, layers: int, skip: int, skip_also: int, team: int) -> int:
+	var _kernel: Object = pm._kernel
+	var best: int = -1
 	# The search in C++ when the module is loaded (sim-native SN3: an AI's look for its nearest foe
 	# goes over the whole crowd), else here; -2 only when the kernel refused the grid.
 	var native_search: bool = _kernel != null and pm._kernel_nearest
@@ -399,10 +407,7 @@ func nearest_target(point: Vector2, radius: float, layers: int, exclude: Node2D 
 		best = _kernel.call(&"nearest_target", pm, point, radius, layers, skip, skip_also, team)
 	if best == -2 or not native_search:
 		best = _gd_nearest_row(point, radius, layers, skip, skip_also, team)
-	if best < 0:
-		return null
-	pm.nearest_point = _target_pos[best]
-	return _targets[best]
+	return best
 
 
 ## True when a target on `layers` that is a foe of `team` (not of `team`, Actors.NONE for none, and

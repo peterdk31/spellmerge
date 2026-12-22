@@ -582,10 +582,11 @@ func pass_gate(slot: int, at: Vector2, velocity: Vector2) -> bool:
 ## A full copy of its flying shot in `slot` of `spell` (cast as `tag` by `actor`), coming out of another
 ## way out of a gate at `at` going `velocity`, `radius` pixels round with `life` seconds left: its slot,
 ## or -1 when none was made. A plain flying shot of its cards, with its record (`land_shot`).
-func copy_through_gate(_slot: int, spell: CompiledSpell, tag: int, actor: int, at: Vector2, velocity: Vector2, radius: float, life: float) -> int:
+func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at: Vector2, velocity: Vector2, radius: float, life: float) -> int:
 	var copy: int = kit.projectiles.spawn(actor, at, velocity, life, radius, SpellRuntime.HITS, spell.pierce, tag)
 	if copy >= 0 and kit.land_shot(copy, spell, tag, null, 0, 0) == 0:
 		return -1
+	kit.projectiles.take_way_of(copy, slot)
 	return copy
 
 

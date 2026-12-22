@@ -102,13 +102,21 @@ constexpr double RETURN_BEND = PI_D / 3.0;
 // Homing (`_pass_homing`, `_home_pick`).
 constexpr int B_GROWTH = 1;
 constexpr int B_LINGER = 2;
-constexpr int B_ORBIT = 3;
-constexpr int B_RETURN = 4;
-constexpr int B_CURVE = 5;
-constexpr int B_HOMING = 6;
-constexpr int B_SPIRAL = 7;
-constexpr int B_MOVE = 8;
-constexpr int AFTER_HITS = 9;
+constexpr int B_SECOND = 3;
+constexpr int B_ORBIT = 4;
+constexpr int B_RETURN = 5;
+constexpr int B_CURVE = 6;
+constexpr int B_CURL = 7;
+constexpr int B_HOMING = 8;
+constexpr int B_SPIRAL = 9;
+constexpr int B_MOVE = 10;
+constexpr int AFTER_HITS = 11;
+// A second look's aim and creep (SpellLimits.SECOND_LOOK_AIM, SECOND_LOOK_CREEP; `_pass_second`).
+constexpr double SECOND_LOOK_AIM = 0.25;
+constexpr double SECOND_LOOK_CREEP = 0.3;
+// The behaviours `threat` foresees by more than the shot's velocity (`_threat_bent`).
+constexpr int64_t THREAT_BENT = (1 << B_LINGER) | (1 << B_SECOND) | (1 << B_CURL);
+constexpr int64_t THREAT_CURL_PIECES = 8;
 constexpr int HOMING_PERIOD = 4;
 constexpr double HOMING_DRIFT = 24.0; // SpellLimits.HOMING_DRIFT
 // The behaviours a waiting homing shot may also have for the native hit pass to catch it up itself:
@@ -371,6 +379,9 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(radius0, "_radius0", PACKED_FLOAT32_ARRAY) \
 	X(hold, "_hold", PACKED_FLOAT32_ARRAY) \
 	X(linger, "_linger", PACKED_FLOAT32_ARRAY) \
+	X(stop_at, "_stop_at", PACKED_FLOAT32_ARRAY) \
+	X(second, "_second", PACKED_FLOAT32_ARRAY) \
+	X(curl, "_curl", PACKED_FLOAT32_ARRAY) \
 	X(span, "_span", PACKED_FLOAT32_ARRAY) \
 	X(caster_slot, "_caster_slot", PACKED_INT32_ARRAY) \
 	X(caster_at, "_caster_at", PACKED_VECTOR2_ARRAY) \
@@ -1530,6 +1541,12 @@ const Constant CONSTANTS[] = {
 	{ "RETURN_BEND", (double)RETURN_BEND },
 	{ "B_GROWTH", (double)B_GROWTH },
 	{ "B_LINGER", (double)B_LINGER },
+	{ "B_SECOND", (double)B_SECOND },
+	{ "B_CURL", (double)B_CURL },
+	{ "SECOND_LOOK_AIM", (double)SECOND_LOOK_AIM },
+	{ "SECOND_LOOK_CREEP", (double)SECOND_LOOK_CREEP },
+	{ "THREAT_BENT", (double)THREAT_BENT },
+	{ "THREAT_CURL_PIECES", (double)THREAT_CURL_PIECES },
 	{ "B_ORBIT", (double)B_ORBIT },
 	{ "B_RETURN", (double)B_RETURN },
 	{ "B_CURVE", (double)B_CURVE },
@@ -1969,8 +1986,8 @@ static inline double curve_factor(double life, double span, double from, double 
 	return from + (to - from) * (1.0 - dmath::pow(left, ease));
 }
 
-// The behaviour passes that need nothing of GDScript (`_pass_growth`, `_pass_linger`, `_pass_orbit`,
-// `_pass_return`, `_pass_curve`, `_pass_homing`, `_pass_spiral`), over the shots `_members[first ..
+// The behaviour passes that need nothing of GDScript (`_pass_growth`, `_pass_linger`, `_pass_second`,
+// `_pass_orbit`, `_pass_return`, `_pass_curve`, `_pass_curl`, `_pass_homing`, `_pass_spiral`), over the shots `_members[first ..
 // first + count - 1]`, not catching up: a shot whose caster is another shot waits for its turn
 // (`_wait`), as in GDScript, and GDScript catches it up. Returns false for another kind.
 bool ShotKernel::run_pass(Object *m, int64_t kind, int64_t first, int64_t count, double delta) {
@@ -1978,7 +1995,7 @@ bool ShotKernel::run_pass(Object *m, int64_t kind, int64_t first, int64_t count,
 		homing_pass(m, first, count, delta);
 		return true;
 	}
-	if (kind != B_GROWTH && kind != B_LINGER && kind != B_ORBIT && kind != B_RETURN && kind != B_CURVE && kind != B_SPIRAL) {
+	if (kind != B_GROWTH && kind != B_LINGER && kind != B_SECOND && kind != B_ORBIT && kind != B_RETURN && kind != B_CURVE && kind != B_CURL && kind != B_SPIRAL) {
 		return false;
 	}
 	const Names &k = *names;
@@ -1991,10 +2008,10 @@ bool ShotKernel::run_pass(Object *m, int64_t kind, int64_t first, int64_t count,
 	prev.load(m, k.prev);
 	vel.load(m, k.vel);
 	ERR_FAIL_COND_V(first + count > members.n, true);
-	// `_wait` (for the passes whose shot may circle or return to another shot). Its arrays are
+	// `_wait` (for the passes whose shot may circle or return to another shot, or takes its look). Its arrays are
 	// read before the loop, which may run on several threads.
 	Arr<PackedByteArray> wait_state, wait_from;
-	if (kind == B_ORBIT || kind == B_RETURN) {
+	if (kind == B_SECOND || kind == B_ORBIT || kind == B_RETURN) {
 		wait_state.load(m, k.wait_state);
 		wait_from.load(m, k.wait_from);
 	}
@@ -2017,17 +2034,18 @@ bool ShotKernel::run_pass(Object *m, int64_t kind, int64_t first, int64_t count,
 			}
 		});
 	} else if (kind == B_LINGER) {
-		Arr<PackedFloat32Array> hold, life, span, linger;
+		Arr<PackedFloat32Array> hold, life, span, linger, stop_at;
 		hold.load(m, k.hold);
 		life.load(m, k.life);
 		span.load(m, k.span);
 		linger.load(m, k.linger);
+		stop_at.load(m, k.stop_at);
 		each_member(first, count, _width, [&](int64_t n) {
 			const int64_t slot = members[n];
 			if (state[slot] != S_MOVING) {
 				return;
 			}
-			if (hold[slot] < 0.0f && (double)life[slot] <= (double)span[slot] * 0.5) {
+			if (hold[slot] < 0.0f && (double)life[slot] <= (double)span[slot] * (double)stop_at[slot]) {
 				hold[slot] = linger[slot];
 				life[slot] = (float)((double)life[slot] + (double)linger[slot]);
 			}
@@ -2036,6 +2054,59 @@ bool ShotKernel::run_pass(Object *m, int64_t kind, int64_t first, int64_t count,
 				pos[slot] = prev[slot];
 				state[slot] = S_HELD;
 			}
+		});
+	} else if (kind == B_SECOND) {
+		Arr<PackedByteArray> motion;
+		Arr<PackedVector2Array> base;
+		Arr<PackedFloat32Array> hold, life, span, second;
+		motion.load(m, k.motion);
+		base.load(m, k.base);
+		hold.load(m, k.hold);
+		life.load(m, k.life);
+		span.load(m, k.span);
+		second.load(m, k.second);
+		flags.load(m, k.flags);
+		each_member(first, count, _width, [&](int64_t n) {
+			const int64_t slot = members[n];
+			if (state[slot] != S_HELD || second[slot] == 0.0f || (second[slot] > 0.0f && (double)hold[slot] > SECOND_LOOK_AIM)) {
+				return;
+			}
+			if (second[slot] > 0.0f) {
+				// Its look is GDScript's, in its turn (`_take_look`).
+				wait(slot);
+				return;
+			}
+			if ((flags[slot] & F_FALLING) != 0) {
+				return;
+			}
+			if (hold[slot] <= 0.0f) {
+				second[slot] = 0.0f;
+				life[slot] = span[slot];
+				return;
+			}
+			if (motion[slot] == MOTION_STRAIGHT) {
+				const Vector2 creep = vmul(vel[slot], delta * SECOND_LOOK_CREEP * (1.0 - (double)hold[slot] / SECOND_LOOK_AIM));
+				pos[slot] = prev[slot] + creep;
+				base[slot] = base[slot] + creep;
+			}
+		});
+	} else if (kind == B_CURL) {
+		Arr<PackedVector2Array> home_at;
+		Arr<PackedFloat32Array> curl;
+		home_at.load(m, k.home_at);
+		curl.load(m, k.curl);
+		flags.load(m, k.flags);
+		each_member(first, count, _width, [&](int64_t n) {
+			const int64_t slot = members[n];
+			if (state[slot] != S_MOVING || home_at[slot].is_finite()) {
+				return;
+			}
+			const Vector2 turned = dmath::rotated(vel[slot], (double)curl[slot] * delta);
+			if ((flags[slot] & F_FALLING) != 0 && Math::abs(turned.x) > turned.y) {
+				return;
+			}
+			vel[slot] = turned;
+			pos[slot] = prev[slot] + vmul(turned, delta);
 		});
 	} else if (kind == B_ORBIT) {
 		Arr<PackedInt32Array> caster_slot, actor;
@@ -2610,11 +2681,18 @@ namespace {
 
 struct Threat {
 	Arr<PackedByteArray> alive, motion, state;
-	Arr<PackedInt32Array> team, actor, layers;
+	Arr<PackedInt32Array> team, actor, layers, kinds;
 	Arr<PackedVector2Array> pos, vel;
 	Arr<PackedFloat32Array> radius, life;
+	// Read only for a shot of THREAT_BENT (`is_bent`, `bent`), loaded from `manager` at the first (`load_bent`).
+	Object *manager = nullptr;
+	Arr<PackedVector2Array> home_at;
+	Arr<PackedInt32Array> flags;
+	Arr<PackedFloat32Array> span, curve_from, curve_to, curve_ease, curve_speed, linger, hold, stop_at, second, curl;
 	int64_t slot = -1;
 	Vector2 away;
+	// `_bent_away`: the way off the line of the shot `bent` found coming.
+	Vector2 bent_away;
 
 	void load(Object *m) {
 		const Names &k = *names;
@@ -2628,6 +2706,139 @@ struct Threat {
 		vel.load(m, k.vel);
 		radius.load(m, k.radius);
 		life.load(m, k.life);
+		kinds.load(m, k.kinds);
+		manager = m;
+	}
+
+	// What only shots of THREAT_BENT are read for, loaded at the first (most asks meet none).
+	void load_bent() {
+		const Names &k = *names;
+		Object *m = manager;
+		home_at.load(m, k.home_at);
+		span.load(m, k.span);
+		curve_from.load(m, k.curve_from);
+		curve_to.load(m, k.curve_to);
+		curve_ease.load(m, k.curve_ease);
+		curve_speed.load(m, k.curve_speed);
+		linger.load(m, k.linger);
+		hold.load(m, k.hold);
+		stop_at.load(m, k.stop_at);
+		second.load(m, k.second);
+		curl.load(m, k.curl);
+		flags.load(m, k.flags);
+		manager = nullptr;
+	}
+
+	// `ProjectileMoves.speed_factor` of the shot in `s` with `left` of its life left (0 to 1).
+	double speed_factor(int64_t s, double left) {
+		return (double)curve_from[s] + ((double)curve_to[s] - (double)curve_from[s]) * (1.0 - dmath::pow(left, (double)curve_ease[s]));
+	}
+
+	// Whether the shot in `s` is one `bent` foresees (`_kinds` of THREAT_BENT and `_flies_bent`).
+	bool is_bent(int64_t s) {
+		if ((kinds[s] & THREAT_BENT) == 0 || motion[s] != MOTION_STRAIGHT || state[s] == S_STUCK || state[s] == S_FROZEN) {
+			return false;
+		}
+		if (manager != nullptr) {
+			load_bent();
+		}
+		return curls_on(s) || (((kinds[s] >> B_LINGER) & 1) != 0 && hold[s] != 0.0f);
+	}
+
+	// `_curls_on`.
+	bool curls_on(int64_t s) {
+		return ((kinds[s] >> B_CURL) & 1) != 0 && (flags[s] & (F_TURNED | F_FALLING)) == 0;
+	}
+
+	// `_threat_bent`, line by line.
+	double bent(int64_t s, const Vector2 &rel, double reach, double horizon) {
+		const int64_t kd = kinds[s];
+		const Vector2 v = vel[s];
+		const Vector2 heading = v.normalized();
+		const bool stops = ((kd >> B_LINGER) & 1) != 0;
+		const double held = stops ? (double)hold[s] : 0.0;
+		if ((double)rel.length_squared() <= reach * reach) {
+			const Vector2 off = held > 0.0 ? rel : rel - vmul(heading, (double)rel.dot(heading));
+			bent_away = (double)off.length_squared() > 0.01 ? off.normalized() : heading.orthogonal();
+			if (bent_away == Vector2()) {
+				bent_away = Vector2(1, 0);
+			}
+			return 0.0;
+		}
+		double speed = v.length();
+		if (speed < 1.0) {
+			return -1.0;
+		}
+		double left = life[s];
+		double wait = 0.0;
+		double stop = INFINITY;
+		if (held > 0.0) {
+			if (second[s] > 0.0f) {
+				return -1.0;
+			}
+			wait = held;
+			left = second[s] < 0.0f && (flags[s] & F_FALLING) == 0 ? (double)span[s] : left - held;
+		} else if (held < 0.0) {
+			stop = MAX(left - (double)span[s] * (double)stop_at[s], 0.0);
+		}
+		double most = MIN(horizon - wait, left);
+		if (second[s] > 0.0f) {
+			most = MIN(most, stop);
+		}
+		if (most <= 0.0) {
+			return -1.0;
+		}
+		const double distance = rel.length();
+		if (((kd >> B_CURVE) & 1) != 0) {
+			const double even = curve_speed[s];
+			if (distance > even * MAX((double)curve_from[s], (double)curve_to[s]) * most + reach) {
+				return -1.0;
+			}
+			const double ahead = 0.5 * MIN(most, distance / MAX(even, 1.0));
+			speed = MAX(even * speed_factor(s, clampf((left - ahead) / (double)span[s], 0.0, 1.0)), 1.0);
+		} else if (distance > speed * most + reach) {
+			return -1.0;
+		}
+		double along = 0.0;
+		if (!curls_on(s) || home_at[s].is_finite()) {
+			const double forward = rel.dot(heading);
+			const Vector2 side = rel - vmul(heading, forward);
+			along = forward / speed;
+			if (along <= 0.0 || along > most || (double)side.length_squared() > reach * reach) {
+				return -1.0;
+			}
+			bent_away = (double)side.length_squared() > 0.01 ? side.normalized() : heading.orthogonal();
+		} else {
+			const double rate = curl[s];
+			const double piece = most / (double)THREAT_CURL_PIECES;
+			Vector2 way = dmath::rotated(heading, rate * piece * 0.5);
+			Vector2 to = rel;
+			along = -1.0;
+			for (int64_t n = 0; n < THREAT_CURL_PIECES; n++) {
+				double pace = speed;
+				if (((kd >> B_CURVE) & 1) != 0) {
+					pace = (double)curve_speed[s] * speed_factor(s, clampf((left - ((double)n + 0.5) * piece) / (double)span[s], 0.0, 1.0));
+				}
+				const double length = pace * piece;
+				const double forward = clampf((double)to.dot(way), 0.0, length);
+				const Vector2 side = to - vmul(way, forward);
+				if ((double)side.length_squared() <= reach * reach) {
+					along = ((double)n + (length > 0.0 ? forward / length : 0.0)) * piece;
+					bent_away = (double)side.length_squared() > 0.01 ? side.normalized() : way.orthogonal();
+					break;
+				}
+				to = to - vmul(way, length);
+				way = dmath::rotated(way, rate * piece);
+			}
+			if (along < 0.0) {
+				return -1.0;
+			}
+		}
+		if (along > stop) {
+			along += (double)linger[s];
+		}
+		along += wait;
+		return along <= horizon ? along : -1.0;
 	}
 
 	// The shared part of `threat`'s loop and `_threat_try`: when the shot in `s` comes within
@@ -2638,6 +2849,9 @@ struct Threat {
 		}
 		const double reach = rad + (double)radius[s];
 		rel = point - pos[s];
+		if (is_bent(s)) {
+			return bent(s, rel, reach, horizon);
+		}
 		const Vector2 v = vel[s];
 		const int64_t st = state[s];
 		still = motion[s] == MOTION_STILL || st == S_STUCK || st == S_FROZEN || st == S_HELD || v.length_squared() < 1.0f;
@@ -2658,6 +2872,9 @@ struct Threat {
 	}
 
 	Vector2 away_from(int64_t s, bool still, const Vector2 &rel) {
+		if (is_bent(s)) {
+			return bent_away;
+		}
 		if (still) {
 			return rel != Vector2() ? rel.normalized() : Vector2(1, 0);
 		}
@@ -2736,6 +2953,12 @@ int64_t ShotKernel::threat_fill(Object *m, double horizon) {
 	const int64_t room = slots.n;
 	for (int64_t s = 0; s < high; s++) {
 		if (t.alive[s] == 0) {
+			continue;
+		}
+		if (t.is_bent(s)) {
+			// Where it goes is no straight line from here: every ask tries it.
+			over[over_count] = (int32_t)s;
+			over_count += 1;
 			continue;
 		}
 		const Vector2 at = t.pos[s];

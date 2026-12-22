@@ -89,6 +89,9 @@ var _bm_hit: Array[HitProfile] = []
 var _bm_echoed: PackedByteArray = PackedByteArray()
 ## Shield charges live beam `at` has left for shots it touches (melee I3, `CarrierKit.guard_path`).
 var _bm_shield: PackedInt32Array = PackedInt32Array()
+## How far live beam `at` bends along its length (Curl), in radians a pixel: 0 for a straight one,
+## below 0 for a mirror's copy.
+var _bm_curl: PackedFloat32Array = PackedFloat32Array()
 var _bm_origin: PackedVector2Array = PackedVector2Array()
 var _bm_dir: PackedVector2Array = PackedVector2Array()
 ## How fast a live beam that circles (Orbit) goes round where it starts, in radians a second
@@ -233,7 +236,7 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep, _bm_curl]:
 		column.resize(rows)
 	_fit_recent(rows)
 	_bm_zapped.resize(rows * SpellRuntime.ZAP_MEMORY)
@@ -538,6 +541,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_floor[at] = kit.floor_now()
 	if is_finite(_bm_floor[at]) and _bm_dir[at].y > 0.0:
 		_bm_length[at] = minf(_bm_length[at], (_bm_floor[at] - origin.y) / _bm_dir[at].y)
+	# A falling one comes straight down onto its line.
+	_bm_curl[at] = kit.curl_rate(spell) / SpellLimits.BEAM_CURL_SPEED if not is_finite(_bm_floor[at]) else 0.0
 	_bm_gate[at] = -1
 	_bm_parent[at] = -1
 	_bm_steer[at] = spell
@@ -695,7 +700,7 @@ func _turn_rim(at: int) -> float:
 
 ## True when a body live beam `at` has not hit a moment ago may touch the wedge it turned through by
 ## `turn`, or its line now, whatever stands between (the rays find that out): one look at the targets
-## (`Projectiles.sweep`), from what it turns round. A beam that waves or turns at walls leaves its
+## (`Projectiles.sweep`), from what it turns round. A beam that waves, curls or turns at walls leaves its
 ## wedge: it looks all round, as far as its path is long.
 func _meets_body(at: int, turn: float) -> bool:
 	var spell: CompiledSpell = _bm_spell[at]
@@ -708,7 +713,7 @@ func _meets_body(at: int, turn: float) -> bool:
 	var middle: Vector2 = _bm_dir[at]
 	var bounces: bool = kit.bounces(spell) > 0
 	var back: float = 0.0
-	if not bounces and spell.behaviour(ModifierBase.Behaviour.SPIRAL) <= 0.0:
+	if not bounces and _bm_curl[at] == 0.0 and spell.behaviour(ModifierBase.Behaviour.SPIRAL) <= 0.0:
 		var side: float = absf(turn) * 0.5
 		middle = DMath.rotated(middle, -turn * 0.5)
 		if side <= LOOK_BACK_TURN and width * 2.0 < LOOK_BACK:
@@ -864,7 +869,8 @@ func _held_way(at: int) -> Vector2:
 ## The path live beam `at` follows (`_bm_points`): straight along its way for its `ray_length`,
 ## or, when it homes, bent onto a target in front of it (picked by `Projectiles.homing_point` and
 ## kept while it can), then for each pierce it has bent on from there toward another, as a homing
-## shot picks a new target after a hit; past the last it goes straight on. With spiral the whole
+## shot picks a new target after a hit; past the last it goes straight on, or curls (`_lay_way`). With
+## spiral the whole
 ## path waves sideways (`_wave`). Its hits cut it at its `ray_length` (`ray_points`). `beam_bend`
 ## and `beam_end` keep its first curve. Where each
 ## leg's target is in the path goes to `_steer_goals`, for `_beam_steer`: a homing beam that turns
@@ -876,7 +882,7 @@ func _beam_path(at: int) -> void:
 	var length: float = _bm_length[at]
 	var steer: CompiledSpell = _bm_steer[at] if _bm_steer[at] != null else spell
 	var legs: int = maxi(spell.pierce, 0) + 1 if steer.homing_range > 0.0 else 0
-	_fit_beam_points(legs * SpellRuntime.ProjectilesScript.RAY_SEGMENTS + 2)
+	_fit_beam_points(legs * SpellRuntime.ProjectilesScript.RAY_SEGMENTS + 1 + _way_points(at, length))
 	var base: int = at * _bm_stride
 	_bm_points[base] = origin
 	var count: int = 1
@@ -909,8 +915,9 @@ func _beam_path(at: int) -> void:
 				way = bend.direction_to(goal)
 			from = goal
 	if walked < length:
-		_bm_points[base + count] = from + way * (length - walked)
-		count += 1
+		count += _lay_way(at, _bm_points, base + count, from, way, length - walked)
+		if _bm_curl[at] != 0.0 and _steer_goal_count == 0:
+			_bm_end[at] = _bm_points[base + count - 1]
 	var spiral: float = spell.behaviour(ModifierBase.Behaviour.SPIRAL)
 	if spiral > 0.0:
 		# It waves along the whole path; its legs' targets keep their place in it.
@@ -925,10 +932,33 @@ func _beam_path(at: int) -> void:
 	_bm_count[at] = count
 
 
-## A homing or spiral live beam (`_steer_row`) turned off a wall at point `turn` of its path
+## The points `_lay_way` lays for `length` pixels of live beam `at`'s own way.
+func _way_points(at: int, length: float) -> int:
+	return 1 if _bm_curl[at] == 0.0 else maxi(ceili(length / SpellLimits.BEAM_CURL_STEP), 1)
+
+
+## Lays `length` pixels of live beam `at`'s own way, where nothing steers it, from `from` along `way`
+## into `points` from index `first` on: straight, or bent by its curl (`_bm_curl`) in pieces of
+## SpellLimits.BEAM_CURL_STEP. Returns how many points.
+func _lay_way(at: int, points: PackedVector2Array, first: int, from: Vector2, way: Vector2, length: float) -> int:
+	var count: int = _way_points(at, length)
+	if count == 1:
+		points[first] = from + way * length
+		return 1
+	var piece: float = length / float(count)
+	var turn: float = _bm_curl[at] * piece
+	var heading: Vector2 = DMath.rotated(way, turn * 0.5)
+	for n in count:
+		from += heading * piece
+		points[first + n] = from
+		heading = DMath.rotated(heading, turn)
+	return count
+
+
+## A homing, curling or spiral live beam (`_steer_row`) turned off a wall at point `turn` of its path
 ## (`at`, going `way` off the wall, `left` pixels of it left): it homes again from there, as it did
 ## from its staff, with the legs it had not reached before the wall (a leg's target past the turn
-## was not reached: `_steer_goals`), then goes straight on for what is left, waving all the way
+## was not reached: `_steer_goals`), then goes on its own way (`_lay_way`) for what is left, waving all the way
 ## with spiral. Returns the points after `at` (`Projectiles.ray_points` asks at every turn); the
 ## same rule as a homing or spiral shot, which steers and weaves again after it bounces.
 func _beam_steer(turn: int, at: Vector2, way: Vector2, left: float) -> PackedVector2Array:
@@ -937,7 +967,7 @@ func _beam_steer(turn: int, at: Vector2, way: Vector2, left: float) -> PackedVec
 	var count: int = 0
 	var spiral: float = spell.behaviour(ModifierBase.Behaviour.SPIRAL) if spell != null else 0.0
 	var homing_range: float = (_bm_steer[row] if _bm_steer[row] != null else spell).homing_range if spell != null else 0.0
-	if spell == null or (homing_range <= 0.0 and spiral <= 0.0):
+	if spell == null or (homing_range <= 0.0 and spiral <= 0.0 and _bm_curl[row] == 0.0):
 		_steer_points.resize(0)
 		return _steer_points
 	var reached: int = 0
@@ -972,10 +1002,10 @@ func _beam_steer(turn: int, at: Vector2, way: Vector2, left: float) -> PackedVec
 			heading = bend.direction_to(goal)
 		from = goal
 	if walked < left:
-		if _steer_points.size() <= count:
-			_steer_points.resize(count + 1)
-		_steer_points[count] = from + heading * (left - walked)
-		count += 1
+		var room: int = count + _way_points(row, left - walked)
+		if _steer_points.size() < room:
+			_steer_points.resize(room)
+		count += _lay_way(row, _steer_points, count, from, heading, left - walked)
 	if spiral > 0.0 and count > 0:
 		var made: int = _wave(_steer_points, 0, count, spiral * 0.5, at)
 		for k in range(reached, _steer_goal_count):
@@ -1019,9 +1049,9 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 	var bounces: int = kit.bounces(spell)
 	var ghost: bool = kit.ghost(spell)
 	var width: float = _beam_width(at)
-	# A homing or spiral beam that turns at a wall homes and waves again from there (`_beam_steer`).
+	# A homing, curling or spiral beam that turns at a wall homes, bends and waves again from there (`_beam_steer`).
 	var homes: bool = (_bm_steer[at] if _bm_steer[at] != null else spell).homing_range > 0.0
-	var steer: Callable = _steer_call if bounces > 0 and (homes or spell.behaviour(ModifierBase.Behaviour.SPIRAL) > 0.0) else Callable()
+	var steer: Callable = _steer_call if bounces > 0 and (homes or _bm_curl[at] != 0.0 or spell.behaviour(ModifierBase.Behaviour.SPIRAL) > 0.0) else Callable()
 	_steer_row = at
 	# What a shot casts leaves it: a wall's beam walks out of its wall (rules R4 F8).
 	if _bm_caster[at] >= 0:
@@ -1153,6 +1183,7 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 	_bm_caster_seq[at] = 0
 	_bm_turn[at] = 0.0
 	_bm_sweep[at] = _bm_sweep[parent]
+	_bm_curl[at] = _bm_curl[parent]
 	_bm_reach[at] = 0.0
 	_bm_hit_at[at] = kit.clock()
 	_bm_gate[at] = -1
@@ -1370,7 +1401,7 @@ func _grow_beams() -> void:
 	_bm_tip.resize(size)
 	_bm_tip_dir.resize(size)
 	_bm_hit_at.resize(size)
-	for column: Variant in [_bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer]:
+	for column: Variant in [_bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_curl]:
 		column.resize(size)
 	_bm_zap_hit.resize(size)
 	_bm_zap_rolls.resize(size)

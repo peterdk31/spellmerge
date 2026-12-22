@@ -1,0 +1,10 @@
+{
+	"id": "curl_round_cover",
+	"name": "Round the corner",
+	"does": "A bolt that curls flies round the cover an imp hides behind and strikes it from the side.",
+	"casts": [{"staff": 0, "cards": ["curl", "bolt"]}],
+	"imps": [[163, 118]],
+	"walls": [[70, 45, 20, 40]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

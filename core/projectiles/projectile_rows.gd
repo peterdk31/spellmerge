@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_tail", &"_own_prev", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_tail", &"_own_prev", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -52,6 +52,9 @@ var _wave_age: PackedFloat32Array
 var _base: PackedVector2Array
 var _linger: PackedFloat32Array
 var _hold: PackedFloat32Array
+var _stop_at: PackedFloat32Array
+var _second: PackedFloat32Array
+var _curl: PackedFloat32Array
 var _freeze: PackedFloat32Array
 var _stick: PackedFloat32Array
 var _stuck_to: Array
@@ -177,6 +180,9 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_wave_age[slot] = 0.0
 	_linger[slot] = 0.0
 	_hold[slot] = -1.0
+	_stop_at[slot] = 0.5
+	_second[slot] = 0.0
+	_curl[slot] = 0.0
 	_freeze[slot] = 0.0
 	_stick[slot] = 0.0
 	_stuck_to[slot] = null

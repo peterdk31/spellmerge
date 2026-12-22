@@ -9,7 +9,9 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_hits", &"_job_targets", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_layers", &"_motion", &"_orbit_radius", &"_orbit_angle", &"_orbit_drift", &"_orbit_way", &"_orbit_from", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_floor", &"_trail", &"_trail_x", &"_trail_y", &"_trail_out", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_freeze", &"_stuck_to", &"_stuck_off", &"_speed", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_move_head", &"_move_left", &"_move_vel", &"_move_turn", &"_move_range", &"_move_home", &"_move_curve", &"_move_total", &"_move_next", &"_members", &"_member_count", &"_member_at", &"_kinds", &"_passes", &"_state", &"_wait_state", &"_wait_from", &"_one", &"_shield_order", &"_target_mark", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_target_next", &"_born", &"_anchors"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_hits", &"_job_targets", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_layers", &"_motion", &"_orbit_radius", &"_orbit_angle", &"_orbit_drift", &"_orbit_way", &"_orbit_from", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_floor", &"_trail", &"_trail_x", &"_trail_y", &"_trail_out", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_half_curve", &"_half_left", &"_freeze", &"_stuck_to", &"_stuck_off", &"_speed", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_move_head", &"_move_left", &"_move_vel", &"_move_turn", &"_move_range", &"_move_home", &"_move_curve", &"_move_total", &"_move_next", &"_members", &"_member_count", &"_member_at", &"_kinds", &"_passes", &"_state", &"_wait_state", &"_wait_from", &"_one", &"_shield_order", &"_target_mark", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_target_next", &"_born", &"_anchors"]
+## Of those, this job's own, not the manager's: `link` leaves them.
+const OWN: Array[StringName] = [&"_half_curve", &"_half_left"]
 
 var pm: Manager = null
 var _job_guards: ProjectileGuards = null
@@ -55,6 +57,9 @@ var _wave_age: PackedFloat32Array
 var _base: PackedVector2Array
 var _linger: PackedFloat32Array
 var _hold: PackedFloat32Array
+var _stop_at: PackedFloat32Array
+var _second: PackedFloat32Array
+var _curl: PackedFloat32Array
 var _freeze: PackedFloat32Array
 var _stuck_to: Array
 var _stuck_off: PackedVector2Array
@@ -95,6 +100,9 @@ var _cell_head: PackedInt32Array
 var _target_next: PackedInt32Array
 var _born: PackedFloat32Array
 var _anchors: PackedVector2Array
+## The speed curve `half_way_left` was last asked of, and its answer (a volley's shots share one).
+var _half_curve: Vector3 = Vector3.INF
+var _half_left: float = 0.5
 
 
 ## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
@@ -102,7 +110,7 @@ var _anchors: PackedVector2Array
 func link(manager: Manager) -> void:
 	pm = manager
 	for name: StringName in DERIVED:
-		if name != &"pm":
+		if name != &"pm" and not OWN.has(name):
 			set(name, manager.get(name))
 
 
@@ -136,9 +144,11 @@ func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centr
 	if (_kinds[slot] >> Manager.B_CURVE) & 1 == 0:
 		_curve_speed[slot] = _vel[slot].length()
 	_leave(slot, Manager.B_CURVE)
+	_leave(slot, Manager.B_CURL)
 	_leave(slot, Manager.B_HOMING)
 	_leave(slot, Manager.B_RETURN)
 	_leave(slot, Manager.B_SPIRAL)
+	_curl[slot] = 0.0
 	_flags[slot] &= ~Manager.F_RETURN
 	_turn[slot] = 0.0
 	_motion[slot] = Manager.MOTION_ORBIT
@@ -186,13 +196,15 @@ func set_flying(slot: int, velocity: Vector2) -> bool:
 	_motion[slot] = Manager.MOTION_STRAIGHT
 	_vel[slot] = velocity
 	_base[slot] = _pos[slot]
+	if _curl[slot] != 0.0:
+		_join(slot, Manager.B_CURL)
 	pm._threat_step = -1
 	return true
 
 
 ## The flying shot in `slot` stands still from now on, where it is (a black hole that froze, met a wall
 ## or falls into another): what turns or changes its flight leaves it (its speed curve, homing, return,
-## spiral, linger), its velocity is none, and the moves under way (`move_shot`) still run. False (and
+## spiral, linger, second look, curl), its velocity is none, and the moves under way (`move_shot`) still run. False (and
 ## nothing changes) for a slot that is no live straight shot.
 func set_still(slot: int) -> bool:
 	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STRAIGHT:
@@ -202,6 +214,10 @@ func set_still(slot: int) -> bool:
 	_leave(slot, Manager.B_RETURN)
 	_leave(slot, Manager.B_SPIRAL)
 	_leave(slot, Manager.B_LINGER)
+	_leave(slot, Manager.B_SECOND)
+	_leave(slot, Manager.B_CURL)
+	_second[slot] = 0.0
+	_curl[slot] = 0.0
 	_flags[slot] &= ~(Manager.F_RETURN | Manager.F_WAVE)
 	_turn[slot] = 0.0
 	_motion[slot] = Manager.MOTION_STILL
@@ -457,20 +473,125 @@ func _pass_growth(list: PackedInt32Array, first: int, count: int, delta: float) 
 			_radius[slot] = minf(_radius[slot] * DMath.pow(_growth[slot], delta), maxf(room, _radius0[slot]))
 
 
-## Linger (`set_linger`): half way through its life the shot stops for its linger time, which does
-## not use up its life.
+## Linger (`set_linger`): half way through its life (`_stop_at`) the shot stops for its linger time,
+## which does not use up its life.
 func _pass_linger(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
 	for n in range(first, first + count):
 		var slot: int = list[n]
 		if _state[slot] != Manager.S_MOVING:
 			continue
-		if _hold[slot] < 0.0 and _life[slot] <= _span[slot] * 0.5:
+		if _hold[slot] < 0.0 and _life[slot] <= _span[slot] * _stop_at[slot]:
 			_hold[slot] = _linger[slot]
 			_life[slot] += _linger[slot]
 		if _hold[slot] > 0.0:
 			_hold[slot] = maxf(_hold[slot] - delta, 0.0)
 			_pos[slot] = _prev[slot]
 			_state[slot] = Manager.S_HELD
+
+
+## Second look (`set_second_look`): as its stop runs out the shot looks for its foe (once, waiting for
+## its turn in the hit pass, so it sees who is still there), creeps that way ever faster, so whoever
+## must dodge it sees where it will go, and is let go with its whole flight before it.
+func _pass_second(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
+	for n in range(first, first + count):
+		var slot: int = list[n]
+		if _state[slot] != Manager.S_HELD or _second[slot] == 0.0 or (_second[slot] > 0.0 and _hold[slot] > SpellLimits.SECOND_LOOK_AIM):
+			continue
+		if _second[slot] > 0.0:
+			if not pm._catching_up:
+				_wait(slot, Manager.B_SECOND)
+				continue
+			_take_look(slot)
+		# A falling shot (Skyfall) only hangs: it goes on down to its floor line.
+		if (_flags[slot] & Manager.F_FALLING) != 0:
+			continue
+		if _hold[slot] <= 0.0:
+			_second[slot] = 0.0
+			_life[slot] = _span[slot]
+			continue
+		if _motion[slot] == Manager.MOTION_STRAIGHT:
+			var creep: Vector2 = _vel[slot] * (delta * SpellLimits.SECOND_LOOK_CREEP * (1.0 - _hold[slot] / SpellLimits.SECOND_LOOK_AIM))
+			_pos[slot] = _prev[slot] + creep
+			_base[slot] += creep
+
+
+## The one look of `_pass_second`: the shot in `slot` takes the heading of its nearest foe in reach
+## (its own when there is none), at the even speed of its curve.
+func _take_look(slot: int) -> void:
+	var reach: float = _second[slot]
+	_second[slot] = -reach
+	if (_flags[slot] & Manager.F_FALLING) != 0:
+		return
+	var from: Vector2 = _prev[slot]
+	var t: int = _job_targets.nearest_row(from, reach, _layers[slot], -1, -1, _team[slot])
+	var want: Vector2 = _target_pos[t] - from if t >= 0 else Vector2.ZERO
+	if _motion[slot] == Manager.MOTION_ORBIT:
+		var away: Vector2 = DMath.from_angle(_orbit_angle[slot])
+		var along: float = Vector2(-away.y, away.x).dot(want)
+		if along != 0.0:
+			_orbit_way[slot] = -1.0 if along < 0.0 else 1.0
+		return
+	var speed: float = _curve_speed[slot] if (_kinds[slot] >> Manager.B_CURVE) & 1 != 0 else _vel[slot].length()
+	if want.is_zero_approx():
+		_vel[slot] = _vel[slot].normalized() * speed
+	else:
+		_vel[slot] = curl_led(slot, want.normalized() * speed, want.length(), _span[slot])
+	if (_flags[slot] & Manager.F_WAVE) != 0:
+		# Its spiral weaves on from here round the new line.
+		var side: Vector2 = Vector2(-_vel[slot].y, _vel[slot].x).normalized()
+		_base[slot] = from - side * (_wave[slot] * DMath.sin(TAU * _wave_age[slot] / Manager.SPIRAL_PERIOD))
+
+
+## `velocity`, the way straight to what lies `distance` pixels off, turned so the shot in `slot`, with
+## `life` seconds to fly, curls onto it (`set_curl`): turned back by the angle its curve strays by where
+## it has come that far, or where it gets furthest when it never does. As it is for a shot that does
+## not curl.
+func curl_led(slot: int, velocity: Vector2, distance: float, life: float) -> Vector2:
+	var rate: float = _curl[slot]
+	if rate == 0.0 or distance <= 0.0 or life <= 0.0:
+		return velocity
+	var curved: bool = (_kinds[slot] >> Manager.B_CURVE) & 1 != 0
+	var speed: float = _curve_speed[slot] if curved else velocity.length()
+	var part: float = life / float(SpellLimits.CURL_LEAD_STEPS)
+	var at: Vector2 = Vector2.ZERO
+	var best: Vector2 = Vector2.ZERO
+	for n in SpellLimits.CURL_LEAD_STEPS:
+		var gone: float = (float(n) + 0.5) * part
+		var pace: float = speed
+		if curved:
+			pace *= speed_factor(_curve_from[slot], _curve_to[slot], _curve_ease[slot], clampf((life - gone) / _span[slot], 0.0, 1.0))
+		at += DMath.from_angle(rate * gone) * (pace * part)
+		if at.length_squared() > best.length_squared():
+			best = at
+		if at.length_squared() >= distance * distance:
+			break
+	return DMath.rotated(velocity, -DMath.angle(best))
+
+
+## The share of its life a shot of the speed curve `start`, `end`, `ease_power` (`set_speed_curve`) has
+## left half way along its path; never less than half, so a stop there comes before a return turns.
+func half_way_left(start: float, end: float, ease_power: float) -> float:
+	var curve := Vector3(start, end, ease_power)
+	if curve == _half_curve:
+		return _half_left
+	var half: float = _flown(start, end, ease_power, 0.0) * 0.5
+	var low: float = 0.5
+	var high: float = 1.0
+	for n in 16:
+		var middle: float = (low + high) * 0.5
+		if _flown(start, end, ease_power, middle) > half:
+			low = middle
+		else:
+			high = middle
+	_half_curve = curve
+	_half_left = low
+	return low
+
+
+## How far a shot of that curve has flown with `left` of its life left, as a share of its whole life at
+## its even speed: `speed_factor` summed over the life gone.
+static func _flown(start: float, end: float, ease_power: float, left: float) -> float:
+	return end * (1.0 - left) + (start - end) * (1.0 - DMath.pow(left, ease_power + 1.0)) / (ease_power + 1.0)
 
 
 ## Orbit (`set_orbit`): the shot turns round its caster (`_orbit_turn`), its velocity the tangent. It vanishes quietly when its caster's anchor is gone. One whose caster is a shot waits
@@ -563,6 +684,21 @@ func _pass_curve(list: PackedInt32Array, first: int, count: int, delta: float) -
 			continue
 		_vel[slot] = _vel[slot].normalized() * (_curve_speed[slot] * _curve_factor(slot, delta))
 		_pos[slot] = _prev[slot] + _vel[slot] * delta
+
+
+## Curl (`set_curl`): the shot's heading turns by its rate, always the same way, and it flies on along
+## it. One whose homing has a target in sight is steered by that alone; a falling one (Skyfall) turns
+## only while it still falls more than it drifts, so it comes to its floor line.
+func _pass_curl(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
+	for n in range(first, first + count):
+		var slot: int = list[n]
+		if _state[slot] != Manager.S_MOVING or _home_at[slot].is_finite():
+			continue
+		var turned: Vector2 = DMath.rotated(_vel[slot], _curl[slot] * delta)
+		if (_flags[slot] & Manager.F_FALLING) != 0 and absf(turned.x) > turned.y:
+			continue
+		_vel[slot] = turned
+		_pos[slot] = _prev[slot] + turned * delta
 
 
 ## Homing (`set_homing`): the shot turns toward the point it last found, at most its turn rate, and

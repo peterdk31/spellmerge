@@ -5,7 +5,7 @@ blown, in a room, with a mix (tools/README.md, "Sound"; docs/STYLE.md, "Sound").
 
 `recipe.py`, `score.py`, `lines.py`, `materials.py` and `rooms.py` say what a recipe may ask for
 and need only the standard library, so a check runs anywhere. `render.py` and what it uses
-(`dsp.py`, `space.py`, `meter.py`; the sources in `struck.py`, `weather.py`, `paint.py`, `blows.py`; the
+(`dsp.py`, `space.py`, `meter.py`; the sources in `struck.py`, `weather.py`, `swings.py`, `paint.py`, `blows.py`; the
 players in `players.py`, `hands.py`, `cello.py`, `strings.py`, `choir.py`, `crowd.py`) make the sound and need numpy.
 """
 

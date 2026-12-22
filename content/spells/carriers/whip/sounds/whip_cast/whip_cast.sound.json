@@ -1,48 +1,57 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.22,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 431
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 260,
-				"q": 2.2,
-				"to": 1400
-			},
-			"length": 0.18,
-			"gain": 0,
-			"amp": {
-				"attack": 0.1,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "triangle",
-			"pitch": {
-				"from": 220,
-				"to": 520
-			},
-			"length": 0.14,
-			"gain": -12,
-			"amp": {
-				"attack": 0.08,
-				"shape": "perc",
-				"power": 2.4
-			}
-		}
-	],
-	"notes": "A whip's cast: the lash uncoiling, a whistle of air rising as it speeds out (band noise sweeping 260 to 1400 Hz with a slow attack, so it swells into the crack rather than starting with a hit) and a faint rising tone (220 to 520 Hz) under it. It sits 8 dB under the family's level (gain -8), as every melee cast, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1800
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.42,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 708
+ },
+ "layers": [
+  {
+   "name": "lash",
+   "source": "swing",
+   "speed": 70,
+   "thick": 16,
+   "last": 0.05,
+   "lean": 0.85,
+   "gain": -9
+  },
+  {
+   "name": "crack",
+   "source": "shot",
+   "sharp": 1,
+   "dry": 0.6,
+   "size": 1.35,
+   "start": 0.03
+  },
+  {
+   "name": "recoil",
+   "source": "swing",
+   "speed": 20,
+   "thick": 11,
+   "last": 0.24,
+   "lean": 0.3,
+   "start": 0.07,
+   "gain": -16
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.35,
+  "mix": -13
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 6,
+  "limit": 15
+ },
+ "gain": -8,
+ "notes": "The Whip cracks: the lash rushing out for a blink, its end breaking the air, then the leather swishing back."
 }

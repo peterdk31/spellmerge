@@ -27,7 +27,7 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var elements: Array[StringName] = rules.gate_needs(content, shapes, GateRule.GATE_ROCK)
 	check(not elements.is_empty(), "the crypt's loot gives elements for its rocks: %s" % [elements])
@@ -111,7 +111,7 @@ func test_the_same_seed_places_the_same_gates() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var one: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(7), 2)
 	var two: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(7), 2)
 	check(one.same_as(two), "the same map, gates and needs too")

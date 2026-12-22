@@ -198,7 +198,7 @@ func test_fog_off_eases_out_then_frees_the_mist_and_on_eases_it_in_with_the_room
 		check(frames >= 3, "thinned out over %d frames" % frames)
 		check_equal(spectacle.get_child_count(), children - 2, "off: the mist node is gone, and its targets")
 		bus.fog_changed.emit(true)
-		check(spectacle.mist != null and spectacle.mist.mist == room.mist and spectacle.mist.room_size == room.places().size, "on again: with the room's mist and room")
+		check(spectacle.mist != null and spectacle.mist.mist == room.mist and spectacle.mist.room_size == PieceShape.of_room(room).size, "on again: with the room's mist and room")
 		check(is_zero_approx(float(spectacle.mist.density.get_shader_parameter(&"thickness"))), "from nothing")
 		check(spectacle.get_children().back() == spectacle.mist, "and last at its z, over the shadows and the marks")
 		check(spectacle.mist.density.get_shader_parameter(&"light_grid") == spectacle.light.buffer(), "lit by the light's grid")

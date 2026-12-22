@@ -101,10 +101,13 @@ func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D =
 	_drawn_order_of(body, parts)
 	if parts.is_empty():
 		return false
+	# The colour the whole body was drawn in (a dark room's lift, `body_lift.gd`).
+	var whole := body.get_parent() as CanvasItem
+	var tint: Color = whole.modulate if whole != null else Color.WHITE
 	for part in parts:
 		if part.texture == null or not part.is_visible_in_tree():
 			continue
-		_leave_part(part, middle, feet, unsquash, coming_apart)
+		_leave_part(part, middle, feet, unsquash, tint, coming_apart)
 	return true
 
 
@@ -121,10 +124,11 @@ static func _drawn_order_of(node: Node, into: Array[BodyPart]) -> void:
 			_drawn_order_of(child, into)
 
 
-func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D, coming_apart: ShaderMaterial) -> void:
+func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D, tint: Color, coming_apart: ShaderMaterial) -> void:
 	var going: PartLeaving = part.depart()
 	if going != null:
 		add_child(going)
+		going.modulate = tint
 		going.z_index = maxi(FLY_Z, part.z_index)
 		going.global_transform = unsquash * part.global_transform
 		_leaving.append(going)
@@ -144,8 +148,8 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	sprite.flip_h = part.flip_h
 	sprite.flip_v = part.flip_v
 	sprite.material = null
-	# As it was tinted (a piece seen in a ghost's grey, say): it comes to its own colours as it flies.
-	sprite.modulate = part.modulate
+	# As it was tinted (a piece seen in a ghost's grey, a body lifted out of the dark): it comes to its own colours as it flies.
+	sprite.modulate = tint * part.modulate
 	var shown: Transform2D = unsquash * part.global_transform
 	sprite.rotation = shown.get_rotation()
 	sprite.scale = shown.get_scale()

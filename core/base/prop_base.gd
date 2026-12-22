@@ -88,6 +88,10 @@ extends Resource
 
 ## The most staffs a prop holds (the staff buttons), as an enemy.
 const MAX_STAFFS: int = EnemyBase.MAX_STAFFS
+## What the role of a prop that adds may wake starts with (`EnemyAdds.prop_roles`, graveyard GY8): the
+## rest says which of them it is (`wakes_crook`: a stuck broken staff with a crook's head). No rule of
+## the game reads it but the call that names it.
+const ROLE_WAKES: String = "wakes_"
 ## The role of the prop that guides the staffs that land (hub awakening HA2: the Runekeeper): its
 ## pulses wake the hub, and it talks to each seat near it.
 const ROLE_GUIDE: StringName = &"guide"

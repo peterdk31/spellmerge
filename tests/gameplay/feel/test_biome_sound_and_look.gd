@@ -419,7 +419,7 @@ func test_only_a_bridge_that_reaches_a_secret_room_is_hidden() -> void:
 	for style: MapStyle in rules.styles:
 		style.compact_pull = 0.0
 		style.near_pull = 0.0
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	# The first two seeds whose map has the case (a bridge touching a secret room it does not reach).
 	var seeds: Array[int] = []
 	for seed_value in range(1, 300):

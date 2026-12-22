@@ -4,7 +4,8 @@ extends "res://tests/support/suite.gd"
 ## frames and a flickering light, out of step with the others in its room, every one of a kind from
 ## one shared set of frames. No script runs them, so they cost the engine's own animation and nothing
 ## more. Here "torch" is either: a room lit by candles alone (a floating crypt room, whose torches
-## had no wall to hang on) is lit all the same.
+## had no wall to hang on) is lit all the same, and so is one lit by props (the graveyard's lanterns)
+## and a shaft of light.
 
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -12,6 +13,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 ## Every template's torches, room by room (its id: its torches), and all of them in one list.
 var by_room: Dictionary[StringName, Array] = {}
 var torches: Array[Node] = []
+## How many props that give light and shafts of light each template has besides, by its id.
+var other_lights: Dictionary[StringName, int] = {}
 ## Each torch's room id, by the torch, so a failure names the room (every room has a Torch1).
 var room_of: Dictionary[Node, StringName] = {}
 
@@ -20,6 +23,7 @@ func before_each() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
 	by_room.clear()
+	other_lights.clear()
 	torches.clear()
 	room_of.clear()
 	for room in RoomScan.templates(registry):
@@ -30,6 +34,7 @@ func before_each() -> void:
 			if String(child.name).begins_with("Torch") or String(child.name).begins_with("Candles"):
 				found.append(child)
 		by_room[room.id] = found
+		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size()
 		for torch in found:
 			room_of[torch] = room.id
 		torches.append_array(found)
@@ -48,10 +53,20 @@ func _core(torch: Node) -> AnimatedSprite2D:
 	return torch.get_node("Core") as AnimatedSprite2D
 
 
-func test_every_room_has_torches() -> void:
+## The props of `room` that give light as they are first stood.
+func _lit_props(room: RoomBase) -> int:
+	var lit: int = 0
+	for item: Resource in room.places().placed_of(PropBase):
+		var prop := item as PropBase
+		var look: PropStateLook = prop.look_of(prop.states.list[0].state_id)
+		lit += 1 if look != null and look.light_reach > 0.0 else 0
+	return lit
+
+
+func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
-		check(by_room[id].size() >= 2, "%s has torches" % id)
+		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)
 
 
 func test_every_torch_flame_loops_with_three_or_more_frames() -> void:
@@ -87,7 +102,7 @@ func test_the_torches_do_not_flicker_in_step() -> void:
 			check(not seen.has(key), "%s: %s has the same speed and phase as %s" % [id, torch.name, str(seen.get(key, ""))])
 			seen[key] = torch.name
 			speeds[flame.speed_scale] = true
-		check(speeds.size() >= 3, "%s: the flames run at several speeds (%d)" % [id, speeds.size()])
+		check(by_room[id].is_empty() or speeds.size() >= 3, "%s: the flames run at several speeds (%d)" % [id, speeds.size()])
 
 
 ## Every torch of a kind (an instance of one decal scene) draws from that kind's one set of frames.

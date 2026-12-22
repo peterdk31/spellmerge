@@ -420,6 +420,21 @@ func _areas() -> Dictionary:
 ## A layer that blends (docs/STYLE.md, "Smooth", `PropLayer.blend`): each frame cross-fades into the
 ## next over the end of its time, by a sprite of the next frame over its own that fades in as its
 ## own fades out; none into a held last frame, and none on a layer with no blend.
+func test_a_loop_that_starts_by_place_is_out_of_step_with_another_of_its_kind() -> void:
+	var lantern := load("res://content/props/iron_lantern/iron_lantern.tres") as PropBase
+	check(lantern.looks[0].layers[1].starts_by_place, "a lantern's flame asks for it")
+	var ahead := PackedFloat32Array()
+	for by_place: bool in [true, false]:
+		var data := lantern.duplicate(true) as PropBase
+		data.looks[0].layers[1].starts_by_place = by_place
+		for at: Vector2 in [Vector2(96.0, 96.0), Vector2(260.0, 96.0)]:
+			var body: Actor = _barrel(data)
+			body.set_local_place(at)
+			ahead.append(_look(body)._place_ahead(data.looks[0].layers[1]))
+	check(absf(ahead[0] - ahead[1]) > 0.05, "two places, two starts: %s" % ahead)
+	check(ahead[2] == 0.0 and ahead[3] == 0.0, "a layer that does not ask starts at its start")
+
+
 func test_a_layer_that_blends_cross_fades_into_its_next_frame() -> void:
 	var strip := PropLayer.new()
 	strip.frames = 4

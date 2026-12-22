@@ -30,6 +30,7 @@ texture = ExtResource("4")
 offset = Vector2(6, 4)
 frames = 8
 fps = 8.0
+starts_by_place = true
 blend = 0.8
 pulse = 0.15
 motion_seconds = 3.1
@@ -37,10 +38,11 @@ motion_seconds = 3.1
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("7")
 layers = Array[ExtResource("6")]([SubResource("post_layer"), SubResource("flame_layer")])
-light_reach = 72.0
+light_reach = 128.0
+light_strength = 1.0
 light_at = Vector2(11, -28)
 light_flicker = 0.15
-light_tint = Color(0.7686, 0.9647, 0.949, 1)
+light_tint = Color(0.42, 0.6, 1, 1)
 
 [resource]
 script = ExtResource("8")

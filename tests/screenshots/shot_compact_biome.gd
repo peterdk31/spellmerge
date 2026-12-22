@@ -30,7 +30,7 @@ func take() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.call("get_resource", &"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.call("run_content")
-	var shapes: Dictionary = registry.call("piece_shapes", &"crypt")
+	var shapes: Dictionary = registry.call("run_shapes", crypt)
 	for seed_value: int in SEEDS:
 		draw_map(registry, BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value)), "compact_map_%d" % seed_value)
 	settle_frames = 30

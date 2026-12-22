@@ -32,6 +32,9 @@ extends Resource
 ## The frame its strip runs round again from once it has played (above): 0 loops the whole strip,
 ## its last frame plays the strip once and holds there.
 @export_range(0, 31) var loop_from: int = 0
+## True: a loop that starts part of the way in, by where the prop stands, so two of a kind seldom move
+## in step (a lantern's flame). Only what is drawn: nothing in the simulation reads it.
+@export var starts_by_place: bool = false
 ## Where it is drawn (`Drawn`): among the bodies, over them, on the floor, or not at all.
 @export var drawn: Drawn = Drawn.AMONG_BODIES
 ## The share of each frame's time, at its end, over which it cross-fades into the frame after it

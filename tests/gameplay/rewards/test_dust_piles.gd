@@ -103,6 +103,12 @@ func test_the_content_s_drops_and_rules_are_in_the_run_s_pool() -> void:
 	check(three != null and three.dust == 8 and three.at_room_clear(), "the Bound Three: 8, once, at its lair's clear")
 	var elites: MetaDrops = pool.elite_drops_for([&"crypt"] as Array[StringName])
 	check(elites != null and elites.dust == 5 and is_equal_approx(elites.chance, 0.1), "the crypt's elites: 5 at a chance of 0.1")
+	for item: Resource in registry.get_all(&"enemies"):
+		var foe := item as EnemyBase
+		if foe == null or foe.biomes.is_empty():
+			continue
+		var paid: MetaDrops = pool.elite_drops_for(foe.biomes)
+		check(paid != null and paid.dust == 5 and is_equal_approx(paid.chance, 0.1) and paid.blueprints == 1 and is_equal_approx(paid.blueprint_chance, 0.05), "an elite %s pays as any elite does, whatever biome it fights in" % foe.id)
 	check(pool.elite_drops_for([&"sky"] as Array[StringName]) == null, "no elites' drops of a biome with none")
 	check(pool.drops_for(&"ember_imp") == null, "a common foe drops none of its own")
 	check_equal(pool.meta_rules().dust_party_bp, PackedInt32Array([20000, 10000, 6667, 5000]), "the content's rules (content/meta/meta_rules.tres)")

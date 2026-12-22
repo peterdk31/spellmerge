@@ -1,0 +1,173 @@
+{
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): open ground, three graves dug and waiting in a ring round a lantern, a stone at the head of each and no other cover. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_open_ground.tscn and its art from this.",
+	"size": [
+		736,
+		448
+	],
+	"seed": 41,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 42,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				696,
+				192,
+				736,
+				256
+			],
+			[
+				320,
+				0,
+				384,
+				40
+			]
+		],
+		"bays": [
+			[
+				120,
+				416,
+				20
+			],
+			[
+				560,
+				32,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				224,
+				194
+			],
+			"radii": [
+				62,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				512,
+				194
+			],
+			"radii": [
+				62,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 4
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				368,
+				348
+			],
+			"radii": [
+				62,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 8
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				368,
+				232
+			],
+			"radii": [
+				70,
+				36
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 6
+		}
+	]
+}

@@ -91,7 +91,7 @@ func before_each() -> void:
 	super.before_each()
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
-	_crypt = registry.get_resource(&"runs", &"crypt") as RunDefinition
+	_crypt = WorldHashes.pinned_run(registry.get_resource(&"runs", &"crypt") as RunDefinition)
 	_content = WorldHashes.pinned_content(registry.run_content())
 	_shapes = WorldHashes.pinned_shapes(registry.run_shapes(_crypt))
 

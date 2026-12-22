@@ -295,3 +295,15 @@ func test_a_tinted_piece_comes_to_its_own_colours() -> void:
 	for i in 60:
 		remnants.step(STEP)
 	check(remnants.piece(0).modulate.r > 0.98, "and ends in its own colours")
+
+
+## A body drawn brighter than its dark room (`body_lift.gd`) breaks into pieces as bright, never a frame's drop.
+func test_a_lifted_body_s_pieces_start_as_bright() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	body.modulate = Color(1.7, 1.7, 1.7)
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	check_equal(remnants.piece(0).modulate, body.modulate, "as the body was drawn")
+	for i in 60:
+		remnants.step(STEP)
+	check(remnants.piece(0).modulate.r < 1.02, "and comes to the room's own light")

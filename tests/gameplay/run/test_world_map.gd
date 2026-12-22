@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A run's world as data (open-world OW11a, docs/milestones/open-world.md, "C. The world";
 ## `WorldGenerator`, `WorldMap`, `GraphBuilder`): over many seeds of the crypt's world (the Vaults, the
-## Deep Vaults and, held, the Lower Vaults: one biome's templates by three levels' rules), every
+## Graveyard and, held, the Lower Vaults: three levels, two biomes), every
 ## world keeps its rules at both levels (`WorldGenerator.rule_problems`, which reads each biome by
 ## `BiomeGenerator.rule_problems`, both through the one graph builder): every biome reached by the main
 ## joins, no room of two biomes overlapping, every join an ordinary bridge, each main join leaving its
@@ -53,11 +53,13 @@ func test_the_crypt_s_world_is_its_three_levels() -> void:
 	var levels: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
 		levels.append(rules.level_id())
-	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults"] as Array[StringName], "the Vaults, the Deep Vaults and the Lower Vaults")
+	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults"] as Array[StringName], "the Vaults, the Graveyard (its level's id is the Deep Vaults' still) and the Lower Vaults")
+	var biomes: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
-		check_equal(rules.biome, &"crypt", "%s is the crypt's rooms and enemies" % rules.level_id())
-	check_equal(_crypt.world_biomes(), 2, "a first world holds the Vaults and the Deep Vaults")
-	check_equal(_crypt.biomes[1].start_kind, _crypt.world.rest_kind, "the Deep Vaults start at a rest room")
+		biomes.append(rules.biome)
+	check_equal(biomes, [&"crypt", &"graveyard", &"crypt"] as Array[StringName], "the graveyard lies between two levels of the crypt")
+	check_equal(_crypt.world_biomes(), 2, "a first world holds the Vaults and the Graveyard")
+	check_equal(_crypt.biomes[1].start_kind, _crypt.world.rest_kind, "the Graveyard starts at a rest room")
 	check_equal(_crypt.biome_problems(_content, _shapes), PackedStringArray(), "the crypt's world can be made")
 
 
@@ -176,6 +178,7 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 
 func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 	var first_tries: int = 0
+	var both_first: int = 0
 	for seed_value in 4:
 		var world: WorldMap = _world(_holding(3), seed_value)
 		check(world.is_made(), "seed %d: the world is made" % seed_value)
@@ -189,21 +192,26 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		if not other.is_made() or not world.is_made():
 			continue
 		check(other.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before" % seed_value)
-		check(other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is as before" % seed_value)
+		# The middle one too, when both worlds found their places at the first try: a later try makes a
+		# biome that found no place afresh (`WorldGenerator`), and which one hangs on the biome after it.
+		if world.tries == 1 and other.tries == 1:
+			check(other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is as before" % seed_value)
+			both_first += 1
 		check(not other.biome_maps[2].same_as(world.biome_maps[2]), "seed %d: the Lower Vaults' own map changed" % seed_value)
-		# The Deep Vaults' rules changed: the Vaults' map is as before (a later biome never changes an
+		# The Graveyard's rules changed: the Vaults' map is as before (a later biome never changes an
 		# earlier one's; one set beside a changed biome may be made afresh, under keys of its own).
 		var deeper: RunDefinition = _holding(3)
 		deeper.biomes[1].elite_chance = 0.9
-		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Deep Vaults change" % seed_value)
+		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Graveyard changes" % seed_value)
 		# A world holding fewer biomes makes the ones it holds as before, when the world of three found
 		# its places at the first try: a later try makes a biome that found no place afresh
 		# (`WorldGenerator`), and which one may differ with a biome more to place (seed 0 since the
 		# Rune Hollow's line, meta progression MP5c).
 		if world.tries == 1:
 			var fewer: WorldMap = _world(_holding(2), seed_value)
-			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
+			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is the same in a world of two" % seed_value)
 			first_tries += 1
+	check(both_first > 0, "two worlds of three made at their first try among the seeds, to compare (%d)" % both_first)
 	check(first_tries > 0, "a world of three made at its first try among the seeds, to compare (%d)" % first_tries)
 
 

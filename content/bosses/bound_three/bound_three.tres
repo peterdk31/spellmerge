@@ -163,6 +163,6 @@ hit_color = Color(0.698, 0.478, 0.29, 1)
 staffs = Array[ExtResource("4_entry")]([SubResource("Resource_flare"), SubResource("Resource_rime"), SubResource("Resource_cairn")])
 profile = SubResource("Resource_profile")
 phases = Array[ExtResource("6_phase")]([SubResource("Resource_snap")])
-biomes = Array[StringName]([&"crypt"])
+biomes = Array[StringName]([&"crypt", &"graveyard"])
 min_depth = 2
 cost = 1

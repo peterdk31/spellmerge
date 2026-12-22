@@ -185,7 +185,7 @@ func test_every_room_with_a_mist_finds_its_void_in_every_mirroring() -> void:
 		var room := item as RoomBase
 		if room == null or room.walkway or room.scene == null or room.mist == null:
 			continue
-		var size: Vector2 = room.places().size
+		var size: Vector2 = PieceShape.of_room(room).size
 		for mirror in 4:
 			var shape: PieceShape = PieceShape.of_room(room, mirror)
 			check(MistMaskScript.finds_void(size, shape.walls, shape.holes), "%s (mirrored %d): its mist finds the void round its slab" % [room.id, mirror])
@@ -229,7 +229,7 @@ func test_a_room_laid_away_from_the_origin_and_mirrored_has_its_mist_where_it_st
 	check_equal(mist.position, place, "the mist lies at the room's place")
 	check_equal(mist.room_origin, place, "its origin the room's")
 	check_equal(mist.density.get_shader_parameter(&"origin"), place, "and the shader reads its mask from there")
-	var size: Vector2 = room.places().size
+	var size: Vector2 = PieceShape.of_room(room).size
 	var shape: PieceShape = PieceShape.of_room(room, PieceShape.MIRROR_X | PieceShape.MIRROR_Y)
 	var mirrored: Image = MistMaskScript.build(size, shape.walls, shape.holes, true)
 	check(mist.mask.get_image().get_data() == mirrored.get_data(), "its mask is of the walls and holes mirrored as the room stands (in its own px)")
@@ -313,7 +313,7 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	check(own_mist.visible and own_mist.mist == later.mist, "drawn, with its room's mist")
 	check_equal(own_mist.position, place, "where the room stands")
 	var shape: PieceShape = PieceShape.of_room(later, PieceShape.MIRROR_X)
-	check(own_mist.mask.get_image().get_data() == MistMaskScript.build(later.places().size, shape.walls, shape.holes, true).get_data(), "its mask the room's as mirrored")
+	check(own_mist.mask.get_image().get_data() == MistMaskScript.build(shape.size, shape.walls, shape.holes, true).get_data(), "its mask the room's as mirrored")
 	check((spectacle.get(&"_later_masks") as Array)[0] == null, "the worker's mask taken")
 	# A mask taken answers ready with no task of the pool's asked (a job waiting for it, made meanwhile).
 	var taken := SpectacleScript.MaskAhead.new()
@@ -354,6 +354,23 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	check_equal(spectacle.room_mists.size(), 1, "switched on again: every laid room's mist made, the waiting one's too")
 	feel.laid_looks().finish()
 	check_equal(spectacle.room_mists.size(), 1, "and not made again when its frame comes")
+
+
+## A room smaller than the screen: its mist lies over its own ground, never the 640 px its camera shows,
+## which in a world are the room beside it (cut there by a straight edge).
+func test_a_small_rooms_mist_ends_with_the_room() -> void:
+	var made: Array = _feel()
+	var bus: EventsScript = made[0]
+	var spectacle: SpectacleScript = (made[1] as FeelScript).spectacle()
+	bus.spell_light_changed.emit(true)
+	var small := registry.get_resource(&"rooms", &"grave_rest") as RoomBase
+	var extent: Vector2 = PieceShape.of_room(small).size
+	check(extent.x < small.places().size.x, "smaller than its camera's room")
+	bus.room_built.emit(small.id, 0, own(small.build(null)) as Node)
+	bus.room_built.emit(small.id, 3, own(small.build(null)) as Node)
+	(made[1] as FeelScript).laid_looks().finish()
+	check_equal(spectacle.mist.room_size, extent, "the first room's")
+	check_equal(spectacle.room_mists[0].room_size, extent, "a later one's")
 
 
 # --- Parted by bodies -----------------------------------------------------------------------------
@@ -500,7 +517,7 @@ func test_a_room_names_feel_its_mist_drawn_only_with_spell_light() -> void:
 	var mist: MistScript = spectacle.mist
 	check(mist != null, "spell light on: the mist is made")
 	check(mist.mist == room.mist and mist.visible, "the room's mist is drawn")
-	check_equal(mist.room_size, room.places().size, "laid in the room built")
+	check_equal(mist.room_size, PieceShape.of_room(room).size, "laid in the room built")
 	check(mist.mask != null and mist.mask.get_image().get_pixel(0, 0).b > 0.0, "its mask from the room's walls")
 	var children: Array[Node] = spectacle.get_children()
 	check(children.find(mist) > children.find(spectacle.shadows), "after the bodies' shadows at their z: over them")

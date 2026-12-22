@@ -9,6 +9,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 const BorrowingBiome := preload("res://tests/support/borrowing_biome.gd")
 const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
+const WorldHashes := preload("res://tests/support/world_hashes.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const RoomAirScript := preload("res://gameplay/feel/room_air.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
@@ -23,6 +24,8 @@ const DT: float = 1.0 / 60.0
 ## room's walls are near enough for a little of its neighbour's (a tenth of what is between the two).
 const NEAR: float = 0.002
 const NEAR_IN_ROOM: float = 0.02
+## The same tenth, of a softness that goes from none to whole.
+const SOFT_NEAR: float = 0.1
 
 var flow: FlowScript
 var registry: Node
@@ -72,6 +75,11 @@ func _begin_moor() -> RoomLightsScript:
 	var lights: RoomLightsScript = _begin(BorrowingBiome.add_to(registry))
 	BorrowingBiome.remove_from(registry)
 	return lights
+
+
+## The crypt's run before the graveyard: a world whose rooms are all lit alike.
+func _alike() -> RunDefinition:
+	return WorldHashes.pinned_run(registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition)
 
 
 func _middle(room: int) -> Vector2:
@@ -126,8 +134,9 @@ func test_one_look_runs_softly_into_the_next() -> void:
 
 
 func test_a_world_lit_alike_has_no_map() -> void:
-	var lights: RoomLightsScript = _begin(null)
-	check(lights.map == null and lights.airs.is_empty(), "the crypt's world: one light, one air")
+	var lights: RoomLightsScript = _begin(_alike())
+	check(not lights.lifts(), "no body is lifted in the crypt")
+	check(lights.map == null and lights.airs.is_empty(), "a world of the crypt alone: one light, one air")
 	var light: SpellLightScript = _spectacle().light
 	check(not light.dark_mapped, "the light's pass reads its one ambient")
 	var first := registry.call(&"get_resource", &"rooms", walk.map.room_templates[0]) as RoomBase
@@ -148,9 +157,11 @@ func test_each_room_is_lit_by_its_own_template() -> void:
 		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
 			own_rooms += 1
 			check(_is_dark(got, BorrowingBiome.AMBIENT, BorrowingBiome.SHADE), "room %d (%s) is the moor's: %s" % [room, walk.map.room_templates[room], got])
+			check(absf(got.a - BorrowingBiome.SOFT) < SOFT_NEAR and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light soft and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 		else:
 			borrowed += 1 if walk.map.biome_of(room) == 1 else 0
 			check(_is_dark(got, crypt.ambient, crypt.shade), "room %d (%s) is the crypt's: %s" % [room, walk.map.room_templates[room], got])
+			check(got.a < SOFT_NEAR and lights.lift_at(_middle(room)) == 1.0, "its light in bands and its bodies as dark as its floor: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 	check(own_rooms > 0 and borrowed > 0, "%d of the moor's own, %d borrowed" % [own_rooms, borrowed])
 
 
@@ -201,7 +212,7 @@ func test_a_snapshot_brings_its_own_worlds_light() -> void:
 	var tick: Node = root.get_node("Tick")
 	var taken: Array[Snapshot] = []
 	var maps: Array[PackedByteArray] = []
-	var worlds: Array = [[SEED, moor], [SEED, null], [SEED + 1, moor]]
+	var worlds: Array = [[SEED, moor], [SEED, _alike()], [SEED + 1, moor]]
 	for world: Array in worlds:
 		flow.stop_run()
 		check(walk.begin(world[0], 2, world[1]), "the world starts")

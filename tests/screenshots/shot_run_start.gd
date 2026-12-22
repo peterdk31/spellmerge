@@ -25,7 +25,7 @@ func take() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.call("get_resource", &"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.call("run_content")
-	var shapes: Dictionary = registry.call("piece_shapes", &"crypt")
+	var shapes: Dictionary = registry.call("run_shapes", crypt)
 	root.get_node("PlayerInput").call("join", int(root.get_node("PlayerInput").get("KEYBOARD")))
 	var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(SEED))
 	var fights: Array[RoomFight] = []

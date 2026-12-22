@@ -1,0 +1,126 @@
+{
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): one corner so full of stones that they stand in each other's way, the rest of the plot empty. The way in decides who has the cover. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_corner_ground.tscn and its art from this.",
+	"size": [
+		768,
+		512
+	],
+	"seed": 71,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 22,
+		"pins": [
+			[
+				0,
+				320,
+				40,
+				384
+			],
+			[
+				728,
+				288,
+				768,
+				352
+			],
+			[
+				416,
+				472,
+				480,
+				512
+			]
+		],
+		"bays": [
+			[
+				500,
+				32,
+				22
+			],
+			[
+				736,
+				200,
+				20
+			],
+			[
+				220,
+				480,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				206,
+				196
+			],
+			"radii": [
+				170,
+				130
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 4
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				560,
+				330
+			],
+			"radii": [
+				150,
+				46
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 7
+		}
+	]
+}

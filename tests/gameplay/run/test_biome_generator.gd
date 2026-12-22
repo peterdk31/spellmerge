@@ -219,9 +219,9 @@ static func _map_hash(map: BiomeMap) -> String:
 func test_a_biome_whose_templates_suffice_makes_the_maps_it_made() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
-	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var crypt: RunDefinition = WorldHashes.pinned_run(registry.get_resource(&"runs", &"crypt") as RunDefinition)
 	var content: RunContent = _pinned_crypt(registry.run_content())
-	var shapes: Dictionary = _pinned_shapes(registry.piece_shapes(&"crypt"))
+	var shapes: Dictionary = _pinned_shapes(registry.run_shapes(crypt))
 	var crypt_hashes := PackedStringArray()
 	var cellar_hashes := PackedStringArray()
 	for seed_value: int in PINNED_SEEDS:
@@ -561,7 +561,7 @@ func test_the_crypt_is_made() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "the validator names the crypt makeable")
 	var rules: MapRules = crypt.biomes[0]
 	check(rules.fights_on_way == 5 and rules.styles.size() == 4, "the crypt's fights on the way (open-world OW2: 5) and styles are decisions 4's and 5's")
@@ -625,7 +625,7 @@ func test_a_challenge_room_takes_its_slot_before_the_treasure_rooms() -> void:
 	registry.scan()
 	var crypt := (registry.get_resource(&"runs", &"crypt") as RunDefinition).duplicate(true) as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	# Slots short, as the crypt's were at 8 to 12 rooms (20 to 28 now, open-world OW2), one more for
 	# its fifth fight on the way.
@@ -830,7 +830,7 @@ func test_every_crypt_biome_has_exactly_one_shop() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var counts: Dictionary = {}
 	for seed_value in range(100, 130):
@@ -858,7 +858,7 @@ func test_the_crypt_s_loop_style_closes_loops() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules := (crypt.biomes[0] as MapRules).duplicate() as MapRules
 	var loop: MapStyle = null
 	for style: MapStyle in rules.styles:
@@ -897,7 +897,7 @@ func test_every_crypt_fight_room_and_walkway_is_played() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var placed: Dictionary = {}
 	for seed_value: int in 60:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
@@ -926,7 +926,7 @@ func test_every_bridge_meets_two_rooms_and_every_doorway_has_a_bridge() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var extra: int = 0
 	var off_centre: Dictionary = {}
@@ -995,7 +995,7 @@ func test_no_loop_or_extra_entrance_joins_a_secret_room() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var secrets: int = 0
 	for seed_value in 30:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value))
@@ -1048,7 +1048,7 @@ func test_the_crypt_has_one_spellmerger_a_biome_at_a_middle_depth() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	check(registry.get_resource(&"room_kinds", &"reward") == null, "the reward room kind is gone")
 	var kind := registry.get_resource(&"room_kinds", &"spellmerger") as RoomKind
 	check(kind != null and kind.fill == RoomKind.FILL_MERGER, "the Spellmerger's kind, filled by its stone")
@@ -1087,7 +1087,7 @@ func test_the_crypt_s_secret_rooms_take_every_way() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	check_equal(rules.secret_way_weights(), PackedFloat32Array([1.0, 1.0, 1.0]), "the crypt weighs the three ways evenly")
 	check(not rules.biome_seams(content, shapes).is_empty(), "the crypt has seams")
@@ -1177,7 +1177,7 @@ func test_the_styles_lean_toward_extra_entrances() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var leans: int = 0
 	for style: MapStyle in crypt.biomes[0].styles:
 		if style.loop_pull <= 0.0:
@@ -1216,7 +1216,7 @@ func test_the_crypt_s_short_bridges_make_compact_maps() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var flat := crypt.copied()
 	for style: MapStyle in flat.biomes[0].styles:
@@ -1274,7 +1274,7 @@ func test_the_crypt_s_fountain_stands_right_before_the_boss() -> void:
 	registry.scan()
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var fountain_line: KindRule = null
 	for rule: KindRule in rules.kinds:
@@ -1337,7 +1337,7 @@ func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var off_way: Dictionary = {}
 	for rule: KindRule in rules.kinds:
@@ -1391,7 +1391,7 @@ func test_the_rule_check_names_an_off_way_room_on_the_way() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(3))
 	check(map.is_made(), "made")
 	var boss: int = map.room_kinds.find(&"boss")
@@ -1433,7 +1433,7 @@ func test_the_validator_asks_only_what_repeats_need() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
 	var all: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	# Arena 10 hosts the Rune Hollow too (meta progression MP5c), a required kind.
 	var kept: Array[StringName] = [&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05", &"arena_10"]
 	var rooms: Array[Resource] = []
@@ -1470,7 +1470,7 @@ func test_the_crypt_holds_one_or_two_puzzle_rooms_off_the_way() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var rules: MapRules = crypt.biomes[0]
 	var seen: Dictionary = {}
 	for seed_value in 12:

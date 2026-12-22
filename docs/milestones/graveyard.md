@@ -66,9 +66,9 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 
 | | Reused | New |
 | --- | --- | --- |
-| Ground | `turf` (dark grass) and `earth` (paths, worn patches), edge `crypt_edge`: islands of meadow hanging in the dark, as the crypt's slabs do | none |
-| Light | the spell light and the crypt's kind of `shade`, colder: `ambient` 0.62 to 0.66 | an iron lantern with a cold flame |
-| Mist | `RoomMist` with new numbers: thicker, greener, more of it in the middle | none |
+| Ground | `grave_turf` (its own grass: the hub's `turf` is another green) and `grave_earth` (paths, worn patches), edge `crypt_edge`: islands of meadow hanging in the dark, as the crypt's slabs do | none |
+| Light | the spell light and the crypt's kind of `shade`, colder. Planned at `ambient` 0.62 to 0.66; now 0.55, the owner's pick of three (2026-12-22, "Darker and moodier": clearly darker) | an iron lantern with a cold flame, its light falling off softly; dim moonlit pools; bodies drawn brighter than the floor (`RoomBase.body_lift`), so they stand out more than in the crypt; no tint of a room's kind (`RoomBase.kind_tint` 0), or the hall's blue would turn grey under a boss's red |
+| Mist | `RoomMist` with new numbers: thick at the edges, thin drifting sheets over the middle, a cold blue | none |
 | Weather | the mist's drift, the air's motes | a few dead leaves in the air (a `MoteKind`). No rain: it would hide small shots |
 | Props | how a pillar cracks in stages (`crypt_pillar_states.tres`) | a tombstone in three shapes: a round top, a cut slab, a carved staff ring. **No crosses** (docs/STORY.md: no real-world religion) |
 | Decor | rubble | broken staffs lying, leaning and stuck, stumps, open graves with a heap of earth, a bent iron fence, a bare tree |
@@ -80,7 +80,7 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 ### Rooms
 
 - **Eight fight rooms** to begin with: 704×416 to 960×576, two or three sockets on the 32 px grid. Each is one idea: a path between rows of stones; a fenced plot with a gap; three open graves in a ring; a tree in the middle; a long lane; a crowded corner and an empty one; two plots joined by a neck; a round clearing. With four mirrorings each that is 32 places, enough for a level's fights.
-- **A rest room** with two sockets at least, quiet: one lantern, one bench-high slab, and a row of small graves with names worn off.
+- **A rest room** with two sockets at least, quiet: one lantern and a row of four old graves, in the ordinary tombstones' three shapes. (Planned as one bench-high slab and small graves with the names worn off; neither has art of its own yet.)
 
 ### Enemies
 
@@ -98,7 +98,7 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 
 ### Sound
 
-- **Music:** `staff_graveyard` is dramatic, so it is the boss's. The rooms have a quiet relative of it, `graveyard_rooms` (picked by the owner, 2026-12-22): one voice far off, the Mourner's, has the boss's melody in pieces, and a second layer, `graveyard_rooms_fight`, joins while a room's fight is on. It waits in `WAITING_MUSIC` (tests/sound_room/sound_names.gd) until the biome's `content/rooms/graveyard/graveyard_music.tres` names both layers, `stacked`; until then the rooms play the crypt's.
+- **Music:** `staff_graveyard` is dramatic, so it is the boss's. The rooms have a quiet relative of it, `graveyard_rooms` (picked by the owner, 2026-12-22): one voice far off, the Mourner's, has the boss's melody in pieces, and a second layer, `graveyard_rooms_fight`, joins while a room's fight is on. Both are the layers of `content/rooms/graveyard/graveyard_music.tres`, `stacked`.
 - **The Last Mourner's own sounds** (`audio/sfx/mourner_*`): a ghostly old staff that mourns, and buried wood, stone and earth. The one far voice of `graveyard_rooms` is its voice, and sings the first notes of its melody as its shroud forms. Everything is in D minor, as its music is.
   - **Its entrance,** each cut to its beat and died away in the pause and the stillness: `mourner_wake`, `_quake`, `_rise`, `_seep`, `_light`, `_cloak`, `_eyes`, `_tear`; its intro: `mourner_intro_dark`, `mourner_intro_reveal`.
   - **Its burial,** the entrance undone: `mourner_rest` (its eyes close), `_unravel` (its voice goes back down the melody), `_return` (the notes of the light, stepping down), `_dim`, `_open`, `_sink`, `_closed` as the earth shuts, and `_grave` as its tombstone comes up, a bell under it: the last sound of all. The blow that ends it sounds as any enemy's death does.
@@ -333,7 +333,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
 | Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
-| **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
+| **GY8** (done) | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
 | **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which comes apart as GY13's fade says | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere. It lies asleep until a player is near (decision 23), so the playtest's bots must walk up to it | GY1, GY2, GY8, GY9 |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |

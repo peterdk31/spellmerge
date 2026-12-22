@@ -1,8 +1,8 @@
 [gd_resource type="AudioStreamRandomizer" load_steps=4 format=3]
 
-[ext_resource type="AudioStream" path="res://audio/sfx/mourner_return/variants/1.ogg" id="1"]
-[ext_resource type="AudioStream" path="res://audio/sfx/mourner_return/variants/2.ogg" id="2"]
-[ext_resource type="AudioStream" path="res://audio/sfx/mourner_return/variants/3.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/mourner_appear/variants/1.ogg" id="1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/mourner_appear/variants/2.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/mourner_appear/variants/3.ogg" id="3"]
 
 [resource]
 playback_mode = 0

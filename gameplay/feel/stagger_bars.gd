@@ -59,6 +59,8 @@ var _feet: PackedVector2Array = PackedVector2Array()
 var _head: PackedFloat32Array = PackedFloat32Array()
 var _size: PackedFloat32Array = PackedFloat32Array()
 var _bar: PackedByteArray = PackedByteArray()
+## How much of its body shows (`BodyView.fade_shown`): what is drawn of the row fades with it.
+var _shows: PackedFloat32Array = PackedFloat32Array()
 ## Scratch: the rows Combat's view names this frame, and which of them were seen.
 var _found: PackedInt32Array = PackedInt32Array()
 var _seen: PackedByteArray = PackedByteArray()
@@ -78,6 +80,7 @@ func _init() -> void:
 	_head.resize(rows)
 	_size.resize(rows)
 	_bar.resize(rows)
+	_shows.resize(rows)
 	_found.resize(rows)
 	_seen.resize(rows)
 
@@ -123,6 +126,7 @@ func step(delta: float) -> void:
 		var top: float = body.seen.hurt_top() if body != null else -INF
 		_head[row] = -(top + DAZE_OVER) if is_finite(top) else DAZE_TOP * size
 		_size[row] = size
+		_shows[row] = body.seen.fade_shown() if body != null else 1.0
 		var showing: bool = meter.x > 0.0
 		_alpha[row] = lerpf(_alpha[row], 1.0 if showing else 0.0, fade)
 		_fill[row] = lerpf(_fill[row], meter.x, follow)
@@ -174,7 +178,7 @@ func _draw() -> void:
 		var row: int = _rows[i]
 		var feet: Vector2 = _feet[row]
 		if _bar[row] != 0 and _alpha[row] > 0.0:
-			var a: float = _alpha[row]
+			var a: float = _alpha[row] * _shows[row]
 			var corner := Vector2(roundf(feet.x - BAR_WIDTH * 0.5) - 1.0, roundf(feet.y + BELOW))
 			draw_rect(Rect2(corner, Vector2(BAR_WIDTH + 2.0, BAR_HEIGHT + 2.0)), Color(OUTLINE_COLOR, a))
 			draw_rect(Rect2(corner + Vector2.ONE, Vector2(BAR_WIDTH, BAR_HEIGHT)), Color(TROUGH_COLOR, a))
@@ -183,8 +187,8 @@ func _draw() -> void:
 			if _notch[row] < 1.0:
 				draw_rect(Rect2(corner + Vector2(1.0 + roundf(BAR_WIDTH * _notch[row]), 0.0), Vector2(1.0, BAR_HEIGHT + 2.0)), Color(NOTCH_COLOR, a))
 		if _daze[row] > 0.0:
-			var colour := Color(DAZE_COLOR, _daze[row])
-			var edge := Color(OUTLINE_COLOR, _daze[row])
+			var colour := Color(DAZE_COLOR, _daze[row] * _shows[row])
+			var edge := Color(OUTLINE_COLOR, _daze[row] * _shows[row])
 			var scale: float = clampf(roundf(_size[row]), 1.0, 3.0)
 			var long: float = SPARK * scale
 			var thin: float = scale

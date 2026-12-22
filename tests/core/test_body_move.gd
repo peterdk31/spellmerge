@@ -57,6 +57,15 @@ func _room(rng: RandomNumberGenerator, kind: int, places: int, origin: Vector2) 
 
 
 func test_the_native_walk_and_place_give_the_twins_bits() -> void:
+	_compare_walks(false)
+
+
+## A hovering body's (graveyard GY13, `Mover.hovers`): the kernel is handed the floor it minds.
+func test_a_hovering_bodys_walk_gives_the_twins_bits() -> void:
+	_compare_walks(true)
+
+
+func _compare_walks(hovers: bool) -> void:
 	var native: bool = _native()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261128
@@ -84,8 +93,9 @@ func test_the_native_walk_and_place_give_the_twins_bits() -> void:
 		var twins: Array[Vector4] = []
 		for n in moves.size():
 			var m: Array = moves[n]
-			var twin: Vector4 = grid.gd_walk_place(m[0], m[1], m[2], m[3], m[4], m[5])
-			var walked: Vector3 = grid.walk_body(m[0], m[1], m[2], m[3], m[4], m[5])
+			var void_walk: bool = hovers and n % 5 == 0
+			var twin: Vector4 = grid.gd_walk_place(m[0], m[1], m[2], m[3], m[4], m[5], void_walk, hovers)
+			var walked: Vector3 = grid.walk_body(m[0], m[1], m[2], m[3], m[4], m[5], void_walk, hovers)
 			var expected := Vector4(walked.x, walked.y, walked.z, float(grid.place_at(Vector2(walked.x, walked.y))))
 			if var_to_bytes(twin) != var_to_bytes(expected):
 				check(false, "room %d case %d: the twin %s, walk_body and place_at %s" % [room, n, twin, expected])
@@ -97,8 +107,10 @@ func test_the_native_walk_and_place_give_the_twins_bits() -> void:
 		for n in moves.size():
 			var m: Array = moves[n]
 			if native:
-				var got: Vector4 = grid.walk_place(m[0], m[1], m[2], m[3], m[4], m[5])
-				if var_to_bytes(got) != var_to_bytes(twins[n]):
+				var void_walk: bool = hovers and n % 5 == 0
+				var got: Vector4 = grid.walk_place(m[0], m[1], m[2], m[3], m[4], m[5], void_walk, hovers)
+				var body: Vector3 = grid.walk_body(m[0], m[1], m[2], m[3], m[4], m[5], void_walk, hovers)
+				if var_to_bytes(got) != var_to_bytes(twins[n]) or body != Vector3(got.x, got.y, got.z):
 					check(false, "room %d case %d: GDScript %s, native %s (from %s by %s, crossing %s, radius %s, past mouths %s)" % [room, n, twins[n], got, m[0], m[1], m[2], m[3], m[4]])
 					return
 			cases += 1

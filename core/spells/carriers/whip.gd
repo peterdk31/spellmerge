@@ -451,6 +451,13 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _wp_on.size():
+		if _wp_on[at] != 0 and _wp_actor[at] == actor:
+			return true
+	return false
+
+
 ## Runs every live lash on by `delta` (one started meanwhile, by a payload, waits for the next; one a
 ## staff holds cracks as it starts, its wind-up spent before it left).
 func step(delta: float) -> void:

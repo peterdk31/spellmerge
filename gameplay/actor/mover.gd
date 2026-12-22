@@ -119,6 +119,13 @@ var crossing: Vector2 = Vector2.ZERO
 ## holder's worn relics say so (`RelicEffects.walks_void`, handed by the Inventory, `sense_relics`), and
 ## its body's move minds no void (`Actor.move`, `RoomGrid.walk_mask`).
 var walks_void: bool = false
+## Whether its body hovers (`EnemyBase.hovers`, graveyard GY13): it floats low over the floor, so
+## whatever moves it goes over the ground of bodies that cannot move (a prop's), and a hole's lip stops
+## it, walked or pushed, as a wall does (`RoomGrid._floor_of`, `Actor.move`). In all else (its shots,
+## being hit, touching) it stands as any body.
+var hovers: bool = false
+## Whether it hovers over a body's ground now (`Actor.move`): what it passes is drawn under it.
+var over_props: bool = false
 ## Whether its body stood over the void at its last move while it walked it (`Actor.move`): a body that
 ## stops walking the void there falls (its wearer took the relic off).
 var on_void: bool = false
@@ -174,7 +181,10 @@ func detach() -> void:
 ## Set the actor's `velocity` for this step: the walk (or its dashes), every other move and
 ## Combat's push. The actor moves the body afterwards (`Actor.move`).
 func step(delta: float) -> void:
-	if actor.is_down():
+	if actor.is_down() or actor.is_gone():
+		if actor.is_gone() and actor.combat != null:
+			# Gone (`FadeAway`), it is moved by nothing: a push that was on it wears off meanwhile.
+			actor.combat.own_knockback(actor, actor.id, delta)
 		var flew: bool = is_airborne()
 		_count = 0
 		_stepped = 0
@@ -262,7 +272,7 @@ func glide_off() -> void:
 ## A glide that ends: over once its body is on clear ground, else on to the nearest.
 func _end_glide() -> void:
 	var at: Vector2 = actor.place()
-	_glide_goal = actor.projectiles.grid().nearest_ground(at, actor.wall_radius()) if actor.projectiles != null else at
+	_glide_goal = actor.projectiles.grid().nearest_ground(at, actor.wall_radius(), hovers) if actor.projectiles != null else at
 	if _glide_goal == at:
 		gliding = false
 		_glide_ending = false
@@ -395,7 +405,7 @@ func drop() -> void:
 
 ## A card of this actor asked to move it by `move` over `seconds` (see the class doc).
 func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, seconds: float, tag: int) -> void:
-	if not _owns(player, tag) or actor.is_down() or not move.is_finite():
+	if not _owns(player, tag) or actor.is_down() or actor.is_gone() or not move.is_finite():
 		return
 	if mode == &"teleport":
 		_teleport(move, tag)
@@ -485,7 +495,7 @@ func jump_goal(start: Vector2, goal: Vector2) -> Vector2:
 	if reached != goal:
 		reached = reached.move_toward(start, TELEPORT_CLEARANCE)
 	goal = reached
-	while goal != start and grid.circle_blocked(goal, actor.wall_radius(), false, walks_void):
+	while goal != start and grid.circle_blocked(goal, actor.wall_radius(), false, walks_void, hovers):
 		goal = goal.move_toward(start, TELEPORT_BACKOFF)
 	return goal
 
@@ -537,7 +547,7 @@ func _answer() -> void:
 
 ## A swap card moved this actor (it was the target): it is there at once, its move and aim kept.
 func _on_target_move_requested(_player: int, moved: Node, to: Vector2) -> void:
-	if moved == actor and to.is_finite():
+	if moved == actor and to.is_finite() and not actor.is_gone():
 		# Never out of a sealed fight (connected biomes CB3, decisions 11 and 12): a swap or a
 		# portal that would take it out does nothing to it.
 		if actor.projectiles != null and not actor.projectiles.grid().may_cross(actor.place(), to):

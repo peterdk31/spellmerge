@@ -39,9 +39,10 @@ static func of(body: SpiritBody) -> SpiritLeaving:
 		going._clock = clock
 		going._state = shading.get_shader_parameter(&"state")
 		going._casting = shading.get_shader_parameter(&"casting")
-	for echo in body.echo_sprites():
-		if echo.visible:
-			going._keep_echo(echo)
+	var echoes: Array[Sprite2D] = body.echo_sprites()
+	for at in echoes.size():
+		if body.echo_shows(at):
+			going._keep_echo(echoes[at])
 	return going
 
 

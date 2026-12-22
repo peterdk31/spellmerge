@@ -1516,6 +1516,7 @@ func _ready() -> void:
 	# The moments' table (`_moment_table`): found now, once.
 	_moment_actors = get_node_or_null("/root/Actors") as ActorsScript
 	_job_beams._warm_card_looks()
+	_warm_bodies()
 	if _portal_look != null and spells is SpellRuntime:
 		_portal_look.use_shaders((spells as SpellRuntime).look_shaders(Carrier.LOOK_PORTAL))
 	# The shots' art is this machine's look, on the manager's view (perf plan T4-10f).
@@ -1880,6 +1881,17 @@ func forget_cues() -> void:
 ## once per id, then kept: a cue allocates nothing.
 func cue_of(id: StringName) -> CueBase:
 	return _job_cues.cue_of(id)
+
+
+## Warms the shaders the enemies' and the bosses' own bodies are drawn with (`SpiritBody`), whichever
+## of the registry's have one, so no fight's first frame compiles one.
+func _warm_bodies() -> void:
+	if registry == null:
+		return
+	for folder: StringName in EnemyBase.FOLDERS:
+		for found: Resource in registry.get_all(folder):
+			if found is EnemyBase:
+				ShaderWarmupScript.want_scene((found as EnemyBase).scene)
 
 
 ## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its

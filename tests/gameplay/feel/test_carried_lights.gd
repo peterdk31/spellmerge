@@ -152,7 +152,7 @@ func test_every_seat_carries_one_and_all_fade_without_a_table() -> void:
 		_body(Vector2(40.0 * seat, 0.0), seat)
 	_settle()
 	check_equal(_lights.count, ActorsScript.SEATS, "one a seat")
-	check_equal(_lights.rows.size(), ActorsScript.SEATS * SpellLightScript.STRIDE, "in rows made once")
+	check_equal(_lights.rows.size(), (ActorsScript.SEATS + CarriedLightsScript.LAMPS) * SpellLightScript.STRIDE, "in rows made once")
 	for i in 30:
 		_lights.step(null, _clock)
 		_clock += FRAME
@@ -200,3 +200,44 @@ func test_the_spell_light_draws_what_it_is_handed() -> void:
 		_clock += FRAME
 	light.light_carried(_lights.rows, _lights.count)
 	check_equal(light.carried_count(), 0, "none when none are carried")
+
+
+func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
+	_body(Vector2(100.0, 80.0), 0)
+	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
+	var lamp := BodyLamp.new()
+	lamp.position = Vector2(0.0, -30.0)
+	lamp.reach = 90.0
+	lamp.strength = 0.6
+	lamp.tint = Color.AQUA
+	ghost.add_child(lamp)
+	_settle()
+	check_equal(_lights.count, 2, "the wizard's light and the lamp")
+	var row: Array = _row(1)
+	check((row[0] as Vector2).is_equal_approx(lamp.global_position), "where the lamp is")
+	check(is_equal_approx(float(row[1]), 90.0) and is_equal_approx(float(row[3]), 0.6), "its reach and its strength")
+	check((row[2] as Color).is_equal_approx(Color.AQUA), "its colour")
+	check_equal(_lights.owners[1], ghost.id, "its body's own")
+	lamp.level = 0.5
+	_frames(1)
+	check(is_equal_approx(float(_row(1)[3]), 0.3), "dimmed by its look")
+	lamp.level = 0.0
+	_frames(1)
+	check_equal(_lights.count, 1, "out: no row")
+	lamp.level = 1.0
+	ghost.visible = false
+	_frames(1)
+	check_equal(_lights.count, 1, "a hidden body's lamp is out")
+	ghost.visible = true
+	ghost.remove_child(lamp)
+	_frames(1)
+	check_equal(_lights.count, 1, "and one that is gone")
+	lamp.free()
+
+
+func test_more_lamps_than_there_are_rows_are_left_out() -> void:
+	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
+	for i in CarriedLightsScript.LAMPS + 3:
+		ghost.add_child(BodyLamp.new())
+	_frames(1)
+	check_equal(_lights.count, CarriedLightsScript.LAMPS, "LAMPS at most")

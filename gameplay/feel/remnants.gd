@@ -7,8 +7,12 @@ extends Node2D
 ## `fling` says; they bounce
 ## BOUNCES times, lie for LIE seconds and fade over FADE. Feel owns one and steps it once a frame.
 ##
+## A part may leave something of its own instead (`BodyPart.depart`: a body of light rises and comes
+## apart): a `PartLeaving`, held here till it is over.
+##
 ## View only: nothing in the game reads it; its dice are its own and it runs on Feel's clock. A fixed
-## pool of MOST pieces (one more takes the place of the oldest); nothing allocates after it is made.
+## pool of MOST pieces (one more takes the place of the oldest); nothing allocates after it is made,
+## but a `PartLeaving` as its body dies.
 
 ## The most pieces at once.
 const MOST: int = 32
@@ -44,6 +48,8 @@ var _bounces: PackedInt32Array = PackedInt32Array()
 var _lying: PackedFloat32Array = PackedFloat32Array()
 var _born: PackedInt64Array = PackedInt64Array()
 var _count: int = 0
+## The parts going their own way (`PartLeaving`), as they were left.
+var _leaving: Array[PartLeaving] = []
 ## Its dice's seed: the same every run, so what it draws is the same picture every time a run is
 ## played (a new generator starts at a random seed; screenshots compare runs byte for byte); each
 ## one made takes it with its count (`FeelDice.made`).
@@ -103,6 +109,13 @@ static func _drawn_order_of(node: Node, into: Array[BodyPart]) -> void:
 
 
 func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D) -> void:
+	var going: PartLeaving = part.depart()
+	if going != null:
+		add_child(going)
+		going.z_index = maxi(FLY_Z, part.z_index)
+		going.global_transform = unsquash * part.global_transform
+		_leaving.append(going)
+		return
 	var at: int = _take()
 	var sprite: Sprite2D = _sprites[at]
 	# Drawn over the pieces left before it, as the parts were drawn over each other.
@@ -160,6 +173,10 @@ func step(delta: float) -> void:
 	while at >= 0:
 		_step_piece(at, delta)
 		at -= 1
+	for i in range(_leaving.size() - 1, -1, -1):
+		if not _leaving[i].step(delta):
+			_leaving[i].queue_free()
+			_leaving.remove_at(i)
 
 
 func _step_piece(at: int, delta: float) -> void:
@@ -213,11 +230,19 @@ func clear() -> void:
 	for sprite in _sprites:
 		sprite.visible = false
 	_count = 0
+	for going in _leaving:
+		going.queue_free()
+	_leaving.clear()
 
 
 ## Pieces showing now, and the sprite of piece `at` (for tests).
 func count() -> int:
 	return _count
+
+
+## The parts going their own way now (for tests).
+func leaving() -> Array[PartLeaving]:
+	return _leaving
 
 
 func piece(at: int) -> Sprite2D:

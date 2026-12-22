@@ -26,7 +26,9 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 
 ### Its look
 
-A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. On death the parts fly apart (gameplay/feel/remnants.gd). All of it is drawn only. A one-sprite boss still works.
+A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `bob`, `phase`, `slump`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. On death the parts fly apart (gameplay/feel/remnants.gd). All of it is drawn only. A one-sprite boss still works.
+
+**A body of light** (a ghost, a flame): a `SpiritBody` part whose `material` is a `.gdshader` in the boss's own folder, which hears what the body does (hovering, winding up, a beam out, ghost form in a phase change, dazed, hurt, faded away, dying) by the uniforms of gameplay/actor/spirit_body.gd, all eased; its pieces are the `BodyPart`s under it, and a `BodyLamp` lights the ground. Its shader is warmed by itself. docs/STYLE.md, "A body of light", says how it is drawn; the Last Mourner's is the example. `tests/screenshots/shot_spirit_bodies.gd` films every state of every such boss (`-- --clip`).
 
 Reviewed in play: `tests/screenshots/shot_boss_looks.gd` films every boss's poses (`boss_<id>_<clip>`, `boss_<id>_sheet`): `ci/build/build.sh --quick --screenshots` with `SHOTS_ONLY=shot_boss_looks`.
 
@@ -36,7 +38,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Contract
 
-- A boss is one folder, `content/bosses/<id>/`: its `.tres` (staffs, profiles, phase looks as sub-resources), `.tscn`, sprites, `assets.json` and its own test `test_<id>.gd`. `EnemyBase.problems()` must be empty.
+- A boss is one folder, `content/bosses/<id>/`: its `.tres` (staffs, profiles, phase looks as sub-resources), `.tscn`, sprites, a body of light's `.gdshader`, `assets.json` and its own test `test_<id>.gd`. `EnemyBase.problems()` must be empty.
 - Each phase changes behaviour clearly; every attack has a visible telegraph (`wind_up` and the cast's lane). Never hit without warning.
 - Targeting considers every player (seats 0–3); a downed player can be revived; the fight never waits for anyone.
 - Use pools and the projectile manager; respect the projectile cap. Communicate only through `core/` events. Original names and art only.

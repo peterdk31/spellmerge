@@ -8,6 +8,10 @@ extends RefCounted
 ## which the spectacle hands the spell light (`SpellLight.light_carried`). It knows the actors, not
 ## the light's batches; the spell light knows the batches, not the actors.
 ##
+## A body that is no seat's may carry one too, by data: a `BodyLamp` under it (gameplay/actor/
+## body_lamp.gd; a ghost's glow on the grass). They come after the seats' rows, LAMPS at most, and
+## their strength is their body's look's to ease.
+##
 ## Smooth (docs/STYLE.md): a light never pops. Each seat's strength eases toward what it should be
 ## (full, dimmer while downed, out as its body falls into a hole, out when its body is gone) over
 ## EASE_SECONDS, at least 3 frames, and a light whose body is gone fades where it last was.
@@ -23,6 +27,8 @@ const CARRIED_REACH: float = 52.0
 const CARRIED_STRENGTH: float = 0.4
 ## How much of it a downed wizard keeps (its staff dims while it waits for a teammate).
 const DOWNED_SHARE: float = 0.5
+## The most lamps of other bodies lit at once.
+const LAMPS: int = 8
 ## A carried light's flicker (a little: a staff's glow, not a flame's).
 const CARRIED_FLICKER: float = 0.08
 ## How long a whole change of strength takes (s): 0.15 is 9 frames at 60 per second.
@@ -30,7 +36,7 @@ const EASE_SECONDS: float = 0.15
 ## Below this strength a light is out (no row).
 const OUT: float = 0.002
 
-## The rows (ActorsScript.SEATS of them, made once) and how many are written this frame. Read only.
+## The rows (ActorsScript.SEATS and LAMPS of them, made once) and how many are written this frame. Read only.
 var rows: PackedFloat32Array = PackedFloat32Array()
 var count: int = 0
 ## The actor carrying each row's light (the body its seat drives; NONE once that body is gone), so
@@ -51,9 +57,9 @@ var _last: float = -1.0
 
 
 func _init() -> void:
-	rows.resize(ActorsScript.SEATS * SpellLightScript.STRIDE)
+	rows.resize((ActorsScript.SEATS + LAMPS) * SpellLightScript.STRIDE)
 	strength.resize(ActorsScript.SEATS)
-	owners.resize(ActorsScript.SEATS)
+	owners.resize(ActorsScript.SEATS + LAMPS)
 	_at.resize(ActorsScript.SEATS)
 	_ground.resize(ActorsScript.SEATS)
 	_colour.resize(ActorsScript.SEATS)
@@ -91,6 +97,22 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		var seed: float = (float(seat) + 0.5) / float(ActorsScript.SEATS)
 		SpellLightScript.write_spot_row(rows, count, _at[seat], CARRIED_REACH, _colour[seat], strength[seat], CARRIED_FLICKER, seed, _ground[seat])
 		owners[count] = owner
+		count += 1
+	_step_lamps()
+
+
+## The lamps other bodies carry (`BodyLamp.lit`), each while its body is drawn.
+func _step_lamps() -> void:
+	var most: int = mini(count + LAMPS, owners.size())
+	for lamp in BodyLamp.lit:
+		if count >= most:
+			return
+		var bright: float = lamp.strength * lamp.level
+		if out or bright <= OUT or not lamp.is_visible_in_tree():
+			continue
+		var body := lamp.get_parent() as Actor
+		SpellLightScript.write_spot_row(rows, count, lamp.global_position, lamp.reach, lamp.tint, bright, lamp.flicker, 0.0, lamp.ground)
+		owners[count] = body.id if body != null else ActorsScript.NONE
 		count += 1
 
 

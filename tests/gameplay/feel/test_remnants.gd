@@ -183,3 +183,58 @@ func test_feel_leaves_a_layered_body_s_remnant_when_it_dies() -> void:
 	for i in feel.remnants().count():
 		check(feel.remnants().piece(i).scale.is_equal_approx(Vector2.ONE), "piece %d at the rest scale (%s)" % [i, feel.remnants().piece(i).scale])
 	squashed.free()
+
+
+## A part that leaves something of its own.
+class Leaver:
+	extends BodyPart
+
+	func depart() -> PartLeaving:
+		var going := Leaving.new()
+		going.texture = texture
+		return going
+
+
+## What it leaves: over after 3 steps.
+class Leaving:
+	extends PartLeaving
+
+	var steps: int = 0
+
+	func step(_delta: float) -> bool:
+		steps += 1
+		return steps < 3
+
+
+func test_a_part_may_leave_something_of_its_own() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	var spirit := Leaver.new()
+	spirit.texture = _art(Vector2i(8, 8))
+	spirit.position = Vector2(3.0, -20.0)
+	spirit.z_index = 7
+	body.get_node("Sprite").add_child(spirit)
+	var at: Vector2 = spirit.global_position
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	check_equal(remnants.count(), 2, "the other parts fly as ever")
+	check_equal(remnants.leaving().size(), 1, "its own goes its own way")
+	var going: PartLeaving = remnants.leaving()[0]
+	check(going.global_position.is_equal_approx(at), "from where it was drawn")
+	check_equal(going.z_index, 7, "at its own height")
+	body.free()
+	remnants.step(STEP)
+	remnants.step(STEP)
+	check_equal(remnants.leaving().size(), 1, "till it is over")
+	remnants.step(STEP)
+	check(remnants.leaving().is_empty() and going.is_queued_for_deletion(), "then it is gone")
+
+
+func test_a_new_room_clears_what_is_leaving() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	var spirit := Leaver.new()
+	spirit.texture = _art(Vector2i(8, 8))
+	body.get_node("Sprite").add_child(spirit)
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	remnants.clear()
+	check(remnants.leaving().is_empty(), "nothing left behind")

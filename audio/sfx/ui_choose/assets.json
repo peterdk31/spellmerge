@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ui_choose/ui_choose.sound.json",
-			"recipe_hash": "sha256:73f0f9ba5a9fd24519fe2fa33ced78723f6e7e9b380d60ae264713752f61a76d",
+			"recipe_hash": "sha256:979ccbffd743ded68749de8302b7ade7dc303481b3c0b42e18e3b4a257292cc4",
 			"audio_hash": "sha256:ed70dad8455d7bff1f35c84cea271b25ec42db9c977fa021f0ce1ec7542136ac",
 			"loudness": -27.5,
 			"peak": -7.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ui_choose/ui_choose.sound.json",
-			"recipe_hash": "sha256:73f0f9ba5a9fd24519fe2fa33ced78723f6e7e9b380d60ae264713752f61a76d",
+			"recipe_hash": "sha256:979ccbffd743ded68749de8302b7ade7dc303481b3c0b42e18e3b4a257292cc4",
 			"audio_hash": "sha256:c04dfa084befe8afa4e5ead63cdfc60c24bbbf11927f8aa56403f6052d145e3e",
 			"loudness": -27.5,
 			"peak": -8.0

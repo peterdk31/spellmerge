@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:dc379558b79cb3263283104d958baa44aad82b4c22c3407127240e76435e55fa",
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
 			"audio_hash": "sha256:fa06956fa2f69e1f419ee2eac2f98a4d2a8e9641f634c1f8dec8f5c23a7f97f8",
 			"loudness": -30.0,
 			"peak": -11.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:dc379558b79cb3263283104d958baa44aad82b4c22c3407127240e76435e55fa",
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
 			"audio_hash": "sha256:7d00d33f3ca772a2c005a346e4f5248ead11c943d36ef600318d12f09a28313b",
 			"loudness": -30.0,
 			"peak": -10.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:dc379558b79cb3263283104d958baa44aad82b4c22c3407127240e76435e55fa",
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
 			"audio_hash": "sha256:35323bab4c4fe1b31598d731c4be2a203b5ccb24c97d6018c8e4cb3ad2783310",
 			"loudness": -30.0,
 			"peak": -9.6
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hint/frost_hint.sound.json",
-			"recipe_hash": "sha256:dc379558b79cb3263283104d958baa44aad82b4c22c3407127240e76435e55fa",
+			"recipe_hash": "sha256:0256582d3ce2f268aaf61d70f6ee41a2fa1bbb2895d00105e2b22727168b9ec3",
 			"audio_hash": "sha256:2e23152da4dc598d883b8560fece4286983b68e94f53718212184f856743d9ff",
 			"loudness": -30.0,
 			"peak": -11.2

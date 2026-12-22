@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
-			"recipe_hash": "sha256:ec3c2537aae0b22996e85e593d2b71de79048ea5941bc0afd3c619e6c2bbef77",
+			"recipe_hash": "sha256:3db7682bad5cd04e6ab995e552a7889b8e974a5a145934166f999616e85487e3",
 			"audio_hash": "sha256:dc33f441375525f94930a1ac1986ae146cc2a25eb8473423a4bfbbf7c18aff51",
 			"loudness": -26.0,
 			"peak": -4.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
-			"recipe_hash": "sha256:ec3c2537aae0b22996e85e593d2b71de79048ea5941bc0afd3c619e6c2bbef77",
+			"recipe_hash": "sha256:3db7682bad5cd04e6ab995e552a7889b8e974a5a145934166f999616e85487e3",
 			"audio_hash": "sha256:f4956374097ed017c60d4e4fcc19df1961ff221e989c1f4304252805fbb17d5e",
 			"loudness": -26.0,
 			"peak": -7.0
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
-			"recipe_hash": "sha256:ec3c2537aae0b22996e85e593d2b71de79048ea5941bc0afd3c619e6c2bbef77",
+			"recipe_hash": "sha256:3db7682bad5cd04e6ab995e552a7889b8e974a5a145934166f999616e85487e3",
 			"audio_hash": "sha256:3941d6f60e50bc5d8e8188e273d983bc9da48860fe124a015f034597b440a7b8",
 			"loudness": -26.0,
 			"peak": -8.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
-			"recipe_hash": "sha256:ec3c2537aae0b22996e85e593d2b71de79048ea5941bc0afd3c619e6c2bbef77",
+			"recipe_hash": "sha256:3db7682bad5cd04e6ab995e552a7889b8e974a5a145934166f999616e85487e3",
 			"audio_hash": "sha256:cfbc3ad2c6c68e3ba66f35eb57ea2459b9c2c7ab0204169d170c63d51dfde953",
 			"loudness": -26.0,
 			"peak": -5.2

@@ -15,7 +15,7 @@ import numpy as np
 
 from acoustic import dsp
 from acoustic.dsp import RATE, Buffer
-from acoustic.hands import RATE_OF_HAND, Hand, expand, wander, wood
+from acoustic.hands import RATE_OF_HAND, Hand, expand, wood
 from acoustic.lines import Note
 from acoustic.stereo import pan
 

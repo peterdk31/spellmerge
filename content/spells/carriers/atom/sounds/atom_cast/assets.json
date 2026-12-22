@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:ae4e07252975a97f465759b99dc5437a850a16dc9ee5d0f30be69b0c41bf21f7",
+			"recipe_hash": "sha256:21bb31a835a8850f05339af72cdd124d62d906809329c1a738fa85128d3d123b",
 			"audio_hash": "sha256:564f4d7d12347642fd486918c5b3d93ad68af9b1c0a32791492495afbb46ae0b",
 			"loudness": -36.0,
 			"peak": -15.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:ae4e07252975a97f465759b99dc5437a850a16dc9ee5d0f30be69b0c41bf21f7",
+			"recipe_hash": "sha256:21bb31a835a8850f05339af72cdd124d62d906809329c1a738fa85128d3d123b",
 			"audio_hash": "sha256:8c3b59a715addd2daa46e377a8b79ddd22d9f3481355041d27230ca3626eb29c",
 			"loudness": -36.0,
 			"peak": -16.3
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:ae4e07252975a97f465759b99dc5437a850a16dc9ee5d0f30be69b0c41bf21f7",
+			"recipe_hash": "sha256:21bb31a835a8850f05339af72cdd124d62d906809329c1a738fa85128d3d123b",
 			"audio_hash": "sha256:3cfb6420edbf2e34e4d3b65d3fab0bb3b852ae2d5eb3788414ea43dc85509d74",
 			"loudness": -36.0,
 			"peak": -14.8
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:ae4e07252975a97f465759b99dc5437a850a16dc9ee5d0f30be69b0c41bf21f7",
+			"recipe_hash": "sha256:21bb31a835a8850f05339af72cdd124d62d906809329c1a738fa85128d3d123b",
 			"audio_hash": "sha256:a6d73dfda6cb867b93f23d9be924557094d984092c15acd11f3ddd3867582de1",
 			"loudness": -36.0,
 			"peak": -15.9

@@ -11,5 +11,6 @@ players in `players.py`, `hands.py`, `cello.py`, `strings.py`, `choir.py`, `crow
 
 # In every version 2 recipe's hash, beside a stamp of the pieces of this engine that recipe is played by
 # (pieces.py), which by itself names what a change here makes stale. So this is raised, by hand, only when
-# something outside these files changes what every recipe sounds like.
+# something outside these files changes what every recipe sounds like: how sound.py places a sound at its level
+# (`place`, `render_score_placed`) or how sound_engines.py's `Arrays` handles the samples.
 ENGINE = 3

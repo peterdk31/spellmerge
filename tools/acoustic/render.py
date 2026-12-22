@@ -15,7 +15,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from acoustic import blows, dsp, instruments, lines, meter, paint, players, recipe as recipes, score as scores, space, stereo, struck, weather
+from acoustic import blows, dsp, lines, meter, paint, players, recipe as recipes, score as scores, space, stereo, struck, weather
 from acoustic.dsp import RATE, Buffer
 from acoustic.rooms import ROOMS
 

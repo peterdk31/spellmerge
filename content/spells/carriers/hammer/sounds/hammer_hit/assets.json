@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:c4dedb9305e7e5550f4ffea69f9a2ce5895f9d29dacadd322bbfd692889cd4be",
+			"recipe_hash": "sha256:d043a630f49764da5edba14c79be86adc0cd5e7e9c9476732821cc57ed5ce39a",
 			"audio_hash": "sha256:506d12bd5a839191ec190ef829c7c1104f0d91fa0fba6c8c0d91024af1db218a",
 			"loudness": -31.0,
 			"peak": -10.9
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:c4dedb9305e7e5550f4ffea69f9a2ce5895f9d29dacadd322bbfd692889cd4be",
+			"recipe_hash": "sha256:d043a630f49764da5edba14c79be86adc0cd5e7e9c9476732821cc57ed5ce39a",
 			"audio_hash": "sha256:31b5eecbf800b8f6c7c3de88a081021558ce14adba3e3262da4674f35f353069",
 			"loudness": -31.0,
 			"peak": -12.4
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:c4dedb9305e7e5550f4ffea69f9a2ce5895f9d29dacadd322bbfd692889cd4be",
+			"recipe_hash": "sha256:d043a630f49764da5edba14c79be86adc0cd5e7e9c9476732821cc57ed5ce39a",
 			"audio_hash": "sha256:96cf035d24ef4a1a210b5acdb871bb600e8c19b228e4b8289f2ba143ac2df681",
 			"loudness": -31.0,
 			"peak": -11.9
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:c4dedb9305e7e5550f4ffea69f9a2ce5895f9d29dacadd322bbfd692889cd4be",
+			"recipe_hash": "sha256:d043a630f49764da5edba14c79be86adc0cd5e7e9c9476732821cc57ed5ce39a",
 			"audio_hash": "sha256:91265ccfe94266be6da0866d73208553916f2002ef26ec9a5e47086f2ba0e56c",
 			"loudness": -31.0,
 			"peak": -12.2

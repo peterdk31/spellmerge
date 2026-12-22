@@ -4,16 +4,20 @@
 sounds it can change and no others. Standard library only: the sources are read, never run.
 
 A piece is one top-level function, class or value of a module of the engine (or of tools/, where the
-engine imports one). `reached` starts at what plays a recipe and follows every name a piece uses. The
-engine's tables, a row a kind (`TABLES`), are followed only in the rows whose key is said, by the recipe,
-its patches or a piece already reached: so a new source, instrument or material is a new row, and touches
-nothing that does not name it. What cannot be told is taken as used. Comments and docstrings are not
-part of a piece.
+engine imports one). `reached` starts at what plays a recipe and measures it, and follows every name a
+piece uses. The engine's tables, a row a kind (`TABLES`), are followed only in the rows whose key is said,
+by the checked recipe or a piece already reached: so a new source, instrument or material is a new row, and
+touches nothing that does not name it. Code whose use cannot be told by reading it (a star import, a module
+handed about, a registry filled by a decorator) is refused. Comments and docstrings are not part of a piece.
+
+Checking a recipe also decides what is played (patches and defaults merged in, lines read), so the checked
+recipe itself is in the stamp: whatever changes it counts, and a check's limits, which change no sound, do not.
 """
 
 from __future__ import annotations
 
 import ast
+import dataclasses
 import functools
 import hashlib
 import io
@@ -24,16 +28,15 @@ from typing import Any, Iterable, Iterator
 
 Name = tuple[str, str]  # a module ("acoustic.dsp") and one of its top-level names
 TOOLS = Path(__file__).resolve().parent.parent
-# What plays a checked recipe or score, and what checking puts into one that is heard (its patches, its
-# defaults, its lines read). The checks' own limits change no sound.
-SOUND: tuple[Name, ...] = (("acoustic.render", "sound"), ("acoustic.recipe", "patched"), ("acoustic.recipe", "variant"),
-                           ("acoustic.instruments", "complete"))
-MUSIC: tuple[Name, ...] = (("acoustic.render", "music"), ("acoustic.recipe", "patched"), ("acoustic.instruments", "complete"),
-                           ("acoustic.lines", "parse"), ("acoustic.lines", "voices"))
+# What plays a checked recipe or score, and the meters a bake sets its level by.
+METERS: tuple[Name, ...] = (("acoustic.meter", "momentary_max"), ("acoustic.meter", "integrated"))
+SOUND: tuple[Name, ...] = (("acoustic.render", "sound"), *METERS)
+MUSIC: tuple[Name, ...] = (("acoustic.render", "music"), *METERS)
 TABLES: frozenset[Name] = frozenset({
     ("acoustic.render", "SOURCES"), ("acoustic.render", "LINED"), ("acoustic.render", "LAYER_CHAIN"),
     ("acoustic.render", "MASTER_CHAIN"), ("acoustic.players", "PLAYERS"), ("acoustic.players", "STRUCK"), ("acoustic.players", "STEADY"),
     ("acoustic.instruments", "DEFAULTS"), ("acoustic.materials", "MATERIALS"), ("acoustic.rooms", "ROOMS"), ("acoustic.choir", "VOWELS")})
+UNREADABLE = frozenset({"globals", "locals", "vars", "eval", "exec", "__import__", "importlib"})  # ways to use what is not named
 REST = "*"  # a module's statements that define no name: used with any of its pieces
 
 
@@ -48,7 +51,7 @@ class Piece:
 class Module:
     pieces: dict[str, Piece]
     rows: dict[str, dict[str, Piece]]  # a table's, by key
-    spans: dict[str, list[tuple[int, int]]]  # the lines each piece is on
+    spans: dict[str, list[tuple[int, int]]]  # the lines each piece is on, and each table's row ("SOURCES[bell]")
 
 
 class Engine:
@@ -61,6 +64,10 @@ class Engine:
     def file(self, module: str) -> Path | None:
         path = self.tools / (module.replace(".", "/") + ".py")
         return path if path.is_file() else None
+
+    def _ours(self, module: str) -> bool:
+        top = module.split(".")[0]
+        return self.file(top) is not None or (self.tools / top).is_dir()
 
     def module(self, name: str) -> Module:
         if name not in self._modules:
@@ -90,18 +97,21 @@ class Engine:
                     take(f"{module}.{name}", have.pieces[name])
                 else:
                     raise KeyError(f"{module} has no top-level {name}")
-            for module, name in tables:  # what has been said by now may be more rows
-                for key, row in self.module(module).rows[name].items():
-                    if key in said:
-                        take(f"{module}.{name}[{key}]", row)
+            before = -1
+            while before < len(found):  # a row may say another's key, in any table
+                before = len(found)
+                for module, name in sorted(tables):
+                    for key, row in self.module(module).rows[name].items():
+                        if key in said:
+                            take(f"{module}.{name}[{key}]", row)
         for module, name in tables:  # a table may be gone through in its order
             found[f"{module}.{name}"] = " ".join(key for key in self.module(module).rows[name] if key in said)
         return found
 
-    def stamp(self, roots: Iterable[Name], said: Any) -> str:
-        """A hash of the pieces a recipe (`said`: it and its patches, as read) is played by."""
-        digest = hashlib.sha256()
-        for label, text in sorted(self.reached(roots, words(said)).items()):
+    def stamp(self, roots: Iterable[Name], checked: Any) -> str:
+        """A hash of a checked recipe or score, as the engine is handed it, and of the pieces it is played by."""
+        digest = hashlib.sha256(f"{plain(checked)}\n".encode("utf-8"))
+        for label, text in sorted(self.reached(roots, words(checked)).items()):
             digest.update(f"{label}\n{text}\n".encode("utf-8"))
         return digest.hexdigest()[:16]
 
@@ -118,6 +128,10 @@ class Engine:
             if not isinstance(node, (ast.Import, ast.ImportFrom)) and not _is_text(node):
                 for defined in _defines(node) or [REST]:
                     tops.setdefault(defined, []).append(node)
+        _refuse(tree, name, {*tops, *aliases, *taken}, {*aliases, *taken})
+        for top, nodes in tops.items():
+            if (name, top) in TABLES and len(nodes) != 1:
+                raise ValueError(f"{name}, line {nodes[1].lineno}: the table {top} is written once, whole")
 
         def piece(nodes: Iterable[ast.AST]) -> Piece:
             nodes = list(nodes)
@@ -126,9 +140,12 @@ class Engine:
                 uses |= _uses(node, name, tops, aliases, taken)
             return Piece("\n".join(_text(node, lines) for node in nodes), frozenset(uses),
                          frozenset(n.value for node in nodes for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, str)))
-        rows = {top: {key: piece(parts) for key, parts in _rows(nodes[0]).items()} for top, nodes in tops.items() if (name, top) in TABLES}
-        return Module({top: piece(nodes) for top, nodes in tops.items() if top not in rows}, rows,
-                      {top: [_span(node) for node in nodes] for top, nodes in tops.items()})
+        tables = {top: _rows(nodes[0]) for top, nodes in tops.items() if (name, top) in TABLES}
+        plainly = {top: nodes for top, nodes in tops.items() if top not in tables}
+        spans = {top: [_span(node) for node in nodes] for top, nodes in plainly.items()}
+        spans |= {f"{top}[{key}]": [_span(part) for part in parts] for top, rows in tables.items() for key, parts in rows.items()}
+        return Module({top: piece(nodes) for top, nodes in plainly.items()},
+                      {top: {key: piece(parts) for key, parts in rows.items()} for top, rows in tables.items()}, spans)
 
     def _imports(self, tree: ast.Module) -> tuple[dict[str, str], dict[str, Name]]:
         """What the module imports of ours: modules by the name they go by here, and single names."""
@@ -137,32 +154,73 @@ class Engine:
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for one in node.names:
-                    if self.file(one.name):
+                    if self._ours(one.name):
+                        if not self.file(one.name):
+                            raise ValueError(f"import {one.name}: import its modules, a package is not followed")
                         if "." in one.name and not one.asname:
                             raise ValueError(f"import {one.name}: import it `from` its package, so its use can be followed")
                         aliases[one.asname or one.name] = one.name
-            elif isinstance(node, ast.ImportFrom) and node.module:
+            elif isinstance(node, ast.ImportFrom) and node.level:
+                raise ValueError(f"line {node.lineno}: a relative import is not followed: name the package")
+            elif isinstance(node, ast.ImportFrom) and self._ours(node.module):
                 for one in node.names:
                     if self.file(f"{node.module}.{one.name}"):
                         aliases[one.asname or one.name] = f"{node.module}.{one.name}"
-                    elif self.file(node.module):
+                    elif self.file(node.module) and one.name != "*":
                         taken[one.asname or one.name] = (node.module, one.name)
+                    else:
+                        raise ValueError(f"from {node.module} import {one.name}: neither a module nor a name of one, so not followed")
         return aliases, taken
 
 
 def words(said: Any) -> Iterator[str]:
     """Every word a recipe says, its keys too, but its notes."""
+    if dataclasses.is_dataclass(said):
+        said = _fields(said)
     if isinstance(said, dict):
         for key, value in said.items():
             if key != "notes":
                 yield key
                 yield from words(value)
-    elif isinstance(said, list):
+    elif isinstance(said, (list, tuple)):
         for value in said:
             yield from words(value)
     elif isinstance(said, str):
         yield said
         yield from said.split()
+
+
+def plain(said: Any) -> str:
+    """A checked recipe written out, in its order, but its notes. Its numbers to twelve digits, so that the last
+    bit of a sum, which another machine may round its own way, does not count."""
+    if dataclasses.is_dataclass(said):
+        said = _fields(said)
+    if isinstance(said, dict):
+        return "{" + ",".join(f"{key}:{plain(value)}" for key, value in said.items() if key != "notes") + "}"
+    if isinstance(said, (list, tuple)):
+        return "[" + ",".join(plain(value) for value in said) + "]"
+    if isinstance(said, float):
+        return f"{said:.12g}"
+    if said is None or isinstance(said, (str, int)):
+        return repr(said)
+    raise TypeError(f"a checked recipe holds a {type(said).__name__}, which cannot be written out")
+
+
+def _fields(said: Any) -> dict[str, Any]:
+    return {field.name: getattr(said, field.name) for field in dataclasses.fields(said)}
+
+
+def _refuse(tree: ast.Module, module: str, ours: set[str], imported: set[str]) -> None:
+    """Raises ValueError for what makes a use that reading the names would miss."""
+    named = {n.id: n.lineno for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    for name in sorted(UNREADABLE & named.keys()):
+        raise ValueError(f"{module}, line {named[name]}: what {name} uses cannot be followed")
+    for name in sorted(imported - named.keys()):
+        raise ValueError(f"{module}: imports {name} and never names it, so what it does there cannot be followed")
+    for node in tree.body:
+        for mark in getattr(node, "decorator_list", []):
+            if any(isinstance(n, ast.Name) and n.id in ours for n in ast.walk(mark)):
+                raise ValueError(f"{module}, line {mark.lineno}: a decorator of ours may hand {node.name} to what does not name it")
 
 
 def _defines(node: ast.stmt) -> list[str]:
@@ -216,16 +274,19 @@ def _span(node: ast.AST) -> tuple[int, int]:
 
 def _bare(source: str, tree: ast.Module) -> list[bytes]:
     """The source's lines (as bytes: ast counts columns in them), its comments and docstrings taken out."""
-    lines = [line.encode("utf-8") for line in source.split("\n")]
+    rows = source.split("\n")
+    lines = [row.encode("utf-8") for row in rows]
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type == tokenize.COMMENT:
             row, column = token.start
-            text = source.split("\n")[row - 1][:column].encode("utf-8")
-            lines[row - 1] = text
+            lines[row - 1] = rows[row - 1][:column].encode("utf-8")
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and _is_text(node.body[0]):
-            for row in range(node.body[0].lineno, node.body[0].end_lineno + 1):
+            doc = node.body[0].value
+            before, after = lines[doc.lineno - 1][:doc.col_offset], lines[doc.end_lineno - 1][doc.end_col_offset:]
+            for row in range(doc.lineno, doc.end_lineno + 1):
                 lines[row - 1] = b""
+            lines[doc.lineno - 1] = before + after  # code may share its lines
     return lines
 
 

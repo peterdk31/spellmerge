@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:c3c55f0a2f581b694f573f4b57cb1302a2c6fcdce57f2acfa3e037d3d5001763",
+			"recipe_hash": "sha256:d2b440f76c0f4778828a44fe5edfdb0dabe2ce0244f3b5a89a9c50f2e40f3a18",
 			"audio_hash": "sha256:31067a8ac924c279d97facc465d348cf6d02c324c55ba42c1a00d90b5a4f71df",
 			"loudness": -19.0,
 			"peak": -5.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:c3c55f0a2f581b694f573f4b57cb1302a2c6fcdce57f2acfa3e037d3d5001763",
+			"recipe_hash": "sha256:d2b440f76c0f4778828a44fe5edfdb0dabe2ce0244f3b5a89a9c50f2e40f3a18",
 			"audio_hash": "sha256:5e8751ea17ae7274abb2dfb7788d76ccb87ebea966e5a94f0ed293d81bd3bfa5",
 			"loudness": -19.0,
 			"peak": -3.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:c3c55f0a2f581b694f573f4b57cb1302a2c6fcdce57f2acfa3e037d3d5001763",
+			"recipe_hash": "sha256:d2b440f76c0f4778828a44fe5edfdb0dabe2ce0244f3b5a89a9c50f2e40f3a18",
 			"audio_hash": "sha256:18154ab688ded7f92f476ad608ab53b8d6bdc02bb2a7e6138fcfb3eb46b3b439",
 			"loudness": -19.0,
 			"peak": -4.7

@@ -184,7 +184,7 @@ def recipe_hash(recipe: dict, patches: dict[str, dict], family: Family | None) -
     """sha256 of the recipe, every patch it names, its family's row of docs/STYLE.md (its target,
     peak and jitter are baked in too) and its engine's version."""
     named = {name: patches.get(name) for name in sound_engines.patches_named(recipe)}
-    return "sha256:" + hashlib.sha256(canonical({**sound_engines.of(recipe).sound_stamp([recipe, named]), "recipe": recipe, "patches": named,
+    return "sha256:" + hashlib.sha256(canonical({**sound_engines.of(recipe).sound_stamp(recipe, patches), "recipe": recipe, "patches": named,
                                                  "family": asdict(family) if family else None})).hexdigest()
 
 
@@ -193,7 +193,7 @@ def score_hash(score: dict, patches: dict[str, dict], family: Family | None) -> 
     engine's versions."""
     engine = sound_engines.of(score)
     named = {name: patches.get(name) for name in engine.score_patches(score)}
-    return "sha256:" + hashlib.sha256(canonical({**engine.score_stamp([score, named]),
+    return "sha256:" + hashlib.sha256(canonical({**engine.score_stamp(score, patches),
                                                  "score": score, "patches": named,
                                                  "family": asdict(family) if family else None})).hexdigest()
 

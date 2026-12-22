@@ -39,11 +39,11 @@ class First:
     def tool(self) -> str:
         return f"tools/sound.py (procedural synthesis, generator {sound_synth.GENERATOR})"
 
-    def sound_stamp(self, said: Any) -> dict:
-        """What the hash of a recipe (`said`: it and its patches) has of the engine: here, its version."""
+    def sound_stamp(self, data: Any, patches: dict[str, dict]) -> dict:
+        """What the hash of a recipe has of the engine: here, its version."""
         return {"generator": sound_synth.GENERATOR}
 
-    def score_stamp(self, said: Any) -> dict:
+    def score_stamp(self, data: Any, patches: dict[str, dict]) -> dict:
         return {"generator": sound_synth.GENERATOR, "sequencer": sound_score.VERSION}
 
     def validate_sound(self, data: Any, patches: dict[str, dict]) -> dict:
@@ -67,12 +67,12 @@ class Second:
     version = 2
     tool = f"tools/sound.py (physical modelling synthesis, engine {acoustic.ENGINE})"
 
-    def sound_stamp(self, said: Any) -> dict:
-        """The engine's version and a stamp of the pieces of it this recipe is played by."""
-        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.SOUND, said)}
+    def sound_stamp(self, data: Any, patches: dict[str, dict]) -> dict:
+        """The engine's version and a stamp of the pieces of it this recipe, once checked, is played by."""
+        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.SOUND, self.validate_sound(data, patches))}
 
-    def score_stamp(self, said: Any) -> dict:
-        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.MUSIC, said)}
+    def score_stamp(self, data: Any, patches: dict[str, dict]) -> dict:
+        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.MUSIC, self.validate_score(data, patches))}
 
     def validate_sound(self, data: Any, patches: dict[str, dict]) -> dict:
         return acoustic.recipe.validate(data, patches)

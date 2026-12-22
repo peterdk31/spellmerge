@@ -221,7 +221,7 @@ func _wind_pose(actor: int, staff: int, cast: CompiledCast, aim: Vector2, wind_u
 		return
 	var tag: int = SpellTag.make(actor, staff, spell.node, _current[actor * SpellLimits.STAFFS + staff])
 	var carrier: Carrier = _job_launches._carrier_of(spell)
-	rt._poses.start(actor, spell, tag, wind_up, StaffPoses.strike_of(carrier, spell.lifetime), aim, carrier.pose_side(actor, aim))
+	rt._poses.start(actor, spell, tag, wind_up, StaffPoses.strike_of(carrier, spell, spell.lifetime), aim, carrier.pose_side(actor, aim))
 
 
 ## The casts whose wind-up is over leave now, from where their caster holds the staff and along

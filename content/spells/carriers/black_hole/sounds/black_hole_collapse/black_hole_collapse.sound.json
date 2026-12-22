@@ -55,6 +55,13 @@
 			},
 			"gain": 0,
 			"start": 0.002
+		},
+		{
+			"name": "weight",
+			"source": "sharp_tap",
+			"pitch": 74,
+			"ring": 0.28,
+			"gain": -3.5
 		}
 	],
 	"room": {
@@ -66,11 +73,11 @@
 		"eq": [
 			{
 				"type": "high",
-				"hz": 70
+				"hz": 50
 			}
 		],
 		"limit": 11
 	},
 	"gain": -4,
-	"notes": "A hole shuts: it slams to first, one hard crack with all its weight, and the last of the air is dragged down after it."
+	"notes": "A hole shuts: it slams to first, one hard crack with all its weight, and the last of the air is dragged down after it. A deep tap under its front gives it a body: it is big and seldom."
 }

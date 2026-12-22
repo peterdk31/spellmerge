@@ -1,41 +1,26 @@
 {
- "version": 2,
- "kind": "held",
- "family": "held",
- "seconds": 6.0,
- "layers": [
-  {
-   "name": "heart",
-   "source": "hide",
-   "pitch": 62,
-   "big": 0.6,
-   "players": 1,
-   "line": "r:1.2 [mf x:0.26 mp x:1.24]x3 mf x:0.26 mp x:0.1"
-  },
-  {
-   "name": "harp",
-   "source": "harp",
-   "release": 0.4,
-   "ring": 0.55,
-   "line": "r:1.2 mf D3:0.75 mp A2:0.75 mf F3:0.75 mp D3:0.75 mf A3:0.75 mp F3:0.75 mf D3:0.3",
-   "gain": -1
-  }
- ],
- "room": {
-  "kind": "chamber",
-  "seconds": 0.7,
-  "mix": -13
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 42
-   }
-  ],
-  "drive": 3,
-  "limit": 11
- },
- "gain": -3,
- "notes": "Mend held: a slow heartbeat, and low harp strings plucked one by one over it, a rest where it comes round. Warm and by hand, where all else held is broken or blown."
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 6.0,
+	"layers": [
+		{
+			"name": "bars",
+			"source": "element_chime",
+			"pitch": 1046.5,
+			"ring": 0.5,
+			"rate": 1.8
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 12
+	},
+	"gain": -6,
+	"notes": "Mend held in a beam: small bars touched one by one, high and warm, each gone before the next but one."
 }

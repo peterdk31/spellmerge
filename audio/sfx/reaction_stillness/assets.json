@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_stillness/reaction_stillness.sound.json",
-			"recipe_hash": "sha256:30e2cc4aec08cb17fc636ecdec4bd82d40791c44fc60e10494f2fdf54f309a77",
-			"audio_hash": "sha256:6dfd868e660e2d3156417ed84676d37d85825878bc72c4be1d5399b0269a78bc",
+			"recipe_hash": "sha256:3c81b330e3af09a2d2b906701d108383f6d3b46b16ce2e85380129a71d02d1cb",
+			"audio_hash": "sha256:7eb4aeea3f61941d299491859fc88cd7d6d74e7b62f622a4b0a96e4b7985c97d",
 			"loudness": -22.0,
-			"peak": -6.3
+			"peak": -5.0
 		},
 		{
 			"path": "audio/sfx/reaction_stillness/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_stillness/reaction_stillness.sound.json",
-			"recipe_hash": "sha256:30e2cc4aec08cb17fc636ecdec4bd82d40791c44fc60e10494f2fdf54f309a77",
-			"audio_hash": "sha256:e33721eeb54b817936bfe2d2bd38c63e5d25fac98ef57a258c153728bba2e494",
+			"recipe_hash": "sha256:3c81b330e3af09a2d2b906701d108383f6d3b46b16ce2e85380129a71d02d1cb",
+			"audio_hash": "sha256:d2bc30899ddf5a6ca53e6dbc88fed129c33585e75f0ec8184dc9c9fa9376b92f",
 			"loudness": -22.0,
-			"peak": -5.0
+			"peak": -5.1
 		},
 		{
 			"path": "audio/sfx/reaction_stillness/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_stillness/reaction_stillness.sound.json",
-			"recipe_hash": "sha256:30e2cc4aec08cb17fc636ecdec4bd82d40791c44fc60e10494f2fdf54f309a77",
-			"audio_hash": "sha256:df2dd675d7671df1e55dee4a60d6627ffefefb3bbd41aa455c994333b4a54616",
+			"recipe_hash": "sha256:3c81b330e3af09a2d2b906701d108383f6d3b46b16ce2e85380129a71d02d1cb",
+			"audio_hash": "sha256:33d68daa03c20aedaebed1c94456a8a7a163145472a6484ce2e3534f1b4717e3",
 			"loudness": -22.0,
-			"peak": -6.7
+			"peak": -4.5
 		},
 		{
 			"path": "audio/sfx/reaction_stillness/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_stillness/reaction_stillness.sound.json",
-			"recipe_hash": "sha256:30e2cc4aec08cb17fc636ecdec4bd82d40791c44fc60e10494f2fdf54f309a77",
-			"audio_hash": "sha256:1248a1377ca0fc7383830ba3bde17d420b990f8a97bc3995587d6362e864064f",
+			"recipe_hash": "sha256:3c81b330e3af09a2d2b906701d108383f6d3b46b16ce2e85380129a71d02d1cb",
+			"audio_hash": "sha256:cfec943e2961e3a2a1a6ecda5fa0b484fd8f1690dcd71044a5bd81bc18569e9e",
 			"loudness": -22.0,
-			"peak": -6.3
+			"peak": -4.8
 		}
 	]
 }

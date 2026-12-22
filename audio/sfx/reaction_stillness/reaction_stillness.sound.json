@@ -1,83 +1,97 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.66,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 405
- },
- "layers": [
-  {
-   "name": "swell",
-   "source": "hollow",
-   "pitch": 100,
-   "last": 0.24,
-   "rate": 0.4,
-   "sink": 6,
-   "cold": 0.4,
-   "length": 0.25,
-   "gain": -2
-  },
-  {
-   "name": "closing",
-   "source": "breaks",
-   "pitch": {
-    "from": 700,
-    "to": 2800
-   },
-   "count": 34,
-   "over": 0.235,
-   "bunch": 0.45,
-   "even": 0.9,
-   "gain": -6,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 4500,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "slab",
-   "source": "body",
-   "material": "ice",
-   "pitch": 165,
-   "hardness": 0.45,
-   "ring": 0.55,
-   "start": 0.238,
-   "gain": 2
-  },
-  {
-   "name": "under",
-   "source": "push",
-   "from": 130,
-   "to": 52,
-   "fall": 0.022,
-   "ring": 0.18,
-   "rough": 0.35,
-   "gain": 1,
-   "start": 0.238
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "gain": -5,
- "notes": "Frost and the Void: frost runs inward as a breath swells, quicker and quicker, and one great slab shuts on it. Then nothing at all moves."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.42,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 906
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1275,
+				"to": 7020
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "slab",
+			"source": "body",
+			"material": "glass",
+			"pitch": 700,
+			"hardness": 1.0,
+			"ring": 0.12,
+			"gain": -3
+		},
+		{
+			"name": "drawn",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					4200
+				],
+				[
+					0.15,
+					600.0
+				]
+			],
+			"wide": 0.32,
+			"env": {
+				"points": [
+					[
+						0,
+						0
+					],
+					[
+						0.002,
+						1
+					],
+					[
+						0.075,
+						0.8
+					],
+					[
+						0.146,
+						0.6
+					],
+					[
+						0.15,
+						0
+					]
+				]
+			},
+			"start": 0.002,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 170,
+			"ring": 0.12,
+			"gain": -1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -24
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 10.5
+	},
+	"gain": -5,
+	"notes": "Frost and the Void: one crack, the ring of it is drawn away, and nothing moves."
 }

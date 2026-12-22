@@ -1,80 +1,83 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 303
- },
- "layers": [
-  {
-   "name": "heave",
-   "source": "shove",
-   "sharp": 0.15,
-   "size": 0.95,
-   "weight": 0.3
-  },
-  {
-   "name": "gust",
-   "source": "wind_gaps",
-   "pitch": 74,
-   "last": 0.3,
-   "rate": 0.2,
-   "calm": 0.1,
-   "sing": 0.5,
-   "start": 0.01,
-   "env": {
-    "points": [
-     [
-      0,
-      0.5
-     ],
-     [
-      0.12,
-      1
-     ],
-     [
-      0.3,
-      0.7
-     ],
-     [
-      0.59,
-      0
-     ]
-    ]
-   },
-   "gain": -3
-  },
-  {
-   "name": "cloth",
-   "source": "flaps",
-   "pitch": 260,
-   "rate": {
-    "from": 34,
-    "to": 17
-   },
-   "over": 0.34,
-   "start": 0.05,
-   "gain": -7
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -17
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 42
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -4,
- "notes": "Storm on a cast: a gust hits you. The air's one heave, the wind going by posts and edges after it, a cloak beating in it."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 641
+	},
+	"layers": [
+		{
+			"name": "whip",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1300
+				],
+				[
+					0.03,
+					3000
+				],
+				[
+					0.2,
+					1100
+				]
+			],
+			"wide": 0.4,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.3
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					900
+				],
+				[
+					0.2,
+					420
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.2
+			},
+			"gain": -5
+		},
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 7020
+			},
+			"last": 0.0015,
+			"gain": -12
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. Storm on a cast: a lash of wind, up and past in a moment."
 }

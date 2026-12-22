@@ -131,3 +131,6 @@ def spark(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
             return out
         one = _spark(_since(size), hz * r.uniform(0.7, 1.45), r) * dsp.db(-r.exponential(6.0))
         out[first:first + size] += one[:n - first]
+
+
+bands, partials = _bands, _partials  # what other modules build their own light sounds of

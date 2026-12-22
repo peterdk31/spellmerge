@@ -150,7 +150,7 @@ func test_a_row_keeps_its_number_through_the_hand_over() -> void:
 	for of: HitTable in [table, view]:
 		var size: int = of.caster.size()
 		var alike: bool = true
-		for column: StringName in [&"kind", &"tick", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour"]:
+		for column: StringName in [&"kind", &"tick", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"elements"]:
 			alike = alike and int(of.get(column).size()) == size
 		check(alike, "every column one size")
 	view.read_done()
@@ -166,6 +166,22 @@ func test_a_row_keeps_its_number_through_the_hand_over() -> void:
 	mgr.hand_hits()
 	check_equal(view.rows, 1, "the view's unread row went with the forgotten one")
 	check(view.number_of(0) == late and view.caster[0] == 11, "so the row handed over has its own number")
+
+
+## A damage row's elements reach the table the drawing reads, handed over by a swap (the first) or a copy.
+func test_a_damage_rows_elements_are_handed_over() -> void:
+	mgr.hit_view.hold(true)
+	var node := Node2D.new()
+	root.add_child(node)
+	var fire: Array[StringName] = [&"fire"]
+	var both: Array[StringName] = [&"frost", &"storm"]
+	for of: Array[StringName] in [fire, both, HitTable.NO_ELEMENTS]:
+		mgr.hit_table.write_damage(1, node, 2, Vector2.ZERO, 1.0, &"shot", -1, &"bolt", Color.WHITE, of)
+		mgr.hand_hits()
+	var view: HitTable = mgr.hit_view
+	check_equal(view.rows, 3, "a row each")
+	check_equal([view.elements[0], view.elements[1], view.elements[2]], [fire, both, []], "each its own")
+	node.free()
 
 
 ## Perf plan H2: an impact on no body is a row of its own (ROW_WALL), told while it is sent and

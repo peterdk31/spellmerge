@@ -24,4 +24,6 @@ tint = Color(0.7059, 0.9098, 0.1647, 1)
 look_id = &"sparks"
 cast_hint = &"lightning_hint"
 held_hint = &"lightning_hum"
+hit_hint = &"lightning_hit"
+status_hum = &"lightning_hum"
 blueprint = SubResource("Resource_blueprint")

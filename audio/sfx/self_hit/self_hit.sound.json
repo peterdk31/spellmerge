@@ -1,67 +1,125 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 91
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 320,
-				"to": 150
-			},
-			"length": 0.16,
-			"drive": 1.8,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"to": 500,
-				"q": 1.0
-			},
-			"start": 0.004,
-			"length": 0.1,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -8
-		},
-		{
-			"source": "fm",
-			"pitch": {
-				"from": 700,
-				"to": 350
-			},
-			"ratio": 1,
-			"index": 1.2,
-			"length": 0.24,
-			"amp": {
-				"attack": 0.005,
-				"shape": "perc",
-				"power": 1.4
-			},
-			"gain": -9
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.15,
-			"size": 0.7
-		}
-	},
-	"notes": "A wizard hit by their own spell: a muffled bonk with a tone wobbling down after it, a little sheepish."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 111
+ },
+ "layers": [
+  {
+   "name": "chest",
+   "source": "skin",
+   "pitch": 74,
+   "hardness": 0.3,
+   "ring": 0.3,
+   "bend": 0.14,
+   "knock": 1.2
+  },
+  {
+   "name": "ribs",
+   "source": "body",
+   "material": "bone",
+   "pitch": 265,
+   "hardness": 0.6,
+   "ring": 0.9,
+   "gain": -4
+  },
+  {
+   "name": "fist",
+   "source": "impact",
+   "weight": 0.7,
+   "dry": 0.8,
+   "size": 1.0,
+   "gain": -4
+  },
+  {
+   "name": "again",
+   "source": "skin",
+   "pitch": 68,
+   "hardness": 0.3,
+   "ring": 0.24,
+   "bend": 0.14,
+   "knock": 1,
+   "start": 0.125,
+   "gain": -3
+  },
+  {
+   "name": "ribs2",
+   "source": "impact",
+   "dry": 0.8,
+   "sharp": 0.3,
+   "size": 1.05,
+   "start": 0.125,
+   "gain": -4
+  },
+  {
+   "name": "winded",
+   "source": "painted",
+   "tone": [
+    [
+     90,
+     -14
+    ],
+    [
+     260,
+     -2
+    ],
+    [
+     520,
+     0
+    ],
+    [
+     900,
+     -5
+    ],
+    [
+     2200,
+     -22
+    ],
+    [
+     6000,
+     -44
+    ]
+   ],
+   "fall": [
+    [
+     90,
+     0.2
+    ],
+    [
+     600,
+     0.16
+    ],
+    [
+     3000,
+     0.07
+    ]
+   ],
+   "attack": 0.035,
+   "depth": 0.8,
+   "rate": 22,
+   "start": 0.15,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 36
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -2,
+ "notes": "Your own spell in your own chest: two thumps close together, hollow as ribs, and the wind knocked out. Twice, where every hit on another is once."
 }

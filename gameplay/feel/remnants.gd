@@ -166,13 +166,14 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	_lying[at] = -1.0
 	_born[at] = left
 	left += 1
-	sprite.global_position = _ground[at] - Vector2(0.0, _height[at])
+	var place: Vector2 = _ground[at] - Vector2(0.0, _height[at])
+	sprite.global_position = place
 	_gone[at] = -1.0
 	if coming_apart != null:
 		var paint := coming_apart.duplicate() as ShaderMaterial
 		sprite.material = paint
 		_gone[at] = float(paint.get_shader_parameter(&"gone"))
-		_feet[at] = (paint.get_shader_parameter(&"feet") as Vector2) - sprite.global_position
+		_feet[at] = (paint.get_shader_parameter(&"feet") as Vector2) - place
 
 
 ## A free piece, else the oldest.
@@ -206,6 +207,7 @@ func _step_piece(at: int, delta: float) -> void:
 		if _gone[at] >= 1.0:
 			_drop(at)
 			return
+		(sprite.material as ShaderMaterial).set_shader_parameter(&"gone", _gone[at])
 	if _lying[at] >= 0.0:
 		_lying[at] += delta
 		if _lying[at] >= LIE + FADE:
@@ -229,11 +231,10 @@ func _step_piece(at: int, delta: float) -> void:
 		else:
 			_lying[at] = 0.0
 			sprite.z_index = LIE_Z
-	sprite.global_position = (_ground[at] - Vector2(0.0, _height[at])).round()
+	var place: Vector2 = (_ground[at] - Vector2(0.0, _height[at])).round()
+	sprite.global_position = place
 	if _gone[at] >= 0.0:
-		var paint := sprite.material as ShaderMaterial
-		paint.set_shader_parameter(&"gone", _gone[at])
-		paint.set_shader_parameter(&"feet", sprite.global_position + _feet[at])
+		(sprite.material as ShaderMaterial).set_shader_parameter(&"feet", place + _feet[at])
 
 
 ## Piece `at` is done: the last piece takes its place.

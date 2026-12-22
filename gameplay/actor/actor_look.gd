@@ -16,6 +16,8 @@ extends Node2D
 ## infusion's colour (else the ramp's) and the face's brows in the animation's mood. Only the turn
 ## and the land are the look's own (a wizard's head sheet has 16 directions and a tip to land; a
 ## creature's sprite has neither).
+## Meta of a material a body's sprite wears for a moment only (this look's glow): not the sprite's own look.
+const PASSING: StringName = &"passing"
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 ## The shots' sprite shader (core/README.md, "The shot shaders"): the body's glow keeps the
 ## sprite's own colours (`core_override` alpha 0) and adds light round it.
@@ -208,6 +210,7 @@ func _apply_glow(sprite: Sprite2D, glow: float) -> void:
 	if _glow_material == null:
 		_glow_material = ShaderMaterial.new()
 		_glow_material.shader = SPRITE_SHADER
+		_glow_material.set_meta(PASSING, true)
 		_glow_material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0))
 	# The infusion's colour when it has one, else the actor's ramp's (read with the glow: `pose_dir`).
 	# Each set only when it changed (a glowing body is drawn every frame, each set a call to the

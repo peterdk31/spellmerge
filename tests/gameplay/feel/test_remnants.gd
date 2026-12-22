@@ -212,6 +212,8 @@ func test_the_pieces_of_a_fading_body_go_on_coming_apart() -> void:
 	check_equal(paint.get_shader_parameter(&"feet"), Vector2(200.0, 100.0), "eaten where its body was")
 	var last: float = 0.4
 	var frames: int = 0
+	# One that lies already goes on too.
+	remnants._lying[0] = 0.0
 	while remnants.count() > 0 and frames < 120:
 		remnants.step(STEP)
 		frames += 1

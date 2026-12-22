@@ -49,7 +49,7 @@ func _gather(node: Node, of_light: bool) -> void:
 	for child in node.get_children():
 		var item := child as CanvasItem
 		if item != null:
-			if item.material == null or item.material.has_meta(StaffForms.HIT_FLASH):
+			if item.material == null or item.material.has_meta(StaffForms.HIT_FLASH) or item.material.has_meta(ActorLook.PASSING):
 				_items.append(item)
 			elif not (of_light or item is SpiritBody):
 				_own.append(item)

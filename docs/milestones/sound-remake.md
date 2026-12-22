@@ -14,28 +14,28 @@ The engine is `tools/acoustic/`; how to use it and how to make a good sound: [to
 
 | Sound | The pick | Heard after | Above 2 kHz | 95% in by |
 | --- | --- | --- | --- | --- |
-| `dash_cast` | a snap, then sliced air | 4 ms | 55% | 49 ms |
-| `pickup_coin` | two coins chinking | 2 ms | 71% | 108 ms |
-| `cast` | a tight snap of air | 2 ms | 20% | 28 ms |
-| `hit` | a slap | 1 ms | 15% | 18 ms |
-| `bolt_cast` | a crack and rushing air | 5 ms | 44% | 57 ms |
-| `bolt_hit` | a crack with a body | 1 ms | 32% | 25 ms |
+| `dash_cast` | a snap, then sliced air | 4 ms | 52% | 49 ms |
+| `pickup_coin` | two coins chinking | 2 ms | 68% | 108 ms |
+| `cast` | a tight snap of air | 2 ms | 19% | 28 ms |
+| `hit` | a slap | 1 ms | 14% | 18 ms |
+| `bolt_cast` | a crack and rushing air | 5 ms | 42% | 57 ms |
+| `bolt_hit` | a crack with a body | 1 ms | 31% | 25 ms |
 | `enemy_death` | a hard snap, a puff of air | 4 ms | 16% | 149 ms |
-| `fire_hint` | a flame that catches | 3 ms | 19% | 129 ms |
+| `fire_hint` | a flame that catches | 3 ms | 18% | 129 ms |
 | `fire_hum` | a flame that burns on |  | 18% |  |
 
-**Levels:** bake to docs/STYLE.md's families as before. The 6 dB Godot takes off a placed sound at the picture's middle is given back in `core/audio`, never in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
+**Levels:** bake to docs/STYLE.md's families as before. Godot takes 6 dB off a placed sound at the picture's middle; `core/audio` gives it back in a change of its own (branch `claude/sound-delay`), so never make up for it in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
 
-**Fire's hit** (its `hit_hint`) comes with the code that plays it: a hit heard in its element, and a status that hums on the bodies that have it.
+**Fire's hit** (its `hit_hint`) comes with the code that plays it (branch `claude/element-sounds`): a hit heard in its element, and a status that hums on the bodies that have it. Batch C makes the other elements' hits and names them there; it writes no game code.
 
 ### The batches
 
-Measured on 2026-12-22: of 155 effects only the picks and `atom_cast` meet the rule. Each batch is one session's and one PR, and no two share a sound. Every sound is designed from what it is, not from its old recipe; it keeps its id, when it plays, whether it loops, and its `gain`. A new source goes in a module of the batch's own, with a row at the end of the tables in `render.py` and `recipe.py`. **Late** is what starts late today (heard after more than 10 ms): the owner hears those as delay, so they go first.
+Measured on 2026-12-22: of 155 effects only the nine picks meet the rule. Each batch is one session's and one PR, and no two share a sound. Every sound is designed from what it is, not from its old recipe; it keeps its id, when it plays, whether it loops, and its `gain`. A new source goes in a module of the batch's own, with a row at the end of the tables in `render.py` and `recipe.py`. **Late** is what starts late today (heard after more than 10 ms): the owner hears those as delay, so they go first.
 
 | | Batch | Ids | Late |
 | --- | --- | --- | --- |
 | A | Blades, blows and guards (22) | `claws_cast`, `claws_hit`, `dash_hit`, `deflect`, `flail_cast`, `flail_hit`, `flail_snap`, `hammer_cast`, `hammer_hit`, `hit_burst`, `hit_ray`, `hit_reaction`, `hit_swing`, `katana_cast`, `katana_hit`, `parry`, `scythe_cast`, `scythe_hit`, `self_hit`, `shield_block`, `whip_cast`, `whip_hit` | `claws_cast`, `flail_cast`, `flail_snap`, `katana_cast`, `scythe_cast`, `whip_cast` |
-| B | What flies and streams (27) | `atom_hit`, `beam_cast`, `beam_hit`, `beam_hum`, `blast_boom`, `chakram_catch`, `chakram_hit`, `chakram_throw`, `javelin_cast`, `javelin_hit`, `lob_cast`, `lob_hit`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `saw_cast`, `saw_hit`, `siphon_pull`, `spray_cast`, `spray_hit`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `wisps_cast`, `wisps_hit`, `zap_crack` | `saw_cast`, `siphon_pull`, `thunderbolt_charge` |
+| B | What flies and streams (28) | `atom_cast`, `atom_hit`, `beam_cast`, `beam_hit`, `beam_hum`, `blast_boom`, `chakram_catch`, `chakram_hit`, `chakram_throw`, `javelin_cast`, `javelin_hit`, `lob_cast`, `lob_hit`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `saw_cast`, `saw_hit`, `siphon_pull`, `spray_cast`, `spray_hit`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `wisps_cast`, `wisps_hit`, `zap_crack` | `saw_cast`, `siphon_pull`, `thunderbolt_charge` |
 | C | The elements and reactions; also each element's hit (`<element>_hit`, new) (28) | `daze`, `fizzle`, `frost_hint`, `frost_hum`, `lightning_hint`, `lightning_hum`, `mend_hint`, `mend_hum`, `reaction_current`, `reaction_discharge`, `reaction_douse`, `reaction_drown`, `reaction_flare`, `reaction_kindle`, `reaction_overload`, `reaction_rift`, `reaction_rime`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `reaction_thaw`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum` | `reaction_drown`, `reaction_kindle`, `reaction_rift`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `void_hint` |
 | D | What stays, the player, menus and loot (34) | `black_hole_cast`, `black_hole_collapse`, `black_hole_eat`, `black_hole_hum`, `black_hole_open`, `heal`, `loot_common`, `loot_fabled`, `loot_rare`, `loot_uncommon`, `loot_very_rare`, `pickup_card`, `pickup_key`, `pickup_potion`, `pickup_reroll`, `pickup_reward`, `player_downed`, `pool_cast`, `pool_hit`, `portal_cast`, `portal_hit`, `possess`, `revive`, `rune_cast`, `rune_hit`, `swap_cast`, `swap_hit`, `teleport_cast`, `teleport_hit`, `ui_back`, `ui_choose`, `ui_deny`, `wall_cast`, `wall_hit` | `black_hole_cast`, `black_hole_collapse`, `black_hole_eat`, `revive`, `teleport_hit` |
 | E | Bosses, spawns and the hub's events (34) | `awaken_pulse_1`, `awaken_pulse_2`, `awaken_pulse_3`, `boss_intro`, `bound_clatter`, `bound_fall`, `bound_heave`, `bound_rattle`, `bound_slam`, `bound_snap`, `bound_strain`, `broom_big_scrape`, `broom_burning`, `broom_creak`, `broom_crunch`, `broom_ignite`, `broom_intro_reveal`, `broom_scrape`, `broom_splinter`, `broom_swat`, `broom_swish`, `circle_wake`, `dust_scatter`, `enemy_materialize`, `enemy_spawn`, `eyes_blink`, `folk_freed`, `guide_talk`, `islet_rise`, `pillar_break`, `pillar_crack`, `room_start`, `rune_flare`, `stone_lit` | `bound_fall`, `bound_heave`, `bound_rattle`, `bound_strain`, `broom_big_scrape`, `broom_ignite`, `broom_scrape`, `broom_swish`, `circle_wake`, `enemy_materialize`, `guide_talk`, `islet_rise` |

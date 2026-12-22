@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:50c78412ce2d8fa27d6e22c8b4a91258f3e4b267542a578d55d4bcbfc552ccdf",
 			"loudness": -33.0,
 			"peak": -14.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:de30fe3a4d946ea64610f450441575a9730ce8cb3d3fe3200a50f3966fefd894",
 			"loudness": -33.0,
 			"peak": -15.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:9b4a33eb285524c329c1bbd3cb07e99fa6effa52307fc86d13f899a90e42f8b6",
 			"loudness": -33.0,
 			"peak": -13.8
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:6dba5e7ec74b7c3eabfee5bca8d7140c4af36df122a6a69d923397533ee0fbe7",
 			"loudness": -33.0,
 			"peak": -15.6
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:fb9a6cc3a673e2ea7a926a958d2d62316cd5a46787586e1d9539597fa001afe9",
 			"loudness": -33.0,
 			"peak": -14.2
@@ -73,7 +73,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:357cfa47bd0d2f9434ee6a3e61ff30918d1c7c6880bc40a71785e07b80706502",
+			"recipe_hash": "sha256:fd56421d068816ffdbb030f96e816933540ea88bc84b38727884e29d66e3f5c0",
 			"audio_hash": "sha256:58bea452e0b0f041a3aade5435c9f75afc62045edd8c4bdf88f81f4bf2a1a54c",
 			"loudness": -33.0,
 			"peak": -14.7

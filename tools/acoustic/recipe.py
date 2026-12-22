@@ -241,6 +241,10 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].{timed[0]}", "a held sound goes round and round: nothing in it comes at a second of its own")
         if kind == "held" and layer["source"] == "rolling" and "to" in layer["turn"]:
             raise SoundError(f"layers[{i}].turn", "a held sound goes round and round: its stones keep one turn")
+        if kind == "held" and len(layer.get("path", [])) > 1:
+            raise SoundError(f"layers[{i}].path", "a held sound goes round and round: its air keeps one colour")
+        if kind == "held" and layer["source"] == "sharp_spark" and "rate" not in layer:
+            raise SoundError(f"layers[{i}].rate", "a held sound's sparks come some a second: one alone is over before the loop starts")
         if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:

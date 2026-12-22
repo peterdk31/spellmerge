@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:e5b533b6ca0460eff7fda30b49bce10847671a205e7bb1e96caf1bb26d92161d",
 			"loudness": -35.0,
 			"peak": -13.9
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:1be4e66fa6826d77e0c9ad446b8c83481c230b91e897f0eaf30300fc22902b6e",
 			"loudness": -35.0,
 			"peak": -12.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:9f1445f3c284274e6a3db6a4ef29708c5d8ad5358fd68d2319ead38c1caa11fd",
 			"loudness": -35.0,
 			"peak": -10.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:d37fc0a5eb60b90cbfb3b02aed706337602a96ca571590b38c832cbadc1f7023",
 			"loudness": -35.0,
 			"peak": -9.8
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:8390f0462366821e0d33c1704a884fd0971860fdcf4ab2b208168dc5b636a98a",
 			"loudness": -35.0,
 			"peak": -12.6
@@ -73,7 +73,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:4218f13baf0131d53f23cd80194abbaf7e430f4b56b1c84f58cd488a147519f0",
+			"recipe_hash": "sha256:460b4e011dbd43505c23a09700c39e7fbcd0aef969f9c3841dc39b4a1ac308d6",
 			"audio_hash": "sha256:c3dd8cac568c8cf0658d1d2334c143b06954a83b4b41af156964cfb07998a94d",
 			"loudness": -35.0,
 			"peak": -12.3

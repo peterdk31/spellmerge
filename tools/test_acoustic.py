@@ -512,12 +512,34 @@ class BlockTest(unittest.TestCase):
     def test_each_sharp_thing_has_its_own_colour(self) -> None:
         crack = {hz: centre(self.sharp("crack", pitch={"from": hz, "to": 9000})) for hz in (800, 3000)}
         self.assertGreater(crack[3000], 1.2 * crack[800])
+        self.assertAlmostEqual(centre(self.sharp("rush", path=[[0, 2000]])), 2000.0, delta=300.0, msg="its path is in Hz")
         self.assertLess(centre(self.sharp("tap", pitch=200)), 600.0, "a light body")
         self.assertGreater(centre(self.sharp("disc", pitch=1850)), 1850.0, "a coin")
         down, up = (self.sharp("rush", path=path) for path in ([[0, 5000], [0.4, 1000]], [[0, 1000], [0.4, 5000]]))
         half = len(down) // 2
         self.assertGreater(centre(down[:half]), 1.5 * centre(down[half:]), "its colour goes along the path")
         self.assertLess(1.5 * centre(up[:half]), centre(up[half:]))
+
+    def test_a_held_sharp_sound_has_nothing_that_comes_once(self) -> None:
+        held = {"kind": "held", "family": "held"}
+        for good, bad, why in (({"source": "sharp_rush", "path": [[0, 900]]}, {"source": "sharp_rush", "path": [[0, 500], [2, 6000]]}, "one colour"),
+                               ({"source": "sharp_spark", "rate": 2}, {"source": "sharp_spark"}, "some a second")):
+            recipe.validate({**one(good), **held}, {})
+            with self.assertRaisesRegex(SoundError, why):
+                recipe.validate({**one(bad), **held}, {})
+
+    def test_what_is_not_sharp_is_named_by_its_family(self) -> None:
+        dark = {"heard_ms": 30.0, "over2k": 11.0, "over5k": 1.0, "under120": 20.0}
+        self.assertEqual(analyse.not_sharp(dark, "combat"), ["heard_ms", "over2k", "under120"])
+        self.assertEqual(analyse.not_sharp(dark, "big"), ["heard_ms"], "a big thing keeps some weight")
+        self.assertEqual(analyse.not_sharp(dark, "ambience"), [], "a place is not held to it")
+        self.assertEqual(analyse.not_sharp({"over2k": 40.0, "over5k": 25.0, "under120": 0.0}, "held"), ["over5k"], "a loop has no front")
+
+    def test_where_in_time_it_sits_changes_no_share(self) -> None:
+        low = self.sharp("tap", 0.1, pitch=200)
+        found = [analyse.sharpness(np.concatenate([self.sharp("crack", 0.02 + gap, pitch={"from": 3000, "to": 9000}), low]))["over2k"]
+                 for gap in (0.0, 0.026, 0.05, 0.073)]
+        self.assertLess(max(found) - min(found), 3.0)
 
     def test_a_flame_that_burns_on_licks_and_is_no_static(self) -> None:
         def swing(x: "np.ndarray") -> float:

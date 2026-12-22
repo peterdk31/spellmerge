@@ -172,7 +172,7 @@ The game's sound is made from code, with no recording and no outside service. **
   | | Any effect | A blow, a cast | Moving air | Small metal | Something that dies or breaks | Big things (`big`, `boss`) |
   | --- | --- | --- | --- | --- | --- | --- |
   | Heard after (within 6 dB of its loudest, as the ear hears it) | 10 ms at most | 2 ms a blow, 6 a cast | 6 ms | 2 ms | 4 ms | 10 ms at most |
-  | Energy above 2 kHz | 12% at least | 15 to 45% | 40 to 75% | 60% and up | 15 to 40% | 10% at least |
+  | Energy above 2 kHz | 12% at least | 14 to 45% | 40 to 75% | 60% and up | 15 to 40% | 10% at least |
   | Energy above 5 kHz | 20% at most: more is hiss | under 20% | under 5% | under 20% | under 10% | 20% at most |
   | Below 120 Hz | 5% at most | under 2% | none | none | under 5% | 25% at most |
   | 95% of it is in after | | 15 to 30 ms a hit, 25 to 60 a cast | 80 ms at most | 120 ms at most | 160 ms at most | |

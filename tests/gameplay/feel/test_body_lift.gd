@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
+const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 
@@ -67,7 +69,32 @@ func test_a_change_eases_and_ends_at_nothing_written() -> void:
 ## The lift writes a body's `modulate`, which hands the renderer its alpha too: it comes before the looks
 ## that fade a body by the renderer alone, or a fade is lost for a frame each time the lift changes.
 func test_the_lift_comes_before_the_looks_that_fade_a_body() -> void:
-	var source: String = (load("res://gameplay/feel/feel.gd") as GDScript).source_code
-	var lift: int = source.find("_spectacle.lift_bodies(")
-	check(lift >= 0, "Feel lifts the bodies")
-	check(lift < source.find("_fall_look.step(") and lift < source.find("_fade_look.step("), "before the falls and the fades")
+	var feel: Node = root.get_node("Feel")
+	var spectacle: Object = feel.call(&"spectacle")
+	var lift_was: BodyLiftScript = spectacle.get(&"body_lift")
+	var fade_was: FadeLookScript = feel.get(&"_fade_look")
+	var order: Array[StringName] = []
+	var lift := LiftHeard.new()
+	lift.order = order
+	var fade := own(FadeHeard.new()) as FadeHeard
+	fade.order = order
+	spectacle.set(&"body_lift", lift)
+	feel.set(&"_fade_look", fade)
+	feel.call(&"_process", FRAME)
+	spectacle.set(&"body_lift", lift_was)
+	feel.set(&"_fade_look", fade_was)
+	check_equal(order, [&"lift", &"fade"] as Array[StringName], "once a frame, the lift first")
+
+
+class LiftHeard extends BodyLiftScript:
+	var order: Array[StringName] = []
+
+	func step(_actor_table: ActorsScript, _room_lights: RefCounted, _delta: float) -> void:
+		order.append(&"lift")
+
+
+class FadeHeard extends FadeLookScript:
+	var order: Array[StringName] = []
+
+	func step(_actor_table: ActorsScript, _near: NearBodiesScript = null, _delta: float = 0.0) -> void:
+		order.append(&"fade")

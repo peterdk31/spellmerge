@@ -657,7 +657,7 @@ def _mourner_portrait(frame: int) -> Canvas:
         up = (y - (top + 34.0)) / 34.0
         hood = 35.0 * max(0.0, 1.0 - up * up) ** 0.5 if y < top + 34.0 else 35.0
         t = min(max((y - 58.0) / 34.0, 0.0), 1.0)
-        return hood - 2.5 * math.sin(min(max((y - 40.0) / 30.0, 0.0), 1.0) * math.pi) + (17.0 if awake else 12.0) * t * t
+        return hood - 2.5 * math.sin(min(max((y - 40.0) / 30.0, 0.0), 1.0) * math.pi) + 11.5 * t * t
 
     def eye(x: float, y: float) -> float:
         """How far inside an eye, or a tear's stream, a point is (0 and below: outside)."""
@@ -712,6 +712,8 @@ def _mourner_portrait(frame: int) -> Canvas:
                 if head.pixels[ay][ax] is not None:
                     out.pixels[ay][ax] = head.pixels[ay][ax]
         _outline(out)
+        # Cut straight by the frame's foot.
+        out.pixels[side - 1] = [None if pixel is None else OUTLINE for pixel in out.pixels[side - 1]]
     for ay in range(side):
         for ax in range(side):
             x, y = (ax + 0.5) / 2.0, (ay + 0.5) / 2.0

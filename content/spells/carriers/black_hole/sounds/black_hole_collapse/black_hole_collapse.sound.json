@@ -1,105 +1,76 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 1.35,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 806
- },
- "layers": [
-  {
-   "name": "in",
-   "source": "rolling",
-   "pitch": 150,
-   "turn": {
-    "from": 0.5,
-    "to": 0.07
-   },
-   "stones": 3,
-   "grain": 17,
-   "length": 0.35,
-   "env": {
-    "points": [
-     [
-      0,
-      0.3
-     ],
-     [
-      0.34,
-      1
-     ]
-    ]
-   },
-   "gain": -9,
-   "send": -8
-  },
-  {
-   "name": "last",
-   "source": "hollow",
-   "pitch": 84,
-   "last": 0.35,
-   "rate": 0.4,
-   "sink": 7,
-   "cold": 0.4,
-   "length": 0.355,
-   "gain": -11,
-   "send": -8
-  },
-  {
-   "name": "shut",
-   "source": "impact",
-   "weight": 1,
-   "sharp": 0.35,
-   "dry": 0.2,
-   "size": 0.62,
-   "start": 0.41,
-   "gain": 2
-  },
-  {
-   "name": "under",
-   "source": "push",
-   "from": 118,
-   "to": 38,
-   "fall": 0.05,
-   "ring": 0.6,
-   "rough": 0.4,
-   "start": 0.41,
-   "gain": 0
-  },
-  {
-   "name": "rubble",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 110,
-    "to": 620
-   },
-   "count": 22,
-   "over": 0.6,
-   "bunch": 1.6,
-   "hardness": 0.5,
-   "ring": 0.8,
-   "start": 0.46,
-   "gain": -8
-  }
- ],
- "room": {
-  "kind": "chamber",
-  "seconds": 0.8,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 32
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -4,
- "notes": "A hole shuts: all that went round it goes down the funnel at once, quicker and quicker, a blink of silence, and it slams to with the weight of everything it ate. Rubble falls after."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.0,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 806
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 700,
+				"to": 8000
+			},
+			"last": 0.01,
+			"gain": -1
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 290,
+			"hardness": 0.9,
+			"ring": 1.5,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 125,
+			"ring": 0.22,
+			"gain": -2
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3200
+				],
+				[
+					0.1,
+					1500
+				],
+				[
+					0.5,
+					300
+				]
+			],
+			"wide": 0.8,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.6
+			},
+			"gain": 0,
+			"start": 0.002
+		}
+	],
+	"room": {
+		"kind": "open",
+		"seconds": 0.7,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 11
+	},
+	"gain": -4,
+	"notes": "A hole shuts: it slams to first, one hard crack with all its weight, and the last of the air is dragged down after it."
 }

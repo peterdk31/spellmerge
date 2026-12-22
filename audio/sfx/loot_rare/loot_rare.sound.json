@@ -1,108 +1,64 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 1.35,
- "vary": {
-  "pitch": 0.03,
-  "time": 0.04,
-  "seed": 1113
- },
- "layers": [
-  {
-   "name": "blow",
-   "source": "impact",
-   "weight": 0.7,
-   "dry": 0.2,
-   "size": 0.88,
-   "gain": 1
-  },
-  {
-   "name": "chest",
-   "source": "body",
-   "material": "wood",
-   "pitch": 104,
-   "hardness": 0.45,
-   "ring": 0.32,
-   "gain": -1
-  },
-  {
-   "name": "weight",
-   "source": "push",
-   "from": 108,
-   "to": 48,
-   "fall": 0.018,
-   "ring": 0.28,
-   "rough": 0.3,
-   "gain": 1
-  },
-  {
-   "name": "iron",
-   "source": "body",
-   "material": "iron",
-   "pitch": 146.8,
-   "hardness": 0.42,
-   "ring": 1.0,
-   "start": 0.012,
-   "gain": -1
-  },
-  {
-   "name": "settle",
-   "source": "impact",
-   "weight": 0.4,
-   "dry": 0.4,
-   "size": 1,
-   "start": 0.2,
-   "gain": -8
-  },
-  {
-   "name": "iron_settle",
-   "source": "body",
-   "material": "iron",
-   "pitch": 185,
-   "hardness": 0.35,
-   "ring": 0.35,
-   "start": 0.207,
-   "gain": -8
-  },
-  {
-   "name": "grit",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 180,
-    "to": 700
-   },
-   "count": 9,
-   "over": 0.4,
-   "bunch": 1.5,
-   "hardness": 0.5,
-   "ring": 0.5,
-   "start": 0.05,
-   "gain": -15
-  },
-  {
-   "name": "drum",
-   "patch": "timpani",
-   "line": "f D2:1.2",
-   "gain": -5
-  }
- ],
- "room": {
-  "kind": "chamber",
-  "seconds": 0.9,
-  "mix": -13
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 36
-   }
-  ],
-  "drive": 4,
-  "limit": 13
- },
- "gain": 4,
- "notes": "Rare loot lands: a chest comes down hard and rocks, its iron answers low with a kettledrum under it, grit runs from the stone. The third step, 4 dB over its family to stand between the second and the fourth."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.75,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1113
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.1,
+			"gain": -4
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.34,
+			"gain": -2
+		},
+		{
+			"source": "chime",
+			"pitch": 1319,
+			"ring": 0.44,
+			"gain": -1,
+			"start": 0.075
+		},
+		{
+			"source": "chime",
+			"pitch": 1760,
+			"ring": 0.62,
+			"gain": 0,
+			"start": 0.15
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.4,
+		"mix": -19
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		],
+		"limit": 11
+	},
+	"gain": 4,
+	"notes": "Rare loot lands: three notes, up to the octave, and it rings. The third step, 4 dB over its family to stand between the second and the fourth."
 }

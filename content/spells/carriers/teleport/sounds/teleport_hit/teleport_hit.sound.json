@@ -1,58 +1,62 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.34,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 814
- },
- "layers": [
-  {
-   "name": "air",
-   "source": "shove",
-   "dry": 0.8,
-   "weight": 0.3,
-   "size": 1.0,
-   "gain": -3
-  },
-  {
-   "name": "feet",
-   "source": "impact",
-   "dry": 0.9,
-   "weight": 0.5,
-   "size": 0.95,
-   "start": 0.018
-  },
-  {
-   "name": "cloak",
-   "source": "flaps",
-   "pitch": 300,
-   "rate": {
-    "from": 26,
-    "to": 15
-   },
-   "over": 0.2,
-   "start": 0.07,
-   "gain": -6
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.22,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 52
-   }
-  ],
-  "drive": 5,
-  "limit": 14
- },
- "gain": -9,
- "notes": "Somebody lands out of nothing on somebody else: air shouldered aside, two feet, and a cloak settling after them."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 814
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 215,
+			"ring": 0.09,
+			"gain": -1
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3800
+				],
+				[
+					0.06,
+					1100
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.11
+			},
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "Somebody lands out of nothing on somebody else: the cast the other way round, the air falling in and a landing under it."
 }

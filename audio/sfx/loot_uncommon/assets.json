@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_uncommon/loot_uncommon.sound.json",
-			"recipe_hash": "sha256:b79717cff56ece59c583cadc9c9624a7d3a3b14fc448aec410801b6c73d94cdf",
-			"audio_hash": "sha256:c1dae735e26e50e421888fb70e1f016190e208183c0a03797fd55987d97d0273",
+			"recipe_hash": "sha256:518635de742d309517a3635a0cfcaf50278e0a59ed37be45bbcdfabb335d4ac1",
+			"audio_hash": "sha256:8c36af211fc85b5d658dd05d172ee11124b0e1731b6bcc759678459a8a5f23f3",
 			"loudness": -27.0,
-			"peak": -6.5
+			"peak": -7.7
 		},
 		{
 			"path": "audio/sfx/loot_uncommon/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_uncommon/loot_uncommon.sound.json",
-			"recipe_hash": "sha256:b79717cff56ece59c583cadc9c9624a7d3a3b14fc448aec410801b6c73d94cdf",
-			"audio_hash": "sha256:7759e511a8d23345ec81c14499b564207870601b2ab821a04a3558862923db2a",
+			"recipe_hash": "sha256:518635de742d309517a3635a0cfcaf50278e0a59ed37be45bbcdfabb335d4ac1",
+			"audio_hash": "sha256:c8b1902bb7cc1fd66d110102dfdf4c5f86fb96e54502710004182af69f8a1dfa",
 			"loudness": -27.0,
-			"peak": -6.6
+			"peak": -6.8
 		},
 		{
 			"path": "audio/sfx/loot_uncommon/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_uncommon/loot_uncommon.sound.json",
-			"recipe_hash": "sha256:b79717cff56ece59c583cadc9c9624a7d3a3b14fc448aec410801b6c73d94cdf",
-			"audio_hash": "sha256:335f14f9e2a5b4cfb4a15b70116bd89cf6c63cb6aa7e584d6d0afd807ad1ddb6",
+			"recipe_hash": "sha256:518635de742d309517a3635a0cfcaf50278e0a59ed37be45bbcdfabb335d4ac1",
+			"audio_hash": "sha256:6526b64c0d0041b116bab8a6dbf3ec0ddb540a2a57dd8f0cd1df1952f357748a",
 			"loudness": -27.0,
-			"peak": -7.7
+			"peak": -6.8
 		},
 		{
 			"path": "audio/sfx/loot_uncommon/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/loot_uncommon/loot_uncommon.sound.json",
-			"recipe_hash": "sha256:b79717cff56ece59c583cadc9c9624a7d3a3b14fc448aec410801b6c73d94cdf",
-			"audio_hash": "sha256:15f0b0c082ebe0d40714c63521baf2fc10e8b2c4f21ed0b2f45bafcd5dfbf9bf",
+			"recipe_hash": "sha256:518635de742d309517a3635a0cfcaf50278e0a59ed37be45bbcdfabb335d4ac1",
+			"audio_hash": "sha256:a6cbec228a0b35948251edd2c8db94bf6b10a39f10432a5acec979d8a6f7e196",
 			"loudness": -27.0,
-			"peak": -7.1
+			"peak": -7.4
 		}
 	]
 }

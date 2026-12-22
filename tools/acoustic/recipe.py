@@ -168,6 +168,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
     "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
     "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
+    "chime": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),  # trinkets.py
+    "plop": ({"pitch": _hz, "last": number(0.005, 0.5)}, ("pitch",)),
+    "passes": ({"pitch": _hz, "turn": number(0.1, 10.0), "wide": number(0.2, 3.0)}, ("pitch", "turn")),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

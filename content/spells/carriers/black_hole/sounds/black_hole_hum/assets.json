@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_hum/black_hole_hum.sound.json",
-			"recipe_hash": "sha256:2f26d9d97d933129df47fda7d79f2bd40d6e251a80ccc72069be5d22f9d918bf",
-			"audio_hash": "sha256:294aac6b10bc1011668e5c780a2e7466e9141c8e950e79fee1880e434f69c0fe",
+			"recipe_hash": "sha256:b16b3d01ca4a44e77f8ad9527d66a881c3642d0bbfeff740c0465bf273ee3168",
+			"audio_hash": "sha256:66ba8d481b22cf73fccabd5a79da7a1ff8d089336b547e18f10551985075b6d2",
 			"loudness": -27.0,
-			"peak": -8.3
+			"peak": -13.0
 		}
 	]
 }

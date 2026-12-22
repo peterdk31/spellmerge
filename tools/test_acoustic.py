@@ -520,6 +520,32 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(centre(down[:half]), 1.5 * centre(down[half:]), "its colour goes along the path")
         self.assertLess(1.5 * centre(up[:half]), centre(up[half:]))
 
+    def trinket(self, source: str, seconds: float = 0.5, **own: object) -> "np.ndarray":
+        return render.SOURCES[source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_chimes_note_is_the_one_asked_for_and_is_heard_at_once(self) -> None:
+        for hz in (880, 1760):
+            x = self.trinket("chime", pitch=hz)
+            f, power = spectrum(np.concatenate([np.zeros(RATE), x]))
+            self.assertAlmostEqual(float(f[int(np.argmax(power))]), hz, delta=0.02 * hz)
+            self.assertLess(analyse.sharpness(x)["heard_ms"], 3.0)
+
+    def test_a_plop_is_one_short_gulp_that_climbs(self) -> None:
+        x = self.trinket("plop", pitch=470, last=0.1)
+        self.assertLess(analyse.sharpness(x)["heard_ms"], 5.0)
+        self.assertLess(analyse.sharpness(x)["in95_ms"], 60.0)
+        crossings = np.nonzero((x[:-1] < 0.0) & (x[1:] >= 0.0))[0] / RATE
+        early, late = (1.0 / float(np.median(np.diff(crossings[(crossings > a) & (crossings < b)]))) for a, b in ((0.02, 0.045), (0.07, 0.1)))
+        self.assertGreater(late, 1.1 * early)
+
+    def test_what_passes_comes_once_a_turn_and_is_faint_between(self) -> None:
+        x = self.trinket("passes", 6.0, pitch=1500, turn=1.0)
+        level = np.array([np.sqrt(np.mean(part ** 2)) for part in np.split(x, 60)]).reshape(6, 10)  # a row a turn
+        self.assertTrue(bool(np.all(np.isin(np.argmax(level, axis=1), (4, 5)))), "its middle is the loudest")
+        behind, near = level[:, (0, 9)], level.max(axis=1)
+        self.assertLess(float(behind.max()), 0.45 * float(near.min()), "behind the rim it is faint")
+        self.assertGreater(float(behind.min()), 0.05 * float(near.max()), "and never gone: a hush, not a pulse")
+
     def test_a_held_sharp_sound_has_nothing_that_comes_once(self) -> None:
         held = {"kind": "held", "family": "held"}
         for good, bad, why in (({"source": "sharp_rush", "path": [[0, 900]]}, {"source": "sharp_rush", "path": [[0, 500], [2, 6000]]}, "one colour"),
@@ -591,7 +617,7 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(float(power[(hz > 370.0) & (hz < 500.0)].sum() / power.sum()), 0.5)
         self.assertGreater(long(drop(1.0)), 1.3 * long(drop(0.3)))
 
-    def test_what_stirs_leaves_quiet_between_and_where_a_loop_comes_round(self) -> None:
+    def test_what_stirs_is_faint_between_and_where_a_loop_comes_round(self) -> None:
         for key in range(4):
             x = render.SOURCES["stirring"]({"pitch": 90, "rate": 1.0, "last": 1.0, "ring": 0.2, "material": "stone"}, 12 * RATE, 1.0, 1.0, dsp.dice("test", key))
             loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 240)])  # twentieths of a second

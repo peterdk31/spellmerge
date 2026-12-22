@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:47d22b299bde06548fbca608aadd009159fc94904292b7862af5b20f5f598afa",
-			"audio_hash": "sha256:303a51ab8cc3b7e9b795f5d6a3ee3cfa13e9c0d75f2cf6ca821d441c3c213277",
+			"recipe_hash": "sha256:01110f0e6d50a129fe390ddb7d3cbb743c5a0ff4072d1faad2273d06bd0babb9",
+			"audio_hash": "sha256:7b883bfa644276f02fe5b811f6ed408e099b4fdccd6cb0c4eeacd88993cbdedb",
 			"loudness": -35.0,
-			"peak": -17.5
+			"peak": -12.0
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:47d22b299bde06548fbca608aadd009159fc94904292b7862af5b20f5f598afa",
-			"audio_hash": "sha256:5c0d9e685c7b38b11858d5adfa7810c9c6d4a7acfe82bfdb8b0b152317674955",
+			"recipe_hash": "sha256:01110f0e6d50a129fe390ddb7d3cbb743c5a0ff4072d1faad2273d06bd0babb9",
+			"audio_hash": "sha256:4168ed750b01896c72450fe550b1d5064efd9b082d4d10d53e638b6fcc75a5c9",
 			"loudness": -35.0,
-			"peak": -16.5
+			"peak": -12.2
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:47d22b299bde06548fbca608aadd009159fc94904292b7862af5b20f5f598afa",
-			"audio_hash": "sha256:dbb6086b9ff9cc797750baebd76c14644246376f99e61261f50b1bee12407736",
+			"recipe_hash": "sha256:01110f0e6d50a129fe390ddb7d3cbb743c5a0ff4072d1faad2273d06bd0babb9",
+			"audio_hash": "sha256:3054f0fa20525883e7297357985b64c24142be3a743596e94cb06a47e5eebdd9",
 			"loudness": -35.0,
-			"peak": -16.7
+			"peak": -12.4
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:47d22b299bde06548fbca608aadd009159fc94904292b7862af5b20f5f598afa",
-			"audio_hash": "sha256:ef200a139e03db0f70bafa0bf2844ad356081296e8e805301334785e8eafcba4",
+			"recipe_hash": "sha256:01110f0e6d50a129fe390ddb7d3cbb743c5a0ff4072d1faad2273d06bd0babb9",
+			"audio_hash": "sha256:f51af33ec0879a4334cea49b15b16623e5c52390ca700f2d24a368bb6a321ca9",
 			"loudness": -35.0,
-			"peak": -16.7
+			"peak": -10.9
 		}
 	]
 }

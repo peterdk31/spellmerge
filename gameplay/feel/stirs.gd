@@ -66,6 +66,11 @@ const BLAST_LEAST: float = 0.4
 const SAME_PLACE: float = 6.0
 const SAME_TIME: float = 0.001
 
+## Where the room's lights are asked to burn low (`hush`), how far round it and by how much (0: nowhere).
+var hush_at: Vector2 = Vector2.ZERO
+var hush_reach: float = 0.0
+var hush: float = 0.0
+
 ## The wake's texture (FIELD_W x FIELD_H, red and green the way a cell is dragged), its window's
 ## corner in world px, and how many times anything handed to a shader changed (`hand_to`). Read only.
 var texture: ImageTexture = null

@@ -538,3 +538,26 @@ func test_a_frame_makes_no_object() -> void:
 	frames.call(100)
 	check(spots.stirred or stirs.live_cells() > 0, "it was stirred")
 	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "100 frames of stirs make no object")
+
+
+## A boss waking burns the room's lights low (`Stirs.hush`, `BossEntrance.dims_in`).
+func test_a_hush_takes_the_lights_near_it() -> void:
+	var stirs := StirsScript.new()
+	stirs.hush_at = Vector2(100.0, 100.0)
+	stirs.hush_reach = 200.0
+	stirs.hush = 0.6
+	check(is_equal_approx(SpotStirsScript.target(stirs, Vector2(120.0, 100.0), 0.0).z, 0.6), "whole near it")
+	check_equal(SpotStirsScript.target(stirs, Vector2(400.0, 100.0), 0.0).z, 0.0, "nothing past its reach")
+	stirs.hush = 1.0
+	check(SpotStirsScript.target(stirs, Vector2(100.0, 100.0), 0.0).z < 0.9, "never all of a light")
+	var light: SpellLightScript = _light(Vector2(100.0, 100.0))
+	var spots := SpotStirsScript.new()
+	for frame in 60:
+		_clock += FRAME
+		stirs.hush = 0.6
+		spots.step(light, stirs, _clock)
+	check(is_equal_approx(spots.ducks[0], 0.6), "a room's light burns low while it is asked to")
+	for frame in 60:
+		_clock += FRAME
+		spots.step(light, stirs, _clock)
+	check(is_zero_approx(spots.ducks[0]), "and comes back by itself once nobody asks")

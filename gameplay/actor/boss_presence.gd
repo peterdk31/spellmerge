@@ -13,7 +13,8 @@ extends ActorLook
 ## Health follows (`Health.changed`: a hit, a heal, a player joining or leaving); and `boss_hidden`
 ## once when it dies or its body leaves the tree. After a snapshot (`sync`) the health is told again,
 ## the boss is not shown again (the HUD still shows it). The HUD keeps the bar and plays the banner;
-## Feel plays the `boss_intro` cue. View only, as every look.
+## Feel plays the `boss_intro` cue. A boss that is still on its way in (`BossEntrance`) is told only once
+## it stands. View only, as every look.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -29,6 +30,8 @@ func setup(owner_actor: Actor) -> void:
 		actor.health.changed.connect(_on_health_changed)
 	if not actor.died.is_connected(_on_died):
 		actor.died.connect(_on_died)
+	if not actor.landed.is_connected(show_boss):
+		actor.landed.connect(show_boss)
 	if not actor.tree_exiting.is_connected(hide_boss):
 		actor.tree_exiting.connect(hide_boss)
 	if not actor.tree_entered.is_connected(show_boss):
@@ -45,7 +48,7 @@ func show_boss() -> void:
 	if actor != null and actor.is_resting():
 		# Back from resting (`Actor.unrest`, dormant pieces): shown as it was, nothing told again.
 		return
-	if _shown or actor == null or actor.events == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
+	if _shown or actor == null or actor.is_spawning() or actor.events == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
 		return
 	_shown = true
 	_shown_id = actor.id
@@ -75,6 +78,11 @@ func is_shown() -> bool:
 
 
 func sync() -> void:
+	if actor != null and actor.is_spawning():
+		# The snapshot is of before it stood.
+		hide_boss()
+		return
+	show_boss()
 	_tell_health()
 
 

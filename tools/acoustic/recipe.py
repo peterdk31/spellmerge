@@ -52,6 +52,29 @@ def _list(item: Check, most: int, what: str) -> Check:
     return check
 
 
+def _moments(value: Any, where: str, level: Check) -> None:
+    """[second, level] points, going up in time."""
+    if not isinstance(value, list) or not 1 <= len(value) <= 24:
+        raise SoundError(where, "must be a list of 1 to 24 [second, level] points")
+    last = -1.0
+    for i, point in enumerate(value):
+        if not isinstance(point, list) or len(point) != 2:
+            raise SoundError(f"{where}[{i}]", "must be [second, level]")
+        number(0.0, 60.0)(point[0], f"{where}[{i}][0]")
+        level(point[1], f"{where}[{i}][1]")
+        if point[0] <= last:
+            raise SoundError(f"{where}[{i}]", "its points go up in time")
+        last = point[0]
+
+
+def _rate(value: Any, where: str) -> None:
+    often = number(0.5, 200.0)
+    if isinstance(value, list):
+        _moments(value, where, often)
+    else:
+        often(value, where)
+
+
 def _point(value: Any, where: str) -> None:
     if not isinstance(value, list) or len(value) != 2:
         raise SoundError(where, "must be [seconds, level]")
@@ -104,6 +127,8 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "chatter": ({"pitch": _hz, "rate": objects({"from": number(1.0, 2000.0), "to": number(1.0, 2000.0)}, ("from",)),
                  "bouts": number(0.05, 40.0), "last": number(0.01, 10.0), "uneven": _share, "material": choice(tuple(MATERIALS)),
                  "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
+    "crackle": ({"rate": _rate, "snaps": lambda v, w: _moments(v, w, number(0.05, 1.0)), "deep": number(0.5, 3.0)}, ("rate",)),
+    "flame": ({"rate": number(0.2, 3.0)}, ()),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
@@ -183,6 +208,10 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].start", "starts after the sound ends")
         if kind == "held" and (off := [key for key in ("start", "length", "env") if key in layer]):
             raise SoundError(f"layers[{i}].{off[0]}", "a held sound's layers go on all the way round: they have no start, length or env")
+        if kind == "held" and (timed := [key for key in ("rate", "snaps") if isinstance(layer.get(key), list)]):
+            raise SoundError(f"layers[{i}].{timed[0]}", "a held sound goes round and round: nothing in it comes at a second of its own")
+        if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
+            raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:
             last = max(note.beat for note in lines.parse(layer["line"], 1.0, "")[0])
             if layer.get("start", 0.0) + last >= recipe["seconds"]:

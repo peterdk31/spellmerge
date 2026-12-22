@@ -11,7 +11,7 @@
 - **Heard and approved by the owner** (2026-12-22): every sound above. The hub's is "the hearth" (a felt piano, a low drone, a cello now and then), heard as one minute and grown into the full loop; the Old Broom's second layer is drums, racing low strings, trombones and men's voices over the first phase, which plays on.
 - **`staff_graveyard`** was written for the hub: "I really like the music now! It might just be a bit too dramatic for just the hub (the choir and all). But keep this as piece for a graveyard of the fallen staffs. A new boss location." Nothing plays it until that place is built (`WAITING_MUSIC`, tests/sound_room/sound_names.gd).
 - **Fire** is grown from the one the owner knew as fire, a campfire: crackle with silence between, and little flame (`acoustic/fire.py`). The spell catching is `fire_hint`, the held burn `fire_hum` and `broom_burning`, the fireball `broom_ignite`. The approved **fire hit** has no id of its own yet: a crackle whose `rate` falls from 80 to 10 within 0.3 s, with `snaps` `[[0, 1], [0.009, 0.8], [0.03, 0.6], [0.075, 0.5]]` and `deep` 1.6, over a flame at -22 dB. Batch 4's reactions with fire in them (`reaction_flare`, `reaction_kindle`) start from it.
-- **Master ends in a limiter** (`default_bus_layout.tres`) that holds only the peaks of many blows at once.
+- **Master ends in a limiter** (`default_bus_layout.tres`) that holds only the peaks of many blows at once. On the desktop only: the web build plays sounds as samples (Godot's default there), which pass no bus effect, so the levels must be right without it.
 
 ## The batches
 

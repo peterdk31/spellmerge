@@ -22,7 +22,8 @@ extends Node
 ##
 ## **Buses** (`default_bus_layout.tres`, named in project.godot): Master > `Music` > `MusicDuck`,
 ## `SFX`, `Ambience` and `UI`; BUS_* are their names, so no other script writes one. Master ends in a
-## limiter that only holds a peak over -1 dBFS (many blows at once), and changes nothing under it. The music is on
+## limiter that only holds a peak over -1 dBFS (many blows at once), and changes nothing under it
+## (not on the web, whose samples pass no bus effect). The music is on
 ## `MusicDuck`, whose volume is the duck's alone (`duck`), under `Music`, whose volume is the
 ## setting's. **Volumes** (`AudioVolumes`, core/settings): it hears `music_volume_changed`,
 ## `sound_volume_changed`, `ambience_volume_changed` and `ui_volume_changed` and eases its bus to the

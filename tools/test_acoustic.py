@@ -101,6 +101,22 @@ class RecipeTest(unittest.TestCase):
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
 
+    def test_a_crackles_moments(self) -> None:
+        def fire(kind: str = "sfx", start: float = 0.0, **own: object) -> dict:
+            return {**one({"source": "crackle", "rate": 5, **({"start": start} if start else {}), **own}),
+                    "seconds": 2.0, "kind": kind, "family": "held" if kind == "held" else "combat"}
+        recipe.validate(fire(rate=[[0, 80], [3, 2]], snaps=[[0, 1], [1.9, 0.5]]), {})
+        self.refused(fire(rate=[[1, 80], [0.5, 2]]), "layers[0].rate[1]")
+        self.refused(fire(rate=[[0, 80], [0, 2]]), "layers[0].rate[1]")
+        self.refused(fire(rate=[[0, 500]]), "layers[0].rate[0][1]")
+        self.refused(fire(rate=500), "layers[0].rate")
+        self.refused(fire(rate=[]), "layers[0].rate")
+        self.refused(fire(snaps=[[0.5, 9]]), "layers[0].snaps[0][1]")
+        self.refused(fire(snaps=[[2.0, 1]]), "layers[0].snaps")
+        self.refused(fire(start=1.5, snaps=[[0.6, 1]]), "layers[0].snaps")
+        self.refused(fire("held", rate=[[0, 80]]), "layers[0].rate")
+        self.refused(fire("held", snaps=[[1, 1]]), "layers[0].snaps")
+
 
 class ErrorTest(unittest.TestCase):
     def test_an_error_comes_back_whole_from_another_process(self) -> None:

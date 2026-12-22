@@ -16,6 +16,7 @@ extends BodyPart
 ## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
 ## | `state` | x ghost form, y dazed, z hurt, w faded away |
 ## | `forming` | its entrance: x how much of it is still to come, y how shut its eyes are, z how far its first tear has fallen |
+## | `sinks` | 1 while it is buried: the light that leaves its cloth falls into the ground |
 ## | `parting` | how far it is on its way out, for good (`SpiritLeaving`) |
 ## | `layer` | which of it this one draws: 0 all of it, 1 its glow only, 2 only what it is made of |
 ## | `lets_through` | how much of the light under what it is made of shines through while a beam of its own is out |
@@ -225,10 +226,13 @@ func _tell(body: BodyPose) -> void:
 	var forming := Vector3(1.0 - body.came(comes), 1.0 - body.came(eyes_open), body.came(tear_falls))
 	if forming != _told_forming:
 		_told_forming = forming
+		var sinks: float = 1.0 if body.passage != null and body.passage.goes_down() else 0.0
 		for shade in _lit:
 			shade.set_shader_parameter(&"forming", forming)
+			shade.set_shader_parameter(&"sinks", sinks)
 		if _front_lit != null:
 			_front_lit.set_shader_parameter(&"forming", forming)
+			_front_lit.set_shader_parameter(&"sinks", sinks)
 	_told_state = state
 	_told_casting = casting
 	var tint: Color = Color.WHITE.lerp(ghost_tint, _ghost)

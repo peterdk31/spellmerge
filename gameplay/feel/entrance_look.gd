@@ -1,6 +1,8 @@
 class_name EntranceLook
 extends Node2D
-## The ground a boss comes out of (`BossEntrance`): broken earth with a faint light in it while the
+## The ground a boss comes out of (`BossEntrance`), or goes down into for good (`BossBurial`; the same
+## backwards: the light in it goes out to the props, the ground breaks under it, takes it and closes).
+## Coming: broken earth with a faint light in it while the
 ## boss lies asleep; as it comes the ground cracks round it and its earth is pushed up, and wisps of
 ## light are drawn in to it from all round; light seeps out of the props that lend it
 ## (`PropBase.lends_light`) and streams along the ground into it, while the room's own lights burn low
@@ -80,7 +82,7 @@ var floor_shades: PackedColorArray = SpawnLook.NO_FLOOR
 ## One body's ground.
 class Ground:
 	extends RefCounted
-	var entrance: BossEntrance = null
+	var passage: GroundPassage = null
 	var at: Vector2 = Vector2.ZERO
 	## Seconds into the entrance; how much of the ground is left (1: all, closing once it stands).
 	var into: float = 0.0
@@ -117,8 +119,9 @@ func set_air_z(z: int) -> void:
 	_air.z_index = z
 
 
-## Every body on its way in as `actor_table` has it now, `delta` seconds after the last frame.
-func step(actor_table: ActorsScript, delta: float) -> void:
+## Every body on its way in as `actor_table` has it now, and every one of `burials` on its way down,
+## `delta` seconds after the last frame.
+func step(actor_table: ActorsScript, delta: float, burials: Burials = null) -> void:
 	_clock += delta
 	_frame += 1
 	var table: ActorsView = actor_table.view if actor_table != null else null
@@ -130,8 +133,10 @@ func step(actor_table: ActorsScript, delta: float) -> void:
 				continue
 			var body := table.node_of(_ids[n]) as Actor
 			if body != null and is_entering(body) and body.is_inside_tree():
-				_follow(body)
-				_stir(_grounds[body.get_instance_id()], table, count)
+				_stir(_follow(body), table, count)
+		if burials != null:
+			for one in burials.going:
+				_stir(_follow_at(one.key, ActorsScript.NONE, one.burial, one.grave, one.into), table, count)
 	if _grounds.is_empty():
 		return
 	var closed: int = 0
@@ -153,29 +158,34 @@ static func is_entering(body: Actor) -> bool:
 	return body.seen.is_spawning() and body.seen.spawn_style == BossEntrance.STYLE and body.data != null and body.data.entrance != null
 
 
-func _follow(body: Actor) -> void:
-	var key: int = body.get_instance_id()
-	var into: float = body.seen.spawn_share() * body.data.entrance.seconds
+func _follow(body: Actor) -> Ground:
+	var entrance: BossEntrance = body.data.entrance
+	return _follow_at(body.get_instance_id(), body.id, entrance, BodyView.drawn_of(body), body.seen.spawn_share() * entrance.seconds)
+
+
+## The ground of the body `key` (actor `actor`; NONE: a dead one) at `at`, `into` seconds into `passage`; its stages' cues.
+func _follow_at(key: int, actor: int, passage: GroundPassage, at: Vector2, into: float) -> Ground:
 	var ground: Ground = _grounds.get(key)
-	if ground == null:
+	if ground == null or ground.passage != passage:
 		ground = Ground.new()
-		ground.entrance = body.data.entrance
+		ground.passage = passage
 		_grounds[key] = ground
-		for at in ground.entrance.stages.size():
-			if ground.entrance.stages[at].from < into - MISSED:
-				ground.played |= 1 << at
-	ground.at = BodyView.drawn_of(body)
+		for n in passage.stages.size():
+			if passage.stages[n].from < into - MISSED:
+				ground.played |= 1 << n
+	ground.at = at
 	ground.into = into
 	ground.left = 1.0
 	ground.seen = _frame
 	if into <= 0.0 or not play_cue.is_valid():
-		return
-	for at in ground.entrance.stages.size():
-		var stage: EntranceStage = ground.entrance.stages[at]
-		if ground.played & (1 << at) == 0 and into >= stage.from:
-			ground.played |= 1 << at
+		return ground
+	for n in passage.stages.size():
+		var stage: EntranceStage = passage.stages[n]
+		if ground.played & (1 << n) == 0 and into >= stage.from:
+			ground.played |= 1 << n
 			if stage.cue != &"":
-				play_cue.call(stage.cue, body.id, ground.at)
+				play_cue.call(stage.cue, actor, at)
+	return ground
 
 
 ## Another world stands: none of the last one's grounds is drawn on over it.
@@ -203,20 +213,20 @@ func _stir(ground: Ground, table: ActorsView, count: int) -> void:
 	ground.tremor = 0.0
 	if ground.into <= 0.0:
 		return
-	var entrance: BossEntrance = ground.entrance
+	var passage: GroundPassage = ground.passage
 	if not ground.asked:
 		ground.asked = true
-		if entrance.lent_in != &"":
+		if passage.lent_in != &"":
 			_find_lenders(ground, table, count)
-	for stage in entrance.stages:
+	for stage in passage.stages:
 		if stage.shake > 0.0:
 			ground.tremor = maxf(ground.tremor, stage.shake * stage.swell(ground.into))
 	if ground.tremor > 0.0 and shake.is_valid():
 		shake.call(ground.at, ground.tremor)
-	var dimmed: EntranceStage = entrance.stage(entrance.dims_in)
+	var dimmed: EntranceStage = passage.stage(passage.dims_in)
 	if dimmed != null and hush.is_valid():
 		var flicker: float = 1.0 - HUSH_FLICKER * _roll(int(_clock * HUSH_BEAT), 31)
-		hush.call(ground.at, entrance.dims_from, entrance.dims * dimmed.swell(ground.into, HUSH_ENDS) * flicker)
+		hush.call(ground.at, passage.dims_from, passage.dims * dimmed.swell(ground.into, HUSH_ENDS) * flicker)
 
 
 func _find_lenders(ground: Ground, table: ActorsView, count: int) -> void:
@@ -226,7 +236,7 @@ func _find_lenders(ground: Ground, table: ActorsView, count: int) -> void:
 			continue
 		var at: Vector2 = BodyView.drawn_of(body)
 		var far: float = at.distance_to(ground.at)
-		if far > ground.entrance.lent_from:
+		if far > ground.passage.lent_from:
 			continue
 		if ground.lenders.size() < LENDERS:
 			ground.lenders.append(at)
@@ -242,7 +252,7 @@ func _find_lenders(ground: Ground, table: ActorsView, count: int) -> void:
 
 ## How far through its own lending the prop at `from` is (below 0: not yet; the near ones first).
 static func _lent(ground: Ground, stage: EntranceStage, from: Vector2) -> float:
-	var late: float = LENT_LATE * clampf(from.distance_to(ground.at) / ground.entrance.lent_from, 0.0, 1.0)
+	var late: float = LENT_LATE * clampf(from.distance_to(ground.at) / ground.passage.lent_from, 0.0, 1.0)
 	return ((ground.into - stage.from) / maxf(stage.to - stage.from, 0.001) - late) / (1.0 - LENT_LATE)
 
 
@@ -270,29 +280,37 @@ func _draw() -> void:
 
 ## The cracks with the light in them, the hole and the earth pushed up round it.
 func _draw_ground(ground: Ground) -> void:
-	var entrance: BossEntrance = ground.entrance
-	var broken: float = smoothstep(0.0, 1.0, entrance.came(entrance.breaks_in, ground.into)) if entrance.breaks_in != &"" else smoothstep(0.0, BROKEN_BY, ground.into / entrance.seconds)
+	var passage: GroundPassage = ground.passage
+	var down: bool = passage.goes_down()
+	var broken: float = smoothstep(0.0, 1.0, passage.share(passage.breaks_in, ground.into)) if passage.breaks_in != &"" else smoothstep(0.0, BROKEN_BY, ground.into / passage.seconds)
 	var closing: float = smoothstep(0.0, 1.0, ground.left)
-	var wide: float = entrance.ground * lerpf(ASLEEP_BROKEN, 1.0, broken) * closing
-	if wide < 1.0:
+	var wide: float = passage.ground * lerpf(0.0 if down else ASLEEP_BROKEN, 1.0, broken) * closing
+	if wide < 1.0 and not down:
 		return
-	var light: PackedColorArray = Palette.shades_of(entrance.accent)
+	var light: PackedColorArray = Palette.shades_of(passage.accent)
 	var breath: float = 0.5 - 0.5 * cos(_clock * TAU / BREATH)
-	var glow: float = lerpf(0.55 + 0.45 * breath, 1.0, broken) * closing
+	var glow: float = lerpf(0.0 if down else 0.55 + 0.45 * breath, 1.0, broken) * closing
 	# The light in the ground, soft on the floor round it.
 	var fed: float = 0.0
 	if not ground.lenders.is_empty():
-		fed = smoothstep(0.3, 1.0, entrance.came(entrance.lent_in, ground.into)) * closing
-		if entrance.wisps_in != &"":
-			fed *= 1.0 - smoothstep(0.3, 1.0, entrance.came(entrance.wisps_in, ground.into))
-	_draw_pool(ground.at, maxf(wide * (1.7 + FED_REACH * fed), GLOW_LEAST * closing), Color(light[1], (GLOW_STRENGTH + FED_GLOW * fed) * glow))
+		var lent_by: float = passage.share(passage.lent_in, ground.into)
+		var wisps_by: float = passage.share(passage.wisps_in, ground.into) if passage.wisps_in != &"" else 0.0
+		if down:
+			# What came out of the body lies in the ground until the props have it.
+			fed = smoothstep(0.0, 0.7, wisps_by) * (1.0 - smoothstep(0.2, 1.0, lent_by)) * closing
+		else:
+			fed = smoothstep(0.3, 1.0, lent_by) * closing * (1.0 - smoothstep(0.3, 1.0, wisps_by))
+	_draw_pool(ground.at, maxf(wide * (1.7 + FED_REACH * fed), GLOW_LEAST * closing), Color(light[1], GLOW_STRENGTH * glow + FED_GLOW * fed * (1.0 if down else glow)))
 	if not ground.lenders.is_empty() and ground.left >= 1.0:
-		var lent: EntranceStage = entrance.stage(entrance.lent_in)
+		var lent: EntranceStage = passage.stage(passage.lent_in)
 		for from in ground.lenders:
 			var through: float = _lent(ground, lent, from)
-			var lit: float = smoothstep(0.0, 0.3, through) * (1.0 - smoothstep(0.6, 1.0, through))
+			# Lit as it gives; or, given back to, from the first mote's coming.
+			var lit: float = smoothstep(LENT_WAY, 0.8, through) * (1.0 - smoothstep(0.9, 1.3, through)) if down else smoothstep(0.0, 0.3, through) * (1.0 - smoothstep(0.6, 1.0, through))
 			if lit > 0.0:
 				_draw_pool(from, LENT_POOL * lerpf(0.6, 1.0, lit), Color(light[1], LENT_BRIGHT * lit))
+	if wide < 1.0:
+		return
 	for crack in CRACKS:
 		_draw_crack(ground.at, crack, wide, light, glow)
 	var hole: float = maxf(wide * HOLE, 2.0)
@@ -334,10 +352,10 @@ func _draw_air() -> void:
 		var ground: Ground = _grounds[key]
 		if not ground.lenders.is_empty() and ground.left >= 1.0:
 			_draw_lent(ground)
-		var stage: EntranceStage = ground.entrance.stage(ground.entrance.wisps_in)
+		var stage: EntranceStage = ground.passage.stage(ground.passage.wisps_in)
 		if stage == null or ground.into <= 0.0:
 			continue
-		var light: PackedColorArray = Palette.shades_of(ground.entrance.accent)
+		var light: PackedColorArray = Palette.shades_of(ground.passage.accent)
 		var share: float = (ground.into - stage.from) / maxf(stage.to - stage.from, 0.001)
 		for wisp in WISPS:
 			var order: float = float(wisp) / float(WISPS)
@@ -361,13 +379,14 @@ func _draw_air() -> void:
 ## The light on its way: from each prop that lends it, motes with a tail winding along the ground into
 ## the hole.
 func _draw_lent(ground: Ground) -> void:
-	var stage: EntranceStage = ground.entrance.stage(ground.entrance.lent_in)
-	var light: PackedColorArray = Palette.shades_of(ground.entrance.accent)
+	var stage: EntranceStage = ground.passage.stage(ground.passage.lent_in)
+	var light: PackedColorArray = Palette.shades_of(ground.passage.accent)
 	for lender in ground.lenders.size():
 		var from: Vector2 = ground.lenders[lender]
 		var through: float = _lent(ground, stage, from)
 		if through <= 0.0 or through >= 1.0 + LENT_WAY * LENT_GAP * float(LENT_TAIL):
 			continue
+		var down: bool = ground.passage.goes_down()
 		var side: Vector2 = (ground.at - from).orthogonal().normalized()
 		for mote in LENT_MOTES:
 			var n: int = lender * LENT_MOTES + mote
@@ -382,7 +401,7 @@ func _draw_lent(ground: Ground) -> void:
 					continue
 				var gone: float = there * there * (2.0 - there)
 				var wander: float = LENT_WANDER * sin(gone * TAU * 1.5 + _roll(n, 41) * TAU) * sin(there * PI)
-				var at: Vector2 = ((from.lerp(ground.at, gone) + side * wander) * 2.0).round() * 0.5
+				var at: Vector2 = ((from.lerp(ground.at, 1.0 - gone if down else gone) + side * wander) * 2.0).round() * 0.5
 				var size: float = (2.5 if mote % 3 == 0 else 2.0) - 0.25 * float(part)
 				var shown: float = smoothstep(0.0, 0.15, there) * (1.0 - smoothstep(0.93, 1.0, there)) * (1.0 - float(part) / float(LENT_TAIL))
 				_air.draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), Color(light[2] if part < 2 else light[1], shown))
@@ -393,9 +412,15 @@ func _draw_pool(at: Vector2, wide: float, colour: Color) -> void:
 	draw_texture_rect(_glow, Rect2(at - Vector2(wide, wide * FLAT), Vector2(wide, wide * FLAT) * 2.0), false, colour)
 
 
+## Where a wisp is, `way` on its way in to the body; or out of it, down into the ground, its hem's first.
 static func _wisp_at(ground: Ground, wisp: int, order: float, way: float) -> Vector2:
+	if ground.passage.goes_down():
+		var out_of: Vector2 = ground.at + Vector2((_roll(wisp, 23) - 0.5) * lerpf(48.0, 18.0, order), -lerpf(WISP_LOW, WISP_HIGH, order))
+		var into_it: Vector2 = ground.at + Vector2((_roll(wisp, 21) - 0.5) * 26.0, (_roll(wisp, 22) - 0.5) * 12.0)
+		var round_it: float = (1.0 if _roll(wisp, 24) > 0.5 else -1.0) * WISP_SWING * sin(way * PI)
+		return out_of.lerp(into_it, way * way) + Vector2(round_it, 0.0)
 	var turn: float = _roll(wisp, 21) * TAU
-	var far: float = ground.entrance.wisps_from * lerpf(0.45, 1.0, _roll(wisp, 22))
+	var far: float = ground.passage.wisps_from * lerpf(0.45, 1.0, _roll(wisp, 22))
 	var out := Vector2(cos(turn), sin(turn))
 	var from: Vector2 = ground.at + Vector2(out.x, out.y * 0.7) * far
 	var to: Vector2 = ground.at + Vector2((_roll(wisp, 23) - 0.5) * lerpf(14.0, 44.0, order), -lerpf(WISP_HIGH, WISP_LOW, order))

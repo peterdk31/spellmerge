@@ -32,12 +32,13 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	return spot
 
 
-## Whether staff `at` may be pressed now by when it is for (`StaffCards.when`).
+## Whether staff `at` may be pressed now by when it is for (`StaffCards.when`). A rune or a well on its
+## resting place keeps it off, but not from casting.
 static func serves_now(brain: AIBrain, at: int) -> bool:
 	match brain.whens[at]:
 		StaffCards.When.AT_REST:
 			var spot: Vector2 = rest_spot(brain)
-			return not spot.is_finite() or brain.actor.place().distance_squared_to(spot) <= THERE * THERE
+			return not spot.is_finite() or brain.actor.place().distance_squared_to(spot) <= THERE * THERE or brain.kept_off(spot)
 		StaffCards.When.BETWEEN:
 			return not _has_one_out(brain.actor)
 		StaffCards.When.MEANWHILE:

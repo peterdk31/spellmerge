@@ -9,9 +9,9 @@ const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourn
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
 const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
-## How tall it is drawn, from its foot to its hood, and how far that may be out (px).
 const SpellsScript := preload("res://core/spells/spells.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+## How tall it is drawn, from its foot to its hood, and how far that may be out (px).
 const TALL: float = 88.0
 const TALL_WITHIN: float = 6.0
 

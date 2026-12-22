@@ -2170,9 +2170,6 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 			stood += 1
 			if entry.stays:
 				bursts.track(piece, caller.id, caller.data.id)
-	if stood == 0 and adds_calls.callers.has(caller):
-		# Its first come later (`EnemyAdds.wait`); nothing to pay off now.
-		return
 	if stood == 0:
 		push_warning("Flow: '%s' could not burst (no piece stood); it fights on." % caller.name)
 		return

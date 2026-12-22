@@ -2091,6 +2091,15 @@ func move_clear(sense: CastSense, from: Vector2, end: Vector2) -> bool:
 	return not sense.moves_along or not AISight.hazard_along_near(projectiles, actor, _hazards, from + actor.body_offset, end_middle, round_it)
 
 
+## Whether an open well or a hazard that would hurt it keeps it from standing at `at` (its feet).
+func kept_off(at: Vector2) -> bool:
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	var middle: Vector2 = at + actor.body_offset
+	if AISight.in_well(projectiles, middle, actor.wall_radius()) >= 0:
+		return true
+	return _hazard_any and AISight.in_hazard_near(projectiles, actor, _hazards, middle, maxf(actor.wall_radius(), _hazard_round)) >= 0
+
+
 ## Whether a hazard would hurt it now (`_hazard_any`) and how far round its middle a hit takes it
 ## (`_hazard_round`), read once a step before it thinks: its steering, its moves and its way search
 ## then ask the hazards near what they ask. Costs one count while no hazard is marked.
@@ -2247,14 +2256,14 @@ static func nearest_foe(from_actor: Actor, lures: EntitiesScript = null) -> Node
 	var shunned: Node2D = null
 	for ring: float in LOOKS:
 		var found: Node2D = _nearest_in(from_actor, from, ring, shunned)
-		if found != null and _is_shunned(found) and shunned == null:
+		if found != null and is_shunned(found) and shunned == null:
 			# A totem: the nearest past it, if any, in this ring or a wider one.
 			shunned = found
 			found = _nearest_in(from_actor, from, ring, shunned)
-			if found != null and _is_shunned(found) and lures != null:
-				# Two totems or more: the nearest foe in the ring that is none (Entities' scan).
-				found = lures.nearest_unshunned(from_actor, from, ring)
-		if found != null and not _is_shunned(found):
+		if found != null and is_shunned(found) and lures != null:
+			# Two such or more: the nearest foe in the ring that is none (Entities' scan).
+			found = lures.nearest_unshunned(from_actor, from, ring)
+		if found != null and not is_shunned(found):
 			return found if can_target(found) else null
 	if shunned == null and lures != null:
 		shunned = lures.ranked_for(from_actor, Actor.RANK_SHUNNED, SIGHT)
@@ -2273,7 +2282,7 @@ static func _nearest_in(from_actor: Actor, from: Vector2, ring: float, past: Nod
 
 ## True for a body the other teams pick only when no other foe is found: a totem, and one that others
 ## hold unhurt (`EnemyAdds.holds`), whose holders are the ones to hit.
-static func _is_shunned(node: Node2D) -> bool:
+static func is_shunned(node: Node2D) -> bool:
 	var body := node as Actor
 	return body != null and (body.target_rank == Actor.RANK_SHUNNED or (body.health != null and body.health.held))
 

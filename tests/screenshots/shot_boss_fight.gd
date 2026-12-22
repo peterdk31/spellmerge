@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## A boss's whole fight, played by one to four fighter bots (bench/bots/bot.gd) in a room of its own,
 ## with a line for each thing that happens (`FIGHT <seconds of the fight>: ...`): the bots walk up to it
 ## when it lies asleep and fight it to its end (no intro is shown). For looking at a boss and for its
-## numbers; it checks only that the boss came.
+## numbers; it checks only that the boss came. Each phase's line says what a frame of the one before it
+## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`).
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
@@ -114,15 +115,21 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		slept += 1
 	_say("it stands, %.1f s after the players came" % (slept / 60.0))
 	var phase: int = -2
+	var spent: Array[int] = [0, 0, 0]
 	var adds: int = 0
 	while is_instance_valid(_boss) and not _boss.is_dying() and _seconds() < limit and _anyone_stands():
+		var began: int = Time.get_ticks_usec()
 		await physics_frame
+		var took: int = Time.get_ticks_usec() - began
+		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
 		if not is_instance_valid(_boss) or _boss.is_dying():
 			break
 		if _boss.phases != null and _boss.phases.current != phase:
 			phase = _boss.phases.current
 			_say("phase %d, %.0f health; hurt so far %s" % [phase, _boss.health.health, _hurt.slice(0, _players)])
+			_say_cost(spent)
+			spent = [0, 0, 0]
 		var up: int = _boss.phases.adds_left() if _boss.phases != null else 0
 		if up != adds:
 			adds = up
@@ -136,9 +143,15 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
 			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, int((_seconds() - _clip.x) * 60.0) / _every])
+	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
 	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
+
+
+func _say_cost(spent: Array[int]) -> void:
+	if spent[1] > 1:
+		_say("frame ms %.2f / %.2f over %d frames" % [spent[0] / 1000.0 / spent[1], spent[2] / 1000.0, spent[1]])
 
 
 func _heal() -> void:

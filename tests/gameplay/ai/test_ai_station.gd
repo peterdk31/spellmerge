@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## at a body others hold unhurt while its holders stand. A small enemy made here, in a small world.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const Manager := preload("res://core/projectiles/projectile_manager.gd")
 const ROOM := Rect2(0.0, 0.0, 480.0, 320.0)
 const REST := Vector2(240.0, 240.0)
 const START := Vector2(100.0, 100.0)
@@ -121,6 +122,16 @@ func test_with_nobody_able_to_stand_there_it_casts_from_anywhere() -> void:
 	check(_until_cast(body, 0) >= 0, "never stuck for want of its place")
 
 
+## A player's rune on its place keeps it off the spot, not from its pattern.
+func test_a_rune_on_its_place_does_not_silence_it() -> void:
+	var slot: int = fx.projectiles.spawn(fx.players[0].id, REST, Vector2.ZERO, 60.0, 18.0, Manager.ACTOR_LAYERS, 1 << 30, 0, Manager.MOTION_STILL)
+	fx.projectiles.mark_hazard(slot)
+	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 8.0]], _profile())
+	_tick(body)
+	check(Fixture.ai(body).brain.kept_off(REST), "a rune lies there")
+	check(_until_cast(body, 0) >= 0, "it casts beside it")
+
+
 func test_staffs_between_and_meanwhile() -> void:
 	_stand(Vector2(240.0, 150.0), Vector2(250.0, 150.0))
 	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 5.0], [[&"bolt"], StaffCards.When.BETWEEN, 0.3], [[&"bolt"], StaffCards.When.MEANWHILE, 0.3]], _profile(), REST)
@@ -197,15 +208,29 @@ func test_who_holds_a_body_is_aimed_at_before_it() -> void:
 	check(AIBrain.nearest_foe(fx.players[0]) == held, "with nobody else, it")
 
 
+## Two bodies to look past nearer than the one to hit (a held one and another, or a totem).
+func test_two_held_bodies_are_both_looked_past() -> void:
+	for at: Vector2 in [Vector2(200.0, 130.0), Vector2(200.0, 160.0)]:
+		_enemy([], _profile(), at).health.hold(true)
+	var holder: Actor = _enemy([], _profile(), Vector2(200.0, 280.0))
+	fx.combat.step(STEP)
+	var lures := own(Fixture.EntitiesScript.new()) as Fixture.EntitiesScript
+	lures.projectiles = fx.projectiles
+	check(AIBrain.nearest_foe(fx.players[0], lures) == holder, "their holder")
+
+
 func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	var profile := AIProfile.new()
 	var staff: StaffCards = Fixture.staff_entry([&"bolt"])
 	staff.when = StaffCards.When.AT_REST
 	profile.rests = true
 	profile.most_below = -1.0
-	check_equal(profile.place_problems([staff] as Array[StaffCards]).size(), 3, "a limit below 0, a rest and a staff with no place: %s" % profile.place_problems([staff] as Array[StaffCards]))
+	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 3, "a limit below 0, a rest and a staff with no place: %s" % profile.place_problems([staff] as Array[StaffCards], 50.0))
 	profile.most_below = 0.0
 	profile.rest_at = Vector2(0.5, 1.5)
-	check_equal(profile.place_problems([staff] as Array[StaffCards]).size(), 1, "a place outside its room")
+	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 1, "a place outside its room")
 	profile.rest_at = Vector2(0.5, 0.5)
-	check_equal(profile.place_problems([staff] as Array[StaffCards]).size(), 0, "sound")
+	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 0, "sound")
+	check_equal(profile.place_problems([staff] as Array[StaffCards], 0.0).size(), 1, "a body that never walks there")
+	staff.uses = [&"guard"] as Array[StringName]
+	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 1, "a staff no fight presses")

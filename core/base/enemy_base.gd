@@ -229,7 +229,7 @@ func problems() -> PackedStringArray:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
 	if profile != null:
-		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(staffs):
+		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(staffs, move_speed):
 			found.append("%s: %s" % [id, line])
 	if move_speed > 0.0:
 		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
@@ -269,7 +269,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
-			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(phase.staffs):
+			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(phase.staffs, move_speed):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
 			found.append("%s: phase %d has %d adds entries; at most %d." % [id, at, phase.adds.size(), Phases.ADDS_MOST])
@@ -287,8 +287,8 @@ func problems() -> PackedStringArray:
 			for entry: EnemyAdds in phase.adds:
 				if entry != null and entry.has_waves():
 					found.append("%s: phase %d bursts, so its adds '%s' never call waves (the body is gone); take the waves out." % [id, at, entry.enemy])
-				if entry != null and (entry.gap > 0.0 or entry.circles() or entry.lends != &""):
-					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller: no gap, circle or lends." % [id, at, entry.enemy])
+				if entry != null and (entry.gap > 0.0 or entry.wait > 0.0 or entry.least_players > 1 or entry.circles() or entry.lends != &""):
+					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller, however few play: no gap, wait, least_players, circle or lends." % [id, at, entry.enemy])
 		for line: String in phase.hold_problems():
 			found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.staffs.size() > MAX_STAFFS:

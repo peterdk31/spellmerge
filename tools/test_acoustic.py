@@ -101,6 +101,22 @@ class RecipeTest(unittest.TestCase):
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
 
+    def test_a_crackles_moments(self) -> None:
+        def fire(kind: str = "sfx", start: float = 0.0, **own: object) -> dict:
+            return {**one({"source": "crackle", "rate": 5, **({"start": start} if start else {}), **own}),
+                    "seconds": 2.0, "kind": kind, "family": "held" if kind == "held" else "combat"}
+        recipe.validate(fire(rate=[[0, 80], [3, 2]], snaps=[[0, 1], [1.9, 0.5]]), {})
+        self.refused(fire(rate=[[1, 80], [0.5, 2]]), "layers[0].rate[1]")
+        self.refused(fire(rate=[[0, 80], [0, 2]]), "layers[0].rate[1]")
+        self.refused(fire(rate=[[0, 500]]), "layers[0].rate[0][1]")
+        self.refused(fire(rate=500), "layers[0].rate")
+        self.refused(fire(rate=[]), "layers[0].rate")
+        self.refused(fire(snaps=[[0.5, 9]]), "layers[0].snaps[0][1]")
+        self.refused(fire(snaps=[[2.0, 1]]), "layers[0].snaps")
+        self.refused(fire(start=1.5, snaps=[[0.6, 1]]), "layers[0].snaps")
+        self.refused(fire("held", rate=[[0, 80]]), "layers[0].rate")
+        self.refused(fire("held", snaps=[[1, 1]]), "layers[0].snaps")
+
 
 class ErrorTest(unittest.TestCase):
     def test_an_error_comes_back_whole_from_another_process(self) -> None:
@@ -316,6 +332,23 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(loud[3], 0.01)
         for before in (0.18, 0.285):  # silence before the next knock
             self.assertLess(float(np.max(x[int(before * RATE):int((before + 0.01) * RATE)])), 0.15 * loud[2])
+
+    def test_fire_is_breaks_with_silence_between(self) -> None:
+        # Of the owner's four fires only the one with silence between its breaks was fire (2026-12-22).
+        x = render.SOURCES["crackle"]({"rate": 7}, 6 * RATE, 1.0, 1.0, dsp.dice("test"))
+        loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 600)])
+        self.assertGreater(float(np.mean(loud < 0.01 * loud.max())), 0.3)
+        self.assertGreater(float(np.max(np.abs(x))) / math.sqrt(float(np.mean(x ** 2))), 12.0)
+
+    def test_a_crackle_thins_as_its_rate_says_and_breaks_when_told(self) -> None:
+        x = render.SOURCES["crackle"]({"rate": [[0, 80], [1, 80], [1.2, 2]]}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))
+        busy = [float(np.mean(np.abs(x[int(a * RATE):int((a + 1) * RATE)]) > 0.02)) for a in (0, 3)]
+        self.assertGreater(busy[0], 4 * busy[1])
+        x = render.SOURCES["crackle"]({"rate": 0.5, "snaps": [[1.0, 1.0]]}, 2 * RATE, 1.0, 1.0, dsp.dice("alone"))
+        self.assertAlmostEqual(int(np.argmax(np.abs(x))) / RATE, 1.0, delta=0.02)
+
+    def test_a_flame_is_low_and_soft(self) -> None:
+        self.assertLess(centre(render.SOURCES["flame"]({}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))), 150)
 
     def test_the_knobs_of_a_blow_turn_it(self) -> None:
         for source in ("impact", "shove", "shot", "lightning"):

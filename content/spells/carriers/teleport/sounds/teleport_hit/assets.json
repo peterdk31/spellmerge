@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:e8fb028bb70bb36d21fbd5515f88e174eccc3c2a6d93d66c26ea5ec9483e959b",
-			"audio_hash": "sha256:0664800abf66fb8d8d7db59d11424242a1bc30dceff3c2db801f70fff6e58c11",
-			"loudness": -38.1,
-			"peak": -15.8
+			"recipe_hash": "sha256:146f566b3f70ee1c53c690cd07d5beb61377d4e5c5253d12ad93ec902660e1db",
+			"audio_hash": "sha256:303a51ab8cc3b7e9b795f5d6a3ee3cfa13e9c0d75f2cf6ca821d441c3c213277",
+			"loudness": -35.0,
+			"peak": -17.5
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:e8fb028bb70bb36d21fbd5515f88e174eccc3c2a6d93d66c26ea5ec9483e959b",
-			"audio_hash": "sha256:ee0d8792fed8f8e98a0d746bc5476d28eb67540059efb2b9309c3bf5e9e247cf",
-			"loudness": -37.8,
-			"peak": -15.2
+			"recipe_hash": "sha256:146f566b3f70ee1c53c690cd07d5beb61377d4e5c5253d12ad93ec902660e1db",
+			"audio_hash": "sha256:5c0d9e685c7b38b11858d5adfa7810c9c6d4a7acfe82bfdb8b0b152317674955",
+			"loudness": -35.0,
+			"peak": -16.5
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:e8fb028bb70bb36d21fbd5515f88e174eccc3c2a6d93d66c26ea5ec9483e959b",
-			"audio_hash": "sha256:9cd0a0ab9710bcb38250b0f9613418607aed183e872336944ba5a1ae9e9ef17e",
-			"loudness": -38.5,
-			"peak": -17.5
+			"recipe_hash": "sha256:146f566b3f70ee1c53c690cd07d5beb61377d4e5c5253d12ad93ec902660e1db",
+			"audio_hash": "sha256:dbb6086b9ff9cc797750baebd76c14644246376f99e61261f50b1bee12407736",
+			"loudness": -35.0,
+			"peak": -16.7
 		},
 		{
 			"path": "content/spells/carriers/teleport/sounds/teleport_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/teleport/sounds/teleport_hit/teleport_hit.sound.json",
-			"recipe_hash": "sha256:e8fb028bb70bb36d21fbd5515f88e174eccc3c2a6d93d66c26ea5ec9483e959b",
-			"audio_hash": "sha256:92155d7c720aa5e2f386b06c8a8f1611c3137b4562322a7015f073b6f7c96a32",
-			"loudness": -37.6,
-			"peak": -16.8
+			"recipe_hash": "sha256:146f566b3f70ee1c53c690cd07d5beb61377d4e5c5253d12ad93ec902660e1db",
+			"audio_hash": "sha256:ef200a139e03db0f70bafa0bf2844ad356081296e8e805301334785e8eafcba4",
+			"loudness": -35.0,
+			"peak": -16.7
 		}
 	]
 }

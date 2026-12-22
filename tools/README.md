@@ -40,6 +40,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `wind.py` | `wind_gaps` (past posts, edges and gaps: rooms with walls, ruins) and `wind_open` (over open ground; keep its room dry); both blow `calm` between gusts `last` long, `rate` a second |
 | `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
 | `void.py` | `hollow`, the Void: breaths that swell out of nothing and stop dead; a blow belongs at the end of one |
+| `forces.py` | `thrum`, a force held against something: soft low shoves, `rate` a second and never evenly, `bite` how much breaks away under them (a beam); `rolling`, `stones` rolling round a hole once in `turn` seconds, `turn` going down a thing drawn in (a held one keeps one `turn`, its loop a whole number of them) |
 | `creature.py` | `throat`, a growl, roar, groan or yelp: `pitch`, `size`, `rough`, `gape` (how wide the mouth opens) |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, plucked strings (`pluck`), drums, hides, bells, cymbals |
 | `blown.py` | `blown`: each player's own breath, brighter the harder it is; `pipe` a `trombone`, `horn`, `bassoon`, `clarinet` or `flute`. New music takes it before `brass`, whose section is one tone |

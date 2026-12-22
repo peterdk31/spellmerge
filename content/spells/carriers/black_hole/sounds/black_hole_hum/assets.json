@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_hum/black_hole_hum.sound.json",
-			"recipe_hash": "sha256:b2e518407fedddcc8c24c2a9abbd43475445e89d21694e5b8499e3d4d306b581",
-			"audio_hash": "sha256:0fc621d40e5655b29a3eac6f8977e70e41be9f385353289e177c8a996330cd21",
-			"loudness": -24.0,
-			"peak": -13.2
+			"recipe_hash": "sha256:cd4d52bf2eb33810540ce7febaebc661a9c90e75483c3676f0cca96e88619de1",
+			"audio_hash": "sha256:294aac6b10bc1011668e5c780a2e7466e9141c8e950e79fee1880e434f69c0fe",
+			"loudness": -27.0,
+			"peak": -8.3
 		}
 	]
 }

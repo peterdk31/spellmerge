@@ -407,6 +407,34 @@ class BlockTest(unittest.TestCase):
             loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 200)])
             self.assertGreater(float(np.mean(loud < 0.02 * loud.max())), 0.25, layer["source"])
 
+    def test_a_thrum_neither_stops_nor_drones_nor_beats_time(self) -> None:
+        # A beam is held for long: a note that stays is a drone, an even pace a motor, a gap no force at all.
+        x = render.SOURCES["thrum"]({"pitch": 110, "rate": 15}, 8 * RATE, 1.0, 1.0, dsp.dice("test"))
+        level = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 800)])
+        smooth = np.convolve(level, np.ones(10) / 10, mode="valid")
+        self.assertGreater(float(smooth.min()), 0.03 * float(smooth.max()), "it holds on")
+        self.assertGreater(float(np.percentile(level, 95)), 3.0 * float(np.percentile(level, 10)), "it is made of shoves")
+        beat = level - level.mean()
+        again = [float(np.sum(beat[k:] * beat[:-k])) / float(np.sum(beat * beat)) for k in range(4, 80)]
+        self.assertLess(max(again), 0.35, "no pace that comes round")
+        hz, power = spectrum(x)
+        low = (hz > 50) & (hz < 400)
+        self.assertLess(float(power[low].max()) / float(power[low].sum()), 0.05, "no note that stays")
+        self.assertLess(centre(x), 400)
+
+    def test_a_rolling_stone_comes_past_once_a_turn(self) -> None:
+        layer = {"pitch": 150, "turn": {"from": 1.0}, "stones": 1, "grain": 60}
+        x = np.mean([render.SOURCES["rolling"](layer, 4 * RATE, 1.0, 1.0, dsp.dice("test", k)) ** 2 for k in range(6)], axis=0)
+        eighths = np.mean([[float(np.mean(p)) for p in np.array_split(turn, 8)] for turn in np.array_split(x, 4)], axis=0)
+        self.assertGreater(min(eighths[3:5]), 5.0 * max(eighths[0], eighths[7]), "loud half way round, dull behind the hole")
+
+    def test_a_stone_drawn_in_goes_round_quicker_and_quicker(self) -> None:
+        def knocks(**turn: float) -> list[float]:
+            made = [np.abs(render.SOURCES["rolling"]({"pitch": 150, "turn": turn, "grain": 12}, RATE, 1.0, 1.0, dsp.dice("test", k))) for k in range(6)]
+            return [float(np.mean([np.mean(p) for p in part])) for part in zip(*(np.array_split(x, 2) for x in made))]
+        even, drawn = knocks(**{"from": 0.8}), knocks(**{"from": 0.8, "to": 0.1})
+        self.assertGreater(drawn[1] / drawn[0], 1.5 * even[1] / even[0])
+
     def wind(self, source: str, **own: float) -> "np.ndarray":
         return render.SOURCES[source]({"source": source, **own}, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
 

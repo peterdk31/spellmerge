@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:0c51cf349a592807870584fac15199a6a45955f419b5b0c00d7cd4d67282889c",
-			"audio_hash": "sha256:439991b945654395cecf34d396a71536b52ce7d653f1c6c79c284e7b8324706e",
-			"loudness": -40.7,
-			"peak": -19.6
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:cef0d879d2dbaecfdc8ffe71a61bf947ff5cebb6911b11c6f0c6f46d393080bc",
+			"loudness": -42.0,
+			"peak": -20.9
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:0c51cf349a592807870584fac15199a6a45955f419b5b0c00d7cd4d67282889c",
-			"audio_hash": "sha256:64c9bf0a4f59585e452b1eda4bf3438eec8501f1d150d6ce847884a681dbff97",
-			"loudness": -41.5,
-			"peak": -19.2
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:bbe26568e9dbce6ede42a598be174f57938c78bfc55e7baa573aceca3aff2fb7",
+			"loudness": -42.0,
+			"peak": -22.2
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:0c51cf349a592807870584fac15199a6a45955f419b5b0c00d7cd4d67282889c",
-			"audio_hash": "sha256:f4c258253e3acb2049b1759cd190b3d6812edcde9696ea8f03f1add63a286d8e",
-			"loudness": -40.4,
-			"peak": -17.7
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:34657bb61f87fa5918545d8ce6cfd157b141359e2192d743070775ce258e7370",
+			"loudness": -42.0,
+			"peak": -20.7
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/4.ogg",
@@ -45,12 +45,38 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:0c51cf349a592807870584fac15199a6a45955f419b5b0c00d7cd4d67282889c",
-			"audio_hash": "sha256:9c356f7d1d6ee5fbd264e1820617eb5862cf2e5e543dd5cd9d3b6c470b2c69c7",
-			"loudness": -41.4,
-			"peak": -17.3
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:eb891ffe00e886d31836de464cb79f3e294a689cdd6589c8feb2679e6199e3e1",
+			"loudness": -42.0,
+			"peak": -21.5
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:0f49a453012c4e0704fbbb2e19c1fabc9bba475c796f093788fdaddd5db06df8",
+			"loudness": -42.0,
+			"peak": -20.8
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
+			"recipe_hash": "sha256:2c670784641d84f1cbba0f80cf0350b420a2b91303c073d6b543d914d30ae88a",
+			"audio_hash": "sha256:4d2922e70ec102e4961fe7b5dbe074ffa456d3ac38b85609c331380e4852636c",
+			"loudness": -42.0,
+			"peak": -22.0
 		}
 	]
 }

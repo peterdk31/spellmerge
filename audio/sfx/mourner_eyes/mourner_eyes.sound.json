@@ -1,0 +1,70 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.95,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -8
+  },
+  {
+   "name": "lids",
+   "source": "knocks",
+   "pitch": 360,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.075,
+     0.6
+    ]
+   ],
+   "ring": 0.05,
+   "edge": 0,
+   "gain": -3
+  },
+  {
+   "name": "glint",
+   "source": "chime",
+   "pitch": 2637.0,
+   "ring": 0.35,
+   "gain": 0.2
+  },
+  {
+   "name": "voice",
+   "source": "choir",
+   "players": 1,
+   "width": 0.0,
+   "vowels": "oo oh",
+   "line": "mp > Bb4:0.26 A4:0.6 pp",
+   "start": 0.02,
+   "gain": -1,
+   "send": 5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -6,
+ "notes": "In the stillness its eyes open: two small ticks of old wood, a glint, and one sigh of its voice, a half step down."
+}

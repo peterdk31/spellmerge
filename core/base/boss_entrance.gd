@@ -30,6 +30,17 @@ const MIN_NEAR: float = 32.0
 ## The stage the wisps are drawn in over (empty: none), and from how far.
 @export var wisps_in: StringName = &""
 @export var wisps_from: float = 110.0
+## The stage the ground breaks in (empty: over the entrance's first part).
+@export var breaks_in: StringName = &""
+## The stage light seeps in out of the props that lend it (`PropBase.lends_light`) and streams along
+## the ground into it (empty: none), and from how far (px).
+@export var lent_in: StringName = &""
+@export var lent_from: float = 280.0
+## The stage the room's own lights burn low and flicker in (empty: they burn on), how much of them is
+## taken at most, and how far (px).
+@export var dims_in: StringName = &""
+@export_range(0.0, 1.0, 0.01) var dims: float = 0.6
+@export var dims_from: float = 420.0
 
 
 ## The stage `id` (null: none).
@@ -74,6 +85,7 @@ func problems(owner: String, known_cue: Callable = Callable()) -> PackedStringAr
 			found.append("%s: its entrance's stage '%s' is from %s to %s s of %s" % [owner, one.id, one.from, one.to, seconds])
 		if known_cue.is_valid() and one.cue != &"" and not known_cue.call(one.cue):
 			found.append("%s: its entrance's cue '%s' is no cue (content/cues)" % [owner, one.cue])
-	if wisps_in != &"" and stage(wisps_in) == null:
-		found.append("%s: its entrance's wisps come in the stage '%s', which it has not" % [owner, wisps_in])
+	for row: Array in [["wisps come", wisps_in], ["ground breaks", breaks_in], ["light is lent", lent_in], ["lights dim", dims_in]]:
+		if row[1] != &"" and stage(row[1]) == null:
+			found.append("%s: its entrance's %s in the stage '%s', which it has not" % [owner, row[0], row[1]])
 	return found

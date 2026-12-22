@@ -28,6 +28,9 @@ const BLAST_LEAN: float = 5.0
 const BLAST_DUCK: float = 0.5
 const LEAN_MOST: float = 5.0
 const DUCK_MOST: float = 0.5
+## The most a hush takes (`Stirs.hush`: a boss waking), and the share of its reach it is whole over.
+const HUSH_MOST: float = 0.85
+const HUSH_WHOLE: float = 0.7
 ## How fast a lean and a duck follow (toward more, and back: px and shares a second).
 const LEAN_IN: float = 40.0
 const LEAN_OUT: float = 9.0
@@ -77,6 +80,8 @@ func step(light: SpellLightScript, stirs: StirsScript, now: float) -> void:
 		ducks[at] = duck
 		if lean != Vector2.ZERO or duck > 0.0:
 			stirred = true
+	# Asked for again each frame it holds.
+	stirs.hush = 0.0
 	if stirred:
 		for k in count * SpellLightScript.STRIDE:
 			rows[k] = placed[k]
@@ -88,7 +93,7 @@ func step(light: SpellLightScript, stirs: StirsScript, now: float) -> void:
 
 
 ## What the stirs ask of a light at `where` at Feel's clock `now`: its lean (x, y: px, away from the
-## shots passing within SHOT_REACH and out from a blast's wave; at most LEAN_MOST) and its duck (z).
+## shots passing within SHOT_REACH and out from a blast's wave; at most LEAN_MOST) and its duck (z; a hush's too).
 static func target(stirs: StirsScript, where: Vector2, now: float) -> Vector3:
 	var shots: Vector3 = stirs.shots_near(where, SHOT_REACH)
 	var away := Vector2(shots.x, shots.y)
@@ -96,4 +101,7 @@ static func target(stirs: StirsScript, where: Vector2, now: float) -> Vector3:
 	var push: Vector2 = stirs.blast_push(where, now)
 	lean = (lean + push * BLAST_LEAN).limit_length(LEAN_MOST)
 	var duck: float = minf(maxf(shots.z * SHOT_DUCK, push.length() * BLAST_DUCK), DUCK_MOST)
+	if stirs.hush > 0.0:
+		var far: float = where.distance_to(stirs.hush_at) / maxf(stirs.hush_reach, 1.0)
+		duck = maxf(duck, minf(stirs.hush, HUSH_MOST) * (1.0 - smoothstep(HUSH_WHOLE, 1.0, far)))
 	return Vector3(lean.x, lean.y, duck)

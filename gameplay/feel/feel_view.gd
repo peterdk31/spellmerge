@@ -434,6 +434,14 @@ func _shake(amount: float) -> void:
 	feel._trauma = maxf(feel._trauma, minf(amount, 1.0))
 
 
+## The ground at `at` shaking by `amount` this frame (a boss waking; asked again each frame it lasts):
+## the setting's to turn off, and only where the picture shows it.
+func _rumble(at: Vector2, amount: float) -> void:
+	if feel.shake_enabled and _in_picture(at):
+		_refresh_camera()
+		_shake(amount)
+
+
 ## Follow the current camera: when it changed, the old one is put back at rest. Looked for once a
 ## step (every hit asks; `_reset_camera` looks again at once).
 func _refresh_camera() -> void:

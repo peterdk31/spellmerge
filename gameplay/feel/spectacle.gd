@@ -536,6 +536,13 @@ func blast(at: Vector2, radius: float, now: float) -> void:
 	stirs.blast(at, radius, now)
 
 
+## The room's lights within `reach` px of `at` burn low by `amount` (0 to 1) this frame (a boss waking).
+func hush(at: Vector2, reach: float, amount: float) -> void:
+	stirs.hush_at = at
+	stirs.hush_reach = reach
+	stirs.hush = amount
+
+
 ## Once a frame, at Feel's clock `now`: the trails' particles thrown, the streams', the world's mote sources' and Feel's own
 ## drawings' given off, the barriers' shells drawn where their actors are (`table`, the actor
 ## table), then the motes and the marks stepped.

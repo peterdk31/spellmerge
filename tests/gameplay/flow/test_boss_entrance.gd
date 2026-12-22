@@ -255,9 +255,10 @@ func test_its_data_is_checked() -> void:
 	wrong.seconds = 30.0
 	wrong.accent = &"nothing"
 	wrong.wisps_in = &"never"
+	wrong.lent_in = &"never"
 	wrong.stages.append(_stage(&"up", 2.0, 1.0))
 	wrong.stages.append(null)
-	check_equal(wrong.problems("it").size(), 7, "each fault told: %s" % ", ".join(wrong.problems("it")))
+	check_equal(wrong.problems("it").size(), 8, "each fault told: %s" % ", ".join(wrong.problems("it")))
 	var cued: BossEntrance = _entrance()
 	cued.stages[0].cue = &"no_such_cue"
 	check_equal(cued.problems("it", func(_id: StringName) -> bool: return false).size(), 1, "an unknown cue")

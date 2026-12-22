@@ -646,6 +646,7 @@ def _mourner_portrait(frame: int) -> Canvas:
     light up; 2 only what is lit in the dark, its eyes as it rests."""
     side = PORTRAIT * sr.DETAIL
     low, mid, pale = PALETTE["Ice"]
+    night = PALETTE["Mana"][0]
     awake = frame == 1
     out = Canvas(side, side)
     face_x, face_y = 48.0, 45.0 if awake else 48.0
@@ -685,12 +686,14 @@ def _mourner_portrait(frame: int) -> Canvas:
                 d = min(wide - abs(x - 48.0), y - top)
                 if d <= 0.0:
                     continue
-                fold = math.sin((x - 48.0) / wide * 7.5 + math.sin(y * 0.07) * 1.4)
-                light = 0.42 + 0.34 * fold + 0.3 * (1.0 - y / 96.0) + (0.14 if awake else 0.0)
-                colour = low if light < (0.45 if awake else 0.6) else mid
-                if d < 3.4:
+                # Thin cloth: dark blue, each fold's edge catching the light, all of it glowing toward its rim.
+                swing = (x - 48.0) / wide * 9.0 + math.sin(y * 0.065) * 1.7
+                fold = math.sin(swing)
+                crease = abs(math.sin(swing * 0.5 + 0.6)) < (0.05 if y > top + 22.0 else 0.0)
+                colour = low if fold > (0.1 if awake else 0.35) or d < 6.5 else night
+                if d < 3.6 or crease:
                     colour = mid
-                if d < 1.6:
+                if d < 2.0:
                     colour = pale
                 out.pixels[ay][ax] = colour
         # Its shaft's stump under the cloth, then the ring over it, round its face.
@@ -710,7 +713,7 @@ def _mourner_portrait(frame: int) -> Canvas:
                     rim = math.hypot(x - face_x, y - face_y) > 17.0
                     out.pixels[ay][ax] = low if rim else OUTLINE
                 if head.pixels[ay][ax] is not None:
-                    out.pixels[ay][ax] = head.pixels[ay][ax]
+                    out.pixels[ay][ax] = _through_cloth(head.pixels[ay][ax], out.pixels[ay][ax], y - face_y, y - face_y > 21.5 and abs(x - face_x) < 6.6)
         _outline(out)
         # Cut straight by the frame's foot.
         out.pixels[side - 1] = [None if pixel is None else OUTLINE for pixel in out.pixels[side - 1]]
@@ -723,6 +726,23 @@ def _mourner_portrait(frame: int) -> Canvas:
             elif brow(x, y) or tear(x, y):
                 out.pixels[ay][ax] = pale
     return out
+
+
+def _through_cloth(staff: str, cloth: str | None, below: float, stem: bool) -> str:
+    """A pixel of its staff seen through `cloth`, `below` the middle of its face: the ring nearly as it
+    is, the shaft and its binding (`stem`) in the cloth's own light, brighter toward its heart; the folds over it stay."""
+    low, mid, pale = PALETTE["Ice"]
+    if not stem:
+        return {PALETTE["Bone"][0]: mid}.get(staff, staff)
+    if cloth in (mid, pale):
+        return cloth
+    if staff == OUTLINE:
+        return PALETTE["Mana"][0]
+    lit = staff in (PALETTE["Wood"][2], PALETTE["Bone"][1], PALETTE["Bone"][2])
+    dark = staff == PALETTE["Wood"][0]
+    if below > 38.0:
+        return pale if lit else low if dark else mid
+    return mid if lit else low
 
 
 def _outline(canvas: Canvas) -> None:

@@ -79,6 +79,37 @@ func test_its_ground_closes_once_it_stands() -> void:
 	check_equal(_look.drawn(), 0, "closed")
 
 
+## The owner, 2026-12-22: "Slower, more drama": more shaking, and light from the graves.
+func test_the_ground_shakes_the_lights_burn_low_and_the_graves_lend_their_light() -> void:
+	for at: Vector2 in [Vector2(200.0, 100.0), Vector2(900.0, 100.0)]:
+		_world.add(PropBody.make(_prop(true)), at)
+	_world.add(PropBody.make(_prop(false)), Vector2(60.0, 100.0))
+	var body: Actor = _entering(0.0)
+	body.data.entrance.stages[0].shake = 0.5
+	body.data.entrance.lent_in = &"second"
+	body.data.entrance.dims_in = &"first"
+	var shakes: Array[float] = []
+	var hushes: Array[float] = []
+	_look.shake = func(_at: Vector2, amount: float) -> void: shakes.append(amount)
+	_look.hush = func(_at: Vector2, _reach: float, amount: float) -> void: hushes.append(amount)
+	_look.step(_world.table, STEP)
+	check(shakes.is_empty() and hushes.is_empty(), "nothing while it sleeps")
+	for frame in 118:
+		body.spawn_left = SECONDS - float(frame + 1) * STEP
+		_look.step(_world.table, STEP)
+	check(is_equal_approx(shakes.max() as float, 0.5) and shakes[0] < 0.05 and shakes[-1] < 0.05, "it swells and dies away with its stage")
+	check(shakes.size() <= 60, "and is over with it")
+	check((hushes.max() as float) > 0.3 and (hushes.max() as float) <= body.data.entrance.dims, "the lights burn low, by no more than asked")
+	check(is_zero_approx(hushes[-1]), "and come back")
+	check_equal(_look.lenders_of(body), 1, "the near grave lends; not the far one, nor a prop that has none")
+
+
+static func _prop(lends: bool) -> PropBase:
+	var prop := (load("res://content/props/tombstone_round/tombstone_round.tres") as PropBase).duplicate() as PropBase
+	prop.lends_light = lends
+	return prop
+
+
 func test_another_world_has_none_of_it() -> void:
 	_entering(0.5)
 	_look.step(_world.table, STEP)

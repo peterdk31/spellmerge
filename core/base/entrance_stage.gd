@@ -10,8 +10,21 @@ extends Resource
 @export var to: float = 1.0
 ## The cue played at the body's feet as it begins (content/cues); empty: none.
 @export var cue: StringName = &""
+## How hard the ground shakes through it (screen trauma, 0 to 1, swelling and dying away with the
+## stage; the game's own shake, off with its setting).
+@export_range(0.0, 1.0, 0.01) var shake: float = 0.0
+
+## The share of the stage its shaking swells and dies away over.
+const SWELLS: float = 0.25
 
 
 ## How far it is `into` seconds into the entrance: 0 before it, 1 once it is done.
 func share(into: float) -> float:
 	return clampf((into - from) / maxf(to - from, 0.001), 0.0, 1.0)
+
+
+## How full it is `into` seconds in: 0 before and after it, 1 in its middle, eased at both ends over
+## `ends` of it.
+func swell(into: float, ends: float = SWELLS) -> float:
+	var through: float = share(into)
+	return smoothstep(0.0, ends, through) * (1.0 - smoothstep(1.0 - ends, 1.0, through))

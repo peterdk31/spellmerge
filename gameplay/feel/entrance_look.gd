@@ -2,7 +2,9 @@ class_name EntranceLook
 extends Node2D
 ## The ground a boss comes out of (`BossEntrance`): broken earth with a faint light in it while the
 ## boss lies asleep; as it comes the ground cracks round it and its earth is pushed up, and wisps of
-## light are drawn in to it from all round. Once it stands the ground closes again. The body itself is
+## light are drawn in to it from all round; light seeps out of the props that lend it
+## (`PropBase.lends_light`) and streams along the ground into it, while the room's own lights burn low
+## and the screen shakes (`shake`, `hush`), each in the stage its data names. Once it stands the ground closes again. The body itself is
 ## its own parts' to draw (`BodyPart.comes`, gameplay/actor/README.md). It plays each stage's cue as
 ## the stage begins.
 ##
@@ -38,11 +40,37 @@ const WISP_WAY: float = 0.42
 const WISP_SWING: float = 26.0
 const WISP_LOW: float = 8.0
 const WISP_HIGH: float = 74.0
+## The light lent it: the most props it is taken from, how much later the farthest of them wakes and
+## how long a mote is on its way (shares of the stage), the motes from each and each one's tail, how
+## far they wander (px), the pool of light at a prop (px) and how bright it is.
+const LENDERS: int = 24
+const LENT_LATE: float = 0.3
+const LENT_WAY: float = 0.5
+const LENT_MOTES: int = 8
+const LENT_TAIL: int = 7
+const LENT_WANDER: float = 9.0
+const LENT_POOL: float = 27.0
+const LENT_BRIGHT: float = 0.85
+## How much the light it was lent adds to the ground's glow and its reach, until it is spent on the
+## stage its wisps come in.
+const FED_GLOW: float = 0.45
+const FED_REACH: float = 0.7
+## The share of its stage the room's lights take to burn low and to come back, how often they flicker
+## then (a second) and by how much.
+const HUSH_ENDS: float = 0.12
+const HUSH_BEAT: float = 11.0
+const HUSH_FLICKER: float = 0.4
+## How high the clods hop as the ground shakes at its hardest (px).
+const HOP: float = 3.0
 ## A stage begun longer ago than this (s) as the body is first seen plays no cue.
 const MISSED: float = 0.1
 
 ## Plays a cue: (cue: StringName, actor: int, at: Vector2). Set by Feel.
 var play_cue: Callable = Callable()
+## Shakes the screen: (at: Vector2, trauma: float). Burns the room's lights low for a frame: (at: Vector2, reach:
+## float, amount: float). Set by Feel.
+var shake: Callable = Callable()
+var hush: Callable = Callable()
 ## The room's floor's shades (light, base, shadow), set as a room is entered.
 var floor_shades: PackedColorArray = SpawnLook.NO_FLOOR
 
@@ -57,6 +85,10 @@ class Ground:
 	## The stages whose cue played, a bit each.
 	var played: int = 0
 	var seen: int = 0
+	## How hard the ground shakes now (0 to 1), and where its light is lent from (found as it wakes).
+	var tremor: float = 0.0
+	var lenders: PackedVector2Array = PackedVector2Array()
+	var asked: bool = false
 
 ## The light on the floor, one picture for every ground.
 var _glow: GradientTexture2D = _pool()
@@ -96,6 +128,7 @@ func step(actor_table: ActorsScript, delta: float) -> void:
 			var body := table.node_of(_ids[n]) as Actor
 			if body != null and is_entering(body) and body.is_inside_tree():
 				_follow(body)
+				_stir(_grounds[body.get_instance_id()], table, count)
 	if _grounds.is_empty():
 		return
 	var closed: int = 0
@@ -162,6 +195,49 @@ static func _pool() -> GradientTexture2D:
 	return pool
 
 
+## What its stages do to the world round it this frame: the shake, the room's lights, the lenders found.
+func _stir(ground: Ground, table: ActorsView, count: int) -> void:
+	ground.tremor = 0.0
+	if ground.into <= 0.0:
+		return
+	var entrance: BossEntrance = ground.entrance
+	if not ground.asked:
+		ground.asked = true
+		if entrance.lent_in != &"":
+			_find_lenders(ground, table, count)
+	for stage in entrance.stages:
+		if stage.shake > 0.0:
+			ground.tremor = maxf(ground.tremor, stage.shake * stage.swell(ground.into))
+	if ground.tremor > 0.0 and shake.is_valid():
+		shake.call(ground.at, ground.tremor)
+	var dimmed: EntranceStage = entrance.stage(entrance.dims_in)
+	if dimmed != null and hush.is_valid():
+		var flicker: float = 1.0 - HUSH_FLICKER * _roll(int(_clock * HUSH_BEAT), 31)
+		hush.call(ground.at, entrance.dims_from, entrance.dims * dimmed.swell(ground.into, HUSH_ENDS) * flicker)
+
+
+func _find_lenders(ground: Ground, table: ActorsView, count: int) -> void:
+	for n in count:
+		var body := table.node_of(_ids[n]) as Actor
+		if body == null or body.prop == null or not body.prop.lends_light or ground.lenders.size() >= LENDERS:
+			continue
+		var at: Vector2 = BodyView.drawn_of(body)
+		if at.distance_to(ground.at) <= ground.entrance.lent_from:
+			ground.lenders.append(at)
+
+
+## How far through its own lending the prop at `from` is (below 0: not yet; the near ones first).
+static func _lent(ground: Ground, stage: EntranceStage, from: Vector2) -> float:
+	var late: float = LENT_LATE * clampf(from.distance_to(ground.at) / ground.entrance.lent_from, 0.0, 1.0)
+	return ((ground.into - stage.from) / maxf(stage.to - stage.from, 0.001) - late) / (1.0 - LENT_LATE)
+
+
+## How many props lend `body` their light (tests).
+func lenders_of(body: Actor) -> int:
+	var ground: Ground = _grounds.get(body.get_instance_id())
+	return ground.lenders.size() if ground != null else 0
+
+
 ## How many bodies' grounds it draws (tests).
 func drawn() -> int:
 	return _grounds.size()
@@ -181,7 +257,7 @@ func _draw() -> void:
 ## The cracks with the light in them, the hole and the earth pushed up round it.
 func _draw_ground(ground: Ground) -> void:
 	var entrance: BossEntrance = ground.entrance
-	var broken: float = smoothstep(0.0, BROKEN_BY, ground.into / entrance.seconds)
+	var broken: float = smoothstep(0.0, 1.0, entrance.came(entrance.breaks_in, ground.into)) if entrance.breaks_in != &"" else smoothstep(0.0, BROKEN_BY, ground.into / entrance.seconds)
 	var closing: float = smoothstep(0.0, 1.0, ground.left)
 	var wide: float = entrance.ground * lerpf(ASLEEP_BROKEN, 1.0, broken) * closing
 	if wide < 1.0:
@@ -190,13 +266,24 @@ func _draw_ground(ground: Ground) -> void:
 	var breath: float = 0.5 - 0.5 * cos(_clock * TAU / BREATH)
 	var glow: float = lerpf(0.55 + 0.45 * breath, 1.0, broken) * closing
 	# The light in the ground, soft on the floor round it.
-	var spread: float = maxf(wide * 1.7, GLOW_LEAST * closing)
-	draw_texture_rect(_glow, Rect2(ground.at - Vector2(spread, spread * FLAT), Vector2(spread, spread * FLAT) * 2.0), false, Color(light[1], GLOW_STRENGTH * glow))
+	var fed: float = 0.0
+	if not ground.lenders.is_empty():
+		fed = smoothstep(0.3, 1.0, entrance.came(entrance.lent_in, ground.into)) * closing
+		if entrance.wisps_in != &"":
+			fed *= 1.0 - smoothstep(0.3, 1.0, entrance.came(entrance.wisps_in, ground.into))
+	_draw_pool(ground.at, maxf(wide * (1.7 + FED_REACH * fed), GLOW_LEAST * closing), Color(light[1], (GLOW_STRENGTH + FED_GLOW * fed) * glow))
+	if not ground.lenders.is_empty() and ground.left >= 1.0:
+		var lent: EntranceStage = entrance.stage(entrance.lent_in)
+		for from in ground.lenders:
+			var through: float = _lent(ground, lent, from)
+			var lit: float = smoothstep(0.0, 0.3, through) * (1.0 - smoothstep(0.6, 1.0, through))
+			if lit > 0.0:
+				_draw_pool(from, LENT_POOL * lerpf(0.6, 1.0, lit), Color(light[1], LENT_BRIGHT * lit))
 	for crack in CRACKS:
 		_draw_crack(ground.at, crack, wide, light, glow)
 	var hole: float = maxf(wide * HOLE, 2.0)
 	_oval(ground.at, hole, floor_shades[2].darkened(SpawnLook.MARK_DARKEN + 0.2))
-	_oval(ground.at, hole * 0.6, Color(light[0], 0.55 * glow))
+	_oval(ground.at, hole * 0.6, Color(light[0].lerp(light[2], fed * 0.8), lerpf(0.55, 0.95, fed) * glow))
 	for clod in CLODS:
 		var turn: float = (float(clod) + _roll(clod, 1) * 0.8) / float(CLODS) * TAU
 		var far: float = hole * (1.0 + 0.35 * _roll(clod, 2)) + 0.5
@@ -204,7 +291,7 @@ func _draw_ground(ground: Ground) -> void:
 		if size <= 0.0:
 			continue
 		# Pushed up as the ground breaks, settling.
-		var up: float = 2.0 * broken * _roll(clod, 4) * closing
+		var up: float = 2.0 * broken * _roll(clod, 4) * closing + HOP * ground.tremor * absf(sin(_clock * lerpf(11.0, 17.0, _roll(clod, 5)) + float(clod)))
 		var at: Vector2 = ((ground.at + Vector2(cos(turn) * far, sin(turn) * far * FLAT - up)) * 2.0).round() * 0.5
 		draw_rect(Rect2(at.x - size * 0.5, at.y, size, size * 0.75), floor_shades[2])
 		draw_rect(Rect2(at.x - size * 0.5, at.y - size * 0.5, size, size * 0.6), floor_shades[1])
@@ -231,6 +318,8 @@ func _draw_crack(from: Vector2, crack: int, wide: float, light: PackedColorArray
 func _draw_air() -> void:
 	for key: int in _grounds:
 		var ground: Ground = _grounds[key]
+		if not ground.lenders.is_empty() and ground.left >= 1.0:
+			_draw_lent(ground)
 		var stage: EntranceStage = ground.entrance.stage(ground.entrance.wisps_in)
 		if stage == null or ground.into <= 0.0:
 			continue
@@ -250,6 +339,39 @@ func _draw_air() -> void:
 				var size: float = (2.0 if wisp % 3 == 0 else 1.5) - 0.25 * float(part)
 				var at: Vector2 = (_wisp_at(ground, wisp, order, there) * 2.0).round() * 0.5
 				_air.draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), Color(light[2] if part < 2 else light[1], shown))
+
+
+## The light on its way: from each prop that lends it, motes with a tail winding along the ground into
+## the hole.
+func _draw_lent(ground: Ground) -> void:
+	var stage: EntranceStage = ground.entrance.stage(ground.entrance.lent_in)
+	var light: PackedColorArray = Palette.shades_of(ground.entrance.accent)
+	for lender in ground.lenders.size():
+		var from: Vector2 = ground.lenders[lender]
+		var through: float = _lent(ground, stage, from)
+		if through <= 0.0 or through >= 1.0:
+			continue
+		var side: Vector2 = (ground.at - from).orthogonal().normalized()
+		for mote in LENT_MOTES:
+			var n: int = lender * LENT_MOTES + mote
+			var way: float = (through - float(mote) / float(LENT_MOTES) * (1.0 - LENT_WAY)) / LENT_WAY
+			if way <= 0.0 or way >= 1.0:
+				continue
+			for part in LENT_TAIL:
+				var there: float = way - 0.02 * float(part)
+				if there <= 0.0:
+					break
+				var gone: float = there * there * (2.0 - there)
+				var wander: float = LENT_WANDER * sin(gone * TAU * 1.5 + _roll(n, 41) * TAU) * sin(there * PI)
+				var at: Vector2 = ((from.lerp(ground.at, gone) + side * wander) * 2.0).round() * 0.5
+				var size: float = (2.5 if mote % 3 == 0 else 2.0) - 0.25 * float(part)
+				var shown: float = smoothstep(0.0, 0.15, there) * (1.0 - smoothstep(0.93, 1.0, there)) * (1.0 - float(part) / float(LENT_TAIL))
+				_air.draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), Color(light[2] if part < 2 else light[1], shown))
+
+
+## A soft pool of light on the floor, `wide` px each way round `at`.
+func _draw_pool(at: Vector2, wide: float, colour: Color) -> void:
+	draw_texture_rect(_glow, Rect2(at - Vector2(wide, wide * FLAT), Vector2(wide, wide * FLAT) * 2.0), false, colour)
 
 
 static func _wisp_at(ground: Ground, wisp: int, order: float, way: float) -> Vector2:

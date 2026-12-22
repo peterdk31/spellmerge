@@ -1200,6 +1200,8 @@ func _ready() -> void:
 	_entrance_look.z_index = MARK_Z
 	_entrance_look.set_air_z(MOTE_Z)
 	_entrance_look.play_cue = _job_cues._play_fade_cue
+	_entrance_look.shake = _job_view._rumble
+	_entrance_look.hush = _spectacle.hush
 	add_child(_entrance_look)
 	# A fading body's glow lies there too (graveyard GY13).
 	_fade_look = FadeLookScript.new()

@@ -5,85 +5,47 @@
  "seconds": 2.0,
  "layers": [
   {
-   "name": "lifts",
-   "source": "dragged",
-   "pitch": 138,
-   "speed": {
-    "from": 0.6,
-    "to": 1.0
+   "name": "timber",
+   "source": "creaks",
+   "pitch": 205,
+   "rate": {
+    "from": 12,
+    "to": 46
    },
-   "catches": 7,
-   "joints": 2.2,
-   "shudder": 24,
-   "stroke": 2.0,
-   "begins": 0.42,
-   "straw": 0.25,
-   "weight": 0.8
-  },
-  {
-   "name": "fibres",
-   "source": "breaks",
-   "pitch": {
-    "from": 500,
-    "to": 2600
-   },
-   "count": 34,
-   "over": 2.9,
-   "bunch": 1.0,
-   "even": 0.6,
-   "sharp": 1.2,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 3200,
-     "q": 0.6
-    }
-   ],
-   "gain": -3
+   "stroke": 1.0,
+   "begins": 0.5,
+   "ring": 0.05,
+   "edge": -6
   },
   {
    "name": "cord",
-   "source": "chatter",
-   "material": "cord",
-   "pitch": 165,
+   "source": "creaks",
+   "pitch": 520,
    "rate": {
-    "from": 14,
-    "to": 46
+    "from": 7,
+    "to": 25
    },
-   "bouts": 1.8,
-   "last": 0.35,
-   "uneven": 0.2,
-   "hardness": 0.55,
-   "ring": 1.6,
-   "gain": -4
+   "stroke": 1.0,
+   "begins": 0.5,
+   "ring": 0.03,
+   "edge": 4,
+   "gain": -3.3
   }
  ],
  "room": {
-  "kind": "crypt",
-  "seconds": 0.9,
-  "mix": -14
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 48
-   },
-   {
-    "type": "low",
-    "hz": 4600,
-    "q": 0.6
-   },
-   {
-    "type": "peak",
-    "hz": 700,
-    "gain": 6,
-    "q": 0.6
+    "hz": 80
    }
   ],
-  "drive": 6,
-  "limit": 8.5
+  "limit": 10
  },
  "gain": 1.5,
- "notes": "The three heave themselves up for a slam (0.8 to 1.1 s): timber groaning quicker as it rises, the cord straining round it. 1.5 dB over its family: a warning."
+ "notes": "The three heave themselves up for a slam (0.8 to 1.1 s of it is heard, from its start): timber slipping catch by catch, quicker as it rises, their cord ticking over it."
 }

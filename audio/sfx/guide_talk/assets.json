@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/guide_talk/guide_talk.sound.json",
-			"recipe_hash": "sha256:14e5a7b8c0d41f1b4dbfc954278c0bfddef2286c2ad2a69216a68b1f87a97ca1",
-			"audio_hash": "sha256:9946271ba032f12cd418f1b65d5b3ae19e7bb7d2e71644eb163184e34420cead",
+			"recipe_hash": "sha256:018166485562c5d5a95abba5b64f97c1f30755a0578aa5993838cc247678d79b",
+			"audio_hash": "sha256:6fdb2d431c42fc4a6b8b71959383c7591c8696c33abcc7810d2904a5fc351672",
 			"loudness": -36.0,
-			"peak": -25.5
+			"peak": -15.3
 		},
 		{
 			"path": "audio/sfx/guide_talk/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/guide_talk/guide_talk.sound.json",
-			"recipe_hash": "sha256:14e5a7b8c0d41f1b4dbfc954278c0bfddef2286c2ad2a69216a68b1f87a97ca1",
-			"audio_hash": "sha256:0c95983f6f07fa0515571a557aacf4709f586e6ddb06261fb1b2fde9f94bec0f",
+			"recipe_hash": "sha256:018166485562c5d5a95abba5b64f97c1f30755a0578aa5993838cc247678d79b",
+			"audio_hash": "sha256:d83895dafcc05022ef7a99f866967276dca003174c8eb32b952d30b832a19773",
 			"loudness": -36.0,
-			"peak": -26.2
+			"peak": -15.2
 		},
 		{
 			"path": "audio/sfx/guide_talk/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/guide_talk/guide_talk.sound.json",
-			"recipe_hash": "sha256:14e5a7b8c0d41f1b4dbfc954278c0bfddef2286c2ad2a69216a68b1f87a97ca1",
-			"audio_hash": "sha256:97af97ac75177b612c31cd80d5cbdbec98179b8e8d75039b152384e68c886618",
+			"recipe_hash": "sha256:018166485562c5d5a95abba5b64f97c1f30755a0578aa5993838cc247678d79b",
+			"audio_hash": "sha256:3b43e7f1aed8368c1c9323bdcc3762fdd1c332765b3eb19509cfb92232e5609b",
 			"loudness": -36.0,
-			"peak": -25.6
+			"peak": -15.3
 		},
 		{
 			"path": "audio/sfx/guide_talk/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/guide_talk/guide_talk.sound.json",
-			"recipe_hash": "sha256:14e5a7b8c0d41f1b4dbfc954278c0bfddef2286c2ad2a69216a68b1f87a97ca1",
-			"audio_hash": "sha256:f56cef79d116e8023786cabb49448e8760ea23d82a0496382898e9f43affefe0",
+			"recipe_hash": "sha256:018166485562c5d5a95abba5b64f97c1f30755a0578aa5993838cc247678d79b",
+			"audio_hash": "sha256:3dbc3a43fe9fbb0e714e2a707ea221f365b5b805f829962168c76b7cd51ca63c",
 			"loudness": -36.0,
-			"peak": -26.9
+			"peak": -15.5
 		}
 	]
 }

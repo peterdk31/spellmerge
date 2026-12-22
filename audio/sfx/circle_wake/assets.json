@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
-			"recipe_hash": "sha256:da3193e3fbf85f939a6a0473eb8a3ad03404e3be90fd9fe6c0d59fd9ac85c736",
-			"audio_hash": "sha256:4f1271779fdac705d23c22789629f1d6b6ab45bd4b2cb9dbfbff43a969c5450d",
-			"loudness": -17.0,
-			"peak": -6.8
+			"recipe_hash": "sha256:275a7acbcab8dbd128ce150982bd02656da46fab7a365b3a7518e612b1ad448c",
+			"audio_hash": "sha256:6017b5b691d133eea9d9ef08a10e506b62fa40a99e759cc1219a04c39f2ffc15",
+			"loudness": -19.5,
+			"peak": -3.9
 		},
 		{
 			"path": "audio/sfx/circle_wake/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
-			"recipe_hash": "sha256:da3193e3fbf85f939a6a0473eb8a3ad03404e3be90fd9fe6c0d59fd9ac85c736",
-			"audio_hash": "sha256:16674e46de1a81c16cb03e96ce08fcefbbde921a4e2198fb1a33d421b1da239b",
-			"loudness": -17.0,
-			"peak": -5.8
+			"recipe_hash": "sha256:275a7acbcab8dbd128ce150982bd02656da46fab7a365b3a7518e612b1ad448c",
+			"audio_hash": "sha256:e36da3ec658659a137342b647b6cce52ae0f8c59a5a0167c0e65011f8570fabb",
+			"loudness": -19.5,
+			"peak": -4.2
 		},
 		{
 			"path": "audio/sfx/circle_wake/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/circle_wake/circle_wake.sound.json",
-			"recipe_hash": "sha256:da3193e3fbf85f939a6a0473eb8a3ad03404e3be90fd9fe6c0d59fd9ac85c736",
-			"audio_hash": "sha256:95a08a5c71737db9856a64236ef3ae024817327930498715511a9ab6ba60f463",
-			"loudness": -17.0,
-			"peak": -6.5
+			"recipe_hash": "sha256:275a7acbcab8dbd128ce150982bd02656da46fab7a365b3a7518e612b1ad448c",
+			"audio_hash": "sha256:f7f7225bb19a2fbf36ea9bc3ddc12f193e599e83e12c809c9c8c71f2fb9f3240",
+			"loudness": -19.5,
+			"peak": -3.7
 		}
 	]
 }

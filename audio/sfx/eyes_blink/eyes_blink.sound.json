@@ -10,43 +10,48 @@
  },
  "layers": [
   {
-   "name": "lid",
-   "source": "body",
-   "material": "wood",
-   "pitch": 175,
-   "hardness": 0.3,
-   "ring": 0.45
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.0015,
+   "gain": -5.1
   },
   {
-   "name": "other",
-   "source": "body",
-   "material": "cord",
-   "pitch": 230,
-   "hardness": 0.35,
-   "ring": 1,
-   "start": 0.022,
-   "gain": -5
+   "name": "lids",
+   "source": "knocks",
+   "pitch": 430,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.062,
+     0.6
+    ]
+   ],
+   "ring": 0.03,
+   "edge": -8,
+   "gain": 0
   }
  ],
  "room": {
   "kind": "close",
   "seconds": 0.16,
-  "mix": -18
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 90
-   },
-   {
-    "type": "low",
-    "hz": 1800,
-    "q": 0.6
+    "hz": 150
    }
   ],
-  "limit": 14
+  "limit": 15
  },
  "gain": -9,
- "notes": "Eyes shut and open in the dark: two dull little taps of old wood, felt more than heard. The hub plays each player's at a step of its own."
+ "notes": "Eyes shut and open in the dark: two tiny clean ticks of old wood. The hub plays each player's at a step of its own."
 }

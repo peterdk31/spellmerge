@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "big",
- "seconds": 2.8,
+ "seconds": 2.2,
  "vary": {
   "pitch": 0.012,
   "time": 0.03,
@@ -10,121 +10,79 @@
  },
  "layers": [
   {
-   "name": "bars",
-   "source": "body",
-   "material": "iron",
-   "pitch": 98,
-   "hardness": 0.5,
-   "ring": 0.35,
-   "gain": 2
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": 4.5
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 170,
+   "ring": 0.16,
+   "gain": 0
   },
   {
    "name": "lock",
-   "source": "impact",
-   "weight": 0.8,
-   "sharp": 0.4,
-   "size": 0.75,
-   "gain": 5
+   "source": "sharp_disc",
+   "pitch": 1150,
+   "ring": 0.35,
+   "gain": -5
   },
   {
-   "name": "falls",
+   "name": "bars",
    "source": "bounces",
    "material": "iron",
    "pitch": {
-    "from": 145,
-    "to": 196
+    "from": 290,
+    "to": 390
    },
-   "count": 5,
-   "gap": 0.2,
-   "keep": 0.72,
-   "lose": 3.5,
-   "hardness": 0.45,
-   "ring": 0.2,
-   "start": 0.16,
-   "gain": -8
+   "count": 4,
+   "gap": 0.17,
+   "keep": 0.7,
+   "lose": 4,
+   "hardness": 0.65,
+   "ring": 0.25,
+   "start": 0.12,
+   "gain": -9
+  },
+  {
+   "name": "harp",
+   "source": "harp",
+   "line": "mf G2:0.14 D3:0.14 G3:0.14 B3:0.14 D4:1.0",
+   "start": 0.3,
+   "gain": -13,
+   "send": 3
   },
   {
    "name": "strings",
    "source": "strings",
    "players": 8,
-   "line": "p < E2+B2+G3:0.7 mf > G2+D3+B3:1.6 pp",
-   "start": 0.12,
-   "gain": -5,
+   "line": "mp > G2+D3+B3:1.4 pp",
+   "start": 0.3,
+   "gain": -19,
    "send": 3
-  },
-  {
-   "name": "harp",
-   "source": "harp",
-   "line": "mf G2:0.18 D3:0.18 G3:0.18 B3:1.2",
-   "start": 0.62,
-   "gain": -6,
-   "send": 3
-  },
-  {
-   "name": "breath",
-   "source": "painted",
-   "tone": [
-    [
-     120,
-     -14
-    ],
-    [
-     300,
-     -2
-    ],
-    [
-     600,
-     0
-    ],
-    [
-     1100,
-     -8
-    ],
-    [
-     2600,
-     -26
-    ],
-    [
-     6000,
-     -46
-    ]
-   ],
-   "fall": [
-    [
-     120,
-     0.5
-    ],
-    [
-     600,
-     0.45
-    ],
-    [
-     3000,
-     0.15
-    ]
-   ],
-   "attack": 0.12,
-   "depth": 0.8,
-   "rate": 12,
-   "start": 0.55,
-   "gain": -13
   }
  ],
  "room": {
   "kind": "chamber",
-  "seconds": 1.7,
-  "mix": -9
+  "seconds": 0.8,
+  "mix": -16
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 38
+    "hz": 55
    }
   ],
   "drive": 5,
-  "limit": 11
+  "limit": 6
  },
- "gain": -1.5,
- "notes": "A captive freed: the lock bursts and the cage's bars drop and ring out on the floor, then low strings turn from E minor to G, a harp climbs, a long breath is let go. 1.5 dB under its family, so the lock keeps its bite."
+ "gain": -2.5,
+ "notes": "A captive freed: the lock bursts with a ring and the cage's bars drop, then a harp climbs in G over a few low strings. 1 dB lower than it was, so its front is not flattened."
 }

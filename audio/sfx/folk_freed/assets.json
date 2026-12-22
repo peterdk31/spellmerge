@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
-			"audio_hash": "sha256:f9d6b60ab78ada639ee23fa3d47a31b29b12b36d4308f8c5f4a5a2df8269bd76",
-			"loudness": -18.5,
-			"peak": -4.0
+			"recipe_hash": "sha256:5c506729dd383f8b5cf49da500efe475918f2a066faf2b41031f8aff1edf958b",
+			"audio_hash": "sha256:0a526f57fa8e7370cc000a21a0011ca57aa3defd351916440a9730f552b4c9ed",
+			"loudness": -19.5,
+			"peak": -3.7
 		},
 		{
 			"path": "audio/sfx/folk_freed/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
-			"audio_hash": "sha256:3d1272d7974b144a583c96352a0d7ee5fc1040c7034375668ea1a88a07699f4b",
-			"loudness": -18.5,
-			"peak": -4.8
+			"recipe_hash": "sha256:5c506729dd383f8b5cf49da500efe475918f2a066faf2b41031f8aff1edf958b",
+			"audio_hash": "sha256:8f155b6e348808d914d2b987044eaaee3f579e73594a08ba50c8954abd54a903",
+			"loudness": -19.5,
+			"peak": -3.8
 		},
 		{
 			"path": "audio/sfx/folk_freed/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
-			"audio_hash": "sha256:c6e4ab43cd0664989dcd71b56e0de7fe2fa6d14e9fad4389af835a587c21d145",
-			"loudness": -18.5,
-			"peak": -4.4
+			"recipe_hash": "sha256:5c506729dd383f8b5cf49da500efe475918f2a066faf2b41031f8aff1edf958b",
+			"audio_hash": "sha256:6ee94770ffc8e2618a2b4f09efb29636a55f7c5031a765937579c18982990f08",
+			"loudness": -19.5,
+			"peak": -3.3
 		}
 	]
 }

@@ -528,6 +528,35 @@ class BlockTest(unittest.TestCase):
             with self.assertRaisesRegex(SoundError, why):
                 recipe.validate({**one(bad), **held}, {})
 
+    def staged(self, source: str, seconds: float, **own: object) -> "np.ndarray":
+        return render.SOURCES[source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_row_of_events_begins_at_once_and_has_quiet_between(self) -> None:
+        for source, own in (("knocks", {"pitch": 220, "snaps": [[0, 1.0], [0.4, 0.6]], "ring": 0.08}), ("sweeps", {"pitch": 2400, "rate": 2, "last": 0.12}),
+                            ("creaks", {"pitch": 210, "rate": {"from": 5}, "ring": 0.03})):
+            x = self.staged(source, 0.9, **own)
+            self.assertLess(analyse.sharpness(x)["heard_ms"], 5.0, source)
+            level = analyse.level_curve(x)
+            self.assertLess(float(np.min(level[20:350])), 0.02 * float(np.max(level)), source + " has silence in it")
+
+    def test_a_held_one_begins_when_it_is_told_to(self) -> None:
+        for source, own in (("knocks", {"pitch": 220, "rate": 3}), ("sweeps", {"pitch": 2400, "rate": 3, "last": 0.1}),
+                            ("creaks", {"pitch": 210, "rate": {"from": 12, "to": 40}, "stroke": 0.6})):
+            level = analyse.level_curve(self.staged(source, 2.0, begins=0.5, **own))
+            self.assertGreater(float(np.max(level[500:512])), 4.0 * float(np.max(level[480:496])), source)
+
+    def test_a_creak_quickens(self) -> None:
+        level = analyse.level_curve(self.staged("creaks", 2.0, pitch=210, rate={"from": 6, "to": 40}, ring=0.02))
+        starts = np.nonzero((level[1:] > 0.25 * np.max(level)) & (level[:-1] <= 0.25 * np.max(level)))[0]
+        self.assertGreater(int(np.sum(starts > 1000)), 1.5 * int(np.sum(starts <= 1000)))
+
+    def test_a_row_that_does_not_say_when_is_refused(self) -> None:
+        for kind, layer, why in (("sfx", {"source": "knocks", "pitch": 220}, "one of the two"),
+                                 ("sfx", {"source": "knocks", "pitch": 220, "rate": 3, "snaps": [[0, 1]]}, "one of the two"),
+                                 ("held", {"source": "creaks", "pitch": 210, "rate": {"from": 12}}, "how long one is")):
+            with self.assertRaisesRegex(SoundError, why):
+                recipe.validate({"version": 2, "kind": kind, "family": "held" if kind == "held" else "combat", "seconds": 2.0, "layers": [layer], "notes": "x"}, {})
+
     def test_what_is_not_sharp_is_named_by_its_family(self) -> None:
         dark = {"heard_ms": 30.0, "over2k": 11.0, "over5k": 1.0, "under120": 20.0}
         self.assertEqual(analyse.not_sharp(dark, "combat"), ["heard_ms", "over2k", "under120"])

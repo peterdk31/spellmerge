@@ -78,7 +78,8 @@ extends Node
 ## room (`play_tasks`, LoadTasks) behind the loading screen (state LOADING), through
 ## `core/loading` (the autoload `Loading`, which sends the events the HUD's screen is drawn from);
 ## then the intro or the run starts. Today that work is the shader warm-up
-## (`core/projectiles/shader_warmup.gd`), once a session; with nothing to do Play starts at once.
+## (`core/projectiles/shader_warmup.gd`), the sound effects' (`core/audio/sound_warmup.gd`) and the
+## shared page, once a session; with nothing to do Play starts at once.
 ## `play_load_requested` does the same work ahead of a run that cannot wait at its start (one two
 ## machines start together: a load takes each its own time, and the run must begin on the same
 ## tick on both).
@@ -175,6 +176,7 @@ const DefaultWizardScene: PackedScene = preload("res://content/wizard/base/wizar
 const IntroScript := preload("res://gameplay/flow/intro.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const SoundWarmupScript := preload("res://core/audio/sound_warmup.gd")
 const SharedPageTaskScript := preload("res://core/loading/shared_page_task.gd")
 const LoadTask := preload("res://core/loading/load_task.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -1174,6 +1176,8 @@ func play_tasks() -> Array[LoadTask]:
 	var tasks: Array[LoadTask] = []
 	if not ShaderWarmupScript.warmed:
 		tasks.append(ShaderWarmupScript.new())
+	if not SoundWarmupScript.warmed:
+		tasks.append(SoundWarmupScript.new(registry))
 	if not SharedPageTaskScript.built:
 		tasks.append(SharedPageTaskScript.new())
 	return tasks

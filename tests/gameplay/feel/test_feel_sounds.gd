@@ -515,8 +515,8 @@ func test_a_cast_sounds_its_carrier_with_its_infusions_hints_over_it() -> void:
 	check_equal(_voices().voices_of(&"cast"), 0, "not the shared cast")
 	var bolt: AudioStreamPlayer2D = _voices().player(_voice_of(&"bolt_cast")) as AudioStreamPlayer2D
 	var hint: AudioStreamPlayer2D = _voices().player(_voice_of(&"fire_hint")) as AudioStreamPlayer2D
-	check_equal(bolt.volume_db, 0.0, "a wizard's cast at its own level")
-	check_equal(hint.volume_db, CastSoundsScript.HINT_VOLUME, "a hint under it")
+	check_equal(PlacedVoice.level_of(bolt), 0.0, "a wizard's cast at its own level")
+	check_equal(PlacedVoice.level_of(hint), CastSoundsScript.HINT_VOLUME, "a hint under it")
 
 
 func test_an_enemys_cast_sounds_quieter_and_a_props_not_at_all() -> void:
@@ -526,7 +526,7 @@ func test_an_enemys_cast_sounds_quieter_and_a_props_not_at_all() -> void:
 	fx.spells.call(&"cast_staff", body.id, 0, body.global_position, Vector2.RIGHT, 1000.0)
 	check_equal(_voices().voices_of(&"bolt_cast"), 1, "an enemy's cast sounds its carrier")
 	var voice: AudioStreamPlayer2D = _voices().player(_voice_of(&"bolt_cast")) as AudioStreamPlayer2D
-	check_equal(voice.volume_db, FeelScript.ENEMY_CAST_VOLUME, "quieter than a wizard's")
+	check_equal(PlacedVoice.level_of(voice), FeelScript.ENEMY_CAST_VOLUME, "quieter than a wizard's")
 	# A prop (the world's: an actor with no controller) casting a bolt plays no carrier sound.
 	var prop: int = fx.actors.open(ActorsScript.TEAM_WORLD, 0)
 	var staff := StaffBase.new()
@@ -601,21 +601,21 @@ func test_a_cue_played_bigger_than_it_is_made_sounds_deeper_and_louder() -> void
 	feel.play_cue(&"test_boom", -1, Vector2.ZERO, Vector2.ZERO, 40.0)
 	var voice: AudioStreamPlayer2D = _voices().player(_voice_of(&"boom")) as AudioStreamPlayer2D
 	check_equal(voice.pitch_scale, 1.0, "at its own size, as made")
-	check_equal(voice.volume_db, 0.0, "at its own level")
+	check_equal(PlacedVoice.level_of(voice), 0.0, "at its own level")
 	fx.audio.clear_world()
 	feel.play_cue(&"test_boom", -1, Vector2.ZERO, Vector2.ZERO, 80.0)
 	voice = _voices().player(_voice_of(&"boom")) as AudioStreamPlayer2D
 	check(voice.pitch_scale < 0.9, "twice as big: deeper (%s)" % voice.pitch_scale)
-	check(is_equal_approx(voice.volume_db, CueSizeScript.DB_PER_DOUBLING), "and a doubling louder (%s dB)" % voice.volume_db)
+	check(is_equal_approx(PlacedVoice.level_of(voice), CueSizeScript.DB_PER_DOUBLING), "and a doubling louder (%s dB)" % PlacedVoice.level_of(voice))
 	fx.audio.clear_world()
 	feel.play_cue(&"test_boom", -1, Vector2.ZERO, Vector2.ZERO, 20.0)
 	voice = _voices().player(_voice_of(&"boom")) as AudioStreamPlayer2D
-	check(voice.pitch_scale > 1.1 and voice.volume_db < 0.0, "half as big: higher and softer")
+	check(voice.pitch_scale > 1.1 and PlacedVoice.level_of(voice) < 0.0, "half as big: higher and softer")
 	fx.audio.clear_world()
 	boom.size_ref = 0.0
 	feel.play_cue(&"test_boom", -1, Vector2.ZERO, Vector2.ZERO, 80.0)
 	voice = _voices().player(_voice_of(&"boom")) as AudioStreamPlayer2D
-	check(voice.pitch_scale == 1.0 and voice.volume_db == 0.0, "a cue with no size of its own plays as made at any size")
+	check(voice.pitch_scale == 1.0 and PlacedVoice.level_of(voice) == 0.0, "a cue with no size of its own plays as made at any size")
 
 
 func test_a_cue_with_a_duck_lowers_the_music_while_its_sound_plays() -> void:
@@ -690,11 +690,11 @@ func test_a_feel_hit_stream_fades() -> void:
 	_know([&"bolt_hit"])
 	_land(fx.imp(Vector2(40, 0)), &"shot", &"bolt")
 	var first: AudioStreamPlayer2D = _voices().player(_voice_of(&"bolt_hit")) as AudioStreamPlayer2D
-	check_equal(first.volume_db, 0.0, "the first hit at its own level")
+	check_equal(PlacedVoice.level_of(first), 0.0, "the first hit at its own level")
 	_step(fx.feel, 0.05)
 	_land(fx.imp(Vector2(80, 0)), &"shot", &"bolt")
 	var second: AudioStreamPlayer2D = _voices().player(_voice_of(&"bolt_hit")) as AudioStreamPlayer2D
-	check_equal(second.volume_db, HitRepeatsScript.STEP, "the next, soon after, a step quieter")
+	check_equal(PlacedVoice.level_of(second), HitRepeatsScript.STEP, "the next, soon after, a step quieter")
 
 
 func test_a_beam_hums_with_its_infusions_loops_under_it() -> void:

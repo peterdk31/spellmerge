@@ -1,35 +1,29 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 1.8,
-	"layers": [
-		{
-			"patch": "fire_roar",
-			"filter": {
-				"from": 300,
-				"to": 480,
-				"curve": "arch",
-				"q": 0.9
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"drive": 1.0
-		},
-		{
-			"patch": "fire_crackle",
-			"pitch": 20,
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -6
-		}
-	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "Fire in a beam's hum: a low, steady roar breathing slowly, with a few dull crackles."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 6.0,
+ "layers": [
+  {
+   "name": "wood",
+   "source": "crackle",
+   "rate": 11
+  },
+  {
+   "name": "flame",
+   "source": "flame",
+   "gain": -10
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "A held burn: a campfire a little livelier than one left alone, breaking in runs with silence between, low laps of flame under it. The owner chose it (2026-12-22). 7 dB under its family: its breaks stand far over its level."
 }

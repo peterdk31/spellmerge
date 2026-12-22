@@ -757,6 +757,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.wind_up += maxf(modifier.wind_up_add, 0.0)
 		wind_up_mult *= maxf(modifier.wind_up_mult, 0.0)
 		speed *= modifier.speed_mult
+		spell.speed_scale *= modifier.speed_mult
 		radius *= modifier.radius_mult
 		spell.radius_scale *= modifier.radius_mult
 		shots *= modifier.shot_mult

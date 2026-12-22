@@ -1,33 +1,98 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.4,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 201
-	},
-	"layers": [
-		{
-			"patch": "fire_roar",
-			"gain": 0,
-			"length": 0.32
-		},
-		{
-			"patch": "fire_crackle",
-			"gain": -2,
-			"start": 0.04,
-			"length": 0.32
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 1800
-	},
-	"notes": "Fire's hint on a cast: a short breath of flame and a few crackles, fire's own roar and crackle. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.62,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 611
+ },
+ "layers": [
+  {
+   "name": "wood",
+   "source": "crackle",
+   "rate": [
+    [
+     0,
+     69.0
+    ],
+    [
+     0.03,
+     53.4
+    ],
+    [
+     0.06,
+     41.9
+    ],
+    [
+     0.1,
+     31.1
+    ],
+    [
+     0.15,
+     22.4
+    ],
+    [
+     0.22,
+     15.6
+    ],
+    [
+     0.35,
+     10.8
+    ],
+    [
+     0.62,
+     9.1
+    ]
+   ],
+   "snaps": [
+    [
+     0,
+     0.8
+    ],
+    [
+     0.028,
+     0.5
+    ],
+    [
+     0.07,
+     0.45
+    ]
+   ],
+   "deep": 1.1
+  },
+  {
+   "name": "flame",
+   "source": "flame",
+   "gain": -16,
+   "env": {
+    "points": [
+     [
+      0,
+      0.0
+     ],
+     [
+      0.08,
+      1.0
+     ],
+     [
+      0.62,
+      1.0
+     ]
+    ]
+   }
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ]
+ },
+ "gain": -4,
+ "notes": "A spell catching: a campfire's crackle, dense for a moment as it takes, then thinning to a few last breaks; only a little flame. The owner chose it (2026-12-22). A hint of fire under a cast, never a cast of its own, so 4 dB under its family."
 }

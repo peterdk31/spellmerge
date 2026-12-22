@@ -113,7 +113,7 @@ All of them exist today. Only one changes: **Orbit on a beam is reworked** (step
 
 ### Phase 1: the Vigil
 
-Picture 05 is the warning, 06 the attack. It settles at its **resting place** for beams, midway between the sides and 64 px from the south edge, and drifts at 30 px/s between them.
+Picture 05 is the warning, 06 the attack. It settles at its **resting place** for beams, midway between the sides and 64 px from the south edge, and drifts at 30 px/s when no beam is out.
 
 | Attack | Cards | Wind-up | Warning | Again after | How to dodge |
 | --- | --- | --- | --- | --- | --- |
@@ -184,7 +184,8 @@ None of these knows this boss. Each works for any enemy, by data.
 | **Extra damage while dazed** | The daze (2 s, from the stagger meter). No damage factor | `StaggerRules.dazed_damage`, a daze's length, and how much more a dazed body takes; both given by the phase that asks for the daze. An ordinary daze from the stagger meter stays as it is, 2 s and no extra |
 | **Circling a body** | Orbit is for spells only | `EnemyAdds` with a circle: a radius and a turn speed. The add slides from where it rose to its place on the circle, then is moved along it every step |
 | **Drifting over props** | Every body walks round a prop's ground | `EnemyBase.hovers`: a walk passes over props' ground, never over a wall or the void |
-| **Staying in view of those below** | An enemy goes where its profile's range and leash allow | A number on its profile: how far below its feet a foe may be, at most, where it drifts or fades to |
+| **Staying in view of those below** | An enemy goes where its profile's range and leash allow | A number on its profile: how far below its feet a foe may be, at most, where it drifts or fades to. When a foe goes below that, it moves toward them |
+| **A resting place** | An enemy keeps its range from its foes; a leash keeps it near a body | A place in its room, as a share of the floor, where its profile says it goes and stays: for one of its staffs' casts, or for a whole phase |
 | **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | A move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
 | **A turn the other way** | `Orbit.drift_of` counts only a strength above 0 | A sign on the sweep, given by the cast: a new yes-or-no on the enemy's staff makes every second cast turn the other way |
 | **A lane for each copy** | Only one lane shows, along the aim, for a mirrored or a Nova's beam (seen in the mockups; the comments in `lanes.gd` say an orbit shows none) | A lane for each copy of a beam, eight at most, a little arrow at its end the way it will turn. A ring of bolts shows none: it has the gem's glow |
@@ -228,7 +229,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts and tombsto
 
 ### What today's camera shows
 
-The camera centres on the wizard, or on the middle of the box round them all, and shows 640×360. The boss's health bar covers 260×24 px at the top middle, each player's panel 138×56 px of a corner. So a wizard far below a boss has it under the bar, while one far above it sees it whole. That is why this boss rests low in its arena, and is less tall than first drawn.
+The camera centres on the wizard, or on the middle of the box round them all, and shows 640×360. The boss's health bar covers 260×24 px at the top middle, each player's panel 138×56 px of a corner. So a wizard far below a boss has it under the bar, while one far above it has only the picture's lower edge to fear, 180 px below them. That is why this boss rests low in its arena, and is less tall than first drawn.
 
 I worked out what is covered from every place a wizard can stand, with the boss at its resting place, and checked four of them in the real game (pictures 30 to 33):
 
@@ -240,17 +241,17 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 | Its face covered | 44% | 2% | 8% |
 | Worst place | all of it | 45% of it | 98% of it |
 
-- **What is left is the far corners,** where a player's panel covers its head. The bar itself covers at most the top 3 px.
+- **What is left is the far south corners,** where a player's panel covers its head, **and the far north edge,** where the picture ends at about its heart. The bar itself covers at most the top 3 px.
 - **No warning a wizard needs is ever under the bar.** The picture is centred on them, so a lane, a landing glow or a bolt that threatens them is near the middle of it. What the boss itself tells (its heart's flare before a cast) also has a sound. The flare lights the ground round it, 150 px each way, so it is seen from the corners too.
 - **Four players don't split the screen.** It splits only when the box round them is wider than 704 px or taller than 354, and this floor is smaller than that. When they spread out, the picture's middle is the box's, which hides less than the last column: that is its worst case.
-- **While it drifts or fades elsewhere,** the rule of 64 px below its feet keeps it clear of its bar.
+- **While it drifts or fades elsewhere,** it picks places at most 64 px above the lowest wizard, and drifts back south when one walks below that. It is slower than they are, so its head can be under the bar for a moment; it casts no beams then.
 
 **Tombstones.** Eight. A pass of a beam over one takes about 1.2 s at 150 px. One of the Vigil's takes about 32 of its 100 health, so a stone hides you for three passes and falls in the fourth, near the end of the phase. One of the eight takes about 19, every 4 s, so a fresh stone lasts about one turn of them. Knell and the wizards wear them down too. **No stones left is no soft lock,** since every pattern can be walked. They don't come back.
 
 **Readability** (picture 10, four players casting):
 
 - It holds up. A wizard's frost bolts and the boss's borrowed ones have the same colours, and stay so (decision 15). What tells them apart is size, 12 px in radius against a wizard's 5, and pace: the boss's hang, a wizard's dart. The first playtest with four checks that this is enough.
-- The corner panels can cover the arena's corners, so nothing that matters stands there: no holding staff, no raised staff, no landing within 140×60 px of a corner of the arena.
+- Nothing that matters stands in the arena's corners: no holding staff, no raised staff, no landing within 140×60 px of one. A wizard sent there would lose sight of the boss.
 - Ring bolts are small. They are the thing to look at, so they are drawn at their true size and brighter than any mote near them.
 
 **For more players:**
@@ -312,12 +313,12 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY5** | The tombstone and the graveyard's decor | nothing |
 | **GY6** | A biome that borrows rooms | nothing |
 | **GY7** | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
-| **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: three at the sides to be raised, three on open floor to hold, the rest for the ring | GY5, GY6, GY7 |
+| **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7 |
 | **GY9** | The Mourner's body and look, the owner reviewing it alone | the owner's pick from the second round |
-| **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. Until GY13 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
+| **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
 | **GY11** | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
-| **GY13** | Moving: hovering, fading elsewhere, staying in view of those below | nothing |
+| **GY13** | Moving: hovering, fading elsewhere | nothing |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
@@ -340,6 +341,8 @@ Real: the ground, light, mist, tombstones and their cracks, every bolt and beam 
 - **05 to 11 were made before decision 14:** they show stand-in cards, with an even pace for the bolts and four beams in the Waking. The Waking now has eight. `12_waking_eight_beams.png` and `13_vigil_existing_cards.png` show the lists above, still with the first look
 - in 05 the second lane; in 08 the fade, the glows and the lines; in 09 the thin circle
 - the art is a first draft drawn by a script, not the final sprites
+
+The mock's shader and scripts are in `mock_source/` on that branch, for GY9 to start from.
 
 | Picture | Shows |
 | --- | --- |

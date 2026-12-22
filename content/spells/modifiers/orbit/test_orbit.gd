@@ -4,7 +4,9 @@ extends "res://tests/support/card_rig.gd"
 ## only how the carrier moves: one of whatever it carries, starting the way it would have gone, at
 ## the card's radius, turning by the card's drift plus the carrier's own speed over the radius, for
 ## the card's 3 s (`lifetime_base`, which Slow and Reach still stretch). No special rules: room walls
-## end a circling shot (ghost passes), the AI sees it, homing does nothing on it. A beam sweeps.
+## end a circling shot (ghost passes), the AI sees it, homing does nothing on it. A beam starts
+## on the circle, points straight out and goes round by itself (the owner, 2026-12-22).
+const World := preload("res://tests/support/card_rules_world.gd")
 ## Where the caster stands in these tests.
 const AT := Vector2(200.0, 200.0)
 
@@ -103,7 +105,7 @@ func test_it_turns_by_its_drift_plus_its_speed() -> void:
 
 func test_it_lasts_the_cards_time_and_slow_or_reach_stretch_it() -> void:
 	check(is_equal_approx(_compile_with(&"bolt", [&"orbit"]).lifetime, 3.0), "a bolt circles for 3 s")
-	check(is_equal_approx(_compile_with(&"beam", [&"orbit"]).lifetime, 3.0), "and a beam sweeps for 3 s, whatever its own life")
+	check(is_equal_approx(_compile_with(&"beam", [&"orbit"]).lifetime, 3.0), "and a beam goes round for 3 s, whatever its own life")
 	var slowed: float = _compile_with(&"bolt", [&"orbit", &"slow"]).lifetime
 	check(is_equal_approx(slowed, _compile_with(&"bolt", [&"slow", &"orbit"]).lifetime), "in any order")
 	check(slowed > 3.0, "slow stretches it (%.2f s)" % slowed)
@@ -200,34 +202,203 @@ func test_homing_does_nothing_on_it() -> void:
 	check(_compile_with(&"bolt", [&"homing"]).homing_range > 0.0, "a bolt alone homes")
 
 
-func test_a_beam_sweeps_round_its_caster() -> void:
-	_cast([&"orbit"], &"beam")
+## The live beams' rows, in the order they were cast.
+func _beams() -> Array[int]:
 	var beams: CarrierBeam = CarrierBeam.of(_spells)
-	check_equal(beams.beam_count(), 1, "one beam")
-	var first: Vector2 = (beams.beam_end(0) - beams.beam_origin(0)).normalized()
-	_tick(60, {0: AT})
-	check_equal(beams.beam_count(), 1, "still on after a second (it lasts the card's 3 s)")
-	var later: Vector2 = (beams.beam_end(0) - beams.beam_origin(0)).normalized()
-	var swept: float = absf(DMath.angle_to(first, later))
-	check(absf(swept - TAU / 3.0) < 0.1, "it swept a third of a turn in a second (%.2f rad)" % swept)
+	var rows: Array[int] = []
+	for at in beams.beam_slots():
+		if beams.beam_on(at):
+			rows.append(at)
+	return rows
 
 
-## The owner, watching the sheet: the sweep should turn the whole staff round the wizard, not
-## pivot the beam on the staff's tip. The beam starts from the staff's tip turned round the hand,
-## and the drawn staff turns with it (`StaffPoses.turn_staff`).
-func test_a_held_beam_turns_the_whole_staff_round_the_hand() -> void:
-	var tip := Vector2(14.0, 0.0)
-	_spells.set_aim(0, AT + tip, Vector2.RIGHT, AT)
-	_cast([&"orbit"], &"beam")
+## Which way live beam `at` points (radians).
+func _way_of(at: int) -> float:
 	var beams: CarrierBeam = CarrierBeam.of(_spells)
-	check(beams.beam_origin(0).is_equal_approx(AT + tip), "it starts at the staff's tip (%s)" % beams.beam_origin(0))
+	return DMath.angle(beams.beam_point(at, 1) - beams.beam_origin(at))
+
+
+## Live beam `at` starts on the circle round `centre` and points straight out from it.
+func _check_points_out(at: int, centre: Vector2, what: String) -> void:
+	var beams: CarrierBeam = CarrierBeam.of(_spells)
+	var out: Vector2 = beams.beam_origin(at) - centre
+	check(absf(out.length() - 36.0) < 0.01, "%s: it starts on the circle (%.2f px out)" % [what, out.length()])
+	check(absf(angle_difference(DMath.angle(out), _way_of(at))) < 0.001, "%s: pointing straight out" % what)
+
+
+## The beam cast by `player` with `modifiers` turns this many degrees in a second.
+func _degrees_a_second(modifiers: Array, player: int) -> float:
+	_cast(modifiers, &"beam", Vector2.RIGHT, player)
+	var at: int = _beams()[-1]
+	var before: float = _way_of(at)
+	_tick(30, _all())
+	return rad_to_deg(wrapf(_way_of(at) - before, 0.0, TAU)) * 2.0
+
+
+## The owner, 2026-12-22: "Currently it just turns the player, instead it should automatically rotate
+## around the caster".
+func test_a_beam_goes_round_its_caster_from_the_aim() -> void:
+	_cast([&"orbit"], &"beam", Vector2.DOWN)
+	check_equal(_beams().size(), 1, "one beam")
+	check(absf(angle_difference(_way_of(0), PI / 2.0)) < 0.001, "it starts the way it was cast")
+	_check_points_out(0, AT, "at the cast")
 	_tick(60, {0: AT})
-	var turned: float = TAU / 3.0
-	var want: Vector2 = AT + DMath.rotated(tip, turned)
-	check(beams.beam_origin(0).distance_to(want) < 0.5, "a second on, from the tip turned a third of a turn round the hand: %s, not %s" % [beams.beam_origin(0), want])
-	var way: Vector2 = (beams.beam_end(0) - beams.beam_origin(0)).normalized()
-	check(absf(DMath.angle_to(DMath.from_angle(turned), way)) < 0.05, "pointing straight out from the hand along the turned staff")
-	check(absf(_spells.poses().staff_pose(0).x - turned) < 0.05, "and the drawn staff turned as far (%.2f rad)" % _spells.poses().staff_pose(0).x)
+	check_equal(_beams().size(), 1, "still on after a second (it lasts the card's 3 s)")
+	check(absf(angle_difference(_way_of(0), PI / 2.0 + TAU / 3.0)) < 0.01, "a third of a turn on in a second")
+	_check_points_out(0, AT, "a second on")
+	var far: Vector2 = AT + Vector2(150.0, -80.0)
+	_tick(1, {0: far})
+	_check_points_out(0, far, "its caster teleported")
+
+
+func test_the_aim_does_not_move_a_circling_beam_after_the_cast() -> void:
+	for player in 2:
+		_spells.set_aim(player, _at(player) + Vector2(14.0, 0.0), Vector2.RIGHT, _at(player))
+		_cast([&"orbit"], &"beam", Vector2.RIGHT, player)
+	for step in 60:
+		# The second wizard aims all round the other way meanwhile.
+		var aim: Vector2 = DMath.from_angle(-0.2 * step)
+		_spells.set_aim(1, _at(1) + aim * 14.0, aim, _at(1))
+		_tick(1, _all())
+	var beams: Array[int] = _beams()
+	check(is_equal_approx(_way_of(beams[0]), _way_of(beams[1])), "both turned as far: %.3f and %.3f" % [_way_of(beams[0]), _way_of(beams[1])])
+	_check_points_out(beams[1], _at(1), "aiming elsewhere")
+
+
+func test_a_circling_beam_leaves_its_casters_staff_alone() -> void:
+	_spells.set_aim(0, AT + Vector2(14.0, 0.0), Vector2.RIGHT, AT)
+	_cast([&"orbit"], &"beam")
+	var turned: float = 0.0
+	for step in 60:
+		_tick(1, {0: AT})
+		turned = maxf(turned, absf(_spells.poses().staff_pose(0).x))
+	check(turned < 0.001, "the staff never turns (%.3f rad)" % turned)
+	check(_spells.poses().staff_pose_dir(0).is_zero_approx(), "and is free of the cast while the beam goes on: it follows the aim")
+	check_equal(_beams().size(), 1, "the beam is still on")
+	check_equal(_spells.cooldown_left(0, 0), 0.0, "and the staff may cast again")
+
+
+func test_speed_cards_turn_a_circling_beam() -> void:
+	var plain: float = _degrees_a_second([&"orbit"], 0)
+	var slow: float = _degrees_a_second([&"orbit", &"slow"], 1)
+	var slower: float = _degrees_a_second([&"slow", &"orbit", &"slow"], 2)
+	var faster: float = _degrees_a_second([&"orbit", &"faster"], 3)
+	check(absf(plain - 120.0) < 0.5, "a plain one turns 120 degrees a second (%.1f)" % plain)
+	check(absf(slow - 36.0) < 0.5, "a Slow one 36 (%.1f)" % slow)
+	check(absf(slower - 10.8) < 0.5, "two Slow, in any order, 10.8 (%.1f)" % slower)
+	check(absf(faster - 180.0) < 0.5, "a Faster one 180 (%.1f)" % faster)
+
+
+func test_each_copy_of_a_circling_beam_keeps_its_place() -> void:
+	for made: Array in [[&"nova", 8], [&"mirror", 2]]:
+		_spells.clear()
+		_cast([&"orbit", made[0]] if made[0] == &"nova" else [&"mirror", &"orbit"], &"beam")
+		for seconds in 2:
+			var ways: Array[float] = []
+			for at: int in _beams():
+				ways.append(wrapf(_way_of(at), 0.0, TAU))
+				_check_points_out(at, AT, "%s" % made[0])
+			ways.sort()
+			check_equal(ways.size(), made[1], "%s: its beams" % made[0])
+			for n in range(1, ways.size()):
+				check(absf(ways[n] - ways[n - 1] - TAU / float(made[1])) < 0.01, "%s: evenly round after %d s" % [made[0], seconds])
+			_tick(60, {0: AT})
+	_spells.clear()
+	_cast([&"orbit", &"plus_two"], &"beam")
+	var before: Array[float] = []
+	for at: int in _beams():
+		before.append(_way_of(at))
+	check_equal(before.size(), 3, "split makes three")
+	_tick(60, {0: AT})
+	for n in before.size():
+		check(absf(angle_difference(before[n] + TAU / 3.0, _way_of(_beams()[n]))) < 0.01, "each turned as far, its fan kept")
+
+
+func test_a_circling_beam_ends_quietly_with_its_caster_and_stays_on_while_held() -> void:
+	_cast([&"orbit"], &"beam")
+	_mgr.clear_anchor(0)
+	_tick(1)
+	check_equal(_beams().size(), 0, "down, or gone: no beam")
+	_cast([&"hold", &"orbit"], &"beam", Vector2.RIGHT, 1)
+	_tick(240, {1: _at(1)})
+	check_equal(_beams().size(), 1, "a held one goes on past its 3 s")
+	_check_points_out(_beams()[0], _at(1), "held")
+
+
+func test_a_wall_near_the_caster_cuts_a_circling_beam_and_ghost_passes() -> void:
+	# A wall between each caster and the circle, to the right.
+	var walls: Array[Rect2] = []
+	for player in 2:
+		walls.append(Rect2(_at(player).x + 16.0, _at(player).y - 32.0, 8.0, 64.0))
+	_mgr.set_walls(walls)
+	var beyond: Node2D = _target(_at(0) + Vector2(80.0, 0.0))
+	var ghosted: Node2D = _target(_at(1) + Vector2(80.0, 0.0))
+	_cast([&"orbit"], &"beam", Vector2.RIGHT, 0)
+	_cast([&"orbit", &"ghost"], &"beam", Vector2.RIGHT, 1)
+	check(not _hit_targets().has(beyond), "it does not start past the wall")
+	check(_hit_targets().has(ghosted), "a ghost one does")
+
+
+## As a payload it goes round what cast it: the shot as it flies, then where that ended.
+func test_a_circling_beam_goes_round_the_shot_that_cast_it() -> void:
+	_mgr.set_anchor(0, AT)
+	StaffKit.build(_spells, 0, 0, [&"timer", &"bolt", &"orbit", &"beam"] as Array[StringName])
+	check(_spells.cast_staff(0, 0, AT, Vector2.RIGHT, 100.0) != SpellsScript.REFUSED, "a timer bolt that casts one")
+	var bolt: int = -1
+	for step in 60:
+		_tick(1, {0: AT})
+		if not _beams().is_empty():
+			break
+	for slot in _mgr.get_cap():
+		if _mgr.is_alive(slot):
+			bolt = slot
+	check(bolt >= 0 and not _beams().is_empty(), "the bolt flies and has cast a beam")
+	if bolt < 0 or _beams().is_empty():
+		return
+	_tick(5, {0: AT})
+	# The runtime steps after the manager, so the beam is round where the bolt is now.
+	_check_points_out(_beams()[0], _mgr.get_position_of(bolt), "round the bolt")
+	_mgr.clear()
+	_tick(1, {0: AT})
+	var beams: CarrierBeam = CarrierBeam.of(_spells)
+	var left: Vector2 = beams.beam_origin(_beams()[0]) - DMath.from_angle(_way_of(_beams()[0])) * 36.0
+	_tick(30, {0: AT})
+	_check_points_out(_beams()[0], left, "round where the bolt ended")
+
+
+## A body that casts it (a totem) is what it goes round, not the wizard whose spell it is.
+func test_a_totems_circling_beam_goes_round_the_totem() -> void:
+	var shelf := own(World.Shelf.new()) as World.Shelf
+	shelf.base = _registry
+	var staff := StaffBase.new()
+	staff.id = &"orbit_test"
+	staff.slots = 16
+	staff.cooldown = 0.0
+	var world := World.new(root, shelf, staff)
+	var wizard: Actor = world.add_wizard([&"totem", &"orbit", &"beam"] as Array[StringName])
+	world.add_enemy(&"E", Vector2(150.0, 0.0))
+	world.press()
+	world.run(1.5, 1.5)
+	var totem: Actor = world.entities.body_of_kind(&"totem", wizard.id)
+	var beams: CarrierBeam = CarrierBeam.of(world.spells)
+	check(totem != null and beams.beam_count() > 0, "a totem stands and has cast a beam")
+	if totem != null:
+		for at in beams.beam_slots():
+			if beams.beam_on(at):
+				var far: float = beams.beam_origin(at).distance_to(world.projectiles.get_anchor(totem.id))
+				check(absf(far - 36.0) < 1.0, "round the totem (%.1f px from it)" % far)
+	world.free_all()
+
+
+## Under Skyfall it goes round its spot on the floor, none of it in the air.
+func test_a_falling_beam_circles_on_the_floor() -> void:
+	_cast([&"skyfall", &"orbit"], &"beam")
+	_tick(ceili(SpellLimits.SKYFALL_SECONDS / DT) + 30, {0: AT})
+	check_equal(_beams().size(), 1, "it has fallen")
+	if _beams().is_empty():
+		return
+	_check_points_out(_beams()[0], AT, "on the floor")
+	check(is_equal_approx(CarrierBeam.of(_spells).beam_reach(_beams()[0]), 240.0), "as long as ever")
 
 
 func test_wasted_on_what_never_leaves_the_body() -> void:

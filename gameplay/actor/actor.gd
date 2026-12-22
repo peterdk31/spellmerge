@@ -627,6 +627,12 @@ func enter_play(parent: Node, services: ActorServices = null) -> void:
 	TreeLater.add(parent, self)
 
 
+## Whether it is in the game: as `TreeLater.in_play`, and already while its components attach as it enters
+## play in the steps (`enter_play`).
+func is_in_play() -> bool:
+	return _entered_early or TreeLater.in_play(self)
+
+
 ## Added under `parent`, out of the tree (a world being built in the steps): no tree changes, so it is
 ## added as before, and set up as its parent enters the tree.
 func _join_out_of_tree(parent: Node) -> void:
@@ -2416,6 +2422,11 @@ func own_staffs() -> Array[StaffCards]:
 	if called_as != null and not called_as.staffs.is_empty():
 		return called_as.staffs
 	return data.staffs if data != null else ([] as Array[StaffCards])
+
+
+## The list of staffs it plays with now (`EnemyBase.entries_in`): its phase's, else the ones it came with.
+func staff_entries() -> Array[StaffCards]:
+	return data.entries_in(phases.current if phases != null else -1, own_staffs()) if data != null else ([] as Array[StaffCards])
 
 
 ## An enemy's coins into its own currency bag as it first comes (the owner, 2026-11-19: its data's

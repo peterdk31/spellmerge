@@ -65,10 +65,13 @@ extends Resource
 ## be used first. A relic with no plan is never used. A phase's profile gives its own, or none.
 @export var relic_plans: Array[RelicPlan] = []
 
-## Its attacks, made one after another in this order, then from the first again (graveyard GY10,
-## `AttackPlan`). A staff an attack names is cast by its attacks only; its behaviours press the others as
+## Its attacks, made one after another (graveyard GY10, `AttackPlan`), each drawn as the last one ends
+## (`AIAttackPlans.draw`): those not made for longest are likeliest, and none twice running. A staff an attack names is cast by its attacks only; its behaviours press the others as
 ## ever. Empty: its behaviours choose every cast (every enemy before this).
 @export var attack_plans: Array[AttackPlan] = []
+## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
+## less for one that presses harder the worse it fares (a share of it all the way down).
+@export_range(0.1, 1.0) var attack_pause_least: float = 1.0
 
 @export_group("Where in its room")
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
@@ -127,9 +130,21 @@ func place_problems(speed: float) -> PackedStringArray:
 	return found
 
 
-## What is wrong with its attack plans, one line each, for a body that holds `staffs`.
-func attack_plan_problems(staffs: Array[StaffCards]) -> PackedStringArray:
+## What is wrong with its attack plans, one line each, for a body whose list is `staffs`: the first `hands`
+## are on its hands, and any past them only an attack takes up.
+func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedStringArray:
 	var found := PackedStringArray()
+	if attack_plans.reduce(func(sum: int, plan: AttackPlan) -> int: return sum + int(plan != null and plan.opens), 0) > 1:
+		found.append("more than one attack plan opens.")
+	if not (attack_pause_least >= 0.1 and attack_pause_least <= 1.0):
+		found.append("attack_pause_least is %s; 0.1 to 1." % attack_pause_least)
+	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
+		if planned_staffs() & (1 << at) == 0:
+			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])
+	for at in staffs.size():
+		for other in at:
+			if staffs.size() > hands and staffs[at] != null and staffs[other] != null and staffs[at].staff == staffs[other].staff:
+				found.append("staffs %d and %d are one staff; told apart by it, each needs its own." % [other, at])
 	for at in attack_plans.size():
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)

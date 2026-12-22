@@ -336,10 +336,14 @@ var recover_time: float = 0.0
 ## How often it looked for a target (tests count it).
 var lookup_count: int = 0
 
-## Its attacks one after another (`AIProfile.attack_plans`, `AIAttackPlans`): which is under way or next,
-## and when (its `clock`) that is due.
-var attack_next: int = 0
+## Its attacks one after another (`AIProfile.attack_plans`, `AIAttackPlans`): which is under way or next
+## (-1: none drawn yet), and when (its `clock`) that is due.
+var attack_next: int = -1
 var attack_due: float = 0.0
+## Draws since each attack was last drawn, by its place in the profile's list.
+var attack_waits: PackedInt32Array = PackedInt32Array()
+## When (its `clock`) its attacks last held each hand's staff.
+var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
@@ -475,8 +479,7 @@ func reset() -> void:
 	_clear_plan()
 	_let_go()
 	chosen = -1
-	attack_next = 0
-	attack_due = clock
+	AIAttackPlans.restart(self)
 	for i in memo.size():
 		memo[i] = -INF
 
@@ -635,7 +638,7 @@ func _plan_of(relic: StringName) -> RelicPlan:
 ## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, it casts at
 ## all now, and no attack plan has the staff (`AIAttackPlans`).
 func _may_press(within: float, at: int) -> bool:
-	return casts_now() and profile.planned_staffs() & (1 << at) == 0 and actor.caster.cast_ready(within, at)
+	return casts_now() and not AIAttackPlans.has(self, at) and actor.caster.cast_ready(within, at)
 
 
 ## Its profile casts at all, and the quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
@@ -738,8 +741,7 @@ func transition(seconds: float, next: AIProfile) -> void:
 	if next != null:
 		profile = next
 	_let_go()
-	attack_next = 0
-	attack_due = clock
+	AIAttackPlans.restart(self)
 	state = State.TRANSITION
 	_state_left = seconds
 	_decide_now = true
@@ -1405,14 +1407,14 @@ func _read_staffs() -> void:
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
-		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1, actor.own_staffs()) if sense != null and actor.data != null else null
+		var entry: StaffCards = EnemyBase.entry_in(actor.staff_entries(), at, caster.staff_of(at)) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
 			# Nothing a fight may press: it gives no range band and is no strike.
 			continue
-		if profile.planned_staffs() & (1 << at) != 0:
+		if AIAttackPlans.has(self, at):
 			# An attack's own (`AIAttackPlans`), whatever the distance: no reason to walk nearer or off.
 			continue
 		if sense.moves_caster:
@@ -1758,8 +1760,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	var plan: AttackPlan = AIAttackPlans.current(self)
 	if _state_left <= 0.0 or not casts_now():
 		_let_go()
-		attack_next = (attack_next + 1) % profile.attack_plans.size()
-		attack_due = clock + plan.pause
+		AIAttackPlans.finish(self)
 		_attack_over()
 		return
 	if plan.follows and target != null:
@@ -1772,7 +1773,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now != Vector2.ZERO:
-		_locked_aim = _aim_for(_sense_of(AIAttackPlans.current(self).staffs[0]), now, _attack_lead)
+		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
 
 
 ## Lets go of every staff it holds down.
@@ -2185,6 +2186,11 @@ func _sense_of(at: int) -> CastSense:
 
 func _reaction() -> float:
 	return profile.reaction * (1.0 + REACTION_JITTER * (_roll() * 2.0 - 1.0))
+
+
+## `_roll`, for its parts kept in scripts of their own (`AIAttackPlans`).
+func next_roll() -> float:
+	return _roll()
 
 
 ## Its next roll in [0, 1), from its actor's sim (core/sim/sim.gd).

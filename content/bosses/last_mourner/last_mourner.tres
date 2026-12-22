@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=67 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=78 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://core/base/enemy_adds.gd" id="13_adds"]
 [ext_resource type="Script" path="res://core/base/music_track.gd" id="14_music"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="15_attack"]
+[ext_resource type="Script" path="res://core/base/boss_burial.gd" id="16_burial"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
@@ -100,6 +101,85 @@ lent_in = &"seep"
 lent_from = 300.0
 dims_in = &"dark"
 dims = 0.75
+
+[sub_resource type="Resource" id="Burial_eyes"]
+script = ExtResource("6_stage")
+id = &"eyes"
+from = 0.7
+to = 1.2
+cue = &"mourner_rest"
+
+[sub_resource type="Resource" id="Burial_cloak"]
+script = ExtResource("6_stage")
+id = &"cloak"
+from = 1.2
+to = 3.9
+cue = &"mourner_unravel"
+
+[sub_resource type="Resource" id="Burial_unwind"]
+script = ExtResource("6_stage")
+id = &"unwind"
+from = 1.5
+to = 3.0
+
+[sub_resource type="Resource" id="Burial_dark"]
+script = ExtResource("6_stage")
+id = &"dark"
+from = 0.5
+to = 5.4
+
+[sub_resource type="Resource" id="Burial_home"]
+script = ExtResource("6_stage")
+id = &"home"
+from = 2.0
+to = 4.7
+cue = &"mourner_return"
+
+[sub_resource type="Resource" id="Burial_light"]
+script = ExtResource("6_stage")
+id = &"light"
+from = 3.1
+to = 3.8
+cue = &"mourner_dim"
+
+[sub_resource type="Resource" id="Burial_open"]
+script = ExtResource("6_stage")
+id = &"open"
+from = 3.4
+to = 4.2
+cue = &"mourner_open"
+shake = 0.35
+
+[sub_resource type="Resource" id="Burial_staff"]
+script = ExtResource("6_stage")
+id = &"staff"
+from = 4.1
+to = 6.0
+cue = &"mourner_sink"
+shake = 0.42
+
+[sub_resource type="Resource" id="Burial_closed"]
+script = ExtResource("6_stage")
+id = &"closed"
+from = 6.15
+to = 6.2
+cue = &"mourner_closed"
+
+[sub_resource type="Resource" id="Resource_burial"]
+script = ExtResource("16_burial")
+seconds = 6.2
+stages = Array[ExtResource("6_stage")]([SubResource("Burial_eyes"), SubResource("Burial_cloak"), SubResource("Burial_unwind"), SubResource("Burial_dark"), SubResource("Burial_home"), SubResource("Burial_light"), SubResource("Burial_open"), SubResource("Burial_staff"), SubResource("Burial_closed")])
+accent = &"ice"
+ground = 30.0
+wisps_in = &"unwind"
+breaks_in = &"open"
+lent_in = &"home"
+lent_from = 300.0
+dims_in = &"dark"
+dims = 0.55
+leaves = &"tombstone_mourner"
+leaves_after = 8.3
+leaves_style = &"grave"
 
 [sub_resource type="Resource" id="Resource_intro"]
 script = ExtResource("7_intro")
@@ -532,6 +612,7 @@ boss = true
 lore = "Nobody buried it. It has a grave ready for you."
 boss_intro = SubResource("Resource_intro")
 entrance = SubResource("Resource_entrance")
+burial = SubResource("Resource_burial")
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
 profile = SubResource("Profile_mourner")

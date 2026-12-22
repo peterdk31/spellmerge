@@ -1507,6 +1507,26 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array, new_levels: A
 	_say_hands()
 
 
+## Hold `entry`'s staff on hand `hand` in place of the one there, as a phase puts its staffs on every hand
+## (`replace_hands`): the old one is gone, the new one has a full pool and is ready at once. For a body whose
+## list is longer than its hands (`AttackPlan`), its AI's to ask. Nothing for a hand it has not.
+func take_up(entry: StaffCards, hand: int) -> void:
+	var caster: Caster = actor.caster if actor != null else null
+	if entry == null or entry.staff == null or caster == null or hand < 0 or hand >= caster.staff_count or not _hand_in_step(hand):
+		return
+	if _hands[hand] != null:
+		var gone: ItemStack = _off_hand(hand)
+		_say_staff(gone.number)
+	var stack := ItemStack.of_staff(entry.staff, entry.cards)
+	stack.levels = stack.fit_levels(entry.levels)
+	stack.number = _next_number
+	_next_number += 1
+	_on_hand(stack, hand)
+	caster.make_ready(hand)
+	_say_staff(stack.number)
+	_say_hands()
+
+
 ## Lay staff `number` on the ground (off its hand first, with the mana it had), as the class doc
 ## says. A staff moves whole (the owner, 2026-12-21: "A staff should drop with the cards in it!",
 ## "Sigils should also drop with a staff. No special cases there either"): its cards and sigils stay

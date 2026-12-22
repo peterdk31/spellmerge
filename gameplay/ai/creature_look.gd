@@ -254,6 +254,10 @@ func sync() -> void:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
 
 
+func pushed() -> Vector2:
+	return _lift
+
+
 ## How high the body is off its rest this step (px, up is positive), for tests.
 func lift() -> float:
 	return -_lift.y

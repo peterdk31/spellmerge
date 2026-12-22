@@ -535,6 +535,10 @@ signal adds_requested(actor: int, adds: EnemyAdds, key: int, wave: bool)
 ## once and quietly (no death trigger, no rubble): it wakes (`EnemyAdds.At.PROPS`). Heard by feel, which
 ## fades its art out as the add rises.
 signal prop_woken(actor: int, prop: Node)
+## Sender: flow. The boss that was the actor `actor` died and is buried (`EnemyBase.burial`) at `at` (world
+## pixels), clear of what its room lays out. Told at Flow's step after its death. Heard by feel, whose drawing
+## of it goes down there.
+signal boss_buried(actor: int, at: Vector2)
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.

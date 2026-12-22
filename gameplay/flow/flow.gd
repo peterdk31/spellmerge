@@ -235,6 +235,10 @@ const SPAWN_REPEAT_OFFSET: Vector2 = Vector2(14.0, 14.0)
 const SPAWN_STACK_DEPTH: int = 3
 ## The spawn style (an id of content/spawn_styles) a prop an add leaves behind comes back in.
 const LEFT_STYLE: StringName = &"fade"
+## How far a grave keeps off the portal home's middle (px): the portal's half and its stone's.
+const GRAVE_OFF_PORTAL: float = 40.0
+## And off the place a boss's drops land round.
+const GRAVE_OFF_DROPS: float = 36.0
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
 ## Seconds from the last wizard going down until the room restarts (under 3).
 const RESTART_DELAY: float = 1.5
@@ -432,6 +436,8 @@ var party_map: PartyMap = PartyMap.new()
 ## The props the run stands in its rooms besides their layouts' (meta progression MP8: the folk's cage;
 ## `RunProps`, from the run area's `run_prop_placed`), each as its room is first entered.
 var run_props: RunProps = RunProps.new()
+## Where the bosses that are buried lie, and what is still to stand there (`EnemyBase.burial`).
+var graves: Graves = Graves.new()
 var _biome_reveal: int = 0
 ## The room kinds the party's map shows from a biome's start (their `RoomKind.shown_by` run stat above
 ## 0 as the run began: the perks Cartographer and Dowsing Rod, meta progression MP14), sorted.
@@ -569,6 +575,7 @@ func step(delta: float) -> void:
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
 		_step_entrances()
+		_step_graves(delta)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -1662,6 +1669,7 @@ func _on_player_left(player: int) -> void:
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
 	contents.forget(enemy)
 	_leave_prop(enemy as Actor)
+	_dig_grave(enemy as Actor)
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
@@ -2108,6 +2116,7 @@ func _forget_enemies() -> void:
 	adds_circles.clear()
 	bursts.clear()
 	entrances.clear()
+	graves.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -2298,6 +2307,103 @@ func _leave_prop(add: Actor) -> void:
 	if add.called_as.leaves_state != &"" and left.state_triggers != null and left.state_triggers.state_id() != add.called_as.leaves_state:
 		if not left.state_triggers.enter(add.called_as.leaves_state):
 			push_warning("Flow: the prop '%s' an add leaves has no state '%s'." % [add.woke_from.id, add.called_as.leaves_state])
+
+
+## The boss `boss` fell: its grave is where it lies, or as near as there is ground to walk round it, clear of
+## what the room lays out as it is cleared and of what the boss dropped (`Graves`). With no such ground near it
+## lies on the nearest there is, and nothing is left there.
+func _dig_grave(boss: Actor) -> void:
+	if boss == null or boss.data == null or boss.data.burial == null or world == null or projectiles == null or state == State.IDLE:
+		return
+	var grid: RoomGrid = projectiles.grid()
+	var died: Vector2 = Actor.place_of(boss)
+	var off: Array[Rect2] = _laid_out(boss.room)
+	off.append(Rect2(_world_local(BossBurial.beside(boss.data, died, grid)), Vector2.ZERO).grow(GRAVE_OFF_DROPS))
+	for row in graves.rooms.size():
+		off.append(Rect2(graves.places[row], Vector2.ZERO).grow(Graves.ROOM))
+	# What stands there covers what lies up behind it too.
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, boss.data.burial.leaves) as PropBase if registry != null and boss.data.burial.leaves != &"" else null
+	if data != null:
+		for n in off.size():
+			off[n] = off[n].grow_side(SIDE_BOTTOM, data.extent().size.y)
+	var is_clear: Callable = func(at: Vector2) -> bool:
+		return Graves.room_round(at, grid) and grid.line_clear(died, at) and SpecialPlaces.clear_of(_world_local(at), off)
+	var at: Vector2 = Graves.spot(died.floor(), is_clear)
+	var bare: bool = at == Vector2.INF
+	if bare:
+		at = grid.nearest_ground(died.floor(), boss.wall_radius()).floor()
+	graves.dig(boss.id, boss.room, _world_local(at), boss.data.burial, bare)
+
+
+## What lies, or will as it is cleared, on the floor of `room` (world-local boxes, grown by what a stone
+## there would cover): its players' rewards, its keys and the portal home.
+func _laid_out(room: int) -> Array[Rect2]:
+	var off: Array[Rect2] = []
+	if mode != MODE_RUN or biome.map == null or room < 0 or room >= biome.map.rooms():
+		return off
+	var kind: RoomKind = _kind_of(room)
+	if kind != null and kind.rewards != &"":
+		for spot: Vector2 in _reward_spots(room):
+			off.append(Rect2(spot, Vector2.ZERO).grow(SpecialPlaces.KEY_OFF_ITEM))
+	if locks.key_drops.has(room):
+		for spot: Vector2 in _key_spots(room, locks.key_drops.count(room)):
+			off.append(Rect2(spot, Vector2.ZERO).grow(SpecialPlaces.KEY_OFF_ITEM))
+	if gates.opens_home(room) or (world_joins.joins() > 0 and world_joins.last_gate_room() == room):
+		off.append(Rect2(_portal_middle(room), Vector2.ZERO).grow(GRAVE_OFF_PORTAL))
+	return off
+
+
+## The graves' step: each told once, then what it leaves stands as it is due, its room laid and awake and
+## nobody in its way.
+func _step_graves(delta: float) -> void:
+	for row in range(graves.rooms.size() - 1, -1, -1):
+		if graves.told[row] == 0:
+			graves.told[row] = 1
+			if events != null:
+				events.boss_buried.emit(graves.actors[row], _world_global(graves.places[row]))
+			if graves.props[row] == &"":
+				graves.remove(row)
+			continue
+		graves.left[row] = maxf(graves.left[row] - delta, 0.0)
+		if graves.left[row] <= 0.0 and _stand_on_grave(row):
+			graves.remove(row)
+
+
+## What the grave `row` leaves rises there. True when the row is done with.
+func _stand_on_grave(row: int) -> bool:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, graves.props[row]) as PropBase if registry != null else null
+	if data == null:
+		push_warning("Flow: the prop '%s' a grave leaves is not in the registry, so it does not stand." % graves.props[row])
+		return true
+	var room: int = graves.rooms[row]
+	if mode == MODE_RUN and room >= 0 and room < life.rooms() and not (laying.is_laid(room) and life.is_awake(room)):
+		return false
+	var feet: Vector2 = _world_global(graves.places[row])
+	if not _nobody_on(Rect2(feet + data.ground_rect().position, data.ground_rect().size)):
+		return false
+	var style: SpawnStyle = registry.get_resource(SpawnStyle.FOLDER, graves.styles[row]) as SpawnStyle
+	var stone := contents.stand_prop(world, data, graves.places[row], _places_for(room), _actor_services(), style if style != null else SpawnStyle.from_default()) as Actor
+	if stone != null:
+		stone.find_room()
+	return true
+
+
+## Whether no body stands in the way of `ground` (world pixels): one that can move near it, or another's solid
+## ground in it. What is walked over (rubble) is no hindrance.
+func _nobody_on(ground: Rect2) -> bool:
+	if actors == null:
+		return true
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var body := actors.node_of(_ids_scratch[n]) as Actor
+		if body == null or body.is_dying():
+			continue
+		if body.mover == null:
+			if projectiles != null and projectiles.grid().footprint_of(body.id).intersects(ground):
+				return false
+		elif not Graves.out_of_the_way(body.place(), body.wall_radius(), ground):
+			return false
+	return true
 
 
 ## As an add stood or went (or a call ended), every body that calls adds is told of its own: how many of
@@ -3483,14 +3589,19 @@ func _drop_keys(room: int) -> void:
 			count += 1
 	if count == 0:
 		return
+	locks.drop_keys(room, _key_spots(room, count))
+
+
+## Where `count` keys dropped in room `room` lie: each its own spot, clear of the room's things, then on the
+## nearest clear ground.
+func _key_spots(room: int, count: int) -> PackedVector2Array:
 	var places: RoomPlaces = biome.room_places(room)
 	var middle: Vector2 = biome.room_rect(room).get_center()
-	# Each key its own spot, clear of the room's things, then on the nearest clear ground.
 	var spots: PackedVector2Array = SpecialPlaces.key_spots(places, middle, SpecialPlaces.taken_by(_kind_of(room), places, middle), count)
 	if projectiles != null and world != null:
 		for at in spots.size():
 			spots[at] = _world_local(projectiles.grid().nearest_ground(_world_global(spots[at]), PORTAL_GROUND * 0.5))
-	locks.drop_keys(room, spots)
+	return spots
 
 
 ## Room `room`, cleared, opens the portal home on its floor (connected biomes CB7): at its zone

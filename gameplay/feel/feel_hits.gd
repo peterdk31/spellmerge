@@ -732,6 +732,9 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 	if enemy is Actor and (enemy as Actor).seen.is_gone():
 		# Faded out (`FadeAway`: an add whose boss died): there is nothing to see to break.
 		return feel._spectacle.body_source(art)
+	var source: int = feel._spectacle.body_source(art)
+	if _is_buried(enemy) and feel._burials.bury(enemy as Actor, _rest_transform(body, enemy), feel._leap_look.height_of(enemy as Actor)):
+		return source
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
 	elif body != null and keep >= 0:
@@ -741,6 +744,13 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 	elif body != null:
 		feel._spectacle.break_body(body, _rest_transform(body, enemy), preset.death_mote_kind, preset.death_mote_share, preset.death_mote_most, preset.death_mote_speed, preset.death_mote_up)
 	return feel._spectacle.body_source(art)
+
+
+## Whether the dead body `enemy` goes into the ground whole (`EnemyBase.burial`): not one that bursts
+## into pieces, nor one killed as it was coming apart (a vanish), whose pieces go on doing so.
+func _is_buried(enemy: Node) -> bool:
+	var actor := enemy as Actor
+	return actor != null and actor.data != null and actor.data.burial != null and feel._burials != null and not actor.seen.bursting() and (feel._fade_look == null or feel._fade_look.coming_apart(actor) == null)
 
 
 ## The kept death `at`'s break: what `break_body` reads of its sprite `body` (at its rest `to_world`),

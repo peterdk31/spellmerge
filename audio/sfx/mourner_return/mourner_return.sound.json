@@ -1,0 +1,145 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.7,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -12
+  },
+  {
+   "name": "one",
+   "source": "chime",
+   "pitch": 1396.9,
+   "ring": 0.8,
+   "gain": -1
+  },
+  {
+   "name": "two",
+   "source": "chime",
+   "pitch": 1174.7,
+   "ring": 0.8,
+   "start": 0.3,
+   "gain": -3
+  },
+  {
+   "name": "three",
+   "source": "chime",
+   "pitch": 880.0,
+   "ring": 0.8,
+   "start": 0.65,
+   "gain": -3
+  },
+  {
+   "name": "four",
+   "source": "chime",
+   "pitch": 698.5,
+   "ring": 0.8,
+   "start": 1.0,
+   "gain": -3
+  },
+  {
+   "name": "five",
+   "source": "chime",
+   "pitch": 659.3,
+   "ring": 0.8,
+   "start": 1.35,
+   "gain": -4
+  },
+  {
+   "name": "six",
+   "source": "chime",
+   "pitch": 587.3,
+   "ring": 0.8,
+   "start": 1.7,
+   "gain": -4
+  },
+  {
+   "name": "seven",
+   "source": "chime",
+   "pitch": 440.0,
+   "ring": 0.8,
+   "start": 2.05,
+   "gain": -4
+  },
+  {
+   "name": "sparks",
+   "source": "debris",
+   "material": "glass",
+   "pitch": {
+    "from": 2300,
+    "to": 3300
+   },
+   "count": 34,
+   "over": 1.9,
+   "bunch": 1.0,
+   "hardness": 0.45,
+   "ring": 0.12,
+   "gain": -6.5
+  },
+  {
+   "name": "first",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2700
+    ],
+    [
+     0.5,
+     1200
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.5
+   },
+   "gain": -6
+  },
+  {
+   "name": "second",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2400
+    ],
+    [
+     0.5,
+     1000
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.5
+   },
+   "gain": -7,
+   "start": 0.8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -7,
+ "notes": "The light goes home to the graves, the near ones first: the clean notes it came with, the other way round, stepping down through D minor, with sparks off them."
+}

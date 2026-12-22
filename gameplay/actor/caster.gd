@@ -1235,6 +1235,12 @@ func empty_hand(at: int) -> float:
 	return kept
 
 
+## Staff `at` may cast at once: no cooldown left.
+func make_ready(at: int) -> void:
+	if actor.spells != null and number >= 0:
+		actor.spells.ready_staff(number, at)
+
+
 ## Hold `new_staffs` (1-4, one per button; a null one falls back to `staff`, as in `hold_staffs`)
 ## with `new_cards` (card ids by slot, per staff) instead of the staffs it held: a boss's phase
 ## (`Phases`). Every button it is given holds its staff (none is an empty hand). Each pool starts
@@ -1264,8 +1270,7 @@ func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array, new_levels: 
 				cards.append(StringName(str(id)))
 		if at < staff_count:
 			set_staff(at, cards, new_levels[at] if at < new_levels.size() else PackedInt32Array())
-			if actor.spells != null and number >= 0:
-				actor.spells.ready_staff(number, at)
+			make_ready(at)
 		else:
 			_cards[at] = [] as Array[StringName]
 			_levels[at] = PackedInt32Array()

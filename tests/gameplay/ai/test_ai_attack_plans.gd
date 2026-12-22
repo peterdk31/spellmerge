@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A body's attacks one after another (graveyard GY10, `AttackPlan`, `AIAttackPlans`; gameplay/ai/README.md,
-## "Attacks in turn"): their order, seconds and pauses, two staffs at once, the aim held or following, what
-## warns of them, and what is wrong with a plan. And a staff that pours, whose rings turn as it says.
+## "Attacks in turn"): how the next is drawn, their seconds and pauses, a list longer than its hands, two staffs at once, the aim held or following, what
+## warns of them, and what is wrong with a plan.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const STEP: float = Fixture.STEP
@@ -36,6 +36,8 @@ func _enemy(many: int, plans: Array[AttackPlan], wind_up: float = 0.2) -> Actor:
 	profile.reaction = 0.05
 	profile.rest_scale = 0.0
 	profile.attack_plans = plans
+	if not plans.any(func(plan: AttackPlan) -> bool: return plan.opens):
+		plans[0].opens = true
 	var data: EnemyBase = Fixture.staffed([])
 	for at in many:
 		var entry: StaffCards = Fixture.staff_entry([&"bolt"], 1000.0, 1000.0, 0.1, wind_up)
@@ -47,6 +49,7 @@ func _enemy(many: int, plans: Array[AttackPlan], wind_up: float = 0.2) -> Actor:
 	check_equal(data.problems(), PackedStringArray(), "sound data")
 	var body: Actor = fx.imp(START, data)
 	Fixture.ai(body).brain.profile = profile
+	AIAttackPlans.restart(Fixture.ai(body).brain)
 	return body
 
 
@@ -66,7 +69,7 @@ func _held(body: Actor, ticks: int) -> PackedInt32Array:
 	return found
 
 
-func test_one_after_another_with_a_pause_then_from_the_first() -> void:
+func test_one_after_another_with_a_pause() -> void:
 	var body: Actor = _enemy(2, [_plan([0], 1.0, 0.5), _plan([1], 0.5, 0.5)] as Array[AttackPlan])
 	var seen: Array[Vector2i] = []
 	for bits: int in _held(body, roundi(4.4 / STEP)):
@@ -91,8 +94,11 @@ func test_it_stands_while_it_attacks_and_holds_its_line_or_follows() -> void:
 	for follows: bool in [false, true]:
 		before_each() if follows else null
 		var body: Actor = _enemy(1, [_plan([0], 1.5, 1.0, 0.0, follows)] as Array[AttackPlan])
-		while Fixture.ai(body).brain.state != AIBrain.State.ATTACK:
+		for i in roundi(3.0 / STEP):
+			if Fixture.ai(body).brain.state == AIBrain.State.ATTACK:
+				break
 			_tick(body)
+		check_equal(Fixture.ai(body).brain.state, AIBrain.State.ATTACK, "it attacks")
 		var from: Vector2 = body.place()
 		var line: Vector2 = body.aim
 		fx.players[0].set_local_place(from + Vector2(100.0, 0.0))
@@ -149,6 +155,99 @@ func test_a_new_phase_starts_its_own_attacks_and_lets_go() -> void:
 	check(_held(body, roundi(1.0 / STEP)).has(2), "then the new phase's first")
 
 
+## The owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted towards attack that have
+## not been used yet", and a set opening.
+func test_the_next_is_drawn_and_all_come_round() -> void:
+	var plans: Array[AttackPlan] = []
+	for at in 6:
+		plans.append(_plan([at % 4], 1.0, 1.0))
+	plans[2].opens = true
+	var found: PackedInt32Array = []
+	var body: Actor = _enemy(4, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	check_equal(brain.attack_next, 2, "the one that opens is first")
+	for n in 300:
+		found.append(brain.attack_next)
+		AIAttackPlans.draw(brain)
+	var orders: Dictionary[int, bool] = {}
+	for n in range(1, found.size()):
+		check(found[n] != found[n - 1], "never the same twice running (draw %d)" % n)
+		if n % 6 == 0:
+			orders[hash(found.slice(n - 6, n))] = true
+	check(orders.size() > 20, "in no set order: %d of 49" % orders.size())
+	for at in 6:
+		var last: int = -1
+		for n in found.size():
+			if found[n] == at:
+				check(n - last <= 6 + 3 + 6, "attack %d after %d draws" % [at, n - last])
+				last = n
+		check(absi(found.count(at) - 50) <= 12, "attack %d %d times of 300" % [at, found.count(at)])
+
+
+func test_a_heavier_one_and_one_that_leans_come_more() -> void:
+	var plans: Array[AttackPlan] = []
+	for at in 4:
+		plans.append(_plan([at], 1.0, 1.0))
+	plans[1].far_lean = 1.0
+	plans[2].far_lean = -1.0
+	var body: Actor = _enemy(4, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	for far: bool in [true, false]:
+		fx.players[0].set_local_place(START + Vector2(300.0 if far else 30.0, 0.0))
+		check_equal(AIAttackPlans.far_share(brain), 1.0 if far else 0.0, "how far they stand")
+		var found := PackedInt32Array()
+		for n in 400:
+			AIAttackPlans.draw(brain)
+			found.append(brain.attack_next)
+		var leant: int = found.count(1) - found.count(2)
+		check(leant > 15 if far else leant < -15, "far %s: %d and %d" % [far, found.count(1), found.count(2)])
+		check(mini(found.count(1), found.count(2)) > 40, "a lean, no rule")
+
+
+## The owner, 2026-12-22: the pauses get shorter as its health falls, with a floor.
+func test_its_pauses_shorten_as_its_health_falls() -> void:
+	var body: Actor = _enemy(2, [_plan([0], 1.0, 2.0), _plan([1], 1.0, 2.0)] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	check_equal(AIAttackPlans.pause_after(brain, brain.profile.attack_plans[0]), 2.0, "whole at full health")
+	brain.profile.attack_pause_least = 0.5
+	body.health.health = body.health.max_health * 0.5
+	check(is_equal_approx(AIAttackPlans.pause_after(brain, brain.profile.attack_plans[0]), 1.5), "less at half")
+	body.health.health = 0.0
+	check(is_equal_approx(AIAttackPlans.pause_after(brain, brain.profile.attack_plans[0]), 1.0), "never under its floor")
+
+
+## A list longer than a body's hands: each attack's staffs are taken onto the hands unused for longest.
+func test_a_list_longer_than_its_hands() -> void:
+	var plans: Array[AttackPlan] = []
+	for at in 3:
+		plans.append(_plan([at * 2, at * 2 + 1], 0.5, 0.3))
+	var body: Actor = _enemy(6, plans)
+	var brain: AIBrain = Fixture.ai(body).brain
+	check_equal(body.caster.staff_count, 4, "four hands")
+	var seen: Dictionary[int, bool] = {}
+	var before := PackedInt32Array()
+	var casts: int = 0
+	for i in roundi(8.0 / STEP):
+		var was: AIBrain.State = brain.state
+		var shots: int = fx.projectiles.get_count()
+		_tick(body)
+		casts += maxi(fx.projectiles.get_count() - shots, 0)
+		if brain.state != AIBrain.State.ATTACK or was == AIBrain.State.ATTACK:
+			continue
+		var plan: AttackPlan = AIAttackPlans.current(brain)
+		var hands := PackedInt32Array()
+		for at: int in plan.staffs:
+			seen[at] = true
+			var hand: int = AIAttackPlans.hand_of(brain, at)
+			check(hand >= 0, "staff %d is on a hand" % at)
+			check(not before.has(hand), "not on one the attack before just used")
+			check_equal(body.inventory.hands()[hand] >= 0, true, "its inventory holds it too")
+			hands.append(hand)
+		before = hands
+	check_equal(seen.size(), 6, "every staff cast: %s" % [seen.keys()])
+	check(casts > 6, "and they do: %d" % casts)
+
+
 func test_a_plan_says_what_is_wrong_with_it() -> void:
 	check_equal(_plan([0, 1], 5.0, 1.0, 1.0).problems(2, false).size(), 0, "sound")
 	for row: Array in [[_plan([], 5.0, 1.0), "no staff"], [_plan([2], 5.0, 1.0), "a staff it has not"], [_plan([0, 0], 5.0, 1.0), "one twice"], [_plan([0], 0.0, 1.0), "no time"], [_plan([0], 5.0, -1.0), "a pause below 0"], [_plan([0, 1], 1.0, 1.0, 1.0), "a second that never starts"]]:
@@ -161,3 +260,11 @@ func test_a_plan_says_what_is_wrong_with_it() -> void:
 	data.profile = AIProfile.new()
 	data.profile.attack_plans = [_plan([3], 5.0, 1.0)] as Array[AttackPlan]
 	check_equal(data.problems().size(), 1, "the enemy's data tells it: %s" % data.problems())
+	data = Fixture.staffed([[&"bolt"], [&"bolt"], [&"bolt"], [&"bolt"], [&"bolt"]])
+	check_equal(data.problems().size(), 1, "five staffs and no attacks: %s" % data.problems())
+	data.profile = AIProfile.new()
+	data.profile.attack_plans = [_plan([0], 5.0, 1.0)] as Array[AttackPlan]
+	check_equal(data.problems().size(), 1, "a fifth no attack takes up: %s" % data.problems())
+	data.profile = AIProfile.new()
+	data.profile.attack_plans = [_plan([4], 5.0, 1.0)] as Array[AttackPlan]
+	check_equal(data.problems(), PackedStringArray(), "sound")

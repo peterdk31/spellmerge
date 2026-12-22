@@ -76,13 +76,15 @@ var beaming: bool = false
 ## How far it has faded away, as its fade says and eased no further (0 here, 1 gone; `BodyView.fade_shown`).
 ## The body is drawn coming apart already (gameplay/feel/fade_look.gd), but for a body of light, which does so itself.
 var faded: float = 0.0
-## How it comes in, and how many seconds into that it is (`BossEntrance`; null: it stands).
-var entrance: BossEntrance = null
+## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
+var passage: GroundPassage = null
 var into: float = 0.0
 ## The floor's line under it (the world's y), for what comes up out of the ground.
 var floor_y: float = 0.0
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
+## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
+const FLINCH: float = 0.25
 
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
@@ -151,13 +153,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 			target = cast_dir.normalized() * LUNGE
 		Pose.TRANSITION:
 			target = Vector2.ZERO
-	# The spring, stepped in parts no longer than 1/60 s, so a long frame does not blow it up.
-	var left: float = delta
-	while left > 0.0:
-		var dt: float = minf(left, 1.0 / 60.0)
-		_drive_speed += ((target - drive) * SPRING - _drive_speed * DAMPING) * dt
-		drive += _drive_speed * dt
-		left -= dt
+	_spring(target, delta)
 	_last_at = actor.global_position
 	_last_velocity = velocity
 	_last_dashing = dashing
@@ -165,21 +161,49 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_has_last = true
 
 
-## How much of what comes in the entrance's stage `stage` has come (0 to 1; 1 for a body that stands).
+## The drive's spring toward `target`, stepped in parts no longer than 1/60 s, so a long frame does not
+## blow it up.
+func _spring(target: Vector2, delta: float) -> void:
+	var left: float = delta
+	while left > 0.0:
+		var dt: float = minf(left, 1.0 / 60.0)
+		_drive_speed += ((target - drive) * SPRING - _drive_speed * DAMPING) * dt
+		drive += _drive_speed * dt
+		left -= dt
+
+
+## How much of what comes or goes in the stage `stage` is there (0 to 1; 1 for a body that stands).
 func came(stage: StringName) -> float:
-	return entrance.came(stage, into) if entrance != null else 1.0
+	return passage.came(stage, into) if passage != null else 1.0
 
 
-## How freely what came in the stage `stage` floats by now (`BossEntrance.loosened`; 1 for a body that
-## stands).
+## How freely what comes or goes in the stage `stage` floats by now (`GroundPassage.loosened`; 1 for a
+## body that stands).
 func loosened(stage: StringName) -> float:
-	return entrance.loosened(stage, into) if entrance != null else 1.0
+	return passage.loosened(stage, into) if passage != null else 1.0
+
+
+## A dead body's step (`burial`, `seconds` into it, over the floor's line `floor_line`): it does nothing
+## any more, and what it did as it died lets go, eased.
+func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float) -> void:
+	passage = burial
+	into = seconds
+	floor_y = floor_line
+	pose = Pose.HURT if seconds < FLINCH else Pose.IDLE
+	progress = 0.0
+	beaming = false
+	time += delta
+	wall_left = maxf(wall_left - delta, 0.0)
+	daze = move_toward(daze, 0.0, DAZE_RATE * delta)
+	faded = move_toward(faded, 0.0, DAZE_RATE * delta)
+	going = move_toward(going, 0.0, GOING_RATE * delta)
+	_spring(Vector2.ZERO, delta)
 
 
 func _read_entrance(actor: Actor, seen: BodyView) -> void:
-	entrance = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
-	if entrance != null:
-		into = seen.spawn_share() * entrance.seconds
+	passage = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
+	if passage != null:
+		into = seen.spawn_share() * passage.seconds
 		floor_y = BodyView.drawn_of(actor).y
 
 

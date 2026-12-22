@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:87e9949001f57eb5c53ad5090f43d5318826948c736da4cf12339edf633ed052",
-			"audio_hash": "sha256:aca9c70b197f07ac4c1fd26352c2c05a8e66f25b3cc31f68024f06c0e83150e2",
+			"recipe_hash": "sha256:dd7838fa1c503f5a54fe37ad393de5953a312cadf038f415ed8f5e337d34bf65",
+			"audio_hash": "sha256:e98941a0e4502d5b3707dc67cf241bc0989701abfbbe442c2526910ad4637f05",
 			"loudness": -39.0,
-			"peak": -17.0
+			"peak": -11.6
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:87e9949001f57eb5c53ad5090f43d5318826948c736da4cf12339edf633ed052",
-			"audio_hash": "sha256:1a14f41d6c5c4c492bc65d006dbacd4b613c12603e8d0210b8d92a4b0466ed20",
+			"recipe_hash": "sha256:dd7838fa1c503f5a54fe37ad393de5953a312cadf038f415ed8f5e337d34bf65",
+			"audio_hash": "sha256:02fdf7d6bb363fa607a0e3bb39b6239f9773c43f9724154d28bfc371698d74db",
 			"loudness": -39.0,
-			"peak": -17.3
+			"peak": -13.3
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:87e9949001f57eb5c53ad5090f43d5318826948c736da4cf12339edf633ed052",
-			"audio_hash": "sha256:3d3b6f754151fdf6558e05a734f5b9afe6b082e26dbfa196bcfa5d36d139b3d8",
+			"recipe_hash": "sha256:dd7838fa1c503f5a54fe37ad393de5953a312cadf038f415ed8f5e337d34bf65",
+			"audio_hash": "sha256:b74e2dd96263a730f195056a33859a8c95a41d430c2e3aef602d9bb6ca675df2",
 			"loudness": -39.0,
-			"peak": -17.4
+			"peak": -12.6
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:87e9949001f57eb5c53ad5090f43d5318826948c736da4cf12339edf633ed052",
-			"audio_hash": "sha256:c7ba1441ab16214f64e37c7f95af6b600b4126ea05c0239dac64dd6f090e860d",
+			"recipe_hash": "sha256:dd7838fa1c503f5a54fe37ad393de5953a312cadf038f415ed8f5e337d34bf65",
+			"audio_hash": "sha256:e328b67a13cd9b706496f22bd4a14abeb8fda26284650b2bb3cf1bccd72e371d",
 			"loudness": -39.0,
-			"peak": -17.1
+			"peak": -13.8
 		}
 	]
 }

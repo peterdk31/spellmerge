@@ -1,35 +1,54 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 26
- },
- "layers": [
-  {
-   "source": "impact",
-   "weight": 1,
-   "size": 0.88
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.24,
-  "mix": -15
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 30
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -5,
- "notes": "The Hammer comes down flat: the heavy hit at its largest."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 809
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 800,
+				"to": 6000
+			},
+			"last": 0.011,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 138,
+			"ring": 0.17
+		},
+		{
+			"name": "stone",
+			"source": "body",
+			"material": "stone",
+			"pitch": 380,
+			"ring": 0.5,
+			"hardness": 0.8,
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.2,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 11
+	},
+	"gain": -5,
+	"notes": "The hammer lands flat: the longest crack of any weapon and the most weight, with the stone under it knocked once."
 }

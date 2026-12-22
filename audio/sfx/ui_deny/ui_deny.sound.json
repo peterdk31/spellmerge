@@ -1,89 +1,56 @@
 {
- "version": 2,
- "kind": "ui",
- "family": "ui",
- "seconds": 0.28,
- "vary": {
-  "pitch": 0.02,
-  "time": 0,
-  "seed": 1102
- },
- "layers": [
-  {
-   "name": "door",
-   "source": "body",
-   "material": "wood",
-   "pitch": 146,
-   "hardness": 0.36,
-   "ring": 0.12
-  },
-  {
-   "name": "weight",
-   "source": "push",
-   "from": 108,
-   "to": 74,
-   "fall": 0.01,
-   "ring": 0.08,
-   "rough": 0.25,
-   "gain": -4
-  },
-  {
-   "name": "bar",
-   "source": "body",
-   "material": "iron",
-   "pitch": 232,
-   "hardness": 0.27,
-   "ring": 0.07,
-   "start": 0.012,
-   "gain": -7
-  },
-  {
-   "name": "again",
-   "source": "body",
-   "material": "wood",
-   "pitch": 134,
-   "hardness": 0.32,
-   "ring": 0.1,
-   "start": 0.092,
-   "gain": -3
-  },
-  {
-   "name": "still",
-   "source": "push",
-   "from": 98,
-   "to": 68,
-   "fall": 0.01,
-   "ring": 0.07,
-   "rough": 0.25,
-   "start": 0.092,
-   "gain": -8
-  },
-  {
-   "name": "bar_again",
-   "source": "body",
-   "material": "iron",
-   "pitch": 218,
-   "hardness": 0.24,
-   "ring": 0.05,
-   "start": 0.101,
-   "gain": -12
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.18,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 58
-   }
-  ],
-  "drive": 3,
-  "limit": 9
- },
- "gain": -3.5,
- "notes": "A refusal: a barred door tried. It gives a finger's width, knocks on its bar twice and stays shut. 3.5 dB under its family, as the choice is."
+	"version": 2,
+	"kind": "ui",
+	"family": "ui",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.03,
+		"seed": 1102
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.0025,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 310,
+			"ring": 0.12,
+			"gain": 0
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.0025,
+			"gain": -5,
+			"start": 0.085
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 290,
+			"ring": 0.12,
+			"gain": -2,
+			"start": 0.085
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 120
+			}
+		],
+		"limit": 10
+	},
+	"gain": -3.5,
+	"notes": "A refusal: two dull little knocks on a door that stays shut."
 }

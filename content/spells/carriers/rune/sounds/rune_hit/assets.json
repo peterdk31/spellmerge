@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
-			"audio_hash": "sha256:62bc6dff8f1e2ea9f0d24e74ec324db19395d6f9ff13f4a88f9550ba7b50f9a5",
+			"recipe_hash": "sha256:90c64c4671769537631a65c28d58071027bf145c1bd604b9e1e12f2dd8c6c532",
+			"audio_hash": "sha256:122177ba947065a8b96e4c037c375f6a94c0e5555e311a0dd5d34e2ca03d293c",
 			"loudness": -31.0,
-			"peak": -12.7
+			"peak": -11.3
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
-			"audio_hash": "sha256:c68f1958b2dbf64c634c850775f87b7e76ad53bb4961224bf54e5d7679fb860b",
+			"recipe_hash": "sha256:90c64c4671769537631a65c28d58071027bf145c1bd604b9e1e12f2dd8c6c532",
+			"audio_hash": "sha256:163ae3cf502403844e2ae92e2963e5891c5d09d1573caf8166fd6a5234179db3",
 			"loudness": -31.0,
-			"peak": -13.3
+			"peak": -11.1
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
-			"audio_hash": "sha256:c07f603f4d40e897bbecd3b75d572d29aeabc88a8cdd0453f5e8834003583e65",
+			"recipe_hash": "sha256:90c64c4671769537631a65c28d58071027bf145c1bd604b9e1e12f2dd8c6c532",
+			"audio_hash": "sha256:2fb37b263e33edbe6a513fa6e914f3fdffde38e329fefe8a90a5d23f860eb9af",
 			"loudness": -31.0,
-			"peak": -14.2
+			"peak": -10.6
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
-			"audio_hash": "sha256:22e142e151cbfcd92aebb0dc1a148b47ed9bec29b19317bcb8aa0ee64545d5ee",
+			"recipe_hash": "sha256:90c64c4671769537631a65c28d58071027bf145c1bd604b9e1e12f2dd8c6c532",
+			"audio_hash": "sha256:cbbd99db52f7e48ed25d1798127b167cbf81adf1d24ff4eb81b143db614742fb",
 			"loudness": -31.0,
-			"peak": -14.9
+			"peak": -11.3
 		}
 	]
 }

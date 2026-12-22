@@ -200,7 +200,7 @@
   },
   "strain": {
    "bars": 8,
-   "notes": "They strain against the cord, choir and horns a step higher every bar, over half as many stamps.",
+   "notes": "They strain against the cord, choir and horns climbing to their top in the seventh bar, over slower stamps that quicken at the end.",
    "parts": {
     "low": "f F1:0.5a F1:0.5s C2:0.5s F1:0.5a F1:0.5s C2:0.5s F2:0.5a C2:0.5s | G1:0.5a G1:0.5s D2:0.5s G1:0.5a G1:0.5s D2:0.5s G2:0.5a D2:0.5s | A1:0.5a A1:0.5s E2:0.5s A1:0.5a A1:0.5s E2:0.5s A2:0.5a E2:0.5s | A1:0.5a A1:0.5s E2:0.5s A1:0.5a A1:0.5s E2:0.5s A2:0.5a E2:0.5s | F1:0.5a F1:0.5s C2:0.5s F1:0.5a F1:0.5s C2:0.5s F2:0.5a C2:0.5s | D2:0.5a D2:0.5s A2:0.5s D2:0.5a D2:0.5s A2:0.5s D3:0.5a A2:0.5s | Bb1:0.5a Bb1:0.5s F2:0.5s Bb1:0.5a Bb1:0.5s F2:0.5s Bb2:0.5a F2:0.5s | E2:0.5a E2:0.5s B2:0.5s E2:0.5a E2:0.5s B2:0.5s E3:0.5a B2:0.5s",
     "deep": "f F1:1.5a F1:1.5a F1:1a | G1:1.5a G1:1.5a G1:1a | A1:1.5a A1:1.5a A1:1a | A1:1.5a A1:1.5a A1:1a | F1:1.5a F1:1.5a F1:1a | D2:1.5a D2:1.5a D2:1a | Bb1:1.5a Bb1:1.5a Bb1:1a | E2:1.5a E2:1.5a E2:1a",
@@ -229,7 +229,7 @@
   },
   "hush": {
    "bars": 8,
-   "notes": "One left alone: a cello has the tune, over far strings and a drum like a heart. When the cord is cut, the frost sings the free tune here.",
+   "notes": "One left alone: a cello has the tune, over far strings and a drum like a heart. When the cord is cut, a high voice of the choir sings the free tune here.",
    "parts": {
     "cello": "mf < A3:1.5 C4:1.5 B3:1 | A3:1 E3:1 A3:2 | A3:1.5 C4:1.5 D4:1 | E4:2 C4:2 f | > F4:1.5 E4:1.5 D4:1 | E4:1 C4:1 A3:2 | D4:1.5 C4:1.5 Bb3:1 | B3:2 G#3:2 mp",
     "deep": "mp A1:4 | A1:4 | F1:4 | C2:4 | D2:4 | A1:4 | Bb1:4 | E2:4",
@@ -363,5 +363,5 @@
   },
   "drive": 2
  },
- "notes": "The Bound Three, two stacked layers, A minor in four (three, three and two) at 128 beats a minute, 72 bars round. The tune is a small turn, A C B, three voices tied in one step; in the middle low brass, horns and violas each pull their own way with it and are dragged back, then they climb against the cord, and one cello is left alone before the storm. The second layer flings the same notes wide, in time with the first, about 5 LU louder together."
+ "notes": "The Bound Three, two stacked layers, A minor in four (three, three and two) at 128 beats a minute, 72 bars round. The tune is a small turn, A C B, three voices tied in one step; in the middle low brass, horns and violas each pull their own way with it and are dragged back, then they climb against the cord, and one cello is left alone before the storm. The second layer flings the same notes wide, in time with the first, about 4 LU louder together."
 }

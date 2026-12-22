@@ -128,6 +128,8 @@ func test_a_seeded_spread_of_rooms() -> void:
 			walls.append_array([Rect2(box.position, Vector2(box.size.x, 16.0)), Rect2(box.position + Vector2(0.0, box.size.y - 16.0), Vector2(box.size.x, 16.0)), Rect2(box.position, Vector2(16.0, box.size.y)), Rect2(box.position + Vector2(box.size.x - 16.0, 0.0), Vector2(16.0, box.size.y))])
 			points.append(box.get_center())
 		_compare(_manager(size, walls, holes, feet), rng, points, size, "seeded room %d" % n)
+		# A hovering body's ways (graveyard GY13): over the props' ground, round the walls and holes.
+		_compare(_manager(size, walls, holes, feet), rng, points, size, "seeded room %d, hovering" % n, true)
 	if _native():
 		check(_found > 0 and _none > 0 and _cut > 0, "ways found (%d), none (%d) and searches cut at MOST_CELLS (%d) are all compared" % [_found, _none, _cut])
 
@@ -163,7 +165,7 @@ func _manager(size: Vector2, walls: Array[Rect2], holes: Array[Rect2], feet: Arr
 
 ## Asks from each of `points` and POINTS seeded ones to GOALS others among them in `size` (some off the ground), the
 ## GDScript then the kernel, and checks their answers are the same to the bit.
-func _compare(mgr: ProjectileManagerScript, rng: RandomNumberGenerator, points: PackedVector2Array, size: Vector2, what: String) -> void:
+func _compare(mgr: ProjectileManagerScript, rng: RandomNumberGenerator, points: PackedVector2Array, size: Vector2, what: String, hovers: bool = false) -> void:
 	var asked: PackedVector2Array = points.duplicate()
 	for p in POINTS:
 		asked.append(Vector2(rng.randf_range(-48.0, size.x + 48.0), rng.randf_range(-48.0, size.y + 48.0)))
@@ -176,11 +178,11 @@ func _compare(mgr: ProjectileManagerScript, rng: RandomNumberGenerator, points: 
 			if a == b:
 				continue
 			AIWays.use_native(false)
-			var twin: Array = _ask(mgr, asked[a], asked[b])
+			var twin: Array = _ask(mgr, asked[a], asked[b], hovers)
 			if not native:
 				continue
 			AIWays.use_native(true)
-			var kernel: Array = _ask(mgr, asked[a], asked[b])
+			var kernel: Array = _ask(mgr, asked[a], asked[b], hovers)
 			if var_to_bytes(kernel) != var_to_bytes(twin):
 				differ.append("%s to %s: kernel %s, GDScript %s" % [asked[a], asked[b], kernel, twin])
 			elif (twin[0] as Vector2) != Vector2.INF:
@@ -193,8 +195,8 @@ func _compare(mgr: ProjectileManagerScript, rng: RandomNumberGenerator, points: 
 
 
 ## One ask's answer: the point, the cells looked at, and the way found (empty for none).
-func _ask(mgr: ProjectileManagerScript, from: Vector2, goal: Vector2) -> Array:
-	var point: Vector2 = AIWays.toward(mgr, from, goal, RADIUS)
+func _ask(mgr: ProjectileManagerScript, from: Vector2, goal: Vector2, hovers: bool = false) -> Array:
+	var point: Vector2 = AIWays.toward(mgr, from, goal, RADIUS, PackedInt32Array(), 0, 0.0, Vector2.ZERO, hovers)
 	var way: PackedInt32Array = PackedInt32Array()
 	if point != Vector2.INF and AIWays._shared != null:
 		way = AIWays._shared._path.slice(0, AIWays._shared._path_count)

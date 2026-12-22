@@ -379,9 +379,20 @@ func step(now: float, pool: MotesScript, table: ActorsScript, projectiles: Proje
 			continue
 		shown += 1
 		if kind >= 0:
-			_write(s, close, kind)
+			_write(s, close, kind, _shows(s, table, delta))
 	rows_written = _placed.rows
 	_placed.finish()
+
+
+## How much of shell `s` shows, 0 to 1: as much as the body it guards (one that fades out loses its
+## motes one by one, `FadeAway`). While that is gone its barrier's time stands, so the shell's does.
+func _shows(s: int, table: ActorsScript, delta: float) -> float:
+	var body: Actor = table.view.node_of(_id[s]) as Actor if _on[s] == ON_ACTOR and _id[s] >= 0 and table != null else null
+	if body == null:
+		return 1.0
+	if body.seen.is_gone():
+		_ends[s] += delta
+	return body.seen.fade_shown()
 
 
 ## Shell `s` moved to where what it guards is now. False when it should go quietly (an actor gone).
@@ -406,7 +417,7 @@ func _follow(s: int, table: ActorsScript, shots: ShotView) -> bool:
 
 
 ## Shell `s`'s motes, placed.
-func _write(s: int, close: float, kind: int) -> void:
+func _write(s: int, close: float, kind: int, shows: float = 1.0) -> void:
 	var first: int = s * MOST_MOTES
 	var count: int = _count[s]
 	if count == 0:
@@ -442,6 +453,8 @@ func _write(s: int, close: float, kind: int) -> void:
 			shade_age = 0.0
 		if fade >= 0.0:
 			shade_age = lerpf(shade_age, FADED_AGE, clampf(fade, 0.0, 1.0))
+		if phase / TAU >= shows:
+			continue
 		_placed.put(p, kind, source, core, shade_age, phase / TAU, ROW_LIFE)
 	_radius[s] = radius
 	_half[s] = half

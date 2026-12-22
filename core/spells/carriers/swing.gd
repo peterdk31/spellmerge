@@ -147,6 +147,13 @@ func end_actor(actor: int) -> void:
 			_end_swing(at, false)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _sw_on.size():
+		if _sw_on[at] != 0 and _sw_actor[at] == actor:
+			return true
+	return false
+
+
 ## Where the tip of swing `at` is now, while it is the swing born `born` (a live carrier's place,
 ## for its timer and `on hurt` payloads); INF once it has ended.
 func tip_of(at: int, born: int) -> Vector2:

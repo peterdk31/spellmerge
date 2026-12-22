@@ -75,7 +75,7 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		if body != null and not out:
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var row: BodyView = body.seen
-			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share())
+			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share()) * row.fade_shown()
 			# The staff's tip is the row's (its last tick); it is carried where the body is drawn. The
 			# ground is an offset from the tip, the same either way.
 			_at[seat] = row.muzzle_position() + row.place_seen() - body.global_position

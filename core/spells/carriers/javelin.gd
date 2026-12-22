@@ -405,6 +405,13 @@ func clear() -> void:
 	_jv_hit.fill(null)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _jv_on.size():
+		if _jv_on[at] != 0 and _jv_actor[at] == actor:
+			return true
+	return false
+
+
 ## The thrusts of `actor` end quietly (its caster closed).
 func end_actor(actor: int) -> void:
 	for at in _jv_on.size():

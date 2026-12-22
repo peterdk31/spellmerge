@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/staff_graveyard/staff_graveyard.score.json",
-			"recipe_hash": "sha256:991ebe0af68bc6288dd52424ff397f43f4ce1747b7bb305691bbd539d8549ef2",
+			"recipe_hash": "sha256:4b0cd67fbfce4cb5e8b6cc6d2d10bd56f6d006fd17257078f60a327b21db9476",
 			"audio_hash": "sha256:8c5c7728920b0c754d3accdea77dda2b8286192da85fb3f18b42f7bf3eebf442",
 			"loudness": -25.0,
 			"peak": -7.3

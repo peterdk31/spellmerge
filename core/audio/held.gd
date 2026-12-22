@@ -64,6 +64,7 @@ func _ready() -> void:
 		voice.max_distance = heard
 		voice.attenuation = attenuation
 		voice.panning_strength = pan
+		PlacedStart.prepare(voice)
 		add_child(voice)
 		_voices.append(voice)
 		_follow.append(null)
@@ -110,7 +111,7 @@ func hold(stream: AudioStream, follow: Node2D, at: Vector2, seconds: float, volu
 	if again:
 		voice.stream = stream
 		if audible:
-			voice.play()
+			PlacedStart.play(voice)
 	return _last_handle
 
 
@@ -187,7 +188,7 @@ func step(delta: float) -> void:
 			_gain[i] = gain
 			voice.volume_db = _volume[i] + linear_to_db(maxf(gain, SILENT))
 		if audible and not voice.playing:
-			voice.play()
+			PlacedStart.play(voice)
 		i += 1
 
 

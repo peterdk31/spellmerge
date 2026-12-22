@@ -23,14 +23,17 @@ extends Node
 ## **Buses** (`default_bus_layout.tres`, named in project.godot): Master > `Music` > `MusicDuck`,
 ## `SFX`, `Ambience` and `UI`; BUS_* are their names, so no other script writes one. Master ends in a
 ## limiter that only holds a peak over -1 dBFS (many blows at once), and changes nothing under it
-## (not on the web, whose samples pass no bus effect). The music is on
+## (not for the web's effects and menus, whose samples pass no bus effect). The music is on
 ## `MusicDuck`, whose volume is the duck's alone (`duck`), under `Music`, whose volume is the
 ## setting's. **Volumes** (`AudioVolumes`, core/settings): it hears `music_volume_changed`,
 ## `sound_volume_changed`, `ambience_volume_changed` and `ui_volume_changed` and eases its bus to the
 ## setting's share (`buses.gd`). **The duck:** `duck(decibels, seconds)`, the most asked for wins,
 ## a ramp both ways. **UI sounds:** UI_VOICES voices, at most one play per id a frame and UI_VOICES a frame. **Variants:** a
-## sound may be an `AudioStreamRandomizer` (`<id>.tres`), which picks a variant and jitters it on every
-## play by itself; a voice is held for its longest variant (`AudioLength.of`).
+## sound may be an `AudioStreamRandomizer` (`<id>.tres`); the voice picks its variant and jitter on every
+## play (`SoundVariants`) and is held for its longest variant (`AudioLength.of`).
+##
+## **Soon:** a sound is heard as soon as the machine can (audio/README.md, "How soon a sound is
+## heard"): voices start at once, and `sound_warmup.gd` readies the effects before the first room.
 ##
 ## Sounds are asked of `registry` by id (`get_sound`; a missing one is silent). Only `audible` starts
 ## a player (`hears_audio()`: not on the audio driver with no device, every headless run, where a loop

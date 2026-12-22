@@ -28,6 +28,13 @@ extends ItemContent
 ##   (`RelicEffects.walks_void`: the holder's Mover, `RoomGrid.walk_mask`; Combat, the projectile
 ##   manager's `set_void_caster`); nothing else crosses it.
 ##   Two copies walk as one.
+## - `hovers` (the owner, 2026-12-22): its holder's body hovers for as long as it is worn, over props and
+##   pits, never over the void (`RelicEffects.hovers`: the holder's Mover, `Mover.hover_worn`). Two copies
+##   hover as one. A hover for a while is a use's (`HoverUse`); it is one hover either way.
+##
+## **Anyone wears a relic**: a wizard, or an enemy by its data (`EnemyBase.relics`), through the same
+## Inventory, and it does the same for both. One that could do nothing for an enemy is refused in its
+## data, by what the relic does (`foe_problems`), never by its name.
 ##
 ## An item's content (`ItemContent`: id, name, description, icon). **An active relic** (the owner,
 ## 2026-11-20) is one with an `active_use` (`use_of`): usable, so it binds to a d-pad arm and is used
@@ -55,6 +62,8 @@ const SIGNS: Array[StringName] = [&"fire", &"frost", &"lightning", &"self", &"te
 @export var passes: StringName = &""
 ## Whether its holder's body walks the void (Void Step; see the class doc).
 @export var walks_void: bool = false
+## Whether its holder's body hovers while it is worn (see the class doc).
+@export var hovers: bool = false
 ## The cards it adds to its holder's casts (`CardGraft`), applied in this order.
 @export var grafts: Array[CardGraft] = []
 ## The numbers it changes on its holder's cards (`CardChange`), applied in this order.
@@ -104,6 +113,23 @@ func problems() -> PackedStringArray:
 	found.append_array(use_problems())
 	if active_use != null and active_use.consumed:
 		found.append("%s (%s) has a consumed use, so a use would take the relic and its stat changes: a relic's use is kept, so set its consumed to false (and give it a cooldown above 0)." % [name, resource_path])
+	return found
+
+
+## Why an enemy cannot wear it (`EnemyBase.relics`), one line each, by what it does; empty when it can.
+## `casts`: whether the enemy holds a staff.
+func foe_problems(casts: bool) -> PackedStringArray:
+	var found := PackedStringArray()
+	if (shapes_spells() or passes != &"") and not casts:
+		found.append("the relic '%s' changes its holder's spells, and it has no staff with a card: give it one." % id)
+	if passes != &"":
+		found.append("the relic '%s' passes its holder's spells through the players' wizards (passes), which only a player's own spells do." % id)
+	if walks_void:
+		found.append("the relic '%s' walks the void (walks_void), and an enemy finds no way over it." % id)
+	if not stat_changes.is_empty():
+		found.append("the relic '%s' changes a player's run numbers (stat_changes), and an enemy has none." % id)
+	if active_use != null and active_use.opens_pocket:
+		found.append("the relic '%s' opens a pocket (opens_pocket), which only a player may enter." % id)
 	return found
 
 

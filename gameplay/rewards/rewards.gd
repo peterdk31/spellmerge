@@ -143,6 +143,8 @@ const COIN_RADIUS: float = 2.0
 ## keyed by its actor key, counted by `_drops`; and for whether the keys it carries do
 ## (`EnemyBase.key_drop_chance`), counted by `_key_drops`.
 const KEY_DROP_PURPOSE: StringName = &"key_drop"
+## The same for each relic it may lay (`EnemyBase.relic_drops`), counted by `_relic_drops`.
+const RELIC_DROP_PURPOSE: StringName = &"relic_drop"
 ## How far below a seat's chest each of its bonus chests lies (world pixels; MP14's Lucky Start).
 const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
 ## Where a world's start heals lie from the first wizard standing in it, the first, then each next a
@@ -255,6 +257,8 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## How many relic drop rolls were made (`RELIC_DROP_PURPOSE`'s counter): state.
+var _relic_drops: int = 0
 ## The reward tables whose run's first clear was rolled (meta progression MP14: a table's `first_bonus`
 ## gives its extra offers at that clear only), in the order they were.
 var _bonus_tables: Array[StringName] = []
@@ -833,11 +837,11 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 	var body: Actor = _driven_of(player)
 	var board: int = altars.sign_numbers.find(item)
 	if board >= 0:
-		if body != null and not body.is_down() and body.local_place().distance_squared_to(altars.sign_at[board]) <= SHELF_REACH * SHELF_REACH:
+		if body != null and body.is_present() and body.local_place().distance_squared_to(altars.sign_at[board]) <= SHELF_REACH * SHELF_REACH:
 			_reroll_shelf(player, board, body)
 		return
 	var at: int = altars.item_numbers.find(item)
-	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
+	if at < 0 or body == null or not body.is_present() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
 		return
 	var price: int = altars.price_of(at, stat_of(player, &"price_scale"))
 	var staff: ItemStack = altars.item_stacks[at]
@@ -864,7 +868,7 @@ func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
 	if player < 0 or player >= SEATS:
 		return
 	var body: Actor = _driven_of(player)
-	if body == null or body.is_down() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
+	if body == null or not body.is_present() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
 		_refuse_sale(player, Altars.REFUSED_REACH)
 		return
 	var price: int = sell_price_for(player, card, level)
@@ -902,7 +906,7 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		return
 	var at: int = altars.altar_of(altar)
 	var body: Actor = _driven_of(player)
-	if at < 0 or body == null or body.is_down() or body.inventory == null or not altars.reaches(at, body.local_place(), SHELF_REACH):
+	if at < 0 or body == null or not body.is_present() or body.inventory == null or not altars.reaches(at, body.local_place(), SHELF_REACH):
 		_refuse_altar_reroll(player, Altars.REFUSED_REACH)
 		return
 	var number: int = altars.altar_numbers[at]
@@ -945,7 +949,7 @@ func _on_card_merge_requested(player: int, card: StringName, level: int) -> void
 	if player < 0 or player >= SEATS:
 		return
 	var body: Actor = _driven_of(player)
-	var stone: int = merger.stone_near(body.local_place(), MERGER_REACH) if body != null and not body.is_down() and body.inventory != null else -1
+	var stone: int = merger.stone_near(body.local_place(), MERGER_REACH) if body != null and body.is_present() and body.inventory != null else -1
 	if stone < 0:
 		_refuse_merge(player, Merger.REFUSED_REACH)
 		return
@@ -1035,6 +1039,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
+	_drop_relics(body)
 	_drop_loot(body, position)
 	_drop_heal(body, position)
 	# Only the coins it came carrying and held all along are shared (the owner, 2026-11-19: everything
@@ -1544,6 +1549,20 @@ func _drop_keys(body: Actor) -> void:
 	body.inventory.drop_taken(ItemKinds.KEY)
 
 
+## The relics the dying `body` wears that its data may lay (`EnemyBase.relic_drops`; the owner,
+## 2026-12-22): each by a roll of its own (`RELIC_DROP_PURPOSE`, keyed by its actor key, counted by
+## `_relic_drops`), a boss's too, laid where it fell as the item it is
+## (`Inventory.drop`: one it no longer holds is not), for whoever takes it.
+func _drop_relics(body: Actor) -> void:
+	if body.inventory == null:
+		return
+	for relic: StringName in body.data.relic_drops:
+		var roll: float = _sim().chance(RELIC_DROP_PURPOSE, _key_of(body), _relic_drops)
+		_relic_drops += 1
+		if roll < body.data.relic_drops[relic]:
+			body.inventory.drop(ItemKinds.bag_of(ItemKinds.RELIC), relic)
+
+
 ## The actor key `body`'s rolls are keyed by (0 with no table or id).
 func _key_of(body: Actor) -> int:
 	return actors.key_of(body.id) if actors != null and body.id != ActorsScript.NONE else 0
@@ -1671,7 +1690,7 @@ func _find_takers() -> void:
 		if id == ActorsScript.NONE:
 			continue
 		var body := actors.node_of(id) as Actor
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			_takers |= 1 << seat
 			_taker_at[seat] = body.place()
 
@@ -1778,7 +1797,7 @@ func _look_at_shelves() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			near = altars.nearest(body.local_place(), SHELF_REACH)
 		if near != _shelf_near[seat]:
 			_shelf_near[seat] = near
@@ -1796,7 +1815,7 @@ func _look_at_mergers() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			near = merger.stone_near(body.local_place(), MERGER_REACH)
 		if near != _merger_near[seat]:
 			_merger_near[seat] = near
@@ -1848,7 +1867,7 @@ func _look_at_rewards() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			var best: float = SHRINE_REACH * SHRINE_REACH
 			for offer: RewardOffer in _offers:
 				if offer.seat != seat or not offer.lying:
@@ -1921,7 +1940,7 @@ func _draw_on_pools(delta: float) -> void:
 		var drawn: bool = false
 		for seat in SEATS:
 			var body: Actor = _wizard_of(seat)
-			if body == null or body.is_down() or body.health == null or not _pool_areas[at].has_point(body.local_place()):
+			if body == null or not body.is_present() or body.health == null or not _pool_areas[at].has_point(body.local_place()):
 				continue
 			var missing: float = body.health.max_health - body.health.health
 			var amount: float = minf(minf(DRAW_RATE * delta, missing), _pool_left[at])

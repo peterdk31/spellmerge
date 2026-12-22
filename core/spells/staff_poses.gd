@@ -360,6 +360,14 @@ func end_strike(tag: int) -> void:
 		_pose_ended[actor] = 0
 
 
+## The carrier with the tag `from` goes on under `to` (`SpellGenerations.change_infusions`): the animation
+## it plays goes on with it.
+func change_tag(from: int, to: int) -> void:
+	var actor: int = SpellTag.caster_of(from)
+	if actor >= 0 and actor < SpellRuntime.ACTORS and _pose_tag[actor] == from:
+		_pose_tag[actor] = to
+
+
 ## The strike of the animation the carrier with `tag` plays lasts `seconds` longer (shorter where
 ## negative, never shorter than it has run): a chakram's ring that a chain flies on is drawn as long as
 ## it flies (`CarrierChakram._pause`).

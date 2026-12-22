@@ -215,7 +215,7 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, content_r
 		var near: StringName = &""
 		var near_at: Vector2 = Vector2.ZERO
 		var wizard: Node2D = _wizard_of(party, seat) if not _builds.is_empty() else null
-		if wizard != null:
+		if wizard != null and not _is_gone(wizard):
 			var at: int = _stand_at(Actor.local_place_of(wizard))
 			if at >= 0:
 				near = _builds[at]
@@ -243,6 +243,11 @@ func tell_all() -> void:
 func _forget_told() -> void:
 	_told = false
 	_picked_sent = [&"\n", &"\n", &"\n", &"\n"]
+
+
+## True for a wizard that is nowhere now (`Actor.is_gone`): it stands at nothing.
+static func _is_gone(wizard: Node2D) -> bool:
+	return wizard is Actor and (wizard as Actor).is_gone()
 
 
 ## Seat `seat`'s wizard among `party`, or null.

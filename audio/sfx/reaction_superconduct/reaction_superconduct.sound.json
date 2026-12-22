@@ -1,103 +1,85 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.55,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 408
- },
- "layers": [
-  {
-   "name": "bolt",
-   "source": "lightning",
-   "sharp": 0.9,
-   "dry": 1,
-   "size": 2.8,
-   "length": 0.12,
-   "gain": -1
-  },
-  {
-   "name": "under",
-   "source": "push",
-   "from": 140,
-   "to": 60,
-   "fall": 0.022,
-   "ring": 0.14,
-   "rough": 0.35,
-   "gain": 0
-  },
-  {
-   "name": "slab",
-   "source": "body",
-   "material": "ice",
-   "pitch": 390,
-   "hardness": 0.75,
-   "ring": 0.6,
-   "start": 0.03,
-   "gain": 1
-  },
-  {
-   "name": "races",
-   "source": "breaks",
-   "pitch": {
-    "from": 800,
-    "to": 3600
-   },
-   "count": 44,
-   "over": 0.42,
-   "bunch": 0.8,
-   "even": 0.9,
-   "start": 0.06,
-   "gain": -3,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 5200,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "arc",
-   "source": "chatter",
-   "pitch": 430,
-   "rate": {
-    "from": 170,
-    "to": 80
-   },
-   "bouts": 7,
-   "last": 0.06,
-   "uneven": 0.3,
-   "start": 0.1,
-   "length": 0.34,
-   "gain": -7,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 4500,
-     "q": 0.6
-    }
-   ]
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "gain": -5,
- "notes": "Frost and Lightning: a spark strikes ice and runs away through it, the cracks racing out farther and farther, an arc spitting among them."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 910
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8190
+			},
+			"last": 0.004,
+			"gain": -4
+		},
+		{
+			"name": "arc",
+			"source": "element_arc",
+			"pitch": 2700,
+			"rate": {
+				"from": 560,
+				"to": 60
+			},
+			"env": {
+				"attack": 0.0005,
+				"decay": 0.24
+			},
+			"gain": -3
+		},
+		{
+			"name": "ice",
+			"source": "body",
+			"material": "glass",
+			"pitch": 1250,
+			"hardness": 1.0,
+			"ring": 0.16,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.1,
+			"gain": -2
+		},
+		{
+			"name": "runs",
+			"source": "debris",
+			"material": "glass",
+			"pitch": {
+				"from": 2200,
+				"to": 5600
+			},
+			"count": 9,
+			"over": 0.24,
+			"hardness": 1.0,
+			"ring": 0.05,
+			"start": 0.02,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 8
+	},
+	"gain": -6.5,
+	"notes": "Frost and Lightning: a spark strikes ice and runs away through it."
 }

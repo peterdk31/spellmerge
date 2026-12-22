@@ -1,95 +1,93 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.6,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 411
- },
- "layers": [
-  {
-   "name": "slap",
-   "source": "splash",
-   "size": 0.8,
-   "spray": 0.2,
-   "gain": -1
-  },
-  {
-   "name": "bolt",
-   "source": "lightning",
-   "sharp": 0.6,
-   "dry": 1,
-   "size": 1.9,
-   "length": 0.25,
-   "start": 0.05,
-   "gain": 0
-  },
-  {
-   "name": "under",
-   "source": "push",
-   "from": 125,
-   "to": 52,
-   "fall": 0.022,
-   "ring": 0.2,
-   "rough": 0.35,
-   "gain": 1,
-   "start": 0.05
-  },
-  {
-   "name": "arc",
-   "source": "chatter",
-   "pitch": 300,
-   "rate": {
-    "from": 120,
-    "to": 60
-   },
-   "bouts": 8,
-   "last": 0.1,
-   "uneven": 0.3,
-   "start": 0.1,
-   "length": 0.36,
-   "gain": -4,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 3200,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "boil",
-   "source": "water",
-   "pitch": {
-    "from": 200,
-    "to": 900
-   },
-   "count": 22,
-   "over": 0.36,
-   "bunch": 0.9,
-   "wash": 0,
-   "start": 0.12,
-   "gain": -2
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "gain": -5,
- "notes": "Water and Lightning: a bolt goes into a pool: the slap, the crack dulled by the water, the arc spitting through it and the water jumping."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 913
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1190,
+				"to": 7410
+			},
+			"last": 0.004,
+			"gain": -4
+		},
+		{
+			"name": "arc",
+			"source": "element_arc",
+			"pitch": 2000,
+			"rate": {
+				"from": 480,
+				"to": 60
+			},
+			"env": {
+				"attack": 0.0005,
+				"decay": 0.26
+			},
+			"gain": -3
+		},
+		{
+			"name": "drops",
+			"source": "element_drops",
+			"pitch": {
+				"from": 750,
+				"to": 3400
+			},
+			"count": 8,
+			"over": 0.24,
+			"start": 0.01,
+			"gain": -5
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 200,
+			"ring": 0.11,
+			"gain": -2
+		},
+		{
+			"name": "spray",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3400
+				],
+				[
+					0.1,
+					1700
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.12
+			},
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -5,
+	"notes": "Water and Lightning: a bolt into a pool: the snap, the arc spitting across it, the water jumping."
 }

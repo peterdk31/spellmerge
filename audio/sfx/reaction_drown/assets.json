@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_drown/reaction_drown.sound.json",
-			"recipe_hash": "sha256:653fc7cad8cbc6adebbea9ce397f4aa811342984a4e339c574f39cba715d8661",
-			"audio_hash": "sha256:c29fdba7e683478d32a57ab4a79678af6fa2e071fbaf31e57855927361efd18d",
+			"recipe_hash": "sha256:0996e9cbb149ade2d9f770004f39b3d306fdb8fe79dfac3ac3c8cd31cd4fa1d1",
+			"audio_hash": "sha256:93d2dad902cbbecaab594a8e45b5a0fe4284e190ff8f4e1bf8b3985001cc8727",
 			"loudness": -22.0,
-			"peak": -11.4
+			"peak": -6.0
 		},
 		{
 			"path": "audio/sfx/reaction_drown/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_drown/reaction_drown.sound.json",
-			"recipe_hash": "sha256:653fc7cad8cbc6adebbea9ce397f4aa811342984a4e339c574f39cba715d8661",
-			"audio_hash": "sha256:7bcc85be253ff9a99e304a7b6bd0d301153769f7c5a45af1fa0753e47603edfa",
+			"recipe_hash": "sha256:0996e9cbb149ade2d9f770004f39b3d306fdb8fe79dfac3ac3c8cd31cd4fa1d1",
+			"audio_hash": "sha256:1a5356885f085e282c72452ed5a786b834b816eb01484d54574cd85a766d4dcb",
 			"loudness": -22.0,
-			"peak": -11.8
+			"peak": -6.4
 		},
 		{
 			"path": "audio/sfx/reaction_drown/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_drown/reaction_drown.sound.json",
-			"recipe_hash": "sha256:653fc7cad8cbc6adebbea9ce397f4aa811342984a4e339c574f39cba715d8661",
-			"audio_hash": "sha256:8167e09c090b0636c598221c8bb5432a262b5df9554cad6e0b6838c06e18e029",
+			"recipe_hash": "sha256:0996e9cbb149ade2d9f770004f39b3d306fdb8fe79dfac3ac3c8cd31cd4fa1d1",
+			"audio_hash": "sha256:23ac18b6994b4291770e2f75f359d7106fe8e06fe8f9076a216d5a3a13f8cf55",
 			"loudness": -22.0,
-			"peak": -10.4
+			"peak": -6.5
 		},
 		{
 			"path": "audio/sfx/reaction_drown/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_drown/reaction_drown.sound.json",
-			"recipe_hash": "sha256:653fc7cad8cbc6adebbea9ce397f4aa811342984a4e339c574f39cba715d8661",
-			"audio_hash": "sha256:91b4d4f558ba035575c3a27ae40acee58344efc1cf5f66c81d8b81b49d0b89ba",
+			"recipe_hash": "sha256:0996e9cbb149ade2d9f770004f39b3d306fdb8fe79dfac3ac3c8cd31cd4fa1d1",
+			"audio_hash": "sha256:4fdd0dbe23e640d9e52c64dd84a69cc839b3d638d381c8b4b7099b186fe9d493",
 			"loudness": -22.0,
-			"peak": -8.3
+			"peak": -5.9
 		}
 	]
 }

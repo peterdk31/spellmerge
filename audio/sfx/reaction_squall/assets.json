@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_squall/reaction_squall.sound.json",
-			"recipe_hash": "sha256:7568043744dfd459423cf6de23f05865ea90980efef6871a8f2f0b8615c07f44",
-			"audio_hash": "sha256:1a7c31fa6d809ec6173cc6de37fab78580858cf89f4f41427f9264f0784e1d30",
+			"recipe_hash": "sha256:8aac75d000eaffe9ec2a2bd7caddb18d46541e283cd17ad56e28ba49c96de699",
+			"audio_hash": "sha256:3e5468256b8d8454e807ec6ea2124220383403d57d2450708ff94cfe3cfaf452",
 			"loudness": -22.0,
-			"peak": -8.5
+			"peak": -5.3
 		},
 		{
 			"path": "audio/sfx/reaction_squall/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_squall/reaction_squall.sound.json",
-			"recipe_hash": "sha256:7568043744dfd459423cf6de23f05865ea90980efef6871a8f2f0b8615c07f44",
-			"audio_hash": "sha256:f3f54e9b8849f54c6d45e77d6167ec659fd886ed2b59ff118017b4853890dafc",
+			"recipe_hash": "sha256:8aac75d000eaffe9ec2a2bd7caddb18d46541e283cd17ad56e28ba49c96de699",
+			"audio_hash": "sha256:1a7194ec2344aea9bf8491051cd41a3e1010d43e42fee299334ec5c85036db24",
 			"loudness": -22.0,
-			"peak": -9.7
+			"peak": -6.0
 		},
 		{
 			"path": "audio/sfx/reaction_squall/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_squall/reaction_squall.sound.json",
-			"recipe_hash": "sha256:7568043744dfd459423cf6de23f05865ea90980efef6871a8f2f0b8615c07f44",
-			"audio_hash": "sha256:353e6821c3159c732e7395b57ba8fb9b76a8e7bec3e31cc75e975a31d8748577",
+			"recipe_hash": "sha256:8aac75d000eaffe9ec2a2bd7caddb18d46541e283cd17ad56e28ba49c96de699",
+			"audio_hash": "sha256:c3a6d76d290b71c6a56ad083120e385384856a3a9ddc8b10684d3796b496adc0",
 			"loudness": -22.0,
-			"peak": -11.0
+			"peak": -5.1
 		},
 		{
 			"path": "audio/sfx/reaction_squall/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_squall/reaction_squall.sound.json",
-			"recipe_hash": "sha256:7568043744dfd459423cf6de23f05865ea90980efef6871a8f2f0b8615c07f44",
-			"audio_hash": "sha256:dd042fe0f2de1ab49bd1425825ea38dcf50a9e234f60df971e9646b0b6aba802",
+			"recipe_hash": "sha256:8aac75d000eaffe9ec2a2bd7caddb18d46541e283cd17ad56e28ba49c96de699",
+			"audio_hash": "sha256:5be264e492c8749e164b770858f863bec0a6c0263eb4110c3ca91a845c3d890d",
 			"loudness": -22.0,
-			"peak": -8.3
+			"peak": -5.5
 		}
 	]
 }

@@ -168,6 +168,11 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
     "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
     "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
+    "element_arc": ({"pitch": _hz, "rate": objects({"from": number(5.0, 2000.0), "to": number(5.0, 2000.0)}, ("from",)), "bouts": number(0.2, 20.0)},
+            ("pitch", "rate")),  # elements.py
+    "element_gusts": ({"pitch": _hz, "rate": number(0.1, 10.0), "wide": number(0.2, 2.0)}, ("pitch",)),
+    "element_drops": ({"pitch": RANGE, "count": number(1, 60, whole=True), "over": number(0.01, 5.0), "rate": number(0.5, 60.0)}, ("pitch",)),
+    "element_chime": ({"pitch": _hz, "ring": number(0.02, 4.0), "rate": number(0.2, 20.0)}, ("pitch",)),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

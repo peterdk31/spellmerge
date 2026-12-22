@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/storm/sounds/storm_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/storm/sounds/storm_hit/storm_hit.sound.json",
+			"recipe_hash": "sha256:96af1caea779fe0a9cee4bbf7cf4f22c777a8a62334e88fd0dbceb6112935f29",
+			"audio_hash": "sha256:305c112417ab1f0e9eb34d2b0bb6ee43112908aba741fc625ded49400dbc98f6",
+			"loudness": -30.0,
+			"peak": -11.8
+		},
+		{
+			"path": "content/spells/elements/storm/sounds/storm_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/storm/sounds/storm_hit/storm_hit.sound.json",
+			"recipe_hash": "sha256:96af1caea779fe0a9cee4bbf7cf4f22c777a8a62334e88fd0dbceb6112935f29",
+			"audio_hash": "sha256:971ec51b60fc123eaac168259a7c6c726e82f46746c06a4998a3ac0fe05c446f",
+			"loudness": -30.0,
+			"peak": -11.6
+		},
+		{
+			"path": "content/spells/elements/storm/sounds/storm_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/storm/sounds/storm_hit/storm_hit.sound.json",
+			"recipe_hash": "sha256:96af1caea779fe0a9cee4bbf7cf4f22c777a8a62334e88fd0dbceb6112935f29",
+			"audio_hash": "sha256:4631807edd3a8f052d73c35c015980c0faafbf48d4393bcf4bae0ba4c9c98bf3",
+			"loudness": -30.0,
+			"peak": -11.4
+		},
+		{
+			"path": "content/spells/elements/storm/sounds/storm_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/storm/sounds/storm_hit/storm_hit.sound.json",
+			"recipe_hash": "sha256:96af1caea779fe0a9cee4bbf7cf4f22c777a8a62334e88fd0dbceb6112935f29",
+			"audio_hash": "sha256:1fede0aca0184b753f3d83ed3a8a3daf2fed0004c20a036d703dbf24a02c6331",
+			"loudness": -30.0,
+			"peak": -11.6
+		}
+	]
+}

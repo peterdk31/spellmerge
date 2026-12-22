@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_flare/reaction_flare.sound.json",
-			"recipe_hash": "sha256:6c9252f995bc315f61a59a7eece3e5b4443cc26e5edc051c7e444a58f24edff2",
-			"audio_hash": "sha256:15d484152e70371ad1615d3c45360fd06fb6f2e5c541a7c245d170d81e9babf5",
+			"recipe_hash": "sha256:ec369b72b66aef1f72f7a358ef33a537de4e77ec6eb458e14ed88eda01c3c49e",
+			"audio_hash": "sha256:7206354aeb4b8a452552e67574cd544be9b7ebadc22833ef20e1bd91180f92cc",
 			"loudness": -22.0,
-			"peak": -8.6
+			"peak": -5.0
 		},
 		{
 			"path": "audio/sfx/reaction_flare/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_flare/reaction_flare.sound.json",
-			"recipe_hash": "sha256:6c9252f995bc315f61a59a7eece3e5b4443cc26e5edc051c7e444a58f24edff2",
-			"audio_hash": "sha256:a7e48fc53ab15a7bf522be72e48a3789877260c99b654dde6bc10cb5778a2b32",
+			"recipe_hash": "sha256:ec369b72b66aef1f72f7a358ef33a537de4e77ec6eb458e14ed88eda01c3c49e",
+			"audio_hash": "sha256:81d8d9dfe1b94c2364117dd941ac8b9187bc459ba7151be3a18bc65fa5bffac8",
 			"loudness": -22.0,
-			"peak": -7.9
+			"peak": -5.2
 		},
 		{
 			"path": "audio/sfx/reaction_flare/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_flare/reaction_flare.sound.json",
-			"recipe_hash": "sha256:6c9252f995bc315f61a59a7eece3e5b4443cc26e5edc051c7e444a58f24edff2",
-			"audio_hash": "sha256:19da322a5539f0a1905567c625537bee79564a9acfe2713408061830e588b2b6",
+			"recipe_hash": "sha256:ec369b72b66aef1f72f7a358ef33a537de4e77ec6eb458e14ed88eda01c3c49e",
+			"audio_hash": "sha256:d893c54cdb5e68f1555a991c2e9f8f9335f4f9def78df63752aa11c0f265b511",
 			"loudness": -22.0,
-			"peak": -7.8
+			"peak": -4.7
 		},
 		{
 			"path": "audio/sfx/reaction_flare/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_flare/reaction_flare.sound.json",
-			"recipe_hash": "sha256:6c9252f995bc315f61a59a7eece3e5b4443cc26e5edc051c7e444a58f24edff2",
-			"audio_hash": "sha256:1c41568e1c33e075195b068fbbf6545ac550f8adbbdde7e1e35ef3ebbf782c5f",
+			"recipe_hash": "sha256:ec369b72b66aef1f72f7a358ef33a537de4e77ec6eb458e14ed88eda01c3c49e",
+			"audio_hash": "sha256:95d5641d4ba430560ef967496115ec5fbacdf1053f33061ccc82d5f7474d47dd",
 			"loudness": -22.0,
-			"peak": -8.6
+			"peak": -6.0
 		}
 	]
 }

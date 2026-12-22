@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hit/lightning_hit.sound.json",
+			"recipe_hash": "sha256:dc1fa8a8231b4d7aa8c263301f3a8330c7daad2e5010a9ffd680f7b6b1b813f5",
+			"audio_hash": "sha256:d9fe748d32d8f99ae19aaa0ed5c40173aca3d3d7a2075760d95bf46b7a4450b4",
+			"loudness": -30.0,
+			"peak": -6.8
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hit/lightning_hit.sound.json",
+			"recipe_hash": "sha256:dc1fa8a8231b4d7aa8c263301f3a8330c7daad2e5010a9ffd680f7b6b1b813f5",
+			"audio_hash": "sha256:520d508ddf249d0c1005701f349457be87c35e0cb9f2eeea0650a3a63f93452c",
+			"loudness": -30.0,
+			"peak": -6.8
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hit/lightning_hit.sound.json",
+			"recipe_hash": "sha256:dc1fa8a8231b4d7aa8c263301f3a8330c7daad2e5010a9ffd680f7b6b1b813f5",
+			"audio_hash": "sha256:330aab6e9f4b5fe7138b16ea66868c0102132ef19cb5cf26ceb11cb9278076d8",
+			"loudness": -30.0,
+			"peak": -7.1
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hit/lightning_hit.sound.json",
+			"recipe_hash": "sha256:dc1fa8a8231b4d7aa8c263301f3a8330c7daad2e5010a9ffd680f7b6b1b813f5",
+			"audio_hash": "sha256:8dfc6567e659b7a3aed08d8d0df3ee4b8e4e21875a76ca049ea4a91e7d1b0f71",
+			"loudness": -30.0,
+			"peak": -7.7
+		}
+	]
+}

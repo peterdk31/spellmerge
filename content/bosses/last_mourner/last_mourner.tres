@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="3_stats"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="4_profile"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
@@ -23,4 +24,5 @@ boss = true
 lore = "Nobody buried it. It has a grave ready for you."
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
+profile = ExtResource("4_profile")
 stagger = &"boss"

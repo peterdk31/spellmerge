@@ -7,13 +7,14 @@ extends "res://tests/support/suite.gd"
 ## (`ActorsView.place_of`).
 ##
 ## A static scan of the view's scripts (gameplay/feel and hud whole; in gameplay/actor and
-## gameplay/ai, the scripts that say `VIEW_ONLY` or extend `ActorLook`) for a read of a node's
+## gameplay/ai, the scripts that are view only, by their own `VIEW_ONLY` or their base's) for a read of a node's
 ## global place (`.global_position`, `.global_transform.origin`, `.get_global_transform().origin`,
 ## `.to_global(`) (a comment and a write are not reads), counted by line. What may stay is named
 ## in ALLOWED: its file, the exact count of lines and why it is no drawing at a body (a node that is no body, a room looked up,
 ## a test of reach, a sound, a body that stands). A new read fails with its file and line; an
 ## allowance with fewer reads than named fails too, so the table stays the code's.
 
+const ViewReads := preload("res://tests/support/view_reads.gd")
 const VIEW_FOLDERS: PackedStringArray = ["res://gameplay/feel", "res://hud"]
 const LOOK_FOLDERS: PackedStringArray = ["res://gameplay/actor", "res://gameplay/ai"]
 const FIX: String = "draw it at `BodyView.drawn_of(node)` (a body's drawn place, core/actors/drawn_places.gd), or name the read in ALLOWED with why it draws nothing at a body"
@@ -21,6 +22,7 @@ const FIX: String = "draw it at `BodyView.drawn_of(node)` (a body's drawn place,
 const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/body_view.gd": [2, "the row's own fallbacks: no table, and a node that is no body"],
 	"res://gameplay/actor/body_pose.gd": [2, "a wall met: the body's move over its own steps against its velocity, both the ticks'"],
+	"res://gameplay/actor/spirit_leaving.gd": [1, "an afterimage of a dead body, where it stood"],
 	"res://gameplay/feel/mouth_symbols.gd": [2, "which wizard is near a mouth and the place it stands on: a test of reach, worked only on change"],
 	"res://gameplay/feel/feel_hits.gd": [3, "a body part's sprite (no body), a moment's place against the node's, a dead body's feet (it stands)"],
 	"res://gameplay/feel/spell_light.gd": [1, "a light spot's node, no body"],
@@ -37,7 +39,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/body_sounds.gd": [1, "whether a body's music is heard: a sound"],
 	"res://gameplay/feel/source_motes.gd": [1, "a source that is no body"],
 	"res://gameplay/feel/near_bodies.gd": [1, "which bodies are near the views: a cull, with a margin"],
-	"res://gameplay/feel/carried_lights.gd": [2, "the row's staff tip moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
+	"res://gameplay/feel/carried_lights.gd": [3, "the row's staff tip, and a lamp, moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
 	"res://hud/panels/player_panel/cast_strip.gd": [1, "a panel's controls, no body"],
 	"res://hud/panels/player_panel/player_panel.gd": [3, "a panel's controls, no body"],
 	"res://gameplay/feel/loot_markers.gd": [1, "whether a body is within reach of a mark: a test of reach"],
@@ -46,6 +48,8 @@ const ALLOWED: Dictionary[String, Array] = {
 var _read := RegEx.create_from_string("\\.(global_position\\b(?!\\s*[-+*/]?=[^=])|global_transform\\.origin\\b|get_global_transform\\(\\)\\.origin\\b|to_global\\()")
 ## A comment: a `#` outside a string, to the line's end.
 var _comment := RegEx.create_from_string("^((?:[^\"'#]|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')*)#")
+## The scripts that are view only as a whole (`ViewReads.looks`).
+var _looks: Dictionary[String, bool] = ViewReads.looks()
 
 
 func test_views_draw_bodies_at_their_drawn_places() -> void:
@@ -108,8 +112,6 @@ func _gather(folder: String, out: PackedStringArray, looks_only: bool) -> void:
 		if not file.ends_with(".gd") or file.begins_with("test_"):
 			continue
 		var path: String = folder + "/" + file
-		if looks_only:
-			var text: String = FileAccess.get_file_as_string(path)
-			if not text.contains("const VIEW_ONLY: bool = true") and not text.contains("extends ActorLook"):
-				continue
+		if looks_only and not _looks.has(path):
+			continue
 		out.append(path)

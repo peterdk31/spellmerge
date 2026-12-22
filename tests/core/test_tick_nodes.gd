@@ -16,6 +16,7 @@ extends "res://tests/support/suite.gd"
 ## tests/core/test_tick_nodes_game.gd counts the tree's changes a real game's steps make.
 
 ## The simulation's areas (core/sim/state_walk.gd's FOLDERS, by folder; Feel is the view).
+const ViewReads := preload("res://tests/support/view_reads.gd")
 const AREAS: Array[String] = [
 	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
 	"res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat", "res://gameplay/coop",
@@ -108,6 +109,8 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://gameplay/rewards": [0, 0, 0, 0],
 	"res://gameplay/run": [0, 0, 0, 0],
 }
+## The scripts that are view only as a whole (`ViewReads.looks`).
+var _looks: Dictionary[String, bool] = ViewReads.looks()
 
 
 func test_each_area_does_no_more_node_work_than_its_budget() -> void:
@@ -156,8 +159,7 @@ func _collect(folder: String, out: Array[String]) -> void:
 		var path: String = folder.path_join(file_name)
 		if not file_name.ends_with(".gd") or file_name.begins_with("test_"):
 			continue
-		var text: String = FileAccess.get_file_as_string(path)
-		if not text.contains("const VIEW_ONLY: bool = true") and not text.contains("\nextends ActorLook"):
+		if not _looks.has(path):
 			out.append(path)
 	for sub: String in DirAccess.get_directories_at(folder):
 		_collect(folder.path_join(sub), out)

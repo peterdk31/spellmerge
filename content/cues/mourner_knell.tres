@@ -6,3 +6,4 @@
 script = ExtResource("1_base")
 id = &"mourner_knell"
 sound = &"mourner_knell"
+parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 1, "lasts_size": true}])

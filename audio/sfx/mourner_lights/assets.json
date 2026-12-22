@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_lights/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_lights/mourner_lights.sound.json",
+			"recipe_hash": "sha256:9e22564e3bcd2578214486b97fe4e914c1dbabc8116e7ba40f5ee2e458640267",
+			"audio_hash": "sha256:1117b5b8a29cc24f3d29d7f369c6ed3030810b6dcd8f45f9e6887d11f2a1523e",
+			"loudness": -19.0,
+			"peak": -3.5
+		},
+		{
+			"path": "audio/sfx/mourner_lights/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_lights/mourner_lights.sound.json",
+			"recipe_hash": "sha256:9e22564e3bcd2578214486b97fe4e914c1dbabc8116e7ba40f5ee2e458640267",
+			"audio_hash": "sha256:89e8e96ef868245ae313c6ed3834e9707caa297db4e67a8d12f458f033e84faa",
+			"loudness": -19.0,
+			"peak": -3.1
+		},
+		{
+			"path": "audio/sfx/mourner_lights/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_lights/mourner_lights.sound.json",
+			"recipe_hash": "sha256:9e22564e3bcd2578214486b97fe4e914c1dbabc8116e7ba40f5ee2e458640267",
+			"audio_hash": "sha256:3ce8e83004d93041ad84d4c7b5b65326729a9a0c3be4f9513586ba8bd28b9213",
+			"loudness": -19.0,
+			"peak": -2.6
+		}
+	]
+}

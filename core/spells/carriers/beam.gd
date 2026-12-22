@@ -691,10 +691,11 @@ func _meets_body(at: int, turn: float) -> bool:
 	if not bounces and spell.behaviour(ModifierBase.Behaviour.SPIRAL) <= 0.0:
 		var side: float = absf(turn) * 0.5
 		middle = DMath.rotated(middle, -turn * 0.5)
-		if side <= LOOK_BACK_TURN:
+		if side <= LOOK_BACK_TURN and width * 2.0 < LOOK_BACK:
 			# From behind: seen from the centre its width is widest where it starts, and as an angle would
 			# take in far more than it at its far end. At `r` out the wedge is `r * side` and its width off
 			# its middle, at most, and `0.96 r` less its width along it, at least; widest seen at an end.
+			# One too wide for that (a grown one) looks all round.
 			back = LOOK_BACK
 			half = maxf((width + near * side) / (back + near * 0.96 - width), (width + far * side) / (back + far * 0.96 - width))
 			inner = back + near * 0.96 - width

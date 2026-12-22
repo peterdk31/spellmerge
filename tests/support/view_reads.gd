@@ -60,20 +60,35 @@ const FRAME_FUNCTIONS: Dictionary[String, Array] = {
 }
 
 
-## The frame's scripts, each with the functions read in it (none: every function). A path that
+## The frame's scripts, each with the functions read in it (none: every function): a script that is
+## view only as a whole, by its own `VIEW_ONLY` or its base's. A path that
 ## begins with one of `exempt` is left out (a guard's own view scripts, which read what they copy).
 static func frame_scripts(exempt: Array[String] = []) -> Dictionary[String, Array]:
 	var out: Dictionary[String, Array] = {}
 	for folder in VIEWS:
 		for path in scripts(folder):
 			out[path] = []
+	var texts: Dictionary[String, String] = {}
+	var looks: Dictionary[String, bool] = {"ActorLook": true, "StaffForm": true}
 	for folder in LOOK_FOLDERS:
 		for path in scripts(folder):
 			if out.has(path) or FRAME_FUNCTIONS.has(path):
 				continue
 			var text: String = FileAccess.get_file_as_string(path)
-			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook") or text.contains("\nextends StaffForm"):
+			if text.contains("const VIEW_ONLY: bool = true"):
 				out[path] = []
+				looks[_word_after(text, "class_name ")] = true
+			else:
+				texts[path] = text
+	var found: bool = true
+	while found:
+		found = false
+		for path: String in texts.keys():
+			if looks.has(_word_after(texts[path], "extends ")):
+				out[path] = []
+				looks[_word_after(texts[path], "class_name ")] = true
+				texts.erase(path)
+				found = true
 	for path: String in FRAME_FUNCTIONS:
 		out[path] = FRAME_FUNCTIONS[path]
 	for path: String in out.keys():
@@ -81,6 +96,12 @@ static func frame_scripts(exempt: Array[String] = []) -> Dictionary[String, Arra
 			if path.begins_with(prefix):
 				out.erase(path)
 	return out
+
+
+## The word after the line of the script `text` that begins with `before`; the before itself for none.
+static func _word_after(text: String, before: String) -> String:
+	var at: int = ("\n" + text).find("\n" + before)
+	return text.substr(at + before.length()).get_slice("\n", 0).get_slice(" ", 0) if at >= 0 else before
 
 
 ## Every script under `folder`.

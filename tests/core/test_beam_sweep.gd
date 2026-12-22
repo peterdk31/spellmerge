@@ -136,6 +136,25 @@ func test_a_body_beside_its_start_is_hit_as_it_comes_round() -> void:
 	check(not _hits_on(behind).is_empty(), "half a turn on: hit")
 
 
+## However wide it has grown, every body it touches is found: beside where it starts, and far out.
+func test_a_wide_one_finds_what_it_touches() -> void:
+	for wide: float in [20.0, 70.0, 90.0, 200.0, 450.0]:
+		_begin()
+		_cast_with(&"beam", [&"orbit"], 0, AT)
+		var beams: CarrierBeam = CarrierBeam.of(_spells)
+		var spell: CompiledSpell = beams._bm_spell[0]
+		var made: float = spell.radius
+		spell.radius = wide * 2.0
+		check_equal(beams._beam_width(0), wide, "that wide either side")
+		var way: float = rad_to_deg(DMath.angle(beams._bm_dir[0]))
+		for spot: Vector2 in [Vector2(0.0, wide * 0.9), Vector2(0.0, -wide * 0.9), Vector2(235.0, wide * 0.9), Vector2(120.0, 0.0)]:
+			beams._bm_recent[0].forget()
+			var body: Node2D = _target(AT + spot.rotated(deg_to_rad(way)), IMP)
+			check(beams._meets_body(0, deg_to_rad(2.0)), "%.0f px wide: a body at %s" % [wide, spot])
+			_mgr.remove_target(body)
+		spell.radius = made
+
+
 ## A hit of its last step may end it and start another beam in its row: that one goes on.
 func test_a_beam_its_last_hit_starts_goes_on() -> void:
 	_begin()

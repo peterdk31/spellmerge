@@ -5,7 +5,7 @@ extends "res://tests/support/card_rig.gd"
 ## the card's radius, turning by the card's drift plus the carrier's own speed over the radius, for
 ## the card's 3 s (`lifetime_base`, which Slow and Reach still stretch). No special rules: room walls
 ## end a circling shot (ghost passes), the AI sees it, homing does nothing on it. A beam starts
-## on the circle, points straight out and goes round by itself (the owner, 2026-12-22).
+## at its caster's staff tip and goes round that by itself (the owner, 2026-12-22).
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const World := preload("res://tests/support/card_rules_world.gd")
 ## Where the caster stands in these tests.

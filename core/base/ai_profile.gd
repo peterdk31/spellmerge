@@ -65,6 +65,11 @@ extends Resource
 ## be used first. A relic with no plan is never used. A phase's profile gives its own, or none.
 @export var relic_plans: Array[RelicPlan] = []
 
+## Its attacks, made one after another in this order, then from the first again (graveyard GY10,
+## `AttackPlan`). A staff an attack names is cast by its attacks only; its behaviours press the others as
+## ever. Empty: its behaviours choose every cast (every enemy before this).
+@export var attack_plans: Array[AttackPlan] = []
+
 @export_group("Where in its room")
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
@@ -72,8 +77,8 @@ extends Resource
 ## where it holds (`RelicPlan`).
 @export_range(0.0, 1000.0) var most_below: float = 0.0
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
-## none): where it goes to cast its staffs that are cast there (`StaffCards.When.AT_REST`), in time for
-## each as it recharges, and stays while such a cast is out.
+## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
+## and stays till each is over.
 @export var rest_at: Vector2 = Vector2(-1.0, -1.0)
 ## It stays at its resting place whatever it casts.
 @export var rests: bool = false
@@ -82,6 +87,8 @@ extends Resource
 
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
+## `planned_staffs`, worked out once: a profile is content, made whole before play.
+var _planned: int = -1
 
 
 ## The shared default (every number as declared above).
@@ -91,13 +98,23 @@ static func fallback() -> AIProfile:
 	return _fallback
 
 
+## The staffs its attack plans name, bit `staff` for each.
+func planned_staffs() -> int:
+	if _planned < 0:
+		_planned = 0
+		for plan: AttackPlan in attack_plans:
+			for at: int in plan.staffs if plan != null else PackedInt32Array():
+				_planned |= 1 << at
+	return _planned
+
+
 ## True when it has a resting place.
 func has_rest() -> bool:
 	return rest_at.x >= 0.0 and rest_at.y >= 0.0
 
 
-## What is wrong with its places in its room, one line each, for a body that holds `staffs`.
-func place_problems(staffs: Array[StaffCards], speed: float) -> PackedStringArray:
+## What is wrong with its places in its room, one line each, for a body that walks at `speed`.
+func place_problems(speed: float) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not is_finite(most_below) or most_below < 0.0:
 		found.append("most_below is %s; 0 (no limit) or more pixels." % most_below)
@@ -105,16 +122,20 @@ func place_problems(staffs: Array[StaffCards], speed: float) -> PackedStringArra
 		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
 	if has_rest() and speed <= 0.0:
 		found.append("rest_at is %s, but it does not walk (move_speed %s)." % [rest_at, speed])
-	for at in staffs.size():
-		if staffs[at] != null and staffs[at].when == StaffCards.When.AT_REST and not staffs[at].uses.is_empty() and not staffs[at].uses.has(StaffUses.FIGHT):
-			found.append("staff %d is cast at its resting place, but not to fight (uses %s): it would wait there for ever." % [at, staffs[at].uses])
-	if has_rest():
-		return found
-	if rests:
+	if rests and not has_rest():
 		found.append("it rests, with no resting place (rest_at).")
-	for at in staffs.size():
-		if staffs[at] != null and staffs[at].when == StaffCards.When.AT_REST:
-			found.append("staff %d is cast at its resting place, but it has none (rest_at)." % at)
+	return found
+
+
+## What is wrong with its attack plans, one line each, for a body that holds `staffs`.
+func attack_plan_problems(staffs: Array[StaffCards]) -> PackedStringArray:
+	var found := PackedStringArray()
+	for at in attack_plans.size():
+		if attack_plans[at] == null:
+			found.append("attack plan %d is empty." % at)
+			continue
+		for line: String in attack_plans[at].problems(staffs.size(), has_rest()):
+			found.append("attack plan %d: %s" % [at, line])
 	return found
 
 

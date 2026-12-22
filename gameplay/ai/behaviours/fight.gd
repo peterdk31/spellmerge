@@ -25,8 +25,6 @@ const PULL_CROWD: float = 0.5
 const PULL_CROWD_MOST: int = 3
 ## A wall raised from range between it and the target, against a cast that hits.
 const COVER_WORTH: float = 0.6
-## A cast it went to its resting place for (`StaffCards.When.AT_REST`) goes before any other.
-const AT_REST: float = 1.0
 
 
 func name() -> String:
@@ -50,7 +48,7 @@ func want(brain: AIBrain) -> float:
 		if not brain.can_fire(sense, at, BLAST_MARGIN):
 			continue
 		if brain.ready[at] == 0:
-			if waiting < 0 and brain.whens[at] != StaffCards.When.AT_REST:
+			if waiting < 0:
 				waiting = at
 			continue
 		var value: float = READY + minf(sense.damage, 30.0) / 100.0 + (0.05 if sense.status else 0.0)
@@ -64,8 +62,6 @@ func want(brain: AIBrain) -> float:
 			value *= crowd_worth(brain, sense)
 		if brain.places_cover(sense):
 			value *= COVER_WORTH
-		if brain.whens[at] == StaffCards.When.AT_REST:
-			value += AT_REST
 		if value > best:
 			best = value
 			brain.picks[index] = at

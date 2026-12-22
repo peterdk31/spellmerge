@@ -91,8 +91,9 @@ func _staffs(phase: int = -1) -> Array[StaffCards]:
 
 func _with(entry: StaffCards, lent: Array[StringName]) -> Array[StringName]:
 	var cards: Array[StringName] = entry.cards.duplicate()
-	for element: StringName in lent:
-		cards[cards.find(&"")] = element
+	while not lent.is_empty() and cards.has(&""):
+		for element: StringName in lent:
+			cards[cards.find(&"")] = element
 	return cards
 
 
@@ -103,7 +104,7 @@ func test_every_staff_casts_wastes_no_card_and_has_room_for_every_element() -> v
 		for entry: StaffCards in _staffs(phase):
 			var name: String = entry.staff.display_name
 			check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
-			check_equal(entry.cards.count(&""), 0 if phase < 0 else LENT.size(), "%s: a free slot for each element lent" % name)
+			check_equal(entry.cards.count(&""), 0 if phase < 0 else LENT.size() * (entry.cards.count(&"bolt") + entry.cards.count(&"beam")), "%s: a free slot for each element lent, for each of its carriers" % name)
 			for lent: Array[StringName] in [[] as Array[StringName], LENT] if phase == 1 else [[] as Array[StringName]]:
 				var view: Dictionary = spells.staff_view(_with(entry, lent), entry.staff)
 				check_equal(view.get("wasted"), {}, "%s with %s wastes no card" % [name, lent])
@@ -111,28 +112,44 @@ func test_every_staff_casts_wastes_no_card_and_has_room_for_every_element() -> v
 				check(float(view["casts"][0]["mana"]) <= entry.staff.max_mana, "%s: it can pay for it" % name)
 
 
-## Two beams in the Vigil, eight in the Waking (the owner), 240 px long, from its resting place, a rest
-## between two, every second cast the other way.
-func test_its_lights() -> void:
+func _plans(phase: int) -> Array[AttackPlan]:
+	return (MOURNER.profile if phase < 0 else MOURNER.phases[phase].profile).attack_plans
+
+
+## The owner, 2026-12-22: "They should just be one attack it uses. Maybe for 5 ish seconds?"
+func test_its_lights_are_one_attack_of_five_seconds() -> void:
 	for phase in [-1, 1]:
-		var lights: StaffCards = _staffs(phase)[0]
-		check(lights.cards.has(&"orbit") and lights.cards.has(&"beam"), "beams that turn")
-		check_equal(lights.cards[0], &"mirror" if phase < 0 else &"nova", "two, then eight")
-		check_equal(lights.when, StaffCards.When.AT_REST, "from its resting place")
+		var staffs: Array[StaffCards] = _staffs(phase)
+		var lit: Array[AttackPlan] = _plans(phase).filter(func(plan: AttackPlan) -> bool: return Array(plan.staffs).any(func(at: int) -> bool: return staffs[at].cards.has(&"beam")))
+		check_equal(lit.size(), 1, "one of its attacks")
+		check(lit[0].at_rest, "from its resting place")
+		var lights: StaffCards = staffs[lit[0].staffs[0]]
+		check_equal(lights.cards[0], &"mirror", "two of them, opposite")
 		check(lights.staff.orbit_turns_back and lights.staff.wind_up >= 1.2, "warned of, and the other way each second cast")
 		var fx := Fixture.new(root)
 		var data: EnemyBase = MOURNER.duplicate() as EnemyBase
 		data.staffs = [lights] as Array[StaffCards]
 		data.phases = [] as Array[EnemyPhase]
+		data.profile = null
 		var sense: CastSense = fx.enemy(MOURNER.scene, data).caster.next_cast_sense(0)
 		check(is_equal_approx(sense.close_reach, 240.0), "reaching 240 px: %s" % sense.close_reach)
-		check(lights.staff.cooldown - sense.lasts >= 7.0, "a rest between two: %s s of %s" % [lights.staff.cooldown, sense.lasts])
+		check(absf(sense.lasts - 5.0) < 0.6, "about five seconds: %s" % sense.lasts)
+		check(lights.staff.wind_up + lights.staff.cooldown >= lit[0].seconds, "once an attack")
 		fx.free_all()
 
 
-func test_its_other_staffs_have_their_time() -> void:
-	check_equal(_staffs()[1].when, StaffCards.When.ANY, "the Vigil's Knell at any time")
-	check_equal(_staffs(1).map(func(entry: StaffCards) -> int: return entry.when), [StaffCards.When.AT_REST, StaffCards.When.MEANWHILE, StaffCards.When.BETWEEN, StaffCards.When.BETWEEN], "the Waking's: the lights, Knell while they turn, the Spiral and the Shroud between")
+## The owner, 2026-12-22: "One at a time, then mixed".
+func test_one_attack_at_a_time_then_two_mixed() -> void:
+	for phase in [-1, 1]:
+		var used: Dictionary[int, bool] = {}
+		for plan: AttackPlan in _plans(phase):
+			check_equal(plan.staffs.size(), 1 if phase < 0 else 2, "its staffs at once")
+			check(plan.pause >= 1.0, "then a breather")
+			for at: int in plan.staffs:
+				used[at] = true
+				check(_staffs(phase)[at].staff.wind_up >= 0.4, "%s is warned of" % _staffs(phase)[at].staff.display_name)
+		check_equal(used.size(), _staffs(phase).size(), "every staff has its turn")
+	check(_plans(0).is_empty(), "a ghost makes none")
 
 
 func test_its_resting_place_is_the_halls_and_its_picture_holds_it() -> void:

@@ -132,7 +132,7 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 		_after_cast(index, compiled, cast)
 		return Runtime.REFUSED
 	var wind_up: float = cast.wind_up
-	if _clock <= _pour_until[index] and compiled.staff != null and _job_launches._carrier_of(cast.group.spells[0]).pours_held():
+	if _clock <= _pour_until[index] and compiled.staff != null and _pours(compiled, cast):
 		# Held on, a spray pours on: its staff's wind-up (an enemy's telegraph) was its first cast's,
 		# and only a new press, or a cast that does not follow on, winds it again. Its cards' own
 		# wind-up stays.
@@ -163,6 +163,12 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 	return cast.mana
 
 
+## Whether `cast` of `compiled` pours on while its button is held: its staff does (`StaffBase.pours`), or its
+## carrier (`Carrier.pours_held`: a spray).
+func _pours(compiled: CompiledStaff, cast: CompiledCast) -> bool:
+	return (compiled.staff != null and compiled.staff.pours) or _job_launches._carrier_of(cast.group.spells[0]).pours_held()
+
+
 ## The cast `cast` of staff `index`'s cycle leaves from `origin` along `aim`: its group launched,
 ## the cycle moved on, `cast_left` sent first. False when no shot could start (every one inside a
 ## wall): then nothing changed but that it was told.
@@ -187,7 +193,7 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 		rt._leaving_from = outer_from
 		rt._leaving_way = outer_way
 	_job_launches._scatter_from(hash(Vector3i(actor, staff, _cast_count[index])))
-	_cast_turn[index] = SpellLaunches.nova_share(_cast_count[index])
+	_cast_turn[index] = SpellLaunches.nova_share(_cast_count[index], compiled.staff.ring_turn if compiled.staff != null else SpellLimits.RING_STEP)
 	_cast_back[index] = 1 if Orbit.turns_back(compiled.staff, _cast_count[index]) else 0
 	# The live carriers listed before this cast's own join: only they hear it (L3).
 	var heard: int = rt._lc_count
@@ -202,7 +208,7 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	# off every live carrier of this caster with it, listed before it, so none hears the cast that made it.
 	_any_cast(actor, heard)
 	_cast_count[index] += 1
-	_pour_until[index] = _clock + cast.delay + Runtime.POUR_GRACE if _job_launches._carrier_of(cast.group.spells[0]).pours_held() else -1.0
+	_pour_until[index] = _clock + cast.delay + Runtime.POUR_GRACE if _pours(compiled, cast) else -1.0
 	_after_cast(index, compiled, cast)
 	_last_infused[actor] = null
 	for carrier in cast.group.spells:

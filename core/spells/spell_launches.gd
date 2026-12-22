@@ -371,9 +371,9 @@ func _nova_share(spell: CompiledSpell, actor: int, staff: int) -> float:
 
 
 ## How far the novas of a staff's cast number `cast` (its casts before it) stand turned off their aim,
-## as a share of the gap between two ways (`_nova_share`).
-static func nova_share(cast: int) -> float:
-	return fposmod(float(cast) * SpellLimits.RING_STEP, 1.0)
+## as a share of the gap between two ways (`_nova_share`), each cast `step` on (`StaffBase.ring_turn`).
+static func nova_share(cast: int, step: float = SpellLimits.RING_STEP) -> float:
+	return fposmod(float(cast) * step, 1.0)
 
 
 ## One firing of `spell` along `heading`, as a nova when it has one (owner, 2026-11-09): the cast

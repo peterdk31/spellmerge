@@ -94,8 +94,9 @@ static func lanes_of(spell: CompiledSpell, carrier: Carrier) -> int:
 	return mini(ways * _fan_of(spell, ways), LANES_MOST)
 
 
-## Radians off the aim lane `n` of `lanes_of(spell)` points, for a cast that is its staff's number `cast`.
-static func lane_turn(spell: CompiledSpell, n: int, cast: int) -> float:
+## Radians off the aim lane `n` of `lanes_of(spell)` points, for a cast that is number `cast`
+## of a staff whose rings turn on by `ring_turn` (`StaffBase.ring_turn`).
+static func lane_turn(spell: CompiledSpell, n: int, cast: int, ring_turn: float = SpellLimits.RING_STEP) -> float:
 	var ways: int = _ways_of(spell)
 	var fan: int = _fan_of(spell, ways)
 	var copies: int = ways * fan
@@ -105,7 +106,7 @@ static func lane_turn(spell: CompiledSpell, n: int, cast: int) -> float:
 	@warning_ignore("integer_division")
 	var shot: int = copy % fan if fan == spell.shots else spell.shots / 2
 	var novas: int = spell.nova_ways()
-	var spin: float = SpellLaunches.nova_share(cast) * TAU / float(novas) if novas > 1 else 0.0
+	var spin: float = SpellLaunches.nova_share(cast, ring_turn) * TAU / float(novas) if novas > 1 else 0.0
 	@warning_ignore("integer_division")
 	return spin + TAU * float(copy / fan) / float(ways) + SpellLaunches.fan_angle(shot, spell.shots, spell)
 

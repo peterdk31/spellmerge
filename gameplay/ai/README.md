@@ -37,13 +37,25 @@ Shared enemy behaviours: one AI that plays whatever staffs an actor holds, steer
 
 A profile (`AIProfile`, a phase's own too) may say where in its room its body belongs (graveyard GY10; `AIStation`, station.gd, which knows no boss). It is asked every step after the behaviours wrote their walk (`AIBrain.think`), before the leash and the steering off harm, holes, wells and hazards, so those still hold.
 
-- **A resting place:** `rest_at`, shares of its room's rectangle, walls and all (`(0.5, 0.5)` the middle; below 0, the default: none). It walks there, round what stands in the way, in time to be there as a staff cast there is ready, stays through the wind-up and while a beam, a swing or a burst of its own is out, and is its behaviours' to move for the rest. With `rests` it goes there and stays, for a whole phase. The place is the room's as it stands in the world: a room laid mirrored does not mirror it, so a body meant to rest low in the picture does so in every mirroring. A place its body could not stand on (another room's wall, a hole) is no place: its staffs are cast from anywhere.
-- **When a staff is cast** (`StaffCards.when`): `ANY`; `AT_REST`, only within `THERE` (4 px) of the resting place (or beside it while a rune, a pool or a well lies on it), before any other staff, however far its foe stands and whatever is in the way (a pattern for the whole room), and giving no range band; `BETWEEN`, only while no beam, swing or burst of its own is out; `MEANWHILE`, only while one is.
+- **A resting place:** `rest_at`, shares of its room's rectangle, walls and all (`(0.5, 0.5)` the middle; below 0, the default: none). It walks there, round what stands in the way, in time for an attack made there ("Attacks in turn"), stays till that attack is over and while a beam, a swing or a burst of its own is out, and is its behaviours' to move for the rest; a relic that takes it elsewhere takes it there when that attack is next. With `rests` it goes there and stays, for a whole phase. The place is the room's as it stands in the world: a room laid mirrored does not mirror it, so a body meant to rest low in the picture does so in every mirroring. A place its body could not stand on (another room's wall, a hole) is no place: its attacks are made from anywhere.
 - **`holds_fire`:** it casts nothing (a phase that only waits).
 - **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
 - **Checked:** `AIProfile.place_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
 
 Test: `tests/gameplay/ai/test_ai_station.gd`.
+
+## Attacks in turn
+
+A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `AttackPlan`; graveyard GY10, the owner, 2026-12-22: "One at a time, then mixed"). It makes them one after another, then from the first again; a phase's own profile starts its own. `AIAttackPlans` (attack_plans.gd) knows no boss: any enemy may have them.
+
+- **An attack** holds down `staffs` (their places in its list) for `seconds`, each after the first `gap` seconds behind the one before, then lets go and waits `pause`. One staff is one pattern, two a mixed one. What has left them flies on.
+- **While it attacks** (`State.ATTACK`) it stands still and presses nothing else. It holds the line it began with, so a stream keeps its shape whoever moves; `follows` keeps its aim on its target instead.
+- **`at_rest`:** made at the profile's resting place, however far its target is.
+- **A staff a plan names is its plans' only:** no behaviour presses it, and it gives no range band. A staff no plan names is used as ever, between the attacks.
+- **Warned of** by the staffs' own wind-ups. A stream's staff `pours` (`StaffBase.pours`): it winds up once, as the attack starts, and not between its casts.
+- **Checked:** `AIProfile.attack_plan_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
+
+Test: `tests/gameplay/ai/test_ai_attack_plans.gd`.
 
 ## Targets
 

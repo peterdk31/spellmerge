@@ -97,6 +97,23 @@ func test_each_cast_turns_on_from_the_last() -> void:
 			check(absf(turns[n] - turns[m]) > 0.05, "cast %d stands apart from cast %d" % [n, m])
 
 
+## A staff may say how far its rings turn (`StaffBase.ring_turn`): a small step, the other way, or none.
+func test_a_staff_says_how_far_its_rings_turn() -> void:
+	for step: float in [0.1, -0.1, 0.0]:
+		_spells.clear()
+		var staff: StaffBase = StaffKit.plain_staff(2)
+		staff.ring_turn = step
+		var tag: int = _spells.install_staff(0, 0, _spells.compile_staff([&"nova", &"bolt"] as Array[StringName], staff))
+		for n in 3:
+			var before: Array[int] = _slots(tag)
+			check(_spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 100.0) != SpellsScript.REFUSED, "cast %d leaves" % n)
+			var ways: Array[float] = _ways_of(tag, Vector2.RIGHT, before)
+			check_equal(ways.size(), 8, "eight bolts")
+			var off: float = fposmod((ways[0] if not ways.is_empty() else 9.0) - n * step + 0.5, 1.0) - 0.5
+			check(absf(off) < 0.01, "steps of %s: cast %d stands %.3f of a gap off" % [step, n, off])
+			_tick(150)
+
+
 ## A firing and its mirror share the turn: the mirrored ring is the first reversed, its sixteen
 ## bolts two on each of the same eight ways.
 func test_a_mirror_shares_the_turn() -> void:

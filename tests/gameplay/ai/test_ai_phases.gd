@@ -251,6 +251,27 @@ func test_a_phases_staffs_start_ready() -> void:
 	check(boss.caster.cast_ready(0.0, 0), "its staff is ready at once")
 
 
+## A staff's entry may give its cards levels (`StaffCards.levels`), in the data's own staffs and a phase's.
+func test_a_staffs_cards_come_at_their_levels() -> void:
+	var data: EnemyBase = _boss()
+	var first: StaffCards = Fixture.staff_entry([&"slow", &"bolt"], 100.0, 50.0)
+	first.levels = PackedInt32Array([1, 2])
+	var second: StaffCards = Fixture.staff_entry([&"slow", &"bolt"], 100.0, 50.0)
+	second.levels = PackedInt32Array([3])
+	check_equal(first.problems(), PackedStringArray(), "sound")
+	data.staffs = [first] as Array[StaffCards]
+	data.phases[0].staffs = [second] as Array[StaffCards]
+	fx.players[0].set_local_place(Vector2(2000.0, 0.0))
+	var boss: Actor = fx.imp(Vector2.ZERO, data)
+	fx.run(boss, 1)
+	check_equal(boss.caster.levels_of(0), PackedInt32Array([1, 2]), "as it enters")
+	fx.combat.hit(fx.players[0].id, boss, 55.0)
+	fx.run(boss, 1)
+	check_equal(boss.caster.levels_of(0), PackedInt32Array([3, 1]), "and in its phase")
+	first.levels = PackedInt32Array([1, 4, 1])
+	check_equal(first.problems().size(), 2, "a level too high, a level too many: %s" % first.problems())
+
+
 func test_a_staff_may_wait_before_its_first_cast() -> void:
 	# `StaffBase.first_wait`: a body entering play with it waits; 0 (every other staff) is ready.
 	var data: EnemyBase = _boss()

@@ -1,20 +1,18 @@
 class_name AIStation
 extends RefCounted
 ## Where an AI's body keeps itself in its room by its profile (graveyard GY10; gameplay/ai/README.md,
-## "Its place in its room"): its resting place (`AIProfile.rest_at`), where it casts the staffs that are
-## cast there (`StaffCards.When.AT_REST`), and in view of those below it (`AIProfile.most_below`). Both
+## "Its place in its room"): its resting place (`AIProfile.rest_at`), where it makes the attacks that are
+## made there (`AttackPlan.at_rest`), and in view of those below it (`AIProfile.most_below`). Both
 ## steer the walk its brain wrote (`steer`), whatever its behaviour. It keeps nothing: questions of a brain.
 
 ## This near its resting place it is there.
 const THERE: float = 4.0
-## A cast out from its resting place keeps it there unless it was carried farther off than this.
-const CARRIED: float = 48.0
 ## It walks no farther up once the lowest wizard is this near the most its profile lets them be below it.
 const VIEW_EDGE: float = 4.0
 
 
 ## Its resting place in the world, or Vector2.INF: it has none, it stands in no room, or nobody could
-## stand there (a wall, a hole). Then its staffs of the resting place are cast from anywhere.
+## stand there (a wall, a hole). Then its attacks of the resting place are made from anywhere.
 static func rest_spot(brain: AIBrain) -> Vector2:
 	var actor: Actor = brain.actor
 	if not brain.profile.has_rest() or actor.projectiles == null:
@@ -32,44 +30,30 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	return spot
 
 
-## Whether staff `at` may be pressed now by when it is for (`StaffCards.when`). A rune or a well on its
-## resting place keeps it off, but not from casting.
-static func serves_now(brain: AIBrain, at: int) -> bool:
-	match brain.whens[at]:
-		StaffCards.When.AT_REST:
-			var spot: Vector2 = rest_spot(brain)
-			return not spot.is_finite() or brain.actor.place().distance_squared_to(spot) <= THERE * THERE or brain.kept_off(spot)
-		StaffCards.When.BETWEEN:
-			return not _has_one_out(brain.actor)
-		StaffCards.When.MEANWHILE:
-			return _has_one_out(brain.actor)
-	return true
+## Whether it stands at its resting place, or beside it while a rune or a well lies on it, or has none it
+## could stand on: an attack made there may start.
+static func is_there(brain: AIBrain) -> bool:
+	var spot: Vector2 = rest_spot(brain)
+	return not spot.is_finite() or brain.actor.place().distance_squared_to(spot) <= THERE * THERE or brain.kept_off(spot)
 
 
-## True while a beam, a swing or a burst of `actor`'s own is out.
-static func _has_one_out(actor: Actor) -> bool:
-	return actor.spells != null and actor.caster != null and actor.spells.in_hand(actor.caster.number)
+## Whether its resting place is where it goes next: its profile rests there, or the attack under way or the
+## next one is made there.
+static func goes_next(brain: AIBrain) -> bool:
+	var plan: AttackPlan = AIAttackPlans.current(brain)
+	return brain.profile.rests or (plan != null and plan.at_rest)
 
 
-## Whether it is to be at its resting place `spot` now, or on its way to it: its profile rests there, a
-## cast it made there is out, or one of the staffs cast there winds up, or is ready by the time it could
-## have walked there.
+## Whether it is to be at its resting place `spot` now, or on its way to it: its profile rests there, or
+## the attack under way is made there, or the next one is and is due by the time it could have walked there.
 static func rest_is_due(brain: AIBrain, spot: Vector2) -> bool:
+	if not goes_next(brain):
+		return false
 	if brain.profile.rests:
 		return true
 	var actor: Actor = brain.actor
-	if actor.caster == null or actor.spells == null:
-		return false
-	var away: float = actor.place().distance_to(spot)
-	var walk: float = away / maxf(actor.mover.speed, 1.0) if actor.mover != null else 0.0
-	for at in brain.staff_count:
-		if brain.whens[at] != StaffCards.When.AT_REST:
-			continue
-		if actor.caster.is_winding(at) or actor.spells.cooldown_left(actor.caster.number, at) <= walk:
-			return true
-		if away <= CARRIED and _has_one_out(actor):
-			return true
-	return false
+	var walk: float = actor.place().distance_to(spot) / maxf(actor.mover.speed, 1.0) if actor.mover != null else 0.0
+	return brain.state == AIBrain.State.ATTACK or brain.attack_due - brain.clock <= walk
 
 
 ## Every step, after its brain wrote its walk: to its resting place while that is due, else no higher

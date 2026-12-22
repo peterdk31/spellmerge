@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The Last Mourner's fight as the game plays it (graveyard GY10): in its own hall, against wizards nothing
-## hurts who stand still, on the real autoloads. It casts each of its patterns from where the plan says,
-## turns to a ghost held by three staffs, wakes, and its raised staffs lend it their elements.
+## hurts who stand still, on the real autoloads. It makes its attacks one at a time,
+## turns to a ghost held by three staffs, wakes and mixes two, and its raised staffs lend it their elements.
 ##
 ## This test is the Last Mourner's own: deleting its folder deletes it (decision 28).
 
@@ -79,6 +79,11 @@ func _winds(staff: int) -> bool:
 	return boss.caster.is_winding(staff)
 
 
+## Whether a staff but `other` winds up.
+func _any_winds(other: int = -1) -> bool:
+	return range(boss.caster.staff_count).any(func(at: int) -> bool: return at != other and _winds(at))
+
+
 func _adds() -> Array[Actor]:
 	var found: Array[Actor] = []
 	for enemy: Node in flow.get(&"_enemies"):
@@ -95,9 +100,11 @@ func _fell_adds() -> void:
 
 func test_it_plays_the_vigil_ghost_form_and_the_waking() -> void:
 	_begin(1, Vector2(70.0, -40.0))
-	check(_until(_winds.bind(0), 5.0) >= 0.0, "the Watch-light opens the fight")
-	check(boss.place().distance_to(_rest()) < 6.0, "from its resting place")
-	check(_until(_winds.bind(1), 5.0) >= 0.0, "and Knell between")
+	for at in 4:
+		check(_until(_winds.bind(at), 14.0) >= 0.0, "attack %d of the Vigil" % at)
+		check(not _any_winds(at), "alone")
+		if mourner.profile.attack_plans[at].at_rest:
+			check(boss.place().distance_to(_rest()) < 6.0, "the lights from its resting place")
 	boss.health.take(boss.health.max_health * 0.4)
 	check(_until(func() -> bool: return boss.phases.current == 0, 5.0) >= 0.0, "ghost form")
 	tick.run(STEP)
@@ -105,17 +112,16 @@ func test_it_plays_the_vigil_ghost_form_and_the_waking() -> void:
 	check(_until(func() -> bool: return _adds().size() == 3, 4.0) >= 0.0, "that rise one after another")
 	for i in 120:
 		tick.run(STEP)
-		check(not _winds(0) and not _winds(1), "a ghost casts nothing")
+		check(not _any_winds(), "a ghost casts nothing")
 	_fell_adds()
 	check(_until(func() -> bool: return not boss.health.held, 1.0) >= 0.0, "free once they fell")
 	check(_until(func() -> bool: return boss.phases.current == 1, 8.0) >= 0.0, "it wakes after its daze")
-	check(_until(_winds.bind(0), 12.0) >= 0.0, "the eight lights")
-	check(boss.place().distance_to(_rest()) < 6.0, "from its resting place too")
-	check(_until(_winds.bind(1), 8.0) >= 0.0, "Knell while they turn")
-	check(spells.call("in_hand", boss.caster.number), "they do turn")
-	check_equal(boss.caster.lent.size(), 3, "every element lent")
-	check(_until(_winds.bind(2), 40.0) >= 0.0 or _until(_winds.bind(3), 5.0) >= 0.0, "and the others once they went out")
-	check(not spells.call("in_hand", boss.caster.number), "between them")
+	check(_until(func() -> bool: return boss.caster.lent.size() == 3, 8.0) >= 0.0, "every element lent")
+	for plan: AttackPlan in mourner.phases[1].profile.attack_plans:
+		check(_until(_winds.bind(plan.staffs[0]), 16.0) >= 0.0, "a mixed attack")
+		if plan.at_rest:
+			check(boss.place().distance_to(_rest()) < 6.0, "from its resting place")
+		check(_until(_winds.bind(plan.staffs[1]), 4.0) >= 0.0, "its second staff joins in")
 
 
 ## Its staffs left alone, ghost form ends by itself: no dead end.

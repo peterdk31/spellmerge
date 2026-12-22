@@ -1,7 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## An AI's place in its room (graveyard GY10, `AIStation`; gameplay/ai/README.md, "Its place in its
-## room"): its resting place, the staffs cast there, between them and meanwhile, how far below it a wizard
-## may be, a profile that holds its fire, a relic that takes it to its resting place, and that nobody aims
+## room"): its resting place, the attacks made there (`AttackPlan.at_rest`), how far below it a wizard may be, a profile that holds its fire, a relic that takes it to its resting place, and that nobody aims
 ## at a body others hold unhurt while its holders stand. A small enemy made here, in a small world.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -38,12 +37,26 @@ func _profile() -> AIProfile:
 	return profile
 
 
-## An enemy of the staffs `rows` ([cards, when, cooldown] each) that plays by `profile`.
+## An attack of the staffs `staffs`, made at the resting place, `seconds` long and `pause` till the next.
+func _there(seconds: float, pause: float, staffs: Array = [0]) -> AttackPlan:
+	var plan := AttackPlan.new()
+	plan.staffs = PackedInt32Array(staffs)
+	plan.seconds = seconds
+	plan.pause = pause
+	plan.at_rest = true
+	return plan
+
+
+func _with(profile: AIProfile, plan: AttackPlan) -> AIProfile:
+	profile.attack_plans = [plan] as Array[AttackPlan]
+	return profile
+
+
+## An enemy of the staffs `rows` ([cards, cooldown] each) that plays by `profile`.
 func _enemy(rows: Array, profile: AIProfile, at: Vector2 = START, relics: Array[StringName] = []) -> Actor:
 	var data: EnemyBase = Fixture.staffed([])
 	for row: Array in rows:
-		var entry: StaffCards = Fixture.staff_entry(row[0], 1000.0, 1000.0, row[2])
-		entry.when = row[1]
+		var entry: StaffCards = Fixture.staff_entry(row[0], 1000.0, 1000.0, row[1])
 		data.staffs.append(entry)
 	data.move_speed = 120.0
 	data.max_health = 1000.0
@@ -74,7 +87,7 @@ func _until_cast(body: Actor, at: int, most: int = 600) -> int:
 
 
 func test_it_casts_at_its_resting_place_and_stays_while_the_beams_turn() -> void:
-	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 8.0]], _profile())
+	var body: Actor = _enemy([[TURNING, 8.0]], _with(_profile(), _there(4.0, 4.0)))
 	check(_until_cast(body, 0) >= 0, "it casts")
 	for i in 60:
 		if not fx.spells.in_hand(body.caster.number):
@@ -90,21 +103,20 @@ func test_it_casts_at_its_resting_place_and_stays_while_the_beams_turn() -> void
 	check(held > 30 and held < 600, "for as long as they last: %d ticks" % held)
 
 
-func test_it_is_back_as_its_staff_recharged() -> void:
+func test_it_is_back_as_the_next_attack_is_due() -> void:
 	var profile: AIProfile = _profile()
 	profile.press_on = 1.0
 	_stand(Vector2(240.0, 60.0), Vector2(240.0, 50.0))
-	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 8.0], [[&"bolt"], StaffCards.When.ANY, 0.4]], profile)
+	var body: Actor = _enemy([[TURNING, 5.0], [[&"bolt"], 0.4]], _with(profile, _there(4.0, 4.0)))
+	var brain: AIBrain = Fixture.ai(body).brain
 	check(_until_cast(body, 0) >= 0, "it casts")
-	var number: int = body.caster.number
 	var farthest: float = 0.0
 	for i in 900:
 		_tick(body)
-		if not fx.spells.in_hand(number):
+		if brain.state != AIBrain.State.ATTACK:
 			farthest = maxf(farthest, body.place().distance_to(REST))
-		if fx.spells.cooldown_left(number, 0) <= 0.0:
+		if brain.attack_due > 4.0 and brain.clock >= brain.attack_due - STEP:
 			break
-	check(fx.spells.cooldown_left(number, 0) <= 0.0, "recharged")
 	check(farthest > 60.0, "it went off after its foe: %s px" % farthest)
 	check(body.place().distance_to(REST) <= 12.0, "and is back in time: %s" % body.place())
 
@@ -112,13 +124,13 @@ func test_it_is_back_as_its_staff_recharged() -> void:
 func test_it_casts_there_however_far_its_foe_stands() -> void:
 	_stand(Vector2(470.0, 10.0), Vector2(470.0, 20.0))
 	fx.projectiles.set_walls([Rect2(300.0, 60.0, 16.0, 200.0)] as Array[Rect2])
-	var body: Actor = _enemy([[[&"slow", &"slow", &"orbit", &"beam"], StaffCards.When.AT_REST, 8.0]], _profile(), REST)
+	var body: Actor = _enemy([[[&"slow", &"slow", &"orbit", &"beam"], 8.0]], _with(_profile(), _there(4.0, 4.0)), REST)
 	check(_until_cast(body, 0) >= 0, "a pattern for the whole room")
 
 
 func test_with_nobody_able_to_stand_there_it_casts_from_anywhere() -> void:
 	fx.projectiles.set_walls([Rect2(200.0, 200.0, 80.0, 80.0)] as Array[Rect2])
-	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 8.0]], _profile())
+	var body: Actor = _enemy([[TURNING, 8.0]], _with(_profile(), _there(4.0, 4.0)))
 	check(_until_cast(body, 0) >= 0, "never stuck for want of its place")
 
 
@@ -126,26 +138,10 @@ func test_with_nobody_able_to_stand_there_it_casts_from_anywhere() -> void:
 func test_a_rune_on_its_place_does_not_silence_it() -> void:
 	var slot: int = fx.projectiles.spawn(fx.players[0].id, REST, Vector2.ZERO, 60.0, 18.0, Manager.ACTOR_LAYERS, 1 << 30, 0, Manager.MOTION_STILL)
 	fx.projectiles.mark_hazard(slot)
-	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 8.0]], _profile())
+	var body: Actor = _enemy([[TURNING, 8.0]], _with(_profile(), _there(4.0, 4.0)))
 	_tick(body)
 	check(Fixture.ai(body).brain.kept_off(REST), "a rune lies there")
 	check(_until_cast(body, 0) >= 0, "it casts beside it")
-
-
-func test_staffs_between_and_meanwhile() -> void:
-	_stand(Vector2(240.0, 150.0), Vector2(250.0, 150.0))
-	var body: Actor = _enemy([[TURNING, StaffCards.When.AT_REST, 5.0], [[&"bolt"], StaffCards.When.BETWEEN, 0.3], [[&"bolt"], StaffCards.When.MEANWHILE, 0.3]], _profile(), REST)
-	var number: int = body.caster.number
-	var casts: Array[int] = [0, 0]
-	for i in 900:
-		var out: bool = fx.spells.in_hand(number)
-		var was: Array[float] = [fx.spells.cooldown_left(number, 1), fx.spells.cooldown_left(number, 2)]
-		_tick(body)
-		for at in 2:
-			if fx.spells.cooldown_left(number, at + 1) > was[at]:
-				casts[at] += 1
-				check(out == (at == 1), "staff %d with a beam out: %s" % [at + 1, out])
-	check(casts[0] > 3 and casts[1] > 3, "each has its time: %s" % [casts])
 
 
 func test_nobody_stays_farther_below_it_than_its_profile_lets() -> void:
@@ -154,7 +150,7 @@ func test_nobody_stays_farther_below_it_than_its_profile_lets() -> void:
 	profile.most_below = 64.0
 	profile.press_on = 1.0
 	_stand(Vector2(120.0, 40.0), Vector2(300.0, 200.0))
-	var body: Actor = _enemy([[[&"bolt"], StaffCards.When.ANY, 0.3]], profile, Vector2(100.0, 80.0))
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], profile, Vector2(100.0, 80.0))
 	for i in 150:
 		_tick(body)
 	check(absf(200.0 - body.place().y - 64.0) <= 5.0, "it came down to them, no farther: %s" % body.place())
@@ -172,7 +168,7 @@ func test_it_can_hold_its_fire_and_rest() -> void:
 	var profile: AIProfile = _profile()
 	profile.rests = true
 	profile.holds_fire = true
-	var body: Actor = _enemy([[[&"bolt"], StaffCards.When.ANY, 0.3]], profile)
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], profile)
 	check_equal(_until_cast(body, 0, 240), -1, "it casts nothing")
 	check(body.place().distance_to(REST) <= AIStation.THERE + 2.0, "it went to its place: %s" % body.place())
 
@@ -184,7 +180,7 @@ func test_a_relic_takes_it_to_its_resting_place_when_that_is_due() -> void:
 	plan.relic = &"glimmer_cape"
 	plan.every = 0.2
 	profile.relic_plans = [plan] as Array[RelicPlan]
-	var body: Actor = _enemy([[[&"bolt"], StaffCards.When.ANY, 9.0]], profile, Vector2(150.0, 150.0), [&"glimmer_cape"] as Array[StringName])
+	var body: Actor = _enemy([[[&"bolt"], 9.0]], profile, Vector2(150.0, 150.0), [&"glimmer_cape"] as Array[StringName])
 	body.mover.speed = 1.0
 	_stand(Vector2(60.0, 60.0), Vector2(80.0, 60.0))
 	var gone: bool = false
@@ -221,16 +217,12 @@ func test_two_held_bodies_are_both_looked_past() -> void:
 
 func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	var profile := AIProfile.new()
-	var staff: StaffCards = Fixture.staff_entry([&"bolt"])
-	staff.when = StaffCards.When.AT_REST
 	profile.rests = true
 	profile.most_below = -1.0
-	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 3, "a limit below 0, a rest and a staff with no place: %s" % profile.place_problems([staff] as Array[StaffCards], 50.0))
+	check_equal(profile.place_problems(50.0).size(), 2, "a limit below 0, a rest with no place: %s" % profile.place_problems(50.0))
 	profile.most_below = 0.0
 	profile.rest_at = Vector2(0.5, 1.5)
-	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 1, "a place outside its room")
+	check_equal(profile.place_problems(50.0).size(), 1, "a place outside its room")
 	profile.rest_at = Vector2(0.5, 0.5)
-	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 0, "sound")
-	check_equal(profile.place_problems([staff] as Array[StaffCards], 0.0).size(), 1, "a body that never walks there")
-	staff.uses = [&"guard"] as Array[StringName]
-	check_equal(profile.place_problems([staff] as Array[StaffCards], 50.0).size(), 1, "a staff no fight presses")
+	check_equal(profile.place_problems(50.0).size(), 0, "sound")
+	check_equal(profile.place_problems(0.0).size(), 1, "a body that never walks there")

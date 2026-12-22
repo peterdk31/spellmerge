@@ -4,23 +4,12 @@ extends Resource
 ## data"): one entry of `EnemyBase.staffs` or of a phase's staffs. The AI reads what each staff
 ## casts next (`CastSense`); `uses` may say what the staff is for, and with none the AI decides.
 
-## When the AI may press the staff (graveyard GY10).
-enum When {
-	## Whenever its cast serves.
-	ANY,
-	## Only at its profile's resting place (`AIProfile.rest_at`), wherever its target is: a pattern for
-	## the whole room. As it comes ready the body goes there, and it stays while the cast is out.
-	AT_REST,
-	## Only while no beam, swing or burst of its own is out (`Spells.in_hand`).
-	BETWEEN,
-	## Only while one is out.
-	MEANWHILE,
-}
-
 ## The staff (`StaffBase`: its slots, draw, delay and mana pool).
 @export var staff: StaffBase = null
 ## Card ids by slot (`&""` for an empty slot); no more than the staff's slots.
 @export var cards: Array[StringName] = []
+## The cards' levels by slot (`CardLevels.FIRST` to `TOP`); empty, or past its end: all at the first.
+@export var levels: PackedInt32Array = PackedInt32Array()
 ## Sigils on the staff (staff-language L4): it casts by itself while one holds, along the body's aim,
 ## at its cooldown and mana. At most `SigilBase.MOST_A_STAFF`, no two the same, and only on a staff
 ## that winds up (its telegraph warns before every cast it makes by itself).
@@ -30,7 +19,6 @@ enum When {
 ## only restricts: a behaviour presses the staff when this is empty or names it, and the cast can do
 ## that job from where it stands. Empty: the AI decides (every enemy before this).
 @export var uses: Array[StringName] = []
-@export var when: When = When.ANY
 
 
 ## `uses` as a mask (`StaffUses.mask`), worked out once: the entry is content, made whole before play.
@@ -61,6 +49,11 @@ func problems() -> PackedStringArray:
 		return found
 	if cards.size() > staff.slots:
 		found.append("It has %d cards but the staff has %d slots, so %s would be cut off." % [cards.size(), staff.slots, ", ".join(PackedStringArray(cards.slice(staff.slots)))])
+	for level: int in levels:
+		if level < CardLevels.FIRST or level > CardLevels.TOP:
+			found.append("It has a card at level %d; %d to %d." % [level, CardLevels.FIRST, CardLevels.TOP])
+	if levels.size() > cards.size():
+		found.append("It has %d levels for %d cards." % [levels.size(), cards.size()])
 	var any: bool = false
 	for card: StringName in cards:
 		if card != &"":

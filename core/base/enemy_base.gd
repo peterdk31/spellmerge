@@ -229,7 +229,7 @@ func problems() -> PackedStringArray:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
 	if profile != null:
-		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(staffs, move_speed):
+		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(move_speed) + profile.attack_plan_problems(staffs):
 			found.append("%s: %s" % [id, line])
 	if move_speed > 0.0:
 		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
@@ -269,7 +269,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
-			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(phase.staffs, move_speed):
+			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(phase.staffs if not phase.staffs.is_empty() else staffs):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
 			found.append("%s: phase %d has %d adds entries; at most %d." % [id, at, phase.adds.size(), Phases.ADDS_MOST])

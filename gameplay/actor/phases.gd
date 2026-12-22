@@ -130,11 +130,13 @@ func begin(index: int) -> void:
 	if not phase.staffs.is_empty() and actor.caster != null:
 		var staffs: Array[StaffBase] = []
 		var cards: Array = []
+		var levels: Array = []
 		for entry: StaffCards in phase.staffs.slice(0, EnemyBase.MAX_STAFFS):
 			staffs.append(entry.staff if entry != null else null)
 			cards.append(entry.cards.duplicate() if entry != null else [])
+			levels.append(entry.levels if entry != null else PackedInt32Array())
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
-		actor.inventory.replace_hands(staffs, cards)
+		actor.inventory.replace_hands(staffs, cards, levels)
 	if phase.look != null and phase.look.size > 0.0:
 		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
 		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the

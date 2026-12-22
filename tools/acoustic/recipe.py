@@ -177,6 +177,12 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "chime": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),  # trinkets.py
     "plop": ({"pitch": _hz, "last": number(0.005, 0.5)}, ("pitch",)),
     "passes": ({"pitch": _hz, "turn": number(0.1, 10.0), "wide": number(0.2, 3.0)}, ("pitch", "turn")),
+    "knocks": ({"pitch": _hz, "snaps": lambda v, w: _moments(v, w, number(0.02, 1.0)), "rate": number(0.2, 40.0), "ring": number(0.02, 0.5),
+                "edge": number(-40.0, 12.0), "round": number(0.02, 120.0)}, ("pitch",)),  # staged.py
+    "creaks": ({"pitch": _hz, "rate": objects({"from": number(2.0, 120.0), "to": number(2.0, 120.0)}, ("from",)), "stroke": number(0.1, 30.0),
+                "ring": number(0.02, 0.1), "edge": number(-40.0, 12.0), "round": number(0.02, 120.0)}, ("pitch", "rate")),
+    "sweeps": ({"pitch": _hz, "rate": number(0.2, 20.0), "last": number(0.02, 2.0), "wide": number(0.2, 3.0), "round": number(0.02, 120.0)},
+               ("pitch", "rate", "last")),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),
@@ -258,6 +264,12 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].rate", "a held sound goes round and round: its beats keep one rate and lose nothing")
         if kind == "held" and layer["source"] in ("fly_snaps", "fly_hoop", "fly_drops"):
             raise SoundError(f"layers[{i}].source", "a held sound goes round and round: what comes once is over before the loop starts")
+        if layer["source"] == "knocks" and ("snaps" in layer) == ("rate" in layer):
+            raise SoundError(f"layers[{i}].rate", "knocks come at their snaps, or some a second: one of the two")
+        if kind == "held" and layer["source"] == "creaks" and "stroke" not in layer:
+            raise SoundError(f"layers[{i}].stroke", "a held sound's groans come round: say how long one is")
+        if layer["source"] in ("knocks", "creaks", "sweeps") and layer.get("round") != (recipe["seconds"] if kind == "held" else None):
+            raise SoundError(f"layers[{i}].round", "a held sound's row comes round with it: its round is the sound's seconds; any other sound has none")
         if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:

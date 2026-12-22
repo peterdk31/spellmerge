@@ -317,7 +317,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | Step | What | Needs |
 | --- | --- | --- |
 | **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast; the AI sees how far it reaches. **Done, #1498** | nothing |
-| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way | GY1 |
+| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way. **Done** | GY1 |
 | **GY5** (done) | The tombstone and the graveyard's decor | nothing |
 | **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |

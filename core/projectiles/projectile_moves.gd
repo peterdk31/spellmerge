@@ -112,7 +112,8 @@ func link(manager: Manager) -> void:
 ## then makes it follow the shot). It goes onto the circle `orbit_radius` pixels out at `angle`
 ## (radians, 0 = east) and turns `drift` radians a second plus its own speed over the radius
 ## (`_orbit_turn`: its speed curve still acts, so Faster, Slow and the curve cards turn it faster
-## or slower; a still one has no speed and turns by its drift). Its motion is the circle's, so what
+## or slower; a still one has no speed and turns by its drift), all of it the other way round with a
+## `way` below 0. Its motion is the circle's, so what
 ## steers or turns a straight flight is refused or leaves it (homing, return, spiral's line: a
 ## spiral weaves its radius instead; a bounce turns it back round its circle, `_wall_end`), and its
 ## speed curve (`set_speed_curve`, before or after) is read by the orbit pass. Everything else is
@@ -120,7 +121,7 @@ func link(manager: Manager) -> void:
 ## solid one stops at a room wall and its row turns with it, `_step_solid`). False (and nothing
 ## changes) for a slot that is no live straight or still shot, bad numbers, or no centre (no
 ## `centre` and no anchor for its actor).
-func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centre: Vector2 = Vector2.INF) -> bool:
+func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centre: Vector2 = Vector2.INF, way: float = 1.0) -> bool:
 	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] == Manager.MOTION_ORBIT or not is_finite(orbit_radius) or not is_finite(angle) or not is_finite(drift):
 		return false
 	var actor: int = _actor[slot]
@@ -144,7 +145,7 @@ func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centr
 	_orbit_radius[slot] = maxf(orbit_radius, 0.0)
 	_orbit_angle[slot] = angle
 	_orbit_drift[slot] = drift
-	_orbit_way[slot] = 1.0
+	_orbit_way[slot] = -1.0 if way < 0.0 else 1.0
 	_join(slot, Manager.B_ORBIT)
 	_orbit_from[slot] = angle
 	_pos[slot] = around + DMath.from_angle(angle) * _orbit_radius[slot]

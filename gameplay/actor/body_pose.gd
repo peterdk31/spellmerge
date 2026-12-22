@@ -83,6 +83,8 @@ var into: float = 0.0
 var floor_y: float = 0.0
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
+## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
+const FLINCH: float = 0.25
 
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
@@ -187,7 +189,7 @@ func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float)
 	passage = burial
 	into = seconds
 	floor_y = floor_line
-	pose = Pose.IDLE
+	pose = Pose.HURT if seconds < FLINCH else Pose.IDLE
 	progress = 0.0
 	beaming = false
 	time += delta

@@ -76,4 +76,11 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 	check(entrance.stage(shroud.comes).from >= up, "its shroud after the staff")
 	check(entrance.stage(shroud.comes).to <= entrance.stage(shroud.eyes_open).to and entrance.stage(shroud.eyes_open).to <= entrance.stage(shroud.tear_falls).to, "its eyes, then its tear")
 	var ring := shroud.get_node("Ring") as BodyPart
+	# The owner, 2026-12-22: "Yes, buried at last": the entrance backwards.
+	var burial: BossBurial = MOURNER.burial
+	check(burial != null and burial.problems("it", known).is_empty(), "a burial, sound, its cues the game's")
+	if burial != null:
+		check(burial.stage(shroud.eyes_open).to <= burial.stage(shroud.comes).to, "its eyes close before its shroud is gone")
+		check(burial.stage(shroud.comes).to <= burial.stage(ring.comes).from, "the staff is bare as it sinks")
+		check(burial.stage(ring.lights).to <= burial.stage(ring.comes).from and burial.stage(burial.breaks_in).from < burial.stage(ring.comes).from, "dark, into ground that is open")
 	check(ring.buried < TALL + 10.0 and ring.buried > TALL - 10.0, "only the tip of its ring shows while it sleeps")

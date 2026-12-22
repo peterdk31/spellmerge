@@ -20,6 +20,8 @@ const CLIP_EVERY: int = 2
 const WALKS_FROM: float = 190.0
 const WALKS_TO: float = 92.0
 const ASLEEP_TICKS: int = 110
+## And how long a boss killed for its burial stands first.
+const BANNER_TICKS: int = 240
 
 var _flow: Node = null
 var _input: Node = null
@@ -125,10 +127,12 @@ func _film(data: EnemyBase) -> void:
 func _film_burial(data: EnemyBase) -> void:
 	var wizard := _flow.call("get_wizard", 0) as Actor
 	wizard.set_place(_boss.place() + Vector2(-WALKS_FROM * 0.6, 30.0))
-	for tick in ASLEEP_TICKS:
+	# Its banner is gone by then.
+	await settle(BANNER_TICKS)
+	for tick in 60:
 		await _frame(data)
 	var home: Vector2 = _boss.place()
-	_boss.health.take(data.max_health * 10.0)
+	_boss.combat.call("hit", wizard.id, _boss, data.max_health * 10.0, Vector2.RIGHT)
 	var stages: Array[EntranceStage] = data.burial.stages.duplicate()
 	stages.sort_custom(func(a: EntranceStage, b: EntranceStage) -> bool: return a.to < b.to)
 	var at: int = 0

@@ -178,6 +178,7 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 
 func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 	var first_tries: int = 0
+	var both_first: int = 0
 	for seed_value in 4:
 		var world: WorldMap = _world(_holding(3), seed_value)
 		check(world.is_made(), "seed %d: the world is made" % seed_value)
@@ -191,7 +192,11 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		if not other.is_made() or not world.is_made():
 			continue
 		check(other.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before" % seed_value)
-		check(other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is as before" % seed_value)
+		# The middle one too, when both worlds found their places at the first try: a later try makes a
+		# biome that found no place afresh (`WorldGenerator`), and which one hangs on the biome after it.
+		if world.tries == 1 and other.tries == 1:
+			check(other.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is as before" % seed_value)
+			both_first += 1
 		check(not other.biome_maps[2].same_as(world.biome_maps[2]), "seed %d: the Lower Vaults' own map changed" % seed_value)
 		# The Graveyard's rules changed: the Vaults' map is as before (a later biome never changes an
 		# earlier one's; one set beside a changed biome may be made afresh, under keys of its own).
@@ -204,8 +209,9 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		# Rune Hollow's line, meta progression MP5c).
 		if world.tries == 1:
 			var fewer: WorldMap = _world(_holding(2), seed_value)
-			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
+			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is the same in a world of two" % seed_value)
 			first_tries += 1
+	check(both_first > 0, "two worlds of three made at their first try among the seeds, to compare (%d)" % both_first)
 	check(first_tries > 0, "a world of three made at its first try among the seeds, to compare (%d)" % first_tries)
 
 

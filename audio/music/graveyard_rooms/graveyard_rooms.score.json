@@ -173,7 +173,7 @@
     "cello",
     "hum"
    ],
-   "notes": "A quiet room: the voice, the cello, the bed and the slow heart."
+   "notes": "A quiet room: the voice, the cello, the bed, a far hum in two sections and the slow heart."
   },
   {
    "id": "graveyard_rooms_fight",
@@ -210,5 +210,5 @@
    "release": 0.3
   }
  },
- "notes": "The graveyard's rooms, a quiet relative of the boss's piece (staff_graveyard) on its melody: D minor, 52 bars round at about 56 beats a minute. One voice far off, the Last Mourner heard from a long way away, has the tune in pieces and is silent for long stretches; a solo cello answers it, over a low bed and plucked basses that go like a slow heart. The tune is begun whole only once and the voice breaks off before its end. The second layer is a room's fight: a soft drum, plucked low strings going three, three and two, and low strings swelling. The owner picked the voice and the fight's layer (2026-12-22)."
+ "notes": "The graveyard's rooms, a quiet relative of the boss's piece (staff_graveyard) on its melody: D minor, 52 bars round at about 56 beats a minute. One voice far off, the Last Mourner heard from a long way away, has the tune in pieces and is silent for long stretches; a solo cello answers it, over a low bed and plucked basses that go like a slow heart. The tune is begun whole only once and the voice breaks off before its end. The second layer is a room's fight: a soft drum, plucked low strings (three, three and two in every other bar, thinner between), and low strings swelling. The owner picked the voice and the fight's layer (2026-12-22)."
 }

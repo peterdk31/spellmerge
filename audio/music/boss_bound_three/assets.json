@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_bound_three/boss_bound_three.score.json",
-			"recipe_hash": "sha256:adae85df46f79dbb03ee727d219e0d2606bfadacd7d7a80640828323f254ad0b",
+			"recipe_hash": "sha256:f8224af837879b30ecc499214704d51d33a70727ae26d70be796601ec15e436f",
 			"audio_hash": "sha256:ceca56af7422abbb26f26e0708828d6f7f379574ce8829e7631ca2fdda492db5",
 			"loudness": -27.1,
 			"peak": -11.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_bound_three/boss_bound_three.score.json",
-			"recipe_hash": "sha256:adae85df46f79dbb03ee727d219e0d2606bfadacd7d7a80640828323f254ad0b",
+			"recipe_hash": "sha256:f8224af837879b30ecc499214704d51d33a70727ae26d70be796601ec15e436f",
 			"audio_hash": "sha256:b9b996daa9d9eaef5b4efcba2ab04024c220dcaab0698cced0a77facb111fc20",
 			"loudness": -25.1,
 			"peak": -10.7

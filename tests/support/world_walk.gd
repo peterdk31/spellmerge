@@ -39,17 +39,17 @@ static func crypt_holding(from_registry: Node, held: int) -> RunDefinition:
 	return made
 
 
-## The world of `held` crypt biomes made from `seed_value` for one player.
-static func world_of(from_registry: Node, seed_value: int, held: int = 2) -> WorldMap:
-	var crypt: RunDefinition = crypt_holding(from_registry, held)
+## The world of `held` crypt biomes (or of `of_run`) made from `seed_value` for one player.
+static func world_of(from_registry: Node, seed_value: int, held: int = 2, of_run: RunDefinition = null) -> WorldMap:
+	var crypt: RunDefinition = of_run if of_run != null else crypt_holding(from_registry, held)
 	return WorldGenerator.generate(crypt, from_registry.call(&"run_content"), from_registry.call(&"run_shapes", crypt), Sim.seeded(seed_value), 1)
 
 
 ## The world of `seed_value` started on a fresh run (seat 0 joined by the caller), no fights; false
-## when it did not start.
-func begin(seed_value: int, held: int = 2) -> bool:
+## when it did not start. `of_run`: a run's world in place of the crypt's of `held` biomes.
+func begin(seed_value: int, held: int = 2, of_run: RunDefinition = null) -> bool:
 	tick.call(&"begin_run")
-	world = world_of(registry, seed_value, held)
+	world = world_of(registry, seed_value, held, of_run)
 	if not world.is_made():
 		return false
 	map = world.combined()

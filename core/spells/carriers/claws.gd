@@ -458,6 +458,13 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _cl_on.size():
+		if _cl_on[at] != 0 and _cl_actor[at] == actor:
+			return true
+	return false
+
+
 ## Runs every live cast on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _cl_next_born

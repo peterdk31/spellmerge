@@ -16,9 +16,9 @@ const COMMON_FIELDS: String = "(id|damage|speed|complexity|shots|radius|pierce|t
 ## reads it, which is what it is for.
 const SPELL_CLASSES: String = "(SpellComponent|CarrierCard|ElementBase|ModifierBase|TriggerBase|CompiledSpell)"
 ## The classes that are not spells but share a unique field's name (a staff's `display_name`; a
-## rolled staff's `StaffNumbers.damage_mult`, its damage factor): a variable declared as one is no
+## rolled staff's `StaffNumbers.damage_mult`, its damage factor; an enemy's `display_name`): a variable declared as one is no
 ## spell, so its fields never count (StaffNumbers names the staff it makes, RL5a).
-const NOT_SPELL_CLASSES: String = "(StaffBase|StaffNumbers)"
+const NOT_SPELL_CLASSES: String = "(StaffBase|StaffNumbers|EnemyBase)"
 ## Folders that are not game scripts, and the three that may read spell fields.
 const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", "build", "ci", "docs", "content/spells", "core/base", "core/spells"]
 ## Fixtures that build or check cards, so they read and set card fields as the test_*.gd files may

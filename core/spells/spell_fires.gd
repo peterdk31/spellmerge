@@ -135,6 +135,14 @@ func _run_pending() -> void:
 			_job_generations._generation_gone(SpellTag.make(actor, staff, 0, generation))
 
 
+## True while a cast the body `body` made itself has a firing still to leave it (`from_caster`).
+func has_firing_left(body: int) -> bool:
+	for launch in _pending:
+		if launch.anchor.is_finite() and Runtime.body_of(launch.caster, launch.actor) == body:
+			return true
+	return false
+
+
 ## True while the waiting `launch` is held by its body's jump: a body in the air casts nothing until
 ## it lands (`Runtime.body_in_air`; the owner, 2026-12-01), so what it would launch itself (its
 ## payload, its cast's later firing, its held carrier's repeat) stays in the queue, in order, and

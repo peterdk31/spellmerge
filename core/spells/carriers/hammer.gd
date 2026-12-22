@@ -312,6 +312,13 @@ func clear() -> void:
 		_sl_struck[at].clear()
 
 
+func in_hand(actor: int) -> bool:
+	for at in _sl_on.size():
+		if _sl_on[at] != 0 and _sl_actor[at] == actor:
+			return true
+	return false
+
+
 ## The slams of `actor` end quietly (its caster closed).
 func end_actor(actor: int) -> void:
 	for at in _sl_on.size():

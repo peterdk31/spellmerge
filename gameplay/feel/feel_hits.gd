@@ -79,7 +79,9 @@ func _rest_transform(sprite: Sprite2D, dead: Node) -> Transform2D:
 	var at: int = _find_reaction(sprite.get_instance_id(), FeelScript._actor_of(dead))
 	if at >= 0 and sprite.scale.x != 0.0 and sprite.scale.y != 0.0:
 		rest = rest / sprite.scale * _react_scale[at]
-	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position)
+	# From as high as it was drawn: a body that hovered (`LeapLook`) breaks where it was seen.
+	var lift: float = feel._leap_look.height_of(dead as Actor) if dead is Actor else 0.0
+	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position - Vector2(0.0, lift))
 
 
 ## The Sprite2D a body shows as: its `Sprite` child; null for none.
@@ -722,6 +724,9 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 	var preset: FeelPresetScript = feel.preset
 	var body: Sprite2D = _body_sprite(enemy)
 	var art: Sprite2D = _body_art(body)
+	if enemy is Actor and (enemy as Actor).seen.is_gone():
+		# Faded out (`FadeAway`: an add whose boss died): there is nothing to see to break.
+		return feel._spectacle.body_source(art)
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
 	elif body != null and keep >= 0:

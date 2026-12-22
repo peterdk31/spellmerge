@@ -263,6 +263,13 @@ func end_actor(actor: int) -> void:
 			_end_beam(at, false)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _bm_on.size():
+		if _bm_on[at] != 0 and _bm_actor[at] == actor:
+			return true
+	return false
+
+
 ## Where live beam `at` ends now, while it is the beam born `born` (a live carrier's place, for its
 ## timer and `on hurt` payloads); INF once it has ended.
 func tip_of(at: int, born: int) -> Vector2:

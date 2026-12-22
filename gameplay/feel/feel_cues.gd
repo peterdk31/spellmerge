@@ -64,6 +64,11 @@ func _play_spawn_cue(cue: StringName, at: Vector2, weighted: bool) -> void:
 	play_cue(cue, ActorsScript.NONE, at, Vector2.ZERO, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, weighted)
 
 
+## A body fades out for good, or comes back (`fade_look.gd`): its cue `cue` at `at`, as Teleport's.
+func _play_fade_cue(cue: StringName, actor: int, at: Vector2) -> void:
+	play_cue(cue, actor, at)
+
+
 ## The spawn style of id `id` (content/spawn_styles), null for none: `SpawnLook`'s lookup.
 func _spawn_style(id: StringName) -> SpawnStyle:
 	return feel.registry.get_resource(SpawnStyle.FOLDER, id) as SpawnStyle if feel.registry != null else null

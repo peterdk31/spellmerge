@@ -72,9 +72,31 @@ const KEY_MASK: int = (1 << KEY_BITS) - 1
 
 ## Scratch, shared by every ask and stamped per ask (core/sim/README.md: a cache, not state): one
 ## object of it (`_shared`, made at the first ask), whose members are quicker to reach than statics.
-const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"ways_on", &"_kernel"]
+const DERIVED: Array[StringName] = [&"_shared", &"_stamp", &"_seen", &"_shut", &"_open_seen", &"_open", &"_cost", &"_came", &"_heap", &"_path", &"_path_count", &"_origin", &"_grid_x", &"_grid_y", &"_columns", &"_rows", &"_looked", &"looked", &"asks", &"ways_on", &"_kernel", &"_hovers", &"_hover_cells"]
 
 static var _shared: AIWays = null
+
+
+## The room grid's cells as the native search reads them (`BodyKernel.way_search`: `_wall_cells`,
+## `_walk_cells`, `_wall_w`, `_wall_h`) for a body that hovers: what its walk stops at are the holes
+## alone. Each is the grid's own, read as it is asked, never a copy kept; it names the grid only for
+## the length of a search.
+class HoverCells extends RefCounted:
+	const DERIVED: Array[StringName] = [&"grid"]
+	var grid: RoomGrid = null
+	var _wall_cells: PackedByteArray:
+		get:
+			return grid._wall_cells
+	var _walk_cells: PackedByteArray:
+		get:
+			return grid._hole_cells
+	var _wall_w: int:
+		get:
+			return grid._wall_w
+	var _wall_h: int:
+		get:
+			return grid._wall_h
+
 
 ## Per cell: the ask it was last reached in (its `_cost` and `_came` hold then), the ask it was taken
 ## off the heap in, the ask it was looked at in (`_open` holds then) and whether it was open.
@@ -95,6 +117,10 @@ var _grid_x: int = 0
 var _grid_y: int = 0
 var _columns: int = 0
 var _rows: int = 0
+## Whether the ask under way is a hovering body's (`Actor.hovers`: no body's ground closes a cell), and
+## the grid as the kernel then reads it.
+var _hovers: bool = false
+var _hover_cells: HoverCells = HoverCells.new()
 ## How many cells the ask under way has taken off its heap.
 var _looked: int = 0
 ## How many cells the last ask took off its heap (the tests and the benchmark read it).
@@ -134,14 +160,16 @@ static func _native_kernel() -> Object:
 ##
 ## `hazards` (its first `hazard_count`) are the slots of the hazards that would hurt the body,
 ## `hazard_round` how far round its middle a hit takes it and `middle` its middle from its feet (a
-## way is of feet; a hazard hurts the middle): their cells are closed for this ask.
-static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array = PackedInt32Array(), hazard_count: int = 0, hazard_round: float = 0.0, middle: Vector2 = Vector2.ZERO) -> Vector2:
+## way is of feet; a hazard hurts the middle): their cells are closed for this ask. A body that `hovers`
+## goes over the ground of bodies.
+static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array = PackedInt32Array(), hazard_count: int = 0, hazard_round: float = 0.0, middle: Vector2 = Vector2.ZERO, hovers: bool = false) -> Vector2:
 	looked = 0
 	if not ways_on or projectiles == null or not from.is_finite() or not goal.is_finite():
 		return Vector2.INF
 	if _shared == null:
 		_shared = AIWays.new()
 	asks += 1
+	_shared._hovers = hovers
 	var point: Vector2 = _shared._find(projectiles, from, goal, radius, hazards, hazard_count, maxf(radius, hazard_round), middle)
 	looked = _shared._looked
 	return point
@@ -180,7 +208,7 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 	var best: Vector2 = _middle(_path[maxi(last - 1, 0)])
 	for k in range(last - 1, maxi(last - 1 - LOOK_AHEAD, -1), -1):
 		var point: Vector2 = goal if k == 0 else _middle(_path[k])
-		if not walk_line(projectiles, from, point, radius):
+		if not walk_line(projectiles, from, point, radius, _hovers):
 			break
 		if hazard_count > 0 and AISight.hazard_along(projectiles, hazards, hazard_count, from + middle, point + middle, hazard_round):
 			break
@@ -190,14 +218,14 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 
 ## True when a body of `radius` walks from `from` to `to` in a line: no wall, prop's ground or hole on
 ## the line through its middle nor on the two lines `radius` either side of it.
-static func walk_line(projectiles: ProjectilesScript, from: Vector2, to: Vector2, radius: float) -> bool:
-	if not AISight.walk_clear(projectiles, from, to):
+static func walk_line(projectiles: ProjectilesScript, from: Vector2, to: Vector2, radius: float, hovers: bool = false) -> bool:
+	if not AISight.walk_clear(projectiles, from, to, hovers):
 		return false
 	var way: Vector2 = to - from
 	if way == Vector2.ZERO or radius <= 0.0:
 		return true
 	var side: Vector2 = Vector2(-way.y, way.x).normalized() * radius
-	return AISight.walk_clear(projectiles, from + side, to + side) and AISight.walk_clear(projectiles, from - side, to - side)
+	return AISight.walk_clear(projectiles, from + side, to + side, hovers) and AISight.walk_clear(projectiles, from - side, to - side, hovers)
 
 
 ## The window of this ask (`_origin`, `_columns`, `_rows`), laid on the grid's cells: the place `from`
@@ -261,7 +289,7 @@ func _is_open(grid: RoomGrid, cell: int) -> bool:
 func _ground_at(grid: RoomGrid, x: int, y: int) -> bool:
 	var gx: int = _grid_x + x * GRID_CELLS
 	var gy: int = _grid_y + y * GRID_CELLS
-	return not (grid.walk_blocked(gx, gy) or grid.walk_blocked(gx + 1, gy) or grid.walk_blocked(gx, gy + 1) or grid.walk_blocked(gx + 1, gy + 1))
+	return not (grid.walk_blocked(gx, gy, _hovers) or grid.walk_blocked(gx + 1, gy, _hovers) or grid.walk_blocked(gx, gy + 1, _hovers) or grid.walk_blocked(gx + 1, gy + 1, _hovers))
 
 
 ## The cell to head for at goal cell `cell`: itself when open, else the nearest open one within
@@ -326,7 +354,12 @@ static func hazard_area(projectiles: ProjectilesScript, from: Vector2, goal: Vec
 ## `_search` in the native module's kernel, on this scratch in place; `_search` itself (logged by the
 ## kernel) when it refuses the arrays.
 func _search_native(grid: RoomGrid, start: int, end: int) -> bool:
-	var found: Vector2i = _kernel.call(&"way_search", grid, _grid_x, _grid_y, _columns, _rows, _stamp, start, end, _seen, _shut, _open_seen, _open, _cost, _came, _heap, _path)
+	var cells: Object = grid
+	if _hovers:
+		_hover_cells.grid = grid
+		cells = _hover_cells
+	var found: Vector2i = _kernel.call(&"way_search", cells, _grid_x, _grid_y, _columns, _rows, _stamp, start, end, _seen, _shut, _open_seen, _open, _cost, _came, _heap, _path)
+	_hover_cells.grid = null
 	if found.x < 0:
 		# Refused (logged by the kernel): `_find` searches here.
 		_looked = -1

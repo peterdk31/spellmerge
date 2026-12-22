@@ -1,71 +1,86 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.45,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.05,
-		"seed": 1102
-	},
-	"layers": [
-		{
-			"source": "partials",
-			"pitch": 1047,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.22
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.121
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.066
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1568,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.18
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.099
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.054
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.05,
-			"gain": -6
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.25,
-			"size": 0.6
-		},
-		"lowpass": 6000
-	},
-	"notes": "Uncommon loot lands: a light chime, two bright bell notes a fifth apart."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 1112
+ },
+ "layers": [
+  {
+   "name": "stone",
+   "source": "body",
+   "material": "stone",
+   "pitch": 185,
+   "hardness": 0.45,
+   "ring": 0.6,
+   "gain": -4
+  },
+  {
+   "name": "box",
+   "source": "body",
+   "material": "wood",
+   "pitch": 128,
+   "hardness": 0.45,
+   "ring": 0.2
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 118,
+   "to": 68,
+   "fall": 0.012,
+   "ring": 0.12,
+   "rough": 0.3
+  },
+  {
+   "name": "band",
+   "source": "body",
+   "material": "iron",
+   "pitch": 220,
+   "hardness": 0.4,
+   "ring": 0.4,
+   "start": 0.012,
+   "gain": -5
+  },
+  {
+   "name": "settle",
+   "source": "body",
+   "material": "wood",
+   "pitch": 140,
+   "hardness": 0.35,
+   "ring": 0.14,
+   "start": 0.13,
+   "gain": -8
+  },
+  {
+   "name": "band_settle",
+   "source": "body",
+   "material": "iron",
+   "pitch": 245,
+   "hardness": 0.3,
+   "ring": 0.2,
+   "start": 0.135,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.26,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 48
+   }
+  ],
+  "drive": 3,
+  "limit": 13
+ },
+ "gain": -1,
+ "notes": "Uncommon loot lands: a bigger box, bound in iron that rings for a moment, and it rocks once. The second step, 2 dB over the first and still under its family: it comes often."
 }

@@ -1,48 +1,102 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.16,
-	"vary": {
-		"pitch": 0.07,
-		"time": 0.02,
-		"seed": 1218
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1400,
-				"q": 2.0,
-				"to": 800
-			},
-			"length": 0.05,
-			"gain": 0,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.4
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 260,
-				"to": 120
-			},
-			"length": 0.08,
-			"gain": -6,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A rake's hit: a short bright tear (band noise 1.4 to 0.8 kHz over 50 ms) over a small low knock; lighter than a swing's hit, as each rake's blow is (three a cast).",
-	"gain": -8,
-	"fx": {
-		"lowpass": 2000
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.24,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.05,
+  "seed": 711
+ },
+ "layers": [
+  {
+   "source": "impact",
+   "sharp": 0.7,
+   "dry": 1,
+   "size": 1.5,
+   "gain": -3
+  },
+  {
+   "name": "first talon",
+   "source": "breaks",
+   "pitch": {
+    "from": 450,
+    "to": 1500
+   },
+   "count": 16,
+   "over": 0.018,
+   "bunch": 0.9,
+   "even": 1.9,
+   "sharp": 0.5,
+   "gain": -5,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2400,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "second talon",
+   "source": "breaks",
+   "pitch": {
+    "from": 380,
+    "to": 1250
+   },
+   "count": 16,
+   "over": 0.018,
+   "bunch": 0.9,
+   "even": 1.9,
+   "sharp": 0.5,
+   "start": 0.032,
+   "gain": -5,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2200,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "third talon",
+   "source": "breaks",
+   "pitch": {
+    "from": 320,
+    "to": 1050
+   },
+   "count": 16,
+   "over": 0.022,
+   "bunch": 0.9,
+   "even": 1.9,
+   "sharp": 0.5,
+   "start": 0.066,
+   "gain": -6,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2000,
+     "q": 0.6
+    }
+   ]
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -8,
+ "notes": "One rake lands: three talons rip through hide one after another, light and quick."
 }

@@ -244,6 +244,28 @@ func test_enemies_fading_away_rolled_back_play_on_the_same() -> void:
 	_check_rolled_back(&"fading", 30)
 
 
+## Three wizards in a hover for a while (the owner, 2026-12-22), taken in it, as the one comes down off the
+## prop it ended over, as the next falls, and as the third is gone and falls out of its vanish.
+func test_hovers_restored_play_on_the_same() -> void:
+	var stages: Dictionary = {}
+	var played := SimScenes.new(root, &"uses")
+	for i in 70:
+		var bodies: Array[Actor] = played._fight.players
+		for body: int in bodies.size():
+			var met: String = "%d: hovers %s, settles %s, falls %s, fades %d" % [body, bodies[body].hovers(), bodies[body].mover.settling, bodies[body].is_falling(), bodies[body].fade.stage]
+			if not stages.has(met):
+				stages[met] = i
+		played.step()
+	played.free_all()
+	check(stages.has("0: hovers false, settles true, falls false, fades 0") and stages.has("1: hovers false, settles false, falls true, fades 0") and stages.has("2: hovers true, settles false, falls false, fades 2") and stages.has("2: hovers false, settles false, falls true, fades 3"), "every stage is met: %s" % [stages])
+	for before: int in stages.values():
+		_check_restored(&"uses", before + 1)
+
+
+func test_hovers_rolled_back_play_on_the_same() -> void:
+	_check_rolled_back(&"uses", 12)
+
+
 ## The same world restored to an earlier tick (rollback, later) plays on as it did from there,
 ## twice from one snapshot; the fight after an enemy died since (made again from its scene) and an
 ## imp joined (freed).

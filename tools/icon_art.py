@@ -710,6 +710,44 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
+def glimmer_cape() -> list[Part]:
+    """A small cape hung from its bone clasp, its hem gone to glimmers of light that fall away from it."""
+    return [
+        poly([(5.4, 2.6), (10.6, 2.6), (12.4, 6.0), (13.0, 9.4), (11.2, 8.4), (10.0, 11.0), (8.2, 8.8), (6.4, 11.4), (4.8, 8.6), (3.0, 10.0), (3.6, 6.0)], bevel=1.0, material="Mana"),
+        poly([(7.0, 3.6), (9.0, 3.6), (9.2, 7.4), (7.6, 8.0)], bevel=0.4, colour=sr.PALETTE["Void"][0]),
+        rod((5.4, 2.6), (10.6, 2.6), 0.9, material="Bone"),
+        ball((8.0, 2.8), 1.4, 1.4, material="Spark", glint=True),
+        ball((3.4, 12.6), 0.9, 0.9, material="Spark"),
+        ball((8.4, 12.4), 1.1, 1.1, material="Spark", glint=True),
+        ball((12.4, 11.8), 0.8, 0.8, material="Spark"),
+        ball((5.8, 14.2), 0.7, 0.7, material="Spark", seam=False),
+        ball((10.8, 14.2), 0.8, 0.8, material="Spark", seam=False),
+    ]
+
+
+def thistledown() -> list[Part]:
+    """A thistle's seed adrift: its tuft of down spread like a parasol over the one small seed it carries."""
+    stalk = (8.0, 9.6)
+    tips = ((2.0, 5.6), (3.8, 3.2), (6.4, 2.0), (9.6, 2.0), (12.2, 3.2), (14.0, 5.6))
+    parts: list[Part] = [rod(stalk, tip, 0.45, material="Bone", seam=False) for tip in tips]
+    parts += [ball(tip, 1.2, 1.2, material="Bone", glint=at == 2) for at, tip in enumerate(tips)]
+    parts.append(rod((8.0, 9.2), (8.0, 12.0), 0.5, material="Bone", seam=False))
+    parts.append(ball((8.0, 13.0), 1.5, 2.2, material="Wood", glint=True))
+    return parts
+
+
+def trailing_hem() -> list[Part]:
+    """The torn hem of a mourner's veil on its bone rod, in tatters that end short of the ground: only its shadow lies there."""
+    return [
+        ball((8.0, 14.4), 4.4, 0.8, colour=sr.PALETTE["Void"][0], seam=False),
+        poly([(2.8, 1.8), (6.4, 1.8), (6.8, 9.4), (4.6, 11.8), (3.4, 8.2), (2.0, 9.8)], bevel=0.7, material="Ice"),
+        poly([(9.6, 1.8), (13.2, 1.8), (14.0, 9.4), (12.4, 8.0), (11.4, 11.4), (9.2, 9.0)], bevel=0.7, material="Ice"),
+        poly([(6.2, 1.8), (9.8, 1.8), (10.0, 9.0), (8.4, 12.6), (6.2, 8.8)], bevel=0.8, material="Ice"),
+        rod((1.8, 1.9), (14.2, 1.9), 0.9, material="Bone"),
+        ball((8.0, 2.1), 1.4, 1.4, material="Spark", glint=True),
+    ]
+
+
 def void_step() -> list[Part]:
     """A boot stepping onto the last of three stones of light laid across the dark."""
     return [
@@ -1361,6 +1399,9 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
     "void_step": (RELICS / "void_step", void_step),
+    "glimmer_cape": (RELICS / "glimmer_cape", glimmer_cape),
+    "thistledown": (RELICS / "thistledown", thistledown),
+    "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Texture2D" path="res://content/wizard/staffs/curl/head@2x.png" id="2_head"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://gameplay/player/staff_look.gd" id="16_look"]
 [ext_resource type="Script" path="res://gameplay/actor/stats.gd" id="31_stats"]
 [ext_resource type="Resource" path="res://content/wizard/base/wizard_stats.tres" id="32_wizard_stats"]
+[ext_resource type="Script" path="res://gameplay/actor/fade_away.gd" id="33_fade_away"]
 
 [node name="Wizard" type="Node2D" groups=["wizards"]]
 script = ExtResource("1_actor")
@@ -49,6 +50,9 @@ staff_count = 4
 
 [node name="Inventory" type="Node" parent="."]
 script = ExtResource("17_inventory")
+
+[node name="FadeAway" type="Node" parent="."]
+script = ExtResource("33_fade_away")
 
 [node name="Downed" type="Node" parent="."]
 script = ExtResource("14_downed")

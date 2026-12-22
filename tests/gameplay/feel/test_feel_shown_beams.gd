@@ -296,7 +296,11 @@ func test_a_live_beam_is_drawn_along_its_curve_every_frame() -> void:
 	check(union.ends[0].is_equal_approx(Vector2(160, 0)), "a beam bending on to a second target is drawn to it: %s" % union.ends[0])
 	beams.on = false
 	feel.step(0.016)
-	check(union.beams == 0 and not union.node.visible, "gone when it ends")
+	feel.step(0.016)
+	check(union.beams == 1 and union.fades[0] < 1.0 and union.fades[0] > 0.8, "ended early, it is not gone in one frame (`BeamFades`): %s" % union.fades[0])
+	check(union.ends[0].is_equal_approx(Vector2(160, 0)), "dying out where it was")
+	feel.step(BeamFades.DIE_SECONDS)
+	check(union.beams == 0 and not union.node.visible, "then it is gone")
 
 
 ## A live beam longer than the shader holds: a zig-zag of 200 points, one pixel apart, turning

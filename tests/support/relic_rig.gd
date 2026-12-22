@@ -21,9 +21,30 @@ func after_each() -> void:
 	_world.free_all()
 
 
-## The relic `id` as content: there, with no problems (its grafts' cards real ones), both icons, a
-## tier, and it shapes spells.
+## The relic `id` as content (`_check_content`), and a passive one that shapes its holder's spells or body.
 func _check_relic(id: StringName) -> RelicBase:
+	var relic: RelicBase = _check_content(id)
+	if relic == null:
+		return null
+	check(relic.shapes_spells() or relic.ward != &"" or relic.passes != &"" or relic.walks_void or relic.hovers, "%s shapes its holder's spells, wards an element, passes its spells through, walks the void or hovers" % id)
+	check(relic.active_use == null, "%s is passive" % id)
+	return relic
+
+
+## The relic `id` as content (`_check_content`), and an active one: kept by a use that has an effect, and
+## recharging after it.
+func _check_active_relic(id: StringName) -> RelicBase:
+	var relic: RelicBase = _check_content(id)
+	if relic == null:
+		return null
+	check(relic.active_use != null and relic.active_use.effect != null, "%s has a use with an effect" % id)
+	check(relic.active_use != null and not relic.active_use.consumed and relic.active_use.cooldown > 0.0, "%s is kept and recharges" % id)
+	return relic
+
+
+## The relic `id` as any relic is: there, with no problems (its grafts' cards real ones), both icons, a
+## tier and a description.
+func _check_content(id: StringName) -> RelicBase:
 	var relic := ItemKinds.content(ItemKinds.RELIC, id, _world.registry) as RelicBase
 	check(relic != null, "%s is a relic" % id)
 	if relic == null:
@@ -36,8 +57,6 @@ func _check_relic(id: StringName) -> RelicBase:
 	check(relic.graft_problems(known).is_empty(), "%s: %s" % [id, relic.graft_problems(known)])
 	check(relic.icon != null and relic.icon_small != null, "%s has both icons" % id)
 	check(relic.description.strip_edges() != "", "%s says what it does" % id)
-	check(relic.shapes_spells() or relic.ward != &"" or relic.passes != &"" or relic.walks_void, "%s shapes its holder's spells, wards an element, passes its spells through or walks the void" % id)
-	check(relic.active_use == null, "%s is passive" % id)
 	return relic
 
 

@@ -472,7 +472,7 @@ func test_a_hovering_body_keeps_out_over_a_prop() -> void:
 	brain._look_hazards()
 	var on_foot: Vector3 = brain._keep_out_answer(Vector2.ZERO)
 	check(int(on_foot.z) == AIBrain.KEEP_WALK_OUT and on_foot.x < 0.9, "on foot the stone is in the way: %s" % on_foot)
-	imp.mover.hovers = true
+	imp.mover.hover_worn = true
 	var over: Vector3 = brain._keep_out_answer(Vector2.ZERO)
 	check(int(over.z) == AIBrain.KEEP_WALK_OUT and over.x > 0.99, "hovering it goes straight over: %s" % over)
 	fx.free_all()

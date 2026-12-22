@@ -283,7 +283,7 @@ func _queue(kind: int, at: Vector2, radius: float) -> void:
 
 ## One step (after the doors'): the queued touches applied in the order heard, each band whose state
 ## opened it passed (`Gates.pass_room`), and a hole's room passed once a body of `bodies` (the driven
-## ones) stands in it. `others` are the rest of the bodies the block will not slide onto. Returns how
+## ones, one that is gone too: it is nowhere yet, but the block never slides onto it) stands in it. `others` are the rest of the bodies the block will not slide onto. Returns how
 ## many gates were passed.
 func step(gates: Gates, world: BiomeWorld, grid: RoomGrid, bodies: Array[Node2D], others: Array[Node]) -> int:
 	if not touch_kinds.is_empty():
@@ -494,7 +494,7 @@ static func _stood_in(rect: Rect2, bodies: Array[Node2D]) -> bool:
 	if rect.size == Vector2.ZERO:
 		return false
 	for body: Node2D in bodies:
-		if body != null and is_instance_valid(body) and rect.has_point(Actor.local_place_of(body)):
+		if body != null and is_instance_valid(body) and rect.has_point(Actor.local_place_of(body)) and not (body is Actor and (body as Actor).is_gone()):
 			return true
 	return false
 

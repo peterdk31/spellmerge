@@ -61,10 +61,9 @@ extends Resource
 ## nothing calls it away (gameplay/ai/behaviours/keep_by.gd). 0: it keeps by nobody (every enemy).
 @export_range(0.0, 1000.0) var leash: float = 0.0
 
-## Its fade (graveyard GY13, `FadeMove`: it fades out and in again elsewhere), made between two casts
-## as soon as it may (`FadeMove.every`) while it has a target; null: none. A phase's profile gives its
-## own, or none.
-@export var fade: FadeMove = null
+## How it uses the active relics its body wears (`RelicPlan`; the owner, 2026-12-22), the first that may
+## be used first. A relic with no plan is never used. A phase's profile gives its own, or none.
+@export var relic_plans: Array[RelicPlan] = []
 
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
@@ -75,3 +74,15 @@ static func fallback() -> AIProfile:
 	if _fallback == null:
 		_fallback = AIProfile.new()
 	return _fallback
+
+
+## What is wrong with its relic plans, one line each, for an enemy that wears `worn`.
+func relic_plan_problems(worn: Array[StringName]) -> PackedStringArray:
+	var found := PackedStringArray()
+	for at in relic_plans.size():
+		if relic_plans[at] == null:
+			found.append("relic plan %d is empty." % at)
+			continue
+		for line: String in relic_plans[at].problems(worn):
+			found.append("relic plan %d: %s" % [at, line])
+	return found

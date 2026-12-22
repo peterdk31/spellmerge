@@ -180,7 +180,7 @@ func _read_entrance(actor: Actor, seen: BodyView) -> void:
 	entrance = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
 	if entrance != null:
 		into = seen.spawn_share() * entrance.seconds
-		floor_y = actor.global_position.y
+		floor_y = BodyView.drawn_of(actor).y
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).

@@ -43,7 +43,7 @@
 			"source": "sharp_tap",
 			"pitch": 290,
 			"ring": 0.05,
-			"gain": -2.5
+			"gain": -1.5
 		}
 	],
 	"room": {

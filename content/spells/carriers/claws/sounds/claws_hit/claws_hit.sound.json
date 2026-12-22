@@ -45,8 +45,7 @@
 			"name": "body",
 			"source": "sharp_tap",
 			"pitch": 350,
-			"ring": 0.045,
-			"gain": -1
+			"ring": 0.045
 		}
 	],
 	"room": {

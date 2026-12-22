@@ -60,6 +60,8 @@ SOUNDS = {
     "surge": one({"source": "surge", "last": 0.25, "rate": 3}),
     "hollow": one({"source": "hollow", "pitch": 60, "last": 0.25}),
     "throat": one({"source": "throat", "pitch": {"from": 90, "to": 60}}),
+    "drip": one({"source": "drip", "pitch": 390}),
+    "stirring": one({"source": "stirring", "pitch": 60, "last": 1}, seconds=1.5),
     "impact": one({"source": "impact", "weight": 0.5, "sharp": 0.5}),
     "shove": one({"source": "shove", "weight": 0.5, "sharp": 0.5}),
     "shot": one({"source": "shot", "weight": 0.5, "sharp": 0.5}),
@@ -117,6 +119,8 @@ FINGERPRINTS: dict[str, tuple[str, list[float]]] = {
     "surge": ("2684995a5320d61e", [0.005, 0.033, 0.052, 0.09, 0.205, 0.276, 0.209, 0.174, 0.193, 0.097, 0.096, 0.039, 0.06, 0.049, 0.077, 0.029, 0.006, 0.002, 0.0, 0.0]),
     "hollow": ("e98716e152ba6955", [0.003, 0.011, 0.012, 0.027, 0.033, 0.05, 0.086, 0.143, 0.21, 0.23, 0.413, 0.354, 0.149, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "throat": ("aac8ec670d28f3f4", [0.013, 0.039, 0.065, 0.107, 0.127, 0.128, 0.158, 0.139, 0.164, 0.139, 0.158, 0.144, 0.138, 0.136, 0.127, 0.075, 0.043, 0.014, 0.005, 0.001]),
+    "drip": ("ac5c6293f948538f", [0.037, 0.426, 0.155, 0.041, 0.011, 0.129, 0.073, 0.03, 0.013, 0.005, 0.061, 0.014, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "stirring": ("3550526e486f9211", [0.0, 0.0, 0.0, 0.0, 0.0, 0.003, 0.03, 0.065, 0.114, 0.166, 0.144, 0.126, 0.063, 0.028, 0.014, 0.006, 0.002, 0.001, 0.0, 0.0]),
     "impact": ("d79561b176390a07", [0.448, 0.271, 0.112, 0.026, 0.023, 0.01, 0.005, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "shove": ("810fef9319fe165c", [0.386, 0.246, 0.165, 0.082, 0.055, 0.053, 0.033, 0.037, 0.035, 0.02, 0.023, 0.024, 0.018, 0.014, 0.022, 0.015, 0.01, 0.004, 0.002, 0.0]),
     "shot": ("0b127b1bc98d4e61", [0.421, 0.147, 0.09, 0.048, 0.03, 0.029, 0.013, 0.009, 0.007, 0.003, 0.003, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
@@ -181,6 +185,9 @@ class AcousticGoldenTest(unittest.TestCase):
         self.assertEqual({r["layers"][0]["source"] for r in SOUNDS.values()},
                          {*acoustic.recipe.SOURCES, *acoustic.recipe.instruments.KINDS})
         self.assertEqual(set(FINGERPRINTS), {*SOUNDS, "score"})
+
+    def test_no_reference_is_silent(self) -> None:
+        self.assertEqual([name for name, (_, heard) in FINGERPRINTS.items() if max(heard) <= 0.0], [])
 
     @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
     def test_every_reference_renders_as_fingerprinted(self) -> None:

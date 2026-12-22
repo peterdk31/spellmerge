@@ -1,102 +1,110 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 2.1,
-	"vary": {
-		"pitch": 0.015,
-		"time": 0.03,
-		"seed": 133
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1400,
-				"to": 180,
-				"q": 1.4
-			},
-			"length": 0.9,
-			"amp": {
-				"attack": 0.05,
-				"shape": "perc",
-				"power": 1.1
-			},
-			"gain": -4
-		},
-		{
-			"patch": "soft_kick",
-			"pitch": {
-				"from": 90,
-				"to": 30
-			},
-			"length": 0.7,
-			"gain": -7
-		},
-		{
-			"patch": "fire_roar",
-			"length": 1.2,
-			"gain": -8
-		},
-		{
-			"patch": "void_swell",
-			"pitch": {
-				"from": 41.2,
-				"to": 82.41
-			},
-			"length": 2.0,
-			"gain": -9
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 41.2,
-				"to": 82.41
-			},
-			"length": 2.1,
-			"amp": {
-				"shape": "arch",
-				"power": 1.2,
-				"attack": 0.05
-			},
-			"gain": -10
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 164.81,
-			"start": 0.2,
-			"length": 1.9,
-			"gain": -9
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 196.0,
-			"start": 0.4,
-			"length": 1.7,
-			"gain": -10
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 246.94,
-			"start": 0.6,
-			"length": 1.5,
-			"gain": -11
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 329.63,
-			"start": 0.8,
-			"length": 1.3,
-			"gain": -12
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.45,
-			"size": 1.2
-		}
-	},
-	"notes": "The Runekeeper's third pulse, the island waking (hub awakening HA2): a big whoomph (a falling rush of air on a deep beat, a roar of fire under it) and a rising chord of E minor on soft glass bells (E, G, B, E, each a fifth of a second after the last) over a swell climbing an octave, the loudest sound in the hub (the boss family's level). 1 dB under it: its deep beat peaks high for its loudness. Kept under 3 s with its tail (the sound room's limit for a one-shot): 2.1 s and a room of 1.2.",
-	"gain": -1
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.9,
+ "vary": {
+  "pitch": 0.01,
+  "time": 0.02,
+  "seed": 1007
+ },
+ "layers": [
+  {
+   "name": "drum",
+   "source": "hide",
+   "line": "ff x:1",
+   "pitch": 41,
+   "big": 2.2
+  },
+  {
+   "name": "blast",
+   "source": "shove",
+   "weight": 1,
+   "sharp": 0.25,
+   "size": 0.6,
+   "gain": 2
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.3,
+   "size": 0.5
+  },
+  {
+   "name": "rune",
+   "source": "body",
+   "material": "iron",
+   "pitch": 87.31,
+   "hardness": 0.36,
+   "ring": 1,
+   "gain": -4
+  },
+  {
+   "name": "island",
+   "source": "push",
+   "from": 96,
+   "to": 36,
+   "fall": 0.09,
+   "ring": 1.8,
+   "rough": 0.5,
+   "gain": 2
+  },
+  {
+   "name": "horns",
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 4,
+   "line": "mf < F2+C3+F3:0.95 f > A3+C3+F2:1.6 pp",
+   "start": 0.12,
+   "gain": -2,
+   "send": 3
+  },
+  {
+   "name": "voices",
+   "source": "choir",
+   "players": 8,
+   "line": "mp < F3+C4:0.95 f > A3+F3+C4:1.6 pp",
+   "start": 0.2,
+   "gain": -6,
+   "send": 5
+  },
+  {
+   "name": "stones",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 110,
+    "to": 700
+   },
+   "count": 36,
+   "over": 1.8,
+   "bunch": 1.5,
+   "hardness": 0.5,
+   "ring": 0.9,
+   "start": 0.1,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.8,
+  "mix": -7
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 28
+   }
+  ],
+  "glue": {
+   "threshold": 0,
+   "ratio": 2
+  },
+  "drive": 5,
+  "limit": 12
+ },
+ "gain": -1,
+ "notes": "The third blow and the island wakes: the stroke at its full size, air thrown from the middle to the coast, stone shaken loose, and trombones and voices opening on F as the light runs out over it. The largest sound in the hub."
 }

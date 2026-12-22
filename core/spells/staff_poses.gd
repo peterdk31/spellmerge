@@ -35,7 +35,7 @@ var _pose_from: PackedFloat32Array = PackedFloat32Array()
 ## turns with the live aim (a cast winding up) it is worked out again along that aim when read.
 var _pose_land: PackedVector2Array = PackedVector2Array()
 ## How far (radians) the carrier `actor` holds has turned its staff round the hand on top of its
-## animation (`turn_staff`: a beam sweeping round its caster, Orbit), until the next animation.
+## animation (`turn_staff`: a flail's whirl, a chakram's catch), until the next animation.
 var _pose_turned: PackedFloat32Array = PackedFloat32Array()
 ## The card each animation plays for (its carrier's `strike_point` along the live aim).
 var _pose_spell: Array[CompiledSpell] = []
@@ -170,9 +170,9 @@ func started_at(actor: int) -> float:
 
 ## How long the strike of a spell of `carrier` lasts for its staff animation (`CarrierCard.staff_pose`): the working time
 ## of a carrier the staff keeps working (a beam's or dash's `lifetime`, a held one's until its
-## last shot ends); none for one that leaves the staff (a bolt, a rune, an orbit).
-static func strike_of(carrier: Carrier, lifetime: float) -> float:
-	return maxf(lifetime, 0.0) if carrier.holds_staff() else 0.0
+## last shot ends); none for one that leaves the staff (a bolt, a rune, a beam that circles: Orbit).
+static func strike_of(carrier: Carrier, spell: CompiledSpell, lifetime: float) -> float:
+	return maxf(lifetime, 0.0) if carrier.holds_staff() and not Orbit.orbits_on(spell, carrier) else 0.0
 
 
 ## The cast of `actor` leaving now is followed by `gap` seconds before its staff may cast again
@@ -426,8 +426,7 @@ func staff_pose(actor: int) -> Vector3:
 
 
 ## The carrier `actor` holds turns its staff `radians` round the hand, on top of its animation, from
-## now until the next animation starts (a beam sweeping round its caster, Orbit: the staff turns with
-## it, its tip where the beam starts). Only while an animation plays (`staff_pose`).
+## now until the next animation starts (a flail's whirl, a chakram's catch). Only while an animation plays (`staff_pose`).
 func turn_staff(actor: int, radians: float) -> void:
 	if actor >= 0 and actor < SpellRuntime.ACTORS and is_finite(radians):
 		_pose_turned[actor] = radians

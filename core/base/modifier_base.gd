@@ -100,7 +100,8 @@ enum Behaviour {
 	## The carrier circles its caster instead of going out (owner, 2026-11-09;
 	## docs/milestones/carrier-modifiers.md Part 5): `behaviour_reach` pixels out (the largest of
 	## its Orbit cards), turning `behaviour_strength` turns a second plus its own speed over that
-	## radius (a beam, with no speed, sweeps at the drift). It changes only how it moves: no count,
+	## radius (a beam, with no speed, points out from the circle and turns at the drift times its
+	## speed cards, its caster's aim and staff left alone). It changes only how it moves: no count,
 	## pierce or look of its own; homing and return do nothing on it, room walls end it as any shot
 	## (ghost passes; bounce turns it back round its circle; a wall stops at one). How long it
 	## circles is the card's `lifetime_base`. All of it is `core/spells/orbit.gd`. Only on a carrier

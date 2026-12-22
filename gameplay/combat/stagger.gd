@@ -223,7 +223,7 @@ func tick(row: int, delta: float) -> void:
 
 ## The row's body is dazed for `seconds` now, whatever its meter holds and its kind (a phase asks,
 ## `Combat.daze`), and each hit takes `takes` times its damage until it ends. Of two dazes at once the
-## longer time and the higher share stand.
+## longer time and the higher share stand, the share for the whole of it.
 func daze(row: int, seconds: float, takes: float = 1.0) -> void:
 	if not (seconds > 0.0):
 		return

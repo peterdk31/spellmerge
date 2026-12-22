@@ -2122,7 +2122,8 @@ func _on_adds_dismissed(actor: int, key: int) -> void:
 	if caller == null:
 		return
 	adds.dismiss(caller, key)
-	adds_calls.drop(caller, key)
+	if adds_calls.drop(caller, key):
+		adds.changed = true
 	_tell_callers()
 
 

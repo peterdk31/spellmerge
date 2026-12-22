@@ -1154,8 +1154,6 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			# A hit with no way of its own (contact) is drawn as one from straight above.
 			_send_barrier(row, direction if direction != Vector2.ZERO else Vector2.DOWN)
 		return false
-	# In a phase's daze it takes more of anything, a status's tick too.
-	amount *= stagger.takes(row)
 	var discharge_share: float = 0.0
 	var charger: int = EventsScript.NO_PLAYER
 	if team == TEAM_UNREAD:
@@ -1171,12 +1169,13 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			charger = _static_by[row]
 			_remove_status(row, STATIC)
 	# The ward's share is taken out of what it takes, never out of the hit (RL7b).
-	var kept: float = amount
+	# In a phase's daze it takes more of anything, a status's tick too; its charge gives no more.
+	var kept: float = amount * stagger.takes(row)
 	var element: StringName = profile.element_id if profile != null else &""
 	if _wards[row] != 0:
 		var share: float = _ward_share(row, profile, elements)
 		if share > 0.0:
-			kept = 0.0 if share >= 1.0 else amount * (1.0 - share)
+			kept = 0.0 if share >= 1.0 else kept * (1.0 - share)
 			if kept == 0.0:
 				element = _warded_element(row, profile, elements)
 	if strength > 0.0:

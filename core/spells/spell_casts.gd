@@ -654,7 +654,7 @@ func leave_room() -> void:
 ## Every live spell of `actor` ends now, quietly (no blast, no payload, no end point), and it plays on
 ## with its staffs as they are: its casts winding up fizzle, its waiting launches and its payloads
 ## go, its held carriers are switched off, every carrier's rows end and its shots leave the air
-## (`ProjectileManager.remove_by_actor`). What another turned to its own (a deflect) is that one's.
+## (`ProjectileManager.remove_by_actor`). Its moves pay nothing off where they end. What another turned to its own (a deflect) is that one's.
 func clear_air(actor: int) -> void:
 	if actor < 0 or actor >= Runtime.ACTORS:
 		return
@@ -666,6 +666,8 @@ func clear_air(actor: int) -> void:
 		carrier.clear_actor(actor)
 	if rt.projectiles != null:
 		rt.projectiles.remove_by_actor(actor)
+	rt._moves.clear_actor(actor)
+	rt._job_lasting._lc_leave_actor(actor)
 
 
 ## A caster's own state back to new (its builds are handled by the caller).

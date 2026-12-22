@@ -107,6 +107,20 @@ func test_the_holders_crumble_when_their_time_is_up_with_no_daze() -> void:
 	check_equal(_hit(boss, 4.0), 4.0, "it is open to harm")
 
 
+func test_its_time_up_between_two_holders_leaves_no_daze_behind() -> void:
+	_holding(2, 1.0, 0.5)
+	adds.gap = 1.0
+	var boss: Actor = _start(1)
+	_begin(boss)
+	_kill(_called()[0])
+	_play(0.7)
+	check(not boss.phases.held, "its time is up with nobody standing")
+	check_equal(boss.phases.adds_left(), 0, "and none to come")
+	_play(1.5)
+	check(_called().is_empty(), "the second never came")
+	check_equal([boss.phases.daze_left, combat.call("dazed_left", boss)], [0.0, 0.0], "no daze, now or later")
+
+
 func test_adds_that_only_surround_it_daze_it_each_time_they_are_broken() -> void:
 	_holding(2)
 	adds.holds = false
@@ -220,6 +234,8 @@ func test_a_phase_clears_the_air() -> void:
 	var builds: Array = [
 		[&"nova", &"linger", &"bolt"], [&"linger", &"beam"], [&"hold", &"field"], [&"totem", &"bolt"],
 		[&"on_expire", &"bolt", &"nova", &"bolt"], [&"pool"], [&"black_hole"], [&"saw"],
+		[&"on_expire", &"dash", &"nova", &"bolt"], [&"dash", &"blast"], [&"totem", &"dash"],
+		[&"timer", &"bolt", &"dash"],
 	]
 	for build: Array in builds:
 		adds.count = 0
@@ -237,13 +253,19 @@ func test_a_phase_clears_the_air() -> void:
 			steps += 1
 		check(_live_of(boss.id) > 0, "%s: it is in the air" % [build])
 		var wizard: Actor = flow.get_wizard(0)
+		var theirs_of: StaffCards = _staff_of([&"linger", &"field"], 2)
+		theirs_of.staff.wind_up = 0.0
+		wizard.inventory.replace_hands([theirs_of.staff] as Array[StaffBase], [theirs_of.cards])
 		wizard.caster.cast(0, true, true)
-		_play(0.4)
+		_play(0.05)
 		var theirs: int = _live_of(wizard.id)
 		boss.controller = null
-		_begin(boss)
+		boss.health.take(60.0)
+		# A dash's hit may hold it a tick or two, and its pass ends at the step after.
+		_play(0.1)
+		check_equal(boss.phases.current, 0, "%s: its phase starts" % [build])
 		check_equal([_live_of(boss.id), _shots_of(boss.id)], [0, 0], "%s: nothing of it is left" % [build])
-		check(_live_of(wizard.id) >= mini(theirs, 1), "%s: a wizard's stays" % [build])
+		check(theirs > 0 and _live_of(wizard.id) > 0, "%s: a wizard's stays" % [build])
 		_play(1.0)
 		check_equal([_live_of(boss.id), _shots_of(boss.id)], [0, 0], "%s: and nothing comes of it later" % [build])
 		check(root.find_children("*", "Totem", true, false).is_empty(), "%s: no totem stands" % [build])
@@ -254,6 +276,45 @@ func test_a_phase_clears_the_air() -> void:
 			steps += 1
 		check(_live_of(boss.id) > 0, "%s: it casts on afterwards" % [build])
 		await _leave()
+
+
+## A move under way as the air clears: its body goes on to where it lands and pays nothing off there,
+## a totem's dash neither.
+func test_a_move_under_way_pays_nothing_off_once_the_air_is_clear() -> void:
+	for build: Array in [[&"on_expire", &"dash", &"bolt"], [&"dash", &"blast"], [&"totem", &"on_expire", &"dash", &"bolt"]]:
+		for clears: bool in [false, true]:
+			adds.count = 0
+			adds.wave_count = 1
+			adds.every = 100.0
+			_phase().clears_air = clears
+			var cards: Array[StringName] = []
+			cards.assign(build)
+			boss_data.staffs = [_staff_of(cards, cards.size())] as Array[StaffCards]
+			var boss: Actor = _start(1)
+			boss.controller = null
+			boss.aim = Vector2.RIGHT
+			flow.get_wizard(0).set_place(MIDDLE + Vector2(0.0, 150.0))
+			var dash: CarrierDash = CarrierDash.of(spells)
+			boss.caster.cast(0, true, true)
+			var steps: int = 0
+			while dash._passes.is_empty() and steps < 600:
+				tick.run(STEP)
+				steps += 1
+			check(not dash._passes.is_empty(), "%s: it dashes" % [build])
+			var ended: Array[StringName] = []
+			var on_ended: Callable = func(caster: int, card: StringName, _at: Vector2, _way: Vector2, _radius: float, _tint: Color, _look: Variant) -> void:
+				if caster == boss.id:
+					ended.append(card)
+			boss.health.take(60.0)
+			tick.run(STEP)
+			check_equal(boss.phases.current, 0, "%s: its phase starts" % [build])
+			events.carrier_ended.connect(on_ended)
+			_play(1.0)
+			events.carrier_ended.disconnect(on_ended)
+			check_equal(ended.has(&"dash"), not clears, "%s: its end point (clears %s): %s" % [build, clears, ended])
+			if clears:
+				check_equal([_live_of(boss.id), _shots_of(boss.id), ended.size()], [0, 0, 0], "%s: nothing comes of it" % [build])
+			await _leave()
 
 
 func test_a_cast_winding_up_is_broken_as_the_air_clears() -> void:

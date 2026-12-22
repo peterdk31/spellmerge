@@ -198,6 +198,8 @@ func _clear_air(index: int) -> void:
 		actor.caster.forget_waits()
 	if actor.spells != null:
 		actor.spells.clear_air(actor.id)
+	if actor.mover != null:
+		actor.mover.hush()
 	for at in index:
 		if list[at] != null:
 			for entry in mini(list[at].adds.size(), ADDS_MOST):

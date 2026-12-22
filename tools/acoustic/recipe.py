@@ -113,6 +113,7 @@ KNOBS = {"weight": _share, "sharp": _share, "dry": _share, "size": number(0.25, 
 LAYER: dict[str, Check] = {"source": lambda v, w: None, "name": text, "gain": number(-60.0, 24.0), "start": number(0.0, 60.0),
                            "length": number(0.01, 60.0), "env": ENV, "eq": EQ, "drive": number(0.0, 30.0),
                            "send": number(-60.0, 24.0)}
+WIND = {"rate": number(0.05, 6.0), "last": number(0.1, 12.0), "calm": number(0.1, 1.0)}
 SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "body": ({"material": choice(tuple(MATERIALS)), "pitch": _hz, "hardness": _share, "ring": number(0.02, 10.0),
               "modes": number(1, 40, whole=True)}, ("material", "pitch")),
@@ -129,7 +130,8 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                  "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
     "crackle": ({"rate": _rate, "snaps": lambda v, w: _moments(v, w, number(0.05, 1.0)), "deep": number(0.5, 3.0)}, ("rate",)),
     "flame": ({"rate": number(0.2, 3.0)}, ()),
-    "gale": ({"pitch": number(60.0, 4000.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "howl": _share}, ("pitch",)),
+    "wind_gaps": ({**WIND, "pitch": number(30.0, 240.0), "sing": _share}, ()),
+    "wind_open": (WIND, ()),
     "splash": ({"size": number(0.1, 6.0), "spray": _share}, ()),
     "surge": ({"pitch": number(60.0, 1200.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "spray": _share}, ()),
     "hollow": ({"pitch": number(20.0, 800.0), "rate": number(0.05, 8.0), "last": number(0.05, 12.0), "sink": number(-24.0, 24.0),

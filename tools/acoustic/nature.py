@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Wind and water as things that happen: gusts that come, lean on something and pass; water struck, and water
-that heaves and falls back. Between two gusts or two waves there is next to nothing: air or water that
-never lets up is heard as static (the owner, 2026-12-22)."""
+"""Water as something that happens: it is struck, or it heaves and falls back. Between two waves there is next
+to nothing: water that never lets up is heard as static (the owner, 2026-12-22)."""
 
 from __future__ import annotations
 
@@ -23,38 +22,6 @@ def _times(seconds: float, rate: float, last: float, r: np.random.RandomState) -
         found.append((at, last * r.uniform(0.7, 1.4), dsp.db(-r.uniform(0.0, 9.0)) if found else 1.0))
         at += r.gamma(3.0, 1.0 / 3.0) / rate
     return found
-
-
-def gale(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
-    """Gusts: `rate` a second, each `last` long. A gust swells, and the faster it blows the higher and
-    brighter it is; at its height it sings in whatever stands in its way, at about `pitch` (`howl`)."""
-    out = np.zeros(n)
-    home, howl = layer["pitch"] * pitch, layer.get("howl", 0.4)
-    for at, long, size in _times(n / RATE, layer.get("rate", 0.6) / time, layer.get("last", 1.4) * time, r):
-        start = int(at * RATE)
-        m = min(n - start, dsp.size_of(long * 1.6))
-        if m < 800:
-            continue
-        rises = r.uniform(0.3, 0.45) * long
-        restless = dsp.turbulence(m, 2.5 / long, r)
-        t = np.arange(m) / RATE
-        speed = np.where(t < rises, np.sin(0.5 * np.pi * np.minimum(t / rises, 1.0)) ** 2, np.exp(-2.6 * (np.maximum(t - rises, 0.0) / long) ** 1.3))
-        speed = np.clip(speed * np.exp(0.35 * restless), 0.0, 1.6)
-        points = speed[::RATE // 500]
-
-        def blowing(hz: float, when: np.ndarray, points: np.ndarray = points) -> np.ndarray:
-            v = np.interp(when * 500.0, np.arange(len(points)), points) + 1e-3
-            corner = 260.0 * (home / 400.0) ** 0.5 * v ** 1.2 + 40.0
-            over = math.log2(hz) - np.log2(corner)
-            return 34.0 * np.log10(v) - np.where(over > 0.0, 6.5 * over, -1.5 * over)
-        x = unit(painted(m, r, blowing, 0.8, 7.0, 0.55, 0.4))
-        if howl > 0.0:
-            for ratio, level in ((1.0, 1.0), (1.51, 0.45), (2.27, 0.2)):  # a few edges and gaps, each its own note
-                note = home * ratio * r.uniform(0.94, 1.06) * (0.72 + 0.3 * np.minimum(speed, 1.3)) * (1.0 + 0.012 * dsp.wander(m, 5.0, r))
-                whistle = dsp.sweep(dsp.white(m, r), "band", np.clip(note, 30.0, 12000.0), 28.0)
-                x += unit(whistle) * 1.8 * howl * level * np.clip(speed - 0.35, 0.0, 1.0) ** 1.5 * (0.7 + 0.5 * dsp.wander(m, 3.0, r))
-        out[start:start + m] += dsp.ends(x, 0.01) * dsp.rise(m, 0.02) * size
-    return out
 
 
 def _bubble(hz: float, long: float, rising: float) -> Buffer:

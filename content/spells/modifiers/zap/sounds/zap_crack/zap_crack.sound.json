@@ -1,79 +1,50 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.28,
- "variants": 6,
- "vary": {
-  "pitch": 0.07,
-  "time": 0.05,
-  "seed": 306
- },
- "layers": [
-  {
-   "name": "snap",
-   "source": "shot",
-   "sharp": 1,
-   "dry": 1,
-   "size": 1.35
-  },
-  {
-   "name": "arc",
-   "source": "lightning",
-   "sharp": 0.9,
-   "dry": 1,
-   "size": 2.8,
-   "length": 0.2,
-   "gain": -3
-  },
-  {
-   "name": "spit",
-   "source": "chatter",
-   "pitch": 520,
-   "rate": {
-    "from": 190,
-    "to": 70
-   },
-   "bouts": 14,
-   "last": 0.07,
-   "uneven": 0.4,
-   "start": 0.025,
-   "length": 0.13,
-   "gain": -10,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 4500,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "blow",
-   "source": "push",
-   "from": 135,
-   "to": 58,
-   "fall": 0.014,
-   "ring": 0.13,
-   "rough": 0.2,
-   "gain": 0
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.22,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 48
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -4,
- "notes": "A zap jumps to a body: one hard electric snap, a few spits as it lets go, and a low blow under it. The shortest of the lightning family."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.2,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.07,
+		"time": 0.05,
+		"seed": 306
+	},
+	"layers": [
+		{
+			"name": "snaps",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1800,
+				"to": 6000
+			},
+			"count": 4,
+			"gap": 0.014,
+			"gain": -1,
+			"keep": 1.25,
+			"lose": 4,
+			"last": 0.0025,
+			"uneven": 0.3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 290,
+			"ring": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 90
+			}
+		]
+	},
+	"gain": -4,
+	"notes": "A zap jumps to a body: one dry electric snap, and it jumps again and again, smaller each time, as it lets go. The Thunderbolt's crack at a hand's size."
 }

@@ -1,57 +1,59 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.2,
- "variants": 6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 817
- },
- "layers": [
-  {
-   "name": "stroke",
-   "source": "push",
-   "from": 170,
-   "to": 92,
-   "fall": 0.02,
-   "ring": 0.09,
-   "rough": 0.6
-  },
-  {
-   "name": "spurt",
-   "source": "splash",
-   "size": 0.42,
-   "spray": 0.3,
-   "start": 0.006,
-   "length": 0.16,
-   "env": {
-    "decay": 0.2
-   },
-   "gain": -1
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.15,
-  "mix": -21
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 85
-   },
-   {
-    "type": "low",
-    "hz": 3500,
-    "q": 0.6
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -14,
- "notes": "One stroke of a pump: a soft knock behind it and a spurt of water thrown. The jet is these, seven a second, so each is small and over before the next."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 817
+	},
+	"layers": [
+		{
+			"name": "drops",
+			"source": "fly_drops",
+			"pitch": {
+				"from": 520,
+				"to": 1400
+			},
+			"count": 4,
+			"over": 0.05,
+			"gain": -2
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2600
+				],
+				[
+					0.05,
+					1500
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.07
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -21
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -14,
+	"notes": "One stroke of a jet: a spurt of water, a few drops flung with it. The jet is these, seven a second, so each is small and over before the next."
 }

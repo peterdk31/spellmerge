@@ -13,8 +13,9 @@ extends RefCounted
 ##   (1.6 s in the air), and up there its two other staffs are pressed (a bolt, another Leap). So in
 ##   the air a press of each waits for the landing and the timer's payloads with them (a body in the
 ##   air casts nothing until it lands; the owner, 2026-12-01), then they are made and it jumps again.
-## - `uses`: two wizards in a hover for a while (the owner, 2026-12-22): the first's ends over a stone, which
-##   it comes down off, the second's over a pit, into which it falls. Their walk is the scene's input,
+## - `uses`: three wizards in a hover for a while (the owner, 2026-12-22): the first's ends over a stone, which
+##   it comes down off, the second's over a pit, into which it falls, and the third vanishes and steers its glow out over
+##   the pit, where its hover ends too and it falls. Their walk is the scene's input,
 ##   `USES_WAYS`, in their seats' frames.
 ##
 ##     var scene := SimScenes.new(root, &"fight")
@@ -28,8 +29,8 @@ const StageScript := preload("res://tests/clips/stage.gd")
 
 const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed", &"leap"]
 ## The uses scene's walks, by wizard, the seconds each hovers and the tick both begin at.
-const USES_WAYS: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.0, 0.0)]
-const USES_SECONDS: Array[float] = [0.6, 0.7]
+const USES_WAYS: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.1)]
+const USES_SECONDS: Array[float] = [0.6, 0.7, 0.9]
 const USES_AT: int = 2
 ## The leap scene's staffs (card ids by slot, a row a staff) and its presses: tick -> the staff.
 const LEAP_STAFFS: Array = [["slow", "timer", "leap", "bolt"], ["bolt"], ["leap"]]
@@ -79,17 +80,20 @@ func _init(root: Node, scene: StringName) -> void:
 				_fight.players[i].set_local_place(Vector2(60.0 + 40.0 * i, 40.0))
 			for i in 3:
 				var data: EnemyBase = AIFixture.staffed(FIGHT_STAFFS)
-				data.relics = [&"trailing_hem"] as Array[StringName]
+				data.relics = [&"trailing_hem", &"glimmer_cape"] as Array[StringName]
 				data.profile = AIFixture.exact().duplicate() as AIProfile
-				data.profile.fade = FadeMove.new()
-				data.profile.fade.every = 0.5 + 0.25 * i
+				var plan := RelicPlan.new()
+				plan.relic = &"glimmer_cape"
+				plan.every = 0.5 + 0.25 * i
+				plan.quiet_seconds = 0.5
+				data.profile.relic_plans = [plan] as Array[RelicPlan]
 				var body: Actor = _fight.imp(Vector2(160.0 + 40.0 * i, 60.0 * i), data)
 				AIFixture.ai(body).profile = data.profile
 				AIFixture.ai(body).brain.profile = data.profile
 		&"uses":
 			_fight = AIFixture.new(root, USES_WAYS.size())
 			_fight.projectiles.set_bounds(Rect2(-100.0, -100.0, 640.0, 480.0))
-			_fight.projectiles.set_holes([Rect2(80.0, 100.0, 160.0, 160.0)] as Array[Rect2])
+			_fight.projectiles.set_holes([Rect2(80.0, 100.0, 160.0, 240.0)] as Array[Rect2])
 			_fight.projectiles.grid().set_footprint(200, Vector2(130.0, 40.0), Vector2(120.0, 48.0), 0.0)
 			for i in _fight.players.size():
 				_fight.players[i].set_local_place(Vector2(40.0, 40.0 + 120.0 * i))
@@ -126,6 +130,7 @@ func step() -> void:
 		if _ticks == USES_AT:
 			for i in USES_SECONDS.size():
 				_fight.players[i].mover.hover_for(USES_SECONDS[i])
+			_fight.players[2].fade.start(FadeMove.new())
 		for i in _fight.players.size():
 			var frames: Node = _root.get_node("Frames")
 			(frames.call(&"frame_of", i) as InputFrame).set_move(USES_WAYS[i])

@@ -201,7 +201,7 @@ func step(delta: float) -> void:
 		_step_hover(delta)
 	if actor.is_down() or actor.is_gone():
 		if actor.is_gone() and actor.combat != null:
-			# Gone (`FadeAway`), it is moved by nothing: a push that was on it wears off meanwhile.
+			# Gone (`FadeAway`), it moves by its glow alone: a push that was on it wears off meanwhile.
 			actor.combat.own_knockback(actor, actor.id, delta)
 		var flew: bool = is_airborne()
 		_count = 0
@@ -216,6 +216,9 @@ func step(delta: float) -> void:
 			_end_hover()
 		if settling:
 			actor.velocity = _settle(delta)
+		elif actor.is_gone():
+			# Its own walk, unseen (`FadeAway`).
+			actor.velocity = actor.fade.glow_velocity()
 		elif can_crawl():
 			# Downed in a biome (connected biomes CB3, decision 13): it crawls where its intent says,
 			# slowly, and nothing else moves it (its controller casts nothing while down).

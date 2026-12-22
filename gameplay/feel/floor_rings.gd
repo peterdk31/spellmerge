@@ -1,7 +1,6 @@
 extends Node2D
 ## Rings on the floor under bodies, in the colour of each one's own spells: the landing ring of a leap
-## (telegraph_ring.gdshader), for the looks that draw some each frame (`fade_look.gd`'s glows,
-## `hover_end_look.gd`'s sign). A look extends this and, once a frame, calls `_begin_rings`, `_ring` for
+## (telegraph_ring.gdshader), for the looks that draw some each frame (`hover_end_look.gd`'s sign). A look extends this and, once a frame, calls `_begin_rings`, `_ring` for
 ## each, and `_end_rings`, which hides what the last frame had more. The sprites are made as they are
 ## first needed and kept. View only.
 

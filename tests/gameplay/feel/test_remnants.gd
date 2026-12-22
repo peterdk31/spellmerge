@@ -12,6 +12,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
+const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const BodyDissolveScript := preload("res://gameplay/feel/body_dissolve.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 const STEP: float = 1.0 / 60.0
@@ -183,6 +185,47 @@ func test_feel_leaves_a_layered_body_s_remnant_when_it_dies() -> void:
 	for i in feel.remnants().count():
 		check(feel.remnants().piece(i).scale.is_equal_approx(Vector2.ONE), "piece %d at the rest scale (%s)" % [i, feel.remnants().piece(i).scale])
 	squashed.free()
+	# Killed half-way through a vanish: its pieces go on coming apart from there.
+	bus.room_entered.emit(&"arena_01", 0)
+	var fading := _body(Vector2(350.0, 120.0))
+	var drawn := FadeLookScript.Fading.new()
+	drawn.dissolve.show(Vector2(350.0, 120.0), 0.5, 0.0, Color.WHITE)
+	feel._fade_look._drawn[fading.get_instance_id()] = drawn
+	bus.enemy_died.emit(0, fading, Vector2(350.0, 120.0), -1)
+	check_equal(feel.remnants().count(), 2, "it leaves its pieces")
+	for i in feel.remnants().count():
+		var paint := feel.remnants().piece(i).material as ShaderMaterial
+		check(paint != null and paint.get_shader_parameter(&"gone") == 0.5, "piece %d is as far gone as its body was" % i)
+	fading.free()
+
+
+## The pieces of a body killed as it came apart begin as they were drawn, and go on till nothing is left;
+## the next body's, in the same slots, are whole.
+func test_the_pieces_of_a_fading_body_go_on_coming_apart() -> void:
+	var remnants: RemnantsScript = _remnants()
+	var body: Node2D = _body(Vector2(200.0, 100.0))
+	var dissolve := BodyDissolveScript.new()
+	dissolve.show(Vector2(200.0, 100.0), 0.4, 0.0, Color.WHITE)
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0, Transform2D.IDENTITY, dissolve.material)
+	var paint := remnants.piece(0).material as ShaderMaterial
+	check(paint != null and paint != dissolve.material, "a paint of its own")
+	check_equal(paint.get_shader_parameter(&"feet"), Vector2(200.0, 100.0), "eaten where its body was")
+	var last: float = 0.4
+	var frames: int = 0
+	# One that lies already goes on too.
+	remnants._lying[0] = 0.0
+	while remnants.count() > 0 and frames < 120:
+		remnants.step(STEP)
+		frames += 1
+		if remnants.count() == 2:
+			var now: float = paint.get_shader_parameter(&"gone")
+			check(now > last and now - last < 0.05, "a little more each frame: %s after %s" % [now, last])
+			last = now
+	check(last > 0.9 and frames < 40, "gone in the end: %s after %d frames" % [last, frames])
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	for i in 40:
+		remnants.step(STEP)
+	check(remnants.count() == 2 and remnants.piece(0).material == null, "the next one's pieces are whole")
 
 
 ## A part that leaves something of its own.

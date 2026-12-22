@@ -105,6 +105,8 @@ enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL }
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
 
+## Seconds until it looks again for a place to come back from a relic's use when none was free.
+const RELIC_RETRY: float = 1.0
 ## Seconds between looking for the nearest target again.
 const RETARGET_TIME: float = 0.5
 ## Seconds it chases a teammate that hurt it before going back to its team's targets.
@@ -389,6 +391,14 @@ var _keep_side: float = 0.0
 var _hazards: PackedInt32Array = PackedInt32Array()
 var _hazard_any: bool = false
 var _hazard_round: float = 0.0
+## When (its `clock`) it may use each relic again by its profile's plans (none yet: the plan's `every`),
+## the one it used last, and until when it casts nothing after it.
+var _relic_at: Dictionary[StringName, float] = {}
+var _relic_used: StringName = &""
+var _quiet_until: float = 0.0
+## Where it steers its glow while its body is gone (Vector2.INF: it stays), and whether it has looked.
+var _landing: Vector2 = Vector2.INF
+var _landing_sought: bool = false
 ## The last call of its team it has heard (`TeamBoard.called_at`).
 var _heard_call: float = -INF
 ## Its slot on the board at its last report and at its last noted attack (-1 for none).
@@ -452,6 +462,9 @@ func reset() -> void:
 	_way_via = Vector2.INF
 	_way_goal = Vector2.INF
 	_way_missed_at = -INF
+	_relic_used = &""
+	_landing = Vector2.INF
+	_landing_sought = false
 	behaviour = null
 	_stuck_since.fill(INF)
 	_clear_plan()
@@ -476,6 +489,14 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_track_target()
 	_look_hazards()
 	intent.move = Vector2.ZERO
+	if actor.fade != null and actor.fade.is_fading():
+		var used: RelicPlan = _plan_of(_relic_used)
+		if used != null:
+			# Its quiet begins once it is whole (`_may_press`).
+			_quiet_until = clock + delta + used.quiet_seconds
+		if actor.is_gone():
+			_steer_glow(delta, intent)
+			return
 	match state:
 		State.CHASE:
 			if board != null and profile.teamwork > 0.0 and board.called_at(actor.team()) > _heard_call:
@@ -484,7 +505,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_decide_now = true
 			if _decide_left <= 0.0 or _decide_now:
 				_perceive()
-				if _fade_away():
+				if _use_relic():
 					return
 				_decide()
 			_chase(intent)
@@ -541,15 +562,56 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_steer_off_keep_outs(intent)
 
 
-## Its profile's fade (`AIProfile.fade`, graveyard GY13), when the body it drives may make it now: it
-## has a target and no cast of its is under way (`Caster.is_casting`). Returns whether it started.
-func _fade_away() -> bool:
-	if profile.fade == null or actor.fade == null or target == null or not actor.fade.ready_for(profile.fade):
+## Use a relic its profile plans for (`AIProfile.relic_plans`, `RelicPlan`), the first the body it drives
+## may use now: it has a target, no cast of its is under way (`Caster.is_casting`), and, for one that
+## takes it somewhere (`UseEffect.reach`), there is a place to come back (`AILanding`). Returns whether it
+## did.
+func _use_relic() -> bool:
+	if profile.relic_plans.is_empty() or target == null or actor.inventory == null or (actor.caster != null and actor.caster.is_casting()):
 		return false
-	if (actor.caster != null and actor.caster.is_casting()) or not actor.fade.start(profile.fade):
-		return false
-	_clear_plan()
-	return true
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	for plan: RelicPlan in profile.relic_plans:
+		if clock < float(_relic_at.get(plan.relic, plan.every)) or ItemUses.refusal(actor, bag, plan.relic) != "":
+			continue
+		var effect: UseEffect = actor.inventory.use_of(bag, plan.relic).effect
+		if effect != null and effect.reach() > 0.0 and not AILanding.find(actor, plan, effect.reach(), effect.takes(), _roll()).is_finite():
+			_relic_at[plan.relic] = clock + RELIC_RETRY
+			continue
+		ItemUses.use(actor, bag, plan.relic, actor.events)
+		_relic_at[plan.relic] = clock + plan.every
+		_relic_used = plan.relic
+		_landing = Vector2.INF
+		_landing_sought = false
+		_clear_plan()
+		return true
+	return false
+
+
+## While its body is gone (`FadeAway`): steer its glow straight to where it comes back, picked as it goes
+## from where everyone is then; with nowhere free it stays where it is.
+func _steer_glow(delta: float, intent: ActorIntent) -> void:
+	intent.move = Vector2.ZERO
+	if not _landing_sought:
+		_landing_sought = true
+		var plan: RelicPlan = _plan_of(_relic_used)
+		if plan != null:
+			_landing = AILanding.find(actor, plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds, _roll())
+	if _landing.is_finite():
+		intent.move = ((_landing - actor.place()) / maxf(actor.fade.move.steer_speed * delta, 0.0001)).limit_length(1.0)
+
+
+## Its profile's plan for `relic`, or null.
+func _plan_of(relic: StringName) -> RelicPlan:
+	for plan: RelicPlan in profile.relic_plans:
+		if plan.relic == relic:
+			return plan
+	return null
+
+
+## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, and the
+## quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
+func _may_press(within: float, at: int) -> bool:
+	return clock >= _quiet_until and actor.caster.cast_ready(within, at)
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
@@ -1306,7 +1368,7 @@ func _read_staffs() -> void:
 		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1, actor.own_staffs()) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
-		ready[at] = 1 if sense != null and not sense.empty and caster.cast_ready(sense.wind_up, at) else 0
+		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
 			# Nothing a fight may press: it gives no range band and is no strike.
 			continue
@@ -1490,7 +1552,7 @@ func _chase(intent: ActorIntent) -> void:
 		_tapped = false
 	if plan_staff < 0 or actor.caster == null:
 		return
-	if not actor.caster.cast_ready(0.0, plan_staff):
+	if not _may_press(0.0, plan_staff):
 		# Not ready yet: wait as planned, so the telegraph only ever shows a cast that comes.
 		return
 	# Read once: nothing between here and the press changes what the staff casts next.
@@ -1546,7 +1608,7 @@ func _call(delta: float, intent: ActorIntent) -> void:
 	_state_left -= delta * _pace()
 	if _state_left > 0.0:
 		return
-	if plan_staff >= 0 and actor.caster != null and actor.caster.cast_ready(0.0, plan_staff):
+	if plan_staff >= 0 and actor.caster != null and _may_press(0.0, plan_staff):
 		var sense: CastSense = _sense_of(plan_staff)
 		_begin_windup(plan_staff, sense, sense.wind_up if sense != null else 0.0, now, intent)
 	else:
@@ -1940,7 +2002,7 @@ func _ready_mover() -> int:
 			# Its data keeps the staff for other uses than the one running (a dodge, an escape).
 			continue
 		var sense: CastSense = caster.next_cast_sense(at)
-		if sense != null and sense.moves_caster and not caster.is_holding(at) and caster.cast_ready(0.0, at):
+		if sense != null and sense.moves_caster and not caster.is_holding(at) and _may_press(0.0, at):
 			return at
 	return -1
 

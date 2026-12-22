@@ -1197,11 +1197,10 @@ func _ready() -> void:
 	_spawn_look.play_cue = _job_cues._play_spawn_cue
 	_spawn_look.style_of = _job_cues._spawn_style
 	add_child(_spawn_look)
-	# A fading body's glow lies there too (graveyard GY13).
+	# A vanishing body's glimmers drift over the dark, so where it is steered is seen (graveyard GY13).
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
-	_fade_look.z_index = MARK_Z
-	_fade_look.play_cue = _job_cues._play_fade_cue
+	_fade_look.z_index = MOTE_Z
 	add_child(_fade_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"

@@ -1552,14 +1552,16 @@ func _lay_islets() -> void:
 	_set_walls(world)
 
 
-## By seat, the body it drives now (its wizard, or a foe it possesses; null for none): who takes a
+## By seat, the body it drives now (its wizard, or a foe it possesses; null for none, or one that is
+## gone, which is nowhere: `Actor.is_gone`, unless `and_gone`): who takes a
 ## key and opens a key door with its own (`LockDoors.step`). Without the actors service (a test's
 ## world), each seat's wizard.
-func _driven_bodies() -> Array[Node2D]:
+func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
 	_driven.resize(PLAYER_SLOTS)
 	for seat in PLAYER_SLOTS:
 		var id: int = actors.actor_of_seat(seat) if actors != null else ActorsScript.NONE
-		_driven[seat] = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
+		var body: Node2D = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
+		_driven[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
 	return _driven
 
 
@@ -3070,7 +3072,7 @@ func _step_biome(delta: float) -> bool:
 		actor.find_room()
 		# A wizard standing (a downed one crawling in starts nothing), on the room's floor.
 		# A gated room is entered only once it opened (its lip outside the shut door is its place).
-		if not actor.is_down() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
+		if actor.is_present() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
 			if gates.is_open(actor.room) and locks.is_open(actor.room):
 				_enter_biome_room(actor.room)
 			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()) and not _gate_held(actor.room):
@@ -3091,7 +3093,7 @@ func _step_biome(delta: float) -> bool:
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _dark_and_ready)
 	passed_gates.follow(locks)
-	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
+	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(true), _enemies)
 	for room: int in puzzles.step(delta, _driven_bodies()):
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):

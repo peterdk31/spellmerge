@@ -710,6 +710,21 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
+def glimmer_cape() -> list[Part]:
+    """A small cape hung from its bone clasp, its hem gone to glimmers of light that fall away from it."""
+    return [
+        poly([(5.4, 2.6), (10.6, 2.6), (12.4, 6.0), (13.0, 9.4), (11.2, 8.4), (10.0, 11.0), (8.2, 8.8), (6.4, 11.4), (4.8, 8.6), (3.0, 10.0), (3.6, 6.0)], bevel=1.0, material="Mana"),
+        poly([(7.0, 3.6), (9.0, 3.6), (9.2, 7.4), (7.6, 8.0)], bevel=0.4, colour=sr.PALETTE["Void"][0]),
+        rod((5.4, 2.6), (10.6, 2.6), 0.9, material="Bone"),
+        ball((8.0, 2.8), 1.4, 1.4, material="Spark", glint=True),
+        ball((3.4, 12.6), 0.9, 0.9, material="Spark"),
+        ball((8.4, 12.4), 1.1, 1.1, material="Spark", glint=True),
+        ball((12.4, 11.8), 0.8, 0.8, material="Spark"),
+        ball((5.8, 14.2), 0.7, 0.7, material="Spark", seam=False),
+        ball((10.8, 14.2), 0.8, 0.8, material="Spark", seam=False),
+    ]
+
+
 def thistledown() -> list[Part]:
     """A thistle's seed adrift: its tuft of down spread like a parasol over the one small seed it carries."""
     stalk = (8.0, 9.6)
@@ -1384,6 +1399,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
     "void_step": (RELICS / "void_step", void_step),
+    "glimmer_cape": (RELICS / "glimmer_cape", glimmer_cape),
     "thistledown": (RELICS / "thistledown", thistledown),
     "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }

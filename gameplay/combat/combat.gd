@@ -1211,7 +1211,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		var rows: HitTable = _view_rows()
 		var outer: int = rows.told if rows != null else -1
 		if rows != null:
-			rows.told = rows.write_damage(by, node, _actor_of(node), where, kept, kind, _slot, card, _own_colour(node))
+			rows.told = rows.write_damage(by, node, _actor_of(node), where, kept, kind, _slot, card, _own_colour(node), profile.element_ids if profile != null else HitTable.NO_ELEMENTS)
 		events.hit_landed.emit(by, node, kept, where, kind, _slot, card)
 		events.damage_dealt.emit(by, node, kept, where)
 		if rows != null:

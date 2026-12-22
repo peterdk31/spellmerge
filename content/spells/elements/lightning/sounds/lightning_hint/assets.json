@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:cf133d7d6596b0c1d653a3e00f7d7faae43533462e14d28403bb4b308cfe088b",
-			"audio_hash": "sha256:9dd87eb1a4fba1391c486b888ce68d1452e5d216b2ddd81812e26b977731ea11",
-			"loudness": -30.0,
-			"peak": -12.0
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:424ffb3a699be6dbb02bccb156ca6cd004b5d8aafb9bbfe4a8c445526f31c10d",
+			"loudness": -31.0,
+			"peak": -7.3
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:cf133d7d6596b0c1d653a3e00f7d7faae43533462e14d28403bb4b308cfe088b",
-			"audio_hash": "sha256:53ce574b981a4248346aa9213ed1f76ea25f759a23db082e9ef6b2b73dd611e9",
-			"loudness": -30.0,
-			"peak": -14.4
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:5d9434e377e5b23b940a5e581b86024ecb80dae989f859d135ad209b73d4d6e6",
+			"loudness": -31.0,
+			"peak": -7.3
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:cf133d7d6596b0c1d653a3e00f7d7faae43533462e14d28403bb4b308cfe088b",
-			"audio_hash": "sha256:ac9f28973fb98cd52d2f031e2c40b784b4d1173e6a6af4511ed7a2b14b0c93bb",
-			"loudness": -30.0,
-			"peak": -10.3
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:3ecce40c162b9477100336a94b2c055d9bc7e7ba1dff4b9b8793e6ff94b7e444",
+			"loudness": -31.0,
+			"peak": -9.5
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:cf133d7d6596b0c1d653a3e00f7d7faae43533462e14d28403bb4b308cfe088b",
-			"audio_hash": "sha256:2c2f3dfe4ae8d100b954cdd9de2695d51c036c44a7677f42c93c31eed8b3bac2",
-			"loudness": -30.0,
-			"peak": -13.4
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:eb2d08ab1f213539570b5f2e8a2e4f16465680b16f3b6ab4098dbb9d82966f05",
+			"loudness": -31.0,
+			"peak": -6.6
 		}
 	]
 }

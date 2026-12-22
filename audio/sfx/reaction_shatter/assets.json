@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:094c75fce6de8c41afb7c4b4d189bb86d0f980f23e2b2a2cd576b3d0a3f2a8de",
-			"audio_hash": "sha256:44f1bbae6fdec612718f9f5ea6b69048559266c80d2dd65ffaa67d60c84e9e14",
+			"recipe_hash": "sha256:91ba89d26fe6ce8e523396db655fa9b03e5dc5d8d541b43ecc176cebe5ab55ab",
+			"audio_hash": "sha256:3fb419e4fd79c06a0e5362d51c6305f17d9f0eec19fc07eb9d4e6c9e1ed2a5fd",
 			"loudness": -22.0,
-			"peak": -5.0
+			"peak": -4.4
 		},
 		{
 			"path": "audio/sfx/reaction_shatter/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:094c75fce6de8c41afb7c4b4d189bb86d0f980f23e2b2a2cd576b3d0a3f2a8de",
-			"audio_hash": "sha256:7805af2c4566c4955480e2ff02c96c0d8341507f0ae83d3fb71d134a7465a72a",
+			"recipe_hash": "sha256:91ba89d26fe6ce8e523396db655fa9b03e5dc5d8d541b43ecc176cebe5ab55ab",
+			"audio_hash": "sha256:2e5087457b7e45ea8a682ae41d2b8c6b8f8a077b4c8b6887310b61df9277e9ae",
 			"loudness": -22.0,
-			"peak": -6.4
+			"peak": -5.1
 		},
 		{
 			"path": "audio/sfx/reaction_shatter/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:094c75fce6de8c41afb7c4b4d189bb86d0f980f23e2b2a2cd576b3d0a3f2a8de",
-			"audio_hash": "sha256:d36cd2d9e2a3f688c40707e5cb725037af3ae855c31481b1bc921deb9531a63d",
+			"recipe_hash": "sha256:91ba89d26fe6ce8e523396db655fa9b03e5dc5d8d541b43ecc176cebe5ab55ab",
+			"audio_hash": "sha256:b7f3443d3cb03595f43a70122c4c7c1f9b87acbaa6aa0582e10d061cb2460fc5",
 			"loudness": -22.0,
-			"peak": -8.0
+			"peak": -4.8
 		},
 		{
 			"path": "audio/sfx/reaction_shatter/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:094c75fce6de8c41afb7c4b4d189bb86d0f980f23e2b2a2cd576b3d0a3f2a8de",
-			"audio_hash": "sha256:5e263912aa3ff60b7cd5437af31b1c05e6be78a03fe25f6ffeaf46e8a0979a7f",
+			"recipe_hash": "sha256:91ba89d26fe6ce8e523396db655fa9b03e5dc5d8d541b43ecc176cebe5ab55ab",
+			"audio_hash": "sha256:344bfae5a6b05a14286c62a8818870291498f3b45ca32d1e4b452010e05e63de",
 			"loudness": -22.0,
-			"peak": -7.1
+			"peak": -4.3
 		}
 	]
 }

@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/hub_island/hub_island.score.json",
-			"recipe_hash": "sha256:827e673aebe43640d349d1d2df9d63dc8b4e38959ef5b8be2055d5f8841d5586",
-			"audio_hash": "sha256:31cc23394cef8f04e7798edd4a9b00a4c7768b470c794f3254927bb4e9194b3e",
+			"recipe_hash": "sha256:eddbfb30ada7f8d7acd7beb4495874c016454d11791e17a3d5f4dad37d111106",
+			"audio_hash": "sha256:991eae315c6074bfd36bd4785073f094b5509582896e16104447ab61f99d864a",
 			"loudness": -25.0,
-			"peak": -9.0
+			"peak": -5.9
 		}
 	]
 }

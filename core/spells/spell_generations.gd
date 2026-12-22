@@ -174,10 +174,14 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 ## Makes `compiled` (from `compile_staff`) the build of this actor's staff (0-3), starting its
 ## cycle at the first cast, and removes the shots the new generation revoked. Editing a staff
 ## switches its sustained (`hold`) carriers off. Returns the tag of its first spell, or 0 for an
-## empty staff (which leaves the staff with no build) or a bad actor or staff.
-func install_staff(actor: int, staff: int, compiled: CompiledStaff) -> int:
+## empty staff (which leaves the staff with no build) or a bad actor or staff. With `keep_turn` the
+## cycle goes on at the cast it was at.
+func install_staff(actor: int, staff: int, compiled: CompiledStaff, keep_turn: bool = false) -> int:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	var turn: int = rt.cast_index(actor, staff) if keep_turn else 0
 	var tag: int = rt.begin_generation(actor, staff, compiled)
+	if tag != 0 and turn < compiled.casts.size():
+		_cursor[actor * SpellLimits.STAFFS + staff] = turn
 	if projectiles != null:
 		for revoked in revoked_tags:
 			projectiles.remove_by_tag(revoked)

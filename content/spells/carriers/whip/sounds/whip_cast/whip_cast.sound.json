@@ -1,57 +1,77 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.42,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 708
- },
- "layers": [
-  {
-   "name": "lash",
-   "source": "swing",
-   "speed": 70,
-   "thick": 16,
-   "last": 0.05,
-   "lean": 0.85,
-   "gain": -9
-  },
-  {
-   "name": "crack",
-   "source": "shot",
-   "sharp": 1,
-   "dry": 0.6,
-   "size": 1.35,
-   "start": 0.03
-  },
-  {
-   "name": "recoil",
-   "source": "swing",
-   "speed": 20,
-   "thick": 11,
-   "last": 0.24,
-   "lean": 0.3,
-   "start": 0.07,
-   "gain": -16
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.35,
-  "mix": -13
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 60
-   }
-  ],
-  "drive": 6,
-  "limit": 15
- },
- "gain": -8,
- "notes": "The Whip cracks: the lash rushing out for a blink, its end breaking the air, then the leather swishing back."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 821
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1100,
+				"to": 6500
+			},
+			"last": 0.0013,
+			"gain": 2
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 400,
+			"ring": 0.05,
+			"gain": -5
+		},
+		{
+			"name": "back",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 6000
+			},
+			"last": 0.0008,
+			"gain": -8,
+			"start": 0.03
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2800
+				],
+				[
+					0.05,
+					1500
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.001,
+				"decay": 0.1
+			},
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 14
+	},
+	"gain": -8,
+	"notes": "The lash cracks: the tip breaks the air once, with nothing before it, and a small answer right behind."
 }

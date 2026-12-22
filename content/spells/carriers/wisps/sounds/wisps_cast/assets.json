@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
-			"recipe_hash": "sha256:6454b823b793391d36d2aa1b1d496386eef9c6e5984b361156c4e6b3c82bc80e",
-			"audio_hash": "sha256:4db1d1781b1e2d50c350b6435507245e73a3983aa8e2bf028e432482d31c3be6",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:7693c7e2ecd5a86df715f4966efce62d7f55bbb5b57f52c6467c488b3e6175ca",
 			"loudness": -33.0,
-			"peak": -19.1
+			"peak": -9.5
 		},
 		{
 			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
-			"recipe_hash": "sha256:6454b823b793391d36d2aa1b1d496386eef9c6e5984b361156c4e6b3c82bc80e",
-			"audio_hash": "sha256:00da936d993e5edd23d8355b54c90241ce592edcceee04179c076b3694705117",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:adfad53c9252cbc41ffc951f6e1694ed0b291117c2be90a3d18ba2c73ea3d231",
 			"loudness": -33.0,
-			"peak": -18.4
+			"peak": -10.7
 		},
 		{
 			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
-			"recipe_hash": "sha256:6454b823b793391d36d2aa1b1d496386eef9c6e5984b361156c4e6b3c82bc80e",
-			"audio_hash": "sha256:08b33d5b26b8a30544e783946afb9de2c41b69e553a11448e6ccaa16eb133883",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:0e9f7762256754c77a8950f6686d2fdc21039e1762023cacd19dcd4322be9a2f",
 			"loudness": -33.0,
-			"peak": -18.3
+			"peak": -9.9
 		},
 		{
 			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
-			"recipe_hash": "sha256:6454b823b793391d36d2aa1b1d496386eef9c6e5984b361156c4e6b3c82bc80e",
-			"audio_hash": "sha256:3d98e96ff0e984028b21fb1167e721a1dd713cc96f763cd6e6754033f1fa3d06",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:46b5353a74b2465e63f19fbcd854d555caa72bd7c7c3c56eee1d80732af6471b",
 			"loudness": -33.0,
-			"peak": -16.4
+			"peak": -10.1
 		}
 	]
 }

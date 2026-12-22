@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:31ba6c616313eaa196e8a11c06c375b1ca68f696f276bceb1123470ced446d87",
-			"audio_hash": "sha256:ed9dd759812630d9be0b81ffe91ab225f862aad65831fdbcad06c947a96f0e08",
+			"recipe_hash": "sha256:cf4c12e0720d660fb4cb71636ba4ee993765dc44f5c3a57dfd09502cb862bd10",
+			"audio_hash": "sha256:6ba96c5bd569417479d532d179fbcd695d9c30ab45430b38fcbfb2ebdf288065",
 			"loudness": -34.0,
-			"peak": -19.2
+			"peak": -12.4
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:31ba6c616313eaa196e8a11c06c375b1ca68f696f276bceb1123470ced446d87",
-			"audio_hash": "sha256:47928150990d5eade204e22dc2d83ecb7d1f16e4543bd18074878f4e36018ede",
+			"recipe_hash": "sha256:cf4c12e0720d660fb4cb71636ba4ee993765dc44f5c3a57dfd09502cb862bd10",
+			"audio_hash": "sha256:0444505382de81954c22bade054f64a77c8274a10d4f619421b078cb98d4bce1",
 			"loudness": -34.0,
-			"peak": -20.6
+			"peak": -12.8
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:31ba6c616313eaa196e8a11c06c375b1ca68f696f276bceb1123470ced446d87",
-			"audio_hash": "sha256:bf39fc35c2b4bffabc7af991b363a2413e6bc74d825fd9c45518ee6480ba059f",
+			"recipe_hash": "sha256:cf4c12e0720d660fb4cb71636ba4ee993765dc44f5c3a57dfd09502cb862bd10",
+			"audio_hash": "sha256:d1bf300524f2eb649072668443daf7b6258358a92ed6a3cdff4e7713f6db0b40",
 			"loudness": -34.0,
-			"peak": -20.7
+			"peak": -14.8
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:31ba6c616313eaa196e8a11c06c375b1ca68f696f276bceb1123470ced446d87",
-			"audio_hash": "sha256:652236bcb3ca82e89b5e64157307009a9627f57429f6e50cf717f4f79217a18f",
+			"recipe_hash": "sha256:cf4c12e0720d660fb4cb71636ba4ee993765dc44f5c3a57dfd09502cb862bd10",
+			"audio_hash": "sha256:e700ab96eb4045d5517417f74ff2c0c845afbef22d7c88ea8492a09dbfe78364",
 			"loudness": -34.0,
-			"peak": -17.9
+			"peak": -12.2
 		}
 	]
 }

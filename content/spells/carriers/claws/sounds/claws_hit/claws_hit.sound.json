@@ -1,102 +1,66 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.24,
- "vary": {
-  "pitch": 0.07,
-  "time": 0.05,
-  "seed": 711
- },
- "layers": [
-  {
-   "source": "impact",
-   "sharp": 0.7,
-   "dry": 1,
-   "size": 1.5,
-   "gain": -3
-  },
-  {
-   "name": "first talon",
-   "source": "breaks",
-   "pitch": {
-    "from": 450,
-    "to": 1500
-   },
-   "count": 16,
-   "over": 0.018,
-   "bunch": 0.9,
-   "even": 1.9,
-   "sharp": 0.5,
-   "gain": -5,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 2400,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "second talon",
-   "source": "breaks",
-   "pitch": {
-    "from": 380,
-    "to": 1250
-   },
-   "count": 16,
-   "over": 0.018,
-   "bunch": 0.9,
-   "even": 1.9,
-   "sharp": 0.5,
-   "start": 0.032,
-   "gain": -5,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 2200,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "third talon",
-   "source": "breaks",
-   "pitch": {
-    "from": 320,
-    "to": 1050
-   },
-   "count": 16,
-   "over": 0.022,
-   "bunch": 0.9,
-   "even": 1.9,
-   "sharp": 0.5,
-   "start": 0.066,
-   "gain": -6,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 2000,
-     "q": 0.6
-    }
-   ]
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 75
-   }
-  ],
-  "drive": 5,
-  "limit": 14
- },
- "gain": -8,
- "notes": "One rake lands: three talons rip through hide one after another, light and quick."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 802
+	},
+	"layers": [
+		{
+			"name": "first",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 5500
+			},
+			"last": 0.0014,
+			"gain": -3
+		},
+		{
+			"name": "second",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2000,
+				"to": 5500
+			},
+			"last": 0.0014,
+			"gain": -5,
+			"start": 0.022
+		},
+		{
+			"name": "third",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2300,
+				"to": 6000
+			},
+			"last": 0.0014,
+			"gain": -7,
+			"start": 0.044
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 350,
+			"ring": 0.045
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "Talons land: three thin ticks in a twentieth of a second, one torn sound with only a small body."
 }

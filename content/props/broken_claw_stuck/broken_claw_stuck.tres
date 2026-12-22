@@ -24,3 +24,4 @@ scene = ExtResource("1")
 invincible = true
 states = ExtResource("2")
 looks = Array[ExtResource("5")]([SubResource("still_look")])
+lends_light = true

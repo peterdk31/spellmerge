@@ -1,14 +1,15 @@
 extends "res://tests/support/suite.gd"
 ## Bodies of light (docs/milestones/graveyard.md, GY9; gameplay/actor/spirit_body.gd) and what a
 ## `BodyPart` does floating and dazed: the look tells its shader what its body does, every change
-## eased; it goes grey in ghost form, comes apart as it fades away; its afterimages
+## eased; it goes grey in ghost form, forms as its
+## entrance says, comes apart as it fades away; its afterimages
 ## stand where it was, none while it stands still or after a jump; it leaves a spirit that rises and
 ## comes apart when it dies; its front lies over beams. Bodies made here, with a shader of their own (decision 28).
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const STEP: float = 1.0 / 60.0
 const Pose := BodyPose.Pose
-const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;\nuniform float lets_through;\nuniform int layer;"
+const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform vec3 forming;\nuniform float parting;\nuniform float echo;\nuniform float lets_through;\nuniform int layer;"
 
 var pose: BodyPose
 var spirit: SpiritBody
@@ -246,3 +247,77 @@ func test_dying_lets_go_of_the_look_it_died_with() -> void:
 	state = told.call(&"state")
 	check(is_zero_approx(state.y) and is_zero_approx(state.z) and (told.call(&"casting") as Vector2).is_zero_approx(), "then it lets go")
 	check(not kept.visible, "and they are gone")
+
+
+func _coming_in() -> BossEntrance:
+	var entrance := BossEntrance.new()
+	entrance.seconds = 2.0
+	for row: Array in [[&"up", 0.0, 0.5], [&"cloth", 0.5, 1.0], [&"eyes", 1.0, 1.5], [&"tear", 1.5, 2.0]]:
+		var stage := EntranceStage.new()
+		stage.id = row[0]
+		stage.from = row[1]
+		stage.to = row[2]
+		entrance.stages.append(stage)
+	return entrance
+
+
+## The same frame `into` seconds into its entrance (-1: it stands).
+func _at(into: float) -> void:
+	pose.into = into
+	if into < 0.0:
+		pose.entrance = null
+	_frames(1)
+	piece.show_pose(pose)
+
+
+func test_it_comes_in_a_stage_at_a_time() -> void:
+	spirit.comes = &"cloth"
+	spirit.eyes_open = &"eyes"
+	spirit.tear_falls = &"tear"
+	pose.entrance = _coming_in()
+	_at(0.0)
+	check_equal(_told(&"forming"), Vector3(1.0, 1.0, 0.0), "nothing of it")
+	check(lamp.level < 0.5, "a faint light")
+	_at(0.75)
+	check_equal(_told(&"forming"), Vector3(0.5, 1.0, 0.0), "half its cloth, its eyes shut")
+	_at(1.25)
+	check_equal(_told(&"forming"), Vector3(0.0, 0.5, 0.0), "its eyes opening")
+	_at(1.75)
+	check_equal(_told(&"forming"), Vector3(0.0, 0.0, 0.5), "its first tear")
+	_at(2.0)
+	var whole: Variant = _told(&"forming")
+	_at(-1.0)
+	check_equal(_told(&"forming"), whole, "as it stands nothing changes")
+	check(is_equal_approx(lamp.level, 1.0), "its light whole")
+
+
+func test_a_part_comes_up_out_of_the_ground_and_lights_up() -> void:
+	piece.comes = &"up"
+	piece.buried = 40.0
+	piece.sway = 5.0
+	piece.lights = &"cloth"
+	var own_shading := ShaderMaterial.new()
+	piece.material = own_shading
+	pose.entrance = _coming_in()
+	_at(0.0)
+	check(piece.position.y >= 40.0, "under the ground")
+	check((piece.material as ShaderMaterial).shader == BodyPart.GROUND_CUT, "cut at the floor")
+	check_equal(piece.rotation, 0.0, "it does not sway there")
+	check_equal(piece.self_modulate, piece.unlit, "dark")
+	var most: float = 0.0
+	var last: float = piece.position.y
+	for frame in 30:
+		_at(float(frame) / 60.0)
+		most = maxf(most, last - piece.position.y)
+		check(piece.position.y <= last + 1.0, "it never sinks back")
+		last = piece.position.y
+	check(most <= 4.0, "in steps no eye sees (%.1f px)" % most)
+	_at(0.5)
+	check(is_zero_approx(piece.position.y) and piece.material == own_shading, "up, in its own look again")
+	_at(1.0)
+	check(piece.self_modulate.is_equal_approx(Color.WHITE), "lit")
+	_at(2.0)
+	var turned: float = piece.rotation
+	pose.time -= STEP
+	_at(-1.0)
+	check(absf(piece.rotation - turned) < 0.001, "it stands as it was at the end")

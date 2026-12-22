@@ -76,6 +76,13 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 	check(entrance.stage(shroud.comes).from >= up, "its shroud after the staff")
 	check(entrance.stage(shroud.comes).to <= entrance.stage(shroud.eyes_open).to and entrance.stage(shroud.eyes_open).to <= entrance.stage(shroud.tear_falls).to, "its eyes, then its tear")
 	var ring := shroud.get_node("Ring") as BodyPart
+	# The owner, 2026-12-22: "Yes, buried at last": the entrance backwards.
+	var burial: BossBurial = MOURNER.burial
+	check(burial != null and burial.problems("it", known).is_empty(), "a burial, sound, its cues the game's")
+	if burial != null:
+		check(burial.stage(shroud.eyes_open).to <= burial.stage(shroud.comes).to, "its eyes close before its shroud is gone")
+		check(burial.stage(shroud.comes).to <= burial.stage(ring.comes).from, "the staff is bare as it sinks")
+		check(burial.stage(ring.lights).to <= burial.stage(ring.comes).from and burial.stage(burial.breaks_in).from < burial.stage(ring.comes).from, "dark, into ground that is open")
 	check(ring.buried < TALL + 10.0 and ring.buried > TALL - 10.0, "only the tip of its ring shows while it sleeps")
 
 
@@ -92,6 +99,20 @@ func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
 	var intro: BossIntro = MOURNER.boss_intro
 	check(_longest(intro.dark_cue) <= BossIntro.REVEAL_AT - BossIntro.DARK_AT, "its shape in the dark is heard before it is seen")
 	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
+
+
+## Its burial is heard beat by beat too: all of it over before its tombstone comes, which is heard last.
+func test_its_burial_is_heard() -> void:
+	var burial: BossBurial = MOURNER.burial
+	var heard: Array[StringName] = []
+	for stage: EntranceStage in burial.stages:
+		if stage.cue == &"":  # the shroud's light and the room's, going without a sound
+			continue
+		heard.append(stage.cue)
+		check(stage.from + _longest(stage.cue) <= burial.leaves_after, "%s is over before the stone comes" % stage.cue)
+	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink", &"mourner_closed"] as Array[StringName], "its beats")
+	var style := root.get_node("Registry").call("get_resource", &"spawn_styles", burial.leaves_style) as SpawnStyle
+	check(style != null and style.cue == &"mourner_grave" and _longest(style.cue) > 0.0, "the stone is heard as it comes")
 
 
 ## The seconds of the longest variant of the sound that `cue` plays, which has its name.

@@ -18,6 +18,7 @@ uniform vec2 gaze = vec2(0.0);    // the way it looks
 uniform vec2 casting = vec2(0.0); // x its wind-up, y a beam of its own is out
 uniform vec4 state = vec4(0.0);   // x ghost form, y dazed, z hurt, w faded away
 uniform vec3 forming = vec3(0.0, 0.0, 1.0); // its entrance: x still to come, y its eyes shut, z its first tear's way
+uniform float sinks = 0.0;        // buried: its light falls into the ground
 uniform float parting = 0.0;      // on its way out for good
 uniform int layer = 0;            // 0 all of it, 1 its glow only, 2 only what it is made of
 uniform float lets_through = 0.0; // how much of its beams' light shines through its cloth
@@ -274,6 +275,7 @@ void fragment() {
 		// Coming in, light rises out of the ground into its cloth.
 		if (forming.x > 0.0 && forming.x < 1.0) {
 			float up = fract(clock * (0.8 + 0.5 * own) + own * 3.0);
+			up = sinks > 0.5 ? 1.0 - up : up;
 			float reach_y = mix(20.0, -44.0, forming.x);
 			vec2 rising = p - vec2((column + 0.5) * 5.0 * mix(1.0, 0.45, up) + sin(clock * 2.0 + own * 9.0) * 1.5, mix(FLOOR_Y, reach_y, up));
 			float shown = step(max(abs(rising.x), abs(rising.y) * 0.5), own > 0.5 ? 0.65 : 1.0) * step(abs(p.x), 34.0);

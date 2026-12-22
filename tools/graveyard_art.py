@@ -514,7 +514,28 @@ def ring_stone() -> list[Part]:
     ]
 
 
-STONES: dict[str, Callable[[], list[Part]]] = {"round": round_stone, "slab": slab_stone, "ring": ring_stone}
+def mourner_stone() -> list[Part]:
+    """The Last Mourner's own, a little finer than the rest: a pointed arch with a cut border on a
+    stepped foot, clean of moss, its broken ring carved large and one line under it."""
+    left = [(14.2, 38.0), (14.2, 20.6), (15.4, 16.4), (18.4, 12.8), (23.0, 9.6)]
+    outline = left + [(46.0 - x, y) for x, y in left[::-1][1:]]
+    border = [(16.6, 36.4), (16.6, 21.0), (17.6, 17.6), (20.0, 14.8), (23.0, 12.6)]
+    c = (23.0, 23.0)
+    return [
+        *_slab_of(outline, 151),
+        *_carved([border + [(46.0 - x, y) for x, y in border[::-1][1:]]], 0.3),
+        # The gap of its ring where it broke, as its staff's head has it (up on the right).
+        *_carved([_arc(c, 4.2, 10.0, 290.0, 20)], 0.75),
+        *_carved([[(23.0, 27.6), (23.0, 30.4)], [(20.8, 30.6), (25.2, 30.6)]], 0.45),
+        *_carved([[(18.8, 33.8), (22.0, 33.8)], [(23.6, 33.8), (27.2, 33.8)]], 0.34),
+        tilted(box(13.0, 36.4, 35.0, 38.2, bevel=0.4, surface="worn", seed=154, **STONE), 0.0, -0.8),  # type: ignore[arg-type]
+        box(13.0, 38.0, 35.0, 41.0, bevel=0.7, surface="worn", seed=155, **STONE),  # type: ignore[arg-type]
+        tilted(box(11.6, 40.6, 36.4, 42.2, bevel=0.4, surface="worn", seed=156, **STONE), 0.0, -0.8),  # type: ignore[arg-type]
+        box(11.6, 42.0, 36.4, 45.0, bevel=0.7, surface="worn", seed=157, **STONE),  # type: ignore[arg-type]
+    ]
+
+
+STONES: dict[str, Callable[[], list[Part]]] = {"round": round_stone, "slab": slab_stone, "ring": ring_stone, "mourner": mourner_stone}
 
 # The cuts a stone breaks along (its frame's units), the same for every shape: `BREAK_HIGH` across
 # its shoulders, `BREAK_LOW` just over its foot, `BREAK_DOWN` between them; and its upper left corner.
@@ -592,6 +613,17 @@ def _broken(shape: str, crack_a: int = 0, crack_b: int = 0, crack_c: int = 0, co
     for i, (x, y, size) in enumerate(chips or []):
         parts.append(pa.chunk(x, y, size, size * 0.85, 0.5 * i + y * 0.05, 140 + i))
     return parts
+
+
+def grave_light(frame: int) -> list[Part]:
+    """The small cold light at the foot of the Last Mourner's stone, a loop of eight."""
+    phase = math.tau * frame / LANTERN_FRAMES
+    lean, tall = 0.5 * math.sin(phase), 0.6 * math.sin(phase * 2.0 + 0.8)
+    x, foot = 15.6, 46.6
+    return [
+        poly([(x - 1.5, foot - 0.6), (x - 1.4, foot - 2.0), (x - 0.6 + lean * 0.5, foot - 3.8), (x + lean, foot - 5.8 - tall), (x + 0.8 + lean * 0.4, foot - 3.6), (x + 1.5, foot - 2.0), (x + 1.5, foot - 0.6), (x, foot)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][1], seam=False),
+        poly([(x - 0.7, foot - 0.7), (x - 0.4 + lean * 0.3, foot - 2.4), (x + lean * 0.7, foot - 3.8 - tall * 0.6), (x + 0.6 + lean * 0.2, foot - 2.2), (x + 0.7, foot - 0.7)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][2], seam=False),
+    ]
 
 
 CRACKING, SPLITTING, FALLING = 6, 7, 10
@@ -827,6 +859,7 @@ def looks() -> dict[Path, Look]:
         out[folder / "cracking@2x.png"] = (lambda f, s=shape: tomb_cracking(s, f), CRACKING, TOMB_W, TOMB_H)
         out[folder / "splitting@2x.png"] = (lambda f, s=shape: tomb_splitting(s, f), SPLITTING, TOMB_W, TOMB_H)
         out[folder / "falling@2x.png"] = (lambda f, s=shape: tomb_falling(s, f), FALLING, TOMB_W, TOMB_H)
+    out[PROPS / "tombstone_mourner/light@2x.png"] = (grave_light, LANTERN_FRAMES, TOMB_W, TOMB_H)
     still(PROPS / "staff_stump/still@2x.png", stump, 16, 24)
     still(PROPS / "open_grave/still@2x.png", open_grave, GRAVE_W, GRAVE_H)
     still(PROPS / "iron_fence/still@2x.png", fence, FENCE_W, FENCE_H)
@@ -839,7 +872,7 @@ def looks() -> dict[Path, Look]:
 
 
 # Light, not a thing: flat colours laid over a prop's own art, with no outline of their own.
-LIGHTS = {PROPS / "iron_lantern/flame@2x.png"}
+LIGHTS = {PROPS / "iron_lantern/flame@2x.png", PROPS / "tombstone_mourner/light@2x.png"}
 
 
 # The files drawn so far in this process (the tests read each several times).

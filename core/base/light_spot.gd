@@ -65,6 +65,19 @@ static func mark(node: Node, reach: float, strength: float = DEFAULT_STRENGTH, f
 	node.add_to_group(GROUP)
 
 
+## How many times a spot in the tree was given another strength (`set_strength`): Feel writes the spots
+## again when it changed.
+static var strengths_set: int = 0
+
+
+## The spot `node` shines `strength` bright from now on (a lamp that comes up with its body).
+static func set_strength(node: Node, strength: float) -> void:
+	if is_equal_approx(strength_of(node), strength):
+		return
+	node.set_meta(STRENGTH, strength)
+	strengths_set += 1
+
+
 static func reach_of(spot: Node) -> float:
 	return float(spot.get_meta(REACH, DEFAULT_REACH))
 

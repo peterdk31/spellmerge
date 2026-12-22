@@ -171,6 +171,7 @@ const EVENTS: Dictionary = {
 	&"boss_intro_closed": [["actor", TYPE_INT]],
 	&"boss_health_changed": [["actor", TYPE_INT], ["health", TYPE_FLOAT], ["max_health", TYPE_FLOAT]],
 	&"boss_hidden": [["actor", TYPE_INT]],
+	&"boss_buried": [["actor", TYPE_INT], ["at", TYPE_VECTOR2]],
 	&"bar_shown": [["actor", TYPE_INT], ["bar_name", TYPE_STRING], ["marks", TYPE_PACKED_FLOAT32_ARRAY]],
 	&"cast_left": [["caster", TYPE_INT], ["staff", TYPE_INT]],
 	&"cast_interrupted": [["caster", TYPE_INT], ["staff", TYPE_INT], ["tag", TYPE_INT]],

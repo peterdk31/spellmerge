@@ -178,6 +178,8 @@ var _unseen_changes: int = -1
 ## The spots need writing again (one came or went), their rows as placed and how many, and the rows
 ## as moved this frame (`show_spots`; empty: as placed).
 var _spots_dirty: bool = true
+## `LightSpot.strengths_set` as the spots were last written.
+var _strengths_seen: int = 0
 var _spot_buffer: PackedFloat32Array = PackedFloat32Array()
 var _spot_count: int = 0
 var _spot_shown: PackedFloat32Array = PackedFloat32Array()
@@ -383,6 +385,9 @@ func follow() -> void:
 	var began: int = int(profile_clock.call()) if profile_clock.is_valid() else 0
 	if _globals_by != get_instance_id():
 		_hand_globals()
+	if _strengths_seen != LightSpot.strengths_set:
+		_strengths_seen = LightSpot.strengths_set
+		_spots_dirty = true
 	if _spots_dirty and is_inside_tree():
 		draw_spots()
 	var root: Viewport = get_viewport()
@@ -943,7 +948,7 @@ func hide_unseen(mask: UnseenMaskScript) -> void:
 
 
 ## Write the room's light spots (every node in `LightSpot.GROUP` in the tree, but where `unseen`
-## hides) as spot rows: done when one comes or goes or the mask changes (`follow`), not every frame.
+## hides) as spot rows: done when one comes, goes or is given another strength, or the mask changes (`follow`), not every frame.
 func draw_spots() -> void:
 	_spots_dirty = false
 	_changed = true

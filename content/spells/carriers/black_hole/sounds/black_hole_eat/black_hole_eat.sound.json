@@ -39,6 +39,6 @@
 			}
 		]
 	},
-	"gain": -10,
-	"notes": "A hole swallows something: a snap and one small gulp. Meals come in strings, so it is tiny."
+	"gain": -8,
+	"notes": "A hole swallows something: a snap and one small gulp. Meals come in strings, so it is tiny. 2 dB up from where it was, so it is heard in a fight."
 }

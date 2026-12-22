@@ -46,6 +46,6 @@
 			}
 		]
 	},
-	"gain": -10,
-	"notes": "What comes through a portal strikes: a slap with the stone sill's tick in it."
+	"gain": -8,
+	"notes": "What comes through a portal strikes: a slap with the stone sill's tick in it. 2 dB up from where it was, so it is heard in a fight."
 }

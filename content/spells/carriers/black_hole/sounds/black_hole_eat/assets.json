@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:efa2b0cd88f981360396b0e2b27cf63526c5e0b9c238c6fbcf9d68deca2dc181",
-			"loudness": -36.0,
-			"peak": -10.1
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:f0ce6b042887486cf372a49acf4fe3d434e80a3662af8dcd33127a347c80437b",
+			"loudness": -34.0,
+			"peak": -8.1
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:24488841c0d6ff63e39dff01e16c30444ee8b01452129e020c28ca9ebbe527f9",
-			"loudness": -36.0,
-			"peak": -9.3
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:480ea7790a21e677ad66b4cec70ced0bf86bcd1974c8caf60d48addf1b2bd918",
+			"loudness": -34.0,
+			"peak": -7.3
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:edd345fd7fc5b3f6f3a4b3b3e575b5093e7e2c4a9afa6a29abdcddcfd00e6c45",
-			"loudness": -36.0,
-			"peak": -9.7
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:d1dfef5086b44e475865e0eca7f1d4b933459693dc3dc029fd8a13c532640490",
+			"loudness": -34.0,
+			"peak": -7.7
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:61ca603a825c52c24e50698b2419d3940369386065d4e27b26efc83f6e8014e6",
-			"loudness": -36.0,
-			"peak": -9.6
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:326c1b59bc3f1a06b552612e7362002ad2aa3b80e6c8508edceafa615d3c710e",
+			"loudness": -34.0,
+			"peak": -7.6
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/5.ogg",
@@ -60,10 +60,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:5f9df41f2bc70cbdcdf92ffdf12f8b2530dcce62119169a4159593af1c73c3ca",
-			"loudness": -36.0,
-			"peak": -10.5
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:fe6e0214a002b142eaf1ee07d369ac6ce422a3d000824c939151a552cc9db49e",
+			"loudness": -34.0,
+			"peak": -8.5
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/6.ogg",
@@ -73,10 +73,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:59441493d776b07e1b7bb6e58a6f33293fad4ffa0d54e9ee9cbb81c7c14260be",
-			"audio_hash": "sha256:e7d94b97a500dc9407adcdef18eddc108fbe61210ed1a281e02ada355bc8a1a7",
-			"loudness": -36.0,
-			"peak": -7.4
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:d873708feda1691c37e763f36b90afda636e2c7ba5d3fa3ccab66e6a8a190537",
+			"loudness": -34.0,
+			"peak": -5.4
 		}
 	]
 }

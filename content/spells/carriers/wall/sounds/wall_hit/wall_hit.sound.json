@@ -46,6 +46,6 @@
 			}
 		]
 	},
-	"gain": -9,
-	"notes": "A body runs into the wall: a slap on a slab that does not move."
+	"gain": -7,
+	"notes": "A body runs into the wall: a slap on a slab that does not move. 2 dB up from where it was, so it is heard in a fight."
 }

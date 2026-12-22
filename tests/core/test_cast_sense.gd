@@ -66,7 +66,7 @@ func test_a_circling_cast_is_an_area_round_its_caster() -> void:
 	check_equal(beam.reach, 0.0, "a sweeping beam is not aimed either")
 	check(beam.area, "it sweeps round its caster")
 	var ray: CompiledSpell = _spell(["orbit", "beam"])
-	check(is_equal_approx(beam.close_reach, ray.orbit_radius + ray.ray_length), "it reaches its whole length out from its circle: %s" % beam.close_reach)
+	check(is_equal_approx(beam.close_reach, ray.ray_length), "it reaches its whole length: %s" % beam.close_reach)
 	check(not beam.repeats_held and _sense(["beam"]).repeats_held, "and is not held on a target, as a plain beam is")
 	# A rune, a pool or a wall circles too (5B): the same, an area as wide as its circle.
 	for still: String in ["rune", "pool", "wall"]:

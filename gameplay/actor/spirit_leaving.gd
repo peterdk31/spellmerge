@@ -12,6 +12,8 @@ const RISE: float = 26.0
 const EASE: float = 0.45
 
 var _age: float = 0.0
+## The shaders told: its own, and that of what it draws over beams.
+var _shades: Array[ShaderMaterial] = []
 ## Its shader's clock, going on from the body's.
 var _clock: float = 0.0
 var _from: Vector2 = Vector2.INF
@@ -34,6 +36,9 @@ static func of(body: SpiritBody) -> SpiritLeaving:
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# A copy: the body draws with its own until it is freed.
 	going.material = shading.duplicate()
+	going._shades.append(going.material as ShaderMaterial)
+	if body.over_beams:
+		going._shades.append(SpiritBody.add_front(going, body.lets_through))
 	var clock: Variant = shading.get_shader_parameter(&"clock")
 	if clock is float:
 		going._clock = clock
@@ -64,13 +69,13 @@ func step(delta: float) -> bool:
 		_from = global_position
 	_age += delta
 	var share: float = minf(_age / SECONDS, 1.0)
-	var shade := material as ShaderMaterial
 	_clock += delta
-	shade.set_shader_parameter(&"clock", _clock)
-	shade.set_shader_parameter(&"parting", share)
 	var held: float = maxf(1.0 - _age / EASE, 0.0)
-	shade.set_shader_parameter(&"state", Vector4(_state.x, _state.y * held, _state.z * held, _state.w))
-	shade.set_shader_parameter(&"casting", _casting * held)
+	for shade in _shades:
+		shade.set_shader_parameter(&"clock", _clock)
+		shade.set_shader_parameter(&"parting", share)
+		shade.set_shader_parameter(&"state", Vector4(_state.x, _state.y * held, _state.z * held, _state.w))
+		shade.set_shader_parameter(&"casting", _casting * held)
 	global_position = _from - Vector2(0.0, RISE * share * share)
 	for i in _echoes.size():
 		_echoes[i].visible = held > 0.0

@@ -18,6 +18,8 @@ uniform vec2 gaze = vec2(0.0);    // the way it looks
 uniform vec2 casting = vec2(0.0); // x its wind-up, y a beam of its own is out
 uniform vec4 state = vec4(0.0);   // x ghost form, y dazed, z hurt, w faded away
 uniform float parting = 0.0;      // on its way out for good
+uniform vec4 front = vec4(0.0);   // the oval drawn over beams: its middle, half its size (world px)
+uniform int layer = 0;            // 0 all of it, 1 all but what is in front, 2 only that
 uniform float echo = 0.0;         // above 0: an afterimage, this far gone
 
 // Its light: the palette's Ice leaned toward a moonlit blue, as the owner picked it, and stopped
@@ -265,6 +267,11 @@ void fragment() {
 		}
 		c = over(vec4(mix(pale, vec3(1.0), wind * 0.5), wisp), c);
 		COLOR = c;
+		// Its hood and face lie over its beams, the rest of it and all its glow under them.
+		bool fore = layer > 0 && d > -1.0 && length((p * UNIT - front.xy) / max(front.zw, vec2(0.01))) < 1.0;
+		if (layer > 0 && fore != (layer == 2)) {
+			COLOR.a = 0.0;
+		}
 	}
 	COLOR *= tint;
 }

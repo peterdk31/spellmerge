@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Every body made of light (`SpiritBody`, gameplay/actor/README.md), through all it shows: each boss
 ## of the registry whose scene has one is stood in a crypt arena beside one protected wizard, and
 ## taken in the game's own states: hovering, drifting (its afterimages), winding up, its beams on,
-## hurt, fading out and in, in ghost form (a phase change), dazed by a full stagger meter, dying.
+## fading out as they burn, hurt, fading out and in, in ghost form (a phase change), dazed by a full stagger meter, dying.
 ##
 ## Its data is played as a copy with a beam staff and a phase of the script's own, so a body whose
 ## fight is not made yet shows all of it, and one whose fight is made is taken the same way.
@@ -18,7 +18,8 @@ const ALONE: StringName = &"shot_spirit_alone"
 const HALF: Vector2i = Vector2i(110, 80)
 const ZOOM: int = 3
 ## The states whose clip shows more: its beams reach further, and it fades elsewhere.
-const WIDE: Array[StringName] = [&"beams", &"fading"]
+const WIDE: Array[StringName] = [&"beams", &"beams_fading", &"fading"]
+const FADING: Array[StringName] = [&"beams_fading", &"fading"]
 const HALF_WIDE: Vector2i = Vector2i(200, 150)
 const CLIP_EVERY: int = 2
 ## The turning beams it is given: two, opposite, or with `--eight` one every way.
@@ -26,7 +27,7 @@ const EIGHT: Array[StringName] = [&"nova", &"slow", &"slow", &"orbit", &"beam"]
 const BEAMS: Array[StringName] = [&"mirror", &"slow", &"slow", &"orbit", &"beam"]
 ## Each state's length in a clip and the tick its still is taken at.
 const TICKS: Dictionary[StringName, Vector2i] = {
-	&"hovering": Vector2i(240, 60), &"drifting": Vector2i(210, 110), &"winding": Vector2i(86, 62), &"beams": Vector2i(220, 120),
+	&"hovering": Vector2i(240, 60), &"drifting": Vector2i(210, 110), &"winding": Vector2i(86, 62), &"beams": Vector2i(220, 120), &"beams_fading": Vector2i(210, 30),
 	&"hurt": Vector2i(110, 5), &"fading": Vector2i(210, 32), &"ghost": Vector2i(270, 100), &"stunned": Vector2i(230, 70), &"dying": Vector2i(200, 60),
 }
 
@@ -158,7 +159,7 @@ func _take(id: StringName, state: StringName) -> void:
 		&"winding":
 			# Its own AI casts.
 			_boss.release()
-		&"beams":
+		&"beams", &"beams_fading":
 			# Its own AI casts; its beams are out once its wind-up is done.
 			_boss.release()
 			await wait_for(func() -> bool: return _shroud.looks().y > 0.0, 240)
@@ -183,7 +184,7 @@ func _take(id: StringName, state: StringName) -> void:
 		if _boss != null and is_instance_valid(_boss):
 			_last_at = _boss.global_position
 		if _clip and tick % CLIP_EVERY == 0:
-			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -70.0 if state == &"fading" else -46.0)), HALF_WIDE if state in WIDE else HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
+			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -70.0 if state in FADING else -46.0)), HALF_WIDE if state in WIDE else HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
 		elif not _clip and tick == ticks.y:
 			await snap(_last_at + Vector2(0.0, -46.0), "spirit_%s_%s" % [id, state], HALF, ZOOM)
 	if state == &"drifting":
@@ -202,7 +203,7 @@ func _act(state: StringName, tick: int) -> void:
 		&"hurt":
 			if tick % 45 == 0:
 				_hit(3.0)
-		&"fading":
+		&"fading", &"beams_fading":
 			# Out, gone while a glow shows where it will be, and in again there.
 			if tick == 10:
 				_boss.fade.rested = _fade.every

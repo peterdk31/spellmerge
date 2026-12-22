@@ -33,7 +33,7 @@ After seeing this plan and its pictures (2026-12-22):
 19. **A thread shows each loan:** a thin glowing line in the element's colour, from the raised staff to the boss. Only to be seen; it does nothing itself.
 20. **Beams already burning change at once** when a staff that lends its element falls, not only new shots.
 21. **Its movement is two relics' together:** "The boss uses a combination of both relics go achieve it's movement". The boss **wears two relics:** the vanish relic, an active one, and a rare passive hover relic, which a player can win by beating it. No enemy hovers or fades by a rule of its own.
-22. **Its spells leave from its staff's tip,** the ring at its top, in front of its body: "It is almost perfect! Im not sure I like the fact that the beams comes from its center and is hidden by the body. It should fire from the staff tip like everything else".
+22. **Its spells leave from its staff's tip,** the ring at its top, in front of its body: "It is almost perfect! Im not sure I like the fact that the beams comes from its center and is hidden by the body. It should fire from the staff tip like everything else". **Its face lies in front of them:** the ring, the hood and the face are drawn over its beams, which burst out from behind them; the rest of its body is under them.
 
 **Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 

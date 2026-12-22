@@ -3,11 +3,12 @@ extends "res://tests/support/suite.gd"
 ## `BodyPart` does floating and dazed: the look tells its shader what its body does, every change
 ## eased; it goes grey in ghost form, comes apart as it fades away; its afterimages
 ## stand where it was, none while it stands still or after a jump; it leaves a spirit that rises and
-## comes apart when it dies. Bodies made here, with a shader of their own (decision 28).
+## comes apart when it dies; its front lies over beams. Bodies made here, with a shader of their own (decision 28).
+const FeelScript := preload("res://gameplay/feel/feel.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const STEP: float = 1.0 / 60.0
 const Pose := BodyPose.Pose
-const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;"
+const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;\nuniform vec4 front;\nuniform int layer;"
 
 var pose: BodyPose
 var spirit: SpiritBody
@@ -115,6 +116,34 @@ func test_afterimages_stand_where_it_was() -> void:
 	_frames(1, Vector2(200.0, 0.0))
 	check(not spirit.echo_sprites().any(func(echo: Sprite2D) -> bool: return echo.visible), "a jump leaves none")
 	check((_told(&"trail") as Vector2).length() < 4.0, "and no hang")
+
+
+func test_its_front_lies_over_beams_and_the_rest_under() -> void:
+	spirit.front = Rect2(-10.0, -40.0, 20.0, 30.0)
+	piece.over_beams = true
+	piece.take_rest()
+	pose.pose = Pose.TRANSITION
+	_frames(5)
+	var front := spirit.get_node("Front") as Sprite2D
+	for over: CanvasItem in [front, piece]:
+		check(not over.z_as_relative and over.z_index > FeelScript.SHOWN_BEAM_Z and over.z_index < FeelScript.SHOWN_BEAM_Z + 2, "%s: over the beams, under the lanes" % over.name)
+	check(spirit.z_index < FeelScript.SHOWN_BEAM_Z, "the rest of it under them")
+	var shade := front.material as ShaderMaterial
+	check_equal(_told(&"front"), Vector4(0.0, -25.0, 10.0, 15.0), "the oval: its middle and half its size")
+	check(int(_told(&"layer")) == SpiritBody.LAYER_BEHIND and int(shade.get_shader_parameter(&"layer")) == SpiritBody.LAYER_FRONT, "each draws its half")
+	for what: StringName in [&"front", &"clock", &"state", &"casting", &"trail", &"gaze"]:
+		check_equal(shade.get_shader_parameter(what), _told(what), "told the same %s" % what)
+	var going := own(spirit.depart()) as SpiritLeaving
+	root.add_child(going)
+	going.step(STEP)
+	var left := going.get_node("Front") as Sprite2D
+	check_equal(left.z_index, front.z_index, "dying, its front stays where it was")
+	check_equal((left.material as ShaderMaterial).get_shader_parameter(&"parting"), (going.material as ShaderMaterial).get_shader_parameter(&"parting"), "and goes with the rest")
+
+
+func test_a_body_with_no_front_is_drawn_whole() -> void:
+	_frames(2)
+	check(spirit.get_node_or_null("Front") == null and _told(&"layer") == null, "one sprite, all of it")
 
 
 func test_two_bodies_tell_their_own_shaders() -> void:

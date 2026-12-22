@@ -32,6 +32,8 @@ extends Sprite2D
 ##   side by side do not move as one.
 ## - `slump`, `slump_turn`: pixels it sinks and degrees it turns while the body is dazed (a full
 ##   stagger meter), eased in and out.
+## - `over_beams`: it is drawn over beams (OVER_BEAMS_Z) at all times, so those its body casts come out
+##   from behind it (a face they start at); the rest of the body stays under them.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
 ##   (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION); missing or below 0: frame 0. A few drawn
 ##   frames for the extreme poses (a wind-up, a wall hit).
@@ -39,6 +41,9 @@ extends Sprite2D
 ## Drawn only: the part is the look's, and nothing in the game reads it. It sets nothing on itself
 ## that did not change.
 
+## Where a part `over_beams` is drawn: over Feel's beams, under its lanes, the shots and the flashes (a
+## test holds them together).
+const OVER_BEAMS_Z: int = 19
 const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 
 @export var lean: float = 0.0
@@ -60,6 +65,7 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var shudder: float = 0.0
 @export_range(0.0, 4.0, 0.05) var fling: float = 1.0
 @export var carries_face: bool = false
+@export var over_beams: bool = false
 @export var pose_frames: PackedInt32Array = PackedInt32Array()
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
@@ -95,6 +101,14 @@ func take_rest() -> void:
 	rest_scale = scale * _parent_detail / float(ArtDetail.of(texture))
 	# Drawn at it from now on, so what is measured from the rest (a face riding it) is the drawn one.
 	scale = rest_scale
+	if over_beams:
+		draw_over_beams(self)
+
+
+## Draw `item`, and what it holds, over beams.
+static func draw_over_beams(item: CanvasItem) -> void:
+	item.z_as_relative = false
+	item.z_index = OVER_BEAMS_Z
 
 
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,

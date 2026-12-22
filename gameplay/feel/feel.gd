@@ -124,6 +124,7 @@ const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
 const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
+const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -669,6 +670,8 @@ var _lanes: LanesScript = null
 var _remnants: RemnantsScript = null
 ## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
 var _swallowed: SwallowedPropsScript = null
+## Props an add woke from, fading out as it rises (`woken_props.gd`).
+var _woken: WokenPropsScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -1202,6 +1205,9 @@ func _ready() -> void:
 	_swallowed = SwallowedPropsScript.new()
 	_swallowed.name = "SwallowedProps"
 	add_child(_swallowed)
+	_woken = WokenPropsScript.new()
+	_woken.name = "WokenProps"
+	add_child(_woken)
 	if audio == null:
 		audio = get_node_or_null("/root/Audio") as AudioScript
 	_held = HeldSoundsScript.new()
@@ -1469,6 +1475,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.enemy_died, _job_hits._on_enemy_died, _job_hits._death_moment)
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
+	ViewLater.hear(events.prop_woken, _woken.on_woken)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -1754,6 +1761,8 @@ func step(real_delta: float) -> void:
 		_remnants.step(real_delta)
 	if _swallowed != null:
 		_swallowed.step(real_delta)
+	if _woken != null:
+		_woken.step(real_delta)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)

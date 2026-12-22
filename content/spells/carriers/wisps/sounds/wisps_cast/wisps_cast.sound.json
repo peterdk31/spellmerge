@@ -1,59 +1,361 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.34,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 521
-	},
-	"layers": [
-		{
-			"source": "triangle",
-			"pitch": {
-				"from": 680,
-				"to": 920
-			},
-			"length": 0.26,
-			"gain": -9,
-			"amp": {
-				"attack": 0.04,
-				"shape": "perc",
-				"power": 1.4
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 1020,
-				"to": 1240
-			},
-			"length": 0.2,
-			"gain": -13,
-			"amp": {
-				"attack": 0.06,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1300,
-				"q": 1.2,
-				"to": 1800
-			},
-			"length": 0.3,
-			"gain": -11,
-			"amp": {
-				"attack": 0.08,
-				"shape": "perc",
-				"power": 1.5
-			}
-		}
-	],
-	"notes": "A wisp swarm let go: a soft airy shimmer, two faint tones rising (680 to 920 Hz, and a fifth above) over a breath of band noise, eased in so nothing clicks. It sits 9 dB under the family's level (gain -9): a cloud of small things, never a bang.",
-	"gain": -9
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.55,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 119
+ },
+ "layers": [
+  {
+   "name": "open",
+   "source": "shove",
+   "dry": 0.9,
+   "sharp": 0.25,
+   "size": 1.1,
+   "weight": 0.2,
+   "gain": 5
+  },
+  {
+   "name": "wing1",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     230,
+     0
+    ],
+    [
+     520,
+     -2
+    ],
+    [
+     1300,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.085,
+   "length": 0.09,
+   "gain": -1
+  },
+  {
+   "name": "wing2",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     271,
+     0
+    ],
+    [
+     614,
+     -2
+    ],
+    [
+     1534,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.147,
+   "length": 0.09,
+   "gain": -3
+  },
+  {
+   "name": "wing3",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     212,
+     0
+    ],
+    [
+     478,
+     -2
+    ],
+    [
+     1196,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.203,
+   "length": 0.09,
+   "gain": -3
+  },
+  {
+   "name": "wing4",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     288,
+     0
+    ],
+    [
+     650,
+     -2
+    ],
+    [
+     1625,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.267,
+   "length": 0.09,
+   "gain": -6
+  },
+  {
+   "name": "wing5",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     242,
+     0
+    ],
+    [
+     546,
+     -2
+    ],
+    [
+     1365,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.321,
+   "length": 0.09,
+   "gain": -7
+  },
+  {
+   "name": "wing6",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     310,
+     0
+    ],
+    [
+     702,
+     -2
+    ],
+    [
+     1755,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.385,
+   "length": 0.09,
+   "gain": -10
+  },
+  {
+   "name": "wing7",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -12
+    ],
+    [
+     264,
+     0
+    ],
+    [
+     598,
+     -2
+    ],
+    [
+     1495,
+     -14
+    ],
+    [
+     4200,
+     -36
+    ]
+   ],
+   "fall": [
+    [
+     80,
+     0.07
+    ],
+    [
+     400,
+     0.05
+    ],
+    [
+     2000,
+     0.025
+    ]
+   ],
+   "attack": 0.006,
+   "depth": 0.3,
+   "rate": 30,
+   "start": 0.46,
+   "length": 0.09,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "A hand opens and small things leave it: one soft shove, then seven beats of soft wings, each heard by itself, further and further."
 }

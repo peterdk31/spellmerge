@@ -1,80 +1,65 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.55,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 223
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 110,
-				"to": 55
-			},
-			"length": 0.14,
-			"drive": 1.6,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 700
-			},
-			"length": 0.06,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -10
-		},
-		{
-			"source": "partials",
-			"pitch": {
-				"from": 560,
-				"to": 500
-			},
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.45
-				},
-				{
-					"ratio": 1.022,
-					"gain": -1,
-					"decay": 0.45
-				},
-				{
-					"ratio": 2.01,
-					"gain": -16,
-					"decay": 0.2
-				}
-			],
-			"start": 0.03,
-			"amp": {
-				"attack": 0.01
-			},
-			"gain": -10
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.2,
-			"size": 0.8
-		},
-		"lowpass": 4000
-	},
-	"notes": "A body dazed: a dull thud and a soft, woozy ring after it, two close tones beating against each other and sagging a little, as a head left ringing. Soft and low, 3 dB under the family's level (gain -3), so many enemies dazed together thicken it rather than sharpen it; it plays at most once a frame (Audio.ONCE_A_FRAME).",
-	"gain": -3
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.85,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 109
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 0.6,
+   "dry": 0.5,
+   "size": 0.95,
+   "gain": 2
+  },
+  {
+   "name": "helm",
+   "source": "body",
+   "material": "iron",
+   "pitch": 172,
+   "hardness": 0.4,
+   "ring": 0.4,
+   "gain": -6
+  },
+  {
+   "name": "rocks",
+   "source": "bounces",
+   "material": "iron",
+   "pitch": {
+    "from": 228,
+    "to": 268
+   },
+   "count": 9,
+   "gap": 0.13,
+   "keep": 0.82,
+   "lose": 2,
+   "uneven": 0.08,
+   "hardness": 0.4,
+   "ring": 0.14,
+   "start": 0.13,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.28,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -5,
+ "notes": "A body is dazed: a blow on an iron helm, which then rocks quicker and quicker to rest. Dull and low; it plays at most once a frame."
 }

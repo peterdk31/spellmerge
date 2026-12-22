@@ -1,51 +1,106 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.12,
-	"vary": {
-		"pitch": 0.08,
-		"time": 0.03,
-		"seed": 523
-	},
-	"layers": [
-		{
-			"source": "saw",
-			"pitch": {
-				"from": 420,
-				"to": 260
-			},
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"q": 1.2,
-				"to": 600
-			},
-			"length": 0.08,
-			"gain": -6,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1200,
-				"q": 0.8,
-				"to": 900
-			},
-			"length": 0.06,
-			"gain": -16,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A saw disc's tooth biting a body: a short rasp, a buzz falling from 420 to 260 Hz through a band, over a scrape of noise. Kept short and soft (gain -9, 9 dB under the family's level): it comes four times a second for each body a disc grinds.",
-	"gain": -9
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.2,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 118
+ },
+ "layers": [
+  {
+   "name": "bite",
+   "source": "impact",
+   "sharp": 0.4,
+   "dry": 0.9,
+   "size": 1.25,
+   "gain": 2
+  },
+  {
+   "name": "teeth",
+   "source": "bounces",
+   "material": "bone",
+   "pitch": {
+    "from": 410,
+    "to": 520
+   },
+   "count": 5,
+   "gap": 0.021,
+   "keep": 1,
+   "lose": 2.2,
+   "uneven": 0.2,
+   "hardness": 0.65,
+   "ring": 0.4,
+   "start": 0.012,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -11,
+ "notes": "The disc's teeth go through a body: a bite, then five more on bone, too quick to count. Many a second while it grinds, so it is short and thin below 80 Hz.",
+ "each": [
+  {
+   "notes": "as written",
+   "layers": {}
+  },
+  {
+   "notes": "three teeth",
+   "layers": {
+    "teeth": {
+     "count": 3,
+     "gap": 0.026
+    }
+   }
+  },
+  {
+   "notes": "quicker",
+   "layers": {
+    "teeth": {
+     "count": 6,
+     "gap": 0.016
+    }
+   }
+  },
+  {
+   "notes": "deeper",
+   "layers": {
+    "bite": {
+     "size": 1.15
+    },
+    "teeth": {
+     "pitch": {
+      "from": 340,
+      "to": 430
+     }
+    }
+   }
+  },
+  {
+   "notes": "lighter",
+   "layers": {
+    "bite": {
+     "size": 1.45
+    },
+    "teeth": {
+     "gain": -4
+    }
+   }
+  }
+ ]
 }

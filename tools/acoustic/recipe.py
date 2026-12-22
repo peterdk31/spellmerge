@@ -10,7 +10,7 @@
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py, weather.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
+A layer is a source (SOURCES, below, has each one's keys), or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
@@ -129,10 +129,19 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                  "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
     "crackle": ({"rate": _rate, "snaps": lambda v, w: _moments(v, w, number(0.05, 1.0)), "deep": number(0.5, 3.0)}, ("rate",)),
     "flame": ({"rate": number(0.2, 3.0)}, ()),
+    "gale": ({"pitch": number(60.0, 4000.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "howl": _share}, ("pitch",)),
+    "splash": ({"size": number(0.1, 6.0), "spray": _share}, ()),
+    "surge": ({"pitch": number(60.0, 1200.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "spray": _share}, ()),
+    "hollow": ({"pitch": number(20.0, 800.0), "rate": number(0.05, 8.0), "last": number(0.05, 12.0), "sink": number(-24.0, 24.0),
+                "cold": _share}, ("pitch",)),
+    "throat": ({"pitch": moving(15.0, 1200.0), "size": number(0.3, 6.0), "rough": _share, "gape": _share}, ("pitch",)),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
                 "modes": number(1, 20, whole=True)}, ("material", "pitch", "count")),
+    "bounces": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 60, whole=True), "gap": number(0.004, 2.0),
+                 "keep": number(0.3, 1.5), "lose": number(-6.0, 24.0), "uneven": number(0.0, 0.5), "hardness": _share,
+                 "ring": number(0.02, 4.0), "modes": number(1, 40, whole=True)}, ("material", "pitch", "count", "gap")),  # bounces.py
     "air": ({"pitch": moving(25.0, 12000.0), "focus": number(0.3, 12.0), "gust": number(0.0, 2.0), "rate": number(0.2, 60.0)},
             ("pitch",)),
     "water": ({"pitch": RANGE, "count": number(1, 600, whole=True), "over": number(0.02, 60.0), "bunch": number(0.2, 6.0),

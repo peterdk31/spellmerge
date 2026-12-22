@@ -1,57 +1,79 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.24,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 302
-	},
-	"layers": [
-		{
-			"patch": "lightning_zap",
-			"gain": 0,
-			"length": 0.14,
-			"amp": {
-				"attack": 0.004
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"to": 500,
-				"q": 1.2
-			},
-			"length": 0.05,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 3.0
-			},
-			"gain": -8,
-			"color": "stepped",
-			"pitch": {
-				"from": 1200,
-				"to": 400
-			}
-		},
-		{
-			"patch": "lightning_crackle",
-			"gain": -6,
-			"start": 0.02,
-			"length": 0.18
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 2800
-	},
-	"notes": "A zap jumping to a body: a short electric crack, lightning's zap with a spit of stepped noise at its start and sparks after it; low and dry, never a snap. 4 dB under the family's level (gain -4), which keeps its crack's peak under the limit.",
-	"gain": -4
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.28,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.05,
+  "seed": 306
+ },
+ "layers": [
+  {
+   "name": "snap",
+   "source": "shot",
+   "sharp": 1,
+   "dry": 1,
+   "size": 1.35
+  },
+  {
+   "name": "arc",
+   "source": "lightning",
+   "sharp": 0.9,
+   "dry": 1,
+   "size": 2.8,
+   "length": 0.2,
+   "gain": -3
+  },
+  {
+   "name": "spit",
+   "source": "chatter",
+   "pitch": 520,
+   "rate": {
+    "from": 190,
+    "to": 70
+   },
+   "bouts": 14,
+   "last": 0.07,
+   "uneven": 0.4,
+   "start": 0.025,
+   "length": 0.13,
+   "gain": -10,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4500,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "blow",
+   "source": "push",
+   "from": 135,
+   "to": 58,
+   "fall": 0.014,
+   "ring": 0.13,
+   "rough": 0.2,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 48
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -4,
+ "notes": "A zap jumps to a body: one hard electric snap, a few spits as it lets go, and a low blow under it. The shortest of the lightning family."
 }

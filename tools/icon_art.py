@@ -726,7 +726,7 @@ def stray_glimmer() -> list[Part]:
 def thistledown() -> list[Part]:
     """A thistle's seed adrift: its tuft of down spread like a parasol over the one small seed it carries."""
     stalk = (8.0, 9.6)
-    tips = ((1.6, 5.4), (3.6, 2.8), (6.4, 1.6), (9.6, 1.6), (12.4, 2.8), (14.4, 5.4))
+    tips = ((2.0, 5.6), (3.8, 3.2), (6.4, 2.0), (9.6, 2.0), (12.2, 3.2), (14.0, 5.6))
     parts: list[Part] = [rod(stalk, tip, 0.45, material="Bone", seam=False) for tip in tips]
     parts += [ball(tip, 1.2, 1.2, material="Bone", glint=at == 2) for at, tip in enumerate(tips)]
     parts.append(rod((8.0, 9.2), (8.0, 12.0), 0.5, material="Bone", seam=False))

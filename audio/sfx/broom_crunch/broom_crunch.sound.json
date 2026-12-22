@@ -1,76 +1,94 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 0.45,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.05,
-		"seed": 61
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 95,
-				"to": 34
-			},
-			"length": 0.36,
-			"drive": 2.6,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -2
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"to": 260,
-				"q": 1.1
-			},
-			"start": 0.004,
-			"length": 0.4,
-			"drive": 2.6,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 1.0
-			},
-			"gain": -6
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 700,
-				"to": 90
-			},
-			"filter": {
-				"type": "band",
-				"from": 800,
-				"q": 1.3
-			},
-			"start": 0.015,
-			"length": 0.42,
-			"drive": 1.8,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 0.9
-			},
-			"gain": -9
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.25,
-			"size": 1.1
-		}
-	},
-	"notes": "The broom slamming into a wall: a heavy low thump with a dry crunch of wood and straw splintering on it, and grit rattling off after. It sits 1.5 dB under the family's level (gain -1.5) so the thump stays under the peak.",
-	"gain": -1.5
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.1,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 902
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "size": 0.68
+  },
+  {
+   "name": "shaft",
+   "source": "body",
+   "material": "wood",
+   "pitch": 84,
+   "hardness": 0.55,
+   "ring": 0.6,
+   "start": 0.012,
+   "gain": -5
+  },
+  {
+   "name": "cracks",
+   "source": "breaks",
+   "pitch": {
+    "from": 300,
+    "to": 1700
+   },
+   "count": 30,
+   "over": 0.3,
+   "bunch": 2.0,
+   "even": 0.7,
+   "sharp": 1.2,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "start": 0.02,
+   "gain": -6
+  },
+  {
+   "name": "again",
+   "source": "impact",
+   "weight": 0.7,
+   "dry": 0.3,
+   "size": 0.9,
+   "start": 0.16,
+   "gain": -9
+  },
+  {
+   "name": "rubble",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 150,
+    "to": 900
+   },
+   "count": 18,
+   "over": 0.6,
+   "bunch": 1.6,
+   "hardness": 0.5,
+   "ring": 0.5,
+   "start": 0.09,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 0.9,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 30
+   }
+  ],
+  "drive": 8,
+  "limit": 11.5
+ },
+ "gain": -4.0,
+ "notes": "The Sweep meets a wall: all the broom's weight stopped by stone. The blow, wood cracking in it, a second knock as the shaft whips on, stones falling out. 4 dB under its family, so its blow keeps its height over what follows."
 }

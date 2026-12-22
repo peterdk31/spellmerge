@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_swish/broom_swish.sound.json",
-			"recipe_hash": "sha256:1aae4c9278b860fdc33a678aca3c7de350a117b8e95e652602acec4e2aaf5c0e",
-			"audio_hash": "sha256:aad562afe791ccdd31a62b1f9590843b32da1afd46cfcf1cbe1380aa13dd95f3",
+			"recipe_hash": "sha256:13b0a241f432e6ce415091fe03bdfbbfc08605883e854c1487f916422d69c917",
+			"audio_hash": "sha256:b217c004fa967235d63573a208ec486c87b046e70ea34d1a001a21e4c173e978",
 			"loudness": -24.0,
-			"peak": -7.6
+			"peak": -8.4
 		}
 	]
 }

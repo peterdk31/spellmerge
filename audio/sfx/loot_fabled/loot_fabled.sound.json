@@ -1,197 +1,112 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 2.0,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.02,
-		"seed": 1105
-	},
-	"layers": [
-		{
-			"source": "partials",
-			"pitch": 392,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.4
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.22
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.12
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 523,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.4
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.22
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.12
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.09
-		},
-		{
-			"source": "partials",
-			"pitch": 659,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.45
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.248
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.135
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.18
-		},
-		{
-			"source": "partials",
-			"pitch": 784,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.9
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.495
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.27
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.27,
-			"gain": -1
-		},
-		{
-			"source": "partials",
-			"pitch": 1047,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 1.1
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.605
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.33
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.45,
-			"gain": -1
-		},
-		{
-			"source": "partials",
-			"pitch": 1319,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 1.1
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.605
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.33
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"start": 0.45,
-			"gain": -4
-		},
-		{
-			"source": "sine",
-			"pitch": 196,
-			"length": 1.6,
-			"gain": -6,
-			"amp": {
-				"attack": 0.2,
-				"shape": "arch",
-				"power": 1.5
-			},
-			"start": 0.2
-		},
-		{
-			"source": "sine",
-			"pitch": 392,
-			"length": 1.4,
-			"gain": -10,
-			"amp": {
-				"attack": 0.15,
-				"shape": "arch",
-				"power": 1.5
-			},
-			"start": 0.45
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.4,
-			"size": 1.6
-		},
-		"lowpass": 5000
-	},
-	"notes": "Fabled loot lands: its own fanfare-like sting, a rising arpeggio of bells to a held bright chord over a warm swell; the music ducks under it."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 3.0,
+ "vary": {
+  "pitch": 0.012,
+  "time": 0.02,
+  "seed": 1115
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.62,
+   "gain": 3
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 98,
+   "to": 36.7,
+   "fall": 0.03,
+   "ring": 0.6,
+   "rough": 0.35,
+   "gain": 4
+  },
+  {
+   "name": "iron",
+   "source": "body",
+   "material": "iron",
+   "pitch": 110,
+   "hardness": 0.45,
+   "ring": 2.0,
+   "start": 0.012,
+   "gain": -1
+  },
+  {
+   "name": "drum",
+   "patch": "timpani",
+   "line": "ff D2:0.6 A1:2",
+   "gain": -5
+  },
+  {
+   "name": "stones",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 130,
+    "to": 600
+   },
+   "count": 18,
+   "over": 0.7,
+   "bunch": 1.5,
+   "hardness": 0.5,
+   "ring": 0.6,
+   "start": 0.14,
+   "gain": -13
+  },
+  {
+   "name": "again",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.7,
+   "start": 0.6,
+   "gain": -6
+  },
+  {
+   "name": "iron_again",
+   "source": "body",
+   "material": "iron",
+   "pitch": 73.4,
+   "hardness": 0.45,
+   "ring": 2.0,
+   "start": 0.612,
+   "gain": -5
+  },
+  {
+   "name": "brass",
+   "patch": "low_brass",
+   "line": "mp < D2+A2+D3:0.6 ff > D2+A2+D3:1.5 pp",
+   "start": 0.05,
+   "gain": -2
+  },
+  {
+   "name": "voices",
+   "source": "choir",
+   "line": "p < D3+A3:0.6 f > D3+A3:1.4 pp",
+   "players": 8,
+   "vowels": "oh ah",
+   "start": 0.12,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.2,
+  "mix": -10
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 28
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "notes": "Fabled loot lands: something enormous comes down and deep iron rings; low brass and dark voices rise on an open fifth to a second stroke, stones falling, and die in the hall. The fifth step: seldom heard, an event."
 }

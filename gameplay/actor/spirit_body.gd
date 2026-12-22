@@ -16,8 +16,8 @@ extends BodyPart
 ## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
 ## | `state` | x ghost form, y dazed, z hurt, w faded away |
 ## | `parting` | how far it is on its way out, for good (`SpiritLeaving`) |
-## | `front` | the oval of `front` (its middle and half its size, world px from the texture's middle) |
-## | `layer` | which of it this one draws: 0 all of it, 1 all but what is in front, 2 only that |
+## | `layer` | which of it this one draws: 0 all of it, 1 its glow only, 2 only what it is made of |
+## | `lets_through` | how much of the light under what it is made of shines through while a beam of its own is out |
 ## | `echo` | above 0: an afterimage, this far gone |
 ##
 ## - **Ghost form** is the body standing through a phase change (`BodyPose.Pose.TRANSITION`).
@@ -27,8 +27,9 @@ extends BodyPart
 ##   go grey with ghost form (`ghost_tint`).
 ## - **Afterimages:** `echoes` copies of it stand where it was `echo_every` seconds apart, clearer the
 ##   closer they are to it, so a body that stands still has none. A jump (a teleport) leaves none.
-## - **In front:** the part of it inside `front` is drawn over beams (`BodyPart.OVER_BEAMS_Z`) by a second
-##   sprite, the same shader's other half; its pieces there say `over_beams` themselves.
+## - **Over beams** (`over_beams`): what it is made of is drawn over them by a second sprite, the same
+##   shader's other half, and they shine through it (`lets_through`); its glow stays under them. So do its
+##   pieces, but for those that say `over_beams` too.
 ## - **Its light** on the world round it is a `BodyLamp` (`lamp`), dimmed with it.
 ##
 ## It is light itself, so the room's dark does not lie on it: it is drawn over the spell light's rect
@@ -72,9 +73,8 @@ const BEAM_LIGHT: float = 0.35
 @export_range(0.02, 1.0) var echo_every: float = 0.16
 ## What its pieces' colours are in ghost form.
 @export var ghost_tint: Color = Color(0.5, 0.55, 0.65)
-## The oval in this rectangle (world px from its texture's middle) in which it is drawn over beams; none
-## with no size.
-@export var front: Rect2 = Rect2()
+## How much of its own beams' light it lets through where it lies over them (0 to 1).
+@export_range(0.0, 1.0, 0.05) var lets_through: float = 0.35
 ## The light it carries (null: none).
 @export var lamp: BodyLamp = null
 
@@ -146,8 +146,8 @@ func _set_up(time: float) -> void:
 		shading = ShaderMaterial.new()
 	material = shading.duplicate()
 	_lit.append(material as ShaderMaterial)
-	if front.has_area():
-		_front_lit = add_front(self, front)
+	if over_beams:
+		_front_lit = add_front(self, lets_through)
 	for i in echoes:
 		var echo := Sprite2D.new()
 		echo.name = "Echo%d" % i
@@ -165,15 +165,19 @@ func _set_up(time: float) -> void:
 		_echo_on.append(false)
 
 
-## Give `spirit` (its material its own) a sprite that draws what lies in `within` over beams, and leave
-## that out of its own. Returns that sprite's shader.
-static func add_front(spirit: Sprite2D, within: Rect2) -> ShaderMaterial:
+## Only what it is made of goes there, not its glow (`add_front`).
+func _go_over_beams() -> void:
+	pass
+
+
+## Give `spirit` (its material its own) a sprite that draws what it is made of over beams, letting
+## `through` of their light through, and leave that out of its own. Returns that sprite's shader.
+static func add_front(spirit: Sprite2D, through: float) -> ShaderMaterial:
 	var behind := spirit.material as ShaderMaterial
-	var middle: Vector2 = within.get_center()
-	behind.set_shader_parameter(&"front", Vector4(middle.x, middle.y, within.size.x * 0.5, within.size.y * 0.5))
 	var shade := behind.duplicate() as ShaderMaterial
 	behind.set_shader_parameter(&"layer", LAYER_BEHIND)
 	shade.set_shader_parameter(&"layer", LAYER_FRONT)
+	shade.set_shader_parameter(&"lets_through", through)
 	var sprite := Sprite2D.new()
 	sprite.name = "Front"
 	sprite.texture = spirit.texture

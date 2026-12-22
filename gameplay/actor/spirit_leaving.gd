@@ -37,8 +37,8 @@ static func of(body: SpiritBody) -> SpiritLeaving:
 	# A copy: the body draws with its own until it is freed.
 	going.material = shading.duplicate()
 	going._shades.append(going.material as ShaderMaterial)
-	if body.front.has_area():
-		going._shades.append(SpiritBody.add_front(going, body.front))
+	if body.over_beams:
+		going._shades.append(SpiritBody.add_front(going, body.lets_through))
 	var clock: Variant = shading.get_shader_parameter(&"clock")
 	if clock is float:
 		going._clock = clock

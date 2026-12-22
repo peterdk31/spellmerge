@@ -164,6 +164,8 @@ func _take(id: StringName, state: StringName) -> void:
 			_boss.release()
 			await wait_for(func() -> bool: return _shroud.looks().y > 0.0, 240)
 			_boss.drive(_still)
+			# It may have walked while it cast before.
+			_boss.set_place(_home)
 		&"stunned":
 			_fill_stagger()
 		&"ghost":

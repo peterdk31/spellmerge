@@ -40,15 +40,16 @@ func test_it_is_as_tall_as_planned() -> void:
 
 
 ## The owner, 2026-12-22: "Go back to casting from the center of the boss".
-func test_its_spells_leave_from_its_heart_under_its_face() -> void:
+func test_its_spells_leave_from_its_heart_under_its_shroud() -> void:
 	var body := own(MOURNER.scene.instantiate()) as Actor
-	var shroud := body.get_node("Sprite/Shroud") as SpiritBody
-	check_equal(body.muzzle_position(), body.body_center(), "from its middle")
+	check_equal(body.muzzle_position() - body.place(), body.body_offset, "from its middle")
 	check_equal(body.reach(), 0.0, "whichever way it aims")
-	check(body.muzzle_position().y - body.place().y > shroud.position.y + shroud.front.end.y, "below what lies over beams: its heart is not hidden")
+	var shroud := body.get_node("Sprite/Shroud") as SpiritBody
+	check(shroud.over_beams and (shroud.get_node("Ring") as BodyPart).over_beams, "its shroud and its ring over its beams")
+	check(not (shroud.get_node("ShaftUpper") as BodyPart).over_beams and not (shroud.get_node("ShaftLower") as BodyPart).over_beams, "its staff under them")
 
 
 func test_its_shader_hears_all_its_body_tells() -> void:
 	var heard: Array = SHROUD.get_shader_uniform_list().map(func(row: Dictionary) -> StringName: return row["name"])
-	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo"]:
+	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo", &"layer", &"lets_through"]:
 		check(heard.has(told), "'%s'" % told)

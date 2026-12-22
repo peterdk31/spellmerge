@@ -102,7 +102,12 @@ func take_rest() -> void:
 	# Drawn at it from now on, so what is measured from the rest (a face riding it) is the drawn one.
 	scale = rest_scale
 	if over_beams:
-		draw_over_beams(self)
+		_go_over_beams()
+
+
+## Take its place over beams, once, as it takes its rest.
+func _go_over_beams() -> void:
+	draw_over_beams(self)
 
 
 ## Draw `item`, and what it holds, over beams.

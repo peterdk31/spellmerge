@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
-			"recipe_hash": "sha256:946b4826c0982ad7c621f4b2b4ddc8faabcbb25e2a3c1a1801bfb83e6cabef8e",
-			"audio_hash": "sha256:19d705db4e6c35b4792fd03062142a47aefa1fe269f60f91436b222b256c668d",
-			"loudness": -21.9,
-			"peak": -11.4
+			"recipe_hash": "sha256:6c693e02f902f30e8bad31cda0e222a4cae484b245e341d9db6c38eb1cadd87a",
+			"audio_hash": "sha256:7eb1e7d11320aad94926b1fac5e7149f0f85712a690bf7f8d3e9b3cde69ac943",
+			"loudness": -23.0,
+			"peak": -10.6
 		},
 		{
 			"path": "audio/sfx/awaken_pulse_1/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
-			"recipe_hash": "sha256:946b4826c0982ad7c621f4b2b4ddc8faabcbb25e2a3c1a1801bfb83e6cabef8e",
-			"audio_hash": "sha256:2fc31edb33798f619176ac643a947fbd2d2c1853f6a2a6bb99113b8e79cd5fc2",
-			"loudness": -22.1,
-			"peak": -11.3
+			"recipe_hash": "sha256:6c693e02f902f30e8bad31cda0e222a4cae484b245e341d9db6c38eb1cadd87a",
+			"audio_hash": "sha256:7ff41d5ad017bc932bca3d252dc4b6ac5dc7041441c7c39f068894ce72990ad7",
+			"loudness": -23.0,
+			"peak": -10.5
 		},
 		{
 			"path": "audio/sfx/awaken_pulse_1/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
-			"recipe_hash": "sha256:946b4826c0982ad7c621f4b2b4ddc8faabcbb25e2a3c1a1801bfb83e6cabef8e",
-			"audio_hash": "sha256:501a133e417aea4cf46bc773e319f0a6dd6c1955932738162ee7c1c961ac851d",
-			"loudness": -21.9,
-			"peak": -11.1
+			"recipe_hash": "sha256:6c693e02f902f30e8bad31cda0e222a4cae484b245e341d9db6c38eb1cadd87a",
+			"audio_hash": "sha256:c080d028821bb20adbdcd8cb180cd9dafebffda9ec80be876c451aa10f04e93a",
+			"loudness": -23.0,
+			"peak": -11.2
 		}
 	]
 }

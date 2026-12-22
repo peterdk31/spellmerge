@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/ambience/amb_crypt_drip/amb_crypt_drip.sound.json",
-			"recipe_hash": "sha256:33e637fb773f9fce0c66ae1a0e9f493c405d1dd9fb059b050060b59193c1118b",
-			"audio_hash": "sha256:62e5e4006650965b825815bdd9ddd239e612da62184259b7bdff212bd66667b2",
-			"loudness": -21.2,
-			"peak": -9.0
+			"recipe_hash": "sha256:26dcf5a92116a8aa8a7002995b57908ff093548ca0f8716bd86799bd28807a2d",
+			"audio_hash": "sha256:85835a9cfae9b22b5cfed03a960d47cedee57709109b42526bc04f912033a7a9",
+			"loudness": -25.0,
+			"peak": -10.0
 		},
 		{
 			"path": "audio/ambience/amb_crypt_drip/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/ambience/amb_crypt_drip/amb_crypt_drip.sound.json",
-			"recipe_hash": "sha256:33e637fb773f9fce0c66ae1a0e9f493c405d1dd9fb059b050060b59193c1118b",
-			"audio_hash": "sha256:136f3348885b7cca4be14dc0b02ad379d23fa62003aab476290a54ee3634eb0a",
-			"loudness": -20.6,
-			"peak": -8.8
+			"recipe_hash": "sha256:26dcf5a92116a8aa8a7002995b57908ff093548ca0f8716bd86799bd28807a2d",
+			"audio_hash": "sha256:e984c4c5efe5caf8b2958c0a61a424de2e1fe736765bd511f372863983a4be62",
+			"loudness": -25.0,
+			"peak": -13.1
 		},
 		{
 			"path": "audio/ambience/amb_crypt_drip/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/ambience/amb_crypt_drip/amb_crypt_drip.sound.json",
-			"recipe_hash": "sha256:33e637fb773f9fce0c66ae1a0e9f493c405d1dd9fb059b050060b59193c1118b",
-			"audio_hash": "sha256:40ab124ddcf4081f79e3d08c15a2e721e0855f462e3fdf86c66596dc3fed580f",
-			"loudness": -21.3,
-			"peak": -8.7
+			"recipe_hash": "sha256:26dcf5a92116a8aa8a7002995b57908ff093548ca0f8716bd86799bd28807a2d",
+			"audio_hash": "sha256:d38938bf7627ffe2e013709e0c89d3bca3439b8877b6db1942bc7b7dad1a4e23",
+			"loudness": -25.0,
+			"peak": -9.6
 		}
 	]
 }

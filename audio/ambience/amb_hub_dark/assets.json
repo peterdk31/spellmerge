@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/ambience/amb_hub_dark/amb_hub_dark.sound.json",
-			"recipe_hash": "sha256:b04657c8d7632581dd69b335f5f016db6a80587117af5ae81f09e9830253ed7c",
-			"audio_hash": "sha256:29e2382434745ba297b1dc82aff48a528eb8b5503e103a275c6330e4b2629fc0",
+			"recipe_hash": "sha256:5e6af4a011c679125f367d0962cd54dc8501ba4abd38f24a07207b227838ef76",
+			"audio_hash": "sha256:2e7fbb82963d7e86640256188e5586061bae08c3cd1e57b20ac302af94d9f9d4",
 			"loudness": -30.0,
-			"peak": -18.3
+			"peak": -11.3
 		}
 	]
 }

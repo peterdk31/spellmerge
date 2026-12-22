@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:98fe9d70f96aa61429d59799da1f9b93d2b8654c0f88dad8462f81ccd0e46d78",
-			"audio_hash": "sha256:cb8f9cc14052b8cd5b9629b25add7fe6d11bfba1b8eae36ebacd6d6efe88f9b6",
-			"loudness": -27.9,
-			"peak": -13.2
+			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"audio_hash": "sha256:db4cc21a936489c44a68d5f2e8ea4f52702b87cbb1b4c7b711a8a13430c8256b",
+			"loudness": -28.0,
+			"peak": -10.4
 		},
 		{
 			"path": "audio/sfx/dust_scatter/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:98fe9d70f96aa61429d59799da1f9b93d2b8654c0f88dad8462f81ccd0e46d78",
-			"audio_hash": "sha256:6b0e87b0d9127eae42ac287b6a83bb18b4754bd5814a026063f94f807bd93c45",
+			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"audio_hash": "sha256:9edab3dfa21bf8449b291cbb9091a7257f76bd4ce3bae68ec9583229d44d7856",
 			"loudness": -28.0,
-			"peak": -10.4
+			"peak": -10.3
 		},
 		{
 			"path": "audio/sfx/dust_scatter/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:98fe9d70f96aa61429d59799da1f9b93d2b8654c0f88dad8462f81ccd0e46d78",
-			"audio_hash": "sha256:bea1d8d5f93c0cdf0543a0f7c72665ab88e02e27cac97fe6f0ebbd5766d0af04",
-			"loudness": -27.9,
-			"peak": -13.5
+			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"audio_hash": "sha256:89c66ddde6cc8870896f6e6204a8a0ed8a9459da6bd55ae48d6419d2f2148171",
+			"loudness": -28.0,
+			"peak": -11.1
 		},
 		{
 			"path": "audio/sfx/dust_scatter/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:98fe9d70f96aa61429d59799da1f9b93d2b8654c0f88dad8462f81ccd0e46d78",
-			"audio_hash": "sha256:75e0edf6d35e26ef10baebd4a09306cf71b70d0ba3328e6f7b83e6544bfd4385",
-			"loudness": -28.3,
-			"peak": -12.4
+			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"audio_hash": "sha256:69150ddd7d64c3c0d2d81109a91a0436f06ecbf5faff93f687747f4850acfb81",
+			"loudness": -28.0,
+			"peak": -11.6
 		}
 	]
 }

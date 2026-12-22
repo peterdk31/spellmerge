@@ -123,6 +123,25 @@ func test_the_first_and_the_last_step_hit() -> void:
 	check(not ends.is_empty() and int(ends[-1]) >= floori(spell.lifetime / DT) - 1, "what only its last step reaches (%s of %d)" % [ends, floori(spell.lifetime / DT)])
 
 
+## A hit of its last step may end it and start another beam in its row: that one goes on.
+func test_a_beam_its_last_hit_starts_goes_on() -> void:
+	_begin()
+	_cast_with(&"beam", [&"orbit", &"faster", &"faster", &"faster"], 0, AT)
+	_run(20)
+	var beams: CarrierBeam = CarrierBeam.of(_spells)
+	var first: int = beams._bm_born[0]
+	_bus.projectile_hit.connect(func(_caster: int, _hit: Node, _at: Vector2, _tag: int, _slot: int) -> void:
+		if beams._bm_life[0] <= 0.0 and beams._bm_born[0] == first:
+			beams.end_actor(0)
+			_cast_with(&"beam", [&"hold"], 0, AT, Vector2.UP))
+	# It ends half a step on, with a body on the way.
+	beams._bm_life[0] = DT * 0.5
+	_target(AT + (beams.beam_origin(0) - AT).normalized().rotated(deg_to_rad(3.0)) * 200.0, 3.0)
+	_run(1)
+	check(beams._bm_born[0] != first, "its last step's hit started another in its row")
+	check(beams.beam_on(0), "which goes on")
+
+
 ## A body that stays on a slow one is hit as often as by a beam that stands.
 func test_a_body_it_stays_on_takes_what_it_takes_from_any_beam() -> void:
 	var body: Node2D = _target(_out(0.0, 80.0), 40.0)
@@ -179,6 +198,8 @@ func test_a_bouncing_or_waving_one_keeps_the_rule() -> void:
 		var ring: Array[Node2D] = []
 		for n in AROUND:
 			ring.append(_target(_out(360.0 * (n + 0.5) / AROUND, 200.0), IMP))
+		# A room round them, past the ring, for it to turn at.
+		_mgr.set_walls([Rect2(AT + Vector2(-300.0, -260.0), Vector2(600.0, 20.0)), Rect2(AT + Vector2(-300.0, 240.0), Vector2(600.0, 20.0))] as Array[Rect2])
 		_begin()
 		_cast_with(&"beam", cards, 0, AT)
 		_run(182)

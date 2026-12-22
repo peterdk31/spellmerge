@@ -74,7 +74,7 @@ func _lanes() -> LanesScript:
 func test_each_copy_has_a_lane_where_it_starts() -> void:
 	var lanes: LanesScript = _lanes()
 	# Its cards, and its beams.
-	for made: Array in [[[&"orbit", &"beam"], 1], [[&"mirror", &"orbit", &"beam"], 2], [[&"nova", &"orbit", &"beam"], 8], [[&"orbit", &"plus_two", &"beam"], 3], [[&"mirror", &"orbit", &"plus_two", &"beam"], 6], [[&"nova", &"mirror", &"orbit", &"beam"], 16], [[&"nova", &"orbit", &"plus_two", &"beam"], 24]]:
+	for made: Array in [[[&"orbit", &"beam"], 1], [[&"mirror", &"orbit", &"beam"], 2], [[&"nova", &"orbit", &"beam"], 8], [[&"orbit", &"plus_two", &"beam"], 3], [[&"mirror", &"orbit", &"plus_two", &"beam"], 6], [[&"nova", &"mirror", &"orbit", &"beam"], 16], [[&"nova", &"orbit", &"plus_two", &"beam"], 24], [[&"nova", &"orbit", &"plus_three", &"beam"], 32]]:
 		_arena.spells.clear()
 		lanes.clear()
 		var cards: Array[StringName] = []
@@ -143,6 +143,29 @@ func test_every_second_cast_turns_the_other_way_only_when_its_staff_says_so() ->
 			check(absf(turned - way * TAU / 3.0 * 0.2) < 0.05, "cast %d: and its beam (%.2f rad)" % [cast, turned])
 			beams.clear()
 			_arena.run(1.0)
+
+
+## On a detached view, as the game draws while a tick runs: the lanes are the last hand-over's.
+func test_the_lanes_are_the_hand_overs_on_a_detached_view() -> void:
+	_install([&"mirror", &"orbit", &"beam"] as Array[StringName], true)
+	_aim(Vector2.RIGHT)
+	_arena.cast(0, 0)
+	_arena.run(WIND + 1.5)
+	var spells: SpellRuntime = _arena.spells
+	var view: SpellsView = spells.view
+	var tag: int = spells.current_tag(0, 0)
+	spells.detach_view()
+	_aim(Vector2.DOWN)
+	check(_arena.cast(0, 0, Vector2.DOWN), "the second cast winds up")
+	check_equal(view.carrier_circle(tag, 0), Vector3.ZERO, "none before the hand-over")
+	spells.hand_views()
+	check_equal(view.carrier_circle(tag, 0), Vector3(AT.x, AT.y, 36.0), "round its body")
+	check_equal([view.carrier_lanes(tag), view.carrier_lane_way(tag)], [2, -1.0], "two lanes, turning back")
+	_arena.run(WIND + 0.1)
+	check(not spells.is_winding(0, 0), "it leaves")
+	check_equal([view.carrier_circle(tag, 0).z, view.carrier_lane_way(tag)], [36.0, -1.0], "the view keeps it until the next")
+	spells.hand_views()
+	check_equal([view.carrier_circle(tag, 0).z, view.carrier_lane_way(tag)], [0.0, 1.0], "and then the cast after it turns on")
 
 
 func test_a_circling_shot_turns_back_too() -> void:

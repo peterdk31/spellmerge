@@ -100,10 +100,13 @@ static func lane_turn(spell: CompiledSpell, n: int, cast: int) -> float:
 	var copies: int = ways * fan
 	@warning_ignore("integer_division")
 	var copy: int = n * copies / LANES_MOST if copies > LANES_MOST else n
+	# Of a fan cut to one beam its middle one, or of an even fan one of the two beside it.
+	@warning_ignore("integer_division")
+	var shot: int = copy % fan if fan == spell.shots else spell.shots / 2
 	var novas: int = spell.nova_ways()
 	var spin: float = SpellLaunches.nova_share(cast) * TAU / float(novas) if novas > 1 else 0.0
 	@warning_ignore("integer_division")
-	return spin + TAU * float(copy / fan) / float(ways) + SpellLaunches.fan_angle(copy % fan, fan, spell)
+	return spin + TAU * float(copy / fan) / float(ways) + SpellLaunches.fan_angle(shot, spell.shots, spell)
 
 
 ## How many ways round a cast of `spell` goes, evenly: its nova's, twice as many with a Mirror when that

@@ -31,6 +31,9 @@ const LEG_SLACK: float = 0.01
 ## and the widest half turn it does so for (radians).
 const LOOK_BACK: float = 160.0
 const LOOK_BACK_TURN: float = 0.25
+## The most rays a turning beam walks in one step (`_sweep_between`): enough for one a beam's width apart
+## up to some 25 times Orbit's own speed; a faster one's lie further apart.
+const SWEEP_MOST: int = 64
 ## What `beam_elements` gives for a beam with no spell.
 const NO_ELEMENTS: Array[StringName] = []
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
@@ -564,18 +567,20 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 
 ## Runs live beam `at` on by `delta`: its life, where its caster holds it, its path and its hit.
 func _beam_step(at: int, delta: float) -> void:
+	var born: int = _bm_born[at]
 	var left: float = _bm_life[at]
 	_bm_life[at] -= delta
 	if _bm_life[at] <= 0.0:
 		if _bm_parent[at] < 0 and _turns(at):
 			_last_turn(at, left)
-		_end_beam(at, true)
+		# A hit of its last turn may have ended it already, and a payload's beam have its row.
+		if _bm_on[at] != 0 and _bm_born[at] == born:
+			_end_beam(at, true)
 		return
 	if _bm_parent[at] >= 0:
 		# A portal's leg follows its parent's gate, which the parent's walk sets.
 		_flush_walks()
 	var turns: bool = _turns(at)
-	var born: int = _bm_born[at]
 	var from: Vector2 = _bm_dir[at]
 	_beam_follow(at, delta)
 	if _bm_on[at] == 0:
@@ -642,8 +647,8 @@ func _sweep(at: int, turn: float) -> bool:
 ## The rays of `_sweep` between where live beam `at` was and where it is, in the order it turned.
 func _sweep_between(at: int, turn: float) -> void:
 	var centre: Vector2 = _turn_centre(at)
-	var reach: float = centre.distance_to(_bm_origin[at]) + _bm_length[at]
-	var rays: int = ceili(absf(turn) * reach / maxf(_beam_width(at) * 2.0, 1.0))
+	var reach: float = _turn_rim(at) + _bm_length[at]
+	var rays: int = mini(ceili(absf(turn) * reach / maxf(_beam_width(at) * 2.0, 1.0)), SWEEP_MOST)
 	var born: int = _bm_born[at]
 	var origin: Vector2 = _bm_origin[at]
 	var dir: Vector2 = _bm_dir[at]
@@ -665,6 +670,11 @@ func _turn_centre(at: int) -> Vector2:
 	return kit.projectiles.gate_position(_bm_gate_out[at]) if _bm_parent[at] >= 0 else _bm_centre[at]
 
 
+## How far from there it starts, where no wall is nearer (one cuts it short at some angles alone).
+func _turn_rim(at: int) -> float:
+	return kit.projectiles.gate_radius(_bm_gate_out[at]) + 1.0 if _bm_parent[at] >= 0 else _bm_spell[at].orbit_radius
+
+
 ## True when a body live beam `at` has not hit a moment ago may touch the wedge it turned through by
 ## `turn`, or its line now, whatever stands between (the rays find that out): one look at the targets
 ## (`Projectiles.sweep`), from what it turns round. A beam that waves or turns at walls leaves its
@@ -674,6 +684,7 @@ func _meets_body(at: int, turn: float) -> bool:
 	var width: float = _beam_width(at)
 	var centre: Vector2 = _turn_centre(at)
 	var near: float = centre.distance_to(_bm_origin[at])
+	var far: float = maxf(near, _turn_rim(at)) + _bm_length[at]
 	var half: float = PI
 	var inner: float = 0.0
 	var middle: Vector2 = _bm_dir[at]
@@ -687,7 +698,6 @@ func _meets_body(at: int, turn: float) -> bool:
 			# take in far more than it at its far end. At `r` out the wedge is `r * side` and its width off
 			# its middle, at most, and `0.96 r` less its width along it, at least; widest seen at an end.
 			back = LOOK_BACK
-			var far: float = near + _bm_length[at]
 			half = maxf((width + near * side) / (back + near * 0.96 - width), (width + far * side) / (back + far * 0.96 - width))
 			inner = back + near * 0.96 - width
 			centre -= middle * back
@@ -696,7 +706,7 @@ func _meets_body(at: int, turn: float) -> bool:
 			inner = near - width
 	# The body it is cast from is spared, unless it may come back to it off a wall.
 	var source: Node = _bm_source[at] if not bounces and is_instance_valid(_bm_source[at]) else null
-	var found: int = kit.projectiles.sweep(_bm_actor[at], centre, middle, 1, -half, half, back + near + _bm_length[at] + width, SpellRuntime.HITS, source, false, inner)
+	var found: int = kit.projectiles.sweep(_bm_actor[at], centre, middle, 1, -half, half, back + far + width, SpellRuntime.HITS, source, false, inner)
 	var recent: RecentHits = _bm_recent[at]
 	recent.now = kit.clock()
 	for n in found:

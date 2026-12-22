@@ -49,7 +49,7 @@ func _run() -> void:
 		rules.rooms_min = rooms.x
 		rules.rooms_max = rooms.y
 	var content: RunContent = registry.call("run_content")
-	var shapes: Dictionary = registry.call("piece_shapes", &"crypt")
+	var shapes: Dictionary = registry.call("run_shapes", crypt)
 	var rows: Dictionary = {}
 	var started: int = Time.get_ticks_msec()
 	var failed: int = 0

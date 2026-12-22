@@ -106,7 +106,7 @@ On a real GPU with compute the rooms' mist parting (`mist_parting.gd`, where bod
 
 ### Spawns
 
-`spawn_look.gd` (`SpawnLook`) draws a spawning enemy from `Actor.spawn_share` by its `SpawnStyle`; what the body does is a motion in `spawn_motions/` (`spawn_motion.gd`: `apply`, `put_back`), keyed by `SpawnStyle.MOTIONS` (a test holds the two lists together). Unknown style or motion draws as `rise`; a body is never drawn whole mid-spawn.
+`spawn_look.gd` (`SpawnLook`) draws a spawning enemy from `Actor.spawn_share` by its `SpawnStyle`; a style that `breaks` the earth has a mound and crumbs round the body's foot in place of the mark (`broken_earth.gd`, a node of the body's world, settling once it stands); what the body does is a motion in `spawn_motions/` (`spawn_motion.gd`: `apply`, `put_back`), keyed by `SpawnStyle.MOTIONS` (a test holds the two lists together). Unknown style or motion draws as `rise`; a body is never drawn whole mid-spawn.
 
 `entrance_look.gd` (`EntranceLook`) draws the ground a boss with an entrance (`BossEntrance`) comes out of: broken earth with a light in it, cracks, light lent by the props round it, wisps drawn in, closing once it stands; it shakes the screen (`FeelView._rumble`) and burns the room's lights low (`Spectacle.hush`, `spot_stirs.gd`); it plays each stage's cue once. The body is its own parts' (gameplay/actor/README.md). `test_entrance_look.gd`.
 

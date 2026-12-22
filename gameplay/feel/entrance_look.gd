@@ -225,7 +225,7 @@ func _stir(ground: Ground, table: ActorsView, count: int) -> void:
 		shake.call(ground.at, ground.tremor)
 	var dimmed: EntranceStage = passage.stage(passage.dims_in)
 	if dimmed != null and hush.is_valid():
-		var flicker: float = 1.0 - HUSH_FLICKER * _roll(int(_clock * HUSH_BEAT), 31)
+		var flicker: float = 1.0 - HUSH_FLICKER * roll(int(_clock * HUSH_BEAT), 31)
 		hush.call(ground.at, passage.dims_from, passage.dims * dimmed.swell(ground.into, HUSH_ENDS) * flicker)
 
 
@@ -317,27 +317,25 @@ func _draw_ground(ground: Ground) -> void:
 	_oval(ground.at, hole, floor_shades[2].darkened(SpawnLook.MARK_DARKEN + 0.2))
 	_oval(ground.at, hole * 0.6, Color(light[0].lerp(light[2], fed * 0.8), lerpf(0.55, 0.95, fed) * glow))
 	for clod in CLODS:
-		var turn: float = (float(clod) + _roll(clod, 1) * 0.8) / float(CLODS) * TAU
-		var far: float = hole * (1.0 + 0.35 * _roll(clod, 2)) + 0.5
-		var size: float = roundf(lerpf(1.0, 3.5, _roll(clod, 3)) * lerpf(0.7, 1.0, broken) * closing * 2.0) * 0.5
+		var turn: float = (float(clod) + roll(clod, 1) * 0.8) / float(CLODS) * TAU
+		var far: float = hole * (1.0 + 0.35 * roll(clod, 2)) + 0.5
+		var size: float = roundf(lerpf(1.0, 3.5, roll(clod, 3)) * lerpf(0.7, 1.0, broken) * closing * 2.0) * 0.5
 		if size <= 0.0:
 			continue
 		# Pushed up as the ground breaks, settling.
-		var up: float = 2.0 * broken * _roll(clod, 4) * closing + HOP * ground.tremor * absf(sin(_clock * lerpf(11.0, 17.0, _roll(clod, 5)) + float(clod)))
+		var up: float = 2.0 * broken * roll(clod, 4) * closing + HOP * ground.tremor * absf(sin(_clock * lerpf(11.0, 17.0, roll(clod, 5)) + float(clod)))
 		var at: Vector2 = ((ground.at + Vector2(cos(turn) * far, sin(turn) * far * FLAT - up)) * 2.0).round() * 0.5
-		draw_rect(Rect2(at.x - size * 0.5, at.y, size, size * 0.75), floor_shades[2])
-		draw_rect(Rect2(at.x - size * 0.5, at.y - size * 0.5, size, size * 0.6), floor_shades[1])
-		draw_rect(Rect2(at.x - size * 0.5, at.y - size * 0.5, size, 0.5), floor_shades[0])
+		clod(self, at, size, floor_shades)
 
 
 ## One crack out from the middle: a jagged line thinning outward, dark, its light deep in it.
 func _draw_crack(from: Vector2, crack: int, wide: float, light: PackedColorArray, glow: float) -> void:
-	var turn: float = (float(crack) + 0.6 * _roll(crack, 11)) / float(CRACKS) * TAU
-	var long: float = wide * lerpf(0.75, 1.35, _roll(crack, 12))
+	var turn: float = (float(crack) + 0.6 * roll(crack, 11)) / float(CRACKS) * TAU
+	var long: float = wide * lerpf(0.75, 1.35, roll(crack, 12))
 	var last: Vector2 = from
 	for piece in range(1, CRACK_PIECES + 1):
 		var share: float = float(piece) / float(CRACK_PIECES)
-		var bent: float = turn + (_roll(crack * CRACK_PIECES + piece, 13) - 0.5) * 0.75 * share
+		var bent: float = turn + (roll(crack * CRACK_PIECES + piece, 13) - 0.5) * 0.75 * share
 		var at: Vector2 = from + Vector2(cos(bent), sin(bent) * FLAT) * long * share
 		var thick: float = lerpf(2.5, 0.6, share)
 		draw_line(last, at, floor_shades[2].darkened(SpawnLook.MARK_DARKEN), thick)
@@ -400,7 +398,7 @@ func _draw_lent(ground: Ground) -> void:
 				if there >= 1.0:
 					continue
 				var gone: float = there * there * (2.0 - there)
-				var wander: float = LENT_WANDER * sin(gone * TAU * 1.5 + _roll(n, 41) * TAU) * sin(there * PI)
+				var wander: float = LENT_WANDER * sin(gone * TAU * 1.5 + roll(n, 41) * TAU) * sin(there * PI)
 				var at: Vector2 = ((from.lerp(ground.at, 1.0 - gone if down else gone) + side * wander) * 2.0).round() * 0.5
 				var size: float = (2.5 if mote % 3 == 0 else 2.0) - 0.25 * float(part)
 				var shown: float = smoothstep(0.0, 0.15, there) * (1.0 - smoothstep(0.93, 1.0, there)) * (1.0 - float(part) / float(LENT_TAIL))
@@ -415,19 +413,26 @@ func _draw_pool(at: Vector2, wide: float, colour: Color) -> void:
 ## Where a wisp is, `way` on its way in to the body; or out of it, down into the ground, its hem's first.
 static func _wisp_at(ground: Ground, wisp: int, order: float, way: float) -> Vector2:
 	if ground.passage.goes_down():
-		var out_of: Vector2 = ground.at + Vector2((_roll(wisp, 23) - 0.5) * lerpf(48.0, 18.0, order), -lerpf(WISP_LOW, WISP_HIGH, order))
-		var into_it: Vector2 = ground.at + Vector2((_roll(wisp, 21) - 0.5) * 26.0, (_roll(wisp, 22) - 0.5) * 12.0)
-		var round_it: float = (1.0 if _roll(wisp, 24) > 0.5 else -1.0) * WISP_SWING * sin(way * PI)
+		var out_of: Vector2 = ground.at + Vector2((roll(wisp, 23) - 0.5) * lerpf(48.0, 18.0, order), -lerpf(WISP_LOW, WISP_HIGH, order))
+		var into_it: Vector2 = ground.at + Vector2((roll(wisp, 21) - 0.5) * 26.0, (roll(wisp, 22) - 0.5) * 12.0)
+		var round_it: float = (1.0 if roll(wisp, 24) > 0.5 else -1.0) * WISP_SWING * sin(way * PI)
 		return out_of.lerp(into_it, way * way) + Vector2(round_it, 0.0)
-	var turn: float = _roll(wisp, 21) * TAU
-	var far: float = ground.passage.wisps_from * lerpf(0.45, 1.0, _roll(wisp, 22))
+	var turn: float = roll(wisp, 21) * TAU
+	var far: float = ground.passage.wisps_from * lerpf(0.45, 1.0, roll(wisp, 22))
 	var out := Vector2(cos(turn), sin(turn))
 	var from: Vector2 = ground.at + Vector2(out.x, out.y * 0.7) * far
-	var to: Vector2 = ground.at + Vector2((_roll(wisp, 23) - 0.5) * lerpf(14.0, 44.0, order), -lerpf(WISP_HIGH, WISP_LOW, order))
+	var to: Vector2 = ground.at + Vector2((roll(wisp, 23) - 0.5) * lerpf(14.0, 44.0, order), -lerpf(WISP_HIGH, WISP_LOW, order))
 	# Slow out of the ground, quick at the end, swinging round on the way.
 	var gone: float = way * way * (2.0 - way)
-	var swing: float = (1.0 if _roll(wisp, 24) > 0.5 else -1.0) * WISP_SWING * sin(way * PI)
+	var swing: float = (1.0 if roll(wisp, 24) > 0.5 else -1.0) * WISP_SWING * sin(way * PI)
 	return from.lerp(to, gone) + Vector2(-out.y, out.x * 0.6) * swing + Vector2(0.0, -14.0 * sin(way * PI))
+
+
+## A clod of earth `size` px across at `at` on `on`, in `shades` (light, base, shadow).
+static func clod(on: CanvasItem, at: Vector2, size: float, shades: PackedColorArray) -> void:
+	on.draw_rect(Rect2(at.x - size * 0.5, at.y, size, size * 0.75), shades[2])
+	on.draw_rect(Rect2(at.x - size * 0.5, at.y - size * 0.5, size, size * 0.6), shades[1])
+	on.draw_rect(Rect2(at.x - size * 0.5, at.y - size * 0.5, size, 0.5), shades[0])
 
 
 ## A flat oval `wide` px each way round `at`, row by row.
@@ -441,5 +446,5 @@ func _oval(at: Vector2, wide: float, colour: Color) -> void:
 
 
 ## A number in 0 to 1 of its own for `n` and what it is for: the same every time.
-static func _roll(n: int, what: int) -> float:
+static func roll(n: int, what: int) -> float:
 	return fposmod(sin(float(n) * 12.9898 + float(what) * 78.233) * 43758.5453, 1.0)

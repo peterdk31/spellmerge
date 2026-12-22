@@ -237,6 +237,8 @@ const SPAWN_STACK_DEPTH: int = 3
 const LEFT_STYLE: StringName = &"fade"
 ## How far a grave keeps off the portal home's middle (px): the portal's half and its stone's.
 const GRAVE_OFF_PORTAL: float = 40.0
+## And off the place a boss's drops land round.
+const GRAVE_OFF_DROPS: float = 36.0
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
 ## Seconds from the last wizard going down until the room restarts (under 3).
 const RESTART_DELAY: float = 1.5
@@ -2314,11 +2316,16 @@ func _dig_grave(boss: Actor) -> void:
 	var grid: RoomGrid = projectiles.grid()
 	var died: Vector2 = Actor.place_of(boss)
 	var off: Array[Rect2] = _laid_out(boss.room)
-	var drops: Vector2 = BossBurial.beside(boss.data, died, grid)
-	if drops != died:
-		off.append(Rect2(_world_local(drops), Vector2.ZERO).grow(SpecialPlaces.KEY_OFF_ITEM))
+	off.append(Rect2(_world_local(BossBurial.beside(boss.data, died, grid)), Vector2.ZERO).grow(GRAVE_OFF_DROPS))
+	for row in graves.rooms.size():
+		off.append(Rect2(graves.places[row], Vector2.ZERO).grow(Graves.ROOM))
+	# What stands there covers what lies up behind it too.
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, boss.data.burial.leaves) as PropBase if registry != null and boss.data.burial.leaves != &"" else null
+	if data != null:
+		for n in off.size():
+			off[n] = off[n].grow_side(SIDE_BOTTOM, data.extent().size.y)
 	var is_clear: Callable = func(at: Vector2) -> bool:
-		return not grid.circle_blocked(at, Graves.ROOM, true) and grid.line_clear(died, at) and SpecialPlaces.clear_of(_world_local(at), off)
+		return Graves.room_round(at, grid) and grid.line_clear(died, at) and SpecialPlaces.clear_of(_world_local(at), off)
 	var at: Vector2 = Graves.spot(died.floor(), is_clear)
 	var bare: bool = at == Vector2.INF
 	if bare:
@@ -2379,14 +2386,20 @@ func _stand_on_grave(row: int) -> bool:
 	return true
 
 
-## Whether no body stands in the way of `ground` (world pixels).
+## Whether no body stands in the way of `ground` (world pixels): one that can move near it, or another's solid
+## ground in it. What is walked over (rubble) is no hindrance.
 func _nobody_on(ground: Rect2) -> bool:
 	if actors == null:
 		return true
 	var count: int = actors.all_ids(_ids_scratch)
 	for n in count:
 		var body := actors.node_of(_ids_scratch[n]) as Actor
-		if body != null and not body.is_dying() and not Graves.out_of_the_way(body.place(), body.wall_radius(), ground):
+		if body == null or body.is_dying():
+			continue
+		if body.mover == null:
+			if projectiles != null and projectiles.grid().footprint_of(body.id).intersects(ground):
+				return false
+		elif not Graves.out_of_the_way(body.place(), body.wall_radius(), ground):
 			return false
 	return true
 

@@ -21,7 +21,9 @@ extends Resource
 ## (gameplay/feel/ground/). Null (the hub): the baked art stays. Drawn only.
 @export var ground_shape: JSON = null
 ## The biome it is a room of (run generation RG1): a run's map of that biome may use it
-## (`MapRules.biome`). Empty: no biome's.
+## (`MapRules.biome`), and so may a biome that borrows from it (`MapRules.borrows`): there it keeps its
+## own look, and the biome it stands in gives its foes, its music and its ambience (`BIOME_META`).
+## Empty: no biome's.
 @export var biome: StringName = &""
 ## The room kinds it can host (`RoomKind` ids: `fight`, `boss`), as a template a run's map picks for
 ## a room of that kind. Empty: it is offered for no run (the hub).
@@ -92,6 +94,9 @@ extends Resource
 ## the room is as it was. Drawn only.
 @export var mist: RoomMist = null
 
+## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
+## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
+const BIOME_META: StringName = &"stands_in_biome"
 ## The share of the most common colour a floor's colour needs to count (a wall's is the art rule's,
 ## `ArtPixels.MIN_SHARE`): a floor is mostly one colour, its seams and highlights a few pixels in a
 ## hundred (the crypt's shadow is 7 %, its light 1.4 %).

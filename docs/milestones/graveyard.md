@@ -291,7 +291,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY2** | For orbiting beams: a lane for each copy; the AI seeing how far one reaches; every second cast turning the other way | GY1 |
 | **GY3** | The held camera | the owner's answer |
 | **GY5** | The tombstone and the graveyard's decor | nothing |
-| **GY6** | A biome that borrows rooms | nothing |
+| **GY6** | **Done.** A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall has twelve tombstones and sixteen broken staffs as props, with roles of their own: three at the sides to be raised, three on open floor to hold, the rest for the ring | GY5, GY6, GY7 |
 | **GY9** | The Mourner's body and look, the owner reviewing it alone | the owner's pick from the second round |

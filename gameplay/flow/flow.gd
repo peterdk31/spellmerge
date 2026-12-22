@@ -2039,7 +2039,7 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 				enemy.elite_staffs.append(stack)
 	enemy.players = _players_in_play()
 	if spawn_in:
-		var style: SpawnStyle = spawn_style_for(data)
+		var style: SpawnStyle = spawn_style_for(data, _room_standing_at(at) if home == RoomGrid.NO_PLACE else home)
 		enemy.spawn(style.seconds, style.id)
 	if events != null:
 		events.enemy_standing.emit(enemy)
@@ -2055,10 +2055,20 @@ func _actor_services() -> ActorServices:
 	return ActorServices.of(events, combat, projectiles, spells, actors, registry)
 
 
-## The style an enemy of `data` spawns in in, in the room played now (spawn styles AS2): `SpawnStyle.pick`
-## from the registry, the enemy and the room's biome (none with no room).
-func spawn_style_for(data: EnemyBase) -> SpawnStyle:
-	return SpawnStyle.pick(registry, data, _room.biome if _room != null else &"")
+## The style an enemy of `data` spawns in in, in room `room` of the biome played (spawn styles AS2):
+## `SpawnStyle.pick` from the registry, the enemy and the biome the room stands in
+## (`BiomeMap.biome_id_of`: a borrowed room's is the borrower's). No such room: the room played now's
+## (none with no room).
+func spawn_style_for(data: EnemyBase, room: int = RoomGrid.NO_PLACE) -> SpawnStyle:
+	var of_biome: StringName = _room.biome if _room != null else &""
+	if biome.map != null and room >= 0 and room < biome.map.rooms() and biome.map.biome_id_of(room) != &"":
+		of_biome = biome.map.biome_id_of(room)
+	return SpawnStyle.pick(registry, data, of_biome)
+
+
+## The room world-local point `at` is in (NO_PLACE: none, or a world with no places).
+func _room_standing_at(at: Vector2) -> int:
+	return projectiles.grid().place_at(_world_global(at)) if projectiles != null else RoomGrid.NO_PLACE
 
 
 ## The room's enemies are forgotten (they went with the room), those still to come,

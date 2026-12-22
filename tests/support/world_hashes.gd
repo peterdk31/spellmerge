@@ -18,6 +18,10 @@ const PINNED_ROOMS: Array[StringName] = [
 	&"crypt_treasure_b", &"crypt_treasure_c",
 ]
 
+## Members added since the pins that are empty in every map a pinned world is made of (`biome_ids`, a
+## combined map's alone): left out while empty, so the pins hold what was made before them.
+const EMPTY_SINCE: Array[StringName] = [&"biome_ids"]
+
 
 ## The hash of everything `world` holds.
 static func world_hash(world: WorldMap) -> String:
@@ -31,6 +35,8 @@ static func _rows(object: Object) -> Array:
 		if (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
 			continue
 		var value: Variant = object.get(property.name)
+		if EMPTY_SINCE.has(property.name) and (value as Array).is_empty():
+			continue
 		if value is Array:
 			var listed: Array = []
 			for item: Variant in value:

@@ -717,6 +717,9 @@ func _tell(named: String, template: StringName, place: Vector2, mirror: int, num
 	# A room's kind, for the view (connected biomes CB12: its music, air and light by kind).
 	if number < map.rooms() and map.room_kinds[number] != &"":
 		layout.set_meta(RoomKind.LAYOUT_META, map.room_kinds[number])
+	# The biome it stands in, for the view: its music and ambience are that biome's, even in a borrowed room.
+	if number < map.rooms() and map.biome_id_of(number) != &"":
+		layout.set_meta(RoomBase.BIOME_META, map.biome_id_of(number))
 	# A bridge's ends, for the view (which room it leaves, which it reaches; the owner, 2026-11-20).
 	if number >= map.rooms():
 		_set_bridge_ends(layout, number - map.rooms())

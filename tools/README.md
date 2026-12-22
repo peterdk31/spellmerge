@@ -35,7 +35,12 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `struck.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
+| `nature.py` | `gale` (gusts; `howl` sings), `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
+| `void.py` | `hollow`, the Void: breaths that swell out of nothing and stop dead; a blow belongs at the end of one |
+| `creature.py` | `throat`, a growl, roar, groan or yelp: `pitch`, `size`, `rough`, `gape` (how wide the mouth opens) |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
+| `blown.py` | `blown`: each player's own breath, brighter the harder it is; `pipe` a `trombone`, `horn`, `bassoon`, `clarinet` or `flute`. New music takes it before `brass`, whose section is one tone |
+| `players.py` | also `trembling` (a bowed section's tremolo; about 1.3 s of baking a player for 8 s of music) and `pluck` (its pizzicato) |
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
 | `pieces.py` | what of the engine a recipe is played by |

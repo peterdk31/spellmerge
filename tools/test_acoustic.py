@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import choir, dsp, meter, paint, players, render
+    from acoustic import blown, choir, dsp, meter, paint, players, render, strings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -268,7 +268,8 @@ class BlockTest(unittest.TestCase):
         return players.play([note.moved(0.5) for note in notes], int(seconds * RATE), whole, "test")
 
     def test_a_players_note_is_in_tune(self) -> None:
-        for spec in ({"source": "cello"}, {"source": "strings", "players": 3}, {"source": "choir", "players": 4}, {"source": "crowd"}):
+        for spec in ({"source": "cello"}, {"source": "strings", "players": 3}, {"source": "choir", "players": 4}, {"source": "crowd"},
+                     {"source": "trembling", "players": 2}, {"source": "pluck"}, *({"source": "blown", "pipe": pipe} for pipe in instruments.PIPES)):
             for name in ("G2", "D3", "A3"):
                 with self.subTest(spec["source"], note=name):
                     hz, power = spectrum(self.played(spec, f"mf {name}:3", 5.0))
@@ -325,6 +326,51 @@ class BlockTest(unittest.TestCase):
     def test_a_flame_is_low_and_soft(self) -> None:
         self.assertLess(centre(render.SOURCES["flame"]({}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))), 150)
 
+    def test_wind_and_water_and_the_void_leave_silence_between(self) -> None:
+        # Air or water that never lets up is heard as static (the owner, 2026-12-22).
+        for layer in ({"source": "gale", "pitch": 400, "rate": 0.4, "last": 0.8}, {"source": "surge", "rate": 0.4, "last": 0.8},
+                      {"source": "hollow", "pitch": 60, "rate": 0.5, "last": 0.6}):
+            x = render.SOURCES[layer["source"]](layer, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
+            loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 200)])
+            self.assertGreater(float(np.mean(loud < 0.02 * loud.max())), 0.25, layer["source"])
+
+    def test_the_void_is_the_wrong_way_round(self) -> None:
+        x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))
+        half = RATE // 2
+        self.assertGreater(np.abs(x[half - 4000:half - 800]).max(), 4 * np.abs(x[:6000]).max(), "it swells")
+        self.assertLess(np.abs(x[half + 50:half + 3000]).max(), 0.01, "and stops dead")
+
+    def test_a_bigger_splash_and_a_bigger_throat_are_deeper(self) -> None:
+        for layer in ({"source": "splash"}, {"source": "throat", "pitch": 90}):
+            small, big = (centre(render.SOURCES[layer["source"]]({**layer, "size": size}, RATE, 1.0, 1.0, dsp.dice("test"))) for size in (0.5, 3.0))
+            self.assertLess(big, 0.75 * small, layer["source"])
+
+    def test_a_wide_mouth_is_brighter(self) -> None:
+        growl, roar = (centre(render.SOURCES["throat"]({"pitch": 80, "gape": gape}, RATE, 1.0, 1.0, dsp.dice("test"))) for gape in (0.0, 1.0))
+        self.assertGreater(roar, 1.3 * growl)
+
+    def test_a_harder_breath_opens_the_tone(self) -> None:
+        for pipe in instruments.PIPES:
+            soft, loud = (centre(np.mean(self.played({"source": "blown", "pipe": pipe, "players": 1}, f"{mark} D3:2", 3.0), axis=1)) for mark in ("pp", "ff"))
+            self.assertGreater(loud, 1.08 * soft, pipe)
+
+    def test_a_clarinet_is_nearly_without_even_harmonics(self) -> None:
+        hz, power = spectrum(np.mean(self.played({"source": "blown", "pipe": "clarinet", "players": 1, "vibrato": 0}, "mf D3:3", 4.0), axis=1))
+        one_, two, three = (power[np.abs(hz - lines.hz("D3") * k) < 5.0 * k].sum() for k in (1, 2, 3))
+        self.assertLess(two, 0.05 * three)
+        self.assertLess(two, 0.05 * one_)
+
+    def test_a_trembling_section_never_rests_on_a_note(self) -> None:
+        def shivers(source: str) -> float:
+            x = np.mean(self.played({"source": source, "players": 1}, "mf D3:2", 3.0), axis=1)[int(0.8 * RATE):int(2.2 * RATE)]
+            level = np.sqrt(np.convolve(x * x, np.ones(900) / 900, "valid"))[::200]
+            return float(np.std(level) / np.mean(level))
+        self.assertGreater(shivers("trembling"), 2.0 * shivers("strings"))
+
+    def test_a_plucked_note_is_soon_gone(self) -> None:
+        x = np.abs(np.mean(self.played({"source": "pluck"}, "mf D3:2", 3.0), axis=1))
+        self.assertLess(x[2 * RATE:].max(), 0.03 * x.max())
+
     def test_the_knobs_of_a_blow_turn_it(self) -> None:
         for source in ("impact", "shove", "shot", "lightning"):
             def heard(**knobs: float) -> float:
@@ -348,6 +394,8 @@ class BlockTest(unittest.TestCase):
 
     def test_what_the_checks_know_of_the_engine_is_the_engines(self) -> None:
         self.assertEqual(set(instruments.VOWELS), set(choir.VOWELS))
+        self.assertEqual(set(instruments.PIPES), set(blown.PIPES))
+        self.assertEqual(set(instruments.BODIES), set(strings.BODIES))
         self.assertEqual(score.RATE, RATE)
         self.assertEqual(set(instruments.REACH), set(instruments.KINDS))
         self.assertEqual(set(render.SOURCES), set(recipe.SOURCES))

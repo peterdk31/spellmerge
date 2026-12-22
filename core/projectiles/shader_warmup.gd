@@ -81,6 +81,19 @@ static func want(shader: Shader, how: int) -> void:
 		_wanted_how.append(how)
 
 
+## Warm the shaders a scene's nodes are drawn with (a body whose part has a shader of its own,
+## `SpiritBody`), each a sprite's. Read from the packed scene: nothing is made.
+static func want_scene(scene: PackedScene) -> void:
+	if scene == null:
+		return
+	var state: SceneState = scene.get_state()
+	for node in state.get_node_count():
+		for at in state.get_node_property_count(node):
+			var value: Variant = state.get_node_property_value(node, at)
+			if value is ShaderMaterial:
+				want((value as ShaderMaterial).shader, RECT)
+
+
 ## Every shader that is warmed: the shot shaders and the ones wanted.
 static func shaders() -> Array[Shader]:
 	var all: Array[Shader] = []

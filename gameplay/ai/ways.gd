@@ -78,8 +78,8 @@ static var _shared: AIWays = null
 
 
 ## The room grid's cells as the native search reads them (`BodyKernel.way_search`: `_wall_cells`,
-## `_walk_cells`, `_wall_w`, `_wall_h`) for a body that hovers: what its walk stops at are the holes
-## alone. Each is the grid's own, read as it is asked, never a copy kept; it names the grid only for
+## `_walk_cells`, `_wall_w`, `_wall_h`) for a body that hovers: what its walk stops at is the
+## void round the room alone (`RoomGrid._floor_of`). Each is the grid's own, read as it is asked, never a copy kept; it names the grid only for
 ## the length of a search.
 class HoverCells extends RefCounted:
 	const DERIVED: Array[StringName] = [&"grid"]
@@ -89,7 +89,7 @@ class HoverCells extends RefCounted:
 			return grid._wall_cells
 	var _walk_cells: PackedByteArray:
 		get:
-			return grid._hole_cells
+			return grid._floor_of(true, true)
 	var _wall_w: int:
 		get:
 			return grid._wall_w

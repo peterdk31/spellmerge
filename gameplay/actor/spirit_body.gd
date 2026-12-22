@@ -22,8 +22,8 @@ extends BodyPart
 ## | `echo` | above 0: an afterimage, this far gone |
 ##
 ## - **Ghost form** is the body standing through a phase change (`BodyPose.Pose.TRANSITION`).
-## - **Faded away** is its fade's (`BodyPose.faded`), to the tick: it comes apart, and is drawn clearer
-##   with the rest of its body by Feel (gameplay/feel/fade_look.gd), never by itself too.
+## - **Faded away** is its fade's (`BodyPose.faded`), to the tick: its shader comes apart by it, as every other
+##   body does in Feel's (`fade_look.gd`), which draws its staff's pieces so too and its glimmers.
 ## - **Its pieces** are the `BodyPart`s under it (`show_behind_parent`: seen through its light). They
 ##   go grey with ghost form (`ghost_tint`).
 ## - **Afterimages:** `echoes` copies of it stand where it was `echo_every` seconds apart, clearer the

@@ -77,7 +77,7 @@ func want(brain: AIBrain) -> float:
 			for way in 2:
 				var side: float = 1.0 - 2.0 * way
 				var end: Vector2 = brain.landing(sense, turned * side * brain.hop_side())
-				if grid != null and grid.is_hole(end):
+				if brain.actor.would_fall_at(end):
 					# Never over a hole.
 					continue
 				if not brain.move_clear(sense, from, end):

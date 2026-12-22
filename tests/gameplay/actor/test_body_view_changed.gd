@@ -211,6 +211,23 @@ func test_a_revive_marks_its_row() -> void:
 
 
 ## A snapshot restored hands every row over whole: nothing is left as it was.
+## A hover for a while (the owner, 2026-12-22): on a clock no writer marks, shown at every hand-over.
+func test_a_hover_shows_with_no_mark() -> void:
+	_wizards = WizardFixture.new(root, true)
+	var body: Actor = _wizards.wizard(0, Vector2(100.0, 100.0))
+	var table: ActorsScript = _wizards.table
+	_wizards.run(1, false)
+	table.detach_view()
+	_settled(body, table)
+	check(not body.seen.hovers() and body.seen.hover_left() == INF, "it stands")
+	body.mover.hover_for(2.0)
+	_shows(body, table, "a hover begun")
+	check(body.seen.hovers() and body.seen.hover_left() == 2.0, "the row hovers")
+	body.step(0.5)
+	_shows(body, table, "its clock run on")
+	check_equal([body.seen.hover_left(), body.seen.hover_age()], [1.5, 0.5], "the row's too")
+
+
 func test_a_restore_takes_the_whole_row() -> void:
 	var body: Actor = _creature(Vector2(100.0, 100.0))
 	var table: ActorsScript = _world.table

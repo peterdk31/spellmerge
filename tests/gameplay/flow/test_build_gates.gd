@@ -182,6 +182,13 @@ func test_the_block_never_slides_onto_a_body() -> void:
 	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
 	_ticks(1)
 	check_equal(flow.build_gates.state_of(0), 0, "a body where it would go: it stays")
+	# Nor onto one that has vanished there: it would come back in the stones.
+	check((wizard as Actor).fade.start(FadeMove.new()), "it vanishes")
+	_ticks(15)
+	check((wizard as Actor).is_gone(), "gone")
+	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
+	_ticks(1)
+	check_equal(flow.build_gates.state_of(0), 0, "it stays all the same")
 
 
 func test_the_dark_ways_lamps_light_to_fire_and_lightning() -> void:

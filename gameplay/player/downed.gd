@@ -79,10 +79,10 @@ func is_down() -> bool:
 	return actor != null and actor.is_downed()
 
 
-## True while its body stands in play: not down and not falling (`Actor.is_down`), so it may revive a
-## teammate.
+## True while its body stands in play (`Actor.is_present`: not down, falling or gone), so it may revive
+## a teammate.
 func stands() -> bool:
-	return actor != null and not actor.is_down()
+	return actor != null and actor.is_present()
 
 
 ## How far a teammate's revive has got, 0 to 1 (0 when standing).

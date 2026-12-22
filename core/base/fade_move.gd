@@ -1,27 +1,31 @@
 class_name FadeMove
 extends Resource
-## A move of a body's own (graveyard GY13): it fades out where it stands, a glow shows where it will
-## be, and it fades in there, with nobody and nothing touching it in between. Numbers only: an
-## `AIProfile` names one (`AIProfile.fade`), so an enemy has it, or a boss from one of its phases on,
-## by its data. The body's `FadeAway` (gameplay/actor/fade_away.gd) runs it.
+## A vanish (graveyard GY13; the owner, 2026-12-22, "Steer the glow"): a body fades out where it stands, is
+## gone, with nobody and nothing touching it, while whoever drives it steers its glow, and fades in where
+## the glow is. Numbers only: a relic's use names one for its wearer (`VanishUse`), a wizard or an enemy.
+## The body's `FadeAway` (gameplay/actor/fade_away.gd) runs it.
 
 ## Seconds it takes to fade out. It stands, casts nothing and can still be hit.
-@export var out_seconds: float = 0.6
-## Seconds it is gone, the glow standing where it will appear.
-@export var glow_seconds: float = 0.8
+@export var out_seconds: float = 0.2
+## Seconds it is gone, its glow steered.
+@export var glow_seconds: float = 1.0
 ## Seconds it takes to fade back in. It is there from the first of them: it can be hit and touched.
-@export var in_seconds: float = 0.4
-## The least seconds from the end of one to the start of the next, and from its first step in play to
-## its first.
-@export var every: float = 8.0
-## The least pixels from where it appears to every wizard, as the place is picked (when the glow
-## starts to show).
-@export var clearance: float = 96.0
-## Seconds from when it is back whole in which it still casts nothing (it walks).
-@export var quiet_seconds: float = 0.8
+@export var in_seconds: float = 0.25
+## Pixels a second the glow goes, steered at full tilt.
+@export var steer_speed: float = 220.0
 
 ## The shortest a stage may be: long enough that no look of it is ever one jump.
 const LEAST_SECONDS: float = 0.1
+
+
+## How far the glow can go, in pixels.
+func reach() -> float:
+	return glow_seconds * steer_speed
+
+
+## The seconds it takes in all.
+func takes() -> float:
+	return out_seconds + glow_seconds + in_seconds
 
 
 ## What is wrong with it, one line each (empty when it is fine).
@@ -30,7 +34,6 @@ func problems() -> PackedStringArray:
 	for part: Array in [["out_seconds", out_seconds], ["glow_seconds", glow_seconds], ["in_seconds", in_seconds]]:
 		if not is_finite(part[1]) or part[1] < LEAST_SECONDS:
 			found.append("%s is %s; at least %s." % [part[0], part[1], LEAST_SECONDS])
-	for part: Array in [["every", every], ["clearance", clearance], ["quiet_seconds", quiet_seconds]]:
-		if not is_finite(part[1]) or part[1] < 0.0:
-			found.append("%s is %s; 0 or more." % [part[0], part[1]])
+	if not is_finite(steer_speed) or steer_speed <= 0.0:
+		found.append("steer_speed is %s; above 0, or nobody could steer the glow." % steer_speed)
 	return found

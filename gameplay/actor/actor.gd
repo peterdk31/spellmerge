@@ -395,8 +395,8 @@ var _caster_number: int = -1
 var _components: Array[ActorComponent] = []
 ## A boss's phases (`Phases`), added by the actor when its data has any; null otherwise.
 var phases: Phases = null
-## Its fading out and in again elsewhere (`FadeAway`), added by the actor when its data has any; null
-## otherwise.
+## Its vanishing (`FadeAway`): a wizard's from its scene, an enemy's added by the actor when it wears
+## relics; null otherwise.
 var fade: FadeAway = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
@@ -495,6 +495,8 @@ var fall_left: float = 0.0
 ## How fast a Void Step wearer downed over the void drifts back to the last floor it stood on, in pixels
 ## a second (`move`; the owner, 2026-12-09: "Drift to the last stepped ground").
 const VOID_DRIFT_SPEED: float = 60.0
+## The seconds of its hover left under which an AI plans its ways as on its feet (`hovers_on`).
+const HOVER_AHEAD: float = 1.0
 var fell_by: int = ActorsScript.NONE
 ## Its last ground: where it last stood with no hole within `HoleRules.GROUND_MARGIN` of its circle,
 ## and whether it has stood on any since it was placed.
@@ -1383,7 +1385,10 @@ func move(delta: float) -> void:
 	# In the air (a jump) it slides on the walls alone: it crosses what lies on the floor, a prop's
 	# ground and the holes, and its ground is looked at again once it has landed.
 	# So does one gliding (`Mover.glide_to`): it comes to its place past props and over holes.
-	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding
+	# And one coming down off a prop its hover ended over (`Mover.settling`): whatever lies past its edge.
+	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling
+	# One that hovers crosses what lies on the floor however it is moved, and falls into nothing.
+	var held_up: bool = hovers()
 	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
 	var void_walk: bool = mover.walks_void
 	if flying and grid != null:
@@ -1394,7 +1399,7 @@ func move(delta: float) -> void:
 		# sim-native SN1, perf plan C2). Whether it passes mouths is only asked where the room has some:
 		# the walk minds it only there.
 		var radius: float = wall_radius()
-		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN, void_walk, mover.hovers)
+		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN, void_walk, held_up)
 		to = Vector2(walked.x, walked.y)
 		found = int(walked.z)
 		walked_room = int(walked.w)
@@ -1405,12 +1410,18 @@ func move(delta: float) -> void:
 		mover.held_up(motion, to - from)
 		velocity = (to - from) / delta
 	# Over the void, or a room's hole, which the wearer walks as the void (the owner, 2026-12-09).
-	var over_void: bool = (void_walk or mover.on_void) and grid != null and (grid.is_void(to) or grid.is_hole(to))
+	# A hover holds it over a hole without the void's walk, never over the void.
+	var over_void: bool = (void_walk or mover.on_void) and grid != null and (grid.is_void(to) or (grid.is_outside(to) if held_up and not void_walk else grid.is_hole(to)))
 	if void_walk and not over_void and not flying and grid != null:
 		mover.last_ground = to
 		mover.has_last_ground = true
 	if holes and not flying and not over_void:
-		_check_ground(crossed, found)
+		if not held_up:
+			_check_ground(crossed, found)
+		elif not grid.touches_hole(to, wall_radius() + HoleRules.GROUND_MARGIN) and not grid.over_ground(to, wall_radius()):
+			# Over ground it could stand on: its last, should it fall.
+			ground = to
+			has_ground = true
 	if over_void and not flying and not void_walk:
 		_off_void()
 	elif over_void and void_walk and is_downed() and mover.has_last_ground and fall_left <= 0.0:
@@ -1422,7 +1433,7 @@ func move(delta: float) -> void:
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
 	# In the air it is still over the void until it lands, walker or not (`_off_void` there).
 	mover.on_void = over_void and (void_walk or flying)
-	if mover.hovers and grid != null:
+	if held_up and grid != null:
 		mover.over_props = grid.over_ground(place(), wall_radius())
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
@@ -1515,6 +1526,9 @@ func returns_from_falls() -> bool:
 
 ## It falls now (see the class doc): whom to put it down to, its moves ended where it is, still.
 func _fall() -> void:
+	if fade != null:
+		# Gone (its hover ended under its glow), it is back, and falls.
+		fade.end_here()
 	fell_by = combat.fall_blame(self) if combat != null else ActorsScript.NONE
 	fall_left = HoleRules.FALL_SECONDS
 	velocity = Vector2.ZERO
@@ -1630,14 +1644,25 @@ func is_gone() -> bool:
 	return fade != null and fade.is_gone()
 
 
+## True while a daze or a freeze holds it still.
+func is_held() -> bool:
+	return combat != null and combat.own_pace(self, id) <= 0.0
+
+
 ## True while nothing reaches it and it reaches nothing: in the air, or gone.
 func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
 
 
-## True while it may cast nothing, whoever drives it: all through a fade, and its quiet after.
+## True while it stands in play where it is: not down, falling or spawning in, and not gone. What
+## whoever lets a body take, open, enter, revive or press something by where it stands asks.
+func is_present() -> bool:
+	return not is_down() and not is_gone()
+
+
+## True while it may cast nothing, whoever drives it: all through a vanish.
 func holds_casts() -> bool:
-	return fade != null and fade.holds_casts()
+	return fade != null and fade.is_fading()
 
 
 ## How high it is drawn now (pixels; 0 on the floor): its jump's arc (`AirRules`). For looks only.
@@ -1702,9 +1727,23 @@ func _touch() -> void:
 			other.touched.emit(id)
 
 
-## Whether it hovers over the ground of bodies that cannot move (`Mover.hovers`).
+## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed.
 func hovers() -> bool:
-	return mover != null and mover.hovers
+	return mover != null and mover.is_held_up() and not is_downed()
+
+
+## Whether it will still hover HOVER_AHEAD seconds on: what an AI goes by as it plans a way over a pit
+## (one whose hover is about to end plans as on its feet).
+func hovers_on(seconds: float = 0.0) -> bool:
+	return hovers() and (mover.hover_worn or mover.hover_left > seconds + HOVER_AHEAD)
+
+
+## Whether it would fall if it came down with its feet at `point` (a hop, a dash's end: an AI asks): over
+## a hole, or for one that hovers on only over the void round the room.
+func would_fall_at(point: Vector2, seconds: float = 0.0) -> bool:
+	if projectiles == null:
+		return false
+	return projectiles.grid().is_outside(point) if hovers_on(seconds) else projectiles.grid().is_hole(point)
 
 
 ## The radius of the body against the walls: its footprint's circle (`Footprint.radius`).
@@ -2263,6 +2302,9 @@ func _find_components() -> void:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
 			state_triggers = _first(state_triggers, child) as PropStateTriggers
+		elif child is FadeAway:
+			# A wizard's (its scene's); an enemy's is added by its data (`_apply_data`).
+			fade = _first(fade, child) as FadeAway
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2299,7 +2341,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, inventory, state_triggers]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2326,7 +2368,6 @@ func _apply_data() -> void:
 		health.max_health = _full_health()
 	if mover != null:
 		mover.speed = data.move_speed
-		mover.hovers = data.hovers
 	if contact != null:
 		contact.damage = data.contact_damage
 	if data.size > 0.0 and not is_equal_approx(data.size, 1.0):
@@ -2334,7 +2375,7 @@ func _apply_data() -> void:
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
 		_add_component(phases, "Phases")
-	if data.fades() and fade == null:
+	if not data.relics.is_empty() and fade == null:
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
 	if is_elite() and _elite_look() == null:

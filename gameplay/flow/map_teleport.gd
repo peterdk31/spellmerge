@@ -100,6 +100,8 @@ static func why_not(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap
 		return WHY_NONE
 	if wizard.is_down() or wizard.is_leaving() or wizard.is_dying():
 		return WHY_DOWN
+	if wizard.is_gone():
+		return WHY_NONE
 	if driven != wizard:
 		return WHY_DRIVING
 	if wizard.room >= 0 and not may_go(wizard, driven, life, map):
@@ -186,6 +188,9 @@ func go(seat: int, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap,
 ## arrival, from the map or a secret rune (`SecretRunes`).
 static func arrive(seat: int, wizard: Actor, at: Vector2, bus: EventBus) -> void:
 	var from: Vector2 = wizard.local_place()
+	if wizard.fade != null:
+		# It stands whole where it arrives, and vanishes no more.
+		wizard.fade.drop()
 	wizard.set_local_place(at)
 	wizard.velocity = Vector2.ZERO
 	wizard.find_room()

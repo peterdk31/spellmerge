@@ -161,7 +161,7 @@ func step(delta: float) -> void:
 	for seat in SEATS:
 		var found: int = NONE
 		var body: Actor = _holder(actors.actor_of_seat(seat)) if actors != null else null
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			_walk_over(body)
 			var at: int = PickupRule.nearest(_rows, body.place())
 			if at >= 0:
@@ -193,7 +193,7 @@ func take(actor: int, item: int) -> Take:
 	if at < 0:
 		return Take.GONE
 	var body: Actor = _holder(actor)
-	if body == null or body.is_down():
+	if body == null or not body.is_present():
 		return Take.NO_HOLDER
 	var row: GroundItem = _rows[at]
 	if not PickupRule.in_reach(body.place(), row.at):

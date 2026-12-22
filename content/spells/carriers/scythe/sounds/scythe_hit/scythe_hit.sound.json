@@ -1,48 +1,67 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.16,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 529
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 700,
-				"q": 0.6,
-				"to": 300
-			},
-			"length": 0.11,
-			"gain": -4,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 130,
-				"to": 95
-			},
-			"length": 0.08,
-			"gain": -8,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 1.8
-			}
-		}
-	],
-	"notes": "A scythe's blade striking: a quick slicing hiss (low noise 700 to 300 Hz, a sharper attack than a swing's) with a firm low bump. It sits 6 dB under the family's level (gain -6): a spin strikes everyone round it at once, so this keeps it a soft patter under the casts.",
-	"gain": -6,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 704
+ },
+ "layers": [
+  {
+   "source": "impact",
+   "weight": 0.45,
+   "sharp": 0.5,
+   "size": 0.95
+  },
+  {
+   "name": "reaping",
+   "source": "breaks",
+   "pitch": {
+    "from": 300,
+    "to": 1100
+   },
+   "count": 40,
+   "over": 0.12,
+   "bunch": 1.5,
+   "even": 2.2,
+   "sharp": 0.4,
+   "start": 0.014,
+   "gain": -9,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 1700,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "iron",
+   "source": "body",
+   "material": "iron",
+   "pitch": 230,
+   "hardness": 0.55,
+   "ring": 0.2,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.24,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 40
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Scythe reaps: it goes in heavy and draws on through, a tenth of a second of stalks and cloth giving way; old iron in it."
 }

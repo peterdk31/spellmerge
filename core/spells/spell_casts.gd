@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_last_infused", &"_cast_count", &"_pour_until", &"_cast_turn", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_last_infused", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -34,6 +34,7 @@ var _last_infused: Array[CompiledSpell]
 var _cast_count: PackedInt32Array
 var _pour_until: PackedFloat64Array
 var _cast_turn: PackedFloat32Array
+var _cast_back: PackedByteArray
 var _walk_turn: PackedFloat32Array
 var _aim_origin: PackedVector2Array
 var _aim_dir: PackedVector2Array
@@ -186,7 +187,8 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 		rt._leaving_from = outer_from
 		rt._leaving_way = outer_way
 	_job_launches._scatter_from(hash(Vector3i(actor, staff, _cast_count[index])))
-	_cast_turn[index] = fposmod(float(_cast_count[index]) * SpellLimits.RING_STEP, 1.0)
+	_cast_turn[index] = SpellLaunches.nova_share(_cast_count[index])
+	_cast_back[index] = 1 if Orbit.turns_back(compiled.staff, _cast_count[index]) else 0
 	# The live carriers listed before this cast's own join: only they hear it (L3).
 	var heard: int = rt._lc_count
 	# Its staff may cast again `delay` on: a staff animation its carriers start plays faster to be
@@ -680,6 +682,7 @@ func _reset_caster(caster: int) -> void:
 		_cast_count[index] = 0
 		_pour_until[index] = -1.0
 		_cast_turn[index] = 0.0
+		_cast_back[index] = 0
 		_hold_mana[index] = 0.0
 		_last_carrier_card[index] = &""
 	rt._moves.reset_actor(caster)

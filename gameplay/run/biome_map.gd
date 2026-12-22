@@ -96,6 +96,10 @@ var room_needs: Array[StringName] = []
 ## number in the world, 0 the start biome) and each bridge's mark (JOIN_*).
 var room_biomes: PackedByteArray = PackedByteArray()
 var bridge_joins: PackedByteArray = PackedByteArray()
+## A world's map's biomes' ids, by biome number, its pockets' too (`MapRules.biome`; `biome_id_of`):
+## the biome a room stands in, which a borrowed room's template does not say (`MapRules.borrows`).
+## Empty in a biome's own map (`biome`).
+var biome_ids: Array[StringName] = []
 ## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
 ## by the run area as it plays the world; empty: none, every biome at 1).
 var world_steps: PackedFloat32Array = PackedFloat32Array()
@@ -267,6 +271,12 @@ func biome_of(room: int) -> int:
 	return room_biomes[room] if room >= 0 and room < room_biomes.size() else 0
 
 
+## The id of the biome room `room` stands in (`MapRules.biome`; a borrowed room's is the borrower's).
+func biome_id_of(room: int) -> StringName:
+	var at: int = biome_of(room)
+	return biome_ids[at] if at < biome_ids.size() else biome
+
+
 ## The world-wide number of biome `of_biome`'s first room (its room `r` is this plus `r`); its room
 ## count past the last (`rooms()`).
 func first_room(of_biome: int) -> int:
@@ -374,7 +384,7 @@ func way_distances(goal: int) -> PackedInt32Array:
 
 ## True when `other` is the same map, row for row.
 func same_as(other: BiomeMap) -> bool:
-	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs and room_biomes == other.room_biomes and bridge_joins == other.bridge_joins and pocket_first == other.pocket_first and pocket_sources == other.pocket_sources and pocket_hosts == other.pocket_hosts and pocket_lifts == other.pocket_lifts
+	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs and room_biomes == other.room_biomes and bridge_joins == other.bridge_joins and biome_ids == other.biome_ids and pocket_first == other.pocket_first and pocket_sources == other.pocket_sources and pocket_hosts == other.pocket_hosts and pocket_lifts == other.pocket_lifts
 
 
 ## A copy, row for row.
@@ -402,6 +412,7 @@ func copy() -> BiomeMap:
 	out.room_needs = room_needs.duplicate()
 	out.room_biomes = room_biomes.duplicate()
 	out.bridge_joins = bridge_joins.duplicate()
+	out.biome_ids = biome_ids.duplicate()
 	out.world_steps = world_steps.duplicate()
 	out.pocket_first = pocket_first
 	out.pocket_sources = pocket_sources.duplicate()

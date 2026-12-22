@@ -27,6 +27,11 @@ extends Sprite2D
 ##   died; 0 stays where it fell, 2 flies twice as far).
 ## - `carries_face`: the actor's `Face` rides this part (the look moves the face's `body_offset`
 ##   with it).
+## - `bob`: pixels it floats up and down, `bob_rate` times a second, whatever the body does.
+## - `phase`: how far behind the others its sway and its bob run (turns, 0 to 1), so pieces that float
+##   side by side do not move as one.
+## - `slump`, `slump_turn`: pixels it sinks and degrees it turns while the body is dazed (a full
+##   stagger meter), eased in and out.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
 ##   (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION); missing or below 0: frame 0. A few drawn
 ##   frames for the extreme poses (a wind-up, a wall hit).
@@ -43,6 +48,11 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_range(0.0, 0.6, 0.01) var squash: float = 0.0
 @export var sway: float = 0.0
 @export var sway_rate: float = 0.5
+@export var bob: float = 0.0
+@export var bob_rate: float = 0.3
+@export_range(0.0, 1.0, 0.01) var phase: float = 0.0
+@export var slump: float = 0.0
+@export var slump_turn: float = 0.0
 @export var tap: float = 0.0
 @export var taps: int = 2
 @export var tap_every: float = 1.5
@@ -115,13 +125,29 @@ func tap_lift(seconds: float) -> float:
 	return absf(sin(into / TAP_TIME * PI))
 
 
+## True for a part that shows its body's wind-up itself (a body of light gathering its glow): the look
+## leaves out the flash it lays over the whole body (`CreatureLook.TELEGRAPH_COLOR`).
+func shows_windup() -> bool:
+	return false
+
+
+## What this part leaves when its body dies in place of a flying copy of its art (`PartLeaving`; null:
+## the copy, `gameplay/feel/remnants.gd`). A new node, its caller's to add, step and free.
+func depart() -> PartLeaving:
+	return null
+
+
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
 	var degrees: float = lean * body.drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
-	degrees += sway * (1.0 - body.going) * sin(body.time * TAU * sway_rate)
+	degrees += sway * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
+	degrees += slump_turn * body.daze
 	var at: Vector2 = -body.drive * lag
+	at.y += slump * body.daze
+	if bob != 0.0:
+		at.y += bob * sin((body.time * bob_rate - phase) * TAU)
 	if tap > 0.0 and taps > 0 and tap_every > 0.0 and body.pose == BodyPose.Pose.IDLE:
 		at.y -= tap * (1.0 - body.going) * tap_lift(body.time)
 	var stretch: Vector2 = Vector2(1.0 + squash * body.going, 1.0 - squash * body.going)

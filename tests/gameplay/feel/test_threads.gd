@@ -107,6 +107,28 @@ func test_a_snapping_thread_does_not_follow_a_new_body_under_the_old_id() -> voi
 	check(_threads.point_of(one.id, 1.0).distance_to(end) < 1.0, "it stays where it was")
 
 
+## A body that fades away to elsewhere takes its thread along: it is not seen as its end jumps.
+func test_it_fades_with_a_body_that_fades_away_to_elsewhere() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	boss.fade = FadeAway.new()
+	boss.add_child(boss.fade)
+	boss.fade.move = FadeMove.new()
+	one.tie(boss.id, &"fire")
+	_run(60)
+	boss.fade.stage = FadeAway.Stage.OUT
+	boss.fade.left = boss.fade.move.out_seconds * 0.5
+	_run(1)
+	check_equal(_threads.shown_of(one.id), 0.5, "as clear as its body")
+	boss.fade.stage = FadeAway.Stage.GONE
+	boss.set_place(Vector2(400.0, 50.0))
+	_run(1)
+	check_equal([_threads.count, _threads.shown_of(one.id)], [1, 0.0], "unseen while it is gone")
+	boss.fade.stage = FadeAway.Stage.NONE
+	_run(1)
+	check_equal(_threads.shown_of(one.id), 1.0, "whole with it again, not grown anew")
+
+
 func test_it_goes_as_a_body_leaves_play_and_with_the_room() -> void:
 	var boss: Actor = _imp(Vector2(100.0, 50.0))
 	var one: Actor = _imp(Vector2(0.0, 0.0))

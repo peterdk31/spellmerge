@@ -15,6 +15,8 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Staffs:** `StaffCards` sub-resources of its `.tres`, never files in `content/wizard/staffs/`. Each `StaffBase` has `slots`, `wind_up` (the telegraph), `cooldown` (up to 30 s), `first_wait`, its mana, and player card ids in slot order. Moment cues: `wind_cue`, `move_cue`, `cast_cue`, `wall_cue`.
 - **Moves** are its cards': a dash's pass is its hurt shape × `radius_mult`, never × `spell_scale`; keep it inside the body's art.
 - **Profile:** `profile`, an `AIProfile` sub-resource (never in `content/enemies/profiles/`): `aim_lock`, `turns`. Running up for a long move and walking round props are the AI's.
+- **Hovering** (any enemy): `hovers = true`. The body floats: walking or pushed it passes over props' ground, never over a wall or a hole; its shots, being hit and its touch are as any body's. Its AI knows, and it is drawn floating over what it passes, its shadow on the floor.
+- **Fading elsewhere** (any enemy): `fade` in a `profile` (a phase's profile gives its own, or none), a `FadeMove` (core/base/fade_move.gd): `out_seconds` (fading, still hit), `glow_seconds` (gone, a glow where it will appear), `in_seconds`, `every` (the least time between two, and before the first), `clearance` (the least pixels from every wizard, as the place is picked), `quiet_seconds` (walking but casting nothing after). Its AI makes it between two casts, never in one. With no free place it stays. While it is gone nothing reaches it, and what is on it stands still. The rules: gameplay/actor/README.md, "Fading elsewhere".
 - **Phases:** `phases`, `EnemyPhase`: a condition (`health_below` or `after_seconds`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
 - **Waiting:** the next phase waits, whatever its condition, while adds hold the boss and while the daze its phase asked for lasts, so a held phase between two others needs no time of its own: give the one after it the same `health_below`.
 - **Clearing the air** (`EnemyPhase.clears_air`): as the phase starts every live spell of the boss ends quietly (bolts, beams, totems, a cast winding up) and its earlier phases' adds crumble (but those that `stay`). A wizard's spells, and a bolt a wizard turned back, stay.
@@ -37,7 +39,9 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 
 ### Its look
 
-A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. On death the parts fly apart (gameplay/feel/remnants.gd). All of it is drawn only. A one-sprite boss still works.
+A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `bob`, `phase`, `slump`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. On death the parts fly apart (gameplay/feel/remnants.gd). All of it is drawn only. A one-sprite boss still works.
+
+**A body of light** (a ghost, a flame): a `SpiritBody` part whose `material` is a `.gdshader` in the boss's own folder, which hears what the body does (hovering, winding up, a beam out, ghost form in a phase change, dazed, hurt, faded away, dying) by the uniforms of gameplay/actor/spirit_body.gd, all eased; its pieces are the `BodyPart`s under it, and a `BodyLamp` lights the ground. Its shader is warmed by itself. docs/STYLE.md, "A body of light", says how it is drawn; the Last Mourner's is the example. `tests/screenshots/shot_spirit_bodies.gd` films every state of every such boss (`-- --clip`).
 
 Reviewed in play: `tests/screenshots/shot_boss_looks.gd` films every boss's poses (`boss_<id>_<clip>`, `boss_<id>_sheet`): `ci/build/build.sh --quick --screenshots` with `SHOTS_ONLY=shot_boss_looks`.
 
@@ -47,7 +51,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Contract
 
-- A boss is one folder, `content/bosses/<id>/`: its `.tres` (staffs, profiles, phase looks as sub-resources), `.tscn`, sprites, `assets.json` and its own test `test_<id>.gd`. `EnemyBase.problems()` must be empty.
+- A boss is one folder, `content/bosses/<id>/`: its `.tres` (staffs, profiles, phase looks as sub-resources), `.tscn`, sprites, a body of light's `.gdshader`, `assets.json` and its own test `test_<id>.gd`. `EnemyBase.problems()` must be empty.
 - Each phase changes behaviour clearly; every attack has a visible telegraph (`wind_up` and the cast's lane). Never hit without warning.
 - Targeting considers every player (seats 0–3); a downed player can be revived; the fight never waits for anyone.
 - Use pools and the projectile manager; respect the projectile cap. Communicate only through `core/` events. Original names and art only.

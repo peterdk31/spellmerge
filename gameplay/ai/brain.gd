@@ -484,6 +484,8 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_decide_now = true
 			if _decide_left <= 0.0 or _decide_now:
 				_perceive()
+				if _fade_away():
+					return
 				_decide()
 			_chase(intent)
 		State.WINDUP:
@@ -537,6 +539,17 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_keep_leash(intent)
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
+
+
+## Its profile's fade (`AIProfile.fade`, graveyard GY13), when the body it drives may make it now: it
+## has a target and no cast of its is under way (`Caster.is_casting`). Returns whether it started.
+func _fade_away() -> bool:
+	if profile.fade == null or actor.fade == null or target == null or not actor.fade.ready_for(profile.fade):
+		return false
+	if (actor.caster != null and actor.caster.is_casting()) or not actor.fade.start(profile.fade):
+		return false
+	_clear_plan()
+	return true
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
@@ -988,7 +1001,7 @@ static func health_of(body: Actor) -> float:
 func cover_from_target() -> Vector2:
 	if actor == null or target == null:
 		return Vector2.ZERO
-	return AISight.cover(actor.projectiles, actor.place(), Actor.place_of(target), COVER_PROBE)
+	return AISight.cover(actor.projectiles, actor.place(), Actor.place_of(target), COVER_PROBE, actor.hovers())
 
 
 ## Behaviours ask: how keen the team leaves it to start an attack now (1: as keen as it is; less
@@ -1026,7 +1039,7 @@ func slot_way() -> Vector2:
 func run_here(sense: CastSense) -> float:
 	if target == null or sense == null:
 		return 0.0
-	return AISight.run_along(actor.projectiles, actor.place(), to_target, sense.move_reach, actor.wall_radius())
+	return AISight.run_along(actor.projectiles, actor.place(), to_target, sense.move_reach, actor.wall_radius(), actor.hovers())
 
 
 ## Behaviours ask: where to stand to run a move of `sense` at the target the longest way (a wall's
@@ -1036,10 +1049,10 @@ func run_up(sense: CastSense) -> Vector3:
 	if target == null or sense == null:
 		return Vector3(0.0, 0.0, -1.0)
 	var radius: float = actor.wall_radius()
-	var spot: Vector2 = AISight.run_up_spot(actor.projectiles, actor.place(), Actor.place_of(target), sense.move_reach, radius)
+	var spot: Vector2 = AISight.run_up_spot(actor.projectiles, actor.place(), Actor.place_of(target), sense.move_reach, radius, actor.hovers())
 	if spot == Vector2.INF:
 		return Vector3(0.0, 0.0, -1.0)
-	var run: float = AISight.run_along(actor.projectiles, spot, Actor.place_of(target) - spot, sense.move_reach, radius)
+	var run: float = AISight.run_along(actor.projectiles, spot, Actor.place_of(target) - spot, sense.move_reach, radius, actor.hovers())
 	return Vector3(spot.x, spot.y, run)
 
 
@@ -1091,7 +1104,7 @@ func reposition() -> void:
 	plan_way = Vector2.ZERO
 	if target != null:
 		var width: float = _fire_width()
-		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width))
+		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width), actor.hovers())
 	if plan_way == Vector2.ZERO:
 		walk_round(_walk_goal())
 	state = State.REPOSITION
@@ -1105,7 +1118,7 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying()
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_gone()
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -1142,7 +1155,7 @@ func _perceive() -> void:
 		distance = to_target.length()
 		ground_clear = _ground_clear_now()
 		# A hole is no wall to a shot (HR-H2): the line of fire minds only a blocking body's ground.
-		line_clear = (ground_clear or _ground_clear_now(false)) and _line_clear()
+		line_clear = ((ground_clear and not actor.hovers()) or _ground_clear_now(false)) and _line_clear()
 		_note_attack()
 		if _skip_stuck():
 			# A staff moved on: what it casts now, and the band that gives.
@@ -1202,7 +1215,7 @@ func _perceive_harm() -> void:
 				continue
 			var middle: Vector2 = sight.world_middle(cell)
 			var far: float = middle.distance_squared_to(at)
-			if far < best and AISight.stand_clear(actor.projectiles, middle, radius) and AISight.walk_clear(actor.projectiles, at, middle):
+			if far < best and AISight.stand_clear(actor.projectiles, middle, radius, actor.hovers()) and AISight.walk_clear(actor.projectiles, at, middle, actor.hovers()):
 				best = far
 				harm_exit = middle
 
@@ -1367,9 +1380,9 @@ func _steer() -> void:
 	if plan_urgent or target == null or actor.projectiles == null:
 		return
 	var goal: Vector2 = Vector2.INF
-	if plan_move == Move.TOWARD and (not ground_clear or not AISight.walk_clear(actor.projectiles, actor.place(), _walk_goal())):
+	if plan_move == Move.TOWARD and (not ground_clear or not AISight.walk_clear(actor.projectiles, actor.place(), _walk_goal(), actor.hovers())):
 		goal = _walk_goal()
-	elif plan_move == Move.POINT and not AISight.walk_clear(actor.projectiles, actor.place(), plan_point):
+	elif plan_move == Move.POINT and not AISight.walk_clear(actor.projectiles, actor.place(), plan_point, actor.hovers()):
 		goal = plan_point
 	if goal == Vector2.INF:
 		return
@@ -1387,7 +1400,7 @@ func walk_round(goal: Vector2) -> void:
 		var count: int = 0
 		if _hazard_any:
 			count = actor.projectiles.hazards_hurting_in(actor, _hazards, AIWays.hazard_area(actor.projectiles, from, goal, actor.wall_radius(), _hazard_round, actor.body_offset))
-		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, count, _hazard_round, actor.body_offset)
+		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, count, _hazard_round, actor.body_offset, actor.hovers())
 		_way_goal = goal
 		if _way_via == Vector2.INF:
 			_way_missed_at = clock
@@ -1396,7 +1409,7 @@ func walk_round(goal: Vector2) -> void:
 		plan_way = (plan_via - from).normalized()
 	else:
 		plan_via = Vector2.INF
-		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE)
+		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE, actor.hovers())
 
 
 ## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: `goal` is near the
@@ -1415,7 +1428,7 @@ func _way_serves(from: Vector2, goal: Vector2) -> bool:
 	if _hazard_any and AISight.hazard_along_near(actor.projectiles, actor, _hazards, from + actor.body_offset, _way_via + actor.body_offset, maxf(actor.wall_radius(), _hazard_round)):
 		# A hazard has come to lie across it since: looked for again, round it.
 		return false
-	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
+	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius(), actor.hovers())
 
 
 ## The walk of a WAY plan this step: at its way's point while it is farther than VIA_NEAR, else its way.
@@ -1650,7 +1663,7 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 		if score <= best_score or not _clear_of_harm(sight, at, other):
 			continue
 		var end: Vector2 = at + other * HARM_PROBE
-		if AISight.line_clear(actor.projectiles, at, end) and AISight.stand_clear(actor.projectiles, end, actor.wall_radius()):
+		if AISight.line_clear(actor.projectiles, at, end) and AISight.stand_clear(actor.projectiles, end, actor.wall_radius(), actor.hovers()):
 			best_score = score
 			best = other
 	if best == Vector2.ZERO:
@@ -1693,9 +1706,10 @@ func _steer_off_keep_outs(intent: ActorIntent) -> void:
 ## the module is loaded (the owner, 2026-12-17: `ShotKernel.keep_out_steer`, native/src/hazards_near.cpp,
 ## the whole probe in one call: the wells' and hazards' questions and the walks' wall tests of the up
 ## to ten ways it tries); else, or when it refuses (the hazard grid not built this step), the GDScript.
+## A body that hovers always asks the GDScript: the kernel's walks mind a prop's ground.
 func _keep_out_answer(move: Vector2) -> Vector3:
 	var kernel: Object = actor.projectiles.hazard_kernel()
-	if kernel != null:
+	if kernel != null and not actor.hovers():
 		var answer: Vector3 = _cpp_keep_out_answer(kernel, move)
 		if int(answer.z) != KEEP_REFUSED:
 			return answer
@@ -1733,7 +1747,7 @@ func _gd_keep_out_answer(move: Vector2) -> Vector3:
 			score += HARM_SIDE_KEEP
 		if score <= best_score or _kept_out_along(middle, middle + other * HARM_PROBE, radius):
 			continue
-		if AISight.walk_clear(projectiles, feet, feet + other * HARM_PROBE):
+		if AISight.walk_clear(projectiles, feet, feet + other * HARM_PROBE, actor.hovers()):
 			best_score = score
 			best = other
 	if best == Vector2.ZERO:
@@ -1771,13 +1785,13 @@ func _kept_out_along(from: Vector2, to: Vector2, radius: float) -> bool:
 ## HARM_PROBE that way from `feet` is clear, else the clear one of the eight ways nearest it (the
 ## first in `AISight.DIRECTIONS` on a tie), else `out`.
 func _keep_way(out: Vector2, feet: Vector2) -> Vector2:
-	if AISight.walk_clear(actor.projectiles, feet, feet + out * HARM_PROBE):
+	if AISight.walk_clear(actor.projectiles, feet, feet + out * HARM_PROBE, actor.hovers()):
 		return out
 	var best: Vector2 = out
 	var best_score: float = 0.0
 	for other: Vector2 in AISight.DIRECTIONS:
 		var score: float = other.dot(out)
-		if score > best_score and AISight.walk_clear(actor.projectiles, feet, feet + other * HARM_PROBE):
+		if score > best_score and AISight.walk_clear(actor.projectiles, feet, feet + other * HARM_PROBE, actor.hovers()):
 			best_score = score
 			best = other
 	return best
@@ -2052,7 +2066,7 @@ func _ground_clear_now(holes: bool = true) -> bool:
 	if goal.distance_squared_to(actor.place()) <= 1.0:
 		return true
 	if holes:
-		return AISight.feet_clear(actor.projectiles, actor.place(), goal)
+		return AISight.feet_clear(actor.projectiles, actor.place(), goal, actor.hovers())
 	return AISight.ground_clear(actor.projectiles, actor.place(), goal)
 
 
@@ -2171,13 +2185,13 @@ static func _is_shunned(node: Node2D) -> bool:
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down
-## actor, one that is dying and one out of the world (a totem that ended) are no targets.
+## actor, one that is dying, one that has faded out (`FadeAway`) and one out of the world (a totem that ended) are no targets.
 static func can_target(node: Variant) -> bool:
 	if TreeLater.is_gone(node):
 		return false
 	if node is Actor:
 		var other: Actor = node as Actor
-		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying()
+		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying() and not other.is_gone()
 	return not (node.has_method("is_downed") and node.is_downed())
 
 

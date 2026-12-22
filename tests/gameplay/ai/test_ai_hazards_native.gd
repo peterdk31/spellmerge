@@ -459,6 +459,25 @@ func test_the_keep_out_probe_in_fights_answers_the_same_in_cpp_and_gdscript() ->
 ## spots (in pools and walls' rows, in wells, between them, by walls), every move and side, ties
 ## (moves exactly between two ways, sides that tie two ways' scores) among them; then a stale grid:
 ## refused, then answered once the GDScript has built it.
+## A hovering body's way out of a well goes over a prop's ground (graveyard GY13): its brain asks the
+## GDScript, which knows it hovers, with the kernel loaded too.
+func test_a_hovering_body_keeps_out_over_a_prop() -> void:
+	var fx := Fixture.new(root, 1)
+	fx.projectiles.set_bounds(BOUNDS)
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(20.0, 0.0))
+	_run(fx, imp, 1)
+	var brain: AIBrain = Fixture.ai(imp).brain
+	fx.projectiles.grid().set_footprint(200, Vector2(52.0, 0.0), Vector2(32.0, 20.0), 0.0)
+	fx.projectiles.open_well(Vector2(0.0, 0.0) + imp.body_offset, 10.0, 90.0, 1.0, 1.0)
+	brain._look_hazards()
+	var on_foot: Vector3 = brain._keep_out_answer(Vector2.ZERO)
+	check(int(on_foot.z) == AIBrain.KEEP_WALK_OUT and on_foot.x < 0.9, "on foot the stone is in the way: %s" % on_foot)
+	imp.mover.hovers = true
+	var over: Vector3 = brain._keep_out_answer(Vector2.ZERO)
+	check(int(over.z) == AIBrain.KEEP_WALK_OUT and over.x > 0.99, "hovering it goes straight over: %s" % over)
+	fx.free_all()
+
+
 func test_the_keep_out_probe_put_by_hand_answers_the_same_in_cpp_and_gdscript() -> void:
 	if not _native_loaded():
 		return

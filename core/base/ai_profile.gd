@@ -61,6 +61,11 @@ extends Resource
 ## nothing calls it away (gameplay/ai/behaviours/keep_by.gd). 0: it keeps by nobody (every enemy).
 @export_range(0.0, 1000.0) var leash: float = 0.0
 
+## Its fade (graveyard GY13, `FadeMove`: it fades out and in again elsewhere), made between two casts
+## as soon as it may (`FadeMove.every`) while it has a target; null: none. A phase's profile gives its
+## own, or none.
+@export var fade: FadeMove = null
+
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
 

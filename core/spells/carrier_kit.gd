@@ -231,9 +231,22 @@ func on_floor(spell: CompiledSpell, point: Vector2) -> Vector2:
 
 
 ## Orbit: how fast a beam of `spell` goes round its caster, in radians a second (0 for one that
-## does not circle; core/spells/orbit.gd).
+## does not circle; core/spells/orbit.gd), one way or, for a cast that turns back, the other
+## (`orbit_way`).
 func orbit_sweep(spell: CompiledSpell) -> float:
 	return _rt._orbit.sweep_of(spell)
+
+
+## Orbit: which way what the launch tagged `tag` casts goes round: 1, or -1 for a cast that turns back
+## (`Orbit.way_of`).
+func orbit_way(tag: int) -> float:
+	return _rt._orbit.way_of(tag)
+
+
+## The latest cast of `actor`'s staff `staff` turns back (`Orbit.turns_back`).
+func cast_turns_back(actor: int, staff: int) -> bool:
+	var index: int = actor * SpellLimits.STAFFS + staff
+	return actor >= 0 and staff >= 0 and staff < SpellLimits.STAFFS and index < _rt._cast_back.size() and _rt._cast_back[index] != 0
 
 
 ## Orbit: the point the launch being fired by `actor` from `origin` circles (`Orbit.centre_of`).

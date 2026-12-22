@@ -558,6 +558,45 @@ func test_an_add_let_go_over_a_hole_or_in_a_prop_glides_to_the_ground() -> void:
 		await _leave()
 
 
+## A caller that fades away to elsewhere (`FadeAway`, graveyard GY13): its circle goes with its place,
+## the adds sliding over, and an element lent while it is gone is on its staff when it is back.
+func test_a_caller_that_fades_away_keeps_its_circle_and_takes_a_lent_element() -> void:
+	_ring(3)
+	var was: AIProfile = boss_data.profile
+	var move := FadeMove.new()
+	move.clearance = 0.0
+	move.every = 1000.0
+	boss_data.profile = (was if was != null else AIProfile.new()).duplicate() as AIProfile
+	boss_data.profile.fade = move
+	var boss: Actor = _start(1)
+	_begin(boss)
+	_play(2.0)
+	boss.caster.cancel_winds()
+	boss.fade.rested = move.every
+	var from: Vector2 = boss.place()
+	check(boss.fade.start(move), "it fades")
+	var lasts: Dictionary = {}
+	var lent: bool = false
+	for i in 600:
+		for add: Actor in _called():
+			lasts[add.id] = add.place()
+		tick.run(STEP)
+		for add: Actor in _called():
+			# Two that brush past each other on the way push one another a little on top of the slide.
+			check(add.place().distance_to(lasts[add.id]) <= adds.circle_slide * STEP * 2.0, "its adds slide, never jump: %s to %s" % [lasts[add.id], add.place()])
+		if boss.is_gone() and not lent:
+			lent = true
+			check(boss.place().distance_to(from) >= FadeAway.LEAST_WAY, "elsewhere")
+			# On open floor, so no wall holds an add off the circle.
+			boss.set_place(MIDDLE + Vector2(-90.0, 0.0))
+			boss.caster.lend({&"fire": 0})
+	check(lent and not boss.fade.is_fading(), "it was gone and is back")
+	check_equal(_called().size(), 3, "with all its adds")
+	check(_angles(boss)[1] < 1.5, "on their circle round it: %s off" % _angles(boss)[1])
+	check_equal(boss.caster._lent_due, 0, "its staffs took the element")
+	boss_data.profile = was
+
+
 func test_a_possessed_caller_keeps_its_circle_and_a_dead_one_lets_go() -> void:
 	_ring(3)
 	adds.stays = true

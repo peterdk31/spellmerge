@@ -61,6 +61,24 @@ func _init(root: Node, scene: StringName) -> void:
 				for wizard in _fight.players:
 					if Possession.begin(_fight.enemies[0], wizard, POSSESSED_SECONDS) == null:
 						push_error("SimScenes: the possession did not start")
+		&"fading":
+			# Enemies that hover and fade away to elsewhere (graveyard GY13), walls, a hole and a stone.
+			_fight = AIFixture.new(root, 2)
+			_fight.projectiles.set_bounds(Rect2(-100.0, -100.0, 640.0, 480.0))
+			_fight.projectiles.set_walls([Rect2(300.0, -100.0, 32.0, 200.0)] as Array[Rect2])
+			_fight.projectiles.set_holes([Rect2(-100.0, 260.0, 200.0, 120.0)] as Array[Rect2])
+			_fight.projectiles.grid().set_footprint(200, Vector2(200.0, 150.0), Vector2(48.0, 32.0), 0.0)
+			for i in _fight.players.size():
+				_fight.players[i].set_local_place(Vector2(60.0 + 40.0 * i, 40.0))
+			for i in 3:
+				var data: EnemyBase = AIFixture.staffed(FIGHT_STAFFS)
+				data.hovers = true
+				data.profile = AIFixture.exact().duplicate() as AIProfile
+				data.profile.fade = FadeMove.new()
+				data.profile.fade.every = 0.5 + 0.25 * i
+				var body: Actor = _fight.imp(Vector2(160.0 + 40.0 * i, 60.0 * i), data)
+				AIFixture.ai(body).profile = data.profile
+				AIFixture.ai(body).brain.profile = data.profile
 		&"leap":
 			_fight = AIFixture.new(root, 1)
 			var wizard: Actor = _fight.players[0]

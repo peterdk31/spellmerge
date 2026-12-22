@@ -39,6 +39,23 @@ func world_biomes() -> int:
 	return world.held(biomes.size()) if world != null else 1
 
 
+## Every biome whose rooms its maps may be made of, each once, in order: its biomes' and their pockets'
+## (`MapRules.biome`), and those they borrow from (`MapRules.borrows`). What `Registry.run_shapes`
+## makes the shapes of.
+func rooms_biomes() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for rules: MapRules in biomes:
+		for of_rules: MapRules in [rules, rules.pocket_rules if rules != null else null]:
+			if of_rules == null:
+				continue
+			var names: Array[StringName] = of_rules.borrows.duplicate()
+			names.push_front(of_rules.biome)
+			for named: StringName in names:
+				if not found.has(named):
+					found.append(named)
+	return found
+
+
 ## The scale of a room `depth` bridges from the start room of a biome's map of `rules` (connected
 ## biomes CB5), in a run of `players` players: the scaling per depth reaches its end at the rules'
 ## `scale_depth`, and a deeper room keeps it (1 with no `scaling`).

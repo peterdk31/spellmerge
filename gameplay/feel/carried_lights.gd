@@ -8,6 +8,10 @@ extends RefCounted
 ## which the spectacle hands the spell light (`SpellLight.light_carried`). It knows the actors, not
 ## the light's batches; the spell light knows the batches, not the actors.
 ##
+## A body that is no seat's may carry one too, by data: a `BodyLamp` under it (gameplay/actor/
+## body_lamp.gd; a ghost's glow on the grass). They come after the seats' rows, LAMPS at most, and
+## their strength is their body's look's to set.
+##
 ## Smooth (docs/STYLE.md): a light never pops. Each seat's strength eases toward what it should be
 ## (full, dimmer while downed, out as its body falls into a hole, out when its body is gone) over
 ## EASE_SECONDS, at least 3 frames, and a light whose body is gone fades where it last was.
@@ -23,14 +27,18 @@ const CARRIED_REACH: float = 52.0
 const CARRIED_STRENGTH: float = 0.4
 ## How much of it a downed wizard keeps (its staff dims while it waits for a teammate).
 const DOWNED_SHARE: float = 0.5
+## The most lamps of other bodies lit at once.
+const LAMPS: int = 8
 ## A carried light's flicker (a little: a staff's glow, not a flame's).
 const CARRIED_FLICKER: float = 0.08
 ## How long a whole change of strength takes (s): 0.15 is 9 frames at 60 per second.
 const EASE_SECONDS: float = 0.15
+## How long a whole change of a lamp's takes (s): a dead body's glow lingers a moment.
+const LAMP_SECONDS: float = 0.3
 ## Below this strength a light is out (no row).
 const OUT: float = 0.002
 
-## The rows (ActorsScript.SEATS of them, made once) and how many are written this frame. Read only.
+## The rows (ActorsScript.SEATS and LAMPS of them, made once) and how many are written this frame. Read only.
 var rows: PackedFloat32Array = PackedFloat32Array()
 var count: int = 0
 ## The actor carrying each row's light (the body its seat drives; NONE once that body is gone), so
@@ -49,14 +57,37 @@ var out: bool = false
 ## Feel's clock at the last step (-1: none yet), for the ease's time.
 var _last: float = -1.0
 
+## Each lamp's slot: its instance (0: free), the strength asked, its whole and its own now, and what
+## it was last (kept while it fades with its body gone).
+var _lamp_id: PackedInt64Array = PackedInt64Array()
+var _lamp_want: PackedFloat32Array = PackedFloat32Array()
+var _lamp_whole: PackedFloat32Array = PackedFloat32Array()
+var _lamp_strength: PackedFloat32Array = PackedFloat32Array()
+var _lamp_at: PackedVector2Array = PackedVector2Array()
+var _lamp_ground: PackedVector2Array = PackedVector2Array()
+var _lamp_reach: PackedFloat32Array = PackedFloat32Array()
+var _lamp_tint: PackedColorArray = PackedColorArray()
+var _lamp_flicker: PackedFloat32Array = PackedFloat32Array()
+var _lamp_owner: PackedInt32Array = PackedInt32Array()
+
 
 func _init() -> void:
-	rows.resize(ActorsScript.SEATS * SpellLightScript.STRIDE)
+	rows.resize((ActorsScript.SEATS + LAMPS) * SpellLightScript.STRIDE)
 	strength.resize(ActorsScript.SEATS)
-	owners.resize(ActorsScript.SEATS)
+	owners.resize(ActorsScript.SEATS + LAMPS)
 	_at.resize(ActorsScript.SEATS)
 	_ground.resize(ActorsScript.SEATS)
 	_colour.resize(ActorsScript.SEATS)
+	_lamp_id.resize(LAMPS)
+	_lamp_want.resize(LAMPS)
+	_lamp_whole.resize(LAMPS)
+	_lamp_strength.resize(LAMPS)
+	_lamp_at.resize(LAMPS)
+	_lamp_ground.resize(LAMPS)
+	_lamp_reach.resize(LAMPS)
+	_lamp_tint.resize(LAMPS)
+	_lamp_flicker.resize(LAMPS)
+	_lamp_owner.resize(LAMPS)
 
 
 ## Write this frame's rows from `table` (the actor table; null: every light fades) at Feel's clock
@@ -75,7 +106,7 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		if body != null and not out:
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var row: BodyView = body.seen
-			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share())
+			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share()) * row.fade_shown()
 			# The staff's tip is the row's (its last tick); it is carried where the body is drawn. The
 			# ground is an offset from the tip, the same either way.
 			_at[seat] = row.muzzle_position() + row.place_seen() - body.global_position
@@ -92,6 +123,46 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		SpellLightScript.write_spot_row(rows, count, _at[seat], CARRIED_REACH, _colour[seat], strength[seat], CARRIED_FLICKER, seed, _ground[seat])
 		owners[count] = owner
 		count += 1
+	_step_lamps(delta)
+
+
+## The lamps other bodies carry (`BodyLamp.lit`), each while its body is drawn. A lamp keeps a slot
+## from when it comes till it has faded out where it last was, so one that comes or goes never pops.
+func _step_lamps(delta: float) -> void:
+	_lamp_want.fill(0.0)
+	for lamp in BodyLamp.lit:
+		if out or not lamp.is_visible_in_tree():
+			continue
+		var slot: int = _slot_of(lamp.get_instance_id())
+		if slot < 0:
+			continue
+		var body := lamp.get_parent() as Actor
+		_lamp_id[slot] = lamp.get_instance_id()
+		_lamp_want[slot] = lamp.strength * lamp.level
+		_lamp_whole[slot] = maxf(lamp.strength, OUT)
+		_lamp_at[slot] = lamp.global_position
+		_lamp_ground[slot] = lamp.ground
+		_lamp_reach[slot] = lamp.reach
+		_lamp_tint[slot] = lamp.tint
+		_lamp_flicker[slot] = lamp.flicker
+		_lamp_owner[slot] = body.id if body != null else ActorsScript.NONE
+	for slot in LAMPS:
+		if _lamp_id[slot] == 0:
+			continue
+		_lamp_strength[slot] = move_toward(_lamp_strength[slot], _lamp_want[slot], _lamp_whole[slot] * delta / LAMP_SECONDS)
+		if _lamp_strength[slot] <= OUT:
+			if _lamp_want[slot] <= 0.0:
+				_lamp_id[slot] = 0
+			continue
+		SpellLightScript.write_spot_row(rows, count, _lamp_at[slot], _lamp_reach[slot], _lamp_tint[slot], _lamp_strength[slot], _lamp_flicker[slot], 0.0, _lamp_ground[slot])
+		owners[count] = _lamp_owner[slot]
+		count += 1
+
+
+## The slot lamp `id` has, else a free one (-1: none is left).
+func _slot_of(id: int) -> int:
+	var at: int = _lamp_id.find(id)
+	return at if at >= 0 else _lamp_id.find(0)
 
 
 ## The body seat `seat` drives (its own wizard, or the body it possesses: `shown_of_seat`) while it

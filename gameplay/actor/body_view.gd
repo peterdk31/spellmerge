@@ -60,6 +60,11 @@ var _fall_share: float = 0.0
 var _airborne: bool = false
 var _on_void: bool = false
 var _air_height: float = 0.0
+var _hovers: bool = false
+var _over_props: bool = false
+var _fade_shown: float = 1.0
+var _fade_glow: float = 0.0
+var _gone: bool = false
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -254,6 +259,29 @@ func air_height() -> float:
 		return _air_height
 	# `Mover.is_moving` written out (its count of moves): asked every frame for every body.
 	return _body.air_height() if _body.mover != null and _body.mover._count > 0 else 0.0
+
+
+## `Actor.hovers`, and whether it is over a prop's ground now (`Mover.over_props`; graveyard GY13).
+func hovers() -> bool:
+	return _hovers if _of != null and _of.detached else (_body.mover != null and _body.mover.hovers)
+
+
+func is_over_props() -> bool:
+	return _over_props if _of != null and _of.detached else (_body.mover != null and _body.mover.over_props)
+
+
+## How much of the body shows, 0 to 1, how far the glow where it will appear has come, and whether it
+## is gone (`FadeAway.shown`, `glow`, `is_gone`: 1, 0 and false for a body that never fades).
+func fade_shown() -> float:
+	return _fade_shown if _of != null and _of.detached else (_body.fade.shown() if _body.fade != null else 1.0)
+
+
+func fade_glow() -> float:
+	return _fade_glow if _of != null and _of.detached else (_body.fade.glow() if _body.fade != null else 0.0)
+
+
+func is_gone() -> bool:
+	return _gone if _of != null and _of.detached else (_body.fade != null and _body.fade.is_gone())
 
 
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
@@ -481,14 +509,23 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_dashing = moving and mover.is_dashing()
 		_airborne = moving and mover.is_airborne()
 		_on_void = mover.on_void
+		_hovers = mover.hovers
+		_over_props = mover.over_props
 		_move_direction = mover._moved.normalized()
 	else:
 		_moving = false
 		_dashing = false
 		_airborne = false
 		_on_void = false
+		_hovers = false
+		_over_props = false
 		_move_direction = Vector2.ZERO
 	_air_height = body.air_height() if _airborne else 0.0
+	var fade: FadeAway = body.fade
+	if fade != null:
+		_fade_shown = fade.shown()
+		_fade_glow = fade.glow()
+		_gone = fade.is_gone()
 	var life: Health = body.health
 	if life != null:
 		_health = life.health

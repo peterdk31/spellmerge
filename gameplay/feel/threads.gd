@@ -8,7 +8,8 @@ extends Node2D
 ##   with no hot core, on the floor under the bodies; small beads run along it to the one tied to.
 ## - **Smooth** (docs/STYLE.md): it grows out from the tied body over GROW_TIME, and as that body falls
 ##   or is let go it snaps there and is drawn in to the other over SNAP_TIME, its slack whipping. One
-##   whose far body goes too fades where it lay.
+##   whose far body goes too fades where it lay. A body that fades away to elsewhere (`FadeAway`)
+##   takes its threads with it, and brings them back.
 ##
 ## View only: it reads the bodies' view rows, once a frame, so a snapshot restored shows its threads by
 ## itself. A child of Feel, top level (world space). Allocates only when more threads show than ever before.
@@ -46,7 +47,7 @@ const HOLD_COLOR: Color = Color("d4d0e0")
 var registry: RegistryScript = null
 
 ## How many threads show, and each one's: the tied body and the one it is tied to (actor ids), its
-## ends as last seen, its colour, how much of it has grown and how far it has snapped (0: whole).
+## ends as last seen, how clear the fainter of the two is (`BodyView.fade_shown`), its colour, how much of it has grown and how far it has snapped (0: whole).
 var count: int = 0
 var _from: PackedInt32Array = PackedInt32Array()
 var _to: PackedInt32Array = PackedInt32Array()
@@ -54,6 +55,7 @@ var _to: PackedInt32Array = PackedInt32Array()
 var _to_body: PackedInt64Array = PackedInt64Array()
 var _start: PackedVector2Array = PackedVector2Array()
 var _end: PackedVector2Array = PackedVector2Array()
+var _clear: PackedFloat32Array = PackedFloat32Array()
 var _color: PackedColorArray = PackedColorArray()
 var _grown: PackedFloat32Array = PackedFloat32Array()
 var _snapped: PackedFloat32Array = PackedFloat32Array()
@@ -95,6 +97,7 @@ func step(delta: float, table: ActorsView, near: NearBodiesScript) -> void:
 			var other := table.node_of(_to[i]) as Actor if table != null else null
 			if other != null and other.get_instance_id() == _to_body[i] and not other.seen.is_dying():
 				_end[i] = _middle_of(other)
+				_clear[i] = minf(_clear[i], other.seen.fade_shown())
 		if _snapped[i] >= 1.0:
 			_drop(i)
 			continue
@@ -113,7 +116,7 @@ func clear() -> void:
 ## The thread from the body `id`: how much of it shows (0: none), and its colour, for tests.
 func shown_of(id: int) -> float:
 	var at: int = _find(id, false)
-	return _grown[at] * (1.0 - _snapped[at]) if at >= 0 else 0.0
+	return _grown[at] * (1.0 - _snapped[at]) * _clear[at] if at >= 0 else 0.0
 
 
 ## The point `along` (0 to 1) the thread from the body `id`, for tests; INF with none.
@@ -142,6 +145,7 @@ func _tie(id: int, table: ActorsView, delta: float) -> void:
 	_seen[at] = 1
 	_start[at] = _middle_of(body)
 	_end[at] = _middle_of(other)
+	_clear[at] = minf(body.seen.fade_shown(), other.seen.fade_shown())
 	_color[at] = _color[at].lerp(tint, minf(delta * TINT_RATE, 1.0))
 
 
@@ -155,11 +159,12 @@ func _find(id: int, whole: bool) -> int:
 
 func _add(from: int, to: int, to_body: int, color: Color) -> int:
 	if count == _from.size():
-		for column: Variant in [_from, _to, _to_body, _start, _end, _color, _grown, _snapped, _seen]:
+		for column: Variant in [_from, _to, _to_body, _start, _end, _clear, _color, _grown, _snapped, _seen]:
 			column.resize(count + 8)
 	_from[count] = from
 	_to[count] = to
 	_to_body[count] = to_body
+	_clear[count] = 1.0
 	_color[count] = color
 	_grown[count] = 0.0
 	_snapped[count] = 0.0
@@ -174,6 +179,7 @@ func _drop(i: int) -> void:
 	_to_body[i] = _to_body[count]
 	_start[i] = _start[count]
 	_end[i] = _end[count]
+	_clear[i] = _clear[count]
 	_color[i] = _color[count]
 	_grown[i] = _grown[count]
 	_snapped[i] = _snapped[count]
@@ -215,7 +221,7 @@ func _draw() -> void:
 			continue
 		for n in POINTS:
 			_points[n] = _at(i, lerpf(first, last, float(n) / float(POINTS - 1)))
-		var fade: float = 1.0 - _snapped[i] * _snapped[i]
+		var fade: float = (1.0 - _snapped[i] * _snapped[i]) * _clear[i]
 		var color: Color = _color[i]
 		draw_polyline(_points, Color(color, GLOW_ALPHA * fade), GLOW_WIDTH)
 		draw_polyline(_points, Color(color, LINE_ALPHA * fade), 1.0)

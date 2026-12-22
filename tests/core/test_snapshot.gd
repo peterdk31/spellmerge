@@ -219,6 +219,31 @@ func test_a_possessed_fight_restored_plays_on_the_same() -> void:
 	restored.free_all()
 
 
+## Enemies that hover and fade away to elsewhere (graveyard GY13), taken at every stage of a fade: the
+## `FadeAway` their data adds in play is made again, and each goes on to the same place.
+func test_enemies_fading_away_restored_play_on_the_same() -> void:
+	var stages: Dictionary = {}
+	var played := SimScenes.new(root, &"fading")
+	var at: Array[int] = []
+	for i in 80:
+		var fresh: bool = false
+		for body: Variant in played.areas().values():
+			if body is Actor and body.fade != null and not stages.has(body.fade.stage):
+				stages[body.fade.stage] = true
+				fresh = true
+		if fresh:
+			at.append(i)
+		played.step()
+	played.free_all()
+	check_equal(stages.size(), 4, "every stage is met: %s" % [stages.keys()])
+	for before in at:
+		_check_restored(&"fading", before + 2)
+
+
+func test_enemies_fading_away_rolled_back_play_on_the_same() -> void:
+	_check_rolled_back(&"fading", 30)
+
+
 ## The same world restored to an earlier tick (rollback, later) plays on as it did from there,
 ## twice from one snapshot; the fight after an enemy died since (made again from its scene) and an
 ## imp joined (freed).

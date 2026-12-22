@@ -125,5 +125,5 @@ func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictio
 		elif rules.start_kind != rest_kind:
 			found.append("%s starts with a '%s', not the world's rest room '%s': a later biome is entered at its rest room." % [what, rules.start_kind, rest_kind])
 		elif rules.biome_templates(content, shapes, rest_kind, 2).is_empty():
-			found.append("%s: no %s room with two sockets hosts the rest room '%s' (one kept for the main join, one for the way on)." % [what, rules.biome, rest_kind])
+			found.append("%s: no room of it (nor one it borrows, MapRules.borrows) with two sockets hosts the rest room '%s' (one kept for the main join, one for the way on)." % [what, rest_kind])
 	return found

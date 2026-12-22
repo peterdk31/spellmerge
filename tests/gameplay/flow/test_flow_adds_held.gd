@@ -61,6 +61,36 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 		await _leave()
 
 
+## The last holder falls while the body is faded out (`FadeAway`): it is dazed for the whole time as it
+## comes back, and no part of it is lost while nothing could touch it.
+func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
+	_holding(1)
+	var was: AIProfile = boss_data.profile
+	var move := FadeMove.new()
+	move.clearance = 0.0
+	move.every = 1000.0
+	boss_data.profile = (was if was != null else AIProfile.new()).duplicate() as AIProfile
+	boss_data.profile.fade = move
+	var boss: Actor = _start(1)
+	_begin(boss)
+	boss.caster.cancel_winds()
+	boss.fade.rested = move.every
+	check(boss.fade.start(move), "it fades")
+	for at in 300:
+		if boss.is_gone():
+			break
+		tick.run(STEP)
+	check(boss.is_gone(), "it is gone")
+	_kill(_called()[0])
+	while boss.is_gone():
+		check(combat.call("dazed_left", boss) as float == 0.0, "not dazed yet")
+		tick.run(STEP)
+	tick.run(STEP)
+	check(not boss.phases.held, "free as it comes back")
+	check(combat.call("dazed_left", boss) as float > 0.9, "and dazed for the whole time: %s" % combat.call("dazed_left", boss))
+	boss_data.profile = was
+
+
 func test_held_from_the_call_while_its_holders_come_one_after_another() -> void:
 	_holding(2)
 	adds.gap = 0.5

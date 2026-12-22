@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/iron_lantern/flame@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-22)",
+			"prompt": "The lantern's cold blue-white flame, an 8-frame loop: it leans, thins and fills out. 8 frames of 32x56 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/iron_lantern/post@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-22)",
+			"prompt": "An iron crook standing in earth with a lantern hung from it, its glass dark teal. 1 frame of 32x56 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		}
+	]
+}

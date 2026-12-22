@@ -114,6 +114,9 @@ func begin(index: int) -> void:
 	current = index
 	actor.view_due = true
 	var phase: EnemyPhase = list[index]
+	if actor.fade != null:
+		# The phase shows itself: a fade that has not gone yet is called off.
+		actor.fade.cancel()
 	_let_go()
 	if phase.clears_air:
 		_clear_air(index)

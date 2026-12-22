@@ -288,11 +288,15 @@ var _pull_force: PackedFloat32Array = PackedFloat32Array()
 ## Steps taken (`step`).
 var _steps: int = 0
 var _contact_left: PackedFloat32Array = PackedFloat32Array()
-## 1 while the row's body is in the air (a jump, `Actor.is_airborne`; `reach_changed`): out of reach.
+## AIR_JUMP while the row's body is in the air (a jump, `Actor.is_airborne`; `reach_changed`): out of reach.
 ## No hit hurts or marks it, nothing touches it and it touches nothing; shots fly past (its target
 ## is removed, so a healing shot or blast finds it no more than a hurting one). What was on it stays
 ## and goes on: its statuses run (a burn ticks, a chill slows its jump: the Mover), its barrier and
 ## its push; and what it takes itself still lands (a potion's heal, `health_gift_requested`).
+## AIR_GONE while it is faded out (`FadeAway`, graveyard GY13): out of reach the same way, and what was on
+## it stands still, its clocks and its burn, until it is back.
+const AIR_JUMP: int = 1
+const AIR_GONE: int = 2
 var _air: PackedByteArray = PackedByteArray()
 ## Each actor's wards (run loop RL7b, `RelicBase.ward_bits`: a bit an element it takes no damage of),
 ## by actor id. Not state (DERIVED): worked out from the relics it wears (its relic slots), which are the state; told by its
@@ -684,15 +688,25 @@ func reach_changed(actor: Node2D) -> void:
 	var kit: Actor = actor as Actor
 	if row == ActorsScript.NONE or kit == null:
 		return
-	var up: bool = kit.is_airborne()
-	if up == (_air[row] != 0):
+	var now: int = _reach_of(kit)
+	if now == _air[row]:
 		return
-	_air[row] = 1 if up else 0
-	if up:
+	var was: int = _air[row]
+	_air[row] = now
+	if (now != 0) == (was != 0):
+		return
+	if now != 0:
 		if projectiles != null:
 			projectiles.remove_target(actor)
 	else:
 		_add_target(row)
+
+
+## Whether `kit` is out of reach now, as `_air` keeps it: AIR_JUMP in the air, AIR_GONE faded out.
+static func _reach_of(kit: Actor) -> int:
+	if kit.is_gone():
+		return AIR_GONE
+	return AIR_JUMP if kit.is_airborne() else 0
 
 
 ## Forget `actor` (an id or its node) without killing it (no event).
@@ -1135,7 +1149,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	_discharged = false
 	# In the air nothing from outside lands (`_air`); what is already on the body goes on: a
 	# burn's tick is the body's own (the owner, 2026-11-30: "Burn should obviously still tick!").
-	if amount <= 0.0 or not _can_hurt(row) or (_air[row] != 0 and kind != KIND_STATUS) or _passes(by, row):
+	if amount <= 0.0 or not _can_hurt(row) or _air[row] == AIR_GONE or (_air[row] != 0 and kind != KIND_STATUS) or _passes(by, row):
 		return false
 	var node: Node2D = _nodes[row]
 	var where: Vector2 = _position_of(node)
@@ -2208,6 +2222,9 @@ func step(delta: float) -> void:
 		if row < asleep.size() and asleep[row] != 0:
 			# Its place sleeps (connected biomes CB3): nothing of it counts down until it wakes.
 			continue
+		if _air[row] == AIR_GONE:
+			# Faded out (`FadeAway`): what is on it stands still until it is back.
+			continue
 		_tick(row, delta)
 		if _slam[row] > 0:
 			_check_slam(row)
@@ -2528,7 +2545,7 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 	_last_kind[row] = &""
 	_last_name[row] = ""
 	# A body registered while it is in the air (its hurt shape back on mid-jump) is out of reach still.
-	_air[row] = 1 if body == BODY_ACTOR and (node as Actor).is_airborne() else 0
+	_air[row] = _reach_of(node as Actor) if body == BODY_ACTOR else 0
 	_add_target(row)
 	# Its stagger meter (`CombatStagger`), of its kind (`Actor.stagger_kind`); a plain body has none.
 	stagger.open(row, (node as Actor).stagger_kind() if body == BODY_ACTOR else &"", body == BODY_ACTOR, _most_health(row))

@@ -139,6 +139,8 @@ var lens: WarpLensScript = null
 ## The room's light and the colour of its dark (`set_ambient`) and the steps (`set_bands`). Read only.
 var ambient: float = 1.0
 var shade: Color = Color.WHITE
+## Whether the dark is read by place in their stead (`set_dark_map`). Read only.
+var dark_mapped: bool = false
 var bands: int = DEFAULT_BANDS
 ## How many rooms' tints the light holds (`set_room_tints`), and how many of them the apply rect reads
 ## now (those that reach a view, `_hand_tints`). Read only.
@@ -693,6 +695,17 @@ func set_ambient(to: float, dark: Color = Color.WHITE) -> void:
 	shade = Color(clampf(dark.r, 0.0, 1.0), clampf(dark.g, 0.0, 1.0), clampf(dark.b, 0.0, 1.0))
 	_set_apply(&"ambient", ambient)
 	_set_apply(&"shade", Vector3(shade.r, shade.g, shade.b))
+
+
+## The dark by place, in place of `set_ambient`'s one (a world whose rooms are lit apart): `map`'s
+## colours, already ambient times shade, over `rect` of the world, read smoothly, its edge's past it.
+## Null: the one ambient and shade everywhere, the map never read. This node knows nothing of rooms.
+func set_dark_map(map: Texture2D, rect: Rect2 = Rect2()) -> void:
+	dark_mapped = map != null and rect.has_area()
+	_set_apply(&"dark_mapped", dark_mapped)
+	_set_apply(&"dark_map", map if dark_mapped else null)
+	if dark_mapped:
+		_set_apply(&"dark_map_at", Vector4(rect.position.x, rect.position.y, 1.0 / rect.size.x, 1.0 / rect.size.y))
 
 
 ## Each room's own light tinted by its kind (connected biomes CB12b, gameplay/feel/room_tints.gd):

@@ -1,0 +1,124 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1700,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": 4
+  },
+  {
+   "name": "in",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1100
+    ],
+    [
+     0.2,
+     1700
+    ]
+   ],
+   "wide": 0.6,
+   "env": {
+    "attack": 0.006,
+    "decay": 0.16
+   },
+   "gain": -8
+  },
+  {
+   "name": "more",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.2,
+     2300
+    ]
+   ],
+   "wide": 0.6,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.16
+   },
+   "gain": -2,
+   "start": 0.21
+  },
+  {
+   "name": "most",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2000
+    ],
+    [
+     0.22,
+     3300
+    ]
+   ],
+   "wide": 0.6,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.18
+   },
+   "gain": 1.5,
+   "start": 0.42
+  },
+  {
+   "name": "out",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3000
+    ],
+    [
+     0.25,
+     1100
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.18
+   },
+   "gain": 0,
+   "start": 0.78
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 230,
+   "ring": 0.08,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 130
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "Last breath's warning (0.8 s): a breath drawn in by three gasps, each higher and stronger, held for an instant and let go: the ring goes out and comes back."
+}

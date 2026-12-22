@@ -1,0 +1,55 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2100,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -8
+  },
+  {
+   "name": "strings",
+   "source": "harp",
+   "line": "f D4:0.13 A4:0.13 F4:0.13 D5:0.13 A4:0.13 F5:0.3",
+   "gain": 1,
+   "send": 4
+  },
+  {
+   "name": "picks",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 1900,
+    "to": 6000
+   },
+   "count": 6,
+   "gap": 0.13,
+   "keep": 1.0,
+   "lose": 0.5,
+   "last": 0.002,
+   "gain": 4.5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -3,
+ "notes": "Threads' warning (0.8 s): taut threads plucked one after another, up and back and up again, as they weave."
+}

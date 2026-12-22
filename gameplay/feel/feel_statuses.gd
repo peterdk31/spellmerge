@@ -236,7 +236,10 @@ func _pose_status(at: int) -> void:
 	var sprite: CanvasItem = null
 	if enemy != null:
 		sprite = enemy.get_node_or_null("Sprite") as CanvasItem
-	if enemy == null or card.is_empty() or (sprite != null and not sprite.is_visible_in_tree()):
+	var body := enemy as Actor
+	# A body that faded out (`FadeAway`) shows its status again as it comes back.
+	var hidden: bool = body != null and body.seen.fade_shown() < 0.5
+	if enemy == null or card.is_empty() or hidden or (sprite != null and not sprite.is_visible_in_tree()):
 		_end_status_effect(at)
 		return
 	var slot: int = _status_effect[at]

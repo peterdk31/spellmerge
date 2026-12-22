@@ -13,7 +13,14 @@ extends RefCounted
 ## pixels up (its canvas item, re-set every frame, as a rising spawn's parts are:
 ## `spawn_motions/rise.gd`), no node's place touched, so nothing that reads where the body is (the
 ## simulation, the camera, the shadows, the cues at its feet) sees the lift, and the world's y-sort
-## still orders the body by where it stands: its root is never moved. View only.
+## still orders the body by where it stands: its root is never moved, but over a prop (below). View only.
+##
+## **A body that hovers** (`Actor.hovers`, graveyard GY13) floats the same way: drawn HOVER pixels up,
+## bobbing BOB either way over BOB_SECONDS on this look's own clock, each body at its own point of it.
+## It eases up as its spawn ends, and one first seen standing is up already (a machine that joins, a
+## body back near a view). Over a prop's ground (`Mover.over_props`) it is drawn over that prop: the
+## world's y-sort is given its root as if it stood OVER pixels past its footprint lower
+## (`DrawnPlaces.sort_lower`), its parts drawn where they were.
 ##
 ## Nothing here allocates while bodies jump (its scratch of ids is made once; the dictionary of the
 ## bodies it drew grows only when a body first jumps; a body's drawn shadows are looked for once a
@@ -25,12 +32,25 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 const VIEW_ONLY: bool = true
 
+## How high a hovering body floats (pixels), its bob, and the seconds of one bob and of its rise.
+const HOVER: float = 7.0
+const BOB: float = 1.5
+const BOB_SECONDS: float = 2.6
+const RISE_SECONDS: float = 0.5
+## How far past its footprint a hovering body over a prop is sorted: a cell, the deepest a prop's
+## ground reaches up from the prop's own feet.
+const OVER: float = 32.0
+
 ## The open ids, scratch.
 var _ids: PackedInt32Array = PackedInt32Array()
 ## The bodies drawn in the air (by instance id) and how high each was last drawn (pixels).
 var _drawn: Dictionary[int, float] = {}
 ## Each of those bodies' own drawn shadows (`LightSpot.DRAWN_SHADOW`), found as its jump starts.
 var _shadows: Dictionary[int, Array] = {}
+## The bodies that hover: how far each has risen (0 to 1; 0 while it spawns in), and
+## this look's clock, in seconds.
+var _risen: Dictionary[int, float] = {}
+var _clock: float = 0.0
 
 
 func _init() -> void:
@@ -39,24 +59,55 @@ func _init() -> void:
 
 ## Draw every body of `table` in the air as high as it is, and put back the bodies that landed; with
 ## `near`, only its bodies (Feel's: the bodies near the views, `near_bodies.gd`), the rest put back.
-func step(actor_table: ActorsScript, near: NearBodiesScript = null) -> void:
+## `delta`: the frame's seconds (a hover's bob and rise).
+func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float = 0.0) -> void:
+	_clock = fposmod(_clock + delta, BOB_SECONDS)
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var up: int = 0
+	var hovering: int = 0
 	if table != null:
 		var ids: PackedInt32Array = near.ids if near != null else _ids
 		var count: int = near.count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
 			# The jump as the body's view row has it (`Actor.seen`, perf plan T4-10d).
-			if body == null or not body.seen.is_airborne() or not body.is_inside_tree():
+			if body == null:
+				continue
+			if body.seen.hovers():
+				hovering += 1
+				if body.seen.is_spawning():
+					_risen[body.get_instance_id()] = 0.0
+			if not _is_up(body):
 				continue
 			up += 1
 			var height: float = roundf(body.seen.air_height())
+			var over: float = 0.0
+			if body.seen.hovers():
+				height += _hover_of(body, delta)
+				over = body.seen.wall_radius() + OVER if body.seen.is_over_props() else 0.0
 			_drawn[body.get_instance_id()] = height
-			_lift(body, height)
+			_lift(body, height, over)
+			table.drawn.sort_lower(ids[n], over)
 	if _drawn.size() > up:
-		_put_back()
+		_put_back(table)
+	if _risen.size() > hovering:
+		_forget_risen()
+
+
+## Whether it draws `body` off the floor now: in the air, or hovering (from when it stands: its spawn is
+## its style's to draw).
+static func _is_up(body: Actor) -> bool:
+	return (body.seen.is_airborne() or (body.seen.hovers() and not body.seen.is_spawning() and not body.seen.is_falling())) and body.is_inside_tree()
+
+
+## How high `body` hovers now, `delta` seconds after its last frame.
+func _hover_of(body: Actor, delta: float) -> float:
+	var key: int = body.get_instance_id()
+	var risen: float = minf(_risen[key] + delta / RISE_SECONDS, 1.0) if _risen.has(key) else 1.0
+	_risen[key] = risen
+	var turn: float = _clock / BOB_SECONDS + fposmod(float(body.id) * 0.37, 1.0)
+	return (HOVER + sin(turn * TAU) * BOB) * smoothstep(0.0, 1.0, risen)
 
 
 ## How high the body `body` was last drawn (pixels; 0 on the floor), for tests.
@@ -72,9 +123,10 @@ func drawn() -> int:
 ## The body's drawn parts `height` pixels up from where they are (`SpawnMotion.shift_parts`: each
 ## direct child's canvas item, as a rising spawn shifts them; never the root, which the world's
 ## y-sort orders by its own place), and its own drawn shadows (`LightSpot.DRAWN_SHADOW`, found as its
-## jump starts) left on the floor, smaller the higher it is.
-func _lift(body: Actor, height: float) -> void:
-	SpawnMotionScript.shift_parts(body, Vector2(0.0, -height / maxf(absf(body.seen.size), 0.01)))
+## jump starts) left on the floor, smaller the higher it is. With `over`, the root is sorted that many
+## pixels lower (`step`), so its parts are drawn as many higher.
+func _lift(body: Actor, height: float, over: float = 0.0) -> void:
+	SpawnMotionScript.shift_parts(body, Vector2(0.0, -(height + over) / maxf(absf(body.seen.size), 0.01)))
 	var key: int = body.get_instance_id()
 	if not _shadows.has(key):
 		var found: Array[Node2D] = []
@@ -88,7 +140,7 @@ func _lift(body: Actor, height: float) -> void:
 		var on_floor: Transform2D = shadow.get_transform().scaled_local(Vector2(share, share))
 		# Back down by what its body's parts are up, in its parent's own space. A shadow that is
 		# itself a direct child of the body was shifted up just above: this sets it again.
-		on_floor.origin += holder.get_global_transform().affine_inverse().basis_xform(Vector2(0.0, height)) if holder != null and shadow.get_parent() != body else Vector2.ZERO
+		on_floor.origin += holder.get_global_transform().affine_inverse().basis_xform(Vector2(0.0, height + over)) if holder != null and shadow.get_parent() != body else Vector2(0.0, -over / maxf(absf(body.seen.size), 0.01))
 		RenderingServer.canvas_item_set_transform(shadow.get_canvas_item(), on_floor)
 
 
@@ -100,13 +152,24 @@ static func _find_shadows(node: Node, out: Array[Node2D]) -> void:
 		_find_shadows(child, out)
 
 
+## Forget how far the bodies that are gone, or are no longer drawn here, had risen.
+func _forget_risen() -> void:
+	for key: int in _risen.keys():
+		var body := instance_from_id(key) as Actor
+		if body == null or (not _drawn.has(key) and not body.seen.is_spawning()):
+			_risen.erase(key)
+
+
 ## Every body drawn in the air that is in it no more (or went) is drawn where it stands again.
-func _put_back() -> void:
+func _put_back(table: ActorsView) -> void:
 	for key: int in _drawn.keys():
 		var body := instance_from_id(key) as Actor
-		if body != null and body.seen.is_airborne() and body.is_inside_tree():
+		if body != null and _is_up(body):
 			continue
 		if body != null and body.is_inside_tree():
 			_lift(body, 0.0)
+			if table != null and body.id != ActorsScript.NONE:
+				table.drawn.sort_lower(body.id, 0.0)
 		_drawn.erase(key)
 		_shadows.erase(key)
+		_risen.erase(key)

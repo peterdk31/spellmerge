@@ -336,9 +336,13 @@ func test_a_phase_calls_off_a_fade_that_has_not_gone_and_waits_for_one_that_has(
 	body.fade.start(phase.profile.fade)
 	_tick(body, 2)
 	fx.combat.hit(0, body, 60.0)
-	_tick(body)
+	var shown: float = body.fade.shown()
+	body.phases.step(0.0)
 	check_equal(body.phases.current, 0, "the phase began")
-	check(not body.fade.is_fading() and not body.holds_casts(), "and called the fade off")
+	check_equal(body.fade.stage, FadeAway.Stage.IN, "and called the fade off")
+	check(absf(body.fade.shown() - shown) < 0.001, "it shows again from as far as it had faded")
+	_until(body, FadeAway.Stage.NONE)
+	check(body.place().is_equal_approx(START) and not body.holds_casts(), "it stayed, with no quiet after")
 	body.phases.current = -1
 	body.fade.rested = 5.0
 	body.phases.step(0.0)

@@ -79,7 +79,9 @@ func _rest_transform(sprite: Sprite2D, dead: Node) -> Transform2D:
 	var at: int = _find_reaction(sprite.get_instance_id(), FeelScript._actor_of(dead))
 	if at >= 0 and sprite.scale.x != 0.0 and sprite.scale.y != 0.0:
 		rest = rest / sprite.scale * _react_scale[at]
-	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position)
+	# From as high as it was drawn: a body that hovered (`LeapLook`) breaks where it was seen.
+	var lift: float = feel._leap_look.height_of(dead as Actor) if dead is Actor else 0.0
+	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position - Vector2(0.0, lift))
 
 
 ## The Sprite2D a body shows as: its `Sprite` child; null for none.

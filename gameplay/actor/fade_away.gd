@@ -44,6 +44,8 @@ var left: float = 0.0
 var quiet_left: float = 0.0
 ## Seconds since the last one ended (or since the body came into play).
 var rested: float = 0.0
+## True while it comes back from one that was called off: no quiet follows it.
+var called_off: bool = false
 ## Its rolls of PLACE_PURPOSE so far.
 var rolls: int = 0
 
@@ -67,12 +69,14 @@ func start(asked: FadeMove) -> bool:
 	return true
 
 
-## Call off one that has not gone yet: the body stays, whole again. One that is gone or coming back
-## runs to its end.
+## Call off one that has not gone yet: the body stays, and shows again from as far as it had faded (so
+## it never comes back in one jump), with no quiet after. One that is gone or coming back runs to its end.
 func cancel() -> void:
-	if stage == Stage.OUT:
-		_end()
-		quiet_left = 0.0
+	if stage != Stage.OUT:
+		return
+	var lost: float = 1.0 - shown()
+	called_off = true
+	_enter(Stage.IN, move.in_seconds * lost)
 
 
 ## The body was placed anew (`Actor.placed`): whatever was under way is over.
@@ -80,8 +84,8 @@ func drop() -> void:
 	if stage == Stage.NONE:
 		return
 	var was_gone: bool = is_gone()
+	called_off = true
 	_end()
-	quiet_left = 0.0
 	if was_gone:
 		actor.air_changed()
 
@@ -152,7 +156,8 @@ func _end() -> void:
 	stage = Stage.NONE
 	left = 0.0
 	rested = 0.0
-	quiet_left = move.quiet_seconds
+	quiet_left = 0.0 if called_off else move.quiet_seconds
+	called_off = false
 
 
 ## Faded out: out of reach first, then put at its new place, or left where it is when none is free.

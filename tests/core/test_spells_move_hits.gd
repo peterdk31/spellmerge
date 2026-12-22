@@ -327,6 +327,30 @@ func test_a_dash_in_a_payload_gives_the_shot_it_moves_its_shield() -> void:
 	check_equal(_barriers.size(), 0, "the wizard is not guarded: it does not move")
 
 
+## Graveyard GY12: a caster's air cleared (`Spells.clear_air`) while a shot of it dashes: the shot is gone
+## and its dash ends nowhere, its live count with it.
+func test_a_shot_s_dash_ends_quietly_as_the_air_is_cleared() -> void:
+	for clears: bool in [false, true]:
+		var tag: int = _build([&"timer", &"bolt", &"dash"])
+		var ended: Array = [0]
+		var on_ended: Callable = func(_caster: int, card: StringName, _at: Vector2, _way: Vector2, _radius: float, _tint: Color, _look: Variant) -> void:
+			ended[0] += 1 if card == &"dash" else 0
+		_bus.carrier_ended.connect(on_ended)
+		_cast()
+		_tick(16)
+		check_equal(_spells._moves.under_way(), 1, "the bolt dashes")
+		if clears:
+			_spells.clear_air(SpellTag.caster_of(tag))
+			check_equal(_spells._moves.under_way(), 0, "no move is under way")
+		# Its first dash is over by now, its next is not.
+		_tick(13)
+		check_equal(ended[0], 0 if clears else 1, "its end point (clears %s)" % clears)
+		if clears:
+			check_equal([_spells._live, _spells._lc_count], [{}, 0], "nothing counts as live")
+		_tick(90)
+		_bus.carrier_ended.disconnect(on_ended)
+
+
 # --- A point cannot move: the wizard does -------------------------------------------------------
 
 func test_a_teleport_cast_by_a_point_blinks_the_wizard_to_it() -> void:

@@ -4456,6 +4456,11 @@ func remove_by_tag(tag: int) -> int:
 	return _job_rows.remove_by_tag(tag)
 
 
+## See `ProjectileRows.remove_by_actor`.
+func remove_by_actor(actor: int) -> int:
+	return _job_rows.remove_by_actor(actor)
+
+
 ## A local stop (hit-stop in co-op, melee I7): the shot in `slot` holds where it is for `seconds` of
 ## simulation, its life and motion paused, while every other shot flies on. The longer of two
 ## stops stands. Returns false for a shot that is not alive.

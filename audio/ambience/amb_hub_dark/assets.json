@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/ambience/amb_hub_dark/amb_hub_dark.sound.json",
-			"recipe_hash": "sha256:5e6af4a011c679125f367d0962cd54dc8501ba4abd38f24a07207b227838ef76",
-			"audio_hash": "sha256:2e7fbb82963d7e86640256188e5586061bae08c3cd1e57b20ac302af94d9f9d4",
+			"recipe_hash": "sha256:583321f80e82515b28bc5b9f5f20ca4c91f80b9fb5655b200b2e14244926d38b",
+			"audio_hash": "sha256:531b933514e38cd0804c49c81df744050c3a36403285064f8c0e39e9bed96219",
 			"loudness": -30.0,
-			"peak": -11.3
+			"peak": -10.3
 		}
 	]
 }

@@ -138,7 +138,7 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                 "cold": _share}, ("pitch",)),
     "throat": ({"pitch": moving(15.0, 1200.0), "size": number(0.3, 6.0), "rough": _share, "gape": _share}, ("pitch",)),
     "drip": ({"pitch": number(60.0, 2000.0), "pool": _share}, ("pitch",)),
-    "stirring": ({"pitch": number(20.0, 400.0), "rate": number(0.01, 1.0), "last": number(0.1, 12.0), "ring": number(0.02, 4.0),
+    "stirring": ({"pitch": number(20.0, 400.0), "rate": number(0.01, 1.0), "last": number(0.5, 12.0), "ring": number(0.02, 4.0),
                   "material": choice(tuple(MATERIALS))}, ("pitch",)),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "swing": ({"speed": number(2.0, 150.0), "thick": number(1.0, 200.0), "last": number(0.03, 3.0), "lean": number(0.1, 0.9),

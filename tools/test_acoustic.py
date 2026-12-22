@@ -476,7 +476,8 @@ class BlockTest(unittest.TestCase):
             quiet = loud < 0.05 * loud.max()
             self.assertGreater(float(np.mean(quiet)), 0.2, key)
             self.assertTrue(bool(quiet[-20:].all()), key)  # the second a held sound folds over its start
-            self.assertLess(int(np.sum(np.diff(quiet.astype(int)) == -1)), 13, key)
+            stirs = loud.reshape(-1, 5).max(axis=1) > 0.05 * loud.max()  # by quarter seconds
+            self.assertLessEqual(int(np.sum(np.diff(stirs.astype(int)) == 1)), 9, key)
 
     def test_what_stirs_is_heard_in_the_shortest_sound(self) -> None:
         self.assertGreater(float(np.abs(render.SOURCES["stirring"]({"pitch": 60, "rate": 0.01}, RATE // 2, 1.0, 1.0, dsp.dice("test"))).max()), 0.1)

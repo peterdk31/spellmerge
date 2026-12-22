@@ -73,6 +73,8 @@ func problems(owner: String, known_cue: Callable = Callable()) -> PackedStringAr
 		found.append("%s: its entrance lasts %s s; %s to %s" % [owner, seconds, MIN_SECONDS, MAX_SECONDS])
 	if not Palette.has(accent):
 		found.append("%s: its entrance's accent '%s' is no palette ramp" % [owner, accent])
+	if (lent_in != &"" and lent_from <= 0.0) or (dims_in != &"" and dims_from <= 0.0):
+		found.append("%s: its entrance's light is lent or dimmed from no distance" % owner)
 	var seen: Array[StringName] = []
 	for one: EntranceStage in stages:
 		if one == null or one.id == &"":

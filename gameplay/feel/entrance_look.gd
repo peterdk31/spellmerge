@@ -38,6 +38,8 @@ const CLOSES: float = 1.6
 ## ends (px above the floor).
 const WISP_WAY: float = 0.42
 const WISP_SWING: float = 26.0
+const WISP_TAIL: int = 5
+const WISP_GAP: float = 0.022
 const WISP_LOW: float = 8.0
 const WISP_HIGH: float = 74.0
 ## The light lent it: the most props it is taken from, how much later the farthest of them wakes and
@@ -48,9 +50,10 @@ const LENT_LATE: float = 0.3
 const LENT_WAY: float = 0.5
 const LENT_MOTES: int = 8
 const LENT_TAIL: int = 7
+const LENT_GAP: float = 0.02
 const LENT_WANDER: float = 9.0
-const LENT_POOL: float = 27.0
-const LENT_BRIGHT: float = 0.85
+const LENT_POOL: float = 36.0
+const LENT_BRIGHT: float = 1.0
 ## How much the light it was lent adds to the ground's glow and its reach, until it is spent on the
 ## stage its wisps come in.
 const FED_GLOW: float = 0.45
@@ -219,11 +222,22 @@ func _stir(ground: Ground, table: ActorsView, count: int) -> void:
 func _find_lenders(ground: Ground, table: ActorsView, count: int) -> void:
 	for n in count:
 		var body := table.node_of(_ids[n]) as Actor
-		if body == null or body.prop == null or not body.prop.lends_light or ground.lenders.size() >= LENDERS:
+		if body == null or body.prop == null or not body.prop.lends_light:
 			continue
 		var at: Vector2 = BodyView.drawn_of(body)
-		if at.distance_to(ground.at) <= ground.entrance.lent_from:
+		var far: float = at.distance_to(ground.at)
+		if far > ground.entrance.lent_from:
+			continue
+		if ground.lenders.size() < LENDERS:
 			ground.lenders.append(at)
+			continue
+		# The nearest are kept.
+		var farthest: int = 0
+		for lender in LENDERS:
+			if ground.lenders[lender].distance_to(ground.at) > ground.lenders[farthest].distance_to(ground.at):
+				farthest = lender
+		if far < ground.lenders[farthest].distance_to(ground.at):
+			ground.lenders[farthest] = at
 
 
 ## How far through its own lending the prop at `from` is (below 0: not yet; the near ones first).
@@ -232,10 +246,10 @@ static func _lent(ground: Ground, stage: EntranceStage, from: Vector2) -> float:
 	return ((ground.into - stage.from) / maxf(stage.to - stage.from, 0.001) - late) / (1.0 - LENT_LATE)
 
 
-## How many props lend `body` their light (tests).
-func lenders_of(body: Actor) -> int:
+## Where the props that lend `body` their light are (tests).
+func lenders_of(body: Actor) -> PackedVector2Array:
 	var ground: Ground = _grounds.get(body.get_instance_id())
-	return ground.lenders.size() if ground != null else 0
+	return ground.lenders if ground != null else PackedVector2Array()
 
 
 ## How many bodies' grounds it draws (tests).
@@ -329,12 +343,15 @@ func _draw_air() -> void:
 			var order: float = float(wisp) / float(WISPS)
 			# The first set out before the stage, so the last have come as it ends.
 			var way: float = (share - order * (1.0 - WISP_WAY)) / WISP_WAY
-			if way <= 0.0 or way >= 1.0:
+			if way <= 0.0:
 				continue
-			for part in 5:
-				var there: float = way - 0.022 * float(part)
+			for part in WISP_TAIL:
+				var there: float = way - WISP_GAP * float(part)
 				if there <= 0.0:
 					break
+				# Its tail comes in after it.
+				if there >= 1.0:
+					continue
 				var shown: float = smoothstep(0.0, 0.12, there) * (1.0 - 0.18 * float(part))
 				var size: float = (2.0 if wisp % 3 == 0 else 1.5) - 0.25 * float(part)
 				var at: Vector2 = (_wisp_at(ground, wisp, order, there) * 2.0).round() * 0.5
@@ -349,18 +366,20 @@ func _draw_lent(ground: Ground) -> void:
 	for lender in ground.lenders.size():
 		var from: Vector2 = ground.lenders[lender]
 		var through: float = _lent(ground, stage, from)
-		if through <= 0.0 or through >= 1.0:
+		if through <= 0.0 or through >= 1.0 + LENT_WAY * LENT_GAP * float(LENT_TAIL):
 			continue
 		var side: Vector2 = (ground.at - from).orthogonal().normalized()
 		for mote in LENT_MOTES:
 			var n: int = lender * LENT_MOTES + mote
 			var way: float = (through - float(mote) / float(LENT_MOTES) * (1.0 - LENT_WAY)) / LENT_WAY
-			if way <= 0.0 or way >= 1.0:
+			if way <= 0.0:
 				continue
 			for part in LENT_TAIL:
-				var there: float = way - 0.02 * float(part)
+				var there: float = way - LENT_GAP * float(part)
 				if there <= 0.0:
 					break
+				if there >= 1.0:
+					continue
 				var gone: float = there * there * (2.0 - there)
 				var wander: float = LENT_WANDER * sin(gone * TAU * 1.5 + _roll(n, 41) * TAU) * sin(there * PI)
 				var at: Vector2 = ((from.lerp(ground.at, gone) + side * wander) * 2.0).round() * 0.5

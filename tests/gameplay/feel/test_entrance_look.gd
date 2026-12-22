@@ -101,7 +101,19 @@ func test_the_ground_shakes_the_lights_burn_low_and_the_graves_lend_their_light(
 	check(shakes.size() <= 60, "and is over with it")
 	check((hushes.max() as float) > 0.3 and (hushes.max() as float) <= body.data.entrance.dims, "the lights burn low, by no more than asked")
 	check(is_zero_approx(hushes[-1]), "and come back")
-	check_equal(_look.lenders_of(body), 1, "the near grave lends; not the far one, nor a prop that has none")
+	check_equal(_look.lenders_of(body), PackedVector2Array([Vector2(200.0, 100.0)]), "the near grave lends; not the far one, nor a prop that has none")
+
+
+func test_the_nearest_props_lend() -> void:
+	for n in EntranceLook.LENDERS + 4:
+		_world.add(PropBody.make(_prop(true)), Vector2(100.0 + 9.0 * float(EntranceLook.LENDERS + 4 - n), 100.0))
+	var body: Actor = _entering(0.1)
+	body.data.entrance.lent_in = &"second"
+	_look.step(_world.table, STEP)
+	var lenders: PackedVector2Array = _look.lenders_of(body)
+	check_equal(lenders.size(), EntranceLook.LENDERS, "no more than it draws")
+	for at in lenders:
+		check(at.x <= 100.0 + 9.0 * float(EntranceLook.LENDERS) + 0.01, "the nearest of them")
 
 
 static func _prop(lends: bool) -> PropBase:

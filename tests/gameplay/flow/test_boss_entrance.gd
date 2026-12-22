@@ -179,6 +179,28 @@ func test_it_comes_to_the_end_whoever_leaves_and_then_its_fight_starts() -> void
 	check(flow.entrances.bodies.is_empty(), "nothing is waited for any more")
 
 
+## Feel's own shake and lights, wired: with the setting off nothing shakes.
+func test_the_ground_shakes_by_the_games_own_shake() -> void:
+	var data := registry.call("get_resource", &"bosses", BOSS_ID) as EnemyBase
+	data.entrance.stages[0].shake = 0.8
+	var feel: Node = root.get_node("Feel")
+	check((feel.get(&"_entrance_look") as EntranceLook).hush == Callable(feel.get(&"_spectacle") as Object, &"hush"), "the room's lights are the spectacle's to dim")
+	var was: bool = feel.get(&"shake_enabled")
+	for on: bool in [true, false]:
+		feel.set(&"shake_enabled", on)
+		var boss: Actor = _play()
+		_stand(0, 40.0)
+		var most: float = 0.0
+		for i in 30:
+			await process_frame
+			boss.spawn_waits = false
+			most = maxf(most, float(feel.call("trauma")))
+		check((most > 0.3) == on, "shaken by the setting (%s: %.2f)" % [on, most])
+		flow.stop_run()
+	feel.set(&"shake_enabled", was)
+	data.entrance.stages[0].shake = 0.0
+
+
 func test_a_downed_player_wakes_nothing() -> void:
 	var boss: Actor = _play()
 	(flow.get_wizard(0) as Actor).set_down(true)
@@ -256,9 +278,10 @@ func test_its_data_is_checked() -> void:
 	wrong.accent = &"nothing"
 	wrong.wisps_in = &"never"
 	wrong.lent_in = &"never"
+	wrong.lent_from = 0.0
 	wrong.stages.append(_stage(&"up", 2.0, 1.0))
 	wrong.stages.append(null)
-	check_equal(wrong.problems("it").size(), 8, "each fault told: %s" % ", ".join(wrong.problems("it")))
+	check_equal(wrong.problems("it").size(), 9, "each fault told: %s" % ", ".join(wrong.problems("it")))
 	var cued: BossEntrance = _entrance()
 	cued.stages[0].cue = &"no_such_cue"
 	check_equal(cued.problems("it", func(_id: StringName) -> bool: return false).size(), 1, "an unknown cue")

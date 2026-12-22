@@ -139,6 +139,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
                 "modes": number(1, 20, whole=True)}, ("material", "pitch", "count")),
+    "bounces": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 60, whole=True), "gap": number(0.004, 2.0),
+                 "keep": number(0.3, 1.5), "lose": number(-6.0, 24.0), "uneven": number(0.0, 0.5), "hardness": _share,
+                 "ring": number(0.02, 4.0), "modes": number(1, 40, whole=True)}, ("material", "pitch", "count", "gap")),  # bounces.py
     "air": ({"pitch": moving(25.0, 12000.0), "focus": number(0.3, 12.0), "gust": number(0.0, 2.0), "rate": number(0.2, 60.0)},
             ("pitch",)),
     "water": ({"pitch": RANGE, "count": number(1, 600, whole=True), "over": number(0.02, 60.0), "bunch": number(0.2, 6.0),

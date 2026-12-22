@@ -1,75 +1,140 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.26,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 211
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1400,
-				"q": 1.4
-			},
-			"length": 0.03,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -10
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 90,
-				"to": 22
-			},
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"to": 500,
-				"q": 1.1
-			},
-			"start": 0.01,
-			"length": 0.24,
-			"drive": 1.6,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.2
-			},
-			"gain": -9
-		},
-		{
-			"source": "triangle",
-			"pitch": {
-				"from": 520,
-				"to": 140
-			},
-			"start": 0.004,
-			"length": 0.12,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.8
-			},
-			"gain": -12
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.15,
-			"size": 0.6
-		},
-		"lowpass": 5000
-	},
-	"notes": "A wind-up broken off, its spell fizzling out on the staff: a small snapped spark, then a sputter of crackle slowing and sinking to nothing, with a tiny tone dropping under it. Short and low, 3 dB under the family's level (gain -3): one blast can break many casts at once, and it plays at most once a frame (Audio.ONCE_A_FRAME).",
-	"gain": -3
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.55,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 110
+ },
+ "layers": [
+  {
+   "name": "snap",
+   "source": "impact",
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 1.2
+  },
+  {
+   "name": "stick",
+   "source": "body",
+   "material": "wood",
+   "pitch": 205,
+   "hardness": 0.7,
+   "ring": 0.5,
+   "gain": -3
+  },
+  {
+   "name": "splits",
+   "source": "breaks",
+   "pitch": {
+    "from": 500,
+    "to": 2100
+   },
+   "count": 10,
+   "over": 0.03,
+   "bunch": 1.4,
+   "even": 0.9,
+   "sharp": 0.6,
+   "gain": -6,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2600,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "drops",
+   "source": "push",
+   "from": 105,
+   "to": 52,
+   "fall": 0.05,
+   "ring": 0.16,
+   "rough": 0.5,
+   "gain": -5
+  },
+  {
+   "name": "spits",
+   "source": "breaks",
+   "pitch": {
+    "from": 420,
+    "to": 1500
+   },
+   "count": 5,
+   "over": 0.05,
+   "even": 0.6,
+   "sharp": 0.6,
+   "start": 0.13,
+   "gain": -8,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2000,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "spits2",
+   "source": "breaks",
+   "pitch": {
+    "from": 380,
+    "to": 1300
+   },
+   "count": 4,
+   "over": 0.04,
+   "even": 0.6,
+   "sharp": 0.6,
+   "start": 0.24,
+   "gain": -11,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 1700,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "last",
+   "source": "breaks",
+   "pitch": {
+    "from": 320,
+    "to": 900
+   },
+   "count": 2,
+   "over": 0.03,
+   "even": 0.6,
+   "sharp": 0.6,
+   "start": 0.37,
+   "gain": -14,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 1300,
+     "q": 0.6
+    }
+   ]
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "A cast is broken off: a stick snapped over a knee, and what was gathered on it spits three times, each less, and is out."
 }

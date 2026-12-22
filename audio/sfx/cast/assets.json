@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:5f449da742106e1f3825cb40bfa0d1342f22fdbd0c456383777090c02b7aaeab",
-			"audio_hash": "sha256:ca0b94f4bd08ef721b4ff0665b2d170bb70e6b1a7678131f51a964ef83649a36",
-			"loudness": -29.4,
-			"peak": -13.3
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:9aead5c257e808511eda349292b33f46b42a8b1635fe35418087186f5701b3b6",
+			"loudness": -35.0,
+			"peak": -17.9
 		},
 		{
 			"path": "audio/sfx/cast/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:5f449da742106e1f3825cb40bfa0d1342f22fdbd0c456383777090c02b7aaeab",
-			"audio_hash": "sha256:5137ef4ab5635003b996bdfe5d0bd8987f681ebe091f8e21001f05df73dabc5d",
-			"loudness": -29.2,
-			"peak": -12.4
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:bacc80d9a45a3a66e69c5e31d5c0fe4a46ab977be139bbe612c9fa125908b7a0",
+			"loudness": -35.0,
+			"peak": -18.1
 		},
 		{
 			"path": "audio/sfx/cast/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:5f449da742106e1f3825cb40bfa0d1342f22fdbd0c456383777090c02b7aaeab",
-			"audio_hash": "sha256:22201fbcac29194f9a693b7c1b5fb32ea560de3425c3609e10be41991c1ed34f",
-			"loudness": -28.4,
-			"peak": -10.5
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:21e95200c8dfccb74f70f288dac5aec90dfa3accee491a17935ca5aa51a35157",
+			"loudness": -35.0,
+			"peak": -16.8
 		},
 		{
 			"path": "audio/sfx/cast/variants/4.ogg",
@@ -45,12 +45,38 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/cast/cast.sound.json",
-			"recipe_hash": "sha256:5f449da742106e1f3825cb40bfa0d1342f22fdbd0c456383777090c02b7aaeab",
-			"audio_hash": "sha256:f1bdeea2af5c03eb27e8e30ea75de8ade42451bb8fe626cf0c13e5bc91ef228e",
-			"loudness": -29.0,
-			"peak": -11.7
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:91d0d306e92b3f6b3c8fc4294c0e8eca49a0716bd273c7e932e7503fdfb0536d",
+			"loudness": -35.0,
+			"peak": -18.5
+		},
+		{
+			"path": "audio/sfx/cast/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cast/cast.sound.json",
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:ed1031726e42d3035554df74b490a8c4676105fcce7011bcccb617fbb6bb36c2",
+			"loudness": -35.0,
+			"peak": -18.4
+		},
+		{
+			"path": "audio/sfx/cast/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cast/cast.sound.json",
+			"recipe_hash": "sha256:f275491a103b89e75a9911a94817929eff1c70a0f15a723d53733cbae76bf36d",
+			"audio_hash": "sha256:1266d6049fd3652cbd5d29e84ebdd46b6bf7ece07234c0c16e9b5fd875ff794d",
+			"loudness": -35.0,
+			"peak": -17.7
 		}
 	]
 }

@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import blown, choir, dsp, meter, paint, players, render, strings
+    from acoustic import blown, bounces, choir, dsp, meter, paint, players, render, strings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -324,6 +324,15 @@ class BlockTest(unittest.TestCase):
         x = paint.chatter(layer, 5 * RATE, 1.0, 1.0, dsp.dice("test"))
         loud = np.array([np.max(np.abs(p)) for p in np.array_split(x, 100)])
         self.assertGreater(float(np.mean(loud < 0.001 * loud.max())), 0.3)
+
+    def test_bounces_come_quicker_and_quieter_to_rest(self) -> None:
+        layer = {"material": "wood", "pitch": {"from": 300}, "count": 4, "gap": 0.2, "keep": 0.5, "lose": 6, "uneven": 0, "ring": 0.2}
+        x = np.abs(bounces.bounces(layer, RATE, 1.0, 1.0, dsp.dice("test")))
+        loud = [float(np.max(x[int(at * RATE):int((at + 0.02) * RATE)])) for at in (0.0, 0.2, 0.3, 0.35)]
+        self.assertEqual(loud, sorted(loud, reverse=True))
+        self.assertGreater(loud[3], 0.01)
+        for before in (0.18, 0.285):  # silence before the next knock
+            self.assertLess(float(np.max(x[int(before * RATE):int((before + 0.01) * RATE)])), 0.15 * loud[2])
 
     def test_fire_is_breaks_with_silence_between(self) -> None:
         # Of the owner's four fires only the one with silence between its breaks was fire (2026-12-22).

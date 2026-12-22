@@ -1,51 +1,87 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.28,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 15
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 95,
-				"to": 40
-			},
-			"length": 0.2,
-			"drive": 1.5,
-			"gain": -4,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1600,
-				"to": 300,
-				"q": 0.9
-			},
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.8
-			},
-			"gain": -2
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.15,
-			"size": 0.7
-		}
-	},
-	"gain": -1,
-	"notes": "A burst catching a body: a dull, rounded pop, low-passed so several bodies caught at once thicken it rather than sharpen it; several play together, so it sits 1 dB under the family's level (gain -1)."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 103
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 0.55,
+   "dry": 0.7
+  },
+  {
+   "name": "press",
+   "source": "push",
+   "from": 130,
+   "to": 70,
+   "fall": 0.02,
+   "ring": 0.13,
+   "rough": 0.4,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -8,
+ "notes": "A burst's front catches a body: pressed, not cut. A dull, round thump with no edge, so several caught at once thicken into one.",
+ "each": [
+  {
+   "notes": "as written",
+   "layers": {}
+  },
+  {
+   "notes": "deeper",
+   "layers": {
+    "blow": {
+     "weight": 0.75,
+     "size": 0.92
+    }
+   }
+  },
+  {
+   "notes": "lighter",
+   "layers": {
+    "blow": {
+     "weight": 0.35,
+     "size": 1.15
+    }
+   }
+  },
+  {
+   "notes": "shorter",
+   "layers": {
+    "blow": {
+     "dry": 0.9
+    }
+   }
+  },
+  {
+   "notes": "more press",
+   "layers": {
+    "press": {
+     "gain": -1
+    }
+   }
+  }
+ ]
 }

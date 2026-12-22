@@ -121,6 +121,19 @@ func test_every_staff_casts_wastes_no_card_and_has_room_for_the_elements() -> vo
 				check(float(view["casts"][0]["mana"]) <= entry.staff.max_mana, "%s: it can pay for it" % name)
 
 
+## Regression: a staff's own `wind_cue` plays in place of the plain `wind`, and Knell's had a sound alone,
+## so its warning drew no lane and no ring.
+func test_every_warning_is_seen() -> void:
+	var registry: Node = root.get_node("Registry")
+	var plain := registry.call("get_resource", &"cues", &"wind") as CueBase
+	check(not plain.parts.is_empty(), "the plain warning shows something")
+	for phase in [-1, 1]:
+		for entry: StaffCards in _staffs(phase):
+			if entry.staff.wind_cue != &"":
+				var own_cue := registry.call("get_resource", &"cues", entry.staff.wind_cue) as CueBase
+				check_equal(own_cue.parts, plain.parts, "%s shows what the plain warning does" % entry.staff.display_name)
+
+
 func _plans(phase: int) -> Array[AttackPlan]:
 	return (MOURNER.profile if phase < 0 else MOURNER.phases[phase].profile).attack_plans
 

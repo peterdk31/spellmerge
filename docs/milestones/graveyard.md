@@ -268,7 +268,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 
 **One hit must not become ten.** Freezes are not what makes hits certain (one or two in 22 casts). Charges were: tombstones, and the Mourner itself, charged by its own storm bolts, struck whoever stood near with each bolt that followed. So stone takes no charge, and Last breath carries none.
 
-**A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 21 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
+**A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 17 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
 
 **Last Rites.** The ring's staffs are of an ordinary size, so their bolts are 8 px in radius. The fans start 92 px out, so at 150 px from the boss each covers about 12° of the circle. Counting both halves of the ring, eight fans, about 33° stay free between two: some 54 px once the bolts and the wizard are taken off. That lane turns with the ring, at 52 px/s there. If it proves too kind for a finale, the fans become five bolts.
 

@@ -1,100 +1,85 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 2.0,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 63
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 22,
-				"to": 50
-			},
-			"filter": {
-				"type": "band",
-				"from": 800,
-				"q": 2.0
-			},
-			"length": 0.85,
-			"drive": 1.5,
-			"amp": {
-				"shape": "swell",
-				"power": 1.2,
-				"attack": 0.05
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 20,
-				"to": 34
-			},
-			"filter": {
-				"type": "band",
-				"from": 450,
-				"q": 2.5
-			},
-			"length": 0.85,
-			"amp": {
-				"shape": "swell",
-				"power": 1.0,
-				"attack": 0.05
-			},
-			"gain": -8
-		},
-		{
-			"patch": "fire_roar",
-			"filter": {
-				"from": 220,
-				"to": 900,
-				"curve": "arch",
-				"q": 1.0
-			},
-			"start": 0.72,
-			"length": 1.28,
-			"amp": {
-				"attack": 0.12,
-				"shape": "perc",
-				"power": 1.1
-			}
-		},
-		{
-			"patch": "fire_crackle",
-			"start": 0.8,
-			"length": 1.2,
-			"gain": -4
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 75,
-				"to": 38
-			},
-			"start": 0.72,
-			"length": 0.6,
-			"drive": 2.0,
-			"amp": {
-				"attack": 0.03,
-				"shape": "perc",
-				"power": 1.8
-			},
-			"gain": -5
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.4
-		},
-		"lowpass": 2400
-	},
-	"notes": "The broom catching fire as its second phase starts: its straw rattles faster and faster, then bursts into a roaring whoosh of flame with crackles running on."
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.6,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 906
+ },
+ "layers": [
+  {
+   "name": "fire",
+   "source": "bonfire",
+   "dense": 12,
+   "flare": 95,
+   "settle": 0.28,
+   "deep": 1.5,
+   "flame": 2.0
+  },
+  {
+   "name": "catches",
+   "source": "push",
+   "from": 95,
+   "to": 44,
+   "fall": 0.06,
+   "ring": 0.6,
+   "rough": 0.7,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.7
+   },
+   "start": 0.01,
+   "gain": -3
+  },
+  {
+   "name": "straw takes",
+   "source": "breaks",
+   "pitch": {
+    "from": 500,
+    "to": 2400
+   },
+   "count": 60,
+   "over": 0.55,
+   "bunch": 1.7,
+   "even": 0.7,
+   "sharp": 1.0,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "gain": -5
+  },
+  {
+   "name": "shaft splits",
+   "source": "body",
+   "material": "wood",
+   "pitch": 105,
+   "hardness": 0.7,
+   "ring": 0.5,
+   "start": 0.09,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   }
+  ],
+  "drive": 4,
+  "limit": 13
+ },
+ "gain": -4.0,
+ "notes": "The straw catches: it goes up all at once in a rush of cracks and pops over one low push of air, the shaft splitting in the heat, and then it burns, crackle by crackle, with silence between. No roar. 4 dB under its family, so its blow keeps its height over what follows."
 }

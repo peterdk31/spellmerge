@@ -1,55 +1,68 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 1.6,
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 420,
-				"to": 720,
-				"q": 1.2,
-				"curve": "arch"
-			},
-			"drive": 1.2
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": 120,
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 1.2
-			},
-			"gain": -8
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 170,
-				"to": 240,
-				"curve": "arch",
-				"q": 0.7
-			},
-			"gain": -3
-		},
-		{
-			"source": "sine",
-			"pitch": 55,
-			"gain": -16
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.2,
-			"size": 1.0
-		},
-		"lowpass": 1600
-	},
-	"gain": 2,
-	"notes": "The Big Sweep winding up: a heavier, lower drag of the bristles over stone, slower back and forth, with a deep grinding rumble under it, so it is known without looking. 2 dB over the family's level (gain 2), a telegraph; its cue adds 4 dB more."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 3.0,
+ "layers": [
+  {
+   "name": "head",
+   "source": "dragged",
+   "pitch": 118,
+   "speed": {
+    "from": 0.75,
+    "to": 1.05
+   },
+   "catches": 20,
+   "joints": 3.2,
+   "shudder": 21,
+   "stroke": 3.0,
+   "begins": 0.46,
+   "straw": 0.35,
+   "weight": 1.0
+  },
+  {
+   "name": "shaft",
+   "source": "chatter",
+   "material": "wood",
+   "pitch": 170,
+   "rate": {
+    "from": 16,
+    "to": 42
+   },
+   "bouts": 1.6,
+   "last": 0.5,
+   "uneven": 0.2,
+   "hardness": 0.45,
+   "ring": 0.35,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 1.1,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low",
+    "hz": 4200,
+    "q": 0.6
+   },
+   {
+    "type": "peak",
+    "hz": 700,
+    "gain": 6,
+    "q": 0.6
+   }
+  ],
+  "drive": 6,
+  "limit": 6.6
+ },
+ "gain": 2,
+ "notes": "The Big Sweep winds up (1.2 s of it is heard, from its start): the whole broom leaned on and hauled back. Few, heavy catches, a deep shudder, the shaft groaning, every joint a thud. 2 dB over its family, and its cue adds 4: a warning."
 }

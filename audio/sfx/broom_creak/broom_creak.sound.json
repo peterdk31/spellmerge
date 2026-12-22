@@ -1,76 +1,95 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 0.7,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.05,
-		"seed": 65
-	},
-	"layers": [
-		{
-			"source": "square",
-			"duty": 0.12,
-			"pitch": {
-				"from": 34,
-				"to": 58,
-				"curve": "arch"
-			},
-			"filter": {
-				"type": "band",
-				"from": 850,
-				"q": 4.0
-			},
-			"length": 0.5,
-			"amp": {
-				"shape": "arch",
-				"power": 1.2,
-				"attack": 0.03
-			}
-		},
-		{
-			"source": "square",
-			"duty": 0.1,
-			"pitch": {
-				"from": 62,
-				"to": 44
-			},
-			"filter": {
-				"type": "band",
-				"from": 1300,
-				"q": 5.0
-			},
-			"start": 0.36,
-			"length": 0.32,
-			"amp": {
-				"shape": "arch",
-				"power": 1.2,
-				"attack": 0.02
-			},
-			"gain": -5
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 600,
-				"q": 1.0
-			},
-			"length": 0.68,
-			"amp": {
-				"shape": "arch",
-				"power": 2.0
-			},
-			"gain": -22
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.4,
-			"size": 0.8
-		}
-	},
-	"gain": -5,
-	"notes": "Old wood creaking in the dark before the broom is seen: a slow, groaning creak and a shorter one after, in a stone room, its ring short so it is over before the reveal. It sits 5 dB under the family's level (gain -5): it is a hint heard in silence, not a slam."
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.85,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 904
+ },
+ "layers": [
+  {
+   "name": "lets go",
+   "source": "breaks",
+   "pitch": {
+    "from": 420,
+    "to": 1500
+   },
+   "count": 5,
+   "over": 0.3,
+   "bunch": 2.2,
+   "even": 0.6,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "gain": -3
+  },
+  {
+   "name": "leans",
+   "source": "dragged",
+   "pitch": 205,
+   "speed": {
+    "from": 0.35,
+    "to": 1.1
+   },
+   "catches": 5,
+   "joints": 0.6,
+   "shudder": 46,
+   "stroke": 3.0,
+   "pull": 0.14,
+   "straw": 0,
+   "weight": 1.0
+  },
+  {
+   "name": "settles",
+   "source": "dragged",
+   "pitch": 140,
+   "speed": {
+    "from": 0.8,
+    "to": 0.35
+   },
+   "catches": 5,
+   "joints": 0.6,
+   "shudder": 38,
+   "stroke": 3.0,
+   "pull": 0.07,
+   "straw": 0,
+   "weight": 1.0,
+   "start": 0.47,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 0.8,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   },
+   {
+    "type": "low",
+    "hz": 4200,
+    "q": 0.6
+   },
+   {
+    "type": "peak",
+    "hz": 600,
+    "gain": 5,
+    "q": 0.6
+   }
+  ],
+  "drive": 3,
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "In the dark before the broom is seen: old timber taking a great weight, one groan quickening, a short one as it settles. Over before the reveal at 0.7 s. 5 dB under its family: a hint heard in silence."
 }

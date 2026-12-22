@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_burning/broom_burning.sound.json",
-			"recipe_hash": "sha256:aa3649fbd3ba51ad471dd0650f738bdbccdfffb975984a420c550366f6fb93a3",
-			"audio_hash": "sha256:16f2b0d53d7cab4722ffc09d7e495dbd00ccc268acbe318c89fbe4d6956662ca",
-			"loudness": -24.0,
-			"peak": -12.7
+			"recipe_hash": "sha256:d4685312f62924f06be7362a52137462bd672e1ba99e8e883da16df918a3179f",
+			"audio_hash": "sha256:e5b1479081bd57f3e822b2234ce10220179a84437b3ff45726b0f86f5a4909f0",
+			"loudness": -32.0,
+			"peak": -7.2
 		}
 	]
 }

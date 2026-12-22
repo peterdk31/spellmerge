@@ -1,96 +1,133 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 1.7,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 93
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 0.9
-			},
-			"length": 0.12,
-			"drive": 2.4,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.5
-			},
-			"gain": -10
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 100,
-				"to": 28
-			},
-			"start": 0.008,
-			"length": 0.6,
-			"drive": 2.8,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -2
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 480,
-				"to": 26
-			},
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 1.3
-			},
-			"start": 0.01,
-			"length": 1.5,
-			"drive": 1.8,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 1.0
-			},
-			"gain": -6
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 40,
-				"to": 20
-			},
-			"filter": {
-				"type": "band",
-				"from": 800,
-				"q": 1.5
-			},
-			"start": 0.45,
-			"length": 1.2,
-			"amp": {
-				"attack": 0.05,
-				"shape": "perc",
-				"power": 0.9
-			},
-			"gain": -10
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.6
-		},
-		"lowpass": 1500
-	},
-	"notes": "The last of the Bound Three falling: a crack and a deep thud, a long clatter of wood over the floor, a few last splinters rolling to a stop."
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.2,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 912
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.7
+  },
+  {
+   "name": "cracks",
+   "source": "breaks",
+   "pitch": {
+    "from": 280,
+    "to": 1800
+   },
+   "count": 26,
+   "over": 0.35,
+   "even": 0.7,
+   "sharp": 1.2,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "start": 0.01,
+   "gain": -7
+  },
+  {
+   "name": "first falls",
+   "source": "impact",
+   "weight": 0.9,
+   "size": 0.72,
+   "start": 0.36,
+   "gain": -3
+  },
+  {
+   "name": "first",
+   "source": "body",
+   "material": "wood",
+   "pitch": 112,
+   "hardness": 0.55,
+   "ring": 0.6,
+   "start": 0.364,
+   "gain": -4
+  },
+  {
+   "name": "second falls",
+   "source": "impact",
+   "weight": 0.7,
+   "size": 0.85,
+   "start": 0.6,
+   "gain": -6
+  },
+  {
+   "name": "second",
+   "source": "body",
+   "material": "wood",
+   "pitch": 150,
+   "hardness": 0.55,
+   "ring": 0.55,
+   "start": 0.604,
+   "gain": -6
+  },
+  {
+   "name": "third",
+   "source": "body",
+   "material": "wood",
+   "pitch": 205,
+   "hardness": 0.55,
+   "ring": 0.5,
+   "start": 0.79,
+   "gain": -9
+  },
+  {
+   "name": "pieces",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 180,
+    "to": 800
+   },
+   "count": 20,
+   "over": 1.0,
+   "bunch": 1.4,
+   "ring": 0.6,
+   "start": 0.5,
+   "gain": -11
+  },
+  {
+   "name": "stones",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 170,
+    "to": 900
+   },
+   "count": 14,
+   "over": 1.0,
+   "bunch": 1.5,
+   "ring": 0.4,
+   "start": 0.45,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 1.6,
+  "mix": -12
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 30
+   }
+  ],
+  "drive": 7,
+  "limit": 11.5
+ },
+ "gain": -3.0,
+ "notes": "The last of the three falls and the fight is over: the blow, then all their weight coming down, one, two, three, and the pieces after. 3 dB under its family, so its blow keeps its height over what follows."
 }

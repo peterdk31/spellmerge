@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_scrape/broom_scrape.sound.json",
-			"recipe_hash": "sha256:2576785e4212e6d0eedee4189086960928626edd792cf949c2b976a282194a3f",
-			"audio_hash": "sha256:5f4e5733a753db862fb8fbbcc249315536df3623accf5aab41e117aad3d8289e",
-			"loudness": -22.0,
-			"peak": -9.0
+			"recipe_hash": "sha256:d9038276669e0fd4ae279ffc158bef507e010ffbcc534bf2915a38e88004735b",
+			"audio_hash": "sha256:4916820333d9be98aa2e6d806c13ca824aa779b1accdcf0c307975f034ab96b1",
+			"loudness": -21.0,
+			"peak": -7.1
 		}
 	]
 }

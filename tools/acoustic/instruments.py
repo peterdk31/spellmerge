@@ -33,6 +33,8 @@ def points(lo: float, hi: float) -> Check:
 
 _curve_points = points(-90.0, 30.0)
 VOWELS = ("ah", "oh", "oo")  # choir.py's
+PIPES = ("trombone", "horn", "bassoon", "clarinet", "flute")  # blown.py's
+BODIES = ("cello", "bass", "viola")  # strings.py's
 
 
 def _vowels(value: Any, where: str) -> None:
@@ -59,6 +61,12 @@ STRUCK_KEYS: dict[str, dict[str, Check]] = {
     "crowd": {"crowd": choice(("strings", *VOWELS)), "apart": number(2.0, 60.0), "attack": number(0.02, 4.0)},
     "strings": {"players": number(1, 24, whole=True), "detune": number(0.0, 40.0), "loose": number(0.0, 0.1), "vibrato": number(0.0, 80.0),
                 "width": number(0.0, 1.0), "body": choice(("cello", "bass", "viola"))},
+    "trembling": {"players": number(1, 24, whole=True), "detune": number(0.0, 40.0), "shiver": number(4.0, 16.0), "vibrato": number(0.0, 80.0),
+                  "width": number(0.0, 1.0), "body": choice(BODIES)},
+    "pluck": {"players": number(1, 24, whole=True), "detune": number(0.0, 40.0), "ring": number(0.1, 3.0), "loose": number(0.0, 0.1),
+              "width": number(0.0, 1.0), "body": choice(BODIES)},
+    "blown": {"pipe": choice(PIPES), "players": number(1, 12, whole=True), "detune": number(0.0, 40.0), "loose": number(0.0, 0.1),
+              "vibrato": number(0.0, 4.0), "width": number(0.0, 1.0)},
     "cello": {"bite": number(-24.0, 12.0)},
     "choir": {"players": number(1, 24, whole=True), "width": number(0.0, 1.0), "vowels": _vowels},
     "bell": {"ring": number(0.05, 6.0), "hardness": number(0.0, 1.0), "material": choice(tuple(MATERIALS)),
@@ -70,6 +78,9 @@ SECTION_DEFAULTS = {"players": 6, "detune": 6.0, "loose": 0.022, "glide": 0.07, 
                     "slope": 1.0, "reach": 9000.0, "noise": -30.0, "ripple": 5.0, "stretch": 1.0, "width": 0.5}
 DEFAULTS: dict[str, dict] = {
     "brass": {**SECTION_DEFAULTS, "vibrato": 3.0, "slope": 0.8, "ripple": 2.0, "dip": 0.5},
+    "trembling": {"players": 6, "detune": 5.0, "shiver": 11.0, "vibrato": 4.0, "width": 0.5, "body": "cello"},
+    "pluck": {"players": 4, "detune": 4.0, "ring": 1.0, "loose": 0.006, "width": 0.4, "body": "cello"},
+    "blown": {"pipe": "trombone", "players": 3, "detune": 5.0, "loose": 0.012, "vibrato": 1.0, "width": 0.4},
     "cello": {"bite": 0.0},
     "strings": {"players": 6, "detune": 4.0, "loose": 0.01, "vibrato": 10.0, "width": 0.4, "body": "cello"},
     "choir": {"players": 6, "width": 0.6},
@@ -85,7 +96,7 @@ DEFAULTS: dict[str, dict] = {
 KINDS = tuple(DEFAULTS)
 ROLLED = ("drum", "hide", "bell")  # who can play a roll (`t`)
 # The Hz each can play: past them a model has no harmonic left to sound, or a string too short to bow.
-REACH = {"brass": (25.0, 1600.0), "cello": (60.0, 1100.0), "strings": (25.0, 2100.0), "choir": (60.0, 1100.0), "crowd": (25.0, 2100.0),
+REACH = {"trembling": (25.0, 2100.0), "pluck": (25.0, 1600.0), "blown": (25.0, 2100.0), "brass": (25.0, 1600.0), "cello": (60.0, 1100.0), "strings": (25.0, 2100.0), "choir": (60.0, 1100.0), "crowd": (25.0, 2100.0),
          "hide": (15.0, 400.0), "piano": (25.0, 4200.0), "harp": (25.0, 3600.0), "drum": (15.0, 1000.0), "bell": (25.0, 6000.0),
          "cymbal": (15.0, 8000.0)}
 OWN = {"source": choice(KINDS), "name": text, "pitch": number(15.0, 8000.0)}

@@ -127,16 +127,25 @@ func test_every_staff_casts_wastes_no_card_and_has_room_for_the_elements() -> vo
 
 
 ## Regression: a staff's own `wind_cue` plays in place of the plain `wind`, and Knell's had a sound alone,
-## so its warning drew no lane and no ring.
-func test_every_warning_is_seen() -> void:
+## so its warning drew nothing. Each attack names its own, once, as long as its sound is cut to.
+func test_every_attack_is_warned_of_by_its_own_cue() -> void:
 	var registry: Node = root.get_node("Registry")
 	var plain := registry.call("get_resource", &"cues", &"wind") as CueBase
 	check(not plain.parts.is_empty(), "the plain warning shows something")
 	for phase in [-1, 1]:
-		for entry: StaffCards in _staffs(phase):
-			if entry.staff.wind_cue != &"":
-				var own_cue := registry.call("get_resource", &"cues", entry.staff.wind_cue) as CueBase
-				check_equal(own_cue.parts, plain.parts, "%s shows what the plain warning does" % entry.staff.display_name)
+		for plan: AttackPlan in _plans(phase):
+			var heard: Dictionary[StringName, bool] = {}
+			for at: int in plan.staffs:
+				var staff: StaffBase = _staffs(phase)[at].staff
+				if staff.wind_cue == &"":
+					# The Wreath's second staff: the two start as one, and one sound is enough.
+					check_equal(staff.display_name, "Wreath", "only the Wreath has a staff with no sound")
+					continue
+				check(not heard.has(staff.wind_cue), "%s is not heard twice" % staff.wind_cue)
+				heard[staff.wind_cue] = true
+				check_equal(staff.wind_up, WARNINGS.get(staff.wind_cue, -1.0), "%s: its warning is as long as its sound is made for" % staff.display_name)
+				check_equal((registry.call("get_resource", &"cues", staff.wind_cue) as CueBase).parts, plain.parts, "%s shows what the plain warning does" % staff.display_name)
+			check(not heard.is_empty(), "an attack is heard coming")
 
 
 func _plans(phase: int) -> Array[AttackPlan]:

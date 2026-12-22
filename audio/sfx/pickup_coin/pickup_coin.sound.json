@@ -1,67 +1,51 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.45,
- "vary": {
-  "pitch": 0.08,
-  "time": 0.1,
-  "seed": 62
- },
- "layers": [
-  {
-   "name": "coin",
-   "source": "body",
-   "material": "coin",
-   "pitch": 860,
-   "hardness": 0.45,
-   "ring": 0.3
-  },
-  {
-   "name": "second",
-   "source": "body",
-   "material": "coin",
-   "pitch": 1120,
-   "hardness": 0.4,
-   "ring": 0.24,
-   "start": 0.055,
-   "gain": -4
-  },
-  {
-   "name": "third",
-   "source": "body",
-   "material": "coin",
-   "pitch": 990,
-   "hardness": 0.3,
-   "ring": 0.18,
-   "start": 0.125,
-   "gain": -10
-  },
-  {
-   "name": "pouch",
-   "source": "push",
-   "from": 190,
-   "to": 115,
-   "fall": 0.012,
-   "ring": 0.09,
-   "rough": 0.5,
-   "gain": 1
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 2,
-  "limit": 15
- },
- "notes": "A coin dropped in a purse of others: heavy old coins, two clinks and a settling, the purse's soft thud under them."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.61,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 62
+	},
+	"layers": [
+		{
+			"name": "first",
+			"source": "sharp_disc",
+			"pitch": 2516,
+			"ring": 0.34,
+			"gain": -0.4
+		},
+		{
+			"name": "second",
+			"source": "sharp_disc",
+			"pitch": 1850,
+			"ring": 0.48,
+			"start": 0.052
+		},
+		{
+			"name": "both",
+			"source": "sharp_disc",
+			"pitch": 2516,
+			"ring": 0.3,
+			"start": 0.056,
+			"gain": -10.7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -22
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 300
+			}
+		]
+	},
+	"gain": 0,
+	"notes": "The owner picked it (2026-12-22, listening round 12). Two coins chink: one struck, a larger one answering a twentieth of a second later, and the first again under it."
 }

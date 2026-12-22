@@ -9,7 +9,7 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 - Audio depends on nothing. It holds files only, no logic.
 - **`.ogg` only.** No `.wav`, `.mp3` or other formats.
 - Every asset has an entry in `audio/manifest.json`, or, for the sounds of one content folder, in an `assets.json` in that folder in the same shape. A generated sound's entries are written by the tool (below).
-- Music and ambience loops loop without a click and are imported to loop (`loop=true` in their `.import`). An ambience accent starts and ends at silence and does not loop. Sound effects are short, low (deep, never piercing) and balanced with the others.
+- Music and ambience loops loop without a click and are imported to loop (`loop=true` in their `.import`). An ambience accent starts and ends at silence and does not loop. Sound effects are short, sharp and light, never piercing (docs/STYLE.md, "Sound"), and balanced with the others.
 - Names are original. No ripped game audio, no samples of other works.
 - Audio is CC-BY-SA-4.0 by default; a file may declare CC0-1.0 or CC-BY-4.0 with a `<file>.license` file.
 
@@ -91,7 +91,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
 - **Patches:** `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.
-- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/staff_graveyard/` (one, for a place not built yet, so listed in `WAITING_MUSIC`, tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
+- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/graveyard_rooms/` (two: a quiet room, and what a fight adds) and `music/staff_graveyard/` (one); the last two are for a place not built yet, so listed in `WAITING_MUSIC` (tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
 
 ## Validate
 

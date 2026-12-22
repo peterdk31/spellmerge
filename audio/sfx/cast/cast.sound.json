@@ -1,89 +1,65 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.3,
- "variants": 6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 101
- },
- "layers": [
-  {
-   "name": "air",
-   "source": "shove",
-   "sharp": 0.35,
-   "dry": 0.7,
-   "size": 1.25
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.22,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 60
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -9,
- "notes": "A spell leaves a staff that has no sound of its own: a short, round shove of air off the wood. Smaller and plainer than any carrier's, as it is heard most; six that differ in weight and grit.",
- "each": [
-  {
-   "notes": "as written",
-   "layers": {}
-  },
-  {
-   "notes": "rounder",
-   "layers": {
-    "air": {
-     "weight": 0.2,
-     "sharp": 0.2
-    }
-   }
-  },
-  {
-   "notes": "grittier, smaller",
-   "layers": {
-    "air": {
-     "sharp": 0.55,
-     "size": 1.4
-    }
-   }
-  },
-  {
-   "notes": "shorter",
-   "layers": {
-    "air": {
-     "dry": 0.9
-    }
-   }
-  },
-  {
-   "notes": "fuller",
-   "layers": {
-    "air": {
-     "weight": 0.12,
-     "size": 1.1
-    }
-   }
-  },
-  {
-   "notes": "a flick",
-   "layers": {
-    "air": {
-     "dry": 0.85,
-     "sharp": 0.45,
-     "size": 1.45
-    }
-   }
-  }
- ]
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 101
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1600,
+				"to": 8000
+			},
+			"last": 0.002,
+			"gain": -12.6
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1700
+				],
+				[
+					0.06,
+					750
+				]
+			],
+			"wide": 0.8,
+			"env": {
+				"attack": 0.0015,
+				"decay": 0.11
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 330,
+			"ring": 0.066,
+			"gain": -9.5
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "The owner picked it (2026-12-22, listening round 12). A spell leaves a staff that has no sound of its own: a tight snap of air, small and gone at once. The plainest cast, as it is heard most."
 }

@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import bonfire, choir, dragged, dsp, meter, paint, players, render
+    from acoustic import choir, dragged, dsp, meter, paint, players, render
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -324,14 +324,6 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(float(v[int(0.55 * RATE)]), 0.9)
         self.assertEqual(float(v[int(1.4 * RATE)]), 0.0)
         np.testing.assert_allclose(v[:RATE], v[RATE:2 * RATE], atol=1e-6)
-
-    def test_a_bonfire_is_cracks_with_silence_between(self) -> None:
-        x = bonfire.bonfire({"dense": 7}, 6 * RATE, 1.0, 1.0, dsp.dice("test"))
-        high = dsp.equalise(x, [{"type": "high", "hz": 1000}] * 2)
-        loud = np.array([np.max(np.abs(p)) for p in np.array_split(high, 600)])
-        self.assertGreater(float(np.mean(loud < 0.01 * loud.max())), 0.3)  # 40 dB under its loudest crack
-        flared = bonfire.bonfire({"dense": 7, "flare": 90}, 2 * RATE, 1.0, 1.0, dsp.dice("test"))
-        self.assertGreater(float(np.sum(flared[:RATE // 2] ** 2)), float(np.sum(flared[RATE:] ** 2)), "it goes up at once")
 
     def test_the_knobs_of_a_blow_turn_it(self) -> None:
         for source in ("impact", "shove", "shot", "lightning"):

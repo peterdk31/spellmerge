@@ -34,7 +34,6 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `materials.py`, `rooms.py`, `instruments.py` | the materials, the rooms, the instruments' keys: data |
 | `struck.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
 | `dragged.py` | `dragged`: something heavy hauled over stone, catch by catch, all of it at the pace of its speed (its `stroke` begins at `begins`: 0.5 for a held sound, whose first half second is played before it starts) |
-| `bonfire.py` | `bonfire`: a large fire of separate cracks and pops over slow, soft laps of flame |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |

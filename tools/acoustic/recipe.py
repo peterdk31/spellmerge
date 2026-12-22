@@ -10,7 +10,7 @@
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py, weather.py, paint.py, blows.py, dragged.py or bonfire.py, or an instrument (instruments.py) playing a `line`
+A layer is a source of struck.py, weather.py, paint.py, blows.py or dragged.py, or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
@@ -115,8 +115,6 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "dragged": ({"pitch": _hz, "speed": objects({"from": number(0.05, 2.0), "to": number(0.05, 2.0)}, ("from",)), "catches": number(1.0, 200.0),
                  "joints": number(0.2, 40.0), "shudder": number(4.0, 120.0), "stroke": number(0.1, 30.0), "begins": number(0.0, 30.0),
                  "pull": number(0.05, 1.0), "straw": _share, "weight": _share}, ("pitch", "speed", "catches")),
-    "bonfire": ({"dense": number(0.5, 100.0), "flare": number(0.0, 300.0), "settle": number(0.01, 5.0), "deep": number(0.5, 3.0),
-                 "flame": number(0.0, 10.0)}, ("dense",)),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

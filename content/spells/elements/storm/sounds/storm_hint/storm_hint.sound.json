@@ -1,27 +1,80 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.35,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 204
-	},
-	"layers": [
-		{
-			"patch": "storm_gust",
-			"gain": 0,
-			"length": 0.32
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 1800
-	},
-	"notes": "Storm's hint on a cast: a short low gust, storm's own wind. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 303
+ },
+ "layers": [
+  {
+   "name": "heave",
+   "source": "shove",
+   "sharp": 0.15,
+   "size": 0.95,
+   "weight": 0.3
+  },
+  {
+   "name": "gust",
+   "source": "wind_gaps",
+   "pitch": 74,
+   "last": 0.3,
+   "rate": 0.2,
+   "calm": 0.1,
+   "sing": 0.5,
+   "start": 0.01,
+   "env": {
+    "points": [
+     [
+      0,
+      0.5
+     ],
+     [
+      0.12,
+      1
+     ],
+     [
+      0.3,
+      0.7
+     ],
+     [
+      0.59,
+      0
+     ]
+    ]
+   },
+   "gain": -3
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 260,
+   "rate": {
+    "from": 34,
+    "to": 17
+   },
+   "over": 0.34,
+   "start": 0.05,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -4,
+ "notes": "Storm on a cast: a gust hits you. The air's one heave, the wind going by posts and edges after it, a cloak beating in it."
 }

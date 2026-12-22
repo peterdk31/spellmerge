@@ -1,24 +1,50 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 2.2,
-	"layers": [
-		{
-			"patch": "storm_gust",
-			"filter": {
-				"from": 240,
-				"to": 700,
-				"q": 1.6
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			}
-		}
-	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "Storm in a beam's hum: a low wind rising and falling slowly."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 7.0,
+ "layers": [
+  {
+   "name": "gusts",
+   "source": "wind_gaps",
+   "pitch": 66,
+   "last": 0.8,
+   "rate": 0.85,
+   "calm": 0.25,
+   "sing": 0.7
+  },
+  {
+   "name": "shutter",
+   "source": "chatter",
+   "material": "wood",
+   "pitch": 125,
+   "hardness": 0.25,
+   "ring": 0.35,
+   "rate": {
+    "from": 17,
+    "to": 9
+   },
+   "bouts": 0.75,
+   "last": 0.4,
+   "uneven": 0.35,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 40
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -3,
+ "notes": "Storm held: one gust on another's heels past posts and gaps, all of it climbing and sinking together, and something of wood knocking loose now and then."
 }

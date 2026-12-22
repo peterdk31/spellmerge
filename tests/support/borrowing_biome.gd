@@ -2,7 +2,7 @@ extends RefCounted
 ## A small biome with few rooms of its own, borrowing the rest from the crypt (`MapRules.borrows`,
 ## docs/milestones/graveyard.md, GY6), made of renamed copies of the crypt's content, so its worlds can
 ## be laid and played as any other: the moor. Its own: six fight rooms, a rest room and a boss's hall,
-## with a music track and an ambience of their own; foes, a boss and a mini boss that fight only in it.
+## with a music track, an ambience, a light and an air of their own (AMBIENT, SHADE, `air`); foes, a boss and a mini boss that fight only in it.
 ## Borrowed: every other kind, the bridges and the seams. Its run is the Vaults, then the moor by the
 ## Deep Vaults' rules.
 ##
@@ -15,6 +15,9 @@ const PREFIX: String = "moor_"
 const FIGHTS: Array[StringName] = [&"arena_02", &"arena_03", &"arena_04", &"arena_05", &"arena_06", &"arena_07"]
 ## Its own rooms: the crypt's template copied, and the one kind the copy hosts.
 const HALLS: Dictionary = {&"crypt_start": &"rest", &"boss_broom": &"boss"}
+## Its own rooms' light, darker and greener than the crypt's, so a picture and a test tell them apart.
+const AMBIENT: float = 0.45
+const SHADE := Color(0.7, 1.0, 0.8)
 ## Its foes, copies of the crypt's: by folder.
 const FOES: Dictionary = {&"enemies": [&"bone_husk", &"crypt_mite", &"bone_scepter"], &"bosses": [&"old_broom", &"bound_three"]}
 
@@ -23,6 +26,7 @@ const FOES: Dictionary = {&"enemies": [&"bone_husk", &"crypt_mite", &"bone_scept
 static func add_to(registry: Node) -> RunDefinition:
 	var music := MusicTrack.new()
 	var ambience := Ambience.new()
+	var drifts: MoteSource = air()
 	for id: StringName in own_kinds():
 		var room := (registry.call(&"get_resource", &"rooms", id) as RoomBase).duplicate() as RoomBase
 		room.id = named(id)
@@ -30,6 +34,9 @@ static func add_to(registry: Node) -> RunDefinition:
 		room.kinds = [own_kinds()[id]] as Array[StringName]
 		room.music = music
 		room.ambience = ambience
+		room.ambient = AMBIENT
+		room.shade = SHADE
+		room.air = drifts
 		registry.call(&"add", &"rooms", room)
 	for folder: StringName in FOES:
 		for id: StringName in FOES[folder]:
@@ -53,6 +60,18 @@ static func remove_from(registry: Node) -> void:
 	for folder: StringName in FOES:
 		for id: StringName in FOES[folder]:
 			registry.call(&"remove", folder, named(id))
+
+
+## What drifts in its own rooms' air: motes that glow on their own, so they show in its dark.
+static func air() -> MoteSource:
+	var made := MoteSource.new()
+	made.kind = &"air_glimmer"
+	made.rate = 8.0
+	made.spread = 360.0
+	made.reach = 0.0
+	made.height = 16.0
+	made.colours = [&"spark"] as Array[StringName]
+	return made
 
 
 ## The id of its copy of the crypt's `id`.

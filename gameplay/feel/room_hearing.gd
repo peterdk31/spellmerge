@@ -369,6 +369,11 @@ func kind_of(place: int) -> RoomKind:
 	return _kinds[place] if place >= 0 and place < _kinds.size() else null
 
 
+## The template of piece `place` (null: none known).
+func room_of(place: int) -> RoomBase:
+	return _room(_templates[place]) if place >= 0 and place < _templates.size() else null
+
+
 ## The room bridge `place`'s end `end` (0 or 1) meets, as its layout said (-1: none, or no bridge).
 func end_room(place: int, end: int) -> int:
 	var ends: PackedInt32Array = _ends[place] if place >= 0 and place < _ends.size() else PackedInt32Array()
@@ -416,7 +421,7 @@ func music() -> MusicTrack:
 	var sound: BiomeSoundScript = _sound_of(_followed)
 	if sound != null and sound.music != null:
 		return sound.music
-	var room: RoomBase = _room(_templates[_followed]) if _followed >= 0 and _followed < _templates.size() else null
+	var room: RoomBase = room_of(_followed)
 	return room.music if room != null else null
 
 

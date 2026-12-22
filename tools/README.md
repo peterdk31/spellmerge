@@ -24,7 +24,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 
 ## Sound
 
-`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak or its top (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
+`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak or, in version 1, its top (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
 
 **Two engines,** by the recipe's `version` (`sound_engines.py`; both check with `sound_schema.py`): 2, `acoustic/`, for everything new; 1, `sound_synth.py` and `sound_score.py`, until the last old recipe is made again.
 
@@ -32,7 +32,10 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | --- | --- |
 | `recipe.py`, `score.py`, `lines.py` | what a recipe, a score and a written line of music may say (their heads show the format) |
 | `materials.py`, `rooms.py`, `instruments.py` | the materials, the rooms, the instruments' keys: data |
-| `struck.py`, `weather.py`, `players.py` | the models: bodies, skins, blows, debris; air, fire, water, sparks, thunder; string, brass and voice sections, piano, harp, drums, bells |
+| `struck.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
+| `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
+| `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
+| `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
 | `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |
 
@@ -41,16 +44,18 @@ The same recipe gives the same samples (chance comes from `dsp.dice` with named 
 ### Making a good sound
 
 1. **Say what it is, as a thing:** "a slab of ice cracks and its splinters settle", never "a bright sweep". Write that in `notes`.
-2. **Build it from the ground:** a blow (`blow_deep`) for the weight, a `body` or `debris` for the matter, then `air`, `fire`, `sparks` or `water` for what it does to the air. Three to five layers. Every layer at `gain` 0 is equally loud, so gains are the balance: start with the one that matters at 0 and the others 4 to 10 dB under.
-3. **Real things do not start together or end together:** set `start` 10 to 40 ms apart and let the low part outlast the rest.
-4. **Keep it low.** Pitch it half of what you first think. `master.eq` with a `low` at 2 to 4 kHz takes off what is left. A sound heard many a second also takes a `high` at 90 to 105 Hz, so twenty of them are no mud.
-5. **A little room** (`close` for the fight, `chamber` or `crypt` for something big; `mix` -10 to -16), and `limit` 8 to 11 so the blow stays a blow.
+2. **Start from a whole blow** (`impact`, `shove`, `shot`, `lightning`): turn its knobs, set its `size`, and it may be done. Add what the thing is made of (`body`, `debris`, `breaks`, `chatter`) only where it must be told from another. Two to five layers. Every layer at `gain` 0 is equally loud, so gains are the balance.
+3. **Use events, never a steady noise:** a noise that runs on is heard as wind or static. A held sound is bouts with silence between (`chatter`, `breaks`). Real things do not start or end together: set `start` 10 to 40 ms apart.
+4. **Keep it low.** Pitch it half of what you first think. A sound heard many a second also takes a `high` in `master.eq` at 70 to 100 Hz, so twenty of them are no mud.
+5. **A little room** (`close` for the fight, `open`, `chamber` or `crypt` for something big; `mix` -14 to -20), and `limit` 13 to 15 so the blow stays a blow.
 6. **Variants** come from `vary` (`pitch` 0.05, `time` 0.05); a sound heard all the time also takes `each`.
 7. **Measure and compare:** `tools/sound.py measure <id>`, and `sound_compare.py` against main. A blow: attack under 15 ms, crest over 10 dB, centroid under about 400 Hz, most of it under 250 Hz. Then have someone listen: no number says whether it is good.
 
 **Music:** write a few sections of 8 to 16 bars that differ in who plays, and a `form` that brings the first back changed. Give one line at a time the melody. Mark every line's loudness and move it (`p < f`): the tone opens as it gets louder, and that is most of what sounds alive. Slur by writing notes with no rest between them; put rests where a player would breathe. `breath` 0.02 to 0.05 lets the tempo lean into phrases. Basses and cellos an octave apart, chords spread wide and low, nothing below E1. Pan as an orchestra sits: basses and cellos right, violas and horns left, brass and drums at the back (`send` up).
 
-**How long it takes:** @@TIME@@
+**A new source** is a function `(layer, n, pitch, time, r) -> samples` in the module it belongs to, a row in `render.SOURCES`, its keys in `recipe.SOURCES`, a reference in `test_acoustic_golden.py` and a test of what it promises in `test_acoustic.py` (`BlockTest`). A new instrument is the same with `instruments.py` and `players.play`.
+
+**How long it takes:** on four cores, everything made so far takes about five minutes; an effect a second or two, a 90-second track one and a half to two minutes.
 
 ## Contract
 

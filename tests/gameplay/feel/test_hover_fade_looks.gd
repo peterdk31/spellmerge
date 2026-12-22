@@ -21,14 +21,19 @@ func after_each() -> void:
 
 func _body(hovers: bool, fades: bool) -> Actor:
 	var data: EnemyBase = Fixture.staffed([])
-	data.relics = Array([&"trailing_hem"] if hovers else [], TYPE_STRING_NAME, &"", null)
-	if fades:
-		data.profile = Fixture.exact().duplicate() as AIProfile
-		data.profile.fade = FadeMove.new()
-		data.profile.fade.clearance = 0.0
+	data.relics = Array(([&"trailing_hem"] if hovers else []) + ([&"stray_glimmer"] if fades else []), TYPE_STRING_NAME, &"", null)
 	var body: Actor = fx.imp(Vector2(200.0, 200.0), data)
 	body.drive(null)
 	return body
+
+
+## A vanish slow enough to look at.
+func _move() -> FadeMove:
+	var move := FadeMove.new()
+	move.out_seconds = 0.6
+	move.glow_seconds = 0.8
+	move.in_seconds = 0.4
+	return move
 
 
 func test_a_hovering_body_floats_and_bobs() -> void:
@@ -99,8 +104,7 @@ func test_a_fade_is_smooth_and_glows_where_it_will_appear() -> void:
 	var body: Actor = _body(false, true)
 	look.step(fx.actors)
 	check_equal(look.drawn(), 0, "whole, nothing is drawn")
-	body.fade.rested = 100.0
-	check(body.fade.start(body.data.profile.fade), "it starts")
+	check(body.fade.start(_move()), "it starts")
 	var last: float = 1.0
 	var width: float = 0.0
 	var glowed: int = 0
@@ -134,8 +138,7 @@ func test_the_glow_of_one_that_dies_while_gone_closes() -> void:
 	var look := FadeLookScript.new()
 	root.add_child(look)
 	var body: Actor = _body(false, true)
-	body.fade.rested = 100.0
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	for i in 70:
 		body.tick_step(FRAME)
 		look.step(fx.actors, null, FRAME)
@@ -173,8 +176,7 @@ func test_a_hoverer_far_from_every_view_is_let_go() -> void:
 
 func test_a_machine_that_joins_in_the_middle_draws_it_as_it_is() -> void:
 	var body: Actor = _body(false, true)
-	body.fade.rested = 100.0
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	while not body.is_gone():
 		body.tick_step(FRAME)
 	for i in 20:

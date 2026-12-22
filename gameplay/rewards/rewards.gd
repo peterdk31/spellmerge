@@ -833,11 +833,11 @@ func _on_shelf_buy_requested(player: int, item: int) -> void:
 	var body: Actor = _driven_of(player)
 	var board: int = altars.sign_numbers.find(item)
 	if board >= 0:
-		if body != null and not body.is_down() and body.local_place().distance_squared_to(altars.sign_at[board]) <= SHELF_REACH * SHELF_REACH:
+		if body != null and body.is_present() and body.local_place().distance_squared_to(altars.sign_at[board]) <= SHELF_REACH * SHELF_REACH:
 			_reroll_shelf(player, board, body)
 		return
 	var at: int = altars.item_numbers.find(item)
-	if at < 0 or body == null or body.is_down() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
+	if at < 0 or body == null or not body.is_present() or body.local_place().distance_squared_to(altars.item_at[at]) > SHELF_REACH * SHELF_REACH:
 		return
 	var price: int = altars.price_of(at, stat_of(player, &"price_scale"))
 	var staff: ItemStack = altars.item_stacks[at]
@@ -864,7 +864,7 @@ func _on_card_sell_requested(player: int, card: StringName, level: int) -> void:
 	if player < 0 or player >= SEATS:
 		return
 	var body: Actor = _driven_of(player)
-	if body == null or body.is_down() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
+	if body == null or not body.is_present() or body.inventory == null or altars.altar_near(body.local_place(), SHELF_REACH) < 0:
 		_refuse_sale(player, Altars.REFUSED_REACH)
 		return
 	var price: int = sell_price_for(player, card, level)
@@ -902,7 +902,7 @@ func _on_altar_reroll_requested(player: int, altar: int) -> void:
 		return
 	var at: int = altars.altar_of(altar)
 	var body: Actor = _driven_of(player)
-	if at < 0 or body == null or body.is_down() or body.inventory == null or not altars.reaches(at, body.local_place(), SHELF_REACH):
+	if at < 0 or body == null or not body.is_present() or body.inventory == null or not altars.reaches(at, body.local_place(), SHELF_REACH):
 		_refuse_altar_reroll(player, Altars.REFUSED_REACH)
 		return
 	var number: int = altars.altar_numbers[at]
@@ -945,7 +945,7 @@ func _on_card_merge_requested(player: int, card: StringName, level: int) -> void
 	if player < 0 or player >= SEATS:
 		return
 	var body: Actor = _driven_of(player)
-	var stone: int = merger.stone_near(body.local_place(), MERGER_REACH) if body != null and not body.is_down() and body.inventory != null else -1
+	var stone: int = merger.stone_near(body.local_place(), MERGER_REACH) if body != null and body.is_present() and body.inventory != null else -1
 	if stone < 0:
 		_refuse_merge(player, Merger.REFUSED_REACH)
 		return
@@ -1671,7 +1671,7 @@ func _find_takers() -> void:
 		if id == ActorsScript.NONE:
 			continue
 		var body := actors.node_of(id) as Actor
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			_takers |= 1 << seat
 			_taker_at[seat] = body.place()
 
@@ -1778,7 +1778,7 @@ func _look_at_shelves() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			near = altars.nearest(body.local_place(), SHELF_REACH)
 		if near != _shelf_near[seat]:
 			_shelf_near[seat] = near
@@ -1796,7 +1796,7 @@ func _look_at_mergers() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			near = merger.stone_near(body.local_place(), MERGER_REACH)
 		if near != _merger_near[seat]:
 			_merger_near[seat] = near
@@ -1848,7 +1848,7 @@ func _look_at_rewards() -> void:
 	for seat in SEATS:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
-		if body != null and not body.is_down():
+		if body != null and body.is_present():
 			var best: float = SHRINE_REACH * SHRINE_REACH
 			for offer: RewardOffer in _offers:
 				if offer.seat != seat or not offer.lying:
@@ -1921,7 +1921,7 @@ func _draw_on_pools(delta: float) -> void:
 		var drawn: bool = false
 		for seat in SEATS:
 			var body: Actor = _wizard_of(seat)
-			if body == null or body.is_down() or body.health == null or not _pool_areas[at].has_point(body.local_place()):
+			if body == null or not body.is_present() or body.health == null or not _pool_areas[at].has_point(body.local_place()):
 				continue
 			var missing: float = body.health.max_health - body.health.health
 			var amount: float = minf(minf(DRAW_RATE * delta, missing), _pool_left[at])

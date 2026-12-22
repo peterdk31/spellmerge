@@ -30,6 +30,16 @@ func begin(_body: Node2D) -> void:
 	pass
 
 
+## How far (pixels) whoever drives its user can take it while it is nowhere to be reached, 0 for an effect
+## that takes it nowhere, and how many seconds that takes: an AI uses one only with a place to come back.
+func reach() -> float:
+	return 0.0
+
+
+func takes() -> float:
+	return 0.0
+
+
 ## What is wrong with its numbers, one line each (empty when it is fine).
 func problems() -> PackedStringArray:
 	return PackedStringArray()

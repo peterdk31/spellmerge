@@ -129,6 +129,9 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 			if not is_instance_valid(wizard):
 				continue
 			wizards += 1
+			if wizard is Actor and (wizard as Actor).is_gone():
+				# Nowhere until it is back: it stands on nothing.
+				continue
 			if _on_any(stones, Actor.local_place_of(wizard)):
 				standing += 1
 			var controller: PlayerScript = PlayerScript.of(wizard)
@@ -204,7 +207,7 @@ func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsSc
 				if controller != null and controller.seat == seat:
 					wizard = body
 					break
-		if wizard != null:
+		if wizard != null and not (wizard is Actor and (wizard as Actor).is_gone()):
 			var best: float = INF
 			for node: Node2D in keepers:
 				var keeper := node as Actor

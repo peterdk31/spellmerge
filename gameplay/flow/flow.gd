@@ -1547,14 +1547,16 @@ func _lay_islets() -> void:
 	_set_walls(world)
 
 
-## By seat, the body it drives now (its wizard, or a foe it possesses; null for none): who takes a
+## By seat, the body it drives now (its wizard, or a foe it possesses; null for none, or one that is
+## gone, which is nowhere: `Actor.is_gone`): who takes a
 ## key and opens a key door with its own (`LockDoors.step`). Without the actors service (a test's
 ## world), each seat's wizard.
 func _driven_bodies() -> Array[Node2D]:
 	_driven.resize(PLAYER_SLOTS)
 	for seat in PLAYER_SLOTS:
 		var id: int = actors.actor_of_seat(seat) if actors != null else ActorsScript.NONE
-		_driven[seat] = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
+		var body: Node2D = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
+		_driven[seat] = null if body is Actor and (body as Actor).is_gone() else body
 	return _driven
 
 
@@ -3040,7 +3042,7 @@ func _step_biome(delta: float) -> bool:
 		actor.find_room()
 		# A wizard standing (a downed one crawling in starts nothing), on the room's floor.
 		# A gated room is entered only once it opened (its lip outside the shut door is its place).
-		if not actor.is_down() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
+		if actor.is_present() and actor.room >= 0 and actor.room < life.rooms() and not life.has(actor.room, RoomLife.ENTERED) and _on_floor(actor):
 			if gates.is_open(actor.room) and locks.is_open(actor.room):
 				_enter_biome_room(actor.room)
 			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()) and not _gate_held(actor.room):

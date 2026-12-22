@@ -168,16 +168,6 @@ func has_staffs() -> bool:
 	return false
 
 
-## True when it, or one of its phases, fades out and in again elsewhere (`AIProfile.fade`).
-func fades() -> bool:
-	if profile != null and profile.fade != null:
-		return true
-	for phase: EnemyPhase in phases:
-		if phase != null and phase.profile != null and phase.profile.fade != null:
-			return true
-	return false
-
-
 ## What is wrong with the relics it wears (`relics`), one line each, `known` the relics there are by id
 ## (`Registry.validate_enemy_relics`): one there is none of, or one no enemy can wear.
 func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArray:
@@ -225,9 +215,9 @@ func problems() -> PackedStringArray:
 	if stats != null:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
-	if profile != null and profile.fade != null:
-		for line: String in profile.fade.problems():
-			found.append("%s: its fade's %s" % [id, line])
+	if profile != null:
+		for line: String in profile.relic_plan_problems(relics):
+			found.append("%s: %s" % [id, line])
 	if move_speed > 0.0:
 		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
 		# the use would never be asked, and a staff for nothing else would never be pressed.
@@ -261,9 +251,9 @@ func problems() -> PackedStringArray:
 		if phase.stats != null:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
-		if phase.profile != null and phase.profile.fade != null:
-			for line: String in phase.profile.fade.problems():
-				found.append("%s: phase %d's fade's %s" % [id, at, line])
+		if phase.profile != null:
+			for line: String in phase.profile.relic_plan_problems(relics):
+				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
 			found.append("%s: phase %d has %d adds entries; at most %d." % [id, at, phase.adds.size(), Phases.ADDS_MOST])
 		for k in phase.adds.size():

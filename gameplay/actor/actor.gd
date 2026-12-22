@@ -376,8 +376,8 @@ var _caster_number: int = -1
 var _components: Array[ActorComponent] = []
 ## A boss's phases (`Phases`), added by the actor when its data has any; null otherwise.
 var phases: Phases = null
-## Its fading out and in again elsewhere (`FadeAway`), added by the actor when its data has any; null
-## otherwise.
+## Its vanishing (`FadeAway`): a wizard's from its scene, an enemy's added by the actor when it wears
+## relics; null otherwise.
 var fade: FadeAway = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
@@ -1505,6 +1505,9 @@ func returns_from_falls() -> bool:
 
 ## It falls now (see the class doc): whom to put it down to, its moves ended where it is, still.
 func _fall() -> void:
+	if fade != null:
+		# Gone (its hover ended under its glow), it is back, and falls.
+		fade.end_here()
 	fell_by = combat.fall_blame(self) if combat != null else ActorsScript.NONE
 	fall_left = HoleRules.FALL_SECONDS
 	velocity = Vector2.ZERO
@@ -1623,9 +1626,15 @@ func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
 
 
-## True while it may cast nothing, whoever drives it: all through a fade, and its quiet after.
+## True while it stands in play where it is: not down, falling or spawning in, and not gone. What
+## whoever lets a body take, open, enter, revive or press something by where it stands asks.
+func is_present() -> bool:
+	return not is_down() and not is_gone()
+
+
+## True while it may cast nothing, whoever drives it: all through a vanish.
 func holds_casts() -> bool:
-	return fade != null and fade.holds_casts()
+	return fade != null and fade.is_fading()
 
 
 ## How high it is drawn now (pixels; 0 on the floor): its jump's arc (`AirRules`). For looks only.
@@ -1697,16 +1706,16 @@ func hovers() -> bool:
 
 ## Whether it will still hover HOVER_AHEAD seconds on: what an AI goes by as it plans a way over a pit
 ## (one whose hover is about to end plans as on its feet).
-func hovers_on() -> bool:
-	return hovers() and (mover.hover_worn or mover.hover_left > HOVER_AHEAD)
+func hovers_on(seconds: float = 0.0) -> bool:
+	return hovers() and (mover.hover_worn or mover.hover_left > seconds + HOVER_AHEAD)
 
 
 ## Whether it would fall if it came down with its feet at `point` (a hop, a dash's end: an AI asks): over
 ## a hole, or for one that hovers on only over the void round the room.
-func would_fall_at(point: Vector2) -> bool:
+func would_fall_at(point: Vector2, seconds: float = 0.0) -> bool:
 	if projectiles == null:
 		return false
-	return projectiles.grid().is_outside(point) if hovers_on() else projectiles.grid().is_hole(point)
+	return projectiles.grid().is_outside(point) if hovers_on(seconds) else projectiles.grid().is_hole(point)
 
 
 ## The radius of the body against the walls: its footprint's circle (`Footprint.radius`).
@@ -2263,6 +2272,9 @@ func _find_components() -> void:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
 			state_triggers = _first(state_triggers, child) as PropStateTriggers
+		elif child is FadeAway:
+			# A wizard's (its scene's); an enemy's is added by its data (`_apply_data`).
+			fade = _first(fade, child) as FadeAway
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2299,7 +2311,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, inventory, state_triggers]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2335,7 +2347,7 @@ func _apply_data() -> void:
 		phases.name = "Phases"
 		add_child(phases)
 		_components.append(phases)
-	if data.fades() and fade == null:
+	if not data.relics.is_empty() and fade == null:
 		fade = FadeAway.new()
 		fade.name = "FadeAway"
 		add_child(fade)

@@ -84,7 +84,7 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 			check_equal(wizard.inventory.count_of(bag, id), 1, "%s: kept" % id)
 			check(wizard.inventory.recharge_left(bag, id) > 0.0, "%s: and it recharges" % id)
 		if use.effect != null:
-			check(wizard.hovers(), "%s: and its effect began" % id)
+			check(wizard.hovers() or wizard.fade.is_fading(), "%s: and its effect began" % id)
 		if use.gives_health():
 			check(wizard.health.health > before, "%s: and it did something" % id)
 		if use.opens_pocket:

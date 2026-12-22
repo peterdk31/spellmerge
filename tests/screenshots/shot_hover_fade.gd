@@ -7,7 +7,7 @@ extends "res://tests/support/screenshot.gd"
 ##   floor, drawn over each one it passes; the second rows are the same body on its feet, held up by the
 ##   first.
 ## - `fade_away`: a full fade in moments, first to last: whole, fading, gone, the glow opening and
-##   filling where it will be, fading in, whole. The stones stand where it may not appear.
+##   filling where it will be, fading in, whole. Its glow passes over the stones, as it hovers.
 
 const HUSK := preload("res://content/enemies/bone_husk/bone_husk.tres")
 const STONE := preload("res://content/props/cracked_pillar/cracked_pillar.tres")
@@ -75,12 +75,10 @@ func _stand(body: Node2D, at: Vector2) -> Node2D:
 
 func _body(hovers: bool, at: Vector2) -> Actor:
 	var data := HUSK.duplicate() as EnemyBase
-	data.relics = Array([&"trailing_hem"] if hovers else [], TYPE_STRING_NAME, &"", null)
+	data.relics = Array([&"trailing_hem", &"stray_glimmer"] if hovers else [], TYPE_STRING_NAME, &"", null)
 	data.contact_damage = 0
 	data.move_speed = 90.0
 	data.profile = HUSK.profile_or_fallback().duplicate() as AIProfile
-	data.profile.fade = FadeMove.new()
-	data.profile.fade.clearance = 0.0
 	var body := data.scene.instantiate() as Actor
 	body.data = data
 	_stand(body, at)
@@ -125,19 +123,17 @@ func _hover() -> void:
 func _fade() -> void:
 	_stones(_middle)
 	var body: Actor = _body(true, _middle + Vector2(-70.0, 0.0))
-	body.drive(Walker.new())
+	var walker := Walker.new()
+	body.drive(walker)
 	await settle(60)
 	var fade: FadeAway = body.fade
-	fade.rested = 100.0
-	# The first roll whose place is in the picture: the one its going makes, after its start's.
-	fade.rolls = 1
-	for n in 200:
-		if Rect2(_middle + Vector2(10.0, -30.0), Vector2(90.0, 60.0)).has_point(fade._find_place(body.data.profile.fade)):
-			break
-	fade.rolls -= 2
-	if not fade.start(body.data.profile.fade):
+	var move := FadeMove.new()
+	move.out_seconds = 0.6
+	if not fade.start(move):
 		fail("it did not fade")
 		return
+	# Steered right over the stones, which it hovers over.
+	walker.move = Vector2(0.7, 0.0)
 	var moments: Array[Image] = []
 	for moment: Array in FADE_AT:
 		var stage: FadeAway.Stage = moment[0] as FadeAway.Stage

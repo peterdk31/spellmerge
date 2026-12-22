@@ -1,14 +1,17 @@
 extends "res://tests/support/suite.gd"
-## Fading out and in again elsewhere (graveyard GY13: `FadeMove`, `FadeAway`), a small enemy made here
-## in a small world: its stages and their times, where it may appear (never near a wizard, in a wall, a
-## hole, a prop or the void, for 1 to 4 players), that nothing reaches it while it is gone, and what
-## becomes of its casts, the statuses on it, a homing shot after it and a possessor aboard.
+## An enemy that vanishes and appears elsewhere (graveyard GY13; the owner, 2026-12-22: by the relic a
+## player uses, `VanishUse`, `FadeAway`), a small enemy made here in a small world: its stages and their
+## times, where its AI comes back (`AILanding`: never near a wizard, in a wall, a hole, a prop or the
+## void, for 1 to 4 players, and only as far as its glow goes), that nothing reaches it while it is gone,
+## and what becomes of its casts, the statuses on it, a homing shot after it and a possessor aboard.
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ROOM := Rect2(0.0, 0.0, 480.0, 320.0)
 const START := Vector2(80.0, 80.0)
 const STEP: float = Fixture.STEP
+const GLIMMER: StringName = &"stray_glimmer"
+const RECHARGE: float = 12.0
 
 var fx: Fixture
 
@@ -31,30 +34,41 @@ func _world(players: int) -> void:
 		fx.players[i].drive(null)
 
 
-func _move(every: float = 1.0) -> FadeMove:
+func _move() -> FadeMove:
 	var move := FadeMove.new()
 	move.out_seconds = 0.5
 	move.glow_seconds = 0.75
 	move.in_seconds = 0.25
-	move.every = every
-	move.clearance = 100.0
-	move.quiet_seconds = 0.5
 	return move
 
 
-func _enemy(move: FadeMove, cards: Array = [], at: Vector2 = START, hovers: bool = false) -> Actor:
+func _plan(every: float = 1.0) -> RelicPlan:
+	var plan := RelicPlan.new()
+	plan.relic = GLIMMER
+	plan.every = every
+	plan.clearance = 100.0
+	plan.quiet_seconds = 0.5
+	return plan
+
+
+func _enemy(plan: RelicPlan, cards: Array = [], at: Vector2 = START, hovers: bool = false) -> Actor:
 	var data: EnemyBase = Fixture.staffed(cards)
 	data.id = &"test_fader"
-	data.relics = Array([&"trailing_hem"] if hovers else [], TYPE_STRING_NAME, &"", null)
+	data.relics = Array([GLIMMER, &"trailing_hem"] if hovers else [GLIMMER], TYPE_STRING_NAME, &"", null)
 	data.max_health = 200.0
 	data.contact_damage = 5
 	data.profile = Fixture.exact().duplicate() as AIProfile
-	data.profile.fade = move
+	data.profile.relic_plans = Array([plan] if plan != null else [], TYPE_OBJECT, &"Resource", RelicPlan)
 	var body: Actor = fx.imp(at, data)
 	# The fixture gives every AI its own profile: this one plays by its data's.
 	Fixture.ai(body).profile = data.profile
 	Fixture.ai(body).brain.profile = data.profile
 	return body
+
+
+## Its relic ready at once, as if it had recharged.
+func _ready_again(body: Actor) -> void:
+	body.inventory.set_recharges([[ItemKinds.bag_of(ItemKinds.RELIC), GLIMMER, 0.0, RECHARGE]])
 
 
 func _tick(body: Actor, ticks: int = 1) -> void:
@@ -75,127 +89,160 @@ func _until(body: Actor, stage: FadeAway.Stage, most: int = 200) -> int:
 	return -1
 
 
-## A body with nobody driving it, its fade ready.
-func _still(move: FadeMove, cards: Array = [], hovers: bool = false) -> Actor:
-	var body: Actor = _enemy(move, cards, START, hovers)
+## A body with nobody driving it.
+func _still(cards: Array = [], hovers: bool = false) -> Actor:
+	var body: Actor = _enemy(null, cards, START, hovers)
 	body.drive(null)
-	body.fade.rested = move.every
 	return body
 
 
-func test_an_enemy_without_the_move_has_no_part_of_it() -> void:
-	var body: Actor = _enemy(null)
+func test_an_enemy_without_a_relic_has_no_part_of_it() -> void:
+	var body: Actor = fx.imp(START, Fixture.staffed([]))
 	check(body.fade == null and not body.is_gone() and not body.holds_casts(), "nothing is added")
 
 
 func test_its_stages_last_their_times() -> void:
-	var body: Actor = _still(_move())
-	check(body.fade.start(body.data.profile.fade), "it starts")
+	var body: Actor = _still()
+	check(body.fade.start(_move()), "it starts")
 	check_equal(body.fade.shown(), 1.0, "whole at first")
 	_tick(body, 4)
 	check_equal(body.fade.stage, FadeAway.Stage.OUT, "fading out")
 	check_equal(body.fade.shown(), 0.5, "half gone at half its time")
-	check(body.place().is_equal_approx(START), "where it was")
 	_tick(body, 4)
 	check(body.is_gone(), "gone")
-	var there: Vector2 = body.place()
-	check(there.distance_to(START) >= FadeAway.LEAST_WAY, "elsewhere: %s" % there)
 	_tick(body, 6)
 	check_equal(body.fade.glow(), 0.5, "the glow half way")
-	check_equal(body.place(), there, "and it stays there")
+	check(body.place().is_equal_approx(START), "steered by nobody it stays there")
 	_tick(body, 6)
 	check_equal(body.fade.stage, FadeAway.Stage.IN, "coming back")
-	_tick(body, 4)
-	check(not body.fade.is_fading() and body.fade.shown() == 1.0, "whole again")
 	check(body.holds_casts(), "it still casts nothing")
-	_tick(body, 8)
-	check(not body.holds_casts(), "until its quiet is over")
+	_tick(body, 4)
+	check(not body.fade.is_fading() and body.fade.shown() == 1.0 and not body.holds_casts(), "whole again")
 
 
-func test_it_waits_between_two() -> void:
-	var move: FadeMove = _move(2.0)
-	var body: Actor = _enemy(move)
-	check(not body.fade.start(move), "not as it comes into play")
+## Used by its AI as a player uses it: after its plan's wait, then as the relic has recharged (12 s), its
+## glow going no faster than the relic's, to where nobody is near.
+func test_its_ai_uses_the_relic_as_it_recharges() -> void:
+	var body: Actor = _enemy(_plan(2.0))
 	var first: int = _until(body, FadeAway.Stage.OUT)
-	check(first >= 31, "its AI waits its time first: %d ticks" % first)
+	check(first >= 31, "it waits its plan's time first: %d ticks" % first)
+	check(body.inventory.recharge_left(ItemKinds.bag_of(ItemKinds.RELIC), GLIMMER) > RECHARGE - 0.5, "the relic recharges as a player's does")
+	_until(body, FadeAway.Stage.GONE)
+	var from: Vector2 = body.place()
+	var far: float = 0.0
+	while body.is_gone():
+		var was: Vector2 = body.place()
+		_tick(body)
+		far = maxf(far, was.distance_to(body.place()))
+	check(far <= 220.0 * STEP + 0.01, "it goes as fast as the relic lets it: %s a step" % far)
+	check(body.place().distance_to(from) >= AILanding.LEAST_WAY - 2.0, "elsewhere: %s from %s" % [body.place(), from])
+	check(body.place().distance_to(fx.players[0].place()) >= 98.0, "far from the wizard")
 	_until(body, FadeAway.Stage.NONE)
-	var again: int = _until(body, FadeAway.Stage.OUT)
-	check(again >= 31, "and again: %d ticks" % again)
+	var again: int = _until(body, FadeAway.Stage.OUT, 400)
+	check(first + again > roundi((RECHARGE - 1.6) / STEP), "and again no sooner than it recharges: %d ticks" % again)
 
 
-func test_it_appears_far_from_every_wizard_and_on_clear_floor() -> void:
-	var wall := Rect2(320.0, 0.0, 48.0, 160.0)
+## Every place it picks is one it can stand on and gets to: what a steered glow could do.
+func test_it_comes_back_far_from_every_wizard_on_clear_floor_within_reach() -> void:
+	var wall := Rect2(200.0, 0.0, 32.0, 120.0)
 	var hole := Rect2(0.0, 240.0, 160.0, 80.0)
-	var stone := Rect2(380.0, 180.0, 80.0, 100.0)
+	var stone := Rect2(120.0, 140.0, 60.0, 60.0)
 	for count: int in [1, 2, 4]:
 		for hovers: bool in [false, true]:
 			_world(count)
 			fx.projectiles.set_walls([wall] as Array[Rect2])
 			fx.projectiles.set_holes([hole] as Array[Rect2])
 			fx.projectiles.grid().set_footprint(200, stone.get_center(), stone.size, 0.0)
-			fx.players[0].set_local_place(Vector2(100.0, 200.0))
-			fx.players[count - 1].set_local_place(Vector2(100.0, 200.0) if count == 1 else Vector2(200.0, 60.0))
-			var body: Actor = _still(_move(), [], hovers)
+			for wizard: Actor in fx.players:
+				wizard.set_local_place(Vector2(420.0, 60.0))
+			fx.players[0].set_local_place(Vector2(200.0, 260.0))
+			var body: Actor = _still([], hovers)
 			var over: int = 0
 			var spots: Dictionary = {}
 			for n in 60:
-				var at: Vector2 = body.fade._find_place(body.data.profile.fade)
+				var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 60.0)
 				if not at.is_finite():
 					check(false, "a place is always found (%d players)" % count)
 					break
 				spots[at] = true
+				check(at.distance_to(START) <= 220.0, "within reach: %s" % at)
 				for wizard: Actor in fx.players:
 					check(at.distance_to(wizard.place()) >= 100.0, "far from each of %d wizards: %s" % [count, at])
 				check(not fx.projectiles.grid().circle_blocked(at, body.wall_radius(), true, false, hovers), "clear floor (hovers %s): %s" % [hovers, at])
-				over += int(stone.has_point(at))
-			check(spots.size() > 15, "all over the room: %d spots" % spots.size())
-			check((over > 0) == hovers, "over a prop only when it hovers: %d" % over)
+				check(at.x < wall.position.x or at.y > 120.0, "never through the wall: %s" % at)
+				over += int(stone.has_point(at) or hole.has_point(at))
+			check(spots.size() > 8, "all over the room: %d spots" % spots.size())
+			check((over > 0) == hovers, "over a prop or a pit only when it hovers: %d" % over)
+
+
+func test_nobody_is_farther_below_it_than_its_plan_lets() -> void:
+	fx.players[0].set_local_place(Vector2(240.0, 240.0))
+	var body: Actor = _still()
+	var plan: RelicPlan = _plan()
+	plan.most_below = 64.0
+	var found: int = 0
+	for n in 40:
+		var at: Vector2 = AILanding.find(body, plan, 220.0, 1.5, n / 40.0)
+		if at.is_finite():
+			found += 1
+			check(at.y >= 176.0, "at most 64 above the wizard: %s" % at)
+	check_equal(found, 40, "and it finds them all")
+
+
+## A hover that would run out before it is back holds up no landing over a pit.
+func test_a_hover_too_short_lands_on_ground() -> void:
+	fx.projectiles.set_holes([Rect2(100.0, 0.0, 380.0, 320.0)] as Array[Rect2])
+	fx.players[0].set_local_place(Vector2(460.0, 300.0))
+	var body: Actor = _still()
+	body.mover.hover_for(2.0)
+	for n in 20:
+		var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)
+		check(not at.is_finite() or not fx.projectiles.is_hole(at), "on ground: %s" % at)
+	body.mover.hover_for(6.0)
+	var over: int = 0
+	for n in 20:
+		over += int(fx.projectiles.is_hole(AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)))
+	check(over > 0, "one long enough does")
 
 
 func test_a_body_led_on_a_circle_does_not_start_one() -> void:
-	var body: Actor = _still(_move())
+	var body: Actor = _still()
 	body.mover.glide_to(START + Vector2(40.0, 0.0), 100.0)
-	check(not body.fade.start(body.data.profile.fade), "it keeps its place on the circle")
+	check(not body.fade.start(_move()), "it keeps its place on the circle")
 	body.mover.glide_off()
-	check(body.fade.start(body.data.profile.fade), "its own again, it may")
+	check(body.fade.start(_move()), "its own again, it may")
 
 
 func test_it_finds_the_one_place_there_is() -> void:
-	# A room of walls but for a pocket far from the wizard and where it stands.
-	fx.projectiles.set_walls([Rect2(120.0, 0.0, 360.0, 288.0), Rect2(0.0, 120.0, 440.0, 200.0)] as Array[Rect2])
-	fx.players[0].set_local_place(Vector2(60.0, 60.0))
-	var body: Actor = _still(_move())
+	# A room of walls but for where it stands and a pocket beside it, far from the wizard.
+	fx.projectiles.set_walls([Rect2(0.0, 112.0, 480.0, 208.0), Rect2(0.0, 0.0, 480.0, 48.0), Rect2(288.0, 0.0, 192.0, 320.0)] as Array[Rect2])
+	fx.players[0].set_local_place(Vector2(110.0, 80.0))
+	var body: Actor = _still()
 	for n in 20:
-		var at: Vector2 = body.fade._find_place(body.data.profile.fade)
-		check(Rect2(440.0, 288.0, 40.0, 32.0).has_point(at), "the pocket: %s" % at)
+		var at: Vector2 = AILanding.find(body, _plan(), 220.0, 1.5, n / 20.0)
+		check(Rect2(210.0, 48.0, 78.0, 64.0).has_point(at), "the pocket: %s" % at)
 
 
 func test_with_no_place_it_stays_put() -> void:
-	var move: FadeMove = _move()
-	move.clearance = 2000.0
-	var body: Actor = _still(move)
-	check(not body.fade.start(move) and not body.fade.is_fading(), "it does not start")
-	check(not body.fade.ready_for(move), "and does not ask again at once")
-	# Not even one made as often as can be.
-	move.every = 0.0
-	body.fade.rested = 0.0
-	check(not body.fade.start(move) and not body.fade.ready_for(move), "it waits before it looks again")
-	_tick(body, roundi(FadeAway.RETRY / STEP) + 1)
-	check(body.fade.ready_for(move), "and then may")
-	move.every = 1.0
+	var plan: RelicPlan = _plan(0.5)
+	plan.clearance = 2000.0
+	var body: Actor = _enemy(plan)
+	_tick(body, 60)
+	check(not body.fade.is_fading() and body.inventory.recharge_left(ItemKinds.bag_of(ItemKinds.RELIC), GLIMMER) == 0.0, "it uses nothing")
 	# The last place goes while it fades out: it comes back where it was.
-	move.clearance = 0.0
-	body.fade.rested = move.every
-	check(body.fade.start(move), "with room it starts")
-	move.clearance = 2000.0
-	_until(body, FadeAway.Stage.NONE)
-	check(body.place().is_equal_approx(START), "where it stood: %s" % body.place())
+	plan.clearance = 0.0
+	_until(body, FadeAway.Stage.OUT)
+	var from: Vector2 = body.place()
+	plan.clearance = 2000.0
+	_until(body, FadeAway.Stage.GONE)
+	_until(body, FadeAway.Stage.IN)
+	check(body.place().distance_to(from) < 8.0, "where it stood: %s, %s" % [body.place(), from])
 	check(not body.is_out_of_reach(), "and in reach")
 
 
 func test_nothing_reaches_it_while_it_is_gone() -> void:
-	var body: Actor = _still(_move())
-	body.fade.start(body.data.profile.fade)
+	var body: Actor = _still()
+	body.fade.start(_move())
 	_tick(body, 2)
 	check(fx.combat.hit(0, body, 3.0), "fading out it is still hit")
 	_until(body, FadeAway.Stage.GONE)
@@ -217,13 +264,12 @@ func test_nothing_reaches_it_while_it_is_gone() -> void:
 
 
 func test_a_status_on_it_stands_still_while_it_is_gone() -> void:
-	var body: Actor = _still(_move())
-	body.fade.start(body.data.profile.fade)
+	var body: Actor = _still()
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	body.fade.drop()
 	fx.combat.apply_status(0, body, &"burn", 4.0, 8.0)
-	body.fade.rested = 1.0
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	_tick(body)
 	var left: float = fx.combat.status_left(body, &"burn")
@@ -241,8 +287,8 @@ func test_a_status_on_it_stands_still_while_it_is_gone() -> void:
 
 
 func test_a_freeze_holds_its_fading_out() -> void:
-	var body: Actor = _still(_move())
-	body.fade.start(body.data.profile.fade)
+	var body: Actor = _still()
+	body.fade.start(_move())
 	for i in 3:
 		fx.combat.apply_status(0, body, &"chill", 3.0, 50.0)
 	check(fx.combat.status_left(body, &"freeze") > 0.0, "three chills freeze it")
@@ -253,38 +299,43 @@ func test_a_freeze_holds_its_fading_out() -> void:
 
 
 func test_a_homing_shot_loses_it() -> void:
-	var body: Actor = _still(_move())
+	var body: Actor = _still()
 	fx.projectiles.step(STEP)
 	var found: Node2D = fx.projectiles.nearest_target(START, 60.0, 0xffffffff, null, null, ActorsScript.TEAM_WIZARDS)
 	check_equal(found, body, "it is what a homing shot finds")
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	fx.projectiles.step(STEP)
 	check(fx.projectiles.nearest_target(body.place(), 60.0, 0xffffffff, null, null, ActorsScript.TEAM_WIZARDS) != body, "gone, it finds it no more")
 
 
-func test_it_casts_nothing_until_its_quiet_is_over() -> void:
-	var body: Actor = _still(_move(), [["bolt"]])
+func test_it_casts_nothing_while_it_fades() -> void:
+	var body: Actor = _still([["bolt"]])
 	_tick(body)
 	check(body.caster.cast_ready(1.0, 0), "it could cast")
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	check(not body.caster.cast_ready(1.0, 0) and not body.caster.cast(0), "not as it fades")
 	_until(body, FadeAway.Stage.NONE)
-	check(not body.caster.cast(0), "nor just after")
-	_tick(body, 8)
-	check(body.caster.cast(0), "but then")
+	check(body.caster.cast(0), "whole, it may")
 
 
 func test_its_ai_fades_between_casts_never_in_one() -> void:
-	var move: FadeMove = _move(0.5)
-	var body: Actor = _enemy(move, [["bolt"]])
+	var plan: RelicPlan = _plan(0.5)
+	var body: Actor = _enemy(plan, [["bolt"]])
 	fx.players[0].set_local_place(Vector2(200.0, 80.0))
 	var casts: Array[int] = [0]
 	body.caster.cast_done.connect(func(_at: int, _origin: Vector2, _direction: Vector2) -> void: casts[0] += 1)
 	var fades: int = 0
 	var was: FadeAway.Stage = FadeAway.Stage.NONE
+	var back_at: int = -100
 	for i in 600:
+		_ready_again(body)
+		var made: int = casts[0]
 		_tick(body)
+		if was != FadeAway.Stage.NONE and body.fade.stage == FadeAway.Stage.NONE:
+			back_at = i
+		if casts[0] > made:
+			check(i - back_at >= 7, "it casts nothing just after one: %d ticks" % (i - back_at))
 		if body.fade.stage == FadeAway.Stage.OUT and was != FadeAway.Stage.OUT:
 			fades += 1
 		if body.fade.is_fading():
@@ -295,7 +346,7 @@ func test_its_ai_fades_between_casts_never_in_one() -> void:
 
 
 func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
-	var body: Actor = _still(_move(), [["beam"]])
+	var body: Actor = _still([["beam"]])
 	_tick(body)
 	body.aim = Vector2.RIGHT
 	check(body.caster.cast(0), "it casts a beam")
@@ -305,8 +356,7 @@ func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
 		_tick(body)
 	check(body.caster.is_casting() and fx.spells.in_hand(body.id), "a beam from its hand is a cast under way")
 	# Its AI would not; a fade started all the same ends it as it goes.
-	body.fade.rested = 1.0
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	_tick(body, 2)
 	check(not fx.spells.in_hand(body.id), "it is gone with its caster")
@@ -315,7 +365,7 @@ func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
 func test_a_thrown_ring_and_a_burst_to_come_are_casts_under_way() -> void:
 	for cards: Array in [["chakram"], ["hammer"], ["javelin"], ["burst", "bolt"], ["echo", "bolt"]]:
 		_world(1)
-		var body: Actor = _still(_move(), [cards])
+		var body: Actor = _still([cards])
 		_tick(body)
 		body.aim = Vector2.RIGHT
 		check(body.caster.cast(0), "%s: it casts" % [cards])
@@ -332,10 +382,11 @@ func test_its_ai_fades_with_any_staff_that_works_from_its_hand() -> void:
 	for cards: Array in [["chakram"], ["spray"], ["katana"], ["claws"]]:
 		_world(1)
 		fx.players[0].set_local_place(Vector2(150.0, 80.0))
-		var body: Actor = _enemy(_move(0.5), [cards])
+		var body: Actor = _enemy(_plan(0.5), [cards])
 		var fades: int = 0
 		var was: FadeAway.Stage = FadeAway.Stage.NONE
 		for i in 500:
+			_ready_again(body)
 			var casting: bool = body.caster.is_casting()
 			_tick(body)
 			if body.fade.stage == FadeAway.Stage.OUT and was != FadeAway.Stage.OUT:
@@ -346,11 +397,10 @@ func test_its_ai_fades_with_any_staff_that_works_from_its_hand() -> void:
 
 
 func test_a_possession_goes_on_through_it() -> void:
-	var body: Actor = _enemy(_move())
+	var body: Actor = _enemy(_plan())
 	var wizard: Actor = fx.players[0]
 	wizard.drive(wizard.home_controller)
-	body.fade.rested = 1.0
-	check(body.fade.start(body.data.profile.fade), "it fades out")
+	check(body.fade.start(_move()), "it fades out")
 	check(body.take_possession(wizard.id, 6.0) != null, "it can be possessed as it fades")
 	_until(body, FadeAway.Stage.GONE)
 	check(body.possessed_by != null, "its possessor is still aboard while it is gone")
@@ -361,9 +411,9 @@ func test_a_possession_goes_on_through_it() -> void:
 
 
 func test_a_gone_body_cannot_be_possessed() -> void:
-	var body: Actor = _still(_move())
+	var body: Actor = _still()
 	fx.players[0].drive(fx.players[0].home_controller)
-	body.fade.start(body.data.profile.fade)
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	check(body.take_possession(fx.players[0].id, 6.0) == null, "nobody takes it")
 
@@ -374,14 +424,11 @@ func test_a_phase_calls_off_a_fade_that_has_not_gone_and_waits_for_one_that_has(
 	data.profile = Fixture.exact()
 	var phase := EnemyPhase.new()
 	phase.health_below = 0.5
-	phase.profile = Fixture.exact().duplicate() as AIProfile
-	phase.profile.fade = _move()
+	data.relics = [GLIMMER] as Array[StringName]
 	data.phases = [phase] as Array[EnemyPhase]
-	check(data.fades(), "a phase's profile gives it")
 	var body: Actor = fx.imp(START, data)
 	body.drive(null)
-	body.fade.rested = 5.0
-	body.fade.start(phase.profile.fade)
+	body.fade.start(_move())
 	_tick(body, 2)
 	fx.combat.hit(0, body, 60.0)
 	var shown: float = body.fade.shown()
@@ -390,14 +437,12 @@ func test_a_phase_calls_off_a_fade_that_has_not_gone_and_waits_for_one_that_has(
 	check_equal(body.fade.stage, FadeAway.Stage.IN, "and called the fade off")
 	check(absf(body.fade.shown() - shown) < 0.001, "it shows again from as far as it had faded")
 	_until(body, FadeAway.Stage.NONE)
-	check(body.place().is_equal_approx(START) and not body.holds_casts(), "it stayed, with no quiet after")
+	check(body.place().is_equal_approx(START), "it stayed")
 	body.phases.current = -1
-	body.fade.rested = 5.0
 	body.phases.step(0.0)
 	body.phases.current = -1
 	body.health.health = 100.0
-	body.fade.rested = 5.0
-	body.fade.start(phase.profile.fade)
+	body.fade.start(_move())
 	_until(body, FadeAway.Stage.GONE)
 	body.health.health = 10.0
 	_tick(body, 3)
@@ -410,8 +455,15 @@ func test_a_phase_calls_off_a_fade_that_has_not_gone_and_waits_for_one_that_has(
 func test_bad_numbers_are_told() -> void:
 	var data: EnemyBase = Fixture.staffed([])
 	data.profile = AIProfile.new()
-	data.profile.fade = FadeMove.new()
+	data.relics = [GLIMMER] as Array[StringName]
 	var fine: int = data.problems().size()
-	data.profile.fade.glow_seconds = 0.0
-	data.profile.fade.clearance = -1.0
-	check_equal(data.problems().size(), fine + 2, "a glow of no time and a distance below 0: %s" % data.problems())
+	data.profile.relic_plans = [_plan()] as Array[RelicPlan]
+	check_equal(data.problems().size(), fine, "a sound plan")
+	data.profile.relic_plans[0].clearance = -1.0
+	data.relics = [] as Array[StringName]
+	check_equal(data.problems().size(), fine + 2, "a relic it does not wear and a distance below 0: %s" % data.problems())
+	var move: FadeMove = _move()
+	check_equal(move.problems(), PackedStringArray(), "sound numbers")
+	move.glow_seconds = 0.0
+	move.steer_speed = 0.0
+	check_equal(move.problems().size(), 2, "a glow of no time that nobody could steer")

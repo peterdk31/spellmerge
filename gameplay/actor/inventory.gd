@@ -870,6 +870,11 @@ func bind_quick(slot: int, bag: StringName, id: StringName) -> Refusal:
 	return Refusal.NONE
 
 
+## What using `id` of `bag` does (`ItemKinds.use_of`), or null for an item with no use.
+func use_of(bag: StringName, id: StringName) -> ItemUse:
+	return ItemKinds.use_of(bag, id, _registry())
+
+
 ## The content registry `ItemKinds.usable` reads an item's tag from: `registry`, else the autoload
 ## (null outside the tree with none set: then nothing is usable).
 func _registry() -> RegistryScript:

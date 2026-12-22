@@ -710,6 +710,19 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
+def stray_glimmer() -> list[Part]:
+    """A small lantern, its door open and dark inside: its light has slipped out and drifts off beside it."""
+    return [
+        ring((6.0, 2.8), 2.4, 1.2, material="Bone"),
+        poly([(3.0, 4.6), (9.0, 4.6), (10.4, 6.6), (1.6, 6.6)], bevel=0.6, material="Wood", surface="grain"),
+        poly([(2.4, 6.6), (9.6, 6.6), (9.6, 13.2), (2.4, 13.2)], bevel=0.7, material="Bone"),
+        poly([(3.8, 7.8), (8.2, 7.8), (8.2, 12.2), (3.8, 12.2)], bevel=0.3, colour=sr.PALETTE["Void"][0]),
+        poly([(1.6, 13.2), (10.4, 13.2), (10.4, 15.0), (1.6, 15.0)], bevel=0.6, material="Wood", surface="grain"),
+        ball((10.8, 10.6), 0.7, 0.7, material="Spark", seam=False),
+        ball((12.6, 6.2), 2.4, 2.4, material="Spark", glint=True),
+    ]
+
+
 def thistledown() -> list[Part]:
     """A thistle's seed adrift: its tuft of down spread like a parasol over the one small seed it carries."""
     stalk = (8.0, 9.6)
@@ -1384,6 +1397,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
     "void_step": (RELICS / "void_step", void_step),
+    "stray_glimmer": (RELICS / "stray_glimmer", stray_glimmer),
     "thistledown": (RELICS / "thistledown", thistledown),
     "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }

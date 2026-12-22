@@ -251,6 +251,9 @@ func _read_party(party: Array[Node2D], life: RoomLife, biome_of: Callable) -> in
 		_wizard_biome[count] = biome
 		_wizard_room[count] = actor.room
 		_wizard_at[count] = actor.local_place()
+		if actor.is_gone():
+			# It counts as a standing wizard, at no door until it is back.
+			_wizard_room[count] = RoomGrid.NO_PLACE
 		_wizard_flags[count] = flags
 		count += 1
 	return count
@@ -317,7 +320,7 @@ func count_portal(party: Array[Node2D], counts: Callable = Callable()) -> bool:
 		if actor == null or actor.is_downed() or (counts.is_valid() and not bool(counts.call(actor))):
 			continue
 		standing += 1
-		if portal_open and portal_area.has_point(actor.local_place()):
+		if portal_open and not actor.is_gone() and portal_area.has_point(actor.local_place()):
 			gathered += 1
 	_tell(doors(), RoomKind.DOOR_PORTAL_HOME, portal_area, gathered, standing, not portal_open, portal_open)
 	return portal_open and standing > 0 and gathered == standing
@@ -334,7 +337,7 @@ func all_in_portal(party: Array[Node2D]) -> bool:
 		if actor == null or actor.is_downed():
 			continue
 		standing += 1
-		if not portal_area.has_point(actor.local_place()) or actor.is_spawning():
+		if not portal_area.has_point(actor.local_place()) or actor.is_spawning() or actor.is_gone():
 			return false
 	return standing > 0
 

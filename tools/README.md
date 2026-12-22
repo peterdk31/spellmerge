@@ -38,13 +38,13 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `swings.py` | things swung and cloth beating: `swing` (an edge passing, its pitch and level from how fast (`speed`, m/s) and thick (`thick`, mm) it is; `edges` for talons), `flaps` (a cloak) |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
-| `nature.py` | `gale` (gusts; `howl` sings), `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
+| `wind.py` | `wind_gaps` (past posts, edges and gaps: rooms with walls, ruins) and `wind_open` (over open ground; keep its room dry); both blow `calm` between gusts `last` long, `rate` a second |
+| `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
 | `void.py` | `hollow`, the Void: breaths that swell out of nothing and stop dead; a blow belongs at the end of one |
 | `creature.py` | `throat`, a growl, roar, groan or yelp: `pitch`, `size`, `rough`, `gape` (how wide the mouth opens) |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, plucked strings (`pluck`), drums, hides, bells, cymbals |
 | `blown.py` | `blown`: each player's own breath, brighter the harder it is; `pipe` a `trombone`, `horn`, `bassoon`, `clarinet` or `flute`. New music takes it before `brass`, whose section is one tone |
-| `trembling.py` | `trembling`: a bowed section's tremolo, the slowest to bake |
-| `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
+| `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section (and its tremolo, `trembling`, the slowest to bake), single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
 | `pieces.py` | what of the engine a recipe is played by |
 | `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |

@@ -9,7 +9,11 @@ extends Node2D
 ## the lane brightens as the wind-up runs out (`telegraph.gdshader`). It ends the step the cast
 ## leaves or is cancelled (`Spells.is_winding`), so it always shows a cast that comes: its ending
 ## begins then ("A lane never comes or goes in one frame", below). A carrier
-## that is not aimed (a nova, an orbit) shows none. A move that strikes only where it sets its
+## that is not aimed (a nova, an orbit) shows none, but a beam that goes round its caster (Orbit; the
+## owner's boss, docs/milestones/graveyard.md): a lane for each copy of it (Mirror's, Nova's, Split's;
+## `SpellsView.carrier_lanes`, eight at most), each where that copy will start, out from the circle round
+## its caster's body, its arrowhead pointing the way it will turn. They are lanes like any other, which
+## open, follow the aim, flash, break and end together. A move that strikes only where it sets its
 ## caster down (a leap; `Spells.carrier_landing`) shows a ring on the floor there in place of a
 ## lane, as wide as it will strike (the owner, 2026-11-30: "a ring on the floor where the enemy will
 ## land"): it follows the aim while the cast winds up, a second ring closing on its edge, and stays,
@@ -52,7 +56,7 @@ const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader
 const BEAM_TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 
 ## The most lanes at once; one more takes the place of the oldest.
-const MOST: int = 32
+const MOST: int = 64
 ## The lane starts this far past the staff tip, so it never covers the caster's own hand.
 const START: float = 4.0
 ## A sprite's region height (its texture's), with the lane in its middle; a cone's wider than
@@ -63,6 +67,9 @@ const LANE_MOST: float = 72.0
 ## The widest a lane is at its caster's end (pixels either side; as ever, before cones), but a
 ## body's pass, which is as wide all along (up to `LANE_MOST`).
 const NEAR_MOST: float = 14.0
+## How far past its edge the arrow of a lane that turns reaches at most (the shader's `TURN_OUT` and
+## its head).
+const TURN_REACH: float = 9.0
 ## Pixels of glow drawn past a lane's edge.
 const GLOW: float = 4.0
 ## The lane is the hit width of what is coming plus this margin, either side half of it.
@@ -130,6 +137,10 @@ var _feet: PackedByteArray = PackedByteArray()
 ## winds up next. A lane never told (a test's, played with no Feel) reads it of its staff, as ever.
 var _left: PackedByteArray = PackedByteArray()
 var _ring_step: PackedFloat32Array = PackedFloat32Array()
+## For the lane of a beam that goes round its caster: the way it will turn (1 or -1; 0 for any other
+## lane, which starts at the staff's tip) and how far off its caster's aim it points (radians).
+var _round: PackedFloat32Array = PackedFloat32Array()
+var _off: PackedFloat32Array = PackedFloat32Array()
 ## A lane's own shape (not a ring's), whole: how long it is drawn (its reach less `START`) and how
 ## wide either side at its caster's end and at its far end.
 var _run: PackedFloat32Array = PackedFloat32Array()
@@ -164,6 +175,8 @@ func _ready() -> void:
 	_feet.resize(MOST)
 	_left.resize(MOST)
 	_ring_step.resize(MOST)
+	_round.resize(MOST)
+	_off.resize(MOST)
 	_run.resize(MOST)
 	_near.resize(MOST)
 	_far.resize(MOST)
@@ -190,7 +203,8 @@ func _ready() -> void:
 
 
 ## A lane for the cast `tag` of `caster` winding up for `seconds`, in `tint`, `reach` times as long
-## as its carrier reaches. A new lane of the same caster's staff ends its old one and opens beside it. `landing` is
+## as its carrier reaches; for a beam that goes round its caster, one for each copy. A new lane of the
+## same caster's staff ends its old ones and opens beside them. `landing` is
 ## its landing ring (`Spells.carrier_landing`) as the wind-up was sent; INF reads it now. `pass_wide`
 ## is how wide its body's pass strikes (`Spells.carrier_pass`) as it was sent; under 0 reads it now.
 ## Both are handed by a wind-up's event (`FeelCasts._winding_moment`): a wind-up that ended in the
@@ -210,16 +224,28 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	if landing.z <= 0.0 and length <= START:
 		return
 	var staff: int = SpellTag.staff_of(tag)
-	var at: int = _at_of(caster, staff)
-	# A lane taken over ends where it is, and the new one is another (a second hop's wind-up).
-	if at >= 0 and _begin_end(at):
-		at = -1
-	if at < 0:
-		if count < MOST:
-			at = count
-			count += 1
-		else:
-			at = 0
+	# Lanes taken over end where they are, and the new ones are others (a second hop's wind-up).
+	for i in range(count - 1, -1, -1):
+		if _answers(i, caster, staff) and not _begin_end(i):
+			_remove(i)
+	var copies: int = int(_seen.call(&"carrier_lanes", tag)) if landing.z <= 0.0 and _seen.has_method(&"carrier_lanes") else 0
+	if copies == 0:
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0)
+		return
+	var way: float = float(_seen.call(&"carrier_lane_way", tag))
+	for n in copies:
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
+
+
+## One lane of `play`, `length` pixels long; `way` and `off` as `_round` and `_off` hold them.
+func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float) -> void:
+	var at: int = 0
+	if count < MOST:
+		at = count
+		count += 1
+	var staff: int = SpellTag.staff_of(tag)
+	_round[at] = way
+	_off[at] = off
 	_caster[at] = caster
 	_staff[at] = staff
 	_total[at] = seconds
@@ -258,6 +284,8 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	sprite.z_index = floor_z if wide > 0.0 else 0
 	# Tall enough for its widest end and its glow, its middle kept on the texture's middle row.
 	var high: float = HEIGHT if far <= NEAR_MOST else maxf(HEIGHT, 2.0 * ceilf(minf(far, LANE_MOST) + GLOW))
+	if way != 0.0:
+		high = maxf(high, 2.0 * ceilf(far + TURN_REACH))
 	sprite.region_rect = Rect2(0.0, (HEIGHT - high) * 0.5, run, high)
 	_run[at] = run
 	_near[at] = near
@@ -269,6 +297,7 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
 	material.set_shader_parameter(&"telegraph_progress", 0.0)
 	material.set_shader_parameter(&"telegraph_beat", 0.0)
+	material.set_shader_parameter(&"telegraph_turn", way)
 	_shape(at)
 	_place(at)
 
@@ -329,30 +358,30 @@ func step(delta: float = 0.0) -> void:
 ## cast at once. Nothing for a cast with no lane. (A lane that is no ring is marked too and reads
 ## nothing of it: it ends as its staff stops winding, as ever. Only `_place_ring` reads `_left`.)
 func left(caster: int, staff: int) -> void:
-	var i: int = _at_of(caster, staff)
-	if i >= 0:
-		_left[i] = 1
+	for i in count:
+		if _answers(i, caster, staff):
+			_left[i] = 1
 
 
 ## The aim of `caster`'s cast of staff `staff` locked (`aim_locked`): its lane flashes. Nothing
 ## for a cast with no lane.
 func beat(caster: int, staff: int) -> void:
-	var i: int = _at_of(caster, staff)
-	if i >= 0:
-		_beat[i] = BEAT_TIME
-		(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", 1.0)
+	for i in count:
+		if _answers(i, caster, staff):
+			_beat[i] = BEAT_TIME
+			(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", 1.0)
 
 
 ## The wind-up of `caster`'s cast of staff `staff` was broken (`cast_interrupted`, a stagger): its
 ## lane ends from now by breaking apart where it is, over `BREAK_TIME` (a ring closes as any).
 ## Nothing for a cast with no lane.
 func break_apart(caster: int, staff: int) -> void:
-	var i: int = _at_of(caster, staff)
-	if i < 0:
-		return
-	_broken[i] = 1
-	if _ring[i] <= 0.0 and _begin_end(i):
-		_shape(i)
+	for i in count:
+		if not _answers(i, caster, staff):
+			continue
+		_broken[i] = 1
+		if _ring[i] <= 0.0 and _begin_end(i):
+			_shape(i)
 
 
 ## True while the lane of `caster` breaks apart (for tests).
@@ -381,11 +410,27 @@ func sprite_of(caster: int) -> Sprite2D:
 	return _sprites[i] if i >= 0 else null
 
 
-## The lane of `caster` (of its staff `staff`; -1: any of its staffs) that still answers for it, or
-## -1: a lane that ends (`_end`) is no caster's any more.
+## The directions, in radians, of the lanes on screen of `caster` that go round it, and which way each
+## will turn (for tests).
+func round_lanes_of(caster: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in count:
+		if _answers(i, caster) and _round[i] != 0.0 and _sprites[i].visible:
+			out.append(Vector2(_sprites[i].rotation, _round[i]))
+	return out
+
+
+## Lane `i` is one of `caster`'s (of its staff `staff`; -1: of any) and still answers for it: a lane
+## that ends (`_end`) is no caster's any more.
+func _answers(i: int, caster: int, staff: int = -1) -> bool:
+	return _caster[i] == caster and _end[i] <= 0.0 and (staff < 0 or _staff[i] == staff)
+
+
+## The (first) lane of `caster` (of its staff `staff`; -1: any of its staffs) that still answers for it
+## (`_answers`), or -1.
 func _at_of(caster: int, staff: int = -1) -> int:
 	for i in count:
-		if _caster[i] == caster and _end[i] <= 0.0 and (staff < 0 or _staff[i] == staff):
+		if _answers(i, caster, staff):
 			return i
 	return -1
 
@@ -494,12 +539,18 @@ func _close(i: int, delta: float) -> bool:
 
 
 ## Lane `i` where its caster holds its staff and aims now, and its progress; false when its caster
-## has no aim any more.
+## has no aim any more. One of a beam that goes round its caster starts on the circle round it instead.
 func _place(i: int) -> bool:
 	var origin: Vector2 = _seen.call("aim_origin_of", _caster[i])
 	var way: Vector2 = _seen.call("aim_of", _caster[i])
 	if not origin.is_finite() or not way.is_finite():
 		return false
+	if _round[i] != 0.0:
+		var circle: Vector3 = _seen.call(&"carrier_circle", _tag[i], _caster[i])
+		if circle.z <= 0.0:
+			return false
+		way = way.rotated(_off[i])
+		origin = Vector2(circle.x, circle.y) + way * circle.z
 	var sprite: Sprite2D = _sprites[i]
 	sprite.global_position = origin
 	sprite.rotation = way.angle()
@@ -604,6 +655,8 @@ func _remove(i: int) -> void:
 		_feet[i] = _feet[last]
 		_left[i] = _left[last]
 		_ring_step[i] = _ring_step[last]
+		_round[i] = _round[last]
+		_off[i] = _off[last]
 		_run[i] = _run[last]
 		_near[i] = _near[last]
 		_far[i] = _far[last]

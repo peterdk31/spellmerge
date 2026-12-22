@@ -425,6 +425,9 @@ var _pour_until: PackedFloat64Array = PackedFloat64Array()
 ## actor * STAFFS + staff -> how far the novas of its latest cast stand turned off their aim, as a
 ## share of the gap between two ways (`_nova_share`): SpellLimits.RING_STEP more each cast.
 var _cast_turn: PackedFloat32Array = PackedFloat32Array()
+## actor * STAFFS + staff -> 1 when the circling spells of its latest cast go round the other way
+## (`Orbit.turns_back`).
+var _cast_back: PackedByteArray = PackedByteArray()
 ## The scatter and spread rolls of the cast or later firing being launched: its key (the cast's
 ## actor, staff and count; a later firing's from it) and the rolls made by it so far (`_scatter_roll`).
 var _scatter_key: int = 0
@@ -627,6 +630,7 @@ func _init() -> void:
 	_pour_until.resize(ACTORS * SpellLimits.STAFFS)
 	_pour_until.fill(-1.0)
 	_cast_turn.resize(ACTORS * SpellLimits.STAFFS)
+	_cast_back.resize(ACTORS * SpellLimits.STAFFS)
 	for i in ACTORS * SpellLimits.STAFFS:
 		_hold_tags.append(PackedInt64Array())
 		_last_carrier_card.append(&"")
@@ -1116,6 +1120,17 @@ func carrier_wound(tag: int, actor: int) -> Vector4:
 	return Vector4(landing.x, landing.y, landing.z, wide)
 
 
+## The circle the copies of the cast `tag` start from when it is a ray that circles `actor`'s body
+## (`Orbit.lanes_of`): its centre, where the body stands (x, y), and its radius (z); z 0 for any other
+## cast, or a body with no place. A telegraph draws a lane out from it for each copy.
+func carrier_circle(tag: int, actor: int) -> Vector3:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or actor < 0 or actor >= ACTORS or projectiles == null or Orbit.lanes_of(spell, _job_launches._carrier_of(spell)) == 0:
+		return Vector3.ZERO
+	var centre: Vector2 = projectiles.get_anchor(actor)
+	return Vector3(centre.x, centre.y, spell.orbit_radius) if centre.is_finite() else Vector3.ZERO
+
+
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body
 ## (`Carrier.pass_length`: a dash's distance); 0 for any other.
 func carrier_pass_length(tag: int) -> float:
@@ -1492,9 +1507,9 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	return _job_fires._delay(wait, group, spell, actor, staff, generation, origin, heading, source, from_caster)
 
 
-## `SpellLaunches._fan_angle` (_job_launches), for the kit and the tests.
+## `SpellLaunches.fan_angle`, for the kit and the tests.
 func _fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
-	return _job_launches._fan_angle(n, count, spell)
+	return SpellLaunches.fan_angle(n, count, spell)
 
 
 ## `SpellLaunches._staff_spread` (_job_launches), for the kit and the tests.
@@ -1808,6 +1823,7 @@ func clear() -> void:
 	_cast_count.fill(0)
 	_pour_until.fill(-1.0)
 	_cast_turn.fill(0.0)
+	_cast_back.fill(0)
 	_lc_count = 0
 	_zapper_count = 0
 	_magnet_count = 0

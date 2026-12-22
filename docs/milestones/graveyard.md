@@ -32,6 +32,7 @@ After seeing this plan and its pictures (2026-12-22):
 18. **All the borrowed elements at once:** "The threads for enhancing the boss should all apply, and disappear 1 by 1 when broken". Every raised staff lends its element at the same time, and breaking one takes away only its own.
 19. **A thread shows each loan:** a thin glowing line in the element's colour, from the raised staff to the boss. Only to be seen; it does nothing itself.
 20. **Beams already burning change at once** when a staff that lends its element falls, not only new shots.
+21. **Its movement is two relics' together:** "The boss uses a combination of both relics go achieve it's movement". Hovering and vanishing are two shared abilities, which players get as active relics; the boss has both.
 
 **Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 
@@ -154,6 +155,7 @@ Picture 07, moving in 11. Three Fallen Staffs wake, one at a time over 2 s, one 
 - **(elements)** is a free slot for each of the three, one to three filled at a time, so each of these lists needs three.
 - **What an element changes:** only what the element's card does today. Fire burns, frost chills, storm chains. How the three work together on one shot, their reactions included, is **to be measured** (GY12). **Frost is the hard one:** a chill takes 40% of a wizard's speed, and three in a row freeze them for a second, which a beam does in under half a second. That is why no beam here has a Reach card (see "Fairness"), and why a frozen wizard is only ever passed over, never followed.
 - **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 285 px from its heart, out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
+- **How it moves** is two shared abilities, the same ones players get as active relics (decision 21): a **vanish**, which moves by the rules of a walk, and a **hover**, which crosses props and pits. Together they give the settling and drifting over stones, and the fading and reappearing. Its wisps and its shroud coming apart are its own look, not the abilities'.
 - **Fading away** (phases 1 and 2): between patterns, at most every 10 s, it fades out for 0.6 s, a glow stands where it will be for 0.8 s, and it appears. Never within 96 px of a wizard, never with any wizard more than 64 px below its feet (nor does it drift so), and it cannot cast for 0.5 s after.
 
 ### Phase 3: Last Rites
@@ -315,19 +317,20 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | Step | What | Needs |
 | --- | --- | --- |
 | **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast; the AI sees how far it reaches. **Done, #1498** | nothing |
-| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way | GY1 |
+| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way. **Done** | GY1 |
 | **GY5** (done) | The tombstone and the graveyard's decor | nothing |
 | **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
-| Before GY8 | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
+| Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
 | **GY8** (done) | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
-| **GY9** | The Mourner's body and look (D, the Shroud), the owner reviewing it alone | nothing |
+| **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which GY13's fade drives by its `away` | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air; the thread between two bodies; several elements lent at once, and measured | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | After GY12 | A loan that ends changes beams already burning (by GY11's session) | GY2, GY12 |
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
-| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
+| After GY13 | Hover and vanish as two shared abilities: active relics for players, and both on the boss | GY13 |
+| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13, the shared abilities |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |

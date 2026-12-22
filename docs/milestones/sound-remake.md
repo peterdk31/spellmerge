@@ -24,7 +24,7 @@ The engine is `tools/acoustic/`; how to use it and how to make a good sound: [to
 | `fire_hint` | a flame that catches | 3 ms | 18% | 129 ms |
 | `fire_hum` | a flame that burns on |  | 18% |  |
 
-**Levels:** bake to docs/STYLE.md's families as before. Godot takes 6 dB off a placed sound at the picture's middle; `core/audio` gives it back in a change of its own (#1524), so never make up for it in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
+**Levels:** bake to docs/STYLE.md's families as before. Godot takes 6 dB off a placed sound at the picture's middle; `core/audio` gives it back (`PlacedVoice`), so never make up for it in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
 
 **An element is heard where it acts** (2026-12-22): fire was only in the cast, 3 dB under it; a fire bolt landed as a plain one and a burning enemy was silent. Now (`gameplay/feel/element_sounds.gd`):
 

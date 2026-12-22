@@ -186,10 +186,10 @@ class AcousticGoldenTest(unittest.TestCase):
                          {*acoustic.recipe.SOURCES, *acoustic.recipe.instruments.KINDS})
         self.assertEqual(set(FINGERPRINTS), {*SOUNDS, "score"})
 
-    @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
     def test_no_reference_is_silent(self) -> None:
         self.assertEqual([name for name, (_, heard) in FINGERPRINTS.items() if max(heard) <= 0.0], [])
 
+    @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
     def test_every_reference_renders_as_fingerprinted(self) -> None:
         self.assertEqual(moved(fingerprints()), [], "these sound different: see this file's head")
 

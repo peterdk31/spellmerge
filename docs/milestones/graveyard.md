@@ -148,7 +148,7 @@ Picture 09. It settles in the middle and stays there. The eight nearest broken s
 | --- | --- | --- | --- | --- | --- |
 | Last Rites | `plus_two · bigger · steady · slow · bolt`: a fan of three, straight outward | 0.5 s | the gem flares, one lane outward | 1.8 s for each staff: every second one fires, then the others 0.9 s later | Stand between two fans, and walk along with the ring as it turns |
 
-- **The ring fires, not the boss.** I first had the boss fire a ring of sixteen from the middle. In the mockup its own staffs stopped more than half its bolts and all of its beams.
+- **The ring fires, not the boss.** I first had the boss fire a ring of sixteen from the middle. In the mockup its own staffs stopped more than half its bolts, and they would stop its beams the same way.
 - **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in the pattern, and a way in for your spells. Break them all and it is stunned for 4 s, as after a ghost form, and then raises the ring once more, with half as many.
 - **The ring's bolts have no element.** With mixed ones, neighbours set off reactions on each other.
 - **No beams here,** so nobody has to read two things at the densest moment.

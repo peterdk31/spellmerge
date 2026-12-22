@@ -25,7 +25,7 @@ shader = ExtResource("13_shader")
 [node name="LastMourner" type="Node2D"]
 script = ExtResource("1_actor")
 body_offset = Vector2(0, -42)
-hand_offset = Vector2(0, -77)
+hand_offset = Vector2(0, -42)
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2_health")
@@ -73,7 +73,7 @@ material = SubResource("ShaderMaterial_shroud")
 position = Vector2(0, -46)
 texture = ExtResource("14_shroud")
 script = ExtResource("11_spirit")
-front = Rect2(-20, -51, 40, 43)
+front = Rect2(-18, -51, 36, 44)
 lamp = NodePath("../../Lamp")
 bob = 2.0
 bob_rate = 0.28

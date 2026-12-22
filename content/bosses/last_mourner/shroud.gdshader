@@ -267,8 +267,10 @@ void fragment() {
 		}
 		c = over(vec4(mix(pale, vec3(1.0), wind * 0.5), wisp), c);
 		COLOR = c;
-		// Its hood and face lie over its beams, the rest of it and all its glow under them.
-		bool fore = layer > 0 && d > -1.0 && length((p * UNIT - front.xy) / max(front.zw, vec2(0.01))) < 1.0;
+		// Its hood and face lie over its beams, the rest of it and all its glow under them. Dazed, that
+		// part sinks as the ring and the hood do.
+		vec2 fore_at = p * UNIT - front.xy - vec2(0.0, daze * 6.0);
+		bool fore = layer > 0 && d > -1.0 && length(fore_at / max(front.zw, vec2(0.01))) < 1.0;
 		if (layer > 0 && fore != (layer == 2)) {
 			COLOR.a = 0.0;
 		}

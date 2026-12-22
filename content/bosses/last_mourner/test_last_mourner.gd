@@ -39,17 +39,13 @@ func test_it_is_as_tall_as_planned() -> void:
 	check(absf(used.size.y / 2.0 - TALL) <= TALL_WITHIN, "%.0f px tall" % (used.size.y / 2.0))
 
 
-## The owner, 2026-12-22: "It should fire from the staff tip like everything else".
-func test_its_spells_leave_from_the_ring_at_its_top() -> void:
+## The owner, 2026-12-22: "Go back to casting from the center of the boss".
+func test_its_spells_leave_from_its_heart_under_its_face() -> void:
 	var body := own(MOURNER.scene.instantiate()) as Actor
 	var shroud := body.get_node("Sprite/Shroud") as SpiritBody
-	var ring := shroud.get_node("Ring") as Sprite2D
-	var drawn: Rect2i = ring.texture.get_image().get_used_rect()
-	# The art and the pieces' places in it are in its own pixels, two to one of the world's (@2x).
-	var top: float = shroud.position.y + (ring.position.y + ring.offset.y - ring.texture.get_height() / 2.0 + drawn.position.y) / 2.0
-	var tip: float = body.muzzle_position().y - body.place().y
-	check(tip > top and tip < top + drawn.size.x / 2.0, "%.0f px up, in the ring that starts at %.0f" % [-tip, -top])
+	check_equal(body.muzzle_position(), body.body_center(), "from its middle")
 	check_equal(body.reach(), 0.0, "whichever way it aims")
+	check(body.muzzle_position().y - body.place().y > shroud.position.y + shroud.front.end.y, "below what lies over beams: its heart is not hidden")
 
 
 func test_its_shader_hears_all_its_body_tells() -> void:

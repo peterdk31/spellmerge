@@ -1,45 +1,36 @@
 {
- "version": 2,
- "kind": "held",
- "family": "held",
- "seconds": 6.0,
- "layers": [
-  {
-   "name": "waves",
-   "source": "surge",
-   "pitch": 150,
-   "rate": 0.8,
-   "last": 0.55,
-   "spray": 0.5,
-   "gain": -4
-  },
-  {
-   "name": "bubbles",
-   "source": "water",
-   "pitch": {
-    "from": 150,
-    "to": 800
-   },
-   "count": 62,
-   "bunch": 1,
-   "wash": 0
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.6,
-  "mix": -13
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 40
-   }
-  ],
-  "drive": 3,
-  "limit": 11
- },
- "gain": -4,
- "notes": "Water held: it heaves in short waves that lean in, break and run back, with big slow bubbles between them. The bubbles lead: they are what is heard as water."
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 6.0,
+	"layers": [
+		{
+			"name": "drips",
+			"source": "element_drops",
+			"pitch": {
+				"from": 650,
+				"to": 3400
+			},
+			"rate": 7.0
+		},
+		{
+			"name": "run",
+			"source": "element_gusts",
+			"pitch": 3200,
+			"rate": 1.6,
+			"wide": 0.6,
+			"gain": -13
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 16
+	},
+	"gain": -6,
+	"notes": "Soaked, or held in a beam: drops falling off it, quick and round, a thin trickle now and then."
 }

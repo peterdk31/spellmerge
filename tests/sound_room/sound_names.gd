@@ -93,6 +93,8 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 			elif resource is ElementBase:
 				note((resource as ElementBase).cast_hint, Kind.ONE_SHOT, "infusion %s's cast hint" % (resource as ElementBase).id)
 				note((resource as ElementBase).held_hint, Kind.HELD, "infusion %s's held hint" % (resource as ElementBase).id)
+				note((resource as ElementBase).hit_hint, Kind.ONE_SHOT, "infusion %s's voice in a hit" % (resource as ElementBase).id)
+				note((resource as ElementBase).status_hum, Kind.HELD, "infusion %s's status on a body" % (resource as ElementBase).id)
 			elif resource is EnemyBase:
 				_read_enemy(resource as EnemyBase)
 			elif resource is RoomBase:

@@ -1,90 +1,79 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.6,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 407
- },
- "layers": [
-  {
-   "name": "bolt",
-   "source": "lightning",
-   "weight": 0.5,
-   "sharp": 0.8,
-   "dry": 1,
-   "size": 1.5,
-   "length": 0.45
-  },
-  {
-   "name": "fire",
-   "source": "crackle",
-   "rate": [
-    [
-     0,
-     95
-    ],
-    [
-     0.3,
-     10
-    ]
-   ],
-   "snaps": [
-    [
-     0,
-     1.0
-    ],
-    [
-     0.009,
-     0.8
-    ],
-    [
-     0.03,
-     0.6
-    ],
-    [
-     0.075,
-     0.5
-    ]
-   ],
-   "deep": 1.6,
-   "start": 0.02,
-   "gain": 1
-  },
-  {
-   "name": "flame",
-   "source": "flame",
-   "gain": -20,
-   "start": 0.02
-  },
-  {
-   "name": "burst",
-   "source": "impact",
-   "weight": 1,
-   "sharp": 0.4,
-   "size": 0.85,
-   "start": 0.012,
-   "gain": -2
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 34
-   }
-  ],
-  "drive": 6,
-  "limit": 12
- },
- "gain": -5,
- "notes": "Fire and Lightning: the bolt lands in the fire and the whole of it goes off, one crack and the fire hit thrown out of it. The hardest of them."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.55,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 908
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 935,
+				"to": 7410
+			},
+			"last": 0.008,
+			"gain": -3
+		},
+		{
+			"name": "blast",
+			"source": "sharp_flame",
+			"pitch": 150,
+			"tilt": -1.5,
+			"rate": 16,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.4
+			},
+			"gain": -3
+		},
+		{
+			"name": "arc",
+			"source": "element_arc",
+			"pitch": 2200,
+			"rate": {
+				"from": 500,
+				"to": 70
+			},
+			"env": {
+				"attack": 0.0005,
+				"decay": 0.25
+			},
+			"gain": -5
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 150,
+			"ring": 0.16,
+			"gain": 1
+		},
+		{
+			"name": "spark",
+			"source": "sharp_spark",
+			"start": 0.14,
+			"gain": -13
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -6,
+	"notes": "Fire and Lightning: the bolt lands in the fire and all of it goes off. The hardest of them."
 }

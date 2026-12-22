@@ -168,6 +168,11 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
     "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
     "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
+    "element_arc": ({"pitch": _hz, "rate": objects({"from": number(5.0, 2000.0), "to": number(5.0, 2000.0)}, ("from",)), "bouts": number(0.2, 20.0)},
+            ("pitch", "rate")),  # elements.py
+    "element_gusts": ({"pitch": _hz, "rate": number(0.1, 10.0), "wide": number(0.2, 2.0)}, ("pitch",)),
+    "element_drops": ({"pitch": objects({"from": number(20.0, 16000.0), "to": number(20.0, 16000.0)}, ("from", "to")), "count": number(1, 60, whole=True), "over": number(0.01, 5.0), "rate": number(0.5, 60.0)}, ("pitch",)),
+    "element_chime": ({"pitch": number(15.0, 8000.0), "ring": number(0.02, 4.0), "rate": number(0.2, 20.0)}, ("pitch",)),
     "fly_beats": ({"pitch": RANGE, "rate": objects({"from": number(1.0, 80.0), "to": number(1.0, 80.0)}, ("from",)), "wide": number(0.2, 3.0),
                    "last": number(0.05, 2.0), "uneven": number(0.0, 0.6), "lose": number(0.0, 12.0)}, ("pitch", "rate")),  # flying.py
     "fly_snaps": ({"pitch": RANGE, "count": number(1, 24, whole=True), "gap": number(0.002, 0.3), "keep": number(0.3, 1.5), "lose": number(0.0, 24.0),
@@ -184,6 +189,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "sweeps": ({"pitch": _hz, "rate": number(0.2, 20.0), "last": number(0.02, 2.0), "wide": number(0.2, 3.0), "round": number(0.02, 120.0)},
                ("pitch", "rate", "last")),
 }
+# What goes on, by its source: the key that makes it (None: it always does). A held sound needs it, as what comes once
+# is over before the loop starts; a one-shot may not have it, as it could wait past the sound's end.
+GOES_ON: dict[str, str | None] = {"element_arc": "bouts", "element_drops": "rate", "element_chime": "rate", "element_gusts": None}
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),
          "vary": objects({"pitch": number(0.0, 0.5), "time": number(0.0, 0.5), "seed": number(0, 2 ** 31, whole=True)}),
@@ -260,6 +268,13 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].path", "a held sound goes round and round: its air keeps one colour")
         if kind == "held" and layer["source"] == "sharp_spark" and "rate" not in layer:
             raise SoundError(f"layers[{i}].rate", "a held sound's sparks come some a second: one alone is over before the loop starts")
+        if layer["source"] in GOES_ON:
+            key = GOES_ON[layer["source"]]
+            if (kind == "held") != (key is None or key in layer):
+                raise SoundError(f"layers[{i}].{key or 'source'}", f"{layer['source']} goes on" + (f" with `{key}`" if key else "")
+                                 + ": that is for a held sound, and a held sound's must")
+            if layer["source"] == "element_drops" and (kind == "held") == ("count" in layer):
+                raise SoundError(f"layers[{i}].count", "drops are a `count` of them in a one-shot, a `rate` in a held sound")
         if kind == "held" and layer["source"] == "fly_beats" and ("to" in layer["rate"] or layer.get("lose")):
             raise SoundError(f"layers[{i}].rate", "a held sound goes round and round: its beats keep one rate and lose nothing")
         if kind == "held" and layer["source"] in ("fly_snaps", "fly_hoop", "fly_drops"):

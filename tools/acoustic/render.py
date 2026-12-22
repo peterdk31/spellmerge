@@ -15,7 +15,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from acoustic import blows, bounces, creature, dragged, dsp, fire, flying, forces, lines, meter, nature, paint, places, players, recipe as recipes, score as scores, sharp, space, staged, stereo, struck, swings, trinkets, void, weather, wind
+from acoustic import blows, bounces, creature, dragged, dsp, elements, fire, flying, forces, lines, meter, nature, paint, places, players, recipe as recipes, score as scores, sharp, space, staged, stereo, struck, swings, trinkets, void, weather, wind
 from acoustic.dsp import RATE, Buffer
 from acoustic.rooms import ROOMS
 
@@ -29,6 +29,7 @@ SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "a
            "thrum": forces.thrum, "rolling": forces.rolling,
            "sharp_crack": sharp.crack, "sharp_tap": sharp.tap, "sharp_rush": sharp.rush, "sharp_disc": sharp.disc,
            "sharp_flame": sharp.flame, "sharp_spark": sharp.spark,
+           "element_arc": elements.arc, "element_gusts": elements.gusts, "element_drops": elements.drops, "element_chime": elements.chime,
            "fly_beats": flying.beats, "fly_snaps": flying.snaps, "fly_hoop": flying.hoop, "fly_drops": flying.drops,
            "chime": trinkets.chime, "plop": trinkets.plop, "passes": trinkets.passes,
            "knocks": staged.knocks, "creaks": staged.creaks, "sweeps": staged.sweeps}

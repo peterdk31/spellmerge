@@ -18,8 +18,9 @@ const SETTLES: float = 0.9
 class Going:
 	extends RefCounted
 	var burial: BossBurial = null
-	## Its body's instance id as it died; seconds into it.
+	## Its body's instance id and its actor id as it died; seconds into it.
 	var key: int = 0
+	var actor: int = -1
 	var into: float = 0.0
 	## Where it died as drawn, and its grave.
 	var from: Vector2 = Vector2.ZERO
@@ -34,8 +35,6 @@ class Going:
 	var pose: BodyPose = null
 	var parts: Array[BodyPart] = []
 
-## The nearest ground to a place: (at: Vector2) -> Vector2. Set by Feel (none: where it died).
-var ground_near: Callable = Callable()
 var going: Array[Going] = []
 
 
@@ -52,6 +51,7 @@ func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
 	var one := Going.new()
 	one.burial = body.data.burial
 	one.key = body.get_instance_id()
+	one.actor = body.id
 	one.parts = parts
 	one.sprite = sprite
 	one.pose = BodyPose.new()
@@ -62,7 +62,8 @@ func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
 			one.pose = look.body()
 			one.pushed = look.pushed()
 	var place: Vector2 = BodyView.drawn_of(body)
-	one.grave = ground_near.call(place) if ground_near.is_valid() else place
+	# Its grave is told at the next step (`dig`), before it has begun to move.
+	one.grave = place
 	one.from = place - Vector2(0.0, lift)
 	one.held = Node2D.new()
 	# A bigger body is its node scaled (`Actor.set_size`).
@@ -80,6 +81,13 @@ func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
 	one.rest = sprite.position - one.pushed
 	going.append(one)
 	return true
+
+
+## The grave of the boss that was `actor` is at `at` (`Events.boss_buried`): it settles there.
+func dig(actor: int, at: Vector2) -> void:
+	for one in going:
+		if one.actor == actor:
+			one.grave = at
 
 
 func step(delta: float) -> void:

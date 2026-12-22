@@ -127,6 +127,11 @@ var on_void: bool = false
 ## 2026-12-09, "Put on last stepped ground"). None until it has stood on one.
 var last_ground: Vector2 = Vector2.ZERO
 var has_last_ground: bool = false
+## Whether its body glides to `_glide_goal` (world pixels) in place of its own walk, `_glide_speed`
+## pixels a second at most (`glide_to`): an add circling its caller.
+var gliding: bool = false
+var _glide_goal: Vector2 = Vector2.ZERO
+var _glide_speed: float = 0.0
 
 
 ## Its holder's worn relics' summary (`RelicEffects`, by the Inventory in the same body): whether its
@@ -216,7 +221,7 @@ func step(delta: float) -> void:
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
 	if not legs:
-		walk = actor.intent.move.limit_length(1.0) * speed * pace
+		walk = _glide(delta) * pace if gliding else actor.intent.move.limit_length(1.0) * speed * pace
 		if carry != Vector2.ZERO:
 			# It cannot walk back into what carries it, only out to the side (or on ahead).
 			var way: Vector2 = actor.spells.plow().way_of(actor.id)
@@ -230,6 +235,25 @@ func step(delta: float) -> void:
 	if not legs:
 		velocity += walk
 	actor.velocity = velocity + carry + knockback
+
+
+## Its body glides to `goal` at `at_most` pixels a second (at its pace: a chill slows it, a freeze holds
+## it) in place of its own walk, until `glide_off`: over props and holes, as a jump does, but never
+## through a wall (`Actor.move`). Its cards' moves and Combat's push still move it, and it glides back.
+func glide_to(goal: Vector2, at_most: float) -> void:
+	gliding = true
+	_glide_goal = goal
+	_glide_speed = at_most
+
+
+## It walks by itself again.
+func glide_off() -> void:
+	gliding = false
+
+
+## The velocity that glides it on for a step of `delta`: no farther than its goal.
+func _glide(delta: float) -> Vector2:
+	return ((_glide_goal - actor.place()) / maxf(delta, 0.0001)).limit_length(_glide_speed)
 
 
 ## True while the body crawls if its intent says so: downed (not falling or spawning) in a world of

@@ -65,6 +65,26 @@ func test_every_phases_adds_are_enemies_of_the_registry() -> void:
 	registry.free()
 
 
+## Graveyard GY11: what a phase's adds name is there: the element card they lend is one, the props they
+## wake are props' roles, and the state they leave a prop in is one of each such prop's.
+func test_what_every_phases_adds_name_is_there() -> void:
+	var registry := RegistryScript.new()
+	registry.call("scan")
+	var props: Array = registry.call("get_all", &"props")
+	for data in _enemies():
+		for phase: EnemyPhase in data.phases:
+			for adds: EnemyAdds in phase.adds:
+				if adds.lends != &"":
+					var card := registry.call("get_resource", &"spells", adds.lends) as SpellComponent
+					check(card != null and card.kind() == &"element", "%s: its adds lend '%s', an element card" % [data.id, adds.lends])
+				for role: StringName in adds.prop_roles:
+					var of_role: Array = props.filter(func(prop: PropBase) -> bool: return prop.role == role)
+					check(not of_role.is_empty(), "%s: its adds wake '%s', some prop's role" % [data.id, role])
+					for prop: PropBase in of_role:
+						check(adds.leaves_state == &"" or prop.states.state_at(adds.leaves_state) >= 0, "%s: '%s' has the state '%s' its adds leave it in" % [data.id, prop.id, adds.leaves_state])
+	registry.free()
+
+
 ## Boss plan OB15: every cue an enemy's data names (its staffs' moments, every phase's, and its phases'
 ## looks') is a cue of the registry, so a name mistyped is not silent.
 func test_every_cue_an_enemy_names_is_a_cue() -> void:
@@ -125,6 +145,41 @@ func test_adds_count_by_the_players_in_play() -> void:
 	check_equal(data.problems().size(), 1, "more entries than a phase may have: %s" % data.problems())
 	check(is_equal_approx(data.health_for(4, 2.0), 100.0 * 2.0 * 3.1), "health by players and the room's scale")
 	check(is_equal_approx(data.health_for(1), 100.0) and is_equal_approx(data.health_for(0), 100.0), "one player: its own")
+
+
+## Graveyard GY11: what is wrong with an entry that wakes props, comes one after another, has numbers of
+## its own or circles; an entry that names none of them is as it was.
+func test_what_an_entry_s_pieces_need_is_checked() -> void:
+	var sound: Dictionary = {"enemy": &"ember_imp", "count": 2}
+	var good: Array[Dictionary] = [
+		{},
+		{"at": EnemyAdds.At.PROPS, "prop_roles": [&"grave"] as Array[StringName], "every_prop": true, "leaves_prop": true, "leaves_state": &"lying"},
+		{"gap": 0.5, "after_last": 12.0, "wave_count": 1},
+		{"health": 60.0, "health_per_player": 0.0, "staffs": [StaffCards.make(StaffBase.new(), [&"bolt"] as Array[StringName])] as Array[StaffCards]},
+		{"circle_radius": 92.0, "circle_speed": -20.0},
+	]
+	var bad: Array[Dictionary] = [
+		{"at": EnemyAdds.At.PROPS},
+		{"prop_roles": [&"grave"] as Array[StringName]},
+		{"at": EnemyAdds.At.PROPS, "prop_roles": [&"grave"] as Array[StringName], "leaves_state": &"lying"},
+		{"gap": -1.0},
+		{"after_last": 2.0},
+		{"every": 2.0, "after_last": 2.0, "wave_count": 1},
+		{"wave_count": 1},
+		{"health": -5.0},
+		{"health_per_player": -0.5},
+		{"staffs": [null] as Array[StaffCards]},
+		{"circle_speed": 20.0},
+		{"circle_radius": 100.0, "circle_speed": 90.0},
+		{"circle_radius": -1.0},
+	]
+	for fields: Dictionary in good + bad:
+		var entry := EnemyAdds.new()
+		for name: String in sound:
+			entry.set(name, sound[name])
+		for name: String in fields:
+			entry.set(name, fields[name])
+		check_equal(entry.problems().size(), 1 if bad.has(fields) else 0, "%s: %s" % [fields, entry.problems()])
 
 
 ## A phase that bursts (`EnemyPhase.bursts`) is the last, and leaves adds that stay behind it.

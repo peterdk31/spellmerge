@@ -55,6 +55,13 @@ const WEAKEN_AT: int = 960
 ## After every other scene: the boss dies (its presence hidden in a step, `boss_hidden`, which the
 ## HUD's and Feel's intro waits hear at the close).
 const BOSS_DIES_AT: int = 1060
+## A body of the test's own calls adds that wake crates, circle it and lend it an element (graveyard
+## GY11); the first to wake then falls and leaves its crate. After the last weakening.
+const WAKER_AT: int = 1036
+const WOKEN_FALLS_AT: int = 1104
+const WAKER: EnemyBase = preload("res://content/enemies/shooting_dummy/shooting_dummy.tres")
+const CRATE: PropBase = preload("res://content/props/crate/crate.tres")
+const WAKES: StringName = &"test_thread_wakes"
 const BOTS: int = 2
 
 ## What the run in play saw of its scenes.
@@ -110,7 +117,7 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	check_equal(_seen, seen_plain, "both runs saw the same scenes")
 	print("TICK THREAD SCENES: %s" % _seen)
 	check_equal(int(_seen.get("builds", 0)), BUILDS.size(), "every build was taken onto the staff")
-	for scene: String in ["totems", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths"]:
+	for scene: String in ["totems", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths", "woken props", "props left"]:
 		check(int(_seen.get(scene, 0)) > 0, "the run played the scene: %s (%s)" % [scene, _seen])
 
 
@@ -238,6 +245,16 @@ func _script(i: int, events: EventBus) -> void:
 		for enemy: Actor in _foes(99):
 			enemy.health.health = minf(enemy.health.health, 1.0)
 			_note("possessed deaths", 1 if enemy.possessed_by != null else 0)
+	if i == WAKER_AT:
+		_stand_waker(flow, wizard.place())
+	if i == WOKEN_FALLS_AT:
+		for enemy: Actor in _foes(99):
+			if enemy.woke_from != null:
+				_note("woken props")
+				enemy.health.empty()
+				break
+	if i == WOKEN_FALLS_AT + 10:
+		_note("props left", (flow.get("contents") as RoomContents).with_role(WAKES).size())
 	if i >= FIRST_BUILD_AT + 2 and (i - FIRST_BUILD_AT) % BUILD_TICKS == 2 and build < BUILDS.size():
 		var taken: bool = wizard.caster.cards_of(_staff_of(build)).slice(0, BUILDS[build].size()) == BUILDS[build]
 		_note("builds", 1 if taken else 0)
@@ -251,6 +268,37 @@ func _script(i: int, events: EventBus) -> void:
 	for enemy: Actor in _foes(99):
 		_note("adds", 1 if enemy.is_add else 0)
 	_note("local stops", (root.get_node("Actors") as Node).get("held_count") as int)
+
+
+## The caller of `WAKER_AT` stands by `at` with two crates, its phase due in its next step.
+func _stand_waker(flow: Node, at: Vector2) -> void:
+	var adds := EnemyAdds.new()
+	adds.enemy = &"shooting_dummy"
+	adds.count = 2
+	adds.gap = 0.1
+	adds.at = EnemyAdds.At.PROPS
+	adds.prop_roles = [WAKES] as Array[StringName]
+	adds.leaves_prop = true
+	adds.leaves_state = &"broken"
+	adds.lends = &"frost"
+	adds.circle_radius = 40.0
+	adds.circle_speed = 40.0
+	# Fallen in one step, whatever fights beside it: the script empties it itself.
+	adds.health = 10000.0
+	var phase := EnemyPhase.new()
+	phase.after_seconds = 0.01
+	phase.transition = 0.0
+	phase.adds = [adds] as Array[EnemyAdds]
+	var data: EnemyBase = WAKER.duplicate() as EnemyBase
+	data.max_health = 10000.0
+	data.phases = [phase] as Array[EnemyPhase]
+	var prop: PropBase = CRATE.duplicate() as PropBase
+	prop.role = WAKES
+	prop.max_health = 10000.0
+	var world := flow.get("world") as Node2D
+	for k in 2:
+		(flow.get("contents") as RoomContents).stand_prop(world, prop, at + Vector2(30.0 + 30.0 * float(k), 30.0))
+	flow.call("_stand_enemy", world, data, at + Vector2(40.0, 0.0))
 
 
 ## The staff build `build` goes onto.

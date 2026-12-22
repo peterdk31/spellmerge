@@ -6,6 +6,11 @@ extends Resource
 ## have them (an elite calling strays at half health). The `Phases` component asks for them on the
 ## bus (`adds_requested`); Flow stands them and lets them crumble when the body that called them
 ## dies (unless they `stay`). Each "per player" is for every player in play after the first, as `EnemyBase.health_per_player`.
+##
+## More an entry may say, each by itself (graveyard GY11, content/bosses/README.md, "Adds"): its adds
+## wake props (`At.PROPS`), come one after another (`gap`), call again so long after the last fell
+## (`after_last`), have numbers of their own (`health`, `staffs`), lend their caller an element
+## (`lends`) and circle it (`circle_radius`). A field left alone changes nothing.
 
 ## Where they stand.
 enum At {
@@ -13,7 +18,13 @@ enum At {
 	RING,
 	## The room's enemy spawns, in turn (a ring when the room has none).
 	SPAWNS,
+	## At the caller's room's props of `prop_roles`, the nearest to the caller first: each add takes
+	## the prop's place and the prop goes. With none left the rest stand on the ring.
+	PROPS,
 }
+
+## The least a circling add slides over the pace of its place on the circle, so it catches up.
+const SLIDE_OVER: float = 1.25
 
 ## The enemy they are (an id of `EnemyBase.FOLDERS`' enemies; not a boss).
 @export var enemy: StringName = &""
@@ -33,6 +44,41 @@ enum At {
 ## `EnemyPhase.bursts`): from then on plain enemies of the room, never crumbling, so the room is
 ## cleared only once they are down. False: they crumble with their caller.
 @export var stays: bool = false
+
+@export_group("Waking props")
+## The roles (`PropBase.role`) of the props `At.PROPS` wakes.
+@export var prop_roles: Array[StringName] = []
+## Every prop of those roles in the room wakes, however few the call names (the cap still holds).
+@export var every_prop: bool = false
+## An add that woke a prop leaves that prop where it falls, in its state `leaves_state` (empty: the
+## state it starts in), to be woken again.
+@export var leaves_prop: bool = false
+@export var leaves_state: StringName = &""
+
+@export_group("Their time")
+## Seconds between one add of a call and the next (0: all at once); the first stands at once.
+@export var gap: float = 0.0
+## Seconds after the last of them fell until the next wave, instead of `every`'s clock (0: none).
+@export var after_last: float = 0.0
+
+@export_group("Their own numbers")
+## Their most health with one player, in place of their enemy's (0: the enemy's own).
+@export var health: float = 0.0
+## The share of it more for each player after the first (-1: the enemy's own).
+@export var health_per_player: float = -1.0
+## The staffs and cards they hold, in place of their enemy's (none: the enemy's own).
+@export var staffs: Array[StaffCards] = []
+
+@export_group("What they do for their caller")
+## The element card their caller's staffs take on while one of them lives (none: nothing). Of several
+## alive the last raised lends (`RoomAdds.lent_to`, `Caster.lend`).
+@export var lends: StringName = &""
+## They circle their caller at this many pixels (0: they move by themselves), turning
+## `circle_speed` degrees a second (below 0: the other way), and slide to their place on it at
+## `circle_slide` pixels a second.
+@export var circle_radius: float = 0.0
+@export var circle_speed: float = 0.0
+@export var circle_slide: float = 120.0
 
 
 ## How many the phase's start calls with `players` in play (1 at least).
@@ -58,11 +104,35 @@ func allowed(wanted: int, alive: int, players: int) -> int:
 
 ## True when it calls waves.
 func has_waves() -> bool:
-	return every > 0.0 and (wave_count > 0 or wave_per_player > 0)
+	return wave_wait() > 0.0 and (wave_count > 0 or wave_per_player > 0)
+
+
+## Seconds a wave waits: by the clock (`every`), or since the last add fell (`after_last`).
+func wave_wait() -> float:
+	return after_last if after_last > 0.0 else every
+
+
+## The most health of one of its adds, an enemy of `data`, with `players` in play at the room's `scale`.
+func health_for(data: EnemyBase, players: int, scale: float = 1.0) -> float:
+	var most: float = health if health > 0.0 else data.max_health
+	var share: float = health_per_player if health_per_player >= 0.0 else data.health_per_player
+	return EnemyBase.scaled_health(most, share, players, scale)
+
+
+## True when its adds circle their caller.
+func circles() -> bool:
+	return circle_radius > 0.0
+
+
+## How many places its circle has with `players` in play: the most it may have alive.
+func places_for(players: int) -> int:
+	var most: int = cap_for(players)
+	return maxi(1, most if most > 0 else maxi(burst_for(players), wave_for(players)))
 
 
 ## What is wrong with it, one line each (empty when it is fine): no enemy, nothing called, a wave
-## size with no time between waves, or a time that is not a number.
+## size with no time between waves, a time that is not a number, or a field of one piece without the
+## rest of it.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if enemy == &"":
@@ -71,8 +141,45 @@ func problems() -> PackedStringArray:
 		found.append("every is %s; 0 or more seconds." % every)
 	if count + per_player == 0 and not has_waves():
 		found.append("it calls nobody: no count and no waves.")
-	if (wave_count > 0 or wave_per_player > 0) and not (every > 0.0):
+	if (wave_count > 0 or wave_per_player > 0) and not (wave_wait() > 0.0):
 		found.append("a wave of %d (+%d a player) with no time between waves (every)." % [wave_count, wave_per_player])
+	if not is_finite(gap) or gap < 0.0:
+		found.append("gap is %s; 0 or more seconds." % gap)
+	if not is_finite(after_last) or after_last < 0.0:
+		found.append("after_last is %s; 0 or more seconds." % after_last)
+	if every > 0.0 and after_last > 0.0:
+		found.append("its waves come by the clock (every) or after the last fell (after_last), not both.")
+	if after_last > 0.0 and not has_waves():
+		found.append("after_last with no wave size.")
+	found.append_array(_prop_problems())
+	if not is_finite(health) or health < 0.0:
+		found.append("health is %s; 0 (the enemy's own) or more." % health)
+	if not is_finite(health_per_player) or (health_per_player < 0.0 and health_per_player != -1.0):
+		found.append("health_per_player is %s; -1 (the enemy's own), or 0 or more." % health_per_player)
+	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
+	found.append_array(_circle_problems())
+	return found
+
+
+func _prop_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if at == At.PROPS and (prop_roles.is_empty() or prop_roles.has(&"")):
+		found.append("it wakes props of no role: name their prop_roles.")
+	if at != At.PROPS and (not prop_roles.is_empty() or every_prop or leaves_prop):
+		found.append("prop_roles, every_prop and leaves_prop are for adds that wake props (at PROPS).")
+	if leaves_state != &"" and not leaves_prop:
+		found.append("leaves_state '%s' with no leaves_prop." % leaves_state)
+	return found
+
+
+func _circle_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if not (is_finite(circle_radius) and is_finite(circle_speed) and is_finite(circle_slide)) or circle_radius < 0.0:
+		found.append("its circle is %s px at %s degrees a second, slid to at %s px a second; numbers, the radius 0 or more." % [circle_radius, circle_speed, circle_slide])
+	elif circles() and circle_slide < circle_radius * absf(deg_to_rad(circle_speed)) * SLIDE_OVER:
+		found.append("circle_slide %s is too slow to keep up with its circle's %s px a second." % [circle_slide, circle_radius * absf(deg_to_rad(circle_speed))])
+	elif not circles() and circle_speed != 0.0:
+		found.append("circle_speed with no circle_radius.")
 	return found
 
 

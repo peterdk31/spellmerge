@@ -8,10 +8,16 @@ extends RefCounted
 ## turns by the drift plus its own speed over the radius, so a fast one goes round faster. How long it
 ## circles is the card's general `lifetime_base`, not orbit code.
 ##
+## A beam has no row in the manager, so it goes round by the same model on its own (the owner,
+## 2026-12-22: "it should automatically rotate around the caster"): it starts on the circle
+## (`beam_start`) round its caster and points straight out from it, first the way it was cast, then
+## turning at a steady rate (`sweep_of`). Its caster's aim and staff have no part in it after the cast.
+##
 ## All of the modifier is here. The runtime calls it at the places marked "Orbit": `_land_shots`
-## (every row a carrier makes is put on its circle, `circle`) and the beam's step (a beam sweeps
-## round its caster, `sweep_of`); CastSense, `next_cast_reach` and the compiler ask `orbits_on` (an area, not aimed;
-## no homing range). A row is turned into a circler after
+## (every row a carrier makes is put on its circle, `circle`) and the beam's start and step
+## (`centre_of`, `beam_start`, `sweep_of`); CastSense asks how far it reaches (`reach_of`), and it,
+## `next_cast_reach`, the staff's animation (`StaffPoses.strike_of`) and the compiler ask `orbits_on`
+## (an area, not aimed; not held by the staff; no homing range). A row is turned into a circler after
 ## it is spawned (`Projectiles.set_orbit`), so no carrier knows about orbit. Taking it out again is
 ## this file, the card folder, those calls, and `set_orbit` in the projectile manager.
 
@@ -38,10 +44,31 @@ static func drift_of(spell: CompiledSpell, carrier: Carrier) -> float:
 	return TAU * spell.behaviour(ModifierBase.Behaviour.ORBIT) if orbits_on(spell, carrier) else 0.0
 
 
-## How fast a beam of `spell` sweeps round its caster, in radians a second: its drift (a beam has no
-## speed of its own to spend going round). 0 for one that does not circle.
+## How far from its caster `spell` strikes as it circles on `carrier`: a shot, or what stands, as far
+## as its circle and its size; a line that points out from the circle (a beam), its whole length on.
+static func reach_of(spell: CompiledSpell, carrier: Carrier) -> float:
+	return spell.orbit_radius + (carrier.reach_of(spell) if carrier.has(CarrierTraits.RAY) else spell.radius)
+
+
+## How fast a beam of `spell` goes round its caster, in radians a second: its drift times its speed
+## cards (`CompiledSpell.speed_scale`: a beam has no speed of its own for them to act on), so Faster
+## turns it faster and Slow slower. 0 for one that does not circle.
 func sweep_of(spell: CompiledSpell) -> float:
-	return Orbit.drift_of(spell, _kit.carrier_of(spell))
+	return Orbit.drift_of(spell, _kit.carrier_of(spell)) * spell.speed_scale
+
+
+## The point the launch of `spell` by `actor` from `origin` circles when no body of the actor's own
+## casts it: the body, shot or point that does, or, while something falls, that point on its floor line.
+func centre_of(spell: CompiledSpell, actor: int, origin: Vector2) -> Vector2:
+	return _kit.on_floor(spell, _kit.caster_place(actor, origin))
+
+
+## Where a beam of `spell` starts that points out at `angle` from `centre`: on its circle, short of a
+## wall between (a ghost one passes it).
+func beam_start(spell: CompiledSpell, centre: Vector2, angle: float) -> Vector2:
+	if _kit.ghost(spell):
+		return centre + DMath.from_angle(angle) * spell.orbit_radius
+	return _kit.ring_point(centre, spell.orbit_radius, angle)
 
 
 ## Puts each of the first `count` rows in `slots` (-1 for one not made) of a launch of `spell` by
@@ -66,7 +93,7 @@ func circle(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int)
 	# The actor's own body is the manager's own centre (its anchor, INF here); any other caster, where it is.
 	var centre: Vector2 = Vector2.INF
 	if _kit.caster_body(actor) != actor:
-		centre = _kit.on_floor(spell, _kit.caster_place(actor, projectiles.get_position_of(first)))
+		centre = centre_of(spell, actor, projectiles.get_position_of(first))
 	var around: Vector2 = centre if centre.is_finite() else projectiles.get_anchor(actor)
 	if not around.is_finite():
 		return

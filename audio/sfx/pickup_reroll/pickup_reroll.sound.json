@@ -1,114 +1,101 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 903
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1300,
-				"q": 4.0
-			},
-			"start": 0.0,
-			"length": 0.025,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1050,
-				"q": 4.0
-			},
-			"start": 0.05,
-			"length": 0.025,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -2
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1400,
-				"q": 4.0
-			},
-			"start": 0.095,
-			"length": 0.025,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1150,
-				"q": 4.0
-			},
-			"start": 0.13,
-			"length": 0.025,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -6
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1250,
-				"q": 4.0
-			},
-			"start": 0.16,
-			"length": 0.025,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -9
-		},
-		{
-			"source": "triangle",
-			"pitch": {
-				"from": 220,
-				"to": 520
-			},
-			"length": 0.2,
-			"gain": -7,
-			"amp": {
-				"attack": 0.02,
-				"shape": "arch",
-				"power": 1.5
-			}
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.15,
-			"size": 0.4
-		},
-		"lowpass": 3800
-	},
-	"notes": "A reroll picked up: a quick tumble of five small wooden knocks, each softer and faster than the last, over a low rising whirr, as dice rolled in a cup."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.08,
+  "seed": 1106
+ },
+ "layers": [
+  {
+   "name": "first",
+   "source": "body",
+   "material": "bone",
+   "pitch": 330,
+   "hardness": 0.55,
+   "ring": 0.4
+  },
+  {
+   "name": "first_wood",
+   "source": "body",
+   "material": "wood",
+   "pitch": 150,
+   "hardness": 0.4,
+   "ring": 0.13
+  },
+  {
+   "name": "second",
+   "source": "body",
+   "material": "bone",
+   "pitch": 410,
+   "hardness": 0.5,
+   "ring": 0.35,
+   "start": 0.115,
+   "gain": -3
+  },
+  {
+   "name": "second_wood",
+   "source": "body",
+   "material": "wood",
+   "pitch": 172,
+   "hardness": 0.4,
+   "ring": 0.11,
+   "start": 0.115,
+   "gain": -4
+  },
+  {
+   "name": "third",
+   "source": "body",
+   "material": "bone",
+   "pitch": 300,
+   "hardness": 0.5,
+   "ring": 0.35,
+   "start": 0.2,
+   "gain": -5
+  },
+  {
+   "name": "tumble",
+   "source": "debris",
+   "material": "bone",
+   "pitch": {
+    "from": 300,
+    "to": 620
+   },
+   "count": 7,
+   "over": 0.14,
+   "bunch": 0.75,
+   "hardness": 0.5,
+   "ring": 0.3,
+   "start": 0.262,
+   "gain": -12
+  },
+  {
+   "name": "table",
+   "source": "push",
+   "from": 135,
+   "to": 86,
+   "fall": 0.01,
+   "ring": 0.07,
+   "rough": 0.3,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 14
+ },
+ "notes": "A reroll: two big knuckle-bone dice thrown on a wooden table, bouncing closer and closer until they lie."
 }

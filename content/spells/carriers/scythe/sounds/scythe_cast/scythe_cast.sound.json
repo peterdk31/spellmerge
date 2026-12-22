@@ -1,48 +1,82 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 527
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 420,
-				"q": 1.2,
-				"to": 900
-			},
-			"length": 0.24,
-			"gain": 0,
-			"amp": {
-				"attack": 0.09,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 200,
-				"to": 120
-			},
-			"length": 0.07,
-			"gain": -7,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A scythe's cast: a whirling rush of air (band noise 420 to 900 Hz) that swells over 90 ms and dies away as the blade spins round, over a short low pop as it leaves the hand; longer and rounder than a swing's flick, a spin, not a cut. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1500
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.62,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 703
+ },
+ "layers": [
+  {
+   "name": "blade",
+   "source": "swing",
+   "speed": 32,
+   "thick": 10.5,
+   "last": 0.44,
+   "lean": 0.4
+  },
+  {
+   "name": "snath",
+   "source": "swing",
+   "speed": 24,
+   "thick": 40,
+   "last": 0.5,
+   "lean": 0.42,
+   "gain": -1
+  },
+  {
+   "name": "edge",
+   "source": "swing",
+   "speed": 34,
+   "thick": 6.5,
+   "last": 0.3,
+   "lean": 0.5,
+   "start": 0.03,
+   "gain": -5
+  },
+  {
+   "name": "round",
+   "source": "swing",
+   "speed": 24,
+   "thick": 14,
+   "last": 0.3,
+   "lean": 0.45,
+   "start": 0.27,
+   "gain": -5
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 95,
+   "to": 58,
+   "fall": 0.12,
+   "ring": 0.5,
+   "rough": 0.5,
+   "start": 0.05,
+   "env": {
+    "attack": 0.13,
+    "decay": 0.45
+   },
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.32,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Scythe spins all the way round: a long, broad blade swelling up out of nothing, low, and sinking away behind you."
 }

@@ -210,10 +210,11 @@ var start_sigils: Array = []
 ## By button: the levels of `start_cards` by slot (run loop RL6a: a PackedInt32Array a staff, a loadout's
 ## hands' through `Inventory.hand_levels`; none, or a button past it: every card at the first level).
 var start_levels: Array = []
-## The element cards its staffs are lent (`lend`), in their order, and the staffs (a bit each) still to be
+## The element cards its staffs are lent (`lend`), the first raised first, each with its place among
+## them on a staff, and the staffs (a bit each) still to be
 ## built again for it: busy ones, till their cast is out (`_take_lent`). A staff's own cards (`_cards`)
 ## never change for it, so nobody takes a lent card out of a staff.
-var lent: Array[StringName] = []
+var lent: Dictionary[StringName, int] = {}
 var _lent_due: int = 0
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
@@ -377,14 +378,14 @@ func step(delta: float) -> void:
 
 # --- An element lent (graveyard GY11) ----------------------------------------------------
 
-## Its staffs take on the element cards `cards`, in their order, wherever they have a free place for
-## them (`with_lent`), until others are lent (none: no more). A staff changes between its casts, never
+## Its staffs take on the element cards `cards` (each with its place among them) wherever they have a
+## free place for them (`with_lent`), until others are lent (none: no more). A staff changes between its casts, never
 ## in one: one that waits for a landing, winds up, holds a sustained carrier or has firings of a cast
 ## still to leave changes once that is out, so a telegraph always comes true, and its cycle goes on
 ## where it was. What it cast before (a bolt in the air, a beam that burns) keeps the elements it was
 ## cast with.
-func lend(cards: Array[StringName]) -> void:
-	if cards == lent:
+func lend(cards: Dictionary[StringName, int]) -> void:
+	if cards == lent and cards.keys() == lent.keys():
 		return
 	lent = cards.duplicate()
 	_lent_due = (1 << staff_count) - 1
@@ -403,11 +404,11 @@ func _take_lent() -> void:
 
 ## `cards` with the element cards `elements` in their free places, and `card_levels` moved with them:
 ## [cards, levels]. Before each carrier, in the empty slots between it and the carrier before it (an
-## element shapes the next carrier after it): the slots nearest the carrier, the elements in their
-## order. With no such slot anywhere, but slots free after its cards, in front, its cards that many
-## slots on. Each element takes a slot: with too few, the first ones go in and the others wait for one
-## to go. A staff with no free place is as it was.
-func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, elements: Array[StringName]) -> Array:
+## element shapes the next carrier after it): the slots nearest the carrier. With no such slot
+## anywhere, but slots free after its cards, in front, its cards that many slots on. Each element takes
+## a slot: with too few, the first of `elements` go in and the others wait for one to go. Those that go
+## in stand by their places (`elements`' values), so the same ones always make the same spell. A staff with no free place is as it was.
+func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, elements: Dictionary[StringName, int]) -> Array:
 	var row: Array[StringName] = cards.duplicate()
 	var levels: PackedInt32Array = card_levels.duplicate()
 	var free := PackedInt32Array()
@@ -419,20 +420,32 @@ func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, elements
 		elif actor.spells.component_kind(row[slot]) == &"carrier":
 			carries = true
 			var many: int = mini(elements.size(), free.size())
+			var placing: Array[StringName] = _in_place(elements, many)
 			for n in many:
-				row[free[free.size() - many + n]] = elements[n]
+				row[free[free.size() - many + n]] = placing[n]
 			placed = placed or many > 0
 			free.clear()
 	if not placed and carries:
 		var many: int = mini(elements.size(), free.size())
+		var placing: Array[StringName] = _in_place(elements, many)
 		for n in range(many - 1, -1, -1):
 			var slot: int = row.rfind(&"")
 			row.remove_at(slot)
-			row.push_front(elements[n])
+			row.push_front(placing[n])
 			if slot < levels.size():
 				levels.remove_at(slot)
 				levels.insert(0, CardLevels.FIRST)
 	return [row, levels]
+
+
+## The first `many` of `elements`, by their places.
+static func _in_place(elements: Dictionary[StringName, int], many: int) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for card: StringName in elements:
+		if found.size() < many:
+			found.append(card)
+	found.sort_custom(func(a: StringName, b: StringName) -> bool: return elements[a] < elements[b])
+	return found
 
 
 # --- Sigils (staff-language L4) ----------------------------------------------------------

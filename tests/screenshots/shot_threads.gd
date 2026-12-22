@@ -1,7 +1,7 @@
 extends "res://tests/screenshots/shot_adds.gd"
 ## The threads between a boss and its adds (gameplay/feel/threads.gd; the owner, 2026-12-22): three staffs
 ## lending fire, frost and storm while the boss's beams, which carry all three, burn beside them, then
-## each broken in turn; and three that hold it, with frost beams on screen, the first of them broken.
+## each broken in turn; and three that hold it, with frost beams on screen, the first of them broken
 ## (with `--holds`). Saved as stills, and with `--clip` as numbered frames.
 ##
 ## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_threads.gd [-- --holds --clip]

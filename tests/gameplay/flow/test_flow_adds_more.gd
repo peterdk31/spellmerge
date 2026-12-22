@@ -234,20 +234,36 @@ func test_all_that_lend_lend_together_and_each_fall_takes_its_own() -> void:
 	boss.controller.set_physics_process(false)
 	_begin(boss)
 	var called: Array[Actor] = _called()
-	check_equal(boss.caster.lent, [&"fire", &"frost", &"storm"] as Array[StringName], "every one lends, in the order they were raised")
+	check_equal(boss.caster.lent.keys(), [&"fire", &"frost", &"storm"] as Array[StringName], "every one lends, in the order they were raised")
 	_free_staffs(boss)
 	check_equal(_casts(boss), [&"bolt", &"fire", &"frost", &"storm"] as Array[StringName], "a staff with room takes them all")
 	check_equal(_casts(boss, 1), [&"bolt", &"fire"] as Array[StringName], "a full one stays as it is")
 	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"frost"] as Array[StringName], "one with two free places takes the first two")
 	check_equal(boss.caster.cards_of(0), [&"", &"", &"", &"bolt"] as Array[StringName], "the cards it holds stay its own")
 	_kill(called[1])
-	check_equal(boss.caster.lent, [&"fire", &"storm"] as Array[StringName], "one falls: its element alone goes")
+	check_equal(boss.caster.lent.keys(), [&"fire", &"storm"] as Array[StringName], "one falls: its element alone goes")
 	_free_staffs(boss)
 	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"storm"] as Array[StringName], "and the one that waited for a place comes in")
 	_kill(called[0])
 	_kill(called[2])
 	_free_staffs(boss)
 	check_equal(_casts(boss), [&"bolt"] as Array[StringName], "none left: its magic is plain")
+
+
+## The first entry's add falls and rises again, last: the staff is as it was, whoever rose when.
+func test_the_same_adds_standing_make_the_same_spell_in_whatever_order_they_rose() -> void:
+	_lenders()
+	boss_data.phases[0].adds[0].after_last = 0.5
+	boss_data.phases[0].adds[0].wave_count = 1
+	boss_data.staffs = [_staff_of([&"", &"", &"", &"bolt"], 4)] as Array[StaffCards]
+	var boss: Actor = _start(1)
+	boss.controller.set_physics_process(false)
+	_begin(boss)
+	_kill(_called()[0])
+	_play(0.8)
+	check_equal(boss.caster.lent.keys(), [&"frost", &"storm", &"fire"] as Array[StringName], "fire rose last")
+	_free_staffs(boss)
+	check_equal(_casts(boss), [&"bolt", &"fire", &"frost", &"storm"] as Array[StringName], "its place is the first all the same")
 
 
 func test_two_that_lend_the_same_count_once_until_both_are_down() -> void:
@@ -262,9 +278,9 @@ func test_two_that_lend_the_same_count_once_until_both_are_down() -> void:
 	var called: Array[Actor] = _called()
 	check_equal([called[0].tied_to, called[1].tied_to], [boss.id, boss.id], "both are tied to it")
 	_kill(called[0])
-	check_equal(boss.caster.lent, [&"frost"] as Array[StringName], "one falls: the other lends still")
+	check_equal(boss.caster.lent.keys(), [&"frost"] as Array[StringName], "one falls: the other lends still")
 	_kill(called[1])
-	check_equal(boss.caster.lent, [] as Array[StringName], "both are down")
+	check_equal(boss.caster.lent.keys(), [] as Array[StringName], "both are down")
 
 
 ## Whom an add is tied to (what the threads are drawn by): its caller while it lends or holds, nobody else.
@@ -303,7 +319,7 @@ func test_a_cast_winding_up_leaves_as_it_was_and_the_next_has_the_element() -> v
 	var tag: int = spells.current_tag(number, 0)
 	var turn: int = spells.cast_index(number, 0)
 	_begin(boss)
-	check_equal(boss.caster.lent, [&"fire"] as Array[StringName], "fire is lent")
+	check_equal(boss.caster.lent, {&"fire": 0} as Dictionary[StringName, int], "fire is lent")
 	while boss.caster.is_winding(0) and steps < 1200:
 		check_equal(spells.current_tag(number, 0), tag, "the cast winding up is the one that leaves")
 		tick.run(STEP)
@@ -323,7 +339,7 @@ func test_a_cast_that_waits_for_a_landing_is_not_lost() -> void:
 	boss.caster._wait(0, true, true)
 	# By hand: no step makes the waiting cast.
 	boss.phases.begin(0)
-	check_equal(boss.caster.lent, [&"fire"] as Array[StringName], "fire is lent")
+	check_equal(boss.caster.lent, {&"fire": 0} as Dictionary[StringName, int], "fire is lent")
 	boss.caster._take_lent()
 	check(boss.caster.is_waiting(0), "the cast still waits")
 	check(not _casts(boss).has(&"fire"), "so the staff is as it was")
@@ -371,24 +387,25 @@ func test_where_a_lent_card_goes() -> void:
 		var levels := PackedInt32Array()
 		for at in cards.size():
 			levels.append(at + 1 if cards[at] != &"" else 1)
-		var got: Array = caster.with_lent(cards, levels, [&"fire"] as Array[StringName])
+		var got: Array = caster.with_lent(cards, levels, {&"fire": 0})
 		check_equal(Array(got[0] as Array[StringName]), row[1], "%s" % [row[0]])
 		for at in cards.size():
 			if cards[at] != &"":
 				check_equal((got[1] as PackedInt32Array)[(got[0] as Array).find(cards[at])], at + 1, "%s: %s keeps its level" % [row[0], cards[at]])
 
 
-## Several lent: the slots nearest each carrier, in their order; with too few, the first ones.
+## Several lent: the slots nearest each carrier, by their places; with too few, the first raised.
 func test_where_several_lent_cards_go() -> void:
 	var caster: Caster = _start(1).caster
-	var lent: Array[StringName] = [&"fire", &"frost", &"storm"]
+	# Storm rose first, but its place is last.
+	var lent: Dictionary[StringName, int] = {&"storm": 2, &"fire": 0, &"frost": 1}
 	var cases: Array = [
 		[[&"", &"", &"", &"bolt"], [&"fire", &"frost", &"storm", &"bolt"]],
 		[[&"", &"", &"", &"", &"bolt"], [&"", &"fire", &"frost", &"storm", &"bolt"]],
-		[[&"", &"bolt"], [&"fire", &"bolt"]],
-		[[&"", &"swift", &"", &"bolt"], [&"fire", &"swift", &"frost", &"bolt"]],
-		[[&"", &"bolt", &"", &"", &"beam"], [&"fire", &"bolt", &"fire", &"frost", &"beam"]],
-		[[&"swift", &"bolt", &"", &""], [&"fire", &"frost", &"swift", &"bolt"]],
+		[[&"", &"bolt"], [&"storm", &"bolt"]],
+		[[&"", &"swift", &"", &"bolt"], [&"fire", &"swift", &"storm", &"bolt"]],
+		[[&"", &"bolt", &"", &"", &"beam"], [&"storm", &"bolt", &"fire", &"storm", &"beam"]],
+		[[&"swift", &"bolt", &"", &""], [&"fire", &"storm", &"swift", &"bolt"]],
 		[[&"swift", &"bolt"], [&"swift", &"bolt"]],
 	]
 	for row: Array in cases:

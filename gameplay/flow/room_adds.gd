@@ -58,17 +58,19 @@ func alive(caller: Node, key: int) -> int:
 	return found
 
 
-## The element cards `caller` is lent (`EnemyAdds.lends`): each add alive that lends lends its own, in
-## the order they were raised, an element once however many lend it.
-func lent_to(caller: Node) -> Array[StringName]:
-	var found: Array[StringName] = []
+## The element cards `caller` is lent (`EnemyAdds.lends`): each add alive that lends lends its own, the
+## first raised first, an element once however many lend it. Each with its place among them on a staff:
+## its entry's in the phase (the first entry's of several that lend it), so the same adds standing
+## always make the same spell, in whatever order they rose.
+func lent_to(caller: Node) -> Dictionary[StringName, int]:
+	var found: Dictionary[StringName, int] = {}
 	for i in adds.size():
 		var add := adds[i] as Actor if callers[i] == caller and is_instance_valid(adds[i]) else null
 		if add == null or add.called_as == null:
 			continue
 		var card: StringName = add.called_as.lends
-		if card != &"" and not found.has(card):
-			found.append(card)
+		if card != &"":
+			found[card] = mini(found.get(card, keys[i]) as int, keys[i])
 	return found
 
 

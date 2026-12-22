@@ -27,8 +27,9 @@ const POINTS: int = 25
 const SLACK: float = 9.0
 const SWAY: float = 3.5
 const SWAY_RATE: float = 1.4
-## How far its slack whips as it snaps, times SWAY.
+## How far its slack whips as it snaps, times SWAY, and how far through its sway (radians).
 const WHIP: float = 3.0
+const WHIP_TURN: float = 6.0
 const LINE_ALPHA: float = 0.75
 const GLOW_ALPHA: float = 0.16
 const GLOW_WIDTH: float = 4.0
@@ -49,6 +50,8 @@ var registry: RegistryScript = null
 var count: int = 0
 var _from: PackedInt32Array = PackedInt32Array()
 var _to: PackedInt32Array = PackedInt32Array()
+## The far body itself (its instance id): an actor id is handed on once its body is gone.
+var _to_body: PackedInt64Array = PackedInt64Array()
 var _start: PackedVector2Array = PackedVector2Array()
 var _end: PackedVector2Array = PackedVector2Array()
 var _color: PackedColorArray = PackedColorArray()
@@ -78,9 +81,11 @@ func step(delta: float, table: ActorsView, near: NearBodiesScript) -> void:
 		_seen[i] = 0
 	if table != null:
 		for n in near.count:
-			var body := table.node_of(near.ids[n]) as Actor
-			if body != null and body.seen.tied_to() != ActorsScript.NONE and not body.seen.is_dying():
-				_tie(near.ids[n], body, table, delta)
+			_tie(near.ids[n], table, delta)
+		# One whose tied body is far out of every view hangs on all the same.
+		for at in count:
+			if _seen[at] == 0 and _snapped[at] <= 0.0:
+				_tie(_from[at], table, delta)
 	var i: int = 0
 	while i < count:
 		if _seen[i] != 0:
@@ -88,7 +93,7 @@ func step(delta: float, table: ActorsView, near: NearBodiesScript) -> void:
 		else:
 			_snapped[i] += delta / SNAP_TIME
 			var other := table.node_of(_to[i]) as Actor if table != null else null
-			if other != null and not other.seen.is_dying():
+			if other != null and other.get_instance_id() == _to_body[i] and not other.seen.is_dying():
 				_end[i] = _middle_of(other)
 		if _snapped[i] >= 1.0:
 			_drop(i)
@@ -111,19 +116,29 @@ func shown_of(id: int) -> float:
 	return _grown[at] * (1.0 - _snapped[at]) if at >= 0 else 0.0
 
 
+## The point `along` (0 to 1) the thread from the body `id`, for tests; INF with none.
+func point_of(id: int, along: float) -> Vector2:
+	var at: int = _find(id, false)
+	return _at(at, along) if at >= 0 else Vector2.INF
+
+
 func color_of(id: int) -> Color:
 	var at: int = _find(id, false)
 	return _color[at] if at >= 0 else Color.TRANSPARENT
 
 
-func _tie(id: int, body: Actor, table: ActorsView, delta: float) -> void:
+## The thread of the body `id`, when it is tied to one: made, or moved on to where the two are now.
+func _tie(id: int, table: ActorsView, delta: float) -> void:
+	var body := table.node_of(id) as Actor
+	if body == null or body.seen.tied_to() == ActorsScript.NONE or body.seen.is_dying():
+		return
 	var other := table.node_of(body.seen.tied_to()) as Actor
 	if other == null or other.seen.is_dying():
 		return
 	var tint: Color = _tint_of(body.seen.tied_element())
 	var at: int = _find(id, true)
-	if at < 0 or _to[at] != other.id:
-		at = _add(id, other.id, tint)
+	if at < 0 or _to_body[at] != other.get_instance_id():
+		at = _add(id, body.seen.tied_to(), other.get_instance_id(), tint)
 	_seen[at] = 1
 	_start[at] = _middle_of(body)
 	_end[at] = _middle_of(other)
@@ -138,12 +153,13 @@ func _find(id: int, whole: bool) -> int:
 	return -1
 
 
-func _add(from: int, to: int, color: Color) -> int:
+func _add(from: int, to: int, to_body: int, color: Color) -> int:
 	if count == _from.size():
-		for column: Variant in [_from, _to, _start, _end, _color, _grown, _snapped, _seen]:
+		for column: Variant in [_from, _to, _to_body, _start, _end, _color, _grown, _snapped, _seen]:
 			column.resize(count + 8)
 	_from[count] = from
 	_to[count] = to
+	_to_body[count] = to_body
 	_color[count] = color
 	_grown[count] = 0.0
 	_snapped[count] = 0.0
@@ -153,8 +169,15 @@ func _add(from: int, to: int, color: Color) -> int:
 
 func _drop(i: int) -> void:
 	count -= 1
-	for column: Variant in [_from, _to, _start, _end, _color, _grown, _snapped, _seen]:
-		column[i] = column[count]
+	_from[i] = _from[count]
+	_to[i] = _to[count]
+	_to_body[i] = _to_body[count]
+	_start[i] = _start[count]
+	_end[i] = _end[count]
+	_color[i] = _color[count]
+	_grown[i] = _grown[count]
+	_snapped[i] = _snapped[count]
+	_seen[i] = _seen[count]
 
 
 ## The middle of `body` as drawn: its hurt shape's, or its feet with none.
@@ -177,7 +200,7 @@ func _at(i: int, along: float) -> Vector2:
 	var way: Vector2 = _end[i] - _start[i]
 	var loose: float = 4.0 * along * (1.0 - along)
 	var whip: float = 1.0 + WHIP * sin(PI * _snapped[i])
-	var sway: float = sin(_clock * SWAY_RATE * (1.0 + 3.0 * _snapped[i]) + along * TAU + float(_from[i])) * SWAY * whip
+	var sway: float = sin(_clock * SWAY_RATE + _snapped[i] * WHIP_TURN + along * TAU + float(_from[i])) * SWAY * whip
 	return _start[i] + way * along + (way.orthogonal().normalized() * sway + Vector2(0.0, SLACK)) * loose
 
 

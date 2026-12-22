@@ -72,6 +72,41 @@ func test_a_body_that_only_holds_has_a_pale_thread_and_changes_colour_slowly() -
 	check_equal(_threads.count, 1, "the same thread")
 
 
+## It moves a little a frame, whole or as it snaps, however long the game has run.
+func test_it_never_jumps() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	one.tie(boss.id, &"fire")
+	_threads._clock = 5000.0
+	_run(60)
+	var most: float = 0.0
+	for frame in 40:
+		if frame == 10:
+			one.tie(ActorsScript.NONE, &"")
+		var before: Vector2 = _threads.point_of(one.id, 0.4)
+		_run(1)
+		var after: Vector2 = _threads.point_of(one.id, 0.4)
+		if after.is_finite():
+			most = maxf(most, before.distance_to(after))
+	check(most > 0.0 and most < 4.0, "at most a few pixels a frame: %.1f" % most)
+
+
+## The id of the body it was tied to goes to another as it snaps: it does not jump there.
+func test_a_snapping_thread_does_not_follow_a_new_body_under_the_old_id() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	one.tie(boss.id, &"fire")
+	_run(60)
+	var id: int = boss.id
+	var end: Vector2 = _threads.point_of(one.id, 1.0)
+	boss.leave_play()
+	one.tie(ActorsScript.NONE, &"")
+	var other: Actor = _imp(Vector2(900.0, 900.0))
+	check_equal(other.id, id, "the id is handed on")
+	_run(5)
+	check(_threads.point_of(one.id, 1.0).distance_to(end) < 1.0, "it stays where it was")
+
+
 func test_it_goes_as_a_body_leaves_play_and_with_the_room() -> void:
 	var boss: Actor = _imp(Vector2(100.0, 50.0))
 	var one: Actor = _imp(Vector2(0.0, 0.0))
@@ -88,6 +123,9 @@ func test_it_goes_as_a_body_leaves_play_and_with_the_room() -> void:
 	check(_threads.shown_of(two.id) < 1.0 and _threads.shown_of(two.id) > 0.0, "and as the one it is tied to goes")
 	_run(60)
 	check_equal(_threads.count, 0, "none is left")
-	two.tie(one.id, &"")
+	var three: Actor = _imp(Vector2(0.0, 0.0))
+	two.tie(three.id, &"")
+	_run(5)
+	check_equal(_threads.count, 1, "one shows")
 	_threads.clear()
 	check_equal(_threads.count, 0, "a new room clears them")

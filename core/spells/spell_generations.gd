@@ -233,19 +233,31 @@ func change_infusions(actor: int, staff: int, compiled: CompiledStaff) -> void:
 
 
 ## The live rows of `carrier` under the tag `from` go on under `to`, with all that is kept by the tag:
-## their live counts, their hold, their triggers and the staff animation they play.
+## their live counts, their triggers, and, unless something else lives on under `from` (the totem that
+## casts them, whose hold it is), their hold and the staff animation they play.
 func _move_live(carrier: Carrier, from: int, to: int) -> void:
 	var moved: int = carrier.change_tag(from, to, _profiles.get(to))
 	for _n in moved:
 		rt.shot_started(to)
-	var held: int = _hold_tags[SpellTag.caster_of(from) * SpellLimits.STAFFS + SpellTag.staff_of(from)].find(from)
-	if held >= 0:
-		_hold_tags[SpellTag.caster_of(from) * SpellLimits.STAFFS + SpellTag.staff_of(from)][held] = to
 	_job_lasting._lc_change_tag(from, to)
-	rt._poses.change_tag(from, to)
+	if moved == _live.get(from, 0):
+		_move_hold(SpellTag.caster_of(from) * SpellLimits.STAFFS + SpellTag.staff_of(from), from, to)
+		rt._poses.change_tag(from, to)
 	# Last: the old generation is freed with its last one gone.
 	for _n in moved:
 		rt.shot_ended(from)
+
+
+## What staff `index` holds on under `from` it holds under `to`, listed once (an echo's beam may join
+## the ones that changed before it).
+func _move_hold(index: int, from: int, to: int) -> void:
+	var held: int = _hold_tags[index].find(from)
+	if held < 0:
+		return
+	if _hold_tags[index].has(to):
+		_hold_tags[index].remove_at(held)
+	else:
+		_hold_tags[index][held] = to
 
 
 ## The generation of this actor's staff that holds `compiled`'s spells: one registered already (its own
@@ -368,7 +380,12 @@ func _release_hold(index: int) -> void:
 	if _hold_tags[index].is_empty():
 		return
 	var tags: PackedInt64Array = _hold_tags[index].duplicate()
-	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return _job_fires._fires_any(launch, tags))
+	# Also those cast before what is held took on other infusions (`change_infusions`): an echo to
+	# come is still the staff's own build's.
+	var fired: PackedInt64Array = tags.duplicate()
+	for tag in tags:
+		fired.append(SpellTag.make(SpellTag.caster_of(tag), SpellTag.staff_of(tag), SpellTag.node_of(tag), _current[index]))
+	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return _job_fires._fires_any(launch, fired))
 	_hold_tags[index].clear()
 	_hold_mana[index] = 0.0
 	for tag in tags:

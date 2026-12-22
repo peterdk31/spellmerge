@@ -122,6 +122,52 @@ func test_an_echo_and_a_hold_go_on_as_they_are() -> void:
 	_in_order("hold")
 
 
+## Its echo still to come, a held beam that changed is one hold with it, and a press ends both.
+func test_a_hold_whose_echo_is_still_to_come() -> void:
+	for early in 2:
+		_arena.spells.clear()
+		_burn(["hold", "echo", "beam"], 1)
+		check_equal(_rows().size(), 1, "its echo is still to come")
+		var changed: Array = ["fire", "hold", "echo", "beam"]
+		_change(changed)
+		if early == 0:
+			for step in 60:
+				_arena.run(DT)
+				_change(changed)
+			check_equal(_rows().size(), 2, "both burn")
+			for at in _rows():
+				check_equal(_beams.beam_elements(at), [&"fire"] as Array[StringName], "of fire")
+			_arena.spells.let_go(0)
+			check_equal([_arena.spells.is_holding(0, 0), _arena.spells.reserved_mana(0, 0)], [false, 0.0], "ended, nothing is held")
+		else:
+			# As a press lets it go (`Spells.press_staff`), whatever the staff's delay.
+			_arena.spells._release_hold(0)
+			_arena.run(1.0)
+			check_equal([_rows(), _arena.spells.is_holding(0, 0)], [[] as Array[int], false], "let go before its echo: none comes")
+		_in_order("early %d" % early)
+
+
+## A held totem that casts beams is held under its own spell: its beams change, its hold stays its own.
+func test_a_held_totem_is_still_let_go() -> void:
+	_arena.add_entities()
+	_burn(["hold", "totem", "beam"], 1)
+	for step in 240:
+		if not _rows().is_empty():
+			break
+		_arena.run(DT)
+	check(not _rows().is_empty(), "its totem casts a beam")
+	if _rows().is_empty():
+		return
+	var own: int = _arena.spells.current_tag(0, 0)
+	check(_arena.spells.is_holding(0, 0), "it is held")
+	_change(["fire", "hold", "totem", "beam"])
+	check_equal(_beams.beam_elements(_rows()[0]), [&"fire"] as Array[StringName], "the beam changed")
+	check(_arena.spells.live_shots(own) > 0, "the totem stands under its own")
+	_arena.cast(0, 0)
+	check_equal([_arena.spells.live_shots(own), _arena.spells.is_holding(0, 0)], [0, false], "a press ends it")
+	_in_order("totem")
+
+
 ## A timer on it goes on to its next, and fires the new build's payload.
 func test_a_trigger_on_it_goes_on() -> void:
 	_burn(["slow", "timer", "beam", "bolt"], 2)
@@ -153,6 +199,29 @@ func test_a_leg_out_of_a_portal_changes_too() -> void:
 	check(legs > 0, "it has a leg")
 	_arena.run(0.3)
 	check(_rows().size() >= 2, "both burn on")
+
+
+## A leg of a leg came through two portals, and keeps what both gave it: as if cast so.
+func test_a_leg_of_a_leg_keeps_both_portals() -> void:
+	var kept: Array = []
+	for changed in 2:
+		_arena.spells.clear()
+		_arena.projectiles.clear()
+		for n in 2:
+			_arena.place_caster(1 + n, [Vector2(70.0, 0.0), Vector2(150.0, 0.0)][n])
+			_arena.install_cards(1 + n, 0, [["frost", "storm"][n], "portal"])
+			_arena.cast(1 + n, 0)
+			_arena.run(0.3)
+		_burn(["fire", "slow", "beam"] if changed == 0 else ["slow", "beam"], 6)
+		if changed == 1:
+			_change(["fire", "slow", "beam"])
+		var hits: Array = []
+		for at in _rows():
+			var hit: HitProfile = _beams._bm_hit[at] if _beams._bm_hit[at] != null else _beams._bm_spell[at].hit
+			hits.append([_beams._bm_parent[at], hit.element_ids.duplicate(), hit.status_id, hit.later_status_ids.duplicate(), hit.damage])
+		kept.append(hits)
+	check(kept[0].any(func(row: Array) -> bool: return row[1].size() == 3), "a leg came through both: %s" % [kept[0]])
+	check_equal(kept[1], kept[0], "each leg hits as if it had been cast as fire")
 
 
 ## Changed more often than a staff keeps builds, its staff never built anew: the beam and the staff's

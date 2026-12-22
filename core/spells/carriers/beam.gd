@@ -1190,6 +1190,17 @@ func _take_portal(at: int, portal: CompiledSpell) -> void:
 		_bm_zap_hit[at] = StaffCompiler.zap_hit(merged)
 
 
+## Live beam `at` takes the infusion of every portal leg `leg` came through, the first one first (none
+## when `leg` is no leg).
+func _take_portals(at: int, leg: int) -> void:
+	var parent: int = _bm_parent[leg]
+	if parent < 0:
+		return
+	if _bm_on[parent] != 0 and _bm_born[parent] == _bm_parent_born[leg]:
+		_take_portals(at, parent)
+	_take_portal(at, kit.spell_of(kit.projectiles.gate_tag(_bm_gate_in[leg])))
+
+
 ## A leg out of a portal starts where its beam comes out of its gate, going the way the gates turn
 ## it, as long as its beam had left; it ends quietly once its beam no longer reaches that gate (or
 ## the beam or a gate is gone).
@@ -1438,8 +1449,7 @@ func change_tag(from: int, to: int, spell: CompiledSpell) -> int:
 		var echoed: bool = _bm_echoed[at] != 0
 		_bm_hit[at] = spell.echo_hit if echoed else null
 		_bm_zap_hit[at] = spell.echo_zap_hit if echoed else null
-		if _bm_parent[at] >= 0:
-			_take_portal(at, kit.spell_of(kit.projectiles.gate_tag(_bm_gate_in[at])))
+		_take_portals(at, at)
 	return moved
 
 

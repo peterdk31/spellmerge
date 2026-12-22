@@ -201,3 +201,18 @@ func test_a_growing_beam_stays_as_wide() -> void:
 	for frame in 10:
 		_frame()
 		check(absf(_fades.extra.growth(0) - wide) < 0.01, "as wide: %s" % _fades.extra.growth(0))
+
+
+func test_a_new_world_has_nothing_of_the_last_one() -> void:
+	_light(0, 1)
+	_light(1, 2)
+	_frame()
+	_view.on[0] = 0
+	_view.spell[1] = _fire
+	_frame()
+	check(_fades.busy(), "one dies out and one changes")
+	_fades.clear()
+	check(not _fades.busy(), "nothing is left")
+	_view.on[1] = 0
+	_frame()
+	check_equal(_extra(), [], "nor comes back")

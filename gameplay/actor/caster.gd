@@ -127,7 +127,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -216,6 +216,8 @@ var start_levels: Array = []
 ## never change for it, so nobody takes a lent card out of a staff.
 var lent: Dictionary[StringName, int] = {}
 var _lent_due: int = 0
+## Those staffs' builds with what is lent, kept while they wait for it (`_take_lent`).
+var _due_builds: Dictionary[int, CompiledStaff] = {}
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
 var _placed_feet: Vector2 = Vector2.INF
@@ -390,22 +392,28 @@ func lend(cards: Dictionary[StringName, int]) -> void:
 		return
 	lent = cards.duplicate()
 	_lent_due = (1 << staff_count) - 1
+	_due_builds.clear()
 
 
 ## Every staff that is free takes the lent cards, or lets them go; a busy one waits. The beams they cast
-## before change at once, whether their staff is free or not.
+## before change at once, whether their staff is free or not (asked each step while it waits: a cast
+## under way may still make one).
 func _take_lent() -> void:
 	for at in staff_count:
 		if _lent_due & (1 << at) == 0:
 			continue
+		var free: bool = not is_waiting(at) and not actor.spells.is_staff_busy(number, at)
 		if holds(at):
-			actor.spells.change_infusions(number, at, _build_of(at))
-		if is_waiting(at) or actor.spells.is_staff_busy(number, at):
-			continue
-		if holds(at):
-			_install(at, true)
-			_signals.staff_built.emit(at)
-		_lent_due &= ~(1 << at)
+			if not _due_builds.has(at):
+				_due_builds[at] = _build_of(at)
+			var build: CompiledStaff = _due_builds[at]
+			if free:
+				_install(at, true)
+				_signals.staff_built.emit(at)
+			actor.spells.change_infusions(number, at, build)
+		if free:
+			_lent_due &= ~(1 << at)
+			_due_builds.erase(at)
 
 
 ## `cards` with the element cards `elements` in their free places, and `card_levels` moved with them:
@@ -1361,6 +1369,7 @@ func set_relic_effects(effects: RelicEffects) -> bool:
 ## After a snapshot (core/sim/README.md, "Snapshots"): Spells is told its relics again, from its
 ## Inventory's bag (the state), as it was before; its compiled staffs are Spells' own state.
 func rebuild_derived() -> void:
+	_due_builds.clear()
 	_sense_relics(true)
 
 
@@ -1380,6 +1389,7 @@ func _sense_relics(from_bag: bool) -> bool:
 func _install(at: int, keep_turn: bool = false) -> void:
 	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
 	_forget_wait(at)
+	_due_builds.erase(at)
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return

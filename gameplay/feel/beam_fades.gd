@@ -12,8 +12,9 @@ extends RefCounted
 ##
 ## `step` compares the rows with the last frame's and hands back the live rows to draw, each only as far
 ## as its newest front; `extra` holds everything else (rows of its own, the same columns), so both are
-## drawn by the one look (`BeamLooks.step`). View only: it reads the view, once a frame. Allocates only
-## when more beams, longer paths or more changes show than ever before.
+## drawn by the one look (`BeamLooks.step`). View only: it reads the view, once a frame, and
+## keeps a copy of its rows while a beam burns (whole columns at a time, `BeamView.copy`: far cheaper
+## than a script's walk through them).
 
 const VIEW_ONLY: bool = true
 
@@ -67,6 +68,16 @@ func step(beams: BeamView, delta: float) -> BeamView:
 	_remember(beams)
 	_lay_extra(beams)
 	return _cut(beams)
+
+
+## A world laid anew: nothing of the last one dies out or changes over it.
+func clear() -> void:
+	_was.rows = 0
+	_dying_fade.fill(0.0)
+	_change_born.clear()
+	_change_spell.clear()
+	_change_age.clear()
+	_lay_extra(null)
 
 
 ## True while something is drawn besides the live rows.

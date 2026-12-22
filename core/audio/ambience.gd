@@ -127,7 +127,7 @@ func play_accent(stream: AudioStream, at: Vector2, volume: float, pitch: float) 
 	var voice: AudioStreamPlayer2D = _voices[used]
 	_next_voice = (_next_voice + 1) % ACCENT_VOICES
 	voice.stream = stream
-	voice.volume_db = volume
+	PlacedVoice.set_level(voice, volume)
 	voice.pitch_scale = pitch
 	voice.global_position = at
 	if audible:

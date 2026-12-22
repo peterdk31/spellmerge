@@ -43,7 +43,7 @@ func _variants(count: int) -> AudioStreamRandomizer:
 
 
 func test_godot_starts_a_placed_player_late() -> void:
-	# Why PlacedStart is there: when this fails, Godot starts it in `play()` and PlacedStart can go.
+	# Why PlacedVoice is there: when this fails, Godot starts it in `play()` and PlacedVoice can go.
 	var voice := own(AudioStreamPlayer2D.new()) as AudioStreamPlayer2D
 	root.add_child(voice)
 	voice.stream = book.long
@@ -88,7 +88,7 @@ func test_a_sound_of_variants_plays_a_variant_never_the_randomizer() -> void:
 		var player := audio.voices.player(audio.play(&"cast", Vector2.ZERO, -3.0)) as AudioStreamPlayer2D
 		check(all.has(player.stream), "a browser plays a variant as a sample, never a randomizer")
 		check(player.stream != last, "never the same twice running")
-		check(absf(player.volume_db + 3.0) <= 1.5 + 0.001, "its loudness jitters by the sound's own amount: %s" % player.volume_db)
+		check(absf(PlacedVoice.level_of(player) + 3.0) <= 1.5 + 0.001, "its loudness jitters by the sound's own amount: %s" % PlacedVoice.level_of(player))
 		check(player.pitch_scale >= 1.0 / 1.04 - 0.001 and player.pitch_scale <= 1.04 + 0.001, "and its pitch: %s" % player.pitch_scale)
 		last = player.stream
 		heard[last] = true
@@ -112,9 +112,24 @@ func test_a_louder_start_in_the_frame_keeps_the_voices_own_jitter() -> void:
 	book.know_as(&"crack", _variants(3))
 	audio.voices.once_a_frame[&"crack"] = true
 	var player := audio.voices.player(audio.play(&"crack", Vector2.INF, -12.0)) as AudioStreamPlayer2D
-	var jitter: float = player.volume_db + 12.0
+	var jitter: float = PlacedVoice.level_of(player) + 12.0
 	audio.play(&"crack", Vector2.INF, -2.0)
-	check(is_equal_approx(player.volume_db, -2.0 + jitter), "louder by what was asked: %s" % player.volume_db)
+	check(is_equal_approx(PlacedVoice.level_of(player), -2.0 + jitter), "louder by what was asked: %s" % PlacedVoice.level_of(player))
+
+
+func test_every_placed_sound_gets_back_what_the_pan_takes_off() -> void:
+	book.know_as(&"hum", book.long)
+	var players: Array[AudioStreamPlayer2D] = [
+		audio.voices.player(audio.play(&"hit", Vector2.INF, -3.0)) as AudioStreamPlayer2D,
+		audio.held.voice_of(audio.hold(&"hum", null, Vector2.ZERO, INF, -3.0)),
+	]
+	audio.ambience.play_accent(book.short, Vector2.ZERO, -3.0, 1.0)
+	players.append(audio.ambience.accent_voice())
+	for player in players:
+		check_equal(player.volume_db, -3.0 + PlacedVoice.MIDDLE, "6 dB up, for the 6 the pan takes in the middle of the picture")
+		check_equal(PlacedVoice.level_of(player), -3.0, "and it plays at the level asked for")
+	var flat := audio.over.player(audio.play_over(&"hit", -3.0)) as AudioStreamPlayer
+	check_equal(flat.volume_db, -3.0, "a sound with no place is panned by nothing: as asked")
 
 
 func test_long_sounds_are_streamed() -> void:

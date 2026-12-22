@@ -16,7 +16,7 @@ extends Node
 ## Only `audible` starts a voice (Audio's: none on the audio driver with no device).
 ##
 ## **At once:** a voice sounds from the moment it is asked for (audio/README.md, "How soon a sound is
-## heard"): a placed one is started by `PlacedStart`, and a sound of baked variants plays the variant
+## heard"): a placed one is started by `PlacedVoice`, and a sound of baked variants plays the variant
 ## picked for it here (`SoundVariants`), never its `AudioStreamRandomizer`.
 ##
 ## **Once a frame** (`once_a_frame`, by id; the owner, 2026-11-29: a crowd of zaps started the crack
@@ -78,7 +78,7 @@ func _ready() -> void:
 			voice.attenuation = attenuation
 			voice.panning_strength = pan
 			voice.bus = bus
-			PlacedStart.prepare(voice)
+			PlacedVoice.prepare(voice)
 			add_child(voice)
 			_placed.append(voice)
 		else:
@@ -123,12 +123,12 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 	if positional:
 		var voice: AudioStreamPlayer2D = _placed[used]
 		voice.stream = variant
-		voice.volume_db = loud
+		PlacedVoice.set_level(voice, loud)
 		voice.pitch_scale = played
 		voice.bus = to
 		voice.global_position = at
 		if audible:
-			PlacedStart.play(voice)
+			PlacedVoice.play(voice)
 	else:
 		var flat: AudioStreamPlayer = _flat[used]
 		flat.stream = variant
@@ -214,13 +214,13 @@ func _started_this_frame(id: StringName) -> int:
 ## that is louder than what it plays now (`_heard_db`); else it stays as it is.
 func _take_louder(voice: int, at: Vector2, volume: float, pitch: float) -> void:
 	var now_at: Vector2 = _placed[voice].global_position if positional else Vector2.ZERO
-	var now_volume: float = _placed[voice].volume_db if positional else _flat[voice].volume_db
+	var now_volume: float = PlacedVoice.level_of(_placed[voice]) if positional else _flat[voice].volume_db
 	if _heard_db(volume, at) <= _heard_db(now_volume - _jitter_db[voice], now_at):
 		return
 	var played: float = clampf(pitch, MIN_PITCH, MAX_PITCH)
 	if positional:
 		_placed[voice].global_position = at
-		_placed[voice].volume_db = volume + _jitter_db[voice]
+		PlacedVoice.set_level(_placed[voice], volume + _jitter_db[voice])
 		_placed[voice].pitch_scale = played * _jitter_pitch[voice]
 	else:
 		_flat[voice].volume_db = volume + _jitter_db[voice]

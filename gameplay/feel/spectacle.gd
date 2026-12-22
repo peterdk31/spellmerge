@@ -1944,7 +1944,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		if later != null and later.mist != null and not later.walkway:
 			var piece := layout_root as Node2D
 			_later_data.append(later.mist)
-			_later_size.append(RoomPlaces.read(layout_root).size)
+			_later_size.append(PieceShape.extent_of(layout_root))
 			_later_walls.append(walls.duplicate())
 			_later_holes.append(PieceShape.laid_holes(layout_root))
 			_later_at.append(piece.position if piece != null else Vector2.ZERO)
@@ -1966,10 +1966,10 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 	if room != null and room.mist != null:
 		# Its walls and holes in the world's pixels, as the grid has them, mirrored as the room is
 		# placed, and the mist laid over the room where it stands (its node's place: a biome's start
-		# room may stand away from the world's origin).
-		var places: RoomPlaces = RoomPlaces.read(layout_root)
+		# room may stand away from the world's origin). Over its own extent, never the screen a small
+		# room's camera shows (`RoomPlaces.size`): that would lie over the room beside it, cut straight.
 		var piece := layout_root as Node2D
-		lay_mist(places.size, walls, PieceShape.laid_holes(layout_root), piece.position if piece != null else Vector2.ZERO)
+		lay_mist(PieceShape.extent_of(layout_root), walls, PieceShape.laid_holes(layout_root), piece.position if piece != null else Vector2.ZERO)
 	else:
 		lay_mist(Vector2.ZERO, [] as Array[Rect2], [] as Array[Rect2])
 

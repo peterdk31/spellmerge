@@ -66,7 +66,7 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 | | Reused | New |
 | --- | --- | --- |
 | Ground | `grave_turf` (its own grass: the hub's `turf` is another green) and `grave_earth` (paths, worn patches), edge `crypt_edge`: islands of meadow hanging in the dark, as the crypt's slabs do | none |
-| Light | the spell light and the crypt's kind of `shade`, colder. Planned at `ambient` 0.62 to 0.66; now 0.55, the owner's pick of three (2026-12-22, "Darker and moodier": clearly darker) | an iron lantern with a cold flame, its light falling off softly; dim moonlit pools; bodies drawn brighter than the floor (`RoomBase.body_lift`), so they stand out more than in the crypt |
+| Light | the spell light and the crypt's kind of `shade`, colder. Planned at `ambient` 0.62 to 0.66; now 0.55, the owner's pick of three (2026-12-22, "Darker and moodier": clearly darker) | an iron lantern with a cold flame, its light falling off softly; dim moonlit pools; bodies drawn brighter than the floor (`RoomBase.body_lift`), so they stand out more than in the crypt; no tint of a room's kind (`RoomBase.kind_tint` 0), or the hall's blue would turn grey under a boss's red |
 | Mist | `RoomMist` with new numbers: thick at the edges, thin drifting sheets over the middle, a cold blue | none |
 | Weather | the mist's drift, the air's motes | a few dead leaves in the air (a `MoteKind`). No rain: it would hide small shots |
 | Props | how a pillar cracks in stages (`crypt_pillar_states.tres`) | a tombstone in three shapes: a round top, a cut slab, a carved staff ring. **No crosses** (docs/STORY.md: no real-world religion) |

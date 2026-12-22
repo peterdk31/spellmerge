@@ -75,6 +75,10 @@ extends Resource
 ## foes and players stand out of a night: 1 (the default) as dark as the floor. One over `ambient` is as
 ## much as it can be worth. Its own part of a world, as `ambient` is. Drawn only with spell light.
 @export_range(1.0, 3.0, 0.05) var body_lift: float = 1.0
+## How much of its kind's tint (`RoomKind.light_tint`: a boss's red, a rest's yellow) the room's light
+## takes: 1 (the default) all of it, 0 none, for a place whose own colour is its look. Drawn only with
+## spell light.
+@export_range(0.0, 1.0, 0.05) var kind_tint: float = 1.0
 ## What drifts in the room's air (docs/milestones/atmosphere.md, B): a `MoteSource` given off over
 ## the whole room by Feel (gameplay/feel/air_motes.gd), its `rate` the motes a second for every
 ## AIR_AREA square pixels of the room in view, from anywhere in it, each shown `height` px over a

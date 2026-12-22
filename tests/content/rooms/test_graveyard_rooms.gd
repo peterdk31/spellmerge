@@ -64,6 +64,7 @@ func test_its_rooms_share_one_light_mist_and_sound() -> void:
 	check(first.body_lift * first.ambient > 0.9, "and its bodies lifted out of it: %.2f" % first.body_lift)
 	for room: RoomBase in _rooms():
 		check_equal([room.ambient, room.shade, room.soft_light, room.body_lift], [first.ambient, first.shade, first.soft_light, first.body_lift], "%s: one light" % room.id)
+		check_equal(room.kind_tint, 0.0, "%s: its blue its own, no kind's red or yellow in it" % room.id)
 		check(room.air != null and room.air == first.air, "%s: one air" % room.id)
 		check(room.mist != null and room.mist == first.mist, "%s: one mist" % room.id)
 		check(room.ambience != null and room.ambience == first.ambience, "%s: one ambience" % room.id)

@@ -2,7 +2,8 @@ extends RefCounted
 ## Each room's own light tinted by its kind (connected biomes CB12b, docs/milestones/connected-biomes.md;
 ## the owner's "also tint the room"): a room whose kind names a `light_tint` has its dark and every
 ## light falling in it lean toward its kind's light (`RoomKind.light`, the base shade of that palette
-## material; the spark's when it names none) by that share. Drawn by the spell light's apply pass
+## material; the spark's when it names none) by that share, or as much of it as the room itself takes
+## (`RoomBase.kind_tint`). Drawn by the spell light's apply pass
 ## (`SpellLight.set_room_tints`, `light_apply.gdshader`), which finds the room a world pixel is in by
 ## its place's rectangle, so it is the room's wherever a view stands: two rooms side by side in one
 ## view are each their own, and two views of a split screen each tint the rooms they show. **Its edge**
@@ -193,7 +194,11 @@ func _lay(grid: RoomGrid, places: int, world: int) -> void:
 		if pieces.is_walkway(place):
 			continue
 		var kind: RoomKind = pieces.kind_of(place)
-		if kind == null or kind.light_tint <= 0.0:
+		if kind == null:
+			continue
+		var room: RoomBase = pieces.room_of(place)
+		var share: float = minf(kind.light_tint, RoomKind.LIGHT_TINT_MOST) * (room.kind_tint if room != null else 1.0)
+		if share <= 0.0:
 			continue
 		if _places.size() >= SpellLightScript.MAX_TINTS:
 			push_warning("Room tints: more than %d tinted rooms; the rest are drawn untinted." % SpellLightScript.MAX_TINTS)
@@ -202,7 +207,7 @@ func _lay(grid: RoomGrid, places: int, world: int) -> void:
 		_places.append(place)
 		_rects.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
 		_hues.append(hue_of(kind))
-		_shares.append(minf(kind.light_tint, RoomKind.LIGHT_TINT_MOST))
+		_shares.append(share)
 		_stage.append(0)
 	for i in _places.size():
 		_stage[i] = _wanted(i)

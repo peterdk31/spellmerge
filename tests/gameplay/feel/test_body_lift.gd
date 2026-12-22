@@ -62,3 +62,12 @@ func test_a_change_eases_and_ends_at_nothing_written() -> void:
 	body.modulate = Color.RED
 	_lift.step(_world.table, null, FRAME)
 	check_equal(body.modulate, Color.RED, "with nothing to lift no body is written")
+
+
+## The lift writes a body's `modulate`, which hands the renderer its alpha too: it comes before the looks
+## that fade a body by the renderer alone, or a fade is lost for a frame each time the lift changes.
+func test_the_lift_comes_before_the_looks_that_fade_a_body() -> void:
+	var source: String = (load("res://gameplay/feel/feel.gd") as GDScript).source_code
+	var lift: int = source.find("_spectacle.lift_bodies(")
+	check(lift >= 0, "Feel lifts the bodies")
+	check(lift < source.find("_fall_look.step(") and lift < source.find("_fade_look.step("), "before the falls and the fades")

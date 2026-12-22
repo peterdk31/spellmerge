@@ -141,7 +141,7 @@ Picture 07, moving in 11. Three Fallen Staffs wake, one at a time over 2 s, one 
 
 | Attack | Cards | Wind-up | Warning | Again after | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| Eight lights | `nova · slow · slow · orbit · (element) · beam`: eight beams, 240 px long, turning for 27 s, and the other way next time | 1.2 s | a lane for each beam, leaning the way it will turn | 10 s, filled by the two below | Pick a gap and walk with it |
+| Eight lights | `nova · slow · slow · orbit · (element) · beam`: eight beams, 240 px long, turning for 27 s, and the other way next time | 1.2 s | a lane for each beam, leaning the way it will turn | 10 s, filled by the Spiral and the Shroud | Pick a gap and walk with it |
 | Knell | the Vigil's, with the element | 0.4 s | a bell tone, the gem glows | about 2.4 s, while the beams turn | Step aside within your gap |
 | Spiral | `faster_casting · nova · bigger · slow · (element) · bolt` | 0.2 s | the gem's glow | about 0.8 s, for 6 s, only while no beam is out | Side-step a little with every ring |
 | Shroud | `plus_three · plus_three · bigger · slow · (element) · bolt`: a curtain of 7 across 30° | 0.6 s | a lane | about 4 s, only while no beam is out | Go round its end |
@@ -159,7 +159,7 @@ Picture 09. It settles in the middle and stays there. The eight nearest broken s
 | Last Rites | `plus_two · bigger · slow · bolt`: a fan of three, straight outward | 0.5 s | the gem flares, one lane outward | 1.8 s for each staff: every second one fires, then the others 0.9 s later | Stand between two fans, and walk along with the ring as it turns |
 
 - **The ring fires, not the boss.** I first had the boss fire a ring of sixteen from the middle. In the mockup its own staffs stopped more than half its bolts, and they would stop its beams the same way.
-- **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in the pattern, and a way in for your spells. Break them all and it is stunned for 4 s, as after a ghost form, and then raises the ring once more, with half as many.
+- **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in the pattern, and a way in for your spells. Break them all and it is stunned for 4 s, as after a ghost form, and then raises the ring again with half as many. That goes on until it falls, so it never hangs there harmless.
 - **The ring's bolts have no element.** With mixed ones, neighbours set off reactions on each other.
 - **No beams here,** so nobody has to read two things at the densest moment.
 
@@ -176,18 +176,18 @@ None of these knows this boss. Each works for any enemy, by data.
 | Piece | What there is today | What it needs |
 | --- | --- | --- |
 | **A held camera** | The camera follows wizards only, inside the whole biome's edges. A tall boss in the middle slides under the HUD when its wizard is more than about 30 px below it | `RoomBase.holds_view`: while a fight has the room shut, the camera's limits are the room's own. It still frames only wizards (the owner, 2026-11-23) |
-| **Waking a prop** | `EnemyAdds` places at a `RING` or at `SPAWNS`, all at once; `rise` is a spawn style; waves come by a fixed clock | A third place, `AT_PROPS`: an add takes the place of a prop with a given role, and the prop goes. With no such prop left it falls back to the ring. Also a gap between one add and the next, and a wave that comes so long after the last add fell |
+| **Waking a prop** | `EnemyAdds` places at a `RING` or at `SPAWNS`, all at once; `rise` is a spawn style; waves come by a fixed clock | A third place, `AT_PROPS`: an add takes the place of a prop with a given role, and the prop goes. With no such prop left it falls back to the ring. An entry says which props: those of one role, or the nearest first. A fallen add may leave its prop behind, lying, so they never run out. Also a gap between one add and the next, and a wave that comes so long after the last add fell |
 | **Adds with their own numbers** | An add is an enemy's id, with that enemy's health and staffs | An entry may say its health, its share more for each player, and its card list. So one Fallen Staff serves in rooms, as a raised, a holding and a ring staff |
 | **An orbiting beam seen as far as it reaches** | The AI takes anything that orbits to touch only what is within its circle (`CastSense`: about 40 px), so it would hold these beams until a wizard hugged it | For a ray that circles, the beam's length counts |
 | **An element lent** | A phase's `staffs` are fixed. The staffs can be rebuilt mid-fight already, for a changed spell size | An add's entry says `lends`, an element card; the caller's staffs that have a free place for it are built again with it, until that add is gone |
-| **Held by others** | `Health.invincible`, always on or off; `Health.protect(seconds)`; a phase's `transition` | `EnemyPhase.held_by`: can't be hurt while that adds' entry lives, at most so many seconds; then a daze |
+| **Held by others** | `Health.invincible`, always on or off; `Health.protect(seconds)`; a phase's `transition` | `EnemyPhase.held_by`: can't be hurt while that adds' entry lives, then a daze. After so many seconds the holders crumble by themselves, with no daze. The same daze can also follow an entry that only surrounds it and leaves it open to harm (Last Rites) |
 | **Extra damage while dazed** | The daze (2 s, from the stagger meter). No damage factor | `StaggerRules.dazed_damage`, a daze's length, and how much more a dazed body takes; both given by the phase that asks for the daze. An ordinary daze from the stagger meter stays as it is, 2 s and no extra |
-| **Circling a body** | Orbit is for spells only | `EnemyAdds` with a circle: a radius and a turn speed; the add is placed on it every step |
+| **Circling a body** | Orbit is for spells only | `EnemyAdds` with a circle: a radius and a turn speed. The add slides from where it rose to its place on the circle, then is moved along it every step |
 | **Drifting over props** | Every body walks round a prop's ground | `EnemyBase.hovers`: a walk passes over props' ground, never over a wall or the void |
 | **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | A move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
 | **A turn the other way** | `Orbit.drift_of` counts only a strength above 0 | A sign on the sweep, given by the cast: a new yes-or-no on the enemy's staff makes every second cast turn the other way |
 | **A lane for each copy** | Only one lane shows, along the aim, for a mirrored or a Nova's beam (seen in the mockups; the comments in `lanes.gd` say an orbit shows none) | A lane for each copy of a beam, eight at most, a little arrow at its end the way it will turn. A ring of bolts shows none: it has the gem's glow |
-| **A phase that clears the air** | A live beam has its own life, here up to 27 s | A phase may end its body's live spells as it starts |
+| **A phase that clears the air** | A live beam has its own life, here up to 27 s | A phase may end its body's live spells as it starts, and crumble the adds of the phase before |
 
 **Already there, so not built again:** phases by health, a new profile, stats and look per phase, adds with counts per player, the boss's bar and intro, music by phase, the stagger meter, boss lanes (on by default), breaking props in stages, one staff's cast overlapping another's.
 
@@ -293,18 +293,18 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY5** | The tombstone and the graveyard's decor | nothing |
 | **GY6** | A biome that borrows rooms | nothing |
 | **GY7** | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
-| **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The Old Broom and the Bound Three list it, so it has its bosses for now | GY5, GY6 |
+| **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall has twelve tombstones and sixteen broken staffs as props, with roles of their own: three at the sides to be raised, three on open floor to hold, the rest for the ring | GY5, GY6, GY7 |
 | **GY9** | The Mourner's body and look, the owner reviewing it alone | the owner's pick from the second round |
-| **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. It walks round stones until GY13 | GY1, GY2, GY8, GY9 (GY3 if approved) |
-| **GY11** | Adds: waking a prop, their own numbers, an element lent, circling a body | nothing |
+| **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. Until GY13 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 (GY3 if approved) |
+| **GY11** | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | **GY13** | Moving: hovering, fading elsewhere | nothing |
-| **GY14** | The Waking, ghost form and Last Rites | GY7, GY10 to GY13 |
+| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md | GY14 and PR #1492 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 
-**What can run side by side:** first GY5, GY6, GY7, GY11 and GY13, beside GY1 (and GY3 once answered). Then GY2 after GY1, GY8 after GY5 and GY6, GY12 after GY11, and GY9 once a look is picked. Then GY10, GY14, GY15 and GY16, one after the other.
+**What can run side by side:** first GY5, GY6, GY7, GY11 and GY13, beside GY1 (and GY3 once answered). Then GY2 after GY1, GY8 after GY5, GY6 and GY7, GY12 after GY11, and GY9 once a look is picked. Then GY10, GY14, GY15 and GY16, one after the other.
 
 **The two halves stay apart.** The boss names no room: its `biomes` lists `graveyard`, and without that place it can list `crypt`. With no staffs to wake it raises them in a ring round itself, and with no tombstones it is harder but fair. The Fallen Staff is an enemy of its own that both use and neither owns. The graveyard names no boss: if the Mourner goes, putting `graveyard` back in the Old Broom's list is the whole repair.
 

@@ -87,7 +87,8 @@ func _film(data: EnemyBase) -> void:
 		await _frame(data)
 	if not _clip:
 		await snap(home + Vector2(0.0, -40.0), "entrance_%s_00_asleep" % data.id, HALF, ZOOM)
-	var stages: Array[EntranceStage] = data.entrance.stages
+	var stages: Array[EntranceStage] = data.entrance.stages.duplicate()
+	stages.sort_custom(func(a: EntranceStage, b: EntranceStage) -> bool: return a.to < b.to)
 	var at: int = 0
 	while _boss.is_spawning():
 		var away: Vector2 = home - wizard.place()

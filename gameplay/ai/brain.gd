@@ -1290,7 +1290,7 @@ func _read_staffs() -> void:
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
-		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1) if sense != null and actor.data != null else null
+		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1, actor.own_staffs()) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and caster.cast_ready(sense.wind_up, at) else 0

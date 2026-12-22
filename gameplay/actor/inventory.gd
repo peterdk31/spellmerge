@@ -285,7 +285,7 @@ func setup(owner_actor: Actor) -> void:
 			for id: Variant in caster.start_cards[at]:
 				cards.append(StringName(str(id)))
 		var stack := ItemStack.of_staff(caster.staff_of(at), cards)
-		var rolled: int = at - (actor.data.staffs.size() if actor.data != null else 0)
+		var rolled: int = at - actor.own_staffs().size()
 		if rolled >= 0 and actor.rolled_hand(rolled) == at:
 			# An elite's rolled staff (run loop RL5b): its own stack as rolled, its numbers and sigils on
 			# it (told to the Caster as it attaches). Two elites made alike hold staffs rolled apart.

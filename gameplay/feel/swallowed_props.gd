@@ -64,6 +64,20 @@ func on_swallowed(_caster: int, prop: Node, position: Vector2, _health: float, _
 		return
 	var at: int = _take()
 	var sprite: Sprite2D = _sprites[at]
+	copy_art(art, sprite)
+	_from[at] = art.global_position
+	_to[at] = position
+	_scale[at] = art.global_scale
+	_offset[at] = art.offset
+	_turn[at] = art.global_rotation
+	_tint[at] = art.modulate
+	_age[at] = 0.0
+	_show(at)
+	sprite.visible = true
+
+
+## `sprite` takes the art of `art` as it is drawn now: its texture, frame, region, offset and flips.
+static func copy_art(art: Sprite2D, sprite: Sprite2D) -> void:
 	sprite.texture = art.texture
 	sprite.hframes = art.hframes
 	sprite.vframes = art.vframes
@@ -74,15 +88,6 @@ func on_swallowed(_caster: int, prop: Node, position: Vector2, _health: float, _
 	sprite.offset = art.offset
 	sprite.flip_h = art.flip_h
 	sprite.flip_v = art.flip_v
-	_from[at] = art.global_position
-	_to[at] = position
-	_scale[at] = art.global_scale
-	_offset[at] = art.offset
-	_turn[at] = art.global_rotation
-	_tint[at] = art.modulate
-	_age[at] = 0.0
-	_show(at)
-	sprite.visible = true
 
 
 ## The pieces fall on by Feel's `delta`; one at the end of its fall is gone.

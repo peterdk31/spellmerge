@@ -168,6 +168,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._remnants.clear()
 	if feel._swallowed != null:
 		feel._swallowed.clear()
+	if feel._woken != null:
+		feel._woken.clear()
 	_reaction_heard.clear()
 	_juiced_frame.fill(0)
 	_juiced_step.fill(0)

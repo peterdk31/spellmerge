@@ -531,6 +531,10 @@ signal enemy_standing(enemy: Node)
 ## `key` says which of its entries they are (`Phases.adds_key`), for the count of those alive under
 ## the entry's cap. Heard by flow, which stands them (none for a body it did not stand).
 signal adds_requested(actor: int, adds: EnemyAdds, key: int, wave: bool)
+## Sender: flow (graveyard GY11). An add of the body `actor` takes the place of the prop `prop` (an `Actor`), which goes at
+## once and quietly (no death trigger, no rubble): it wakes (`EnemyAdds.At.PROPS`). Heard by feel, which
+## fades its art out as the add rises.
+signal prop_woken(actor: int, prop: Node)
 ## Sender: flow (boss plan OB13). The body `actor` dies with no hit and nobody's kill: an add whose
 ## caller died crumbles, or a body bursts into its pieces (`burst_requested`). Heard by combat, which
 ## takes its health and tells its death as any other (`enemy_died` with NO_PLAYER for a foe of the

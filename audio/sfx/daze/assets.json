@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
-			"audio_hash": "sha256:8bc62f9894d660913e75f47c59efa48514acd0a51b19110cf11d14f654a11802",
-			"loudness": -28.5,
-			"peak": -12.7
+			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"audio_hash": "sha256:04574ccea44e5a8bd9ed9b863c9b14a9c933a5ec5890c43d54cf45174a339b67",
+			"loudness": -31.0,
+			"peak": -13.8
 		},
 		{
 			"path": "audio/sfx/daze/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
-			"audio_hash": "sha256:8e7b27a4305b00c76ac844e0cc0953ae2bb8135603e2bb7d7be043dfe3af27ce",
-			"loudness": -28.6,
-			"peak": -12.5
+			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"audio_hash": "sha256:8fc9c49d454c18bb7ff67474872d68be66b532a4bcd1146d3da7adefecca0f50",
+			"loudness": -31.0,
+			"peak": -12.9
 		},
 		{
 			"path": "audio/sfx/daze/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
-			"audio_hash": "sha256:d5d7cb77bbf3db525fdeb44fabcc51641adca42838b25525551f9f50814cf79a",
-			"loudness": -29.1,
-			"peak": -13.7
+			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"audio_hash": "sha256:6bb23bfc9c303f5523be0a9fe84ab1905322e0b9d12a9f1b3426094952481064",
+			"loudness": -31.0,
+			"peak": -13.0
 		},
 		{
 			"path": "audio/sfx/daze/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/daze/daze.sound.json",
-			"recipe_hash": "sha256:0c564116aaf0f0421ac09a665f7c1e0857b9741eb6f122229fd4b45c9d4a20ff",
-			"audio_hash": "sha256:4a81e2a216d095c56e8db51513c6d5c1661c0df492b84b05fccb830529762d4d",
-			"loudness": -29.8,
-			"peak": -15.2
+			"recipe_hash": "sha256:e2be32edcec952666ee3e63512c6eddc3870c0093e1c88681423f80b74af4e07",
+			"audio_hash": "sha256:c3a537409bdc0df1213a7a547668889847d6b93865149649ed973aae9446d792",
+			"loudness": -31.0,
+			"peak": -14.0
 		}
 	]
 }

@@ -1,67 +1,86 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.12,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 12
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 150,
-				"to": 120
-			},
-			"length": 0.07,
-			"drive": 1.5,
-			"gain": -16,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 560,
-				"q": 1.5
-			},
-			"length": 0.06,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"to": 400,
-				"q": 0.8
-			},
-			"length": 0.09,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -6
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.08,
-			"size": 0.4
-		},
-		"lowpass": 2500
-	},
-	"gain": -8,
-	"notes": "A shot landing on a body: a short, dry knock (a band of noise at 560 Hz, 60 ms) on a small low thud that barely falls, a tenth of a second in all. Heard many times a second in a fight, so it has no ring, no snap and nothing above 2.5 kHz, and sits 8 dB under the family's level (gain -8): it is so short that the meter's 400 ms window reads it low, and the level keeps its knock under the peak. Short and dry in the middle, where a cast is a longer, hollow, falling thoomp."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.2,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 102
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "dry": 0.95,
+   "size": 1.35
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -11,
+ "notes": "A shot lands on a body: a dry knock, small and gone at once. Heard many a second, so it is thin below 70 Hz; six that differ in size and in how much breaks.",
+ "each": [
+  {
+   "notes": "as written",
+   "layers": {}
+  },
+  {
+   "notes": "rounder",
+   "layers": {
+    "blow": {
+     "weight": 0.25
+    }
+   }
+  },
+  {
+   "notes": "a little broken",
+   "layers": {
+    "blow": {
+     "sharp": 0.3,
+     "size": 1.45
+    }
+   }
+  },
+  {
+   "notes": "smaller",
+   "layers": {
+    "blow": {
+     "size": 1.6
+    }
+   }
+  },
+  {
+   "notes": "larger",
+   "layers": {
+    "blow": {
+     "size": 1.15
+    }
+   }
+  },
+  {
+   "notes": "drier, on bone",
+   "layers": {
+    "blow": {
+     "dry": 1,
+     "sharp": 0.15,
+     "size": 1.5
+    }
+   }
+  }
+ ]
 }

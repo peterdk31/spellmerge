@@ -200,6 +200,8 @@ func _no_ray() -> float:
 	pm.ray_gates = false
 	pm.ray_wells = false
 	pm.ray_air = 0.0
+	pm.ray_recent = null
+	pm.ray_quiet = false
 	_set_ray_gate(-1, Vector2.INF, Vector2.ZERO, 0.0)
 	pm.ray_well = -1
 	return 0.0
@@ -442,6 +444,11 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	var wells: bool = pm.ray_wells and pm._well_live > 0
 	pm.ray_wells = false
 	var w_well: int = -1
+	# Who it spares, and whether it tells of walls (`ray_recent`, `ray_quiet`): for this ray alone too.
+	var recent: RecentHits = pm.ray_recent
+	pm.ray_recent = null
+	var quiet: bool = pm.ray_quiet
+	pm.ray_quiet = false
 	# A wall's own ray leaves it: its row is lifted while the ray walks (`ray_cast_by`).
 	var own: Manager.Solid = _job_walls._solid_of(pm._ray_caster, pm._ray_caster_seq)
 	pm._ray_caster = -1
@@ -660,7 +667,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	pm._event_slot = -1
 	for i in found:
 		var node: Variant = nodes[i]
-		if events != null and is_instance_valid(node):
+		if events != null and is_instance_valid(node) and (recent == null or recent.take(pm.key_of(node))):
 			var row: int = pm.hit_table.write(caster, node, points[i], heads[i], tag, -1, 1, &"beam", 0, Color.WHITE, 0, 0)
 			pm.impact_carrier_card = &"beam"
 			pm.impact_core = Color.WHITE
@@ -680,6 +687,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 			pm._send_hit_row(row)
 			pm.impact_count = outer_count
 		nodes[i] = null
+	if quiet:
+		# Nothing of the walls it met.
+		turned = 0
+		walled = false
 	# A spark at every wall it turned at before it ended, and at the wall it ended on; then
 	# `wall_met` for each (a handler's payload may fire rays: this level's scratch is kept).
 	for k in turned:

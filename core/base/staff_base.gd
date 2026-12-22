@@ -50,6 +50,10 @@ extends Resource
 ## alone, its sustained cards hold part of it, siphon on its shots refills it).
 @export var max_mana: float = 100.0
 @export var mana_regen: float = 10.0
+## Every second cast's circling spells (Orbit) go round the other way: the first cast turns as the card
+## does, the next back, and so on. For an enemy's staff, whose telegraph shows which way
+## (`gameplay/feel/lanes.gd`); off, every cast turns as the card does.
+@export var orbit_turns_back: bool = false
 ## What every spell cast from it deals, as a factor (the owner, 2026-12-07: "a per staff base
 ## damage"): applied as the staff is compiled, beside each card's own factors (`StaffCompiler`), so
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0

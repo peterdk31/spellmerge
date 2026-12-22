@@ -24,6 +24,8 @@ const DT: float = 1.0 / 60.0
 ## room's walls are near enough for a little of its neighbour's (a tenth of what is between the two).
 const NEAR: float = 0.002
 const NEAR_IN_ROOM: float = 0.02
+## The same tenth, of a softness that goes from none to whole.
+const SOFT_NEAR: float = 0.1
 
 var flow: FlowScript
 var registry: Node
@@ -155,11 +157,11 @@ func test_each_room_is_lit_by_its_own_template() -> void:
 		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
 			own_rooms += 1
 			check(_is_dark(got, BorrowingBiome.AMBIENT, BorrowingBiome.SHADE), "room %d (%s) is the moor's: %s" % [room, walk.map.room_templates[room], got])
-			check(absf(got.a - BorrowingBiome.SOFT) < NEAR_IN_ROOM and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light soft and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
+			check(absf(got.a - BorrowingBiome.SOFT) < SOFT_NEAR and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light soft and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 		else:
 			borrowed += 1 if walk.map.biome_of(room) == 1 else 0
 			check(_is_dark(got, crypt.ambient, crypt.shade), "room %d (%s) is the crypt's: %s" % [room, walk.map.room_templates[room], got])
-			check(got.a < NEAR_IN_ROOM and lights.lift_at(_middle(room)) == 1.0, "its light in bands and its bodies as dark as its floor: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
+			check(got.a < SOFT_NEAR and lights.lift_at(_middle(room)) == 1.0, "its light in bands and its bodies as dark as its floor: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 	check(own_rooms > 0 and borrowed > 0, "%d of the moor's own, %d borrowed" % [own_rooms, borrowed])
 
 

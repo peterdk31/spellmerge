@@ -85,11 +85,12 @@ func _is_ground(node: Node) -> bool:
 	return node != null and node.has_meta(&"ground_inputs")
 
 
-## Rule 6: a fight on a ground drawn from a shape is readable. In the middle two thirds of the room its
-## floor's pixels average at least Stone base's luminance and no 32 px cell of them averages below Stone
-## shadow's; or, for a darker floor, every body that fights in its biome (`BodyContrast`: foes, bosses,
-## the wizards' staffs) is at least as clear on it as on the crypt's Stone base: with spell light off, and in
-## the room's own light with its bodies lifted, against the crypt's rooms in theirs.
+## Rule 6: a fight on a ground drawn from a shape is readable. In the middle two thirds of the room no
+## 32 px cell of its floor averages below Stone shadow's luminance (darker, a body's outline is lost in
+## it), and the whole of it averages at least Stone base's; or, for a floor between the two, every body
+## that fights in its biome (`BodyContrast`: foes, bosses, the wizards' staffs) is at least as clear on it as
+## on the crypt's Stone base: with spell light off, and in the room's own light with its bodies lifted,
+## against the crypt's rooms in theirs.
 func test_a_grounds_floor_is_readable() -> void:
 	var stone: PackedColorArray = Palette.shades_of(&"stone")
 	var crypt: Array = BodyContrast.light_of(root.get_node("Registry").call(&"get_resource", &"rooms", CRYPT_ROOM) as RoomBase)
@@ -101,7 +102,9 @@ func test_a_grounds_floor_is_readable() -> void:
 			continue
 		checked += 1
 		var floors: Array[Color] = _floor_colours(ground.texture.get_image())
-		if floors[0].get_luminance() >= stone[1].get_luminance() and floors[1].get_luminance() >= stone[0].get_luminance():
+		check(floors[0].a > 0.0, "%s: its middle is drawn floor" % room.id)
+		check(floors[1].get_luminance() >= stone[0].get_luminance(), "%s: its darkest 32 px cell averages %.3f, at least Stone shadow's %.3f" % [room.id, floors[1].get_luminance(), stone[0].get_luminance()])
+		if floors[0].get_luminance() >= stone[1].get_luminance():
 			continue
 		if not of_biome.has(room.biome):
 			of_biome[room.biome] = BodyContrast.new(root.get_node("Registry"), room.biome)
@@ -134,7 +137,7 @@ func _floor_colours(art: Image) -> Array[Color]:
 				total += cell
 				if (cell / cell.a).get_luminance() < darkest.get_luminance():
 					darkest = cell / cell.a
-	return [total / maxf(total.a, 1.0), darkest]
+	return [total / total.a if total.a > 0.0 else Color(0.0, 0.0, 0.0, 0.0), darkest]
 
 
 func test_every_wall_sprite_draws_over_a_collision_shape() -> void:

@@ -1721,6 +1721,7 @@ func step(real_delta: float) -> void:
 	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
+	_spectacle.lift_bodies(_actor_table(), real_delta)
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:

@@ -372,8 +372,6 @@ var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
 var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
 ## Bodies drawn brighter than a dark room leaves them (`body_lift.gd`).
 var body_lift: BodyLiftScript = BodyLiftScript.new()
-## Feel's clock at the lift's last step (-1: none yet).
-var _lift_last: float = -1.0
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
 ## some motes emitted"): `VOID_AIR`'s sparse motes (not lit only: the void has no light), given off
 ## over the view outside every place of the grid and over the dark of the unvisited rooms (an unseen
@@ -569,10 +567,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles and not air_hushed else null
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
-	if room_lights.lay(grid):
-		_light_rooms()
-	body_lift.step(table, room_lights if light != null and not dark else null, clampf(now - _lift_last, 0.0, 0.25) if _lift_last >= 0.0 else 0.0)
-	_lift_last = now
+	_lay_rooms(grid)
 	var air_bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
 	if room_lights.airs.is_empty():
 		air.give_off_in(now, air_pool, seen, air_bounds, air_share)
@@ -2016,6 +2011,19 @@ func set_dark(on: bool) -> void:
 		return
 	dark = on
 	_light_rooms()
+
+
+## Every body of `table` as bright as the light of its room asks (`body_lift.gd`), `delta` real seconds on:
+## called before the looks that draw a body's colour or fade it (`fall_look.gd`, `fade_look.gd`), which keep it.
+func lift_bodies(table: ActorsScript, delta: float) -> void:
+	_lay_rooms(projectiles.grid() if projectiles != null else null)
+	body_lift.step(table, room_lights if light != null and not dark else null, delta)
+
+
+## The rooms' lights read again for a new world, and onto the spell light.
+func _lay_rooms(grid: RoomGrid) -> void:
+	if room_lights.lay(grid):
+		_light_rooms()
 
 
 ## The light where nothing lights it, onto the spell light (while there is one): the hub's dark, or the

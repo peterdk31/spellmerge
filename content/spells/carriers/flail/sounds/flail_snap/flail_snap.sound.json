@@ -1,81 +1,62 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.14,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.02,
-		"seed": 433
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 2000,
-				"to": 1200
-			},
-			"filter": {
-				"type": "high",
-				"from": 700,
-				"q": 0.8
-			},
-			"length": 0.02,
-			"gain": -4,
-			"amp": {
-				"attack": 0.0,
-				"shape": "perc",
-				"power": 3.0
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1500,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.05
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.03
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.02
-				}
-			],
-			"start": 0.012,
-			"length": 0.06,
-			"gain": -6,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 420,
-				"to": 260
-			},
-			"length": 0.05,
-			"gain": -10,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.4
-			}
-		}
-	],
-	"notes": "A flail snapping back onto its staff: a dry click (stepped noise, 2000 to 1200 Hz, high-passed, no attack) and, a beat after, one bright clink of iron seating on the collar (partials at 1500 Hz) over a small knock (420 to 260 Hz): short and satisfying, the full stop after the whirl.",
-	"gain": -7,
-	"fx": {
-		"lowpass": 2600
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.32,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 707
+ },
+ "layers": [
+  {
+   "name": "seat",
+   "source": "body",
+   "material": "iron",
+   "pitch": 235,
+   "hardness": 0.65,
+   "ring": 0.1,
+   "start": 0.028
+  },
+  {
+   "source": "impact",
+   "dry": 1,
+   "weight": 0.2,
+   "size": 1.2,
+   "start": 0.028,
+   "gain": -2
+  },
+  {
+   "name": "hauled",
+   "source": "debris",
+   "material": "iron",
+   "pitch": {
+    "from": 380,
+    "to": 1000
+   },
+   "count": 6,
+   "over": 0.03,
+   "bunch": 1.0,
+   "hardness": 0.6,
+   "ring": 0.07,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -8,
+ "notes": "The Flail's head is hauled back onto its staff: three links in a rush and a thick iron clack as it seats."
 }

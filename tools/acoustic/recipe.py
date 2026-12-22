@@ -10,7 +10,7 @@
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py, weather.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
+A layer is a source of struck.py, weather.py, swings.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
@@ -105,6 +105,10 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                  "bouts": number(0.05, 40.0), "last": number(0.01, 10.0), "uneven": _share, "material": choice(tuple(MATERIALS)),
                  "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
+    "swing": ({"speed": number(2.0, 150.0), "thick": number(1.0, 200.0), "last": number(0.03, 3.0), "lean": number(0.1, 0.9),
+               "edges": number(1, 6, whole=True), "apart": number(0.001, 0.1), "depth": number(0.0, 2.0)}, ("speed", "thick", "last")),
+    "flaps": ({"pitch": _hz, "rate": objects({"from": number(2.0, 120.0), "to": number(2.0, 120.0)}, ("from",)),
+               "over": number(0.02, 10.0)}, ("pitch", "rate", "over")),
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
                 "modes": number(1, 20, whole=True)}, ("material", "pitch", "count")),

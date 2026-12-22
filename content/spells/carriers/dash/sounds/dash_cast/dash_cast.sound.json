@@ -1,48 +1,58 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.18200000000000002,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 204
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 220,
-				"to": 110
-			},
-			"length": 0.078,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 600,
-				"q": 0.6,
-				"to": 222.0
-			},
-			"length": 0.10400000000000001,
-			"gain": 0,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A dash's cast: a lower pop (220 to 110 Hz) with more air, longer, as the body sets off. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.42,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 712
+ },
+ "layers": [
+  {
+   "source": "shove",
+   "sharp": 0.2,
+   "weight": 0.25,
+   "dry": 0.8,
+   "gain": -3
+  },
+  {
+   "name": "cloak",
+   "source": "flaps",
+   "pitch": 420,
+   "rate": {
+    "from": 30,
+    "to": 16
+   },
+   "over": 0.27,
+   "start": 0.03,
+   "gain": -3
+  },
+  {
+   "name": "rush",
+   "source": "swing",
+   "speed": 20,
+   "thick": 11,
+   "last": 0.3,
+   "lean": 0.33,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.28,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Dash: a kick off the floor, and a body goes by with its cloak beating in the wind."
 }

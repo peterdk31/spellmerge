@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
-			"recipe_hash": "sha256:6113582bfb28f0068d3e0dbbc5b9bf8a5446983c838b00b56baeecf019797d7c",
-			"audio_hash": "sha256:94e71ab6022a3a3527a18d746ef8368a88a6a4a9843d807d4ee0c9bd04ec05d9",
-			"loudness": -34.6,
-			"peak": -15.2
+			"recipe_hash": "sha256:25d0b3d8556d05afc99ac1e4406b43f72ded7c641fe0f2a7dc9ad86d025005da",
+			"audio_hash": "sha256:ed870509aea2bd7e5ea6f03fe995cd1170a3660079742d8cdec71be61797a3a2",
+			"loudness": -33.0,
+			"peak": -18.3
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
-			"recipe_hash": "sha256:6113582bfb28f0068d3e0dbbc5b9bf8a5446983c838b00b56baeecf019797d7c",
-			"audio_hash": "sha256:e47d30aed7aed9ef41caaa01dddfdfee854832836f52d7a42d6d516b06f43117",
-			"loudness": -34.2,
-			"peak": -13.4
+			"recipe_hash": "sha256:25d0b3d8556d05afc99ac1e4406b43f72ded7c641fe0f2a7dc9ad86d025005da",
+			"audio_hash": "sha256:c4b6861f34817a150468d11c0f81900551f5830379161377897b7637a419c576",
+			"loudness": -33.0,
+			"peak": -16.5
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
-			"recipe_hash": "sha256:6113582bfb28f0068d3e0dbbc5b9bf8a5446983c838b00b56baeecf019797d7c",
-			"audio_hash": "sha256:1f2387fee82353fe3522182db4a3ab242a229e2d22976fdf9d930fb19b552001",
-			"loudness": -34.2,
-			"peak": -14.9
+			"recipe_hash": "sha256:25d0b3d8556d05afc99ac1e4406b43f72ded7c641fe0f2a7dc9ad86d025005da",
+			"audio_hash": "sha256:409670b1fd22da64b7c8bfc483d8d958dfe5dfbab475e6f86a0f9ff413b445d9",
+			"loudness": -33.0,
+			"peak": -17.3
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
-			"recipe_hash": "sha256:6113582bfb28f0068d3e0dbbc5b9bf8a5446983c838b00b56baeecf019797d7c",
-			"audio_hash": "sha256:9a2a85a311b1c1b18f0362c6ff87ee91a4b2752d73c6b6b443f033886535d6a0",
+			"recipe_hash": "sha256:25d0b3d8556d05afc99ac1e4406b43f72ded7c641fe0f2a7dc9ad86d025005da",
+			"audio_hash": "sha256:dd4ff96987c14e26cb2c1281ce5cb1ddaae9ad76853269eca98848fd82981caa",
 			"loudness": -33.0,
-			"peak": -13.9
+			"peak": -18.2
 		}
 	]
 }

@@ -1,68 +1,94 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.14,
-	"vary": {
-		"pitch": 0.06,
-		"time": 0.02,
-		"seed": 433
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 1600,
-				"to": 700
-			},
-			"filter": {
-				"type": "band",
-				"from": 1500,
-				"q": 1.2
-			},
-			"length": 0.025,
-			"gain": 0,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 3.5
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 320,
-				"to": 140
-			},
-			"length": 0.05,
-			"gain": -8,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.4
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6,
-				"to": 300
-			},
-			"length": 0.1,
-			"gain": -9,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A whip's crack: a very short, sharp snap (a stepped click falling 1600 to 700 Hz, band-passed round 1.5 kHz, gone in 25 ms with no attack) on a small slap (320 to 140 Hz) and a breath of low air as the lash recoils: the crispest and shortest of the melee hits, a crack rather than a stab or a thud.",
-	"gain": -6,
-	"fx": {
-		"lowpass": 2400
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 709
+ },
+ "layers": [
+  {
+   "source": "impact",
+   "sharp": 0.6,
+   "dry": 1,
+   "size": 1.5,
+   "gain": -5
+  },
+  {
+   "name": "leather",
+   "source": "painted",
+   "tone": [
+    [
+     80,
+     -20
+    ],
+    [
+     250,
+     -6
+    ],
+    [
+     600,
+     0
+    ],
+    [
+     1200,
+     3
+    ],
+    [
+     2200,
+     -1
+    ],
+    [
+     4000,
+     -12
+    ],
+    [
+     9000,
+     -30
+    ]
+   ],
+   "fall": [
+    [
+     100,
+     0.09
+    ],
+    [
+     700,
+     0.06
+    ],
+    [
+     4000,
+     0.025
+    ]
+   ],
+   "attack": 0.0012,
+   "depth": 0.5,
+   "rate": 90,
+   "gain": 0
+  },
+  {
+   "source": "shock",
+   "last": 0.0022,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The lash lands: wet leather slapped flat on hide, dry and at once."
 }

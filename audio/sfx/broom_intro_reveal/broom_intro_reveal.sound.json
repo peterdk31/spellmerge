@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "boss",
- "seconds": 1.9,
+ "seconds": 1.4,
  "vary": {
   "pitch": 0.04,
   "time": 0.05,
@@ -10,85 +10,80 @@
  },
  "layers": [
   {
-   "name": "butt",
-   "source": "impact",
-   "weight": 1,
-   "size": 0.6
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.008,
+   "gain": -6.9
   },
   {
-   "name": "shaft",
-   "source": "body",
-   "material": "wood",
-   "pitch": 84,
-   "hardness": 0.55,
-   "ring": 0.6,
-   "start": 0.01,
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "butt",
+   "source": "knocks",
+   "pitch": 160,
+   "snaps": [
+    [
+     0,
+     1
+    ]
+   ],
+   "ring": 0.2,
+   "edge": -4,
+   "gain": 0
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 120,
+   "to": 55,
+   "fall": 0.06,
+   "ring": 0.4,
+   "rough": 0.4,
    "gain": -6
   },
   {
-   "name": "dust",
-   "source": "shove",
-   "weight": 1,
-   "size": 0.7,
-   "start": 0.03,
-   "gain": -14
-  },
-  {
    "name": "straw",
-   "source": "dragged",
-   "eq": [
-    {
-     "type": "low",
-     "hz": 3600,
-     "q": 0.6
-    }
-   ],
-   "pitch": 135,
-   "speed": {
-    "from": 1.1,
-    "to": 0.4
-   },
-   "catches": 34,
-   "joints": 5,
-   "shudder": 26,
-   "stroke": 6.0,
-   "pull": 0.1,
-   "straw": 0.8,
-   "weight": 0.6,
-   "start": 0.42,
-   "gain": -10
-  },
-  {
-   "name": "grit",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 260,
-    "to": 1300
-   },
-   "count": 16,
-   "over": 0.8,
-   "bunch": 1.5,
-   "ring": 0.4,
-   "start": 0.12,
-   "gain": -15
+   "source": "sweeps",
+   "pitch": 1700,
+   "rate": 1,
+   "last": 0.32,
+   "start": 0.34,
+   "length": 0.55,
+   "gain": -11
   }
  ],
  "room": {
-  "kind": "crypt",
-  "seconds": 1.2,
-  "mix": -15
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 30
+    "hz": 38
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -10,
+    "q": 0.7
    }
   ],
-  "drive": 7,
-  "limit": 12
+  "drive": 9,
+  "limit": 7
  },
  "gain": -3.5,
- "notes": "The broom is seen: its butt comes down on the flagstones, the shaft ringing with it, dust thrown, then its straw dragged round to face you. 3.5 dB under its family, so its blow keeps its height over what follows."
+ "notes": "The broom is seen: its butt comes down on the flagstones, then one stroke of its straw as it turns to face you."
 }

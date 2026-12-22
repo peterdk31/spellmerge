@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "boss",
- "seconds": 2.9,
+ "seconds": 2.4,
  "vary": {
   "pitch": 0.01,
   "time": 0.02,
@@ -10,101 +10,116 @@
  },
  "layers": [
   {
-   "name": "drum",
-   "source": "hide",
-   "line": "ff x:1",
-   "pitch": 41,
-   "big": 2.2
-  },
-  {
-   "name": "blast",
-   "source": "shove",
-   "weight": 1,
-   "sharp": 0.25,
-   "size": 0.6,
-   "gain": 2
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 8000
+   },
+   "last": 0.01,
+   "gain": 4.5
   },
   {
    "name": "blow",
    "source": "impact",
    "weight": 1,
-   "sharp": 0.3,
-   "size": 0.5
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 1
   },
   {
-   "name": "rune",
+   "name": "iron",
    "source": "body",
    "material": "iron",
-   "pitch": 87.31,
-   "hardness": 0.36,
-   "ring": 1,
+   "pitch": 174.6,
+   "hardness": 0.6,
+   "ring": 0.8,
    "gain": -4
   },
   {
-   "name": "island",
+   "name": "rings",
+   "source": "sharp_disc",
+   "pitch": 1396.9,
+   "ring": 0.9,
+   "gain": -14
+  },
+  {
+   "name": "under",
    "source": "push",
-   "from": 96,
-   "to": 36,
-   "fall": 0.09,
-   "ring": 1.8,
-   "rough": 0.5,
-   "gain": 2
+   "from": 120,
+   "to": 48,
+   "fall": 0.06,
+   "ring": 0.6,
+   "rough": 0.4,
+   "gain": -4
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.3,
+     1100
+    ],
+    [
+     0.8,
+     500
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.9
+   },
+   "gain": -6,
+   "start": 0.004
   },
   {
    "name": "horns",
    "source": "blown",
    "pipe": "trombone",
    "players": 4,
-   "line": "mf < F2+C3+F3:0.95 f > A3+C3+F2:1.6 pp",
-   "start": 0.12,
-   "gain": -2,
+   "line": "f > F2+C3+F3:0.7 mf A3+C3+F2:1.1 pp",
+   "start": 0.05,
+   "gain": -10,
    "send": 3
   },
   {
    "name": "voices",
    "source": "choir",
    "players": 8,
-   "line": "mp < F3+C4:0.95 f > A3+F3+C4:1.6 pp",
-   "start": 0.2,
-   "gain": -6,
-   "send": 5
-  },
-  {
-   "name": "stones",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 110,
-    "to": 700
-   },
-   "count": 36,
-   "over": 1.8,
-   "bunch": 1.5,
-   "hardness": 0.5,
-   "ring": 0.9,
+   "line": "mf > F3+C4:0.7 mp A3+F3+C4:1.1 pp",
    "start": 0.1,
-   "gain": -10
+   "gain": -14,
+   "send": 5
   }
  ],
  "room": {
   "kind": "hall",
-  "seconds": 2.8,
-  "mix": -7
+  "seconds": 2.2,
+  "mix": -13
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 28
+    "hz": 32
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -3,
+    "q": 0.7
    }
   ],
-  "glue": {
-   "threshold": 0,
-   "ratio": 2
-  },
-  "drive": 5,
-  "limit": 12
+  "drive": 4,
+  "limit": 7
  },
  "gain": -1,
- "notes": "The third blow and the island wakes: the stroke at its full size, air thrown from the middle to the coast, stone shaken loose, and trombones and voices opening on F as the light runs out over it. The largest sound in the hub."
+ "notes": "The third blow and the island wakes: the knock at its full size and air thrown out to the coast at once, trombones and voices ringing on under it on F. The largest sound in the hub."
 }

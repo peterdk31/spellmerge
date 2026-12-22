@@ -1,123 +1,96 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.85,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 115
- },
- "layers": [
-  {
-   "name": "seized",
-   "source": "impact",
-   "weight": 0.5,
-   "dry": 0.7,
-   "size": 1.0
-  },
-  {
-   "name": "drawn",
-   "source": "painted",
-   "tone": [
-    [
-     110,
-     -8
-    ],
-    [
-     260,
-     0
-    ],
-    [
-     600,
-     -3
-    ],
-    [
-     1300,
-     -12
-    ],
-    [
-     4000,
-     -34
-    ]
-   ],
-   "env": {
-    "points": [
-     [
-      0,
-      0.1
-     ],
-     [
-      0.16,
-      0.6
-     ],
-     [
-      0.27,
-      1
-     ],
-     [
-      0.31,
-      0
-     ]
-    ]
-   },
-   "depth": 1,
-   "rate": 18,
-   "start": 0.05,
-   "gain": -10
-  },
-  {
-   "name": "enters",
-   "source": "impact",
-   "weight": 0.9,
-   "dry": 0.3,
-   "size": 0.8,
-   "start": 0.33,
-   "gain": -1
-  },
-  {
-   "name": "bones",
-   "source": "bounces",
-   "material": "bone",
-   "pitch": {
-    "from": 300,
-    "to": 390
-   },
-   "count": 6,
-   "gap": 0.075,
-   "keep": 0.9,
-   "lose": 2,
-   "uneven": 0.25,
-   "hardness": 0.5,
-   "ring": 0.4,
-   "start": 0.4,
-   "gain": -5
-  },
-  {
-   "name": "other",
-   "source": "choir",
-   "players": 3,
-   "vowels": "oo",
-   "line": "f > A2+Bb2:0.3 G2+Ab2:0.2 p",
-   "start": 0.3,
-   "gain": -8
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.4,
-  "mix": -14
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 36
-   }
-  ],
-  "drive": 5,
-  "limit": 14
- },
- "gain": -5,
- "notes": "Something takes a body over: it is seized, a breath goes in that is not its own, a thud as the other lands inside, its bones shaking, two low voices a half step apart."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 115
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 8000
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 165,
+			"ring": 0.13,
+			"gain": -3
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					700
+				],
+				[
+					0.16,
+					3000
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"points": [
+					[
+						0,
+						0
+					],
+					[
+						0.005,
+						0.9
+					],
+					[
+						0.15,
+						0.75
+					],
+					[
+						0.165,
+						0
+					]
+				]
+			},
+			"gain": -3
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -6,
+			"start": 0.165
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.1,
+			"gain": -6,
+			"start": 0.165
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 13
+	},
+	"gain": -5,
+	"notes": "Something takes a body over: it is seized with a snap, air is drawn up into it and cut dead, and it shuts behind."
 }

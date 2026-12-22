@@ -348,26 +348,79 @@ func test_a_cast_that_waits_for_a_landing_is_not_lost() -> void:
 	check(_casts(boss).has(&"fire"), "then it takes the element")
 
 
-## A beam that burns (and a bolt in the air) keeps what it was cast with: it is the old build's.
-func test_a_beam_that_burns_keeps_its_element() -> void:
+## The rows of `boss`'s live beams.
+func _burning(boss: Actor) -> Array[int]:
+	var beams: CarrierBeam = CarrierBeam.of(spells)
+	var on: Array[int] = []
+	for at in beams.beam_slots():
+		if beams.beam_on(at) and beams.beam_caster(at) == boss.id:
+			on.append(at)
+	return on
+
+
+## Casts staff 0 of `boss` and plays until a beam of its burns; its row.
+func _burn(boss: Actor) -> int:
+	boss.caster.cast(0, true, true)
+	for at in 600:
+		if not _burning(boss).is_empty():
+			break
+		tick.run(STEP)
+	check_equal(_burning(boss).size(), 1, "its beam burns")
+	return _burning(boss)[0]
+
+
+## The beams that burn change as an element is lent and as each of those that lend falls, all still
+## standing together; they burn on as they are. 1, 2 and 4 players.
+func test_a_beam_that_burns_changes_with_what_is_lent() -> void:
+	for players: int in [1, 2, 4]:
+		_lenders()
+		boss_data.staffs = [_staff_of([&"", &"", &"", &"hold", &"beam"], 5)] as Array[StaffCards]
+		var boss: Actor = _start(players)
+		boss.controller.set_physics_process(false)
+		var beams: CarrierBeam = CarrierBeam.of(spells)
+		var at: int = _burn(boss)
+		var born: int = beams._bm_born[at]
+		check_equal(beams.beam_elements(at), [] as Array[StringName], "plain")
+		_begin(boss)
+		tick.run(STEP)
+		var all: Array[StringName] = [&"fire", &"frost", &"storm"]
+		check_equal(beams.beam_elements(at), all, "%d players: at once, though its staff still holds it" % players)
+		check(boss.caster.is_holding(0), "which it does")
+		for add: Actor in _called():
+			var element: StringName = add.tied_element
+			_kill(add)
+			tick.run(STEP)
+			all.erase(element)
+			check_equal(beams.beam_elements(at), all, "%s falls: its own alone goes" % element)
+		check_equal([_burning(boss), beams._bm_born[at]], [[at], born], "the same beam all along")
+		check_equal(all, [] as Array[StringName], "plain in the end")
+		await _leave()
+
+
+## One of a staff that is winding up its next cast changes too; the cast winding up leaves as it was and
+## changes as it burns.
+func test_a_beam_changes_while_its_staff_winds_up_the_next() -> void:
 	adds.lends = &"fire"
 	adds.count = 1
-	boss_data.staffs = [_staff_of([&"", &"linger", &"beam"], 3)] as Array[StaffCards]
+	boss_data.staffs = [_staff_of([&"", &"slow", &"slow", &"slow", &"beam"], 5)] as Array[StaffCards]
 	var boss: Actor = _start(1)
-	var number: int = boss.caster.number
-	var tag: int = spells.current_tag(number, 0)
-	var steps: int = 0
-	boss.caster.cast(0, true, true)
-	while spells._live.get(tag, 0) == 0 and steps < 600:
-		tick.run(STEP)
-		steps += 1
-	check(spells._live.get(tag, 0) > 0, "its beam burns")
+	boss.controller.set_physics_process(false)
+	var beams: CarrierBeam = CarrierBeam.of(spells)
+	var at: int = _burn(boss)
+	spells.ready_staff(boss.caster.number, 0)
+	check(boss.caster.cast(0, true, true) and boss.caster.is_winding(0), "it winds up another")
 	_begin(boss)
 	tick.run(STEP)
+	check_equal(beams.beam_elements(at), [&"fire"] as Array[StringName], "the one that burns is of fire at once")
+	check(boss.caster.is_winding(0), "and the cast winds on")
+	for step in 600:
+		if not boss.caster.is_winding(0):
+			break
+		tick.run(STEP)
 	tick.run(STEP)
-	check(spells.current_tag(number, 0) != tag, "the staff is free, so it takes the element")
-	check(spells._live.get(tag, 0) > 0, "the beam burns on")
-	check(not spells.cards_of(tag).has(&"fire"), "as it was cast")
+	tick.run(STEP)
+	for row in _burning(boss):
+		check_equal(beams.beam_elements(row), [&"fire"] as Array[StringName], "and so is the next")
 
 
 func test_where_a_lent_card_goes() -> void:

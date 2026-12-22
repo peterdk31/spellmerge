@@ -15,12 +15,13 @@ const BEAM_SHADER: Shader = preload("res://core/projectiles/shot_beam.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const BirthsScript := preload("res://gameplay/feel/births.gd")
 
 ## A shown beam's infusions: none (its look works its infusion out from its tint and look).
 const NO_INFUSIONS: PackedColorArray = []
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_casts", &"_job_cues", &"_beam_unions", &"_carrier_card_looks", &"_beam_looks", &"_shown_beam_shader", &"_shown_beam_paths", &"_shown_beam_left", &"_shown_beam_total", &"_shown_beam_body", &"_shown_beam_ramp", &"_shown_beam_look", &"_shown_beam_tint", &"_shown_beam_tag", &"_next_shown_beam"]
+const LINKED: Array[StringName] = [&"feel", &"_job_casts", &"_job_cues", &"_beam_unions", &"_carrier_card_looks", &"_beam_looks", &"_beam_fades", &"_shown_beam_shader", &"_shown_beam_paths", &"_shown_beam_left", &"_shown_beam_total", &"_shown_beam_body", &"_shown_beam_ramp", &"_shown_beam_look", &"_shown_beam_tint", &"_shown_beam_tag", &"_next_shown_beam"]
 
 static var _swing_mesh: ArrayMesh = null
 var feel: FeelScript = null
@@ -29,6 +30,7 @@ var _job_cues: FeelCues = null
 var _beam_unions: Dictionary
 var _carrier_card_looks: Dictionary
 var _beam_looks: BeamLooks
+var _beam_fades: BeamFades
 var _shown_beam_shader: Array[Shader]
 var _shown_beam_paths: Array[PackedVector3Array]
 var _shown_beam_left: PackedFloat32Array
@@ -228,7 +230,11 @@ func _draw_live_beams(real_delta: float) -> void:
 	var seen: SpellsView = SpellsView.of(spells)
 	var beams: BeamView = seen.beams() if seen != null else null
 	# A live beam's caster's ramp is the shader's, as a swing's (`_swing_ramp`).
-	_beam_looks.step(beams, preset, _live_union_of, _swing_ramp, feel._spectacle.births if feel._spectacle.motes_on() else null, real_delta)
+	var births: BirthsScript = feel._spectacle.births if feel._spectacle.motes_on() else null
+	_beam_looks.step(_beam_fades.step(beams, real_delta), preset, _live_union_of, _swing_ramp, births, real_delta)
+	# And the ones that ended early, dying out, and what is left of a look that changes.
+	if _beam_fades.busy():
+		_beam_looks.step(_beam_fades.extra, preset, _live_union_of, _swing_ramp, births, real_delta)
 	_sound_beams(beams)
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).publish(clock)

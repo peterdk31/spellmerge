@@ -39,6 +39,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
 | `sharp.py` | **start an effect here** (docs/STYLE.md, "Sharper and lighter"): `sharp_crack` (one clean break), `sharp_tap` (a light body under it), `sharp_rush` (air going by along a `path` of Hz), `sharp_disc` (a coin), `sharp_flame` (it catches, or with `licks` burns on), `sharp_spark` (one, or `rate` a second) |
 | `flying.py` | what flies and streams, as sharp: `fly_beats` (air in beats: wings, a turning blade, a beam held), `fly_snaps` (a run of clean snaps, quickening by `keep`: a spark jumping again, or a saw's teeth with `steel`), `fly_hoop` (a steel ring), `fly_drops` (water flung) |
+| `trinkets.py` | small bright things: `chime` (a little bar with a clear note, so notes can climb), `plop` (a gulp or a drop, its note climbing), `passes` (air dragged round a rim, a hush each `turn`; for held sounds, `seconds` a whole number of turns) |
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
 | `wind.py` | `wind_gaps` (past posts, edges and gaps: rooms with walls, ruins) and `wind_open` (over open ground; keep its room dry); both blow `calm` between gusts `last` long, `rate` a second |
 | `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |

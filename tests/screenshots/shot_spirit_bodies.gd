@@ -14,6 +14,7 @@ extends "res://tests/support/screenshot.gd"
 ## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_spirit_bodies.gd
 
 const ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
+const CAPE: RelicBase = preload("res://content/relics/glimmer_cape/glimmer_cape.tres")
 const ALONE: StringName = &"shot_spirit_alone"
 const HALF: Vector2i = Vector2i(110, 80)
 const ZOOM: int = 3
@@ -31,13 +32,21 @@ const TICKS: Dictionary[StringName, Vector2i] = {
 	&"hurt": Vector2i(110, 5), &"fading": Vector2i(210, 32), &"ghost": Vector2i(270, 100), &"stunned": Vector2i(230, 70), &"dying": Vector2i(200, 60),
 }
 
+
+class Drift:
+	extends ActorController
+
+	func think(actor: Actor, _delta: float) -> void:
+		actor.intent.move = Vector2(0.45, 0.0)
+
+
 var _flow: Node = null
 var _combat: Node = null
 var _boss: Actor = null
-## The fade it is given.
-var _fade: FadeMove = FadeMove.new()
 ## A driver that asks for nothing.
 var _still: ActorController = ActorController.new()
+## One that steers it right as it is gone.
+var _drift: Drift = Drift.new()
 var _wizard: Actor = null
 var _shroud: SpiritBody = null
 var _home: Vector2 = Vector2.ZERO
@@ -69,6 +78,7 @@ func take() -> void:
 		if _has_spirit(data):
 			await _play(registry, data)
 	_still.free()
+	_drift.free()
 
 
 static func _has_spirit(data: EnemyBase) -> bool:
@@ -81,12 +91,12 @@ static func _has_spirit(data: EnemyBase) -> bool:
 
 
 func _play(registry: Node, data: EnemyBase) -> void:
-	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro, data.profile]
+	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro, data.relics]
 	data.biomes = [ALONE] as Array[StringName]
 	data.min_depth = 0
 	data.boss_intro = null
-	data.profile = data.profile.duplicate() as AIProfile
-	data.profile.fade = _fade
+	# The relic it fades by.
+	data.relics = [CAPE.id] as Array[StringName]
 	data.staffs = [_beam_staff()] as Array[StaffCards]
 	var phase := EnemyPhase.new()
 	phase.health_below = 0.5
@@ -112,7 +122,7 @@ func _play(registry: Node, data: EnemyBase) -> void:
 	data.phases = kept[2]
 	data.min_depth = kept[3]
 	data.boss_intro = kept[4]
-	data.profile = kept[5]
+	data.relics = kept[5]
 
 
 func _beam_staff() -> StaffCards:
@@ -208,25 +218,12 @@ func _act(state: StringName, tick: int) -> void:
 		&"fading", &"beams_fading":
 			# Out, gone while a glow shows where it will be, and in again there.
 			if tick == 10:
-				_boss.fade.rested = _fade.every
-				_fade_into_the_clip()
-				if not _boss.fade.start(_fade):
+				if not _boss.fade.start((CAPE.active_use.effect as VanishUse).move):
 					fail("it does not fade")
+				_boss.drive(_drift)
 			if tick == TICKS[state].x - 1:
+				_boss.drive(_still)
 				_boss.set_place(_home)
-
-
-## Its fade rolls a place as it starts and again as the glow comes: begin where that second roll lies in
-## the clip, clear of the HUD.
-func _fade_into_the_clip() -> void:
-	var seen := Rect2(_home + Vector2(-110.0, -110.0), Vector2(230.0, 130.0))
-	for roll in range(1, 400):
-		_boss.fade.rolls = roll
-		var to: Vector2 = _boss.fade._find_place(_fade)
-		_boss.fade.rolls = roll - 1
-		if seen.has_point(to) and to.distance_to(_home) > 70.0:
-			return
-	fail("no place of its fade lies in the clip")
 
 
 func _hit(amount: float) -> void:

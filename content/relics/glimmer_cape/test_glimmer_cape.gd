@@ -57,6 +57,35 @@ func test_used_its_wearer_vanishes_and_comes_back_where_the_glow_is() -> void:
 	check(body.is_present() and body.place().x > 150.0, "back where the glow went: %s" % body.place())
 
 
+## The beam in its hand ends as it begins to come apart, its button held or not.
+func test_its_beam_ends_as_it_vanishes() -> void:
+	var body: Actor = _wizard([&"beam"], ID)
+	_tick(1)
+	_world.hold(0, &"staff_1")
+	var burning: bool = false
+	for i in 120:
+		_tick_all()
+		burning = _world.spells.in_hand(body.id) and not body.caster.is_winding(0)
+		if burning:
+			break
+	check(burning, "its beam is out")
+	_use(body)
+	check_equal(body.fade.stage, FadeAway.Stage.OUT, "it begins to come apart")
+	check(not _world.spells.in_hand(body.id), "and its beam is over")
+	var back: int = 0
+	while body.fade.is_fading() and back < 200:
+		_tick_all()
+		back += 1
+		check(not _world.spells.in_hand(body.id), "none burns until it is whole (step %d)" % back)
+	_world.release(0, &"staff_1")
+
+
+## A step with the spells' own, for what a staff holds out.
+func _tick_all() -> void:
+	_world.spells.step(STEP)
+	_tick(1)
+
+
 func test_held_still_as_it_presses_nothing_is_spent() -> void:
 	var body: Actor = _wizard([&"bolt"], ID)
 	_tick(1)

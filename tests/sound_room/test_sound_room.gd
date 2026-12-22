@@ -150,10 +150,10 @@ func test_a_one_shot_plays_a_voice_on_sfx() -> void:
 	var played: int = -1
 	for i in AudioScript.VOICES:
 		var voice := room.audio.voices.player(i) as AudioStreamPlayer2D
-		if voice.stream == room.audio.sound(&"room_whoosh"):
+		if SoundVariants.all(room.audio.sound(&"room_whoosh")).has(voice.stream):
 			played = i
 			check_equal(voice.bus, AudioScript.BUS_SFX, "on SFX")
-	check(played >= 0, "a voice has its stream")
+	check(played >= 0, "a voice has one of its variants")
 
 
 ## Every one-shot the game names and has a file of (the combat set since AU5) plays in the room as
@@ -179,7 +179,7 @@ func test_every_filed_game_one_shot_plays_its_variants_on_sfx() -> void:
 		var on_sfx: int = 0
 		for i in AudioScript.VOICES:
 			var voice := room.audio.voices.player(i) as AudioStreamPlayer2D
-			if voice.stream == stream and voice.bus == AudioScript.BUS_SFX:
+			if SoundVariants.all(stream).has(voice.stream) and voice.bus == AudioScript.BUS_SFX:
 				on_sfx += 1
 		check_equal(on_sfx, 1, "%s plays on SFX" % row.id)
 		for i in ceili(seconds / FRAME) + 2:

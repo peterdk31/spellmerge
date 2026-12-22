@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
-			"audio_hash": "sha256:0cd954e9cdeb41ff32032b8874d0731eaac3954cb43c08f8d19ab389ad052ff0",
+			"recipe_hash": "sha256:e0d06d160da56af4f8c9f1c13778a5d6d8d8631fa2aa794eb29b0cec9c55f96f",
+			"audio_hash": "sha256:4f061f4c77aef9092bb7496ecbc6972bcd3e70504514e08214ab1272600407dc",
 			"loudness": -21.0,
-			"peak": -5.0
+			"peak": -4.9
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/2.ogg",
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
-			"audio_hash": "sha256:7b5daaeb1f979a0a90eeb3a4bf4030ded47e73da86738c29d5351a8214691fd0",
+			"recipe_hash": "sha256:e0d06d160da56af4f8c9f1c13778a5d6d8d8631fa2aa794eb29b0cec9c55f96f",
+			"audio_hash": "sha256:0bdcbafc13d5f907fb2e22ce075af51571b54d28b45970cd0f733a1944ad1b01",
 			"loudness": -21.0,
 			"peak": -4.6
 		},
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
-			"audio_hash": "sha256:89d607ae725a1b38851cfcb6337598acf71f106eb6f2fa5d2f989fa4340c3e72",
+			"recipe_hash": "sha256:e0d06d160da56af4f8c9f1c13778a5d6d8d8631fa2aa794eb29b0cec9c55f96f",
+			"audio_hash": "sha256:864603a2727a906953828e8c7122e3474fd05b87694f279846f1bab799af0f6e",
 			"loudness": -21.0,
-			"peak": -4.1
+			"peak": -4.4
 		}
 	]
 }

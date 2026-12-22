@@ -8,8 +8,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_overload/reaction_overload.sound.json",
-			"recipe_hash": "sha256:2198e621e65a4182b091d307ab3507b086f8a02c132c4e19d4774d5d27d820d6",
-			"audio_hash": "sha256:703386173c93591ee1650d85d43075245b5387b5e5ace19d60f0c4b7240ce02b",
+			"recipe_hash": "sha256:43fc19facdeaa17ad6af77a12d266fce26c3264b76535eec771a90d4af70cb79",
+			"audio_hash": "sha256:285373500b9954480b512b2502cda7f62d1004ae826b3003b3193cae20b2cd7a",
 			"loudness": -23.0,
 			"peak": -4.4
 		},
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_overload/reaction_overload.sound.json",
-			"recipe_hash": "sha256:2198e621e65a4182b091d307ab3507b086f8a02c132c4e19d4774d5d27d820d6",
-			"audio_hash": "sha256:d8f516eb1f3fb414ba842e11c4b4df25a2ee357712d7d7809c57321969f1c198",
+			"recipe_hash": "sha256:43fc19facdeaa17ad6af77a12d266fce26c3264b76535eec771a90d4af70cb79",
+			"audio_hash": "sha256:99a70c13b5ca3826165ab406684b0d375a068276f7c8b14c370926b7948c8fe1",
 			"loudness": -23.0,
-			"peak": -5.5
+			"peak": -4.8
 		},
 		{
 			"path": "audio/sfx/reaction_overload/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_overload/reaction_overload.sound.json",
-			"recipe_hash": "sha256:2198e621e65a4182b091d307ab3507b086f8a02c132c4e19d4774d5d27d820d6",
-			"audio_hash": "sha256:c8a3545c95fd20ad53e6b7966040e77be04c8f51edd4e30294b35ed27ea8e359",
+			"recipe_hash": "sha256:43fc19facdeaa17ad6af77a12d266fce26c3264b76535eec771a90d4af70cb79",
+			"audio_hash": "sha256:24c13dd28a080a9cf9474fea3cce72a7036ceaba72ef2f47826c7468373a919e",
 			"loudness": -23.0,
-			"peak": -5.6
+			"peak": -5.1
 		},
 		{
 			"path": "audio/sfx/reaction_overload/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_overload/reaction_overload.sound.json",
-			"recipe_hash": "sha256:2198e621e65a4182b091d307ab3507b086f8a02c132c4e19d4774d5d27d820d6",
-			"audio_hash": "sha256:bfadf92432608f836f51f4be8433295706200cc26a5003d0afe2db92217d1406",
+			"recipe_hash": "sha256:43fc19facdeaa17ad6af77a12d266fce26c3264b76535eec771a90d4af70cb79",
+			"audio_hash": "sha256:ec69698ac6c9a9b9c983d3f80f26b31b166a64572981a64fb5c36378ee8b5f2b",
 			"loudness": -23.0,
-			"peak": -4.7
+			"peak": -4.8
 		}
 	]
 }

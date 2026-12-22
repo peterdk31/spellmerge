@@ -58,6 +58,13 @@
 			"source": "sharp_spark",
 			"start": 0.14,
 			"gain": -13
+		},
+		{
+			"name": "weight",
+			"source": "sharp_tap",
+			"pitch": 82,
+			"ring": 0.2,
+			"gain": -3
 		}
 	],
 	"room": {
@@ -69,11 +76,11 @@
 		"eq": [
 			{
 				"type": "high",
-				"hz": 80
+				"hz": 55
 			}
 		],
 		"limit": 9
 	},
 	"gain": -6,
-	"notes": "Fire and Lightning: the bolt lands in the fire and all of it goes off. The hardest of them."
+	"notes": "Fire and Lightning: the bolt lands in the fire and all of it goes off. The hardest of them. A deep tap under its front gives it a body: it is big and seldom."
 }

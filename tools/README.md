@@ -47,7 +47,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
 | `places.py` | what a place does by itself, for ambience: `drip` (one drop; `pitch` its bubble's note, `pool` how deep the water is) and `stirring` (something vast far off, turning: `rate`, `last`, quiet after each and at a loop's end) |
 | `void.py` | `hollow`, the black hole's: breaths that swell out of nothing and stop dead; a blow belongs at the end of one |
-| `forces.py` | `thrum`, a force held against something: soft low shoves, `rate` a second and never evenly, `bite` how much breaks away under them (a beam); `rolling`, `stones` rolling round a hole once in `turn` seconds, `turn` going down a thing drawn in (a held one keeps one `turn`, its loop a whole number of them; each stone after the first has a pace a little its own) |
+| `forces.py` | `thrum`, a force held against something: soft low shoves, `rate` a second and never evenly, `bite` how much breaks away under them (a beam) |
 | `creature.py` | `throat`, a growl, roar, groan or yelp: `pitch`, `size`, `rough`, `gape` (how wide the mouth opens) |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, plucked strings (`pluck`), drums, hides, bells, cymbals |
 | `blown.py` | `blown`: each player's own breath, brighter the harder it is; `pipe` a `trombone`, `horn`, `bassoon`, `clarinet` or `flute`. New music takes it before `brass`, whose section is one tone |

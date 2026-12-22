@@ -55,6 +55,6 @@
 		],
 		"limit": 7
 	},
-	"gain": -3,
-	"notes": "Baked 1 dB under its family, played 6 dB down over the carrier's cast. Lightning on a cast: a snap, and an arc that spits itself out."
+	"gain": -5,
+	"notes": "Baked 5 dB under its family, played 6 dB down over the carrier's cast. Lightning on a cast: a snap, and an arc that spits itself out."
 }

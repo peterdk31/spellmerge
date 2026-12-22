@@ -160,8 +160,6 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                  "joints": number(0.2, 40.0), "shudder": number(4.0, 120.0), "stroke": number(0.1, 30.0), "begins": number(0.0, 30.0),
                  "pull": number(0.05, 1.0), "straw": _share, "weight": _share}, ("pitch", "speed", "catches")),
     "thrum": ({"pitch": number(30.0, 400.0), "rate": number(4.0, 60.0), "ring": number(0.03, 1.0), "bite": _share}, ("pitch", "rate")),  # forces.py
-    "rolling": ({"pitch": _hz, "turn": objects({"from": number(0.05, 10.0), "to": number(0.05, 10.0)}, ("from",)),
-                 "stones": number(1, 6, whole=True), "grain": number(4.0, 120.0)}, ("pitch", "turn")),
     "sharp_crack": ({"pitch": RANGE, "last": number(0.0002, 0.05)}, ("pitch",)),  # sharp.py
     "sharp_tap": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
     "sharp_rush": ({"path": lambda v, w: _moments(v, w, _hz), "wide": number(0.2, 3.0)}, ("path",)),
@@ -262,8 +260,6 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].{off[0]}", "a held sound's layers go on all the way round: they have no start, length or env")
         if kind == "held" and (timed := [key for key in ("rate", "snaps") if isinstance(layer.get(key), list)]):
             raise SoundError(f"layers[{i}].{timed[0]}", "a held sound goes round and round: nothing in it comes at a second of its own")
-        if kind == "held" and layer["source"] == "rolling" and "to" in layer["turn"]:
-            raise SoundError(f"layers[{i}].turn", "a held sound goes round and round: its stones keep one turn")
         if kind == "held" and len(layer.get("path", [])) > 1:
             raise SoundError(f"layers[{i}].path", "a held sound goes round and round: its air keeps one colour")
         if kind == "held" and layer["source"] == "sharp_spark" and "rate" not in layer:

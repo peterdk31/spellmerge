@@ -15,9 +15,13 @@ extends Node
 ## The others are plain `AudioStreamPlayer`s, heard the same everywhere (the UI's, a boss intro's).
 ## Only `audible` starts a voice (Audio's: none on the audio driver with no device).
 ##
+## **At once:** a voice sounds from the moment it is asked for (audio/README.md, "How soon a sound is
+## heard"): a placed one is started by `PlacedVoice`, and a sound of baked variants plays the variant
+## picked for it here (`SoundVariants`), never its `AudioStreamRandomizer`.
+##
 ## **Once a frame** (`once_a_frame`, by id; the owner, 2026-11-29: a crowd of zaps started the crack
 ## five times a frame): a sound there starts at most one voice a frame (between two `step`s). A start
-## after it in the same frame starts nothing: the frame's voice, started but not yet mixed, takes the
+## after it in the same frame starts nothing: the frame's voice, only just started, takes the
 ## louder of the two (`_heard_db`: its volume and its fall-off from the middle of the picture), so what
 ## is heard is the same, for a property or three where a start was a voice's whole set-up. It keeps
 ## its bus (a sound here plays on one). A stopped voice starts afresh.
@@ -54,6 +58,11 @@ var _voice_id: Array[StringName] = []
 ## Its clock until each voice counts as done, and when it started (the oldest goes first).
 var _until: PackedFloat64Array = PackedFloat64Array()
 var _from: PackedFloat64Array = PackedFloat64Array()
+## This play's share of its sound's jitter, by voice: decibels on top, and times its pitch.
+var _jitter_db: PackedFloat32Array = PackedFloat32Array()
+var _jitter_pitch: PackedFloat32Array = PackedFloat32Array()
+## The variant each sound last played, by id (never twice running).
+var _last_variant: Dictionary[StringName, AudioStream] = {}
 var _next: int = 0
 var _clock: float = 0.0
 ## The frames stepped (`step`), and the frame each voice last started in.
@@ -69,6 +78,7 @@ func _ready() -> void:
 			voice.attenuation = attenuation
 			voice.panning_strength = pan
 			voice.bus = bus
+			PlacedVoice.prepare(voice)
 			add_child(voice)
 			_placed.append(voice)
 		else:
@@ -82,6 +92,8 @@ func _ready() -> void:
 	_until.fill(-INF)
 	_frame_of.resize(count)
 	_frame_of.fill(-1)
+	_jitter_db.resize(count)
+	_jitter_pitch.resize(count)
 
 
 ## Leaving the tree (the game quitting): every voice lets go of its stream.
@@ -102,20 +114,26 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 			return same_frame
 	var used: int = _voice_for(id)
 	var to: StringName = on_bus if on_bus != &"" else bus
+	var variant: AudioStream = SoundVariants.pick(stream, _last_variant.get(id))
+	_last_variant[id] = variant
+	_jitter_db[used] = SoundVariants.volume_jitter(stream)
+	_jitter_pitch[used] = SoundVariants.pitch_jitter(stream)
+	var loud: float = volume + _jitter_db[used]
+	var played: float = clampf(pitch, MIN_PITCH, MAX_PITCH) * _jitter_pitch[used]
 	if positional:
 		var voice: AudioStreamPlayer2D = _placed[used]
-		voice.stream = stream
-		voice.volume_db = volume
-		voice.pitch_scale = clampf(pitch, MIN_PITCH, MAX_PITCH)
+		voice.stream = variant
+		PlacedVoice.set_level(voice, loud)
+		voice.pitch_scale = played
 		voice.bus = to
 		voice.global_position = at
 		if audible:
-			voice.play()
+			PlacedVoice.play(voice)
 	else:
 		var flat: AudioStreamPlayer = _flat[used]
-		flat.stream = stream
-		flat.volume_db = volume
-		flat.pitch_scale = clampf(pitch, MIN_PITCH, MAX_PITCH)
+		flat.stream = variant
+		flat.volume_db = loud
+		flat.pitch_scale = played
 		flat.bus = to
 		if audible:
 			flat.play()
@@ -192,21 +210,21 @@ func _started_this_frame(id: StringName) -> int:
 	return -1
 
 
-## Voice `voice`, started this frame and not mixed yet, plays from `at` at `volume` and `pitch` when
+## Voice `voice`, started this frame, plays from `at` at `volume` and `pitch` when
 ## that is louder than what it plays now (`_heard_db`); else it stays as it is.
 func _take_louder(voice: int, at: Vector2, volume: float, pitch: float) -> void:
 	var now_at: Vector2 = _placed[voice].global_position if positional else Vector2.ZERO
-	var now_volume: float = _placed[voice].volume_db if positional else _flat[voice].volume_db
-	if _heard_db(volume, at) <= _heard_db(now_volume, now_at):
+	var now_volume: float = PlacedVoice.level_of(_placed[voice]) if positional else _flat[voice].volume_db
+	if _heard_db(volume, at) <= _heard_db(now_volume - _jitter_db[voice], now_at):
 		return
 	var played: float = clampf(pitch, MIN_PITCH, MAX_PITCH)
 	if positional:
 		_placed[voice].global_position = at
-		_placed[voice].volume_db = volume
-		_placed[voice].pitch_scale = played
+		PlacedVoice.set_level(_placed[voice], volume + _jitter_db[voice])
+		_placed[voice].pitch_scale = played * _jitter_pitch[voice]
 	else:
-		_flat[voice].volume_db = volume
-		_flat[voice].pitch_scale = played
+		_flat[voice].volume_db = volume + _jitter_db[voice]
+		_flat[voice].pitch_scale = played * _jitter_pitch[voice]
 	_until[voice] = _clock + maxf(AudioLength.of(_stream_of(voice)) / played, MIN_SECONDS)
 
 

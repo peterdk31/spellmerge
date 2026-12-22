@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "boss",
- "seconds": 0.85,
+ "seconds": 0.66,
  "vary": {
   "pitch": 0.04,
   "time": 0.05,
@@ -60,14 +60,14 @@
    "pull": 0.07,
    "straw": 0,
    "weight": 1.0,
-   "start": 0.47,
+   "start": 0.36,
    "gain": -6
   }
  ],
  "room": {
   "kind": "crypt",
-  "seconds": 0.8,
-  "mix": -9
+  "seconds": 0.4,
+  "mix": -11
  },
  "master": {
   "eq": [
@@ -91,5 +91,5 @@
   "limit": 12
  },
  "gain": -5,
- "notes": "In the dark before the broom is seen: old timber taking a great weight, one groan quickening, a short one as it settles. Over before the reveal at 0.7 s. 5 dB under its family: a hint heard in silence."
+ "notes": "In the dark before the broom is seen: old timber taking a great weight, one groan quickening, a short one as it settles. Over before the reveal, which comes 0.7 s after it. 5 dB under its family: a hint heard in silence."
 }

@@ -10,7 +10,7 @@
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py, weather.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
+A layer is a source of struck.py, weather.py, paint.py, blows.py, dragged.py or bonfire.py, or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a

@@ -6,12 +6,10 @@ There is no scraping noise in it. The thing moves at a speed, and everything hea
 come to: a catch each so many of its lengths (a longer hold lets go harder), the straw of that catch
 springing free after it, the joints between the slabs knocking the whole weight, and, when it is heavy
 enough, the wood shuddering as it sticks and slips. So it all quickens and slows together, as the ear
-knows a dragged thing.
+knows a dragged thing. A held sound is a whole number of strokes long, or its end and its start are at two speeds.
 """
 
 from __future__ import annotations
-
-import math
 
 import numpy as np
 

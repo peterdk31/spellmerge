@@ -6,6 +6,8 @@ under them only as slow, soft laps of air.
 Grown from the one fire the owner knew as fire (2026-12-22): every other was heard as wind or static.
 So nothing here runs on: things break seldom by themselves and mostly because one beside them just did,
 and what makes the fire large is how deep its pops are and how low its laps, never a roar.
+`pitch` moves its body, the log's knock and the laps, and `time` when things break; a splinter's own colour
+and a flame's own pace stay, as they do in a larger fire.
 """
 
 from __future__ import annotations
@@ -21,8 +23,9 @@ from acoustic.paint import peak
 POCKETS, POCKET_SHARE = (0.45, 0.8, 1.3, 2.0), (0.35, 0.35, 0.2, 0.1)  # how large a pocket of steam bursts, and how often
 # What a pop wakes: the log it is in, then its splinters: [lowest Hz, highest Hz, level, seconds].
 WAKES = ((700.0, 1200.0, 0.6, 0.018), (1300.0, 2300.0, 0.4, 0.011), (2400.0, 3400.0, 0.2, 0.006))
-
 FLARE = ((0.0, 1.0), (0.009, 0.8), (0.03, 0.6), (0.075, 0.5))  # the first breaks of a fire that flares: [seconds, size]
+SUDDEN = 60.0  # the flare, in breaks a second, that is as sudden as a fire can catch
+
 
 def _ring(t: np.ndarray, hz: float, t60: float, r: np.random.RandomState) -> Buffer:
     return np.sin(2.0 * np.pi * hz * t + r.uniform(0.0, 0.6)) * np.exp(-6.9 * t / t60)
@@ -67,11 +70,11 @@ def lap(hz: float, seconds: float, size: float, r: np.random.RandomState) -> Buf
     return dsp.ends(x / math.sqrt(float(np.mean(x * x))) / 2.6 * shape, 0.004) * size
 
 
-def _fallen(r: np.random.RandomState, seconds: float, dense: float, flare: float, settle: float) -> list[tuple[float, float]]:
+def _fallen(r: np.random.RandomState, seconds: float, dense: float, flare: float, settle: float, sudden: float) -> list[tuple[float, float]]:
     """When things break and how large each is: `dense` a second by themselves (and `flare` more at the
     start, dying over `settle` seconds), each setting off more beside it."""
     # What catches goes at once: its first breaks are placed, the rest are chance's.
-    out: list[tuple[float, float]] = [(at, size) for at, size in FLARE] if flare else []
+    out: list[tuple[float, float]] = [(at, size * sudden) for at, size in FLARE] if sudden > 0.0 else []
     at = 0.0
     while True:
         lull = 2.2 if r.uniform() < 0.25 else 1.0
@@ -87,20 +90,21 @@ def _fallen(r: np.random.RandomState, seconds: float, dense: float, flare: float
 def bonfire(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
     deep, flame = layer.get("deep", 1.0) / pitch, layer.get("flame", 1.0)
     flare, settle = layer.get("flare", 0.0), layer.get("settle", 0.3) * time
+    sudden = min(1.0, layer.get("flare", 0.0) / SUDDEN)
     seconds = n / RATE
     out = np.zeros(n + RATE)
-    for at, size in _fallen(r, seconds, layer["dense"] / time, flare / time, settle):
+    for at, size in _fallen(r, seconds, layer["dense"] / time, flare / time, settle, sudden):
         x = pop(size, deep, r) if size > 0.16 or r.uniform() < 0.12 else tick(size, r)
         start = int(at * RATE)
         out[start:start + len(x)] += x
     mood, at = dsp.wander(n, 0.5, r), 0.0
     while True:  # the laps come at uneven times, as flames do
-        at += r.gamma(2.2, 1.0 / 2.2) / (9.0 + (7.0 if flare else 0.0) * math.exp(-at / settle))
+        at += r.gamma(2.2, 1.0 / 2.2) / (9.0 + 7.0 * sudden * math.exp(-at / settle))
         if at >= seconds:
             return out[:n]
         level = 0.045 * flame * (1.0 + 0.45 * float(mood[int(at * RATE)])) * math.exp(0.5 * r.normal())
         x = lap(r.uniform(50, 120) / math.sqrt(deep), 0.085 * math.sqrt(deep) * r.uniform(0.6, 1.5),
-                level * (1.0 + (1.6 if flare else 0.0) * math.exp(-at / settle)), r)
+                level * (1.0 + 1.6 * sudden * math.exp(-at / settle)), r)
         start = int(at * RATE)
         x = x[:len(out) - start]
         out[start:start + len(x)] += x

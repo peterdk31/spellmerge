@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_kindle/reaction_kindle.sound.json",
-			"recipe_hash": "sha256:ac2673af57ef20af829d0e67c86ca61661c259d165729081579dc1f12e824f74",
+			"recipe_hash": "sha256:27f6f5dbec3a8bc25b223049eb9a01ffda8089d65e22267aefcbf69102f96dd5",
 			"audio_hash": "sha256:23729648d771662c54c8f7270ca717b2a0b94efed339e8fca90d75dc416c72b1",
 			"loudness": -22.0,
 			"peak": -7.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_kindle/reaction_kindle.sound.json",
-			"recipe_hash": "sha256:ac2673af57ef20af829d0e67c86ca61661c259d165729081579dc1f12e824f74",
+			"recipe_hash": "sha256:27f6f5dbec3a8bc25b223049eb9a01ffda8089d65e22267aefcbf69102f96dd5",
 			"audio_hash": "sha256:db69c488da6228c7d1d8b914840a7768f5ee8ac06941ac2f87e6e29ffc3ab025",
 			"loudness": -22.0,
 			"peak": -8.7
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_kindle/reaction_kindle.sound.json",
-			"recipe_hash": "sha256:ac2673af57ef20af829d0e67c86ca61661c259d165729081579dc1f12e824f74",
+			"recipe_hash": "sha256:27f6f5dbec3a8bc25b223049eb9a01ffda8089d65e22267aefcbf69102f96dd5",
 			"audio_hash": "sha256:c6530625ee4d39c50143c75af06f66172469dcfb296bcda5d5071f809f1b14e7",
 			"loudness": -22.0,
 			"peak": -7.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_kindle/reaction_kindle.sound.json",
-			"recipe_hash": "sha256:ac2673af57ef20af829d0e67c86ca61661c259d165729081579dc1f12e824f74",
+			"recipe_hash": "sha256:27f6f5dbec3a8bc25b223049eb9a01ffda8089d65e22267aefcbf69102f96dd5",
 			"audio_hash": "sha256:595a5a4513b18c36c62d4fe90c6447a3f90614b2a5472b0bf41f2695ce525ab2",
 			"loudness": -22.0,
 			"peak": -9.8

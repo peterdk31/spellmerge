@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_catch/chakram_catch.sound.json",
-			"recipe_hash": "sha256:ae96ebd75e7535cf88033ad5feba5887522c0edf6e1bfe5bcd0ba0a30bb9b76e",
+			"recipe_hash": "sha256:3cd7fbc8aaa13e0b4040a056916df811a6e200a344a6e4b51b6bacb62aba67da",
 			"audio_hash": "sha256:7277909a805708c91c2194147c3a10c474f0b1b96a43cd76d34fce2c016efb43",
 			"loudness": -35.0,
 			"peak": -15.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_catch/chakram_catch.sound.json",
-			"recipe_hash": "sha256:ae96ebd75e7535cf88033ad5feba5887522c0edf6e1bfe5bcd0ba0a30bb9b76e",
+			"recipe_hash": "sha256:3cd7fbc8aaa13e0b4040a056916df811a6e200a344a6e4b51b6bacb62aba67da",
 			"audio_hash": "sha256:0bc22ee8b87a4d8efdc2a804aae21498abd424a5efdae70d3cc3a611aca6d529",
 			"loudness": -35.0,
 			"peak": -15.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_catch/chakram_catch.sound.json",
-			"recipe_hash": "sha256:ae96ebd75e7535cf88033ad5feba5887522c0edf6e1bfe5bcd0ba0a30bb9b76e",
+			"recipe_hash": "sha256:3cd7fbc8aaa13e0b4040a056916df811a6e200a344a6e4b51b6bacb62aba67da",
 			"audio_hash": "sha256:d146d048be91f311d0add11b34b542f9baa991f4fdcbd3f73922c159acc83b76",
 			"loudness": -35.0,
 			"peak": -15.3
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_catch/chakram_catch.sound.json",
-			"recipe_hash": "sha256:ae96ebd75e7535cf88033ad5feba5887522c0edf6e1bfe5bcd0ba0a30bb9b76e",
+			"recipe_hash": "sha256:3cd7fbc8aaa13e0b4040a056916df811a6e200a344a6e4b51b6bacb62aba67da",
 			"audio_hash": "sha256:a7a76628a665c1b4f0516ff8d58792ae89dabf5260a407a3a6203d1c086d6e25",
 			"loudness": -35.0,
 			"peak": -16.5

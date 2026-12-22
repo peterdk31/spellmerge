@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## `ActorLook`) draw, and may. The body's own script reads its node only where the row is set from it
 ## or shown on it (ALLOWED), and where only the drawing asks (its looks' screen checks).
 
+const ViewReads := preload("res://tests/support/view_reads.gd")
 const FOLDERS: Array[String] = [
 	"res://gameplay/ai", "res://gameplay/actor", "res://core/actors", "res://core/projectiles", "res://core/spells",
 	"res://gameplay/items", "res://gameplay/combat", "res://gameplay/flow", "res://gameplay/coop", "res://gameplay/rewards",
@@ -34,6 +35,8 @@ const BODY_LOCAL: String = "(?<![\\w.])(wizard|body|actor|enemy|mate|target|imp|
 ## Reads of a place that are no body's, allowed wherever they are: Flow's world (its pieces are laid
 ## under it), a wall's shape.
 const NOT_BODIES: Array[String] = ["shape_node.global_transform"]
+## The scripts that are view only as a whole (`ViewReads.looks`).
+var _looks: Dictionary[String, bool] = ViewReads.looks()
 
 
 func test_no_simulation_script_reads_a_nodes_place() -> void:
@@ -70,15 +73,13 @@ func test_no_simulation_script_reads_a_nodes_place() -> void:
 				check(found_local == null, "%s:%d (%s) reads a body's node place under its parent (%s): read its row, Actor.local_place() or Actor.local_place_of(node)" % [path, at + 1, in_func, found_local.get_string() if found_local != null else ""])
 
 
-## Every simulation script under `folder`: its looks (`const VIEW_ONLY: bool = true`, or an
-## `ActorLook`, which says it) left out.
+## Every simulation script under `folder`: its looks (`ViewReads.looks`) left out.
 func _collect(folder: String, out: Array[String]) -> void:
 	for file_name: String in DirAccess.get_files_at(folder):
 		var path: String = folder.path_join(file_name)
 		if not file_name.ends_with(".gd"):
 			continue
-		var text: String = FileAccess.get_file_as_string(path)
-		if not text.contains("const VIEW_ONLY: bool = true") and not text.contains("\nextends ActorLook"):
+		if not _looks.has(path):
 			out.append(path)
 	for sub: String in DirAccess.get_directories_at(folder):
 		_collect(folder.path_join(sub), out)

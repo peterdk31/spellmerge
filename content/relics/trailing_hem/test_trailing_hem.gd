@@ -18,6 +18,7 @@ func _tick(body: Actor, count: int) -> void:
 func test_it_is_a_passive_relic_that_hovers() -> void:
 	var relic: RelicBase = _check_relic(ID)
 	check(relic != null and relic.hovers and relic.tier == LootTier.VERY_RARE, "a very rare relic that hovers")
+	check(relic != null and relic.foes_only and relic.blueprint == null, "won from a foe alone")
 	var effects: RelicEffects = RelicEffects.of([relic, relic])
 	check(effects.hovers and not effects.same_as(null) and not effects.same_as(RelicEffects.new()), "its summary hovers")
 

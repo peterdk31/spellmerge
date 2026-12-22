@@ -1545,6 +1545,30 @@ func drop(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> Refusal:
 	if not ItemKinds.can(kind, ItemKinds.DROP) and not ItemKinds.can(kind, ItemKinds.DROP_ONE):
 		# A kind that is never dropped (none today: everything is, the owner, 2026-11-19): the simulation checks.
 		return Refusal.NO_DROP
+	if kind == ItemKinds.RELIC and count_of(bag, id) <= _own_relics(id):
+		return Refusal.NO_DROP
+	_let_go(bag, id, kind, level)
+	return Refusal.NONE
+
+
+## How many copies of the relic `id` its body's data wears (`EnemyBase.relics`): no driver of a foe drops
+## those (a seat possessing it), so one it lays by chance as it dies is not had for the asking.
+func _own_relics(id: StringName) -> int:
+	return actor.data.relics.count(id) if actor != null and actor.data != null else 0
+
+
+## Lay a copy of the relic `id` on the ground as the body dies (`EnemyBase.relic_drops`), its data's own
+## too. False when it holds none.
+func lay_own_relic(id: StringName) -> bool:
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	if count_of(bag, id) < 1:
+		return false
+	_let_go(bag, id, ItemKinds.RELIC, ANY_LEVEL)
+	return true
+
+
+## One copy of `id` (of `kind`, at `level`) that `bag` holds, taken out and laid at the body's feet.
+func _let_go(bag: StringName, id: StringName, kind: StringName, level: int) -> void:
 	var was: Vector2 = _recharge_of(bag, id)
 	var lying: ItemStack = null
 	if ItemKinds.stacks(kind):
@@ -1570,7 +1594,6 @@ func drop(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> Refusal:
 	else:
 		_drop(lying)
 	_say_recharge_since(bag, id, was)
-	return Refusal.NONE
 
 
 ## True when hand `hand` exists on its Caster (none without one).

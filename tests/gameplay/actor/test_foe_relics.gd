@@ -73,6 +73,26 @@ func test_an_enemy_without_any_is_as_before() -> void:
 	check(foe.inventory.at_rest() and foe.inventory.relics().is_empty() and not foe.hovers(), "nothing worn")
 
 
+## Whoever drives a foe (a seat possessing it) cannot drop the relics its data wears; one it took later goes.
+func test_its_own_relics_are_not_dropped_by_its_driver() -> void:
+	var body: Actor = fx.imp(Vector2(100.0, 100.0), _data([&"trailing_hem"] as Array[StringName]))
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
+	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NO_DROP, "its own stays")
+	check(body.hovers(), "and it hovers still")
+	body.inventory.add(ItemStack.of(ItemKinds.RELIC, &"trailing_hem", 1))
+	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NONE, "one it took goes")
+	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NO_DROP, "and no more")
+
+
+func test_what_it_may_lay_is_checked() -> void:
+	var known: Dictionary[StringName, RelicBase] = {&"trailing_hem": _registry().call(&"get_resource", &"relics", &"trailing_hem") as RelicBase}
+	var data: EnemyBase = _data([&"trailing_hem"] as Array[StringName])
+	data.relic_drops = {&"trailing_hem": 0.25} as Dictionary[StringName, float]
+	check(data.relic_problems(known).is_empty(), "sound: %s" % data.relic_problems(known))
+	data.relic_drops = {&"trailing_hem": 0.0, &"ember_ward": 0.5} as Dictionary[StringName, float]
+	check_equal(data.relic_problems(known).size(), 2, "a chance of 0, and one it does not wear: %s" % data.relic_problems(known))
+
+
 func test_wrong_relics_are_told() -> void:
 	var known: Dictionary[StringName, RelicBase] = {}
 	for found: Resource in _registry().call(&"get_all", &"relics"):

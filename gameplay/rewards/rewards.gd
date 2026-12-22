@@ -143,6 +143,8 @@ const COIN_RADIUS: float = 2.0
 ## keyed by its actor key, counted by `_drops`; and for whether the keys it carries do
 ## (`EnemyBase.key_drop_chance`), counted by `_key_drops`.
 const KEY_DROP_PURPOSE: StringName = &"key_drop"
+## The same for each relic it may lay (`EnemyBase.relic_drops`), counted by `_relic_drops`.
+const RELIC_DROP_PURPOSE: StringName = &"relic_drop"
 ## How far below a seat's chest each of its bonus chests lies (world pixels; MP14's Lucky Start).
 const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
 ## Where a world's start heals lie from the first wizard standing in it, the first, then each next a
@@ -255,6 +257,8 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## How many relic drop rolls were made (`RELIC_DROP_PURPOSE`'s counter): state.
+var _relic_drops: int = 0
 ## The reward tables whose run's first clear was rolled (meta progression MP14: a table's `first_bonus`
 ## gives its extra offers at that clear only), in the order they were.
 var _bonus_tables: Array[StringName] = []
@@ -1035,6 +1039,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	if body.data == null or body.is_add:
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
+	_drop_relics(body)
 	_drop_loot(body, position)
 	_drop_heal(body, position)
 	# Only the coins it came carrying and held all along are shared (the owner, 2026-11-19: everything
@@ -1542,6 +1547,19 @@ func _drop_keys(body: Actor) -> void:
 		if roll >= body.data.key_drop_chance:
 			return
 	body.inventory.drop_taken(ItemKinds.KEY)
+
+
+## The relics the dying `body` wears that its data may lay (`EnemyBase.relic_drops`; the owner,
+## 2026-12-22): each by a roll of its own (`RELIC_DROP_PURPOSE`, keyed by its actor key, counted by
+## `_relic_drops`), a boss's too, laid where it fell as the item it is, for whoever takes it.
+func _drop_relics(body: Actor) -> void:
+	if body.inventory == null:
+		return
+	for relic: StringName in body.data.relic_drops:
+		var roll: float = _sim().chance(RELIC_DROP_PURPOSE, _key_of(body), _relic_drops)
+		_relic_drops += 1
+		if roll < body.data.relic_drops[relic]:
+			body.inventory.lay_own_relic(relic)
 
 
 ## The actor key `body`'s rolls are keyed by (0 with no table or id).

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"recipe_hash": "sha256:a8175fb5aa1602a549b50543a35cdfe57f6e39eee9e670a99a7b3d5674146c22",
 			"audio_hash": "sha256:43e647e7112c29c45f0a7d4cc1b79fd60628b9e0b66e6695ece66937db5e23a4",
 			"loudness": -32.0,
 			"peak": -11.3
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"recipe_hash": "sha256:a8175fb5aa1602a549b50543a35cdfe57f6e39eee9e670a99a7b3d5674146c22",
 			"audio_hash": "sha256:7b5edfe5fc10b4b4714d8c98ef9f89bbe8221a264d8edb6abea7f7143c9f5148",
 			"loudness": -32.0,
 			"peak": -14.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"recipe_hash": "sha256:a8175fb5aa1602a549b50543a35cdfe57f6e39eee9e670a99a7b3d5674146c22",
 			"audio_hash": "sha256:3033a0011099fbfb657689a8c5afcda8d47f12d560c8e3c2572f601c16de61e0",
 			"loudness": -32.0,
 			"peak": -12.5
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"recipe_hash": "sha256:a8175fb5aa1602a549b50543a35cdfe57f6e39eee9e670a99a7b3d5674146c22",
 			"audio_hash": "sha256:9b2fe2b43c6d1eda30afcfe250ab4f430931677ed9940cd98852e5f22f1c7885",
 			"loudness": -32.0,
 			"peak": -12.1

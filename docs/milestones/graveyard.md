@@ -32,7 +32,8 @@ After seeing this plan and its pictures (2026-12-22):
 18. **All the borrowed elements at once:** "The threads for enhancing the boss should all apply, and disappear 1 by 1 when broken". Every raised staff lends its element at the same time, and breaking one takes away only its own.
 19. **A thread shows each loan:** a thin glowing line in the element's colour, from the raised staff to the boss. Only to be seen; it does nothing itself.
 20. **Beams already burning change at once** when a staff that lends its element falls, not only new shots.
-21. **Its movement is two relics' together:** "The boss uses a combination of both relics go achieve it's movement". Hovering and vanishing are two shared abilities, which players get as active relics; the boss has both.
+21. **Its movement is two relics' together:** "The boss uses a combination of both relics go achieve it's movement". The boss **wears two relics:** the vanish relic, an active one, and a rare passive hover relic, which a player can win by beating it. No enemy hovers or fades by a rule of its own.
+22. **Its spells leave from its heart, under its cloak:** "Go back to casting from the center of the boss", and "It should also go below the head! So they come from the staff under the cloak". From the back: the staff, its beams starting at it, the cloak, then the hood, ring and face. They were hidden by the body at first ("Im not sure I like the fact that the beams comes from its center and is hidden by the body"), so they shine through the cloak in its colour, and are at full strength from its edge out. A wizard's orbiting beam starts at the staff's tip.
 
 **Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 
@@ -103,13 +104,13 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 
 ### The body
 
-- About 56 px wide and 88 tall, hovering 8 px over its shadow: small enough to stay in view under its own health bar (see "What today's camera shows"). Its heart, where its beams and bolts start, is 42 px over its shadow, its face 77. Hurt circle 22 px. The shaft is snapped, its pieces floating in line.
+- About 56 px wide and 88 tall, hovering 8 px over its shadow: small enough to stay in view under its own health bar (see "What today's camera shows"). Its heart, where all its spells start (22), is 42 px over its shadow, its face 77. Hurt circle 22 px. The shaft is snapped, its pieces floating in line.
 - **The look: D, the Shroud** (pictures 20). A spirit made of light, see-through and lit from inside. A hood, and in it a sad face looking out through the broken ring of its staff, with tears of light falling. Its hem comes apart into wisps, the broken pieces of its staff float inside it, its glow falls on the grass and stones, and afterimages trail it. In ghost form its light goes out, and the broken staff and a torn outline are left. Nothing about it reads as a demon.
 - 1,000 health for one player and 0.7 of that more for each other player (the Old Broom: 900 and 0.7). `spell_scale` 1.5, mass 20 so nothing pushes it, `stagger = &"boss"`.
 
 ### The cards
 
-All of them exist today. Orbit on a beam was reworked for this first (GY1, #1498): the beam goes round its caster by itself, whatever the caster aims at, and cards that change speed change how fast it goes round. It starts 36 px from the caster, so a 240 px beam reaches 276 px.
+All of them exist today. Orbit on a beam was reworked for this first (GY1, #1498): the beam goes round its caster by itself, whatever the caster aims at, and cards that change speed change how fast it goes round. It starts where any other beam of its caster does (a wizard's staff tip, the Mourner's heart) and turns round that, so a 240 px beam reaches 240 px from it.
 
 - **The slow turn is Orbit with two Slows.** Orbit alone turns a beam 120° a second. One Slow (×0.3) makes 36°, still much faster than anyone walks at a beam's tip. Two make 10.8°, which everyone can outwalk.
 - **Two Slows also make a beam live long:** 3 s × 3 × 3 = 27 s. The rhythms below count on it: long turns with a rest between them.
@@ -154,8 +155,9 @@ Picture 07, moving in 11. Three Fallen Staffs wake, one at a time over 2 s, one 
 
 - **(elements)** is a free slot for each of the three, one to three filled at a time, so each of these lists needs three.
 - **What an element changes:** only what the element's card does today. Fire burns, frost chills, storm chains. How the three work together on one shot, their reactions included, is **to be measured** (GY12). **Frost is the hard one:** a chill takes 40% of a wizard's speed, and three in a row freeze them for a second, which a beam does in under half a second. That is why no beam here has a Reach card (see "Fairness"), and why a frozen wizard is only ever passed over, never followed.
-- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 285 px from its heart, out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
-- **How it moves** is two shared abilities, the same ones players get as active relics (decision 21): a **vanish**, which moves by the rules of a walk, and a **hover**, which crosses props and pits. Together they give the settling and drifting over stones, and the fading and reappearing. Its wisps and its shroud coming apart are its own look, not the abilities'.
+- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 285 px from its heart, well out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
+- **How it moves** is the two relics it wears (decision 21), the same ones players wear: the active **vanish**, which moves by the rules of a walk, and the passive **hover**, which crosses props and pits. Together they give the settling and drifting over stones, and the fading and reappearing. Its wisps and its shroud coming apart are its own look, not the relics'.
+- **The hover relic is its prize:** Trailing Hem, very rare, laid where it falls about one win in four, on top of its normal rewards (the owner, 2026-12-22), and found nowhere else.
 - **Fading away** (phases 1 and 2): between patterns, at most every 10 s, it fades out for 0.6 s, a glow stands where it will be for 0.8 s, and it appears. Never within 96 px of a wizard, never with any wizard more than 64 px below its feet (nor does it drift so), and it cannot cast for 0.5 s after.
 
 ### Phase 3: Last Rites
@@ -189,10 +191,11 @@ None of these knows this boss. Each works for any enemy, by data.
 | **Held by others** | `Health.invincible`, always on or off; `Health.protect(seconds)`; a phase's `transition` | `EnemyPhase.held_by`: can't be hurt while that adds' entry lives, then a daze. After so many seconds the holders crumble by themselves, with no daze. The same daze can also follow an entry that only surrounds it and leaves it open to harm (Last Rites) |
 | **Extra damage while dazed** | The daze (2 s, from the stagger meter). No damage factor | `StaggerRules.dazed_damage`, a daze's length, and how much more a dazed body takes; both given by the phase that asks for the daze. An ordinary daze from the stagger meter stays as it is, 2 s and no extra |
 | **Circling a body** | Orbit is for spells only | `EnemyAdds` with a circle: a radius and a turn speed. The add slides from where it rose to its place on the circle, then is moved along it every step |
-| **Drifting over props** | Every body walks round a prop's ground | The boss wears the relic Trailing Hem (`EnemyBase.relics`; the owner, 2026-12-22): a walk passes over props' ground and pits, never over a wall or the void, as a player's who wears it |
+| **Drifting over props** | Every body walks round a prop's ground | A passive relic: its wearer's walk passes over props' ground and pits, never over a wall: Trailing Hem (`EnemyBase.relics`). An enemy wears relics as a player does; none hovers by a rule of its own |
 | **Staying in view of those below** | An enemy goes where its profile's range and leash allow | A number on its profile: how far below its feet a foe may be, at most, where it drifts or fades to. When a foe goes below that, it moves toward them |
 | **A resting place** | An enemy keeps its range from its foes; a leash keeps it near a body | A place in its room, as a share of the floor, where its profile says it goes and stays: for one of its staffs' casts, or for a whole phase |
-| **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | A move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
+| **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | The vanish relic, which an enemy's AI uses too: a move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
+| **A beam that circles starts where its caster's spells do** (done) | It started 36 px out from its caster's middle, a wizard's too, and so seemed to come out from behind a big body | It starts where any other beam of its caster does and turns round that point; a body's scene says where that is (`hand_offset`, `staff_reach`). What of a body lies over beams, and how much of their light it lets through, is data too (`BodyPart.over_beams`, `SpiritBody.lets_through`) |
 | **A turn the other way** | `Orbit.drift_of` counts only a strength above 0 | A sign on the sweep, given by the cast: a new yes-or-no on the enemy's staff makes every second cast turn the other way |
 | **A lane for each copy** | Only one lane shows, along the aim, for a mirrored or a Nova's beam (seen in the mockups; the comments in `lanes.gd` say an orbit shows none) | A lane for each copy of a beam, eight at most, a little arrow at its end the way it will turn. A ring of bolts shows none: it has the gem's glow |
 | **A phase that clears the air** | A live beam has its own life, here up to 27 s | A phase may end its body's live spells as it starts, and crumble the adds of the phase before |
@@ -205,11 +208,11 @@ None of these knows this boss. Each works for any enemy, by data.
 
 A wizard's hurt circle is 8 px, and they walk 90 px/s. Speeds, sizes and counts of shots were read from the running mockups, and damage from the compiled spells. "Power" is the boss's damage multiplier (`ActorStats.power`); it is 2, as the Old Broom's is.
 
-**Beams.** At 10.8° a second a beam's tip, 276 px out, moves 52 px/s, and nearer in it is slower. **Walking always beats it:** 90 px/s, or 54 when chilled, which is close, so the first playtest checks it. A Reach card would make it 420 px and 79 px/s, too fast for someone chilled, so it has none. With eight beams the space between two is 78 px at 100 px from the boss and 157 at 200; the beam and the wizard take 28 of it, which leaves 50 and 129 free.
+**Beams.** They turn round its heart, so distances are from there. At 10.8° a second a beam's tip, 240 px out, moves 45 px/s, and nearer in it is slower. **Walking always beats it:** 90 px/s, or 54 when chilled. A Reach card would make it 384 px and 72 px/s, too fast for someone chilled, so it has none. With eight beams the space between two is 78 px at 100 px from the heart and 157 at 200; the beam and the wizard take 28 of it, which leaves 50 and 129 free.
 
 **Rings of 8.** The bolts are 12 px in radius and leave at 123 px/s, are slower than a walk from about 80 px out, and hang almost still at 200 px, where they end. The free gap is what is left between two bolts' edges once a wizard's own 16 px is taken off:
 
-| Distance from the boss | Between bolts | Free gap |
+| Distance from its heart | Between bolts | Free gap |
 | --- | --- | --- |
 | 80 px | 63 px | 23 px |
 | 120 px | 94 px | 54 px |
@@ -217,7 +220,7 @@ A wizard's hurt circle is 8 px, and they walk 90 px/s. Speeds, sizes and counts 
 
 **The spiral** sends such a ring every 0.8 s, and the engine turns each by about 28°. Someone who stood in the middle of a gap at 150 px finds the next ring's bolt 14 px from them and needs 20: a step of 6 px, with time to walk 72.
 
-**All of it together.** I worked out, step by step, how much of the floor between 45 and 190 px from the boss a wizard can go on standing on without ever being touched. This is the least it falls to, for a wizard who is chilled the whole time:
+**All of it together.** I worked out, step by step, how much of the floor between 45 and 190 px from its heart a wizard can go on standing on without ever being touched. This is the least it falls to, for a wizard who is chilled the whole time:
 
 | Pattern | Floor still safe |
 | --- | --- |
@@ -231,7 +234,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts and tombsto
 
 **Last Rites.** The ring's staffs are of an ordinary size, so their bolts are 8 px in radius. The fans start 92 px out, so at 150 px from the boss each covers about 12° of the circle. Counting both halves of the ring, eight fans, about 33° stay free between two: some 54 px once the bolts and the wizard are taken off. That lane turns with the ring, at 52 px/s there. If it proves too kind for a finale, the fans become five bolts.
 
-**How far bolts reach.** About 180 px, and the beams 276, so the two far sides of the arena are quiet in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there. If it is still too easy, the spiral gets a Reach card (290 px).
+**How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quiet in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there. If it is still too easy, the spiral gets a Reach card (290 px).
 
 **The arena** is 672×352, low and wide, with a floor of 608×288. The Old Broom's is 832×512. Its size and the resting place come from the camera.
 
@@ -317,20 +320,21 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | Step | What | Needs |
 | --- | --- | --- |
 | **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast; the AI sees how far it reaches. **Done, #1498** | nothing |
-| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way. **Done** | GY1 |
+| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way; every body they pass is hit. **Done, #1512** | GY1 |
+| After GY2 (done) | An orbiting beam starts where its caster's other beams do; the Mourner's shine through its cloak (decision 22) | GY2, GY9 |
 | **GY5** (done) | The tombstone and the graveyard's decor | nothing |
 | **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
 | Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
-| **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which GY13's fade drives by its `away` | nothing |
+| **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which comes apart as GY13's fade says | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** (done) | Phases: held by others, extra damage while dazed, clearing the air; the thread between two bodies; several elements lent at once, and measured | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | After GY12 | A loan that ends changes beams already burning (by GY11's session) | GY2, GY12 |
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
-| After GY13 | Hover and vanish as two shared abilities: active relics for players, and both on the boss | GY13 |
-| **GY14** | The Waking, ghost form and Last Rites; hovering (its `relics`: `trailing_hem`) and fading elsewhere turned on, in the Vigil too; who beats it can win that relic (`content/rewards/boss.tres` has its line) | GY7, GY10 to GY13, the shared abilities |
+| After GY13 | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
+| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too: its data's `relics` name them, and `relic_drops = {&"trailing_hem": 0.25}` makes the hover relic its prize | GY7, GY10 to GY13, the two relics |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |

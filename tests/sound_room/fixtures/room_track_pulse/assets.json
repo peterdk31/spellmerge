@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
-			"prompt": "tools/sound_fixtures.py TRACK['pulse']",
-			"recipe_hash": "sha256:5d2f633de768c03838e14dd4bce7b1064cb2c9db47ac5a2b4ce81d5b94fc6ff6",
-			"audio_hash": "sha256:beb8baa55b41a1cb5ee625181faf2c7a336bbe91e93d23bcf012ae324655908b",
-			"loudness": -24.0,
-			"peak": -8.7
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_track_pulse']",
+			"recipe_hash": "sha256:68d074177d1c92bfc9e49358a42359b0f08c6e81c7a47795b82e11a21d15128b",
+			"audio_hash": "sha256:d677c15650971649c8fae6ed33876c26de0fc2a8425473c28cdb92f890f6335f",
+			"loudness": -28.0,
+			"peak": -7.8
 		}
 	]
 }

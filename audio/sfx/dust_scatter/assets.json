@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"recipe_hash": "sha256:24de8da466ecc675e936a722645755a4b19e9f66bffa97c129ef83329e3af026",
 			"audio_hash": "sha256:db4cc21a936489c44a68d5f2e8ea4f52702b87cbb1b4c7b711a8a13430c8256b",
 			"loudness": -28.0,
 			"peak": -10.4
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"recipe_hash": "sha256:24de8da466ecc675e936a722645755a4b19e9f66bffa97c129ef83329e3af026",
 			"audio_hash": "sha256:9edab3dfa21bf8449b291cbb9091a7257f76bd4ce3bae68ec9583229d44d7856",
 			"loudness": -28.0,
 			"peak": -10.3
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"recipe_hash": "sha256:24de8da466ecc675e936a722645755a4b19e9f66bffa97c129ef83329e3af026",
 			"audio_hash": "sha256:89c66ddde6cc8870896f6e6204a8a0ed8a9459da6bd55ae48d6419d2f2148171",
 			"loudness": -28.0,
 			"peak": -11.1
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/dust_scatter/dust_scatter.sound.json",
-			"recipe_hash": "sha256:e0743280f4d68668c0b301c05f6555ae60f1dc91d2e93508236a479b31929c27",
+			"recipe_hash": "sha256:24de8da466ecc675e936a722645755a4b19e9f66bffa97c129ef83329e3af026",
 			"audio_hash": "sha256:69150ddd7d64c3c0d2d81109a91a0436f06ecbf5faff93f687747f4850acfb81",
 			"loudness": -28.0,
 			"peak": -11.6

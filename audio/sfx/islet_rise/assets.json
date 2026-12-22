@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:71fdd72e75c8d98da4a2c0055804937fd1142afec45b52378ad1a2510d8ba1b3",
+			"recipe_hash": "sha256:a6f905bf7af5889b9b6559b3afbae17a3e6938dd6d8fd50989dd2a644bb27127",
 			"audio_hash": "sha256:51c845f4e3b5f4e5e60cdc122186a217230253a684f62c91975cab1ca61340ff",
 			"loudness": -17.0,
 			"peak": -7.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:71fdd72e75c8d98da4a2c0055804937fd1142afec45b52378ad1a2510d8ba1b3",
+			"recipe_hash": "sha256:a6f905bf7af5889b9b6559b3afbae17a3e6938dd6d8fd50989dd2a644bb27127",
 			"audio_hash": "sha256:05679853e69ad07d8b23104b472e9707bde4a1b6dae1e5aee936f9e8c31e37f4",
 			"loudness": -17.0,
 			"peak": -7.7
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:71fdd72e75c8d98da4a2c0055804937fd1142afec45b52378ad1a2510d8ba1b3",
+			"recipe_hash": "sha256:a6f905bf7af5889b9b6559b3afbae17a3e6938dd6d8fd50989dd2a644bb27127",
 			"audio_hash": "sha256:4f86e0c7038ee5fa6408d16d481b04dd665251bca9dbde82be7de3337b1e8d4c",
 			"loudness": -17.0,
 			"peak": -7.5

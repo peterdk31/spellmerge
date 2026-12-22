@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:222b989cd1261a49262ec711eff385237e89b01a380ea2aced079fd3a09ffec9",
+			"recipe_hash": "sha256:b15f8b279a4f0fb2459189e18677dc78d2f4cafc6e88ae37d17154662d35c59d",
 			"audio_hash": "sha256:456a3c6c59da62433fb8339633c91000770b5e8d9ebba9ad75352c89a14237b3",
 			"loudness": -33.0,
 			"peak": -15.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:222b989cd1261a49262ec711eff385237e89b01a380ea2aced079fd3a09ffec9",
+			"recipe_hash": "sha256:b15f8b279a4f0fb2459189e18677dc78d2f4cafc6e88ae37d17154662d35c59d",
 			"audio_hash": "sha256:d1732edcf744bc8c90d114725e2fe4b0f4e60264fabc18735b9965a5468c0340",
 			"loudness": -33.0,
 			"peak": -17.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:222b989cd1261a49262ec711eff385237e89b01a380ea2aced079fd3a09ffec9",
+			"recipe_hash": "sha256:b15f8b279a4f0fb2459189e18677dc78d2f4cafc6e88ae37d17154662d35c59d",
 			"audio_hash": "sha256:ae6a30a0f19a70e959a85e417964ab3161e5d7ad89f21b24977e8f5adb8426d6",
 			"loudness": -33.0,
 			"peak": -15.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_cast/bolt_cast.sound.json",
-			"recipe_hash": "sha256:222b989cd1261a49262ec711eff385237e89b01a380ea2aced079fd3a09ffec9",
+			"recipe_hash": "sha256:b15f8b279a4f0fb2459189e18677dc78d2f4cafc6e88ae37d17154662d35c59d",
 			"audio_hash": "sha256:ae6b6be5e065f96b6695eddd4fdc593d919a52d5ca2a68d5a1225d043dcd7124",
 			"loudness": -33.0,
 			"peak": -16.8

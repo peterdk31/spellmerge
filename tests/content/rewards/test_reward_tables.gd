@@ -137,7 +137,8 @@ func test_every_chest_has_a_modest_line_of_a_card_a_level_up() -> void:
 
 ## Run loop RL7b: every relic can be found in every chest and at the staff, sigil and relic altar, at
 ## its tier's weight (a ward rare, Splitting Seed and Echoing Bell very rare, rarer than the wards),
-## each altar line with its price; no relic drops from a foe (no other table names one).
+## each altar line with its price. One won only from a foe that wears it (`RelicBase.foes_only`; the owner,
+## 2026-12-22) is in no table at all.
 func test_every_relic_lies_in_every_chest_and_on_the_altar() -> void:
 	var relics: Array[Resource] = _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.RELIC)[0])
 	check(relics.size() >= 5, "the five relics (%d)" % relics.size())
@@ -151,7 +152,7 @@ func test_every_relic_lies_in_every_chest_and_on_the_altar() -> void:
 					check(entry.price > 0, "%s prices %s" % [id, entry.id])
 		for found: Resource in relics:
 			var relic := found as RelicBase
-			check(weights.has(relic.id), "%s names the relic %s" % [id, relic.id])
+			check(weights.has(relic.id) != relic.foes_only, "%s names the relic %s, unless it is won from a foe" % [id, relic.id])
 			if relic.ward != &"" and weights.has(relic.id) and weights.has(&"echoing_bell"):
 				check(float(weights[relic.id]) > float(weights[&"echoing_bell"]), "%s: a ward (rare) weighs more than a very rare relic" % id)
 	var shelf := _registry.call(&"get_resource", RewardsScript.TABLES, &"shelf") as RewardTable
@@ -160,6 +161,10 @@ func test_every_relic_lies_in_every_chest_and_on_the_altar() -> void:
 		if altar.kinds.has(ItemKinds.RELIC):
 			sells = true
 	check(sells, "an altar sells the relic lines")
+	for table: RewardTable in _registry.call(&"get_all", RewardsScript.TABLES):
+		for entry: RewardEntry in table.entries:
+			var relic := ItemKinds.content(entry.kind, entry.id, _registry) as RelicBase if entry.kind == ItemKinds.RELIC else null
+			check(relic == null or not relic.foes_only, "no table names %s" % entry.id)
 
 
 ## The lair's chest (the owner, 2026-12-08): a choice of a relic or a staff only, every relic in it,
@@ -186,7 +191,7 @@ func test_the_lairs_chest_is_a_rare_relic_or_staff() -> void:
 	check(lowest < STAFF_TIERS.size() and lowest > treasure_top, "its least staff (%d) rarer than the treasure room's rarest (%d)" % [lowest, treasure_top])
 	for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.RELIC)[0]):
 		var relic := found as RelicBase
-		check(relics.has(relic.id), "the lair's chest names the relic %s" % relic.id)
+		check(relics.has(relic.id) != relic.foes_only, "the lair's chest names the relic %s" % relic.id)
 		if relic.ward != &"" and relics.has(relic.id) and relics.has(&"echoing_bell"):
 			check(float(relics[&"echoing_bell"]) > float(relics[relic.id]), "a very rare relic weighs more than a ward in the lair's chest")
 
@@ -208,7 +213,7 @@ func test_the_puzzle_rooms_chest_is_a_sigil_or_a_relic() -> void:
 	for kind: StringName in [ItemKinds.SIGIL, ItemKinds.RELIC]:
 		for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(kind)[0]):
 			var id: StringName = found.get(&"id")
-			check(ids.has(id), "the puzzle room's chest names the %s %s" % [kind, id])
+			check(ids.has(id) or (found is RelicBase and (found as RelicBase).foes_only), "the puzzle room's chest names the %s %s" % [kind, id])
 	var sigils: float = weights[ItemKinds.SIGIL]
 	var relics: float = weights[ItemKinds.RELIC]
 	check(relics > sigils * 0.5 and sigils > relics * 0.5, "sigils (%s) and relics (%s) about even" % [sigils, relics])
@@ -235,7 +240,7 @@ func test_the_rune_hollows_shrine_offers_two_power_rewards() -> void:
 	check(absf(sigils / table.total_weight() - 1.0 / 3.0) < 0.001, "a third of it sigils")
 	for kind: StringName in [ItemKinds.SIGIL, ItemKinds.RELIC]:
 		for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(kind)[0]):
-			check(ids.has(found.get(&"id")), "the shrine names the %s %s" % [kind, found.get(&"id")])
+			check(ids.has(found.get(&"id")) or (found is RelicBase and (found as RelicBase).foes_only), "the shrine names the %s %s" % [kind, found.get(&"id")])
 	var kind := _registry.call(&"get_resource", &"room_kinds", HOLLOW) as RoomKind
 	check(kind != null and kind.dust == 20 and kind.rewards == HOLLOW, "the Rune Hollow's pile is 20, its power from its own table")
 	check(kind != null and kind.fill == RoomKind.FILL_ELITES and kind.door == RoomKind.DOOR_GATHER, "a sealed elite trial behind a gather door")

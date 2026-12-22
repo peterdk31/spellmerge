@@ -491,7 +491,7 @@ func validate_enemy_relics() -> PackedStringArray:
 	for folder: StringName in EnemyBase.FOLDERS:
 		for res: Resource in get_all(folder):
 			var enemy := res as EnemyBase
-			if enemy == null or enemy.relics.is_empty():
+			if enemy == null or (enemy.relics.is_empty() and enemy.relic_drops.is_empty()):
 				continue
 			if known.is_empty():
 				for relic: Resource in get_all(&"relics"):

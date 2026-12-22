@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hum/fire_hum.sound.json",
-			"recipe_hash": "sha256:e952b78abecd89f702ff75ca77c8dd2511caa37d933f1155e5acdc872b3754fa",
+			"recipe_hash": "sha256:c7ba8e3f32d8c2c9ec68f4c68dab32db1cdce1c4b07f20c57ffa6a66222f6dc7",
 			"audio_hash": "sha256:1ccab24b6c751ae9a53071b1a70f359dc07f6a365d45555aeaa6d9918e080ef7",
 			"loudness": -31.0,
 			"peak": -7.1

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:dd6d25850a14d3922a7a7054631a4c058ee138e3cb6843abccc482fb580a5283",
+			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
 			"audio_hash": "sha256:f9d6b60ab78ada639ee23fa3d47a31b29b12b36d4308f8c5f4a5a2df8269bd76",
 			"loudness": -18.5,
 			"peak": -4.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:dd6d25850a14d3922a7a7054631a4c058ee138e3cb6843abccc482fb580a5283",
+			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
 			"audio_hash": "sha256:3d1272d7974b144a583c96352a0d7ee5fc1040c7034375668ea1a88a07699f4b",
 			"loudness": -18.5,
 			"peak": -4.8
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
-			"recipe_hash": "sha256:dd6d25850a14d3922a7a7054631a4c058ee138e3cb6843abccc482fb580a5283",
+			"recipe_hash": "sha256:33fb90aa4eed39d516756d6e619178f06d04e2ccd1360c7510fcd211201625de",
 			"audio_hash": "sha256:c6e4ab43cd0664989dcd71b56e0de7fe2fa6d14e9fad4389af835a587c21d145",
 			"loudness": -18.5,
 			"peak": -4.4

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:47fc8192aeb43207aadad029645ff0b23314d2dfb8f5cdfb39a393fa9257132e",
+			"recipe_hash": "sha256:bebdee2acdebea36eebf72a7b87f03e6fada01f7b9e642353c958ce6018dd815",
 			"audio_hash": "sha256:b164f0ddb7f4ef4857f8f933a7e25701abd96637028623a6b1d0ca39ced19599",
 			"loudness": -33.0,
 			"peak": -17.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:47fc8192aeb43207aadad029645ff0b23314d2dfb8f5cdfb39a393fa9257132e",
+			"recipe_hash": "sha256:bebdee2acdebea36eebf72a7b87f03e6fada01f7b9e642353c958ce6018dd815",
 			"audio_hash": "sha256:124914d685463bf5eee358d1b64aa4a7ec2816b924bc24cb98f0f66f9f67afc0",
 			"loudness": -33.0,
 			"peak": -19.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:47fc8192aeb43207aadad029645ff0b23314d2dfb8f5cdfb39a393fa9257132e",
+			"recipe_hash": "sha256:bebdee2acdebea36eebf72a7b87f03e6fada01f7b9e642353c958ce6018dd815",
 			"audio_hash": "sha256:a00c25f5e39484a53bf0e2ecd31e8f6eac941b376137ba4e4e2c55dbdd1a695b",
 			"loudness": -33.0,
 			"peak": -18.3
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:47fc8192aeb43207aadad029645ff0b23314d2dfb8f5cdfb39a393fa9257132e",
+			"recipe_hash": "sha256:bebdee2acdebea36eebf72a7b87f03e6fada01f7b9e642353c958ce6018dd815",
 			"audio_hash": "sha256:646b19bef9f3386f6149fac96c32519bc5af9a3bf5a01c5468d2933046037fe2",
 			"loudness": -33.0,
 			"peak": -18.5

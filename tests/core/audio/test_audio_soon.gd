@@ -60,6 +60,23 @@ func test_a_placed_sound_starts_in_the_call_that_plays_it() -> void:
 	check(_started(audio.held.voice_of(handle)), "a held sound too")
 
 
+func test_a_world_sound_asked_for_in_a_pause_waits_for_its_end() -> void:
+	book.know_as(&"knock", book.long)
+	paused = true
+	var voice: int = audio.play(&"knock", Vector2(30, 0))
+	var waited: bool = not _started(audio.voices.player(voice))
+	paused = false
+	check(waited, "the world's lane stands still with the tree")
+
+
+func test_the_warm_up_decodes_every_variant_where_samples_are_played() -> void:
+	var warmup := SoundWarmupScript.new(root.get_node("Registry"))
+	warmup.decodes = true
+	while not warmup.is_done():
+		warmup.step()
+	check(warmup.decoded > warmup.ids().size() * 2, "every variant of every effect: %d" % warmup.decoded)
+
+
 func test_a_sound_of_variants_plays_a_variant_never_the_randomizer() -> void:
 	var sound: AudioStreamRandomizer = _variants(4)
 	book.know_as(&"cast", sound)

@@ -17,7 +17,9 @@ static func prepare(voice: AudioStreamPlayer2D) -> void:
 	voice.area_mask = 0
 
 
-## Plays `voice` (its stream, place and volume set) from now.
+## Plays `voice` (its stream, place and volume set) from now; one that stands still with the paused
+## tree, once it goes on.
 static func play(voice: AudioStreamPlayer2D) -> void:
 	voice.play(FROM)
-	voice.notification(Node.NOTIFICATION_INTERNAL_PHYSICS_PROCESS)
+	if voice.can_process():
+		voice.notification(Node.NOTIFICATION_INTERNAL_PHYSICS_PROCESS)

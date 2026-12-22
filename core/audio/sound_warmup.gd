@@ -25,6 +25,9 @@ var registry: Node = null
 ## Whether each is decoded too (a test may set it).
 var decodes: bool = plays_samples()
 
+## The variants decoded so far (for tests).
+var decoded: int = 0
+
 var _ids: Array[StringName] = []
 var _at: int = 0
 
@@ -85,3 +88,4 @@ func _ready_sound(sound: AudioStream) -> void:
 	for variant: AudioStream in SoundVariants.all(sound):
 		if variant.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(variant):
 			AudioServer.register_stream_as_sample(variant)
+			decoded += 1

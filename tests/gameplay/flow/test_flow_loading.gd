@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 # unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const SoundWarmupScript := preload("res://core/audio/sound_warmup.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
 const ScreenScript := preload("res://hud/panels/loading/loading_screen.gd")
 const WarmUp := preload("res://tests/support/warm_up.gd")
@@ -29,6 +30,7 @@ func before_each() -> void:
 	screen = root.get_node("Hud/Root/Loading") as ScreenScript
 	loading = root.get_node("Loading") as LoadingScript
 	WarmupScript.warmed = false
+	SoundWarmupScript.warmed = false
 	flow.loading_enabled = true
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
@@ -49,6 +51,7 @@ func after_each() -> void:
 	flow.world_parent = null
 	flow.loading_enabled = false
 	WarmupScript.warmed = false
+	SoundWarmupScript.warmed = false
 	for seat in 4:
 		input.leave(seat)
 
@@ -74,7 +77,8 @@ func _load(frames: int = 200) -> void:
 
 
 func test_the_first_play_loads_then_starts_the_room() -> void:
-	check(flow.play_tasks().size() == 1 and flow.play_tasks()[0] is WarmupScript, "the work before a room: the shaders")
+	var tasks: Array = flow.play_tasks()
+	check(tasks.size() == 2 and tasks[0] is WarmupScript and tasks[1] is SoundWarmupScript, "the work before a room: the shaders, then the sounds")
 	events.play_requested.emit(0)
 	check_equal(flow.state, FlowScript.State.LOADING, "the first Play loads first")
 	check(flow.world == null, "no room yet")
@@ -82,6 +86,7 @@ func test_the_first_play_loads_then_starts_the_room() -> void:
 	check(screen.visible, "and the HUD shows it")
 	_load()
 	check(WarmupScript.warmed, "every shader is compiled")
+	check(SoundWarmupScript.warmed, "every sound effect is ready")
 	check(_progressed >= WarmupScript.shaders().size(), "the bar moved with each one: %d" % _progressed)
 	check_equal(_finished, 1, "the loading is over")
 	check_equal(flow.state, FlowScript.State.RUNNING, "and the run is on")
@@ -100,7 +105,7 @@ func test_a_later_play_starts_at_once() -> void:
 	_load()
 	flow.stop_run()
 	events.play_requested.emit(0)
-	check(flow.play_tasks().is_empty(), "the shaders stay compiled: nothing more to load")
+	check(flow.play_tasks().is_empty(), "the shaders and sounds stay ready: nothing more to load")
 	check_equal(flow.state, FlowScript.State.RUNNING, "so it starts at once")
 	check_equal(_started, 1, "the screen showed once")
 

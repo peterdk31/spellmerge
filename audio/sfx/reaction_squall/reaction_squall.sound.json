@@ -1,32 +1,94 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.6,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 44
-	},
-	"layers": [
-		{
-			"patch": "storm_gust"
-		},
-		{
-			"patch": "water_wash",
-			"filter": {
-				"from": 360,
-				"to": 850
-			},
-			"gain": -3
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.2
-		},
-		"lowpass": 1500
-	},
-	"notes": "Squall (water and storm): a gust driving rain, wind over a wash."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.62,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 412
+ },
+ "layers": [
+  {
+   "name": "gust",
+   "source": "shove",
+   "weight": 0.3,
+   "sharp": 0.2,
+   "dry": 0.5,
+   "size": 0.95,
+   "gain": 0
+  },
+  {
+   "name": "wind",
+   "source": "wind_gaps",
+   "pitch": 72,
+   "last": 0.3,
+   "rate": 0.2,
+   "calm": 0.1,
+   "sing": 0.5,
+   "gain": -8,
+   "env": {
+    "points": [
+     [
+      0,
+      0.5
+     ],
+     [
+      0.13,
+      1
+     ],
+     [
+      0.32,
+      0.6
+     ],
+     [
+      0.6,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "first",
+   "source": "splash",
+   "size": 0.5,
+   "spray": 0.35,
+   "start": 0.08,
+   "gain": 0
+  },
+  {
+   "name": "second",
+   "source": "splash",
+   "size": 0.3,
+   "spray": 0.35,
+   "start": 0.21,
+   "gain": -1
+  },
+  {
+   "name": "third",
+   "source": "splash",
+   "size": 0.4,
+   "spray": 0.3,
+   "start": 0.35,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -5,
+ "notes": "Water and Storm: a gust picks the water up and throws it at a wall, three sheets of it, one after another."
 }

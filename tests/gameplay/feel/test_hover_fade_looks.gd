@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
+const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
+const FALLEN: EnemyBase = preload("res://content/enemies/fallen_fire/fallen_fire.tres")
 const FRAME: float = 1.0 / 60.0
 
 var fx: Fixture
@@ -290,3 +292,33 @@ func test_one_that_hovers_for_good_shows_no_end() -> void:
 	sign.step(fx.actors)
 	check_equal(sign.rings(), 0, "no ring")
 	sign.free()
+
+
+## A Fallen Staff (GY7: planted in the ground) beside one that hovers and one that fades: neither
+## look lifts it, clears it or gives it a shadow, all through the other's fade.
+func test_a_planted_body_stays_as_it_is_beside_them() -> void:
+	var leap := LeapLook.new()
+	var shadows := BodyShadowsScript.new(0)
+	root.add_child(own(shadows))
+	var planted: Actor = fx.enemy(FALLEN.scene, FALLEN, Vector2(100.0, 200.0))
+	planted.drive(null)
+	var hovering: Actor = _body(true, false)
+	var fading: Actor = _body(false, true)
+	fading.fade.rested = 100.0
+	check(fading.fade.start(fading.data.profile.fade), "it starts")
+	var sprite := planted.get_node(^"Sprite") as Sprite2D
+	var fewest: int = 9
+	for i in 200:
+		for body: Actor in [planted, hovering, fading]:
+			body.tick_step(FRAME)
+		leap.step(fx.actors, null, FRAME)
+		shadows.step(fx.actors, float(i) * FRAME, Rect2(), null)
+		fewest = mini(fewest, shadows.count)
+		check(not shadows._shown.slice(0, shadows._shown_count).has(planted.id), "no shadow under the planted one")
+		check_equal(leap.height_of(planted), 0.0, "nor is it lifted")
+		check(planted.seen.fade_shown() == 1.0 and sprite.offset == Vector2.ZERO, "it shows whole, where it stands")
+		if not fading.fade.is_fading():
+			break
+	check(leap.height_of(hovering) > 0.0, "the other hovers")
+	check_equal(planted.place(), Vector2(100.0, 200.0), "and it has not moved")
+	check_equal(fewest, 2, "while one is gone, the hovering one and the wizard alone have a shadow")

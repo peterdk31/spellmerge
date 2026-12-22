@@ -100,3 +100,29 @@ func test_wanting_a_shader_twice_warms_it_once() -> void:
 	WarmupScript.want(shader, WarmupScript.RECT)
 	WarmupScript.want(shader, WarmupScript.RECT)
 	check_equal(WarmupScript.shaders().size(), before, "a listed shader is not drawn again")
+
+
+func test_a_scenes_shaders_are_wanted_from_its_nodes() -> void:
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;"
+	var shading := ShaderMaterial.new()
+	shading.shader = shader
+	var body := own(Node2D.new()) as Node2D
+	var part := Sprite2D.new()
+	part.material = shading
+	body.add_child(part)
+	part.owner = body
+	var plain := Sprite2D.new()
+	plain.material = CanvasItemMaterial.new()
+	body.add_child(plain)
+	plain.owner = body
+	var scene := PackedScene.new()
+	scene.pack(body)
+	var before: int = WarmupScript.shaders().size()
+	WarmupScript.want_scene(scene)
+	check(WarmupScript.shaders().has(shader), "the shader one of its nodes is drawn with")
+	check_equal(WarmupScript.shaders().size(), before + 1, "and nothing for one drawn plainly")
+	WarmupScript.want_scene(null)
+	check_equal(WarmupScript.shaders().size(), before + 1, "no scene: nothing")
+	WarmupScript._wanted.remove_at(WarmupScript._wanted.find(shader))
+	WarmupScript._wanted_how.remove_at(WarmupScript._wanted_how.size() - 1)

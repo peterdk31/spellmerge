@@ -1,49 +1,83 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.9,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 35
-	},
-	"layers": [
-		{
-			"patch": "frost_glass",
-			"pitch": 440,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 1.2
-				},
-				{
-					"ratio": 2.76,
-					"gain": -9,
-					"decay": 0.7
-				},
-				{
-					"ratio": 5.4,
-					"gain": -18,
-					"decay": 0.3
-				}
-			]
-		},
-		{
-			"patch": "void_swell",
-			"pitch": {
-				"from": 70,
-				"to": 55
-			},
-			"gain": -2
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.4,
-			"size": 1.6
-		}
-	},
-	"notes": "Stillness (frost and void): one low glass note held over a hollow swell, a hush rather than a strike."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.66,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 405
+ },
+ "layers": [
+  {
+   "name": "swell",
+   "source": "hollow",
+   "pitch": 100,
+   "last": 0.24,
+   "rate": 0.4,
+   "sink": 6,
+   "cold": 0.4,
+   "length": 0.25,
+   "gain": -2
+  },
+  {
+   "name": "closing",
+   "source": "breaks",
+   "pitch": {
+    "from": 700,
+    "to": 2800
+   },
+   "count": 34,
+   "over": 0.235,
+   "bunch": 0.45,
+   "even": 0.9,
+   "gain": -6,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4500,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "ice",
+   "pitch": 165,
+   "hardness": 0.45,
+   "ring": 0.55,
+   "start": 0.238,
+   "gain": 2
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 130,
+   "to": 52,
+   "fall": 0.022,
+   "ring": 0.18,
+   "rough": 0.35,
+   "gain": 1,
+   "start": 0.238
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -5,
+ "notes": "Frost and the Void: frost runs inward as a breath swells, quicker and quicker, and one great slab shuts on it. Then nothing at all moves."
 }

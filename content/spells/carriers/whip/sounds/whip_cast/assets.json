@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/whip/sounds/whip_cast/whip_cast.sound.json",
-			"recipe_hash": "sha256:ce69a07199bacf87e2b71f6119781a3ab14c6ac3ab83ccf08134d5067aa43924",
-			"audio_hash": "sha256:16727db15fd36781634ca1d500ff403cdcac35012661b8a22a6101e771385ea8",
-			"loudness": -34.5,
-			"peak": -18.7
+			"recipe_hash": "sha256:aeb506cb9326993b61da77bd0ed4964fb8d56f468793bcd43ebc3ec294823605",
+			"audio_hash": "sha256:38945ef870d981f9d0c63801b91f3cc22ba1045f888bbed79f060cae42d76a81",
+			"loudness": -34.0,
+			"peak": -13.9
 		},
 		{
 			"path": "content/spells/carriers/whip/sounds/whip_cast/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/whip/sounds/whip_cast/whip_cast.sound.json",
-			"recipe_hash": "sha256:ce69a07199bacf87e2b71f6119781a3ab14c6ac3ab83ccf08134d5067aa43924",
-			"audio_hash": "sha256:32f6898b2e8149d1698298938833b7ef69f4e404f396236e9adb888b17ebe5f9",
-			"loudness": -34.1,
-			"peak": -15.8
+			"recipe_hash": "sha256:aeb506cb9326993b61da77bd0ed4964fb8d56f468793bcd43ebc3ec294823605",
+			"audio_hash": "sha256:f5f0e80887247a156623f8a9499a2d56e52c1f5d10c14a8dae0577ff55fa70f4",
+			"loudness": -34.0,
+			"peak": -14.7
 		},
 		{
 			"path": "content/spells/carriers/whip/sounds/whip_cast/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/whip/sounds/whip_cast/whip_cast.sound.json",
-			"recipe_hash": "sha256:ce69a07199bacf87e2b71f6119781a3ab14c6ac3ab83ccf08134d5067aa43924",
-			"audio_hash": "sha256:7f0f63c4b7de503f51eee41c3f83535d9f017681c38b907b914f44206c21f9f3",
-			"loudness": -33.7,
-			"peak": -16.8
+			"recipe_hash": "sha256:aeb506cb9326993b61da77bd0ed4964fb8d56f468793bcd43ebc3ec294823605",
+			"audio_hash": "sha256:1decf1a73192ecdd67c5d6c5fb09e7b16bd92535160358489d68e5cf5f0b9de7",
+			"loudness": -34.0,
+			"peak": -12.5
 		},
 		{
 			"path": "content/spells/carriers/whip/sounds/whip_cast/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/whip/sounds/whip_cast/whip_cast.sound.json",
-			"recipe_hash": "sha256:ce69a07199bacf87e2b71f6119781a3ab14c6ac3ab83ccf08134d5067aa43924",
-			"audio_hash": "sha256:2494566a38f484933a49a2ce64b5fdbed02f97a14c9aca9b8b83b79466424ac4",
-			"loudness": -33.8,
-			"peak": -17.1
+			"recipe_hash": "sha256:aeb506cb9326993b61da77bd0ed4964fb8d56f468793bcd43ebc3ec294823605",
+			"audio_hash": "sha256:ee1d0773759468857e91022230878715b19d79fdaa1c30ba7f9e56713cb02310",
+			"loudness": -34.0,
+			"peak": -15.5
 		}
 	]
 }

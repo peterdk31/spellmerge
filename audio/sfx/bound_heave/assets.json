@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_heave/bound_heave.sound.json",
-			"recipe_hash": "sha256:2c350ac4b9e81ea59281e820999aa95fd4a4519e1a5a5c111bf2753b3411b53b",
-			"audio_hash": "sha256:2eae7f11d5df7f4d122d9fd98de18b74e0e008cfd82868cef30474b774a71d24",
-			"loudness": -22.0,
-			"peak": -8.9
+			"recipe_hash": "sha256:d1e1fc4b9db929be64a398e2c1435fc0014e24fce710a18663c7c5ea010a4a9c",
+			"audio_hash": "sha256:68404513d3d3ea892fde2e074e836f9d1f70538d767fc55ebfed7df02acc0a6b",
+			"loudness": -22.5,
+			"peak": -7.5
 		}
 	]
 }

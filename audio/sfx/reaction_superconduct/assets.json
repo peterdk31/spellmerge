@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_superconduct/reaction_superconduct.sound.json",
-			"recipe_hash": "sha256:4bbcc86ab863fc713aa44815887b99e434c0da87472f123848cb5e4dc7f77f85",
-			"audio_hash": "sha256:4d56fe6d758140c0b1d91782fbc1f72c531e190b2566e8d1cef934995f99885e",
-			"loudness": -18.6,
-			"peak": -4.4
+			"recipe_hash": "sha256:bd9f2013d5b2a22f82091c29541fbb7b904789a2e3bbd62ec3384e75648973d3",
+			"audio_hash": "sha256:1dce32ed6a11d2fe3b022bbfb25621c668cda36963a1dc6aa3c092d887e8ff1c",
+			"loudness": -22.0,
+			"peak": -6.1
 		},
 		{
 			"path": "audio/sfx/reaction_superconduct/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_superconduct/reaction_superconduct.sound.json",
-			"recipe_hash": "sha256:4bbcc86ab863fc713aa44815887b99e434c0da87472f123848cb5e4dc7f77f85",
-			"audio_hash": "sha256:f18d846be7f8f53e45026b916a064f437a1e1b825bd6bfb584ff267bf34615e0",
-			"loudness": -18.1,
-			"peak": -4.9
+			"recipe_hash": "sha256:bd9f2013d5b2a22f82091c29541fbb7b904789a2e3bbd62ec3384e75648973d3",
+			"audio_hash": "sha256:ccc0fa262720753a78a229b18a4e92eb443d7ba728ea8633940b90e2796f5109",
+			"loudness": -22.0,
+			"peak": -5.5
 		},
 		{
 			"path": "audio/sfx/reaction_superconduct/variants/3.ogg",
@@ -32,12 +32,25 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_superconduct/reaction_superconduct.sound.json",
-			"recipe_hash": "sha256:4bbcc86ab863fc713aa44815887b99e434c0da87472f123848cb5e4dc7f77f85",
-			"audio_hash": "sha256:fc9d8747e3105b3d98bcc14559060616e92f63a1caece9fa61d5e1093555d543",
-			"loudness": -17.3,
-			"peak": -5.5
+			"recipe_hash": "sha256:bd9f2013d5b2a22f82091c29541fbb7b904789a2e3bbd62ec3384e75648973d3",
+			"audio_hash": "sha256:808505c0c59ad083ac12fe04370eaab5de5fe451054f418c6a07c2ac4a0ea502",
+			"loudness": -22.0,
+			"peak": -4.6
+		},
+		{
+			"path": "audio/sfx/reaction_superconduct/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_superconduct/reaction_superconduct.sound.json",
+			"recipe_hash": "sha256:bd9f2013d5b2a22f82091c29541fbb7b904789a2e3bbd62ec3384e75648973d3",
+			"audio_hash": "sha256:4463e0a6f6f473e1201bfbb4d3f1805fd1ddfe918084d160ea17acbad34a8477",
+			"loudness": -22.0,
+			"peak": -4.8
 		}
 	]
 }

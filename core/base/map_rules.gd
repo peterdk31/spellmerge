@@ -23,6 +23,12 @@ extends Resource
 ## kind's line is a dead end or off the way (`KindRule.off_way`), never the way's end, so no gate is
 ## ever on the way to the boss; a kind entering by a secret (`RoomKind.DOOR_SECRET`) stands behind a
 ## sure rock (its hidden way opens with it).
+##
+## **Borrowed rooms** (docs/milestones/graveyard.md, GY6): a biome with few rooms of its own `borrows`
+## other biomes' (`rooms_from`). A kind it has a room of its own for uses only its own; a kind it lacks
+## is filled from every biome it borrows from, together. Its bridges (the walkways) are one such kind
+## and its seams another. Only the room is borrowed: who fights in it, how strong they are, its loot and
+## its gates are these rules' and this biome's.
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
@@ -41,6 +47,11 @@ const SECRET_WAYS: int = 3
 
 ## The biome its rooms and enemies are of (`RoomBase.biome`, `EnemyBase.biomes`).
 @export var biome: StringName = &""
+## The biomes whose rooms fill the kinds this biome has no room of its own for (the class doc,
+## "Borrowed rooms"; `rooms_from`), in any order. Only those biomes' own rooms: what they borrow
+## themselves is not passed on. A pocket's rules (`pocket_rules`) name their own. Empty: none, and a
+## kind it lacks is a problem (`biome_problems`) or, not `required`, left out.
+@export var borrows: Array[StringName] = []
 ## Its name in the run's world (open-world OW11: the crypt's levels, `vaults`, `deep_vaults`,
 ## `lower_vaults`, are one biome's rooms and enemies by rules of their own); empty: its biome's
 ## (`level_id`). Two biomes of a run never share one (`RunDefinition.biome_problems`).
@@ -141,6 +152,7 @@ func copied() -> MapRules:
 	for rule: KindRule in kinds:
 		kinds_made.append(rule.copied() if rule != null else null)
 	made.kinds = kinds_made
+	made.borrows = borrows.duplicate()
 	made.spawning = spawning.duplicate(false) as SpawnRules if spawning != null else null
 	var styles_made: Array[MapStyle] = []
 	for style: MapStyle in styles:
@@ -191,6 +203,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	var found: PackedStringArray = _biome_range_problems()
 	if not found.is_empty():
 		return found
+	found.append_array(_borrow_problems(content))
 	var known: Array[StringName] = content.kind_ids()
 	var named: Dictionary = {}
 	for rule: KindRule in kinds:
@@ -221,7 +234,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	if start == null:
 		found.append("%s: the start room's kind '%s' is no room kind." % [biome, start_kind])
 	elif biome_templates(content, shapes, start_kind, 1).is_empty():
-		found.append("%s: no %s room with a socket hosts the start room's kind '%s'." % [biome, biome, start_kind])
+		found.append("%s: no %s room with a socket hosts the start room's kind '%s'%s." % [biome, _whose(content, start_kind), start_kind, _borrow_hint(content, start_kind)])
 	var lines: Array[KindRule] = biome_lines(content, shapes)
 	var ends: int = 0
 	var unlimited: int = 0
@@ -255,7 +268,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 			for room: RoomBase in biome_templates(content, shapes, rule.kind, 2):
 				spine_templates[room.id] = true
 		if hosts.size() * MOST_REPEATS < rule.least:
-			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), biome, MOST_REPEATS])
+			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), _whose(content, rule.kind), MOST_REPEATS])
 	for rule: KindRule in kinds:
 		if rule == null or rule.replaces == &"":
 			continue
@@ -287,12 +300,30 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	if spine_templates.size() * MOST_REPEATS < fights_on_way or (fights_on_way > 1 and spine_templates.size() < 2):
 		found.append("%s: %d %s rooms hosting a fight have two sockets, too few for the %d fights on the way to the boss (a room on the way has a way in and a way on, a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, spine_templates.size(), biome, fights_on_way, MOST_REPEATS])
 	if biome_walkways(content, shapes).is_empty():
-		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, biome, (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
+		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, _whose_of(_walkways_from(content, false)), (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
 		found.append("%s: its rooms may hold elites (a challenge room, or elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
 	if used.size() * MOST_REPEATS < rooms_min or (rooms_min > 1 and used.size() < 2):
 		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
 	found.append_array(_gate_problems(content, shapes, lines))
+	return found
+
+
+## What is wrong with `borrows`, one line each: an empty name, the biome itself, a biome twice, a biome
+## no room is of.
+func _borrow_problems(content: RunContent) -> PackedStringArray:
+	var found := PackedStringArray()
+	var seen: Array[StringName] = []
+	for from: StringName in borrows:
+		if from == &"":
+			found.append("%s: borrows names an empty biome." % biome)
+		elif from == biome:
+			found.append("%s: borrows names the biome itself: its own rooms are used already." % biome)
+		elif seen.has(from):
+			found.append("%s: borrows names '%s' twice." % [biome, from])
+		elif not content.rooms.any(func(room: RoomBase) -> bool: return room.biome == from):
+			found.append("%s: borrows from '%s', a biome no room is of (RoomBase.biome)." % [biome, from])
+		seen.append(from)
 	return found
 
 
@@ -399,7 +430,7 @@ func _start_only_problems(content: RunContent, shapes: Dictionary) -> PackedStri
 	if start == null:
 		found.append("%s: the start room's kind '%s' is no room kind." % [biome, start_kind])
 	elif biome_templates(content, shapes, start_kind, 0).is_empty():
-		found.append("%s: no %s room hosts the start room's kind '%s'." % [biome, biome, start_kind])
+		found.append("%s: no %s room hosts the start room's kind '%s'%s." % [biome, _whose(content, start_kind), start_kind, _borrow_hint(content, start_kind)])
 	elif start.fills_with_enemies() and content.enemy_pool(biome, 0).is_empty():
 		found.append("%s: no enemy fights in %s to fill the start room." % [biome, biome])
 	elif start.fill == RoomKind.FILL_BOSS and content.boss_pool(biome, 0).is_empty():
@@ -474,7 +505,7 @@ func _biome_cannot_fill(content: RunContent, shapes: Dictionary, rule: KindRule)
 	if of_kind == null:
 		return "no room kind '%s'" % rule.kind
 	if biome_templates(content, shapes, rule.kind, 1).is_empty():
-		return "no %s room with a socket hosts '%s'" % [biome, rule.kind]
+		return "no %s room with a socket hosts '%s'%s" % [_whose(content, rule.kind), rule.kind, _borrow_hint(content, rule.kind)]
 	var from: int = maxi(rule.first_row, 0)
 	match of_kind.fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
@@ -499,12 +530,55 @@ func line_of(kind_id: StringName) -> KindRule:
 	return null
 
 
-## The room templates (not walkways) of the biome that host `kind_id` and have `sockets` sockets at
-## least, by their shapes in `shapes`, in id order.
+## The biomes whose rooms host kind `kind_id` in this one: itself alone when a room of its own hosts
+## the kind (whatever its sockets: a room of its own that does not fit is a problem to mend, never
+## filled over by a borrowed one), else those it `borrows` from.
+func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
+	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
+
+
+## The biomes the pieces `is_such` (a room, true for one of the sort asked) come from: this one when it
+## has such a piece of its own, or borrows nothing, else those it `borrows` from.
+func _sources(content: RunContent, is_such: Callable) -> Array[StringName]:
+	if not borrows.is_empty():
+		var own: bool = false
+		for room: RoomBase in content.rooms:
+			if room.biome == biome and is_such.call(room):
+				own = true
+				break
+		if not own:
+			return borrows
+	return [biome] as Array[StringName]
+
+
+## Whose rooms could host kind `kind_id`, for a problem's text: "graveyard" where the biome has its own
+## (or borrows none), else "graveyard or borrowed crypt".
+func _whose(content: RunContent, kind_id: StringName) -> String:
+	return _whose_of(rooms_from(content, kind_id))
+
+
+func _whose_of(from: Array[StringName]) -> String:
+	return String(biome) if from.has(biome) else "%s or borrowed %s" % [biome, ", ".join(PackedStringArray(from))]
+
+
+## What a biome with no room for kind `kind_id` could do, to end a problem's text: borrow, when it has no
+## room of its own for it and borrows none; empty otherwise.
+func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
+	if not borrows.is_empty():
+		return ""
+	for room: RoomBase in content.rooms:
+		if room.biome == biome and not room.walkway and room.hosts(kind_id):
+			return ""
+	return " (it has none of its own and borrows from no biome: make one, or name a biome that has one in MapRules.borrows)"
+
+
+## The room templates (not walkways) that host `kind_id` in the biome (its own, or borrowed ones:
+## `rooms_from`) and have `sockets` sockets at least, by their shapes in `shapes`, in id order.
 func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
+	var from: Array[StringName] = rooms_from(content, kind_id)
 	for room: RoomBase in content.rooms:
-		if room.biome != biome or room.walkway or not room.hosts(kind_id):
+		if room.walkway or not room.hosts(kind_id) or not from.has(room.biome):
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
 		if shape != null and shape.sockets() >= sockets:
@@ -512,7 +586,8 @@ func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringNam
 	return found
 
 
-## The walkways of the biome with two sockets (its bridges), by their shapes in `shapes`, in id order:
+## The walkways of the biome with two sockets (its bridges; its own if it has any, else borrowed ones),
+## by their shapes in `shapes`, in id order:
 ## its seams left out (`biome_seams`), and with a `longest_bridge`, those that walk further.
 func biome_walkways(content: RunContent, shapes: Dictionary) -> Array[RoomBase]:
 	return _walkways(content, shapes, false, longest_bridge)
@@ -525,7 +600,7 @@ func walkways_up_to(content: RunContent, shapes: Dictionary, longest: float) -> 
 
 
 ## The seams of the biome with two sockets (`RoomBase.seam`: the doorways of a secret room laid wall
-## to wall), by their shapes in `shapes`, in id order.
+## to wall; its own if it has any, else borrowed ones), by their shapes in `shapes`, in id order.
 func biome_seams(content: RunContent, shapes: Dictionary) -> Array[RoomBase]:
 	return _walkways(content, shapes, true, 0.0)
 
@@ -544,10 +619,16 @@ func secret_way_weights() -> PackedFloat32Array:
 	return out
 
 
+## The biomes its bridges (`seams`: its seams) come from (`_sources`).
+func _walkways_from(content: RunContent, seams: bool) -> Array[StringName]:
+	return _sources(content, func(room: RoomBase) -> bool: return room.walkway and room.seam == seams)
+
+
 func _walkways(content: RunContent, shapes: Dictionary, seams: bool, longest: float) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
+	var from: Array[StringName] = _walkways_from(content, seams)
 	for room: RoomBase in content.rooms:
-		if room.biome != biome or not room.walkway or room.seam != seams:
+		if not room.walkway or room.seam != seams or not from.has(room.biome):
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
 		if shape != null and shape.sockets() == 2 and (seams or longest <= 0.0 or bridge_walk(shape) <= longest):

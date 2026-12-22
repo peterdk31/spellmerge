@@ -1,89 +1,130 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 1.9,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.03,
-		"seed": 823
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 2200,
-				"to": 500,
-				"q": 1.3
-			},
-			"length": 0.35,
-			"amp": {
-				"attack": 0.0,
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -6
-		},
-		{
-			"patch": "soft_kick",
-			"pitch": {
-				"from": 110,
-				"to": 55
-			},
-			"length": 0.4,
-			"gain": -10
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 329.63,
-				"to": 659.25,
-				"curve": "exp"
-			},
-			"start": 0.15,
-			"length": 1.6,
-			"amp": {
-				"shape": "arch",
-				"power": 1.3,
-				"attack": 0.05
-			},
-			"gain": -13
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 659.25,
-			"start": 0.2,
-			"length": 1.2,
-			"gain": -11
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 783.99,
-			"start": 0.35,
-			"length": 1.1,
-			"gain": -12
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 987.77,
-			"start": 0.5,
-			"length": 1.0,
-			"gain": -13
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 1318.51,
-			"start": 0.65,
-			"length": 0.9,
-			"gain": -14
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.38,
-			"size": 1.2
-		}
-	},
-	"notes": "A hub folk freed from its rune cage in a run (meta progression MP8): the cage's stone bars cracking open (a short bright crack on a soft thump), then a chime rising as the folk lifts away in its beam of light (E minor on glass, E, G, B, E, each 0.15 s after the last, over a tone sweeping up an octave). The big family's level; under 3 s with its tail."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.8,
+ "vary": {
+  "pitch": 0.012,
+  "time": 0.03,
+  "seed": 1012
+ },
+ "layers": [
+  {
+   "name": "bars",
+   "source": "body",
+   "material": "iron",
+   "pitch": 98,
+   "hardness": 0.5,
+   "ring": 0.35,
+   "gain": 2
+  },
+  {
+   "name": "lock",
+   "source": "impact",
+   "weight": 0.8,
+   "sharp": 0.4,
+   "size": 0.75,
+   "gain": 5
+  },
+  {
+   "name": "falls",
+   "source": "bounces",
+   "material": "iron",
+   "pitch": {
+    "from": 145,
+    "to": 196
+   },
+   "count": 5,
+   "gap": 0.2,
+   "keep": 0.72,
+   "lose": 3.5,
+   "hardness": 0.45,
+   "ring": 0.2,
+   "start": 0.16,
+   "gain": -8
+  },
+  {
+   "name": "strings",
+   "source": "strings",
+   "players": 8,
+   "line": "p < E2+B2+G3:0.7 mf > G2+D3+B3:1.6 pp",
+   "start": 0.12,
+   "gain": -5,
+   "send": 3
+  },
+  {
+   "name": "harp",
+   "source": "harp",
+   "line": "mf G2:0.18 D3:0.18 G3:0.18 B3:1.2",
+   "start": 0.62,
+   "gain": -6,
+   "send": 3
+  },
+  {
+   "name": "breath",
+   "source": "painted",
+   "tone": [
+    [
+     120,
+     -14
+    ],
+    [
+     300,
+     -2
+    ],
+    [
+     600,
+     0
+    ],
+    [
+     1100,
+     -8
+    ],
+    [
+     2600,
+     -26
+    ],
+    [
+     6000,
+     -46
+    ]
+   ],
+   "fall": [
+    [
+     120,
+     0.5
+    ],
+    [
+     600,
+     0.45
+    ],
+    [
+     3000,
+     0.15
+    ]
+   ],
+   "attack": 0.12,
+   "depth": 0.8,
+   "rate": 12,
+   "start": 0.55,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.7,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 11
+ },
+ "gain": -1.5,
+ "notes": "A captive freed: the lock bursts and the cage's bars drop and ring out on the floor, then low strings turn from E minor to G, a harp climbs, a long breath is let go. 1.5 dB under its family, so the lock keeps its bite."
 }

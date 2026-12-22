@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import blown, bounces, choir, dsp, meter, paint, players, render, strings
+    from acoustic import blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -325,6 +325,54 @@ class BlockTest(unittest.TestCase):
         loud = np.array([np.max(np.abs(p)) for p in np.array_split(x, 100)])
         self.assertGreater(float(np.mean(loud < 0.001 * loud.max())), 0.3)
 
+    def test_a_dragged_things_catches_follow_its_speed(self) -> None:
+        layer = {"pitch": 180, "speed": {"from": 0.2, "to": 2.0}, "catches": 20, "stroke": 2.0, "pull": 0.8}
+        early, late, still = 0.0, 0.0, 0.0
+        for k in range(6):
+            x = dragged.dragged(layer, 2 * RATE, 1.0, 1.0, dsp.dice("test", k))
+            power = [float(np.mean(part * part)) for part in np.array_split(x, 20)]
+            early, late, still = early + sum(power[:3]), late + sum(power[12:15]), still + sum(power[18:])
+        self.assertGreater(late, 2.0 * early, "faster is louder and busier")
+        self.assertLess(still, 0.02 * late, "it lies still between strokes")
+
+    def test_a_stroke_begins_where_it_is_told(self) -> None:
+        v = dragged.speed(3 * RATE, 1.0, 0.5, 1.0, 1.0, 0.8)
+        self.assertEqual(float(v[int(0.5 * RATE)]), 0.0)
+        self.assertGreater(float(v[int(0.55 * RATE)]), 0.9)
+        self.assertEqual(float(v[int(1.4 * RATE)]), 0.0)
+        np.testing.assert_allclose(v[:RATE], v[RATE:2 * RATE], atol=1e-6)
+
+    def test_a_swing_swells_and_brightens_with_its_stroke_and_sinks_again(self) -> None:
+        layer = {"speed": 30, "thick": 10, "last": 0.6, "lean": 0.4}
+        x = np.mean([np.square(swings.swing(layer, RATE * 6 // 10, 1.0, 1.0, dsp.dice("test", k))) for k in range(8)], axis=0)
+        level = [float(np.mean(part)) for part in np.array_split(x, 6)]
+        self.assertIn(int(np.argmax(level)), (1, 2), "loudest where it is fastest")
+        self.assertGreater(max(level), 30.0 * level[0])
+        self.assertGreater(max(level), 30.0 * level[-1])
+        x = swings.swing(layer, RATE * 6 // 10, 1.0, 1.0, dsp.dice("test"))
+        early, fastest, late = (centre(x[int(a * RATE):int((a + 0.06) * RATE)]) for a in (0.03, 0.21, 0.5))
+        self.assertGreater(fastest, 1.3 * early)
+        self.assertGreater(fastest, 1.3 * late)
+
+    def test_a_thick_or_slow_edge_is_low(self) -> None:
+        def heard(**more: float) -> float:
+            layer = {"speed": 30, "thick": 10, "last": 0.3, **more}
+            return centre(swings.swing(layer, RATE * 3 // 10, 1.0, 1.0, dsp.dice("test")))
+        self.assertLess(heard(thick=30), 0.6 * heard())
+        self.assertLess(heard(speed=15), 0.8 * heard())
+
+    def test_cloth_beats_for_as_long_as_told(self) -> None:
+        layer = {"pitch": 400, "rate": {"from": 30, "to": 15}, "over": 0.3}
+        x = swings.flaps(layer, RATE, 1.0, 1.0, dsp.dice("test"))
+        self.assertFalse(np.any(x[int(0.36 * RATE):]), "silent once it is over")
+        loud = np.array([np.max(np.abs(part)) for part in np.array_split(x[:int(0.3 * RATE)], 60)])
+        self.assertGreater(float(np.mean(loud < 0.15 * loud.max())), 0.2, "apart, not a noise that runs on")
+
+    def test_thin_steel_ticks_and_never_rings(self) -> None:
+        for k in range(6):
+            x = render.SOURCES["body"]({"material": "thin_steel", "pitch": 500}, RATE // 2, 1.0, 1.0, dsp.dice("test", k))
+            self.assertLess(float(np.sum(x[int(0.12 * RATE):] ** 2)), 0.001 * float(np.sum(x ** 2)))
+
     def test_bounces_come_quicker_and_quieter_to_rest(self) -> None:
         layer = {"material": "wood", "pitch": {"from": 300}, "count": 4, "gap": 0.2, "keep": 0.5, "lose": 6, "uneven": 0, "ring": 0.2}
         x = np.abs(bounces.bounces(layer, RATE, 1.0, 1.0, dsp.dice("test")))
@@ -351,13 +399,90 @@ class BlockTest(unittest.TestCase):
     def test_a_flame_is_low_and_soft(self) -> None:
         self.assertLess(centre(render.SOURCES["flame"]({}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))), 150)
 
-    def test_wind_and_water_and_the_void_leave_silence_between(self) -> None:
-        # Air or water that never lets up is heard as static (the owner, 2026-12-22).
-        for layer in ({"source": "gale", "pitch": 400, "rate": 0.4, "last": 0.8}, {"source": "surge", "rate": 0.4, "last": 0.8},
-                      {"source": "hollow", "pitch": 60, "rate": 0.5, "last": 0.6}):
+    def test_water_and_the_void_leave_silence_between(self) -> None:
+        # Water that never lets up is heard as static (the owner, 2026-12-22).
+        for layer in ({"source": "surge", "rate": 0.4, "last": 0.8},
+                      {"source": "hollow", "pitch": 60, "rate": 0.5, "last": 0.6},
+                      {"source": "stirring", "pitch": 60, "rate": 0.4, "last": 1.2, "ring": 0.2}):
             x = render.SOURCES[layer["source"]](layer, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
             loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 200)])
             self.assertGreater(float(np.mean(loud < 0.02 * loud.max())), 0.25, layer["source"])
+
+    def test_a_thrum_neither_stops_nor_drones_nor_beats_time(self) -> None:
+        # A beam is held for long: a note that stays is a drone, an even pace a motor, a gap no force at all.
+        x = render.SOURCES["thrum"]({"pitch": 110, "rate": 15}, 8 * RATE, 1.0, 1.0, dsp.dice("test"))
+        level = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 800)])
+        smooth = np.convolve(level, np.ones(10) / 10, mode="valid")
+        self.assertGreater(float(smooth.min()), 0.03 * float(smooth.max()), "it holds on")
+        self.assertGreater(float(np.percentile(level, 95)), 3.0 * float(np.percentile(level, 10)), "it is made of shoves")
+        beat = level - level.mean()
+        again = [float(np.sum(beat[k:] * beat[:-k])) / float(np.sum(beat * beat)) for k in range(4, 80)]
+        self.assertLess(max(again), 0.35, "no pace that comes round")
+        hz, power = spectrum(x)
+        low = (hz > 50) & (hz < 400)
+        near = [float(power[low][np.abs(np.log2(hz[low] / note)) < 1.0 / 12.0].sum()) for note in hz[low]]
+        self.assertLess(max(near) / float(power[low].sum()), 0.2, "no note that stays")  # every shove at one pitch: 0.27 and over
+        self.assertLess(centre(x), 400)
+
+    def test_a_rolling_stone_comes_past_once_a_turn(self) -> None:
+        layer = {"pitch": 150, "turn": {"from": 1.0}, "stones": 1, "grain": 60}
+        x = np.mean([render.SOURCES["rolling"](layer, 4 * RATE, 1.0, 1.0, dsp.dice("test", k)) ** 2 for k in range(6)], axis=0)
+        eighths = np.mean([[float(np.mean(p)) for p in np.array_split(turn, 8)] for turn in np.array_split(x, 4)], axis=0)
+        self.assertGreater(min(eighths[3:5]), 5.0 * max(eighths[0], eighths[7]), "loud half way round, dull behind the hole")
+
+    def test_a_held_stone_keeps_its_turn(self) -> None:
+        held = {**one({"source": "rolling", "pitch": 150, "turn": {"from": 1.0}}), "kind": "held", "family": "held"}
+        recipe.validate(held, {})
+        held["layers"] = [{"source": "rolling", "pitch": 150, "turn": {"from": 1.0, "to": 0.2}}]
+        with self.assertRaisesRegex(SoundError, "one turn"):
+            recipe.validate(held, {})
+
+    def test_a_stone_drawn_in_goes_round_quicker_and_quicker(self) -> None:
+        def knocks(**turn: float) -> list[float]:
+            made = [np.abs(render.SOURCES["rolling"]({"pitch": 150, "turn": turn, "grain": 12}, RATE, 1.0, 1.0, dsp.dice("test", k))) for k in range(6)]
+            return [float(np.mean([np.mean(p) for p in part])) for part in zip(*(np.array_split(x, 2) for x in made))]
+        even, drawn = knocks(**{"from": 0.8}), knocks(**{"from": 0.8, "to": 0.1})
+        self.assertGreater(drawn[1] / drawn[0], 1.5 * even[1] / even[0])
+
+    def wind(self, source: str, **own: float) -> "np.ndarray":
+        return render.SOURCES[source]({"source": source, **own}, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_wind_comes_in_gusts_and_never_stops_dead(self) -> None:
+        def levels(source: str, **own: float) -> "np.ndarray":
+            return np.array([20.0 * math.log10(np.sqrt(np.mean(p ** 2))) for p in np.array_split(self.wind(source, **own), 25)])
+        for source in ("wind_gaps", "wind_open"):
+            level, without = levels(source), levels(source, rate=0.05, last=0.1)
+            swing, still = (np.percentile(x[2:], 95) - np.percentile(x[2:], 10) for x in (level, without))  # past the first gust
+            self.assertGreater(swing, still + 4.0, f"{source} gusts")
+            self.assertGreater(level.min() - level.max(), -45.0, f"{source} never stops")
+
+    def test_each_key_of_a_wind_is_heard(self) -> None:
+        for source, own in (("wind_gaps", {"pitch": 120.0, "sing": 0.0}), ("wind_open", {})):
+            for key, value in {**own, "rate": 2.0, "last": 0.5, "calm": 0.9}.items():
+                self.assertGreater(np.abs(self.wind(source, **{key: value}) - self.wind(source)).max(), 0.01, f"{source} {key}")
+
+    def test_a_wind_past_thinner_things_is_higher(self) -> None:
+        self.assertGreater(centre(self.wind("wind_gaps", pitch=120.0)), 1.5 * centre(self.wind("wind_gaps", pitch=60.0)))
+
+    def test_a_wind_is_low(self) -> None:
+        for source in ("wind_gaps", "wind_open"):
+            hz, power = spectrum(self.wind(source))
+            self.assertLess(power[hz > 1000.0].sum(), 0.01 * power.sum(), source)
+
+    def test_neither_wind_is_static(self) -> None:
+        def stands_out(x: "np.ndarray") -> float:  # how far a moment's strongest tones rise over what is around them
+            frames = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, 8192)[::4096] * np.hanning(8192), axis=1))[:, 12:120] ** 2
+            return float(np.median(frames.max(axis=1) / np.median(frames, axis=1)))
+
+        def lumps(x: "np.ndarray") -> float:  # 3 for any noise with a steady level
+            parts = x[:len(x) // 4410 * 4410].reshape(-1, 4410)
+            return float(np.median(np.mean(parts ** 4, axis=1) / np.mean(parts ** 2, axis=1) ** 2))
+        static = dsp.equalise(dsp.white(10 * RATE, dsp.dice("static")), [{"type": "low", "hz": 300.0}] * 2)
+        self.assertGreater(stands_out(self.wind("wind_gaps")), 2.0 * stands_out(static), "its notes")
+        self.assertGreater(lumps(self.wind("wind_open")), 1.3 * lumps(static), "its whirls")
+
+    def test_the_notes_in_the_gaps_climb_with_the_wind(self) -> None:
+        self.assertGreater(centre(self.wind("wind_gaps", calm=1.0)), 1.3 * centre(self.wind("wind_gaps", calm=0.2, rate=0.05, last=0.1)))
 
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))
@@ -369,6 +494,33 @@ class BlockTest(unittest.TestCase):
         for layer in ({"source": "splash"}, {"source": "throat", "pitch": 90}):
             small, big = (centre(render.SOURCES[layer["source"]]({**layer, "size": size}, RATE, 1.0, 1.0, dsp.dice("test"))) for size in (0.5, 3.0))
             self.assertLess(big, 0.75 * small, layer["source"])
+
+    def test_a_drip_is_its_bubbles_note_and_deep_water_holds_it_longer(self) -> None:
+        def drop(pool: float) -> "np.ndarray":
+            return render.SOURCES["drip"]({"pitch": 400, "pool": pool}, RATE, 1.0, 1.0, dsp.dice("test"))
+
+        def long(x: "np.ndarray") -> float:
+            return float(np.searchsorted(np.cumsum(x * x), 0.9 * float(np.sum(x * x)))) / RATE
+        hz, power = spectrum(np.concatenate([np.zeros(RATE), drop(1.0)]))  # off the start, where the window hears nothing
+        self.assertGreater(float(power[(hz > 370.0) & (hz < 500.0)].sum() / power.sum()), 0.5)
+        self.assertGreater(long(drop(1.0)), 1.3 * long(drop(0.3)))
+
+    def test_what_stirs_leaves_quiet_between_and_where_a_loop_comes_round(self) -> None:
+        for key in range(4):
+            x = render.SOURCES["stirring"]({"pitch": 90, "rate": 1.0, "last": 1.0, "ring": 0.2, "material": "stone"}, 12 * RATE, 1.0, 1.0, dsp.dice("test", key))
+            loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 240)])  # twentieths of a second
+            quiet = loud < 0.05 * loud.max()
+            self.assertGreater(float(np.mean(quiet)), 0.2, key)
+            self.assertTrue(bool(quiet[-20:].all()), key)  # the second a held sound folds over its start
+            stirs = loud.reshape(-1, 5).max(axis=1) > 0.05 * loud.max()  # by quarter seconds
+            self.assertLessEqual(int(np.sum(np.diff(stirs.astype(int)) == 1)), 9, key)
+
+    def test_what_stirs_is_heard_in_the_shortest_sound(self) -> None:
+        self.assertGreater(float(np.abs(render.SOURCES["stirring"]({"pitch": 60, "rate": 0.01}, RATE // 2, 1.0, 1.0, dsp.dice("test"))).max()), 0.1)
+
+    def test_what_stirs_is_as_low_as_it_is_said_to_be(self) -> None:
+        low, high = (centre(render.SOURCES["stirring"]({"pitch": hz, "last": 1.0}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))) for hz in (45, 180))
+        self.assertLess(low, 0.5 * high)
 
     def test_a_wide_mouth_is_brighter(self) -> None:
         growl, roar = (centre(render.SOURCES["throat"]({"pitch": 80, "gape": gape}, RATE, 1.0, 1.0, dsp.dice("test"))) for gape in (0.0, 1.0))
@@ -395,7 +547,7 @@ class BlockTest(unittest.TestCase):
             self.assertGreater(np.abs(self.played({"source": source, "players": 1}, "f D3:0.01 r:1", 1.5)).max(), 0.0, source)
 
     def test_a_layer_a_few_samples_long_is_played(self) -> None:
-        for source in ("gale", "splash", "surge", "hollow", "throat"):
+        for source in ("wind_gaps", "wind_open", "splash", "surge", "hollow", "throat", "drip", "stirring"):
             x = render.SOURCES[source]({"pitch": 90}, 3, 1.0, 1.0, dsp.dice("test"))
             self.assertEqual((len(x), bool(np.isfinite(x).all())), (3, True), source)
 

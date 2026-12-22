@@ -74,6 +74,7 @@ var _foot_radius: float = -1.0
 var _health: float = 0.0
 var _max_health: float = 0.0
 var _protect_left: float = 0.0
+var _held: bool = false
 var _staff_current: int = 0
 var _staff: StaffBase = null
 var _mana: float = 0.0
@@ -93,6 +94,8 @@ var _state_id: StringName = &""
 var _stagger_kind: StringName = &""
 var _bursting: bool = false
 var _burst_sound: StringName = &""
+var _tied_to: int = ActorsScript.NONE
+var _tied_element: StringName = &""
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -375,6 +378,16 @@ func burst_sound() -> StringName:
 	return _burst_sound if _of != null and _of.detached else _body.burst_sound()
 
 
+## The body (its actor id) it lends an element to or holds, `Actors.NONE` for none, and the element
+## card it lends (`Actor.tied_to`, `tied_element`).
+func tied_to() -> int:
+	return _tied_to if _of != null and _of.detached else _body.tied_to
+
+
+func tied_element() -> StringName:
+	return _tied_element if _of != null and _of.detached else _body.tied_element
+
+
 ## How far a teammate's revive of it has come, 0 to 1 (its Downed component's `revive_progress`; 0
 ## with none).
 func revive_progress() -> float:
@@ -388,7 +401,7 @@ func wall_radius() -> float:
 
 ## `Health.is_protected` and `protect_left` (false and 0 with no Health).
 func is_protected() -> bool:
-	return protect_left() > 0.0
+	return protect_left() > 0.0 or (_held if _of != null and _of.detached else _body.health != null and _body.health.held)
 
 
 func protect_left() -> float:
@@ -538,10 +551,12 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_health = life.health
 		_max_health = life.max_health
 		_protect_left = life._protect_left
+		_held = life.held
 	else:
 		_health = 0.0
 		_max_health = 0.0
 		_protect_left = 0.0
+		_held = false
 	var caster: Caster = body.caster
 	if caster != null:
 		var pools: PackedFloat32Array = caster._mana
@@ -614,6 +629,8 @@ func _take_cold(body: Actor) -> void:
 	_stagger_kind = body.stagger_kind()
 	_bursting = body.bursting
 	_burst_sound = body.burst_sound() if body.bursting else &""
+	_tied_to = body.tied_to
+	_tied_element = body.tied_element
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

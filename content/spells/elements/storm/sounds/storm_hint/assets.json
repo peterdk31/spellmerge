@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:454404f43f6d2dc82aba82ee94582bb86ae50fc11cd51fb1b228e55e5ab1b90a",
-			"audio_hash": "sha256:54e37e5ed11d61b8117da3ef887729527f34ce2d65cb512f4801f81d28ec654b",
-			"loudness": -29.7,
-			"peak": -13.3
+			"recipe_hash": "sha256:0b630ab44a9360dd1149075464841731be3d7113bcaf91c64205a6d4efb6910f",
+			"audio_hash": "sha256:5adc11ae8db0323b0466353f079ae531a0123e0d6d302cb1611216db29b62c12",
+			"loudness": -30.0,
+			"peak": -17.4
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:454404f43f6d2dc82aba82ee94582bb86ae50fc11cd51fb1b228e55e5ab1b90a",
-			"audio_hash": "sha256:e192fd2f184f1a95894e2e975398654fda539c9f9e933622772d574a7ad2ce89",
-			"loudness": -30.2,
-			"peak": -16.4
+			"recipe_hash": "sha256:0b630ab44a9360dd1149075464841731be3d7113bcaf91c64205a6d4efb6910f",
+			"audio_hash": "sha256:a6925ac2f5d85089018ad18d50bf8830f32075b46421ed70272230d88bbb8285",
+			"loudness": -30.0,
+			"peak": -17.7
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:454404f43f6d2dc82aba82ee94582bb86ae50fc11cd51fb1b228e55e5ab1b90a",
-			"audio_hash": "sha256:dfb4c1cfa4427dc82361fbf7aa66d3d696873e200116f5ed52f9f6a25994c49c",
-			"loudness": -29.5,
-			"peak": -14.6
+			"recipe_hash": "sha256:0b630ab44a9360dd1149075464841731be3d7113bcaf91c64205a6d4efb6910f",
+			"audio_hash": "sha256:3ae4c9c8d760679e258fcb082309fe3b73f24a137a10627ca8c7a538e2dce980",
+			"loudness": -30.0,
+			"peak": -17.8
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:454404f43f6d2dc82aba82ee94582bb86ae50fc11cd51fb1b228e55e5ab1b90a",
-			"audio_hash": "sha256:eeae3fe534d858a23972fd78fca5f1519ac899667e7760dd7b2d9be7d465a157",
-			"loudness": -30.5,
-			"peak": -15.5
+			"recipe_hash": "sha256:0b630ab44a9360dd1149075464841731be3d7113bcaf91c64205a6d4efb6910f",
+			"audio_hash": "sha256:150901f0ec18442813a5e86ed28c1ab436b4fe709d387315dfb263cc18de7b2a",
+			"loudness": -30.0,
+			"peak": -17.0
 		}
 	]
 }

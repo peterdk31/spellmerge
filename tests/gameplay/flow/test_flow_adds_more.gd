@@ -1,146 +1,8 @@
-extends "res://tests/support/suite.gd"
+extends "res://tests/gameplay/flow/fixtures/adds_games.gd"
 ## More ways for a body to call its adds (graveyard GY11, `EnemyAdds`), on the real autoloads and the
 ## real tick, with a test boss made here (test_flow_adds.gd's way): adds that wake props and leave them
 ## behind, come one after another and again after the last fell, have numbers of their own, lend their
 ## caller an element and circle it. 1, 2 and 4 players, with possessions, and through a snapshot.
-const FlowScript := preload("res://gameplay/flow/flow.gd")
-const SpellsScript := preload("res://core/spells/spells.gd")
-const TickScript := preload("res://core/sim/tick.gd")
-const PinnedRun := preload("res://bench/pinned_run.gd")
-const Spawning := preload("res://tests/support/spawning.gd")
-const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
-const CRATE: PropBase = preload("res://content/props/crate/crate.tres")
-const BOSS_ID: StringName = &"test_adds_more_boss"
-const LAIR: StringName = &"test_adds_more_lair"
-const ROLE: StringName = &"test_wakes"
-const OTHER_ROLE: StringName = &"test_wakes_too"
-const MIDDLE: Vector2 = Vector2(320.0, 170.0)
-const STEP: float = 1.0 / 60.0
-
-var flow: FlowScript
-var input: Node
-var events: EventBus
-var combat: Node
-var spells: SpellsScript
-var tick: TickScript
-var registry: Node
-var was_run: StringName
-var boss_data: EnemyBase
-## The one entry of the boss's one phase, new each test.
-var adds: EnemyAdds
-var woken: int = 0
-
-
-func before_each() -> void:
-	flow = root.get_node("Flow") as FlowScript
-	input = root.get_node("PlayerInput")
-	events = EventBus.of(root)
-	combat = root.get_node("Combat")
-	spells = root.get_node("Spells") as SpellsScript
-	tick = root.get_node("Tick") as TickScript
-	registry = root.get_node("Registry")
-	flow.world_parent = own(Node.new()) as Node
-	root.add_child(flow.world_parent)
-	woken = 0
-	events.prop_woken.connect(_on_prop_woken)
-	if registry.call("get_resource", &"bosses", BOSS_ID) == null:
-		registry.call("add", &"bosses", _make_boss())
-	boss_data = registry.call("get_resource", &"bosses", BOSS_ID) as EnemyBase
-	adds = EnemyAdds.new()
-	adds.enemy = &"shooting_dummy"
-	adds.count = 3
-	boss_data.phases[0].adds = [adds] as Array[EnemyAdds]
-	boss_data.staffs = [_staff_of([&"", &"bolt"], 3)] as Array[StaffCards]
-	was_run = flow.run_id_to_play
-	flow.run_id_to_play = PinnedRun.pin(registry, ARENA, LAIR, RoomKind.FILL_BOSS)
-
-
-func after_each() -> void:
-	events.prop_woken.disconnect(_on_prop_woken)
-	await _leave()
-	flow.world_parent = null
-	flow.run_id_to_play = was_run
-
-
-func _on_prop_woken(_actor: int, _prop: Node) -> void:
-	woken += 1
-
-
-func _make_boss() -> EnemyBase:
-	var data: EnemyBase = (registry.call("get_resource", &"enemies", &"shooting_dummy") as EnemyBase).duplicate() as EnemyBase
-	data.id = BOSS_ID
-	data.boss = true
-	data.biomes = [LAIR] as Array[StringName]
-	data.max_health = 100.0
-	var phase := EnemyPhase.new()
-	phase.health_below = 0.5
-	phase.transition = 0.0
-	data.phases = [phase] as Array[EnemyPhase]
-	return data
-
-
-func _staff_of(cards: Array[StringName], slots: int) -> StaffCards:
-	var staff: StaffBase = (registry.call("get_resource", &"enemies", &"shooting_dummy") as EnemyBase).staffs[0].staff.duplicate() as StaffBase
-	staff.slots = slots
-	staff.max_mana = 1000.0
-	return StaffCards.make(staff, cards)
-
-
-## A run of `count` wizards nothing hurts, its boss in the room.
-func _start(count: int) -> Actor:
-	for index in count:
-		input.call("add_virtual_device", index)
-	events.play_requested.emit(0)
-	Spawning.land(flow)
-	for index in count:
-		flow.get_wizard(index).health.invincible = true
-	for enemy: Node in flow._enemies:
-		if (enemy as Actor).data == boss_data:
-			# Out in the open, clear of the walls all round.
-			(enemy as Actor).set_place(MIDDLE)
-			return enemy as Actor
-	return null
-
-
-## Its phase starts in a tick, as in a fight: half its health is gone.
-func _begin(boss: Actor) -> void:
-	boss.health.take(60.0)
-	tick.run(STEP)
-	check_equal(boss.phases.current, 0, "its phase starts")
-
-
-func _leave() -> void:
-	TreeLater.holding = false
-	Sim.stepping = null
-	flow.stop_run()
-	for index in 4:
-		input.call("leave", index)
-	await commands_applied()
-
-
-func _called() -> Array[Actor]:
-	var found: Array[Actor] = []
-	for enemy: Node in flow._enemies:
-		if (enemy as Actor).data.id != BOSS_ID:
-			found.append(enemy as Actor)
-	return found
-
-
-func _play(seconds: float) -> void:
-	for at in roundi(seconds / STEP):
-		tick.run(STEP)
-
-
-func _kill(body: Actor) -> void:
-	Spawning.land_bodies([body])
-	combat.call("hit", -1, body, 100000.0)
-
-
-## A crate of `role` at `off` from the boss.
-func _crate(boss: Actor, off: Vector2, role: StringName = ROLE) -> Actor:
-	var data: PropBase = CRATE.duplicate() as PropBase
-	data.role = role
-	return flow.contents.stand_prop(flow.world, data, boss.position + off) as Actor
 
 
 # --- Waking a prop ------------------------------------------------------------------------
@@ -364,29 +226,79 @@ func _lenders() -> void:
 	boss_data.phases[0].adds = entries
 
 
-func test_the_last_raised_lends_its_element_and_the_next_when_it_falls() -> void:
+func test_all_that_lend_lend_together_and_each_fall_takes_its_own() -> void:
 	_lenders()
-	boss_data.staffs = [_staff_of([&"", &"bolt"], 2), _staff_of([&"fire", &"bolt"], 2), _staff_of([&"bolt"], 2)] as Array[StaffCards]
+	boss_data.staffs = [_staff_of([&"", &"", &"", &"bolt"], 4), _staff_of([&"fire", &"bolt"], 2), _staff_of([&"bolt"], 3)] as Array[StaffCards]
 	var boss: Actor = _start(1)
 	# Its AI presses nothing: only what is lent changes its staffs.
 	boss.controller.set_physics_process(false)
 	_begin(boss)
 	var called: Array[Actor] = _called()
-	check_equal(boss.caster.lent, &"storm", "the last raised lends")
+	check_equal(boss.caster.lent.keys(), [&"fire", &"frost", &"storm"] as Array[StringName], "every one lends, in the order they were raised")
 	_free_staffs(boss)
-	check(_casts(boss).has(&"storm"), "a staff with a free place takes it: %s" % [_casts(boss)])
-	check(not _casts(boss, 1).has(&"storm"), "a full one stays as it is: %s" % [_casts(boss, 1)])
-	check(_casts(boss, 2).has(&"storm"), "a free place after its cards does too: %s" % [_casts(boss, 2)])
-	check_equal(boss.caster.cards_of(0), [&"", &"bolt"] as Array[StringName], "the cards it holds stay its own")
-	_kill(called[0])
-	check_equal(boss.caster.lent, &"storm", "an earlier one falls: nothing changes")
-	_kill(called[2])
-	check_equal(boss.caster.lent, &"frost", "the last falls: the next one's")
-	_free_staffs(boss)
-	check(_casts(boss).has(&"frost") and not _casts(boss).has(&"storm"), "taken on: %s" % [_casts(boss)])
+	check_equal(_casts(boss), [&"bolt", &"fire", &"frost", &"storm"] as Array[StringName], "a staff with room takes them all")
+	check_equal(_casts(boss, 1), [&"bolt", &"fire"] as Array[StringName], "a full one stays as it is")
+	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"frost"] as Array[StringName], "one with two free places takes the first two")
+	check_equal(boss.caster.cards_of(0), [&"", &"", &"", &"bolt"] as Array[StringName], "the cards it holds stay its own")
 	_kill(called[1])
+	check_equal(boss.caster.lent.keys(), [&"fire", &"storm"] as Array[StringName], "one falls: its element alone goes")
+	_free_staffs(boss)
+	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"storm"] as Array[StringName], "and the one that waited for a place comes in")
+	_kill(called[0])
+	_kill(called[2])
 	_free_staffs(boss)
 	check_equal(_casts(boss), [&"bolt"] as Array[StringName], "none left: its magic is plain")
+
+
+## The first entry's add falls and rises again, last: the staff is as it was, whoever rose when.
+func test_the_same_adds_standing_make_the_same_spell_in_whatever_order_they_rose() -> void:
+	_lenders()
+	boss_data.phases[0].adds[0].after_last = 0.5
+	boss_data.phases[0].adds[0].wave_count = 1
+	boss_data.staffs = [_staff_of([&"", &"", &"", &"bolt"], 4)] as Array[StaffCards]
+	var boss: Actor = _start(1)
+	boss.controller.set_physics_process(false)
+	_begin(boss)
+	_kill(_called()[0])
+	_play(0.8)
+	check_equal(boss.caster.lent.keys(), [&"frost", &"storm", &"fire"] as Array[StringName], "fire rose last")
+	_free_staffs(boss)
+	check_equal(_casts(boss), [&"bolt", &"fire", &"frost", &"storm"] as Array[StringName], "its place is the first all the same")
+
+
+func test_two_that_lend_the_same_count_once_until_both_are_down() -> void:
+	adds.lends = &"frost"
+	adds.count = 2
+	boss_data.staffs = [_staff_of([&"", &"", &"bolt"], 3)] as Array[StaffCards]
+	var boss: Actor = _start(1)
+	boss.controller.set_physics_process(false)
+	_begin(boss)
+	_free_staffs(boss)
+	check_equal(_casts(boss), [&"bolt", &"frost"] as Array[StringName], "frost once")
+	var called: Array[Actor] = _called()
+	check_equal([called[0].tied_to, called[1].tied_to], [boss.id, boss.id], "both are tied to it")
+	_kill(called[0])
+	check_equal(boss.caster.lent.keys(), [&"frost"] as Array[StringName], "one falls: the other lends still")
+	_kill(called[1])
+	check_equal(boss.caster.lent.keys(), [] as Array[StringName], "both are down")
+
+
+## Whom an add is tied to (what the threads are drawn by): its caller while it lends or holds, nobody else.
+func test_an_add_is_tied_to_its_caller_while_it_lends_or_holds() -> void:
+	_lenders()
+	var entries: Array[EnemyAdds] = boss_data.phases[0].adds
+	entries[1].lends = &""
+	entries[1].holds = true
+	entries[2].lends = &""
+	var boss: Actor = _start(1)
+	_begin(boss)
+	var called: Array[Actor] = _called()
+	check_equal([called[0].tied_to, called[0].tied_element], [boss.id, &"fire"], "one that lends")
+	check_equal([called[1].tied_to, called[1].tied_element], [boss.id, &""], "one that holds")
+	check_equal(called[2].tied_to, Actors.NONE, "a plain one is not")
+	check_equal([called[0].seen.tied_to(), called[0].seen.tied_element()], [boss.id, &"fire"], "its view row says so")
+	events.adds_dismissed.emit(boss.id, Phases.adds_key(0, 0))
+	check_equal(called[0].tied_to, Actors.NONE, "let go, it is not any more")
 
 
 ## The boss's staffs take what they are due, whatever its AI winds up.
@@ -407,7 +319,7 @@ func test_a_cast_winding_up_leaves_as_it_was_and_the_next_has_the_element() -> v
 	var tag: int = spells.current_tag(number, 0)
 	var turn: int = spells.cast_index(number, 0)
 	_begin(boss)
-	check_equal(boss.caster.lent, &"fire", "fire is lent")
+	check_equal(boss.caster.lent, {&"fire": 0} as Dictionary[StringName, int], "fire is lent")
 	while boss.caster.is_winding(0) and steps < 1200:
 		check_equal(spells.current_tag(number, 0), tag, "the cast winding up is the one that leaves")
 		tick.run(STEP)
@@ -427,7 +339,7 @@ func test_a_cast_that_waits_for_a_landing_is_not_lost() -> void:
 	boss.caster._wait(0, true, true)
 	# By hand: no step makes the waiting cast.
 	boss.phases.begin(0)
-	check_equal(boss.caster.lent, &"fire", "fire is lent")
+	check_equal(boss.caster.lent, {&"fire": 0} as Dictionary[StringName, int], "fire is lent")
 	boss.caster._take_lent()
 	check(boss.caster.is_waiting(0), "the cast still waits")
 	check(not _casts(boss).has(&"fire"), "so the staff is as it was")
@@ -475,8 +387,36 @@ func test_where_a_lent_card_goes() -> void:
 		var levels := PackedInt32Array()
 		for at in cards.size():
 			levels.append(at + 1 if cards[at] != &"" else 1)
-		var got: Array = caster.with_lent(cards, levels, &"fire")
+		var got: Array = caster.with_lent(cards, levels, {&"fire": 0})
 		check_equal(Array(got[0] as Array[StringName]), row[1], "%s" % [row[0]])
+		for at in cards.size():
+			if cards[at] != &"":
+				check_equal((got[1] as PackedInt32Array)[(got[0] as Array).find(cards[at])], at + 1, "%s: %s keeps its level" % [row[0], cards[at]])
+
+
+## Several lent: the slots nearest each carrier, by their places; with too few, the first raised.
+func test_where_several_lent_cards_go() -> void:
+	var caster: Caster = _start(1).caster
+	# Storm rose first, but its place is last.
+	var lent: Dictionary[StringName, int] = {&"storm": 2, &"fire": 0, &"frost": 1}
+	var cases: Array = [
+		[[&"", &"", &"", &"bolt"], [&"fire", &"frost", &"storm", &"bolt"]],
+		[[&"", &"", &"", &"", &"bolt"], [&"", &"fire", &"frost", &"storm", &"bolt"]],
+		[[&"", &"bolt"], [&"storm", &"bolt"]],
+		[[&"", &"swift", &"", &"bolt"], [&"fire", &"swift", &"storm", &"bolt"]],
+		[[&"", &"bolt", &"", &"", &"beam"], [&"storm", &"bolt", &"fire", &"storm", &"beam"]],
+		[[&"swift", &"bolt", &"", &""], [&"fire", &"storm", &"swift", &"bolt"]],
+		[[&"swift", &"bolt"], [&"swift", &"bolt"]],
+	]
+	for row: Array in cases:
+		var cards: Array[StringName] = []
+		cards.assign(row[0])
+		var levels := PackedInt32Array()
+		for at in cards.size():
+			levels.append(at + 1 if cards[at] != &"" else 1)
+		var got: Array = caster.with_lent(cards, levels, lent)
+		check_equal(Array(got[0] as Array[StringName]), row[1], "%s" % [row[0]])
+		check_equal((got[1] as PackedInt32Array).size(), cards.size(), "%s: a level a slot" % [row[0]])
 		for at in cards.size():
 			if cards[at] != &"":
 				check_equal((got[1] as PackedInt32Array)[(got[0] as Array).find(cards[at])], at + 1, "%s: %s keeps its level" % [row[0], cards[at]])
@@ -641,7 +581,7 @@ func test_a_caller_that_fades_away_keeps_its_circle_and_takes_a_lent_element() -
 			lent = true
 			# On open floor, so no wall holds an add off the circle.
 			boss.set_place(MIDDLE + Vector2(-90.0, 0.0))
-			boss.caster.lend(&"fire")
+			boss.caster.lend({&"fire": 0})
 	check(lent and not boss.fade.is_fading(), "it was gone and is back")
 	check_equal(_called().size(), 3, "with all its adds")
 	check(_angles(boss)[1] < 1.5, "on their circle round it: %s off" % _angles(boss)[1])
@@ -684,12 +624,6 @@ func test_a_circling_add_passes_a_prop_and_stops_at_a_wall() -> void:
 
 
 # --- All of it through a snapshot ---------------------------------------------------------
-
-func _hashes() -> Dictionary:
-	var walk := StateWalk.new()
-	walk.with_paths = false
-	return SimHash.areas(tick.state_areas(), walk)
-
 
 ## Mid-call, some still sliding, an element lent and a prop still to wake: played on, then restored and
 ## played on again, the state is the same at every tick.

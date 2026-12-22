@@ -36,8 +36,17 @@ uniform float telegraph_beat = 0.0;
 // `lanes.gd`'s `break_apart`): it splits into pieces that drift apart sideways, greys and fades.
 uniform float telegraph_break = 0.0;
 
+// A lane of a beam that goes round its caster (`lanes.gd`): 1 when it will turn toward the lane's own
+// down (clockwise on screen), -1 the other way, 0 for any other lane. Its arrowhead points that way,
+// past the lane's edge near its far end, in place of the one along the lane.
+uniform float telegraph_turn = 0.0;
+
 // The widest a lane is drawn either side (pixels; `lanes.gd` makes its sprite tall enough).
 const float LANE_MOST = 72.0;
+// How far from a lane's end the middle of its turning arrow is, and how far past the lane's edge the
+// arrow's head begins (pixels).
+const float TURN_BACK = 8.0;
+const float TURN_OUT = 1.0;
 
 // A broken lane's pieces: this many pixels long, the most a piece drifts sideways, and the most of
 // each piece that opens as a gap.
@@ -82,8 +91,18 @@ void fragment() {
 	float head = round(mix(3.0, 7.0, p));
 	float back = len - at;
 	float side = abs(y + 0.5);
-	if (back >= 0.0 && back <= head && side <= back * 0.9 + 0.5) {
-		COLOR = vec4(last ? hot : (back < 1.5 ? hi : mid), 1.0);
+	bool tip = telegraph_turn == 0.0 && back >= 0.0 && back <= head && side <= back * 0.9 + 0.5;
+	bool rim = tip && back < 1.5;
+	if (telegraph_turn != 0.0 && at >= 0.0 && back >= 0.0) {
+		// How far to the side it turns to, and how far off the arrow's middle.
+		float out_by = (y + 0.5) * sign(telegraph_turn);
+		float off = abs(back - TURN_BACK);
+		float point = lane + TURN_OUT + head - out_by;
+		tip = out_by > lane + TURN_OUT ? point >= 0.0 && off <= point * 0.9 + 0.5 : out_by >= -lane && off <= 1.0;
+		rim = tip && out_by > lane + TURN_OUT && point < 1.5;
+	}
+	if (tip) {
+		COLOR = vec4(last ? hot : (rim ? hi : mid), 1.0);
 	} else if (at < 0.0 || at > len) {
 		COLOR = vec4(0.0);
 	} else if (side == lane + 0.5 && mod(at, 3.0) < 1.0) {

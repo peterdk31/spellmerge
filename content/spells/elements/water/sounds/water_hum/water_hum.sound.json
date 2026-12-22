@@ -1,24 +1,45 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 2.0,
-	"layers": [
-		{
-			"patch": "water_wash",
-			"filter": {
-				"from": 300,
-				"to": 700,
-				"q": 1.0
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			}
-		}
-	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "Water in a beam's hum: a soft wash, opening and closing slowly."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 6.0,
+ "layers": [
+  {
+   "name": "waves",
+   "source": "surge",
+   "pitch": 150,
+   "rate": 0.8,
+   "last": 0.55,
+   "spray": 0.5,
+   "gain": -4
+  },
+  {
+   "name": "bubbles",
+   "source": "water",
+   "pitch": {
+    "from": 150,
+    "to": 800
+   },
+   "count": 62,
+   "bunch": 1,
+   "wash": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.6,
+  "mix": -13
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 40
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "Water held: it heaves in short waves that lean in, break and run back, with big slow bubbles between them. The bubbles lead: they are what is heard as water."
 }

@@ -1,55 +1,46 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 6.0,
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": 44,
-			"gain": -4,
-			"drive": 8.0
-		},
-		{
-			"source": "sine",
-			"pitch": 44.5,
-			"gain": -8
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 160,
-				"to": 420,
-				"curve": "arch",
-				"q": 1.5
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 260,
-				"to": 120,
-				"curve": "arch",
-				"q": 0.8
-			},
-			"gain": -10
-		},
-		{
-			"source": "sine",
-			"pitch": 88,
-			"gain": -9
-		},
-		{
-			"source": "sine",
-			"pitch": 132,
-			"gain": -17
-		}
-	],
-	"fx": {
-		"lowpass": 1100
-	},
-	"notes": "A hole held open: a sub drone with filtered noise rushing in, its band turning slowly (one arch over the loop, so the loop is seamless). One loop a hole; Feel plays at most the nearest two. Its 44 Hz drone is driven a little and has two upper harmonics (88 and 132 Hz, whole cycles in the loop), so the hum is felt on small speakers that cannot play 44 Hz."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 7.2,
+ "layers": [
+  {
+   "name": "round",
+   "source": "rolling",
+   "pitch": 140,
+   "turn": {
+    "from": 1.8
+   },
+   "stones": 2,
+   "grain": 26
+  },
+  {
+   "name": "weight",
+   "source": "rolling",
+   "pitch": 78,
+   "turn": {
+    "from": 3.6
+   },
+   "stones": 1,
+   "grain": 22,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 11
+ },
+ "gain": -3,
+ "notes": "A hole held open: boulders rolling round and round the rim of it, one much bigger, each heard as it comes past and dull behind the hole. All weight and turning, no note and no wind. The first small one goes round four times in the loop and the big one twice; the other small one keeps its own pace."
 }

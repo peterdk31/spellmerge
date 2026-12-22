@@ -415,7 +415,7 @@ func piece_shapes(biome: StringName) -> Dictionary:
 
 ## What keeps a map of the run `run_id` from being made from the content there is, one line each
 ## (empty when nothing does): no run of that id under `runs`, or its definition's problems
-## (`RunDefinition.biome_problems` on `run_content()` and its first biome's `piece_shapes`, as the
+## (`RunDefinition.biome_problems` on `run_content()` and its `run_shapes`, as the
 ## generator checks them). Asked before a run's start frees anything (Flow). The templates' shapes
 ## can still leave a seed's map no room (gameplay/run/biome_generator.gd), which only the run's seed
 ## tells.
@@ -426,16 +426,19 @@ func run_problems(run_id: StringName) -> PackedStringArray:
 	return definition.biome_problems(run_content(), run_shapes(definition))
 
 
-## The shapes of the templates of `definition`'s first biome (`piece_shapes`; empty with no biome):
-## what its map is made of.
+## The shapes of the templates `definition`'s maps may be made of (`piece_shapes` of every biome of
+## `RunDefinition.rooms_biomes`: its biomes', their pockets' and those they borrow rooms from; empty
+## with no biome).
 func run_shapes(definition: RunDefinition) -> Dictionary:
-	if definition == null or definition.biomes.is_empty() or definition.biomes[0] == null:
-		return {}
-	return piece_shapes(definition.biomes[0].biome)
+	var found: Dictionary = {}
+	if definition != null:
+		for biome: StringName in definition.rooms_biomes():
+			found.merge(piece_shapes(biome))
+	return found
 
 
 ## The problems with the runs (`runs`: each `RunDefinition.biome_problems` on `run_content()` and
-## its biome's shapes), each room
+## its `run_shapes`), each room
 ## kind's (`RoomKind.problems`), each room's as a run's template (`RoomBase.template_problems`) and
 ## more save flags named by the runs' rule changes than a run's start carries, one line each; empty when every run can be made from the content there is.
 func validate_runs() -> PackedStringArray:

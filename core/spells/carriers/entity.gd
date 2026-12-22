@@ -45,6 +45,19 @@ func end_actor(actor: int) -> void:
 			kit.shot_ended(tag)
 
 
+## The entities of `actor`'s spells are told to end, quietly as `end_actor`'s (their `entity_ended` is
+## then ignored).
+func clear_actor(actor: int) -> void:
+	var gone := PackedInt64Array()
+	for tag: int in _entities:
+		if SpellTag.caster_of(tag) == actor:
+			gone.append(tag)
+	end_actor(actor)
+	if kit.events != null:
+		for tag in gone:
+			kit.events.entity_end_requested.emit(actor, tag)
+
+
 ## One entity: `ai` makes it at `at` (`entity_spawn_requested`, `lifetime`
 ## seconds, or until ended for a `hold`). It counts as a live shot of `tag` until `entity_ended`,
 ## so its build stays known while it lives; its timer fires along `heading`. Returns 1 when asked for.

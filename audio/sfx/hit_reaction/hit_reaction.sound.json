@@ -1,56 +1,48 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.2,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 16
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 150,
-				"to": 60
-			},
-			"length": 0.12,
-			"drive": 1.5,
-			"gain": -6,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 2.5
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 760,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.12
-				},
-				{
-					"ratio": 2.76,
-					"gain": -8,
-					"decay": 0.07
-				}
-			],
-			"amp": {
-				"attack": 0.001
-			},
-			"gain": -10
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.1,
-			"size": 0.5
-		}
-	},
-	"gain": -4,
-	"notes": "A reaction's damage landing: a soft thump with a small, low glassy tick, so it reads as a hit apart from a shot's. It plays under the reaction's own sound, so it sits 4 dB under the family's level (gain -4)."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.22,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.05,
+  "seed": 400
+ },
+ "layers": [
+  {
+   "name": "blow",
+   "source": "impact",
+   "sharp": 0.6,
+   "dry": 0.9,
+   "size": 1.15
+  },
+  {
+   "name": "crack",
+   "source": "body",
+   "material": "stone",
+   "pitch": 210,
+   "hardness": 0.6,
+   "ring": 0.8,
+   "start": 0.012,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 65
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -8,
+ "notes": "What a reaction does to a body: a dry hit that breaks something, its crack a hair after the blow. The reaction's own sound says which it was, so this one is short and has no element in it."
 }

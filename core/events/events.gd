@@ -535,6 +535,10 @@ signal adds_requested(actor: int, adds: EnemyAdds, key: int, wave: bool)
 ## once and quietly (no death trigger, no rubble): it wakes (`EnemyAdds.At.PROPS`). Heard by feel, which
 ## fades its art out as the add rises.
 signal prop_woken(actor: int, prop: Node)
+## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
+## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
+## still to come do not. Heard by flow.
+signal adds_dismissed(actor: int, key: int)
 ## Sender: flow (boss plan OB13). The body `actor` dies with no hit and nobody's kill: an add whose
 ## caller died crumbles, or a body bursts into its pieces (`burst_requested`). Heard by combat, which
 ## takes its health and tells its death as any other (`enemy_died` with NO_PLAYER for a foe of the

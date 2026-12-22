@@ -125,6 +125,7 @@ const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
+const ThreadsScript := preload("res://gameplay/feel/threads.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -678,6 +679,8 @@ var _remnants: RemnantsScript = null
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
 var _woken: WokenPropsScript = null
+## The threads between a body and those that lend it an element or hold it (`threads.gd`).
+var _threads: ThreadsScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -1224,6 +1227,9 @@ func _ready() -> void:
 	_woken = WokenPropsScript.new()
 	_woken.name = "WokenProps"
 	add_child(_woken)
+	_threads = ThreadsScript.new()
+	_threads.name = "Threads"
+	add_child(_threads)
 	if audio == null:
 		audio = get_node_or_null("/root/Audio") as AudioScript
 	_held = HeldSoundsScript.new()
@@ -1357,6 +1363,7 @@ func _ready() -> void:
 	_tints.bind(events)
 	if _spectacle != null:
 		_spectacle.kind_air.pieces = _hearing
+		_spectacle.room_lights.pieces = _hearing
 	_mouth_symbols = MouthSymbolsScript.new()
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
@@ -1539,6 +1546,7 @@ func _ready() -> void:
 	# The moments' table (`_moment_table`): found now, once.
 	_moment_actors = get_node_or_null("/root/Actors") as ActorsScript
 	_job_beams._warm_card_looks()
+	_warm_bodies()
 	if _portal_look != null and spells is SpellRuntime:
 		_portal_look.use_shaders((spells as SpellRuntime).look_shaders(Carrier.LOOK_PORTAL))
 	# The shots' art is this machine's look, on the manager's view (perf plan T4-10f).
@@ -1782,6 +1790,10 @@ func step(real_delta: float) -> void:
 		_swallowed.step(real_delta)
 	if _woken != null:
 		_woken.step(real_delta)
+	if _threads != null:
+		_threads.registry = registry
+		var threads_table: ActorsScript = _actor_table()
+		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -1909,6 +1921,17 @@ func forget_cues() -> void:
 ## once per id, then kept: a cue allocates nothing.
 func cue_of(id: StringName) -> CueBase:
 	return _job_cues.cue_of(id)
+
+
+## Warms the shaders the enemies' and the bosses' own bodies are drawn with (`SpiritBody`), whichever
+## of the registry's have one, so no fight's first frame compiles one.
+func _warm_bodies() -> void:
+	if registry == null:
+		return
+	for folder: StringName in EnemyBase.FOLDERS:
+		for found: Resource in registry.get_all(folder):
+			if found is EnemyBase:
+				ShaderWarmupScript.want_scene((found as EnemyBase).scene)
 
 
 ## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its

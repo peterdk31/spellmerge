@@ -193,6 +193,7 @@ func combined() -> BiomeMap:
 		gated = gated and map.has_gates()
 	for biome in maps.size():
 		var map: BiomeMap = maps[biome]
+		out.biome_ids.append(map.biome)
 		for room in map.rooms():
 			out.add_room(map.room_templates[room], places[biome] + map.room_places[room], map.room_mirrors[room], map.room_kinds[room])
 			out.room_biomes.append(biome)

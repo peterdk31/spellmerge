@@ -21,7 +21,9 @@ extends Resource
 ## (gameplay/feel/ground/). Null (the hub): the baked art stays. Drawn only.
 @export var ground_shape: JSON = null
 ## The biome it is a room of (run generation RG1): a run's map of that biome may use it
-## (`MapRules.biome`). Empty: no biome's.
+## (`MapRules.biome`), and so may a biome that borrows from it (`MapRules.borrows`): there it keeps its
+## own look, and the biome it stands in gives its foes, its music and its ambience (`BIOME_META`).
+## Empty: no biome's.
 @export var biome: StringName = &""
 ## The room kinds it can host (`RoomKind` ids: `fight`, `boss`), as a template a run's map picks for
 ## a room of that kind. Empty: it is offered for no run (the hub).
@@ -57,7 +59,9 @@ extends Resource
 ## The room's light where no spell or torch lights it (Feel's spell light, docs/milestones/
 ## spell-spectacle.md, P3b): 1.0 (the default) is the room as its art is drawn, below it darker,
 ## so spells and torches read as the light in it. Only drawn while the "Dynamic lighting" setting is
-## on; at most 1.0 (light only brightens past it).
+## on; at most 1.0 (light only brightens past it). Its own part of a world: where the next room's
+## differs, the one runs softly into the other (gameplay/feel/room_lights.gd; so `shade`; `air` mixes
+## there). Not read of a walkway, which is lit as the room it is nearest.
 @export_range(0.3, 1.0, 0.05) var ambient: float = 1.0
 ## The colour of the room's dark (docs/milestones/atmosphere.md, A): where no spell or torch lights
 ## it, a pixel is its art times `ambient` times this, channel by channel, so warm light falls on a
@@ -92,6 +96,9 @@ extends Resource
 ## the room is as it was. Drawn only.
 @export var mist: RoomMist = null
 
+## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
+## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
+const BIOME_META: StringName = &"stands_in_biome"
 ## The share of the most common colour a floor's colour needs to count (a wall's is the art rule's,
 ## `ArtPixels.MIN_SHARE`): a floor is mostly one colour, its seams and highlights a few pixels in a
 ## hundred (the crypt's shadow is 7 %, its light 1.4 %).

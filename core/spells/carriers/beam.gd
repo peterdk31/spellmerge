@@ -8,12 +8,32 @@ extends Carrier
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`). Its hits go through the runtime as rays
 ## (`Spells._ray_begin`), so its cards, payloads and chains work as a shot's do; its looks read the
 ## `beam_*` getters (`CarrierBeam.of(spells)`).
+##
+## **A beam that turns** (Orbit, core/spells/orbit.gd; the owner, 2026-12-22: "Hit all it sweeps": every
+## enemy it passes over is hit, at most once every 0.15 seconds each) does not wait for its tick to hit:
+## at every step it hits what lies in the wedge it turned through since the last (`_sweep_between`), each
+## body as it comes to it and again every `SpellLimits.BEAM_TICK` while it stays on it (`_bm_recent`). The
+## wedge is walked by rays of its own, no further apart at their far end than the beam is wide, each
+## stopped by whatever stops the beam, so nothing in cover is hit. It walks them only when a body it may
+## hit is there (`_meets_body`, one look at the targets), so a turn past nobody costs a look a step. What
+## is no body (a wall's spark and `on wall`, a black hole's feed) keeps to the tick. A leg of it out of a
+## portal turns with it and does the same.
 
 
 ## Points a live beam row has room for at first: its start, RAY_SEGMENTS a leg for each target it
 ## bends to and a straight end (`_beam_path`), or the path its ray walked with a point at every
 ## turn at a wall (`_beam_keep_path`). The rows grow when one needs more (`_fit_beam_points`).
 const BEAM_POINTS_START: int = SpellLimits.BEAM_LEGS_START * SpellRuntime.ProjectilesScript.RAY_SEGMENTS + 2
+## A leg out of a portal turned with its beam when it turned no further than that, but for this
+## (radians); further, it came by another way, and swept nothing between.
+const LEG_SLACK: float = 0.01
+## How far behind what it turns round the look for bodies under a turning beam stands (`_meets_body`),
+## and the widest half turn it does so for (radians).
+const LOOK_BACK: float = 160.0
+const LOOK_BACK_TURN: float = 0.25
+## The most rays a turning beam walks in one step (`_sweep_between`): enough for one a beam's width apart
+## up to some 25 times Orbit's own speed; a faster one's lie further apart.
+const SWEEP_MOST: int = 64
 ## What `beam_elements` gives for a beam with no spell.
 const NO_ELEMENTS: Array[StringName] = []
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
@@ -72,6 +92,12 @@ var _bm_dir: PackedVector2Array = PackedVector2Array()
 ## What a live beam that circles (Orbit, `CarrierKit.orbit_sweep`) goes round: its caster's place, kept
 ## for one whose caster is a point, or gone. Such a beam's `_bm_turn` is its angle round that.
 var _bm_centre: PackedVector2Array = PackedVector2Array()
+## How fast it goes round, in radians a second (`CarrierKit.orbit_sweep`, kept from its start: asked at
+## every step), negative for a cast that turns back (`CarrierKit.orbit_way`); 0 for one that does not.
+var _bm_sweep: PackedFloat32Array = PackedFloat32Array()
+## The bodies a live beam that turns hit a moment ago (`_turns`), which it spares a while; any other
+## beam's is empty.
+var _bm_recent: Array[RecentHits] = []
 var _bm_bend: PackedVector2Array = PackedVector2Array()
 var _bm_end: PackedVector2Array = PackedVector2Array()
 var _bm_reach: PackedFloat32Array = PackedFloat32Array()
@@ -205,8 +231,9 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_centre]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_centre, _bm_sweep]:
 		column.resize(rows)
+	_fit_recent(rows)
 	_bm_zapped.resize(rows * SpellRuntime.ZAP_MEMORY)
 	_bm_zapped_at.resize(rows * SpellRuntime.ZAP_MEMORY)
 	_bm_due_body.resize(rows * SpellRuntime.ZAP_DUE)
@@ -225,6 +252,8 @@ func clear() -> void:
 	_bm_zap_hit.fill(null)
 	_bm_due_count.fill(0)
 	_bm_due_body.fill(null)
+	for recent: RecentHits in _bm_recent:
+		recent.forget()
 
 
 ## The beams of `actor` end quietly (its caster closed).
@@ -458,7 +487,8 @@ func hits_per_target(lifetime: float) -> int:
 ## trigger cast it along that shot's way, or from a fixed point; one that circles (Orbit) goes round
 ## that caster by itself instead (`_beam_circle`). A homing one bends along a curve
 ## to the nearest target in front of it. It hits what is on it at once and then every
-## `SpellLimits.BEAM_TICK` seconds; between hits it only finds how far it gets, for its look.
+## `SpellLimits.BEAM_TICK` seconds; between hits it only finds how far it gets, for its look (one that
+## circles hits what it sweeps over, at every step: the class doc).
 ## Its `blast` and `on expire` payload happen where it ends when its life is over. Returns false
 ## when it could not start (no direction). `caster` and `caster_seq` are who casts it (`Spells._caster`:
 ## the wizard, a point or a shot), `echoed` whether it is an echo's firing (half damage).
@@ -523,7 +553,9 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 			_bm_caster[at] = SpellRuntime.CASTER_POINT
 		elif not way.is_zero_approx():
 			_bm_turn[at] = DMath.angle_to(way, heading)
-	if kit.orbit_sweep(spell) != 0.0:
+	_bm_sweep[at] = kit.orbit_sweep(spell)
+	if _bm_sweep[at] != 0.0:
+		_bm_sweep[at] *= kit.orbit_way(tag)
 		# Orbit: what it goes round, starting the way it is cast. Under a fall (Skyfall) that is a point
 		# on the floor, so none of it is in the air.
 		_bm_centre[at] = kit.orbit_centre(spell, actor, origin)
@@ -542,28 +574,41 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 
 ## Runs live beam `at` on by `delta`: its life, where its caster holds it, its path and its hit.
 func _beam_step(at: int, delta: float) -> void:
+	var born: int = _bm_born[at]
+	var left: float = _bm_life[at]
 	_bm_life[at] -= delta
 	if _bm_life[at] <= 0.0:
-		_end_beam(at, true)
+		if _bm_parent[at] < 0 and _turns(at):
+			_last_turn(at, left)
+		# A hit of its last turn may have ended it already, and a payload's beam have its row.
+		if _bm_on[at] != 0 and _bm_born[at] == born:
+			_end_beam(at, true)
 		return
 	if _bm_parent[at] >= 0:
 		# A portal's leg follows its parent's gate, which the parent's walk sets.
 		_flush_walks()
+	var turns: bool = _turns(at)
+	var from: Vector2 = _bm_dir[at]
 	_beam_follow(at, delta)
 	if _bm_on[at] == 0:
+		return
+	# One that turns hits at every step it meets a body it may hit; any other, on its ticks alone.
+	var meets: bool = turns and _sweep(at, _turned(at, from, delta))
+	if _bm_on[at] == 0 or _bm_born[at] != born:
+		# A hit of its sweep ended it (and a payload's beam may have its row).
 		return
 	_beam_path(at)
 	_bm_tick[at] -= delta
 	var hit: bool = _bm_tick[at] <= 0.0
 	if hit:
 		_bm_tick[at] = maxf(_bm_tick[at] + SpellLimits.BEAM_TICK, 0.001)
-	elif _walking and _walks_along(at):
+	elif not meets and _walking and _walks_along(at):
 		_queue_walk(at)
 		return
 	_flush_walks()
 	var spell: CompiledSpell = _bm_spell[at]
 	var tag: int = _bm_tag[at]
-	_beam_cast(at, hit)
+	_beam_cast(at, hit or meets, hit)
 	if _bm_on[at] != 0 and _bm_spell[at] == spell and _bm_tag[at] == tag:
 		_open_legs(at)
 	# Every step, not only on its hits: a shot must not slip through between two ticks.
@@ -572,6 +617,125 @@ func _beam_step(at: int, delta: float) -> void:
 	# Its end pours onto the floor every step (the floor's first slice).
 	if _bm_on[at] != 0 and _bm_spell[at] == spell and _bm_tag[at] == tag:
 		kit.pass_floor(spell, tag, _bm_actor[at], _bm_end[at], _bm_end[at])
+
+
+## True when live beam `at` turns by itself and so hits what it sweeps over (the class doc, "A beam that
+## turns"): it circles, or is the leg of one that does. A leg a portal's homing bends lies on its
+## targets, not along its way, and hits on its ticks as any beam.
+func _turns(at: int) -> bool:
+	if _bm_sweep[at] == 0.0:
+		return false
+	var steer: CompiledSpell = _bm_steer[at]
+	return steer == null or steer.homing_range <= 0.0
+
+
+## How far live beam `at`, which turns, turned in the step of `delta` seconds that brought it here from
+## pointing along `from` (radians, signed), at most once round.
+func _turned(at: int, from: Vector2, delta: float) -> float:
+	var turn: float = clampf(_bm_sweep[at] * delta, -TAU, TAU)
+	if _bm_parent[at] < 0:
+		return turn
+	# A leg turns as far as its beam, one way or the other as its gates turn it.
+	var leg: float = DMath.angle_to(from, _bm_dir[at])
+	return leg if absf(leg) <= absf(turn) + LEG_SLACK else 0.0
+
+
+## Live beam `at` has turned by `turn` to where it is: it hits every body in the wedge between, but for
+## those on its line now, which its own ray hits (`_beam_cast`). True when a body it may hit is there, on
+## its line too. A hit may end the beam.
+func _sweep(at: int, turn: float) -> bool:
+	if not _meets_body(at, turn):
+		return false
+	_flush_walks()
+	_sweep_between(at, turn)
+	return true
+
+
+## The rays of `_sweep` between where live beam `at` was and where it is, in the order it turned.
+func _sweep_between(at: int, turn: float) -> void:
+	var centre: Vector2 = _turn_centre(at)
+	var reach: float = _turn_rim(at) + _bm_length[at]
+	var rays: int = mini(ceili(absf(turn) * reach / maxf(_beam_width(at) * 2.0, 1.0)), SWEEP_MOST)
+	var born: int = _bm_born[at]
+	var origin: Vector2 = _bm_origin[at]
+	var dir: Vector2 = _bm_dir[at]
+	var angle: float = DMath.angle(dir)
+	for n in range(1, rays):
+		var way: float = angle - turn * (1.0 - float(n) / float(rays))
+		_bm_dir[at] = DMath.from_angle(way)
+		_bm_origin[at] = _leg_start(_bm_gate_out[at], _bm_dir[at]) if _bm_parent[at] >= 0 else kit.orbit_start(_bm_spell[at], centre, way)
+		_beam_path(at)
+		_beam_cast(at, true, false)
+		if _bm_on[at] == 0 or _bm_born[at] != born:
+			return
+	_bm_origin[at] = origin
+	_bm_dir[at] = dir
+
+
+## What live beam `at` turns round: what it circles, or its gate for a leg out of a portal.
+func _turn_centre(at: int) -> Vector2:
+	return kit.projectiles.gate_position(_bm_gate_out[at]) if _bm_parent[at] >= 0 else _bm_centre[at]
+
+
+## How far from there it starts, where no wall is nearer (one cuts it short at some angles alone).
+func _turn_rim(at: int) -> float:
+	return kit.projectiles.gate_radius(_bm_gate_out[at]) + 1.0 if _bm_parent[at] >= 0 else _bm_spell[at].orbit_radius
+
+
+## True when a body live beam `at` has not hit a moment ago may touch the wedge it turned through by
+## `turn`, or its line now, whatever stands between (the rays find that out): one look at the targets
+## (`Projectiles.sweep`), from what it turns round. A beam that waves or turns at walls leaves its
+## wedge: it looks all round, as far as its path is long.
+func _meets_body(at: int, turn: float) -> bool:
+	var spell: CompiledSpell = _bm_spell[at]
+	var width: float = _beam_width(at)
+	var centre: Vector2 = _turn_centre(at)
+	var near: float = centre.distance_to(_bm_origin[at])
+	var far: float = maxf(near, _turn_rim(at)) + _bm_length[at]
+	var half: float = PI
+	var inner: float = 0.0
+	var middle: Vector2 = _bm_dir[at]
+	var bounces: bool = kit.bounces(spell) > 0
+	var back: float = 0.0
+	if near > width * 2.0 and not bounces and spell.behaviour(ModifierBase.Behaviour.SPIRAL) <= 0.0:
+		var side: float = absf(turn) * 0.5
+		middle = DMath.rotated(middle, -turn * 0.5)
+		if side <= LOOK_BACK_TURN:
+			# From behind: seen from the centre its width is widest where it starts, and as an angle would
+			# take in far more than it at its far end. At `r` out the wedge is `r * side` and its width off
+			# its middle, at most, and `0.96 r` less its width along it, at least; widest seen at an end.
+			back = LOOK_BACK
+			half = maxf((width + near * side) / (back + near * 0.96 - width), (width + far * side) / (back + far * 0.96 - width))
+			inner = back + near * 0.96 - width
+			centre -= middle * back
+		else:
+			half = minf(side + DMath.asin(width / near), PI)
+			inner = near - width
+	# The body it is cast from is spared, unless it may come back to it off a wall.
+	var source: Node = _bm_source[at] if not bounces and is_instance_valid(_bm_source[at]) else null
+	var found: int = kit.projectiles.sweep(_bm_actor[at], centre, middle, 1, -half, half, back + far + width, SpellRuntime.HITS, source, false, inner)
+	var recent: RecentHits = _bm_recent[at]
+	recent.now = kit.clock()
+	for n in found:
+		if not recent.spares(kit.projectiles.key_of(kit.projectiles.sweep_nodes[n])):
+			return true
+	return false
+
+
+## Live beam `at`, which turns, is over with `left` seconds of its life to go when its last step began:
+## it turns for those and hits what it meets, so it goes as far round as its life is long.
+func _last_turn(at: int, left: float) -> void:
+	var from: Vector2 = _bm_dir[at]
+	_beam_follow(at, left)
+	if _bm_on[at] == 0:
+		return
+	var born: int = _bm_born[at]
+	var meets: bool = _sweep(at, _turned(at, from, left))
+	if _bm_on[at] == 0 or _bm_born[at] != born:
+		return
+	_flush_walks()
+	_beam_path(at)
+	_beam_cast(at, meets, false)
 
 
 ## True when live beam `at`, between its hits, may walk its ray with the others (`_flush_walks`): its
@@ -645,9 +809,8 @@ func _beam_follow(at: int, delta: float) -> void:
 	if _bm_parent[at] >= 0:
 		_leg_follow(at)
 		return
-	var sweep: float = kit.orbit_sweep(_bm_spell[at])
-	if sweep != 0.0:
-		_beam_circle(at, sweep * delta)
+	if _bm_sweep[at] != 0.0:
+		_beam_circle(at, _bm_sweep[at] * delta)
 		return
 	var caster: int = _bm_caster[at]
 	var holder: int = SpellRuntime.body_of(caster, _bm_actor[at])
@@ -850,8 +1013,9 @@ func _picked_before(at: int, leg: int) -> bool:
 
 
 ## Live beam `at` along its curve: with `hit`, its hits, payloads and chain jumps (sent as a
-## ray, `_ray_begin`, that `_on_hit` reads); without, only how far it gets.
-func _beam_cast(at: int, hit: bool) -> void:
+## ray, `_ray_begin`, that `_on_hit` reads); without, only how far it gets. With `ticks` false it is no
+## tick of the beam's (one that turns, between them): it hits bodies, and nothing else hears of it.
+func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 	var spell: CompiledSpell = _bm_spell[at]
 	var tag: int = _bm_tag[at]
 	var actor: int = _bm_actor[at]
@@ -885,6 +1049,12 @@ func _beam_cast(at: int, hit: bool) -> void:
 	kit.projectiles.ray_gates = true
 	kit.projectiles.ray_wells = true
 	kit.projectiles.ray_air = _air(at)
+	if _turns(at):
+		var recent: RecentHits = _bm_recent[at]
+		recent.now = kit.clock()
+		recent.wait = SpellLimits.BEAM_TICK
+		kit.projectiles.ray_recent = recent
+		kit.projectiles.ray_quiet = not ticks
 	var got: float = kit.projectiles.ray_points(actor, _bm_points, at * _bm_stride, _bm_count[at], _bm_length[at], spell.pierce, SpellRuntime.HITS, tag, width, source, true, bounces, steer, ghost)
 	var well: int = kit.projectiles.ray_well
 	var gate: int = kit.projectiles.ray_gate
@@ -897,7 +1067,7 @@ func _beam_cast(at: int, hit: bool) -> void:
 	var took: HitProfile = ray.hit
 	kit.ray_end()
 	# A tick that ended at a core feeds its hole (H5, H6), with what it hit with.
-	if well >= 0:
+	if well >= 0 and ticks:
 		var fed_by: HitProfile = took if took != null else kit.shot_hit(tag, -1)
 		if fed_by != null:
 			kit.projectiles.feed_well(well, fed_by.damage * SpellLimits.HOLE_BEAM_FEED)
@@ -910,7 +1080,8 @@ func _beam_cast(at: int, hit: bool) -> void:
 		_bm_reach[at] = got
 		_bm_tip[at] = tip
 		_bm_tip_dir[at] = tip_dir
-		_bm_hit_at[at] = kit.clock()
+		if ticks:
+			_bm_hit_at[at] = kit.clock()
 		_bm_gate[at] = gate
 		_bm_gate_heading[at] = gate_heading
 		_bm_gate_left[at] = gate_left
@@ -993,6 +1164,7 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 	_bm_caster[at] = SpellRuntime.CASTER_POINT
 	_bm_caster_seq[at] = 0
 	_bm_turn[at] = 0.0
+	_bm_sweep[at] = _bm_sweep[parent]
 	_bm_reach[at] = 0.0
 	_bm_hit_at[at] = kit.clock()
 	_bm_gate[at] = -1
@@ -1030,10 +1202,15 @@ func _leg_follow(at: int) -> void:
 	if way.is_zero_approx():
 		way = kit.projectiles.gate_face(out)
 	way = way.normalized()
-	var centre: Vector2 = kit.projectiles.gate_position(out)
-	_bm_origin[at] = kit.projectiles.grid().clip_to_walls(centre, centre + way * (kit.projectiles.gate_radius(out) + 1.0))
+	_bm_origin[at] = _leg_start(out, way)
 	_bm_dir[at] = way
 	_bm_length[at] = _bm_gate_left[parent]
+
+
+## Where a leg out of gate `out` going `way` starts: at its rim, short of a wall between.
+func _leg_start(out: int, way: Vector2) -> Vector2:
+	var centre: Vector2 = kit.projectiles.gate_position(out)
+	return kit.projectiles.grid().clip_to_walls(centre, centre + way * (kit.projectiles.gate_radius(out) + 1.0))
 
 
 ## Live beam `at` follows the path its last ray walked (`Projectiles.ray_path`), so a beam that
@@ -1137,6 +1314,7 @@ func _end_beam(at: int, finished: bool) -> void:
 	_bm_hit[at] = null
 	_bm_zap_hit[at] = null
 	_drop_zaps(at)
+	_bm_recent[at].forget()
 	var tip: Vector2 = _bm_tip[at]
 	if finished and spell != null and _bm_reach[at] > 0.0 and tip.is_finite():
 		kit.land(spell, tag, actor, tip)
@@ -1164,6 +1342,8 @@ func _grow_beams() -> void:
 	_bm_ring_centre.resize(size)
 	_bm_ring.resize(size)
 	_bm_centre.resize(size)
+	_bm_sweep.resize(size)
+	_fit_recent(size)
 	_bm_count.resize(size)
 	_bm_chain.resize(size)
 	_bm_prev.resize(size)
@@ -1205,6 +1385,12 @@ func _fit_beam_points(count: int) -> void:
 			points[row * stride + n] = _bm_points[row * _bm_stride + n]
 	_bm_points = points
 	_bm_stride = stride
+
+
+## Each of `rows` live beam rows has its own list of the bodies it hit a moment ago.
+func _fit_recent(rows: int) -> void:
+	while _bm_recent.size() < rows:
+		_bm_recent.append(RecentHits.new())
 
 
 ## Every live beam row has room for `legs` homing legs (laid out again, wider, when it has not).

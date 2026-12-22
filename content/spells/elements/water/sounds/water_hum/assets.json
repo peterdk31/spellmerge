@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hum/water_hum.sound.json",
-			"recipe_hash": "sha256:1749aabd2ce67a82a0b2df95e04ceba1dd3c623572aef92dbd3049f0fa084f94",
-			"audio_hash": "sha256:8f56a985433bd85b5cf2fc9c6dd701ef098f313f3ee0c11bb25c3d9b1df5a7bc",
-			"loudness": -24.0,
-			"peak": -10.9
+			"recipe_hash": "sha256:c49cdd6e80df0ad4d86a361893375aaf75c48e15b8dd359b388705af3b1d06bb",
+			"audio_hash": "sha256:ea9283714d96eded5e5a9a40b1d8eac595fb8d1021484e133daea3da0499a2fc",
+			"loudness": -28.0,
+			"peak": -13.6
 		}
 	]
 }

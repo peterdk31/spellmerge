@@ -34,6 +34,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `materials.py`, `rooms.py`, `instruments.py` | the materials, the rooms, the instruments' keys: data |
 | `struck.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
+| `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |

@@ -83,6 +83,8 @@ var _gaze: Vector2 = Vector2.ZERO
 ## The shaders told (its own, then an echo's each), and the echoes.
 var _lit: Array[ShaderMaterial] = []
 var _echo: Array[Sprite2D] = []
+## Whether each of them shows (kept here: a step never reads a node's `visible`).
+var _echo_on: Array[bool] = []
 var _pieces: Array[BodyPart] = []
 ## Where it was, a place each `echo_every` seconds, the last first; the seconds since the last.
 var _been: PackedVector2Array = PackedVector2Array()
@@ -150,6 +152,7 @@ func _set_up(time: float) -> void:
 		# Under its pieces: the oldest at the back.
 		move_child(echo, 0)
 		_echo.append(echo)
+		_echo_on.append(false)
 
 
 func _ease(body: BodyPose, delta: float) -> void:
@@ -169,7 +172,7 @@ func _tell(body: BodyPose) -> void:
 	var casting_new: bool = casting != _told_casting
 	for at in _lit.size():
 		var shade: ShaderMaterial = _lit[at]
-		if at > 0 and not _echo[at - 1].visible:
+		if at > 0 and not _echo_on[at - 1]:
 			continue
 		shade.set_shader_parameter(&"clock", body.time)
 		shade.set_shader_parameter(&"trail", _trail)
@@ -208,9 +211,11 @@ func _show_echoes(here: Vector2, delta: float) -> void:
 		var echo: Sprite2D = _echo[i]
 		var at: Vector2 = _been[i].lerp(_been[i + 1], 1.0 - into)
 		var shown: float = clampf(at.distance_to(here) / ECHO_WHOLE, 0.0, 1.0) * (1.0 - _ghost) * (1.0 - away)
-		if (shown > 0.02) != echo.visible:
-			echo.visible = shown > 0.02
-		if echo.visible:
+		var on: bool = shown > 0.02
+		if on != _echo_on[i]:
+			_echo_on[i] = on
+			echo.visible = on
+		if on:
 			echo.global_position = at
 			_lit[i + 1].set_shader_parameter(&"echo", 1.0 - shown * (1.0 - float(i + 1) / float(_echo.size() + 1)))
 
@@ -220,6 +225,11 @@ func looks() -> Vector4:
 	return Vector4(_wind, _beam, _ghost, _hurt)
 
 
-## Its afterimages (for tests).
+## Whether its afterimage `at` shows.
+func echo_shows(at: int) -> bool:
+	return _echo_on[at]
+
+
+## Its afterimages, shown or not (`echo_shows`).
 func echo_sprites() -> Array[Sprite2D]:
 	return _echo

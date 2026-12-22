@@ -483,6 +483,12 @@ func end_actor(_actor: int) -> void:
 	pass
 
 
+## True while a cast of `actor`'s of it works from the hand that made it (a beam, a swing), so its caster
+## is still at it; false for what leaves the hand as it is cast.
+func in_hand(_actor: int) -> bool:
+	return false
+
+
 ## Every row of it gone at once, quietly (`Spells.clear`).
 func clear() -> void:
 	pass

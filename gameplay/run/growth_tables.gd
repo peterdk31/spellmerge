@@ -74,21 +74,21 @@ func shapes_of(id: StringName) -> Array[PieceShape]:
 
 
 ## Every room template of the biome a pocket may take (two sockets or more, hosting a kind that is
-## no dead end), by how two of its sockets stand apart in each mirroring: `pockets`, keyed by (the
+## no dead end, one it stands for in this biome: `MapRules.rooms_from`), by how two of its sockets stand apart in each mirroring: `pockets`, keyed by (the
 ## second's place less the first's, the first's facing, the second's), each [its id, the first
 ## socket's place in it, its size]; `pocket_reach`, the farthest two sockets stand apart.
 func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
 	for rule: KindRule in look.lines():
 		lines_by_kind[rule.kind] = rule
 	for room: RoomBase in content.rooms:
-		if room.biome != rules.biome or room.walkway or not shapes.has(room.id):
+		if room.walkway or not shapes.has(room.id):
 			continue
 		var opens: bool = false
 		for kind: StringName in room.kinds:
 			var line: KindRule = lines_by_kind.get(kind) as KindRule
-			if line != null and not (line.dead_end or line.stands_deepest()) and kind != rules.start_kind:
+			if line != null and not (line.dead_end or line.stands_deepest()) and kind != rules.start_kind and look.templates(kind, 2).has(room):
 				opens = true
-		if not opens or (shapes[room.id] as PieceShape).sockets() < 2:
+		if not opens:
 			continue
 		for mirror: int in PieceShape.MIRRORINGS:
 			var shape: PieceShape = BiomeGenerator.mirrored_shape(room.id, mirror, shapes, mirrored)

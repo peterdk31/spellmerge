@@ -335,6 +335,21 @@ func test_a_falling_body_s_shadow_shrinks_and_props_have_none() -> void:
 	check(shadows.multimesh.buffer[14] < radius, "smaller as it falls")
 
 
+func test_a_body_planted_in_the_ground_casts_none() -> void:
+	# A Fallen Staff (graveyard GY7) stands in its own earth: no shadow shows under it.
+	var data: EnemyBase = load("res://content/enemies/fallen_fire/fallen_fire.tres")
+	var body := data.scene.instantiate() as Actor
+	body.data = data
+	_world.add(body, Vector2(100.0, 100.0))
+	_walker(Vector2(200.0, 100.0))
+	var shadows := _shadows()
+	_shade_frames(shadows, _rows([]), 2)
+	check_equal(shadows.count, 1, "only the body that walks casts one")
+	shadows.asks_every_frame = true
+	_shade_frames(shadows, _rows([]), 2)
+	check_equal(shadows.count, 1, "asked every frame too")
+
+
 func test_it_takes_the_drawn_shadows_place() -> void:
 	var drawn := Node2D.new()
 	drawn.add_to_group(LightSpot.DRAWN_SHADOW)

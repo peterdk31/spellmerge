@@ -57,6 +57,8 @@ var now: PackedVector2Array = PackedVector2Array()
 var at: PackedVector2Array = PackedVector2Array()
 var node_ids: PackedInt64Array = PackedInt64Array()
 var written: PackedVector2Array = PackedVector2Array()
+## By id: how many pixels lower than its drawn place its canvas item is put (`sort_lower`).
+var lower: PackedFloat32Array = PackedFloat32Array()
 ## Each body drawn at its last tick until the next turn (`hold`).
 var holding: bool = false
 ## The ids the last follow drew (its own copy, grown, never shrunk) and how many: what `put` puts.
@@ -73,6 +75,7 @@ func _init() -> void:
 	node_ids.resize(Table.ACTORS)
 	written.resize(Table.ACTORS)
 	written.fill(Vector2.INF)
+	lower.resize(Table.ACTORS)
 
 
 ## The tick's close: for the first `count` of `ids` (open ids of `view`), the last place becomes the
@@ -87,6 +90,8 @@ func turn(view: ActorsView, ids: PackedInt32Array, count: int) -> void:
 		var place: Vector2 = places[id]
 		if node_ids[id] != nodes[id] or now[id].distance_squared_to(place) > snap * snap:
 			was[id] = place
+			if node_ids[id] != nodes[id]:
+				lower[id] = 0.0
 			node_ids[id] = nodes[id]
 			written[id] = Vector2.INF
 		else:
@@ -104,6 +109,15 @@ func hold() -> void:
 	holding = true
 
 
+## The body of `id` is sorted among the world's bodies (its y-sort) as if it stood `by` pixels lower,
+## until told otherwise: its canvas item is put that much lower than it is drawn. Whoever asks draws its
+## parts that much higher, so it looks no different (a body floating over a prop, `LeapLook`).
+func sort_lower(id: int, by: float) -> void:
+	if lower[id] != by:
+		lower[id] = by
+		written[id] = Vector2.INF
+
+
 ## A drawn frame: for the first `count` of `ids` (open ids of `view`), the place drawn at `fraction`
 ## (0: the previous tick's, 1: the last; 1 while held or `between` is off). A body not turned for its
 ## node, or whose row moved since its turn, snaps to its row. `put` puts their canvas items there.
@@ -118,6 +132,9 @@ func follow(view: ActorsView, ids: PackedInt32Array, count: int, fraction: float
 		var id: int = ids[i]
 		var place: Vector2 = places[id]
 		if node_ids[id] != nodes[id] or now[id] != place:
+			if node_ids[id] != nodes[id]:
+				# Another body at the id: nothing told of the last one holds for it.
+				lower[id] = 0.0
 			was[id] = place
 			now[id] = place
 			node_ids[id] = nodes[id]
@@ -134,7 +151,7 @@ func put(view: ActorsView) -> void:
 	for i in _followed_count:
 		var id: int = _followed[i]
 		var drawn: Vector2 = at[id]
-		if drawn == written[id] and was[id] == now[id]:
+		if drawn == written[id] and was[id] == now[id] and lower[id] == 0.0:
 			continue
 		var body := instance_from_id(nodes[id]) as Node2D
 		if body == null or not body.is_inside_tree():
@@ -145,6 +162,7 @@ func put(view: ActorsView) -> void:
 		var xf: Transform2D = body.transform
 		var parent := body.get_parent() as CanvasItem
 		xf.origin = parent.get_global_transform().affine_inverse() * drawn if parent != null else drawn
+		xf.origin.y += lower[id]
 		RenderingServer.canvas_item_set_transform(body.get_canvas_item(), xf)
 
 

@@ -63,7 +63,7 @@ func act(brain: AIBrain) -> void:
 		# Beside it: stand (a point where it is, so a bot that presses on does not walk off).
 		brain.plan_move = AIBrain.Move.POINT
 		brain.plan_point = from
-	elif brain.actor.projectiles != null and not AISight.walk_clear(brain.actor.projectiles, from, to):
+	elif brain.actor.projectiles != null and not AISight.walk_clear(brain.actor.projectiles, from, to, brain.actor.hovers()):
 		brain.walk_round(to)
 	else:
 		brain.plan_move = AIBrain.Move.POINT

@@ -197,6 +197,7 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
@@ -662,6 +663,8 @@ var _fall_motes: Callable = Callable()
 ## The look of an enemy spawning (enemy spawning EA2: a mark on the floor, then the body rising out of
 ## it), drawn from the bodies' state; a node at the floor marks' z, under the bodies (made in `_ready`).
 var _spawn_look: SpawnLook = null
+## Bodies that fade out and in again elsewhere (`fade_look.gd`).
+var _fade_look: FadeLookScript = null
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
 var party_camera: PartyCameraScript = PartyCameraScript.new()
 ## The telegraph lanes of casts winding up (`lane` cue parts; docs/milestones/cast-timing.md, T6b).
@@ -1186,6 +1189,12 @@ func _ready() -> void:
 	_spawn_look.play_cue = _job_cues._play_spawn_cue
 	_spawn_look.style_of = _job_cues._spawn_style
 	add_child(_spawn_look)
+	# A fading body's glow lies there too (graveyard GY13).
+	_fade_look = FadeLookScript.new()
+	_fade_look.name = "FadeLook"
+	_fade_look.z_index = MARK_Z
+	_fade_look.play_cue = _job_cues._play_fade_cue
+	add_child(_fade_look)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
 	# Over the shots and every flash, so a shot's telegraph is never hidden.
@@ -1341,6 +1350,7 @@ func _ready() -> void:
 	_tints.bind(events)
 	if _spectacle != null:
 		_spectacle.kind_air.pieces = _hearing
+		_spectacle.room_lights.pieces = _hearing
 	_mouth_symbols = MouthSymbolsScript.new()
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
@@ -1706,7 +1716,9 @@ func step(real_delta: float) -> void:
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
-	_leap_look.step(_actor_table(), _near_bodies)
+	_leap_look.step(_actor_table(), _near_bodies, real_delta)
+	if _fade_look != null:
+		_fade_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

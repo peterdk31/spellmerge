@@ -50,7 +50,7 @@ func act(brain: AIBrain) -> void:
 		return
 	var spot: Vector2 = Actor.place_of(by) + brain.ward_spot
 	var from: Vector2 = brain.actor.place()
-	if brain.actor.projectiles != null and not AISight.walk_clear(brain.actor.projectiles, from, spot):
+	if brain.actor.projectiles != null and not AISight.walk_clear(brain.actor.projectiles, from, spot, brain.actor.hovers()):
 		brain.walk_round(spot)
 		return
 	brain.plan_move = AIBrain.Move.POINT

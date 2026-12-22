@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_base")
 id = &"mourner_cloak"
+sound = &"mourner_cloak"

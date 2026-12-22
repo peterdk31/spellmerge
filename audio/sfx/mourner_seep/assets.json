@@ -8,8 +8,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_seep/mourner_seep.sound.json",
-			"recipe_hash": "sha256:018d855f3ef1738cafbcde271f480b18a9f4221392799389755726c028b7c2da",
-			"audio_hash": "sha256:47086247b9102f6d39c8a942e457c4f831f2cc9b110f7b3d8304dbf43e1e466a",
+			"recipe_hash": "sha256:f58c8b5d9f810496c182db4698f8f3a65c49db5d4023533f9a8f61a494208416",
+			"audio_hash": "sha256:be66e8fe71d09f5e8f5407194068092f0052c1903d695220634b2dc310d92ab9",
 			"loudness": -20.5,
 			"peak": -3.9
 		},
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_seep/mourner_seep.sound.json",
-			"recipe_hash": "sha256:018d855f3ef1738cafbcde271f480b18a9f4221392799389755726c028b7c2da",
-			"audio_hash": "sha256:9d8dd2ef5d58899716ecaf1bb5641c1e4a56d976035f4e5f7372bec795ee7a6f",
+			"recipe_hash": "sha256:f58c8b5d9f810496c182db4698f8f3a65c49db5d4023533f9a8f61a494208416",
+			"audio_hash": "sha256:47327992df8720c4a58b0a43765aed6b21e879e5622fbbd3ad10d3ac6ff6c12a",
 			"loudness": -20.5,
 			"peak": -4.0
 		},
@@ -34,8 +34,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_seep/mourner_seep.sound.json",
-			"recipe_hash": "sha256:018d855f3ef1738cafbcde271f480b18a9f4221392799389755726c028b7c2da",
-			"audio_hash": "sha256:fcca09b7fcc68b95c86cd7c2ef96598363870c46ec27f2be84b2f2a347ec7e40",
+			"recipe_hash": "sha256:f58c8b5d9f810496c182db4698f8f3a65c49db5d4023533f9a8f61a494208416",
+			"audio_hash": "sha256:4e6ff188eef06736e399471f06e1d7c43dad94a930eea9a472a67c297faaccf7",
 			"loudness": -20.5,
 			"peak": -3.4
 		}

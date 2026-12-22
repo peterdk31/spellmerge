@@ -1,100 +1,143 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 2.0,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 63
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 22,
-				"to": 50
-			},
-			"filter": {
-				"type": "band",
-				"from": 800,
-				"q": 2.0
-			},
-			"length": 0.85,
-			"drive": 1.5,
-			"amp": {
-				"shape": "swell",
-				"power": 1.2,
-				"attack": 0.05
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 20,
-				"to": 34
-			},
-			"filter": {
-				"type": "band",
-				"from": 450,
-				"q": 2.5
-			},
-			"length": 0.85,
-			"amp": {
-				"shape": "swell",
-				"power": 1.0,
-				"attack": 0.05
-			},
-			"gain": -8
-		},
-		{
-			"patch": "fire_roar",
-			"filter": {
-				"from": 220,
-				"to": 900,
-				"curve": "arch",
-				"q": 1.0
-			},
-			"start": 0.72,
-			"length": 1.28,
-			"amp": {
-				"attack": 0.12,
-				"shape": "perc",
-				"power": 1.1
-			}
-		},
-		{
-			"patch": "fire_crackle",
-			"start": 0.8,
-			"length": 1.2,
-			"gain": -4
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 75,
-				"to": 38
-			},
-			"start": 0.72,
-			"length": 0.6,
-			"drive": 2.0,
-			"amp": {
-				"attack": 0.03,
-				"shape": "perc",
-				"power": 1.8
-			},
-			"gain": -5
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.4
-		},
-		"lowpass": 2400
-	},
-	"notes": "The broom catching fire as its second phase starts: its straw rattles faster and faster, then bursts into a roaring whoosh of flame with crackles running on."
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.04,
+  "seed": 614
+ },
+ "layers": [
+  {
+   "name": "wood",
+   "source": "crackle",
+   "rate": [
+    [
+     0,
+     6.0
+    ],
+    [
+     0.15,
+     14.9
+    ],
+    [
+     0.28,
+     37.1
+    ],
+    [
+     0.41,
+     72.7
+    ],
+    [
+     0.42,
+     112.0
+    ],
+    [
+     0.5,
+     73.9
+    ],
+    [
+     0.58,
+     50.5
+    ],
+    [
+     0.7,
+     31.1
+    ],
+    [
+     0.85,
+     20.0
+    ],
+    [
+     1.1,
+     13.6
+    ],
+    [
+     1.6,
+     10.5
+    ],
+    [
+     2.8,
+     8.6
+    ]
+   ],
+   "snaps": [
+    [
+     0.42,
+     1.0
+    ],
+    [
+     0.427,
+     0.9
+    ],
+    [
+     0.442,
+     0.8
+    ],
+    [
+     0.47,
+     0.7
+    ],
+    [
+     0.53,
+     0.6
+    ],
+    [
+     0.62,
+     0.5
+    ]
+   ],
+   "deep": 1.7
+  },
+  {
+   "name": "flame",
+   "source": "flame",
+   "gain": -16.5,
+   "env": {
+    "points": [
+     [
+      0,
+      0.436
+     ],
+     [
+      0.42,
+      0.748
+     ],
+     [
+      0.43,
+      1.0
+     ],
+     [
+      0.7,
+      0.866
+     ],
+     [
+      1.1,
+      0.714
+     ],
+     [
+      1.8,
+      0.616
+     ],
+     [
+      2.8,
+      0.574
+     ]
+    ]
+   }
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "limit": 13
+ },
+ "notes": "The Old Broom's head catching fire: a campfire's crackle quickens for a moment, then the whole head goes up in one dense run of breaks and burns down to a few. No burst of air, only a little more flame than a campfire has. The owner chose it as a fireball (2026-12-22). 5 dB under its family: its breaks stand far over its level.",
+ "gain": -5
 }

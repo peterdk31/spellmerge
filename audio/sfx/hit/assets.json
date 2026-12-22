@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit/hit.sound.json",
-			"recipe_hash": "sha256:9793e2ddb23ef0e228399b35814aa086379fecf0a673907fa033ed975c693683",
-			"audio_hash": "sha256:5becdb19f473ac7f26a46c9d127138a6b0721d38604475b9c1d9f9dc38a1b73a",
-			"loudness": -34.5,
-			"peak": -12.3
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:5d4461a9ca05f6dc7d8131436b2c2d2fab0188556375412f9833d7233e217eeb",
+			"loudness": -37.0,
+			"peak": -15.4
 		},
 		{
 			"path": "audio/sfx/hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit/hit.sound.json",
-			"recipe_hash": "sha256:9793e2ddb23ef0e228399b35814aa086379fecf0a673907fa033ed975c693683",
-			"audio_hash": "sha256:f30d69c59aca498edf61cd077e6a590a3c92bf8e1164abe022db25815fbfb779",
-			"loudness": -33.3,
-			"peak": -11.6
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:8d17bc1863300a138b4069c0fefd097d2d6db52864f9f3432c4832e512d3dbcb",
+			"loudness": -37.0,
+			"peak": -15.6
 		},
 		{
 			"path": "audio/sfx/hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit/hit.sound.json",
-			"recipe_hash": "sha256:9793e2ddb23ef0e228399b35814aa086379fecf0a673907fa033ed975c693683",
-			"audio_hash": "sha256:2602c5c4d887f72ebf624d6642d0682f2618c322d80af9c93245fe99c1034449",
-			"loudness": -34.1,
-			"peak": -12.7
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:438b5985329fa5e319db3e13a1add6a14a06873f62c865bf465fd4784c02d2d8",
+			"loudness": -37.0,
+			"peak": -17.2
 		},
 		{
 			"path": "audio/sfx/hit/variants/4.ogg",
@@ -45,12 +45,38 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit/hit.sound.json",
-			"recipe_hash": "sha256:9793e2ddb23ef0e228399b35814aa086379fecf0a673907fa033ed975c693683",
-			"audio_hash": "sha256:2f146b4b059d2def12024c66941d54efab4d14d55193a83c69992ad99f182d4c",
-			"loudness": -34.1,
-			"peak": -10.1
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:e89bd77dcdbaa0d041bce1db1ba0a3357a50b1f2633dc16f92771d785f5341b8",
+			"loudness": -37.0,
+			"peak": -14.6
+		},
+		{
+			"path": "audio/sfx/hit/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/hit/hit.sound.json",
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:7779223d82140bd0bc1f5981d0f0f97ad63f41bfe7b1210e2982697253f0f07c",
+			"loudness": -37.0,
+			"peak": -15.2
+		},
+		{
+			"path": "audio/sfx/hit/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/hit/hit.sound.json",
+			"recipe_hash": "sha256:f64de8784baf579328c7b13a81ea0be0ee7629ed28b2aab1fa2fc4e682d613e7",
+			"audio_hash": "sha256:e01e2b533709c86941a078bffac1525915fd68987bbd3607c10f56423ca854f9",
+			"loudness": -37.0,
+			"peak": -15.8
 		}
 	]
 }

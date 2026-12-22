@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, drums,
-bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
-(the strings and singers have modules of their own: cello.py, strings.py, choir.py, crowd.py).
+"""Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, plucked
+strings, drums, bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
+(the strings, the blown and the singers have modules of their own: cello.py, strings.py, trembling.py, blown.py, choir.py, crowd.py).
 
 A phrase is played by every player of the section on their own: their own tuning, their own moment to
 move, a breath that is never quite still. A player's lips make one bright wave whose pitch follows the
@@ -20,7 +20,7 @@ from typing import Iterator
 
 import numpy as np
 
-from acoustic import cello, choir, crowd, dsp, paint, strings, struck
+from acoustic import blown, cello, choir, crowd, dsp, hands, paint, strings, struck, trembling
 from acoustic.dsp import RATE, Buffer
 from acoustic.hands import ease, steps
 from acoustic.lines import Note
@@ -301,7 +301,30 @@ def hide(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
     return dsp.ends(out, 0.0004)
 
 
-STRUCK = {"piano": piano, "harp": harp, "drum": drum, "hide": hide, "bell": bell, "cymbal": cymbal, "crowd": crowd.crowd}
+def pluck(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
+    """A section plucking its strings with a fingertip: a soft round start, the wood answering, and soon gone."""
+    count, f0 = spec["players"], note.hz
+    points, own = strings.BODIES[spec["body"]]
+    t60 = float(np.clip(1.5 * (110.0 / f0) ** 0.6, 0.25, 2.2)) * spec["ring"]
+    n = dsp.size_of(t60 + 0.15)
+    out = np.zeros((n, 2))
+    for p in range(count):
+        hz = f0 * 2.0 ** (float(r.normal(0.0, spec["detune"])) / 1200.0)
+        h = np.arange(1, int(min(36, 6500.0 / hz)) + 1)
+        flesh = 0.0014 * (1.25 - 0.5 * note.level)
+        levels = np.abs(np.sin(np.pi * h * float(r.uniform(0.17, 0.24)))) / h * struck.touch(hz * h, flesh)
+        falls = t60 * (1.0 + 0.45 * (h - 1)) ** -1.1 * r.uniform(0.85, 1.15, len(h))
+        x = struck.ring(n, hz * h * np.sqrt(1.0 + 0.00006 * h * h), levels, falls, np.zeros(len(h)), 0.012 * note.level, 0.05)
+        k = min(n, dsp.size_of(0.04))
+        x[:k] += dsp.equalise(dsp.white(k, r) * np.exp(-np.arange(k) / (0.004 * RATE)), [{"type": "low", "hz": 900.0}]) * 0.18 * float(np.abs(x).max())
+        x = dsp.convolve(x, hands.wood(points, f"{spec['body']} {p % 4}", own=own))
+        late = int(abs(float(r.normal(0.0, 0.009))) * RATE) if p else 0
+        x = np.concatenate([np.zeros(late), x])[:n]
+        out += pan(x, ((p + 0.5) / count * 2.0 - 1.0) * spec["width"] if count > 1 else 0.0) / math.sqrt(count)
+    return dsp.ends(out, 0.001) * note.level ** 1.3
+
+
+STRUCK = {"pluck": pluck, "piano": piano, "harp": harp, "drum": drum, "hide": hide, "bell": bell, "cymbal": cymbal, "crowd": crowd.crowd}
 STEADY = ("cymbal", "crowd")  # these do not strike, so they are never early or late
 REST = 1.5  # seconds of rest a line is cut at, for the players who play a whole stretch at once
 
@@ -340,6 +363,20 @@ def _rolled(note: Note, r: np.random.RandomState) -> list[Note]:
 def _bowed(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
     out = np.zeros((n, 2))
     for start, part in strings.strings(notes, name, spec):
+        place_round(out, part, int(start * RATE))
+    return out
+
+
+def _trembling(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    out = np.zeros((n, 2))
+    for start, part in trembling.trembling(notes, name, spec):
+        place_round(out, part, int(start * RATE))
+    return out
+
+
+def _winded(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    out = np.zeros((n, 2))
+    for start, part in blown.blown(notes, name, spec):
         place_round(out, part, int(start * RATE))
     return out
 
@@ -383,7 +420,7 @@ def _struck(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
 
 
 # How each instrument plays a line (pieces.py follows a recipe's own rows only, here and in STRUCK).
-PLAYERS = {"brass": section, "strings": _bowed, "cello": _solo, "choir": _sung, "piano": _struck, "harp": _struck, "drum": _struck,
+PLAYERS = {"blown": _winded, "trembling": _trembling, "pluck": _struck, "brass": section, "strings": _bowed, "cello": _solo, "choir": _sung, "piano": _struck, "harp": _struck, "drum": _struck,
            "hide": _struck, "bell": _struck, "cymbal": _struck, "crowd": _struck}
 
 

@@ -316,7 +316,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7 |
 | **GY9** | The Mourner's body and look (D, the Shroud), the owner reviewing it alone | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
-| **GY11** | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
+| **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | **GY13** | Moving: hovering, fading elsewhere | nothing |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |

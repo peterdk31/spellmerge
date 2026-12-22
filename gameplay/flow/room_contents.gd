@@ -111,13 +111,15 @@ func stand_enemies(world: Node2D, places: RoomPlaces, services: ActorServices = 
 
 ## Stand the prop `data` in `world` with its feet at `at` (whole pixels), in a slot of its own (a run's
 ## prop, MP8: the folk's cage, `RunProps`); its ground checked against `places`' holes. In the tick's
-## steps `services` hands it the events and the actor table (as `stand_enemies`). The body, or null
-## when none could be made.
-func stand_prop(world: Node2D, data: PropBase, at: Vector2, places: RoomPlaces = null, services: ActorServices = null) -> Node:
+## steps `services` hands it the events and the actor table (as `stand_enemies`). With `spawn` it spawns
+## in in that style. The body, or null when none could be made.
+func stand_prop(world: Node2D, data: PropBase, at: Vector2, places: RoomPlaces = null, services: ActorServices = null, spawn: SpawnStyle = null) -> Node:
 	var body: Node2D = make_body(data)
 	if body == null:
 		return null
 	body.position = at.floor()
+	if spawn != null:
+		(body as Actor).spawn(spawn.seconds, spawn.id)
 	_enter(world, body, services)
 	if places != null:
 		_check_ground(body, places)

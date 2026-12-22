@@ -54,7 +54,7 @@ func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32
 	return {"empty": cards.is_empty(), "cards": cards.duplicate(), "levels": levels.duplicate(), "casts": [], "wasted": {}}
 
 
-func install_staff(player: int, staff: int, compiled: CompiledStaff) -> int:
+func install_staff(player: int, staff: int, compiled: CompiledStaff, _keep_turn: bool = false) -> int:
 	installed.append(Vector2i(player, staff))
 	var at: int = player * 4 + staff
 	_has[at] = 0 if compiled.is_empty() else 1

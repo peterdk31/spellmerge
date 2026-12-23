@@ -55,6 +55,44 @@ func test_a_track_of_entries_plays_one_at_a_time() -> void:
 	check("\n".join(data.problems()).contains("music"), "an enemy's music is checked with its data")
 
 
+func test_a_track_of_mixes_plays_the_layers_each_names() -> void:
+	var track := MusicTrack.new()
+	track.layers = [&"a", &"b", &"c"] as Array[StringName]
+	track.mixes = [PackedInt32Array([0]), PackedInt32Array([0, 1]), PackedInt32Array([2])] as Array[PackedInt32Array]
+	var heard := PackedByteArray()
+	track.audible(2, heard)
+	check_equal(heard, PackedByteArray([1, 1, 0]), "intensity 2 is its second mix")
+	track.audible(3, heard)
+	check_equal(heard, PackedByteArray([0, 0, 1]), "a later mix may leave the first layers out")
+	track.audible(9, heard)
+	check_equal(heard, PackedByteArray([0, 0, 1]), "past the last, the last mix")
+	check(track.problems("x").is_empty(), "a sound track")
+	check_equal(track.intensities(), 3, "an intensity a mix")
+	check(track.first_heard(1) == 2 and track.first_heard(2) == 3 and track.first_heard(3) == 0, "each layer is first heard in the first mix that names it")
+	track.mixes = [PackedInt32Array(), PackedInt32Array([3])] as Array[PackedInt32Array]
+	check_equal(track.problems("x").size(), 5, "a mix plays a layer, one there is, and no layer is left out (%s)" % [track.problems("x")])
+
+
+func test_a_change_of_mix_goes_on_where_the_music_is() -> void:
+	book.know([&"a", &"b", &"c"])
+	var music: MusicScript = audio.music
+	var track := MusicTrack.new()
+	track.layers = [&"a", &"b", &"c"] as Array[StringName]
+	track.mixes = [PackedInt32Array([0, 1]), PackedInt32Array([2])] as Array[PackedInt32Array]
+	track.fade = 1.0
+	music.play(track, 1)
+	for i in 20:
+		music.step(0.05)
+	check(is_equal_approx(music.level_of(0), 1.0) and is_equal_approx(music.level_of(1), 1.0) and music.level_of(2) == 0.0, "the first mix")
+	music.play(track, 2)
+	check_equal(music.fading_level(), 0.0, "the same track: nothing starts again")
+	music.step(0.5)
+	for i in 3:
+		check(is_equal_approx(music.level_of(i), 0.5), "layer %d is half way over" % i)
+	music.step(0.6)
+	check(music.level_of(0) == 0.0 and music.level_of(1) == 0.0 and is_equal_approx(music.level_of(2), 1.0), "the second mix")
+
+
 func test_music_changes_fade_and_silence_stops() -> void:
 	book.know([&"a", &"b"])
 	var music: MusicScript = audio.music

@@ -59,7 +59,7 @@ func _player() -> AudioStreamPlayer:
 	return player
 
 
-## Plays `track` (null: silence) at `intensity` (1: its first layer): a new track starts and the last
+## Plays `track` (null: silence) at `intensity` (1: its first layer or mix): a new track starts and the last
 ## fades out; the same track only moves to the new intensity.
 func play(track: MusicTrack, intensity: int) -> void:
 	if track == _track:

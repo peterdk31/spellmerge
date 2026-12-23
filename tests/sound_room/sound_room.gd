@@ -145,7 +145,7 @@ func press(id: StringName) -> void:
 			for i in tracks.size():
 				var at: int = tracks[i].layers.find(id)
 				if at >= 0:
-					set_intensity(i, at + 1)
+					set_intensity(i, tracks[i].first_heard(at))
 					return
 
 
@@ -328,9 +328,9 @@ func _side() -> Control:
 		side.add_child(label)
 		var slider := HSlider.new()
 		slider.min_value = 0
-		slider.max_value = tracks[i].layers.size()
+		slider.max_value = tracks[i].intensities()
 		slider.step = 1
-		slider.tick_count = tracks[i].layers.size() + 1
+		slider.tick_count = tracks[i].intensities() + 1
 		slider.ticks_on_borders = true
 		slider.value_changed.connect(func(value: float) -> void: set_intensity(i, int(value)))
 		side.add_child(slider)

@@ -963,6 +963,7 @@ script = ExtResource("12_phase")
 health_below = 0.65
 profile = SubResource("Profile_ghost")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_hold_fire"), SubResource("Adds_hold_frost"), SubResource("Adds_hold_storm")])
+intensity = 4
 transition = 1.0
 held_most = 30.0
 daze_seconds = 4.0
@@ -978,6 +979,7 @@ health_below = 0.65
 staffs = Array[ExtResource("10_entry")]([SubResource("Cards_sheet_2"), SubResource("Cards_seeds_2"), SubResource("Cards_lament_2"), SubResource("Cards_lights_2"), SubResource("Cards_knell_2"), SubResource("Cards_wheel_2"), SubResource("Cards_breath_2"), SubResource("Cards_toll_2"), SubResource("Cards_wreath_a_2"), SubResource("Cards_wreath_b_2")])
 profile = SubResource("Profile_waking")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_wake_fire"), SubResource("Adds_wake_frost"), SubResource("Adds_wake_storm"), SubResource("Adds_wake_fire_more"), SubResource("Adds_wake_frost_more"), SubResource("Adds_wake_storm_more")])
+intensity = 2
 transition = 1.0
 look = SubResource("Look_whole")
 
@@ -986,6 +988,7 @@ script = ExtResource("12_phase")
 health_below = 0.3
 profile = SubResource("Profile_ghost")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_hold_fire"), SubResource("Adds_hold_frost"), SubResource("Adds_hold_storm")])
+intensity = 4
 transition = 1.0
 held_most = 30.0
 daze_seconds = 4.0
@@ -1001,6 +1004,7 @@ health_below = 0.3
 staffs = Array[ExtResource("10_entry")]([SubResource("Cards_knell")])
 profile = SubResource("Profile_rites")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_ring")])
+intensity = 3
 transition = 1.0
 daze_seconds = 4.0
 daze_takes = 1.5
@@ -1009,7 +1013,8 @@ look = SubResource("Look_whole")
 
 [sub_resource type="Resource" id="Resource_music"]
 script = ExtResource("14_music")
-layers = Array[StringName]([&"staff_graveyard"])
+layers = Array[StringName]([&"staff_graveyard", &"staff_graveyard_waking", &"staff_graveyard_rites", &"staff_graveyard_ghost"])
+mixes = Array[PackedInt32Array]([PackedInt32Array(0), PackedInt32Array(0, 1), PackedInt32Array(0, 1, 2), PackedInt32Array(3)])
 fade = 1.5
 
 [resource]

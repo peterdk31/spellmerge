@@ -407,6 +407,36 @@ func test_its_ghost_form_and_its_ring_are_heard() -> void:
 		check(root.get_node("Audio").get_script().ONCE_IN.has(entry.staff.wind_cue), "%s: eight staffs together are one sound" % entry.staff.wind_cue)
 
 
+## Its music follows the fight without ever starting again: the piece held back in the Vigil, all of it in
+## the Waking, a bigger choir on top in Last Rites, and in ghost form only the piano and one voice.
+func test_its_music_follows_the_fight() -> void:
+	var piece: StringName = &"staff_graveyard"
+	var waking: StringName = &"staff_graveyard_waking"
+	var ghost: Array[StringName] = [&"staff_graveyard_ghost"]
+	check_equal(_heard_at(MOURNER.music_from), [piece] as Array[StringName], "the Vigil")
+	for at in MOURNER.phases.size():
+		var phase: EnemyPhase = MOURNER.phases[at]
+		var wanted: Array[StringName] = [piece, waking]
+		if phase.profile.holds_fire:
+			wanted = ghost
+		elif at == RITES:
+			wanted.append(&"staff_graveyard_rites")
+		check_equal(_heard_at(phase.intensity), wanted, "phase %d" % at)
+	for id: StringName in MOURNER.music.layers:
+		check(root.get_node("Registry").call("get_sound", id) != null, "%s has its file" % id)
+
+
+## The layers of its music heard at `intensity`.
+func _heard_at(intensity: int) -> Array[StringName]:
+	var out := PackedByteArray()
+	MOURNER.music.audible(intensity, out)
+	var found: Array[StringName] = []
+	for i in MOURNER.music.layers.size():
+		if out[i] == 1:
+			found.append(MOURNER.music.layers[i])
+	return found
+
+
 ## Each attack's warning has a sound of its own and still shows what the plain warning (`wind`) does: a
 ## staff's `wind_cue` plays in its place, so one with a sound alone would come unseen.
 func test_its_warnings_are_heard_and_seen() -> void:

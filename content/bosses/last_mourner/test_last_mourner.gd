@@ -385,7 +385,7 @@ func test_its_ghost_form_and_its_ring_are_heard() -> void:
 		check_equal(entry.staff.wind_up, WARNINGS.get(entry.staff.wind_cue, -1.0), "%s: its warning is as long as its sound is made for" % entry.staff.display_name)
 		check(not warned.has(entry.staff.wind_cue), "%s is one pattern's" % entry.staff.wind_cue)
 		warned.append(entry.staff.wind_cue)
-		check(root.get_node("Audio").get_script().ONCE_A_FRAME.has(entry.staff.wind_cue), "%s: eight staffs in one frame are one sound" % entry.staff.wind_cue)
+		check(root.get_node("Audio").get_script().ONCE_IN.has(entry.staff.wind_cue), "%s: eight staffs together are one sound" % entry.staff.wind_cue)
 
 
 ## Each attack's warning has a sound of its own and still shows what the plain warning (`wind`) does: a

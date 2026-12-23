@@ -97,6 +97,26 @@ func test_a_sound_once_a_frame_starts_one_voice_a_frame_from_the_loudest() -> vo
 	check_equal(audio.voices.voices_of(&"crack"), AudioScript.PER_SOUND, "a frame later it starts again, PER_SOUND voices at most")
 
 
+## Regression: the Last Mourner's ring of staffs gave its warning over a few frames, so it stacked up.
+func test_a_sound_once_in_a_moment_is_one_voice_however_many_give_it() -> void:
+	book.know([&"warn"])
+	audio.voices.once_in[&"warn"] = 0.2
+	var middle: Vector2 = _middle()
+	var first: int = audio.play(&"warn", middle, -6.0)
+	var started: int = audio.voices.started
+	for frame in 5:
+		check_equal(audio.play(&"warn", middle + Vector2(30.0, 0.0), 0.0), first, "a few frames apart, still the one")
+		audio.step_world(0.02)
+	check_equal(audio.voices.started, started, "none was started again")
+	check_equal(PlacedVoice.level_of(audio.voices.player(first) as AudioStreamPlayer2D), -6.0, "nor did it change")
+	audio.step_world(0.15)
+	audio.play(&"warn", middle)
+	check_equal(audio.voices.started, started + 1, "the next one is heard")
+	audio.voices.clear()
+	audio.play(&"warn", middle)
+	check_equal(audio.voices.started, started + 2, "a stopped voice starts afresh")
+
+
 func test_a_sound_once_a_frame_starts_afresh_after_its_voice_is_stopped() -> void:
 	book.know([&"crack"])
 	audio.voices.once_a_frame[&"crack"] = true

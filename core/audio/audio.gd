@@ -75,11 +75,11 @@ const PER_SOUND: int = 3
 ## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
 ## joins it here: a stagger's fizzle and daze (gameplay/combat/README.md, "Stagger"), which one blast
 ## starts on every body it breaks, and the Thunderbolt's crack, which a storm of strikes starts dozens
-## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?"). The warnings of the Last Mourner's
-## ring too, which up to eight staffs give in one frame.
-const ONCE_A_FRAME: Array[StringName] = [
-	&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack", &"mourner_procession", &"mourner_petals", &"mourner_look",
-]
+## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?").
+const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack"]
+## The world's sounds that start at most one voice in so many seconds (`Voices.once_in`): the warnings of
+## the Last Mourner's ring, which up to eight staffs give together, a few frames apart.
+const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2}
 ## The world's sounds that may play on more voices at once than PER_SOUND (`Voices.per_sound_of`):
 ## the hub's rune chimes, four at once as ring 3 sweeps the places (hub awakening HA7, `rune_chimes.gd`).
 const MORE_VOICES: Dictionary[StringName, int] = {&"rune_flare": 4}
@@ -141,6 +141,7 @@ func _ready() -> void:
 	voices = _voices(VOICES, PER_SOUND, true, BUS_SFX, "Voices", _world)
 	for id: StringName in ONCE_A_FRAME:
 		voices.once_a_frame[id] = true
+	voices.once_in = ONCE_IN.duplicate()
 	voices.per_sound_of = MORE_VOICES.duplicate()
 	held = HeldScript.new()
 	held.name = "Held"

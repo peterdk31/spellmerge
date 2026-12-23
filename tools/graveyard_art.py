@@ -706,8 +706,8 @@ def hut_floor() -> list[Part]:
     boards = [(0, 14.0, 92.0), (0, 101.0, 146.0), (1, 12.0, 147.0), (2, 13.0, 58.0), (2, 69.0, 147.6), (3, 12.4, 146.4), (4, 27.0, 148.0), (5, 12.0, 118.0), (5, 129.0, 147.0), (6, 13.6, 139.0)]
     parts: list[Part] = [dull(poly(bed, bevel=1.4, seed=210, **EARTH))]  # type: ignore[arg-type]
     for at, (row, x0, x1) in enumerate(boards):
-        y0 = 11.0 + row * 10.0
-        y1 = y0 + 8.8
+        y0 = 10.0 + row * 9.4
+        y1 = y0 + 8.4
         # Its ends broken off in splinters, each board's its own.
         jag = [1.6 * math.sin(at * 2.3 + k * 1.9) for k in range(6)]
         ends = [(x0 + jag[0], y0), (x1 + jag[1], y0), (x1 - 2.4 + jag[2], y0 + 3.2), (x1 + jag[3], y0 + 5.6), (x1 - 1.4, y1), (x0 + 1.2, y1), (x0 + 2.4 + jag[4], y0 + 5.4), (x0 + jag[5], y0 + 3.0)]

@@ -1325,7 +1325,7 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		for end in 2:
 			_ends[place * 2 + end] = pieces.end_room(place, end)
 	_chambers.forget()
-	if ChamberMapLookScript.is_chambers(pieces, places):
+	if ChamberMapLookScript.is_chambers(pieces, _rects):
 		_show_chamber(_chambers_entered())
 	# A biome laid is drawn as it stands, every map shut (a new world opens nothing already open).
 	_stage.fill(0)

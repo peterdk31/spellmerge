@@ -17,6 +17,9 @@ const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const NONE: int = -1
 ## The kind whose room ends a level (the line after it is the next level's).
 const BOSS: StringName = &"boss"
+## The least room between two chambers, in world pixels (they stand far enough apart that only the
+## party's and the next are laid: gameplay/run/README.md, "The chamber map").
+const APART: float = 512.0
 ## Map pixels: round the room for its doors' symbols, from a chamber on the way to the next, from a
 ## level's line to the next, and between the lines and the room.
 const MARGIN: int = 10
@@ -40,12 +43,13 @@ var _across: int = 0
 var _stone: PackedColorArray = Palette.shades_of(&"stone")
 
 
-## True when the world laid (`places` of `pieces`) is a chamber run's: rooms with no bridge at all.
-static func is_chambers(pieces: RoomHearingScript, places: int) -> bool:
-	if pieces == null or places < 2:
+## True when the world laid (`pieces`, standing at `rects`) is a chamber run's: rooms with no bridge at
+## all, each APART from the next (a biome's stand almost wall to wall, those only a rune joins too).
+static func is_chambers(pieces: RoomHearingScript, rects: Array[Rect2]) -> bool:
+	if pieces == null or rects.size() < 2:
 		return false
-	for place in places:
-		if pieces.is_walkway(place):
+	for place in rects.size():
+		if pieces.is_walkway(place) or (place > 0 and rects[place].grow(APART).intersects(rects[place - 1])):
 			return false
 	return true
 

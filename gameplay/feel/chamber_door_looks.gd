@@ -1,9 +1,10 @@
 extends Node2D
 ## A chamber run's doors as the view draws them (docs/milestones/chamber-runs.md, CH1d: plain and
-## readable; their finished look is CH3's). A door is a stone frame standing just outside the lip at its
+## readable; their finished look is CH3's). A door is a stone frame standing on the lip at its
 ## socket. Shut, its inside is dark. As its room is cleared its light climbs from the threshold in the
 ## light of the kind of room behind it, that kind's symbol (`RoomKind.symbol`, `kind_symbol.gd`) rises
-## over the frame by rows, and the floor to vote on is outlined in front of it. Each wizard standing
+## in the doorway by rows (not over the frame: at the picture's edge that is cut off), and the floor to
+## vote on is outlined in front of it. Each wizard standing
 ## there has a lamp on that floor in its hat colour, and as the count runs the outline of the door that
 ## leads fills in the light's bright shade, all the way round when the party goes; held by a revive, it
 ## stands still in the fire's.
@@ -28,12 +29,13 @@ const ROOM_KIND_FOLDER: StringName = &"room_kinds"
 const Z: int = 2
 ## A change's whole length, in seconds.
 const CHANGE_SECONDS: float = 0.4
-## A frame: how wide and tall it stands, its posts' width and its gap from the lip, in pixels.
+## A frame: how wide and tall it stands, its posts' width and how far it stands
+## in over the lip but for a door up (whose foot is on it), in pixels.
 const FRAME: Vector2 = Vector2(48.0, 52.0)
 const POST: float = 6.0
-const OUT: float = 4.0
-## Screen pixels a symbol pixel, and the symbol's gap over the frame.
-const SYMBOL_SCALE: int = 3
+const IN: float = 12.0
+## Screen pixels a symbol pixel, and the symbol's gap over the threshold.
+const SYMBOL_SCALE: int = 4
 const SYMBOL_GAP: float = 6.0
 ## The voting floor's outline and a lamp's side, in pixels.
 const LINE: float = 2.0
@@ -206,10 +208,11 @@ func _draw() -> void:
 			_draw_lamps(door)
 
 
-## The frame's box: standing upright just past the lip, whichever way the door leads.
+## The frame's box: standing upright on the lip, whichever way the door leads.
 static func frame_box(area: Rect2, way: Vector2) -> Rect2:
 	var lip: Vector2 = area.get_center() + way * absf(area.size.dot(way)) * 0.5
-	return Rect2(lip + way * (FRAME * way.abs() * 0.5 + way.abs() * OUT) - FRAME * 0.5, FRAME)
+	var over: float = 0.0 if way.y < 0.0 else IN
+	return Rect2(lip + way * (absf(FRAME.dot(way)) * 0.5 - over) - FRAME * 0.5, FRAME)
 
 
 func _draw_frame(door: Door) -> void:
@@ -225,10 +228,9 @@ func _draw_frame(door: Door) -> void:
 	if tall > 0.0:
 		var glow := Rect2(inside.position + Vector2(0.0, inside.size.y - tall), Vector2(inside.size.x, tall))
 		draw_rect(glow, door.shades[0])
-		draw_rect(glow.intersection(inside.grow_individual(-6.0, -6.0, -6.0, 0.0)), door.shades[1])
-		draw_rect(Rect2(glow.position, Vector2(glow.size.x, 1.0)), door.shades[2])
+		draw_rect(Rect2(glow.position, Vector2(glow.size.x, 1.0)), door.shades[1])
 	var side: int = RoomKind.SYMBOL_SIDE * SYMBOL_SCALE
-	var at: Vector2 = Vector2(box.get_center().x - side * 0.5, box.position.y - SYMBOL_GAP - side).round()
+	var at: Vector2 = Vector2(box.get_center().x - side * 0.5, box.end.y - SYMBOL_GAP - side).round()
 	KindSymbolScript.draw(self, door.symbol, door.shades, at, roundi(door.light * RoomKind.SYMBOL_SIDE), SYMBOL_SCALE)
 
 
@@ -251,10 +253,10 @@ func _draw_round(area: Rect2, share: float, colour: Color) -> void:
 		left -= run
 
 
-## A lamp a seat at the door, each in its own place on the floor's edge by the door.
+## A lamp a seat at the door, each in its own place on the floor's edge away from the door.
 func _draw_lamps(door: Door) -> void:
 	var along := Vector2(absf(door.way.y), absf(door.way.x))
-	var middle: Vector2 = door.area.get_center() + door.way * (absf(door.area.size.dot(door.way)) * 0.5 - LAMP)
+	var middle: Vector2 = door.area.get_center() - door.way * (absf(door.area.size.dot(door.way)) * 0.5 - LAMP)
 	for seat in door.lamps.size():
 		var side: float = LAMP * door.lamps[seat]
 		if side <= 0.0:

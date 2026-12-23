@@ -30,6 +30,8 @@ extends FrameSource
 ## toward the landing where no walk is open), then steps in, and its fight seals it in; in a fight the brain plays as
 ## above, and a revive goes first (its brain's `revive` behaviour running: it stays by the one downed,
 ## cleared room or not). In a room whose boss lies asleep it walks up to it (`_to_sleeper`). It reads Flow's map and rooms (`biome`, `life`, `gates`), as a player reads the screen.
+## In a chamber run (`ChamberMap`), its room cleared, it stands at a door to vote for it (the one a teammate
+## stands at first, else one its team's seed picks) and in the last room walks into the portal home.
 ## Rewards: a fighter answers a "pick 1 of N" offer waiting for its seat (gameplay/rewards, as the
 ## reward menu shows it) with the same command a player's A sends (`reward_pick_requested` on the bus,
 ## as the menu sends it), its first choice, the next one if that was refused (a full bag), so it never

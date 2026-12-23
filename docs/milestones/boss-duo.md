@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-23:** "Do we have any plans for a boss using a melee skill? Or just regular enemies?", and then a dual boss, of which "one could then be melee". The shape of the fight: a heavy one and a quick one who press you together, and when one falls the other grows stronger.
 
-**Status: a plan, with a first playable to follow.** Pictures of the rough art: the branch `shots/claude/boss-duo-plan`. Names, looks and numbers are a first draft; nothing here has been picked by the owner.
+**Status: a first playable, in rough art** (`content/bosses/door_staff/`; from the developer menu, spawn "The Crossbar"). Pictures: the branch `shots/claude/boss-duo-fight`. Names, looks and numbers are a first draft; nothing here has been picked by the owner.
 
 ## Who they are
 
@@ -36,7 +36,7 @@ Each spell of a last phase is one card list, built the way a player builds one: 
 2. **An opening after every big attack** (1.8 to 2.4 s in the first half, 1.6 to 1.9 s in the last phase; down to 0.7 of that as it is hurt). The Crossbar stands still in its own attacks, so this is when to strike.
 3. **The Weathervane covers it.** As the Crossbar's opening begins, the Weathervane sends one short gust at whoever it aims at (1.2 s, its warning counted). It ends before the opening does: sidestep it, then strike.
 4. **They go for different players.** Each takes the nearest player the other is not after, while there is one. With one player left, both go for that one, and rules 1 to 3 keep it fair.
-5. **Their attacks hit each other,** as every enemy's do. Slam shut fills a stagger meter four times as fast as a plain hit, so a Crossbar led through the Weathervane may daze it. The Weathervane's shots hurt the Crossbar.
+5. **Their attacks hit each other,** as every enemy's do. Slam shut fills a stagger meter four times as fast as a plain hit, so a Crossbar led through the Weathervane may daze it. The Weathervane's shots hurt the Crossbar. In its last form, the blades of *Every door at once* may catch the Weathervane itself where a shot ends right beside it (against a wall, or on a player at its foot), as a player's own spell may; the bots' fights saw 3 to 36 of its health go that way.
 6. **Nothing starts from off the screen.** An attack starts only with its target within a set reach (at most 300 px for a charge, whose lane shows; 230 px or less for shots). Farther off, it walks up first.
 
 ## The attacks
@@ -85,8 +85,20 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 
 - **One player:** both are after you, but only one big attack is ever under way, and an opening follows each. What to learn is which to bring down first.
 - **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first, as the Old Broom's does. The attacks do not change.
-- **First numbers:** 420 health (the Crossbar), 300 (the Weathervane). To be set by the bots' fights.
+- **Numbers:** 480 health (the Crossbar), 340 (the Weathervane), set by the bots' fights below.
 - **Both down in the same moment:** the fight is won, with no last phase.
+
+### The bots' fights
+
+Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=door_staff --read --players=N --seed=11` to `15`, 2026-12-23):
+
+| Players | Won | Seconds, whole fight | Downs, all five fights | First to fall |
+| --- | --- | --- | --- | --- |
+| 1 | 5 of 5 | 59 to 87 | 0 | the Crossbar, 5 times |
+| 2 | 5 of 5 | 101 to 128 | 5 | the Crossbar, 5 times |
+| 4 | 5 of 5 | 89 to 130 | 3 | the Crossbar 3 times, the Weathervane twice |
+
+Two big attacks were never under way at once, and nothing big or covering was made for 7 s at most. The bots go for the nearest foe, which is the Crossbar most often; a person may choose. A bot alone lost 36 to 100 of its health: whether it is too easy or too hard is for people to say.
 
 ## Where they stand
 
@@ -94,9 +106,9 @@ The castle's front door ([third-place.md](third-place.md)): it stays shut until 
 
 Until the castle is built they stand in no run (`biomes` empty) and are played from the developer menu, in whatever room you are in. There is no hall of their own yet: a plain square one with four pillars to break a charge comes with the castle.
 
-## General pieces it needs
+## General pieces it brought
 
-What is there already: attacks in turn with pauses (`AttackPlan`), a phase with its own staffs, look, music and protected transition, a boss bar with a row for each body, and a burst's payoff that waits for the last piece. The Bound Three are one body, then three foes that know nothing of each other, so they do not cover this.
+What was there already: attacks in turn with pauses (`AttackPlan`), a phase with its own staffs, look, music and protected transition, a boss bar with a row for each body, and a burst's payoff that waits for the last piece. The Bound Three are one body, then three foes that know nothing of each other, so they do not cover this.
 
 | Piece | For |
 | --- | --- |
@@ -104,6 +116,7 @@ What is there already: attacks in turn with pauses (`AttackPlan`), a phase with 
 | A phase that starts **when a partner falls** (`EnemyPhase.partner_falls`), heals up to a share (`heals_to`) and has a cue as its transition ends (`done_cue`) | any phase |
 | Attacks that **take turns** with a partner's, one that **covers** a partner's opening, and one made only **within** a reach (`AttackPlan.takes_turn`, `covers`, `within`) | any planned attacks; `within` for a boss alone too |
 | Partners **part their targets** (`AIProfile.parts_targets`) | any pair or group |
+| A body keeps **no farther off** than its planned attacks reach (`AIProfile.attack_reach`), and never stands waiting for a staff only its plans use | every body with planned attacks |
 | A part of the body that is **brought** to it from where the partner fell (`PhaseLook.brought`) | the merge |
 
 All of it is data in the boss's folder; no script knows these two.

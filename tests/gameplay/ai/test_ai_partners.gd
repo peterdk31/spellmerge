@@ -173,6 +173,26 @@ func test_it_keeps_no_farther_off_than_its_attacks_reach() -> void:
 	check(made, "it came near enough to attack")
 
 
+## Regression: a body whose next attack was not to be made yet stood where its planned staffs reached,
+## as if waiting for them, and never came close for its own small blow.
+func test_it_does_not_stand_waiting_for_a_planned_staff() -> void:
+	var heavy: Actor = _enemy(HERE, [_plan(0, 0.5, 60.0, true)] as Array[AttackPlan])
+	var data: EnemyBase = heavy.data
+	data.staffs.append(Fixture.staff_entry([&"claws"], 1000.0, 1000.0, 0.1, 0.2))
+	fx.enemies.erase(heavy)
+	heavy.free()
+	data.move_speed = 60.0
+	heavy = fx.imp(HERE, data)
+	Fixture.ai(heavy).brain.profile = data.profile
+	AIAttackPlans.restart(Fixture.ai(heavy).brain)
+	fx.players[0].set_local_place(HERE + Vector2(150.0, 0.0))
+	fx.players[1].set_local_place(Vector2(9000.0, 9000.0))
+	for i in roundi(6.0 / STEP):
+		_tick([heavy] as Array[Actor])
+	var apart: float = heavy.place().distance_to(fx.players[0].place())
+	check(apart < 80.0, "it came for its small blow: %.0f px" % apart)
+
+
 func test_they_part_their_targets_while_there_are_two() -> void:
 	fx.players[1].set_local_place(Vector2(260.0, 300.0))
 	var first: Actor = _enemy(HERE, [_plan(0, 0.5, 0.5)] as Array[AttackPlan], true)

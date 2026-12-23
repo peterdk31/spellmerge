@@ -194,6 +194,9 @@ const GROUND_MARGIN: float = 12.0
 ## rune serves from (`place_far`), so a body that keeps its distance steps in to lay it.
 const PLACE_GAP: float = 24.0
 const PLACE_COVER_REACH: float = 240.0
+## `uses` of a staff its attack plans have: no use's bit (`StaffUses`), so no behaviour is offered it, presses
+## it or stands waiting for it.
+const PLANNED: int = 1 << 30
 ## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
 const PLANS_REACH: float = 0.85
 const PLACE_STEP_IN: float = 0.85
@@ -275,7 +278,8 @@ var ready: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## What each staff is for by its enemy's data (`StaffCards.uses`, a mask of `StaffUses` bits); 0:
 ## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
-## lists none). Behaviours are offered a staff through `offered`.
+## lists none), PLANNED alone for one its attack plans have. Behaviours are offered a staff through
+## `offered`.
 var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## Per staff: since when (`clock`) its next cast has been stuck (`_skip_stuck`), INF while it is not.
 var _stuck_since: PackedFloat64Array = PackedFloat64Array([INF, INF, INF, INF])
@@ -1435,14 +1439,12 @@ func _read_staffs() -> void:
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
 		var entry: StaffCards = EnemyBase.entry_in(actor.staff_entries(), at, caster.staff_of(at)) if sense != null and actor.data != null else null
-		uses[at] = entry.use_mask() if entry != null else 0
+		uses[at] = PLANNED if sense != null and AIAttackPlans.has(self, at) else (entry.use_mask() if entry != null else 0)
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
-			# Nothing a fight may press: it gives no range band and is no strike.
-			continue
-		if AIAttackPlans.has(self, at):
-			# An attack's own (`AIAttackPlans`), whatever the distance: no reason to walk nearer or off.
+			# Nothing a fight may press, or an attack's own (`AIAttackPlans`), whatever the distance: it
+			# gives no range band and is no strike.
 			continue
 		if sense.moves_caster:
 			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):

@@ -8,9 +8,6 @@ extends "res://tests/support/suite.gd"
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOM_KINDS: StringName = &"room_kinds"
 const BIOMES: Array[StringName] = [&"crypt", &"graveyard"]
-## The Last Mourner's hall marks its zone where its boss's rewards lie, so a rune there is laid at
-## the next clear spot instead (found 2026-12-23): take it off this list when its zone is moved.
-const MISPLACED: Array[StringName] = [&"boss_mourner"]
 ## Half a hidden rune's square: it lies off the walls and holes whole.
 const RUNE_HALF: float = SecretRunes.ROCK * 0.5
 ## How far a rune keeps off a reward item (more than a rune's and a reward's reaches together, 12 and
@@ -33,14 +30,14 @@ func _rooms() -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	for item: Resource in _registry.get_all(&"rooms"):
 		var room := item as RoomBase
-		if room != null and BIOMES.has(room.biome) and not MISPLACED.has(room.id) and not room.walkway and not room.seam and not room.places().socket_at.is_empty():
+		if room != null and BIOMES.has(room.biome) and not room.walkway and not room.seam and not room.places().socket_at.is_empty():
 			found.append(room)
 	return found
 
 
 func test_every_room_marks_one_rune_zone_where_the_rune_then_lies() -> void:
 	var rooms: Array[RoomBase] = _rooms()
-	check(rooms.size() >= 40, "the biomes' rooms are found: %d" % rooms.size())
+	check(rooms.size() >= 46, "the biomes' rooms are found: %d" % rooms.size())
 	for room: RoomBase in rooms:
 		check_equal(room.places().zone_names.count(SpecialPlaces.RUNE_ZONE), 1, "%s marks one rune zone" % room.id)
 		var shape: PieceShape = PieceShape.of_room(room)

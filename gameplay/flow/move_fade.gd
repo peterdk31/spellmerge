@@ -73,6 +73,14 @@ func dark(seats: int) -> bool:
 	return true
 
 
+## True when a move was given up for one of `seats` (the class doc, "A move that never goes").
+func gave_up(seats: int) -> bool:
+	for seat in SEATS:
+		if seats & (1 << seat) != 0 and dark_for[seat] > _dark_most():
+			return true
+	return false
+
+
 ## True while seat `seat`'s view is dark or darkening or lightening (not clear).
 func fading(seat: int) -> bool:
 	return seat >= 0 and seat < SEATS and darkness[seat] > 0

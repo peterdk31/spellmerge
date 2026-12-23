@@ -303,9 +303,13 @@ func _sprite_for(i: int) -> Sprite2D:
 
 
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its
-## offset (whole pixels), drawn among the bodies or over them, or hidden.
+## offset (whole pixels), drawn among the bodies or over them, or hidden; embers over the dark.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
 	layer.dress(sprite)
+	if layer.smoulders:
+		# Light itself: over the room's dark, under the shots.
+		sprite.z_as_relative = false
+		sprite.z_index = SpiritBody.LIT_Z
 
 
 ## A node giving off `source` from the feet, its mask (if any) `sprite`'s art.
@@ -472,6 +476,12 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 		# thin where both are drawn.
 		kept = 1.0 - into * into * into
 	var motion: Vector3 = layer.motion_at(_motion_clock)
+	if layer.stirs > 0.0:
+		var stirred: Vector2 = BodySweep.stirred_at(seen.place_seen())
+		motion.y += stirred.x * layer.stirs
+		motion.x += stirred.y
+	if layer.smoulders:
+		motion.z *= BodySweep.hottest()
 	var shown_share: float = motion.z
 	if i < _fades_in.size() and _fades_in[i] == 1 and not _rested:
 		shown_share *= smoothstep(0.0, shown.fade, _clock)

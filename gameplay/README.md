@@ -86,6 +86,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `burst_requested` | `actor` (`Phases`: a phase that bursts) | `flow` |
 | `burst_paid` | `flow` | `rewards`, `combat`, `feel` |
 | `gather_door_shown` | `flow` | `feel` |
+| `chamber_door_shown`, `chamber_vote_shown` (view only) | `flow` | `feel` |
 | `room_left` | `flow` | `core/spells` |
 | `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel` |
 | `room_built` | `flow` | `feel`, `cover` |
@@ -96,6 +97,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |
@@ -143,6 +145,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
+| `run_switch_changed` | `flow` | `hud` |
 | `party_rising` | `flow` (view only) | `feel`, `hud` |
 | `hub_dark_shown`, `awakening_pulsed`, `awakening_level`, `guide_placed` | `flow` (view only) | `feel` (`hub_dark.gd`: the dark, the rings and the reveal; hub awakening HA5), `hud` (the speech box: all but the first) |
 | `staff_change_requested` | HUD | `player` |

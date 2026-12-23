@@ -106,6 +106,9 @@ var body_offset: Vector2 = Vector2.ZERO
 ## look that asked it this frame, just before this face steps (`CreatureLook`: an AI's); the step
 ## uses it once and forgets it. -1: not told, the step asks (performance, 2026-11-28).
 var winding_told: int = -1
+## Whether its body stands dazed, told by the body's look as it changes (`CreatureLook`): a face whose art
+## has a row for that (`FaceArt.dazed_row`) shows it, its brows worried.
+var dazed_told: bool = false
 
 var _eyes: Sprite2D = null
 var _brows: Sprite2D = null
@@ -124,6 +127,8 @@ var _scene_row: int = 0
 var _eye_point: Vector2 = Vector2.ZERO
 var _brow_point: Vector2 = Vector2.ZERO
 var _placed: bool = false
+## Under the ground with the part it rides (`go_under`).
+var _under: bool = false
 var _pop_left: float = 0.0
 var _shown_mood: Mood = Mood.NEUTRAL
 var _shown_left: float = 0.0
@@ -329,9 +334,18 @@ func eyes_lifted() -> bool:
 	return _eyes != null and not _eyes.z_as_relative
 
 
-## True while the eyes are shut (a blink, or down).
+## The part it rides is still in the ground (`BodyPart.ground_cut`; null: it is out): the eyes and the
+## brows are cut at the floor's line as it is, and it sleeps, eyes shut.
+func go_under(cut: Material) -> void:
+	_under = cut != null
+	if _eyes != null and _eyes.material != cut:
+		_eyes.material = cut
+		_brows.material = cut
+
+
+## True while the eyes are shut (a blink, down, or asleep in the ground).
 func is_shut() -> bool:
-	return _blink_left > 0.0 or seen.is_downed()
+	return _under or _blink_left > 0.0 or seen.is_downed()
 
 
 ## The frames the layers show (column, row of their sheets), for tests.
@@ -364,7 +378,7 @@ func step(delta: float) -> void:
 	# face and steps it every frame.
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
-	if _blink_left <= 0.0 and not down:
+	if _blink_left <= 0.0 and not down and not _under:
 		if _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:
@@ -376,14 +390,16 @@ func step(delta: float) -> void:
 			var y: int = 1 if aim.y > LOOK_LEAN else (-1 if aim.y < -LOOK_LEAN else 0)
 			column = (y + 1) * 3 + x + 1
 	# `_eye_row` and `_brow_row` written out too.
-	var eyes: Vector2i = Vector2i(column, clampi(art_row, 0, _eyes.vframes - 1) if _own_art else style)
+	var dazed: bool = dazed_told and _own_art and art.dazed_row >= 0
+	var row: int = art.dazed_row if dazed else art_row
+	var eyes: Vector2i = Vector2i(column, clampi(row, 0, _eyes.vframes - 1) if _own_art else style)
 	if eyes != _eyes_frame:
 		_eyes_frame = eyes
 		_eyes.frame_coords = eyes
 	var told: int = winding_told
 	winding_told = -1
 	var feeling: Mood = resting_mood
-	if down:
+	if down or dazed:
 		feeling = Mood.WORRIED
 	elif told == 1 if told >= 0 else seen.is_telegraphing():
 		feeling = Mood.FURIOUS
@@ -393,7 +409,7 @@ func step(delta: float) -> void:
 		feeling = Mood.RAISED
 	var brow_row: int = 0
 	if _own_art:
-		brow_row = clampi(art_row, 0, _brows.vframes - 1)
+		brow_row = clampi(row, 0, _brows.vframes - 1)
 	elif style == Style.STRAY_ONE:
 		brow_row = 1
 	var brows: Vector2i = Vector2i(feeling, brow_row)

@@ -195,6 +195,7 @@ const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
 const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const PactLineScript := preload("res://hud/panels/pact_line.gd")
+const RunSwitchSignScript := preload("res://hud/panels/run_switch_sign.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
 const UNDER_PANEL: float = 48.0
@@ -294,6 +295,8 @@ var _departing: bool = false
 ## Where each seat's panel and menus sit (`hud_corners_changed`: the equal split's panes move them,
 ## the owner, 2026-11-20; `seat_corners.gd`), and each seat's quarter as last handed to its menus.
 var _corners: SeatCornersScript = SeatCornersScript.new()
+## Where the corner panels lie, for what Feel draws by the screen (`SeatPanels`, published on the root).
+var _seat_panels: SeatPanels = SeatPanels.new()
 var _menus_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF])
 ## By seat: the coins in its currency bag and its offers waiting (`bag_changed`,
 ## `rewards_waiting_changed`), for its corner panel.
@@ -353,6 +356,8 @@ var _item_hints: ItemHintsScript = null
 var _stone_prompts: StonePromptsScript = null
 ## The circle's line: the pacts on, at the hub's stone (MP13).
 var _pact_line: PactLineScript = null
+## The run switch's sign in the hub (chamber runs CH1c, for the trial).
+var _run_switch_sign: RunSwitchSignScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
 var _boss_join_prompts: BossJoinPromptsScript = null
 ## By seat, under its corner panel (`_under_panels`).
@@ -384,6 +389,10 @@ var _cheat_code: CheatCode = null
 var _dev: DevMenusScript = null
 
 
+func _exit_tree() -> void:
+	SeatPanels.withdraw(get_tree().root, _seat_panels)
+
+
 func _ready() -> void:
 	# Laid out in layout pixels (640 x 360) and drawn at the picture's scale (core/display/picture_grid.gd).
 	PictureGrid.keep_fitted(self, get_node("Root") as Control)
@@ -395,6 +404,7 @@ func _ready() -> void:
 	_staff_reserved.resize(PLAYER_COUNT * PlayerPanelScript.STAFF_COUNT)
 	# The pause menu is worked while the game is paused, so the HUD runs then too.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	SeatPanels.publish(get_tree().root, _seat_panels)
 	# Behind the panels: the first child of Root.
 	_vignette = VignetteScript.new()
 	_vignette.name = "Vignette"
@@ -600,6 +610,11 @@ func _ready() -> void:
 	root_control.add_child(_pact_line)
 	root_control.move_child(_pact_line, _stone_prompts.get_index())
 	_pact_line.bind(events)
+	_run_switch_sign = RunSwitchSignScript.new()
+	_run_switch_sign.name = "RunSwitchSign"
+	root_control.add_child(_run_switch_sign)
+	root_control.move_child(_run_switch_sign, _pact_line.get_index())
+	_run_switch_sign.bind(events)
 	_boss_join_prompts = BossJoinPromptsScript.new()
 	_boss_join_prompts.name = "BossJoinPrompts"
 	root_control.add_child(_boss_join_prompts)
@@ -696,6 +711,7 @@ func step_corners() -> void:
 		var panel: PlayerPanelScript = _panels[player]
 		_corners.step(player, view, panel.size)
 		panel.position = _corners.panel_at(player)
+		_seat_panels.boxes[player] = transform * Rect2(panel.position, panel.size) if panel.visible else Rect2()
 		panel.set_corner(SeatCornersScript.corner_of(_corners.spots[player]))
 		var at: Vector2 = _corners.quarter_at(player)
 		if at != _menus_at[player]:
@@ -754,6 +770,7 @@ func step_hints(delta: float) -> void:
 	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_run_switch_sign.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	for player in PLAYER_COUNT:
 		# A that does something lying nowhere in the world is said over the seat's wizard.
 		var does: Take = take_owner(player) if not menus[player] else Take.NONE
@@ -817,6 +834,11 @@ func get_stone_prompts() -> StonePromptsScript:
 ## The circle's line: the pacts on, at the hub's stone (for tests and screenshots).
 func get_pact_line() -> PactLineScript:
 	return _pact_line
+
+
+## The run switch's sign (for tests and screenshots).
+func get_run_switch_sign() -> RunSwitchSignScript:
+	return _run_switch_sign
 
 
 ## By seat, the point under its corner panel where its prompts stand (Root's pixels; the boss's
@@ -1445,10 +1467,10 @@ func _on_player_joined(player: int) -> void:
 
 
 ## Seat `player` waits to join (the party left the biome's start room) or no more (`join_held`): its
-## corner panel says so.
-func _on_join_held(player: int, held: bool) -> void:
+## corner panel says so, and until when (`next_room`: the party's next room).
+func _on_join_held(player: int, held: bool, next_room: bool) -> void:
 	if player >= 0 and player < PLAYER_COUNT:
-		_panels[player].set_join_held(held)
+		_panels[player].set_join_held(held, next_room)
 
 
 func _on_player_left(player: int) -> void:

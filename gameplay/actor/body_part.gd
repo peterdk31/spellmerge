@@ -78,6 +78,11 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_range(0.0, 0.6, 0.01) var wall_squash: float = 0.0
 @export var shudder: float = 0.0
 @export_range(0.0, 4.0, 0.05) var fling: float = 1.0
+## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
+## off as the others do).
+@export var topples: float = -1.0
+## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
+@export var gestures: bool = false
 @export var carries_face: bool = false
 @export var over_beams: bool = false
 @export_group("Entrance")
@@ -107,6 +112,7 @@ var _rested: bool = false
 ## What it wears instead while it comes up out of the ground (null: it does not).
 var _cut: ShaderMaterial = null
 var _own_material: Material = null
+var _own_shared: bool = false
 
 
 ## Note the part as it stands now as its rest (the look calls it once, before it moves the part).
@@ -176,7 +182,20 @@ func shows_windup() -> bool:
 ## What this part leaves when its body dies in place of a flying copy of its art (`PartLeaving`; null:
 ## the copy, `gameplay/feel/remnants.gd`). A new node, its caller's to add, step and free.
 func depart() -> PartLeaving:
-	return null
+	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## Its body's phase began (`PhaseLook`), or a snapshot shows the phase it is in (`at_once`: what a phase
+## changes over time is changed already): its art, if the look names one for it.
+func take_phase(look: PhaseLook, _at_once: bool = false) -> void:
+	var art: Texture2D = look.parts.get(StringName(name)) as Texture2D
+	if art != null:
+		texture = art
+
+
+## Back to what it was before any phase (`CreatureLook.sync` puts its art back).
+func forget_phases() -> void:
+	pass
 
 
 ## Draw the part as `body` says the body moves now.
@@ -189,6 +208,11 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
+	if gestures:
+		degrees += body.tipped
+		at.y -= body.lifted
+		if body.quivers > 0.05:
+			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
 	if bob != 0.0:
 		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)
 	if buried > 0.0:
@@ -229,19 +253,37 @@ func show_pose(body: BodyPose) -> void:
 func _under_ground(body: BodyPose) -> Vector2:
 	var came: float = body.came(comes)
 	if came >= 1.0:
+		_cut_at_floor(false, body.floor_y)
+		return Vector2.ZERO
+	_cut_at_floor(true, body.floor_y)
+	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
+	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
+	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+
+
+## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material of its
+## own, worn meanwhile. A part drawn by a shader of its own leaves the rest out itself.
+func _cut_at_floor(on: bool, floor_line: float) -> void:
+	if not on:
 		if _cut != null:
 			material = _own_material
+			use_parent_material = _own_shared
 			_cut = null
-		return Vector2.ZERO
+		return
 	if _cut == null:
 		_own_material = material
 		_cut = ShaderMaterial.new()
 		_cut.shader = GROUND_CUT
 		material = _cut
-	_cut.set_shader_parameter(&"floor_y", body.floor_y + FLOOR_UNDER)
-	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
-	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
-	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+		# A part that shares its parent's material would not wear its own.
+		_own_shared = use_parent_material
+		use_parent_material = false
+	_cut.set_shader_parameter(&"floor_y", floor_line + FLOOR_UNDER)
+
+
+## What it is cut at the floor's line with while the ground still holds it (null: it is out).
+func ground_cut() -> Material:
+	return _cut
 
 
 ## Dark until it is lit, flaring as it is.

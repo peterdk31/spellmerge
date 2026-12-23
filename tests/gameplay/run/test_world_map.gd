@@ -21,6 +21,10 @@ const SEEDS: int = 24
 ## such worlds are checked.
 const HIDDEN_SEEDS: int = 80
 const HIDDEN_WORLDS: int = 3
+## A world made in at most this many tries has its first biome as made alone: only once the tenth try
+## fails is a parent, the start biome too, made afresh (`WorldGenerator`, "odd tries of the second half").
+const FIRST_KEPT: int = WorldGenerator.ATTEMPTS / 2 + 2
+
 
 var _registry: RegistryScript = null
 var _crypt: RunDefinition = null
@@ -179,6 +183,7 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 	var first_tries: int = 0
 	var both_first: int = 0
+	var first_kept: int = 0
 	for seed_value in 4:
 		var world: WorldMap = _world(_holding(3), seed_value)
 		check(world.is_made(), "seed %d: the world is made" % seed_value)
@@ -191,7 +196,10 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		check(other.is_made(), "seed %d: the changed world is made" % seed_value)
 		if not other.is_made() or not world.is_made():
 			continue
-		check(other.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before" % seed_value)
+		# But for a world that took more than FIRST_KEPT tries: the start biome too may then be made afresh.
+		if maxi(world.tries, other.tries) <= FIRST_KEPT:
+			check(other.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before" % seed_value)
+			first_kept += 1
 		# The middle one too, when both worlds found their places at the first try: a later try makes a
 		# biome that found no place afresh (`WorldGenerator`), and which one hangs on the biome after it.
 		if world.tries == 1 and other.tries == 1:
@@ -202,7 +210,9 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		# earlier one's; one set beside a changed biome may be made afresh, under keys of its own).
 		var deeper: RunDefinition = _holding(3)
 		deeper.biomes[1].elite_chance = 0.9
-		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Graveyard changes" % seed_value)
+		var deeper_world: WorldMap = _world(deeper, seed_value)
+		if maxi(world.tries, deeper_world.tries) <= FIRST_KEPT:
+			check(deeper_world.biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Graveyard changes" % seed_value)
 		# A world holding fewer biomes makes the ones it holds as before, when the world of three found
 		# its places at the first try: a later try makes a biome that found no place afresh
 		# (`WorldGenerator`), and which one may differ with a biome more to place (seed 0 since the
@@ -211,6 +221,7 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 			var fewer: WorldMap = _world(_holding(2), seed_value)
 			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Graveyard's map is the same in a world of two" % seed_value)
 			first_tries += 1
+	check(first_kept >= 2, "worlds made in few enough tries to compare their first biome (%d)" % first_kept)
 	check(both_first > 0, "two worlds of three made at their first try among the seeds, to compare (%d)" % both_first)
 	check(first_tries > 0, "a world of three made at its first try among the seeds, to compare (%d)" % first_tries)
 

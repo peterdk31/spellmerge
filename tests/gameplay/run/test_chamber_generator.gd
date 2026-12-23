@@ -168,9 +168,9 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 		line.max_per_run = 1
 		line.set(harm[0], harm[1])
 		_named("sets %s" % harm[0], func(level: ChamberRules) -> void: level.rules.kinds.append(line))
-	_named("one, its boss", func(level: ChamberRules) -> void: level.rules.kinds.remove_at(1))
-	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: level.rules.kinds[0].first_row = 2)
-	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: level.rules.kinds[0].max_per_run = 4)
+	_named("one, its boss", func(level: ChamberRules) -> void: level.rules.kinds.erase(level.boss_line()))
+	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: _only_cards(level).first_row = 2)
+	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: _only_cards(level).max_per_run = 4)
 	_named("is not between", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(0, [&"shop"] as Array[StringName])))
 	_named("a breather row twice", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(3, [&"shop"] as Array[StringName])))
 	_named("no room kind of that id", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [&"nap"] as Array[StringName])))
@@ -196,6 +196,14 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 	check("\n".join(both.biome_problems(_content, _shapes)).contains("a run is of one kind"), "biomes beside chambers are named")
 
 
+## `level`'s table cut down to the fight for cards and the boss: the fight's line, the one that is sure.
+func _only_cards(level: ChamberRules) -> KindRule:
+	var boss: KindRule = level.boss_line()
+	var cards: KindRule = KindRule.make(&"chamber_cards", 1, -2)
+	level.rules.kinds = [cards, boss] as Array[KindRule]
+	return cards
+
+
 ## The run with `harm` done to its first level names a problem holding `words`, and makes no map.
 func _named(words: String, harm: Callable) -> void:
 	var run: RunDefinition = _run.copied()
@@ -206,11 +214,12 @@ func _named(words: String, harm: Callable) -> void:
 
 
 func test_a_copy_changes_nothing_of_the_registrys() -> void:
+	var weight: float = _run.chambers[0].rules.kinds[0].weight
 	_run.chambers[0].rows = 5
 	_run.chambers[0].rules.kinds[0].weight = 9.0
 	var kept: RunDefinition = ChamberMaps.definition(_registry)
 	check_equal(kept.chambers[0].rows, 11, "the registry's rows")
-	check_equal(kept.chambers[0].rules.kinds[0].weight, 1.0, "and its table")
+	check_equal(kept.chambers[0].rules.kinds[0].weight, weight, "and its table")
 
 
 func test_a_chamber_kind_stands_only_in_a_chamber_runs_rooms() -> void:

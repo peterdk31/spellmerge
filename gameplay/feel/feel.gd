@@ -126,6 +126,7 @@ const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
 const ThreadsScript := preload("res://gameplay/feel/threads.gd")
+const SweepLookScript := preload("res://gameplay/feel/sweep_look.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -160,6 +161,8 @@ const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
+const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const ChamberDoorSignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
 const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_looks.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
@@ -460,6 +463,8 @@ var registry: RegistryScript = null:
 		_hearing.registry = value
 		if _locks != null:
 			_locks.registry = value
+		if _chamber_doors != null:
+			_chamber_doors.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -688,6 +693,8 @@ var _swallowed: SwallowedPropsScript = null
 var _woken: WokenPropsScript = null
 ## The threads between a body and those that lend it an element or hold it (`threads.gd`).
 var _threads: ThreadsScript = null
+## The brushstrokes and the dust of bodies that sweep (`sweep_look.gd`).
+var _sweeps: SweepLookScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -733,6 +740,10 @@ var _altar_code: AltarCodeScript = null
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
+## A chamber run's doors, and the sign of each on every view (CH3, `chamber_door_looks.gd`,
+## `chamber_door_signs.gd`).
+var _chamber_doors: ChamberDoorLooksScript = null
+var _chamber_signs: ChamberDoorSignsScript = null
 ## The pocket worlds' portals (open-world OW13, `pocket_portal_looks.gd`).
 var _pocket_portals: PocketPortalLooksScript = null
 ## A biome's pieces as this machine hears them (connected biomes CB12, `room_hearing.gd`): which
@@ -1223,6 +1234,10 @@ func _ready() -> void:
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
 	add_child(_hover_end_look)
+	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
+	_sweeps = SweepLookScript.new(MARK_Z)
+	_sweeps.play_cue = _play_sweep_cue
+	add_child(_sweeps)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
 	# Over the shots and every flash, so a shot's telegraph is never hidden.
@@ -1319,6 +1334,16 @@ func _ready() -> void:
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
+	_chamber_doors = ChamberDoorLooksScript.new()
+	_chamber_doors.name = "ChamberDoors"
+	_chamber_doors.registry = registry
+	_chamber_doors.sound = _play
+	add_child(_chamber_doors)
+	_chamber_doors.bind(events)
+	_chamber_signs = ChamberDoorSignsScript.new()
+	_chamber_signs.name = "ChamberSigns"
+	_chamber_signs.looks = _chamber_doors
+	add_child(_chamber_signs)
 	_pocket_portals = PocketPortalLooksScript.new()
 	_pocket_portals.name = "PocketPortals"
 	add_child(_pocket_portals)
@@ -1394,6 +1419,7 @@ func _ready() -> void:
 	_party_map = PartyMapViewScript.new()
 	_party_map.name = "PartyMap"
 	_party_map.pieces = _hearing
+	_party_map.chamber_doors = _chamber_doors
 	add_child(_party_map)
 	_party_map.bind(events)
 	_gate_marks = GateMarksScript.new()
@@ -1710,6 +1736,7 @@ func step(real_delta: float) -> void:
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
+		_chamber_signs.step(real_delta, views_now, SeatPanels.on(get_tree().root), _view_fades.darkness)
 	_job_view._write_seat_spots()
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
@@ -1821,6 +1848,8 @@ func step(real_delta: float) -> void:
 		_threads.registry = registry
 		var threads_table: ActorsScript = _actor_table()
 		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
+	if _sweeps != null:
+		_sweeps.step(real_delta)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -2130,6 +2159,16 @@ func special_rooms() -> SpecialRoomLooksScript:
 ## The gather doors' look (connected biomes CB7).
 func gather_doors() -> GatherDoorLooksScript:
 	return _gather_doors
+
+
+## A chamber run's doors' look (CH1d; for tests).
+func chamber_doors() -> ChamberDoorLooksScript:
+	return _chamber_doors
+
+
+## Its doors' signs (CH3; for tests).
+func chamber_signs() -> ChamberDoorSignsScript:
+	return _chamber_signs
 
 
 ## The pocket worlds' portals' look (open-world OW13).
@@ -2534,6 +2573,11 @@ func _place_seen(body: Node2D) -> Vector2:
 ## Void material's light.
 func _throw_void_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 12.0, VoidTilesScript.BODY, count)
+
+
+## A sweeping body's dust (`SweepLook.play_cue`).
+func _play_sweep_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
+	_job_cues.play_cue(cue, actor, at, way, size)
 
 
 func _throw_rise_motes(at: Vector2, count: int) -> void:

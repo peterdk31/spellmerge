@@ -77,6 +77,8 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 			feel._ambience.use(_hearing.air())
 	if feel._gather_doors != null:
 		feel._gather_doors.see(table)
+	if feel._chamber_doors != null:
+		feel._chamber_doors.see(table)
 	if feel._mouths != null:
 		feel._mouths.step(real_delta, grid)
 	if feel._mouth_symbols != null:
@@ -118,6 +120,7 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 func _mask_looks() -> void:
 	var mask: UnseenMaskScript = feel._unseen.mask
 	feel._gather_doors.unseen = mask
+	feel._chamber_doors.unseen = mask
 	feel._mouths.unseen = mask
 	feel._locks.unseen = mask
 	feel._gate_world_marks.unseen = mask
@@ -127,7 +130,7 @@ func _mask_looks() -> void:
 	feel._dust_piles.unseen = mask
 	feel._special_rooms.unseen = mask
 	feel._reward_items.unseen = mask
-	feel._masked_looks = [feel._gather_doors, feel._mouths, feel._locks, feel._runes, feel._ground_items, feel._coins, feel._dust_piles, feel._special_rooms, feel._reward_items]
+	feel._masked_looks = [feel._gather_doors, feel._chamber_doors, feel._mouths, feel._locks, feel._runes, feel._ground_items, feel._coins, feel._dust_piles, feel._special_rooms, feel._reward_items]
 
 
 ## The open portals, read once (`SpellsView.portals`), drawn by the portal look; their motes into
@@ -175,6 +178,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._woken.clear()
 	if feel._threads != null:
 		feel._threads.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	feel._beam_fades.clear()
 	_reaction_heard.clear()
 	_juiced_frame.fill(0)
@@ -208,6 +213,8 @@ func _read_laid() -> void:
 func _on_main_menu_requested(_player: int) -> void:
 	if feel._lanes != null:
 		feel._lanes.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(null)
 

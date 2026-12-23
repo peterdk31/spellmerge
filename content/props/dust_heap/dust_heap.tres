@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/dust_heap/dust_heap_states.tres" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="6"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="7"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="8"]
+[ext_resource type="Texture2D" path="res://content/props/dust_heap/heap_embers@2x.svg" id="13"]
 [ext_resource type="Texture2D" path="res://content/props/dust_heap/scattered@2x.svg" id="9"]
 [ext_resource type="Texture2D" path="res://content/props/dust_heap/burnt@2x.svg" id="10"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="11"]
@@ -17,7 +18,8 @@
 script = ExtResource("3")
 id = &"dust_heap"
 display_name = "Dust heap's blast"
-slots = 3
+slots = 5
+damage_mult = 2.5
 cooldown = 0.0
 max_mana = 100.0
 mana_regen = 0.0
@@ -25,28 +27,38 @@ mana_regen = 0.0
 [sub_resource type="Resource" id="staff_1_cards"]
 script = ExtResource("4")
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"fire", &"blast", &"pulse"])
+cards = Array[StringName]([&"jolt", &"jolt", &"fire", &"blast", &"pulse"])
 
 [sub_resource type="Resource" id="heap_0_motes_0"]
 script = ExtResource("7")
 kind = &"dust"
 rate = 0.8
 from = 2
-at = Vector2(0, -8)
-size = Vector2(12, 4)
+at = Vector2(0, -14)
+size = Vector2(16, 5)
 colours = Array[StringName]([&"stone", &"bone"])
 
 [sub_resource type="Resource" id="heap_layer_0"]
 script = ExtResource("6")
 texture = ExtResource("5")
 offset = Vector2(0, 1)
+stirs = 3.0
 motes = Array[ExtResource("7")]([SubResource("heap_0_motes_0")])
+
+[sub_resource type="Resource" id="heap_layer_1"]
+script = ExtResource("6")
+texture = ExtResource("13")
+offset = Vector2(0, 1)
+pulse = 0.55
+motion_seconds = 1.7
+stirs = 3.0
+smoulders = true
 
 [sub_resource type="Resource" id="heap_look"]
 script = ExtResource("8")
 state_id = &"heap"
 fade = 0.35
-layers = Array[ExtResource("6")]([SubResource("heap_layer_0")])
+layers = Array[ExtResource("6")]([SubResource("heap_layer_0"), SubResource("heap_layer_1")])
 
 [sub_resource type="Resource" id="scattered_0_motes_0"]
 script = ExtResource("7")
@@ -104,12 +116,14 @@ motes = Array[ExtResource("7")]([SubResource("burnt_0_motes_0")])
 script = ExtResource("8")
 state_id = &"burnt"
 fade = 0.35
+cue = &"dust_ignite"
 layers = Array[ExtResource("6")]([SubResource("burnt_layer_0")])
 
 [resource]
 script = ExtResource("11")
 id = &"dust_heap"
 display_name = "Dust heap"
+role = &"wakes_dust"
 scene = ExtResource("1")
 max_health = 10.0
 invincible = true

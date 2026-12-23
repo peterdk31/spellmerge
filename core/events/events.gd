@@ -977,6 +977,12 @@ signal altar_changed(seats: int)
 signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
+## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
+## the run switch stands (`standing`), `at`, the top middle of its stone in room pixels, the run the
+## circle starts now (`run`, a run definition's id) and the one the next hit on the stone gives
+## (`next`). Sent as it changes; (false, zero, empty, empty) when the hub is left. For the view only.
+## Heard by hud (its sign, `run_switch_sign.gd`).
+signal run_switch_changed(standing: bool, at: Vector2, run: StringName, next: StringName)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the
@@ -986,6 +992,21 @@ signal start_stone_placed(standing: bool, at: Vector2)
 ## `open` true: what is told next is drawn as it stands, not played in).
 ## For the view only. Heard by feel (the door's bars, its lamps, the portal).
 signal gather_door_shown(door: int, rule: StringName, area: Rect2, gathered: int, standing: int, held: bool, open: bool)
+## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1d): door `door` (the map's own
+## number, `ChamberMap`) of the party's room: its `area` in world pixels (the floor a wizard votes on,
+## just inside the lip), the `way` out through it, the `kind` of the room it leads to, whether it is
+## `lit` (its room cleared), and the seats at it, a bit each. Sent as it changes; door -1 (the rest
+## empty): every door forgotten (the party moved on, the run gone; a restore, with `lit` true: what is
+## told next is drawn as it stands). For the view only. Heard by feel (the doors, their signs and lamps, the held map).
+signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName, lit: bool, seats: int)
+## Sender: flow. In a chamber run: the vote's count: the door most wizards are at (-1: no count runs),
+## how much of the count is over (0 to 1; 1: the party goes), and whether a revive holds it. Sent as it
+## changes, in steps of 1/32. For the view only. Heard by feel (the count round the door's sign and floor).
+signal chamber_vote_shown(door: int, share: float, held: bool)
+## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1e): the party leaves room `room` for
+## good, through a door, and nothing comes back to it. Once a room left, before its wizards are moved.
+## Heard by rewards (an offer still lying there waits for its player instead).
+signal chamber_left(room: int)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
 ## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
 ## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as
@@ -1051,10 +1072,11 @@ signal view_fade_told(player: int, darkness: float)
 ## `boss_join_requested`).
 signal boss_join_offered(player: int, room: int, seconds: float)
 ## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
-## a player has left the biome's start room), so it has no wizard until the run ends; or no more
-## (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
+## a player has left the biome's start room), so it has no wizard until the run ends, or, with
+## `next_room`, until the party's next move (a chamber run, docs/milestones/chamber-runs.md, CH1e); or no
+## more (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
 ## stands after a snapshot is restored. For the view only. Heard by hud (its corner panel says why).
-signal join_held(player: int, held: bool)
+signal join_held(player: int, held: bool, next_room: bool)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.

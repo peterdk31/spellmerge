@@ -94,6 +94,9 @@ var snapshot: Snapshot = null
 ## (bench/pinned_run.gd, `Flow.run_id_to_play`), pinned again in every fresh game. The
 ## snapshot test plays every run's room template by it (online-ready N12, run generation RG3).
 var room: RoomBase = null
+## The run Play starts when `room` is null (`Flow.run_id_to_play`; empty: the game's own), set again in
+## every fresh game; a replay plays the run its header names whatever this says (chamber runs CH1c).
+var run_id: StringName = &""
 ## The pace that room's enemies come in at (enemy spawning EA5; null: all at once), pinned with it.
 var spawning: SpawnRules = null
 ## Called right after the snapshot is taken (with nothing), so a test can check what the snapshot
@@ -577,6 +580,8 @@ func _find() -> void:
 		_root.get_node("Registry").call("add", SpawnStyle.FOLDER, style)
 	if room != null:
 		_flow.set(&"run_id_to_play", PinnedRun.pin(_root.get_node("Registry"), room, &"", RoomKind.FILL_ENEMIES, 16, spawning))
+	elif run_id != &"":
+		_flow.set(&"run_id_to_play", run_id)
 	var kinds: Variant = cover if not cover.is_empty() else null
 	_root.get_node("Cover").call(&"use_kinds", kinds)
 	_feel.cover().use_kinds(kinds)

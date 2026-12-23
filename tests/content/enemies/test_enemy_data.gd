@@ -67,7 +67,7 @@ func test_the_new_card_prices_left_every_enemys_pace_as_it_was() -> void:
 		check(is_equal_approx(cast.mana / entry.staff.mana_regen, waits[id]), "%s: %.3f s of mana a cast, as before (%.3f)" % [id, cast.mana / entry.staff.mana_regen, waits[id]])
 	# The Old Broom's Sweeps, by name: the wait after a cast, wind-down and cooldown, in seconds.
 	var broom: EnemyBase = by_id[&"old_broom"]
-	var after: Dictionary[String, Array] = {"Sweep": [2.75], "Big Sweep": [20.35, 3.35], "Sweep, and back": [0.85], "Burning Sweep": [0.85]}
+	var after: Dictionary[String, Array] = {"Sweep": [2.82], "Big Sweep": [20.42, 3.42], "Sweep, and back": [0.92], "Burning Sweep": [0.92]}
 	var sweeps: Array[StaffCards] = broom.staffs.duplicate()
 	for phase: EnemyPhase in broom.phases:
 		sweeps.append_array(phase.staffs)

@@ -1,0 +1,71 @@
+class_name PartToppling
+extends PartLeaving
+## How a tall part goes when its body dies (`BodyPart.topples`: a broom's handle, a post): nothing holds it
+## any more, so it stands a moment, tips, falls over its foot to the side it leaned to, bounces, lies there
+## and fades.
+
+## Seconds it still stands, how hard it falls (radians a second², at level), what a bounce keeps, and when it
+## is still.
+const STANDS: float = 0.35
+const FALLS: float = 15.0
+const KEEPS: float = 0.3
+const STILL: float = 0.35
+## Seconds it lies, then fades.
+const LIES: float = 1.7
+const FADES: float = 0.7
+## It tips from at least this far off upright (radians).
+const TIPPED: float = 0.05
+## Lying it is on the floor, under the bodies (gameplay/feel/remnants.gd, LIE_Z).
+const LIES_Z: int = RoomBase.FLOOR_Z + 2
+
+var _age: float = 0.0
+var _side: float = 1.0
+var _turn: float = 0.0
+var _speed: float = 0.0
+var _lies: float = -1.0
+## How far its foot drops to the floor (px, in the world), and how far it has.
+var _drop: float = 0.0
+var _dropped: float = 0.0
+var _placed: bool = false
+
+
+## The leaving of `part`, whose foot is `over_floor` px over the floor's line.
+static func of(part: BodyPart, over_floor: float) -> PartToppling:
+	var going := PartToppling.new()
+	going.texture = part.texture
+	going.offset = part.offset
+	going.centered = part.centered
+	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	going._drop = maxf(over_floor, 0.0)
+	return going
+
+
+func step(delta: float) -> bool:
+	_age += delta
+	if not _placed:
+		_placed = true
+		_turn = rotation
+		_side = -1.0 if _turn < 0.0 else 1.0
+	if _lies >= 0.0:
+		_lies += delta
+		modulate.a = 1.0 - smoothstep(LIES, LIES + FADES, _lies)
+		return _lies < LIES + FADES
+	if _age < STANDS:
+		# A creak: it leans a little farther.
+		rotation = _turn + _side * TIPPED * smoothstep(0.0, STANDS, _age)
+		return true
+	if _speed == 0.0:
+		_turn = rotation
+	_speed += FALLS * maxf(absf(sin(_turn)), sin(TIPPED)) * delta
+	_turn += _side * _speed * delta
+	var down: float = _drop * clampf(absf(_turn) / (PI * 0.5), 0.0, 1.0)
+	global_position.y += down - _dropped
+	_dropped = down
+	if absf(_turn) >= PI * 0.5:
+		_turn = _side * PI * 0.5
+		_speed = -_speed * KEEPS
+		if absf(_speed) < STILL:
+			_lies = 0.0
+			z_index = LIES_Z
+	rotation = _turn
+	return true

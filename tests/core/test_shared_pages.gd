@@ -208,6 +208,30 @@ func test_a_foe_draws_from_the_page_of_the_place_it_stands_in() -> void:
 	check(other != null and TexturePage.place_of(TexturePage.shared_of(other, &"hub")) == &"graveyard", "a grave's art asked for in the hub comes from the graveyard's page")
 
 
+## A boss is big and stands alone: its body's sprites keep their own art, off every page, whatever
+## place it stands in (its shader may read a whole sheet). Only the shared face comes from the page.
+func test_a_boss_s_own_art_stays_off_the_pages() -> void:
+	var bosses: int = 0
+	for boss: EnemyBase in _content_bosses():
+		bosses += 1
+		var body: Actor = _world.enemy(boss.scene, boss, Vector2.ZERO)
+		var sprite := body.get_node(^"Sprite") as Sprite2D
+		var layers: Array[Node] = sprite.find_children("*", "Sprite2D", true, false)
+		layers.append(sprite)
+		for layer: Node in layers:
+			var texture: Texture2D = (layer as Sprite2D).texture
+			check(texture == null or TexturePage.source_of(texture) == texture, "%s: its %s keeps its own art" % [boss.id, layer.name])
+	check(bosses > 0, "there is a boss")
+
+
+func _content_bosses() -> Array[EnemyBase]:
+	var found: Array[EnemyBase] = []
+	for item: Resource in root.get_node(^"/root/Registry").call(&"get_all", &"bosses"):
+		if item is EnemyBase:
+			found.append(item as EnemyBase)
+	return found
+
+
 ## A borrowed room stands in the borrower's place, a bridge in that of the room it leaves, the hub's one
 ## room in the hub; the start room laid again (its piece was let go as the party went far) changes none.
 ## Ground lays them as it hears `room_built` and `piece_laid`, and a new world forgets the last one's.

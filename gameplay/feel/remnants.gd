@@ -151,7 +151,7 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	sprite.flip_v = part.flip_v
 	sprite.material = null
 	# As it was tinted (a piece seen in a ghost's grey, a body lifted out of the dark): it comes to its own colours as it flies.
-	sprite.modulate = tint * part.modulate
+	sprite.modulate = tint * part.modulate * part.self_modulate
 	var shown: Transform2D = unsquash * part.global_transform
 	_fly(at, shown, shown * part.offset, middle, feet, part.fling, coming_apart)
 
@@ -185,7 +185,7 @@ func leave_pieces(body: Sprite2D, count: int, middle: Vector2, feet: float, unsq
 		sprite.flip_h = body.flip_h
 		sprite.flip_v = body.flip_v
 		sprite.material = null
-		sprite.modulate = tint
+		sprite.modulate = tint * body.modulate
 		# It turns about its own middle.
 		var its_middle := Vector2(drawn_at.x + size.x * 0.5, drawn_at.y + (top + bottom) * 0.5)
 		var place := Transform2D(shown.x, shown.y, shown * its_middle)

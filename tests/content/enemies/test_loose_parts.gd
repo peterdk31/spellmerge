@@ -66,9 +66,10 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 				continue
 			check_equal(part.offset, Vector2(place["offset"][0], place["offset"][1]), "%s: %s's picture on its pivot" % [data.id, part.name])
 			check(part.use_parent_material, "%s: %s is flashed with the body (use_parent_material)" % [data.id, part.name])
-			if part.position == Vector2(place["position"][0], place["position"][1]):
-				shown[art] = true
-			check(not (part is StaffPart) or shown.has(art) or (part as StaffPart).grows or part.phase > 0.0, "%s: %s at its place" % [data.id, part.name])
+			# The first that wears it: another of the same art, or one that grows out of the body, may be anywhere.
+			if not shown.has(art) and not (part is StaffPart and (part as StaffPart).grows and not (part as StaffPart).fades):
+				check_equal(part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
+			shown[art] = true
 		for art: String in places:
 			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
 
@@ -127,3 +128,39 @@ func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 			check(worn.pixels.size() > 8, "%s: %s's ring has pixels" % [data.id, parts[i].name])
 			var apart: float = worn.global_transform.origin.distance_to(parts[i].global_transform.origin)
 			check(apart < 0.01 and is_equal_approx(worn.global_transform.get_rotation(), parts[i].global_transform.get_rotation()), "%s: %s's lies on it (%f px off)" % [data.id, parts[i].name, apart])
+
+
+## What copies a body as one sprite (a totem's staff, a stand-in's) has a picture of the whole of it.
+func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
+	_world = Fixture.new(root, 1)
+	for data in _in_parts():
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
+		var copy := own(CopyLook.new()) as CopyLook
+		copy.copy_look(body)
+		check(copy.sprite.texture != null, "%s: a picture" % data.id)
+		if copy.sprite.texture == null:
+			continue
+		var image: Image = copy.sprite.texture.get_image()
+		var used: Rect2i = image.get_used_rect()
+		check(used.size.x > 20 and used.size.y > 40, "%s: of all of it (%s)" % [data.id, used])
+		check(used.end.y * 0.5 - 24.0 < 18.0 and used.end.y * 0.5 - 24.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
+		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
+		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
+
+
+## A warning gets clearer, never fainter: soon after it starts, and at its end, a wind-up is as bright as
+## the flash of a look with no manner.
+func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
+	_world = Fixture.new(root, 1)
+	for data in _enemies():
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		if look == null or look.manner == null:
+			continue
+		look._glow_shown = 0.0
+		for i in 60:
+			look._glow_up(1.0 / 60.0, float(i) / 60.0)
+			var shown: Color = look.sprite.modulate
+			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
+			if i >= 6:
+				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])

@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## A living staff's motion (docs/milestones/enemy-looks.md; gameplay/actor/staff_motion.gd, staff_part.gd):
 ## it leans into the way it goes, rears back from its aim as it winds up and whips over at the cast, is
 ## knocked the way a hit went, reels dazed or as its wind-up is broken, and comes to rest again; nothing
-## jumps from a frame to the next; a step allocates nothing. A loose part swings behind the body and
+## jumps from a frame to the next, however many hits land; frozen it is held. A loose part swings behind the body and
 ## settles, opens with the wind-up, and what grows grows.
 
 const DT: float = 1.0 / 60.0
@@ -95,6 +95,25 @@ func test_a_broken_wind_up_makes_it_reel_and_a_cast_one_does_not() -> void:
 	var dazed := _awake()
 	_run(dazed, 30, Vector2.ZERO, -1.0, true)
 	check(dazed.daze == 1.0, "a dazed one reels all along")
+
+
+func test_many_hits_and_a_freeze_never_throw_it_over() -> void:
+	var motion := _awake(MANNERS[1])
+	for i in 60:
+		motion.struck(Vector2.LEFT)
+		motion.struck(Vector2.LEFT)
+		_run(motion, 1)
+		check(absf(motion.lean) <= StaffMotion.MOST_LEAN and motion.slide.length() <= StaffMotion.MOST_SLIDE + 0.001, "under fire it keeps its feet (%f, %s)" % [motion.lean, motion.slide])
+	_run(motion, 120)
+	motion.held = true
+	var stood: float = motion.lean
+	for i in 20:
+		motion.struck(Vector2.LEFT)
+		_run(motion, 1)
+	check_equal(motion.lean, stood, "held as it stands")
+	motion.held = false
+	_run(motion, 1)
+	check(absf(motion.lean - stood) < 1.0, "and let go it stands on (%f, %f)" % [stood, motion.lean])
 
 
 ## Smooth (docs/STYLE.md): through every state, one frame to the next is a small step.

@@ -90,8 +90,11 @@ const BREAKS: StringName = &"breaks"
 const GLOW_WHITE: float = 0.35
 const GLOW_TINT: float = 0.75
 const GLOW_PULSES: float = 5.0
-const GLOW_DEPTH: float = 0.3
-const GLOW_FADE: float = 8.0
+const GLOW_DEPTH: float = 0.25
+const GLOW_FADE: float = 12.0
+## How brightly a wind-up starts and ends: at its dimmest as bright as the flash of a look with no manner.
+const GLOW_FROM: float = 0.9
+const GLOW_TO: float = 1.2
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
@@ -398,8 +401,7 @@ func _step_motion(delta: float, progress: float) -> void:
 		# Each body's clock apart from the others', by its id, so a crowd does not sway as one.
 		_motion.time = 1.0 + fmod(float(maxi(actor.id, 0)) * 0.618, 8.0)
 	# A frozen body is held as it stands.
-	if actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE):
-		return
+	_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
 	_motion.step(delta, seen.velocity, seen.aim, progress, BodyPose.is_dazed(actor), hops, planted, arriving)
 
 
@@ -450,7 +452,7 @@ func _glow_up(delta: float, progress: float) -> void:
 		return
 	var wanted: float = 0.0
 	if progress >= 0.0:
-		wanted = lerpf(0.45, 1.0, progress) * (1.0 - GLOW_DEPTH * (0.5 + 0.5 * cos(progress * progress * GLOW_PULSES * TAU)) * (1.0 - progress))
+		wanted = lerpf(GLOW_FROM, GLOW_TO, progress) * (1.0 - GLOW_DEPTH * (0.5 + 0.5 * cos(progress * progress * GLOW_PULSES * TAU)) * (1.0 - progress))
 	elif _glow_shown <= 0.0:
 		return
 	_glow_shown = move_toward(_glow_shown, wanted, GLOW_FADE * delta)

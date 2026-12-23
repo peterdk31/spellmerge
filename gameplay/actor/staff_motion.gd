@@ -13,6 +13,12 @@ extends RefCounted
 const LONGEST: float = 1.0 / 60.0
 ## The most it bends (degrees), and the least and the most of its height it is drawn at.
 const MOST_BEND: float = 20.0
+## However many hits land, it leans no further than this (degrees) nor slides further (px), and no faster
+## (a second).
+const MOST_LEAN: float = 38.0
+const MOST_LEAN_SPEED: float = 700.0
+const MOST_SLIDE: float = 9.0
+const MOST_SLIDE_SPEED: float = 160.0
 const LEAST_TALL: float = 0.72
 const MOST_TALL: float = 1.22
 ## How fast the wind-up shows (shares a second): faster than any wind-up grows, so it holds it back
@@ -41,6 +47,8 @@ const TALL_STEP: float = 0.004
 const VIEW_ONLY: bool = true
 
 var manner: StaffManner = null
+## Held as it stands (frozen): neither steps nor hits move it.
+var held: bool = false
 ## Its lean (degrees, about its tip), its height's share over 1, and how far it slid (px), with their speeds.
 var lean: float = 0.0
 var lean_speed: float = 0.0
@@ -94,6 +102,8 @@ func release(way: Vector2) -> void:
 
 ## A hit struck it, going `way` (zero: from nowhere): it is knocked over that way.
 func struck(way: Vector2) -> void:
+	if held:
+		return
 	hits += 1
 	_since_hit = 0.0
 	hit_way = way
@@ -112,7 +122,7 @@ func land() -> void:
 ## through its wind-up (below 0: winds up nothing), is `dazed`, stands planted or not, hops or
 ## not, and is still coming in (`arriving`: it is held upright).
 func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed: bool, hops: bool, planted: bool, arriving: bool) -> void:
-	if delta <= 0.0:
+	if delta <= 0.0 or held:
 		return
 	time += delta
 	_since_cast += delta
@@ -144,6 +154,8 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 		tall_to -= 0.07 * daze * (1.0 + 0.5 * sin(time * 10.4))
 		if not planted:
 			slide_to += Vector2(sin(time * 5.2 + 1.2), 0.0) * 1.5 * daze
+	lean_speed = clampf(lean_speed, -MOST_LEAN_SPEED, MOST_LEAN_SPEED)
+	_slide_speed = _slide_speed.limit_length(MOST_SLIDE_SPEED)
 	var left: float = delta
 	while left > 0.0:
 		var dt: float = minf(left, LONGEST)
@@ -154,6 +166,10 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 		_slide_speed += ((slide_to - slide) * manner.spring - _slide_speed * manner.damping * 1.6) * dt
 		slide += _slide_speed * dt
 		left -= dt
+	if absf(lean) > MOST_LEAN:
+		lean = clampf(lean, -MOST_LEAN, MOST_LEAN)
+		lean_speed = 0.0
+	slide = slide.limit_length(MOST_SLIDE)
 	tall = clampf(tall, LEAST_TALL - 1.0, MOST_TALL - 1.0)
 	# Its top lags behind its foot, and bows back with the wind-up.
 	bend = clampf(-lean_speed * manner.give - manner.bow * aim.x * charge, -MOST_BEND, MOST_BEND)
@@ -209,6 +225,7 @@ static func place(point: Vector2, turn: float, skewed: float, stretch: Vector2) 
 
 ## Forget what moved it (a snapshot gave the body its state back): it stands.
 func forget() -> void:
+	held = false
 	lean = 0.0
 	lean_speed = 0.0
 	tall = 0.0

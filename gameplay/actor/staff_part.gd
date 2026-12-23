@@ -38,6 +38,7 @@ extends BodyPart
 
 ## The most it swings from its rest (degrees).
 const MOST_SWING: float = 75.0
+const MOST_SPEED: float = 900.0
 ## How far past its size it grows before it settles there.
 const PAST: float = 0.7
 
@@ -81,12 +82,15 @@ func _more(body: BodyPose) -> void:
 		_speed += flinch * motion.hit_way.x
 	var goal: float = -hang * motion.lean - whip * motion.lean_speed * 0.01 + opens * aimed * motion.charge
 	goal += flutter * sin((motion.time * flutter_rate - phase) * TAU)
+	_speed = clampf(_speed, -MOST_SPEED, MOST_SPEED)
 	while delta > 0.0:
 		var dt: float = minf(delta, StaffMotion.LONGEST)
 		_speed += ((goal - _swing) * stiffness - _speed * damping) * dt
 		_swing += _speed * dt
 		delta -= dt
-	_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
+	if absf(_swing) > MOST_SWING:
+		_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
+		_speed = 0.0
 	more_turn = snappedf(_swing * motion.awake, StaffMotion.TURN_STEP)
 
 

@@ -58,10 +58,17 @@ func take() -> void:
 	await shot("chamber_doors_spread")
 	_stand(flow, [middle])
 	await settle(60)
-	input.call("send_virtual", 0, &"map", 1.0)
+	# Only a seat played on this machine opens its map: the first holds the keyboard for it.
+	var device: int = input.call("device_of", 0)
+	_play_by(input, int(input.get("KEYBOARD")))
+	_hold_map(input, true)
 	await settle(40)
+	var party_map: Node = root.get_node("Feel").call("party_map")
+	if int(party_map.call("stage_of", 0)) == 0:
+		fail("the map did not open")
 	await shot("chamber_map_open")
-	input.call("send_virtual", 0, &"map", 0.0)
+	_hold_map(input, false)
+	_play_by(input, device)
 	# The fourth goes down by the two at the door: its revive holds the count.
 	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], at[0] + Vector2(34.0, 30.0)])
 	await settle(120)
@@ -76,3 +83,15 @@ func _stand(flow: Node, places: Array) -> void:
 	for seat in 4:
 		var near: Vector2 = Vector2(float(seat % 2) * 20.0 - 10.0, float(seat / 2) * 20.0 - 10.0) if places.size() == 1 else Vector2.ZERO
 		(flow.call("get_wizard", seat) as Actor).set_place(places[mini(seat, places.size() - 1)] + near)
+
+
+## Seat 0's device from now on, its wizard staying.
+func _play_by(input: Node, device: int) -> void:
+	(input.get("_devices") as Array)[0] = device
+
+
+func _hold_map(input: Node, down: bool) -> void:
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_M
+	press.pressed = down
+	input.call("handle_event", press)

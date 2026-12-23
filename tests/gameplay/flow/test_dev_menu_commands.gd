@@ -186,6 +186,10 @@ func test_a_boss_shows_its_bar_and_opens_its_intro() -> void:
 		_tick()
 	var body := flow._enemies.back() as Actor
 	check(body != null and body.data.id == &"old_broom", "the boss stood")
+	# Stood in front of a wizard, it wakes at once and heaves itself up first (`EnemyBase.entrance`).
+	check(body.is_spawning() and _of(&"boss").is_empty(), "no bar while it comes in")
+	for i in roundi(body.data.entrance.seconds / DT) + 5:
+		tick.run(DT)
 	check_equal(_of(&"boss").size(), 1, "its bar shown (boss_shown)")
 	check_equal(_of(&"intro").size(), 1, "its intro opened")
 	check(flow.boss_intro.opened, "the game stopped for it")

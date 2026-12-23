@@ -3358,8 +3358,12 @@ func _step_biome(delta: float) -> bool:
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
 ## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
 func _step_chamber_doors(delta: float) -> void:
+	var ahead: int = chamber_doors.ahead
 	var door: int = chamber_doors.step(delta, _wizards, life)
 	if door == ChamberDoors.NONE:
+		# Nobody left standing in the dark: the move is off, its next room held again.
+		if ahead != ChamberDoors.NONE and laying.hold(_held_pieces()):
+			TreeLater.lay(_lay_pieces)
 		return
 	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
 	var seats: int = chamber_doors.seats_of(_wizards) | joins.held

@@ -1,13 +1,15 @@
 extends "res://tests/support/suite.gd"
 ## What a chamber run's move from room to room carries, and who joins it midway (docs/milestones/
 ## chamber-runs.md, CH1e): an offer not yet picked waits, a possession ends and its foe stays behind, a
-## seat that joins past the start room comes in with the next move. On the real autoloads with a hand-made
+## wizard's souls come along, a seat that joins past the start room comes in with the next move. On the real autoloads with a hand-made
 ## map (tests/support/hand_made_chambers.gd). The vote and the move themselves: test_chamber_doors.gd.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const CoopScript := preload("res://gameplay/coop/coop.gd")
 const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
+const EntitiesScript := preload("res://gameplay/ai/entities.gd")
+const SOULS: SigilBase = preload("res://content/sigils/staff_souls/staff_souls.tres")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const IMP: StringName = &"ember_imp"
@@ -259,6 +261,28 @@ func test_a_downed_wizard_driving_a_foe_comes_along_downed() -> void:
 	check(foe.room == ChamberMaps.FIGHT and foe.possessed_by == null, "the foe left behind")
 
 
+# --- Souls ------------------------------------------------------------------------------------------
+
+func test_a_wizards_soul_comes_along_awake() -> void:
+	_start(1)
+	var inventory: Inventory = _wizard(0).inventory
+	inventory.add(ItemStack.of(ItemKinds.SIGIL, SOULS.id, 1))
+	check_equal(inventory.put_sigil(0, SOULS.id), Inventory.Refusal.NONE, "the sigil on its staff")
+	_ticks(3 * SECOND)
+	var entities := root.get_node("Entities") as EntitiesScript
+	var souls: Array[Actor] = entities.souls_of(_wizard(0).id)
+	check_equal(souls.size(), 1, "a soul out")
+	if souls.is_empty():
+		return
+	_at(0, TO_FIGHT)
+	_until_in(ChamberMaps.FIGHT)
+	for _n in 5:
+		_ticks(1)
+		check(not flow.actors.is_dormant(souls[0].id) and souls[0].is_inside_tree(), "awake")
+		check_equal(souls[0].room, ChamberMaps.FIGHT, "in the next room")
+	check(souls[0].place().distance_to(_wizard(0).place()) < 100.0, "by its holder")
+
+
 # --- Joining ----------------------------------------------------------------------------------------
 
 func test_a_seat_joining_past_the_start_room_arrives_with_the_next_move() -> void:
@@ -451,6 +475,24 @@ func test_a_snapshot_mid_count_and_mid_move_carries_the_same() -> void:
 	check(counting.restore(tick.state_areas(), root).is_empty(), "restored to mid-count")
 	_until_chosen()
 	check_equal(_hash_after(92), end, "the same state from mid-count")
+
+
+func test_a_move_called_off_in_the_dark_holds_its_room_again() -> void:
+	_start(1)
+	_at(0, TO_FIGHT)
+	for _n in 10 * SECOND:
+		if _doors().ahead != NONE:
+			break
+		tick.run(DT)
+	check_equal(_doors().ahead, ChamberMaps.FIGHT, "the next room may be laid")
+	input.leave(0)
+	_ticks(2)
+	check(_doors().ahead == NONE and _doors().room == ChamberMaps.START, "nobody left: called off")
+	check(flow.laying.is_held(ChamberMaps.FIGHT), "the next room is held again")
+	var kept := Snapshot.take(tick.state_areas(), root)
+	var end: int = _hash_after(30)
+	check(kept.restore(tick.state_areas(), root).is_empty(), "restored")
+	check_equal(_hash_after(30), end, "and plays on the same")
 
 
 func test_the_same_move_twice_is_the_same() -> void:

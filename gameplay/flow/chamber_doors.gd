@@ -23,7 +23,7 @@ extends RefCounted
 ## - **The move** (`go`) takes every wizard, standing or downed, wherever it is: each goes back to its
 ##   own body, what the party cast is ended quietly (`Spells.clear_air`: shots, totems, walls), and each
 ##   is put beside the next room's entrance, a standing one materializing there (`MapTeleport.arrive`).
-##   A soul follows its holder by itself; what lies on the floor stays behind, but a reward not yet
+##   A wizard's souls are put at its feet (`_bring_souls`); what lies on the floor stays behind, but a reward not yet
 ##   picked, which waits for its player (`chamber_left`, Rewards'). A foe possessed gets its own
 ##   controller back and rests in the room left.
 ## - **Only the party's room is laid**, and from the dark of a move the next (`held_pieces`): the room left
@@ -250,6 +250,7 @@ func go(door: int, party: Array[Node2D], spots: PackedVector2Array, world: Biome
 			actor.find_room()
 		else:
 			MapTeleport.arrive(seat, actor, at, events)
+		_bring_souls(actor, table)
 	_arrive_in(_map.door_to(door), world)
 
 
@@ -364,6 +365,23 @@ static func _end_casts(spells: SpellsScript, table: ActorsScript) -> void:
 	ids.resize(ActorsScript.ACTORS)
 	for n in table.open_ids(ids):
 		spells.clear_air(ids[n])
+
+
+## What still belongs to `wizard` once the casts are ended (its souls) put at its feet, in its new room:
+## left for their leash, they would go to rest with the room left and never wake.
+static func _bring_souls(wizard: Actor, table: ActorsScript) -> void:
+	if table == null:
+		return
+	var ids := PackedInt32Array()
+	ids.resize(ActorsScript.ACTORS)
+	for n in table.open_ids(ids):
+		var body := table.node_of(ids[n]) as Actor
+		if body == null or body == wizard or body.belongs_to != wizard.id or body.is_dying():
+			continue
+		body.placed()
+		body.velocity = Vector2.ZERO
+		body.set_local_place(wizard.local_place())
+		body.find_room()
 
 
 static func _wizard(node: Node2D) -> Actor:

@@ -86,6 +86,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `burst_requested` | `actor` (`Phases`: a phase that bursts) | `flow` |
 | `burst_paid` | `flow` | `rewards`, `combat`, `feel` |
 | `gather_door_shown` | `flow` | `feel` |
+| `chamber_door_shown`, `chamber_vote_shown` (view only) | `flow` | `feel` |
 | `room_left` | `flow` | `core/spells` |
 | `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel` |
 | `room_built` | `flow` | `feel`, `cover` |
@@ -96,6 +97,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |

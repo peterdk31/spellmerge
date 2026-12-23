@@ -44,10 +44,17 @@ func kind_of(id: StringName) -> StringName:
 
 
 ## True when the table line `entry` (a card line) may give card number `at`: a line naming a card
-## gives that one, a line of any card those its `max_complexity` allows.
+## gives that one, a line of any card those its `max_complexity`, `card_kinds` and `theme` allow.
 func line_gives(entry: RewardEntry, at: int) -> bool:
 	if entry == null or entry.kind != ItemKinds.CARD:
 		return false
 	if entry.id != &"":
 		return ids[at] == entry.id
-	return entry.max_complexity <= 0 or complexities[at] <= entry.max_complexity
+	if entry.max_complexity > 0 and complexities[at] > entry.max_complexity:
+		return false
+	if not entry.card_kinds.is_empty() and not entry.card_kinds.has(kinds[at]):
+		return false
+	if entry.theme == &"":
+		return true
+	var card: SpellComponent = cards[at] if at < cards.size() else null
+	return card != null and card.themes.has(entry.theme)

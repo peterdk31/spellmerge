@@ -82,6 +82,9 @@ const int NEAR_MOST = 4;
 const float ARRIVE = 0.25;
 // Seconds it splashes in for, once it lands.
 const float SPILL = 0.35;
+// Seconds after it lands over which it joins the union with the pools near it, so none's outline
+// jumps as another lands.
+const float JOIN = 0.1;
 // How soft the union of outlines is, in pixels: how far apart two still run together.
 const float MELD = 3.0;
 // How far its outline is pushed in and out by the noise: its lobes and its bumps, as a part of its
@@ -133,6 +136,11 @@ vec2 life_of(float code) {
 	return vec2(since < ARRIVE ? 0.0 : (since < ARRIVE + SPILL ? splash : mix(1.0, 0.8, dry)), dry);
 }
 
+// How far a pool has joined the union since it landed (just above 0 to 1), by its still clock's code.
+float joined(float code) {
+	return clamp((still_since(code) - ARRIVE) / JOIN, 0.001, 1.0);
+}
+
 // A listed pool's still clock's code and facing (`StillMerge`: the code plus the facing's step).
 float code_of(float w) {
 	return w - round(w);
@@ -163,7 +171,9 @@ void vertex() {
 		// As the others see it, to the bit, so two pools agree on every pixel's owner.
 		me = merge_place[own];
 		me_index = float(own);
-		// The pools that may draw on its quad: within its quad's half and their own reach.
+		life = life_of(code_of(me.w));
+		// The pools that may draw on its quad: within its quad's half and their own reach. One still
+		// in the air is not on the floor yet: it bends no outline and owns no pixel until it lands.
 		float half_quad = GRID * L.zoom * 0.5 * 1.42;
 		int found = 0;
 		for (int j = 0; j < MERGE_MOST; j++) {
@@ -171,7 +181,7 @@ void vertex() {
 				break;
 			}
 			vec4 at = merge_place[j];
-			if (j != own && length(at.xy - me.xy) < half_quad + extent(at.z)) {
+			if (j != own && life_of(code_of(at.w)).x > 0.0 && length(at.xy - me.xy) < half_quad + extent(at.z)) {
 				near[found] = float(j);
 				found++;
 			}
@@ -227,11 +237,13 @@ float edge_of(vec2 q, vec4 at, float spill) {
 
 // The merged outline's distance at `q` (pixels, below 0 inside), and whether this pool is the one
 // nearest it there (`mine`): the one drawing it. The union is a soft minimum by a sum, so it is the
-// same whichever pool works it out (a pool left out, far away, adds nearly nothing).
+// same whichever pool works it out (a pool left out, far away, adds nearly nothing). Each counts as
+// far as it has joined, over the one joined most, so a pool alone is whole from its landing.
 float field(vec2 q, out bool mine) {
 	float spill = spill_at(q);
 	float best = edge_of(q, me, spill);
-	float sum = exp(-clamp(best, -40.0 * MELD, 40.0 * MELD) / MELD);
+	float most = joined(code_of(me.w));
+	float sum = most * exp(-clamp(best, -40.0 * MELD, 40.0 * MELD) / MELD);
 	mine = true;
 	for (int k = 0; k < NEAR_MOST; k++) {
 		int j = int(near[k]);
@@ -239,13 +251,15 @@ float field(vec2 q, out bool mine) {
 			break;
 		}
 		float d = edge_of(q, merge_place[j], spill);
-		sum += exp(-clamp(d, -40.0 * MELD, 40.0 * MELD) / MELD);
+		float part = joined(code_of(merge_place[j].w));
+		most = max(most, part);
+		sum += part * exp(-clamp(d, -40.0 * MELD, 40.0 * MELD) / MELD);
 		if (d < best || (d == best && float(j) < me_index)) {
 			best = d;
 			mine = false;
 		}
 	}
-	return -MELD * log(sum);
+	return -MELD * log(sum / most);
 }
 
 // True on a drop thrown round a spill at the pixel `q`, `beyond` pixels beyond the merged outline, of

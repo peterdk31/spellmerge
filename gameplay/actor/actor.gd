@@ -317,6 +317,8 @@ var caster: Caster = null
 ## What it holds, in bags, and its staffs on hands (items I3), null for a body that holds nothing.
 var inventory: Inventory = null
 var footprint: Footprint = null
+## What it carries before it that stops shots, and how slowly it turns (null: neither).
+var front_guard: FrontGuard = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -1856,13 +1858,15 @@ func step(delta: float) -> void:
 		# After its driver thought: while it fades it stands and casts nothing.
 		fade.step(delta)
 	if intent.aim != Vector2.ZERO:
-		aim = intent.aim.normalized()
+		aim = intent.aim.normalized() if front_guard == null else front_guard.turned(aim, intent.aim, delta)
 	if state_triggers != null:
 		# A prop's state clock (its `timer` rows), before its caster steps, as a controller's press;
 		# slowed as a wind-up is (a chill stretches it, a freeze holds it).
 		state_triggers.step(delta * (combat.own_pace(self, id) if combat != null else 1.0))
 	if caster != null:
 		caster.step(delta)
+	if front_guard != null:
+		front_guard.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2329,6 +2333,8 @@ func _find_components() -> void:
 			inventory = _first(inventory, child) as Inventory
 		elif child is Footprint:
 			footprint = _first(footprint, child) as Footprint
+		elif child is FrontGuard:
+			front_guard = _first(front_guard, child) as FrontGuard
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2372,7 +2378,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2542,6 +2548,8 @@ func set_size(factor: float) -> void:
 	hand_offset *= by
 	if footprint != null:
 		footprint.scale_by(by)
+	if front_guard != null:
+		front_guard.scale_by(by)
 	if hurtbox != null:
 		hurtbox.radius *= by
 		hurtbox.size *= by

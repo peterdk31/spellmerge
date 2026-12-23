@@ -3,6 +3,9 @@ extends "res://tests/support/suite.gd"
 ## whatever stands in it every `SpellLimits.POOL_TICK` while it lives (`CarrierPool`). A body that
 ## stays is hit again and again, one beside it never, and the patch ends with its life.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+
+const STEP: float = ArenaScript.STEP
 
 
 func _card() -> CarrierCard:
@@ -112,6 +115,42 @@ func test_it_lies_there_once_the_throw_lands() -> void:
 	check(is_equal_approx(arrive, SpellLimits.POOL_LAND), "its look lands when it starts to hit (%s s, POOL_LAND %s s)" % [arrive, SpellLimits.POOL_LAND])
 	for stream: CardMoteStream in _card().look_motes:
 		check(is_equal_approx(stream.start, arrive), "its %s motes start as it lands" % stream.kind)
+
+
+func test_it_is_drawn_in_the_air_on_every_frame_until_it_lands() -> void:
+	# Drawn from the frame it is cast in, before any step, it flashed whole on the floor for about
+	# half the casts (the owner, 2026-12-23): its still clock said it had lain there for long.
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["pool"])
+	var projectiles: ProjectilesScript = arena.projectiles
+	# In the tree it draws.
+	root.add_child(projectiles)
+	var body: int = projectiles.register_body(_card().look_shader)
+	projectiles.shot_view.watch_body(body, true)
+	var drawn: PackedFloat32Array = PackedFloat32Array()
+	projectiles.still_shots_drawn.connect(func(view: StillShotView) -> void:
+		for n in view.count:
+			drawn.append(view.clock(n).x))
+	var in_air: int = roundi(SpellLimits.POOL_LAND / STEP)
+	for lead in 12:
+		projectiles.clear()
+		arena.run(2.0 + lead * STEP)
+		check(arena.cast(0, 0), "cast %d is thrown" % lead)
+		for frame in in_air:
+			drawn.clear()
+			projectiles.update_draw(1.0)
+			check_equal(drawn.size(), 1, "cast %d, frame %d: one pool is drawn" % [lead, frame])
+			check(drawn.size() == 1 and absf(drawn[0] - frame * STEP) < 0.01, "cast %d, frame %d: drawn as far through its flight as it is (%s s old)" % [lead, frame, drawn])
+			arena.run(STEP)
+	arena.free_all()
+
+
+func test_a_pool_in_the_air_is_no_part_of_the_spill() -> void:
+	# A pool still flying shaped the ones lying near where it would land (its shader's merged
+	# outline): it is left out until it lands. What is drawn is checked by shot_pool_cast.gd.
+	var code: String = (_card().look_shader as Shader).code
+	var picked: String = code.get_slice("void vertex()", 1).get_slice("near[found]", 0)
+	check(picked.contains("life_of(code_of(at.w)).x > 0.0"), "vertex() picks only pools that have landed")
 
 
 func test_two_combos_name_it() -> void:

@@ -389,7 +389,11 @@ func same_as(other: BiomeMap) -> bool:
 
 ## A copy, row for row.
 func copy() -> BiomeMap:
-	var out := BiomeMap.new()
+	return copied_into(BiomeMap.new())
+
+
+## `out` with every row of this map's, copied (`copy`; a subclass copies into one of its own).
+func copied_into(out: BiomeMap) -> BiomeMap:
 	out.biome = biome
 	out.style = style
 	out.not_made = not_made.duplicate()

@@ -1771,6 +1771,7 @@ func begin_attack(seconds: float) -> void:
 	_state_left = seconds
 	_note_aimed()
 	_attack_lead = aim_lead()
+	_aim_locked = false
 	_aim_attack()
 
 
@@ -1780,13 +1781,38 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	var plan: AttackPlan = AIAttackPlans.current(self)
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		_let_go()
+		if casts_now() and _sees_out(intent):
+			return
 		AIAttackPlans.finish(self)
 		_attack_over()
 		return
-	if plan.follows and target != null:
+	if plan.follows and target != null and not _attack_locked():
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking
+## off, its brain would turn the aim, and the lane, after its target to the last.
+func _sees_out(intent: ActorIntent) -> bool:
+	if profile.aim_lock <= 0.0 or AIAttackPlans.winding(self) < 0:
+		return false
+	if AIAttackPlans.current(self).follows and target != null and not _attack_locked():
+		_aim_attack()
+	intent.move = Vector2.ZERO
+	intent.aim = _locked_aim
+	return true
+
+
+## Whether the aim of an attack that follows its target stands still now: for the last `aim_lock` seconds of
+## each wind-up (its profile's; told once each, as a fight's own is), so the lane it shows is where it goes.
+func _attack_locked() -> bool:
+	var hand: int = AIAttackPlans.winding(self) if profile.aim_lock > 0.0 else -1
+	var locked: bool = hand >= 0 and actor.caster.wind_left(hand) <= profile.aim_lock
+	if locked and not _aim_locked and warns() and actor.events != null:
+		actor.events.aim_locked.emit(actor.id, hand)
+	_aim_locked = locked
+	return locked
 
 
 ## Seconds since the attack under way started, at its body's pace, or -1 with none under way.

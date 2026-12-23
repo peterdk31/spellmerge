@@ -282,6 +282,21 @@ func test_a_side_fights_cards_roll_a_tier_richer() -> void:
 	check(richer > plain, "a side fight's cards are rarer: %d of 300 above common, %d on the way" % [richer, plain])
 
 
+## A chamber run's rooms (docs/milestones/chamber-runs.md, the owner's answer 1): at loot scale 0 the
+## foes drop no cards, and the tiers a chest reads of the room are any room's.
+func test_a_room_of_loot_scale_0_drops_no_cards() -> void:
+	var loot := Loot.new()
+	loot.filled(ROOM, 6, 0.0)
+	check_equal(loot.scale_of(ROOM), 0.0, "a scale of 0 is kept")
+	check_equal(LootRules.richer_of(loot.scale_of(ROOM)), 0, "no tier richer")
+	loot.begin(ROOM, roundi(4.0 * loot.scale_of(ROOM)))
+	var sim: Sim = Sim.seeded(1)
+	for foe in 6:
+		check_equal(loot.draw(ROOM, sim), 0, "foe %d drops none" % foe)
+	loot.filled(ROOM, 6, 0.5)
+	check_equal(loot.scale_of(ROOM), 1.0, "a scale between is still any room's")
+
+
 func test_adds_bosses_and_foes_of_no_room_drop_none() -> void:
 	_world.wizard(0)
 	_fight(ROOM, 1, PackedInt32Array([0]))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The graveyard's props, its decor and the Fallen Staffs, drawn at 2x detail from their own shapes
+"""The graveyard's props, its decor, the Fallen Staffs and the Grave Lantern, drawn at 2x detail from their own shapes
 (docs/milestones/graveyard.md, GY5 and GY7).
 
 - **Broken staffs** (`content/props/broken_<head>_<pose>/`): each was somebody once, so each is a whole
@@ -13,7 +13,9 @@
 - **Tombstones** (`content/props/tombstone_<shape>/`): a shape is its parts (`STONES`); how it cracks,
   loses its corner and falls is one set of cuts through any of them (`_broken`), each stage starting
   on the last frame of the stage before (docs/STYLE.md, "Smooth"). No crosses (docs/STORY.md).
-- **Decor**: a staff's stump, an open grave, the iron fence, a bare tree, the lantern.
+- **Decor**: a staff's stump, an open grave, a hut's floor, the iron fence, a bare tree, the lantern.
+- **The Grave Lantern** (`content/enemies/grave_lantern/`): a wooden crook with that same lantern hung
+  from it (`_lantern`, `_cold_flame`), its flame a strip of its own.
 
 Drawn by tools/sprite_rules.py, as tools/prop_art.py draws the other props.
 
@@ -695,6 +697,44 @@ def open_grave() -> list[Part]:
     ]
 
 
+HUT_W, HUT_H = 160, 80
+
+
+def hut_floor() -> list[Part]:
+    """What is left of a hut, seen from above: its boards on the bare earth, some rotted short, some
+    gone, the stubs of its corner posts, and the spade of whoever dug here. Flat on the floor."""
+    bed = [(7.0, 9.0), (30.0, 6.0), (72.0, 7.4), (118.0, 5.6), (152.0, 8.6), (154.4, 40.0), (152.0, 58.0), (153.6, 73.6), (120.0, 77.0), (84.0, 75.4), (40.0, 77.2), (8.0, 74.6), (5.6, 54.0), (7.8, 36.0)]
+    # Each board: its row, where it starts and ends (two in a row are one broken in the middle).
+    boards = [(0, 14.0, 92.0), (0, 101.0, 146.0), (1, 12.0, 147.0), (2, 13.0, 58.0), (2, 69.0, 147.6), (3, 12.4, 146.4), (4, 27.0, 148.0), (5, 12.0, 118.0), (5, 129.0, 147.0), (6, 13.6, 139.0)]
+    parts: list[Part] = [dull(poly(bed, bevel=1.4, seed=210, **EARTH))]  # type: ignore[arg-type]
+    for at, (row, x0, x1) in enumerate(boards):
+        y0 = 10.0 + row * 9.4
+        y1 = y0 + 8.4
+        # Its ends broken off in splinters, each board's its own.
+        jag = [1.6 * math.sin(at * 2.3 + k * 1.9) for k in range(6)]
+        ends = [(x0 + jag[0], y0), (x1 + jag[1], y0), (x1 - 2.4 + jag[2], y0 + 3.2), (x1 + jag[3], y0 + 5.6), (x1 - 1.4, y1), (x0 + 1.2, y1), (x0 + 2.4 + jag[4], y0 + 5.4), (x0 + jag[5], y0 + 3.0)]
+        parts.append(tarnished(poly(ends, bevel=0.7, seed=211 + at, **WOOD)))  # type: ignore[arg-type]
+        nails = [(x0 + 5.0, y0 + 4.4), (x1 - 5.4, y0 + 4.4)]
+        parts += [strokes([[(x, y), (x + 0.4, y)]], OUTLINE, 0.5) for x, y in nails]
+        # The grain, long and broken off.
+        length = x1 - x0
+        grain = [[(x0 + length * a, y0 + v), (x0 + length * b, y0 + v + 0.4)] for a, b, v in ((0.12, 0.36, 2.6), (0.44, 0.71, 6.2), (0.62, 0.9, 3.0))]
+        parts.append(strokes(grain, PALETTE["Wood"][0], 0.26))
+    posts = [(12.0, 12.0), (147.6, 11.6), (12.6, 70.0), (147.0, 70.4)]
+    for at, (x, y) in enumerate(posts):
+        parts += [box(x - 4.4, y - 4.4, x + 4.4, y + 4.4, bevel=1.0, corner=1.0, seed=230 + at, **WOOD), strokes([_arc((x, y), 2.0, 0.4, 5.4)], PALETTE["Wood"][0], 0.3)]  # type: ignore[arg-type]
+    spade = [
+        rod((74.0, 47.6), (102.0, 38.4), 1.1, seed=240, **WOOD),  # type: ignore[arg-type]
+        rod((101.4, 35.6), (103.4, 41.2), 1.1, seed=241, **WOOD),  # type: ignore[arg-type]
+        poly([(75.2, 44.2), (77.2, 50.0), (68.0, 53.4), (62.6, 52.6), (65.4, 47.8)], bevel=0.9, **IRON),  # type: ignore[arg-type]
+    ]
+    return parts + spade + [
+        *tuft(18.0, 58.4, 4.4, -0.4, 250), *tuft(23.0, 58.8, 3.2, 0.4, 253), *tuft(63.4, 39.0, 4.6, 0.2, 256), *tuft(96.8, 20.0, 4.0, -0.3, 259),
+        *tuft(123.4, 69.4, 4.6, 0.3, 262), *tuft(139.6, 74.0, 3.8, 0.4, 265), *tuft(22.0, 75.4, 4.2, -0.4, 268), *tuft(86.8, 74.4, 3.4, 0.3, 271),
+        pebble(65.0, 34.0, 1.2), pebble(124.4, 63.4, 1.0), pebble(130.0, 74.6, 1.1),
+    ]
+
+
 FENCE_W, FENCE_H = 64, 40
 IRON = dict(material="Stone", raised=True)
 
@@ -802,33 +842,67 @@ LANTERN_W, LANTERN_H = 32, 56
 LANTERN_FRAMES = 8
 
 
-def lantern_post() -> list[Part]:
-    """An iron crook in the ground with a lantern hung from it, its glass dark (`lantern_flame` is a
-    layer of its own)."""
-    iron = dict(material="Stone", raised=True)
+def _lantern(x: float, y: float) -> list[Part]:
+    """An iron lantern hung at (x, y), its glass dark (its flame is a layer of its own)."""
     return [
-        spine([(10.0, 51.0), (10.0, 14.0)] + _arc((15.4, 11.0), 5.6, 160.0, 352.0, 14), 1.5, 1.0, seed=241, **iron),  # type: ignore[arg-type]
-        ball((10.0, 27.0), 2.3, 1.6, **iron),  # type: ignore[arg-type]
-        ball((10.0, 43.0), 2.3, 1.6, **iron),  # type: ignore[arg-type]
-        strokes([[(20.9, 10.6), (20.9, 13.6)]], PALETTE["Stone"][2], 0.5),
-        poly([(20.9, 12.6), (26.2, 17.2), (15.6, 17.2)], bevel=0.7, **iron),  # type: ignore[arg-type]
-        box(16.2, 17.0, 25.6, 28.4, bevel=0.0, material="Ice", colour=PALETTE["Ice"][0]),
-        box(16.2, 17.0, 17.6, 28.4, bevel=0.4, **iron),  # type: ignore[arg-type]
-        box(24.2, 17.0, 25.6, 28.4, bevel=0.4, **iron),  # type: ignore[arg-type]
-        box(15.0, 28.0, 26.8, 30.4, bevel=0.6, corner=0.5, **iron),  # type: ignore[arg-type]
+        strokes([[(x, y - 2.0), (x, y + 1.0)]], PALETTE["Stone"][2], 0.5),
+        poly([(x, y), (x + 5.3, y + 4.6), (x - 5.3, y + 4.6)], bevel=0.7, **IRON),  # type: ignore[arg-type]
+        box(x - 4.7, y + 4.4, x + 4.7, y + 15.8, bevel=0.0, material="Ice", colour=PALETTE["Ice"][0]),
+        box(x - 4.7, y + 4.4, x - 3.3, y + 15.8, bevel=0.4, **IRON),  # type: ignore[arg-type]
+        box(x + 3.3, y + 4.4, x + 4.7, y + 15.8, bevel=0.4, **IRON),  # type: ignore[arg-type]
+        box(x - 5.9, y + 15.4, x + 5.9, y + 17.8, bevel=0.6, corner=0.5, **IRON),  # type: ignore[arg-type]
+    ]
+
+
+def _cold_flame(frame: int, x: float, foot: float) -> list[Part]:
+    """A cold flame standing at (x, foot), a loop of LANTERN_FRAMES: it leans, thins and fills out again."""
+    phase = math.tau * frame / LANTERN_FRAMES
+    lean, tall = 0.7 * math.sin(phase), 0.8 * math.sin(phase * 2.0 + 0.8)
+    return [
+        poly([(x - 2.4, foot - 0.8), (x - 2.2, foot - 3.2), (x - 0.9 + lean * 0.5, foot - 5.8), (x + lean, foot - 8.6 - tall), (x + 1.2 + lean * 0.4, foot - 5.4), (x + 2.3, foot - 3.0), (x + 2.4, foot - 0.8), (x, foot)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][1], seam=False),
+        poly([(x - 1.2, foot - 1.0), (x - 0.7 + lean * 0.3, foot - 3.6), (x + lean * 0.7, foot - 5.8 - tall * 0.6), (x + 0.9 + lean * 0.2, foot - 3.4), (x + 1.2, foot - 1.0)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][2], seam=False),
+    ]
+
+
+def lantern_post() -> list[Part]:
+    """An iron crook in the ground with a lantern hung from it (`lantern_flame` in its glass)."""
+    return [
+        spine([(10.0, 51.0), (10.0, 14.0)] + _arc((15.4, 11.0), 5.6, 160.0, 352.0, 14), 1.5, 1.0, seed=241, **IRON),  # type: ignore[arg-type]
+        ball((10.0, 27.0), 2.3, 1.6, **IRON),  # type: ignore[arg-type]
+        ball((10.0, 43.0), 2.3, 1.6, **IRON),  # type: ignore[arg-type]
+        *_lantern(20.9, 12.6),
         *_earth(10.0, 53.6, 7.2, 3.8, 242),
     ]
 
 
 def lantern_flame(frame: int) -> list[Part]:
-    """The cold flame in its glass, a loop of eight: it leans, thins and fills out again."""
-    phase = math.tau * frame / LANTERN_FRAMES
-    lean, tall = 0.7 * math.sin(phase), 0.8 * math.sin(phase * 2.0 + 0.8)
-    x, foot = 20.9, 27.2
+    """The cold flame in its glass."""
+    return _cold_flame(frame, 20.9, 27.2)
+
+
+# --- the Grave Lantern --------------------------------------------------------------------------
+
+# Where its lantern hangs, and its burl (its sprite's units, STAFF_W by STAFF_H).
+HUNG: Point = (22.6, 12.4)
+LANTERN_BURL: Point = (10.4, 25.0)
+
+
+def grave_lantern() -> list[Part]:
+    """A foe: a shepherd's crook that walked its flock home by night, whole to its worn tip, the
+    lantern still on it. Its burl is bare: the game's `Face` opens its eyes there."""
+    x = LANTERN_BURL[0]
     return [
-        poly([(x - 2.4, foot - 0.8), (x - 2.2, foot - 3.2), (x - 0.9 + lean * 0.5, foot - 5.8), (x + lean, foot - 8.6 - tall), (x + 1.2 + lean * 0.4, foot - 5.4), (x + 2.3, foot - 3.0), (x + 2.4, foot - 0.8), (x, foot)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][1], seam=False),
-        poly([(x - 1.2, foot - 1.0), (x - 0.7 + lean * 0.3, foot - 3.6), (x + lean * 0.7, foot - 5.8 - tall * 0.6), (x + 0.9 + lean * 0.2, foot - 3.4), (x + 1.2, foot - 1.0)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][2], seam=False),
+        spine([(x, 41.4), (x, 13.0)] + _arc((x + 6.1, 10.6), 6.1, 180.0, 356.0, 14), 2.1, 1.3, seed=251, **WOOD),  # type: ignore[arg-type]
+        poly([(x - 1.9, 40.6), (x + 1.9, 40.6), (x + 0.5, 45.8), (x - 0.5, 45.8)], bevel=0.6, **IRON),  # type: ignore[arg-type]
+        ball(LANTERN_BURL, 5.2, 3.7, lean=0.7, material="Wood"),
+        *_shift(_ribbon(), x, 26.0),
+        *_lantern(*HUNG),
     ]
+
+
+def grave_lantern_flame(frame: int) -> list[Part]:
+    """The flame in its glass: a layer of its own, which burns low while its staff recharges."""
+    return _cold_flame(frame, HUNG[0], HUNG[1] + 14.6)
 
 
 # --- the files ----------------------------------------------------------------------------------
@@ -851,6 +925,8 @@ def looks() -> dict[Path, Look]:
         still(PROPS / f"broken_{head}_lying/still@2x.png", lambda h=head: lying(h), LYING_W, LYING_H)
     for name, head in FALLEN.items():
         still(ENEMIES / name / "idle@2x.png", lambda h=head: stuck(h), STAFF_W, STAFF_H)
+    still(ENEMIES / "grave_lantern/idle@2x.png", grave_lantern, STAFF_W, STAFF_H)
+    out[ENEMIES / "grave_lantern/flame@2x.png"] = (grave_lantern_flame, LANTERN_FRAMES, STAFF_W, STAFF_H)
     for head, lean in LEAN.items():
         still(PROPS / f"broken_{head}_leaning/still@2x.png", lambda h=head, a=lean: leaning(h, a), LEANING_W, LEANING_H)
     for shape in STONES:
@@ -862,6 +938,7 @@ def looks() -> dict[Path, Look]:
     out[PROPS / "tombstone_mourner/light@2x.png"] = (grave_light, LANTERN_FRAMES, TOMB_W, TOMB_H)
     still(PROPS / "staff_stump/still@2x.png", stump, 16, 24)
     still(PROPS / "open_grave/still@2x.png", open_grave, GRAVE_W, GRAVE_H)
+    still(PROPS / "hut_floor/still@2x.png", hut_floor, HUT_W, HUT_H)
     still(PROPS / "iron_fence/still@2x.png", fence, FENCE_W, FENCE_H)
     still(PROPS / "iron_fence_bent/still@2x.png", fence_bent, FENCE_W, FENCE_H)
     still(PROPS / "iron_fence_side/still@2x.png", fence_side, SIDE_W, SIDE_H)
@@ -872,7 +949,7 @@ def looks() -> dict[Path, Look]:
 
 
 # Light, not a thing: flat colours laid over a prop's own art, with no outline of their own.
-LIGHTS = {PROPS / "iron_lantern/flame@2x.png", PROPS / "tombstone_mourner/light@2x.png"}
+LIGHTS = {PROPS / "iron_lantern/flame@2x.png", ENEMIES / "grave_lantern/flame@2x.png", PROPS / "tombstone_mourner/light@2x.png"}
 
 
 # The files drawn so far in this process (the tests read each several times).

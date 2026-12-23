@@ -1,0 +1,101 @@
+{
+	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): an old bare tree over a hollow of bare earth, its treasure among the roots. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_hollow_ground.tscn and its art from this.",
+	"size": [
+		384,
+		320
+	],
+	"seed": 127,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 128,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				344,
+				128,
+				384,
+				192
+			],
+			[
+				160,
+				0,
+				224,
+				40
+			],
+			[
+				160,
+				280,
+				224,
+				320
+			]
+		],
+		"bays": [
+			[
+				64,
+				280,
+				18
+			],
+			[
+				320,
+				40,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor",
+				"Zones"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				192,
+				170
+			],
+			"radii": [
+				98,
+				62
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		}
+	]
+}

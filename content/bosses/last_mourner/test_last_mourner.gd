@@ -311,6 +311,19 @@ func test_its_last_form_is_a_ring_that_fits_its_hall() -> void:
 	check(rites.profile.rests, "where it stays")
 
 
+## A ring closer than this shot its bolts into the body it circles: the staffs behind it stand at the height
+## its heart hangs at, and at 50 px the ring did most of the killing (2026-12-23).
+func test_its_ring_fires_clear_of_its_own_body() -> void:
+	var ring: EnemyAdds = _ring()
+	var boss := own(MOURNER.scene.instantiate()) as Actor
+	var staff := own((root.get_node("Registry").call("get_resource", &"enemies", ring.enemy) as EnemyBase).scene.instantiate()) as Actor
+	var hurt := boss.get_node(^"Hurtbox") as Hurtbox
+	var bolt := root.get_node("Registry").call("get_resource", &"spells", &"bolt") as CarrierCard
+	for degrees in range(0, 360, 5):
+		var at: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(degrees)) * ring.circle_radius + staff.body_offset
+		check(at.distance_to(hurt.offset) > hurt.radius + bolt.radius, "a bolt leaves clear of it at %d degrees" % degrees)
+
+
 ## The owner, 2026-12-22: "It should have more bullet patterns", no beams here, and every one drawn.
 func test_its_ring_has_three_patterns_and_no_beam() -> void:
 	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript

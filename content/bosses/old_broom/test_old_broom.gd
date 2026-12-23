@@ -336,7 +336,9 @@ func test_its_layered_body() -> void:
 	var bristles := body.get_node("Sprite/Body/Bristles") as BrushBody
 	var binding := body.get_node("Sprite/Body/Binding") as BodyPart
 	check(binding.carries_face, "the face rides the binding")
-	check(bristles.depart() is BrushLeaving and (body.get_node("Sprite/Body/Handle") as BodyPart).depart() is PartToppling, "dying, its straw comes apart and its handle topples")
+	var straw := own(bristles.depart()) as PartLeaving
+	var handle := own((body.get_node("Sprite/Body/Handle") as BodyPart).depart()) as PartLeaving
+	check(straw is BrushLeaving and handle is PartToppling, "dying, its straw comes apart and its handle topples")
 	check(look.steady, "a hit never shakes it out of the pose its warning shows")
 	fx.run(body, 2)
 	_to_phase(fx, body, RUG)

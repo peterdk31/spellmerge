@@ -8,6 +8,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How much wider or narrower than what is hit a body in parts may be drawn (a share).
 const WIDTH_SLACK: float = 0.35
+## The ordinary enemies that stand stiff, and why.
+const STIFF: Array[StringName] = [&"pallbearer"]  # Its slab stops shots where it is drawn (docs/milestones/enemy-looks.md, set 3).
 
 var _world: Fixture = null
 
@@ -46,7 +48,7 @@ func test_every_ordinary_enemy_has_a_manner() -> void:
 		if look == null or not (body.get_node_or_null(^"Face") is Face):
 			continue
 		seen_any += 1
-		check(look.manner != null, "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
+		check((look.manner != null) != STIFF.has(data.id), "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
 	check(seen_any >= 13, "%d enemies looked at" % seen_any)
 
 
@@ -143,7 +145,7 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 		var image: Image = copy.sprite.texture.get_image()
 		var used: Rect2i = image.get_used_rect()
 		check(used.size.x > 20 and used.size.y > 40, "%s: of all of it (%s)" % [data.id, used])
-		check(used.end.y * 0.5 - 24.0 < 18.0 and used.end.y * 0.5 - 24.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
+		check(used.end.y * 0.5 - 48.0 < 18.0 and used.end.y * 0.5 - 48.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
 		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
 

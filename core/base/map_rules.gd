@@ -203,7 +203,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	var found: PackedStringArray = _biome_range_problems()
 	if not found.is_empty():
 		return found
-	found.append_array(_borrow_problems(content))
+	found.append_array(borrow_problems(content))
 	var known: Array[StringName] = content.kind_ids()
 	var named: Dictionary = {}
 	for rule: KindRule in kinds:
@@ -311,7 +311,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 
 ## What is wrong with `borrows`, one line each: an empty name, the biome itself, a biome twice, a biome
 ## no room is of.
-func _borrow_problems(content: RunContent) -> PackedStringArray:
+func borrow_problems(content: RunContent) -> PackedStringArray:
 	var found := PackedStringArray()
 	var seen: Array[StringName] = []
 	for from: StringName in borrows:
@@ -480,6 +480,28 @@ func _biome_range_problems() -> PackedStringArray:
 			found.append("%s: its pocket_rules hold %d to %d rooms; a pocket is 1 to %d past its first." % [biome, pocket_rules.rooms_min, pocket_rules.rooms_max, POCKET_MOST_ROOMS])
 		for line: String in pocket_rules._biome_range_problems():
 			found.append("%s: pocket_rules: %s" % [biome, line])
+	return found
+
+
+## What is wrong with the rules as a chamber level's (`ChamberRules.problems`), its kind table aside: the
+## numbers and parts such a level reads (its biome, budget, scaling depth, elites, spawning, what it
+## borrows), one line each.
+func level_problems(content: RunContent) -> PackedStringArray:
+	var found := PackedStringArray()
+	if biome == &"":
+		found.append("A chamber level's rules name no biome.")
+	if room_budget < 1:
+		found.append("%s: room_budget %d; at least 1." % [biome, room_budget])
+	if scale_depth < 1 or scale_depth > MOST_ROOMS:
+		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_ROOMS])
+	if not (elite_chance >= 0.0 and elite_chance <= 1.0):
+		found.append("%s: elite_chance %s; 0 to 1." % [biome, elite_chance])
+	if elite_depth >= 0 and elite_chance > 0.0 and elite_cards.is_empty():
+		found.append("%s: its rooms may hold elites (elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
+	if spawning != null:
+		for line: String in spawning.problems():
+			found.append("%s: spawning: %s" % [biome, line])
+	found.append_array(borrow_problems(content))
 	return found
 
 

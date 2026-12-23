@@ -3,10 +3,11 @@ extends RefCounted
 ## One picture of a body in loose parts (docs/milestones/enemy-looks.md), for what copies a body as one
 ## sprite: a totem's and a stand-in's staff (`CopyLook`). Its parts as they rest, laid over each other in
 ## the order they are drawn, in the middle of a square: a sprite of it stands where the body's own `Sprite`
-## does. What only grows with a wind-up is left out. Laid once a kind of body and kept.
+## does. What only grows with a wind-up, and what it holds out before it (`TurnedPart`), is left out. Laid
+## once a kind of body and kept.
 
-## The square's side (art pixels at 2x detail: 48 world units).
-const SIDE: int = 96
+## The square's side (art pixels at 2x detail: 48 world units each way from the `Sprite`).
+const SIDE: int = 192
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -34,7 +35,7 @@ static func of(sprite: Sprite2D) -> Texture2D:
 static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 	for child in node.get_children():
 		var part := child as BodyPart
-		if part == null or part.texture == null or (part is StaffPart and (part as StaffPart).grows):
+		if part == null or part.texture == null or part is TurnedPart or (part is StaffPart and (part as StaffPart).grows):
 			continue
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
 		var art: Image = TexturePage.source_of(part.texture).get_image()

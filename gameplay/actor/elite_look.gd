@@ -45,7 +45,9 @@ func setup(owner_actor: Actor) -> void:
 	if parts.is_empty():
 		_wear(sprite)
 	for part in parts:
-		_wear(part)
+		# Not what it holds out before it: that is drawn in hundreds of frames, each a ring to work out.
+		if not (part is TurnedPart):
+			_wear(part)
 
 
 func _wear(sprite: Sprite2D) -> void:

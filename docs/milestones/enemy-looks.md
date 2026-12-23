@@ -41,7 +41,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
 - **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor by its whole height (gameplay/feel/spawn_motions/).
 
-**Every enemy with a manner has the whole table above already**, with its old picture.
+**Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
 ## Loose parts
 
@@ -81,7 +81,8 @@ Set 2, the bones:
 - **Bone Scepter** (`bone_scepter`): a glow in its hollow head, void motes drawn into it as it winds up, its knuckles turning one by one.
 - **Crypt Mite** (`crypt_mite`): a bundle of splints on a strap. It scuttles, its legs patter, and it bunches up to spring.
 
-Set 3, the graveyard (drawn by `tools/graveyard_art.py`; the props that look like the Fallen Staffs must stay their very picture):
+Set 3, the graveyard (the Fallen Staffs and the Grave Lantern drawn by `tools/graveyard_art.py`; the props that look like the Fallen Staffs must stay their very picture):
 
 - **Fallen Flame**, **Fallen Frost**, **Fallen Storm** (`fallen_fire`, `fallen_frost`, `fallen_storm`): the earth round the foot cracks and crumbs fall as it strains to pull free; the stone in its head smoulders, frosts over or sparks as it winds up, over the old break in its shaft.
+- **Pallbearer** (`pallbearer`): it has a body of parts and a slab already, and no manner: its slab stops shots where it is drawn, so its body may lean and bend but the slab must stay in its place. It strains as it lifts, sinks when it sets the slab down, and is bowled over backwards by what goes past it.
 - **Grave Lantern** (`grave_lantern`): its lantern swings on its hook with its flame and its light; the crook bends under it.

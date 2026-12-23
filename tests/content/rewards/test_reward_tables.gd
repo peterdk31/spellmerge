@@ -55,7 +55,8 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 	var holding := PackedStringArray()
 	for found: Resource in _registry.call(&"get_all", &"room_kinds"):
 		var kind := found as RoomKind
-		if kind == null or kind.rewards == &"":
+		# A chamber run's fights each hold their own chest (test_chamber_rewards.gd).
+		if kind == null or kind.rewards == &"" or kind.hosted_as != &"":
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
@@ -92,6 +93,14 @@ func test_a_third_of_every_chest_is_sigils() -> void:
 			if entry.kind == ItemKinds.SIGIL:
 				sigils += entry.weight
 		check(absf(sigils / total - 1.0 / 3.0) < 0.001, "%s: sigils %s of %s" % [id, sigils, total])
+
+
+func test_a_chamber_chest_holds_what_its_door_says() -> void:
+	var table := _registry.call(&"get_resource", RewardsScript.TABLES, &"chamber_cards") as RewardTable
+	for entry: RewardEntry in table.entries:
+		check_equal(entry.kind, ItemKinds.CARD, "a fight for cards gives a card")
+	check(table.entries.size() >= 3, "a line for each choice")
+	check(table.entries.any(func(entry: RewardEntry) -> bool: return entry.max_complexity == 1), "one of common cards alone: no foe drops them there, and any card comes a tier richer")
 
 
 func test_a_tables_problems_are_named() -> void:

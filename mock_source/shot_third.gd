@@ -44,6 +44,8 @@ func _hold() -> void:
 func _add(id: String, at: Vector2, look: Vector2 = Vector2.LEFT) -> Actor:
 	var d := _registry.call("get_resource", &"enemies", StringName(id)) as EnemyBase
 	if d == null:
+		d = _registry.call("get_resource", &"bosses", StringName(id)) as EnemyBase
+	if d == null:
 		fail("no enemy " + id)
 		return null
 	var body := d.scene.instantiate() as Actor
@@ -206,3 +208,122 @@ func _compost() -> void:
 		_input.call("send_virtual", 0, &"staff_1", 1.0))
 	save(await grab(), "third_compost")
 	_input.call("send_virtual", 0, &"staff_1", 0.0)
+
+func _arm(seat: int, list: Array) -> void:
+	_wizards[seat].caster.set_staff(0, Array(list, TYPE_STRING_NAME, &"", null))
+
+func _fire(seat: int, dir: Vector2, on: bool) -> void:
+	_input.call("send_virtual_aim", seat, dir)
+	_input.call("send_virtual", seat, &"staff_1", 1.0 if on else 0.0)
+
+func _hidden(at: Vector2, list: Array) -> Actor:
+	var m := _add("m_shoot", at)
+	m.visible = false
+	m.add_to_group(&"no_shadow")
+	m.caster.set_staff(0, Array(list, TYPE_STRING_NAME, &"", null))
+	return m
+
+func _find_boss(id: StringName, at: Vector2, face_at: Vector2, size: float) -> Actor:
+	var got: Array = []
+	await wait_for(func() -> bool:
+		got.clear()
+		for n in root.find_children("*", "Node2D", true, false):
+			if n is Actor and (n as Actor).data != null and (n as Actor).data.id == id: got.append(n)
+		return not got.is_empty(), 400)
+	var b := got[0] as Actor
+	b.health.protect(3600.0)
+	_foes.append(b)
+	_at.append(at)
+	(b.get_node(^"Face") as Node2D).scale = Vector2(size, size)
+	(b.get_node(^"Face") as Node2D).position = face_at
+	return b
+
+func _beach() -> void:
+	_clear()
+	await _start("beach_room", 2, [Vector2(400, 292), Vector2(340, 330)] as Array[Vector2], RoomKind.FILL_NONE)
+	_add("m_paddle", Vector2(590, 330))
+	_add("m_rod", Vector2(640, 262))
+	_add("splinter", Vector2(520, 300))
+	_add("splinter", Vector2(540, 286))
+	_add("m_blow", Vector2(540, 200))
+	_arm(0, [&"fire", &"bolt"])
+	_arm(1, [&"bolt"])
+	await _run(150)
+	await _run(50, func(i: int) -> void:
+		if i == 49: _frame(Vector2(480, 352))
+		if i == 34: _cast(_foes[0], Vector2(-1, 0.05))
+		if i == 14: _cast(_foes[4], Vector2(-1, 0.6))
+		_fire(0, Vector2(1, 0.0), true)
+		_fire(1, Vector2(1, -0.1), true))
+	save(await grab(), "third_beach")
+
+func _jungle() -> void:
+	_clear()
+	await _start("jungle_room", 1, [Vector2(372, 326)] as Array[Vector2], RoomKind.FILL_NONE)
+	_add("m_rain", Vector2(640, 380))
+	_add("m_blow", Vector2(610, 300))
+	_add("spitter", Vector2(560, 350))
+	_add("crypt_mite", Vector2(450, 300))
+	_add("crypt_mite", Vector2(440, 380))
+	_arm(0, [&"fire", &"bolt"])
+	await _run(150)
+	await _run(50, func(i: int) -> void:
+		if i == 49: _frame(Vector2(480, 330))
+		if i == 24: _cast(_foes[0], Vector2(-1, -0.1))
+		if i == 34: _cast(_foes[1], Vector2(-1, 0.2))
+		_fire(0, Vector2(1, 0.0), true))
+	save(await grab(), "third_jungle")
+
+func _castaway() -> void:
+	_clear()
+	await _start("beach_boss", 2, [Vector2(360, 330), Vector2(610, 330)] as Array[Vector2], RoomKind.FILL_NONE)
+	var b := _add("m_castaway", Vector2(480, 322))
+	(b.get_node(^"Face") as Node2D).scale = Vector2(2.4, 2.4)
+	(b.get_node(^"Face") as Node2D).position = Vector2(0, 40)
+	_arm(0, [&"fire", &"bolt"])
+	_arm(1, [&"triple", &"bolt"])
+	await _run(320)
+	await _run(110, func(i: int) -> void:
+		if i == 109: _frame(Vector2(480, 340))
+		if i == 0 or i == 55: _cast(b, Vector2(-1, 0.2 if i == 0 else 0.6))
+		_fire(0, Vector2(1, -0.35), i > 80)
+		_fire(1, Vector2(-1, -0.2), i > 80))
+	save(await grab(), "third_castaway")
+
+func _garden() -> void:
+	_clear()
+	EventBus.of(root).emit_signal("enemy_telegraphs_changed", false)
+	await _start("garden_room", 1, [Vector2(362, 330)] as Array[Vector2], RoomKind.FILL_NONE)
+	_add("m_rake", Vector2(596, 316))
+	_add("m_can", Vector2(620, 374))
+	_add("m_topiary", Vector2(668, 326))
+	var a := _hidden(Vector2(446, 330), [&"fire", &"bolt"])
+	var c := _hidden(Vector2(530, 372), [&"frost", &"bolt"])
+	_arm(0, [&"bolt"])
+	await _run(150)
+	await _run(50, func(i: int) -> void:
+		if i == 49: _frame(Vector2(480, 330))
+		if i == 2: _cast(a, Vector2(1, 0.0))
+		if i == 4: _cast(c, Vector2(-1, -0.1))
+		if i == 8: _cast(_foes[1], Vector2(-1, 0.0))
+		_fire(0, Vector2(1, 0.0), i > 34))
+	save(await grab(), "third_garden")
+
+func _castle() -> void:
+	_clear()
+	await _start("castle_room", 2, [Vector2(370, 390), Vector2(600, 400)] as Array[Vector2], RoomKind.FILL_NONE)
+	var b := _add("m_fav", Vector2(480, 312))
+	(b.get_node(^"Face") as Node2D).scale = Vector2(1.8, 1.8)
+	(b.get_node(^"Face") as Node2D).position = Vector2(0, 66)
+	_add("m_cane", Vector2(330, 280))
+	_add("m_duster", Vector2(640, 290))
+	_arm(0, [&"fire", &"bolt"])
+	_arm(1, [&"triple", &"bolt"])
+	await _run(340)
+	await _run(60, func(i: int) -> void:
+		if i == 59: _frame(Vector2(480, 300))
+		_eyes(true)
+		if i == 0 or i == 28: _cast(b, Vector2(-1, 0.4 if i == 0 else 0.8))
+		_fire(0, Vector2(1, -0.7), i > 36)
+		_fire(1, Vector2(-1, -0.7), i > 36))
+	save(await grab(), "third_castle")

@@ -1,8 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 func take() -> void:
 	var spells: Node = root.get_node("Spells")
-	for line: String in ["fire slow bolt","nova slow water bolt","slow oil lob","teleport","triple slow lightning bolt bolt bolt",
-		"on_expire slow reach leap nova slow water bolt","skyfall plus_three slow bolt","skyfall plus_three slow fire bolt","faster_casting faster_casting nova slow fire bolt","nova spiral slow void bolt","plus_two plus_two slow bolt","bigger hammer","heavy heavy bigger orbit fire beam","bigger heavy hammer","mirror heavy heavy bigger orbit fire beam"]:
+	for line: String in ["water spray","bigger hammer","reach whip","bigger lumber dash","plus_two sniper bolt","on_expire slow lob nova slow bolt","skyfall plus_two slow water bolt","field","bigger reach javelin","nova plus_two slow return bolt","skyfall plus_three slow water bolt","bigger water lumber plow dash","nova curl slow water bolt","plus_two nova curl slow bolt","on_near rune nova slow bolt","homing slow water bolt","bigger deflect katana","mirror slow bigger chakram","nova slow chakram","triple bolt bolt bolt","void pulse","fire slow bolt","orbit slow bolt","deflect nova bolt"]:
 		var cards: Array[StringName] = []
 		for c in line.split(" "): cards.append(StringName(c))
 		var staff := StaffBase.new()

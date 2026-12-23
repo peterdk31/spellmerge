@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const WorldWalk := preload("res://tests/support/world_walk.gd")
 const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
@@ -274,6 +275,73 @@ func test_a_split_screen_with_two_views_in_different_rooms_tints_each_by_its_roo
 	light.use_views([] as Array[Viewport])
 
 
+## A world of three biomes has more tinted rooms than the shader holds (MAX_TINTS): each is tinted
+## wherever a view stands, the last of the world as the first, from the first frame it is in view.
+func test_every_room_of_a_world_of_three_biomes_is_tinted_in_view() -> void:
+	input.add_virtual_device(0)
+	var walk := WorldWalk.new(root)
+	check(walk.begin(1, 3), "the world starts")
+	_hearing().step(actors, 0, _grid())
+	var seen := PackedByteArray()
+	seen.resize(_grid().places())
+	seen.fill(RoomTintsScript.ENTERED)
+	events.emit_signal(&"rooms_seen", seen, true)
+	_step_tints()
+	var tints: RoomTintsScript = _tints()
+	var tinted := PackedInt32Array()
+	for room in walk.map.rooms():
+		var template := registry.get_resource(&"rooms", walk.map.room_templates[room]) as RoomBase
+		if _kind(walk.map.room_kinds[room]).light_tint * template.kind_tint > 0.0:
+			tinted.append(room)
+	check(tinted.size() > SpellLightScript.MAX_TINTS + 10, "far more tinted rooms than the shader holds: %d" % tinted.size())
+	check_equal(tints.rooms(), tinted.size(), "every one tinted")
+	var light: SpellLightScript = _light()
+	check_equal(light.tint_count, tinted.size(), "and held by the light")
+	var view := own(SubViewport.new()) as SubViewport
+	view.size = Vector2i(1280, 720)
+	view.world_2d = root.get_viewport().world_2d
+	root.add_child(view)
+	light.use_views([view] as Array[Viewport])
+	var most: int = 0
+	# The last room first (a view put far off in one frame), then each room and a walk to the next.
+	var from: Vector2 = _middle_of(tinted[tinted.size() - 1])
+	for room in tinted:
+		var to: Vector2 = _middle_of(room)
+		for part in 5:
+			_look(view, from.lerp(to, float(part) / 4.0))
+			light.follow()
+			most = maxi(most, light.tints_drawn)
+			_check_handed(light, tints, view)
+		from = to
+	check(most > 0 and most < SpellLightScript.MAX_TINTS, "a view is handed the few rooms it shows: %d at most" % most)
+	light.use_views([] as Array[Viewport])
+
+
+## `view` looking at world point `at`.
+func _look(view: SubViewport, at: Vector2) -> void:
+	view.canvas_transform = Transform2D(0.0, Vector2(view.size) * 0.5 - at)
+
+
+## The apply pass is handed exactly the tints that reach `view`, in the rooms' order, each its own.
+func _check_handed(light: SpellLightScript, tints: RoomTintsScript, view: SubViewport) -> void:
+	var box: Rect2 = view.canvas_transform.affine_inverse() * Rect2(Vector2.ZERO, Vector2(view.size))
+	var all: PackedVector4Array = tints.get(&"_rects")
+	var hues: PackedVector4Array = tints.get(&"_tint_rows")
+	var rects := PackedVector4Array()
+	var leans := PackedVector4Array()
+	for i in all.size():
+		var rect := Rect2(all[i].x, all[i].y, all[i].z - all[i].x, all[i].w - all[i].y)
+		if rect.grow(SpellLightScript.TINT_REACH).intersects(box):
+			rects.append(all[i])
+			leans.append(hues[i])
+	var apply: ShaderMaterial = light.targets.material
+	var count: int = apply.get_shader_parameter(&"tint_count")
+	var handed: PackedVector4Array = apply.get_shader_parameter(&"tint_rects")
+	var handed_hues: PackedVector4Array = apply.get_shader_parameter(&"tint_hues")
+	if handed.slice(0, count) != rects or handed_hues.slice(0, count) != leans:
+		check(false, "the view at %s is handed its rooms' tints: %d, not %d" % [box.get_center(), count, rects.size()])
+
+
 func test_a_restore_draws_the_tints_as_they_stand_and_a_new_light_is_handed_them() -> void:
 	_start(1)
 	_step_tints()
@@ -401,5 +469,4 @@ func test_the_apply_pass_holds_as_many_tints_as_the_light_hands_it_by_world_plac
 	var factor: String = (load("res://gameplay/feel/light_apply.gdshaderinc") as ShaderInclude).code
 	check(factor.contains("#define MAX_TINTS %d" % SpellLightScript.MAX_TINTS), "the shader's MAX_TINTS is SpellLight's")
 	check(source.contains("world_at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy"), "a pixel's room found by its world place, the same in every view")
-	# MapRules.rooms_max is at most 32 (its export range), and the start room besides.
-	check(SpellLightScript.MAX_TINTS >= 33, "every room of the biggest biome can be tinted")
+	check(factor.contains("uniform vec4 tint_rects[MAX_TINTS]") and factor.contains("uniform vec4 tint_hues[MAX_TINTS]"), "both rows that long")

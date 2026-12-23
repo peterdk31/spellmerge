@@ -18,7 +18,7 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Hovering** (any enemy): by the relic that does it, `relics = [&"trailing_hem"]` (content/relics; the owner, 2026-12-22: "There should be no special boss handling for hover"). The body floats over props' ground and pits, never over a wall or the void; its shots, being hit and its touch are as any body's. Its AI knows, and it is drawn floating over what it passes, its shadow on the floor.
 - **Relics** (any enemy): `relics`, ids of content/relics, worn in its own relic slots; what an enemy cannot wear is refused by the content check (content/relics/README.md, "Enemies wear relics too"). To let players win what it wears, give the chance in `relic_drops` (`{&"trailing_hem": 0.25}`: laid where it dies about one time in four, on top of its room's chest). Trailing Hem lies in no chest, so that is the only way to it; the other relics lie in the chests too (`content/rewards/boss.tres`).
 - **Vanishing and appearing elsewhere** (any enemy): by the relic that does it: `&"glimmer_cape"` in `relics`, and in a `profile` a plan of how it uses it (`relic_plans`, a `RelicPlan`, core/base/relic_plan.gd; a phase's profile gives its own, or none): `relic`, `every` (the least time between two, and before the first; a relic that recharges longer sets the pace), `clearance` (the least pixels from every wizard where it appears), `quiet_seconds` (walking but casting nothing after). Its profile's `most_below` holds there too, and while it is to be at its resting place it appears only there. How long it takes, how far it goes and how long it recharges are the relic's. Its AI uses it between two casts, never in one, and stays put when no place is free. With `&"trailing_hem"` too it crosses props and pits.
-- **Phases:** `phases`, `EnemyPhase`: a condition (`health_below` or `after_seconds`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
+- **Phases:** `phases`, `EnemyPhase`: a condition (`health_below`, `after_seconds` or `partner_falls`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
 - **Waiting:** the next phase waits, whatever its condition, while adds hold the boss and while the daze its phase asked for lasts, so a held phase between two others needs no time of its own: give the one after it the same `health_below`.
 - **Clearing the air** (`EnemyPhase.clears_air`): as the phase starts every live spell of the boss ends quietly (bolts, beams, totems, a cast winding up; a beam hurts no more at once and its look dies out over a moment) and its earlier phases' adds crumble (but those that `stay`). A wizard's spells, and a bolt a wizard turned back, stay.
 - **Bursting** (`EnemyPhase.bursts`, the last phase only): the body splits into separate enemies instead of sharing health: as the phase's `transition` ends Flow stands its adds (an entry with `stays` outlives it) and the body crumbles (its parts flying apart, its phase's `burst_sound`), so the fight goes on until every piece is down; if no piece can stand, it lives on and never bursts (the owner, 2026-12-09: never won for free). Its payoff (its coins, its death's stop, its `death_sound` and boss death cue) waits for the last of its pieces (`burst_paid`, the owner, 2026-12-09). Give the pieces `shows_bar` so each has a bar of its own. The pieces' data may live in the boss's folder, in a folder named by their id (`<id>/<piece_id>/<piece_id>.tres`, the Bound Three's `flare_staff/`, `rime_staff/` and `cairn_staff/`), so deleting the boss's folder deletes them too.
@@ -41,6 +41,16 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Music:** `music`, a `MusicTrack` (core/base/music_track.gd); each phase raises the intensity, or names its own (`EnemyPhase.intensity`). Where parts of the piece also leave, `mixes` says which layers each intensity plays (the Last Mourner's ghost forms). A boss that bursts shares its track with its pieces (one `MusicTrack` file in its folder), and they start it where the burst left it (`EnemyBase.music_from`), so the music goes on (the Bound Three's `music.tres`, its score `audio/music/boss_bound_three/`).
 - **Room (optional):** a `boss` kind room in its biome, in a folder of its own (`content/rooms/<biome>/boss_<id>/`). The fight must work in any room.
 
+### Partners
+
+A fight against several at once (the owner, 2026-12-23: "a dual boss"; docs/milestones/boss-duo.md). The example is **the Door Staff** (`door_staff/`: the Crossbar, heavy and up close, and in its folder the Weathervane, quick and from range).
+
+- **Who:** `EnemyBase.partners` of the boss, the ids of those that stand beside it as its fight starts. Each is a body of its own with its own health, and `shows_bar` for its row under the boss's bar. A partner is no boss, has no partners and no coins of its own; the boss has no entrance and no burial. Its data may live in the boss's folder, as a burst's pieces.
+- **They know each other** (`Actor.partners`), whichever is the boss: their profiles' big attacks take turns, one may cover another's opening, and they part their targets (gameplay/ai/README.md, "Partners").
+- **When one falls,** a phase with `partner_falls` starts in each that is left. For it to be a scene: `heals_to` (healed to that share of its health if it has less), `clears_air`, a `transition` of 2 s or more, `done_cue` (the moment as it ends), and in its `look`, `brought`: a `BodyPart` with no art in the scene, which the look's `parts` gives art; it lies where the partner fell, then flies to its place on the body as the transition ends.
+- **The payoff** (the boss's coins, its death's stop and cue) waits for the last of them, whichever that is; the first to fall sounds its own `death_sound`. If all fall in the same moment, the fight is won with no last phase.
+- **Its spells still hit its partner,** as any enemy's do: use it.
+
 ### Its look
 
 A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `bob`, `phase`, `slump`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. A part `over_beams` (one the body's beams start behind) lies over beams, the rest under them. On death the parts fly apart (gameplay/feel/remnants.gd). All of it is drawn only. A one-sprite boss still works.
@@ -51,7 +61,7 @@ Reviewed in play: `tests/screenshots/shot_boss_looks.gd` films every boss's pose
 
 ### What is still engine work
 
-A boss needing one of these needs the general piece built in the shared engine first, for every enemy: several bodies sharing health or a phase; attached parts with their own health; an arena that changes in play; a body bigger than the screen; invulnerability by a condition; reading another body's cards.
+A boss needing one of these needs the general piece built in the shared engine first, for every enemy: several bodies sharing health; attached parts with their own health; an arena that changes in play; a body bigger than the screen; invulnerability by a condition; reading another body's cards.
 
 ## Contract
 
@@ -80,7 +90,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Tests
 
-- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
+- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/gameplay/flow/test_flow_partners.gd` (partners), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
 
 ```sh
 tools/check.sh

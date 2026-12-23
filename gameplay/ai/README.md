@@ -56,9 +56,18 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 - **`raises`:** so many broken props of its room rise as it starts, as cover (`props_raise_requested`; `RoomBase.regrowth`, gameplay/flow/README.md, "Props that rise again").
 - **While it attacks** (`State.ATTACK`) it stands still and presses nothing else. It holds the line it began with, so a stream keeps its shape whoever moves; `follows` keeps its aim on its target instead, but for the profile's `aim_lock` last seconds of a staff's wind-up: there its lane stays put, as every enemy's does. With an `aim_lock`, an attack whose time is over sees a wind-up already begun out before it ends.
 - **`at_rest`:** made at the profile's resting place, however far its target is. A due attack waits for no clear line to its target: it is a pattern for the room. Kept off its place (a rune, a well, a fire), it makes it from beside it, or after `AIStation.GIVES_UP` seconds from where it stands.
+- **`within`:** drawn, and begun, only with its target so near (px); till then the body walks as it does between attacks, and keeps no farther off than the farthest of them reaches (`AIProfile.attack_reach`). So nothing starts from off the screen.
 - **A staff a plan names is its plans' only:** no behaviour presses it, and it gives no range band. A staff no plan names is used as ever, between the attacks.
 - **Warned of** by the staffs' own wind-ups. A stream's staff `pours` (`StaffBase.pours`): it winds up once, as the attack starts, and not between its casts.
 - **Checked:** `AIProfile.attack_plan_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
+
+### Partners
+
+Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBase.partners`; content/bosses/README.md, "Partners") read each other's brain, each compared on its own clock:
+
+- **`takes_turn`** marks a big attack. It starts only while no partner is in a big one, nor in the pause after one (its opening, `AIBrain.opening_until`), and not twice running from the same body (`went_last`), but where its partners let `AIAttackPlans.TURN_PATIENCE` seconds go by (dazed, or out of reach). Alone, every turn is its own.
+- **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
+- **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.
 
 ### Attacks its circle plays
 
@@ -157,7 +166,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). **A new 
 
 ## Tests
 
-`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_keep_behind.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_hazard_near.gd`, `test_ai_placing.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_ai_station.gd`, `test_ai_attack_plans.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
+`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_keep_behind.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_hazard_near.gd`, `test_ai_placing.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_ai_station.gd`, `test_ai_attack_plans.gd`, `test_ai_partners.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
 
 ## Validate
 

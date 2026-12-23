@@ -1,0 +1,102 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="body_part"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Texture2D" path="res://content/bosses/door_staff/weathervane/pole@2x.png" id="pole"]
+[ext_resource type="Texture2D" path="res://content/bosses/door_staff/weathervane/arrow@2x.png" id="arrow"]
+
+[node name="Weathervane" type="Node2D"]
+script = ExtResource("actor")
+body_offset = Vector2(0, -26)
+hand_offset = Vector2(0, -26)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 12.0
+offset = Vector2(0, -26)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("footprint")
+radius = 8.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+full_speed = 110.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Pole" type="Sprite2D" parent="Sprite"]
+script = ExtResource("body_part")
+use_parent_material = true
+texture = ExtResource("pole")
+offset = Vector2(0, -70)
+lean = 12.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.4
+sway = 3.0
+sway_rate = 0.6
+bob = 1.0
+wall_squash = 0.15
+shudder = 2.0
+slump_turn = 20.0
+fling = 1.0
+carries_face = true
+
+[node name="Arrow" type="Sprite2D" parent="Sprite/Pole"]
+script = ExtResource("body_part")
+use_parent_material = true
+texture = ExtResource("arrow")
+position = Vector2(0, -136)
+lean = 8.0
+sway = 14.0
+sway_rate = 0.45
+swish = 10.0
+swish_rate = 2.0
+shudder = 1.0
+fling = 2.4
+
+[node name="Taken" type="Sprite2D" parent="Sprite/Pole"]
+script = ExtResource("body_part")
+use_parent_material = true
+position = Vector2(0, -50)
+lean = 5.0
+sway = 4.0
+sway_rate = 0.4
+swish = 6.0
+swish_rate = 1.6
+shudder = 1.0
+fling = 0.8
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-5, -43)
+glow = Color(0.769, 0.965, 0.949, 1)

@@ -8,6 +8,10 @@ extends Resource
 @export_range(0.0, 1.0) var health_below: float = 0.0
 ## Starts this many seconds after the body appeared (0: not by time).
 @export var after_seconds: float = 0.0
+## Starts when a partner of the body falls (`EnemyBase.partners`): the one left takes up its staff.
+@export var partner_falls: bool = false
+## As it starts, the body is healed to this share of its most health if it has less (0: not healed).
+@export_range(0.0, 1.0) var heals_to: float = 0.0
 ## Its staffs (1-4; empty: keep the ones it has).
 @export var staffs: Array[StaffCards] = []
 ## How it plays (null: keep).
@@ -24,6 +28,8 @@ extends Resource
 @export var look: PhaseLook = null
 ## Seconds it stands, protected, while it changes (0: at once).
 @export var transition: float = 1.0
+## The moment (content/cues) as its transition ends (none: nothing).
+@export var done_cue: StringName = &""
 ## The most seconds its adds that hold it (`EnemyAdds.holds`) keep it unhurt (0: until they fell):
 ## then they crumble by themselves and it is free, with no daze.
 @export var held_most: float = 0.0
@@ -100,4 +106,4 @@ func hold_problems() -> PackedStringArray:
 
 ## True when the phase has a condition to start by.
 func has_condition() -> bool:
-	return health_below > 0.0 or after_seconds > 0.0
+	return health_below > 0.0 or after_seconds > 0.0 or partner_falls

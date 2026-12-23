@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "pivot",
+   "source": "creaks",
+   "pitch": 880,
+   "rate": {
+    "from": 9,
+    "to": 38
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.05,
+   "edge": 4
+  },
+  {
+   "name": "arrow",
+   "source": "creaks",
+   "pitch": 1320,
+   "rate": {
+    "from": 5,
+    "to": 17
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.09,
+   "edge": 2,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 300
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 1.0,
+ "notes": "The Weathervane winds up: a dry pivot squeaking round, quicker as it turns, so it is told from the Crossbar's low hinge with the eyes shut."
+}

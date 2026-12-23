@@ -1,0 +1,49 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/door_staff/beam@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/door_staff_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "Rough art for a first playable, at 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Crossbar's body: the beam that bars a castle's front door, stood on end, dark wood grain in three iron bands with rivets and a hasp at its top. Drawn part by part, lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/door_staff/taken_arrow@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/door_staff_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "Rough art for a first playable, at 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Weathervane's gilt arrow with its broken stub of pole, as the Crossbar wears it lashed on top. Drawn part by part, lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/door_staff/weathervane/arrow@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/door_staff_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "Rough art for a first playable, at 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Weathervane's gilt arrow with its tail, on a pin on top of its pole. Drawn part by part, lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/door_staff/weathervane/pole@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/door_staff_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "Rough art for a first playable, at 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Weathervane's body: a thin wooden pole on a gilt foot, a gilt ball its face is on, and a cross-arm with the points of the wind. Drawn part by part, lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/door_staff/weathervane/taken_beam@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/door_staff_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "Rough art for a first playable, at 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Crossbar's beam in two iron bands with a hub in its middle, lying across, as the Weathervane wears it for a turnstile's arm. Drawn part by part, lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+		}
+	]
+}

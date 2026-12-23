@@ -29,6 +29,10 @@ extends Resource
 ## does, with no banner and no entrance cue (`bar_shown`): the pieces a boss bursts into, or any foe
 ## worth a bar. A boss always shows one.
 @export var shows_bar: bool = false
+## The enemies (ids) that stand beside this boss as its fight starts, a fight against several at once
+## (content/bosses/README.md, "Partners"): each a body of its own, no boss, with no partners of its own. They
+## know each other (`Actor.partners`), and the payoff of the fight waits for the last of them.
+@export var partners: Array[StringName] = []
 ## Its line of lore for people (boss OB3; the boss's entrance banner shows it, OB16): why it fights,
 ## one line of at most `StoryValidator.MAX_LORE_CHARS` characters, checked with the other words of the
 ## game (`Registry.validate_story`). A boss has one; a stray may leave it empty.
@@ -267,6 +271,8 @@ func problems() -> PackedStringArray:
 		found.append_array(entrance.problems(String(id)))
 		if not boss:
 			found.append("%s: it has an entrance but is no boss; a foe has a spawn_style." % id)
+	if not partners.is_empty() and (not boss or entrance != null or burial != null or partners.has(id)):
+		found.append("%s: it has partners, so it is a boss, with no entrance and no burial, and none of them is itself." % id)
 	if burial != null:
 		found.append_array(burial.problems(String(id)))
 		if not boss:
@@ -292,7 +298,7 @@ func problems() -> PackedStringArray:
 			found.append("%s: phase %d is empty." % [id, at])
 			continue
 		if not phase.has_condition():
-			found.append("%s: phase %d has no condition (health_below or after_seconds)." % [id, at])
+			found.append("%s: phase %d has no condition (health_below, after_seconds or partner_falls)." % [id, at])
 		if phase.stats != null:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])

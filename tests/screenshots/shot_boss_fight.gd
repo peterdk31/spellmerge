@@ -3,7 +3,9 @@ extends "res://tests/support/screenshot.gd"
 ## with a line for each thing that happens (`FIGHT <seconds of the fight>: ...`): the bots walk up to it
 ## when it lies asleep and fight it to its end (no intro is shown). For looking at a boss and for its
 ## numbers; it checks only that the boss came. Each phase's line says what a frame of the one before it
-## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`).
+## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`). A boss with
+## partners (`EnemyBase.partners`) is followed to the last of them: each one's attacks are said as they
+## begin, and as the one followed falls, the next that stands is.
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
@@ -25,6 +27,11 @@ const STILL_AT: float = 8.0
 var _flow: Node = null
 var _events: EventBus = null
 var _boss: Actor = null
+## Every body of a boss with partners, itself first, whether each attacked at the last tick, and the ticks
+## two of them made a big attack at once.
+var _team: Array[Actor] = []
+var _attacking: Array[bool] = []
+var _both: int = 0
 var _players: int = 1
 var _limit: float = 420.0
 var _every: int = 3
@@ -159,21 +166,25 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		await physics_frame
 		slept += 1
 	_say("it stands, %.1f s after the players came" % (slept / 60.0))
+	_team = [_boss]
+	_team.append_array(_boss.partners)
+	_attacking.resize(_team.size())
+	_attacking.fill(false)
 	var grid: RoomGrid = _boss.projectiles.grid()
 	for seat in _players:
 		if _reads:
 			var bot := _bots[seat] as Reading
 			bot.reader = _reader
-			bot.boss = _boss
 			bot.wizard = _flow.call("get_wizard", seat) as Actor
 			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
+	_follow(_boss)
 	if _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
 		_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
 	var adds: int = 0
-	while is_instance_valid(_boss) and not _boss.is_dying() and _seconds() < limit and _anyone_stands():
+	while _find_standing() and _seconds() < limit and _anyone_stands():
 		var began: int = Time.get_ticks_usec()
 		await physics_frame
 		var took: int = Time.get_ticks_usec() - began
@@ -186,7 +197,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
 		if not is_instance_valid(_boss) or _boss.is_dying():
-			break
+			phase = -2
+			continue
+		_watch_team()
 		if _boss.phases != null and _boss.phases.current != phase:
 			phase = _boss.phases.current
 			_say("phase %d, %.0f health; hurt so far %s" % [phase, _boss.health.health, _hurt.slice(0, _players)])
@@ -213,12 +226,50 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
 	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
+	if _team.size() > 1:
+		_say("two big attacks at once in %d ticks" % _both)
 	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
 	_say("its adds were hurt by %s" % _adds_hurt)
+
+
+## Whether the boss followed stands, or another of its team, who is followed from then on.
+func _find_standing() -> bool:
+	if is_instance_valid(_boss) and not _boss.is_dying():
+		return true
+	for at in _team.size():
+		if is_instance_valid(_team[at]) and not _team[at].is_dying():
+			_say("one of them fell; on with %s, %.0f health" % [_team[at].data.shown_name(), _team[at].health.health])
+			_follow(_team[at])
+			return true
+	return false
+
+
+func _follow(body: Actor) -> void:
+	_boss = body
+	_last_attack = ""
+	if _reads:
+		for seat in _players:
+			(_bots[seat] as Reading).boss = body
+
+
+## The team's attacks as they begin, and how long two big ones were under way at once.
+func _watch_team() -> void:
+	var big: int = 0
+	for at in _team.size():
+		if not is_instance_valid(_team[at]) or _team[at].is_dying():
+			continue
+		var mind := _team[at].controller as AIController
+		var plan: AttackPlan = AIAttackPlans.current(mind.brain) if mind != null else null
+		var now: bool = plan != null and mind.brain.state == AIBrain.State.ATTACK
+		big += int(now and plan.takes_turn)
+		if now and not _attacking[at] and _team[at] != _boss:
+			_say("%s: %s, %.0f health" % [_team[at].data.shown_name(), _team[at].staff_entries()[plan.staffs[0]].staff.display_name, _team[at].health.health])
+		_attacking[at] = now
+	_both += int(big > 1)
 
 
 func _say_cost(spent: Array[int]) -> void:
@@ -258,7 +309,7 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	if kind == &"heal":
 		return
 	if is_instance_valid(_boss) and target == _boss:
-		var from: String = "itself" if caster == _boss.id else "players" if _is_mate(caster) else "others"
+		var from: String = "itself (%s, %s)" % [card, _attack_now()] if caster == _boss.id else "players" if _is_mate(caster) else "others"
 		_boss_hurt[from] = snappedf(float(_boss_hurt.get(from, 0.0)) + amount, 0.1)
 		return
 	var struck := target as Actor
@@ -269,11 +320,19 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	for seat in _players:
 		if _flow.call("get_wizard", seat) == target:
 			_hurt[seat] += amount
-			var by: String = "%s %s" % ["boss" if is_instance_valid(_boss) and caster == _boss.id else "mates" if _is_mate(caster) else "adds", card]
+			var by: String = "%s %s" % ["boss" if is_instance_valid(_boss) and caster == _boss.id else "mates" if _is_mate(caster) else _teammate(caster), card]
 			_by_card[by] = snappedf(float(_by_card.get(by, 0.0)) + amount, 0.1)
 			_hits[by] = int(_hits.get(by, 0)) + 1
 			var under_way: String = _attack_now()
 			_by_attack[under_way] = _by_attack.get(under_way, 0) + 1
+
+
+## The id of the boss's partner whose actor id is `caster`, "adds" for any other's.
+func _teammate(caster: int) -> String:
+	for at in _team.size():
+		if is_instance_valid(_team[at]) and _team[at].id == caster:
+			return String(_team[at].data.id)
+	return "adds"
 
 
 ## The staffs of the boss's attack under way, or of the next one while it pauses.

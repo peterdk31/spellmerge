@@ -88,6 +88,13 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_group("")
 @export var pose_frames: PackedInt32Array = PackedInt32Array()
 
+## A part that is brought (`bring`) fades in over this share of its time and lies until that one, then flies
+## so high (px) and turns so far (radians; a quarter turn past whole ones, so it lies on its side).
+const BRING_FADE: float = 0.12
+const BRING_LIES: float = 0.35
+const BRING_ARC: float = 46.0
+const BRING_TURN: float = -TAU * 1.25
+
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
@@ -104,6 +111,14 @@ var rest_scale: Vector2 = Vector2.ONE
 ## ArtDetail of the parent's texture, 1 under a plain node.
 var _parent_detail: float = 1.0
 var _rested: bool = false
+## Seconds its being brought takes (`bring`; 0: it is in its place), how far into it is, the look's clock
+## at its last step, and where in the world it lay.
+var _bring_for: float = 0.0
+var _brought: float = 0.0
+var _bring_clock: float = -1.0
+var _lay_at: Vector2 = Vector2.ZERO
+## Its scale as made, for art of one art pixel a world unit (`wear`).
+var _made_scale: Vector2 = Vector2.ONE
 ## What it wears instead while it comes up out of the ground (null: it does not).
 var _cut: ShaderMaterial = null
 var _own_material: Material = null
@@ -122,7 +137,8 @@ func take_rest() -> void:
 	# (a 2x part under a 2x part: scale 1, its numbers in the parent's art pixels).
 	var parent_sprite := get_parent() as Sprite2D
 	_parent_detail = float(ArtDetail.of(parent_sprite.texture)) if parent_sprite != null and parent_sprite.texture != null else 1.0
-	rest_scale = scale * _parent_detail / float(ArtDetail.of(texture))
+	_made_scale = scale * _parent_detail
+	rest_scale = _made_scale / float(ArtDetail.of(texture))
 	# Drawn at it from now on, so what is measured from the rest (a face riding it) is the drawn one.
 	scale = rest_scale
 	if over_beams:
@@ -180,6 +196,45 @@ func depart() -> PartLeaving:
 	return null
 
 
+## Its body's phase began (`PhaseLook`), or a snapshot shows the phase it is in (`at_once`: what a phase
+## changes over time is changed already): its art, if the look names one for it.
+func take_phase(look: PhaseLook, _at_once: bool = false) -> void:
+	var art: Texture2D = look.parts.get(StringName(name)) as Texture2D
+	if art != null:
+		wear(art)
+
+
+## Show `art` from now on (null: nothing), at its own detail: a part made with none yet takes the size of
+## what it is given.
+func wear(art: Texture2D) -> void:
+	texture = art
+	if _rested and art != null:
+		rest_scale = _made_scale / float(ArtDetail.of(art))
+
+
+## It lies at `from` (the world) and is brought to its place in `seconds` (`PhaseLook.brought`): it fades
+## in where it lies, then turns through the air in an arc and lands as the time is up.
+func bring(from: Vector2, seconds: float) -> void:
+	_bring_for = maxf(seconds, 0.0)
+	_brought = 0.0
+	_bring_clock = -1.0
+	_lay_at = from
+	if _bring_for > 0.0:
+		self_modulate.a = 0.0
+
+
+## True while it is on its way (`bring`).
+func is_brought() -> bool:
+	return _bring_for > 0.0
+
+
+## It is in its place at once (a snapshot shows its phase).
+func brought_already() -> void:
+	if _bring_for > 0.0:
+		_bring_for = 0.0
+		self_modulate.a = 1.0
+
+
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
@@ -215,6 +270,18 @@ func show_pose(body: BodyPose) -> void:
 	var place: Vector2 = rest_position + (at * _parent_detail).round()
 	var turn: float = rest_rotation + deg_to_rad(degrees)
 	var size: Vector2 = rest_scale * stretch
+	if _bring_for > 0.0:
+		_brought += maxf(body.time - _bring_clock, 0.0) if _bring_clock >= 0.0 else 0.0
+		_bring_clock = body.time
+		var through: float = minf(_brought / _bring_for, 1.0)
+		var way: float = smoothstep(BRING_LIES, 1.0, through)
+		var over := get_parent() as Node2D
+		var lay: Vector2 = over.global_transform.affine_inverse() * _lay_at if over != null else place
+		place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
+		turn += BRING_TURN * (1.0 - way)
+		self_modulate.a = smoothstep(0.0, BRING_FADE, through)
+		if through >= 1.0:
+			_bring_for = 0.0
 	if position != place:
 		position = place
 	if rotation != turn:

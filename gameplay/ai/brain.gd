@@ -194,6 +194,8 @@ const GROUND_MARGIN: float = 12.0
 ## rune serves from (`place_far`), so a body that keeps its distance steps in to lay it.
 const PLACE_GAP: float = 24.0
 const PLACE_COVER_REACH: float = 240.0
+## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
+const PLANS_REACH: float = 0.85
 const PLACE_STEP_IN: float = 0.85
 ## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
@@ -342,6 +344,11 @@ var attack_next: int = -1
 var attack_due: float = 0.0
 ## Draws since each attack was last drawn, by its place in the profile's list.
 var attack_waits: PackedInt32Array = PackedInt32Array()
+## Its big attacks (`AttackPlan.takes_turn`): whether it made the last one among its partners, the time
+## (its clock) until which that one's opening lasts, and since when it waits for a partner to take a turn.
+var went_last: bool = false
+var opening_until: float = -INF
+var turn_since: float = 0.0
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 
@@ -1464,6 +1471,11 @@ func _read_staffs() -> void:
 			laying = true
 		if blast > 0.0:
 			band_min = minf(maxf(band_min, blast + 12.0), band_max)
+		# It keeps no farther off than its planned attacks reach, or it would never make one.
+		var plans_reach: float = profile.attack_reach() * PLANS_REACH
+		if plans_reach > 0.0 and band_max > plans_reach:
+			band_max = plans_reach
+			band_min = minf(band_min, band_max * 0.75)
 
 
 # --- deciding ---
@@ -2358,7 +2370,23 @@ func _find_target() -> Node2D:
 		if can_target(_turn_to):
 			return _turn_to
 		_turn_to = null
-	return nearest_foe(actor, entities)
+	var found: Node2D = nearest_foe(actor, entities)
+	return _parted(found) if profile.parts_targets and found != null and not actor.partners.is_empty() else found
+
+
+## `found`, or the nearest other foe when a partner is after it (`AIProfile.parts_targets`): both go for one
+## only with no other to go for. What taunts is gone for by all.
+func _parted(found: Node2D) -> Node2D:
+	var body := found as Actor
+	if body != null and body.target_rank == Actor.RANK_TAUNTS:
+		return found
+	for partner: Actor in actor.partners:
+		var mind := partner.controller as AIController
+		if mind == null or mind.brain == null or mind.brain.target != found:
+			continue
+		var other: Node2D = _nearest_in(actor, actor.place() + actor.body_offset, SIGHT, found)
+		return other if other != null and not is_shunned(other) and can_target(other) else found
+	return found
 
 
 ## The nearest standing actor of another team than `from_actor`'s (a totem among them), or null:

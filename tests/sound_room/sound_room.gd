@@ -145,7 +145,7 @@ func press(id: StringName) -> void:
 			for i in tracks.size():
 				var at: int = tracks[i].layers.find(id)
 				if at >= 0:
-					set_intensity(i, at + 1)
+					set_intensity(i, tracks[i].first_heard(at))
 					return
 
 

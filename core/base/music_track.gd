@@ -37,6 +37,16 @@ func intensities() -> int:
 	return layers.size() if mixes.is_empty() else mixes.size()
 
 
+## The first intensity that plays layer `layer` (0: none does).
+func first_heard(layer: int) -> int:
+	var heard := PackedByteArray()
+	for at in range(1, intensities() + 1):
+		audible(at, heard)
+		if layer >= 0 and layer < layers.size() and heard[layer] == 1:
+			return at
+	return 0
+
+
 ## Which layers to hear at `intensity` (1: the first; past the last is the last mix or layer), 1 or 0 a layer,
 ## into `out` (grown to its layers when shorter; the rest 0).
 func audible(intensity: int, out: PackedByteArray) -> void:
@@ -55,7 +65,8 @@ func audible(intensity: int, out: PackedByteArray) -> void:
 
 
 ## What is wrong with the track, one line each (empty when it is fine): no layer, an empty one, more
-## than LAYERS_MOST, or a mix that plays nothing or a layer there is not.
+## than LAYERS_MOST, or a mix that plays nothing or a layer there is
+## not, or a layer no mix plays.
 func problems(owner: String) -> PackedStringArray:
 	var found := PackedStringArray()
 	if layers.is_empty():
@@ -71,4 +82,8 @@ func problems(owner: String) -> PackedStringArray:
 		for layer: int in mixes[i]:
 			if layer < 0 or layer >= layers.size():
 				found.append("%s: its music's mix %d plays layer %d, which is not there" % [owner, i, layer])
+	if not mixes.is_empty():
+		for i in layers.size():
+			if first_heard(i) == 0:
+				found.append("%s: its music's layer %d is in no mix" % [owner, i])
 	return found

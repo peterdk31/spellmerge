@@ -68,8 +68,9 @@ func test_a_track_of_mixes_plays_the_layers_each_names() -> void:
 	check_equal(heard, PackedByteArray([0, 0, 1]), "past the last, the last mix")
 	check(track.problems("x").is_empty(), "a sound track")
 	check_equal(track.intensities(), 3, "an intensity a mix")
+	check(track.first_heard(1) == 2 and track.first_heard(2) == 3 and track.first_heard(3) == 0, "each layer is first heard in the first mix that names it")
 	track.mixes = [PackedInt32Array(), PackedInt32Array([3])] as Array[PackedInt32Array]
-	check_equal(track.problems("x").size(), 2, "a mix plays a layer, and one there is")
+	check_equal(track.problems("x").size(), 5, "a mix plays a layer, one there is, and no layer is left out (%s)" % [track.problems("x")])
 
 
 func test_a_change_of_mix_goes_on_where_the_music_is() -> void:

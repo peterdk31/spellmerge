@@ -47,30 +47,29 @@ const DEFAULT_LIGHT: StringName = &"spark"
 ## The pieces (Feel's room hearing: each place's kind, which places are walkways).
 var pieces: RoomHearingScript = null
 
-## By tinted room (up to SpellLight.MAX_TINTS): its place, its rectangle (x0, y0, x1, y1), its hue
-## (the light's base shade, its brightest channel 1), its share and the stage drawn (0 ... STAGES).
+## By tinted room (every one of the world; the light picks those near its views): its place, its
+## rectangle (x0, y0, x1, y1), its hue (the light's base shade, its brightest channel 1), its share and
+## the stage drawn (0 ... STAGES).
 var _places: PackedInt32Array = PackedInt32Array()
 var _rects: PackedVector4Array = PackedVector4Array()
 var _hues: PackedColorArray = PackedColorArray()
 var _shares: PackedFloat32Array = PackedFloat32Array()
 var _stage: PackedInt32Array = PackedInt32Array()
-## The rows handed to the light (MAX_TINTS each, made once): rectangles, and hue with its tint now.
+## The rows handed to the light (one a tinted room, made as a world is laid): rectangles, and hue with
+## its tint now.
 var _rect_rows: PackedVector4Array = PackedVector4Array()
 var _tint_rows: PackedVector4Array = PackedVector4Array()
 ## The party's map as told last, and whether it was told again after a restore.
 var _seen: PackedByteArray = PackedByteArray()
 var _as_stands: bool = false
+## Whether a tint may still change: the map was told or a world laid since every tint stood as wanted.
+var _unsettled: bool = true
 var _laid_places: int = -1
 var _laid_world: int = -1
 var _clock: float = 0.0
 ## The light written to last (its instance id; 0: none) and whether the rows changed since.
 var _light_id: int = 0
 var _dirty: bool = true
-
-
-func _init() -> void:
-	_rect_rows.resize(SpellLightScript.MAX_TINTS)
-	_tint_rows.resize(SpellLightScript.MAX_TINTS)
 
 
 func bind(events: EventsScript) -> void:
@@ -81,6 +80,7 @@ func bind(events: EventsScript) -> void:
 func _on_rooms_seen(seen: PackedByteArray, again: bool) -> void:
 	_seen = seen
 	_as_stands = _as_stands or again
+	_unsettled = true
 
 
 ## Once a frame, `delta` real seconds on, from `grid` (null: no places), onto `light` (null: dynamic
@@ -97,7 +97,8 @@ func step(delta: float, grid: RoomGrid, light: SpellLightScript) -> void:
 		for i in _places.size():
 			_stage[i] = _wanted(i)
 		_dirty = true
-	if is_moving():
+	_unsettled = _unsettled and is_moving()
+	if _unsettled:
 		_clock += delta
 		var change: float = 1.0 / FPS
 		while _clock >= change and is_moving():
@@ -182,6 +183,7 @@ func _wanted(i: int) -> int:
 func _lay(grid: RoomGrid, places: int, world: int) -> void:
 	_laid_places = places
 	_laid_world = world
+	_unsettled = true
 	_places.resize(0)
 	_rects.resize(0)
 	_hues.resize(0)
@@ -200,9 +202,6 @@ func _lay(grid: RoomGrid, places: int, world: int) -> void:
 		var share: float = minf(kind.light_tint, RoomKind.LIGHT_TINT_MOST) * (room.kind_tint if room != null else 1.0)
 		if share <= 0.0:
 			continue
-		if _places.size() >= SpellLightScript.MAX_TINTS:
-			push_warning("Room tints: more than %d tinted rooms; the rest are drawn untinted." % SpellLightScript.MAX_TINTS)
-			break
 		var rect: Rect2 = grid.place_rect(place).grow(-FRAME)
 		_places.append(place)
 		_rects.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
@@ -211,6 +210,8 @@ func _lay(grid: RoomGrid, places: int, world: int) -> void:
 		_stage.append(0)
 	for i in _places.size():
 		_stage[i] = _wanted(i)
+	_rect_rows.resize(_places.size())
+	_tint_rows.resize(_places.size())
 
 
 ## The rows onto `light`: only the rooms with some tint now (the apply pass reads `count` of them).

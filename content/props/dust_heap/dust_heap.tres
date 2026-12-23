@@ -105,6 +105,7 @@ motes = Array[ExtResource("7")]([SubResource("burnt_0_motes_0")])
 script = ExtResource("8")
 state_id = &"burnt"
 fade = 0.35
+cue = &"dust_ignite"
 layers = Array[ExtResource("6")]([SubResource("burnt_layer_0")])
 
 [resource]

@@ -520,6 +520,7 @@ lore = "The wizard's first staff, demoted to sweeping. It remembers."
 music = SubResource("Resource_music")
 boss_intro = SubResource("Resource_intro")
 death_sound = &"broom_splinter"
+death_cue = &"broom_falls"
 max_health = 720.0
 health_per_player = 0.7
 move_speed = 40.0

@@ -13,7 +13,9 @@ extends "res://tests/support/screenshot.gd"
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
-## without the HUD and the banners).
+## without the HUD and the banners), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
+## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
+## `clip_wakes_<id>_<n>`).
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -22,6 +24,7 @@ const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const ALONE: StringName = &"shot_fight_alone"
 ## How long into its fight a boss's still is taken, seconds.
 const STILL_AT: float = 8.0
+const AFTER: float = 5.0
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -32,6 +35,8 @@ var _every: int = 3
 var _clip := Vector2(-1.0, -1.0)
 var _sturdy: bool = false
 var _bare: bool = false
+var _fell: float = -1.0
+var _wakes: bool = false
 var _bots: Array[BotScript] = []
 var _ticks: int = 0
 var _hurt: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
@@ -101,6 +106,8 @@ func take() -> void:
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
 			"--bare": _bare = true
+			"--fell": _fell = value.to_float()
+			"--wakes": _wakes = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
@@ -161,6 +168,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	while is_instance_valid(_boss) and _boss.is_spawning() and slept < 60 * 60:
 		await physics_frame
 		slept += 1
+		if _wakes and not _boss.spawn_waits and slept % _every == 0:
+			await _clip_to("clip_wakes_%s_%04d" % [data.id, slept / _every])
 	_say("it stands, %.1f s after the players came" % (slept / 60.0))
 	var grid: RoomGrid = _boss.projectiles.grid()
 	for seat in _players:
@@ -213,19 +222,31 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		if _sturdy:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
-			if _bare:
-				for layer: Node in root.find_children("*", "CanvasLayer", true, false):
-					if (layer as CanvasLayer).layer > 0:
-						(layer as CanvasLayer).visible = false
-			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
+			await _clip_to("clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
+		if _fell >= 0.0 and _seconds() >= _fell:
+			(root.get_node("Combat") as Node).call("hit", (_flow.call("get_wizard", 0) as Actor).id, _boss, _boss.health.health + 1.0)
+			break
 	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
 	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
+	if _fell >= 0.0:
+		for tick in roundi(AFTER * 60.0):
+			await physics_frame
+			if tick % _every == 0:
+				await _clip_to("clip_fell_%s_%04d" % [data.id, tick / _every])
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
 	_say("its adds were hurt by %s" % _adds_hurt)
+
+
+func _clip_to(name: String) -> void:
+	if _bare:
+		for layer: Node in root.find_children("*", "CanvasLayer", true, false):
+			if (layer as CanvasLayer).layer > 0:
+				(layer as CanvasLayer).visible = false
+	save(await grab(), name)
 
 
 func _say_cost(spent: Array[int]) -> void:

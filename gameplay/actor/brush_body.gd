@@ -120,6 +120,11 @@ func forget_phases() -> void:
 	_alight = 0.0
 
 
+## It comes apart, strand by strand.
+func depart() -> PartLeaving:
+	return BrushLeaving.of(half_width, ArtPixels.colours_of(texture), _alight, _front_speed)
+
+
 func show_pose(body: BodyPose) -> void:
 	super.show_pose(body)
 	if _shades.is_empty():

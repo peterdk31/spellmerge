@@ -28,12 +28,13 @@ class BroomArtTest(unittest.TestCase):
             self.assertFalse(colours & PLAYER, f"{path.name}: no player colour")
 
     def test_the_still_is_what_the_shader_draws(self) -> None:
-        """The still a body is read by (its shadow, what flies off it) has the shader's own size."""
+        """The still a body is read by (its shadow, what flies off it) has the shader's own size: at rest its
+        strands reach nine tenths of what they do pressed flat."""
         shader = (broom_art.BROOM / "bristles.gdshader").read_text(encoding="utf-8")
         wide = float(re.search(r"uniform float wide_end = ([0-9.]+);", shader).group(1))
         picture = broom_art.bristles()
         columns = [x for x in range(picture.width) if any(row[x] is not None for row in picture.pixels)]
-        self.assertAlmostEqual((columns[-1] - columns[0] + 1) / 2.0 / sr.DETAIL, wide, delta=3.0)
+        self.assertAlmostEqual((columns[-1] - columns[0] + 1) / 2.0 / sr.DETAIL, wide * 0.9, delta=2.0)
 
     def test_the_sheets_have_their_frames(self) -> None:
         width, height = (side * sr.DETAIL for side in broom_art.FACE_SIZE)

@@ -78,6 +78,11 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_range(0.0, 0.6, 0.01) var wall_squash: float = 0.0
 @export var shudder: float = 0.0
 @export_range(0.0, 4.0, 0.05) var fling: float = 1.0
+## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
+## off as the others do).
+@export var topples: float = -1.0
+## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
+@export var gestures: bool = false
 @export var carries_face: bool = false
 @export var over_beams: bool = false
 @export_group("Entrance")
@@ -177,7 +182,7 @@ func shows_windup() -> bool:
 ## What this part leaves when its body dies in place of a flying copy of its art (`PartLeaving`; null:
 ## the copy, `gameplay/feel/remnants.gd`). A new node, its caller's to add, step and free.
 func depart() -> PartLeaving:
-	return null
+	return PartToppling.of(self, topples) if topples >= 0.0 else null
 
 
 ## Its body's phase began (`PhaseLook`), or a snapshot shows the phase it is in (`at_once`: what a phase
@@ -203,6 +208,11 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
+	if gestures:
+		degrees += body.tipped
+		at.y -= body.lifted
+		if body.quivers > 0.05:
+			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
 	if bob != 0.0:
 		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)
 	if buried > 0.0:

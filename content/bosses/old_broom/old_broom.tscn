@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/brush_body.gd" id="10_brush"]
 [ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="19_lamp"]
 [ext_resource type="Script" path="res://gameplay/actor/body_sweep.gd" id="23_sweep"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="24_gesture"]
 [ext_resource type="Shader" path="res://content/bosses/old_broom/bristles.gdshader" id="20_shader"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/bristles@2x.png" id="13_head"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/handle@2x.png" id="14_handle"]
@@ -35,6 +36,62 @@ dazed_row = 3
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bristles"]
 shader = ExtResource("20_shader")
+
+[sub_resource type="Resource" id="Gesture_sweep"]
+script = ExtResource("24_gesture")
+cue = &"broom_scrape"
+back = 9.0
+strike = 6.0
+lift = -1.0
+quiver = 0.6
+
+[sub_resource type="Resource" id="Gesture_big"]
+script = ExtResource("24_gesture")
+cue = &"broom_big_scrape"
+back = 15.0
+strike = 9.0
+lift = -3.0
+quiver = 1.6
+
+[sub_resource type="Resource" id="Gesture_flick"]
+script = ExtResource("24_gesture")
+cue = &"broom_flick"
+back = 13.0
+strike = 16.0
+lift = 3.0
+
+[sub_resource type="Resource" id="Gesture_stroke"]
+script = ExtResource("24_gesture")
+cue = &"broom_stroke"
+back = 5.0
+strike = 11.0
+rock = 8.0
+rocks = 1.5
+lift = 2.0
+
+[sub_resource type="Resource" id="Gesture_edges"]
+script = ExtResource("24_gesture")
+cue = &"broom_edges"
+strike = 0.0
+lift = 6.0
+rock = 5.0
+rocks = 3.0
+quiver = 0.8
+
+[sub_resource type="Resource" id="Gesture_shake"]
+script = ExtResource("24_gesture")
+cue = &"broom_shake"
+lift = 4.0
+rock = 7.0
+rocks = 5.0
+quiver = 2.0
+
+[sub_resource type="Resource" id="Gesture_swat"]
+script = ExtResource("24_gesture")
+cue = &""
+back = 16.0
+strike = 20.0
+lift = 2.0
 
 [node name="OldBroom" type="Node2D"]
 script = ExtResource("1_actor")
@@ -71,6 +128,7 @@ sprite = NodePath("../Sprite")
 full_speed = 220.0
 hops = false
 steady = true
+gestures = Array[ExtResource("24_gesture")]([SubResource("Gesture_sweep"), SubResource("Gesture_big"), SubResource("Gesture_flick"), SubResource("Gesture_stroke"), SubResource("Gesture_edges"), SubResource("Gesture_shake"), SubResource("Gesture_swat")])
 
 [node name="Lamp" type="Node2D" parent="."]
 position = Vector2(0, -14)
@@ -98,6 +156,7 @@ position = Vector2(0, -2)
 script = ExtResource("12_part")
 lean = 4.0
 lag = 3.0
+gestures = true
 sway = 1.2
 sway_rate = 0.32
 tap = 2.0
@@ -120,6 +179,7 @@ slump = 2.0
 slump_turn = 26.0
 shudder = 1.0
 fling = 0.8
+topples = 45.0
 comes = &"rise"
 buried = 1.0
 
@@ -145,7 +205,7 @@ slump = 4.0
 slump_turn = -3.0
 wall_squash = 0.12
 shudder = 1.0
-fling = 2.0
+fling = 0.7
 carries_face = true
 comes = &"rise"
 buried = 1.0

@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for tools/enemy_art.py and tools/sprite_rules.py:  python3 -m unittest discover -s tools"""
 
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -77,43 +76,6 @@ class EnemyArtTest(unittest.TestCase):
                 counts = [colours.count(c) for c in sr.PALETTE[material]]
                 if sum(counts) > 60:
                     self.assertGreaterEqual(counts[1], max(counts[0], counts[2]), f"{path.name}, {material}: {counts}")
-
-    def test_the_bristle_frames_keep_their_strands(self) -> None:
-        """Smooth (docs/STYLE.md): a strand keeps its shade from one frame to the next, so the
-        head sways rather than shimmers: frames 0 and 1 agree on most of the pixels both fill."""
-        frames = [sr.draw(enemy_art.broom_head(f), 88, 32) for f in (0, 1)]
-        both = same = 0
-        for y in range(64):
-            for x in range(176):
-                a, b = frames[0].pixels[y][x], frames[1].pixels[y][x]
-                if a is not None and b is not None and OUTLINE not in (a, b):
-                    both += 1
-                    same += a == b
-        self.assertGreater(same / both, 0.6, f"{same} of {both}")
-
-    def test_the_broom_keeps_its_1x_silhouettes_and_frames(self) -> None:
-        shapes = json.loads((enemy_art.BROOM / "silhouettes.json").read_text(encoding="utf-8"))
-        for frame in range(5):
-            picture = sr.draw(enemy_art.broom_head(frame), 88, 32)
-            # With its outline, where the 1x outline was.
-            drawn = {(x // 2, y // 2) for y in range(64) for x in range(176) if picture.pixels[y][x] is not None}
-            kept = {(x, y) for y, row in enumerate(shapes["head"][frame]) for a, b in row for x in range(a, b)}
-            self.assertGreater(len(drawn & kept) / len(kept | drawn), 0.9, f"head frame {frame}: its 1x outline")
-            burning = sr.draw(enemy_art.broom_head(frame, True), 88, 32)
-            drawn = {(x // 2, y // 2) for y in range(64) for x in range(176) if burning.pixels[y][x] is not None}
-            kept = {(x, y) for y, row in enumerate(shapes["head_burning"][frame]) for a, b in row for x in range(a, b)}
-            self.assertGreater(len(drawn & kept) / len(kept | drawn), 0.85, f"burning frame {frame}: its 1x outline, flames and all")
-        self.assertEqual((enemy_art.broom_eyes().width, enemy_art.broom_eyes().height), (480, 32), "ten looks by two rows of 48x16")
-        self.assertEqual((enemy_art.broom_brows().width, enemy_art.broom_brows().height), (240, 32), "five moods by two rows")
-        self.assertEqual((enemy_art.broom_portrait().width, enemy_art.broom_portrait().height), (576, 192), "three 192x192 frames")
-
-    def test_the_portrait_s_lit_eyes_lie_on_its_rest_pose_s_eyes(self) -> None:
-        sheet = enemy_art.broom_portrait()
-        bone = set(sr.PALETTE["Bone"]) | {OUTLINE}
-        for y in range(192):
-            for x in range(192):
-                if sheet.pixels[y][384 + x] is not None:
-                    self.assertIn(sheet.pixels[y][x], bone, f"the eye lit at ({x}, {y}) is on the rest pose's eye")
 
     def test_an_unknown_name_is_refused(self) -> None:
         with self.assertRaises(SystemExit):

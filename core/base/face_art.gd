@@ -18,6 +18,9 @@ extends Resource
 ## frames, and in the brows sheet's (its brows drawn above that row).
 @export var eyes_origin: Vector2 = Vector2(1.0, 1.0)
 @export var brows_origin: Vector2 = Vector2(1.0, 5.0)
+## The row both sheets show while the body stands dazed (a full stagger meter), its brows worried; -1: none
+## of its own, it looks as ever.
+@export var dazed_row: int = -1
 
 ## The eyes sheet's columns: nine looks and the blink (Face.BLINK_COLUMN + 1), and the brows
 ## sheet's: a column a mood (Face.Mood).

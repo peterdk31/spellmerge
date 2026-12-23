@@ -231,3 +231,19 @@ func test_a_slow_body_waits_every_other_step() -> void:
 	var stood: float = look.motion().time
 	look.step(1.0 / 60.0)
 	check(look.motion().time > stood, "struck, it is stepped at once")
+
+
+## The picture of a body in parts takes its art as it is, and leaves it so (a part worn at a scale shrank the
+## very image its texture keeps).
+func test_a_picture_of_parts_leaves_their_art_alone() -> void:
+	var image := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var art := ImageTexture.create_from_image(image)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := StaffPart.new()
+	part.texture = art
+	part.scale = Vector2(0.5, 0.5)
+	sprite.add_child(part)
+	part.take_rest()
+	check(PartsPicture.of(sprite) != null, "a picture")
+	check_equal(art.get_image().get_size(), Vector2i(16, 16), "the art is as large as it was")

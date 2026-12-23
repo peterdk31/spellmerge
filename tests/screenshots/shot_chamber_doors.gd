@@ -1,11 +1,12 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of a chamber run's doors (docs/milestones/chamber-runs.md, CH1d): a cleared fight's room with
-## its two lit doors (chamber_doors_lit); a vote under way, three of four at the doors, the leading one's
-## count half run (chamber_doors_vote); the same doors shut in the fight (chamber_doors_shut).
+## Screenshots of a chamber run's doors (docs/milestones/chamber-runs.md, CH3), four players in a room of
+## three doors: shut in its fight (chamber_doors_shut); lit as it is cleared (chamber_doors_lit); a vote
+## under way, two at one door and one at another, the count half run (chamber_doors_vote), and held by a
+## revive (chamber_doors_held); the party spread out over the room (chamber_doors_spread); and
+## the held Y map in that room (chamber_map_open).
 
 const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
-const DOOR_A: int = 1
-const DOOR_B: int = 2
+const ROOM: int = 2
 
 
 func take() -> void:
@@ -16,26 +17,32 @@ func take() -> void:
 	var flow: Node = root.get_node("Flow")
 	for seat in 4:
 		input.call("add_virtual_device", seat)
-	# The start room, a fight whose two doors lead to a shop and a fight.
+	# The start room, a fight, then a fight for coins whose three doors lead to a shop, fire and a staff.
 	var map: ChamberMap = ChamberMaps.made(
-		[&"crypt_start", &"arena_05", &"crypt_shop", &"arena_05"] as Array[StringName],
-		[&"start", &"fight", &"shop", &"fight"] as Array[StringName],
-		[Vector2i(0, 1), Vector2i(1, 2), Vector2i(1, 3)] as Array[Vector2i])
+		[&"crypt_start", &"arena_05", &"arena_01", &"crypt_shop", &"arena_05", &"arena_05"] as Array[StringName],
+		[&"start", &"chamber_cards", &"chamber_coins", &"shop", &"chamber_fire", &"chamber_staff"] as Array[StringName],
+		[Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(2, 4), Vector2i(2, 5)] as Array[Vector2i])
 	var problems: PackedStringArray = ChamberMaps.problems(root.get_node("Registry"), map)
-	if not problems.is_empty() or not flow.call("start_biome", 0, map, ChamberMaps.fights(map, [&"ember_imp"] as Array[StringName])):
+	var fights: Array[RoomFight] = []
+	for room in map.rooms():
+		fights.append(RoomFight.of([&"ember_imp"] as Array[StringName]) if room == ROOM else RoomFight.new())
+	if not problems.is_empty() or not flow.call("start_biome", 0, map, fights):
 		fail("the chamber run did not start: %s" % [problems])
 		return
 	await settle()
 	var doors: ChamberDoors = flow.get("chamber_doors") as ChamberDoors
-	_stand(flow, [doors.zone_of(0).get_center()], 4)
-	await settle(200)
-	if doors.room != 1:
+	for step in 2:
+		_stand(flow, [doors.zone_of(step).get_center()])
+		await settle(150)
+	if doors.room != ROOM:
 		fail("the party did not move on")
 		return
-	var a: Vector2 = doors.zone_of(DOOR_A).get_center()
-	var b: Vector2 = doors.zone_of(DOOR_B).get_center()
-	var middle: Vector2 = (a + b) * 0.5 - Vector2(72.0, -20.0)
-	_stand(flow, [middle, middle + Vector2(24.0, 0.0), middle + Vector2(0.0, 24.0), middle + Vector2(24.0, 24.0)], 4)
+	var at: PackedVector2Array = PackedVector2Array()
+	for door: int in doors.doors_here():
+		at.append(doors.zone_of(door).get_center())
+	print("doors at ", at)
+	var middle: Vector2 = (at[0] + at[1] + at[2]) / 3.0
+	_stand(flow, [middle])
 	await settle(60)
 	await shot("chamber_doors_shut")
 	flow.call("stand_all_now")
@@ -43,12 +50,29 @@ func take() -> void:
 		(enemy as Actor).die(-1)
 	await settle(150)
 	await shot("chamber_doors_lit")
-	_stand(flow, [a, a + Vector2(0.0, 18.0), b, b + Vector2(-140.0, 110.0)], 4)
-	await settle(230)
+	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], middle])
+	await settle(210)
 	await shot("chamber_doors_vote")
+	_stand(flow, [at[0], at[1], at[2], middle + Vector2(260.0, 0.0)])
+	await settle(100)
+	await shot("chamber_doors_spread")
+	_stand(flow, [middle])
+	await settle(60)
+	input.call("send_virtual", 0, &"map", 1.0)
+	await settle(40)
+	await shot("chamber_map_open")
+	input.call("send_virtual", 0, &"map", 0.0)
+	# The fourth goes down by the two at the door: its revive holds the count.
+	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], at[0] + Vector2(34.0, 30.0)])
+	await settle(120)
+	var hurt := flow.call("get_wizard", 3) as Actor
+	hurt.health.take(hurt.health.health + 100.0)
+	await settle(50)
+	await shot("chamber_doors_held")
 
 
-## The first `count` seats' wizards at `places` (the last for those over).
-func _stand(flow: Node, places: Array, count: int) -> void:
-	for seat in count:
-		(flow.call("get_wizard", seat) as Actor).set_place(places[mini(seat, places.size() - 1)] + (Vector2(float(seat) * 4.0, 0.0) if places.size() == 1 else Vector2.ZERO))
+## Each seat's wizard at its place of `places` (one place: all four round it).
+func _stand(flow: Node, places: Array) -> void:
+	for seat in 4:
+		var near: Vector2 = Vector2(float(seat % 2) * 20.0 - 10.0, float(seat / 2) * 20.0 - 10.0) if places.size() == 1 else Vector2.ZERO
+		(flow.call("get_wizard", seat) as Actor).set_place(places[mini(seat, places.size() - 1)] + near)

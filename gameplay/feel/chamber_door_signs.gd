@@ -1,0 +1,312 @@
+extends CanvasLayer
+## The signs of a chamber run's doors (docs/milestones/chamber-runs.md, CH3): for each lit door, on
+## every view, a dark board with the symbol of the room behind it, a lamp under it for each wizard at
+## the door in its hat colour, and the vote's count running round its edge. It hangs in its door's
+## doorway where the view shows that whole and clear; where it does not (a door at the picture's edge,
+## under a corner panel, or out of the view of a party spread out) it stands at the nearest place that
+## is, with a tip pointing at its door. So every open door can be read, and which is winning, from
+## wherever a player stands.
+##
+## **Which door leads** is told by shape as well as light: its board stands larger with a bright line round it,
+## the count fills its rim from the middle of its top, and the other doors' symbols go a shade down. A
+## count held by a revive turns to the fire's shades and breaks into dashes.
+##
+## **Smooth** (docs/STYLE.md): what a sign looks like is its door's look (`chamber_door_looks.gd` runs
+## every change over frames); a board rises from its foot as its door lights, and folds back down as its
+## view darkens for the move. It is moved out of its doorway by an offset that eases (EASE), so it
+## follows the picture at once and never jumps.
+##
+## A canvas layer of its own (LAYER), over the world and a view's fade and under the held map, the HUD
+## and its menus, in layout pixels (core/display/picture_grid.gd): the same size whatever a view's
+## zoom, and crisp. View only: it reads the doors as drawn, this machine's views and the HUD's
+## panels (`SeatPanels`), and nothing in the game reads it.
+
+const DoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const ScreenViewsScript := preload("res://core/display/screen_views.gd")
+const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+
+## Over the views' fades (6), under the held Y map (9).
+const LAYER: int = 8
+## Layout pixels a symbol pixel, the board's edge round the symbol, and its rim (the count's track).
+const SYMBOL_SCALE: int = 3
+const PAD: float = 3.0
+const RIM: float = 2.0
+## How much further the leading door's rim reaches out.
+const LEAD: float = 2.0
+## The board's side.
+const BOARD: float = RoomKind.SYMBOL_SIDE * SYMBOL_SCALE + PAD * 2.0
+## A lamp's side, the step from a seat's lamp to the next, and how far under the board they hang.
+const LAMP: float = 5.0
+const LAMP_STEP: float = 8.0
+const LAMP_DROP: float = 8.0
+## The tip's length and half its width, how far from its doorway a sign begins to grow one, and over how
+## much further it is whole.
+const TIP: float = 5.0
+const TIP_HALF: float = 4.0
+const TIP_FROM: float = 20.0
+const TIP_OVER: float = 12.0
+## The room a sign needs round its middle: the board, its rim and the lamps; and how far its middle lies
+## under the board's (the lamps' half). With a tip, its length more all round.
+const HALF: Vector2 = Vector2(BOARD * 0.5 + RIM + LEAD + 2.0, BOARD * 0.5 + RIM + LEAD + 5.0)
+const UNDER: float = 3.0
+## How far another door leading takes a sign's shades toward the shade under each.
+const DIMMED: float = 0.35
+## How fast a sign goes over to its place (the share of the way left a second).
+const EASE: float = 10.0
+## A held count's dash and the gap that opens after it.
+const DASH: float = 7.0
+const DASH_GAP: float = 3.0
+
+## The doors as drawn (Feel's `chamber_door_looks.gd`).
+var looks: DoorLooksScript = null
+
+## By sign (`_key`): where it is drawn (its board's middle), where its doorway's middle is, and how far
+## up its board stands (0 to 1). Kept over frames for the easing.
+var _at: Dictionary[int, Vector2] = {}
+var _doorway: Dictionary[int, Vector2] = {}
+var _up: Dictionary[int, float] = {}
+## Signs wanted this frame, in the order drawn; and what this view's next sign keeps clear of.
+var _shown: PackedInt32Array = PackedInt32Array()
+var _taken: Array[Rect2] = []
+## Scratch: a symbol's shades as drawn.
+var _shades: PackedColorArray = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
+
+
+var _canvas: Node2D = Node2D.new()
+
+
+func _init() -> void:
+	layer = LAYER
+	_canvas.name = "Signs"
+	_canvas.draw.connect(_draw_signs)
+	add_child(_canvas)
+
+
+func _ready() -> void:
+	PictureGrid.keep_fitted(self)
+
+
+## A drawn frame, `delta` real seconds on: every lit door's sign put on each of `views` (layout
+## pixels), clear of `panels` (the HUD's, in the picture's; null: none).
+## `darkness`: how dark each seat's view is (a move's fade).
+func step(delta: float, views: ScreenViewsScript, panels: SeatPanels, darkness: PackedFloat32Array) -> void:
+	var had: bool = not _shown.is_empty()
+	_shown.resize(0)
+	if looks != null and looks.doors() > 0:
+		for view in views.count:
+			_place_view(view, delta, views, panels, _light_of(views.seats[view], views.count == 1, darkness))
+	if had and _shown.is_empty():
+		_at.clear()
+		_doorway.clear()
+		_up.clear()
+	if had or not _shown.is_empty():
+		_canvas.queue_redraw()
+
+
+## How many signs are drawn, whether view `view_id` draws door `door`'s, and where that one stands and
+## its box (layout pixels; for tests).
+func signs() -> int:
+	return _shown.size()
+
+
+func has_sign(door: int, view_id: int = 0) -> bool:
+	return _shown.has(_key(door, view_id))
+
+
+func place_of(door: int, view_id: int = 0) -> Vector2:
+	return _at.get(_key(door, view_id), Vector2.INF)
+
+
+func up_of(door: int, view_id: int = 0) -> float:
+	return _up.get(_key(door, view_id), 0.0)
+
+
+static func _key(door: int, view_id: int) -> int:
+	return (door << 4) | (view_id & 15)
+
+
+## How light the view holding `seats` is (the one picture: as its darkest).
+func _light_of(seats: int, single: bool, darkness: PackedFloat32Array) -> float:
+	var dark: float = 0.0
+	for seat in darkness.size():
+		if single or seats & (1 << seat) != 0:
+			dark = maxf(dark, darkness[seat])
+	return clampf(1.0 - dark, 0.0, 1.0)
+
+
+func _place_view(view: int, delta: float, views: ScreenViewsScript, panels: SeatPanels, light: float) -> void:
+	_taken.clear()
+	if panels != null:
+		for box: Rect2 in panels.boxes:
+			if box.has_area():
+				_taken.append(transform.affine_inverse() * box)
+	for door: DoorLooksScript.Door in looks.all():
+		if door.light <= 0.0 or looks.is_unseen(door):
+			continue
+		var key: int = _key(door.number, views.ids[view])
+		var doorway: Vector2 = views.to_screen[view] * DoorLooksScript.doorway_of(door.area, door.way)
+		var place: Vector2 = clear_place(views, view, doorway, _taken)
+		_taken.append(Rect2(place + Vector2(0.0, UNDER) - HALF, HALF * 2.0))
+		# The way out of the doorway eases, not the place: the sign follows the picture at once.
+		var out: Vector2 = place - doorway
+		if _at.has(key):
+			var was: Vector2 = _at[key] - _doorway[key]
+			out = was + (out - was) * minf(1.0, delta * EASE)
+		_at[key] = doorway + out
+		_doorway[key] = doorway
+		_up[key] = minf(door.light, light)
+		_shown.append(key)
+
+
+## How grown the tip is of a sign `far` from its doorway (0 to 1).
+static func tip_of(far: float) -> float:
+	return clampf((far - TIP_FROM) / TIP_OVER, 0.0, 1.0)
+
+
+## The place nearest `wanted` where a whole sign, and the tip it has there, lies in view `view`'s cell and
+## clear of `taken`.
+static func clear_place(views: ScreenViewsScript, view: int, wanted: Vector2, taken: Array[Rect2]) -> Vector2:
+	var bare: float = _inside(views, view, wanted, HALF).distance_to(wanted)
+	var half: Vector2 = HALF + Vector2.ONE * TIP * tip_of(bare)
+	var at: Vector2 = _inside(views, view, wanted, half)
+	for _pass in taken.size():
+		var moved: bool = false
+		for box: Rect2 in taken:
+			var out: Vector2 = _out_of(views, view, at, box, half)
+			moved = moved or out != at
+			at = out
+		if not moved:
+			break
+	return at
+
+
+## `at` moved in until its sign lies within view `view`'s cell (a cell too small: as near as it gets).
+static func _inside(views: ScreenViewsScript, view: int, at: Vector2, half: Vector2) -> Vector2:
+	var corners: int = views.corners(view)
+	for _pass in 4:
+		var moved: bool = false
+		for n in corners:
+			var from: Vector2 = views.corner(view, n)
+			var edge: Vector2 = views.corner(view, (n + 1) % corners) - from
+			if edge.length_squared() <= 0.0:
+				continue
+			# The cells run clockwise on screen, so inside is to the edge's right.
+			var inward: Vector2 = Vector2(-edge.y, edge.x).normalized()
+			var short: float = half.dot(inward.abs()) - (at + Vector2(0.0, UNDER) - from).dot(inward)
+			if short > 0.01:
+				at += inward * short
+				moved = true
+		if not moved:
+			break
+	return at
+
+
+## `at` moved the shortest way that clears its sign of `box` and stays in the view's cell (`at` when no
+## way does).
+static func _out_of(views: ScreenViewsScript, view: int, at: Vector2, box: Rect2, half: Vector2) -> Vector2:
+	var middle: Vector2 = at + Vector2(0.0, UNDER)
+	var wide: Rect2 = box.grow_individual(half.x, half.y, half.x, half.y)
+	if middle.x <= wide.position.x or middle.x >= wide.end.x or middle.y <= wide.position.y or middle.y >= wide.end.y:
+		return at
+	var best: Vector2 = at
+	var least: float = INF
+	for way in 4:
+		var by: Vector2 = Vector2.ZERO
+		match way:
+			0: by.x = wide.position.x - middle.x
+			1: by.x = wide.end.x - middle.x
+			2: by.y = wide.position.y - middle.y
+			_: by.y = wide.end.y - middle.y
+		if by.length() < least and _inside(views, view, at + by, half).distance_to(at + by) < 0.5:
+			least = by.length()
+			best = at + by
+	return best
+
+
+func _draw_signs() -> void:
+	for key: int in _shown:
+		var door: DoorLooksScript.Door = looks.find_door(key >> 4)
+		if door != null and _up[key] > 0.0:
+			_draw_sign(door, _at[key].round(), _doorway[key], _up[key])
+
+
+func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: float) -> void:
+	var half: float = BOARD * 0.5
+	var foot: float = at.y + half
+	var tall: float = roundf(BOARD * smoothstep(0.0, 1.0, up))
+	if tall <= 0.0:
+		return
+	var board := Rect2(at.x - half, foot - tall, BOARD, tall)
+	var rim: float = RIM + LEAD * door.lead
+	_draw_tip(board.grow(rim), doorway - at, door.shades[1].lerp(door.shades[2], door.lead))
+	_canvas.draw_rect(board.grow(rim + 1.0 + door.lead), Palette.OUTLINE)
+	_canvas.draw_rect(board.grow(rim + door.lead), door.shades[2])
+	_canvas.draw_rect(board.grow(rim), door.shades[0])
+	_draw_count(board, rim, door)
+	_canvas.draw_rect(board, Palette.OUTLINE)
+	# Another door leading, its light, base and shadow each go toward the shade under it.
+	_shades[0] = door.shades[0]
+	_shades[1] = door.shades[1].lerp(door.shades[0], door.dim * DIMMED)
+	_shades[2] = door.shades[2].lerp(door.shades[1], door.dim * DIMMED)
+	KindSymbolScript.draw(_canvas, door.symbol, _shades, Vector2(at.x - half + PAD, foot - PAD - RoomKind.SYMBOL_SIDE * SYMBOL_SCALE), roundi(up * RoomKind.SYMBOL_SIDE), SYMBOL_SCALE)
+	for seat in door.lamps.size():
+		var side: float = LAMP * door.lamps[seat] * up
+		if side <= 0.0:
+			continue
+		var lamp := Rect2(Vector2(at.x + (float(seat) - 1.5) * LAMP_STEP, foot + LAMP_DROP) - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+		_canvas.draw_rect(lamp.grow(1.0), Palette.OUTLINE)
+		_canvas.draw_rect(lamp, looks.hat_of(seat)[1])
+		_canvas.draw_rect(Rect2(lamp.position, Vector2(side, side * 0.4)), looks.hat_of(seat)[2])
+
+
+## The count's share of the rim filled, clockwise from the middle of its top, in dashes while held.
+func _draw_count(board: Rect2, rim: float, door: DoorLooksScript.Door) -> void:
+	if door.fill <= 0.0:
+		return
+	var hold: float = looks.hold()
+	var colour: Color = door.shades[2].lerp(looks.held_shade(), hold)
+	var ring: Rect2 = board.grow(rim * 0.5)
+	var length: float = 2.0 * (ring.size.x + ring.size.y)
+	var end: float = length * door.fill
+	var gap: float = DASH_GAP * hold
+	var from: float = 0.0
+	while from < end:
+		_draw_run(ring, from, minf(from + DASH - gap, end), rim, colour)
+		from += DASH
+
+
+## The rim's stretch from `from` to `to` along `ring`, round its corners.
+func _draw_run(ring: Rect2, from: float, to: float, wide: float, colour: Color) -> void:
+	var start: float = -ring.size.x * 0.5
+	var corner: Vector2 = ring.position
+	# Its top twice: the right half first, the left half last.
+	for side in 5:
+		var way: Vector2 = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][side % 4]
+		var long: float = absf(ring.size.dot(way))
+		var a: float = maxf(from, start)
+		var b: float = minf(to, start + long)
+		if b > a and b > 0.0:
+			# Half a rim past each end, so a corner is whole.
+			var p: Vector2 = corner + way * (maxf(a, 0.0) - start) - way * (wide * 0.5 if a == start else 0.0)
+			var q: Vector2 = corner + way * (b - start) + way * (wide * 0.5 if b == start + long else 0.0)
+			var across: Vector2 = Vector2(absf(way.y), absf(way.x)) * wide * 0.5
+			_canvas.draw_rect(Rect2(p.min(q) - across, (q - p).abs() + across * 2.0), colour)
+		start += long
+		corner += way * long
+
+
+## The tip at the edge of `rim` toward the doorway `to` away from the sign's middle, longer the further
+## that is.
+func _draw_tip(rim: Rect2, to: Vector2, colour: Color) -> void:
+	var grown: float = tip_of(to.length())
+	if grown * TIP < 1.0:
+		return
+	var way: Vector2 = to.normalized()
+	var half: Vector2 = rim.size * 0.5
+	var reach: float = minf(half.x / maxf(absf(way.x), 0.001), half.y / maxf(absf(way.y), 0.001))
+	var root: Vector2 = rim.get_center() + way * (reach - 1.0)
+	var side: Vector2 = way.orthogonal() * TIP_HALF * grown
+	var tip: Vector2 = root + way * (TIP * grown + 1.0)
+	var edge: Vector2 = way.orthogonal() * 1.5
+	_canvas.draw_colored_polygon(PackedVector2Array([root + side + edge, tip + way * 1.5, root - side - edge]), Palette.OUTLINE)
+	_canvas.draw_colored_polygon(PackedVector2Array([root + side, tip, root - side]), colour)

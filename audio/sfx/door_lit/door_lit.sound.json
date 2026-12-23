@@ -1,0 +1,61 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.0,
+ "vary": {
+  "pitch": 0.015,
+  "time": 0.03,
+  "seed": 2301
+ },
+ "layers": [
+  {
+   "name": "latch",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 7000
+   },
+   "last": 0.006,
+   "gain": 3
+  },
+  {
+   "name": "stone",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.1,
+   "gain": 0
+  },
+  {
+   "name": "lamp",
+   "source": "sharp_disc",
+   "pitch": 880,
+   "ring": 0.22,
+   "gain": -5
+  },
+  {
+   "name": "lamp_after",
+   "source": "sharp_disc",
+   "pitch": 1320,
+   "ring": 0.28,
+   "start": 0.09,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.5,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 4
+ },
+ "notes": "A chamber's doors light as its fight is won: a stone latch lets go, and two lamps take, the second a fifth over the first. Quieter than a reaction: it tells, it does not land.",
+ "gain": -5.0
+}

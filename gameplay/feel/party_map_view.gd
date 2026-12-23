@@ -64,6 +64,11 @@ extends CanvasLayer
 ## shadow round its light), which rises in by rows and sinks out by rows as it opens, a row a frame at
 ## FPS (drawn as it stands with every map shut or told again).
 ##
+## **A chamber run** (docs/milestones/chamber-runs.md, CH3; `chamber_map_look.gd`): its rooms stand a
+## world apart and nothing can be gone back to, so its map shows only the party's room, in its shape, with
+## what waits behind each door, and the way the party came over it. Every map open as the party moves
+## on shuts and opens again on the next room.
+##
 ## **The pick** (the large map's only): the room the HUD picked is outlined in the seat's colour
 ## (PICK_STAGES), and beside it, on each side whose d-pad arm leads somewhere (`map_pick_changed`'s
 ## `ways`), a small arrow pointing that arm's way, slid along that side toward the room it leads to,
@@ -85,6 +90,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const ChamberMapLookScript := preload("res://gameplay/feel/chamber_map_look.gd")
+const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 
 ## Under the HUD's panels and menus (layer 10, `hud/panels/panels.tscn`), over the world's views.
 const LAYER: int = 9
@@ -137,6 +144,9 @@ var loot: LootMarkersScript = null
 ## The gates and their needs (`gate_marks.gd`, Feel's; null: no mark is drawn).
 var marks: GateMarksScript = null
 var input: InputManagerScript = null
+## A chamber run's doors as the world draws them (Feel's; null: none on the map), and its map.
+var chamber_doors: ChamberDoorLooksScript = null
+var _chambers: ChamberMapLookScript = ChamberMapLookScript.new()
 
 ## The biome as the map draws it, by place: its rectangle (world pixels), its floor (a white mask at
 ## MAP_CELL), whether it is a room, a walkway's two rooms (-1: none), a room's symbol and its shades.
@@ -457,6 +467,8 @@ func places() -> int:
 func draws(place: int) -> bool:
 	if place < 0 or place >= _rects.size():
 		return false
+	if in_chambers():
+		return place == _chambers.room
 	if _room[place] == 0:
 		return _bridge_drawn(place)
 	if _secret[place] != 0:
@@ -536,7 +548,7 @@ func _may_draw(room: int) -> bool:
 
 ## True when the map draws room `place`'s symbol now (seen, or led to by a drawn bridge).
 func draws_symbol(place: int) -> bool:
-	if place < 0 or place >= _rects.size() or _room[place] == 0 or _symbols[place].is_empty():
+	if place < 0 or place >= _rects.size() or _room[place] == 0 or _symbols[place].is_empty() or in_chambers():
 		return false
 	if _secret[place] != 0 and (pieces == null or not pieces.is_opened(place)):
 		# A secret room's symbol only once it is discovered (its rock broken; the owner, #888).
@@ -550,6 +562,43 @@ func draws_symbol(place: int) -> bool:
 		if _room[other] == 0 and draws(other) and (_ends[other * 2] == place or _ends[other * 2 + 1] == place):
 			return true
 	return false
+
+
+## True while the map is a chamber run's, and that map (for tests).
+func in_chambers() -> bool:
+	return _chambers.room != ChamberMapLookScript.NONE
+
+
+func chambers() -> ChamberMapLookScript:
+	return _chambers
+
+
+## A chamber run's map on the room the party is in: at once with every map shut, else as soon as those
+## open have shut (they open again on it).
+func _follow_chambers() -> void:
+	var entered: PackedInt32Array = _chambers_entered()
+	if entered[entered.size() - 1] == _chambers.room:
+		return
+	if _any_open():
+		_reopen.fill(1)
+	else:
+		_show_chamber(entered)
+
+
+func _show_chamber(entered: PackedInt32Array) -> void:
+	_chambers.show_way(entered, pieces)
+	_area = _chambers.area_of(_rects[_chambers.room], MAP_CELL)
+	_settle()
+
+
+## The rooms the party has entered, in order (a chamber map's are numbered row by row); its first
+## before any is told.
+func _chambers_entered() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for room in _rects.size():
+		if _level(room) >= ENTERED:
+			out.append(room)
+	return out if not out.is_empty() else PackedInt32Array([0])
 
 
 ## A world was laid on `grid` (perf plan T4-11i; core/sim/README.md, "Laying"): its places' floors read
@@ -602,6 +651,8 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 		_hold_for[seat] = _hold_for[seat] + delta if _holds(seat) and _full[seat] == 0 else 0.0
 		var peeks: bool = _holds(seat) and _hold_for[seat] >= peek_after
 		_held[seat] = 1 if not _rects.is_empty() and seats_here & (1 << seat) != 0 and (_full[seat] != 0 or peeks) else 0
+	if in_chambers():
+		_follow_chambers()
 	if not _any_open():
 		_unsettled = true
 	_clock += delta
@@ -1039,6 +1090,8 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 			KindSymbolScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
 		if _seal_rows[place] > 0:
 			_draw_seal(canvas, origin, scale, place)
+	if in_chambers():
+		_chambers.draw(canvas, chamber_doors, origin, _area.position, ceili(_area.size.x / MAP_CELL), scale, MAP_CELL)
 	_draw_loot(canvas, seat, origin, scale)
 	_draw_pick(canvas, seat, origin, scale)
 	for wizard in ActorsScript.SEATS:
@@ -1271,6 +1324,9 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		# the review's, 2026-11-20).
 		for end in 2:
 			_ends[place * 2 + end] = pieces.end_room(place, end)
+	_chambers.forget()
+	if ChamberMapLookScript.is_chambers(pieces, places):
+		_show_chamber(_chambers_entered())
 	# A biome laid is drawn as it stands, every map shut (a new world opens nothing already open).
 	_stage.fill(0)
 	_reopen.fill(0)

@@ -201,6 +201,75 @@ func test_a_sign_folds_down_with_its_view() -> void:
 	check_equal(_signs.up_of(0), 0.25, "going down with the dark")
 
 
+## Regression (the first pictures): the sign of a door in the picture's top wall lay over its voter.
+func test_a_sign_kept_out_of_its_doorway_stands_beside_the_voting_floor() -> void:
+	_light(0, Vector2(300.0, 0.0), Vector2.UP)
+	_step(120)
+	var floor_box: Rect2 = _looks.find_door(0).area
+	check(floor_box.position.y < 60.0, "the floor lies just under the picture's top: %s" % floor_box)
+	check(not _box(0).grow(-0.1).intersects(floor_box), "the sign is not over it: %s" % _box(0))
+	check(Rect2(Vector2.ZERO, SCREEN).grow(0.1).encloses(_box(0)), "and whole in the picture")
+
+
+## A wizard walking under a sign: it moves aside over frames and comes back.
+func test_no_sign_lies_over_a_wizard() -> void:
+	_light(0, Vector2(300.0, 180.0), Vector2.RIGHT)
+	_step(60)
+	var was: Vector2 = _signs.place_of(0)
+	var wizards: PackedVector2Array = _looks.get("_wizards")
+	wizards[2] = Vector2(295.0, 185.0)
+	_looks.set("_wizards", wizards)
+	var most: float = 0.0
+	for _frame in 120:
+		_step()
+		most = maxf(most, _signs.place_of(0).distance_to(was))
+		was = _signs.place_of(0)
+	var body := Rect2(wizards[2] + SignsScript.WIZARD.position, SignsScript.WIZARD.size)
+	check(not _box(0).grow(-0.1).intersects(body), "clear of the wizard: %s and %s" % [_box(0), body])
+	check(most < 20.0, "never in one jump (%.1f)" % most)
+	wizards[2] = Vector2.INF
+	_looks.set("_wizards", wizards)
+	_step(120)
+	check(_signs.place_of(0).distance_to(Vector2(300.0, 180.0)) < 0.1, "back in its doorway")
+
+
+## Told apart by shape alone, whatever the colours: of any two kinds a chamber run's doors can show, the
+## silhouettes share at most four pixels in five, laid over each other a pixel any way.
+func test_the_door_symbols_differ_in_shape() -> void:
+	var kinds: Array[StringName] = [&"chamber_cards", &"chamber_coins", &"chamber_elements", &"chamber_fire", &"chamber_melee", &"chamber_relic", &"chamber_staff", &"chamber_triggers", &"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
+	for n in kinds.size():
+		for other in n:
+			var share: float = _shared(_symbol(kinds[n]), _symbol(kinds[other]))
+			check(share <= 0.8, "%s and %s share %.2f" % [kinds[n], kinds[other], share])
+
+
+func _symbol(kind: StringName) -> PackedByteArray:
+	var pixels: PackedByteArray = (root.get_node("Registry").call(&"get_resource", &"room_kinds", kind) as RoomKind).symbol_pixels()
+	check_equal(pixels.size(), RoomKind.SYMBOL_SIDE * RoomKind.SYMBOL_SIDE, "%s has a symbol" % kind)
+	return pixels
+
+
+func _shared(a: PackedByteArray, b: PackedByteArray) -> float:
+	var side: int = RoomKind.SYMBOL_SIDE
+	var most: float = 0.0
+	for shift in 9:
+		var both: int = 0
+		var all: int = 0
+		for y in range(-1, side + 1):
+			for x in range(-1, side + 1):
+				var from := Vector2i(x + shift % 3 - 1, y + shift / 3 - 1)
+				var in_a: bool = _drawn(a, Vector2i(x, y))
+				var in_b: bool = _drawn(b, from)
+				both += int(in_a and in_b)
+				all += int(in_a or in_b)
+		most = maxf(most, float(both) / float(maxi(all, 1)))
+	return most
+
+
+func _drawn(pixels: PackedByteArray, at: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, Vector2i.ONE * RoomKind.SYMBOL_SIDE).has_point(at) and pixels[at.y * RoomKind.SYMBOL_SIDE + at.x] != RoomKind.SYMBOL_NONE
+
+
 func test_forgotten_doors_leave_no_sign() -> void:
 	_light(0, Vector2(300.0, 180.0), Vector2.RIGHT)
 	_step(5)

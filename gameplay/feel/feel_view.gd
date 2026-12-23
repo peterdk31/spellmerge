@@ -79,6 +79,8 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 		feel._gather_doors.see(table)
 	if feel._chamber_doors != null:
 		feel._chamber_doors.see(table)
+	if feel._reward_items != null:
+		feel._reward_items.see(table)
 	if feel._mouths != null:
 		feel._mouths.step(real_delta, grid)
 	if feel._mouth_symbols != null:

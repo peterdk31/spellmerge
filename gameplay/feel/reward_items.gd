@@ -1,29 +1,40 @@
 extends Node2D
-## The players' reward items on the floor (the owner's ask of 2026-11-19: a present player's reward
-## lies as an item in the cleared room's middle, and that player opens its pick with A at it): each
-## one the Rewards area says lies somewhere (`reward_item_changed`) is drawn there, under the bodies,
-## as a chest about a cell across (docs/milestones/run-loop.md, RL1; the owner, 2026-12-02: "Reward
-## chests are difficult to spot."): its body and lid in its player's colours (their ramp from
-## docs/STYLE.md, so whose it is reads at a glance, with the hint's words for its owner), banded and
-## trimmed in its tier's colour (`LootLooks`: its best choice's tier, `RewardOffer.tier`; common's
-## gold), with its tier's outline, ring and pillar of light, a shadow, bobbing a pixel, a glint
-## twinkling over its lid.
+## The players' reward chests on the floor (the owner's ask of 2026-11-19: a present player's reward
+## lies in the cleared room's middle, and that player opens its pick with A at it; the owner,
+## 2026-12-23: "The reward chests are very bad looking"). Each one the Rewards area says lies somewhere
+## (`reward_item_changed`) is drawn there, under the bodies, from one sheet (`chest_art.gd`,
+## tools/chest_art.py) as it moves (`chest_motion.gd`).
 ##
-## **Smooth** (docs/STYLE.md): it comes in by STAGES (a sliver, half, whole), STAGE_FRAMES frames
-## each. Taken (said not lying), it **bursts open**: its lid lifts through OPEN_STAGES looks (light
-## spilling out between), its tier's burst flies, it says so (`burst`: Feel plays the tier's sound,
-## flash and shake), it holds open BURST_FRAMES, then goes back down its STAGES. One gone
-## without being picked (the tier `GONE_QUIETLY`: lost with its world, or dropped by a restore) and a
-## forgetting (offer -1) not said again go quietly, with no burst. The glint runs through its 3
-## frames and rests. Whole pixels, never a fade. After a restore the Rewards area says gone each it
-## no longer holds and each lying one again; one said again keeps how far it had come in.
+## **What it says by its look:**
+## - whose it is: its straps and its lock's jewel in its player's colour (their wizard's own ramp), its
+##   seat's pips (one to four, as the HUD's) under the jewel, and a soft pool of that colour round it;
+## - what it holds: its kind (`ChestArt.KIND_OF`, by its reward table): the shape of its lid, what it
+##   is made of, its crest, and the light within it;
+## - how rare its best is (`LootLooks`' tier, `RewardOffer.tier`): the fittings on its corners, a
+##   richer shape a tier, and the shaft of light over it.
+##
+## **Its life:** it falls in and lands in a puff of dust; it rattles now and then, light showing under
+## its lid; the lid lifts a crack as its owner comes near, and further in reach, where it is outlined;
+## it crouches and flings open for its reward menu (`reward_menu_shown`), its offers rising out of it
+## in its light, and shuts again if nothing is picked; picked, it bursts (`burst`: Feel plays the
+## tier's sound, flash and shake) and what was picked flies to its owner; then its light goes out, and
+## it stands open and empty a moment before it sinks away. One gone without being picked (the tier
+## `GONE_QUIETLY`: lost with its world, or dropped by a restore) and a forgetting (offer -1) not said
+## again fade away, with no burst. Every change eases from what is drawn (docs/STYLE.md, "Smooth").
+##
+## It draws in three passes (what lies under the chests, the chests, their light), so chests side by
+## side never lie under each other's glow, and each pass reads one texture. A lamp hangs in each (`BodyLamp`), so its light falls on it and the floor.
 ##
 ## A child of Feel, in world space. View only, on real time: never state, nothing in the game reads
-## it. It allocates only as items come and go.
+## it. It allocates only as chests come and go.
 
 const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
+const ChestArt := preload("res://gameplay/feel/chest_art.gd")
+const Chest := preload("res://gameplay/feel/chest_motion.gd")
+const GLOW: Texture2D = preload("res://gameplay/feel/wind_glow.tres")
 
 ## A chest of `tier` burst open at `at` (world pixels): its sound, flash and shake are Feel's
 ## (`loot_landings.gd`).
@@ -31,50 +42,89 @@ signal burst(tier: int, at: Vector2)
 
 ## Under the bodies, as the items on the ground.
 const Z: int = 0
-## The share of its height drawn by stage, coming in (the last its whole look), and frames a stage.
-const STAGES: PackedFloat32Array = [0.34, 0.67, 1.0]
-const STAGE_FRAMES: float = 3.0
-## The chest's size (about a cell across: world pixels, its lid's height among it), how high it
-## floats over its shadow, how far it bobs and how fast.
-const CHEST: Vector2 = Vector2(26.0, 20.0)
-const LID: float = 7.0
-const LIFT: float = 3.0
-const BOB: float = 1.0
-const BOB_RATE: float = 1.2
-## The glint's frames (a dot, a small cross, a big cross) and how long each is held, then the rest
-## between twinkles (seconds).
-const GLINT_FRAME: float = 0.08
-const GLINT_REST: float = 1.2
-## The players' ramps (docs/STYLE.md: shadow, base, light; three a seat), the spark's gold, the outline, a shadow.
-const PLAYER_RAMPS: PackedColorArray = [
-	Color("1d3a6b"), Color("3b73c9"), Color("7fc0f0"),
-	Color("7a2347"), Color("d9477a"), Color("f59ab8"),
-	Color("1f4a3a"), Color("3f8f4f"), Color("8fd46a"),
-	Color("4a2a6b"), Color("8a4fc4"), Color("c99af0"),
-]
-const GOLD: PackedColorArray = [Color("b8801f"), Color("f2c230"), Color("fff3a6")]
-const OUTLINE: Color = Color("14121f")
-## Bursting open: the lid's looks as it lifts (how far up, world pixels, and how much of its height
-## shows as it tips back), STAGE_FRAMES frames each, then the frames it holds open while its burst
-## flies before it goes; and its ring's half size.
-const OPEN_LIFT: PackedFloat32Array = [2.0, 5.0, 8.0]
-const OPEN_LID: PackedFloat32Array = [6.0, 4.0, 3.0]
-const BURST_FRAMES: float = 24.0
-const RING_HALF: Vector2 = Vector2(17.0, 5.0)
-const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.35)
+## How near its owner is noticed (world pixels), and how far they must go to be forgotten again.
+const NOTICES: float = 60.0
+const FORGETS: float = 68.0
+## The players' ramps, by number.
+const PLAYER_MATERIALS: Array[StringName] = [&"player_1", &"player_2", &"player_3", &"player_4"]
+## The glow's upper half (a shaft standing on its foot), in its own pixels.
+const GLOW_WHOLE: Rect2 = Rect2(0.0, 0.0, 32.0, 32.0)
+const GLOW_TOP: Rect2 = Rect2(0.0, 0.0, 32.0, 16.0)
+## The pool of its player's colour round its foot, its shadow, and its shaft of light (world pixels; the
+## shaft's height is its tier's, `LootLooks.PILLAR_CELLS`).
+const POOL: Vector2 = Vector2(46.0, 18.0)
+const POOL_ALPHA: float = 0.5
+const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.6)
+const SHADOW_SIZE: Vector2 = Vector2(38.0, 10.0)
+const SHAFT_WIDE: float = 15.0
+const SHAFT_ALPHA: float = 0.34
+const SHAFT_CORE: float = 0.42
+const SHAFT_REACH: float = 1.3
+## Where its mouth is over its foot, and the light in it and up out of it (world pixels).
+const MOUTH: float = 14.0
+const MOUTH_SIZE: Vector2 = Vector2(27.0, 11.0)
+const RAYS: Vector2 = Vector2(44.0, 60.0)
+## The light it sheds on itself and the floor round it, so it stands out of a dark room (`BodyLamp`):
+## from how high over its foot, how far, how bright shut and how much more open, and how pale; lit only
+## while a wizard is this near (world pixels), so chests left behind hold no lamp.
+const LAMP_UP: float = 10.0
+const LAMP_REACH: float = 50.0
+const LAMP_STRENGTH: float = 0.95
+const LAMP_SHUT: float = 0.62
+const LAMP_PALE: float = 0.55
+const LAMP_NEAR: float = 640.0
+## Its offers over it: how big an icon is drawn, where the first row's middle is, a row's and a
+## column's step.
+const ICON: Vector2 = Vector2(16.0, 16.0)
+const OFFERS_UP: float = 38.0
+const OFFERS_STEP: Vector2 = Vector2(17.0, 17.0)
+## What was picked goes this far over its owner's feet, rising on its way there by this much.
+const TAKEN_UP: float = 18.0
+const TAKEN_ARC: float = 16.0
+## The dust of its landing: how many puffs, how far they roll and how big they get.
+const PUFFS: int = 8
+const PUFF_REACH: float = 20.0
+const PUFF_SIZE: float = 17.0
+## The sparks of its burst: how many, and a tier's more; how fast they fly and fall.
+const SPARKS: int = 12
+const SPARKS_A_TIER: int = 3
+const SPARK_SPEED: float = 95.0
+const SPARK_FALL: float = 190.0
+## The motes up the shaft of a rich one, how high they rise and how fast (a rise a second).
+const MOTES_RISE: float = 46.0
+const MOTES_RATE: float = 0.4
+## How long the fabled light takes from one hue to the next.
+const FABLED_HUE_SECONDS: float = 0.5
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
-## By offer number: [where, its player, frames come in, going, forgotten, its tier, frames bursting
-## open (-1: not opening), frames since it came, its outline's progress (`LootLooks.outline_progress`)].
-var _items: Dictionary = {}
-## By seat: the chest in reach (-1: none).
-var _near: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+## By offer number.
+var _chests: Dictionary[int, Chest] = {}
+## By offer number: whose it is and its choices' icons (`rewards_waiting_changed`), for its menu.
+var _icons: Dictionary[int, Array] = {}
+var _icons_player: Dictionary[int, int] = {}
+## Each chest's lamp, by offer number.
+var _lamps: Dictionary[int, BodyLamp] = {}
+## By seat: the chest in reach (-1: none), where its wizard stands (INF: none) and its ramp.
+var _reach: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var _stands: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF])
+var _ramps: PackedInt32Array = PackedInt32Array([0, 1, 2, 3])
 var _clock: float = 0.0
-## Scratch: the items gone this frame (reused, no allocation a frame).
+## Each kind's light and each player's (shadow, base, light), read once.
+var _lights: Array[PackedColorArray] = []
+var _players: Array[PackedColorArray] = []
+var _dust: PackedColorArray = Palette.shades_of(&"bone")
+## Scratch: the chests gone this frame (reused, no allocation a frame).
 var _gone: Array[int] = []
+
+
+func _init() -> void:
+	for material: StringName in ChestArt.LIGHTS:
+		_lights.append(Palette.shades_of(material))
+	for material: StringName in PLAYER_MATERIALS:
+		_players.append(Palette.shades_of(material))
 
 
 func _ready() -> void:
@@ -86,46 +136,320 @@ func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.reward_item_changed, _on_reward_item_changed)
 		ViewLater.hear(events.reward_near_changed, _on_reward_near_changed)
+		ViewLater.hear(events.reward_menu_shown, _on_reward_menu_shown)
+		ViewLater.hear(events.rewards_waiting_changed, _on_rewards_waiting_changed)
+		ViewLater.hear(events.reward_taken, _on_reward_taken)
+
+
+## Where each seat's wizard stands and which ramp is theirs, from the table's view (Feel's, once a
+## frame); read only while a chest is drawn.
+func see(actor_table: ActorsScript) -> void:
+	if _chests.is_empty() or actor_table == null:
+		return
+	var table: ActorsView = actor_table.view
+	for seat in ActorsScript.SEATS:
+		var home: int = table.home_of_seat(seat)
+		if home != ActorsScript.NONE:
+			_ramps[seat] = clampi(table.ramp_of(home), 0, ActorsScript.SEATS - 1)
+		var body := table.node_of(table.shown_of_seat(seat)) as Node2D
+		_stands[seat] = table.place_of(body) if body != null else Vector2.INF
+
+
+# --- Told ---------------------------------------------------------------------------------------------
+
+
+func _on_reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int, table: StringName) -> void:
+	if offer < 0 or player < 0:
+		# Forgotten (a restore says each again): those not said again by the next frame go, quietly.
+		for number: int in _chests:
+			if offer < 0 or number == offer:
+				_chests[number].forgotten = _chests[number].picked_for < 0.0
+		return
+	var chest: Chest = _chests.get(offer, null)
+	if lying:
+		if chest == null:
+			chest = Chest.new(offer)
+			_chests[offer] = chest
+			_hang_lamp(offer)
+		chest.lie()
+		chest.at = at
+		chest.player = clampi(player, 0, ActorsScript.SEATS - 1)
+		chest.tier = LootLooksScript.tier_of(tier)
+		chest.kind = ChestArt.kind_of(table)
+		_give_icons(offer)
+	elif chest != null and chest.lying:
+		if tier == EventsScript.GONE_QUIETLY:
+			chest.lying = false
+		else:
+			chest.pick()
+	queue_redraw()
 
 
 ## The chest each seat's body has in reach (-1: none): the one outlined (the owner, 2026-12-03).
 func _on_reward_near_changed(player: int, offer: int, _at: Vector2) -> void:
-	if player >= 0 and player < _near.size():
-		_near[player] = offer
+	if player >= 0 and player < _reach.size():
+		_reach[player] = offer
 
 
-## Chest `offer`'s outline look now, 0 .. LootLooks.OUTLINE_STEPS (for tests).
-func outline_of(offer: int) -> int:
-	return LootLooksScript.outline_look(float((_items[offer] as Array)[8])) if _items.has(offer) else 0
+func _on_reward_menu_shown(_player: int, offer: int, open: bool) -> void:
+	if _chests.has(offer):
+		_chests[offer].menu = open
 
 
-## How many reward items it draws, going ones too (for tests).
-func count() -> int:
-	return _items.size()
+func _on_rewards_waiting_changed(player: int, offers: Array[Dictionary]) -> void:
+	for number: int in _icons_player.keys():
+		if _icons_player[number] == player:
+			_icons_player.erase(number)
+			_icons.erase(number)
+	for offer: Dictionary in offers:
+		var number: int = int(offer.get("offer", -1))
+		var icons: Array[Texture2D] = []
+		for choice: Dictionary in offer.get("choices", []):
+			icons.append(choice.get("icon", null) as Texture2D)
+		_icons[number] = icons
+		_icons_player[number] = player
+		_give_icons(number)
 
 
-## How many it draws that still lie there (for tests).
-func lying() -> int:
-	var found: int = 0
-	for offer: int in _items:
-		if not bool((_items[offer] as Array)[3]):
-			found += 1
-	return found
+func _give_icons(number: int) -> void:
+	if _chests.has(number) and _icons.has(number):
+		_chests[number].icons_told.assign(_icons[number])
 
 
-## How far item `offer` has come in, in frames (-1: not drawn; for tests).
-func frames_of(offer: int) -> float:
-	return float((_items[offer] as Array)[2]) if _items.has(offer) else -1.0
+func _on_reward_taken(_player: int, offer: int, choice: int, reward: Dictionary) -> void:
+	var chest: Chest = _chests.get(offer, null)
+	if chest == null or chest.picked_for < 0.0:
+		return
+	var icon := reward.get("icon", null) as Texture2D
+	if choice < 0 or choice >= chest.icons.size():
+		# Its offers were never drawn (its menu was not seen open): what was picked comes out alone.
+		chest.icons.assign([icon])
+		chest.icons_told.assign(chest.icons)
+		choice = 0
+	chest.choice = choice
 
 
-## Item `offer`'s tier as drawn (-1: not drawn; for tests).
-func tier_of(offer: int) -> int:
-	return int((_items[offer] as Array)[5]) if _items.has(offer) else -1
+# --- A frame ------------------------------------------------------------------------------------------
 
 
-## How far item `offer` has burst open, in frames (-1: not opening, or not drawn; for tests).
-func open_frames_of(offer: int) -> float:
-	return float((_items[offer] as Array)[6]) if _items.has(offer) else -1.0
+func _process(delta: float) -> void:
+	if _chests.is_empty():
+		return
+	_clock += delta
+	_gone.clear()
+	for number: int in _chests:
+		var chest: Chest = _chests[number]
+		if chest.forgotten:
+			chest.forgotten = false
+			chest.lying = false
+		var far: float = _stands[chest.player].distance_to(chest.at) if _stands[chest.player].is_finite() else INF
+		chest.near = far <= (FORGETS if chest.near else NOTICES)
+		chest.in_reach = _reach[chest.player] == number
+		chest.outline = LootLooksScript.outline_progress(chest.outline, chest.in_reach and chest.lying, delta * 60.0)
+		if chest.step(delta):
+			burst.emit(chest.tier, chest.at)
+		_shine(_lamps[number], chest)
+		if chest.gone():
+			_gone.append(number)
+	for number: int in _gone:
+		_chests.erase(number)
+		_lamps[number].queue_free()
+		_lamps.erase(number)
+	queue_redraw()
+
+
+func _hang_lamp(number: int) -> void:
+	var lamp := BodyLamp.new()
+	lamp.reach = LAMP_REACH
+	lamp.strength = LAMP_STRENGTH
+	lamp.flicker = 0.0
+	lamp.ground = Vector2(0.0, LAMP_UP)
+	lamp.level = 0.0
+	add_child(lamp)
+	_lamps[number] = lamp
+
+
+## `chest`'s lamp as the chest stands now: dark while it falls, lit as it lies, full as it is open, out
+## as it is spent.
+func _shine(lamp: BodyLamp, chest: Chest) -> void:
+	lamp.position = chest.at - Vector2(0.0, LAMP_UP)
+	lamp.tint = _lights[chest.kind][2].lerp(Color.WHITE, LAMP_PALE)
+	lamp.level = chest.alpha() * maxf(LAMP_SHUT * chest.shaft, chest.light)
+	var seen: bool = not _stands[chest.player].is_finite() and unseen == null
+	for stands: Vector2 in _stands:
+		seen = seen or stands.is_finite() and stands.distance_to(chest.at) <= LAMP_NEAR
+	lamp.visible = seen and _shown(chest)
+
+
+# --- Drawing ------------------------------------------------------------------------------------------
+
+
+func _draw() -> void:
+	for number: int in _chests:
+		if _shown(_chests[number]):
+			_draw_under(_chests[number], number)
+	for number: int in _chests:
+		if _shown(_chests[number]):
+			_draw_chest(_chests[number])
+	for number: int in _chests:
+		if _shown(_chests[number]):
+			_draw_light(_chests[number], number)
+
+
+func _shown(chest: Chest) -> bool:
+	return unseen == null or not unseen.hides(chest.at.round())
+
+
+## A soft light `size` big round `middle`.
+func _glow(middle: Vector2, size: Vector2, colour: Color) -> void:
+	draw_texture_rect_region(GLOW, Rect2(middle - size * 0.5, size), GLOW_WHOLE, colour)
+
+
+## A soft light standing on `foot`, `size` big.
+func _shaft(foot: Vector2, size: Vector2, colour: Color) -> void:
+	draw_texture_rect_region(GLOW, Rect2(foot - Vector2(size.x * 0.5, size.y), size), GLOW_TOP, colour)
+
+
+## What lies under the chests: the pool of its player's colour, its shaft of light with its motes, its
+## shadow and the dust of its landing.
+func _draw_under(chest: Chest, number: int) -> void:
+	var at: Vector2 = chest.at
+	var alpha: float = chest.alpha()
+	var player: PackedColorArray = _players[_ramps[chest.player]]
+	var breath: float = 0.85 + 0.15 * sin(_clock * 1.7 + float(number))
+	_glow(at, POOL, Color(player[1], POOL_ALPHA * alpha * breath * chest.shaft))
+	if chest.shaft > 0.0:
+		var light: Color = tier_light(chest.tier, _clock)
+		var tall: float = maxf(LootLooksScript.PILLAR_CELLS[chest.tier], LootLooksScript.CHEST_PILLAR_CELLS) * LootLooksScript.CELL * SHAFT_REACH * ease(chest.shaft, 0.4)
+		_shaft(at, Vector2(SHAFT_WIDE, tall), Color(light, SHAFT_ALPHA * chest.shaft * alpha))
+		_shaft(at, Vector2(SHAFT_WIDE * 0.3, tall * 0.8), Color(light, SHAFT_CORE * chest.shaft * alpha))
+		for mote in LootLooksScript.PILLAR_MOTES[chest.tier]:
+			var rise: float = fposmod(_clock * MOTES_RATE + float(mote) * 0.381 + float(number) * 0.17, 1.0)
+			var side: float = sin(_clock * 1.6 + float(mote) * 2.4) * 6.0
+			draw_rect(Rect2(at + Vector2(side, -20.0 - rise * MOTES_RISE), Vector2.ONE), Color(light, sin(rise * PI) * chest.shaft * alpha))
+	# Its shadow gathers under it as it falls.
+	var over: float = chest.lift() / Chest.DROP
+	_glow(at, SHADOW_SIZE * (1.0 - 0.5 * over), Color(SHADOW, SHADOW.a * alpha * (1.0 - 0.6 * over)))
+	var since: float = (chest.age - Chest.FALL_SECONDS) / Chest.DUST_SECONDS
+	if since >= 0.0 and since < 1.0:
+		var rolled: float = 1.0 - (1.0 - since) * (1.0 - since)
+		for puff in PUFFS:
+			var way: Vector2 = Vector2.from_angle(TAU * (float(puff) + 0.5) / float(PUFFS)) * Vector2(1.0, 0.4)
+			var size: float = PUFF_SIZE * (0.5 + 0.5 * rolled) * (0.8 + 0.4 * _odd(puff, number))
+			_glow(at + way * (8.0 + PUFF_REACH * rolled) - Vector2(0.0, 3.0 * rolled), Vector2(size, size * 0.8), Color(_dust[0], 0.75 * (1.0 - since)))
+
+
+## The chest itself: its outline while in reach, its box and lid, its tier's fittings, its pips.
+func _draw_chest(chest: Chest) -> void:
+	var alpha := Color(1.0, 1.0, 1.0, chest.alpha())
+	var column: int = ChestArt.column_of(chest.lid)
+	var sunk: float = (1.0 - chest.here) * 3.0 if chest.picked_for >= 0.0 else 0.0
+	draw_set_transform(chest.at.round() + Vector2(0.0, sunk - chest.lift()), 0.0, Vector2(1.0 + chest.squash * 0.7, 1.0 - chest.squash))
+	var box := Rect2(-ChestArt.FOOT, ChestArt.SIZE)
+	var look: int = LootLooksScript.outline_look(chest.outline)
+	if look > 0:
+		var width: float = float(LootLooksScript.OUTLINE_PX[chest.tier])
+		var line: Color = LootLooksScript.OUTLINE_COMMON if chest.tier == LootLooksScript.COMMON else tier_light(chest.tier, _clock)
+		line.a = alpha.a
+		var shape: Rect2 = ChestArt.silhouette(chest.kind, column)
+		for way in LootLooksScript.OUTLINE_WAYS_BY_LOOK[look]:
+			draw_texture_rect_region(ChestArt.SHEET, Rect2(box.position + LootLooksScript.OUTLINE_WAYS[way] * width, box.size), shape, line)
+	draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.chest(chest.kind, _ramps[chest.player], column), alpha)
+	if chest.tier > LootLooksScript.COMMON:
+		draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier), alpha)
+	draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.pips(chest.player), alpha)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Its light: in its mouth and up out of it as far as its lid is open, the sparks of its burst, and its
+## offers over it.
+func _draw_light(chest: Chest, number: int) -> void:
+	var tones: PackedColorArray = _lights[chest.kind]
+	var alpha: float = chest.alpha()
+	var open: float = clampf(chest.lid, 0.0, 1.0)
+	var mouth: Vector2 = chest.at + Vector2(0.0, -MOUTH - chest.lift())
+	# A rattle lets a little out too.
+	var lit: float = maxf(chest.light, minf(open * 4.0, 0.35) if chest.lying else 0.0) * alpha
+	if lit > 0.0 and open > 0.0:
+		var seam: float = minf(open * 6.0, 1.0)
+		_glow(mouth - Vector2(0.0, 2.0 * open), Vector2(MOUTH_SIZE.x, 4.0 + (MOUTH_SIZE.y - 4.0) * open), Color(tones[2], lit * seam))
+		_glow(mouth - Vector2(0.0, 7.0 * open), Vector2(MOUTH_SIZE.x + 6.0, 22.0 * open), Color(tones[2], 0.75 * lit * open))
+		_glow(mouth - Vector2(0.0, 3.0 * open), Vector2(MOUTH_SIZE.x * 0.6, 3.0 + 5.0 * open), Color(Palette.WHITE_HOT, 0.8 * lit * seam * open))
+		_shaft(mouth + Vector2(0.0, 3.0), Vector2(RAYS.x, RAYS.y * open), Color(tones[2], 0.65 * lit * open))
+	var since: float = chest.picked_for - Chest.BURST_AT
+	if since >= 0.0 and since < Chest.BURST_SECONDS:
+		_draw_burst(chest, number, mouth, tones, since)
+	_draw_offers(chest, mouth)
+
+
+func _draw_burst(chest: Chest, number: int, mouth: Vector2, tones: PackedColorArray, since: float) -> void:
+	var share: float = since / Chest.BURST_SECONDS
+	var left: float = (1.0 - share) * (1.0 - share)
+	_glow(mouth, Vector2(80.0, 60.0) * (0.5 + 0.5 * sqrt(share)), Color(tones[2], 0.7 * left))
+	var light: Color = tier_light(chest.tier, _clock)
+	for spark in SPARKS + SPARKS_A_TIER * chest.tier:
+		var way: Vector2 = Vector2.from_angle(-PI * (0.12 + 0.76 * _odd(spark, number)))
+		var speed: float = SPARK_SPEED * (0.55 + 0.6 * _odd(spark + 31, number))
+		var place: Vector2 = mouth + way * speed * since + Vector2(0.0, SPARK_FALL * since * since * 0.5)
+		var size: float = 2.0 * (1.0 - share) + 0.5
+		draw_rect(Rect2(place - Vector2.ONE * size * 0.5, Vector2.ONE * size), Color(light if spark % 2 == 0 else tones[2], minf(3.0 * (1.0 - share), 1.0)))
+
+
+## Its offers, risen out of its mouth in rows of two, the odd one on top; the one picked grows bright,
+## then flies to its owner.
+func _draw_offers(chest: Chest, mouth: Vector2) -> void:
+	var count: int = chest.icons.size()
+	for at in count:
+		var icon: Texture2D = chest.icons[at]
+		if icon == null:
+			continue
+		var share: float = smoothstep(0.0, 1.0, chest.offered)
+		var place: Vector2 = chest.at + _offer_place(at, count) + Vector2(0.0, sin(_clock * 2.2 + float(at) * 1.3) * 1.5)
+		var size: float = 0.4 + 0.6 * share
+		if at == chest.choice:
+			# From wherever it had risen to.
+			share = maxf(share, clampf(chest.picked_for / Chest.BURST_AT, 0.0, 1.0))
+			size = 0.4 + 0.6 * share + 0.25 * sin(clampf(chest.picked_for / Chest.PRIZE_LEAVES, 0.0, 1.0) * PI)
+			var way: float = clampf((chest.picked_for - Chest.PRIZE_LEAVES) / (Chest.PRIZE_THERE - Chest.PRIZE_LEAVES), 0.0, 1.0)
+			if way >= 1.0:
+				continue
+			place = mouth.lerp(place, share)
+			var owner_at: Vector2 = _stands[chest.player]
+			if owner_at.is_finite():
+				place = place.lerp(owner_at - Vector2(0.0, TAKEN_UP), way * way) - Vector2(0.0, sin(way * PI) * TAKEN_ARC)
+			size *= 1.0 - 0.6 * way * way
+			share *= 1.0 - way * way * way
+			_glow(place, ICON * 2.2 * size, Color(_lights[chest.kind][2], 0.7 * share))
+		else:
+			place = mouth.lerp(place, share)
+		if share > 0.0:
+			draw_texture_rect(icon, Rect2(place - ICON * size * 0.5, ICON * size), false, Color(1.0, 1.0, 1.0, share))
+
+
+## Where offer `at` of `count` hovers from its chest's foot.
+static func _offer_place(at: int, count: int) -> Vector2:
+	@warning_ignore("integer_division")
+	var row: int = at / 2
+	var alone: bool = at == count - 1 and count % 2 == 1
+	return Vector2(0.0 if alone else (float(at % 2) - 0.5) * OFFERS_STEP.x, -OFFERS_UP - float(row) * OFFERS_STEP.y)
+
+
+## A share (0 to 1) of its own for thing `at` of chest `number`: the view's scatter, never the game's chance.
+static func _odd(at: int, number: int) -> float:
+	return fposmod(sin(float(at) * 12.9898 + float(number) * 4.1414) * 43758.547, 1.0)
+
+
+## `tier`'s light at `clock`: its ramp's, the fabled's running smoothly round the spell hues.
+static func tier_light(tier: int, clock: float) -> Color:
+	if tier < LootLooksScript.FABLED:
+		return LootLooksScript.RAMPS[tier * 3 + 2]
+	var turn: float = fposmod(clock / FABLED_HUE_SECONDS, float(LootLooksScript.HUES))
+	var hue: int = floori(turn)
+	return LootLooksScript.FABLED_HUES[hue * 3 + 2].lerp(LootLooksScript.FABLED_HUES[((hue + 1) % LootLooksScript.HUES) * 3 + 2], turn - float(hue))
+
+
+
+# --- Read ---------------------------------------------------------------------------------------------
 
 
 ## Every chest still lying: its offer number into `offers`, where it lies into `places`, its tier into
@@ -133,173 +457,34 @@ func open_frames_of(offer: int) -> float:
 ## markers and the map read it.
 func spots(offers: PackedInt32Array, places: PackedVector2Array, tiers: PackedInt32Array, players: PackedInt32Array) -> int:
 	var found: int = 0
-	offers.resize(maxi(offers.size(), _items.size()))
-	places.resize(maxi(places.size(), _items.size()))
-	tiers.resize(maxi(tiers.size(), _items.size()))
-	players.resize(maxi(players.size(), _items.size()))
-	for offer: int in _items:
-		var row: Array = _items[offer]
-		if bool(row[3]):
+	offers.resize(maxi(offers.size(), _chests.size()))
+	places.resize(maxi(places.size(), _chests.size()))
+	tiers.resize(maxi(tiers.size(), _chests.size()))
+	players.resize(maxi(players.size(), _chests.size()))
+	for number: int in _chests:
+		var chest: Chest = _chests[number]
+		if not chest.lying:
 			continue
-		offers[found] = offer
-		places[found] = row[0]
-		tiers[found] = row[5]
-		players[found] = row[1]
+		offers[found] = number
+		places[found] = chest.at
+		tiers[found] = chest.tier
+		players[found] = chest.player
 		found += 1
 	return found
 
 
-func _on_reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int) -> void:
-	if offer < 0:
-		# Forgotten (a restore says each again): those not said again by the next frame go, quietly.
-		for kept: int in _items:
-			(_items[kept] as Array)[4] = true
-		return
-	var at_tier: int = LootLooksScript.tier_of(tier)
-	if lying:
-		if _items.has(offer):
-			var row: Array = _items[offer]
-			row[0] = at
-			row[1] = player
-			row[3] = false
-			row[4] = false
-			row[5] = at_tier
-			row[6] = -1.0
-		else:
-			_items[offer] = [at, player, 0.0, false, false, at_tier, -1.0, 0.0, 0.0]
-	elif _items.has(offer):
-		var row: Array = _items[offer]
-		if not bool(row[3]):
-			row[3] = true
-			# Opened only when picked (`GONE_QUIETLY`: lost with its world or forgotten, it just goes)
-			# and once whole (one taken while still coming in just goes back down).
-			row[6] = 0.0 if tier != EventsScript.GONE_QUIETLY and float(row[2]) >= _whole_frames() else -1.0
-	queue_redraw()
+## How many chests it draws, going ones too, how many of them lie there, and chest `offer` as it moves (null: not drawn), for tests.
+func count() -> int:
+	return _chests.size()
 
 
-func _whole_frames() -> float:
-	return STAGE_FRAMES * float(STAGES.size())
+func lying() -> int:
+	var found: int = 0
+	for number: int in _chests:
+		if _chests[number].lying:
+			found += 1
+	return found
 
 
-func _process(delta: float) -> void:
-	if _items.is_empty():
-		return
-	_clock += delta
-	var frames: float = delta * 60.0
-	_gone.clear()
-	for offer: int in _items:
-		var row: Array = _items[offer]
-		row[7] = float(row[7]) + frames
-		row[8] = LootLooksScript.outline_progress(float(row[8]), _near.has(offer) and not bool(row[3]), frames)
-		if bool(row[4]):
-			row[4] = false
-			if not bool(row[3]):
-				# Forgotten and not said again: it goes quietly (one already bursting open finishes).
-				row[3] = true
-				row[6] = -1.0
-		if bool(row[3]):
-			var opening: float = float(row[6])
-			if opening >= 0.0 and opening < _open_frames() + BURST_FRAMES:
-				# Bursting open: the lid lifts by its looks; as it is fully open its burst flies.
-				var before: float = opening
-				row[6] = opening + frames
-				if before < _open_frames() and float(row[6]) >= _open_frames():
-					burst.emit(int(row[5]), row[0] as Vector2)
-				continue
-			row[2] = float(row[2]) - frames
-			if float(row[2]) < 0.0:
-				_gone.append(offer)
-		else:
-			row[2] = minf(float(row[2]) + frames, _whole_frames())
-	for offer: int in _gone:
-		_items.erase(offer)
-	queue_redraw()
-
-
-func _open_frames() -> float:
-	return STAGE_FRAMES * float(OPEN_LIFT.size())
-
-
-func _draw() -> void:
-	for offer: int in _items:
-		_draw_item(offer, _items[offer])
-
-
-func _draw_item(offer: int, row: Array) -> void:
-	var at: Vector2 = (row[0] as Vector2).round()
-	if unseen != null and unseen.hides(at):
-		return
-	var first: int = clampi(int(row[1]), 0, 3) * 3
-	var tier: int = int(row[5])
-	var share: float = STAGES[clampi(floori(float(row[2]) / STAGE_FRAMES), 0, STAGES.size() - 1)]
-	var opening: float = float(row[6])
-	var bob: float = roundf(sin((_clock * BOB_RATE + float(offer) * 0.37) * PI) * BOB) if opening < 0.0 else 0.0
-	# Its pillar (standing while it lies, rising by stages as it comes in) and its ring on the floor.
-	if not bool(row[3]):
-		var seconds: float = float(row[7]) / 60.0
-		LootLooksScript.draw_pillar(self, at, tier, _clock, LootLooksScript.pillar_share(LootLooksScript.FABLED, seconds), offer, LootLooksScript.CHEST_PILLAR_CELLS)
-	if share >= 1.0:
-		LootLooksScript.draw_ring(self, at + Vector2(0.0, 1.0), RING_HALF, tier, _clock)
-	draw_rect(Rect2(at + Vector2(-13.0, 0.0), Vector2(27.0, 3.0)), SHADOW)
-	# The chest, coming in from its bottom up by stages.
-	var height: float = maxf(roundf(CHEST.y * share), 1.0)
-	var bottom: Vector2 = at + Vector2(-CHEST.x * 0.5, -LIFT + bob)
-	var box := Rect2(bottom - Vector2(0.0, height), Vector2(CHEST.x, height))
-	var trim: PackedColorArray = GOLD if tier == LootLooksScript.COMMON else LootLooksScript.ramp(tier, _clock)
-	if share < 1.0:
-		draw_rect(box.grow(1.0), OUTLINE)
-		draw_rect(box, PLAYER_RAMPS[first + 1])
-		draw_rect(Rect2(box.position, Vector2(box.size.x, 1.0)), PLAYER_RAMPS[first + 2])
-		return
-	var stage: int = clampi(floori(opening / STAGE_FRAMES), 0, OPEN_LIFT.size() - 1) if opening >= 0.0 else -1
-	var body := Rect2(box.position + Vector2(0.0, LID), Vector2(box.size.x, box.size.y - LID))
-	var lid := Rect2(box.position, Vector2(box.size.x, LID))
-	if stage >= 0:
-		lid = Rect2(lid.position + Vector2(0.0, LID - OPEN_LID[stage] - OPEN_LIFT[stage]), Vector2(lid.size.x, OPEN_LID[stage]))
-	LootLooksScript.draw_outline(self, Rect2(lid.position, Vector2(box.size.x, body.end.y - lid.position.y)).grow(1.0), tier, _clock, LootLooksScript.outline_look(float(row[8])))
-	# The body: outlined, lit along its top, shaded along its bottom, two bands and corners in the trim.
-	draw_rect(body.grow(1.0), OUTLINE)
-	draw_rect(body, PLAYER_RAMPS[first + 1])
-	draw_rect(Rect2(body.position, Vector2(body.size.x, 1.0)), PLAYER_RAMPS[first + 2])
-	draw_rect(Rect2(body.position + Vector2(0.0, body.size.y - 2.0), Vector2(body.size.x, 2.0)), PLAYER_RAMPS[first])
-	for band in 2:
-		var band_x: float = 5.0 if band == 0 else body.size.x - 7.0
-		draw_rect(Rect2(body.position + Vector2(band_x, 0.0), Vector2(2.0, body.size.y)), trim[1])
-		draw_rect(Rect2(body.position + Vector2(band_x, 0.0), Vector2(1.0, body.size.y)), trim[2])
-	if stage >= 0:
-		# Open: its inside dark, light spilling up out of it in its tier's colour.
-		draw_rect(Rect2(Vector2(body.position.x + 1.0, lid.end.y), Vector2(body.size.x - 2.0, body.position.y - lid.end.y + 2.0)), OUTLINE)
-		var spill: float = float(stage + 1) * 4.0
-		draw_rect(Rect2(Vector2(at.x - 8.0, body.position.y - spill), Vector2(16.0, spill + 1.0)), Color(trim[2], LootLooksScript.PILLAR_CORE_ALPHA))
-		draw_rect(Rect2(Vector2(at.x - 3.0, body.position.y - spill - 4.0), Vector2(6.0, spill + 5.0)), Color(trim[2], LootLooksScript.PILLAR_CORE_ALPHA))
-	# The lid: outlined, its top corners cut by a pixel, lit along its top, its trim's edge and clasp.
-	draw_rect(Rect2(lid.position + Vector2(0.0, -1.0), Vector2(lid.size.x, lid.size.y + 2.0)), OUTLINE)
-	draw_rect(Rect2(lid.position + Vector2(-1.0, 0.0), Vector2(lid.size.x + 2.0, lid.size.y)), OUTLINE)
-	draw_rect(lid, PLAYER_RAMPS[first + 1])
-	draw_rect(Rect2(lid.position, Vector2(lid.size.x, 2.0)), PLAYER_RAMPS[first + 2])
-	draw_rect(Rect2(lid.position + Vector2(0.0, lid.size.y - 1.0), Vector2(lid.size.x, 1.0)), trim[1])
-	for band in 2:
-		var band_x: float = 5.0 if band == 0 else lid.size.x - 7.0
-		draw_rect(Rect2(lid.position + Vector2(band_x, 0.0), Vector2(2.0, lid.size.y)), trim[1])
-	if stage < 0:
-		var clasp := Rect2(Vector2(at.x - 2.0, body.position.y - 2.0), Vector2(4.0, 5.0))
-		draw_rect(clasp.grow(1.0), OUTLINE)
-		draw_rect(clasp, trim[1])
-		draw_rect(Rect2(clasp.position, Vector2(clasp.size.x, 1.0)), trim[2])
-	else:
-		# Its burst flies once the lid is fully up.
-		LootLooksScript.draw_burst(self, Vector2(at.x, body.position.y), tier, _clock, (opening - _open_frames()) / 60.0)
-		return
-	# The glint over the lid: a dot, a small cross, a big cross, then a rest.
-	var period: float = GLINT_FRAME * 3.0 + GLINT_REST
-	var phase: float = fmod(_clock + float(offer) * 0.41, period)
-	if phase < GLINT_FRAME * 3.0:
-		var frame: int = floori(phase / GLINT_FRAME)
-		var spot: Vector2 = lid.position + Vector2(lid.size.x - 5.0, -2.0)
-		draw_rect(Rect2(spot, Vector2.ONE), trim[2])
-		for arm in frame:
-			var reach: float = float(arm + 1)
-			draw_rect(Rect2(spot + Vector2(-reach, 0.0), Vector2.ONE), trim[1])
-			draw_rect(Rect2(spot + Vector2(reach, 0.0), Vector2.ONE), trim[1])
-			draw_rect(Rect2(spot + Vector2(0.0, -reach), Vector2.ONE), trim[1])
-			draw_rect(Rect2(spot + Vector2(0.0, reach), Vector2.ONE), trim[1])
+func chest_of(offer: int) -> Chest:
+	return _chests.get(offer, null)

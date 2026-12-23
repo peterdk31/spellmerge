@@ -1,6 +1,8 @@
 # The open world: bigger biomes, gates, open ground, a world of biomes and pocket worlds
 
-**Status (2026-12-02): planned with the owner on 2026-12-02; to be planned again after the run loop's playtest.** It was part of [run-loop.md](run-loop.md) until the owner split that plan the same day ("Split: core now, world later": the run loop's core first, nothing playtested yet, and DESIGN.md's "Small and excellent beats big and mediocre"). Part C was rewritten with the owner on 2026-12-09 (decision 14: the world as the biome map one level up, walked, laid around the players; and a run's length is no longer a rule). Every owner decision below stands as written, with its date, as the starting point; the design and the draft steps are a first version, not final. It builds on the run loop (its loot, tiers, chests, the Spellmerger, the run's end and the dimmed rooms) and starts only after the run loop's checkpoint.
+**Status (2026-12-23): built.** OW1 to OW6 and OW10 to OW13 are merged (2026-12-10 and 2026-12-11; each step's state is in "The steps" below); OW7 to OW9, open ground, were dropped by the owner on 2026-12-10. Since then the bodies of rooms not laid were made dormant, so far rooms cost a frame nothing (gameplay/flow/README.md, "Dormant pieces"), every main join leaves its near biome's boss room (the owner, 2026-12-15), and the world's second level is a biome of its own, the Graveyard ([graveyard.md](graveyard.md), 2026-12-22). **Two stand-ins are left, both M6 content for the owner to design:** the third level, the Lower Vaults, is the crypt again, and the last gate is the start biome's portal home until there is a last boss.
+
+It was planned with the owner on 2026-12-02 as part of [run-loop.md](run-loop.md), until the owner split that plan the same day ("Split: core now, world later"). Part C was rewritten with the owner on 2026-12-09 (decision 14: the world as the biome map one level up, walked, laid around the players; and a run's length is no longer a rule). Every owner decision below stands as written, with its date; where a later one replaced it, it says so. What the code does today is in gameplay/run/README.md and gameplay/flow/README.md; the design below is the plan as it was written.
 
 ## What the owner asked (2026-12-02)
 
@@ -179,9 +181,9 @@ The owner asked on 2026-12-09 whether walking between biomes can work "without s
 
 "Short loops" changed on 2026-12-09 (decision 15): runs of 20–30 minutes are no longer a rule; about 3 seconds from death to a new run stays. To read again when this is planned: pillar 2's no-waiting rules with players in different biomes (the owner's answer M).
 
-## Draft steps
+## The steps
 
-Renumbered from the run loop's first draft (OW1 to OW12 there). Not final: to be planned again after the run loop's playtest. Every step comes after the run loop's checkpoint, all its RL steps merged; each runs in order (each touches the generator or `content/runs/crypt.tres`); RL steps named in "After" are the run loop's.
+Renumbered from the run loop's first draft (OW1 to OW12 there). RL steps named in "After" are the run loop's. **Done:** every step but the three dropped (OW7 to OW9). OW10b, the grid in spatial chunks, was not needed: OW10c (a relay window over the grid, native) and the laying in stages took a crossing's cost down instead.
 
 | Step | What | Main files | After | In parallel with |
 | --- | --- | --- | --- | --- |
@@ -215,4 +217,4 @@ Renumbered from the run loop's first draft (OW1 to OW12 there). Not final: to be
 
 ## Open questions for the owner
 
-The three raised by the rewrite of part C were answered on 2026-12-09 (decisions 16 to 18). The rest come when this is planned again after the run loop's playtest.
+The three raised by the rewrite of part C were answered on 2026-12-09 (decisions 16 to 18). Left: what the third level becomes, and who waits behind the last gate.

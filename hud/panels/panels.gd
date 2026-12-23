@@ -294,6 +294,8 @@ var _departing: bool = false
 ## Where each seat's panel and menus sit (`hud_corners_changed`: the equal split's panes move them,
 ## the owner, 2026-11-20; `seat_corners.gd`), and each seat's quarter as last handed to its menus.
 var _corners: SeatCornersScript = SeatCornersScript.new()
+## Where the corner panels lie, for what Feel draws by the screen (`SeatPanels`, published on the root).
+var _seat_panels: SeatPanels = SeatPanels.new()
 var _menus_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF])
 ## By seat: the coins in its currency bag and its offers waiting (`bag_changed`,
 ## `rewards_waiting_changed`), for its corner panel.
@@ -384,6 +386,10 @@ var _cheat_code: CheatCode = null
 var _dev: DevMenusScript = null
 
 
+func _exit_tree() -> void:
+	SeatPanels.withdraw(get_tree().root, _seat_panels)
+
+
 func _ready() -> void:
 	# Laid out in layout pixels (640 x 360) and drawn at the picture's scale (core/display/picture_grid.gd).
 	PictureGrid.keep_fitted(self, get_node("Root") as Control)
@@ -395,6 +401,7 @@ func _ready() -> void:
 	_staff_reserved.resize(PLAYER_COUNT * PlayerPanelScript.STAFF_COUNT)
 	# The pause menu is worked while the game is paused, so the HUD runs then too.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	SeatPanels.publish(get_tree().root, _seat_panels)
 	# Behind the panels: the first child of Root.
 	_vignette = VignetteScript.new()
 	_vignette.name = "Vignette"
@@ -696,6 +703,7 @@ func step_corners() -> void:
 		var panel: PlayerPanelScript = _panels[player]
 		_corners.step(player, view, panel.size)
 		panel.position = _corners.panel_at(player)
+		_seat_panels.boxes[player] = transform * Rect2(panel.position, panel.size) if panel.visible else Rect2()
 		panel.set_corner(SeatCornersScript.corner_of(_corners.spots[player]))
 		var at: Vector2 = _corners.quarter_at(player)
 		if at != _menus_at[player]:

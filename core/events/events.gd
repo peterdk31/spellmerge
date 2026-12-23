@@ -977,6 +977,12 @@ signal altar_changed(seats: int)
 signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
+## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
+## the run switch stands (`standing`), `at`, the top middle of its stone in room pixels, the run the
+## circle starts now (`run`, a run definition's id) and the one the next hit on the stone gives
+## (`next`). Sent as it changes; (false, zero, empty, empty) when the hub is left. For the view only.
+## Heard by hud (its sign, `run_switch_sign.gd`).
+signal run_switch_changed(standing: bool, at: Vector2, run: StringName, next: StringName)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the

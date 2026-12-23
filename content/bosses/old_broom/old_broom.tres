@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=66 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=65 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/old_broom/old_broom.tscn" id="2_scene"]
@@ -7,13 +7,12 @@
 [ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="6_phase"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="7_look"]
-[ext_resource type="Texture2D" path="res://content/bosses/old_broom/head_burning@2x.png" id="8_burning"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="10_motes"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="9_stats"]
 [ext_resource type="Script" path="res://core/base/enemy_adds.gd" id="11_adds"]
 [ext_resource type="Script" path="res://core/base/music_track.gd" id="12_music"]
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="13_intro"]
-[ext_resource type="Texture2D" path="res://content/bosses/old_broom/portrait@2x.svg" id="14_portrait"]
+[ext_resource type="Texture2D" path="res://content/bosses/old_broom/portrait@2x.png" id="14_portrait"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="15_attack"]
 [ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="16_entrance"]
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="17_stage"]
@@ -396,17 +395,15 @@ colours = Array[StringName]([&"stone", &"bone"])
 script = ExtResource("7_look")
 face_row = 1
 motes = SubResource("Resource_dust")
-motes_on = &"Head"
+motes_on = &"Bristles"
 
 [sub_resource type="Resource" id="Resource_burning"]
 script = ExtResource("7_look")
-face_row = 1
+face_row = 2
 glow = Color(1, 0.635, 0.235, 1)
-parts = Dictionary[StringName, Texture2D]({
-&"Head": ExtResource("8_burning")
-})
+sets_alight = true
 motes = SubResource("Resource_sparks")
-motes_on = &"Head"
+motes_on = &"Bristles"
 sound = &"broom_burning"
 cue = &"broom_ignite"
 
@@ -523,6 +520,7 @@ lore = "The wizard's first staff, demoted to sweeping. It remembers."
 music = SubResource("Resource_music")
 boss_intro = SubResource("Resource_intro")
 death_sound = &"broom_splinter"
+death_cue = &"broom_falls"
 max_health = 720.0
 health_per_player = 0.7
 move_speed = 40.0

@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/props/run_switch/stone@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; chamber runs CH1c, 2026-12-23)",
+			"prompt": "The hub's run switch: a small rune stone worn round at the top, on a low foot, a round field sunk in its face for a rune (24x32 units), lit from the top-left in three shades of stone with a dark outline. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/run_switch/world@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; chamber runs CH1c, 2026-12-23)",
+			"prompt": "The world run's rune on the run switch: a ring crossed by its ways, in Ice, light laid over the stone with no outline (24x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/run_switch/other@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; chamber runs CH1c, 2026-12-23)",
+			"prompt": "Another run's rune on the run switch: three rooms one after another, three squares up a stair, in Spark, light laid over the stone with no outline (24x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

@@ -1,0 +1,93 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 8000
+   },
+   "last": 0.005,
+   "gain": -5
+  },
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 270,
+   "rate": {
+    "from": 10,
+    "to": 26
+   },
+   "ring": 0.05,
+   "edge": -1,
+   "length": 1.55,
+   "gain": 0
+  },
+  {
+   "name": "earth",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 380,
+    "to": 1500
+   },
+   "count": 18,
+   "over": 1.5,
+   "bunch": 1.0,
+   "hardness": 0.55,
+   "ring": 0.4,
+   "start": 0.05,
+   "gain": -8
+  },
+  {
+   "name": "up",
+   "source": "knocks",
+   "pitch": 240,
+   "snaps": [
+    [
+     1.65,
+     1
+    ]
+   ],
+   "ring": 0.12,
+   "edge": 0,
+   "gain": 1
+  },
+  {
+   "name": "lit",
+   "source": "chime",
+   "pitch": 880.0,
+   "ring": 0.5,
+   "start": 1.75,
+   "gain": -6
+  },
+  {
+   "name": "lit_too",
+   "source": "chime",
+   "pitch": 1174.7,
+   "ring": 0.5,
+   "start": 1.75,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 85
+   }
+  ],
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "A broken staff is raised from the ground (2 s): it creaks up out of the earth, stands with a knock, and its light comes on."
+}

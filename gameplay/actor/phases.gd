@@ -166,6 +166,9 @@ static func adds_key(phase: int, entry: int) -> int:
 func count_adds(key: int, many: int) -> void:
 	var entry: int = key - adds_key(current, 0)
 	if entry >= 0 and entry < adds_up.size():
+		var phase: EnemyPhase = list[current]
+		if held and many < adds_up[entry] and phase.adds[entry].holds:
+			actor.show_cue(phase.holder_falls_cue)
 		adds_up[entry] = many
 
 
@@ -241,6 +244,7 @@ func _watch_holders(delta: float) -> void:
 		daze_left = phase.daze_seconds
 		if actor.combat != null:
 			actor.combat.daze(actor, phase.daze_seconds, phase.daze_takes)
+		actor.show_cue(phase.daze_cue)
 	daze_armed = dazers > 0
 
 

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_tie/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tie/mourner_tie.sound.json",
+			"recipe_hash": "sha256:50965d369eeb7525de2a271ce5b19a4bee032ac197764ce26e385ca0d7545576",
+			"audio_hash": "sha256:9f2fb0fc820b776b5a5e79b012d752337c7f319f0b1e47359b4901cb6f9e1e24",
+			"loudness": -21.0,
+			"peak": -3.2
+		},
+		{
+			"path": "audio/sfx/mourner_tie/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tie/mourner_tie.sound.json",
+			"recipe_hash": "sha256:50965d369eeb7525de2a271ce5b19a4bee032ac197764ce26e385ca0d7545576",
+			"audio_hash": "sha256:c1fcf3cb80aa2c2e612176e5b4af37e5a6c60efea0a2444337b67ca54843ad9a",
+			"loudness": -21.0,
+			"peak": -3.2
+		},
+		{
+			"path": "audio/sfx/mourner_tie/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_tie/mourner_tie.sound.json",
+			"recipe_hash": "sha256:50965d369eeb7525de2a271ce5b19a4bee032ac197764ce26e385ca0d7545576",
+			"audio_hash": "sha256:a3edfa4d63b8bc5d3a097898c5bed9a37013968222e0428eae9d26fb8e715cea",
+			"loudness": -21.0,
+			"peak": -3.1
+		}
+	]
+}

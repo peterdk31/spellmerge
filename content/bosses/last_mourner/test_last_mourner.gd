@@ -10,6 +10,7 @@ const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourn
 const WARNINGS: Dictionary[StringName, float] = {
 	&"mourner_knell": 0.4, &"mourner_wheel": 0.8, &"mourner_lament": 0.6, &"mourner_breath": 0.8, &"mourner_threads": 0.8,
 	&"mourner_lights": 1.2, &"mourner_sheet": 0.9, &"mourner_toll": 0.8, &"mourner_wreath": 0.8, &"mourner_seeds": 0.9,
+	&"mourner_procession": 0.5, &"mourner_petals": 0.7, &"mourner_look": 0.8,
 }
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
@@ -96,6 +97,10 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 
 
 # --- Its fight (GY10) --------------------------------------------------------------------
+
+## Its last phase in its data.
+const RITES: int = 3
+
 
 func _staffs(phase: int = -1) -> Array[StaffCards]:
 	return MOURNER.staffs if phase < 0 else MOURNER.phases[phase].staffs
@@ -228,10 +233,20 @@ func test_it_moves_by_the_relics_it_wears() -> void:
 	check_equal(MOURNER.relic_drops, {&"trailing_hem": 0.25} as Dictionary[StringName, float], "the hover is its prize")
 	check_equal(MOURNER.profile.relic_plans.size(), 1, "it uses the vanish")
 	check(MOURNER.phases[0].profile.relic_plans.is_empty(), "not as a ghost, held")
+	check(MOURNER.phases[RITES].profile.relic_plans.is_empty(), "nor in its last form, where it stays")
+	var registry: Node = root.get_node("Registry")
+	for cue: StringName in [MOURNER.vanish_cue, MOURNER.appear_cue]:
+		check(registry.call("get_resource", &"cues", cue) != null, "heard as it goes and comes: %s" % cue)
 
 
 func test_ghost_form_is_held_by_one_staff_of_each_element() -> void:
-	var ghost: EnemyPhase = MOURNER.phases[0]
+	for phase in [0, 2]:
+		_check_ghost(MOURNER.phases[phase])
+
+
+func _check_ghost(ghost: EnemyPhase) -> void:
+	for cue: StringName in [ghost.holder_falls_cue, ghost.daze_cue]:
+		check(root.get_node("Registry").call("get_resource", &"cues", cue) != null, "heard: %s" % cue)
 	check(ghost.clears_air and ghost.held_most == 30.0 and ghost.profile.holds_fire and ghost.profile.rests, "the breather, and no dead end")
 	check_equal([ghost.daze_seconds, ghost.daze_takes], [4.0, 1.5], "stunned, and hurt half as much again")
 	check_equal(ghost.adds.size(), 3, "three hold it")
@@ -267,9 +282,73 @@ func test_the_hall_has_a_staff_for_each_it_raises() -> void:
 	for phase: EnemyPhase in MOURNER.phases:
 		var wanted: Dictionary[StringName, int] = {}
 		for entry: EnemyAdds in phase.adds:
+			if entry.prop_roles.size() > 1:
+				# Its ring, of whichever stand nearest.
+				var fit: int = roles.filter(func(role: StringName) -> bool: return entry.prop_roles.has(role)).size()
+				check(fit >= entry.burst_for(4), "%d of %d for its ring" % [entry.burst_for(4), fit])
+				continue
 			wanted[entry.prop_roles[0]] = wanted.get(entry.prop_roles[0], 0) + entry.burst_for(4)
 		for role: StringName in wanted:
 			check(roles.count(role) >= wanted[role], "%d %s of %d" % [wanted[role], role, roles.count(role)])
+
+
+# --- Last Rites (GY14) -------------------------------------------------------------------
+
+func _ring() -> EnemyAdds:
+	return MOURNER.phases[RITES].adds[0]
+
+
+func test_its_last_form_is_a_ring_that_fits_its_hall() -> void:
+	var rites: EnemyPhase = MOURNER.phases[RITES]
+	check_equal([MOURNER.phases[2].health_below, rites.health_below], [0.3, 0.3], "after the second ghost form, at 30%")
+	var ring: EnemyAdds = _ring()
+	for players in [1, 2, 3, 4]:
+		check_equal([ring.burst_for(players), ring.wave_for(players)], [8, 4], "eight, then half as many, however many play")
+	check(ring.dazes and ring.after_last > rites.daze_seconds, "all broken it is stunned, and they come again after")
+	check(not ring.holds, "it can be hurt all the while")
+	var size: Vector2 = PieceShape.of_room(root.get_node("Registry").call("get_resource", &"rooms", &"boss_mourner") as RoomBase).size
+	var rest: Vector2 = rites.profile.rest_at * size
+	check(Rect2(Vector2.ZERO, size).grow(-32.0 - 6.0).encloses(Rect2(rest, Vector2.ZERO).grow(ring.circle_radius)), "the ring turns clear of the walls: %s" % rest)
+	check(rites.profile.rests, "where it stays")
+
+
+## A ring closer than this shot its bolts into the body it circles: the staffs behind it stand at the height
+## its heart hangs at, and at 50 px the ring did most of the killing (2026-12-23).
+func test_its_ring_fires_clear_of_its_own_body() -> void:
+	var ring: EnemyAdds = _ring()
+	var boss := own(MOURNER.scene.instantiate()) as Actor
+	var staff := own((root.get_node("Registry").call("get_resource", &"enemies", ring.enemy) as EnemyBase).scene.instantiate()) as Actor
+	var hurt := boss.get_node(^"Hurtbox") as Hurtbox
+	var bolt := root.get_node("Registry").call("get_resource", &"spells", &"bolt") as CarrierCard
+	for degrees in range(0, 360, 5):
+		var at: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(degrees)) * ring.circle_radius + staff.hand_offset
+		check(at.distance_to(hurt.offset) > hurt.radius + 2.0 * bolt.radius, "a bolt leaves clear of it at %d degrees" % degrees)
+
+
+## The owner, 2026-12-22: "It should have more bullet patterns", no beams here, and every one drawn.
+func test_its_ring_has_three_patterns_and_no_beam() -> void:
+	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript
+	spells.registry = root.get_node("Registry")
+	var used: Dictionary[int, bool] = {}
+	for plan: AttackPlan in _plans(RITES):
+		check(plan.by_circle != plan.alone, "its ring's, or what it does itself with no ring")
+		if plan.by_circle:
+			check(plan.at_rest and plan.raises == 0, "at its resting place, calling up no stones")
+			if plan.beat > 0.0:
+				# Its last volley has left before the pause is over, so no two warnings run together.
+				var staff: StaffBase = _ring().staffs[plan.staffs[0]].staff
+				var step: float = plan.beat / plan.turns
+				var last: float = (ceilf(plan.seconds / step) - 1.0) * step
+				check(last + staff.wind_up < plan.seconds + plan.pause * MOURNER.phases[RITES].profile.attack_pause_least, "%s is over before the next" % staff.display_name)
+			for at: int in plan.staffs:
+				used[at] = true
+	check_equal([used.size(), _ring().staffs.size()], [3, 3], "three patterns")
+	check(_plans(RITES)[0].opens and _plans(RITES)[0].by_circle, "a set opening, its ring's")
+	for entry: StaffCards in _ring().staffs:
+		var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
+		check(not entry.cards.has(&"beam") and entry.cards.has(&"bolt"), "bolts, no beam")
+		check_equal([view.get("wasted"), (view.get("casts", []) as Array).size()], [{}, 1], "%s wastes no card" % entry.staff.display_name)
+		check(entry.staff.wind_up >= 0.5, "%s is warned of" % entry.staff.display_name)
 
 
 ## The owner, 2026-12-22: "All good". Each beat has its own sound, and nothing of it is still heard when
@@ -299,6 +378,33 @@ func test_its_burial_is_heard() -> void:
 	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink", &"mourner_closed"] as Array[StringName], "its beats")
 	var style := root.get_node("Registry").call("get_resource", &"spawn_styles", burial.leaves_style) as SpawnStyle
 	check(style != null and style.cue == &"mourner_grave" and _longest(style.cue) > 0.0, "the stone is heard as it comes")
+
+
+## Its last forms' moments are heard: into ghost form and out of it, the staffs raised one after another and a
+## thread tied to each, the ring that slides in and turns, and the ring's three warnings, each its own.
+func test_its_ghost_form_and_its_ring_are_heard() -> void:
+	var registry: Node = root.get_node("Registry")
+	for at in MOURNER.phases.size():
+		var phase: EnemyPhase = MOURNER.phases[at]
+		check_equal(phase.look.cue, &"mourner_ghost" if phase.profile.holds_fire else &"mourner_whole", "phase %d: into ghost form, or out of it" % at)
+		check(_longest(phase.look.cue) <= phase.transition + 1.0, "%s is over soon after it changed" % phase.look.cue)
+		var raised: Array[StringName] = []
+		for entry: EnemyAdds in phase.adds:
+			if entry.called_cue != &"":
+				raised.append(entry.called_cue)
+				check_equal(entry.least_players, 1, "heard however many play")
+			check_equal(entry.tied_cue, &"mourner_tie" if entry.ties() else &"", "each thread is heard as it is tied")
+		check_equal(raised, [&"mourner_gather" if at == RITES else &"mourner_raise"] as Array[StringName], "phase %d: one sound for all it calls" % at)
+		check(_longest(raised[0]) > 0.0, "%s is heard" % raised[0])
+	check(_longest(&"mourner_tie") <= 0.8, "short, as several are tied one after another")
+	check_equal(_ring().circle_sound, &"mourner_ring", "the ring turning")
+	check(registry.call("get_sound", _ring().circle_sound) != null, "it has its file")
+	var warned: Array[StringName] = []
+	for entry: StaffCards in _ring().staffs:
+		check_equal(entry.staff.wind_up, WARNINGS.get(entry.staff.wind_cue, -1.0), "%s: its warning is as long as its sound is made for" % entry.staff.display_name)
+		check(not warned.has(entry.staff.wind_cue), "%s is one pattern's" % entry.staff.wind_cue)
+		warned.append(entry.staff.wind_cue)
+		check(root.get_node("Audio").get_script().ONCE_IN.has(entry.staff.wind_cue), "%s: eight staffs together are one sound" % entry.staff.wind_cue)
 
 
 ## Each attack's warning has a sound of its own and still shows what the plain warning (`wind`) does: a

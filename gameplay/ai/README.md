@@ -59,7 +59,16 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 - **Warned of** by the staffs' own wind-ups. A stream's staff `pours` (`StaffBase.pours`): it winds up once, as the attack starts, and not between its casts.
 - **Checked:** `AIProfile.attack_plan_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
 
-Test: `tests/gameplay/ai/test_ai_attack_plans.gd`.
+### Attacks its circle plays
+
+A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in its place (`AttackPlan.by_circle`; graveyard GY14): it takes its turns as above, and each add plays its part by `AICircle` (circle.gd), one of the brain's states (`State.CIRCLE`). No boss is named; any enemy with a circle may have them.
+
+- **Data:** `staffs` are places in the adds' own list (`EnemyAdds.staffs`, which the entry must give), not the body's. `beat` is the seconds from one cast of an add to its next (0: held down), `turns` in how many turns the circle casts within a beat, by place: 1 all at once, 2 every second one and then the others.
+- **Aim:** straight out from the body, so the pattern turns with the circle; at its target while that wizard stands inside the circle.
+- **When:** it waits until they are in their places (`Actor.circled_coming`; one held back is waited for 5 s at most), is drawn only while some stand, and is over as the last falls. While the body is dazed or frozen its circle casts nothing. `alone` is the other way round: only while none stand.
+- **An add whose body leads its circle** (`AIProfile.leads_circle`) does nothing of its own. Possessed, it is the wizard's, and its part is not played.
+
+Tests: `tests/gameplay/ai/test_ai_attack_plans.gd`, `tests/gameplay/flow/test_flow_circle_attacks.gd`.
 
 ## Targets
 
@@ -147,7 +156,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). **A new 
 
 ## Tests
 
-`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_hazard_near.gd`, `test_ai_placing.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_ai_station.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
+`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_hazard_near.gd`, `test_ai_placing.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_ai_station.gd`, `test_ai_attack_plans.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
 
 ## Validate
 

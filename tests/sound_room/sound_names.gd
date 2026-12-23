@@ -2,7 +2,7 @@ extends RefCounted
 ## The sound room's list (docs/milestones/sound.md, section 7): every sound id the game names, read
 ## from its data, never from a list kept here: the cues' `sound` and their `held` parts', a carrier
 ## card's `cast_sound` and `hit_sound` and an infusion's `cast_hint` (Feel's cast sounds), an enemy's
-## `death_sound`, its phases' held `look.sound` and its music, a room's music and its ambience's
+## `death_sound`, its phases' held `look.sound` and its adds' `circle_sound`, its music, a room's music and its ambience's
 ## layers and accents (and its dark bed's), and the ids Feel names itself (`feel_names`: its preset's
 ## `hit_sound` and each hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot
 ## landings' by tier, the hub's blink and rune chime, an islet's rise and a freed folk's shaft) and
@@ -164,6 +164,9 @@ func _read_enemy(enemy: EnemyBase) -> void:
 			note(phase.look.sound, Kind.HELD, "enemy %s phase %d" % [enemy.id, at])
 		if phase != null:
 			note(phase.burst_sound, Kind.ONE_SHOT, "enemy %s phase %d burst" % [enemy.id, at])
+			for entry: EnemyAdds in phase.adds:
+				if entry != null and entry.circle_sound != &"":
+					note(entry.circle_sound, Kind.HELD, "adds circling enemy %s in phase %d" % [enemy.id, at])
 
 
 func _read_track(track: MusicTrack, owner: String) -> void:

@@ -120,6 +120,10 @@ const MOST_MIN_DEPTH: int = 32
 ## it gives: each one it wears (`relics`) with its own chance, above 0 and at most 1. Each is a roll of
 ## its own (`Rewards.RELIC_DROP_PURPOSE`), a boss's too; an add's never are, and one it no longer holds is not.
 @export var relic_drops: Dictionary[StringName, float] = {}
+## The moments (content/cues) as it starts to fade away and as it comes back (`FadeAway`, a relic's; none:
+## only what is seen).
+@export var vanish_cue: StringName = &""
+@export var appear_cue: StringName = &""
 
 ## The most staffs an enemy may hold (the staff buttons).
 const MAX_STAFFS: int = 4
@@ -293,7 +297,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
-			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(entries_in(at), MAX_STAFFS):
+			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(entries_in(at), MAX_STAFFS, phase.circle_staffs()):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
 			found.append("%s: phase %d has %d adds entries; at most %d." % [id, at, phase.adds.size(), Phases.ADDS_MOST])

@@ -51,6 +51,9 @@ const SLIDE_OVER: float = 1.25
 @export_group("Waking props")
 ## The roles (`PropBase.role`) of the props `At.PROPS` wakes.
 @export var prop_roles: Array[StringName] = []
+## What a prop of one of those roles wakes as, by its role, where that is not `enemy` (the entry's numbers
+## are for them all): so one call, on one circle, wakes several kinds.
+@export var prop_enemies: Dictionary[StringName, StringName] = {}
 ## Every prop of those roles in the room wakes, however few the call names (the cap still holds).
 @export var every_prop: bool = false
 ## An add that woke a prop leaves that prop where it falls, in its state `leaves_state` (empty: the
@@ -92,6 +95,15 @@ const SLIDE_OVER: float = 1.25
 @export var circle_radius: float = 0.0
 @export var circle_speed: float = 0.0
 @export var circle_slide: float = 120.0
+
+@export_group("Their sounds")
+## The moments (content/cues; none: nothing more than any add's coming shows): as each call of theirs begins,
+## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it.
+@export var called_cue: StringName = &""
+@export var tied_cue: StringName = &""
+## The sound held on their caller while they circle it, from when all have reached their places until none
+## is left (Feel, heard only; a held sound's id).
+@export var circle_sound: StringName = &""
 
 
 ## How many the phase's start calls with `players` in play (1 at least).
@@ -137,10 +149,26 @@ func circles() -> bool:
 	return circle_radius > 0.0
 
 
+## True when each of its adds is tied to their caller by a thread.
+func ties() -> bool:
+	return holds or lends != &""
+
+
 ## How many places its circle has with `players` in play: the most it may have alive.
 func places_for(players: int) -> int:
 	var most: int = cap_for(players)
 	return maxi(1, most if most > 0 else maxi(burst_for(players), wave_for(players)))
+
+
+## How many places the circle of a call of `of` adds has: as many as may be alive, or its own where each wave
+## comes after the last one fell, so a smaller wave stands evenly round too.
+func circle_places(of: int, players: int) -> int:
+	return maxi(1, of) if after_last > 0.0 and cap == 0 else maxi(of, places_for(players))
+
+
+## The enemy (its id) a prop of `role` wakes as.
+func woken_from(role: StringName) -> StringName:
+	return prop_enemies.get(role, enemy)
 
 
 ## What is wrong with it, one line each (empty when it is fine): no enemy, nothing called, a wave
@@ -178,6 +206,10 @@ func problems() -> PackedStringArray:
 	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
 	found.append_array(_circle_problems())
 	found.append_array(_hold_problems())
+	if tied_cue != &"" and not ties():
+		found.append("tied_cue '%s', but its adds neither lend nor hold, so none is tied." % tied_cue)
+	if circle_sound != &"" and not circles():
+		found.append("circle_sound '%s' with no circle_radius." % circle_sound)
 	return found
 
 
@@ -198,6 +230,9 @@ func _prop_problems() -> PackedStringArray:
 		found.append("it wakes props of no role: name their prop_roles.")
 	if at != At.PROPS and (not prop_roles.is_empty() or every_prop or leaves_prop):
 		found.append("prop_roles, every_prop and leaves_prop are for adds that wake props (at PROPS).")
+	for role: StringName in prop_enemies:
+		if not prop_roles.has(role) or prop_enemies[role] == &"":
+			found.append("prop_enemies names '%s' for the role '%s'; an enemy, for one of its prop_roles." % [prop_enemies[role], role])
 	if leaves_state != &"" and not leaves_prop:
 		found.append("leaves_state '%s' with no leaves_prop." % leaves_state)
 	return found

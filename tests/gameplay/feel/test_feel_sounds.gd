@@ -364,6 +364,33 @@ func test_a_phase_holds_its_sound_and_plays_its_cue_as_it_starts() -> void:
 	check(not sounds.is_held(id, &"burning"), "the body gone, it ends")
 
 
+## The adds that circle a body sound (`EnemyAdds.circle_sound`) from when all are in their places until none is
+## left, beside its phase's own sound.
+func test_adds_circling_a_body_are_heard_while_they_do() -> void:
+	var feel: FeelScript = _world()
+	var body: Actor = _boss()
+	_know([&"turning"])
+	var ring := EnemyAdds.new()
+	ring.circle_radius = 60.0
+	ring.circle_sound = &"turning"
+	body.data.phases[0].adds = [EnemyAdds.new(), ring] as Array[EnemyAdds]
+	var sounds: HeldSoundsScript = feel.held_sounds()
+	body.phases.begin(0)
+	body.circled_by = 3
+	body.circled_coming = 1
+	_poll(feel)
+	check(not sounds.is_held(body.id, &"turning"), "not while one is still on its way")
+	body.circled_coming = 0
+	_poll(feel)
+	check(sounds.is_held(body.id, &"turning") and sounds.is_held(body.id, &"burning"), "the ring turns, over its phase's sound")
+	body.circled_by = 1
+	_poll(feel)
+	check(sounds.is_held(body.id, &"turning"), "to the last one")
+	body.circled_by = 0
+	_poll(feel)
+	check(not sounds.is_held(body.id, &"turning") and sounds.is_held(body.id, &"burning"), "the ring broken, only that ends")
+
+
 func test_a_body_first_seen_in_its_phase_burns_with_no_cue() -> void:
 	var feel: FeelScript = _world()
 	var body: Actor = _boss()

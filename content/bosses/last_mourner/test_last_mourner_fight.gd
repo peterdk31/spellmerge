@@ -218,7 +218,7 @@ func test_from_its_entrance_to_its_grave() -> void:
 			combat.call("hit", wizard.id, held[0] if not held.is_empty() else boss, 10.0)
 		tick.run(STEP)
 	check(not is_instance_valid(boss) or boss.is_dying(), "it falls")
-	check_equal(seen, [-1, 0, 1] as Array[int], "through each form")
+	check_equal(seen, [-1, 0, 1, 2, 3] as Array[int], "through each form")
 	# What died goes as the frame ends, its casts with it.
 	await process_frame
 	wizard.set_place(_hall().get_center() + Vector2(-200.0, 60.0))
@@ -255,6 +255,132 @@ func test_ghost_form_ends_by_itself() -> void:
 	check(_until(func() -> bool: return boss.phases.current == 0, 5.0) >= 0.0, "ghost form")
 	var took: float = _until(func() -> bool: return boss.phases.current == 1, 45.0)
 	check(took > 25.0 and took < 40.0, "about half a minute: %s" % took)
+
+
+# --- Last Rites (GY14) -------------------------------------------------------------------
+
+## Its phase `index` begun as after the ones before it, its body at that health, the wizards by a wall.
+func _to_phase(index: int) -> void:
+	for seat in 4:
+		if flow.get_wizard(seat) == null:
+			continue
+		(flow.get_wizard(seat) as Actor).set_place(_hall().position + Vector2(90.0 + 24.0 * seat, 90.0))
+	boss.health.health = boss.health.max_health * mourner.phases[index].health_below
+	boss.phases.begin(index)
+	tick.run(STEP)
+	check_equal(boss.phases.current, index, "its phase")
+
+
+func _attack_of() -> AttackPlan:
+	var brain: AIBrain = (boss.controller as AIController).brain
+	return AIAttackPlans.current(brain) if brain.state == AIBrain.State.ATTACK else null
+
+
+## Ghost form a second time, then the ring: every pattern of it comes round, the ring broken stuns it and
+## comes again half as many, and what it was hurt by meanwhile fells it.
+func test_the_second_ghost_form_and_its_last_rites() -> void:
+	_begin(1, Vector2(70.0, -40.0))
+	_to_phase(2)
+	check_equal([boss.health.held, boss.phases.adds_left()], [true, 3], "held by three again")
+	check(_until(func() -> bool: return _adds().size() == 3, 4.0) >= 0.0, "all up")
+	_fell_adds()
+	check(_until(func() -> bool: return boss.phases.current == 3, 8.0) >= 0.0, "its last form after its daze")
+	check(_until(func() -> bool: return boss.circled_by == 8 and boss.circled_coming == 0, 6.0) >= 0.0, "eight round it")
+	var rest: Vector2 = _hall().position + _hall().size * mourner.phases[3].profile.rest_at
+	check(_until(func() -> bool: return boss.place().distance_to(rest) < 6.0, 12.0) >= 0.0, "at its resting place")
+	var made: Array[AttackPlan] = []
+	var health: float = boss.health.health
+	for i in roundi(60.0 / STEP):
+		tick.run(STEP)
+		boss.health.health = health
+		for add: Actor in _adds():
+			add.health.health = add.health.max_health
+		var plan: AttackPlan = _attack_of()
+		if plan != null and not made.has(plan):
+			made.append(plan)
+		if made.size() == 3:
+			break
+	check(made.size() == 3 and made[0].opens and made.all(func(plan: AttackPlan) -> bool: return plan.by_circle), "its opening, then the other two")
+	_fell_adds()
+	check(_until(func() -> bool: return root.get_node("Combat").call("dazed_left", boss.id) > 0.0, 1.0) >= 0.0, "stunned")
+	check(_until(func() -> bool: return _attack_of() != null and _attack_of().alone, 8.0) >= 0.0, "it casts itself meanwhile")
+	check(_until(func() -> bool: return boss.circled_by == 4 and boss.circled_coming == 0, 10.0) >= 0.0, "half as many come again")
+	root.get_node("Combat").call("hit", -1, boss, 100000.0)
+	check(_until(func() -> bool: return _adds().is_empty(), 4.0) >= 0.0, "they fall with it")
+
+
+## A wizard who stands in the ring is met there; one is down and helped up again and the ring goes on;
+## and with everybody down the run ends.
+func test_a_wizard_in_the_ring_and_everybody_down_and_up_again() -> void:
+	_begin(2, Vector2(20.0, 10.0))
+	_to_phase(3)
+	check(_until(func() -> bool: return _attack_of() != null, 8.0) >= 0.0, "it begins with them inside")
+	for seat in 2:
+		var wizard := flow.get_wizard(seat) as Actor
+		wizard.health.invincible = false
+		wizard.set_place(boss.place() + Vector2(24.0 * seat, 12.0))
+	var hurt: Callable = func() -> bool: return (flow.get_wizard(0) as Actor).health.health < (flow.get_wizard(0) as Actor).health.max_health
+	check(_until(hurt, 6.0) >= 0.0, "the middle is no place to rest")
+	var down := flow.get_wizard(0) as Actor
+	var friend := flow.get_wizard(1) as Actor
+	friend.health.invincible = true
+	friend.set_place(down.place() + Vector2(8.0, 0.0))
+	down.health.take(100000.0)
+	check(down.is_down(), "down among them")
+	check(_until(func() -> bool: return not down.is_down(), 20.0) >= 0.0, "and helped up")
+	down.health.invincible = true
+	check(_until(func() -> bool: return _attack_of() == null, 12.0) >= 0.0 and _until(func() -> bool: return _attack_of() != null, 12.0) >= 0.0, "one attack after another")
+	var ended: Array[bool] = []
+	var hear: Callable = func(victory: bool) -> void: ended.append(victory)
+	EventBus.of(root).run_ended.connect(hear)
+	for wizard: Actor in [down, friend]:
+		wizard.health.invincible = false
+		wizard.health.take(100000.0)
+	check(_until(func() -> bool: return not ended.is_empty(), 15.0) >= 0.0, "with everybody down the run ends, lost")
+	check_equal(ended, [false] as Array[bool], "once")
+	check(_until(func() -> bool: return flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING, 15.0) >= 0.0, "and they are back in the hub")
+	EventBus.of(root).run_ended.disconnect(hear)
+
+
+## It dies in each of its forms, its staffs still up: they go with it and it is buried.
+func test_it_dies_in_each_form() -> void:
+	for phase in [0, 1, 2, 3]:
+		_begin(1, Vector2(70.0, -40.0))
+		_to_phase(phase)
+		for i in 200:
+			tick.run(STEP)
+		boss.health.hold(false)
+		root.get_node("Combat").call("hit", -1, boss, 100000.0)
+		check(_until(func() -> bool: return flow.life.has(0, RoomLife.CLEARED), 6.0) >= 0.0, "phase %d: cleared" % phase)
+		check(_adds().is_empty(), "phase %d: nobody left" % phase)
+		flow.stop_run()
+		input.call("leave", 0)
+		await commands_applied()
+
+
+## In the finale, mid-pattern: played on, then put back and played again, the same at every tick.
+func test_its_last_rites_through_a_snapshot() -> void:
+	_begin(2, Vector2(70.0, -40.0))
+	_to_phase(3)
+	check(_until(func() -> bool: return _attack_of() != null, 8.0) >= 0.0, "it begins")
+	for i in 80:
+		tick.run(STEP)
+	var snapshot: Snapshot = Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	var first: Array[Dictionary] = []
+	for round in 2:
+		if round == 1:
+			check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "restored without problems")
+		for at in 300:
+			tick.run(STEP)
+			var now: Dictionary = SimHash.areas(tick.state_areas(), walk)
+			if round == 0:
+				first.append(now)
+			elif now != first[at]:
+				check(false, "tick %d: the state parted" % at)
+				return
 
 
 func test_nobody_is_left_out_of_view_below_it() -> void:

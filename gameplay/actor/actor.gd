@@ -359,6 +359,13 @@ var woke_from: PropBase = null
 ## the views draw it (a thread between the two, gameplay/feel/threads.gd). State.
 var tied_to: int = ActorsScript.NONE
 var tied_element: StringName = &""
+## The body it circles (its actor id; `Actors.NONE`: nobody) and its place on that circle, for an add that
+## does; how many adds circle this body, and how many of them have not reached their places yet. Set by
+## Flow's `AddsCircles`; the AI plays by them (`AttackPlan.by_circle`). State.
+var circles_id: int = ActorsScript.NONE
+var circle_place: int = 0
+var circled_by: int = 0
+var circled_coming: int = 0
 ## True once Flow bursts it into its pieces (`EnemyPhase.bursts`, `burst_requested`), set before it
 ## crumbles: its death is the burst's (no payoff: no coins paid, no boss stop, its phase's
 ## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
@@ -370,6 +377,24 @@ func tie(to: int, element: StringName) -> void:
 	tied_to = to
 	tied_element = element
 	view_due = true
+
+
+## So many adds more circle it, or fewer, and so many more or fewer of them are on their way to their places.
+func count_circling(more: int, more_coming: int) -> void:
+	circled_by += more
+	circled_coming += more_coming
+	view_due = true
+
+
+## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
+func is_circled() -> bool:
+	return circled_by > 0 and circled_coming == 0
+
+
+## A moment of its own is shown and heard where it stands (`cue_shown`; none for `&""`).
+func show_cue(cue: StringName) -> void:
+	if cue != &"" and events != null:
+		events.cue_shown.emit(id, cue, place() + body_offset, Vector2.UP, 0.0, Color.WHITE, 0)
 
 
 ## Sets `bursting` as its burst begins and hands the view row the same, since its death is told

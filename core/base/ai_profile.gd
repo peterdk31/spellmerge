@@ -92,6 +92,8 @@ extends Resource
 static var _fallback: AIProfile = null
 ## `planned_staffs`, worked out once: a profile is content, made whole before play.
 var _planned: int = -1
+## `leads_circle`, worked out once: -1 not yet.
+var _leads: int = -1
 
 
 ## The shared default (every number as declared above).
@@ -106,9 +108,16 @@ func planned_staffs() -> int:
 	if _planned < 0:
 		_planned = 0
 		for plan: AttackPlan in attack_plans:
-			for at: int in plan.staffs if plan != null else PackedInt32Array():
+			for at: int in plan.staffs if plan != null and not plan.by_circle else PackedInt32Array():
 				_planned |= 1 << at
 	return _planned
+
+
+## Whether the adds that circle its body play its attacks (`AttackPlan.by_circle`), and nothing else.
+func leads_circle() -> bool:
+	if _leads < 0:
+		_leads = int(attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.by_circle))
+	return _leads == 1
 
 
 ## True when it has a resting place.
@@ -131,8 +140,8 @@ func place_problems(speed: float) -> PackedStringArray:
 
 
 ## What is wrong with its attack plans, one line each, for a body whose list is `staffs`: the first `hands`
-## are on its hands, and any past them only an attack takes up.
-func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedStringArray:
+## are on its hands, and any past them only an attack takes up. The adds circling it have `circle` staffs each.
+func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0) -> PackedStringArray:
 	var found := PackedStringArray()
 	if attack_plans.reduce(func(sum: int, plan: AttackPlan) -> int: return sum + int(plan != null and plan.opens), 0) > 1:
 		found.append("more than one attack plan opens.")
@@ -151,6 +160,10 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedString
 	for at in attack_plans.size():
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)
+			continue
+		if attack_plans[at].by_circle:
+			for line: String in attack_plans[at].problems(circle, has_rest()):
+				found.append("attack plan %d, its circle's: %s" % [at, line])
 			continue
 		if staffs.size() > hands and attack_plans[at].staffs.size() > hands - kept:
 			found.append("attack plan %d: it needs %d hands; %d of the %d are kept by staffs no plan has." % [at, attack_plans[at].staffs.size(), kept, hands])

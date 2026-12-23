@@ -216,7 +216,7 @@ func _thinks_every_tick(actor: Actor) -> bool:
 func is_telegraphing() -> bool:
 	# Only a brain winding up telegraphs: the rest are answered by one read (asked every frame by
 	# the body's look, `BodyView.is_telegraphing`).
-	return (brain.state == AIBrain.State.WINDUP or brain.state == AIBrain.State.ATTACK) and brain.is_telegraphing()
+	return (brain.state == AIBrain.State.WINDUP or brain.state == AIBrain.State.ATTACK or brain.state == AIBrain.State.CIRCLE) and brain.is_telegraphing()
 
 
 ## 0.0 at the start of the telegraph, 1.0 when the cast leaves; 0.0 when not telegraphing.

@@ -71,6 +71,41 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 		await _leave()
 
 
+## What a phase and its adds name for their moments is shown: on the body as its adds are called, on each as its
+## thread is tied, on the body as each holder falls, and as the daze begins;
+## a name it does not give shows nothing.
+func test_its_moments_are_shown() -> void:
+	_holding(2)
+	_phase().holder_falls_cue = &"test_thread"
+	_phase().daze_cue = &"test_fall"
+	adds.called_cue = &"test_called"
+	adds.tied_cue = &"test_tied"
+	adds.wait = 0.2
+	adds.gap = 0.3
+	var heard: Array[StringName] = []
+	var by: Array[int] = []
+	var hear: Callable = func(a: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void:
+		if cue in [&"test_thread", &"test_fall", &"test_called", &"test_tied", &""]:
+			heard.append(cue)
+			by.append(a)
+	EventBus.of(root).cue_shown.connect(hear)
+	var boss: Actor = _start(1)
+	_begin(boss)
+	check_equal(heard, [&"test_called"] as Array[StringName], "called, none standing yet")
+	_play(0.8)
+	var holders: Array[Actor] = _called()
+	check_equal(heard, [&"test_called", &"test_tied", &"test_tied"] as Array[StringName], "one call, and a thread each")
+	check_equal(by, [boss.id, holders[0].id, holders[1].id] as Array[int], "on the caller, then on each add")
+	heard.clear()
+	_kill(holders[0])
+	_play(0.2)
+	check_equal(heard, [&"test_thread"] as Array[StringName], "one falls")
+	_kill(holders[1])
+	_play(0.2)
+	check_equal(heard, [&"test_thread", &"test_thread", &"test_fall"] as Array[StringName], "the last, and the daze")
+	EventBus.of(root).cue_shown.disconnect(hear)
+
+
 ## The last holder falls while the body is faded out (`FadeAway`): it is dazed for the whole time as it
 ## comes back, and no part of it is lost while nothing could touch it.
 func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:

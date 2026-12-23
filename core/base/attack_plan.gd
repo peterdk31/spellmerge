@@ -25,6 +25,18 @@ extends Resource
 ## its wind-up is longer than their rise.
 @export_range(0, 16) var raises: int = 0
 
+@export_group("Cast by its circle")
+## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
+## the adds' own list (`EnemyAdds.staffs`). Each casts straight out from the body, or at a player who
+## stands inside the circle. It waits until they are in their places, is never drawn while there are none, and
+## is over as the last of them falls.
+@export var by_circle: bool = false
+## Seconds from one cast of an add to its next (0: held down, as fast as the staff goes).
+@export_range(0.0, 20.0) var beat: float = 0.0
+## In how many turns the circle casts within a beat, by the adds' places: 1 all at once, 2 every second one
+## and then the others, as many as there are places one after another round the circle.
+@export_range(1, 16) var turns: int = 1
+
 @export_group("When it is drawn")
 ## The first attack of its profile, always; after that it is drawn like the others. One plan at most.
 @export var opens: bool = false
@@ -33,10 +45,12 @@ extends Resource
 ## How it leans by where the wizards stand: 1 is drawn more while they keep far, -1 while they stand
 ## close, 0 either way. A lean, no rule: every attack still comes round.
 @export_range(-1.0, 1.0) var far_lean: float = 0.0
+## Drawn only while no adds circle the body: what it does itself until they come again.
+@export var alone: bool = false
 
 
-## What is wrong with it, one line each, for a body with `held` staffs in its list (`has_rest`: and a
-## resting place).
+## What is wrong with it, one line each, for a body with `held` staffs in its list, or adds circling it with
+## as many in theirs (`by_circle`); `has_rest`: and a resting place.
 func problems(held: int, has_rest: bool) -> PackedStringArray:
 	var found := PackedStringArray()
 	if staffs.is_empty() or staffs.size() > EnemyBase.MAX_STAFFS:
@@ -50,6 +64,14 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	if by_circle and alone:
+		found.append("its circle casts it (by_circle), so it is not for a body alone.")
+	if not is_finite(beat) or beat < 0.0 or turns < 1:
+		found.append("beat %s (0 or more), turns %d (1 or more)." % [beat, turns])
+	elif not by_circle and (beat > 0.0 or turns > 1):
+		found.append("beat and turns are a circle's (by_circle).")
+	elif turns > 1 and not (beat > 0.0):
+		found.append("turns %d with no beat to share." % turns)
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:

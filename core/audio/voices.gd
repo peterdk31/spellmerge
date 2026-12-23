@@ -25,6 +25,10 @@ extends Node
 ## louder of the two (`_heard_db`: its volume and its fall-off from the middle of the picture), so what
 ## is heard is the same, for a property or three where a start was a voice's whole set-up. It keeps
 ## its bus (a sound here plays on one). A stopped voice starts afresh.
+##
+## **Once in a moment** (`once_in`, by id: seconds): several bodies that give one sound together, but not
+## all in the same frame, are heard as one: a start so soon after the sound's last starts nothing, and
+## leaves the voice as it is (it is heard already, so it neither jumps nor grows louder).
 
 ## The least seconds a one-shot counts as playing (a sound of no length still holds its voice for
 ## this long, so the per-sound limit holds within a frame).
@@ -48,6 +52,8 @@ var audible: bool = true
 var per_sound_of: Dictionary[StringName, int] = {}
 ## The sounds that start at most one voice a frame (see the top): id to true.
 var once_a_frame: Dictionary[StringName, bool] = {}
+## The sounds that start at most one voice in so many seconds (see the top): id to them.
+var once_in: Dictionary[StringName, float] = {}
 ## One-shots started, and the last one's id, for tests.
 var started: int = 0
 var last: StringName = &""
@@ -112,6 +118,10 @@ func play(id: StringName, stream: AudioStream, at: Vector2, volume: float, on_bu
 		if same_frame >= 0:
 			_take_louder(same_frame, at, volume, pitch)
 			return same_frame
+	if once_in.has(id):
+		var just_now: int = _started_within(id, once_in[id])
+		if just_now >= 0:
+			return just_now
 	var used: int = _voice_for(id)
 	var to: StringName = on_bus if on_bus != &"" else bus
 	var variant: AudioStream = SoundVariants.pick(stream, _last_variant.get(id))
@@ -206,6 +216,14 @@ func clear() -> void:
 func _started_this_frame(id: StringName) -> int:
 	for i in count:
 		if _frame_of[i] == _frame and _voice_id[i] == id:
+			return i
+	return -1
+
+
+## The voice still playing `id` that started less than `seconds` ago, or -1.
+func _started_within(id: StringName, seconds: float) -> int:
+	for i in count:
+		if _voice_id[i] == id and _until[i] > _clock and _clock - _from[i] < seconds:
 			return i
 	return -1
 

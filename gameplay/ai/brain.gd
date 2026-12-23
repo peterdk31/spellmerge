@@ -100,7 +100,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK }
+enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE }
 ## How a plan walks: stand, toward or away from the target, a set way (`plan_way`), or to a point
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
@@ -506,6 +506,17 @@ func think(delta: float, intent: ActorIntent) -> void:
 		if actor.is_gone():
 			_steer_glow(delta, intent)
 			return
+	var leader: AIBrain = AICircle.leader(self)
+	if leader != null:
+		# It circles a body that has it play its attacks: nothing else is its to decide.
+		if state != State.CIRCLE:
+			_let_go()
+			state = State.CIRCLE
+		AICircle.play(self, leader, intent)
+		return
+	if state == State.CIRCLE:
+		_let_go()
+		_to_chase()
 	match state:
 		State.CHASE:
 			if board != null and profile.teamwork > 0.0 and board.called_at(actor.team()) > _heard_call:
@@ -652,8 +663,8 @@ func casts_now() -> bool:
 ## True from the start of a windup until its cast leaves: the attack is coming.
 func is_telegraphing() -> bool:
 	# Read from the cast itself, so the warning ends the step the cast leaves.
-	if state == State.ATTACK:
-		return warns() and actor.caster != null and AIAttackPlans.winding(self) >= 0
+	if state == State.ATTACK or state == State.CIRCLE:
+		return warns() and actor.caster != null and _planned_winding() >= 0
 	return state == State.WINDUP and warns() and actor.caster != null and actor.caster.is_winding(chosen)
 
 
@@ -661,8 +672,8 @@ func is_telegraphing() -> bool:
 func telegraph_progress() -> float:
 	if not is_telegraphing():
 		return 0.0
-	if state == State.ATTACK:
-		var at: int = AIAttackPlans.winding(self)
+	if state == State.ATTACK or state == State.CIRCLE:
+		var at: int = _planned_winding()
 		var whole: float = windup_for(at)
 		return clampf(1.0 - actor.caster.wind_left(at) / whole, 0.0, 1.0) if whole > 0.0 else 0.0
 	if windup_time <= 0.0:
@@ -673,11 +684,16 @@ func telegraph_progress() -> float:
 ## The staff the telegraph is for: the one wound up, else the one planned, else 0.
 func telegraph_staff() -> int:
 	# No actor yet: asked while a snapshot of it in an attack is put back.
-	if state == State.ATTACK and actor != null and actor.caster != null:
-		return maxi(AIAttackPlans.winding(self), 0)
+	if (state == State.ATTACK or state == State.CIRCLE) and actor != null and actor.caster != null:
+		return maxi(_planned_winding(), 0)
 	if chosen >= 0:
 		return chosen
 	return maxi(plan_staff, 0)
+
+
+## The hand that winds up now of a planned attack, its own or its leader's (`AICircle`), or -1.
+func _planned_winding() -> int:
+	return AICircle.winding(self) if state == State.CIRCLE else AIAttackPlans.winding(self)
 
 
 ## False while the actor it drives is on the players' team: an ally gives no warning.
@@ -1762,7 +1778,7 @@ func begin_attack(seconds: float) -> void:
 func _attack(delta: float, intent: ActorIntent) -> void:
 	_state_left -= delta * _pace()
 	var plan: AttackPlan = AIAttackPlans.current(self)
-	if _state_left <= 0.0 or not casts_now():
+	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		_let_go()
 		AIAttackPlans.finish(self)
 		_attack_over()
@@ -1773,10 +1789,19 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	AIAttackPlans.hold(self, _state_left, intent)
 
 
+## Seconds since the attack under way started, at its body's pace, or -1 with none under way.
+func attack_since() -> float:
+	return AIAttackPlans.current(self).seconds - _state_left if state == State.ATTACK else -1.0
+
+
 ## Aims the attack under way at its target, by its first staff's cast.
 func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
-	if now != Vector2.ZERO:
+	if now == Vector2.ZERO:
+		return
+	if AIAttackPlans.current(self).by_circle:
+		_locked_aim = now.normalized()
+	else:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
 
 

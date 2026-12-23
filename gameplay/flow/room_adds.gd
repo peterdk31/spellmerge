@@ -45,8 +45,9 @@ func track(add: Node, caller: Node, key: int, stay: bool = false) -> void:
 	changed = true
 	var body := add as Actor
 	var by := caller as Actor
-	if body != null and by != null and body.called_as != null and (body.called_as.holds or body.called_as.lends != &""):
+	if body != null and by != null and body.called_as != null and body.called_as.ties():
 		body.tie(by.id, body.called_as.lends)
+		body.show_cue(body.called_as.tied_cue)
 
 
 ## How many of `caller`'s entry `key` are alive (an add freed without a death told is not).

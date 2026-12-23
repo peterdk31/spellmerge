@@ -1,0 +1,64 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 4.5,
+ "layers": [
+  {
+   "name": "creak",
+   "source": "creaks",
+   "pitch": 165,
+   "rate": {
+    "from": 3,
+    "to": 9
+   },
+   "stroke": 1.9,
+   "ring": 0.08,
+   "edge": -3,
+   "round": 4.5,
+   "gain": 0
+  },
+  {
+   "name": "under",
+   "source": "creaks",
+   "pitch": 140,
+   "rate": {
+    "from": 4,
+    "to": 8
+   },
+   "stroke": 1.2,
+   "ring": 0.09,
+   "edge": -8,
+   "round": 4.5,
+   "gain": -4
+  },
+  {
+   "name": "staffs",
+   "source": "knocks",
+   "pitch": 215,
+   "rate": 2.2222,
+   "ring": 0.1,
+   "edge": -2,
+   "round": 4.5,
+   "gain": -3
+  },
+  {
+   "name": "glint",
+   "source": "element_chime",
+   "pitch": 1174.7,
+   "rate": 0.8889,
+   "gain": -14
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 130
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -12,
+ "notes": "The ring of staffs turning round it, held as long as it turns: a slow, heavy turn of old wood creaking as it is carried, a low knock now and then, and a glint of the lights on the staffs. Quiet, under everything."
+}

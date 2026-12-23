@@ -2,7 +2,8 @@ extends RefCounted
 ## What the bodies in play sound of their own (boss plan OB15), read from their state every POLL
 ## seconds and drawn only: each body's phase (a phase seen to start plays its look's `cue` from the
 ## body, one first seen in a phase plays none: a snapshot, a late join; its look's `sound`, the
-## latest look up to it, is held while it lasts, the last phase's let go) and the music: the first
+## latest look up to it, is held while it lasts, the last phase's let go), the adds that circle it
+## (`EnemyAdds.circle_sound`, held while they do) and the music: the first
 ## living body in actor order whose data has `music`, at its phase's intensity (1, then each phase's
 ## `intensity` or one more), else the room's (`room_music`, set by Feel as a room is entered). Feel
 ## owns one and steps it once a frame; it plays a cue through Feel (`play_cue`), holds a phase's
@@ -85,6 +86,7 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 				continue
 			if body.seen.has_phases:
 				_look_at_phase(id, body, table)
+				_hear_circle(id, body, table)
 			if not found and body.data.music != null and not body.seen.is_dying() and not body.seen.is_spawning() and (not heard.is_valid() or bool(heard.call(body.global_position))):
 				found = true
 				track = body.data.music
@@ -134,3 +136,29 @@ func _look_at_phase(id: int, body: Actor, table: ActorsView) -> void:
 	held.release(id, HeldSoundsScript.Until.PHASE)
 	if sound != &"":
 		held.hold(sound, HeldSoundsScript.Until.PHASE, id, phase, body, table.place_of(body), INF)
+
+
+## The sound of the adds that circle `body` is held on it from when they are in their places until it is
+## circled no more (they fell, or its phase calls none that sound).
+func _hear_circle(id: int, body: Actor, table: ActorsView) -> void:
+	if held == null:
+		return
+	var sound: StringName = circle_sound(body) if body.seen.circled() and not body.seen.is_dying() else &""
+	var now: StringName = held.held_of(id, HeldSoundsScript.Until.CIRCLE)
+	if sound == now:
+		return
+	if now != &"":
+		held.release(id, HeldSoundsScript.Until.CIRCLE)
+	if sound != &"":
+		held.hold(sound, HeldSoundsScript.Until.CIRCLE, id, body.seen.phase, body, table.place_of(body), INF)
+
+
+## What the adds of `body`'s phase in play that circle it sound (the first entry's that names one; `&""`: nothing).
+static func circle_sound(body: Actor) -> StringName:
+	var phase: int = body.seen.phase
+	var entry: EnemyPhase = body.data.phases[phase] if phase >= 0 and phase < body.data.phases.size() else null
+	if entry != null:
+		for called: EnemyAdds in entry.adds:
+			if called != null and called.circle_sound != &"":
+				return called.circle_sound
+	return &""

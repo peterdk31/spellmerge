@@ -283,11 +283,19 @@ class SharedBuild:
 	## Folders whose art is left off (set before `gather`: a floor's art, which is baked, never drawn
 	## among the bodies).
 	var skip_dirs: PackedStringArray = PackedStringArray()
-	## By place: the pictures on its page (their numbers in `_textures`), and what of its content was seen.
+	## What is told of a place first stays on its first page if its art ever fills more than one: the
+	## foes, who are drawn the most and stand the closest, then all else.
+	const FOES: int = 0
+	const REST: int = 1
+
+	## The side of a page (a test's may be smaller).
+	var side: int = SHARED_SIDE
+	## By place: the pictures on its page (their numbers in `_textures`), each FOES or REST, and what of its content was seen.
 	var _pictures: Dictionary[StringName, Dictionary] = {}
 	var _seen_in: Dictionary[StringName, Dictionary] = {}
 	## The place being gathered.
 	var _place: StringName = &""
+	var _rank: int = REST
 	## The pictures of every place, each once, and their numbers by texture and tint (`_put`).
 	var _textures: Array[Texture2D] = []
 	var _numbers: Dictionary[Array, int] = {}
@@ -299,9 +307,11 @@ class SharedBuild:
 	var _read: int = 0
 	var _sealed: int = 0
 
-	## What is gathered from now on is `place`'s (again: added to what it has).
-	func begin_place(place: StringName) -> void:
+	## What is gathered from now on is `place`'s (again: added to what it has), of `rank` (FOES, REST).
+	## The foes' first: what was seen already keeps its rank.
+	func begin_place(place: StringName, rank: int = REST) -> void:
 		_place = place
+		_rank = rank
 		if not _pictures.has(place):
 			_pictures[place] = {}
 			_seen_in[place] = {}
@@ -365,7 +375,8 @@ class SharedBuild:
 			_numbers[key] = _textures.size()
 			_textures.append(texture)
 			_tints.append(tint_by)
-		_pictures[_place][_numbers[key]] = true
+		var number: int = _numbers[key]
+		_pictures[_place][number] = mini(_rank, _pictures[_place].get(number, _rank))
 
 	## A scene node whose script names texture constants drawn tinted (`PAGE_TINTED`, their names)
 	## and the property that tints them (`PAGE_TINT`, a Color; a face's eyes and its glow): a tinted
@@ -421,7 +432,7 @@ class SharedBuild:
 		read(_textures.size())
 		if _sealed < _pictures.size():
 			var place: StringName = _pictures.keys()[_sealed]
-			_seal_place(place, _pictures[place].keys())
+			_seal_place(place, _pictures[place])
 			_sealed += 1
 		if _sealed < _pictures.size():
 			return false
@@ -430,21 +441,25 @@ class SharedBuild:
 		TexturePage._made.clear()
 		return true
 
-	func _seal_place(place: StringName, pictures: Array) -> void:
+	func _seal_place(place: StringName, ranks: Dictionary) -> void:
 		# The tallest first (`PagePacker`). A tie keeps the order gathered: the same pages every time.
-		var order: Array = pictures.filter(func(i: int) -> bool: return _images[i] != null)
+		var order: Array = ranks.keys().filter(func(i: int) -> bool: return _images[i] != null)
 		order.sort_custom(func(a: int, b: int) -> bool:
 			var tall_a: int = _images[a].get_height()
 			var tall_b: int = _images[b].get_height()
 			return a < b if tall_a == tall_b else tall_a > tall_b)
-		var packer := PagePacker.new(SHARED_SIDE, GAP)
-		var spots: Array[Vector3i] = []
-		for i: int in order:
-			spots.append(packer.place(_images[i].get_size()))
+		var packer := PagePacker.new(side, GAP)
+		var spots: Array[Vector3i] = _packed(order, packer)
+		if packer.pages() > 1:
+			# Too much for one page: the foes' first, so what spills is a prop's or a decal's.
+			var foes: Array = order.filter(func(i: int) -> bool: return ranks[i] == FOES)
+			order = foes + order.filter(func(i: int) -> bool: return ranks[i] != FOES)
+			packer = PagePacker.new(side, GAP)
+			spots = _packed(order, packer)
 		var pages: Array[Texture2D] = []
 		for page in packer.pages():
 			# Only as tall as its pictures (video memory).
-			var image := Image.create_empty(SHARED_SIDE, packer.height_of(page), false, Image.FORMAT_RGBA8)
+			var image := Image.create_empty(side, packer.height_of(page), false, Image.FORMAT_RGBA8)
 			for k in order.size():
 				if spots[k].x == page:
 					var picture: Image = _images[order[k]]
@@ -473,6 +488,13 @@ class SharedBuild:
 				if not by_source.has(source):
 					by_source[source] = {}
 				by_source[source][tint_by] = region
+
+	## Where `packer` puts each of the pictures `order`, in order.
+	func _packed(order: Array, packer: PagePacker) -> Array[Vector3i]:
+		var spots: Array[Vector3i] = []
+		for i: int in order:
+			spots.append(packer.place(_images[i].get_size()))
+		return spots
 
 	## `image` with `tint_by` multiplied in, each channel rounded to the nearest byte as the GPU
 	## writes a modulated texel (white: `image` itself).

@@ -120,6 +120,50 @@ func _small_art(item: Resource) -> Array[Texture2D]:
 	return build._textures
 
 
+## Should a place's art ever fill more than a page, its foes' is all on the first: a crowd stays one
+## texture, and what spills is a prop's or a decal's.
+func test_what_spills_onto_a_second_page_is_never_a_foe_s() -> void:
+	TexturePage.forget_shared()
+	var build := TexturePage.SharedBuild.new()
+	build.skip_dirs = SharedPageTask.SKIP_DIRS
+	build.side = 1024
+	SharedPageTask.gather(build, _content())
+	build.seal()
+	var pages: Array[Texture2D] = TexturePage.pages_of(&"graveyard")
+	check(pages.size() > 1, "a graveyard on smaller pages takes several (%d)" % pages.size())
+	var foes: int = 0
+	for foe: Resource in root.get_node(^"/root/Registry").call(&"get_all", &"enemies"):
+		if not (foe as EnemyBase).biomes.has(&"graveyard"):
+			continue
+		foes += 1
+		for texture: Texture2D in _small_art(foe):
+			check(_page_of(TexturePage.shared_of(texture, &"graveyard")) == pages[0], "%s's %s on the first" % [foe.resource_path, texture.resource_path])
+	check(foes > 1, "foes to look at (%d)" % foes)
+
+
+## A foe of several sprites (the Grave Lantern: a body, its flame, its face) is drawn whole from the page
+## of the place it stands in, whatever it is made of; a snapshot's sync keeps it there.
+func test_every_sprite_of_a_foe_of_several_is_drawn_from_the_page() -> void:
+	var layout: Node = own(Node.new())
+	layout.set_meta(RoomBase.BIOME_META, &"graveyard")
+	LaidPlaces.lay(0, null, layout)
+	var looked_at: int = 0
+	for foe: EnemyBase in root.get_node(^"/root/Registry").call(&"get_all", &"enemies"):
+		if not foe.biomes.has(&"graveyard"):
+			continue
+		var body: Actor = _world.enemy(foe.scene, foe, Vector2.ZERO)
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		for again in 2:
+			for sprite: Node in [body.get_node(^"Sprite")] + body.get_node(^"Sprite").find_children("*", "Sprite2D", true, false):
+				if (sprite as Sprite2D).texture == null or (sprite as Sprite2D).material != null or not TexturePage.is_shared((sprite as Sprite2D).texture):
+					continue
+				looked_at += 1
+				check_equal(TexturePage.place_of((sprite as Sprite2D).texture), &"graveyard", "%s's %s" % [foe.id, sprite.name])
+			if look != null:
+				look.sync()
+	check(looked_at > 2, "sprites looked at (%d)" % looked_at)
+
+
 ## The packing wastes little, whatever order the art comes in (graveyard GY5: short pictures on tall
 ## shelves took half a page), and lays no picture over another.
 func test_the_pages_are_packed_tightly_and_nothing_overlaps() -> void:
@@ -155,13 +199,14 @@ func test_a_foe_draws_from_the_page_of_the_place_it_stands_in() -> void:
 	check(HuskData.biomes.size() > 1, "met in two places")
 	var other: Texture2D = null
 	for texture: Texture2D in TexturePage.textures_of(&"graveyard"):
-		if not TexturePage.textures_of(&"hub").has(texture):
+		if TexturePage.shared_places().all(func(place: StringName) -> bool: return place == &"graveyard" or not TexturePage.textures_of(place).has(texture)):
 			other = texture
-	check(other != null and TexturePage.is_shared(TexturePage.shared_of(other, &"hub")), "a grave's art asked for in the hub is still on a page")
+	check(other != null and TexturePage.place_of(TexturePage.shared_of(other, &"hub")) == &"graveyard", "a grave's art asked for in the hub comes from the graveyard's page")
 
 
 ## A borrowed room stands in the borrower's place, a bridge in that of the room it leaves, the hub's one
-## room in the hub, and a new world forgets the last one's pieces.
+## room in the hub; the start room laid again (its piece was let go as the party went far) changes none.
+## Ground lays them as it hears `room_built` and `piece_laid`, and a new world forgets the last one's.
 func test_a_laid_piece_knows_its_place() -> void:
 	var borrowed: Node = own(Node.new())
 	borrowed.set_meta(RoomBase.BIOME_META, &"graveyard")
@@ -176,9 +221,11 @@ func test_a_laid_piece_knows_its_place() -> void:
 	check_equal(LaidPlaces.of_piece(1), &"graveyard", "a borrowed room: the borrower's")
 	check_equal(LaidPlaces.of_piece(2), &"graveyard", "a bridge: its first end's")
 	check_equal(LaidPlaces.of_piece(RoomGrid.NO_PLACE), &"crypt", "in no piece: the first room's")
-	var hub := RoomBase.new()
-	hub.biome = &"hub"
-	LaidPlaces.lay(0, hub, own(Node.new()))
+	var ground := own(GroundLayoutScript.new()) as GroundLayoutScript
+	ground._on_piece_laid(&"", 0, own(Node.new()))
+	check_equal(LaidPlaces.of_piece(1), &"graveyard", "the start room laid again: the others stand where they stood")
+	ground.registry = root.get_node(^"/root/Registry")
+	ground._on_room_built(&"hub", 0, own(Node.new()))
 	check_equal(LaidPlaces.of_piece(1), &"hub", "a new world forgets the last one's")
 
 

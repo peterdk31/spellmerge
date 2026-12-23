@@ -12,11 +12,8 @@ static var _places: Dictionary[int, StringName] = {}
 
 ## Piece `number` was laid as `layout_root` from the template `room` (null: unknown). It stands in the
 ## biome its layout says (`RoomBase.BIOME_META`, a borrowed room's too), a bridge in that of the room at
-## its first end, any other (the hub) in its template's own. The first room is a new world: the last
-## one's are forgotten.
+## its first end, any other (the hub) in its template's own. Laid again, it stands where it stood.
 static func lay(number: int, room: RoomBase, layout_root: Node) -> void:
-	if number == EventsScript.FIRST_ROOM:
-		_places.clear()
 	var place: StringName = room.biome if room != null else &""
 	if layout_root != null and layout_root.has_meta(RoomBase.BIOME_META):
 		place = StringName(layout_root.get_meta(RoomBase.BIOME_META))
@@ -33,6 +30,6 @@ static func of_piece(number: int) -> StringName:
 	return _places.get(number, _places.get(EventsScript.FIRST_ROOM, &""))
 
 
-## Forgets every piece (tests).
+## Forgets every piece: a new world is laid.
 static func forget() -> void:
 	_places.clear()

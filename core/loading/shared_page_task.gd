@@ -76,15 +76,20 @@ func _step() -> void:
 
 
 ## Gathers into `build` what `content` says may stand in each place, and in every place what no place's
-## content holds.
+## content holds; the foes first (`SharedBuild.FOES`).
 static func gather(build: TexturePage.SharedBuild, content: PlaceContent) -> void:
 	for place: StringName in content.places():
-		build.begin_place(place)
-		build.gather(content.of_place[place])
-	var anywhere: Array[Resource] = content.loose.filter(func(item: Resource) -> bool: return not build.met(item))
+		_gather_in(build, place, content.of_place[place])
+	var anywhere: Array = content.loose.filter(func(item: Resource) -> bool: return not build.met(item))
 	for place: StringName in content.places():
-		build.begin_place(place)
-		build.gather(anywhere)
+		_gather_in(build, place, anywhere)
+
+
+static func _gather_in(build: TexturePage.SharedBuild, place: StringName, items: Array) -> void:
+	build.begin_place(place, TexturePage.SharedBuild.FOES)
+	build.gather(items.filter(func(item: Resource) -> bool: return item is EnemyBase))
+	build.begin_place(place, TexturePage.SharedBuild.REST)
+	build.gather(items.filter(func(item: Resource) -> bool: return not (item is EnemyBase)))
 
 
 func is_done() -> bool:

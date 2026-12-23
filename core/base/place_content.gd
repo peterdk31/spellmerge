@@ -6,7 +6,8 @@ extends RefCounted
 ## boss that falls there leaves (`BossBurial.leaves`). The props a room places are reached through the
 ## room. What is told to be of no place (`loose`: a foe with no biome, every prop, since only the rooms
 ## say where one stands) may be met anywhere, unless a place's rooms hold it. For the shared texture
-## pages (`core/loading/shared_page_task.gd`). View only: nothing of the game reads it.
+## pages (`core/loading/shared_page_task.gd`), which hold no boss's own art (content/bosses: big, and one
+## stands at a time), so none is listed. View only: nothing of the game reads it.
 
 ## The places' content (rooms, foes and props), by place, in the rooms' id order.
 var of_place: Dictionary[StringName, Array] = {}

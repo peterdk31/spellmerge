@@ -116,6 +116,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 	if number == EventsScript.FIRST_ROOM:
 		_pieces_of.clear()
 		_art_pieces_of.clear()
+		LaidPlaces.forget()
 	_on_piece_laid(room_id, number, layout_root)
 
 

@@ -93,10 +93,18 @@ func _steps(count: int) -> void:
 		_flow().step(DT)
 
 
+## The wizard steps onto the circle and asks for the run.
+func _depart() -> void:
+	var centre: Vector2 = HubRules.area_of((_registry().call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
+	Actor.set_local_place_of(_flow().get_wizard(0), centre)
+	_steps(1)
+	EventBus.of(root).apply_command(&"run_requested", [0])
+
+
 func test_its_data_is_sound_and_every_element_strikes_it() -> void:
 	for line in SWITCH.problems(PropNames.known(_registry())):
 		check(false, line)
-	for state: StringName in [RunSwitch.WORLD, RunSwitch.OTHER] as Array[StringName]:
+	for state: StringName in [RunSwitch.WORLD, RunSwitch.OTHER, RunSwitch.STRUCK] as Array[StringName]:
 		var rows: Array[PropTrigger] = SWITCH.states.list[SWITCH.states.state_at(state)].triggers
 		for element in ELEMENTS:
 			check(rows.any(func(row: PropTrigger) -> bool: return row.element == element and row.then == RunSwitch.STRUCK), "%s: a hit of '%s' strikes it" % [state, element])
@@ -104,7 +112,6 @@ func test_its_data_is_sound_and_every_element_strikes_it() -> void:
 	for card: Resource in _registry().call("get_all", &"spells"):
 		if card is ElementBase and card.get("id") != &"mend":
 			check(ELEMENTS.has(card.get("id") as StringName), "the element %s has a row in run_switch_states.tres" % card.get("id"))
-	check(not SWITCH.states.list[SWITCH.states.state_at(RunSwitch.STRUCK)].hittable, "not hit again while it turns")
 
 
 func test_it_stands_only_with_a_choice() -> void:
@@ -137,6 +144,43 @@ func test_a_hit_steps_to_the_next_run_and_round_again() -> void:
 	check_equal(stone.state_triggers.state_id(), RunSwitch.WORLD, "shown so")
 
 
+## A spell that lingers (a pool, a beam, a saw) turns it once, however long it goes on.
+func test_a_spell_that_goes_on_hitting_turns_it_once() -> void:
+	var stone: Actor = _hub()
+	for i in 10:
+		_hit(stone)
+		_steps(RunSwitch.TURN_TICKS / 2)
+	check_equal(_flow().run_id_to_play, _other(), "turned once")
+	check_equal(stone.state_triggers.state_id(), RunSwitch.STRUCK, "still turning")
+	_steps(RunSwitch.TURN_TICKS)
+	check_equal(stone.state_triggers.state_id(), RunSwitch.OTHER, "settled once the hits end")
+
+
+## The Runekeeper's rings pass over it as the hub wakes, and only touch it: no wizard hit it.
+func test_the_hubs_awakening_leaves_it_alone() -> void:
+	var stone: Actor = _hub()
+	var keeper: Actor = null
+	for node: Node in _flow().room_props():
+		if (node as Actor).prop.id == &"runekeeper":
+			keeper = node as Actor
+	check(keeper != null and stone != null, "both stand")
+	if keeper == null or stone == null:
+		return
+	var touches: Array[float] = []
+	stone.damaged.connect(func(_by: int, amount: float, _element: StringName) -> void: touches.append(amount))
+	# Every state it entered: two rings would turn it round to where it was.
+	var entered: Array[StringName] = []
+	stone.state_triggers.entered.connect(func(to: StringName) -> void: entered.append(to))
+	for i in 3:
+		_hit(keeper)
+		for k in 120:
+			await tree.physics_frame
+	check_equal(keeper.state_triggers.state_id(), &"awake", "the Runekeeper woke")
+	check(not touches.is_empty() and touches.max() == 0.0, "its rings touched the stone, with no damage (%s)" % [touches])
+	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the run chosen is as it was")
+	check_equal(entered, [] as Array[StringName], "and the stone never turned")
+
+
 func test_three_runs_step_in_the_order_of_their_ids() -> void:
 	var third := RunDefinition.new()
 	third.id = &"zz_third"
@@ -153,10 +197,7 @@ func test_the_choice_holds_while_the_party_departs_and_goes_at_the_main_menu() -
 	var stone: Actor = _hub()
 	_hit(stone)
 	_steps(RunSwitch.TURN_TICKS + 1)
-	var centre: Vector2 = HubRules.area_of((_registry().call("get_resource", &"rooms", FlowScript.HUB_ROOM_ID) as RoomBase).places(), HubRules.ROLE_RUN_START).get_center()
-	Actor.set_local_place_of(_flow().get_wizard(0), centre)
-	_steps(1)
-	EventBus.of(root).apply_command(&"run_requested", [0])
+	_depart()
 	check(_flow().departure.is_under_way(), "the party departs")
 	_hit(stone)
 	check_equal(_flow().run_id_to_play, _other(), "a stray hit then changes nothing")
@@ -182,6 +223,23 @@ func test_a_snapshot_keeps_the_choice_and_the_turn() -> void:
 	check_equal(_flow().run_switch.turn_left, left, "still turning")
 	_steps(1)
 	check_equal(_told.back().slice(2), [_other(), FlowScript.DEFAULT_RUN_ID], "and told again")
+
+
+## A restore from the hub into a run tells the switch gone, so its sign does not stay up.
+func test_a_restore_into_a_run_tells_it_gone() -> void:
+	_hub()
+	_flow().run_id_to_play = _other()
+	_depart()
+	_steps(Departure.ticks_to(Departure.To.RUN))
+	check_equal(_flow().mode, FlowScript.MODE_RUN, "a run")
+	var kept: Snapshot = Snapshot.take(_run.areas(), root)
+	EventBus.of(root).emit_signal("main_menu_requested", 0)
+	EventBus.of(root).emit_signal("hub_requested", 0)
+	check_equal(_flow().mode, FlowScript.MODE_HUB, "the hub again")
+	check(_told.back()[0], "the hub's switch told")
+	kept.restore(_run.areas(), root)
+	check_equal(_flow().mode, FlowScript.MODE_RUN, "back in the run")
+	check(not _told.back()[0], "the switch told gone")
 
 
 ## Walks to the switch, hits it with staff RB until it turns, then walks onto the circle. It reads the

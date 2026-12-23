@@ -903,6 +903,8 @@ func rebuild_derived() -> void:
 	# How dark each seat's view is, as the snapshot has it.
 	fades.forget()
 	if mode == MODE_RUN:
+		# The hub's run switch, if this machine showed it, is gone (in the hub its step tells it).
+		run_switch.tell(false, contents, registry, run_id_to_play, events)
 		_rebuild_biome()
 		return
 	if world == null or not is_instance_valid(world) or _room == null:

@@ -19,7 +19,8 @@ func take() -> void:
 	_flow.set("run_id_to_play", RunKinds.DEFAULT)
 	if RunSwitch.choices(registry as RunSwitch.RegistryScript).size() < 2:
 		var id: StringName = PinnedRun.pin(registry, ARENA)
-		(registry.call("get_resource", RunKinds.FOLDER, id) as RunDefinition).display_name = "The Chambers"
+		var other: RunDefinition = registry.call("get_resource", RunKinds.FOLDER, id) as RunDefinition
+		other.display_name = "The Chambers"
 	root.get_node("PlayerInput").call("join", InputManagerScript.KEYBOARD)
 	EventBus.of(root).emit_signal("hub_requested", 0)
 	if not await wait_for(func() -> bool: return _flow.get("mode") == &"hub" and _flow.call("get_wizard", 0) != null):

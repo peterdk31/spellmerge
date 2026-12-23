@@ -3,7 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## with a line for each thing that happens (`FIGHT <seconds of the fight>: ...`): the bots walk up to it
 ## when it lies asleep and fight it to its end (no intro is shown). For looking at a boss and for its
 ## numbers; it checks only that the boss came. Each phase's line says what a frame of the one before it
-## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`).
+## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`), and what it
+## drew (`drawn`, the means: draw calls and canvas items on a display, live motes).
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
@@ -48,6 +49,8 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
+var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
 var _boss_hurt: Dictionary[String, float] = {}
 ## What its adds took, by the players and by the attack the rest came from.
@@ -186,6 +189,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
+	_drawn.fill(0)
 	var adds: int = 0
 	while is_instance_valid(_boss) and not _boss.is_dying() and _seconds() < limit and _anyone_stands():
 		var began: int = Time.get_ticks_usec()
@@ -193,6 +197,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		var took: int = Time.get_ticks_usec() - began
 		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
+		_count_drawn()
 		if took > SLOW:
 			_say("a frame of %.0f ms" % (took / 1000.0))
 		if _panels != null:
@@ -256,6 +261,20 @@ func _clip_to(name: String) -> void:
 func _say_cost(spent: Array[int]) -> void:
 	if spent[1] > 1:
 		_say("frame ms %.2f / %.2f over %d frames" % [spent[0] / 1000.0 / spent[1], spent[2] / 1000.0, spent[1]])
+		_say("drawn: %d draw calls, %d canvas items, %d motes" % [_drawn[0] / _drawn[3], _drawn[1] / _drawn[3], _drawn[2] / _drawn[3]])
+	_drawn.fill(0)
+
+
+## Counted outside the frame's time (`_fight`).
+func _count_drawn() -> void:
+	_drawn[0] += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	_drawn[1] += RenderingServer.viewport_get_render_info(root.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+	for view: Node in root.find_children("*", "SubViewport", true, false):
+		_drawn[1] += RenderingServer.viewport_get_render_info((view as SubViewport).get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+	var feel: Node = root.get_node_or_null("Feel")
+	var motes: Object = feel.call(&"motes") if feel != null and feel.has_method(&"motes") else null
+	_drawn[2] += int(motes.call(&"rows_alive", motes.call(&"clock"))) if motes != null else 0
+	_drawn[3] += 1
 
 
 func _heal() -> void:

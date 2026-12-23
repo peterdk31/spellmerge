@@ -1,8 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the trigger events of the staffs (B2a): on block, on kill, on cast, on wall, on hurt
 ## and on reaction fire their payload from where the event happened, each shot only as often as
-## its trigger allows, and a `relay` shot that hits an actor takes on that actor's last infusion
-## (owner, 2026-10-28; `on ally` is gone). It runs a real projectile manager and event bus,
+## its trigger allows. It runs a real projectile manager and event bus,
 ## stepped by hand, with cards built in code, and a table of four wizards at actor ids 0-3.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -40,7 +39,7 @@ func before_each() -> void:
 	_spells.registry = _fake
 	_spells.bind(_mgr, _bus)
 	_hits.clear()
-	# Connected after Spells, as Combat is: it sees the profile a relay has already changed.
+	# Connected after Spells, as Combat is: it sees the profile Spells left the hit.
 	_bus.projectile_hit.connect(func(caster: int, target: Node, at: Vector2, tag: int, shot: int) -> void: _hits.append([caster, target, at, tag, _spells.hit_profile(tag, shot)]))
 	_carrier_card(&"bolt", 300.0, 1.0)
 	_carrier_card(&"short", 300.0, 0.1)
@@ -59,7 +58,6 @@ func before_each() -> void:
 	frost.status_duration = 2.0
 	_put(frost, &"frost")
 	_modifier(&"shield", ModifierBase.Behaviour.SHIELD, 1.0)
-	_modifier(&"relay", ModifierBase.Behaviour.RELAY, 1.0)
 	_modifier(&"bounce", ModifierBase.Behaviour.BOUNCE, 1.0)
 	var beam: CarrierCard = _carrier_card(&"beam", 0.0, 0.1)
 	beam.carrier = &"beam"
@@ -388,59 +386,6 @@ func test_on_recast_fires_nothing_once_the_carrier_is_gone() -> void:
 	_tick(32)
 	_press(0)
 	check_equal(_slots(payload).size(), 0, "an expired carrier fires nothing")
-
-
-## The caster `donor` casts `donor_cards` away from everything, then wizard 0 casts a bolt with
-## `cards` at the body of `donor` (registered as `donor`'s target), with a body of no actor
-## behind it. Returns the hit profiles of wizard 0's hits, as a listener connected after Spells
-## (Combat) sees them, in order.
-func _relay_hits(donor: int, donor_cards: Array[StringName], cards: Array[StringName]) -> Array[HitProfile]:
-	var layer: int = ManagerScript.LAYER_PLAYER if donor < 4 else ManagerScript.LAYER_ENEMY
-	_target(Vector2(60, 0), layer, donor)
-	_target(Vector2(200, 0))
-	_build(donor, donor_cards)
-	_build(0, cards)
-	_spells.cast_staff(donor, 0, Vector2(0, 100), Vector2.DOWN, 10.0)
-	_cast(0)
-	_tick(60)
-	var mine: Array[HitProfile] = []
-	for hit: Array in _hits:
-		if hit[0] == 0:
-			mine.append(hit[4] as HitProfile)
-	return mine
-
-
-func test_relay_on_a_teammate_takes_their_last_infusion() -> void:
-	var mine: Array[HitProfile] = _relay_hits(1, [&"frost", &"bolt"], [&"relay", &"bolt"])
-	check_equal(mine.size(), 1, "the relay shot hit the teammate")
-	if not mine.is_empty():
-		check(mine[0] != null and mine[0].element_ids.has(&"frost"), "with the teammate's frost")
-		check_equal(mine[0].status_id if mine[0] != null else &"", &"chill", "and its status")
-	check_equal(_spells.hit_profile(_spells.current_tag(0, 0, 0)).element_ids.size(), 0, "the build itself stays plain")
-
-
-func test_relay_on_an_enemy_actor_takes_its_fire() -> void:
-	var imp: int = ActorSeats.enemy(_mgr.actors)
-	var mine: Array[HitProfile] = _relay_hits(imp, [&"fire", &"bolt"], [&"relay", &"bolt"])
-	check(mine.size() == 1 and mine[0] != null and mine[0].element_ids.has(&"fire"), "a hit on an enemy that cast fire takes fire")
-	check_equal(mine[0].status_id if mine.size() == 1 and mine[0] != null else &"", &"burn", "and burns")
-
-
-func test_relay_on_an_actor_that_never_cast_an_infusion_changes_nothing() -> void:
-	var mine: Array[HitProfile] = _relay_hits(1, [&"bolt"], [&"relay", &"bolt"])
-	check(mine.size() == 1 and mine[0].element_ids.is_empty(), "a teammate whose cast had no infusion gives nothing")
-
-
-func test_a_relay_shot_keeps_what_it_took_for_its_later_hits() -> void:
-	var mine: Array[HitProfile] = _relay_hits(1, [&"frost", &"bolt"], [&"relay", &"pierce", &"bolt"])
-	check_equal(mine.size(), 2, "it pierced the teammate and hit the body behind")
-	if mine.size() == 2:
-		check_equal(mine[1].element_ids.count(&"frost"), 1, "the later hit keeps frost, once")
-
-
-func test_a_plain_shot_takes_nothing() -> void:
-	var mine: Array[HitProfile] = _relay_hits(1, [&"frost", &"bolt"], [&"bolt"])
-	check(mine.size() == 1 and mine[0].element_ids.is_empty(), "no relay card, no change")
 
 
 func test_a_carrier_that_hits_nothing_fires_on_kill_from_its_blast() -> void:

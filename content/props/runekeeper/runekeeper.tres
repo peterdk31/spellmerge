@@ -53,8 +53,8 @@ id = &"runekeeper"
 display_name = "Runekeeper's void wave"
 slots = 10
 cooldown = 0.0
-max_mana = 10.0
-mana_regen = 10.0
+max_mana = 15.0
+mana_regen = 15.0
 
 [sub_resource type="Resource" id="staff_3_cards"]
 script = ExtResource("4")
@@ -67,8 +67,8 @@ id = &"runekeeper"
 display_name = "Runekeeper's fire wave"
 slots = 10
 cooldown = 0.0
-max_mana = 10.0
-mana_regen = 10.0
+max_mana = 15.0
+mana_regen = 15.0
 
 [sub_resource type="Resource" id="staff_4_cards"]
 script = ExtResource("4")

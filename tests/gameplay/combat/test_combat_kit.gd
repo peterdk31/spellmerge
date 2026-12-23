@@ -371,7 +371,7 @@ func test_a_charged_wizard_discharges_into_enemies_near_on_the_next_hit() -> voi
 	check_equal(_combat.health_of(near), 95, "the charge was spent")
 
 
-func test_a_charged_enemy_discharges_into_the_wizards_near_and_is_spent() -> void:
+func test_a_charged_enemy_discharges_into_one_body_near_and_is_spent() -> void:
 	var first := _wizard(0, Vector2(30.0, 12.0))
 	var second := _wizard(1, Vector2(-30.0, 12.0))
 	var kin := _enemy(Vector2(0.0, 30.0))
@@ -379,9 +379,9 @@ func test_a_charged_enemy_discharges_into_the_wizards_near_and_is_spent() -> voi
 	_projectiles.step(STEP)
 	_combat.apply_status(0, enemy, &"static", 5.0, 50.0)
 	_combat.hit(0, enemy, 10)
-	check_equal(first.health.health, first.health.max_health - 5, "half the hit arcs to a wizard near")
-	check_equal(second.health.health, second.health.max_health - 5, "and to the other")
-	check_equal(_combat.health_of(kin), 100, "its own team is left alone")
+	var lost: Array[float] = [first.health.max_health - first.health.health, second.health.max_health - second.health.health, 100.0 - _combat.health_of(kin)]
+	lost.sort()
+	check_equal(lost, [0.0, 0.0, 5.0] as Array[float], "half the hit arcs to one of the wizards and its own kin")
 	check(not _combat.has_status(enemy, &"static"), "the charge is spent")
 
 

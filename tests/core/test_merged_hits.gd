@@ -204,7 +204,7 @@ func test_a_hit_a_merged_hits_handler_makes_is_one() -> void:
 	check_equal(mgr.impact_count, 1, "and one again after")
 
 
-## A shot with a profile of its own (`set_hits_alone`: a relay's, an infusion's) is its own hit.
+## A shot with a profile of its own (`set_hits_alone`: an echo's, an infusion's) is its own hit.
 func test_a_shot_that_hits_alone_is_never_merged() -> void:
 	var body: Node2D = _target(Vector2(200.0, 100.0))
 	_volley(0, 11, body.global_position, 3)

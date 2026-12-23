@@ -35,10 +35,10 @@ func link(runtime: Runtime) -> void:
 			set(name, runtime.get(name))
 
 
-## Sends a ray: until `_ray_end`, every hit with no shot slot is this one (`_on_hit`, `hit_profile`,
-## `_relay`), with `tag`'s cards, going along `dir`, with `chain` jumps left after `prev`, hitting
+## Sends a ray: until `_ray_end`, every hit with no shot slot is this one (`_on_hit`, `hit_profile`),
+## with `tag`'s cards, going along `dir`, with `chain` jumps left after `prev`, hitting
 ## with `hit` when not its spell's own (null), as a zap of shot `zap_slot` (-1 for none). Returns the
-## record, so a sweep can turn `dir` from body to body and read what `relay` left in `hit`.
+## record, so a sweep can turn `dir` from body to body.
 func _ray_begin(tag: int, dir: Vector2, chain: int, prev: int, hit: HitProfile, zap_slot: int) -> RayHit:
 	rt._ray_depth += 1
 	if rt._ray_depth == _rays.size():
@@ -58,14 +58,12 @@ func _ray_end() -> void:
 ## The one strike (rules R4 F2): the carrier `spell` with `tag` hits each of the first `found`
 ## bodies of the last `Projectiles.sweep` round `centre` that is not in `struck` yet (and adds it),
 ## where the sweep met it, as a ray (`_ray_begin`) that `_on_hit` reads: its infusions, heavy,
-## chain (`chain` jumps left, `prev` the body before), siphon, possess, relay and `on hit` go with
+## chain (`chain` jumps left, `prev` the body before), siphon, possess and `on hit` go with
 ## it, and the hit's push throws the body outward from `centre` (a whole circle strikes from
 ## `centre`, `Projectiles.sweep`). `hit` is what it hits with when not its spell's own (an echo's),
 ## else null. A swing, a slam, a dash, a teleport and a blast all strike through here. The
-## bodies are copied out first (onto `_strike_bodies`): what a hit sets off can sweep. Returns what
-## it hit with at the end (relay may have taken an element on), for a carrier that strikes again
-## to keep, as a live beam does.
-func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
+## bodies are copied out first (onto `_strike_bodies`): what a hit sets off can sweep.
+func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var first: int = _strike_bodies.size()
 	for i in found:
@@ -75,13 +73,13 @@ func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Arr
 			_strike_bodies.append(node)
 			_strike_marks.append(projectiles.sweep_points[i])
 			_strike_marks.append(projectiles.sweep_heads[i])
-	return _strike_listed(spell, tag, actor, first, centre, chain, prev, hit, way)
+	_strike_listed(spell, tag, actor, first, centre, chain, prev, hit, way)
 
 
 ## `_strike` of bodies a carrier picked itself (a Pulse's ring: those its segments reach): the
 ## first `count` of `nodes`, each struck at its `points` entry going along its `heads` entry, those
 ## not in `struck` yet (and adds them).
-func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
+func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> void:
 	var first: int = _strike_bodies.size()
 	for i in count:
 		var node: Node = nodes[i]
@@ -90,15 +88,15 @@ func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[
 			_strike_bodies.append(node)
 			_strike_marks.append(points[i])
 			_strike_marks.append(heads[i])
-	return _strike_listed(spell, tag, actor, first, centre, chain, prev, hit)
+	_strike_listed(spell, tag, actor, first, centre, chain, prev, hit)
 
 
 ## Strikes the bodies `_strike_bodies[first..]` (and their marks), then drops them: the ray every
 ## strike hits through, going `way` (ZERO: outward from `centre` to each, else along its mark's head).
-func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
+func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> void:
 	var last: int = _strike_bodies.size()
 	if last == first:
-		return hit
+		return
 	var ray: RayHit = _ray_begin(tag, Vector2.RIGHT, chain, prev, hit, -1)
 	for n in range(first, last):
 		var point: Vector2 = _strike_marks[n * 2]
@@ -108,12 +106,10 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 		else:
 			ray.dir = centre.direction_to(point) if not centre.is_equal_approx(point) else head
 		rt.projectiles.strike(actor, _strike_bodies[n], point, head, tag, spell.carrier_card_id)
-	var took: HitProfile = ray.hit
 	_ray_end()
 	_strike_bodies.resize(first)
 	_strike_marks.resize(first * 2)
 	_job_fires._cast_jumps()
-	return took
 
 
 ## The carrier `spell` with `tag` strikes every body within `reach` of `at` at once (`_strike`),
@@ -200,8 +196,7 @@ func _spill(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
 
 
 ## The shots the projectile manager's last step handed back as entering a new floor cell
-## (`Projectiles.trail_slot`, in slot order): each element of what each hits with (a relay's, an
-## infusion's) passes over the floor along its step's way, every 16 px (a fast shot crosses more than a
+## (`Projectiles.trail_slot`, in slot order): each element of what each hits with (an infusion's too) passes over the floor along its step's way, every 16 px (a fast shot crosses more than a
 ## cell a step: no gap is left along its line).
 func _trail_shots() -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
@@ -374,7 +369,7 @@ func _bounces(spell: CompiledSpell) -> int:
 
 
 ## What a blast of `spell` strikes with when its carrier hits with `hit`: the compiled `burst` copy
-## of its own hit or its echo's, else (relay took an element on, a jump's parent hit) a new one.
+## of its own hit or its echo's, else (a portal's infusion, a jump's parent hit) a new one.
 func _blast_hit(spell: CompiledSpell, hit: HitProfile) -> HitProfile:
 	if hit == spell.hit and spell.blast_hit != null:
 		return spell.blast_hit

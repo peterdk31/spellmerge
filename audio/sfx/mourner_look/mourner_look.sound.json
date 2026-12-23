@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "boss",
- "seconds": 1.15,
+ "seconds": 0.62,
  "layers": [
   {
    "name": "crack",
@@ -12,14 +12,7 @@
     "to": 8000
    },
    "last": 0.003,
-   "gain": -3
-  },
-  {
-   "name": "body",
-   "source": "sharp_tap",
-   "pitch": 300,
-   "ring": 0.06,
-   "gain": -6
+   "gain": -1
   },
   {
    "name": "voice",
@@ -27,8 +20,8 @@
    "players": 1,
    "width": 0.0,
    "vowels": "oo ah",
-   "line": "mf < A4:0.22 f > D5:0.5 pp",
-   "start": 0.1,
+   "line": "mf < A4:0.13 D5:0.2 pp",
+   "start": 0.02,
    "gain": 1,
    "send": 5
   },
@@ -36,17 +29,9 @@
    "name": "eye",
    "source": "chime",
    "pitch": 2349.3,
-   "ring": 0.4,
-   "start": 0.1,
-   "gain": -3
-  },
-  {
-   "name": "again",
-   "source": "chime",
-   "pitch": 2349.3,
-   "ring": 0.4,
-   "start": 0.45,
-   "gain": -6
+   "ring": 0.14,
+   "start": 0.13,
+   "gain": -1.5
   }
  ],
  "room": {
@@ -63,6 +48,6 @@
   ],
   "limit": 13
  },
- "gain": -7,
- "notes": "Last look's warning (0.8 s): everything stops with one click, and its voice rises a fourth, asking: it looks for you. Lament's falls; this one goes up."
+ "gain": -12,
+ "notes": "Last look's warning (0.8 s, again every 0.75 s): the bolts stop with a click, and its voice asks, two quick notes up a fourth: where are you? Lament's falls; this one goes up. Short and soft, as it comes again and again."
 }

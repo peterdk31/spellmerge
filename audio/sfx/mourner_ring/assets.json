@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_ring/mourner_ring.sound.json",
-			"recipe_hash": "sha256:22756edd2600f233b82bc95962c1eaef4942673187bc328d41210072a06aeb24",
-			"audio_hash": "sha256:66f7528b634942bb6bc51c85bb29e5b699fe88c6152ad28582fd661ef0f10d41",
+			"recipe_hash": "sha256:6dae9090b57f7bb67bb68b31eb8242816d266863901c5e58ea0e96e13d87f323",
+			"audio_hash": "sha256:b5029a74a82785fe3d418d597702a99406714e3c17cd8d3a981c605604a5f2f9",
 			"loudness": -36.0,
-			"peak": -13.3
+			"peak": -10.1
 		}
 	]
 }

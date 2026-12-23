@@ -12,7 +12,7 @@
 | **4** | **The castle gardens.** A sketch | *the Shears* |
 | **5** | **The wizard's castle.** The run ends here. A sketch | the Favourite (docs/STORY.md) |
 
-The Vaults always come first and the castle always last. Between them this is the usual order, not a promise: some worlds branch (answer 8).
+This is the usual order, not a promise: some worlds branch (answer 8). The Vaults come first in all of them, and the run ends in the castle.
 
 Every foe and boss below is a living staff, as the Old Broom is: a broom, an oar or a parasol is only what the wizard used it for.
 
@@ -30,7 +30,7 @@ Answered with the question selector.
 | 4 | How does a player get from two places to five? | **All five at once.** Every run can reach the castle from the start, and nothing is left to unlock |
 | 5 | How many rooms in each place? | **Decided after the playtest** of the two kinds of run ([chamber-runs.md](chamber-runs.md)), for both kinds. "I think we need to look at other games in the genre, and decide how many rooms there is in each biome" ("How many rooms", below) |
 | 6 | Is the way home out through the foot of the cliff, and up to the castle's front door? | **Yes** |
-| 7 | Does the last gate move to the castle? | **Yes.** This changes part of open-world decision 14 |
+| 7 | Does the last gate move to the castle? | **Yes.** This changes the end of the run that came with open-world decision 14 (its part C, "The run's end") |
 | 8 | Keep only the world layouts that hold the order (`long`, `loop`)? | **No. "Keep all layouts"** |
 
 ## The beach and jungle
@@ -194,7 +194,7 @@ A world holds two places at first today, and a third once a run has downed every
 *Proposed; the owner's answers 7 and 8 ask for it.* All four layouts stay, at today's equal weights. Today a layout joins each place onto one earlier in the list, so a `branching` or a `hub` world could hang the castle straight on the Vaults, and it would open as the Old Broom falls. Three rules stop that:
 
 1. **The castle always hangs on the gardens.** Only the other four places take the layout's shape.
-2. **Its front door is shut until every other boss is down,** not only the Shears. If the gardens were done early, the party goes back to them by the map's teleport, as to any cleared room.
+2. **Its front door is shut until every other boss is down,** not only the Shears. If the gardens were done early, the party goes back to them by the map's teleport, as to any cleared room. Until then the castle is not laid at all, as a hidden way is not today. Otherwise a wearer of Void Step could walk in across the dark, and a place once reached stays open.
 3. **It has no hidden ways.** One opens when the bosses at both its ends are down, and in the castle that is the end of the run. A `loop`'s hidden way home starts from the gardens.
 
 | Layout | The ways on | The places between the Vaults and the castle |
@@ -206,7 +206,9 @@ A world holds two places at first today, and a third once a run has downed every
 
 So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and the castle never do.
 
-**Why the gardens:** they hold the front door in the story. And a boss's hall has four doorways today, one of them the way in, so it has at most three ways on. A `hub` needs those three for the middle places, and a castle on the Vaults would need a fourth.
+**Why the gardens:** they hold the front door in the story, and the Vaults have no doorway to spare.
+
+**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word.
 
 **Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.25 for each join between it and the Vaults, and by 0.25 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
 
@@ -221,7 +223,7 @@ So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and
 - **No place may be built harder because it is late in the list.** The gardens can be the second place, and the Graveyard the fourth. Every foe's and boss's own numbers are written for a scale of 1, and the scale does the rest.
 - **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.5. That is possible today too, but three places make it worth more.
 
-**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. Today a world that does not fit is tried 16 times, and then the run does not start. If `hub` fails often, its places must get smaller, or a layout that fits takes its place.
+**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway comes sooner, with the gardens. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
 
 **In a chamber run** (the linear trial) each place is one more level in the list, in the usual order, the castle last. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 
@@ -252,7 +254,7 @@ Decided after the playtest. Until then the open world stays at 20 to 28 rooms a 
 
 - **It answers docs/STORY.md's open question,** why the way home first leads down: *the only ways out are further down.*
 - **In a branching world the cliff is full of cracks,** and one from the Vaults may come out on the beach or in the gardens. So no text names the place you came from, and each place's rest room is a cave or a gate that fits any of them.
-- **The front door is shut** until every other boss has fallen: the castle opens when it has nobody left to send.
+- **The front door is shut** (proposed above) until every other boss has fallen: the castle opens when it has nobody left to send.
 - **The light tells it too,** in the usual order: night under the ground, day on the beach, shade in the jungle, dusk in the gardens, night in the castle.
 
 ### What docs/STORY.md would say

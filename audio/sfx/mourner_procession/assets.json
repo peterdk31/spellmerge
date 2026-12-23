@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
-			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
-			"audio_hash": "sha256:5135b159e2210c380a9a9c9ac6dade15f43774f8c92ffddd79d1ea6cf7fa3750",
-			"loudness": -27.0,
-			"peak": -8.0
+			"recipe_hash": "sha256:f30c6a1efa022e8c5b609fe7f80cd25e3cdcc2855ea6bd9594b57f70b696a08f",
+			"audio_hash": "sha256:b9ef4d3ce20b8ae6a975b710d0e036d93b6e6d568d225384bda8bb61e9fe679f",
+			"loudness": -29.0,
+			"peak": -10.0
 		},
 		{
 			"path": "audio/sfx/mourner_procession/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
-			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
-			"audio_hash": "sha256:663351e166b4ccd51875a6bea3b44880644699e3ebf6b78b1cf8c415a47be409",
-			"loudness": -27.0,
-			"peak": -7.4
+			"recipe_hash": "sha256:f30c6a1efa022e8c5b609fe7f80cd25e3cdcc2855ea6bd9594b57f70b696a08f",
+			"audio_hash": "sha256:82eb84017d32d9d39ae2e8b342dd947e8df315369e986ef8a8ce1d7c121e8235",
+			"loudness": -29.0,
+			"peak": -9.4
 		},
 		{
 			"path": "audio/sfx/mourner_procession/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
-			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
-			"audio_hash": "sha256:3e027d4de2b6cb90a4ddff2cbfca7f43801507d3e2142af14f78166d6085ee84",
-			"loudness": -27.0,
-			"peak": -7.8
+			"recipe_hash": "sha256:f30c6a1efa022e8c5b609fe7f80cd25e3cdcc2855ea6bd9594b57f70b696a08f",
+			"audio_hash": "sha256:593a6e1c560160bf38e22ca4b0c67cdf055080b97c559d7dff4ccd71891e3f3e",
+			"loudness": -29.0,
+			"peak": -9.8
 		}
 	]
 }

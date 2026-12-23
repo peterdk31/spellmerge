@@ -92,7 +92,7 @@ New, each a folder of its own:
 | --- | --- | --- |
 | **Fallen Staff**, three folders: fire, frost, storm | A broken staff that rises and stands still. Each has a small pattern of its own. Fire: a slow bolt at you and one behind. Frost: a fan of three at you. Storm: a ring of eight. 20 health | `mirror · bigger · slow · fire · bolt`; `plus_two · bigger · slow · frost · bolt`; `nova · bigger · slow · lightning · bolt` |
 | **Grave Lantern** | A lantern on a crook. Drifts behind the others and mends them. Break it first | `homing · mend · bolt` |
-| **Pallbearer** | A slow heavy one carrying a slab before it, which blocks shots from its front | a Shield card kept up, and `heavy · hammer` |
+| **Pallbearer** | A slow heavy one carrying a slab before it, which blocks shots from its front, and which it puts in the ground to swing | the slab is a `FrontGuard` (gameplay/actor; a Shield card guards all round, and by charges), and `heavy · hammer` |
 
 The Fallen Staff comes first, since the boss needs it. The other two are later and optional.
 
@@ -394,7 +394,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY14** (done) | The second ghost form at 30% and Last Rites, its three patterns; attacks a circle of adds plays for the body it circles, adds of several kinds from the props they wake from, and cues for the fight's moments | GY7, GY10 to GY13, the two relics |
 | **GY15** (done) | Sound (the entrance's, the intro's, the fight's, the finale's, its music, the ambience), canon in docs/STORY.md | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
-| Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own | GY8 |
+| Later | The Grave Lantern, the Pallbearer (done), special rooms of the graveyard's own | GY8 |
 
 **What can run side by side:** first GY2, GY5, GY6, GY7, GY9, GY11 and GY13. Then GY8 after GY5, GY6 and GY7, and GY12 after GY11. Then GY10, GY14, GY15 and GY16, one after the other.
 

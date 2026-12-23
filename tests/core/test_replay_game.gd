@@ -153,6 +153,7 @@ func _check_after_other_runs(start: StringName, bots: int, scripted: int, others
 ## first, the replay and the last, keeping tick `keep`'s leaves.
 func _after_other_runs(start: StringName, bots: int, scripted: int, others: Array[StringName], keep: int) -> Array[Desync]:
 	_run.run_seed = 0x5eed
+	_next_run(RunKinds.DEFAULT)
 	_run.fresh_game = true
 	var fresh := Desync.new(keep)
 	var replay: Replay = await _run.record(start, bots, scripted, fresh)
@@ -168,13 +169,22 @@ func _after_other_runs(start: StringName, bots: int, scripted: int, others: Arra
 	return [fresh, played, late]
 
 
+## The kind of run this game starts next, in the game as it is (a hub's scripted player may have hit
+## the run switch: chamber runs CH1c).
+func _next_run(id: StringName) -> void:
+	root.get_node("Flow").set(&"run_id_to_play", id)
+
+
 ## A run of two fighter bots started by `start`, half as long, for its leftovers only (its own
-## seed: another game than the one replayed).
+## seed: another game than the one replayed; a chamber run, or a hub with one chosen, where the one
+## replayed is the world run's: neither leaves the other anything).
 func _other_run(start: StringName) -> void:
 	var seed_before: int = _run.run_seed
 	_run.run_seed = 0x0dd
 	_run.ticks = TICKS / 2
+	_next_run(&"chambers")
 	await _run.record(start, 2, 0, Desync.new())
+	_next_run(RunKinds.DEFAULT)
 	_run.ticks = TICKS
 	_run.run_seed = seed_before
 

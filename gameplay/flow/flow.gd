@@ -2659,8 +2659,10 @@ func _clear_run() -> void:
 	world_scaling.clear()
 	chamber_doors.clear()
 	joins.clear()
-	if world_joins.joins() > 0:
-		world_joins.clear()
+	# Cleared whole, told only when there were joins: a map with none (a chamber run's) has its bosses.
+	var joined: bool = world_joins.joins() > 0
+	world_joins.clear()
+	if joined:
 		world_joins.tell(null, true)
 	if pockets.pockets() > 0:
 		pockets.clear()

@@ -101,6 +101,8 @@ func begin(world: BiomeWorld) -> void:
 ## No chamber run: nothing is held, the view told its doors are gone.
 func clear() -> void:
 	clock = 0
+	at_door.fill(NONE)
+	since.fill(0)
 	revive_seen.fill(0.0)
 	room = NONE
 	_stop()

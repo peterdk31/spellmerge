@@ -320,8 +320,8 @@ func test_its_ring_fires_clear_of_its_own_body() -> void:
 	var hurt := boss.get_node(^"Hurtbox") as Hurtbox
 	var bolt := root.get_node("Registry").call("get_resource", &"spells", &"bolt") as CarrierCard
 	for degrees in range(0, 360, 5):
-		var at: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(degrees)) * ring.circle_radius + staff.body_offset
-		check(at.distance_to(hurt.offset) > hurt.radius + bolt.radius, "a bolt leaves clear of it at %d degrees" % degrees)
+		var at: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(degrees)) * ring.circle_radius + staff.hand_offset
+		check(at.distance_to(hurt.offset) > hurt.radius + 2.0 * bolt.radius, "a bolt leaves clear of it at %d degrees" % degrees)
 
 
 ## The owner, 2026-12-22: "It should have more bullet patterns", no beams here, and every one drawn.
@@ -333,6 +333,12 @@ func test_its_ring_has_three_patterns_and_no_beam() -> void:
 		check(plan.by_circle != plan.alone, "its ring's, or what it does itself with no ring")
 		if plan.by_circle:
 			check(plan.at_rest and plan.raises == 0, "at its resting place, calling up no stones")
+			if plan.beat > 0.0:
+				# Its last volley has left before the pause is over, so no two warnings run together.
+				var staff: StaffBase = _ring().staffs[plan.staffs[0]].staff
+				var step: float = plan.beat / plan.turns
+				var last: float = (ceilf(plan.seconds / step) - 1.0) * step
+				check(last + staff.wind_up < plan.seconds + plan.pause * MOURNER.phases[RITES].profile.attack_pause_least, "%s is over before the next" % staff.display_name)
 			for at: int in plan.staffs:
 				used[at] = true
 	check_equal([used.size(), _ring().staffs.size()], [3, 3], "three patterns")

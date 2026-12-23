@@ -192,15 +192,15 @@ It opens with the Winding sheet alone. After that it draws from these; the owner
 
 ### Phase 3: Last Rites
 
-Picture 09. It settles at a resting place a little higher in its hall (0.5, 0.64 of the floor) and stays there, wearing its relics but not fading away. The eight nearest broken staffs, standing or lying, slide in and circle its heart at 60 px, 12° a second, passing behind its cloak and before it. (88 px at first; "the staffs should circle the boss closer", the owner, 2026-12-23. At 50 px the staffs behind it shot into its own body and did most of the killing; from 56 px they fire clear of it.) Each keeps its own look, crook, claw or ring. The hall holds twelve; should fewer be left, the rest rise from the ground.
+Picture 09. It settles at a resting place a little higher in its hall (0.5, 0.64 of the floor) and stays there, wearing its relics but not fading away. The eight nearest broken staffs, standing or lying, slide in and circle its heart at 60 px, 12° a second, passing behind its cloak and before it. (88 px at first; "the staffs should circle the boss closer", the owner, 2026-12-23. At 50 px the staffs behind it shot into its own body and did most of the killing; measured from 56 px on, that is over.) Each keeps its own look, crook, claw or ring. The hall holds twelve; should fewer be left, the rest rise from the ground.
 
-**The ring plays three patterns,** never the same twice running, one at a time ("This is a bullet hell boss. It should have more bullet patterns", the owner, 2026-12-22). Then "Fuller patterns" (the owner, 2026-12-23): more bullets in clear, slow shapes that fill the hall, each doing less, and no harder than before. They are the general attack turns (gameplay/ai/README.md, "Attacks its circle plays"): a set opening, then drawn towards what has waited longest, with shorter pauses as it falls.
+**The ring plays three patterns,** never the same twice running, one at a time ("This is a bullet hell boss. It should have more bullet patterns", the owner, 2026-12-22). Then "Fuller patterns" (the owner, 2026-12-23): more bullets in clear, slow shapes that fill the hall, each doing less, and no harder than before. They are the general attack turns (gameplay/ai/README.md, "Attacks its circle plays"): a set opening, then drawn towards what has waited longest, with pauses of about half a second at first and a quarter at the end.
 
-| Pattern | Cards, on each ring staff | Warning | Lasts, then pause | What it is | How to dodge |
+| Pattern | Cards, on each ring staff | Warning | Lasts | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| **Procession** (opens) | `plus_three ×2 · plus_two · slow · bolt` | 0.5 s | 6.6 s, 1 s | fans of nine, every second staff and then the others 0.55 s later: broken rings, one after another, out to the walls | Stand between two fans, and walk along with the ring |
-| **Petals** | `faster_casting ×2 · slow · bolt` | 0.7 s, once | 6.5 s, 1 s | each pours one unbroken line, and the turning ring bends the eight into the petals of a flower as wide as the hall | Stand between two petals and drift round with them |
-| **Last look** | `plus_three ×3 · plus_two · second_look · reach · slow · bolt` | 0.8 s, each time | 6.4 s, 1 s | arcs of twelve, every second staff and then the others 0.75 s later; far out the bolts stop, look for you and fly on | Keep still while they stop, step aside as they turn |
+| **Procession** (opens) | `plus_three ×2 · plus_two · slow · bolt` | 0.5 s | 6.6 s | fans of nine, every second staff and then the others 0.55 s later: broken rings, one after another, out to the walls | Stand between two fans, and walk along with the ring |
+| **Petals** | `faster_casting ×2 · slow · bolt` | 0.7 s, once | 6.5 s | each pours one unbroken line, and the turning ring bends the eight into the petals of a flower as wide as the hall | Stand between two petals and drift round with them |
+| **Last look** | `plus_three ×3 · plus_two · second_look · reach · slow · bolt` | 0.8 s, each time | 6 s | arcs of twelve, every second staff and then the others 0.75 s later; far out the bolts stop, look for you and fly on | Keep still while they stop, step aside as they turn |
 
 - **The ring fires, not the boss.** In the mockup its own staffs stopped more than half the bolts it cast from the middle. While no ring stands it tolls its Knell from the middle by itself.
 - **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in every pattern, and a way in for your spells. Break them all and it is stunned for 4 s and takes half as much damage again, as after a ghost form; 4.5 s after the last one fell four more are on their way, evenly round. That goes on until it falls, so it never hangs there harmless.
@@ -286,9 +286,9 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 | Petals | 75% (73%), was 77% (70%) | 74% (72%), was 70% (57%) | 91 and 156, was 39 and 48 |
 | Last look | 81% (75%), was 76% (68%) | 73% (64%), was 77% (68%) | 97 and 158, was 62 and 84 |
 
-What keeps the ways through open is the ring's slow turn: at 20° a second the far end of a petal moves about as fast as a wizard walks. Petals of slow bolts that curl by themselves were tried and taken back: they came right round and broke the ring's own staffs. Each bolt does 2.4 (2.5 before, and 3.3 for Procession's), as whoever stands in a stream is hit many times.
+What keeps the ways through open is the ring's slow turn, 12° a second: at the 20° it had before, the far end of a petal moved about as fast as a wizard walks. Petals of slow bolts that curl by themselves were tried and taken back: they came right round and broke the ring's own staffs. Each bolt does 2.4 (2.5 before, and 3.3 for Procession's), as whoever stands in a stream is hit many times.
 
-**Bots that read the shots, with the finale:** one alone wins 0 of 16 whole fights (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and fell there. Starting it at full health, one alone wins 9 of 16 (8 of 16 before "Fuller patterns"): "Brutal" is what the owner chose for one alone (2026-12-23), so that is the number to hold. The new shapes alone made it easier (the ring turns slower and is easier to hit), so its staffs have 75 health in place of 60, the rests are shorter and the next four come 4.5 s after the last fell in place of 6. Four together win 4 of 4 whole fights, in 296 to 377 s, with 11 to 14 downs a fight.
+**Bots that read the shots, with the finale:** one alone wins 1 of 8 whole fights (4 of 16 before the finale was built). Six reached it, already hurt 34 to 79 of 100, and five of them fell there. Starting it at full health, one alone wins 8 of 16 (8 of 16 before "Fuller patterns"): "Brutal" is what the owner chose for one alone (2026-12-23), so that is the number to hold. The new shapes alone made it easier (the ring turns slower and is easier to hit), so its staffs have 75 health in place of 60, the rests are shorter and the next four come 4.5 s after the last fell in place of 6. Four together win 4 of 4 whole fights, in 316 to 387 s, with 14 or 15 downs a fight.
 
 **How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quieter in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there.
 
@@ -328,7 +328,7 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 | Health | 1,000 | 1,700 | 2,400 | 3,100 |
 | Raised at a time | 3 | 4 | 5 | 6 |
 | Holding staffs | 3 | 3 | 3 | 3 |
-| Their health | 60 | 100 | 140 | 180 |
+| Holding staffs' health | 60 | 100 | 140 | 180 |
 | A ring staff's health in Last Rites | 75 | 125 | 175 | 225 |
 
 The boss's own patterns never get denser with more players: the same gaps must hold everyone. More comes from more staffs. In the mockup four wizards broke a 60-health staff within 5 s, which is why that number grows. A holding staff is always three, so a group can split up and nobody has to wait.

@@ -877,7 +877,7 @@ by_circle = true
 [sub_resource type="Resource" id="Attack_3_looks"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(2)
-seconds = 6.4
+seconds = 6.0
 pause = 1.0
 at_rest = true
 by_circle = true

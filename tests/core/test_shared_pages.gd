@@ -93,9 +93,10 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 		standing.append_array(run_content.rooms.filter(func(room: RoomBase) -> bool: return room.biome == place))
 		var rooms: int = standing.size()
 		for foe: Resource in registry.call(&"get_all", &"enemies"):
-			if (foe as EnemyBase).biomes.has(place) or (foe as EnemyBase).biomes.is_empty():
+			if (foe as EnemyBase).biomes.has(place):
 				standing.append(foe)
-		check(standing.size() > rooms and rooms > 0, "%s: rooms and foes to look at (%d and %d)" % [place, rooms, standing.size() - rooms])
+		check(rooms > 0, "%s: rooms to look at" % place)
+		check(place == &"hub" or standing.size() > rooms, "%s: foes to look at" % place)
 		for run: RunDefinition in registry.call(&"get_all", &"runs"):
 			for rules: MapRules in run.every_rules():
 				if rules.biome != place:
@@ -106,11 +107,12 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 		for item: Resource in standing:
 			for texture: Texture2D in _small_art(item):
 				check(on_page.has(texture), "%s: %s's %s is on its page" % [place, item.resource_path, texture.resource_path])
-	# A prop is on the page of each place whose rooms place it (above), or, placed by none, on every one's
-	# or on that of the boss that leaves it.
-	for prop: Resource in registry.call(&"get_all", &"props"):
-		for texture: Texture2D in _small_art(prop):
-			check(TexturePage.is_shared(texture), "%s's %s is on a page" % [prop.resource_path, texture.resource_path])
+	# A prop, or a foe of no biome, is on the page of each place whose rooms place it (above), or, placed by
+	# none, on every one's or on that of the boss that leaves it.
+	for folder: StringName in [&"props", &"enemies"]:
+		for item: Resource in registry.call(&"get_all", folder):
+			for texture: Texture2D in _small_art(item):
+				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
 
 
 ## The textures the pages take of `item` alone.

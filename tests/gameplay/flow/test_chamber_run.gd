@@ -16,6 +16,8 @@ var run: Node
 var registry: Node
 ## By room: the loot scale its fill was told with.
 var _loot: Dictionary = {}
+## By room: how many staffs each of its elites was rolled.
+var _staffs: Dictionary = {}
 var _flags: Array[StringName] = []
 
 
@@ -28,6 +30,7 @@ func before_each() -> void:
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
 	_loot.clear()
+	_staffs.clear()
 	_flags.clear()
 	events.run_room_filled.connect(_on_filled)
 	events.unlock_gained.connect(_on_unlock)
@@ -44,8 +47,13 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_filled(room: int, _enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, _elites: Array[StringName], _staffs: Array, loot_scale: float) -> void:
+func _on_filled(room: int, _enemies: Array[StringName], _scale: float, _group: int, _refill_at: int, _stagger: float, elites: Array[StringName], staffs: Array, loot_scale: float) -> void:
 	_loot[room] = loot_scale
+	var counts := PackedInt32Array()
+	for at in elites.size():
+		if elites[at] != &"":
+			counts.append((staffs[at] as Array).size())
+	_staffs[room] = counts
 
 
 func _on_unlock(flag: StringName) -> void:
@@ -108,6 +116,18 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	for _at in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS * 4 + 60:
 		tick.run(DT)
 	check_equal(_laid(), PackedInt32Array([to]), "and soon only that")
+
+
+func test_an_elites_staffs_go_by_its_row_in_the_level() -> void:
+	if not _start():
+		return
+	var map := run.get(&"map") as ChamberMap
+	var second: int = 0
+	for room: int in _staffs:
+		for count: int in _staffs[room]:
+			check_equal(count, EliteStaffs.count_at(map.row_of(room)), "room %d, row %d of level %d" % [room, map.row_of(room), map.biome_of(room)])
+			second += map.biome_of(room)
+	check(second > 0, "the second level has elites to count")
 
 
 func test_a_chamber_run_comes_back_through_a_snapshot() -> void:

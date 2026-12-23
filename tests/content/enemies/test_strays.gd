@@ -1,10 +1,10 @@
 extends "res://tests/support/suite.gd"
 ## The strays (living staffs H5, docs/milestones/M2-living-staffs.md, "The strays"): the Cinder
 ## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter and the Tomb Cudgel are actors
-## whose art is one 32 px body; each wears the shared Face in a stray style (one eye on the Splinter and the Spitter), angry at rest, its eyes in its
+## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray style (one eye on the Splinter and the Spitter), angry at rest, its eyes in its
 ## element's colour, and the face goes furious while it winds up; each has the telegraph parts;
 ## each staff compiles from player cards and its first cast is affordable on full mana; and they
-## hop on their tips while they walk (the face goes with the body) and bob while they stand.
+## hop on their tips while they walk (the face goes with the body) and sway on them while they stand.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const FakeSpells := preload("res://tests/gameplay/player/fixtures/fake_spells.gd")
 const STRAYS: Array[EnemyBase] = [
@@ -60,7 +60,9 @@ func test_each_stray_is_one_body_with_its_telegraph_parts() -> void:
 	for data in STRAYS:
 		var body: Node = own(data.scene.instantiate()) as Node
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
-		check(sprite != null and sprite.texture != null, "%s: a body sprite" % data.id)
+		var parts: Array[BodyPart] = []
+		BodyPart.parts_of(sprite, parts)
+		check(sprite != null and (sprite.texture != null or not parts.is_empty()), "%s: a body sprite, or a body of parts" % data.id)
 		if sprite != null and sprite.texture != null:
 			check_equal(ArtDetail.size_of(sprite.texture), Vector2(FRAME, FRAME), "%s: one 32 px body (in world units; 64 art pixels at 2x)" % data.id)
 		check(body.get_node_or_null(^"Telegraph") == null, "%s: no telegraph node: its lane is Feel's (docs/milestones/cast-timing.md, T6b)" % data.id)
@@ -200,15 +202,20 @@ func test_strays_hop_while_walking_and_the_face_goes_with_them() -> void:
 		_world.run(body, 1)
 		body.velocity = Vector2(40.0, 0.0)
 		highest = maxf(highest, look.lift())
-		check_equal(face.body_offset, Vector2(0.0, -look.lift()), "the face is told the lift")
-		check_equal(sprite.offset.y / float(ArtDetail.of(sprite.texture)), -look.lift(), "the sprite hops by it (its offset in its art pixels)")
-	check(highest >= CreatureLook.HOP_HEIGHT - 0.5, "walking, it hops %d px (got %.1f)" % [int(CreatureLook.HOP_HEIGHT), highest])
+		# Its face stays on the place of its art it is drawn on, however the body leans and hops.
+		var middle: Vector2 = face.position + face.anchor + CreatureLook.FACE_MIDDLE
+		var on_art: Vector2 = (middle - Vector2(0.0, -14.0)) * float(ArtDetail.of(sprite.texture))
+		var drawn: Vector2 = sprite.transform * on_art
+		check(drawn.distance_to(middle + face.body_offset) < 0.75, "the face goes with the body (%s, %s)" % [drawn, middle + face.body_offset])
+	check(highest >= look.manner.hop - 0.5, "walking, it hops %.0f px (got %.1f)" % [look.manner.hop, highest])
 	highest = 0.0
-	for i in 32:
+	for i in 60:
 		body.velocity = Vector2.ZERO
 		look.step(AiFixture.STEP)
+		if i < 28:
+			continue
 		highest = maxf(highest, look.lift())
-	check(highest <= CreatureLook.HOP_IDLE, "standing, it only bobs (got %.1f)" % highest)
+	check(highest <= 0.01, "standing, it stays on its tip (got %.1f)" % highest)
 
 
 func test_a_stray_plays_its_carriers_staff_animation() -> void:
@@ -233,8 +240,8 @@ func test_a_stray_plays_its_carriers_staff_animation() -> void:
 	for step in 480:
 		world.run_all(1)
 		glowed = glowed or look.is_glowing(sprite)
-		# At rest the scale is its art's (a 2x body at half: ArtDetail).
-		var rest: Vector2 = ArtDetail.draw_scale(sprite.texture)
+		# With none its scale is its art's (a 2x body at half: ArtDetail) and its own motion's.
+		var rest: Vector2 = look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture)
 		stretched = stretched or sprite.scale != rest
 		highest = maxf(highest, look.lift())
 		if look.pose_dir().is_zero_approx() and (look.is_glowing(sprite) or sprite.scale != rest):
@@ -256,7 +263,7 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	var fake := FakeSpells.new()
 	body.spells = fake
 	look.step(AiFixture.STEP)
-	check(not look.is_glowing(sprite) and sprite.scale == ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch")
+	check(not look.is_glowing(sprite) and sprite.scale == look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch but its own")
 	# [aim, pose (turn, lift, push), glow, stretch], as the fake's poses read them.
 	fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3(0.0, 3.0, 0.0), 0.8, 0.5]
 	look.step(AiFixture.STEP)
@@ -266,6 +273,6 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	fake.staff_poses.erase(body.id)
 	look.step(AiFixture.STEP)
 	check(not look.is_glowing(sprite) and sprite.material == null, "the glow given back the step it ends")
-	check_equal(sprite.scale, rest, "and the stretch (back to its art's scale)")
+	check_equal(sprite.scale, look.motion().stretch_drawn(false) * rest, "and the stretch (back to its art's scale and its own motion's)")
 	body.spells = null
 	fake.free()

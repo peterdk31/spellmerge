@@ -104,7 +104,8 @@ func test_line_is_hidden_outside_the_windup() -> void:
 		fx.run(imp, 1)
 	fx.run(imp, 1)
 	check(_lane(imp) == null, "gone once the shot left")
-	check(imp.get_node("Sprite").modulate == Color.WHITE, "the sprite is white again after the shot")
+	fx.run(imp, 10)
+	check(imp.get_node("Sprite").modulate.is_equal_approx(Color.WHITE), "the sprite fades back to white after the shot")
 
 
 func test_a_staff_that_names_its_own_wind_cue_plays_it_in_place_of_the_cards() -> void:

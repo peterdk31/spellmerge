@@ -111,19 +111,40 @@ func test_a_body_of_one_sprite_leaves_none_and_a_room_clears_them() -> void:
 	# Full: the oldest pieces give way, fresh (flying, whole).
 	# Still showing (flying or lying), so the pool is full when the next body dies.
 	remnants.step(0.5)
-	var last := _body(Vector2(500.0, 50.0))
-	remnants.leave(last.get_node("Sprite") as Sprite2D, Vector2(500.0, 40.0), 50.0)
+	var last := _body(Vector2(5000.0, 50.0))
+	remnants.leave(last.get_node("Sprite") as Sprite2D, Vector2(5000.0, 40.0), 50.0)
 	last.free()
 	check_equal(remnants.count(), RemnantsScript.MOST, "still full, never more")
 	var fresh: int = 0
 	for i in remnants.count():
 		var piece: Sprite2D = remnants.piece(i)
-		if not remnants.is_lying(i) and piece.global_position.distance_to(Vector2(500.0, 46.0)) < 12.0:
+		if not remnants.is_lying(i) and piece.global_position.distance_to(Vector2(5000.0, 46.0)) < 12.0:
 			fresh += 1
 			check(piece.modulate.a == 1.0 and piece.z_index == RemnantsScript.FLY_Z and piece.visible, "a fresh piece is whole and flying")
 	check_equal(fresh, 2, "the new body's two pieces took the oldest places")
 	remnants.clear()
 	check_equal(remnants.count(), 0, "a new room clears them")
+
+
+## A body of one sprite whose look says it breaks (`CreatureLook.BREAKS`): bands of its own picture,
+## which cover it all, each from where it was drawn.
+func test_a_body_of_one_sprite_breaks_across() -> void:
+	var remnants := _remnants()
+	var plain := _body(Vector2(100.0, 100.0), false)
+	var sprite := plain.get_node("Sprite") as Sprite2D
+	remnants.leave_pieces(sprite, 3, Vector2(100.0, 92.0), 100.0)
+	check_equal(remnants.count(), 3, "three pieces")
+	var from: float = 0.0
+	for i in 3:
+		var piece: Sprite2D = remnants.piece(i)
+		check(piece.texture == sprite.texture and piece.region_enabled, "piece %d: its art" % i)
+		check(is_equal_approx(piece.region_rect.position.y, from) and piece.region_rect.size.y > 2.0 and piece.region_rect.size.x == 16.0, "piece %d: from where the last ended (%s)" % [i, piece.region_rect])
+		check(is_equal_approx(piece.global_position.y, 84.0 + from + piece.region_rect.size.y * 0.5) and is_equal_approx(piece.global_position.x, 100.0), "piece %d: where it was drawn (%s)" % [i, piece.global_position])
+		from = piece.region_rect.end.y
+	check(is_equal_approx(from, 16.0), "all of the picture")
+	remnants.clear()
+	remnants.leave_pieces(sprite, 0, Vector2(100.0, 92.0), 100.0)
+	check_equal(remnants.count(), 0, "none asked for: none")
 
 
 func test_the_pieces_are_drawn_in_the_parts_order() -> void:

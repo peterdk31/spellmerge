@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="StaffManner" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/staff_manner.gd" id="1_manner"]
+
+[resource]
+script = ExtResource("1_manner")
+sway = 2.6
+sway_rate = 0.28
+lean = 11.0
+full_speed = 40.0
+hop = 0.0
+rock = 0.0
+hop_squash = 0.0
+rear = 8.0
+crouch = 0.08
+whip = 260.0
+recoil = 50.0
+flinch = 330.0
+shove = 90.0
+spring = 90.0
+damping = 8.0

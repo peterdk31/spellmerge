@@ -1,0 +1,101 @@
+class_name StaffPart
+extends BodyPart
+## A loose part of a living staff (docs/milestones/enemy-looks.md, "Loose parts"): a `BodyPart` on a
+## spring of its own, which follows the body's `StaffMotion` late, overshoots and settles, so a prong
+## springs, an icicle swings and a twig flaps after the body has stopped. With no motion (a body with
+## no `StaffManner`) it is a plain `BodyPart`.
+##
+## - `hang`: how much it hangs plumb: the share of the body's lean it turns back against (1: straight
+##   down whatever the body does; 0: it turns with the body; below 0: it leans further than the body).
+## - `whip`: degrees it is left behind for each 100 degrees a second the body turns.
+## - `opens`: degrees it turns as the wind-up grows (jaws opening, a hook drawn back); `opens_from_aim`:
+##   that way when the body aims right, the other way when it aims left.
+## - `snap`: degrees a second it is thrown the other way as the cast leaves.
+## - `flinch`: degrees a second a hit throws it, the way the hit went.
+## - `stiffness`, `damping`: its spring.
+## - `flutter`, `flutter_rate`: degrees it stirs, so often a second, all the time (its `phase` apart).
+## - `grows_from`, `grows_to`: with `grows`, it is not there at rest: it grows out of its place between
+##   those shares of the wind-up, a little past its size, and shrinks away once the cast has left.
+##   `fades` with it: it comes by fading in at its size instead (a coat of frost).
+
+@export_group("Loose")
+@export var hang: float = 0.0
+@export var whip: float = 0.0
+@export var opens: float = 0.0
+@export var opens_from_aim: bool = false
+@export var snap: float = 0.0
+@export var flinch: float = 0.0
+@export var stiffness: float = 120.0
+@export var damping: float = 7.0
+@export var flutter: float = 0.0
+@export var flutter_rate: float = 0.6
+@export_group("Growing")
+@export var grows: bool = false
+@export var fades: bool = false
+@export_range(0.0, 1.0, 0.01) var grows_from: float = 0.0
+@export_range(0.0, 1.0, 0.01) var grows_to: float = 1.0
+@export_group("")
+
+## The most it swings from its rest (degrees).
+const MOST_SWING: float = 75.0
+## How far past its size it grows before it settles there.
+const PAST: float = 0.7
+
+var _swing: float = 0.0
+var _speed: float = 0.0
+var _time: float = -1.0
+var _casts: int = 0
+var _hits: int = 0
+
+
+## How much of it is there (0 to 1, a little past 1 as it comes): for what grows.
+func grown(charge: float) -> float:
+	if not grows:
+		return 1.0
+	var share: float = clampf((charge - grows_from) / maxf(grows_to - grows_from, 0.01), 0.0, 1.0)
+	if fades:
+		return smoothstep(0.0, 1.0, share)
+	var left: float = share - 1.0
+	return 1.0 + (PAST + 1.0) * left * left * left + PAST * left * left if share > 0.0 else 0.0
+
+
+func _more(body: BodyPose) -> void:
+	var motion: StaffMotion = body.motion
+	if motion == null:
+		return
+	var delta: float = clampf(motion.time - _time, 0.0, 0.1) if _time >= 0.0 else 0.0
+	if _time < 0.0:
+		_casts = motion.casts
+		_hits = motion.hits
+	_time = motion.time
+	if grows:
+		_show_grown(grown(motion.charge))
+		if not visible:
+			return
+	var aimed: float = signf(body.aim.x) if opens_from_aim and absf(body.aim.x) > 0.1 else 1.0
+	if motion.casts != _casts:
+		_casts = motion.casts
+		_speed -= snap * aimed * motion.cast_kick
+	if motion.hits != _hits:
+		_hits = motion.hits
+		_speed += flinch * motion.hit_way.x
+	var goal: float = -hang * motion.lean - whip * motion.lean_speed * 0.01 + opens * aimed * motion.charge
+	goal += flutter * sin((motion.time * flutter_rate - phase) * TAU)
+	while delta > 0.0:
+		var dt: float = minf(delta, StaffMotion.LONGEST)
+		_speed += ((goal - _swing) * stiffness - _speed * damping) * dt
+		_swing += _speed * dt
+		delta -= dt
+	_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
+	more_turn = snappedf(_swing * motion.awake, StaffMotion.TURN_STEP)
+
+
+func _show_grown(share: float) -> void:
+	var there: bool = share > 0.01
+	if visible != there:
+		visible = there
+	if fades:
+		if there and self_modulate.a != share:
+			self_modulate.a = share
+	else:
+		more_scale = maxf(share, 0.01)

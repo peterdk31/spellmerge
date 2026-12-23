@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3t61ugvupuik"
-path="res://.godot/imported/idle@2x.svg-59ab9207e7d06a16f5301204a2e03361.ctex"
+uid="uid://c68uetyc5djdh"
+path="res://.godot/imported/burl@2x.png-8a393fb87815262ffdc41f9ac8eed9ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/rime_crook/idle@2x.svg"
-dest_files=["res://.godot/imported/idle@2x.svg-59ab9207e7d06a16f5301204a2e03361.ctex"]
+source_file="res://content/enemies/rime_crook/burl@2x.png"
+dest_files=["res://.godot/imported/burl@2x.png-8a393fb87815262ffdc41f9ac8eed9ce.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://content/enemies/grave_lantern/flame@2x.png" id="11_flame"]
 [ext_resource type="Script" path="res://gameplay/ai/staff_flame.gd" id="12_staff_flame"]
 [ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="13_lamp"]
+[ext_resource type="Resource" path="res://content/enemies/manners/hovering.tres" id="20_manner"]
 
 [node name="GraveLantern" type="Node2D"]
 script = ExtResource("1_actor")
@@ -40,6 +41,7 @@ script = ExtResource("7_ai")
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
 hops = false
+manner = ExtResource("20_manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

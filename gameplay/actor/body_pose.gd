@@ -67,6 +67,8 @@ var wall_dir: Vector2 = Vector2.RIGHT
 
 ## How far its wind-up is (0 to 1; 0 while it winds up nothing), told by the look.
 var progress: float = 0.0
+## A living staff's whole-body motion, which its loose parts follow (`StaffPart`; null: it has none).
+var motion: StaffMotion = null
 ## The way it aims (for a body whose eyes follow it).
 var aim: Vector2 = Vector2.DOWN
 ## How dazed it is, eased (0 to 1: a full stagger meter's daze, gameplay/combat/README.md), and
@@ -134,7 +136,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		return
 	time += delta
 	aim = seen.aim
-	daze = move_toward(daze, 1.0 if _is_dazed(actor) else 0.0, DAZE_RATE * delta)
+	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
 	faded = 1.0 - seen.fade_shown()
 	wall_left = maxf(wall_left - delta, 0.0)
@@ -208,7 +210,7 @@ func _read_entrance(actor: Actor, seen: BodyView) -> void:
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).
-static func _is_dazed(actor: Actor) -> bool:
+static func is_dazed(actor: Actor) -> bool:
 	return actor.combat != null and actor.id != ActorsScript.NONE and actor.combat.view.stagger_row(actor.id).z > 0.0
 
 

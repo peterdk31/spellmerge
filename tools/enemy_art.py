@@ -13,6 +13,9 @@ one-art-pixel outline.
     tools/enemy_art.py           # writes every sprite
     tools/enemy_art.py --check   # fails when a file differs from what the rules draw
     tools/enemy_art.py ember_imp # only these (an enemy's or a boss's folder name)
+
+An enemy drawn in loose parts has a file of its own in tools/enemy_parts/ (its header says how); its
+pictures are written into its folder with a `places.json`, where each part's node stands in its scene.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import enemy_parts  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, mask, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
@@ -63,17 +67,6 @@ def ember_imp() -> list[Part]:
     ]
 
 
-def splinter() -> list[Part]:
-    """The Splinter: a split shard of wood, two prongs at its top, two snapped twigs."""
-    return [
-        rod((16.6, 17.6), (16.5, 28.0), 1.9, 1.1, material="Wood", surface="grain", seed=2),
-        rod((15.6, 18.0), (15.3, 14.4), 0.8, 0.35, material="Wood", surface="grain"),
-        rod((17.6, 18.0), (17.7, 13.4), 0.8, 0.35, material="Wood", surface="grain"),
-        rod((15.2, 21.6), (12.9, 22.7), 0.75, 0.35, material="Wood"),
-        rod((18.0, 19.0), (20.0, 19.6), 0.75, 0.35, material="Wood"),
-    ]
-
-
 def storm_fork() -> list[Part]:
     """The Storm Fork: a trident, its three tines tipped with lightning, a spike of it below."""
     parts: list[Part] = [
@@ -86,23 +79,6 @@ def storm_fork() -> list[Part]:
         parts.append(poly([(cx - w, 4.2), (cx - 0.3, top + 1.6), (cx, top), (cx + 0.4, top + 1.4), (cx + w, 4.2)], material="Arc", surface="streak", glint=True, seam=False))
     parts.append(poly([(14.4, 25.4), (18.6, 25.4), (17.2, 27.4), (16.5, 29.6), (15.8, 27.4)], material="Arc", surface="streak", glint=True))
     return parts
-
-
-def rime_crook() -> list[Part]:
-    """The Rime Crook: a shepherd's crook over a wooden block, icicles in its hook, ice bands."""
-    return [
-        box(13.4, 3.4, 18.6, 12.4, corner=1.0, material="Wood", surface="grain", seed=4),
-        box(13.4, 3.4, 25.6, 6.4, corner=1.6, material="Wood", surface="board"),
-        box(21.4, 3.4, 25.6, 10.6, corner=1.0, material="Wood", surface="grain", seed=5),
-        poly([(19.2, 6.2), (21.4, 6.2), (20.4, 8.8)], material="Ice", surface="streak", glint=True),
-        poly([(21.6, 10.2), (25.4, 10.2), (24.0, 12.2), (23.4, 13.0), (22.6, 12.0)], material="Ice", surface="streak", glint=True),
-        box(9.4, 12.4, 22.6, 20.6, corner=0.8, material="Wood", surface="board", seed=6),
-        poly([(9.4, 11.4), (23.6, 11.4), (23.2, 13.2), (22.0, 14.4), (20.8, 13.2), (9.4, 13.2)], material="Ice", surface="streak", glint=True),
-        box(13.4, 20.2, 18.6, 22.0, material="Wood", surface="grain"),
-        box(12.4, 21.6, 19.6, 23.6, corner=0.6, material="Ice", surface="streak", glint=True),
-        box(13.4, 23.4, 18.6, 26.8, corner=1.2, material="Wood", surface="grain", seed=7),
-        poly([(14.4, 26.6), (17.6, 26.6), (16.8, 28.4), (16.0, 29.4), (15.2, 28.4)], material="Ice", surface="streak", glint=True),
-    ]
 
 
 def bone_scepter() -> list[Part]:
@@ -767,18 +743,29 @@ SPRITES: dict[str, Callable[[], list[Part]]] = {
     "bone_scepter": bone_scepter,
     "crypt_mite": crypt_mite,
     "ember_imp": ember_imp,
-    "rime_crook": rime_crook,
     "shooting_dummy": shooting_dummy,
     "spitter": spitter,
-    "splinter": splinter,
     "storm_fork": storm_fork,
     "tomb_cudgel": tomb_cudgel,
     "training_dummy": training_dummy,
 }
 
 
+def places(name: str) -> str:
+    """Where the loose parts of the enemy `name` stand in its scene: `places.json`'s text."""
+    parts = enemy_parts.enemies()[name]
+    out = {}
+    for part in parts:
+        cut = enemy_parts.cut(part, parts)
+        out[part] = {"position": list(cut.position), "offset": list(cut.offset), "under": parts[part].under}
+    return json.dumps(out, indent="\t") + "\n"
+
+
 def files() -> dict[Path, Callable[[], Canvas]]:
     out: dict[Path, Callable[[], Canvas]] = {}
+    for enemy, loose in enemy_parts.enemies().items():
+        for part in loose:
+            out[ENEMIES / enemy / f"{part}@2x.png"] = lambda p=part, all_parts=loose: enemy_parts.cut(p, all_parts).picture
     for name, parts in SPRITES.items():
         out[ENEMIES / name / "idle@2x.svg"] = lambda p=parts: sr.draw(p(), 32, 32)
     out[BROOM / "handle@2x.svg"] = lambda: sr.draw(broom_handle(), 16, 40)
@@ -828,6 +815,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             path.write_bytes(data)
             print(f"wrote {path.relative_to(ROOT)}")
+    for name in enemy_parts.enemies():
+        if args.names and name not in args.names:
+            continue
+        path = ENEMIES / name / "places.json"
+        if not args.check:
+            path.write_text(places(name), encoding="utf-8")
+            print(f"wrote {path.relative_to(ROOT)}")
+        elif not path.exists() or path.read_text(encoding="utf-8") != places(name):
+            print(f"{path.relative_to(ROOT)} differs from what tools/enemy_art.py works out", file=sys.stderr)
+            status = 1
     return status
 
 

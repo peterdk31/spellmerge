@@ -107,6 +107,9 @@ var _rested: bool = false
 ## What it wears instead while it comes up out of the ground (null: it does not).
 var _cut: ShaderMaterial = null
 var _own_material: Material = null
+## What a kind of part adds to its pose this step (`_more`): degrees turned, and its size's share.
+var more_turn: float = 0.0
+var more_scale: float = 1.0
 
 
 ## Note the part as it stands now as its rest (the look calls it once, before it moves the part).
@@ -179,14 +182,20 @@ func depart() -> PartLeaving:
 	return null
 
 
+## What this kind of part adds to its pose as `body` moves now (`more_turn`, `more_scale`; `StaffPart`): none.
+func _more(_body: BodyPose) -> void:
+	pass
+
+
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
+	_more(body)
 	var loose: float = smoothstep(0.0, 1.0, body.loosened(comes))
 	var degrees: float = lean * body.drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
 	degrees += sway * loose * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
-	degrees += slump_turn * body.daze
+	degrees += slump_turn * body.daze + more_turn
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if bob != 0.0:
@@ -213,7 +222,7 @@ func show_pose(body: BodyPose) -> void:
 	# Its moves are world units; its place is in its parent's art pixels.
 	var place: Vector2 = rest_position + (at * _parent_detail).round()
 	var turn: float = rest_rotation + deg_to_rad(degrees)
-	var size: Vector2 = rest_scale * stretch
+	var size: Vector2 = rest_scale * stretch * more_scale
 	if position != place:
 		position = place
 	if rotation != turn:

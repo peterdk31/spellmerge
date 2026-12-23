@@ -17,9 +17,7 @@ const HATS: Array[Texture2D] = [
 	preload("res://content/wizard/base/wizard_hat_p4@2x.svg"),
 ]
 const IMP := preload("res://content/enemies/ember_imp/idle@2x.svg")
-const SPLINTER := preload("res://content/enemies/splinter/idle@2x.svg")
 const FORK := preload("res://content/enemies/storm_fork/idle@2x.svg")
-const CROOK := preload("res://content/enemies/rime_crook/idle@2x.svg")
 const SCEPTER := preload("res://content/enemies/bone_scepter/idle@2x.svg")
 const WALL_TOP := preload("res://art/tilesets/crypt/wall_top@2x.svg")
 const PILLAR := preload("res://art/tilesets/crypt/pillar@2x.svg")
@@ -56,10 +54,8 @@ func take() -> void:
 	for texture: Texture2D in [WALL, WALL_TOP, PILLAR_TOP, PILLAR, DOOR, TORCH, RUBBLE, SKULL, DASH]:
 		_frame(texture, 0, x, 200.0)
 		x += FRAME * SCALE
-	# Row 4: the other strays (the face carries their mood), then the torch flame and glow frames.
-	_frame(SPLINTER, 0, 32.0, 266.0)
+	# Row 4: other strays (those in loose parts are in shot_enemy_looks), then the torch flame and glow frames.
 	_frame(FORK, 0, 32.0 + FRAME * SCALE, 266.0)
-	_frame(CROOK, 0, 32.0 + FRAME * SCALE * 2.0, 266.0)
 	_frame(SCEPTER, 0, 32.0 + FRAME * SCALE * 3.0, 266.0)
 	x = 32.0 + FRAME * SCALE * 4.0
 	_strip(TORCH_FLAME, x, 266.0)

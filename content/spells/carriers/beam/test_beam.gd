@@ -111,3 +111,12 @@ func test_it_hands_its_look_every_infusion_on_it_in_slot_order() -> void:
 	check_equal(int(roundf(looks[0].a * 255.0)), frost.look_layer, "with its look kind")
 	check_equal(Color(looks[1].r, looks[1].g, looks[1].b), fire.tint, "then the next")
 	check_equal(int(roundf(looks[1].a * 255.0)), fire.look_layer, "with its look kind")
+
+
+func test_its_description_promises_the_first_foe_only() -> void:
+	# It promised "everything on its line", but a bare beam stops at the first body it meets.
+	var first := _target(Vector2(60.0, 0.0))
+	_target(Vector2(120.0, 0.0))
+	_cast_carrier(&"beam", 0, Vector2.ZERO)
+	check_equal(_hit_targets(), [first] as Array, "a bare beam hits the first in line")
+	check(_card(&"beam").description.contains("first foe"), "and its description says so: %s" % _card(&"beam").description)

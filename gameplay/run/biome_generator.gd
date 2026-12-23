@@ -679,14 +679,14 @@ static func _start_alone(definition: RunDefinition, rules: MapRules, content: Ru
 ## Step 6: each room its scale (its depth, the run's players) and its enemies, as its kind fills.
 static func _fill(map: BiomeMap, definition: RunDefinition, rules: MapRules, content: RunContent, players: int, dice: MapDice) -> void:
 	for room in map.rooms():
-		var filled: Array = _fill_one(map, room, definition, rules, content, players, dice)
+		var filled: Array = room_fill(map, room, definition, rules, content, players, dice)
 		map.fill_room(room, filled[0], filled[1], filled[2], filled[3])
 
 
 ## Room `room`'s fill as step 6 rolls it: [its scale, its enemies, their elite cards, its depth's
 ## level: its scale with one player, which an enemy's aim sharpens by (`AimTuning`; the owner,
 ## 2026-11-19: depth only, never the players)].
-static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules: MapRules, content: RunContent, players: int, dice: MapDice) -> Array:
+static func room_fill(map: BiomeMap, room: int, definition: RunDefinition, rules: MapRules, content: RunContent, players: int, dice: MapDice) -> Array:
 	var depth: int = map.depths[room]
 	var scale: float = definition.biome_room_scale(rules, depth, players)
 	var enemies: Array[StringName] = []

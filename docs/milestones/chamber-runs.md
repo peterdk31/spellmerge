@@ -81,7 +81,7 @@ A chamber level's length is set from CH0's numbers: about as many fights as a wo
   - (a) rooms at that spacing, the cost measured;
   - (b) rooms sharing a few places, a chamber map's rooms laid by being the party's or the next rather than by distance.
 
-  The spike picks by the numbers.
+  The spike picks by the numbers. **Picked (CH1a, 2026-12-23): (a)**, rooms 2144 px apart: a run starts as fast as the world run's (about 3 s) with no rule of its own for what is laid, for about 130 MB more memory than the two-biome world; the numbers and the way to (b), should memory matter, are in gameplay/run/README.md, "The chamber map".
 - **A room's template** hosts its kind and has a socket for its entrance and one for each door (a free socket stays lip). The generator picks among the templates with enough sockets; a template stands once a level before any repeat (open-world decision 11's rule, as the biome generator keeps it). The crypt's templates have enough: the special rooms' four sockets each (the start room, which also hosts `rest`, among them), the boss's hall three, the fight arenas two to four (an arena of two stands only for a room of one door).
 - **Who makes it:** `ChamberGenerator.generate(definition, content, shapes, sim, players)` (gameplay/run, beside `BiomeGenerator`), a pure function. Its rolls are under its own purposes (`chamber_map`, keyed by level, row and room), and it has `rule_problems` of its own.
 - **The run's data:** `RunDefinition.chambers: Array[ChamberRules]` (`core/base/`), one a level. Each `ChamberRules` names its level's `MapRules` (the biome, room budget, spawning, the kind table, elites) and adds the rows a level and the doors a room (2 to 3). A run with `chambers` set is a chamber run. These change with it:

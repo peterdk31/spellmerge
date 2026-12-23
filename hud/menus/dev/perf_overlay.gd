@@ -21,6 +21,10 @@ extends CanvasLayer
 ##   (`DevView.parts()`: Feel's light pass, the half-size light, shadows, dark, motes, mist, the whole spectacle, cover, ground, floor bakes, particles,
 ##   world marks, then the HUD's panels), Backspace switches every one back on. A key it takes is
 ##   taken from the game (`set_input_as_handled`): 1 to 4 are the quick slots in play.
+## - **The report** (the owner, 2026-12-23), while it is shown: F6 measures for half a minute (the
+##   picture as it is, then without each part in turn: `perf_sweep.gd`), F7 copies everything as text
+##   (`perf_report.gd`): what the game runs on, where the last frames' time went (`frame_split.gd`) and
+##   what the measure found. It goes to the clipboard and nowhere else.
 ##
 ## View only: nothing it switches is the simulation's (core/display/dev_view.gd), and it reads the
 ## engine's monitors and a clock of its own.
@@ -29,7 +33,12 @@ extends CanvasLayer
 const GROUP: StringName = &"perf_overlay"
 const TOGGLE_KEY: Key = KEY_F3
 const BETWEEN_KEY: Key = KEY_F4
+const MEASURE_KEY: Key = KEY_F6
+const COPY_KEY: Key = KEY_F7
 const FrameGraph := preload("res://hud/menus/dev/frame_graph.gd")
+const FrameSplit := preload("res://hud/menus/dev/frame_split.gd")
+const PerfSweep := preload("res://hud/menus/dev/perf_sweep.gd")
+const PerfReport := preload("res://hud/menus/dev/perf_report.gd")
 const ALL_ON_KEY: Key = KEY_BACKSPACE
 ## The parts' keys in order, and the keypad's alike.
 const PART_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL, KEY_BRACKETRIGHT]
@@ -52,6 +61,10 @@ var shown: bool = false
 ## The last readout's numbers (for tests): fps, frame_ms, worst_ms, process_ms, render_cpu_ms,
 ## gpu_ms, draw_calls, primitives, canvas_items, nodes, video_mb, and each measure's ms by id.
 var readout: Dictionary = {}
+## The settings the report reads (the game's own file; tests hand theirs).
+var settings: SettingsFile = null
+## Where the text goes as it is copied (tests hand their own).
+var copy_to: Callable = DisplayServer.clipboard_set
 
 var _root: Control = null
 var _shade: ColorRect = null
@@ -77,6 +90,13 @@ var _measure_base: Dictionary[StringName, int] = {}
 var _timing: bool = false
 ## The readout's lines of numbers (kept as the switches' lines are written again).
 var _numbers_text: String = ""
+## Where the last frames' time went, and the measure under way or done (null: none yet).
+var _split: FrameSplit = FrameSplit.new()
+var _sweep: PerfSweep = null
+## The report's split lines as the measure began to switch parts off (the picture as it is).
+var _whole_lines: PackedStringArray = PackedStringArray()
+## The report's line: what its keys do, or what was just done.
+var _report_note: String = ""
 
 
 func _ready() -> void:
@@ -113,6 +133,7 @@ func _exit_tree() -> void:
 	if view != null and view.part_changed.is_connected(_on_part_changed):
 		view.part_changed.disconnect(_on_part_changed)
 	_time_render(false)
+	_feed_split(false)
 	if shown and view != null:
 		view.stop_measures()
 
@@ -135,6 +156,15 @@ func press(keycode: Key) -> bool:
 		return true
 	if not shown:
 		return false
+	if keycode == MEASURE_KEY:
+		measure()
+		return true
+	if keycode == COPY_KEY:
+		copy_report()
+		return true
+	if is_measuring():
+		# The parts are the measure's until it is done.
+		return PART_KEYS.has(keycode) or PAD_KEYS.has(keycode) or keycode == ALL_ON_KEY
 	if keycode == ALL_ON_KEY:
 		view.all_on()
 		return true
@@ -156,7 +186,97 @@ func set_shown(on: bool) -> void:
 	if on == shown:
 		return
 	shown = on
+	if not on and is_measuring():
+		_sweep = null
+		view.all_on()
 	_apply_shown()
+
+
+func is_measuring() -> bool:
+	return _sweep != null and not _sweep.is_done()
+
+
+## Measure the picture whole and without each part in turn (F6; shown first when it is not).
+func measure() -> void:
+	set_shown(true)
+	if is_measuring():
+		return
+	view.all_on()
+	_whole_lines = PackedStringArray()
+	_sweep = PerfSweep.new(view.parts(), _split)
+	_write()
+
+
+## The report as text: the machine, where the frames went, the readout's counts, and the measure's
+## parts once it is done.
+func report_text() -> String:
+	if settings == null:
+		settings = SettingsFile.new()
+	var lines := PackedStringArray(["SPELLMERGE PERFORMANCE REPORT"])
+	lines.append_array(PerfReport.machine_lines(get_tree(), settings))
+	var measured: bool = _sweep != null and _sweep.is_done()
+	lines.append_array(_whole_lines if measured else PerfReport.split_lines(_split))
+	lines.append(_numbers_text)
+	if measured:
+		lines.append_array(PerfReport.sweep_lines(_sweep, view))
+	return "\n".join(lines)
+
+
+## Copy the report (F7). False while a measure runs: there is nothing whole to copy yet.
+func copy_report() -> bool:
+	if is_measuring():
+		return false
+	copy_to.call(report_text())
+	_report_note = "copied: paste it anywhere (F7 copies again)"
+	_write()
+	return true
+
+
+## A measure's stage on: its part switched off, the one before back on.
+func _step_measure(delta: float) -> void:
+	if not is_measuring() or not _sweep.step(delta):
+		return
+	if _whole_lines.is_empty():
+		_whole_lines = PerfReport.split_lines(_split)
+	view.all_on()
+	if _sweep.off() != &"":
+		view.set_on(_sweep.off(), false)
+	if _sweep.is_done():
+		_report_note = "measured: F7 copies the report as text"
+	_write()
+
+
+## The engine's signals that say where a frame is fed to the split while shown.
+func _feed_split(on: bool) -> void:
+	if not is_inside_tree() or on == get_tree().process_frame.is_connected(_on_scripts_begin):
+		return
+	if on:
+		_split.clear()
+		get_tree().physics_frame.connect(_on_ticks_begin)
+		get_tree().process_frame.connect(_on_scripts_begin)
+		RenderingServer.frame_pre_draw.connect(_on_draw_begin)
+		RenderingServer.frame_post_draw.connect(_on_draw_end)
+	else:
+		get_tree().physics_frame.disconnect(_on_ticks_begin)
+		get_tree().process_frame.disconnect(_on_scripts_begin)
+		RenderingServer.frame_pre_draw.disconnect(_on_draw_begin)
+		RenderingServer.frame_post_draw.disconnect(_on_draw_end)
+
+
+func _on_ticks_begin() -> void:
+	_split.ticks_begin(Time.get_ticks_usec())
+
+
+func _on_scripts_begin() -> void:
+	_split.scripts_begin(Time.get_ticks_usec())
+
+
+func _on_draw_begin() -> void:
+	_split.draw_begin(Time.get_ticks_usec())
+
+
+func _on_draw_end() -> void:
+	_split.draw_end(Time.get_ticks_usec())
 
 
 func _apply_shown() -> void:
@@ -167,12 +287,14 @@ func _apply_shown() -> void:
 	if _graph != null:
 		_graph.clear()
 	_time_render(shown)
+	_feed_split(shown)
 	if not shown:
 		view.stop_measures()
 	else:
 		view.start_measures(Time.get_ticks_usec)
 		_begin_window()
 		_numbers_text = "PERFORMANCE (F3)\nmeasuring..."
+		_report_note = ""
 		_write()
 
 
@@ -192,6 +314,7 @@ func _process(_delta: float) -> void:
 	_seconds += frame_ms / 1000.0
 	_frame_sum += frame_ms
 	_frame_worst = maxf(_frame_worst, frame_ms)
+	_step_measure(frame_ms / 1000.0)
 	_process_sum += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	var rid: RID = get_viewport().get_viewport_rid()
 	_cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(rid)
@@ -258,6 +381,12 @@ func _write() -> void:
 	for at in mini(parts.size(), KEY_WORDS.size()):
 		lines.append("%s  %s  %s" % [KEY_WORDS[at], "on " if view.is_on(parts[at]) else "OFF", view.part_label(parts[at])])
 	lines.append("Backspace  all on")
+	if is_measuring():
+		lines.append("measuring each part: %d s left, stand still" % ceili(_sweep.left()))
+	elif _report_note != "":
+		lines.append(_report_note)
+	else:
+		lines.append("F6  measure (half a minute)   F7  copy a report as text")
 	if _graph != null:
 		_graph.caption = "F4  %s  bodies drawn between ticks" % ("on " if DrawnPlaces.between else "OFF")
 	_label.text = "\n".join(lines)

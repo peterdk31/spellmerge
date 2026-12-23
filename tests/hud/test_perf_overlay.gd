@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## its readout has every number it shows.
 
 const PerfOverlay := preload("res://hud/menus/dev/perf_overlay.gd")
+const FrameSplit := preload("res://hud/menus/dev/frame_split.gd")
 
 
 func _overlay(view: DevView) -> PerfOverlay:
@@ -98,3 +99,67 @@ func test_f4_switches_bodies_drawn_between_ticks_while_shown() -> void:
 	check(caption.contains("F4  OFF  bodies drawn between ticks"), "the graph's caption says so: %s" % caption)
 	check(overlay.press(KEY_F4), "F4 again")
 	check(DrawnPlaces.between, "between ticks again")
+
+
+func test_a_frame_is_split_into_ticks_scripts_drawing_and_waiting() -> void:
+	var split := FrameSplit.new()
+	# A frame seen from its middle is not counted; then three whole ones, the last still open.
+	split.draw_end(500)
+	for at in 4:
+		var began: int = 1000 + at * 20000
+		if at != 1:
+			# The second frame runs no tick: it begins with its scripts.
+			split.ticks_begin(began)
+			split.ticks_begin(began + 1000)
+		split.scripts_begin(began + (0 if at == 1 else 2000))
+		split.draw_begin(began + 7000)
+		split.draw_end(began + 10000)
+	check_equal(split.held, 3, "three whole frames")
+	check_equal(Array(split.sorted(&"frame")), [20.0, 20.0, 20.0], "each 20 ms long")
+	check_equal(Array(split.sorted(&"ticks")), [0.0, 2.0, 2.0], "one without a tick")
+	check_equal(Array(split.sorted(&"scripts")), [5.0, 5.0, 7.0], "the scripts to the drawing")
+	check_equal(Array(split.sorted(&"drawing")), [3.0, 3.0, 3.0], "the drawing")
+	check_equal(Array(split.sorted(&"waiting")), [10.0, 10.0, 10.0], "and the rest waits")
+	check_equal(Array(split.spread()), [0, 0, 3, 0, 0, 0], "each under 26 ms")
+	check_equal(split.hitches(), 0, "none a hitch")
+
+
+func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
+	var view := _view()
+	var overlay := _overlay(view)
+	var copied: Array[String] = []
+	overlay.copy_to = func(text: String) -> void: copied.append(text)
+	overlay.settings = SettingsFile.new("user://test_perf_report.cfg")
+	check(not overlay.press(KEY_F6), "F6 is the game's while hidden")
+	overlay.set_shown(true)
+	check(overlay.press(KEY_F6), "F6 measures")
+	var seen: Array[StringName] = []
+	for i in 400:
+		overlay.call(&"_step_measure", 0.05)
+		for id in view.parts_off():
+			if not seen.has(id):
+				seen.append(id)
+		check(view.parts_off().size() <= 1, "one part off at a time")
+		if i == 100:
+			check(overlay.is_measuring(), "measuring still")
+			check(not overlay.copy_report(), "nothing to copy yet")
+	check(not overlay.is_measuring(), "done")
+	check_equal(seen, view.parts(), "each part was off in turn")
+	check(view.parts_off().is_empty(), "every part on again")
+	check(overlay.press(KEY_F7), "F7 copies")
+	check_equal(copied.size(), 1, "once")
+	for word: String in ["GPU: ", "Window: ", "Threads ", "native module ", "main thread busy", "waiting (GPU, display)", "Frames by length", "Light", "(everything on, again)"]:
+		check(copied[0].contains(word), "the report says %s" % word)
+
+
+func test_hiding_the_overlay_ends_a_measure() -> void:
+	var view := _view()
+	var overlay := _overlay(view)
+	overlay.measure()
+	check(overlay.shown, "measuring shows it")
+	for i in 120:
+		overlay.call(&"_step_measure", 0.05)
+	check(not view.parts_off().is_empty(), "a part is off")
+	overlay.set_shown(false)
+	check(view.parts_off().is_empty(), "every part back on")
+	check(not overlay.is_measuring(), "and no measure under way")

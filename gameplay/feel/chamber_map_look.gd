@@ -6,8 +6,9 @@ extends RefCounted
 ## over it **the way the party came**: a line a level, a chamber's symbol each in its shadow, the last
 ## one, the party's, in full light and framed.
 ##
-## It holds nothing of its own but which room it shows and the way there; the doors are read as the
-## world draws them (`chamber_door_looks.gd`), so they light on an open map as they light in the room.
+## Its room's doors are the world's as drawn (`chamber_door_looks.gd`), so they light on an open map as
+## they light in the room. It keeps hold of them (`follow`): the party moving on forgets the world's at
+## once, and a map still shutting on the old room goes on showing that room's.
 
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const DoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
@@ -40,6 +41,10 @@ var _shades: Array[PackedColorArray] = []
 var _cells: Array[Vector2i] = []
 var _lines: int = 0
 var _across: int = 0
+## The shown room's doors (`follow`).
+var _doors: Array[DoorLooksScript.Door] = []
+## Scratch: a door's symbol's shades as drawn.
+var _drawn: PackedColorArray = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
 var _stone: PackedColorArray = Palette.shades_of(&"stone")
 
 
@@ -59,6 +64,7 @@ func show_way(entered: PackedInt32Array, pieces: RoomHearingScript) -> void:
 	_symbols.clear()
 	_shades.clear()
 	_cells.clear()
+	_doors.clear()
 	_across = 0
 	room = entered[entered.size() - 1] if not entered.is_empty() else 0
 	var at := Vector2i.ZERO
@@ -76,6 +82,19 @@ func show_way(entered: PackedInt32Array, pieces: RoomHearingScript) -> void:
 
 func forget() -> void:
 	room = NONE
+	_doors.clear()
+
+
+## The doors told now (`now`) are drawn from here on, if they are those of the shown room, which stands at
+## `rect`; while there are none, or another room's, the ones it has stay.
+func follow(now: Array[DoorLooksScript.Door], rect: Rect2) -> void:
+	if not now.is_empty() and now != _doors and rect.has_point(now[0].area.get_center()):
+		_doors.assign(now)
+
+
+## The doors drawn (for tests).
+func doors() -> Array[DoorLooksScript.Door]:
+	return _doors
 
 
 ## The part of the world the map covers, for the room's rectangle `rect` at `cell` world pixels a map
@@ -105,7 +124,7 @@ static func door_point(door: DoorLooksScript.Door, cell: float) -> Vector2:
 
 ## Draw the way and the doors on `canvas`: the map's corner (world point `corner`) at `origin`, `wide`
 ## map pixels across, at `scale`, `cell` world pixels a map pixel.
-func draw(canvas: CanvasItem, doors: DoorLooksScript, origin: Vector2, corner: Vector2, wide: int, scale: int, cell: float) -> void:
+func draw(canvas: CanvasItem, origin: Vector2, corner: Vector2, wide: int, scale: int, cell: float) -> void:
 	var half := Vector2.ONE * float(SIDE * scale / 2)
 	for n in _cells.size():
 		var line: int = _cells[n].y
@@ -123,14 +142,14 @@ func draw(canvas: CanvasItem, doors: DoorLooksScript, origin: Vector2, corner: V
 			canvas.draw_rect(frame, _stone[2])
 			canvas.draw_rect(frame.grow(-1.0), Palette.OUTLINE)
 		KindSymbolScript.draw(canvas, _symbols[n], _shades[n], at, SIDE, scale)
-	if doors == null:
-		return
-	for door: DoorLooksScript.Door in doors.all():
+	for door: DoorLooksScript.Door in _doors:
 		var middle: Vector2 = origin + ((door_point(door, cell) - corner) / cell).floor() * scale
 		# The way out to it, from the lip.
 		var wall: Vector2 = middle - door.way * (DOOR_OUT - 1.0) * scale
 		var near: Vector2 = middle - door.way * (float(SIDE) * 0.5 + 0.5) * scale
 		var across := Vector2(absf(door.way.y), absf(door.way.x)) * scale
 		canvas.draw_rect(Rect2(wall.min(near) - across, (wall - near).abs() + across * 2.0), _stone[0].lerp(door.shades[1], door.light))
-		var shades := PackedColorArray([door.shades[0], door.shades[0].lerp(door.shades[1], door.light), door.shades[1].lerp(door.shades[2], door.light)])
-		KindSymbolScript.draw(canvas, door.symbol, shades, middle - half, SIDE, scale)
+		_drawn[0] = door.shades[0]
+		_drawn[1] = door.shades[0].lerp(door.shades[1], door.light)
+		_drawn[2] = door.shades[1].lerp(door.shades[2], door.light)
+		KindSymbolScript.draw(canvas, door.symbol, _drawn, middle - half, SIDE, scale)

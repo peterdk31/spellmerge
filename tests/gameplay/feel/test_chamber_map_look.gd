@@ -92,6 +92,13 @@ func test_an_open_map_shuts_before_it_shows_the_next_room() -> void:
 	_input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
 	_step(60)
 	check_equal(_map.stage_of(0), PartyMapViewScript.OPEN_STAGES, "open")
+	check_equal(_map.chambers().doors().size(), 2, "with its doors")
+	# Regression (review): the move forgets the world's doors, and an open map's all went in one frame.
+	EventBus.of(_feel).chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", false, 0)
+	await process_frame
+	check_equal((_feel.call(&"chamber_doors") as DoorLooksScript).doors(), 0, "the world's doors are forgotten")
+	_step()
+	check_equal(_map.chambers().doors().size(), 2, "the open map keeps its room's as the world's go")
 	_enter(PackedInt32Array([0, 1]))
 	var jumped: bool = false
 	var opened: bool = false
@@ -125,3 +132,15 @@ func test_the_doors_symbols_lie_round_the_room() -> void:
 		var at: Vector2 = _map.chambers().door_point(door, PartyMapViewScript.MAP_CELL)
 		check((at - door.area.get_center()).dot(door.way) > door.area.size.dot(door.way.abs()) * 0.5, "out past the lip")
 		check(area.encloses(Rect2(at, Vector2.ZERO).grow(RoomKind.SYMBOL_SIDE * 0.5 * PartyMapViewScript.MAP_CELL)), "whole on the map: %s in %s, the room %s" % [at, area, room])
+
+
+## Feel itself runs them: the start room's doors, lit from the first, have their signs, and their sounds a
+## player.
+func test_feel_steps_the_signs_and_plays_the_sounds() -> void:
+	_start_chambers()
+	for _frame in 30:
+		await process_frame
+	var looks := _feel.call(&"chamber_doors") as DoorLooksScript
+	check_equal(looks.light_of(looks.all()[0].number), 1.0, "a door lit")
+	check_equal(int((_feel.call(&"chamber_signs") as Node).call(&"signs")), 2, "a sign a door")
+	check_equal(looks.sound, Callable(_feel, &"_play"), "Feel plays their sounds")

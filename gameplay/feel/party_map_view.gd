@@ -576,13 +576,21 @@ func chambers() -> ChamberMapLookScript:
 ## A chamber run's map on the room the party is in: at once with every map shut, else as soon as those
 ## open have shut (they open again on it).
 func _follow_chambers() -> void:
-	var entered: PackedInt32Array = _chambers_entered()
-	if entered[entered.size() - 1] == _chambers.room:
-		return
-	if _any_open():
-		_reopen.fill(1)
-	else:
-		_show_chamber(entered)
+	if _chamber_now() != _chambers.room:
+		if _any_open():
+			_reopen.fill(1)
+		else:
+			_show_chamber(_chambers_entered())
+	if chamber_doors != null:
+		_chambers.follow(chamber_doors.all(), _rects[_chambers.room])
+
+
+## The room the party is in: the last it entered (its first before any is told).
+func _chamber_now() -> int:
+	for room in range(_rects.size() - 1, 0, -1):
+		if _level(room) >= ENTERED:
+			return room
+	return 0
 
 
 func _show_chamber(entered: PackedInt32Array) -> void:
@@ -1091,7 +1099,7 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 		if _seal_rows[place] > 0:
 			_draw_seal(canvas, origin, scale, place)
 	if in_chambers():
-		_chambers.draw(canvas, chamber_doors, origin, _area.position, ceili(_area.size.x / MAP_CELL), scale, MAP_CELL)
+		_chambers.draw(canvas, origin, _area.position, ceili(_area.size.x / MAP_CELL), scale, MAP_CELL)
 	_draw_loot(canvas, seat, origin, scale)
 	_draw_pick(canvas, seat, origin, scale)
 	for wizard in ActorsScript.SEATS:

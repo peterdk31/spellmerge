@@ -133,31 +133,33 @@ func hold() -> float:
 	return _hold
 
 
-## What the signs and the Y map draw: the doors, door `number` (null: none such), whether nobody has seen its place
-## yet, seat `seat`'s hat's shades and a held count's.
+func lamp_of(door: int, seat: int) -> float:
+	var found: Door = _door(door)
+	return found.lamps[seat] if found != null else -1.0
+
+
+## What the signs and the Y map draw: the doors as drawn.
 func all() -> Array[Door]:
 	return _doors
 
 
+## Door `number` (null: none such).
 func find_door(number: int) -> Door:
 	return _door(number)
 
 
+## True while nobody has seen its place yet.
 func is_unseen(shown: Door) -> bool:
 	return unseen != null and unseen.hides(shown.area.get_center())
 
 
+## Seat `seat`'s hat's shades, and the shade a held count is drawn in.
 func hat_of(seat: int) -> PackedColorArray:
 	return _hats[seat]
 
 
 func held_shade() -> Color:
 	return _held_shades[2]
-
-
-func lamp_of(door: int, seat: int) -> float:
-	var found: Door = _door(door)
-	return found.lamps[seat] if found != null else -1.0
 
 
 ## Every change `delta` seconds on toward what was told. True while something still moved.

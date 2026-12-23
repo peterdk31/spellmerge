@@ -14,7 +14,8 @@ extends CanvasLayer
 ## **Smooth** (docs/STYLE.md): what a sign looks like is its door's look (`chamber_door_looks.gd` runs
 ## every change over frames); a board rises from its foot as its door lights, and folds back down as its
 ## view darkens for the move. It is moved out of its doorway by an offset that eases (EASE), so it
-## follows the picture at once and never jumps.
+## follows the picture at once and never jumps. As the screen splits, a new view's sign starts where the
+## door's nearest one stands; as it merges, the sign of the view that went folds down where it is.
 ##
 ## A canvas layer of its own (LAYER), over the world and a view's fade and under the held map, the HUD
 ## and its menus, in layout pixels (core/display/picture_grid.gd): the same size whatever a view's
@@ -53,9 +54,13 @@ const UNDER: float = 3.0
 const DIMMED: float = 0.35
 ## How fast a sign goes over to its place (the share of the way left a second).
 const EASE: float = 10.0
+## How long the sign of a view that went takes to fold down, in seconds.
+const FOLD_SECONDS: float = 0.25
 ## A held count's dash and the gap that opens after it.
 const DASH: float = 7.0
 const DASH_GAP: float = 3.0
+## The ways round the rim from its upper left, by side.
+const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
 
 ## The doors as drawn (Feel's `chamber_door_looks.gd`).
 var looks: DoorLooksScript = null
@@ -65,13 +70,18 @@ var looks: DoorLooksScript = null
 var _at: Dictionary[int, Vector2] = {}
 var _doorway: Dictionary[int, Vector2] = {}
 var _up: Dictionary[int, float] = {}
-## Signs wanted this frame, in the order drawn; and what this view's next sign keeps clear of.
+## The signs of this frame and of the last, the first `_count` and `_last_count` of each (the rest is room
+## kept, so no frame allocates); a view's that went come last.
 var _shown: PackedInt32Array = PackedInt32Array()
+var _count: int = 0
+var _last: PackedInt32Array = PackedInt32Array()
+var _last_count: int = 0
+## What this view's next sign keeps clear of: the first `_taken_count` (the rest have no area).
 var _taken: Array[Rect2] = []
-## Scratch: a symbol's shades as drawn.
+var _taken_count: int = 0
+## Scratch: a tip's corners, and a symbol's shades as drawn.
+var _tip: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _shades: PackedColorArray = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
-
-
 var _canvas: Node2D = Node2D.new()
 
 
@@ -90,27 +100,29 @@ func _ready() -> void:
 ## pixels), clear of `panels` (the HUD's, in the picture's; null: none).
 ## `darkness`: how dark each seat's view is (a move's fade).
 func step(delta: float, views: ScreenViewsScript, panels: SeatPanels, darkness: PackedFloat32Array) -> void:
-	var had: bool = not _shown.is_empty()
-	_shown.resize(0)
+	var kept: PackedInt32Array = _last
+	_last = _shown
+	_last_count = _count
+	_shown = kept
+	_count = 0
 	if looks != null and looks.doors() > 0:
 		for view in views.count:
 			_place_view(view, delta, views, panels, _light_of(views.seats[view], views.count == 1, darkness))
-	if had and _shown.is_empty():
-		_at.clear()
-		_doorway.clear()
-		_up.clear()
-	if had or not _shown.is_empty():
+	for n in _last_count:
+		if not _is_shown(_last[n]):
+			_leave(_last[n], delta, views)
+	if _last_count > 0 or _count > 0:
 		_canvas.queue_redraw()
 
 
 ## How many signs are drawn, whether view `view_id` draws door `door`'s, and where that one stands and
 ## its box (layout pixels; for tests).
 func signs() -> int:
-	return _shown.size()
+	return _count
 
 
 func has_sign(door: int, view_id: int = 0) -> bool:
-	return _shown.has(_key(door, view_id))
+	return _is_shown(_key(door, view_id))
 
 
 func place_of(door: int, view_id: int = 0) -> Vector2:
@@ -125,6 +137,62 @@ static func _key(door: int, view_id: int) -> int:
 	return (door << 4) | (view_id & 15)
 
 
+func _is_shown(key: int) -> bool:
+	var n: int = _shown.find(key)
+	return n >= 0 and n < _count
+
+
+func _show(key: int) -> void:
+	if _count < _shown.size():
+		_shown[_count] = key
+	else:
+		_shown.append(key)
+	_count += 1
+
+
+func _take(box: Rect2) -> void:
+	if _taken_count < _taken.size():
+		_taken[_taken_count] = box
+	else:
+		_taken.append(box)
+	_taken_count += 1
+
+
+## Sign `key`, drawn last frame and not placed this one: folded down where it stands when only its view
+## went (the screen merged or split anew), else gone with its door.
+func _leave(key: int, delta: float, views: ScreenViewsScript) -> void:
+	var door: DoorLooksScript.Door = looks.find_door(key >> 4) if looks != null else null
+	var up: float = _up[key] - delta / FOLD_SECONDS
+	if door == null or door.light <= 0.0 or up <= 0.0 or looks.is_unseen(door) or views.view_of_id(key & 15) >= 0:
+		_at.erase(key)
+		_doorway.erase(key)
+		_up.erase(key)
+		return
+	# It follows the picture it stands in now.
+	var out: Vector2 = _at[key] - _doorway[key]
+	var doorway: Vector2 = views.to_screen[maxi(views.view_at(_at[key]), 0)] * DoorLooksScript.doorway_of(door.area, door.way)
+	_at[key] = doorway + out
+	_doorway[key] = doorway
+	_up[key] = up
+	_show(key)
+
+
+## The way out of its doorway at which a sign of `door` new to its view starts: the shortest of those the
+## last frame drew, or `wanted` with none.
+func _start_of(door: int, wanted: Vector2) -> Vector2:
+	var out: Vector2 = wanted
+	var least: float = INF
+	for n in _last_count:
+		var key: int = _last[n]
+		if key >> 4 != door:
+			continue
+		var way: Vector2 = _at[key] - _doorway[key]
+		if way.length() < least:
+			least = way.length()
+			out = way
+	return out
+
+
 ## How light the view holding `seats` is (the one picture: as its darkest).
 func _light_of(seats: int, single: bool, darkness: PackedFloat32Array) -> float:
 	var dark: float = 0.0
@@ -135,27 +203,30 @@ func _light_of(seats: int, single: bool, darkness: PackedFloat32Array) -> float:
 
 
 func _place_view(view: int, delta: float, views: ScreenViewsScript, panels: SeatPanels, light: float) -> void:
-	_taken.clear()
+	_taken.fill(Rect2())
+	_taken_count = 0
 	if panels != null:
 		for box: Rect2 in panels.boxes:
 			if box.has_area():
-				_taken.append(transform.affine_inverse() * box)
+				_take(transform.affine_inverse() * box)
 	for door: DoorLooksScript.Door in looks.all():
 		if door.light <= 0.0 or looks.is_unseen(door):
 			continue
 		var key: int = _key(door.number, views.ids[view])
 		var doorway: Vector2 = views.to_screen[view] * DoorLooksScript.doorway_of(door.area, door.way)
 		var place: Vector2 = clear_place(views, view, doorway, _taken)
-		_taken.append(Rect2(place + Vector2(0.0, UNDER) - HALF, HALF * 2.0))
+		var half: Vector2 = _half_of(place.distance_to(doorway))
+		_take(Rect2(place + Vector2(0.0, UNDER) - half, half * 2.0))
 		# The way out of the doorway eases, not the place: the sign follows the picture at once.
 		var out: Vector2 = place - doorway
-		if _at.has(key):
-			var was: Vector2 = _at[key] - _doorway[key]
-			out = was + (out - was) * minf(1.0, delta * EASE)
+		var known: bool = _at.has(key)
+		var was: Vector2 = _at[key] - _doorway[key] if known else _start_of(door.number, out)
+		out = was + (out - was) * minf(1.0, delta * EASE)
 		_at[key] = doorway + out
 		_doorway[key] = doorway
-		_up[key] = minf(door.light, light)
-		_shown.append(key)
+		# One that was folding down as its view went stands up again from there.
+		_up[key] = minf(minf(door.light, light), _up[key] + delta / FOLD_SECONDS if known else 1.0)
+		_show(key)
 
 
 ## How grown the tip is of a sign `far` from its doorway (0 to 1).
@@ -163,15 +234,26 @@ static func tip_of(far: float) -> float:
 	return clampf((far - TIP_FROM) / TIP_OVER, 0.0, 1.0)
 
 
+## The room a sign `far` from its doorway needs round its middle: its own, and its tip's.
+static func _half_of(far: float) -> Vector2:
+	return HALF + Vector2.ONE * TIP * tip_of(far)
+
+
 ## The place nearest `wanted` where a whole sign, and the tip it has there, lies in view `view`'s cell and
 ## clear of `taken`.
 static func clear_place(views: ScreenViewsScript, view: int, wanted: Vector2, taken: Array[Rect2]) -> Vector2:
-	var bare: float = _inside(views, view, wanted, HALF).distance_to(wanted)
-	var half: Vector2 = HALF + Vector2.ONE * TIP * tip_of(bare)
+	var bare: Vector2 = _clear(views, view, wanted, taken, HALF)
+	return _clear(views, view, wanted, taken, _half_of(bare.distance_to(wanted)))
+
+
+## The place nearest `wanted` where a sign that needs `half` round it lies in the cell and clear.
+static func _clear(views: ScreenViewsScript, view: int, wanted: Vector2, taken: Array[Rect2], half: Vector2) -> Vector2:
 	var at: Vector2 = _inside(views, view, wanted, half)
 	for _pass in taken.size():
 		var moved: bool = false
 		for box: Rect2 in taken:
+			if not box.has_area():
+				continue
 			var out: Vector2 = _out_of(views, view, at, box, half)
 			moved = moved or out != at
 			at = out
@@ -224,7 +306,9 @@ static func _out_of(views: ScreenViewsScript, view: int, at: Vector2, box: Rect2
 
 
 func _draw_signs() -> void:
-	for key: int in _shown:
+	# The last first: a view's sign that went folds down behind those that stand.
+	for n in range(_count - 1, -1, -1):
+		var key: int = _shown[n]
 		var door: DoorLooksScript.Door = looks.find_door(key >> 4)
 		if door != null and _up[key] > 0.0:
 			_draw_sign(door, _at[key].round(), _doorway[key], _up[key])
@@ -248,7 +332,7 @@ func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: f
 	_shades[0] = door.shades[0]
 	_shades[1] = door.shades[1].lerp(door.shades[0], door.dim * DIMMED)
 	_shades[2] = door.shades[2].lerp(door.shades[1], door.dim * DIMMED)
-	KindSymbolScript.draw(_canvas, door.symbol, _shades, Vector2(at.x - half + PAD, foot - PAD - RoomKind.SYMBOL_SIDE * SYMBOL_SCALE), roundi(up * RoomKind.SYMBOL_SIDE), SYMBOL_SCALE)
+	KindSymbolScript.draw(_canvas, door.symbol, _shades, Vector2(at.x - half + PAD, foot - PAD - RoomKind.SYMBOL_SIDE * SYMBOL_SCALE), rows_of(tall), SYMBOL_SCALE)
 	for seat in door.lamps.size():
 		var side: float = LAMP * door.lamps[seat] * up
 		if side <= 0.0:
@@ -257,6 +341,11 @@ func _draw_sign(door: DoorLooksScript.Door, at: Vector2, doorway: Vector2, up: f
 		_canvas.draw_rect(lamp.grow(1.0), Palette.OUTLINE)
 		_canvas.draw_rect(lamp, looks.hat_of(seat)[1])
 		_canvas.draw_rect(Rect2(lamp.position, Vector2(side, side * 0.4)), looks.hat_of(seat)[2])
+
+
+## How many of a symbol's rows, from its foot, a board `tall` pixels high holds.
+static func rows_of(tall: float) -> int:
+	return clampi(floori((tall - PAD) / SYMBOL_SCALE), 0, RoomKind.SYMBOL_SIDE)
 
 
 ## The count's share of the rim filled, clockwise from the middle of its top, in dashes while held.
@@ -281,7 +370,7 @@ func _draw_run(ring: Rect2, from: float, to: float, wide: float, colour: Color) 
 	var corner: Vector2 = ring.position
 	# Its top twice: the right half first, the left half last.
 	for side in 5:
-		var way: Vector2 = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP][side % 4]
+		var way: Vector2 = WAYS[side % 4]
 		var long: float = absf(ring.size.dot(way))
 		var a: float = maxf(from, start)
 		var b: float = minf(to, start + long)
@@ -308,5 +397,12 @@ func _draw_tip(rim: Rect2, to: Vector2, colour: Color) -> void:
 	var side: Vector2 = way.orthogonal() * TIP_HALF * grown
 	var tip: Vector2 = root + way * (TIP * grown + 1.0)
 	var edge: Vector2 = way.orthogonal() * 1.5
-	_canvas.draw_colored_polygon(PackedVector2Array([root + side + edge, tip + way * 1.5, root - side - edge]), Palette.OUTLINE)
-	_canvas.draw_colored_polygon(PackedVector2Array([root + side, tip, root - side]), colour)
+	_draw_corners(root + side + edge, tip + way * 1.5, root - side - edge, Palette.OUTLINE)
+	_draw_corners(root + side, tip, root - side, colour)
+
+
+func _draw_corners(a: Vector2, b: Vector2, c: Vector2, colour: Color) -> void:
+	_tip[0] = a
+	_tip[1] = b
+	_tip[2] = c
+	_canvas.draw_colored_polygon(_tip, colour)

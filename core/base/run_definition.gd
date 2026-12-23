@@ -134,6 +134,19 @@ func stat_changes_by(unlocks: RunUnlocks) -> Array[StatChange]:
 	return made
 
 
+## The definition a run plays with `pool`, what its meta has unlocked: a chamber run's a copy whose levels
+## leave out the kinds of room its chests could not fill (`ChamberRules.leave_out_thin`), a world run's
+## itself.
+func for_pool(content: RunContent, pool: ContentPool) -> RunDefinition:
+	if not is_chambers():
+		return self
+	var made: RunDefinition = copied()
+	for level: ChamberRules in made.chambers:
+		if level != null and level.rules != null:
+			level.leave_out_thin(content, pool)
+	return made
+
+
 ## A copy of its own, down to every biome's rules, their kind rules and the scaling's curves (the
 ## changes are shared: read-only), so changing it changes nothing else.
 func copied() -> RunDefinition:

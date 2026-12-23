@@ -1,13 +1,14 @@
 extends "res://tests/support/screenshot.gd"
 ## Every room of the graveyard (docs/milestones/graveyard.md, GY8), found by its biome:
 ##
-## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it;
+## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it, and
+##   the chests of a room that holds some (its kind's, a treasure or a secret room's) lying in it;
 ## - `<id>_fight`: the room as four players see it a few seconds into its fight, casting at the nearest
 ##   foe (the boss's hall: its boss; a room no fight stands in has none);
 ## - `<id>_open`: a special room (a shop, a Spellmerger, a fountain) as four players walk into it, what
 ##   it holds standing in it, as it does in its rest picture.
 ##
-## `-- --room=<id>` takes one room only; `--ambient=<share>` shows them in another light
+## `-- --room=<id>` takes one room only (`--room=<id>,<id>` a few); `--ambient=<share>` shows them in another light
 ## (bodies lifted out of it as much more) and names the
 ## pictures `<id>_rest_<percent>`, for a choice between looks. A fight is played from one seed, so two
 ## runs of a room show the same moment.
@@ -40,9 +41,9 @@ func take() -> void:
 	for seat in 4:
 		_input.call("add_virtual_device", seat)
 	root.get_node("Feel").call("set_spell_light", true)
-	var only: String = ""
+	var only: PackedStringArray = []
 	for word: String in OS.get_cmdline_user_args():
-		only = word.trim_prefix("--room=") if word.begins_with("--room=") else only
+		only = word.trim_prefix("--room=").split(",") if word.begins_with("--room=") else only
 		if word.begins_with("--ambient="):
 			_ambient = word.trim_prefix("--ambient=").to_float()
 			_named = "_%d" % roundi(_ambient * 100.0)
@@ -50,7 +51,7 @@ func take() -> void:
 		var room := item as RoomBase
 		if room == null or room.biome != BIOME or room.kinds.is_empty() or String(room.id).begins_with(PinnedRun.PREFIX):
 			continue
-		if only != "" and String(room.id) != only:
+		if not only.is_empty() and not only.has(String(room.id)):
 			continue
 		var kind: RoomKind = _kind_of(room)
 		var special: bool = RoomKind.SPECIAL_FILLS.has(kind.fill)
@@ -118,6 +119,8 @@ func _start(room: RoomBase, fill: StringName) -> bool:
 	# What a shop sells and an elite is given, which a pinned run names none of.
 	(registry.call("get_resource", &"room_kinds", run_id) as RoomKind).shelf = _kind_of(room).shelf
 	(registry.call("get_resource", &"runs", run_id) as RunDefinition).biomes[0].elite_cards = ELITE_CARDS
+	if fill == RoomKind.FILL_NONE and _kind_of(room).fill == RoomKind.FILL_NONE:
+		(registry.call("get_resource", &"room_kinds", run_id) as RoomKind).rewards = _kind_of(room).rewards
 	_flow.set("run_id_to_play", run_id)
 	if not _flow.call("start_run", 0):
 		fail("the run of %s did not start" % room.id)

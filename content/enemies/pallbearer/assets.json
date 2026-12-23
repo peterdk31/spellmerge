@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/pallbearer/body@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/pallbearer_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-23)",
+			"prompt": "The body of the Pallbearer, one frame of 32x48 units: a stout wooden staff in an undertaker's low black hat with a pale band, a black mourning sash with a bone pin round its shaft, a stone shoe. Its burl is bare: its face is the game's own layer. Two art pixels a world unit, drawn at half size in the game, for a top-down pixel game: lit from the top-left, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/pallbearer/slab@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/pallbearer_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-23)",
+			"prompt": "The stone slab the Pallbearer carries, 240 frames of 30x44 units (16 across): one block with cut shoulders, a border, a staff's ring and two worn lines carved in its front, two leather straps across its back, seen from the south and above. 48 ways it faces, the first to the right and then clockwise, five times over, each further down in the ground. Two art pixels a world unit, drawn at half size in the game, for a top-down pixel game: lit from the top-left, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		}
+	]
+}

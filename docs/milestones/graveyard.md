@@ -36,7 +36,7 @@ After seeing this plan and its pictures (2026-12-22):
 22. **Its spells leave from its heart, under its cloak:** "Go back to casting from the center of the boss", and "It should also go below the head! So they come from the staff under the cloak". From the back: the staff, its beams starting at it, the cloak, then the hood, ring and face. They were hidden by the body at first ("Im not sure I like the fact that the beams comes from its center and is hidden by the body"), so they shine through the cloak in its colour, and are at full strength from its edge out. A wizard's orbiting beam starts at the staff's tip.
 23. **Its entrance** (2026-12-22): "The last mourner staff should rise from the ground when a player comes near (center of the arena) and then its ghostly coat should materialize before the fight starts." Then its intro with its name and lines ("Yes, after the cloak"), then the fight. Built as any boss's data (`BossEntrance`, content/bosses/README.md): asleep with the tip of its ring out of the earth until a standing player is within 120 px of it; "Slower, more drama" (the same day, after the first clip): 7.1 s: a first tremor, a pause, the real shaking with the lanterns burning low; the bare staff rises; pale light seeps out of the graves, the tombstones and the broken staffs, streams along the ground into the staff and lights its ring; that light becomes its shroud, from the hood down; stillness; its eyes open, its first tear falls. Its portrait is "more ghostly": dark blue, the staff seen through the folds, a glowing edge. **Its death: "Yes, buried at last"**: the entrance backwards, as any boss's data too (`BossBurial`), 6.2 s: its eyes close, its shroud comes apart from the hem up and its light sinks into the ground, runs out to the graves and is gone; its ring goes dark; the earth opens, the bare staff sinks, the earth closes. The fight is over the moment it dies; what it drops lands beside its grave. After it: **"Leave a grave behind"** (the owner, the same day): once the earth has closed, its own stone rises where its staff sank (`BossBurial.leaves`), a little finer than the others, its broken ring carved in it and one small light at its foot; it stays for the rest of the run.
 
-**Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
+**Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms have a calm relative of it ("Sound" below); the Lower Vaults stay the crypt; the story is as written in docs/STORY.md; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 
 Everything below is **proposed** in its details.
 
@@ -111,7 +111,7 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
     - **The Waking** (2): `staff_graveyard_waking` over it: basses, near strings, the choir, harp and drums. Together they are the piece the owner approved.
     - **Last Rites** (3): `staff_graveyard_rites` over both: a bigger choir, which sings the tune where the piece has the piano alone, so the finale is never quiet, and a slow drum.
     - **The ghost forms** (4): `staff_graveyard_ghost` by itself: the same piano, and one far voice, the Mourner's.
-- **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
+- **Ambience:** a low wind, its gusts and a far rumble play today, borrowed from the hub and the crypt. Still to be made: a far bell heard now and then, wood creaking, the lantern's chain. No birds.
 
 ## Part 2: the boss
 
@@ -356,14 +356,9 @@ The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step wi
 
 ## The story
 
-**Where it meets canon, and what I would write.** Every dropped staff lands on the Landing, and in every run the players' staffs land there alive. The Runekeeper was dropped "long before anyone else" and stands there still. So the fall cannot be deadly as a rule. What fits: *nearly* everyone survives it, the Mourner was the first who did not, and the Runekeeper, dropped before it, simply landed better. It also makes the stakes real, as canon asks: some did not get up.
+**The canon is in [docs/STORY.md](../STORY.md)** (the Graveyard under "The place", the Last Mourner under "The foes"): its place, its grudge, the staffs that stand by it, and its burial.
 
-**Canon to add to docs/STORY.md** (step GY15), in the list of places and the list of bosses:
-
-> - **The Graveyard** (below the Vaults): where the staffs who did not survive the fall are buried. Most staffs land badly and get up again. A few don't, and are carried down from the Landing by the first of them. There are more stones than anyone likes to count, and the grass is very well kept.
-> - **The Last Mourner** (the Graveyard's boss): the first staff to die of the fall. Nobody had thought to bury anyone yet, so nobody did. That is its grudge. It stayed, as a ghost, and has buried every one since, properly, with a stone. It thinks it means well. It has a grave ready for you, and it is not used to being told you are not finished with being alive.
-
-**Its lore line** (47 characters): *Nobody buried it. It has a grave ready for you.*
+**Where it met what was there.** Every dropped staff lands on the Landing, and in every run the players' staffs land there alive. The Runekeeper was dropped "long before anyone else" and stands there still. So the fall is not deadly as a rule: *nearly* everyone survives it, the Mourner was the first who did not, and the Runekeeper, dropped before it, simply landed better. It also makes the stakes real, as canon asks: some did not get up.
 
 **Its intro,** three lines of at most 60 characters:
 
@@ -371,7 +366,7 @@ The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step wi
 > "I have dug you a good one. It faces the light."
 > "Please. Lie down."
 
-And when it is beaten: its light sinks into the last open grave, the raised staffs lie down again, and somebody has put up a stone. It got what it wanted.
+And when it is beaten: decision 23's burial, and its own stone.
 
 ## The steps
 
@@ -395,9 +390,9 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 (done) | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** (done) | The second ghost form at 30% and Last Rites, its three patterns; attacks a circle of adds plays for the body it circles, adds of several kinds from the props they wake from, and cues for the fight's moments | GY7, GY10 to GY13, the two relics |
-| **GY15** | Sound (the entrance's, the intro's and the fight's are in; the rest: "Sound" above), canon in docs/STORY.md (its music plays since GY10) | GY14 |
+| **GY15** (done, but for the last of the ambience: "Sound" above) | Sound (the entrance's, the intro's, the fight's, the finale's), canon in docs/STORY.md | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
-| Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
+| Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own | GY8 |
 
 **What can run side by side:** first GY2, GY5, GY6, GY7, GY9, GY11 and GY13. Then GY8 after GY5, GY6 and GY7, and GY12 after GY11. Then GY10, GY14, GY15 and GY16, one after the other.
 

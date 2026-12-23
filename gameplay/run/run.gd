@@ -199,6 +199,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var content: RunContent = registry.run_content()
 	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
 	content.cards = sim.pool_of(registry).cards()
+	played = played.for_pool(content, sim.pool_of(registry))
 	# The run's world (open-world OW11: every biome's map made now, joined side by side), played whole
 	# as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one biome
 	# always numbered them, each later biome's after them.

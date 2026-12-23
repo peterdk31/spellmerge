@@ -55,7 +55,8 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 	var holding := PackedStringArray()
 	for found: Resource in _registry.call(&"get_all", &"room_kinds"):
 		var kind := found as RoomKind
-		if kind == null or kind.rewards == &"":
+		# A chamber run's fights each hold their own chest (test_chamber_rewards.gd).
+		if kind == null or kind.rewards == &"" or kind.hosted_as != &"":
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])

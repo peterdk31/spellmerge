@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_challenge/grave_challenge_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -12,7 +12,6 @@
 [ext_resource type="Resource" path="res://content/props/broken_star_leaning/broken_star_leaning.tres" id="broken_star_leaning"]
 [ext_resource type="Resource" path="res://content/props/iron_fence/iron_fence.tres" id="iron_fence"]
 [ext_resource type="Resource" path="res://content/props/iron_fence_bent/iron_fence_bent.tres" id="iron_fence_bent"]
-[ext_resource type="Resource" path="res://content/props/iron_fence_side/iron_fence_side.tres" id="iron_fence_side"]
 [ext_resource type="Resource" path="res://content/props/iron_lantern/iron_lantern.tres" id="iron_lantern"]
 [ext_resource type="Resource" path="res://content/props/open_grave/open_grave.tres" id="open_grave"]
 [ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
@@ -64,102 +63,102 @@ metadata/light_flicker = 0.0
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Fence1" type="Node2D" parent="Props"]
-position = Vector2(120, 64)
+position = Vector2(66, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence2" type="Node2D" parent="Props"]
-position = Vector2(120, 384)
+position = Vector2(66, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="FenceBent1" type="Node2D" parent="Props"]
-position = Vector2(184, 64)
+position = Vector2(130, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence_bent")
 
 [node name="FenceBent2" type="Node2D" parent="Props"]
-position = Vector2(184, 384)
+position = Vector2(130, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence_bent")
 
 [node name="Fence3" type="Node2D" parent="Props"]
-position = Vector2(248, 64)
+position = Vector2(194, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence4" type="Node2D" parent="Props"]
-position = Vector2(248, 384)
+position = Vector2(194, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence5" type="Node2D" parent="Props"]
-position = Vector2(392, 64)
+position = Vector2(247, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence6" type="Node2D" parent="Props"]
-position = Vector2(392, 384)
+position = Vector2(247, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence7" type="Node2D" parent="Props"]
-position = Vector2(456, 64)
+position = Vector2(393, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="Fence8" type="Node2D" parent="Props"]
-position = Vector2(456, 384)
+position = Vector2(393, 372)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("iron_fence")
+
+[node name="Fence9" type="Node2D" parent="Props"]
+position = Vector2(446, 76)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("iron_fence")
+
+[node name="Fence10" type="Node2D" parent="Props"]
+position = Vector2(446, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence")
 
 [node name="FenceBent3" type="Node2D" parent="Props"]
-position = Vector2(520, 64)
+position = Vector2(510, 76)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence_bent")
 
 [node name="FenceBent4" type="Node2D" parent="Props"]
-position = Vector2(520, 384)
+position = Vector2(510, 372)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_fence_bent")
 
-[node name="FenceSide1" type="Node2D" parent="Props"]
-position = Vector2(64, 122)
+[node name="Fence11" type="Node2D" parent="Props"]
+position = Vector2(574, 76)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("iron_fence_side")
+prop = ExtResource("iron_fence")
 
-[node name="FenceSide2" type="Node2D" parent="Props"]
-position = Vector2(64, 326)
+[node name="Fence12" type="Node2D" parent="Props"]
+position = Vector2(574, 372)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("iron_fence_side")
-
-[node name="FenceSide3" type="Node2D" parent="Props"]
-position = Vector2(576, 122)
-script = ExtResource("prop_stand_in")
-prop = ExtResource("iron_fence_side")
-
-[node name="FenceSide4" type="Node2D" parent="Props"]
-position = Vector2(576, 326)
-script = ExtResource("prop_stand_in")
-prop = ExtResource("iron_fence_side")
+prop = ExtResource("iron_fence")
 
 [node name="TombstoneSlab1" type="Node2D" parent="Props"]
-position = Vector2(84, 88)
+position = Vector2(64, 140)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("tombstone_slab")
 
 [node name="TombstoneSlab2" type="Node2D" parent="Props"]
-position = Vector2(84, 360)
+position = Vector2(64, 308)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("tombstone_slab")
 
 [node name="TombstoneRound1" type="Node2D" parent="Props"]
-position = Vector2(556, 88)
+position = Vector2(576, 140)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("tombstone_round")
 
 [node name="TombstoneRound2" type="Node2D" parent="Props"]
-position = Vector2(556, 360)
+position = Vector2(576, 308)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("tombstone_round")
 
@@ -184,12 +183,12 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("tombstone_ring")
 
 [node name="Lantern1" type="Node2D" parent="Props"]
-position = Vector2(160, 104)
+position = Vector2(160, 120)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_lantern")
 
 [node name="Lantern2" type="Node2D" parent="Props"]
-position = Vector2(480, 344)
+position = Vector2(480, 336)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_lantern")
 
@@ -199,22 +198,22 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("open_grave")
 
 [node name="BrokenClawStuck1" type="Node2D" parent="Props"]
-position = Vector2(492, 116)
+position = Vector2(500, 128)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("broken_claw_stuck")
 
 [node name="BrokenRingLying1" type="Node2D" parent="Props"]
-position = Vector2(152, 300)
+position = Vector2(140, 184)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("broken_ring_lying")
 
 [node name="BrokenStarLeaning1" type="Node2D" parent="Props"]
-position = Vector2(116, 316)
+position = Vector2(104, 300)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("broken_star_leaning")
 
 [node name="Stump1" type="Node2D" parent="Props"]
-position = Vector2(524, 284)
+position = Vector2(540, 284)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("staff_stump")
 
@@ -240,31 +239,31 @@ position = Vector2(352, 256)
 [node name="EnemySpawns" type="Node2D" parent="."]
 
 [node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(112, 112)
+position = Vector2(112, 124)
 
 [node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(528, 112)
+position = Vector2(528, 124)
 
 [node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(112, 336)
+position = Vector2(112, 324)
 
 [node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(528, 336)
+position = Vector2(528, 324)
 
 [node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(320, 112)
+position = Vector2(320, 124)
 
 [node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(320, 336)
+position = Vector2(320, 324)
 
 [node name="Zones" type="Node2D" parent="."]
 
 [node name="Rune" type="ReferenceRect" parent="Zones"]
 script = ExtResource("zone")
-offset_left = 176.0
-offset_top = 320.0
-offset_right = 200.0
-offset_bottom = 344.0
+offset_left = 156.0
+offset_top = 304.0
+offset_right = 180.0
+offset_bottom = 328.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0

@@ -32,6 +32,8 @@ const SPECIAL: Array[StringName] = [&"shop", &"spellmerger", &"fountain", &"chal
 ## An altar's picture from its spot: half as wide, and as tall, its item floating over it.
 const ALTAR_HALF: float = 12.0
 const ALTAR_TALL: float = 32.0
+## How wide a wizard's footprint is.
+const WIZARD: float = 12.0
 ## How many worlds are laid to see them stand.
 const WORLDS: int = 10
 
@@ -124,8 +126,59 @@ func test_nothing_hides_the_shops_altars() -> void:
 		for spot: Vector2 in SpecialPlaces.shelf(places, places.size * 0.5):
 			var altar := Rect2(spot, Vector2.ZERO).grow_individual(ALTAR_HALF, ALTAR_TALL, ALTAR_HALF, 0.0)
 			for i in props.size():
-				var box: Rect2 = (props[i] as PropBase).extent()
+				var box: Rect2 = _drawn(props[i] as PropBase)
 				check(not box.has_area() or not altar.intersects(Rect2(at[i] + box.position, box.size)), "mirrored %d: the %s at %s is clear of the altar at %s" % [mirror, (props[i] as PropBase).id, at[i], spot])
+
+
+## What a prop's first look draws, from its feet: its layers standing on them (none for one lying on the
+## floor, under everything).
+func _drawn(prop: PropBase) -> Rect2:
+	var box := Rect2()
+	for layer: PropLayer in prop.looks[0].layers:
+		if layer.drawn >= PropLayer.Drawn.ON_FLOOR or layer.texture == null:
+			continue
+		var size: Vector2 = Vector2(layer.texture.get_width() / float(layer.frames), layer.texture.get_height()) * 0.5
+		var art := Rect2(layer.offset - Vector2(size.x * 0.5, size.y), size)
+		box = art if not box.has_area() else box.merge(art)
+	return box
+
+
+## Along each fence of the challenge's plot, from lip to lip, one gap a wizard fits through: before
+## the doorway there. So with its one bridge the plot has one way in, however it is mirrored.
+func test_the_challenges_plot_is_walled_in() -> void:
+	var room: RoomBase = _rooms(&"challenge")[0]
+	for mirror: int in PieceShape.MIRRORINGS:
+		var shape: PieceShape = PieceShape.of_room(room, mirror)
+		var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, shape.size)
+		var solid: Array[Rect2] = shape.walls.duplicate()
+		var rows: Dictionary[float, bool] = {}
+		var props: Array[Resource] = places.placed_of(PropBase)
+		for i in props.size():
+			var prop := props[i] as PropBase
+			if String(prop.id).begins_with("iron_fence"):
+				var at: Vector2 = places.placed_at_of(PropBase)[i]
+				solid.append(Rect2(at + prop.ground_rect().position, prop.ground_rect().size))
+				rows[at.y + prop.ground_rect().get_center().y] = true
+		check_equal(rows.size(), 2, "mirrored %d: a fence north and one south" % mirror)
+		for y: float in rows:
+			var gaps: Array[Vector2] = _gaps_along(solid, y, shape.size.x)
+			check_equal(gaps.size(), 1, "mirrored %d: one gap in the fence at %s: %s" % [mirror, y, gaps])
+			if gaps.size() == 1:
+				check(gaps[0].x <= shape.size.x * 0.5 - RoomSocket.MOUTH * 0.5 and gaps[0].y >= shape.size.x * 0.5 + RoomSocket.MOUTH * 0.5, "mirrored %d: as wide as the doorway before it: %s" % [mirror, gaps[0]])
+
+
+## The open spans (from x to y) a wizard fits through between `solid` along the line at `y`.
+func _gaps_along(solid: Array[Rect2], y: float, width: float) -> Array[Vector2]:
+	var crossed: Array[Rect2] = solid.filter(func(rect: Rect2) -> bool: return rect.position.y <= y and rect.end.y > y)
+	crossed.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+	crossed.append(Rect2(width, y, 0.0, 0.0))
+	var gaps: Array[Vector2] = []
+	var from: float = 0.0
+	for rect: Rect2 in crossed:
+		if rect.position.x - from >= WIZARD:
+			gaps.append(Vector2(from, rect.position.x))
+		from = maxf(from, rect.end.x)
+	return gaps
 
 
 ## The run's own graveyards, over some worlds: each kind it has a room for stands in that room, and

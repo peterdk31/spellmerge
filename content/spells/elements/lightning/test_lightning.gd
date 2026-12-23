@@ -45,4 +45,4 @@ func test_its_description_says_whom_a_charged_foe_zaps() -> void:
 	check(arena.combat.health_of(wizard) < health, "the next hit on it zaps the wizard near")
 	check_equal(arena.lost(beside), 0, "and never the foe beside it")
 	arena.free_all()
-	check(_card().description.contains("its foes near, you too"), "its description says so: %s" % _card().description)
+	check(_card().description.contains("zaps wizards near it"), "its description says so: %s" % _card().description)

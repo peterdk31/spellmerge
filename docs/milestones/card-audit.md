@@ -2,28 +2,28 @@
 
 The owner, 2026-12-23: "Also please go over each card and make sure it makes sense to have in the game! - check that they make sense and that they a different enough to exist".
 
-All 100 cards in `content/spells/` were looked at: 28 carriers, 48 modifiers, 12 triggers, 8 elements and 4 multicasts. **Nearly all of them are good:** 88 stay as they are. Of the other twelve, two should go, one (+3) could merge into its twin, and nine need a change of numbers or of a rule. Nothing on this list has been done; each line waits for the owner's yes.
+All 100 cards in `content/spells/` were looked at: 28 carriers, 48 modifiers, 12 triggers, 8 elements and 4 multicasts. **Nearly all of them are good:** 89 stay as they are. Of the other eleven, two should go and nine need a change of numbers or of a rule. +2 and +3 are close enough to ask about. Nothing on this list has been done; each line waits for the owner's yes.
 
 ## 1. What to cut, merge or change
 
-The most certain comes first. Numbers are damage per second, unless they say otherwise ("How it was measured", below).
+The most certain comes first. Numbers are damage per second and mana is the total over a ten-second test, unless they say otherwise ("How it was measured", below).
 
 **Certain enough to do on a yes**
 
-1. **Lightning: change its rule.** A charged foe zaps *its own* foes, so the arc hits you and your friends, never the enemies beside it. Against a ring, a clump or a line of foes it adds nothing over no element at all (0 more damage with a bolt, beam, pulse or katana). It costs you health instead: about 27 in ten seconds with a bolt at close range, 36 with a katana in a ring, of a wizard's 100. It only pays through its reactions, or when you charge yourself. Nearest card: Fire (11.4 against a bare bolt's 9.5). *Recommendation:* the arc jumps to other enemies when a wizard set the charge, as it did before 2026-10-28. That rule was the owner's own choice, so this is a question, not a fault.
-2. **Scatter: cut.** Nearest card: Triple. Both fire three carriers for 4 mana, but Scatter picks random directions: three bolts do 0.5 at range where Triple's do 12.0, and three lobs do 9 to a group where Triple's do 63. On anything without an aim (a pulse) they are identical, 124.8 each. Its one win is three katanas in a ring, 18.6 to 16.2. For "all round me" there is Nova. *Recommendation:* cut.
+1. **Lightning: change its rule.** A charged foe zaps *its own* foes, so the arc hits you and your friends, never the enemies beside it. Against a ring, a clump or a line of foes it adds nothing over no element at all (0 more damage with a bolt, beam, pulse or katana). It costs you health instead: about 27 in ten seconds with a bolt at close range, 36 with a katana in a ring, of a wizard's 100. It only pays through its reactions, or when you charge yourself. Nearest card: Void, which adds damage to every hit (11.8 against a bare bolt's 9.5). *Recommendation:* the arc jumps to other enemies when a wizard set the charge, as it did before 2026-10-28. That rule was the owner's own choice, so this is a question, not a fault.
+2. **Scatter: cut.** Nearest card: Triple. Both fire three carriers for 4 mana, but Scatter picks random directions: three bolts do 0.5 at range where Triple's do 12.0, and three lobs do 9 to a group where Triple's do 63. On anything without an aim (a pulse) they are identical, 124.8 each. Its one win is three katanas in a ring, 18.6 to 16.2. For "all round me" there is Nova. One thing to weigh: Scatter is rare and Triple very rare, so without it a three-carrier card is harder to find. *Recommendation:* cut, and make Triple rare if that is missed.
 3. **Scythe: change.** Nearest card: Flail. The Flail beats it at all it is for: 38.4 to 25.6 in a ring, 7.2 to 3.2 on one foe, and it reaches 52 px to the Scythe's 40. The Scythe is only 0.04 seconds quicker to its first hit. *Recommendation:* damage 2 to 3, which by the numbers ties it with the Flail in a ring (38.4) and leaves it shorter but quicker. Not a cut: the melee pool needs it.
 4. **Overcharge: change.** It is very rare, and the poorest buy of the damage cards: twice the damage for twice the mana gives a bolt 1.0 damage per point of mana, the same as with no card, where +2 gives 1.5 and Blast 2.0. Lumber is easier to find and does more: 22.5 to 19.0, with three times the reach. *Recommendation:* make Overcharge cheaper (mana ×1.5).
 5. **Lumber: change, with Overcharge.** Its price is mana, and the eight no-mana weapons pay none. A Lumber katana hits from 110 px away and does 71.4 to a group it could not touch before, for 0 mana; a Lumber chakram does 90.0 there, up from 7.8. Reach, Overcharge, +2 and +3 are free on those weapons in the same way, but Lumber gains the most. *Recommendation:* more wind-down on Lumber (×1.3 now), a price a weapon also pays.
-6. **Slow: change.** It gives three times the life for no mana. On a carrier that lasts, that is three times the damage: a beam goes from 13.4 to 38.4, where Overcharge gives 26.8 for twice the mana. A saw goes from 20.4 to 49.6 on a group. Its text speaks of crawling, so the best use is hidden. *Recommendation:* ask some mana for it (×1.5).
+6. **Slow: change.** It gives three times the life for no mana. On a carrier that lasts, that is up to three times the damage: a beam goes from 13.4 to 38.4, where Overcharge gives 26.8 for twice the mana. A saw goes from 20.4 to 49.6 on a group. Its text speaks of crawling, so the best use is hidden. *Recommendation:* ask some mana for it (×1.5).
 
 **Less certain**
 
 7. **Relay: cut.** Nearest cards: Fire, Frost and the other elements. It gives the shot the element of whatever it hits, so it needs a shot that lives on after a hit, on a body that has just cast an element. An element card does the same every time, for the same mana (none). *This is judgement from the rule and the card's own tests:* no fair scene for it was measured. The owner chose on 2026-10-28 to keep it for any actor, so it may have a charm the numbers miss. *Recommendation:* cut.
 8. **Javelin: change.** Nearest card: Chakram, which does 8.1 to its 4.2 on one foe and 15.6 to its 4.2 along a line, and reaches 88 px to its 64. The Javelin staggers more (0.35 of a foe's mark to 0.25) and shoves harder. *Recommendation:* damage 3 to 4. Not a cut: it is a melee card.
 9. **Linger: change.** Nearest card: Slow. It changed no damage alone or with Timer in most scenes. It helps a bit with On Near or Timer against foes beside the path (40.3 to 30.7), where Slow does 72.7. *Recommendation:* a longer stop (one second now).
-10. **Burst and Blast: change the price.** Burst fires three times for a flat 4 mana, so the dearer the carrier, the better the deal: a rocket goes from 15.4 to 44.8, lobs on a group from 54.6 to 151. Blast costs nothing and takes a bolt from 9 to 63 on a group; its only price is that it hurts you up close. *Recommendation:* a share of the carrier's mana for each. Strong cards are also fun, so play them first.
-11. **+2 and +3: merge?** They are one card with one number changed: 28.5 and 34.0 on one foe, for 190 and 212 mana. The owner asked for both on 2026-11-27, so this is the weakest line here. *Recommendation:* keep both, unless two so alike feel dull to find; then +3 becomes +2 at a higher level.
+10. **Burst and Blast: change the price.** Burst fires three times for a flat 4 mana, so the dearer the carrier, the better the deal: a rocket goes from 15.4 to 44.8, lobs on a group from 54.6 to 151. Blast costs nothing and takes a bolt from 9 to 63 on a group; its only price is that it hurts you up close. *Recommendation:* a share of the carrier's mana for each. Play them before changing anything: strong cards are also fun.
+11. **+2 and +3: keep both, or merge?** They differ by one shot, and +3 is very rare: 28.5 and 34.0 on one foe, for 190 and 212 mana. The owner asked for both on 2026-11-27, so this is the weakest line here. *Recommendation:* keep both, unless two so alike feel dull to find; then +3 becomes +2 at a higher level.
 
 ### If the answer is yes: what else uses them
 
@@ -42,7 +42,7 @@ The most certain comes first. Numbers are damage per second, unless they say oth
 
 ## 2. All 100 cards
 
-"Nearest" is the card a player would most likely weigh it against. A verdict of *change*, *merge* or *cut* is explained above.
+"Nearest" is the card a player would most likely weigh it against. A verdict of *change* or *cut* is explained above.
 
 ### Carriers (28)
 
@@ -58,7 +58,7 @@ The most certain comes first. Numbers are damage per second, unless they say oth
 | Field | Holding shots for one volley | Wall | Does no damage of its own; it stores yours | keep |
 | Flail | Melee against a crowd | Scythe | 38.4 in a ring, the best of the weapons | keep |
 | Hammer | One heavy melee hit | Javelin | The hardest shove away and stagger of the weapons | keep |
-| Javelin | A melee lunge along a line | Chakram | Staggers and shoves more, does about half the damage | change |
+| Javelin | A melee lunge along a line | Chakram | Staggers and shoves more; half the damage on one foe, about a quarter on a line | change |
 | Katana | The plain melee weapon | Claws | Widest quick cut: 12.0 in a ring | keep |
 | Leap | Getting out, landing hard | Dash | Out of reach in the air; 19.6 to a group where it lands | keep |
 | Lob | Hitting a group over walls | Rocket | Goes over foes and walls: 54.6 to a group, nothing up close | keep |
@@ -106,7 +106,7 @@ The most certain comes first. Numbers are damage per second, unless they say oth
 | On Any Cast | One staff answering all your others | On Cast | Hears every staff you hold | keep |
 | On Block | Payback for a blocked shot | On Hurt | Needs Shield or another block; fires where the shot was stopped | keep |
 | On Cast | A second spell from where you stand | Double | Fires a second carrier with no extra wind-down: 16.7 to Double's 11.7 (bolt and pulse) | keep |
-| On Expire | A spell at the end of a miss, or of a move | On Wall | Works in open space | keep |
+| On Expire | A spell where a shot, swing or move ends | On Wall | Works in open space | keep |
 | On Hit | A spell where the shot lands | On Kill | The plain one: 30.6 to a group with a pulse, to 9.0 without | keep |
 | On Hurt | Payback when hurt | On Block | Fires from you, with no block needed | keep |
 | On Kill | Chains through weak foes | On Hit | Only on a kill, so only good against many | keep |
@@ -148,7 +148,7 @@ The most certain comes first. Numbers are damage per second, unless they say oth
 | Pierce | Hitting a line | Chain | Keeps its aim and nearly all its damage: 8.6 to Chain's 7.6 on one foe | keep |
 | Plow | Carrying foes into a wall | Heavy | Holds them in front: 32.0 on a line | keep |
 | +2 | Two more shots | +3 | One shot fewer, less mana | keep |
-| +3 | Three more shots | +2 | One more shot | merge? |
+| +3 | Three more shots | +2 | One more shot, and rarer (item 11) | keep |
 | Point Blank | Setting off a payload at your side | On Cast | Ends the shot at once; bare, it is worth nothing | keep |
 | Possess | Borrowing an enemy | Taunt | Nothing else does it | keep |
 | Pull | Hooking yourself to a target | Whip | Moves you, not the foe | keep |
@@ -173,8 +173,8 @@ The most certain comes first. Numbers are damage per second, unless they say oth
 
 - **Foes that move.** Most shots lose two thirds of their damage on a strafing foe (a bolt does 3.0 instead of 9.0). Only Homing, Second Look and Faster are for that.
 - **Mana back.** Siphon is the only card that gives any.
-- **Playing together.** Mend and Barrier are the only cards aimed at a friend, and Relay is one of the few that asks for one.
-- **Multicasts.** Without Scatter there are three, and two of them are the same card with a number changed.
+- **Playing together.** Mend and Barrier are the only cards made for helping a friend.
+- **Multicasts.** Without Scatter there are three, and two of those (Double and Triple) differ only in how many they hold.
 
 ## How it was measured
 
@@ -192,4 +192,4 @@ Four descriptions said something the card does not do. The cards are unchanged; 
 | Lightning | It zaps "the others near" | It zaps the charged foe's own foes: you |
 | Beam | It burns "everything on its line" | It stops at the first foe |
 | Pierce | It goes through "a couple of foes" | One card goes through one |
-| On Expire | It casts "where the shot ends" | Not when the shot ends on a foe |
+| On Expire | It casts "where the shot ends" | Not when a foe stops the shot |

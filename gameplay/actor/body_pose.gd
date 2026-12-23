@@ -67,6 +67,8 @@ var wall_dir: Vector2 = Vector2.RIGHT
 
 ## How far its wind-up is (0 to 1; 0 while it winds up nothing), told by the look.
 var progress: float = 0.0
+## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
+var hurting: bool = false
 ## The way it aims (for a body whose eyes follow it).
 var aim: Vector2 = Vector2.DOWN
 ## How dazed it is, eased (0 to 1: a full stagger meter's daze, gameplay/combat/README.md), and

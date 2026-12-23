@@ -64,6 +64,15 @@ func test_it_wears_off_and_a_burning_one_is_hot() -> void:
 	check(_look.lying() == 0 and not _look.visible, "gone in time")
 
 
+## Regression (2026-12-23): a stroke drawn over the next Sweep's lane hid part of the warning.
+func test_a_move_s_lane_lies_over_a_stroke() -> void:
+	var feel: Node = _world.with_feel()
+	var strokes: Node = feel.get("_sweeps")
+	var lanes: Node = _world.lanes()
+	check((strokes as CanvasItem).z_index == int(lanes.get("floor_z")), "both lie on the floor")
+	check(strokes.get_index() < lanes.get_index(), "and the lane is drawn later")
+
+
 func test_a_slam_puffs_once_and_a_new_room_has_none() -> void:
 	_look.step(STEP)
 	_sweep.came_down()

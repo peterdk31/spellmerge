@@ -60,6 +60,25 @@ func test_the_fire_takes_the_strands_one_by_one_and_heats_its_sweep() -> void:
 	check(_brush.alight() == 1.0, "and one shown from a snapshot burns at once")
 
 
+func test_its_light_is_out_until_it_burns() -> void:
+	var lamp := own(BodyLamp.new()) as BodyLamp
+	var unseen := own(BrushBody.new()) as BrushBody
+	unseen.lamp = lamp
+	root.add_child(unseen)
+	check(lamp.level == 0.0, "out before its look is ever stepped (%.1f)" % lamp.level)
+
+
+func test_a_hit_in_a_wind_up_shows_on_its_strands() -> void:
+	_show(2)
+	_pose.pose = BodyPose.Pose.WINDUP
+	_pose.progress = 0.5
+	_show(5)
+	_pose.hurting = true
+	_show(1)
+	var state: Vector4 = (_brush.material as ShaderMaterial).get_shader_parameter(&"state")
+	check(state.w > 0.8, "it goes pale though it still winds up (%.1f)" % state.w)
+
+
 func test_it_comes_down_once_a_press() -> void:
 	_show(30)
 	var before: int = _brush.sweep.slams

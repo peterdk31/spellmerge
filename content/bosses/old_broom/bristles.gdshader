@@ -150,6 +150,7 @@ vec3 colour(vec4 at, int back, vec2 p) {
 
 // The strands at a point: their colour, alpha 0 where there is none.
 vec4 straw(vec2 p) {
+	vec4 shown = vec4(0.0);
 	for (int at = 0; at < 3; at++) {
 		vec4 found = strand(p, at);
 		if (found.x >= 0.0) {
@@ -164,10 +165,11 @@ vec4 straw(vec2 p) {
 					c = found.y < 0.6 ? cord : cord_low;
 				}
 			}
-			return vec4(c, 1.0);
+			shown = vec4(c, 1.0);
+			break;
 		}
 	}
-	return vec4(0.0);
+	return shown;
 }
 
 bool holds(vec2 p) {

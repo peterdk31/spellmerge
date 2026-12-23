@@ -213,6 +213,8 @@ func _read_laid() -> void:
 func _on_main_menu_requested(_player: int) -> void:
 	if feel._lanes != null:
 		feel._lanes.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(null)
 

@@ -148,6 +148,8 @@ var _near: PackedFloat32Array = PackedFloat32Array()
 var _far: PackedFloat32Array = PackedFloat32Array()
 ## How wide the body's pass it marks strikes either side (0: no body's pass), as last read (`_widen`).
 var _pass: PackedFloat32Array = PackedFloat32Array()
+## How much longer each is drawn than its carrier reaches (`play`'s `reach`).
+var _longer: PackedFloat32Array = PackedFloat32Array()
 ## How much of each lane is drawn now, in pixels: a ring's width, a lane's length from its caster's
 ## end. It opens from `END_LEAST` to the whole (`_whole_of`), and stays as it was once it ends.
 var _shown: PackedFloat32Array = PackedFloat32Array()
@@ -182,6 +184,7 @@ func _ready() -> void:
 	_run.resize(MOST)
 	_near.resize(MOST)
 	_pass.resize(MOST)
+	_longer.resize(MOST)
 	_far.resize(MOST)
 	_shown.resize(MOST)
 	_end.resize(MOST)
@@ -233,15 +236,16 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 			_remove(i)
 	var copies: int = int(_seen.call(&"carrier_lanes", tag)) if landing.z <= 0.0 and _seen.has_method(&"carrier_lanes") else 0
 	if copies == 0:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0)
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0, maxf(reach, 0.0))
 		return
 	var way: float = float(_seen.call(&"carrier_lane_way", tag))
 	for n in copies:
 		_open(caster, tag, seconds, tint, length, landing, wide, boss, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
 
 
-## One lane of `play`, `length` pixels long; `way` and `off` as `_round` and `_off` hold them.
-func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float) -> void:
+## One lane of `play`, `length` pixels long; `way`, `off` and `longer` as `_round`, `_off` and
+## `_longer` hold them.
+func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float, longer: float = 1.0) -> void:
 	var at: int = 0
 	if count < MOST:
 		at = count
@@ -267,6 +271,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_near[at] = 0.0
 	_far[at] = 0.0
 	_pass[at] = wide if landing.z <= 0.0 else 0.0
+	_longer[at] = longer
 	if landing.z > 0.0:
 		_feet[at] = 1 if bool(_seen.call("carrier_lands_on_target", tag)) else 0
 		_shown[at] = minf(END_LEAST, landing.z)
@@ -494,8 +499,9 @@ func _shape(i: int) -> void:
 func _widen(i: int, wide: float) -> void:
 	if wide <= _pass[i]:
 		return
-	_reach[i] += wide - _pass[i]
-	_run[i] += wide - _pass[i]
+	var more: float = (wide - _pass[i]) * _longer[i]
+	_reach[i] += more
+	_run[i] += more
 	_pass[i] = wide
 	_near[i] = minf(wide, LANE_MOST)
 	_far[i] = _near[i]
@@ -682,6 +688,7 @@ func _remove(i: int) -> void:
 		_run[i] = _run[last]
 		_near[i] = _near[last]
 		_pass[i] = _pass[last]
+		_longer[i] = _longer[last]
 		_far[i] = _far[last]
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]

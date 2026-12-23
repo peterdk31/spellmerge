@@ -216,6 +216,7 @@ func step(delta: float) -> void:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
+		_body.hurting = is_hurt()
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)

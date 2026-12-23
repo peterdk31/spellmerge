@@ -1229,6 +1229,10 @@ func _ready() -> void:
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
 	add_child(_hover_end_look)
+	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
+	_sweeps = SweepLookScript.new(MARK_Z)
+	_sweeps.play_cue = _play_sweep_cue
+	add_child(_sweeps)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
 	# Over the shots and every flash, so a shot's telegraph is never hidden.
@@ -1254,9 +1258,6 @@ func _ready() -> void:
 	_threads = ThreadsScript.new()
 	_threads.name = "Threads"
 	add_child(_threads)
-	_sweeps = SweepLookScript.new(MARK_Z)
-	_sweeps.play_cue = _play_sweep_cue
-	add_child(_sweeps)
 	if audio == null:
 		audio = get_node_or_null("/root/Audio") as AudioScript
 	_held = HeldSoundsScript.new()

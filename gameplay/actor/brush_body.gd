@@ -6,7 +6,7 @@ extends BodyPart
 ## spring back, and no look ever changes in one jump. Which strands they are is only the shader's to
 ## know (docs/milestones/boss-old-broom-2.md, "How it looks").
 ##
-## What it hands the shader, each only when it changed:
+## What it hands the shader, each time its look is stepped:
 ##
 ## | Uniform | What |
 ## | --- | --- |
@@ -107,6 +107,12 @@ var _last_at: Vector2 = Vector2.ZERO
 var _last_time: float = 0.0
 
 
+func _ready() -> void:
+	# It does not burn yet; its look, which says so, is stepped only once it is near the picture.
+	if lamp != null:
+		lamp.level = _alight
+
+
 func take_phase(look: PhaseLook, at_once: bool = false) -> void:
 	super.take_phase(look, at_once)
 	_burns = look.sets_alight
@@ -172,14 +178,15 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 func _swing(body: BodyPose, velocity: Vector2, delta: float) -> void:
 	var winding: bool = body.pose == BodyPose.Pose.WINDUP
 	_wind = maxf(body.progress, move_toward(_wind, 0.0, WIND_OUT * delta))
-	var hurting: bool = body.pose == BodyPose.Pose.HURT
+	var hurting: bool = body.hurting or body.pose == BodyPose.Pose.HURT
 	_hurt = 1.0 if hurting and not _was_hurt else move_toward(_hurt, 0.0, HURT_OUT * delta)
 	_was_hurt = hurting
-	if _was_winding and not winding and not hurting:
+	var flinching: bool = body.pose == BodyPose.Pose.HURT
+	if _was_winding and not winding and not flinching:
 		_front_speed += body.aim * WHIP
 		_back_speed += body.aim * WHIP * 0.6
 	# A hit in a wind-up only shows for a moment: it still winds up.
-	_was_winding = winding or (hurting and body.progress > 0.0)
+	_was_winding = winding or (flinching and body.progress > 0.0)
 	var hang: Vector2 = (-velocity * TRAIL).limit_length(TRAIL_MOST)
 	if body.progress > 0.0:
 		hang += body.aim * COCKED * body.progress

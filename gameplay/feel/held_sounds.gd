@@ -27,6 +27,8 @@ enum Until {
 	SPELL,
 	## Being let go (`release`): a phase's sound, `key` the phase.
 	PHASE,
+	## The same: the sound of the adds that circle it, `key` the phase.
+	CIRCLE,
 }
 
 const SLOTS: int = AudioScript.HeldScript.SLOTS

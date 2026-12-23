@@ -96,6 +96,15 @@ const SLIDE_OVER: float = 1.25
 @export var circle_speed: float = 0.0
 @export var circle_slide: float = 120.0
 
+@export_group("Their sounds")
+## The moments (content/cues; none: nothing more than any add's coming shows): as each call of theirs begins,
+## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it.
+@export var called_cue: StringName = &""
+@export var tied_cue: StringName = &""
+## The sound held on their caller while they circle it, from when all have reached their places until none
+## is left (Feel, heard only; a held sound's id).
+@export var circle_sound: StringName = &""
+
 
 ## How many the phase's start calls with `players` in play (1 at least).
 func burst_for(players: int) -> int:
@@ -138,6 +147,11 @@ func health_for(data: EnemyBase, players: int, scale: float = 1.0) -> float:
 ## True when its adds circle their caller.
 func circles() -> bool:
 	return circle_radius > 0.0
+
+
+## True when each of its adds is tied to their caller by a thread.
+func ties() -> bool:
+	return holds or lends != &""
 
 
 ## How many places its circle has with `players` in play: the most it may have alive.
@@ -192,6 +206,10 @@ func problems() -> PackedStringArray:
 	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
 	found.append_array(_circle_problems())
 	found.append_array(_hold_problems())
+	if tied_cue != &"" and not ties():
+		found.append("tied_cue '%s', but its adds neither lend nor hold, so none is tied." % tied_cue)
+	if circle_sound != &"" and not circles():
+		found.append("circle_sound '%s' with no circle_radius." % circle_sound)
 	return found
 
 

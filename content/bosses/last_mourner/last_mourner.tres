@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=115 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=118 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://core/base/music_track.gd" id="14_music"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="15_attack"]
 [ext_resource type="Script" path="res://core/base/boss_burial.gd" id="16_burial"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="17_look"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
@@ -681,6 +682,8 @@ health = 60.0
 health_per_player = 0.666667
 holds = true
 dazes = true
+called_cue = &"mourner_raise"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_hold_frost"]
 script = ExtResource("13_adds")
@@ -694,6 +697,7 @@ health = 60.0
 health_per_player = 0.666667
 holds = true
 dazes = true
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_hold_storm"]
 script = ExtResource("13_adds")
@@ -707,6 +711,7 @@ health = 60.0
 health_per_player = 0.666667
 holds = true
 dazes = true
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_fire"]
 script = ExtResource("13_adds")
@@ -721,6 +726,8 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"fire"
+called_cue = &"mourner_raise"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_frost"]
 script = ExtResource("13_adds")
@@ -736,6 +743,7 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"frost"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_storm"]
 script = ExtResource("13_adds")
@@ -751,6 +759,7 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"lightning"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_fire_more"]
 script = ExtResource("13_adds")
@@ -767,6 +776,7 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"fire"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_frost_more"]
 script = ExtResource("13_adds")
@@ -783,6 +793,7 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"frost"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Adds_wake_storm_more"]
 script = ExtResource("13_adds")
@@ -799,6 +810,7 @@ leaves_prop = true
 health = 40.0
 health_per_player = 0.35
 lends = &"lightning"
+tied_cue = &"mourner_tie"
 
 [sub_resource type="Resource" id="Staff_ring_fans"]
 script = ExtResource("9_staff")
@@ -807,6 +819,7 @@ display_name = "Procession"
 slots = 5
 draw = 1
 wind_up = 0.5
+wind_cue = &"mourner_procession"
 cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
@@ -825,6 +838,7 @@ display_name = "Petals"
 slots = 4
 draw = 1
 wind_up = 0.7
+wind_cue = &"mourner_petals"
 cooldown = 0.25
 spread = 0.0
 max_mana = 200.0
@@ -844,6 +858,7 @@ display_name = "Last look"
 slots = 5
 draw = 1
 wind_up = 0.8
+wind_cue = &"mourner_look"
 cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
@@ -931,6 +946,16 @@ dazes = true
 circle_radius = 88.0
 circle_speed = 20.0
 circle_slide = 120.0
+called_cue = &"mourner_gather"
+circle_sound = &"mourner_ring"
+
+[sub_resource type="Resource" id="Look_ghost"]
+script = ExtResource("17_look")
+cue = &"mourner_ghost"
+
+[sub_resource type="Resource" id="Look_whole"]
+script = ExtResource("17_look")
+cue = &"mourner_whole"
 
 [sub_resource type="Resource" id="Phase_ghost"]
 script = ExtResource("12_phase")
@@ -944,6 +969,7 @@ daze_takes = 1.5
 holder_falls_cue = &"mourner_thread"
 daze_cue = &"mourner_fall"
 clears_air = true
+look = SubResource("Look_ghost")
 
 [sub_resource type="Resource" id="Phase_waking"]
 script = ExtResource("12_phase")
@@ -952,6 +978,7 @@ staffs = Array[ExtResource("10_entry")]([SubResource("Cards_sheet_2"), SubResour
 profile = SubResource("Profile_waking")
 adds = Array[ExtResource("13_adds")]([SubResource("Adds_wake_fire"), SubResource("Adds_wake_frost"), SubResource("Adds_wake_storm"), SubResource("Adds_wake_fire_more"), SubResource("Adds_wake_frost_more"), SubResource("Adds_wake_storm_more")])
 transition = 1.0
+look = SubResource("Look_whole")
 
 [sub_resource type="Resource" id="Phase_ghost_2"]
 script = ExtResource("12_phase")
@@ -965,6 +992,7 @@ daze_takes = 1.5
 holder_falls_cue = &"mourner_thread"
 daze_cue = &"mourner_fall"
 clears_air = true
+look = SubResource("Look_ghost")
 
 [sub_resource type="Resource" id="Phase_rites"]
 script = ExtResource("12_phase")
@@ -976,6 +1004,7 @@ transition = 1.0
 daze_seconds = 4.0
 daze_takes = 1.5
 daze_cue = &"mourner_fall"
+look = SubResource("Look_whole")
 
 [sub_resource type="Resource" id="Resource_music"]
 script = ExtResource("14_music")

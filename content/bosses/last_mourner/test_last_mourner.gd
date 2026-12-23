@@ -10,6 +10,7 @@ const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourn
 const WARNINGS: Dictionary[StringName, float] = {
 	&"mourner_knell": 0.4, &"mourner_wheel": 0.8, &"mourner_lament": 0.6, &"mourner_breath": 0.8, &"mourner_threads": 0.8,
 	&"mourner_lights": 1.2, &"mourner_sheet": 0.9, &"mourner_toll": 0.8, &"mourner_wreath": 0.8, &"mourner_seeds": 0.9,
+	&"mourner_procession": 0.5, &"mourner_petals": 0.7, &"mourner_look": 0.8,
 }
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
@@ -358,6 +359,33 @@ func test_its_burial_is_heard() -> void:
 	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink", &"mourner_closed"] as Array[StringName], "its beats")
 	var style := root.get_node("Registry").call("get_resource", &"spawn_styles", burial.leaves_style) as SpawnStyle
 	check(style != null and style.cue == &"mourner_grave" and _longest(style.cue) > 0.0, "the stone is heard as it comes")
+
+
+## Its last forms' moments are heard: into ghost form and out of it, the staffs raised one after another and a
+## thread tied to each, the ring that slides in and turns, and the ring's three warnings, each its own.
+func test_its_ghost_form_and_its_ring_are_heard() -> void:
+	var registry: Node = root.get_node("Registry")
+	for at in MOURNER.phases.size():
+		var phase: EnemyPhase = MOURNER.phases[at]
+		check_equal(phase.look.cue, &"mourner_ghost" if phase.profile.holds_fire else &"mourner_whole", "phase %d: into ghost form, or out of it" % at)
+		check(_longest(phase.look.cue) <= phase.transition + 1.0, "%s is over soon after it changed" % phase.look.cue)
+		var raised: Array[StringName] = []
+		for entry: EnemyAdds in phase.adds:
+			if entry.called_cue != &"":
+				raised.append(entry.called_cue)
+				check_equal(entry.least_players, 1, "heard however many play")
+			check_equal(entry.tied_cue, &"mourner_tie" if entry.ties() else &"", "each thread is heard as it is tied")
+		check_equal(raised, [&"mourner_gather" if at == RITES else &"mourner_raise"] as Array[StringName], "phase %d: one sound for all it calls" % at)
+		check(_longest(raised[0]) > 0.0, "%s is heard" % raised[0])
+	check(_longest(&"mourner_tie") <= 0.8, "short, as several are tied one after another")
+	check_equal(_ring().circle_sound, &"mourner_ring", "the ring turning")
+	check(registry.call("get_sound", _ring().circle_sound) != null, "it has its file")
+	var warned: Array[StringName] = []
+	for entry: StaffCards in _ring().staffs:
+		check_equal(entry.staff.wind_up, WARNINGS.get(entry.staff.wind_cue, -1.0), "%s: its warning is as long as its sound is made for" % entry.staff.display_name)
+		check(not warned.has(entry.staff.wind_cue), "%s is one pattern's" % entry.staff.wind_cue)
+		warned.append(entry.staff.wind_cue)
+		check(root.get_node("Audio").get_script().ONCE_A_FRAME.has(entry.staff.wind_cue), "%s: eight staffs in one frame are one sound" % entry.staff.wind_cue)
 
 
 ## Each attack's warning has a sound of its own and still shows what the plain warning (`wind`) does: a

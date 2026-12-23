@@ -2210,6 +2210,8 @@ func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array
 		wanted = maxi(wanted, _wakeable(caller, entry).size() - adds_calls.to_come(caller, key))
 	var count: int = entry.allowed(wanted, adds.alive(caller, key) + adds_calls.to_come(caller, key), players)
 	var turn: int = adds.stood
+	if count > 0:
+		caller.show_cue(entry.called_cue)
 	var now: int = 0 if entry.wait > 0.0 else mini(count, 1) if entry.gap > 0.0 else count
 	for n: int in now:
 		var add: Actor = _stand_add(caller, entry, key, n, count, turn)

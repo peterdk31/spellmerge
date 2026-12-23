@@ -379,6 +379,11 @@ func tie(to: int, element: StringName) -> void:
 	view_due = true
 
 
+## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
+func is_circled() -> bool:
+	return circled_by > 0 and circled_coming == 0
+
+
 ## A moment of its own is shown and heard where it stands (`cue_shown`; none for `&""`).
 func show_cue(cue: StringName) -> void:
 	if cue != &"" and events != null:

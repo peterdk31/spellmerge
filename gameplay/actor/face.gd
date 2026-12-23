@@ -102,6 +102,9 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
+## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
+## too and takes both at once next time. It moves with the body meanwhile; only its lag waits.
+var waits: bool = false
 ## Whether the controller winds up a cast (`ActorController.is_telegraphing`), told by the body's
 ## look that asked it this frame, just before this face steps (`CreatureLook`: an AI's); the step
 ## uses it once and forgets it. -1: not told, the step asks (performance, 2026-11-28).
@@ -124,6 +127,7 @@ var _scene_row: int = 0
 var _eye_point: Vector2 = Vector2.ZERO
 var _brow_point: Vector2 = Vector2.ZERO
 var _placed: bool = false
+var _owed: float = 0.0
 ## Under the ground with the part it rides (`go_under`).
 var _under: bool = false
 var _pop_left: float = 0.0
@@ -364,6 +368,12 @@ func brow_offset() -> Vector2:
 
 
 func step(delta: float) -> void:
+	if waits:
+		waits = false
+		_owed += delta
+		return
+	delta += _owed
+	_owed = 0.0
 	if not _seeded:
 		_seed()
 	_pop_left = maxf(_pop_left - delta, 0.0)

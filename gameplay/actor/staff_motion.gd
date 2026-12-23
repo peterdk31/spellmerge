@@ -9,8 +9,8 @@ extends RefCounted
 ## Everything is a spring's or an eased value, so no state jumps to another. Drawn only, on the looks'
 ## clock; nothing here allocates.
 
-## The longest step the springs take at once (s): a little over a frame at 60 a second.
-const LONGEST: float = 1.0 / 50.0
+## The longest step the springs take at once (s): a little over two frames at 60 a second.
+const LONGEST: float = 1.0 / 28.0
 ## The most it bends (degrees), and the least and the most of its height it is drawn at.
 const MOST_BEND: float = 20.0
 ## However many hits land, it leans no further than this (degrees) nor slides further (px), and no faster
@@ -42,6 +42,15 @@ const LAND_POP: float = 2.6
 ## only as it shows.
 const TURN_STEP: float = 0.2
 const TALL_STEP: float = 0.004
+## Slower than these a step of two frames shows no jump (it turns some 4 degrees, and nothing of it goes
+## further than about a pixel), so its look may step it every other frame: its turn (degrees a second), its
+## height (shares a second), its slide (px a second) and its wind-up (shares a second).
+const SLOW_LEAN: float = 130.0
+const SLOW_TALL: float = 1.2
+const SLOW_SLIDE: float = 50.0
+const SLOW_CHARGE: float = 5.0
+## The step of a slow body or part (s): two frames' at 60 a second, a little short of it.
+const SLOW_STEP: float = 1.0 / 32.0
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -72,6 +81,8 @@ var cast_way: Vector2 = Vector2.ZERO
 var cast_kick: float = 0.0
 var hits: int = 0
 var hit_way: Vector2 = Vector2.ZERO
+## Slow enough (SLOW_LEAN...) for its look to step it at SLOW_STEP. Any moment wakes it.
+var slow: bool = false
 
 var _tall_speed: float = 0.0
 var _slide_speed: Vector2 = Vector2.ZERO
@@ -93,6 +104,7 @@ func release(way: Vector2) -> void:
 	cast_kick = clampf(_since_cast / FULL_KICK, 0.15, 1.0)
 	_since_cast = 0.0
 	_uncast = -1.0
+	slow = false
 	casts += 1
 	cast_way = way
 	lean_speed += manner.whip * way.x * cast_kick
@@ -105,6 +117,7 @@ func struck(way: Vector2) -> void:
 	if held:
 		return
 	hits += 1
+	slow = false
 	_since_hit = 0.0
 	hit_way = way
 	lean_speed += manner.flinch * way.x
@@ -115,6 +128,7 @@ func struck(way: Vector2) -> void:
 
 ## It has come in: it springs up.
 func land() -> void:
+	slow = false
 	_tall_speed += LAND_POP
 
 
@@ -127,20 +141,27 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 	time += delta
 	_since_cast += delta
 	awake = 0.0 if arriving else move_toward(awake, 1.0, EASE_RATE * delta)
-	_look_for_broken(delta, progress >= 0.0)
+	_since_hit += delta
+	if (progress >= 0.0) != _winding or _uncast >= 0.0 or _reel_left > 0.0:
+		_look_for_broken(delta, progress >= 0.0)
 	daze = move_toward(daze, 1.0 if dazed or _reel_left > 0.0 else 0.0, EASE_RATE * delta)
 	var walking: bool = velocity.length_squared() > 25.0
 	walk = move_toward(walk, 1.0 if walking else 0.0, EASE_RATE * delta)
 	# Back fast, then held: most of the way by its middle.
 	var wound: float = 1.0 - (1.0 - progress) * (1.0 - progress) if progress > 0.0 else 0.0
+	var charged: float = charge
 	charge = move_toward(charge, wound, CHARGE_RATE * delta)
 	var still: float = (1.0 - walk) * (1.0 - charge)
-	var lean_to: float = manner.sway * still * sin(time * TAU * manner.sway_rate)
-	var tall_to: float = manner.breath * still * sin(time * TAU * manner.sway_rate * 1.7)
+	var lean_to: float = 0.0
+	var tall_to: float = 0.0
+	if still > 0.0:
+		var swayed: float = time * TAU * manner.sway_rate
+		lean_to = manner.sway * still * sin(swayed)
+		tall_to = manner.breath * still * sin(swayed * 1.7)
 	hop = 0.0
 	if not planted:
 		lean_to += manner.lean * clampf(velocity.x / maxf(manner.full_speed, 1.0), -1.3, 1.3)
-		if hops:
+		if hops and walk > 0.0:
 			var turn: float = time * CreatureLook.HOP_RATE * PI
 			var up: float = absf(sin(turn))
 			hop = up * manner.hop * walk
@@ -157,13 +178,15 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 	lean_speed = clampf(lean_speed, -MOST_LEAN_SPEED, MOST_LEAN_SPEED)
 	_slide_speed = _slide_speed.limit_length(MOST_SLIDE_SPEED)
 	var left: float = delta
+	var spring: float = manner.spring
+	var damping: float = manner.damping
 	while left > 0.0:
 		var dt: float = minf(left, LONGEST)
-		lean_speed += ((lean_to - lean) * manner.spring - lean_speed * manner.damping) * dt
+		lean_speed += ((lean_to - lean) * spring - lean_speed * damping) * dt
 		lean += lean_speed * dt
-		_tall_speed += ((tall_to - tall) * manner.spring * 1.6 - _tall_speed * manner.damping) * dt
+		_tall_speed += ((tall_to - tall) * spring * 1.6 - _tall_speed * damping) * dt
 		tall += _tall_speed * dt
-		_slide_speed += ((slide_to - slide) * manner.spring - _slide_speed * manner.damping * 1.6) * dt
+		_slide_speed += ((slide_to - slide) * spring - _slide_speed * damping * 1.6) * dt
 		slide += _slide_speed * dt
 		left -= dt
 	if absf(lean) > MOST_LEAN:
@@ -173,11 +196,11 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 	tall = clampf(tall, LEAST_TALL - 1.0, MOST_TALL - 1.0)
 	# Its top lags behind its foot, and bows back with the wind-up.
 	bend = clampf(-lean_speed * manner.give - manner.bow * aim.x * charge, -MOST_BEND, MOST_BEND)
+	slow = absf(lean_speed) < SLOW_LEAN and absf(_tall_speed) < SLOW_TALL and _slide_speed.length_squared() < SLOW_SLIDE * SLOW_SLIDE and absf(charge - charged) < SLOW_CHARGE * delta and awake >= 1.0 and _uncast < 0.0
 
 
 ## A wind-up broken by a hit makes it reel (UNCAST).
 func _look_for_broken(delta: float, winding: bool) -> void:
-	_since_hit += delta
 	_reel_left = maxf(_reel_left - delta, 0.0)
 	if _winding and not winding and _since_cast > UNCAST and _since_hit <= HIT_BEFORE:
 		_uncast = 0.0
@@ -225,6 +248,7 @@ static func place(point: Vector2, turn: float, skewed: float, stretch: Vector2) 
 
 ## Forget what moved it (a snapshot gave the body its state back): it stands.
 func forget() -> void:
+	slow = false
 	held = false
 	lean = 0.0
 	lean_speed = 0.0

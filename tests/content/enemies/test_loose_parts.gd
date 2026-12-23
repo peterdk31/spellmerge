@@ -166,3 +166,68 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
 			if i >= 6:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
+
+
+## A body whips into its aim as its cast leaves, not as its wind-up begins (`Caster.cast_done` is sent at
+## the press).
+func test_a_body_whips_as_its_wind_up_ends_not_as_it_begins() -> void:
+	for data: EnemyBase in [load("res://content/enemies/ember_imp/ember_imp.tres"), load("res://content/enemies/rime_crook/rime_crook.tres")]:
+		_world = Fixture.new(root, 1)
+		_world.players[0].health.protect(1.0e9)
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-90.0, 0.0))
+		var look := body.get_node(^"CreatureLook") as CreatureLook
+		var early: int = 0
+		var ends: int = 0
+		var whips: int = 0
+		var before: int = 0
+		var winding: bool = false
+		var since: int = 0
+		for i in 900:
+			_world.run_all(1)
+			var now: bool = look.seen.is_telegraphing()
+			if now and not winding:
+				before = look.motion().casts
+			elif now and look.motion().casts != before:
+				early += 1
+			elif winding and not now:
+				since = 4
+				ends += 1
+			if since > 0:
+				since -= 1
+				if since == 0 and look.motion().casts > before:
+					whips += 1
+			winding = now
+		check(ends > 0, "%s: it winds up" % data.id)
+		check_equal(early, 0, "%s: it does not whip while it winds up" % data.id)
+		check(whips >= ends - 1, "%s: it whips as each cast leaves (%d of %d)" % [data.id, whips, ends])
+		_world.free_all()
+		_world = null
+
+
+## A slow body is stepped every other step, its face with it, and one struck at the next.
+func test_a_slow_body_waits_every_other_step() -> void:
+	_world = Fixture.new(root, 1)
+	var data := load("res://content/enemies/rime_crook/rime_crook.tres") as EnemyBase
+	var body: Actor = data.scene.instantiate() as Actor
+	body.data = data
+	body.get_node(^"AIController").free()
+	body.position = Vector2(-300.0, 0.0)
+	_world.wire(body)
+	root.add_child(body)
+	own(body)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	for i in 90:
+		look.step(1.0 / 60.0)
+	check(look.motion().slow, "it stands")
+	var steps: int = 0
+	var began: float = look.motion().time
+	for i in 60:
+		var time: float = look.motion().time
+		look.step(1.0 / 60.0)
+		steps += 1 if look.motion().time != time else 0
+	check(steps == 30, "stepped every other step (%d of 60)" % steps)
+	check(absf(look.motion().time - began - 1.0) < 0.04, "and no time is lost (%f)" % (look.motion().time - began))
+	look.motion().struck(Vector2.LEFT)
+	var stood: float = look.motion().time
+	look.step(1.0 / 60.0)
+	check(look.motion().time > stood, "struck, it is stepped at once")

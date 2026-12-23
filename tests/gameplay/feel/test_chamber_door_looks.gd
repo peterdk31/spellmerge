@@ -95,3 +95,32 @@ func test_a_frame_stands_on_the_lip() -> void:
 		var box: Rect2 = LooksScript.frame_box(AREA, way)
 		check(box.intersection(AREA).get_area() < AREA.get_area() * 0.4, "it leaves most of the floor to vote on free: %s" % way)
 		check((box.get_center() - AREA.get_center()).dot(way) > 0.0, "on the door's way: %s" % way)
+
+
+func test_the_leading_door_stands_out_and_the_others_step_back() -> void:
+	_tell(true)
+	_bus.chamber_door_shown.emit(1, AREA, -EAST, &"shop", true, 0)
+	_bus.chamber_vote_shown.emit(0, 0.1, false)
+	_looks.advance(FRAME)
+	check(_looks.find_door(0).lead > 0.0 and _looks.find_door(0).lead < 1.0, "no jump")
+	_until_still()
+	check_equal([_looks.find_door(0).lead, _looks.find_door(0).dim], [1.0, 0.0], "the leader")
+	check_equal([_looks.find_door(1).lead, _looks.find_door(1).dim], [0.0, 1.0], "the other")
+
+
+func test_the_doors_sound_once_as_they_light_and_at_each_vote() -> void:
+	var heard: Array[StringName] = []
+	_looks.sound = func(id: StringName, _at: Vector2 = Vector2.INF) -> void: heard.append(id)
+	_tell(false)
+	check_equal(heard, [] as Array[StringName], "shut: nothing")
+	_tell(true)
+	_bus.chamber_door_shown.emit(1, AREA, -EAST, &"shop", true, 0)
+	check_equal(heard, [LooksScript.LIT_SOUND] as Array[StringName], "one sound for the room's doors")
+	_tell(true, 0b1)
+	_tell(true, 0b11)
+	_tell(true, 0b10)
+	check_equal(heard.count(LooksScript.VOTE_SOUND), 2, "one a wizard stepping up, none stepping away")
+	heard.clear()
+	_bus.chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", true, 0)
+	_tell(true, 0b1)
+	check_equal(heard, [] as Array[StringName], "nothing told after a restore")

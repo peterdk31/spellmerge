@@ -184,7 +184,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			_red[0] += int(red > 0.2)
 			_red[1] += int(red > 0.5)
 		if _reads and is_instance_valid(_boss):
-			_reader.look(_boss.projectiles, _boss.spells)
+			_reader.look(_boss.projectiles, _boss.spells, _boss)
 		if not is_instance_valid(_boss) or _boss.is_dying():
 			break
 		if _boss.phases != null and _boss.phases.current != phase:

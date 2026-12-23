@@ -290,26 +290,27 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
 			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
 		for local in own.rooms():
-			_tell_room(firsts[biome] + local, own, local, rules, loot_scales[local], rolls)
+			_tell_room(firsts[biome] + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
-## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT.
-func _fill_chambers(made: BiomeMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
+## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT; its elites' staffs by
+## its row in its level, as a biome's are by its depth in it.
+func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
 	var rolls := EliteRolls.new(elite_rules(registry), content.cards, sim, sim.pool_of(registry))
 	var levels: Array[MapRules] = played.level_rules()
 	for room in made.rooms():
-		_tell_room(room, made, room, levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
+		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
 
 
 ## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled
-## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls`.
-func _tell_room(room: int, own: BiomeMap, local: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
+## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls` as
+## `depth` deep.
+func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
 	var enemies: Array[StringName] = own.enemies_of(local)
 	var scale: float = own.room_scales[local]
 	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
 	var elites: Array[StringName] = own.elites_of(local)
-	var depth: int = own.depths[local] if local < own.depths.size() else 0
 	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(elites, room, depth), loot_scale)
 
 

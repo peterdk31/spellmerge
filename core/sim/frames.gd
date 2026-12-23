@@ -60,6 +60,9 @@ extends Node
 ##   before it (`next_run_party`, core/sim/party_loadout.gd: each seat's player loadout) is the same: the
 ##   replay's, else what the game says it would take now (`set_party_source`); a recording begun
 ##   writes the game's into its header, so the machines that play it start with what only this one had.
+##   The run's kind (the rule `run`, `next_run_kind`; chamber runs CH1c) is the game's to say
+##   (`set_run_source`), never this machine's: into a recording's header as it begins, which the first
+##   run it starts takes; a later run of it (from the hub's circle) takes what the game says then.
 ##   What lies on the ground (`next_run_ground`, core/sim/ground_loadout.gd: the room and its items;
 ##   items I6) goes the same way (`set_ground_source`), and so do the save flags the run plays by
 ##   (`next_run_unlocks`, core/sim/run_unlocks.gd: the host's unlocks, run generation RG6;
@@ -144,6 +147,8 @@ var _restart: Array = []
 ## Says what a run that starts now takes along (`set_party_source`: returns a PartyLoadout), or invalid:
 ## nothing.
 var _party_source: Callable = Callable()
+## Says which run the game would start now (`set_run_source`: returns a `SessionRules.run`), or invalid: 0.
+var _run_source: Callable = Callable()
 ## Says what lies on the ground now (`set_ground_source`: returns a GroundLoadout), or invalid: nothing.
 var _ground_source: Callable = Callable()
 ## Says which save flags are unlocked now (`set_unlocks_source`: returns a RunUnlocks), or invalid: none.
@@ -226,8 +231,39 @@ func next_run_seed() -> int:
 
 
 ## The rules of the run that starts next: the replay's on the deck, else this machine's (a copy).
+## Its kind is `next_run_kind`'s, asked as the run starts (`next_run_seed` counted it already, so the
+## tape's first run is the one starting).
 func next_run_rules() -> SessionRules:
-	return _tape.run_rules() if _tape != null else SessionRules.machine().copy()
+	if _tape == null:
+		return _machine_rules()
+	var rules: SessionRules = _tape.run_rules()
+	if _tape.runs > 1:
+		rules.run = _run_now()
+	return rules
+
+
+## The kind of the run that starts next (`SessionRules.run`), asked before it starts (Flow checks that
+## the run can be made): the replay's on the deck for the first run it starts, else the game's now.
+func next_run_kind() -> int:
+	return _tape.replay.rules.run if _tape != null and _tape.first_run_ahead() else _run_now()
+
+
+## Which run the game would start now, as it says it (`source()` returns a `SessionRules.run`; Flow
+## gives it): read when a recording begins (its header) and as a run starts that no header speaks for.
+## An invalid Callable: 0, none said.
+func set_run_source(source: Callable) -> void:
+	_run_source = source
+
+
+func _run_now() -> int:
+	return clampi(_run_source.call() as int, 0, SessionRules.MAX_RUN) if _run_source.is_valid() else 0
+
+
+## This machine's rules for a run that starts now (a copy), with the game's kind of run.
+func _machine_rules() -> SessionRules:
+	var rules: SessionRules = SessionRules.machine().copy()
+	rules.run = _run_now()
+	return rules
 
 
 ## What a run that starts now takes along from the play before it, as the game says it
@@ -477,7 +513,7 @@ func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 	replay.start = start
 	replay.starter = starter
 	replay.seats = _device_seats()
-	replay.rules = SessionRules.machine().copy()
+	replay.rules = _machine_rules()
 	replay.party = _party_now()
 	replay.ground = _ground_now()
 	replay.unlocks = _unlocks_now()

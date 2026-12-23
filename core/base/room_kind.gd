@@ -91,6 +91,11 @@ const LAYOUT_META: StringName = &"room_kind"
 ## True when a room of the kind, cleared, opens the portal home (connected biomes CB7, decision 7):
 ## a gather door in it that ends the run, back to the hub, once every standing wizard is in it.
 @export var portal_home: bool = false
+## The kind whose room templates a room of the kind stands in (docs/milestones/chamber-runs.md,
+## "Rewards"): a chamber run's `chamber_*` kinds are fights told apart by their reward, so they stand in
+## the `fight` templates with no template naming them. Read only by a chamber run's making
+## (`RunContent.host_kind`). Empty: the templates that list the kind itself (`RoomBase.kinds`).
+@export var hosted_as: StringName = &""
 ## The chest table (`RewardTable` id, content/rewards) a room of the kind rolls each player's chest
 ## from as it is cleared (connected biomes CB11; decision 16, rule 3; docs/milestones/run-loop.md,
 ## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
@@ -241,6 +246,8 @@ func problems() -> PackedStringArray:
 			found.append("%s: holds '%s' twice (its fill, or listed again)." % [id, held])
 	if shown_by != &"" and not RunStats.has(shown_by):
 		found.append("%s: shown_by '%s' is no run stat (RunStats.ROWS)." % [id, shown_by])
+	if hosted_as != &"" and hosted_as == id:
+		found.append("%s: hosted_as names the kind itself: leave it empty." % id)
 	if dust < 0:
 		found.append("%s: dust %d is below 0." % [id, dust])
 	elif dust > 0 and rewards == &"":

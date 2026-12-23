@@ -63,7 +63,7 @@ class RoomFlames:
 	func settle() -> void:
 		places.resize(candles.size())
 		for at in candles.size():
-			places[at] = candles[at].to_global(MIDDLE)
+			places[at] = candles[at].global_transform * MIDDLE
 			box = box.expand(places[at]) if at > 0 else Rect2(places[at], Vector2.ZERO)
 		box = box.grow(MARGIN)
 
@@ -200,12 +200,15 @@ func _read_bodies(table: ActorsView, near: NearBodiesScript, stirs: StirsScript,
 	if table == null or near == null or (stirs != null and not stirs.enabled):
 		return
 	var body_places: PackedVector2Array = table.places
+	var nodes: PackedInt64Array = table.nodes()
+	var drawn: DrawnPlaces = table.drawn
 	var flags: PackedByteArray = table.body_flags
 	for n in near.count:
 		var id: int = near.ids[n]
 		if flags[id] & ActorsScript.FLAG_BODY == 0:
 			continue
-		var at: Vector2 = body_places[id]
+		# Where it is drawn, between its ticks: its row stands still on a frame with no tick.
+		var at: Vector2 = drawn.drawn_of(id, nodes[id], body_places[id])
 		var way: Vector2 = (at - _last_place[id]) / delta if _last_step[id] == _steps - 1 else Vector2.ZERO
 		_last_place[id] = at
 		_last_step[id] = _steps

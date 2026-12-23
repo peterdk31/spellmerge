@@ -144,3 +144,31 @@ func test_a_room_that_is_gone_is_let_go_of() -> void:
 	_step(1)
 	_flames.take(null)
 	check_equal(_flames.rooms.size(), 1, "the freed one is gone")
+
+
+## A display faster than the ticks: the row stands still on most frames, the body is drawn between its
+## ticks, and the flame leans by what is drawn: as far as at a frame a tick, with no stutter.
+func test_it_leans_the_same_on_a_faster_display() -> void:
+	var leans: Array[float] = []
+	for frames: int in [1, 4]:
+		var flames := FlameLeanScript.new()
+		flames.take(_room)
+		var body: Actor = _world.actor(Vector2(180.0, 218.0), [&"mover"])
+		var view: ActorsView = _world.table.view
+		var most: float = 0.0
+		for tick in 24:
+			var row := Vector2(180.0 + 2.0 * float(tick + 1), 218.0)
+			Actor.set_local_place_of(body, row)
+			for frame in frames:
+				view.drawn.node_ids[body.id] = view.nodes()[body.id]
+				view.drawn.now[body.id] = view.places[body.id]
+				view.drawn.at[body.id] = row - Vector2(2.0 * (1.0 - float(frame + 1) / float(frames)), 0.0)
+				_now += FRAME / float(frames)
+				_near.gather(view, null)
+				flames.step(view, _near, _stirs, null, _now)
+			most = maxf(most, flames.rooms[0].leans[0])
+		leans.append(most)
+		_world.table.close(body.id)
+		body.free()
+	check(leans[0] > 0.1, "it leans at a frame a tick (%.3f)" % leans[0])
+	check(absf(leans[1] - leans[0]) < 0.15 * leans[0], "and as far at four frames a tick (%.3f, %.3f)" % [leans[0], leans[1]])

@@ -67,7 +67,14 @@ The new art takes about 187 rows of 2048 on the shared page (350 allowed). With 
 
 ## Measured
 
-BENCH_PLACEHOLDER
+The benchmark's fight room (arena_19, `play_frames.gd`, one player, 1280x720, drawn in software on 4 cores), old and new by turns, two runs each. The first old run (164 and 135 ms a frame) is left out: its shaders were not cached yet and other work ran beside it. So there is one old run to compare with:
+
+| | Before | After (two runs) | Draw calls |
+|---|---|---|---|
+| Standing in the room | 50.0 ms | 53.6, 48.4 ms | 41 to 49 |
+| A fight with 12 foes | 59.4 ms | 62.4, 66.9 ms | 88 to 101 |
+
+Standing still shows no difference beyond the runs' own spread. The fight measured 5% and 13% slower; in the slower run the parts this change does not touch were about a tenth slower too (the simulation 5.45 to 6.14 ms), so how much is the art's is not settled by two runs. Primitives are up by less than 1%. The draw calls are up by 8 and 13; how many of them come from the second texture page was not measured.
 
 ## Tests
 

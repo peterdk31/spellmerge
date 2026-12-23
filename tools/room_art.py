@@ -818,11 +818,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"altar_glow", "altar_motes", "puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"altar_glow", "altar_motes", "puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"altar_glow", "altar_motes", "puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"altar_glow", "altar_motes", "puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:

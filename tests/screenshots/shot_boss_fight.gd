@@ -25,6 +25,8 @@ const ALONE: StringName = &"shot_fight_alone"
 ## How long into its fight a boss's still is taken, seconds.
 const STILL_AT: float = 8.0
 const AFTER: float = 5.0
+## A frame slower than this is told (microseconds).
+const SLOW: int = 60000
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -191,6 +193,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		var took: int = Time.get_ticks_usec() - began
 		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
+		if took > SLOW:
+			_say("a frame of %.0f ms" % (took / 1000.0))
 		if _panels != null:
 			var red: float = _panels.call("get_vignette").get("strength")
 			_red[0] += int(red > 0.2)

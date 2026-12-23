@@ -383,7 +383,7 @@ func test_its_sounds() -> void:
 	var big: StaffBase = BROOM.staffs[BIG].staff
 	var burning: StaffBase = BROOM.phases[SPRING].staffs[SWEEP].staff
 	var cues: Dictionary = {}
-	for id: StringName in [sweep.wind_cue, big.wind_cue, sweep.move_cue, sweep.wall_cue, swat.cast_cue, BROOM.phases[SPRING].look.cue]:
+	for id: StringName in [sweep.wind_cue, big.wind_cue, sweep.move_cue, sweep.wall_cue, swat.cast_cue, BROOM.death_cue, &"dust_ignite", BROOM.phases[SPRING].look.cue]:
 		var cue: CueBase = registry.get_resource(&"cues", id) as CueBase
 		check(cue != null, "its cue %s exists in content/cues" % id)
 		if cue != null:

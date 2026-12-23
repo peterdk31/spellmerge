@@ -70,11 +70,24 @@ Played by bots that read the shots and the lanes, in its hall (`tests/screenshot
 
 | Players | Seeds | Won, before | Won, now | Seconds, before | Seconds, now | Downs a fight, before | Downs a fight, now |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1-6 | 2 of 6 | 5 of 6 | 60-114 | 60-105 | 0.7 | 0.2 |
-| 2 | 1-4 | 2 of 4 | 2 of 4 | 127-214 | 136-173 | 3.5 | 1.8 |
-| 4 | 1-4 | 4 of 4 | 4 of 4 | 103-135 | 88-114 | 1.8 | 0.8 |
+| 1 | 1-6 | 2 of 6 | 4 of 6 | 60-114 | 52-93 | 0.7 | 0.3 |
+| 2 | 1-4 | 2 of 4 | 3 of 4 | 127-214 | 152-173 | 3.5 | 1.3 |
+| 4 | 1-4 | 4 of 4 | 4 of 4 | 103-135 | 78-111 | 1.8 | 1.3 |
 
-Its hits a minute, all wizards together, by attack (one player, two, four): Sweeps of every kind 2.1, 6.1, 21.0; the discs and the flick together 5.0, 6.6, 11.3; Brushstroke 1.8, 5.3, 8.1; Dust flick 1.3, 2.9, 7.1; the discs alone 0.5, 1.5, 2.4; Ember flick 0.1, 1.5, 4.1; Sparks 0.3, 1.1, 0.5. (These count every hit taken while that attack was on, the mites' and, with four, the wizards' own dashes into each other: 23.6 a minute, more than all of the broom's together.) Burst dust and its own sweeping took 70 to 150 of its health alone.
+Hits a minute, all wizards together, by what hit (one player, two, four):
+
+| | Before | Now |
+| --- | --- | --- |
+| Bolts (flicks, strokes, sparks) | 4.1, 7.6, 8.9 | 1.9, 4.0, 6.3 |
+| Discs | none | 4.6, 4.8, 10.6 |
+| Sweeps themselves | 1.2, 2.4, 4.6 | 0.7, 1.0, 1.5 |
+| Fire on the floor | 0.5, 1.3, 4.9 | 1.0, 2.3, 0.9 |
+| Swat | none | 0.4, 2.0, 2.1 |
+| Mites | 0.1, 2.2, 2.0 | 1.0, 3.3, 2.8 |
+
+By the attack under way, now (every hit taken meanwhile, the mites' and the wizards' own on each other too): discs with the flick 3.6, 7.2, 9.6; Burning Sweep 2.5, 2.1, 6.0; Brushstroke 1.6, 2.4, 8.0; Dust flick 1.2, 2.0, 9.3; discs 0.9, 0.7, 3.2; Sweep, and back 0.5, 3.5, 7.1; Ember flick 0.2, 2.5, 3.0; Sparks 0.2, 0.3, 2.0; the Sweep 0, 0.7, 6.8; the Big Sweep 0, 1.5, 2.9.
+
+The dust and its own fire take up to 110 of its 720 health alone. The discs are what hits most: the bots stand near the walls, which is where they run.
 
 ## General pieces it added
 

@@ -1,0 +1,1 @@
+Throwaway mockup scripts for docs/milestones/third-place.md, not for merging. Run in a copy of the repository. After mock_build3.py some numbers (the lit room's light, the candles' reach, the boss's min_depth) were set by hand, and the AI's think was switched off.

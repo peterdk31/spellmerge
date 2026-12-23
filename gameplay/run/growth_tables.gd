@@ -11,7 +11,7 @@ extends RefCounted
 ## rules, content and shapes never change while it runs, and nothing outlives it, so rules a test
 ## changes between two makings are read afresh.
 
-const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
+const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"leads_to", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
 
 ## For each facing of a room's socket (`RoomSocket.Facing`), the bridges that cross from it
 ## (`BiomeGenerator.Crossing`), one for each walkway and placement of its ends.
@@ -28,6 +28,10 @@ var pockets: Dictionary = {}
 var pocket_reach: float = 0.0
 ## The pockets' keys by the facing of their second socket (`Growth._index_pocket_spots`).
 var pocket_keys_by_far: Array = [[], [], [], []]
+## For each facing of a room's socket, how far from it (x, y), and facing which way (z), a socket of
+## another room stands that leads to it by one room between: a bridge to one socket of a template the
+## biome may hold, its other socket this one (`JoinSpots.leads`).
+var leads_to: Array = [[], [], [], []]
 ## The biome's lines by kind.
 var lines_by_kind: Dictionary = {}
 ## Mirrored shapes by "id:mirroring" (`BiomeGenerator.mirrored_shape`).
@@ -52,6 +56,12 @@ func _init(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
 				whole_spans = false
 			reach = maxf(reach, maxf(absf(crossing.span.x), absf(crossing.span.y)))
 	_add_pockets(rules, content, shapes)
+	for facing in leads_to.size():
+		var seen: Dictionary = {}
+		for apart: Vector4i in pocket_keys_by_far[facing]:
+			for back: BiomeGenerator.Crossing in crossings[apart.z]:
+				seen[Vector3i(roundi(back.span.x) - apart.x, roundi(back.span.y) - apart.y, RoomSocket.opposite(back.far_facing))] = true
+		leads_to[facing] = seen.keys()
 
 
 ## The tables of `rules` (with `content` and `shapes`) from `book`, made there the first time.

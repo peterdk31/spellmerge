@@ -10,17 +10,22 @@ extends "res://tests/support/suite.gd"
 ## the graph builder's answers on a made-up graph; and the rule check names what a world breaks.
 ##
 ## The seeds take seconds: the runner plays the file in processes of their own (tests/support/suite.gd):
-# unit-test-shards: 3
+# unit-test-shards: 4
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const WorldHashes := preload("res://tests/support/world_hashes.gd")
 
 ## Seeds each world size is made from.
 const SEEDS: int = 24
 ## The most seeds looked through for worlds with hidden joins (their free border doorways line up a
-## walkway apart: about 1 world in 30 of the crypt's since the main joins leave the boss room, the start biome's map kept as made), and how many
-## such worlds are checked.
-const HIDDEN_SEEDS: int = 80
-const HIDDEN_WORLDS: int = 3
+## walkway apart), and how many such worlds are checked.
+const HIDDEN_SEEDS: int = 20
+const HIDDEN_WORLDS: int = 6
+## The seeds the share of neighbouring pairs with a hidden join is held over, for worlds of two and of
+## three biomes, and the least it may be (the owner, 2026-12-09: "There should be multiple ways into a
+## biome"; the aim is 80%, about 85% when last measured over 100 seeds of the run itself).
+const SHARE_SEEDS: Dictionary = {2: 24, 3: 12}
+const HIDDEN_SHARE: float = 0.75
 
 var _registry: RegistryScript = null
 var _crypt: RunDefinition = null
@@ -251,6 +256,54 @@ func test_hidden_joins_are_marked_and_join_neighbours_only() -> void:
 		check(GraphBuilder.unreached(GraphBuilder.depths(joined, 0)).is_empty(), "seed %d: every biome reached without the hidden joins" % seed_value)
 	check_equal(found, HIDDEN_WORLDS, "worlds with hidden joins are made over %d seeds" % HIDDEN_SEEDS)
 	check(seen >= found, "each such world's hidden joins are marked (%d)" % seen)
+
+
+func test_most_neighbours_of_two_biome_worlds_have_a_hidden_join() -> void:
+	_hidden_share(2)
+
+
+func test_most_neighbours_of_three_biome_worlds_have_a_hidden_join() -> void:
+	_hidden_share(3)
+
+
+## At least HIDDEN_SHARE of the neighbouring pairs of worlds of `held` biomes have a hidden join, on the
+## pinned rooms (tests/support/world_hashes.gd), so a room added to a biome later moves nothing here.
+func _hidden_share(held: int) -> void:
+	var definition: RunDefinition = WorldHashes.pinned_run(_holding(held))
+	var content: RunContent = WorldHashes.pinned_content(_registry.run_content())
+	var shapes: Dictionary = WorldHashes.pinned_shapes(_registry.run_shapes(definition))
+	var pairs: int = 0
+	var with_hidden: int = 0
+	for seed_value in int(SHARE_SEEDS[held]):
+		var world: WorldMap = WorldGenerator.generate(definition, content, shapes, Sim.seeded(seed_value), 1)
+		check(world.is_made(), "seed %d's %d-biome world is made" % [seed_value, held])
+		var hidden: Dictionary = {}
+		for join in world.joins():
+			if world.is_hidden(join):
+				hidden[Vector2i(mini(world.end_biome(join, 0), world.end_biome(join, 1)), maxi(world.end_biome(join, 0), world.end_biome(join, 1)))] = true
+		var joined: Array[PackedInt32Array] = world.joined()
+		for a in world.biomes():
+			for b: int in joined[a]:
+				if a < b:
+					pairs += 1
+					with_hidden += 1 if hidden.has(Vector2i(a, b)) else 0
+	check(float(with_hidden) >= HIDDEN_SHARE * float(pairs), "%d of %d neighbouring pairs of %d-biome worlds have a hidden join (%d%% at least)" % [with_hidden, pairs, held, roundi(HIDDEN_SHARE * 100.0)])
+
+
+func test_a_room_kept_for_a_hidden_join_stands_behind_no_gate() -> void:
+	# The crypt's map of one biome, gated by its own dice: any room, asked to be kept, is reached past no gate.
+	var rules: MapRules = _crypt.biomes[0]
+	var shut: int = 0
+	for seed_value in 6:
+		var map: BiomeMap = _world(_holding(1), seed_value).start_biome()
+		for room in range(1, map.rooms()):
+			if WorldGenerator.open_rooms(map)[room] == 1:
+				continue
+			shut += 1
+			var kept: BiomeMap = map.copy()
+			BiomeGenerator.place_gates(kept, rules, _content, _shapes, MapDice.new(Sim.seeded(seed_value), &"test_gates", 0, 1), null, PackedInt32Array([room]))
+			check_equal(int(WorldGenerator.open_rooms(kept)[room]), 1, "seed %d: room %d, kept, is reached past no gate" % [seed_value, room])
+	check(shut > 0, "rooms behind a gate among the seeds, to ask for (%d)" % shut)
 
 
 func test_the_rule_check_names_what_a_world_breaks() -> void:

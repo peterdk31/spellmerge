@@ -8,17 +8,17 @@ This is about what takes the place of the world's two stand-ins ([open-world.md]
 
 | # | Question | Recommended |
 | --- | --- | --- |
-| 1 | Which third place: the **Candle Cellars**, the **Glass Store** or the **Compost**? | **The Candle Cellars.** It is your idea of 2026-12-22 made into a place: rooms start black, and you light them |
+| 1 | Which third place: the **Candle Cellars**, the **Glass Store** or the **Compost**? | **The Candle Cellars.** It is your idea of 2026-12-22 made into a place: many rooms start black, and you light them |
 | 2 | How dark is an unlit room? | **Black** but for eyes, shots, warnings and each player's own small glow, in about half the rooms. The rest start partly lit |
-| 3 | What lights a candle? | **Any hit but frost or water, or walking up to it.** So every build can. Frost and water put it out |
+| 3 | What lights a candle? | **Any hit but frost or water, or a wizard walking up to it.** So every build can. Frost and water put it out, and for 3 s its wick only smokes and will not take |
 | 4 | Is **the Snuffer** its boss? | **Yes,** as a first sketch |
-| 5 | Who waits behind the last gate? | **The Favourite,** as docs/STORY.md already says, at the top of the shaft |
-| 6 | When does the Favourite appear? | **Once a world holds three places.** A first world, of two, keeps the portal home |
+| 5 | Who waits behind the last gate? | **The Favourite,** as docs/STORY.md already says. New here: it waits at the top of the shaft |
+| 6 | When does the Favourite appear? | **Once a world holds three places.** In a first world, of two, the hoist (choice 7) sticks halfway and sets you down on the Landing: today's portal home, with a reason |
 | 7 | Why does the way home first lead down? | **The hoist:** the only way up is a lift in the Vaults, and every boss, down there too, holds one of its weights |
 
 ## Three places
 
-**A. The Candle Cellars** (pictures 01 to 03). The tower's candle store, which fell through floor after floor and kept its candles. Warm brick, wax and shelves. A room is black until you light its candles, and golden once you have. *Play:* light is something you make, lose and win back.
+**A. The Candle Cellars** (pictures 01 to 03). The tower's candle store, which fell through floor after floor and kept its candles. Warm brick, wax and shelves. Many rooms are black until you light their candles, and every one is golden once you have. *Play:* light is something you make, lose and win back.
 
 **B. The Glass Store** (picture 04). Where the wizard's mirrors go when they show something true. Pale, cold and bright, with a long carpet. *Play:* mirrors send shots and beams on at an angle, yours and theirs, until they crack and break. You aim round corners. *Why not first:* reflecting every carrier is real engine work, in the shots' hot loop and in its native twin, and a bounced shot is harder to read.
 
@@ -45,7 +45,7 @@ It is a store room, never a chapel: no altars, no rows of pews, nothing holy.
 
 - **You walk in and see eyes.** Every foe's eyes show, in its element's colour, and shut when it blinks. Its warnings, its shots and its hits are drawn at full strength, as anywhere. So you always know what is about to hit you, but not what it is or what stands between you.
 - **A candle is a prop with two states,** lit and unlit. One lights a circle of about 150 px. It blocks feet and shots, as a pillar does.
-- **Everything lights everything,** as everything hurts everything. A foe's fire bolt lights a candle, and so does a stray that bumps into one. A Rime Crook's frost puts yours out.
+- **Everything lights everything,** as everything hurts everything. A foe's fire bolt lights a candle, and a Rime Crook's frost puts yours out. Only the touch is the wizards' own: a foe that stands at a candle does not light it.
 - **Dark is only drawn.** Foes neither see better nor worse in it, so it never decides a hit, and every machine plays the same game.
 - **A dark room hides nothing that hurts:** no pits, and each unlit wick has a faint red point, so you can find it.
 - **A cleared room lights itself,** and stays lit. Finding the chest and the way out is never a hunt in the dark.
@@ -105,7 +105,7 @@ Every list was compiled by the game's staff compiler: all cards exist and none i
 | **Dazzled near a light** | the stagger meter; its rates by kind of body | a factor while a prop in a named state is near |
 | **A phase that sets props** | phases change staffs, looks and adds | a phase may put a room's props of a kind in a state ("all out") |
 
-The candle needs no new code: a prop's states already change by the element that hits it and by a body walking into its area. The last three rows are general data, for any enemy.
+The candle is nearly all data: a prop's states already change by the element that hits it, by a clock and by a body walking into its area. New is only that the last may ask for a wizard. The last three rows are general data, for any enemy.
 
 **To be measured:** a golden room holds some ten lights and their flicker. That is the web build's risk, so step CC1 measures it before any room is drawn.
 
@@ -113,7 +113,7 @@ The candle needs no new code: a prop's states already change by the element that
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **CC1** | The dark room and one candle, in a test room. Its cost on the web. **You try it here, before anything else is built** | nothing |
+| **CC1** | The dark room and one candle, in a test room. Its cost on the web. **You try it here, before any room is drawn** | nothing |
 | **CC2** | The grounds, candles, shelves and the other props | choice 1 |
 | **CC3** | Taper Staff and Douser | nothing |
 | **CC4** | Eight fight rooms, a rest and a boss hall; the third level points at them | CC1, CC2, CC3 |
@@ -130,7 +130,7 @@ The candle needs no new code: a prop's states already change by the element that
 
 **Who.** docs/STORY.md already names it: the wizard's current staff, polished and smug. It was never dropped. That is the whole quarrel.
 
-**Where.** The last gate stands in the Vaults and brings every standing wizard, wherever they are (decision 14). Behind it is the hoist (below). It rises up the shaft with everyone on it, past the Landing and the Runekeeper, who does not look up, and stops at the tower's floor. The arena is that floor, round the hole you were all dropped through. The wizard is there from the knees down, busy with something else.
+**Where.** The last gate stands in the Vaults and brings every standing wizard, wherever they are (decision 14). Behind it is the hoist ("Why the way home leads down"). It rises up the shaft with everyone on it, past the Landing and the Runekeeper, who does not look up, and stops at the tower's floor. The arena is that floor, round the hole you were all dropped through. The wizard is there from the knees down, busy with something else.
 
 **What makes the fight its own.** It has whatever you have, but newer.
 
@@ -146,7 +146,7 @@ The candle needs no new code: a prop's states already change by the element that
 
 Home is up, and you can see its light. The Graveyard is below. Three answers that fit the canon:
 
-- **A. The hoist (recommended).** The shaft is too long to climb. Whoever dug the Vaults left a hoist there, the only way up. A hoist needs its weights, and they hang at the ends of their chains, one in every place of the world, the Vaults' own included. Each boss has found a use for one and will not give it up. Free them all and the hoist can rise. *Why:* it is what the game already does. The last gate stands in the first place, opens when every boss is down, and takes everyone. It holds for two places, three or five, in any order. And it is dry: *what goes up needs something heavy to go down.*
+- **A. The hoist (recommended).** The shaft is too long to climb. Whoever dug the Vaults left a hoist there, the only way up. A hoist needs its weights, and they hang at the ends of their chains, one in every place of the world, the Vaults' own included. Each boss has found a use for one and will not give it up. Free them all and the hoist can rise. *Why:* it is what the game already does. The last gate stands in the first place, opens when every boss is down, and takes everyone. It holds for any number of places, in any order (choice 6 says how a world of two ends). And it is dry: *what goes up needs something heavy to go down.*
 - **B. The stairs start at the bottom.** There is a stair to the tower, and as with any stair, you begin at its foot. *Against:* then the last gate should stand in the deepest place, not in the Vaults.
 - **C. Down goes round.** The rooms are not the same twice, so fall far enough and you land on the tower's roof. *Against:* funny, but it makes the light you can see from the Vaults a lie.
 

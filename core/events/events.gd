@@ -1179,13 +1179,17 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
 ## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it; gone with
 ## the tier `GONE_QUIETLY`, it was not picked (lost with its world, or forgotten by a restore), so its
-## look goes with no burst. For the
-## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
-signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
+## look goes with no burst. `table` is the reward table it was rolled from (content/rewards; empty for
+## one forgotten): what kind of chest it stands as. For the
+## view only. Heard by feel (the chest's look by tier and kind, its edge marker and Y map icon).
+signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int, table: StringName)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer
 ## `offer`, lying at `at`, or none (-1). Sent when it changes, at a run's start (-1) and after a
 ## snapshot is restored. Heard by hud (the hint; A opens that offer's reward menu).
 signal reward_near_changed(player: int, offer: int, at: Vector2)
+## Sender: hud (the reward menu). Seat `player`'s reward menu opened (`open`) on its offer `offer`, or
+## closed on it (picked, or left unspent). For the view only. Heard by feel (the chest opens, and shuts).
+signal reward_menu_shown(player: int, offer: int, open: bool)
 ## Sender: rewards. `player` asked to buy shop item `item` and could not: too few coins in their own
 ## coin stack (their wizard's currency bag), or no room for it. Nothing changed. Heard by hud (the hint's red shake).
 signal shelf_refused(player: int, item: int)

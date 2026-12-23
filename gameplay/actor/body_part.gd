@@ -180,6 +180,19 @@ func depart() -> PartLeaving:
 	return null
 
 
+## Its body's phase began (`PhaseLook`), or a snapshot shows the phase it is in (`at_once`: what a phase
+## changes over time is changed already): its art, if the look names one for it.
+func take_phase(look: PhaseLook, _at_once: bool = false) -> void:
+	var art: Texture2D = look.parts.get(StringName(name)) as Texture2D
+	if art != null:
+		texture = art
+
+
+## Back to what it was before any phase (`CreatureLook.sync` puts its art back).
+func forget_phases() -> void:
+	pass
+
+
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
@@ -230,11 +243,23 @@ func show_pose(body: BodyPose) -> void:
 func _under_ground(body: BodyPose) -> Vector2:
 	var came: float = body.came(comes)
 	if came >= 1.0:
+		_cut_at_floor(false, body.floor_y)
+		return Vector2.ZERO
+	_cut_at_floor(true, body.floor_y)
+	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
+	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
+	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+
+
+## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material of its
+## own, worn meanwhile. A part drawn by a shader of its own leaves the rest out itself.
+func _cut_at_floor(on: bool, floor_line: float) -> void:
+	if not on:
 		if _cut != null:
 			material = _own_material
 			use_parent_material = _own_shared
 			_cut = null
-		return Vector2.ZERO
+		return
 	if _cut == null:
 		_own_material = material
 		_cut = ShaderMaterial.new()
@@ -243,10 +268,7 @@ func _under_ground(body: BodyPose) -> Vector2:
 		# A part that shares its parent's material would not wear its own.
 		_own_shared = use_parent_material
 		use_parent_material = false
-	_cut.set_shader_parameter(&"floor_y", body.floor_y + FLOOR_UNDER)
-	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
-	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
-	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+	_cut.set_shader_parameter(&"floor_y", floor_line + FLOOR_UNDER)
 
 
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).

@@ -86,6 +86,9 @@ const HOP_IDLE: float = 1.0
 ## no shadow is cast under it, as its art stands in its own earth; its cast's staff animation glows and
 ## sets its mood but neither pushes nor stretches it.
 @export var planted: bool = false
+## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
+## would hardly show one).
+@export var steady: bool = false
 
 var _idle_texture: Texture2D = null
 ## The body sprite as the scene made it (a snapshot's phase is shown from it again).
@@ -211,9 +214,11 @@ func step(delta: float) -> void:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
-		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt(), dir)
+		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		for part in _parts:
 			part.show_pose(_body)
+		if _face != null:
+			_face.dazed_told = _body.daze > 0.5
 	_hop(delta, dir)
 
 
@@ -241,6 +246,7 @@ func sync() -> void:
 		sprite.texture = _idle_texture
 	for part in _parts:
 		part.texture = _part_art.get(part, part.texture) as Texture2D
+		part.forget_phases()
 	_drop_phase_motes()
 	if _face != null:
 		_face.unstyle()
@@ -249,7 +255,7 @@ func sync() -> void:
 	for index in seen.phase + 1:
 		if index >= 0 and index < actor.data.phases.size() and actor.data.phases[index] != null:
 			var phase: EnemyPhase = actor.data.phases[index]
-			_show_phase(phase)
+			_show_phase(phase, true)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
 
@@ -385,7 +391,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
 
 
-func _show_phase(phase: EnemyPhase) -> void:
+func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
 	if look == null or sprite == null:
 		return
@@ -394,9 +400,7 @@ func _show_phase(phase: EnemyPhase) -> void:
 		if _pose == Pose.IDLE:
 			sprite.texture = _idle_texture
 	for part in _parts:
-		var art: Texture2D = look.parts.get(StringName(part.name)) as Texture2D
-		if art != null:
-			part.texture = art
+		part.take_phase(look, at_once)
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

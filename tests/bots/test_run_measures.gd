@@ -161,6 +161,8 @@ func test_the_table() -> void:
 	check(lines.has("| Build changes a minute, a wizard | 0.50 (0.50 to 0.50) |"), "four changes in eight wizard minutes")
 	check(lines.has("| Share of time in a fight, % | 44 (44 to 44) |"), "the share")
 	check(lines.has("| Fights cleared in level 1 | 5 (5 to 5), 1 of 2 |"), "only where the boss fell")
+	check(lines.has("| Fights cleared before level 1's boss | 1 (1 to 1) |"), "wherever the boss was met")
+	check(lines.has("| Fights cleared before level 2's boss | none |"), "and none where it never was")
 	check(lines.has("| Minutes, a run won | 10.0 (10.0 to 10.0), 1 of 2 |"), "only a run won has a whole length")
 	check(lines.has("| Downs by depth (depth: downs) | 1: 2, 2: 2 |"), "the downs of both runs")
 	check(lines.has("| Runs lost, by the depth of the last down | 2: 1 |"), "the run lost")

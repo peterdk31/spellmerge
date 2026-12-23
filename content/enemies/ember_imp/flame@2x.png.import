@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hxtfamqd1iju"
-path="res://.godot/imported/idle@2x.svg-d0f575b7da9359747a7148a80146faea.ctex"
+uid="uid://do4m1i5wab2e1"
+path="res://.godot/imported/flame@2x.png-c29da392d05177e7a5e68717a51019b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/tomb_cudgel/idle@2x.svg"
-dest_files=["res://.godot/imported/idle@2x.svg-d0f575b7da9359747a7148a80146faea.ctex"]
+source_file="res://content/enemies/ember_imp/flame@2x.png"
+dest_files=["res://.godot/imported/flame@2x.png-c29da392d05177e7a5e68717a51019b5.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

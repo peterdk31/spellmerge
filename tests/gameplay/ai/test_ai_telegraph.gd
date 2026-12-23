@@ -10,6 +10,8 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
+const BODY_ART: Texture2D = preload("res://content/enemies/training_dummy/idle@2x.svg")
+
 var fx: Fixture
 
 
@@ -26,9 +28,11 @@ func _strip(frames: int) -> Texture2D:
 	return ImageTexture.create_from_image(Image.create(32 * frames, 32, false, Image.FORMAT_RGBA8))
 
 
-## An imp facing the player, its look given a two-frame windup strip and a one-frame hurt pose.
+## An imp of one sprite (loose parts have no poses) facing the player, its look given a two-frame
+## windup strip and a one-frame hurt pose.
 func _posed_imp() -> Actor:
-	var imp: Actor = fx.imp_facing_player()
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var imp: Actor = fx.enemy(Fixture.one_sprite(BODY_ART), Fixture.ImpData)
 	Fixture.look(imp).windup_texture = _strip(2)
 	Fixture.look(imp).hurt_texture = _strip(1)
 	return imp

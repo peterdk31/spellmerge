@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cj786fym51t3v"
-path="res://.godot/imported/idle@2x.svg-66cbd80352e53d13895c222819f1113c.ctex"
+uid="uid://bga8b2no7l18g"
+path="res://.godot/imported/stalk@2x.png-92786e80dd297bdf022f0eef4c7e8851.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/storm_fork/idle@2x.svg"
-dest_files=["res://.godot/imported/idle@2x.svg-66cbd80352e53d13895c222819f1113c.ctex"]
+source_file="res://content/enemies/spitter/stalk@2x.png"
+dest_files=["res://.godot/imported/stalk@2x.png-92786e80dd297bdf022f0eef4c7e8851.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## Deaths as the game draws them (gameplay/feel/feel.gd, `enemy_died`; docs/milestones/
-## spell-spectacle-2.md, S3): a row per body size, the crypt mite, the ember imp, the bone husk and
+## spell-spectacle-2.md, S3): a row per body size, the crypt mite, a training dummy, the bone husk and
 ## a boss-sized body (the bone scepter's art drawn twice as big), each killed by a plain bolt flying
 ## right; columns are moments after the kill, each cell its own death. `deaths` at 1x, `deaths_3x`
 ## a crop of the bone husk's and the boss's first four moments at 3x.
@@ -10,12 +10,12 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 ## The bodies, and how much bigger than its art each is drawn.
 const BODIES: Array[Texture2D] = [
 	preload("res://content/enemies/crypt_mite/idle@2x.svg"),
-	preload("res://content/enemies/ember_imp/idle@2x.svg"),
+	preload("res://content/enemies/training_dummy/idle@2x.svg"),
 	preload("res://content/enemies/bone_husk/idle@2x.svg"),
 	preload("res://content/enemies/bone_scepter/idle@2x.svg"),
 ]
 const SCALES: Array[float] = [1.0, 1.0, 1.0, 2.0]
-const NAMES: Array[String] = ["mite", "imp", "husk", "boss size"]
+const NAMES: Array[String] = ["mite", "dummy", "husk", "boss size"]
 ## Frames from each cell's kill to the shot (60 a second).
 const PHASES: Array[int] = [2, 6, 10, 16, 30, 60]
 const ROW_HEIGHT: float = 80.0

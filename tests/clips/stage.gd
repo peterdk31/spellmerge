@@ -34,7 +34,7 @@ const SHOT_CAP: int = 512
 ## The world the projectile manager draws in.
 const BOUNDS: Rect2 = Rect2(-640.0, -400.0, 1280.0, 800.0)
 const FLOOR: Texture2D = preload("res://art/tilesets/crypt/floor@2x.svg")
-const IMP_ART: Texture2D = preload("res://content/enemies/ember_imp/idle@2x.svg")
+const IMP: PackedScene = preload("res://content/enemies/ember_imp/ember_imp.tscn")
 const WIZARD_ART: Texture2D = preload("res://content/wizard/base/wizard_idle@2x.svg")
 const HATS: Array[Texture2D] = [
 	preload("res://content/wizard/base/wizard_hat_p1@2x.svg"),
@@ -255,11 +255,23 @@ func free_all() -> void:
 	bus = null
 
 
+## The Cinder Rod's body at rest as one picture, laid from its loose parts.
+func _imp_art() -> Texture2D:
+	var body: Node = IMP.instantiate()
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(body.get_node(^"Sprite"), parts)
+	for part in parts:
+		part.take_rest()
+	var art: Texture2D = PartsPicture.of(body.get_node(^"Sprite") as Sprite2D)
+	body.free()
+	return art
+
+
 func _add_imp(at: Vector2) -> void:
 	var imp := Node2D.new()
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = IMP_ART
+	sprite.texture = _imp_art()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.position = Vector2(0.0, -SPRITE_LIFT)
 	ArtDetail.fit(sprite)

@@ -35,11 +35,12 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 ## The shared pieces
 
-- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`. A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
+- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `springing` (wide and jumpy), `winding` (draws itself down a long way, and throws itself back). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
-- **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`).
+- **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`). What the cast throws is thrown as the wind-up ends, not at its press.
+- **`FlamePart`** (flame_part.gd): a `StaffPart` that is a flame. It licks by itself (`lick`), flares with the wind-up (`swells`), sinks in a daze, keeps its red in the glow, and goes out where it burnt as its body dies (flame_leaving.gd).
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
-- **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor by its whole height (gameplay/feel/spawn_motions/).
+- **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor, or is lit row by row, by its whole height (gameplay/feel/spawn_motions/).
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
@@ -67,15 +68,12 @@ Rules:
 
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
+- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers rise off it, and more as its cast leaves.
+- **Storm Fork** (`storm_fork`, `springing`): two prongs like raised arms on a burl. They spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
+- **Spitter** (`spitter`, `winding`): a pitcher plant with a beak. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, its ruff shaking.
+- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a gravestone on a stump. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
-
-Set 1, the wooden strays:
-
-- **Cinder Rod** (`ember_imp`): its crown is a brazier. The flames in it stir, lean behind it as it walks, flare with the wind-up and go out as it dies, with embers rising off it.
-- **Storm Fork** (`storm_fork`): its prongs spring apart and an arc runs between them, closer together as the cast comes. It comes in by `materialize`, whose lit rows are read off the `Sprite`'s own picture (gameplay/feel/spawn_motions/materialize.gd): teach that the parts first.
-- **Spitter** (`spitter`): its head swells and its cheeks fill as it winds up; its beak opens and it spits itself back.
-- **Tomb Cudgel** (`tomb_cudgel`): its slab head is a weight. It drags as it leans, lifts slowly off its collar and slams down with the cast; stone chips fly.
 
 Set 2, the bones:
 

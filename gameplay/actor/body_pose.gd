@@ -76,6 +76,8 @@ var beaming: bool = false
 ## How far it has faded away, as its fade says and eased no further (0 here, 1 gone; `BodyView.fade_shown`).
 ## The body is drawn coming apart already (gameplay/feel/fade_look.gd), but for a body of light, which does so itself.
 var faded: float = 0.0
+## How far up what it carries before it is (0 to 1; `FrontGuard.up`).
+var guard: float = 1.0
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
@@ -137,6 +139,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	daze = move_toward(daze, 1.0 if _is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
 	faded = 1.0 - seen.fade_shown()
+	guard = seen.guard_up()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

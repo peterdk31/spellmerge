@@ -16,8 +16,6 @@ const HATS: Array[Texture2D] = [
 	preload("res://content/wizard/base/wizard_hat_p3@2x.svg"),
 	preload("res://content/wizard/base/wizard_hat_p4@2x.svg"),
 ]
-const IMP := preload("res://content/enemies/ember_imp/idle@2x.svg")
-const FORK := preload("res://content/enemies/storm_fork/idle@2x.svg")
 const SCEPTER := preload("res://content/enemies/bone_scepter/idle@2x.svg")
 const WALL_TOP := preload("res://art/tilesets/crypt/wall_top@2x.svg")
 const PILLAR := preload("res://art/tilesets/crypt/pillar@2x.svg")
@@ -39,13 +37,12 @@ func take() -> void:
 	# hat (its walk, dash and staff were deleted in ART1: nothing played them).
 	var x: float = 4.0
 	x = _strip(IDLE, x, 40.0, HATS[0])
-	# Row 2: the four players, the imp, the bolt and the spark.
+	# Row 2: the four players, the bolt and the spark.
 	x = 32.0
 	for hat: Texture2D in HATS:
 		_frame(IDLE, 0, x, 120.0)
 		_frame(hat, 0, x, 120.0)
 		x += FRAME * SCALE
-	x = _strip(IMP, x, 120.0)
 	for texture: Texture2D in [BOLT, SPARK]:
 		_frame(texture, 0, x, 120.0)
 		x += FRAME * SCALE
@@ -55,7 +52,6 @@ func take() -> void:
 		_frame(texture, 0, x, 200.0)
 		x += FRAME * SCALE
 	# Row 4: other strays (those in loose parts are in shot_enemy_looks), then the torch flame and glow frames.
-	_frame(FORK, 0, 32.0 + FRAME * SCALE, 266.0)
 	_frame(SCEPTER, 0, 32.0 + FRAME * SCALE * 3.0, 266.0)
 	x = 32.0 + FRAME * SCALE * 4.0
 	_strip(TORCH_FLAME, x, 266.0)

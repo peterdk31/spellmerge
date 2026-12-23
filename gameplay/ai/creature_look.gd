@@ -95,9 +95,6 @@ const GLOW_FADE: float = 12.0
 ## How brightly a wind-up starts and ends: at its dimmest as bright as the flash of a look with no manner.
 const GLOW_FROM: float = 0.9
 const GLOW_TO: float = 1.2
-## A wind-up seen this far on as it ends let its cast go; one that ends sooner was broken (the last a frame
-## sees of a whole one is short of 1 by the frame's share).
-const LEFT_FROM: float = 0.8
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
@@ -165,9 +162,8 @@ var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
 var _stretched: Vector2 = Vector2.ONE
-## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
-var _pressed: bool = false
-var _wound: float = -1.0
+## The staffs whose wound-up casts it waits to see leave, by bit (`_on_cast_left`).
+var _awaited: int = 0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -211,7 +207,7 @@ func setup(owner_actor: Actor) -> void:
 	if not ViewLater.hears(actor.damaged, _on_damaged):
 		ViewLater.hear_at(actor.damaged, _on_damaged, _damaged_moment)
 	if _motion != null and actor.caster != null and not ViewLater.hears(actor.caster.cast_done, _on_cast_done):
-		ViewLater.hear(actor.caster.cast_done, _on_cast_done)
+		ViewLater.hear_at(actor.caster.cast_done, _on_cast_done, _cast_done_moment)
 	# A boss's phase may bring another body sprite (enemy AI AI7).
 	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
 		ViewLater.hear(actor.phases.started, _on_phase_started)
@@ -327,8 +323,7 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
-	_pressed = false
-	_wound = -1.0
+	_await_casts(0)
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
@@ -414,25 +409,12 @@ func _step_motion(delta: float, progress: float) -> void:
 	if _arriving and not arriving:
 		_motion.land()
 	_arriving = arriving
-	_let_go(progress)
 	if _motion.time == 0.0:
 		# Each body's clock apart from the others', by its id, so a crowd does not sway as one.
 		_motion.time = 1.0 + fmod(float(maxi(actor.id, 0)) * 0.618, 8.0)
 	# A frozen body is held as it stands.
 	_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
 	_motion.step(delta, seen.velocity, seen.aim, progress, BodyPose.is_dazed(actor), hops, planted, arriving)
-
-
-## A cast pressed leaves as its wind-up ends (at once with none): its body whips into its aim then. A
-## wind-up that was broken lets nothing go.
-func _let_go(progress: float) -> void:
-	if progress >= 0.0:
-		_wound = progress
-		return
-	if _pressed and (_wound < 0.0 or _wound >= LEFT_FROM):
-		_motion.release(seen.aim)
-	_pressed = false
-	_wound = -1.0
 
 
 ## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
@@ -633,6 +615,36 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 		_motion.struck(way)
 
 
-## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).
-func _on_cast_done(_at: int, _origin: Vector2, _direction: Vector2) -> void:
-	_pressed = true
+## A cast was pressed on its staff `at`: with no wind-up it has left, and its body whips into its aim;
+## one that winds up is waited for (`_on_cast_left`).
+func _on_cast_done(at: int, _origin: Vector2, _direction: Vector2, winding: bool) -> void:
+	if winding:
+		_await_casts(_awaited | 1 << at)
+	else:
+		_motion.release(seen.aim)
+
+
+## Whether the cast pressed winds up, read as it is pressed.
+func _cast_done_moment(args: Array) -> Array:
+	return [actor.caster.is_winding(args[0] as int)]
+
+
+## A cast left a staff (any caster's): its own, waited for, whips its body into its aim. A broken
+## wind-up's never comes.
+func _on_cast_left(caster: int, staff: int) -> void:
+	if caster != actor.caster_number() or _awaited & (1 << staff) == 0:
+		return
+	_await_casts(_awaited & ~(1 << staff))
+	_motion.release(seen.aim)
+
+
+## It waits for the casts of the staffs `staffs` (bits). It hears the bus only while it waits for one:
+## else every body would be called for every cast of anyone.
+func _await_casts(staffs: int) -> void:
+	_awaited = staffs
+	if actor == null or actor.events == null:
+		return
+	if staffs == 0:
+		ViewLater.unhear(actor.events.cast_left, _on_cast_left)
+	elif not ViewLater.hears(actor.events.cast_left, _on_cast_left):
+		ViewLater.hear(actor.events.cast_left, _on_cast_left)

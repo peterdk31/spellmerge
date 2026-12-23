@@ -154,13 +154,47 @@ func test_a_body_whips_as_its_cast_leaves_not_as_it_winds_up() -> void:
 	check(wound > 3 and left, "it whips the frame its wind-up is over (%d frames wound)" % wound)
 
 
+## Broken in its last moments too: what its wind-up looked like as it ended says nothing of a cast leaving.
 func test_a_broken_wind_up_lets_nothing_go() -> void:
+	_world.players[0].set_local_place(Vector2(90.0, 0.0))
+	var body: Actor = _world.enemy(ROD.scene, ROD, Vector2.ZERO)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	for i in 600:
+		_world.run_all(1)
+		if body.seen.telegraph_progress() > 0.85:
+			break
+	check(body.seen.telegraph_progress() > 0.85, "all but wound up")
+	check_equal(_world.spells.call("interrupt_winds", body.id), 1, "and broken")
+	# Shorter than its next wind-up.
+	_world.run_all(4)
+	check_equal(look.motion().casts, 0, "it does not whip")
+
+
+## Regression (2026-12-23): a part worn mirrored (a scale below 0) was laid one pixel high.
+func test_a_mirrored_part_is_whole_in_a_copy_s_picture() -> void:
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var art := Image.create_empty(10, 20, false, Image.FORMAT_RGBA8)
+	art.fill_rect(Rect2i(0, 0, 4, 20), Color.WHITE)
+	var texture: Texture2D = ImageTexture.create_from_image(art)
+	for side: float in [-1.0, 1.0]:
+		var part := StaffPart.new()
+		part.texture = texture
+		part.position = Vector2(20.0 * side, 0.0)
+		part.scale = Vector2(0.5 * side, 0.5)
+		part.take_rest()
+		sprite.add_child(part)
+	var picture: Image = PartsPicture.of(sprite).get_image()
+	var used: Rect2i = picture.get_used_rect()
+	check_equal(used.size.y, 20, "as high as it is worn")
+	var left: Image = picture.get_region(Rect2i(0, 0, 96, 192))
+	left.flip_x()
+	check(left.get_data() == picture.get_region(Rect2i(96, 0, 96, 192)).get_data(), "one the other's mirror picture")
+
+
+## A flame leaves in the colour it burnt in.
+func test_a_flame_that_goes_out_keeps_its_colour() -> void:
 	var look: CreatureLook = _look(ROD)
-	look._pressed = true
-	for i in 20:
-		look._let_go(float(i) / 40.0)
-	look._let_go(-1.0)
-	check_equal(look.motion().casts, 0, "broken halfway, it does not whip")
-	look._pressed = true
-	look._let_go(-1.0)
-	check_equal(look.motion().casts, 1, "a cast with no wind-up whips at once")
+	_pose(look, 60, 1.0)
+	var flame := _part(look, "Flame") as FlamePart
+	var going := own(flame.depart()) as PartLeaving
+	check(going.self_modulate.g < 0.7 and going.self_modulate.is_equal_approx(flame.self_modulate), "as red as in the glow (%s)" % going.self_modulate)

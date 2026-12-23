@@ -40,12 +40,20 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
 		var art: Image = TexturePage.source_of(part.texture).get_image()
 		if art != null:
+			# A copy: with no renderer a texture hands out its own image.
+			art = art.duplicate() as Image
 			if art.is_compressed():
 				art.decompress()
 			art.convert(Image.FORMAT_RGBA8)
-			var size := Vector2i((Vector2(art.get_size()) * place.get_scale()).round())
+			# Never turned, so its axes are its scale, and one below 0 mirrors it (a part worn on both sides).
+			var stretch := Vector2(place.x.x, place.y.y)
+			var size: Vector2i = Vector2i((Vector2(art.get_size()) * stretch.abs()).round()).maxi(1)
 			if size != art.get_size():
-				art.resize(maxi(size.x, 1), maxi(size.y, 1), Image.INTERPOLATE_NEAREST)
+				art.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+			if stretch.x < 0.0:
+				art.flip_x()
+			if stretch.y < 0.0:
+				art.flip_y()
 			var corner := Vector2i((place * part.offset - Vector2(size) * 0.5).round())
 			square.blend_rect(art, Rect2i(Vector2i.ZERO, size), corner)
 		_lay(part, place, square)

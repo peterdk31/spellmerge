@@ -16,6 +16,7 @@ static func of(flame: FlamePart) -> FlameLeaving:
 	var going := FlameLeaving.new()
 	going.texture = flame.texture
 	going.offset = flame.offset
+	going.self_modulate = flame.modulate * flame.self_modulate
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return going
 

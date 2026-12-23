@@ -1,16 +1,18 @@
 extends "res://tests/support/screenshot.gd"
 ## Every room of the graveyard (docs/milestones/graveyard.md, GY8), found by its biome:
 ##
-## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it;
+## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it, and
+##   the chests of a room that holds some (its kind's, a treasure or a secret room's) lying in it;
 ## - `<id>_fight`: the room as four players see it a few seconds into its fight, casting at the nearest
 ##   foe (the boss's hall: its boss; a room no fight stands in has none).
 ##
-## `-- --room=<id>` takes one room only; `--ambient=<share>` shows them in another light
+## `-- --room=<id>` takes one room only (`--room=<id>,<id>` a few); `--ambient=<share>` shows them in another light
 ## (bodies lifted out of it as much more) and names the
 ## pictures `<id>_rest_<percent>`, for a choice between looks. A fight is played from one seed, so two
 ## runs of a room show the same moment.
 
 const BIOME: StringName = &"graveyard"
+const KINDS: StringName = &"room_kinds"
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
 const FIGHT_FRAMES: int = 240
@@ -37,9 +39,9 @@ func take() -> void:
 	for seat in 4:
 		_input.call("add_virtual_device", seat)
 	root.get_node("Feel").call("set_spell_light", true)
-	var only: String = ""
+	var only: PackedStringArray = []
 	for word: String in OS.get_cmdline_user_args():
-		only = word.trim_prefix("--room=") if word.begins_with("--room=") else only
+		only = word.trim_prefix("--room=").split(",") if word.begins_with("--room=") else only
 		if word.begins_with("--ambient="):
 			_ambient = word.trim_prefix("--ambient=").to_float()
 			_named = "_%d" % roundi(_ambient * 100.0)
@@ -47,10 +49,10 @@ func take() -> void:
 		var room := item as RoomBase
 		if room == null or room.biome != BIOME or room.kinds.is_empty() or String(room.id).begins_with(PinnedRun.PREFIX):
 			continue
-		if only != "" and String(room.id) != only:
+		if not only.is_empty() and not only.has(String(room.id)):
 			continue
 		await _rest(room)
-		if not room.hosts(&"rest"):
+		if room.hosts(&"fight") or room.hosts(&"boss"):
 			await _fight(room)
 
 
@@ -102,7 +104,12 @@ func _start(room: RoomBase, fill: StringName) -> bool:
 		copy.ambient = _ambient
 		copy.body_lift = snappedf(clampf(0.93 / _ambient, 1.0, 3.0), 0.05)
 	seed(FIGHT_SEED)
-	_flow.set("run_id_to_play", PinnedRun.pin(root.get_node("Registry"), copy, &"", fill, BUDGET))
+	var registry: Node = root.get_node("Registry")
+	var run: StringName = PinnedRun.pin(registry, copy, &"", fill, BUDGET)
+	if fill == RoomKind.FILL_NONE and not room.hosts(&"boss"):
+		var own_kind := registry.call("get_resource", KINDS, room.kinds[0]) as RoomKind
+		(registry.call("get_resource", KINDS, run) as RoomKind).rewards = own_kind.rewards
+	_flow.set("run_id_to_play", run)
 	if not _flow.call("start_run", 0):
 		fail("the run of %s did not start" % room.id)
 		return false

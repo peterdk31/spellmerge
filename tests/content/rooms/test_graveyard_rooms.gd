@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The graveyard's rooms (docs/milestones/graveyard.md, GY8), found by their biome: a quiet rest, a
-## boss's hall and eight fight rooms, in one light, mist and sound; and the hall's numbers, which its
+## boss's hall, eight fight rooms and its own treasure and secret rooms, in one light, mist and sound; and the hall's numbers, which its
 ## boss's fight counts on (cover, which staffs wake, how far they stand from its beams). Each
 ## template's own rules are test_room_sockets.gd's, test_template_layout.gd's and
 ## test_template_art.gd's.
@@ -27,6 +27,11 @@ const LOOKS: Array[String] = ["crook", "claw", "ring"]
 ## No holding or raised staff within this much of a corner of the hall's floor.
 const CORNER := Vector2(140.0, 60.0)
 const LIP: float = 32.0
+## A chest as drawn, standing on its spot, and how far from one a portal opens at least.
+const CHEST := Vector2(28.0, 26.0)
+const PORTAL_OFF: float = 40.0
+## How many worlds are made to see every chest room laid.
+const WORLDS: int = 8
 
 var _registry: RegistryScript = null
 
@@ -56,6 +61,101 @@ func test_it_has_a_rest_a_hall_and_eight_fights() -> void:
 		var sockets: int = room.places().socket_at.size()
 		check(sockets == 2 or sockets == 3, "%s has two or three sockets: %d" % [room.id, sockets])
 	check(_rooms(&"rest")[0].places().socket_at.size() >= 2, "the rest is walked through")
+
+
+## Its own chest rooms, as many as a biome holds, each with the doorways of the crypt's it stands for
+## (every number, socket and gate a map asks of the kind: gameplay/run/README.md, "Borrowed rooms").
+func test_its_treasure_and_secret_rooms_are_its_own() -> void:
+	var rules: MapRules = (_registry.get_resource(&"runs", &"crypt") as RunDefinition).biomes[1]
+	for kind: StringName in [&"treasure", &"pocket_chest", &"secret"]:
+		check_equal(rules.rooms_from(_registry.run_content(), kind), [BIOME] as Array[StringName], "no '%s' is borrowed" % kind)
+	for kind: StringName in [&"treasure", &"secret"]:
+		var most: int = 0
+		for line: KindRule in rules.kinds:
+			most = line.max_per_run if line.kind == kind else most
+		check(most > 0 and _rooms(kind).size() >= most, "a '%s' room for each a biome holds: %d of %d" % [kind, _rooms(kind).size(), most])
+		check_equal(_doorways(_rooms(kind)), _doorways(_crypt_rooms(kind)), "the '%s' rooms have the crypt's sizes and doorways" % kind)
+
+
+## Over a few worlds every one of them is laid, treasure behind more than one kind of gate and secrets
+## behind their rock, and every rule of the map holds.
+func test_the_generator_lays_its_chest_rooms() -> void:
+	var run: RunDefinition = (_registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
+	run.world.biomes_held = 2
+	var content: RunContent = _registry.run_content()
+	var shapes: Dictionary = _registry.run_shapes(run)
+	var laid: Dictionary[StringName, bool] = {}
+	var gates: Dictionary[StringName, bool] = {}
+	for seed_value in WORLDS:
+		var world: WorldMap = WorldGenerator.generate(run, content, shapes, Sim.seeded(seed_value), 1)
+		check_equal(WorldGenerator.rule_problems(world, run, content, shapes), PackedStringArray(), "seed %d: every rule kept" % seed_value)
+		if not world.is_made():
+			continue
+		var map: BiomeMap = world.biome_maps[1]
+		for room in map.rooms():
+			var kind: StringName = map.room_kinds[room]
+			if kind != &"treasure" and kind != &"secret":
+				continue
+			laid[map.room_templates[room]] = true
+			if kind == &"treasure":
+				gates[map.gate_of(room)] = true
+			else:
+				check_equal(map.gate_of(room), GateRule.GATE_ROCK, "seed %d: its secret room %d is behind a rock" % [seed_value, room])
+	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
+		check(laid.has(room.id), "%s stood in some graveyard" % room.id)
+	check(gates.size() >= 3 and not gates.has(&""), "its treasure behind gates of several kinds: %s" % [gates.keys()])
+
+
+func _crypt_rooms(kind: StringName) -> Array[RoomBase]:
+	var found: Array[RoomBase] = []
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room != null and room.biome == &"crypt" and room.hosts(kind):
+			found.append(room)
+	return found
+
+
+## Each room's size and which way its doorways face, in an order of their own.
+func _doorways(rooms: Array[RoomBase]) -> Array[String]:
+	var out: Array[String] = []
+	for room: RoomBase in rooms:
+		var facings: Array = Array(PieceShape.of_room(room).socket_facing)
+		facings.sort()
+		out.append("%s %s" % [PieceShape.of_room(room).size, facings])
+	out.sort()
+	return out
+
+
+## A chest is easy to see (docs/milestones/run-loop.md): in each mirroring, no prop's picture stands in
+## front of one, and a rift's portal (`Flow.ZONE_PORTAL`) keeps off them all.
+func test_nothing_hides_a_chest() -> void:
+	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
+		var size: Vector2 = PieceShape.of_room(room).size
+		for mirror: int in PieceShape.MIRRORINGS:
+			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
+			var props: Array[Resource] = places.placed_of(PropBase)
+			var at: PackedVector2Array = places.placed_at_of(PropBase)
+			for chest: Vector2 in SpecialPlaces.reward_spots(places, size * 0.5):
+				var box := Rect2(chest - Vector2(CHEST.x * 0.5, CHEST.y), CHEST)
+				for i in props.size():
+					var prop := props[i] as PropBase
+					var layer: PropLayer = prop.look_of(prop.states.list[0].state_id).layers[0]
+					if layer.drawn == PropLayer.Drawn.ON_FLOOR or at[i].y < chest.y:
+						continue
+					check(not _drawn_box(layer, at[i]).intersects(box), "%s mirrored %d: the %s at %s stands before the chest at %s" % [room.id, mirror, prop.id, at[i], chest])
+				if room.hosts(&"secret"):
+					var portal: Rect2 = places.zone(&"portal")
+					check(portal.has_area() and portal.get_center().distance_to(chest) >= PORTAL_OFF, "%s mirrored %d: its portal keeps off the chest at %s" % [room.id, mirror, chest])
+
+
+## Where the first frame of `layer` of a prop at `at` is drawn, its clear margin left out.
+func _drawn_box(layer: PropLayer, at: Vector2) -> Rect2:
+	var frame: Vector2 = layer.frame_size()
+	var picture: Image = layer.texture.get_image()
+	var wide: int = picture.get_width() / layer.frames
+	var used := Rect2(picture.get_region(Rect2i(0, 0, wide, picture.get_height())).get_used_rect())
+	var scale: float = frame.x / float(wide)
+	return Rect2(at + layer.offset - Vector2(frame.x * 0.5, frame.y) + used.position * scale, used.size * scale)
 
 
 func test_its_rooms_share_one_light_mist_and_sound() -> void:

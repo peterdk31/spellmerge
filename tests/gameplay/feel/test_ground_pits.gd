@@ -1,0 +1,148 @@
+extends "res://tests/support/suite.gd"
+## The pits drawn over a room's ground (gameplay/feel/ground/ground_pits.gd, the twin of
+## tools/ground_pits.py; the owner, 2026-12-23): in every room with a pit, however it is mirrored, the
+## opening drawn is the cells a body falls through (`RoomPlaces.hole_rects`) to within a broken corner,
+## every pixel is floor or shaft, and the light still comes from the upper left. That an unmirrored
+## room's pits are the baked art's, pixel for pixel, is test_ground_drawing.gd's.
+
+const RegistryScript := preload("res://core/registry/registry.gd")
+const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
+const PitsScript := preload("res://gameplay/feel/ground/ground_pits.gd")
+const NativeScript := preload("res://core/native/native.gd")
+
+const MIRRORINGS: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+## The most the opening may stray from its cells' sides, in art pixels (`GroundPits.CORNER`).
+const STRAY: int = 8
+
+var _shared: RegistryScript = null
+
+
+func _pit_rooms() -> Array[RoomBase]:
+	if _shared == null:
+		_shared = own(RegistryScript.new()) as RegistryScript
+		_shared.scan()
+	var found: Array[RoomBase] = []
+	for item: Resource in _shared.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room != null and room.ground_shape != null and (room.ground_shape.data as Dictionary).has("pits"):
+			found.append(room)
+	return found
+
+
+func test_the_drawn_edge_is_the_edge_one_falls_from_in_every_mirroring() -> void:
+	var rooms: Array[RoomBase] = _pit_rooms()
+	check(rooms.size() >= 9, "the crypt has rooms with pits: %d" % rooms.size())
+	for room: RoomBase in rooms:
+		var layout: Node = room.scene.instantiate()
+		var holes: Array[Rect2] = RoomPlaces.hole_rects(layout)
+		layout.free()
+		for mirror: Vector2i in MIRRORINGS:
+			_check_opening("%s %s" % [room.id, mirror], room, holes, mirror)
+
+
+func _check_opening(what: String, room: RoomBase, holes: Array[Rect2], mirror: Vector2i) -> void:
+	var shape: Dictionary = room.ground_shape.data
+	var size := Vector2i(int(shape["size"][0]), int(shape["size"][1]))
+	var cells: Dictionary = {}
+	for hole: Rect2 in holes:
+		for y in range(int(hole.position.y) / 8, int(hole.end.y) / 8):
+			for x in range(int(hole.position.x) / 8, int(hole.end.x) / 8):
+				cells[Vector2i(size.x / 8 - 1 - x if mirror.x != 0 else x, size.y / 8 - 1 - y if mirror.y != 0 else y)] = true
+	var spec: Dictionary = ShapeScript.spec(shape, room.scene, _shared, mirror)
+	var pit: PackedByteArray = PitsScript.pit_mask(shape, mirror.x != 0, mirror.y != 0)
+	var found: Dictionary = {}
+	for cell: Vector2i in PitsScript.cells_of(pit, size.x, size.y, mirror.x != 0, mirror.y != 0):
+		found[cell] = true
+	check(found.size() == cells.size() and found.has_all(cells.keys()), "%s: drawn from the cells a body falls through" % what)
+	var art: Dictionary = PitsScript.draw(_plain_floor(size, pit), spec)
+	var fine: PackedByteArray = art["fine_floor"]
+	var under: PackedByteArray = art["fine_under"]
+	var wide: int = size.x * 2
+	var astray: int = 0
+	var neither: int = 0
+	for cell: Vector2i in cells:
+		for y in range(cell.y * 16 - 16, cell.y * 16 + 32):
+			for x in range(cell.x * 16 - 16, cell.x * 16 + 32):
+				var p: int = (y * wide + x) * 4 + 3
+				if (fine[p] == 0) == (under[p] == 0):
+					neither += 1
+				var at := Vector2i(x / 16, y / 16)
+				if (fine[p] == 0) != cells.has(at) and _deep_in(x, y, cells):
+					astray += 1
+	check_equal(neither, 0, "%s: every pixel round it is floor or shaft, one of the two" % what)
+	check_equal(astray, 0, "%s: its opening keeps to its cells" % what)
+
+
+## Whether every cell within `STRAY` of the art pixel (x, y) is as its own: all hole or all floor.
+func _deep_in(x: int, y: int, cells: Dictionary) -> bool:
+	var own_cell: bool = cells.has(Vector2i(x / 16, y / 16))
+	for dy: int in [-STRAY, 0, STRAY]:
+		for dx: int in [-STRAY, 0, STRAY]:
+			if cells.has(Vector2i((x + dx) / 16, (y + dy) / 16)) != own_cell:
+				return false
+	return true
+
+
+## A drawing with one plain floor, open at `pit`: what the pits are drawn over, cheaply (the ground's own
+## drawing is test_ground_drawing.gd's).
+func _plain_floor(size: Vector2i, pit: PackedByteArray) -> Dictionary:
+	var floor_image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	floor_image.fill(Color("4a4663"))
+	var at: int = pit.find(1)
+	while at >= 0:
+		floor_image.set_pixel(at % size.x, at / size.x, Color.TRANSPARENT)
+		at = pit.find(1, at + 1)
+	var fine: Image = floor_image.duplicate()
+	fine.resize(size.x * 2, size.y * 2, Image.INTERPOLATE_NEAREST)
+	var under := Image.create(size.x * 2, size.y * 2, false, Image.FORMAT_RGBA8)
+	return {"width": size.x, "height": size.y, "floor": floor_image.get_data(), "fine_floor": fine.get_data(), "fine_under": under.get_data()}
+
+
+func test_a_mirrored_pits_light_still_comes_from_the_upper_left() -> void:
+	var room: RoomBase = _shared_room(&"arena_13")
+	for mirror: Vector2i in MIRRORINGS:
+		var shape: Dictionary = room.ground_shape.data
+		var size := Vector2i(int(shape["size"][0]), int(shape["size"][1]))
+		var pit: PackedByteArray = PitsScript.pit_mask(shape, mirror.x != 0, mirror.y != 0)
+		var art: Dictionary = PitsScript.draw(_plain_floor(size, pit), ShapeScript.spec(shape, room.scene, _shared, mirror))
+		var middle := Vector2i(size.x - 384 if mirror.x != 0 else 384, size.y - 176 if mirror.y != 0 else 176) * 2
+		var fine := Image.create_from_data(size.x * 2, size.y * 2, false, Image.FORMAT_RGBA8, art["fine_floor"])
+		var under := Image.create_from_data(size.x * 2, size.y * 2, false, Image.FORMAT_RGBA8, art["fine_under"])
+		var top: Vector2i = middle
+		while fine.get_pixelv(top + Vector2i.UP).a == 0.0:
+			top += Vector2i.UP
+		var foot: Vector2i = middle
+		while fine.get_pixelv(foot).a == 0.0:
+			foot += Vector2i.DOWN
+		var wall: float = under.get_pixelv(top + Vector2i(0, 12)).get_luminance()
+		check(wall > under.get_pixelv(foot + Vector2i(0, -4)).get_luminance() + 0.05, "%s: the far wall is lit under the north lip, the dark lies at the south one" % mirror)
+		check(fine.get_pixelv(foot).get_luminance() > fine.get_pixelv(top + Vector2i.UP).get_luminance() + 0.1, "%s: the south lip catches the light" % mirror)
+
+
+func _shared_room(id: StringName) -> RoomBase:
+	for room: RoomBase in _pit_rooms():
+		if room.id == id:
+			return room
+	return null
+
+
+func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
+	var art: Dictionary = {"width": 64, "height": 64, "floor": PackedByteArray(), "fine_floor": PackedByteArray(), "fine_under": PackedByteArray()}
+	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64]}, "styles": [{}, {"shaft": {}}]}), art), "no pit")
+	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64], "pits": [{}]}, "styles": [{}, {}]}), art), "a style with no shaft")
+
+
+func test_what_the_pits_cost() -> void:
+	# On a worker thread as a wizard comes near, once a template and mirroring; never a frame's cost.
+	if not NativeScript.loaded():
+		return
+	var room: RoomBase = _shared_room(&"arena_20")
+	var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _shared, Vector2i(1, 0))
+	var kernel: Object = NativeScript.ground_kernel()
+	var start: int = Time.get_ticks_usec()
+	var art: Dictionary = kernel.call(&"draw", spec)
+	var ground: int = Time.get_ticks_usec() - start
+	start = Time.get_ticks_usec()
+	PitsScript.draw(art, spec)
+	print("  arena_20 (five pits): the ground %d us, its pits %d us" % [ground, Time.get_ticks_usec() - start])
+	check(true, "timed")

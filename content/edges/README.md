@@ -23,6 +23,17 @@ How the edge of a room's ground looks, as data (hub rework, [docs/milestones/hub
 | `glow.blurs` | The glow over the edge: `[radius, strength]` pairs, each a blur of the seam at half size (radius in half-size pixels), added together. |
 | `rim.kind`, `rim.per_100px`, `rim.every` | The mote kind (content/motes) rising off the rim, how many a second for every 100 px of rim, and how many pixels of edge apart the rim's points are. `rim.colours` (optional): the palette materials its motes take, at random, instead of the seam's bands. A rim round a pit runs with the pit on its left, so its motes go into the pit. |
 | `drip.kind`, `drip.per_100px` | The mote kind falling off the bottom of the rock face, and how many a second for every 100 px of it. |
+| `shaft` | A pit style's (`pit_edge`): its pits drawn as holes one sees are deep, over the finished ground ("A pit's shaft"). |
+
+**A pit's shaft** (`shaft`; the owner, 2026-12-23: the holes redesigned). Drawn by `tools/ground_pits.py` and in the game by `gameplay/feel/ground/ground_pits.gd`, the same bytes, after the ground's own drawing: change one and you change the other. It is drawn from the hole's own 8 px cells, not from the shape's oval, so **the edge one sees is the edge one falls from**: a lip stone ends within 1.5 px of its cells' sides, a corner is broken off by 4 px at most. A style with a `shaft` leaves out `seam`, `rock` and `glow`, gives its `lip` no `width`, and its rooms' shapes run no cracks from their pits. Lengths are art pixels (2 a world pixel); shares are per cent.
+
+| `shaft.` | What it is |
+|---|---|
+| `deep` | The dark at the bottom. |
+| `cut` | The floor's own thickness, seen under the north lip: a colour a row, from the top down. |
+| `lip` | The flagstones round the opening: their `tones` (the last also the second row in from a lit edge), a lit edge (`light`: the south and east lips, a stone's top and left) and a shaded one (`dark`), a `sunk` stone's tone, how long (`length`) and how deep on the floor (`depth`) a stone is, the share `gone` and the share that `sinks`, and `loose`: how many stones of the lip have a sunk or lifted one out on the floor beyond them. |
+| `wall` | The shaft's far wall: the height of each course of stone (`courses`, shorter as they go down), how far each has gone into the dark (`fade`) and what share of its blocks is `missing` (one number a course each), the `block`s' least and most width, their `faces`, the lit top row (`light`) and the `joint`, how far the west side's shadow falls over it (`shade`), and the `most` of the pit's height the wall may fill (a low pit takes fewer courses, through the whole fade). |
+| `below` | The storey far below: the cold light on it (`glow`, three colours, the edge first) and the stones fallen there (`rubble`: top, side). |
 
 A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb`. The hub's styles may go past docs/STYLE.md's palette (the owner, 2026-11-16).
 
@@ -31,7 +42,7 @@ A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb
 | `magic` | the hub | the elements' light in long bands round the coast, a thin dark stone lip with pebbles, a banded stone face with roots, embers rising and drips falling (`rim_ember`, `rim_drip`) |
 | `crypt_wall` | the crypt's halls (`edge`) | a ragged masonry edge, its face of stone courses, a rough top falling into the dark, rubble along its foot; no seam, glow, rock face or motes |
 | `crypt_edge` | the crypt's floating rooms (`edge`; the owner's second round, crypt rework CR-G) | a slab of floor hanging in the dark: a broken flagstone lip with stones and grit fallen along it, the slab's rock underside hanging under its south edges with roots, dust falling off its edge (`pit_dust`); no masonry, no top or face, no seam or glow. The shape's `void` stays `"wall"`, so its edge is an invisible wall |
-| `crypt_pit` | the crypt's pits (`pit_edge`) | broken flagstone teeth, a faint cold seam of Mana, the shaft's wall going down into the dark, a still cold glow, dust falling in (`pit_dust`) |
+| `crypt_pit` | the crypt's holes (`pit_edge`) | the floor fallen in: thick flagstones broken off, their south and east lips lit, the shaft's far wall going down in courses into the dark, cold light on the storey far below, a few stones sunk or lifted round it, dust falling in (`pit_dust`); no seam, no glow, no cracks |
 
 A shape file names one style for its outlines and frame (`edge`) and may name another for its pits and the cracks from them (`pit_edge`); each pixel's edge is drawn in the style of the open ground nearest it.
 

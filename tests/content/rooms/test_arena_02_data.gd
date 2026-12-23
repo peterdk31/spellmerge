@@ -65,7 +65,7 @@ func test_a_shaft_falls_at_one_end() -> void:
 
 
 ## The pit: holes in the ground's own `Holes` body, all in the south-west aisle, every spawn well
-## clear of them, and ringed by floor: no wall touches a hole, so its lip, its cold glow and its rim are
+## clear of them, and ringed by floor: no wall touches a hole, so its lip and its rim are
 ## the pit's own and never the slab's edge (a body falls into a pit, never off the edge). A prop's ground
 ## on open floor is test_template_layout.gd's.
 func test_its_south_west_aisle_has_fallen_into_a_pit() -> void:
@@ -84,5 +84,5 @@ func test_its_south_west_aisle_has_fallen_into_a_pit() -> void:
 	for hole in holes:
 		for wall in walls:
 			check(not hole.grow(8.0).intersects(wall.grow(-0.5)), "the hole %s has floor between it and the wall %s" % [hole, wall])
-	var glow: Sprite2D = ground.get_node_or_null("Glow") as Sprite2D
-	check(glow != null and glow.texture.get_image().get_used_rect().has_area(), "the pit's still cold glow is drawn")
+	for hole in holes:
+		check(RoomScan.shaft_shown(ground, hole), "one sees down its shaft at %s" % hole)

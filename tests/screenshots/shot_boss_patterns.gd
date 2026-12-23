@@ -150,7 +150,11 @@ func _play_phase(phase: EnemyPhase, only: PackedStringArray) -> void:
 			circle = entry.staffs
 	for at in phase.profile.attack_plans.size():
 		var plan: AttackPlan = phase.profile.attack_plans[at]
-		var name: String = "_".join(Array(plan.staffs).map(func(n: int) -> String: return ((circle if plan.by_circle else phase.staffs)[n] as StaffCards).staff.display_name)).to_snake_case()
+		var names := PackedStringArray()
+		for n: int in plan.staffs:
+			var staff: StaffBase = (circle if plan.by_circle else phase.staffs)[n].staff
+			names.append(staff.display_name)
+		var name: String = "_".join(names).to_snake_case()
 		if plan.alone or (not only.is_empty() and not only.has(name)):
 			continue
 		brain.attack_due = INF

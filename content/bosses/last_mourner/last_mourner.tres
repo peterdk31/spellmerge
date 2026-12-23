@@ -824,12 +824,12 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
-damage_mult = 0.5
+damage_mult = 0.48
 
 [sub_resource type="Resource" id="Cards_ring_fans"]
 script = ExtResource("10_entry")
 staff = SubResource("Staff_ring_fans")
-cards = Array[StringName]([&"plus_two", &"plus_two", &"bigger", &"slow", &"bolt"])
+cards = Array[StringName]([&"plus_three", &"plus_three", &"plus_two", &"slow", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_ring_petals"]
 script = ExtResource("9_staff")
@@ -839,23 +839,23 @@ slots = 4
 draw = 1
 wind_up = 0.7
 wind_cue = &"mourner_petals"
-cooldown = 0.25
+cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
 pours = true
-damage_mult = 0.5
+damage_mult = 0.48
 
 [sub_resource type="Resource" id="Cards_ring_petals"]
 script = ExtResource("10_entry")
 staff = SubResource("Staff_ring_petals")
-cards = Array[StringName]([&"plus_three", &"curl", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"slow", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_ring_looks"]
 script = ExtResource("9_staff")
 id = &"last_mourner"
 display_name = "Last look"
-slots = 5
+slots = 8
 draw = 1
 wind_up = 0.8
 wind_cue = &"mourner_look"
@@ -863,21 +863,21 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
-damage_mult = 0.5
+damage_mult = 0.48
 
 [sub_resource type="Resource" id="Cards_ring_looks"]
 script = ExtResource("10_entry")
 staff = SubResource("Staff_ring_looks")
-cards = Array[StringName]([&"plus_three", &"plus_three", &"second_look", &"slow", &"bolt"])
+cards = Array[StringName]([&"plus_three", &"plus_three", &"plus_three", &"plus_two", &"second_look", &"reach", &"slow", &"bolt"])
 
 [sub_resource type="Resource" id="Attack_3_fans"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(0)
 seconds = 6.6
-pause = 1.5
+pause = 1.0
 at_rest = true
 by_circle = true
-beat = 1.2
+beat = 1.1
 turns = 2
 opens = true
 
@@ -885,7 +885,7 @@ opens = true
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(1)
 seconds = 6.5
-pause = 1.5
+pause = 1.0
 at_rest = true
 by_circle = true
 
@@ -893,10 +893,11 @@ by_circle = true
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(2)
 seconds = 6.4
-pause = 1.5
+pause = 1.0
 at_rest = true
 by_circle = true
-beat = 2.4
+beat = 1.5
+turns = 2
 
 [sub_resource type="Resource" id="Attack_3_alone"]
 script = ExtResource("15_attack")
@@ -922,7 +923,7 @@ most_below = 64.0
 rest_at = Vector2(0.5, 0.64)
 rests = true
 attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_3_fans"), SubResource("Attack_3_petals"), SubResource("Attack_3_looks"), SubResource("Attack_3_alone")])
-attack_pause_least = 0.5
+attack_pause_least = 0.25
 
 [sub_resource type="Resource" id="Adds_ring"]
 script = ExtResource("13_adds")
@@ -937,14 +938,14 @@ prop_enemies = Dictionary[StringName, StringName]({
 &"wakes_holding_crook": &"fallen_fire"
 })
 wave_count = 4
-after_last = 6.0
+after_last = 4.5
 leaves_prop = true
-health = 60.0
+health = 75.0
 health_per_player = 0.666667
 staffs = Array[ExtResource("10_entry")]([SubResource("Cards_ring_fans"), SubResource("Cards_ring_petals"), SubResource("Cards_ring_looks")])
 dazes = true
-circle_radius = 88.0
-circle_speed = 20.0
+circle_radius = 60.0
+circle_speed = 12.0
 circle_slide = 120.0
 called_cue = &"mourner_gather"
 circle_sound = &"mourner_ring"

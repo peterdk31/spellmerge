@@ -102,10 +102,10 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 - **The Last Mourner's own sounds** (`audio/sfx/mourner_*`): a ghostly old staff that mourns, and buried wood, stone and earth. The one far voice of `graveyard_rooms` is its voice, and sings the first notes of its melody as its shroud forms. Everything is in D minor, as its music is.
   - **Its entrance,** each cut to its beat and died away in the pause and the stillness: `mourner_wake`, `_quake`, `_rise`, `_seep`, `_light`, `_cloak`, `_eyes`, `_tear`; its intro: `mourner_intro_dark`, `mourner_intro_reveal`.
   - **Its burial,** the entrance undone: `mourner_rest` (its eyes close), `_unravel` (its voice goes back down the melody), `_return` (the notes of the light, stepping down), `_dim`, `_open`, `_sink`, `_closed` as the earth shuts, and `_grave` as its tombstone comes up, a bell under it: the last sound of all. The blow that ends it sounds as any enemy's death does.
-  - **Its attacks' warnings,** a sound of its own for each, as their order is random and the sound is how a player learns them. Each is another kind of event, so two at once are told apart: `mourner_knell` (a small bell once), `_wheel` (Pinwheel: an iron wheel's teeth, quickening), `_lament` (its voice, the only one sung), `_breath` (Last breath: air drawn in and let go), `_threads` (plucked strings), `_lights` (Watch-lights: two clear notes, then both), `_sheet` (Winding sheet: cloth whipped out), `_toll` (the great bell, three strokes), `_wreath` (dry twigs), `_seeds` (Grave seeds: three things pushed into earth). A staff names its own as `wind_cue`, which plays in place of the plain `wind`: so each of these cues also shows what `wind` does (the lane, the ring closing in).
+  - **Its attacks' warnings,** a sound of its own for each, as their order is random and the sound is how a player learns them. Each is another kind of event, so two at once are told apart: `mourner_knell` (a small bell once), `_wheel` (Pinwheel: an iron wheel's teeth, quickening), `_lament` (its voice, sung, going down), `_breath` (Last breath: air drawn in and let go), `_threads` (plucked strings), `_lights` (Watch-lights: two clear notes, then both), `_sheet` (Winding sheet: cloth whipped out), `_toll` (the great bell, three strokes), `_wreath` (dry twigs), `_seeds` (Grave seeds: three things pushed into earth). A staff names its own as `wind_cue`, which plays in place of the plain `wind`: so each of these cues also shows what `wind` does (the lane, the ring closing in).
   - **Of the fight's moments:** `mourner_vanish` and `mourner_appear` (fading elsewhere: `EnemyBase.vanish_cue`, `appear_cue`), `mourner_thread` (a holding staff breaks and its thread snaps: `EnemyPhase.holder_falls_cue`), `mourner_fall` (the last one is gone and it drops, stunned, in both ghost forms and as the ring breaks: `daze_cue`).
   - **Of ghost form and the ring** (GY14): `mourner_ghost` and `mourner_whole` as it goes into ghost form and comes out of it (its voice climbs out of its body, and comes home; each phase's `PhaseLook.cue`), `mourner_raise` as the staffs are raised one after another (one sound for all of a call, 2 s: `EnemyAdds.called_cue`), `mourner_tie` as a thread is tied to each (two quick notes up a fifth, as `mourner_thread` falls a fifth when it snaps: `tied_cue`), `mourner_gather` as the ring slides in, the first of eight and each of four after it (old wood dragged through earth, its knocks quicker and quicker), and `mourner_ring`, held low while it turns (`circle_sound`), silent while it is broken.
-  - **The ring's three warnings,** kinds of event of their own again: `mourner_procession` (an old staff set down once: soft and short, as it comes every 0.6 s), `mourner_petals` (something thin unfurling, five small notes curling up), `mourner_look` (all stops with a click, and its voice rises, asking: Lament's falls). However many staffs give one together, a few frames apart, it sounds once (`ONCE_IN`, core/audio/audio.gd). The bolts and beams are players' cards and sound already.
+  - **The ring's three warnings,** kinds of event of their own again: `mourner_procession` (an old staff set down once: soft and short, as it comes every 0.55 s), `mourner_petals` (something thin unfurling, five small notes curling up), `mourner_look` (a click as the bolts stop, and its voice asks, two quick notes up: Lament's falls; short and soft too, as it comes every 0.75 s). However many staffs give one together, a few frames apart, it sounds once (`ONCE_IN`, core/audio/audio.gd). The bolts and beams are players' cards and sound already.
   - **Its fight's music** is `staff_graveyard`, to be handed to the fight in GY15. It starts once the intro is over (never while the boss lies asleep). Today it is one layer, so a phase (`EnemyPhase.intensity`) has nothing to raise: it needs layers that follow the phases (the Vigil held back, ghost form nearly only the voice and piano, the Waking all of it, Last Rites the choir on top), stacked, so a change of phase never restarts it. Not built before GY10.
 - **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
 
@@ -193,18 +193,18 @@ It opens with the Winding sheet alone. After that it draws from these; the owner
 
 ### Phase 3: Last Rites
 
-Picture 09. It settles at a resting place a little higher in its hall (0.5, 0.64 of the floor) and stays there, wearing its relics but not fading away. The eight nearest broken staffs, standing or lying, slide in and circle its heart at 88 px, 20° a second: the ring just fits between the walls. Each keeps its own look, crook, claw or ring. The hall holds twelve; should fewer be left, the rest rise from the ground.
+Picture 09. It settles at a resting place a little higher in its hall (0.5, 0.64 of the floor) and stays there, wearing its relics but not fading away. The eight nearest broken staffs, standing or lying, slide in and circle its heart at 60 px, 12° a second, passing behind its cloak and before it. (88 px at first; "the staffs should circle the boss closer", the owner, 2026-12-23. At 50 px the staffs behind it shot into its own body and did most of the killing; from 56 px they fire clear of it.) Each keeps its own look, crook, claw or ring. The hall holds twelve; should fewer be left, the rest rise from the ground.
 
-**The ring plays three patterns,** never the same twice running, one at a time ("This is a bullet hell boss. It should have more bullet patterns", the owner, 2026-12-22). They are the general attack turns (gameplay/ai/README.md, "Attacks its circle plays"): a set opening, then drawn towards what has waited longest, with shorter pauses as it falls.
+**The ring plays three patterns,** never the same twice running, one at a time ("This is a bullet hell boss. It should have more bullet patterns", the owner, 2026-12-22). Then "Fuller patterns" (the owner, 2026-12-23): more bullets in clear, slow shapes that fill the hall, each doing less, and no harder than before. They are the general attack turns (gameplay/ai/README.md, "Attacks its circle plays"): a set opening, then drawn towards what has waited longest, with shorter pauses as it falls.
 
 | Pattern | Cards, on each ring staff | Warning | Lasts, then pause | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| **Procession** (opens) | `plus_two ×2 · bigger · slow · bolt` | 0.5 s | 6.6 s, 1.5 s | fans of five, every second staff and then the others 0.6 s later | Stand between two fans, and walk along with the ring |
-| **Petals** | `plus_three · curl · bolt` | 0.7 s, once | 6.5 s, 1.5 s | all of them pour curling fours, eight petals that turn with the ring | Stand in the hollow of a petal and drift with it |
-| **Last look** | `plus_three ×2 · second_look · slow · bolt` | 0.8 s, each time | 6.4 s, 1.5 s | all fire arcs of seven at once, every 2.4 s; the bolts stop, look for you and fly on | Keep still while they stop, step aside as they turn |
+| **Procession** (opens) | `plus_three ×2 · plus_two · slow · bolt` | 0.5 s | 6.6 s, 1 s | fans of nine, every second staff and then the others 0.55 s later: broken rings, one after another, out to the walls | Stand between two fans, and walk along with the ring |
+| **Petals** | `faster_casting ×2 · slow · bolt` | 0.7 s, once | 6.5 s, 1 s | each pours one unbroken line, and the turning ring bends the eight into the petals of a flower as wide as the hall | Stand between two petals and drift round with them |
+| **Last look** | `plus_three ×3 · plus_two · second_look · reach · slow · bolt` | 0.8 s, each time | 6.4 s, 1 s | arcs of twelve, every second staff and then the others 0.75 s later; far out the bolts stop, look for you and fly on | Keep still while they stop, step aside as they turn |
 
 - **The ring fires, not the boss.** In the mockup its own staffs stopped more than half the bolts it cast from the middle. While no ring stands it tolls its Knell from the middle by itself.
-- **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in every pattern, and a way in for your spells. Break them all and it is stunned for 4 s and takes half as much damage again, as after a ghost form; 6 s after the last one fell four more come, evenly round. That goes on until it falls, so it never hangs there harmless.
+- **It reads and it is a choice.** The ring shields the boss from most shots. Break one staff and there is a hole in every pattern, and a way in for your spells. Break them all and it is stunned for 4 s and takes half as much damage again, as after a ghost form; 4.5 s after the last one fell four more are on their way, evenly round. That goes on until it falls, so it never hangs there harmless.
 - **Inside the ring is no hiding place:** the staffs turn their casts on a wizard who stands between them and the boss. What misses hits the boss: no spell takes sides.
 - **The ring's bolts have no element.** With mixed ones, neighbours set off reactions on each other.
 - **No beams here,** so nobody has to read two things at the densest moment.
@@ -279,9 +279,17 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 
 **A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 17 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
 
-**Last Rites.** Measured with the ring whole, over the floor a pattern reaches, for the wizard's true body: Procession leaves 81% safe at once (75% for someone chilled; 43 shots at most), Petals 77% (72%; 40 shots), Last look 80% (71%; 64 shots; it homes, so this is for one who keeps still or walks steadily). Measured by a script of this step's own, not the one of the table above, so compare them with each other rather than with that table. Petals of slow bolts were tried and taken back: they curled right round and broke the ring's own staffs, up to 150 of its 480 health in one minute. Whoever stands in a stream is hit many times, so the ring's bolts do half a bolt's damage.
+**Last Rites.** The floor a pattern reaches that is safe at once, for the wizard's true body, with the ring whole (for someone chilled in brackets), beside what it was before "Fuller patterns". Measured by a script of this step's own, not the one of the table above, so compare these with each other only:
 
-**Bots that read the shots, with the finale:** one alone wins 0 of 16 whole fights (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and fell there. Starting it at full health, one alone wins 4 of 8. Four together win 4 of 4 whole fights, in 285 to 359 s, with 14 to 20 downs a fight.
+| Pattern | Tombstones standing | All broken | Shots at most, standing and broken |
+| --- | --- | --- | --- |
+| Procession | 79% (72%), was 81% (75%) | 75% (63%), was 73% (68%) | 97 and 144, was 43 and 70 |
+| Petals | 75% (73%), was 77% (70%) | 74% (72%), was 70% (57%) | 91 and 156, was 39 and 48 |
+| Last look | 81% (75%), was 76% (68%) | 73% (64%), was 77% (68%) | 97 and 158, was 62 and 84 |
+
+What keeps the ways through open is the ring's slow turn: at 20° a second the far end of a petal moves about as fast as a wizard walks. Petals of slow bolts that curl by themselves were tried and taken back: they came right round and broke the ring's own staffs. Each bolt does 2.4 (2.5 before, and 3.3 for Procession's), as whoever stands in a stream is hit many times.
+
+**Bots that read the shots, with the finale:** one alone wins 0 of 16 whole fights (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and fell there. Starting it at full health, one alone wins 9 of 16 (8 of 16 before "Fuller patterns"): "Brutal" is what the owner chose for one alone (2026-12-23), so that is the number to hold. The new shapes alone made it easier (the ring turns slower and is easier to hit), so its staffs have 75 health in place of 60, the rests are shorter and the next four come 4.5 s after the last fell in place of 6. Four together win 4 of 4 whole fights, in 296 to 377 s, with 11 to 14 downs a fight.
 
 **How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quieter in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there.
 
@@ -321,7 +329,8 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 | Health | 1,000 | 1,700 | 2,400 | 3,100 |
 | Raised at a time | 3 | 4 | 5 | 6 |
 | Holding staffs | 3 | 3 | 3 | 3 |
-| Their health, and a ring staff's | 60 | 100 | 140 | 180 |
+| Their health | 60 | 100 | 140 | 180 |
+| A ring staff's health in Last Rites | 75 | 125 | 175 | 225 |
 
 The boss's own patterns never get denser with more players: the same gaps must hold everyone. More comes from more staffs. In the mockup four wizards broke a 60-health staff within 5 s, which is why that number grows. A holding staff is always three, so a group can split up and nobody has to wait.
 
@@ -337,9 +346,9 @@ The boss's own patterns never get denser with more players: the same gaps must h
 | --- | --- | --- |
 | The Vigil | up to 83 (Pinwheel) | 2 |
 | The Waking | up to 150 (Winding sheet and Lament), and the raised staffs' and wizards' own | 2 |
-| Last Rites | up to 64 (Last look) | 0 |
+| Last Rites | up to 158 (Last look, no tombstone left) | 0 |
 
-The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. The Waking with four reading bots took 11.3 ms a frame on average, everything of the game counted, headless on a slow cloud machine. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
+The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. The Waking with four reading bots took 11.3 ms a frame on average, and Last Rites 10.5 ms (7.5 before "Fuller patterns"), everything of the game counted, headless on a slow cloud machine. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
 
 ## The story
 

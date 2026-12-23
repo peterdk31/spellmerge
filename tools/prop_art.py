@@ -977,6 +977,49 @@ def stand_runes() -> list[Part]:
     return parts
 
 
+# --- the hub's run switch (chamber runs CH1c; for the trial, deleted after it) ------------------
+
+
+def switch_stone() -> list[Part]:
+    """A small rune stone, worn round at the top and leaning a little, on a low foot: its face holds a
+    round field sunk in the stone, where the rune of the kind of run chosen glows (`switch_world`,
+    `switch_other`)."""
+    parts: list[Part] = [box(3.6, 27.2, 20.4, 30.6, bevel=0.6, corner=1.2, **STONE, seed=61)]
+    body: list[Point] = [(5.2, 28.0), (4.8, 10.6), (6.4, 5.4), (10.2, 2.4), (14.6, 2.2), (17.8, 5.0), (19.2, 10.2), (18.8, 28.0)]
+    parts.append(poly(body, bevel=0.9, surface="pores", seed=62, **STONE))  # type: ignore[arg-type]
+    parts.append(ball(SWITCH_AT, 5.9, 5.9, lean=0.2, material="Stone", colour=PALETTE["Stone"][0], seam=False))
+    # Its joints, and the chips time took.
+    parts += line([(6.0, 22.6), (18.2, 22.6)], OUTLINE, 0.3)
+    parts += line([(15.6, 3.8), (14.8, 5.4)], OUTLINE, 0.26)
+    return parts
+
+
+# The middle of the stone's rune field.
+SWITCH_AT: Point = (12.0, 13.0)
+
+
+def switch_world() -> list[Part]:
+    """The world run's rune: one open world, a ring crossed by its ways (light, `LIGHTS`)."""
+    cx, cy = SWITCH_AT
+    light = PALETTE["Ice"][1]
+    points = [(cx + 4.2 * math.cos(math.tau * i / 16), cy + 4.2 * math.sin(math.tau * i / 16)) for i in range(17)]
+    parts = line(points, light, 0.45)
+    parts += line([(cx, cy - 4.2), (cx, cy + 4.2)], light, 0.4) + line([(cx - 4.2, cy), (cx + 4.2, cy)], light, 0.4)
+    parts.append(ball(SWITCH_AT, 1.3, 1.3, material="Ice", colour=PALETTE["Ice"][2], seam=False))
+    return parts
+
+
+def switch_other() -> list[Part]:
+    """Any other run's rune: rooms one after another, three squares up a stair (light, `LIGHTS`)."""
+    cx, cy = SWITCH_AT
+    light = PALETTE["Spark"][1]
+    parts: list[Part] = []
+    for dx, dy in ((-3.0, 3.0), (0.0, 0.0), (3.0, -3.0)):
+        x, y, h = cx + dx, cy + dy, 1.4
+        parts += line([(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h), (x - h, y - h)], light, 0.4)
+    return parts
+
+
 # --- the Runekeeper -----------------------------------------------------------------------------
 # A bent old staff planted in the landing (hub awakening HA2, docs/milestones/hub-awakening.md, "The
 # Runekeeper"): a knotted shaft carved with the island's runes, its crook curled round a disc of
@@ -1307,7 +1350,8 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
     "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
-    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg", "armory_stand/runes@2x.svg")}
+    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg", "armory_stand/runes@2x.svg",
+    "run_switch/world@2x.svg", "run_switch/other@2x.svg")}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:
@@ -1316,6 +1360,9 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),
         p / "armory_stand/runes@2x.svg": _light_strip(lambda _frame: stand_runes(), 1, 32, 32),
         **_circle_files(),
+        p / "run_switch/stone@2x.svg": _one(switch_stone, 24, 32),
+        p / "run_switch/world@2x.svg": _light_strip(lambda _frame: switch_world(), 1, 24, 32),
+        p / "run_switch/other@2x.svg": _light_strip(lambda _frame: switch_other(), 1, 24, 32),
         p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
         p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),
         p / "arc_lodestone/spent@2x.svg": _one(lodestone_spent, 24, 32),

@@ -19,7 +19,7 @@ BLIGHT = set(sr.PALETTE["Blight"])
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
     "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
-    "cracked_pillar": (24, 48, 1), "armory_stand": (32, 32, 1),
+    "cracked_pillar": (24, 48, 1), "armory_stand": (32, 32, 1), "run_switch": (24, 32, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
           "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,

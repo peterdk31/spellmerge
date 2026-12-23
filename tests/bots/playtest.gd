@@ -47,6 +47,11 @@ extends "res://tests/support/screenshot.gd"
 ## pile of Runedust first at a Rune Hollow's shrine (a farming party, answer 32), where they otherwise
 ## take an offer's first choice. Run it under the shared bench lock (tests/bots/README.md).
 ##
+## **The measures** (docs/milestones/chamber-runs.md, "What the trial decides"): `--measure` measures the
+## run (tests/bots/run_measures.gd) to its own end (`run_ended`, so a boss down does not end it), prints
+## it (`PLAYTEST measures`) and saves it in MEASURES_DIR, which tests/bots/run_measures_report.gd puts in
+## a table. `--run=<id>` plays that run definition (content/runs) instead of the hub's own.
+##
 ## `--fail-on-errors` exits with 1 when an error was logged (`PLAYTEST error` lines) or a font drew a
 ## glyph in play that was not warmed (`PLAYTEST glyphs drawn in play`, core/base/glyph_warmup.gd: a
 ## glyph drawn in play writes the font's atlas as a separate render thread reads it), so a run, even
@@ -59,6 +64,10 @@ const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
+const MeasuresScript := preload("res://tests/bots/run_measures.gd")
+const TallyScript := preload("res://gameplay/run/run_tally.gd")
+## Where a measured run's record is saved (`--measure`).
+const MEASURES_DIR: String = "user://run_measures"
 ## The bench's spending strategy (`--runs`; bench/bots/bot_spend.gd says it).
 const SPEND: Resource = preload("res://bench/bots/bot_spend.tres")
 
@@ -152,6 +161,10 @@ var _spend: SpendScript = null
 var _tally: MetaBenchScript = null
 ## The last act the bench's spending sent, as it came back (`place_act_done`: place, row, why).
 var _act_back: Dictionary = {}
+## `--measure`: the run's measures (null without it).
+var _measures: MeasuresScript = null
+## `--run=<id>`: the run definition played (none: Flow's own).
+var _run_id: StringName = &""
 ## When the run's bosses fell, as the run's line says them ("412 s").
 var _boss_times: Array[String] = []
 
@@ -198,7 +211,16 @@ func take() -> void:
 			_minutes = arg.trim_prefix("--minutes=").to_float()
 		elif arg == "--farm":
 			_farm = true
+		elif arg == "--measure":
+			_measures = MeasuresScript.new()
+		elif arg.begins_with("--run="):
+			_run_id = StringName(arg.trim_prefix("--run="))
 	_flow = root.get_node("Flow")
+	if _run_id != &"":
+		if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
+			fail("no run '%s' in content/runs" % _run_id)
+			return
+		_flow.set(&"run_id_to_play", _run_id)
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var feel: Node = root.get_node_or_null("Feel")
@@ -231,6 +253,8 @@ func take() -> void:
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
+	if _measures != null:
+		_measures.hear(_events, _seat_playing)
 	if not _plain and not _build and not _bench:
 		_bag_had = BuildsScript.stock(_flow)
 	if _bench and not _new_save():
@@ -253,6 +277,8 @@ func take() -> void:
 		await _play_run()
 		played += 1
 		_say_result()
+		if _measures != null:
+			_say_measures()
 		if not _bench:
 			continue
 		var seconds: float = float(_ticks - _run_tick) / 60.0 if _run_started else 0.0
@@ -439,6 +465,8 @@ func _play_run() -> void:
 			_say("back in the hub")
 			_ended = 1 if _boss_cleared else 0
 			break
+		if _measures != null:
+			_measures.step(_rooms_of_wizards())
 		_watch()
 		_listen()
 		if _pocket and not _pocket_used:
@@ -481,6 +509,44 @@ func _say_result() -> void:
 		var life: RoomLife = _flow.get("life") as RoomLife
 		for room in map.rooms():
 			print("PLAYTEST left: room %d %s %s flags %d" % [room, map.room_templates[room], map.room_kinds[room], life.flags[room] if room < life.flags.size() else -1])
+
+
+## The seat actor `actor` is played by (its wizard's, or a body it drives), -1 for none.
+func _seat_playing(actor: int) -> int:
+	var actors: ActorsScript = _flow.get("actors") as ActorsScript
+	if actors == null or actor < 0:
+		return -1
+	var home: int = actors.home_seat_of(actor)
+	return home if home >= 0 else actors.seat_of(actor)
+
+
+## By seat, the room (or bridge) its wizard stands or lies in, -1 with no wizard.
+func _rooms_of_wizards() -> PackedInt32Array:
+	var rooms := PackedInt32Array()
+	for index in _bots.size():
+		var wizard := _flow.call("get_wizard", index) as Actor
+		rooms.append(wizard.room if wizard != null else -1)
+	return rooms
+
+
+## The run's measures (`--measure`): said as JSON, checked against the run's tally, and saved.
+func _say_measures() -> void:
+	var tally: TallyScript = root.get_node("Run").get("tally") as TallyScript
+	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "")
+	var record: Dictionary = _measures.record(tally, _players, bots)
+	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).
+	record["replay_seed"] = _seed
+	print("PLAYTEST measures: " + JSON.stringify(record))
+	var why: String = _measures.mismatch(tally)
+	if why != "":
+		print("PLAYTEST measures differ from the run's tally: " + why)
+	DirAccess.make_dir_recursive_absolute(MEASURES_DIR)
+	var path: String = "%s/%s_%s_%d_%d.json" % [MEASURES_DIR, record["run"], bots, _players, record["seed"]]
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		fail("the measures could not be saved at %s" % path)
+		return
+	file.store_string(JSON.stringify(record))
 
 
 ## The lines over every run played: the sounds, the downs by bot, a body hit twice, a doubled sound,
@@ -593,9 +659,9 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if joins == null or joins.joins() == 0:
 			_boss_cleared = true
-			# The bench plays on to the run's end (`run_ended`): what the boss dropped is gathered and
-			# the run's line told.
-			if not _bench:
+			# The bench and a measured run play on to the run's end (`run_ended`): what the boss dropped
+			# is gathered and the run's line told, and a run may go on past a boss.
+			if not _bench and _measures == null:
 				_ended = 1
 		elif joins.all_bosses_down(life):
 			# A world's run ends through the last gate (open-world OW12): the bots walk into it and

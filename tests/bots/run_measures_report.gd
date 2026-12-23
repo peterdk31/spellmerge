@@ -1,0 +1,142 @@
+extends SceneTree
+## The table of the measured runs (tests/bots/playtest.gd `--measure`; docs/milestones/chamber-runs.md,
+## "What the trial decides"): a column for each run definition, way of playing and number of bots, a row
+## for each measure, as Markdown. It reads every record in user://run_measures, so clear that folder
+## before a new set.
+##
+##   godot --headless --path . --script res://tests/bots/run_measures_report.gd
+##
+## A figure is the median of the runs that came to it, with the least and the most of them, and `n of m`
+## where not every run did. A level's fights are counted only where its boss fell (a run lost before says
+## nothing of a whole level's).
+
+const MEASURES_DIR: String = "user://run_measures"
+
+
+func _initialize() -> void:
+	var records: Array[Dictionary] = []
+	var names: PackedStringArray = DirAccess.get_files_at(MEASURES_DIR)
+	names.sort()
+	for name: String in names:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MEASURES_DIR.path_join(name)))
+		if parsed is Dictionary:
+			records.append(parsed as Dictionary)
+	for line: String in table(records):
+		print(line)
+	quit(0 if not records.is_empty() else 1)
+
+
+## The table's lines for `records` (run_measures.gd, `record`), columns in the order first met.
+static func table(records: Array[Dictionary]) -> PackedStringArray:
+	var columns: Dictionary[String, Array] = {}
+	for record: Dictionary in records:
+		var column: String = "%s, %s, %d bot%s" % [record["run"], record["bots"], int(record["players"]), "" if int(record["players"]) == 1 else "s"]
+		if not columns.has(column):
+			columns[column] = []
+		columns[column].append(record)
+	var levels: int = 0
+	for record: Dictionary in records:
+		levels = maxi(levels, (record["levels"] as Array).size())
+	var rows: Array[PackedStringArray] = [PackedStringArray(["Measure"])]
+	var measures: Array[Array] = [
+		["Runs: won, lost, out of time", _outcomes],
+		["Seconds to the first new card or staff", _median_of.bind(func(r: Dictionary) -> float: return float(r["first_new"]), 1.0, 0)],
+		["Build changes a minute, a wizard", _median_of.bind(_changes_a_minute, 1.0, 2)],
+		["Share of time in a fight, %", _median_of.bind(_fight_share, 100.0, 0)],
+	]
+	for level in levels:
+		measures.append(["Fights before level %d's boss fell" % (level + 1), _median_of.bind(_level_fights.bind(level), 1.0, 0)])
+		measures.append(["Fights level %d holds" % (level + 1), _median_of.bind(_level_figure.bind(level, "held"), 1.0, 0)])
+		measures.append(["Minutes to level %d's boss" % (level + 1), _median_of.bind(_level_figure.bind(level, "boss_begun"), 1.0 / 60.0, 1)])
+	measures.append(["Minutes, a run won", _median_of.bind(_won_seconds, 1.0 / 60.0, 1)])
+	measures.append(["Downs a run", _median_of.bind(func(r: Dictionary) -> float: return float((r["down_depths"] as Array).size()), 1.0, 0)])
+	measures.append(["Downs by depth (depth: downs)", _downs_by_depth])
+	measures.append(["Runs lost, by the depth of the last down", _lost_by_depth])
+	for measure: Array in measures:
+		rows.append(PackedStringArray([measure[0]]))
+	for column: String in columns:
+		rows[0].append(column)
+		for at in measures.size():
+			rows[at + 1].append((measures[at][1] as Callable).call(columns[column]))
+	var lines := PackedStringArray()
+	for at in rows.size():
+		lines.append("| " + " | ".join(rows[at]) + " |")
+		if at == 0:
+			lines.append("| " + " | ".join(range(rows[0].size()).map(func(_i: int) -> String: return "---")) + " |")
+	return lines
+
+
+## The median of `figure` (a run's number, below 0: it never came to it) over `runs`, times `scale`, to
+## `digits` decimals, with the least and the most.
+static func _median_of(runs: Array, figure: Callable, scale: float, digits: int) -> String:
+	var figures: Array[float] = []
+	for run: Dictionary in runs:
+		var value: float = figure.call(run)
+		if value >= 0.0:
+			figures.append(value * scale)
+	if figures.is_empty():
+		return "none"
+	figures.sort()
+	var half: int = figures.size() / 2
+	var median: float = figures[half] if figures.size() % 2 == 1 else (figures[half - 1] + figures[half]) / 2.0
+	var text: String = "%.*f (%.*f to %.*f)" % [digits, median, digits, figures[0], digits, figures[-1]]
+	return text if figures.size() == runs.size() else "%s, %d of %d" % [text, figures.size(), runs.size()]
+
+
+static func _changes_a_minute(run: Dictionary) -> float:
+	var changes: float = 0.0
+	for kind: String in run["changes"]:
+		changes += float(run["changes"][kind])
+	return changes / maxf(float(run["seat_seconds"]) / 60.0, 0.001)
+
+
+static func _fight_share(run: Dictionary) -> float:
+	return float(run["fight_seconds"]) / maxf(float(run["seat_seconds"]), 0.001)
+
+
+static func _won_seconds(run: Dictionary) -> float:
+	return float(run["seconds"]) if run["outcome"] == "won" else -1.0
+
+
+static func _level_fights(run: Dictionary, level: int) -> float:
+	return _level_figure(run, level, "fights") if _level_figure(run, level, "boss_down") >= 0.0 else -1.0
+
+
+static func _level_figure(run: Dictionary, level: int, key: String) -> float:
+	var levels: Array = run["levels"]
+	return float(levels[level][key]) if level < levels.size() else -1.0
+
+
+static func _outcomes(runs: Array) -> String:
+	var counts: Dictionary[String, int] = {"won": 0, "lost": 0, "timeout": 0}
+	for run: Dictionary in runs:
+		counts[run["outcome"]] += 1
+	return "%d, %d, %d" % [counts["won"], counts["lost"], counts["timeout"]]
+
+
+static func _downs_by_depth(runs: Array) -> String:
+	var counts: Dictionary[int, int] = {}
+	for run: Dictionary in runs:
+		for depth: float in run["down_depths"]:
+			counts[int(depth)] = counts.get(int(depth), 0) + 1
+	return _by_depth(counts)
+
+
+static func _lost_by_depth(runs: Array) -> String:
+	var counts: Dictionary[int, int] = {}
+	for run: Dictionary in runs:
+		var depths: Array = run["down_depths"]
+		if run["outcome"] == "lost" and not depths.is_empty():
+			counts[int(depths[-1])] = counts.get(int(depths[-1]), 0) + 1
+	return _by_depth(counts)
+
+
+static func _by_depth(counts: Dictionary[int, int]) -> String:
+	if counts.is_empty():
+		return "none"
+	var depths: Array[int] = counts.keys()
+	depths.sort()
+	var parts := PackedStringArray()
+	for depth: int in depths:
+		parts.append("%s: %d" % ["a pocket" if depth < 0 else str(depth), counts[depth]])
+	return ", ".join(parts)

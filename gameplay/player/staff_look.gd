@@ -569,8 +569,10 @@ func _place_shape(dir: Vector2) -> void:
 func _place_light(delta: float, down: bool) -> void:
 	_relit_left = maxf(_relit_left - delta, 0.0)
 	var progress: float = seen.revive_progress()
-	if down:
-		_held = progress if progress >= _held else move_toward(_held, progress, delta / HELD_OFF)
+	if progress >= _held:
+		_held = progress
+	elif down:
+		_held = move_toward(_held, progress, delta / HELD_OFF)
 	elif _motion.down_share <= 0.0:
 		_held = 0.0
 	var fallen: float = _motion.down_share

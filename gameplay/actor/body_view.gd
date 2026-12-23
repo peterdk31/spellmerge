@@ -67,6 +67,7 @@ var _hover_age: float = 0.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
+var _guard_up: float = 1.0
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -299,6 +300,11 @@ func fade_glow() -> float:
 
 func is_gone() -> bool:
 	return _gone if _of != null and _of.detached else (_body.fade != null and _body.fade.is_gone())
+
+
+## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
+func guard_up() -> float:
+	return _guard_up if _of != null and _of.detached else (_body.front_guard.up if _body.front_guard != null else 1.0)
 
 
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
@@ -552,6 +558,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = fade.shown()
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
+	if body.front_guard != null:
+		_guard_up = body.front_guard.up
 	var life: Health = body.health
 	if life != null:
 		_health = life.health

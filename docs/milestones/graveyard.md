@@ -278,9 +278,9 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 
 **A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 17 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
 
-**Last Rites.** Measured with the ring whole, over the floor a pattern reaches, for the wizard's true body: Procession leaves 81% safe at once (45 shots at most), Petals 71% (61% for someone chilled; 48 shots), Last look 79 to 85% (74 shots; it homes, so this is for one who keeps still or walks steadily). Measured by a script of this step's own, not the one of the table above, so compare them with each other rather than with that table. Fans of seven at the same pace were tried and taken back, and so were Petals of slow bolts: they curled right round and broke the ring's own staffs, up to 150 of its 480 health in one minute. Petals poured faster still (63 shots, 65% safe) hurt a lone bot more than twice as much as those did. Point blank a fan lands every bolt, so the ring's bolts do three quarters of a bolt's damage.
+**Last Rites.** Measured with the ring whole, over the floor a pattern reaches, for the wizard's true body: Procession leaves 81% safe at once (75% for someone chilled; 43 shots at most), Petals 77% (72%; 40 shots), Last look 80% (71%; 64 shots; it homes, so this is for one who keeps still or walks steadily). Measured by a script of this step's own, not the one of the table above, so compare them with each other rather than with that table. Petals of slow bolts were tried and taken back: they curled right round and broke the ring's own staffs, up to 150 of its 480 health in one minute. Whoever stands in a stream is hit many times, so the ring's bolts do half a bolt's damage.
 
-**A lone bot that reads the shots, with the finale:** 2 of 16 fights won (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and six of those fell in it; it lasts 45 to 90 s for one.
+**Bots that read the shots, with the finale:** one alone wins 0 of 16 whole fights (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and fell there. Starting it at full health, one alone wins 4 of 8. Four together win 4 of 4 whole fights, in 285 to 359 s, with 14 to 20 downs a fight.
 
 **How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quieter in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there.
 
@@ -336,7 +336,7 @@ The boss's own patterns never get denser with more players: the same gaps must h
 | --- | --- | --- |
 | The Vigil | up to 83 (Pinwheel) | 2 |
 | The Waking | up to 150 (Winding sheet and Lament), and the raised staffs' and wizards' own | 2 |
-| Last Rites | up to 74 (Last look) | 0 |
+| Last Rites | up to 64 (Last look) | 0 |
 
 The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. The Waking with four reading bots took 11.3 ms a frame on average, everything of the game counted, headless on a slow cloud machine. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
 

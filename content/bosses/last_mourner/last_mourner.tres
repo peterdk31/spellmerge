@@ -811,7 +811,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
-damage_mult = 0.75
+damage_mult = 0.5
 
 [sub_resource type="Resource" id="Cards_ring_fans"]
 script = ExtResource("10_entry")
@@ -825,12 +825,12 @@ display_name = "Petals"
 slots = 4
 draw = 1
 wind_up = 0.7
-cooldown = 0.15
+cooldown = 0.25
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
 pours = true
-damage_mult = 0.75
+damage_mult = 0.5
 
 [sub_resource type="Resource" id="Cards_ring_petals"]
 script = ExtResource("10_entry")
@@ -848,7 +848,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
-damage_mult = 0.75
+damage_mult = 0.5
 
 [sub_resource type="Resource" id="Cards_ring_looks"]
 script = ExtResource("10_entry")

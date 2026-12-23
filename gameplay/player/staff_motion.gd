@@ -173,11 +173,6 @@ func bumped(amount: float) -> void:
 	_tall_speed -= amount * TALL_SPRING.y
 
 
-## What an animation broken off had it moved by (px): it goes back from there, never at once.
-func let_go(offset: Vector2) -> void:
-	_shift += offset.limit_length(PLACE_MOST)
-
-
 func cough() -> void:
 	cough_left = COUGH_TIME
 

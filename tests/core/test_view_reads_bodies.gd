@@ -44,6 +44,8 @@ const FIX: String = "read its view row, `Actor.seen` (gameplay/actor/body_view.g
 ## A body's own members left in the view's code: the named allowances.
 const ALLOWED: Dictionary[String, Dictionary] = {
 	ViewReads.MOMENT: {
+		# The way a cast leaves (`aim`).
+		"res://gameplay/player/staff_look.gd": {"_cast_left_moment": 1},
 		# The staff as it is shown (`butt_position`, `aim`, `muzzle_position`).
 		"res://gameplay/feel/feel_cues.gd": {"_staff_shown_moment": 3},
 		# `start_position`, the moments' helper (the hurt shape's top as the hit lands: the body's

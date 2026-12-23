@@ -70,10 +70,11 @@ func step(delta: float, knot: Vector2, floor_y: float, origin: Vector2, share: f
 	if not visible:
 		return
 	for end in LINK.size():
-		# Tied to where the knot is now, whatever part of a step is owed.
-		_drawn[end][0] = knot - origin
-		for i in range(1, POINTS):
-			_drawn[end][i] = _at[end][i] - origin
+		# As it hangs from its knot, tied to where the knot is now, whatever part of a step is owed: on a
+		# faster screen it goes with the staff between its steps.
+		var on: Vector2 = knot - _at[end][0] - origin
+		for i in POINTS:
+			_drawn[end][i] = _at[end][i] + on
 	queue_redraw()
 
 

@@ -11,13 +11,13 @@
 | Turning the aim | the next frame of 16, at once | the same frame at once (the aim is never late), its head swinging the last few degrees into place |
 | Casting | strong already in the wind-ups, the cues and the morphs | those as they were; the staff kicks back as the cast leaves, by the cast's damage; the eyes narrow in a wind-up |
 | A press with no mana | nothing at all | a cough: the head shakes, three grey puffs, worried brows |
-| Hit | a flash, the same from every side | thrown the way the blow went, the head whipping after it, eyes wide and then narrow, and a small bow on the side it came from |
+| Hit | a flash, the same from every side | thrown away from who dealt it, the head whipping after it, eyes wide and then narrow, and a small bow on that side |
 | Dash | its stretch and its ghosts went on and off in one frame | both ease in and out; the ghosts fall apart |
 | Low health | nothing on the body | sags, wavers, heavy eyes, worried brows (under 30%) |
 | Down, revived | on the floor in one frame, up in one frame | falls, bounces, goes dark, its light leaving the head; the light comes back as it gets up |
-| Its player in another body | looks as if somebody were in it | dozes: sagging, eyes shut, a little darker |
+| Its player in another body | looks as if somebody were in it | dozes: sagging, eyes nearly shut, a little darker |
 | Protected | opacity on and off in one frame | fades |
-| A morph or a swing broken off | gone in one frame | falls back into the staff over 0.1 s |
+| A morph or a swing broken off | gone in one frame | the form falls back into the staff and the staff home to its hand over 0.1 s |
 | Landing, a teleport's arrival, a pickup, a won run | nothing on the body | a squash, a stretch, a small squash with raised brows, hops |
 | Burning, frozen, swapping staffs | read well | as they were |
 

@@ -60,7 +60,8 @@ func _smooth_frames(body: Actor, count: int, what: String) -> void:
 		var turned: float = absf(angle_difference(way, _points(body)))
 		check(went <= STEP_MOST, "%s, frame %d: it goes on, never jumps (%.2f px)" % [what, i, went])
 		check(turned <= TURN_MOST, "%s, frame %d: it turns, never jumps (%.2f rad)" % [what, i, turned])
-		check(absf(_sprite(body).modulate.a - light.a) < 0.35, "%s, frame %d: it fades, never pops" % [what, i])
+		var now: Color = _sprite(body).modulate
+		check(absf(now.a - light.a) < 0.35 and absf(now.r - light.r) < 0.12, "%s, frame %d: it fades, never pops (%s, %s)" % [what, i, light, now])
 
 
 func test_everything_at_once_never_takes_it_further_than_its_limits() -> void:
@@ -70,13 +71,12 @@ func test_everything_at_once_never_takes_it_further_than_its_limits() -> void:
 	var furthest: float = 0.0
 	for i in 4000:
 		var way: Vector2 = Vector2.from_angle(rng.randf() * TAU)
-		match rng.randi() % 6:
+		match rng.randi() % 5:
 			0: motion.kicked(way, 1.0)
 			1: motion.struck(Vector2.from_angle(rng.randf() * TAU), 1.0, way)
 			2: motion.turned(rng.randf_range(-PI, PI))
 			3: motion.bumped(rng.randf_range(-1.0, 1.0))
 			4: motion.cough()
-			5: motion.let_go(way * 60.0)
 		motion.step(FRAME, way, Vector2.from_angle(rng.randf() * TAU) * 300.0, 1.0, false, i % 200 < 100, i % 300 < 100, 0.0)
 		furthest = maxf(furthest, motion.place.length())
 		if motion.place.length() > StaffMotion.PLACE_MOST + 0.001 or absf(motion.tilt) > StaffMotion.TILT_MOST + 0.001 or absf(motion.tall) > StaffMotion.TALL_MOST + 0.001:
@@ -167,6 +167,49 @@ func test_an_animation_broken_off_goes_back_from_where_it_was() -> void:
 	_frames(10)
 	_world.fake.staff_poses.erase(body.id)
 	_smooth_frames(body, 30, "broken off")
+
+
+## A strike on a point far off (and turned from the aim) broken off by a dash: home in FORM_OFF, never at once.
+func test_a_strike_broken_off_comes_home_from_the_point_it_struck() -> void:
+	var body: Actor = _staff()
+	_frames(5)
+	# Landed: its tip 60 px off, along its own way.
+	_world.fake.staff_poses[body.id] = [Vector2.DOWN, Vector3.ZERO, 0.0, 0.0, &"", Color.WHITE, 1.0, Vector2(0.0, 60.0)]
+	_frames(3)
+	var struck: float = _sprite(body).position.distance_to(body.hand_offset)
+	check(struck > 20.0, "far from the hand as it strikes (%.1f px)" % struck)
+	_world.fake.staff_poses.erase(body.id)
+	for i in 7:
+		var at: Vector2 = _sprite(body).position
+		var way: float = _points(body)
+		_frames(1)
+		check(_sprite(body).position.distance_to(at) < struck * 0.4, "frame %d: %.1f px of %.1f" % [i, _sprite(body).position.distance_to(at), struck])
+		check(absf(angle_difference(way, _points(body))) < PI * 0.5 * 0.4, "frame %d: it turns back" % i)
+	check(_sprite(body).position.distance_to(body.hand_offset) <= StaffMotion.PLACE_MOST, "home")
+
+
+## A friend's hold lights it a little; revived, let go or downed anew its light never drops at once.
+func test_a_hold_and_a_revive_never_drop_its_light() -> void:
+	var body: Actor = _staff()
+	_world.wizard(1, Vector2(300.0, 100.0))
+	_frames(5)
+	_world.hurt(body, body.health.max_health)
+	_frames(40)
+	var dark: float = _sprite(body).modulate.r
+	for i in 30:
+		_world.bus.revive_progress.emit(0, float(i) / 30.0)
+		_smooth_frames(body, 1, "a hold")
+	check(_sprite(body).modulate.r > dark + 0.1, "it lights up in a friend's hold")
+	_world.bus.revive_progress.emit(0, 0.0)
+	_smooth_frames(body, 30, "the hold let go")
+	check(absf(_sprite(body).modulate.r - dark) < 0.01, "dark again")
+	for i in 30:
+		_world.bus.revive_progress.emit(0, float(i) / 30.0)
+		_frames(1)
+	WizardFixture.downed(body).revive(1)
+	_smooth_frames(body, 8, "revived")
+	_world.hurt(body, body.health.max_health)
+	_smooth_frames(body, 40, "and down again")
 
 
 func test_what_fades_with_a_fall_never_comes_back_in_its_bounce() -> void:

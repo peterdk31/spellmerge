@@ -112,8 +112,11 @@ const DARK: float = 0.55
 const REVIVE_LIGHT: float = 0.7
 const RELIT: float = 0.6
 const RELIT_TIME: float = 0.4
+const RELIT_RISE: float = 0.16
 ## How long a form broken off takes to fall back into the staff.
 const FORM_OFF: float = 0.1
+## How long a friend's whole hold, let go, takes to leave its light and the ring.
+const HELD_OFF: float = 0.25
 ## The knot of the wrap's loose ends: this far behind the grip (px).
 const KNOT: float = 3.0
 ## The reticle: its distance from the hand and its size, in pixels.
@@ -197,7 +200,7 @@ var _invulnerable_look: bool = false
 ## What the last draw showed, to redraw only on a change.
 var _drawn_aim: Vector2 = Vector2.ZERO
 var _drawn_down: bool = false
-var _drawn_progress: float = 0.0
+var _drawn_held: float = 0.0
 var _drawn_share: float = 0.0
 ## How it moves, the loose ends of its wrap and the marks round it.
 var _motion: StaffMotion = StaffMotion.new()
@@ -208,9 +211,15 @@ var _was_down: bool = false
 var _was_airborne: bool = false
 var _stood_at: Vector2 = Vector2.INF
 var _column: int = -1
-## The way and the offset (px) of the animation it was last drawn in (zero: none), and where the grip was drawn as
+## Whether an animation has it and how far (px) that drew it from its hand, its motion aside, and where the grip was drawn as
 ## it was downed: it falls from there.
 var _posed_by: Vector2 = Vector2.ZERO
+var _posed: bool = false
+## What is left (seconds of FORM_OFF) of the way home from an animation broken off or a fall cut short,
+## and the offset (px) and turn (radians) it goes home from.
+var _home_left: float = 0.0
+var _home_from: Vector2 = Vector2.ZERO
+var _home_turn: float = 0.0
 var _fell_from: Vector2 = Vector2.ZERO
 ## How freely its motion shows now (`StaffMotion.step`'s `easy`), and how far its dash look is on, the way of it.
 var _easy: float = 1.0
@@ -222,6 +231,9 @@ var _stretch: Vector2 = Vector2.ONE
 ## far its protected look is on.
 var _since_blow: float = INF
 var _relit_left: float = 0.0
+## How much of a friend's hold its light and the ring show (`BodyView.revive_progress`, eased back when the hold is
+## let go, kept as it gets up, so neither drops at once).
+var _held: float = 0.0
 var _took_left: float = 0.0
 var _lids: float = 1.0
 var _guarded: float = 0.0
@@ -307,11 +319,10 @@ func step(delta: float) -> void:
 	_step_face(delta, down, dir)
 	_step_tassel(delta)
 	_marks.step(delta)
-	var progress: float = seen.revive_progress()
-	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress or _motion.down_share != _drawn_share:
+	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
 		_drawn_aim = seen.aim
 		_drawn_down = down
-		_drawn_progress = progress
+		_drawn_held = _held
 		_drawn_share = _motion.down_share
 		queue_redraw()
 
@@ -450,7 +461,9 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 	_drawn_longer = Vector2.ZERO
 	var at: Vector2 = _fell_from
 	if not seen.is_downed():
-		at = _landed(actor.hand_offset + _motion.place + pose_offset(_time, dir))
+		var rest: Vector2 = actor.hand_offset + _motion.place
+		at = _landed(rest + pose_offset(_time, dir) + _home_from * _home_share())
+		_posed_by = at - rest
 	at = at.lerp(Vector2(0.0, -DOWN_LIFT), _motion.fallen)
 	if _sprite != null:
 		if _sprite.position != at:
@@ -468,17 +481,25 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 func _step_motion(delta: float, down: bool, moving: bool, dir: Vector2) -> void:
 	var column: int = _direction(dir)
 	var turn: float = 0.0 if _column < 0 else angle_difference(_column * TAU / DIRECTIONS, column * TAU / DIRECTIONS)
+	var posed: bool = not dir.is_zero_approx()
+	_home_left = maxf(_home_left - delta, 0.0)
 	if down != _was_down:
 		_was_down = down
 		if down:
+			_home_left = 0.0
 			_fell_from = _sprite.position if _sprite != null else actor.hand_offset
 			_marks.light_out(_fell_from + _tip_from_grip(maxi(_column, 0)))
 		else:
 			_relit_left = RELIT_TIME
+			# From where it fell from, if it is not on the floor yet.
+			_go_home(_fell_from - actor.hand_offset, 0.0)
 			_marks.light_in(actor.hand_offset + _tip_from_grip(column))
 		_motion.lie(down, turn)
-	elif turn != 0.0 and dir.is_zero_approx() and _posed_by.is_zero_approx():
+	elif _posed and not posed and not down:
+		_go_home(_posed_by, -turn)
+	elif turn != 0.0 and not posed:
 		_motion.turned(turn)
+	_posed = posed
 	_column = column
 	var airborne: bool = seen.is_airborne()
 	if _was_airborne and not airborne and not down:
@@ -488,15 +509,23 @@ func _step_motion(delta: float, down: bool, moving: bool, dir: Vector2) -> void:
 	if _stood_at.is_finite() and at.distance_squared_to(_stood_at) > ARRIVAL * ARRIVAL:
 		_motion.bumped(ARRIVED)
 	_stood_at = at
-	var offset: Vector2 = pose_offset(_time, dir)
-	if dir.is_zero_approx() and not _posed_by.is_zero_approx() and not down:
-		_motion.let_go(_posed_by)
-	_posed_by = offset
 	_took_left = maxf(_took_left - delta, 0.0)
 	_easy = move_toward(_easy, _easy_now(dir), EASY_RATE * delta)
 	var way: Vector2 = Vector2.from_angle(column * TAU / DIRECTIONS)
 	# (An animation that lands its point is true to it at once.)
 	_motion.step(delta, way, seen.velocity, minf(_easy, _true_share(dir)), moving, _is_weak(), seen.is_empty(), float(maxi(actor.ramp, 0)) * HOVER_PHASE)
+
+
+## It goes home over FORM_OFF seconds from `offset` (px from its hand), turning back by `turn` (radians).
+func _go_home(offset: Vector2, turn: float) -> void:
+	_home_left = FORM_OFF
+	_home_from = offset
+	_home_turn = turn
+
+
+## How much of the way home is left (1 to 0).
+func _home_share() -> float:
+	return smoothstep(0.0, FORM_OFF, _home_left)
 
 
 ## How freely its motion may show: whole at rest, less while an animation aims a cast.
@@ -529,6 +558,8 @@ func _place_shape(dir: Vector2) -> void:
 		_stretch = stretch
 		ArtDetail.fit(_sprite, stretch)
 	var turn: float = _dash_lean() * dashed + _motion.tilt * (1.0 - dashed) + _motion.roll
+	if _home_left > 0.0:
+		turn += _home_turn * _home_share() * _true_share(dir)
 	if _sprite.rotation != turn:
 		_sprite.rotation = turn
 
@@ -536,11 +567,18 @@ func _place_shape(dir: Vector2) -> void:
 ## Its light: whole while it stands, going out as it falls, some of it back as a friend's hold goes on,
 ## and a flare as it is lit again. The face goes dark with it.
 func _place_light(delta: float, down: bool) -> void:
-	_relit_left = 0.0 if down else maxf(_relit_left - delta, 0.0)
+	_relit_left = maxf(_relit_left - delta, 0.0)
+	var progress: float = seen.revive_progress()
+	if down:
+		_held = progress if progress >= _held else move_toward(_held, progress, delta / HELD_OFF)
+	elif _motion.down_share <= 0.0:
+		_held = 0.0
 	var fallen: float = _motion.down_share
-	var dark: float = lerpf(1.0, lerpf(DARK, 1.0, seen.revive_progress() * REVIVE_LIGHT if down else 0.0), fallen)
+	var dark: float = lerpf(1.0, lerpf(DARK, 1.0, _held * REVIVE_LIGHT), fallen)
 	dark = lerpf(dark, minf(dark, 0.8), _motion.empty)
-	var light: float = dark + RELIT * _relit_left / RELIT_TIME * (1.0 - fallen)
+	# (The flare comes up over RELIT_RISE, then goes.)
+	var flare: float = _relit_left / RELIT_TIME * minf((RELIT_TIME - _relit_left) / RELIT_RISE, 1.0)
+	var light: float = dark + RELIT * flare * (1.0 - fallen)
 	var tint := Color(light, light, light, lerpf(1.0, INVULNERABLE_ALPHA, _guarded))
 	if _sprite != null and _sprite.modulate != tint:
 		_sprite.modulate = tint
@@ -607,12 +645,16 @@ func _settle() -> void:
 	_stood_at = Vector2.INF
 	_column = -1
 	_posed_by = Vector2.ZERO
+	_posed = false
+	_home_left = 0.0
+	_relit_left = 0.0
+	_held = 0.0
 
 
 ## The moment of a blow: the way it pushed, from the body that dealt it (zero for none, or its own).
 func _damaged_moment(args: Array) -> Array:
 	var by: int = args[0] as int
-	if actor.actors == null or by == actor.id or by < 0 or not actor.actors.is_open(by):
+	if actor.actors == null or by == actor.id or by < 0:
 		return [Vector2.ZERO]
 	var dealer: Node2D = actor.actors.node_of(by) as Node2D
 	return [Actor.place_of(dealer).direction_to(actor.place()) if dealer != null else Vector2.ZERO]
@@ -634,10 +676,7 @@ func _cast_left_moment(args: Array) -> Variant:
 	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells != null and spells.has_method(&"leaving_cast") else null
 	if cast == null or cast.group == null:
 		return null
-	var damage: float = 0.0
-	for spell in cast.group.spells:
-		damage += spell.damage
-	return [damage, actor.aim]
+	return [cast.group.whole_damage(), actor.aim]
 
 
 func _on_cast_left(_caster: int, _staff: int, damage: float, way: Vector2) -> void:
@@ -849,7 +888,6 @@ func _apply_dash_look(dashing: bool) -> void:
 		var way: Vector2 = _dash_direction()
 		_motion.bumped(-DASH_SETTLE if absf(way.x) >= absf(way.y) else DASH_SETTLE)
 	_dash_look = dashing
-	_pose_ghosts()
 
 
 ## Put the dash ghosts where the staff was (`_trail`), stretched and leaned like it, or hide them.
@@ -928,12 +966,12 @@ func _draw() -> void:
 	if actor == null:
 		return
 	var fallen: float = _motion.down_share
-	if seen.is_downed():
+	# Each fades by how far it is down, so the one goes as the other comes.
+	if fallen > 0.0:
 		_draw_revive_ring(fallen)
-		return
-	if seen.aim == Vector2.ZERO:
-		return
 	_draw_invulnerable_ring()
+	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
+		return
 	_draw_reticle(1.0 - fallen)
 
 
@@ -980,13 +1018,12 @@ func _draw_invulnerable_ring() -> void:
 ## cross in the middle marks it as a revive.
 func _draw_revive_ring(shown: float) -> void:
 	var centre := Vector2(0.0, -REVIVE_RING_HEIGHT)
-	var progress: float = seen.revive_progress()
 	var outline := Color(OUTLINE_COLOR, shown)
 	var cross := Color(Color.WHITE, shown)
 	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, outline, 4.0)
 	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, Color(REVIVE_RING_BACK, shown), 2.0)
-	if progress > 0.0:
-		draw_arc(centre, REVIVE_RING_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * progress, 24, Color(light_color(), shown), 2.0)
+	if _held > 0.0:
+		draw_arc(centre, REVIVE_RING_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * _held, 24, Color(light_color(), shown), 2.0)
 	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), outline, 3.0)
 	draw_line(centre + Vector2(0, -2), centre + Vector2(0, 2), outline, 3.0)
 	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), cross, 1.0)

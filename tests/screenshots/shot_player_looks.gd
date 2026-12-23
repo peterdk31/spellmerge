@@ -62,6 +62,8 @@ const FOLLOWED: Array[StringName] = [&"dash", &"hit_dash", &"arrive_teleport", &
 const FIGHT: Vector2i = Vector2i(7, 3)
 const FIGHTERS: Array[Vector2] = [Vector2(-70.0, -20.0), Vector2(-30.0, 45.0), Vector2(60.0, 40.0), Vector2(45.0, -40.0)]
 const FOES: Array[Vector2] = [Vector2(-130.0, 0.0), Vector2(0.0, -70.0), Vector2(130.0, 0.0), Vector2(20.0, 80.0), Vector2(-90.0, 70.0), Vector2(110.0, -60.0)]
+## Its middle from where the first player starts, in the open of the room.
+const FIGHT_MIDDLE: Vector2 = Vector2(45.0, -45.0)
 const FIGHT_CARDS: Array[StringName] = [&"bolt", &"hammer", &"bolt", &"katana"]
 
 var _input: Node = null
@@ -117,13 +119,13 @@ func _fight() -> void:
 	var players: Array[Actor] = []
 	for seat in FIGHTERS.size():
 		players.append(_flow.call("get_wizard", seat) as Actor)
-		Actor.set_place_of(players[seat], _home + FIGHTERS[seat])
+		Actor.set_place_of(players[seat], _home + FIGHT_MIDDLE + FIGHTERS[seat])
 		_input.call("send_virtual_aim", seat, -FIGHTERS[seat].normalized() if seat % 2 == 0 else FIGHTERS[seat].normalized())
 		_spells.call("install_staff", players[seat].id, 0, _spells.call("compile_staff", [FIGHT_CARDS[seat]] as Array[StringName], STAFF))
 	await settle(60)
 	var foes: Array[Actor] = []
 	for at in FOES:
-		_bring_imp(_home + at - _body.global_position)
+		_bring_imp(_home + FIGHT_MIDDLE + at - _body.global_position)
 		foes.append(_imp)
 	await settle(130)
 	_input.call("send_virtual", 0, &"move_right", 1.0)

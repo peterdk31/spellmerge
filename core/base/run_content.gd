@@ -70,6 +70,13 @@ func kind(id: StringName) -> RoomKind:
 	return kinds.get(id) as RoomKind
 
 
+## The kind whose templates a room of kind `kind_id` stands in: its `RoomKind.hosted_as`, else itself.
+## A chamber level's alone to ask (`ChamberRules.templates`): a biome's map never places such a kind.
+func host_kind(kind_id: StringName) -> StringName:
+	var of_kind: RoomKind = kind(kind_id)
+	return of_kind.hosted_as if of_kind != null and of_kind.hosted_as != &"" else kind_id
+
+
 ## The templates of biome `biome` that can host kind `kind_id`, in id order.
 func templates_for(biome: StringName, kind_id: StringName) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []

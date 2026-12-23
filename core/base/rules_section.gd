@@ -33,7 +33,7 @@ func applied_to(definition: RunDefinition) -> RunDefinition:
 		if made == null:
 			made = definition.copied()
 			made.changes = [] as Array[RunRuleChange]
-		made.scaling = change.apply_to(made.biomes, made.scaling, made.world)
+		made.scaling = change.apply_to(made.level_rules(), made.scaling, made.world)
 	return made if made != null else definition
 
 

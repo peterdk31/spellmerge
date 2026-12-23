@@ -14,6 +14,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 - `portal_home`: a cleared room of the kind opens the portal home (at its template's zone `portal`, else its middle).
 - **Look and sound** (each optional, drawn and heard only): `air` (an `Ambience`), `music` (a `MusicTrack`; a living boss's music still comes first), `light` (a palette material, docs/STYLE.md, never a player's or Blight; empty: the spark's), `light_tint` (0 to `RoomKind.LIGHT_TINT_MOST`), `air_motes` (a `MoteSource`, the rules of `RoomBase.problems_of_air`).
 - **Its symbol:** `symbol`, a 7 × 7 picture as text, a row a line, `#` its light's lit shade, `+` its base shade, `.` none; shown on a bridge's mouth and the Y map. Empty: nothing told (a secret room). `problems()` names a symbol that is not 7 rows of 7 or has another character.
+- `hosted_as`: another kind's id, whose templates host this one too, so a kind that differs only in its reward needs no template to list it (`chamber_cards` stands in every `fight` room). Empty: only the templates that list it.
 - **A new kind is a new file and a line in a run's kind table;** a new way of filling, entering or ending is engine work (one more of `FILLS`, `DOORS` or `ENDS` and its behaviour), never a change to the generator.
 - `RoomKind.problems()` must be empty (`tests/content/runs/test_runs.gd`, through `Registry.validate_runs()`).
 
@@ -33,6 +34,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | `pocket_chest` | `none` | a pocket world's last room (open-world OW13): each player's chest from `pocket` (a tier richer: the pocket's loot scale). The crypt's treasure templates host it |
 | `rune_hollow` | `elites` | the Rune Hollow (meta progression MP5c): behind a gather door, a sealed elite trial; cleared, its rune shrine offers each seat a pile of Runedust (`dust` 20) or one of two power rewards from `rune_hollow`. A dead end off the way, one to three a crypt biome (about two; the kind table's line), in the templates that list it (`arena_10`, `arena_15`) |
 | `lair` | `mini_boss` | the mini boss's lair (the owner, 2026-12-08): behind cracked rock, hidden and found as a secret room is; its sign (a skull, in Bone's light) shows at the found doorway; entered, it seals like a fight room until the mini boss and all it brought are down; each player's chest from `lair` (a rare relic or staff). Placed in a secret room's place by the run's kind table (`KindRule.replaces`); with no mini boss for the biome, never |
+| `chamber_cards` | `enemies` | a chamber run's fight for cards (docs/milestones/chamber-runs.md): a fight in any `fight` template (`hosted_as`), its foes dropping no cards, each player's chest from `chamber_cards` |
 
 ## Allowed files
 

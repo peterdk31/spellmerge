@@ -114,9 +114,39 @@ func test_one_level_never_shifts_another() -> void:
 	var first: int = before.first_room(1)
 	check_equal(after.first_room(1), first, "as many rooms in the first level")
 	check_equal(after.room_templates.slice(0, first), before.room_templates.slice(0, first), "the same rooms")
-	check_equal(after.door_ends.slice(0, first), before.door_ends.slice(0, first), "the same doors")
+	var doors: int = _doors_before(before, first)
+	check(doors > first, "the first level's doors, its boss's on to the second (%d)" % doors)
+	check_equal(_doors_before(after, first), doors, "as many doors in it")
+	check_equal(after.door_ends.slice(0, doors * ChamberMap.DOOR_FIELDS), before.door_ends.slice(0, doors * ChamberMap.DOOR_FIELDS), "the same doors")
 	for room in first:
 		check_equal(after.enemies_of(room), before.enemies_of(room), "room %d's foes" % room)
+
+
+## How many of `map`'s doors stand in a room before room `first` (they come first, level by level).
+func _doors_before(map: ChamberMap, first: int) -> int:
+	var count: int = 0
+	for door in map.doors():
+		if map.door_room(door) < first:
+			count += 1
+	return count
+
+
+## A map changed by hand has what it breaks named, so the seeds' silence means something.
+func test_a_broken_map_is_named() -> void:
+	var map: ChamberMap = _map(0)
+	var to: int = map.leads_to(0)[0]
+	map.room_entrances[to] = (map.entrance_of(to) + 1) % map.room_shape(to, _shapes).sockets()
+	_broken(map, "another doorway than its west one")
+	map = _map(0)
+	var next: int = map.leads_to(to)[0]
+	map.room_templates[next] = map.room_templates[to]
+	map.room_mirrors[next] = map.room_mirrors[to]
+	_broken(map, "as a room that leads to it is")
+	_broken(map, "in a mirroring it had")
+
+
+func _broken(map: ChamberMap, what: String) -> void:
+	check("\n".join(ChamberGenerator.rule_problems(map, _run, _content, _shapes)).contains(what), "named: %s" % what)
 
 
 func test_the_rooms_stand_past_a_layings_reach() -> void:
@@ -149,6 +179,18 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 	_named("the least first", func(level: ChamberRules) -> void: level.doors_most = 1)
 	_named("has no rules", func(level: ChamberRules) -> void: level.rules = null)
 	_named("borrows from 'nowhere'", func(level: ChamberRules) -> void: level.rules.borrows = [&"nowhere"] as Array[StringName])
+	_named("is hosted as 'figt'", func(level: ChamberRules) -> void:
+		var kind := (_content.kind(&"chamber_cards")).duplicate() as RoomKind
+		kind.hosted_as = &"figt"
+		_content.kinds[&"chamber_cards"] = kind)
+	_content = _registry.run_content()
+	_named("elite_cards is empty", func(level: ChamberRules) -> void:
+		level.rules.elite_chance = 0.0
+		level.rules.elite_cards = [] as Array[StringName]
+		level.breather_rows[0] = BreatherRow.make(3, [&"challenge"] as Array[StringName]))
+	var flagged: RunDefinition = _run.copied()
+	flagged.world.bosses_unlock = &"bad flag!"
+	check("\n".join(flagged.biome_problems(_content, _shapes)).contains("is no save flag"), "a flag that is none is named")
 	var both: RunDefinition = _run.copied()
 	both.biomes.append(MapRules.new())
 	check("\n".join(both.biome_problems(_content, _shapes)).contains("a run is of one kind"), "biomes beside chambers are named")

@@ -23,7 +23,7 @@ script = ExtResource("2_entry")
 kind = &"card"
 count = 2
 weight = 2.0
-max_complexity = 2
+max_complexity = 1
 
 [resource]
 script = ExtResource("1_table")

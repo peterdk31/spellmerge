@@ -60,11 +60,14 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 	map.work_out_depths()
 	map.clear_gates()
 	_place(map, shapes)
-	for room in map.rooms():
-		var rules: MapRules = definition.chambers[map.biome_of(room)].rules
-		var dice := MapDice.new(sim, FILL_PURPOSE, room, BiomeGenerator.Step.size())
-		var filled: Array = BiomeGenerator.room_fill(map, room, definition, rules, content, players, dice)
-		map.fill_room(room, filled[0], filled[1], filled[2], filled[3])
+	for level in definition.chambers.size():
+		var rules: ChamberRules = definition.chambers[level]
+		for row in rules.rows:
+			var rooms: PackedInt32Array = rooms_in(map, level, row)
+			for at in rooms.size():
+				var dice := MapDice.new(sim, FILL_PURPOSE, _key(level, row, at), BiomeGenerator.Step.size())
+				var filled: Array = BiomeGenerator.room_fill(map, rooms[at], definition, rules.rules, content, players, dice)
+				map.fill_room(rooms[at], filled[0], filled[1], filled[2], filled[3])
 	return map
 
 
@@ -81,6 +84,7 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 		if map.row_of(last) != rules.rows - 1:
 			found.append("level %d has %d rows, not %d." % [level, map.row_of(last) + 1, rules.rows])
 			continue
+		# By kind: the level's rooms the table placed (never the first room's nor a breather's).
 		var counts: Dictionary = {}
 		for row in rules.rows:
 			var rooms: PackedInt32Array = rooms_in(map, level, row)
@@ -89,13 +93,14 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 				kinds.append(map.room_kinds[room])
 				if not rules.kinds_at(row).has(map.room_kinds[room]):
 					found.append("room %d in row %d of level %d is of kind '%s', which does not stand there." % [room, row, level, map.room_kinds[room]])
-				counts[map.room_kinds[room]] = int(counts.get(map.room_kinds[room], 0)) + 1
+				if row > 0 and rules.breather_at(row) == null:
+					counts[map.room_kinds[room]] = int(counts.get(map.room_kinds[room], 0)) + 1
 			if rooms.size() > rules.doors_most or ((row == 0 or row == rules.rows - 1) and rooms.size() != 1):
 				found.append("row %d of level %d holds %d rooms." % [row, level, rooms.size()])
 			if rules.breather_at(row) != null and kinds.any(func(kind: StringName) -> bool: return kinds.count(kind) > 1):
 				found.append("breather row %d of level %d holds a kind twice (%s)." % [row, level, kinds])
 		for line: KindRule in rules.rules.kinds:
-			if line.max_per_run > 0 and int(counts.get(line.kind, 0)) > line.max_per_run and rules.breather_rows.all(func(breather: BreatherRow) -> bool: return not breather.kinds.has(line.kind)):
+			if line.max_per_run > 0 and int(counts.get(line.kind, 0)) > line.max_per_run:
 				found.append("level %d holds %d rooms of '%s', more than its max_per_run %d." % [level, counts[line.kind], line.kind, line.max_per_run])
 		found.append_array(_template_problems(map, rules, level, content, shapes))
 	for room in map.rooms():
@@ -124,11 +129,14 @@ static func rooms_in(map: ChamberMap, level: int, row: int) -> PackedInt32Array:
 	return found
 
 
-## Level `level`'s templates in `map` against step 3: each hosts its room's kind, and none repeats while
-## one that would fit stood in no room of the level before it.
+## Level `level`'s templates in `map` against step 3: each hosts its room's kind, none repeats while one
+## that would fit stood in no room of the level before it, nor stands beside itself while another fits;
+## a repeat is mirrored as none before it was while it can be; a party comes in by a west doorway.
 static func _template_problems(map: ChamberMap, rules: ChamberRules, level: int, content: RunContent, shapes: Dictionary) -> PackedStringArray:
 	var found := PackedStringArray()
 	var used: Array[StringName] = []
+	# By template: its mirrorings so far (a bit each).
+	var had: Dictionary = {}
 	for room in range(map.first_room(level), map.first_room(level + 1)):
 		var fitting: Array[StringName] = []
 		for host: RoomBase in rules.templates(content, shapes, map.room_kinds[room], _sockets_for(map, room)):
@@ -142,6 +150,20 @@ static func _template_problems(map: ChamberMap, rules: ChamberRules, level: int,
 					found.append("room %d repeats %s while %s stood in no room of its level yet." % [room, template, free])
 					break
 		used.append(template)
+		var beside: Array[StringName] = []
+		for other in range(map.first_room(level), room):
+			if map.leads_to(other).has(room):
+				beside.append(map.room_templates[other])
+		if beside.has(template) and fitting.any(func(host: StringName) -> bool: return not beside.has(host)):
+			found.append("room %d is %s as a room that leads to it is, while another fits." % [room, template])
+		var bits: int = int(had.get(template, 0))
+		var bit: int = 1 << map.room_mirrors[room]
+		if (bits & bit) != 0 and Array(PieceShape.MIRRORINGS).any(func(mirror: int) -> bool: return (bits & (1 << mirror)) == 0):
+			found.append("room %d repeats %s in a mirroring it had, while one is left." % [room, template])
+		had[template] = bits | bit
+		var facings: Array = Array(map.room_shape(room, shapes).socket_facing)
+		if map.entrance_of(room) != ChamberMap.NONE and facings.has(RoomSocket.Facing.WEST) and facings[map.entrance_of(room)] != RoomSocket.Facing.WEST:
+			found.append("room %d is entered by another doorway than its west one." % room)
 	return found
 
 
@@ -233,7 +255,8 @@ static func _rolled_rows(rules: ChamberRules, level: int, content: RunContent, s
 
 
 ## A kind of `lines` by weight, not one the row holds (`held`) while another is left, and none past its
-## `max_per_run` (`counts`: the level's rooms so far, by kind).
+## `max_per_run` (`counts`: the rooms the table placed in the level so far, by kind; a breather row's and
+## the first room's are none of its).
 static func _rolled_kind(lines: Array[KindRule], held: Array[StringName], counts: Dictionary, dice: MapDice) -> StringName:
 	var free: Array[KindRule] = []
 	for line: KindRule in lines:

@@ -206,6 +206,9 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 		if row > 0 and row < rows - 1 and breather_at(row) == null and not lines_at(row).any(func(line: KindRule) -> bool: return line.max_per_run == 0):
 			found.append("%s: no kind without a max_per_run takes row %d: nothing is sure to fill it (or name it in breather_rows)." % [name, row])
 		for kind_id: StringName in kinds_at(row):
+			if content.kind(content.host_kind(kind_id)) == null:
+				found.append("%s: kind '%s' is hosted as '%s' (RoomKind.hosted_as), no room kind of that id." % [name, kind_id, content.host_kind(kind_id)])
+				continue
 			var why: String = _unfilled(content, content.kind(kind_id), depth + row)
 			if why != "":
 				found.append("%s: kind '%s' in row %d: %s." % [name, kind_id, row, why])
@@ -221,6 +224,8 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 
 ## Why a room of `kind` finds nothing to fill it at the run's depth `depth` (empty: it does).
 func _unfilled(content: RunContent, kind: RoomKind, depth: int) -> String:
+	if kind.fill == RoomKind.FILL_ELITES and rules.elite_cards.is_empty():
+		return "it holds elites, but elite_cards is empty: an elite gets one of them"
 	var pool: Array[EnemyBase] = []
 	match kind.fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:

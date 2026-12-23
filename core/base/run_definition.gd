@@ -201,6 +201,8 @@ func _chamber_problems(content: RunContent, shapes: Dictionary, name: String) ->
 	var found := PackedStringArray()
 	if not biomes.is_empty():
 		found.append("%s: biomes and chambers: a run is of one kind, so clear one." % name)
+	if world != null and world.bosses_unlock != &"" and not RunUnlocks.is_flag(world.bosses_unlock):
+		found.append("%s: bosses_unlock '%s' is no save flag (letters, digits and _)." % [name, world.bosses_unlock])
 	var seen: Array[StringName] = []
 	var depth: int = 0
 	for at in chambers.size():

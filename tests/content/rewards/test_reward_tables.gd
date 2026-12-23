@@ -100,6 +100,7 @@ func test_a_chamber_chest_holds_what_its_door_says() -> void:
 	for entry: RewardEntry in table.entries:
 		check_equal(entry.kind, ItemKinds.CARD, "a fight for cards gives a card")
 	check(table.entries.size() >= 3, "a line for each choice")
+	check(table.entries.any(func(entry: RewardEntry) -> bool: return entry.max_complexity == 1), "one of common cards alone: no foe drops them there, and any card comes a tier richer")
 
 
 func test_a_tables_problems_are_named() -> void:

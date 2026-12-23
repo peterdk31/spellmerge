@@ -2227,15 +2227,15 @@ func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array
 ## enemy spawns, or on a ring round the body (turned by `turn`), spawning in (`_stand_enemy`). Null when
 ## no body could be made.
 func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn: int) -> Actor:
-	var data: EnemyBase = _enemy_data_of(entry.enemy)
-	if data == null:
+	var woken: Array[Node2D] = _wakeable(caller, entry) if entry.at == EnemyAdds.At.PROPS else ([] as Array[Node2D])
+	var prop: Actor = woken[0] as Actor if not woken.is_empty() else null
+	var data: EnemyBase = _enemy_data_of(entry.woken_from(prop.prop.role) if prop != null else entry.enemy)
+	if data == null or data.scene == null:
 		return null
 	if mode == MODE_RUN:
 		_scale_for(caller.room)
 	var spawns: PackedVector2Array = _places_for(caller.room).enemy_spawns
 	var radius: float = _body_radius_of(data)
-	var woken: Array[Node2D] = _wakeable(caller, entry) if entry.at == EnemyAdds.At.PROPS else ([] as Array[Node2D])
-	var prop: Actor = woken[0] as Actor if not woken.is_empty() else null
 	var at: Vector2
 	if entry.at == EnemyAdds.At.SPAWNS and not spawns.is_empty():
 		at = stacked_position(spawns[adds.stood % spawns.size()], adds.stood / spawns.size())
@@ -2257,7 +2257,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 		_replace_prop(caller.id, prop)
 	adds.track(add, caller, key, entry.stays)
 	if entry.circles():
-		adds_circles.join(add, caller, key, maxi(of, entry.places_for(_players_in_play())))
+		adds_circles.join(add, caller, key, entry.circle_places(of, _players_in_play()))
 	return add
 
 

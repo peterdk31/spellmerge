@@ -32,6 +32,10 @@ extends Resource
 ## own daze is not changed. The next phase waits for the end of a hold and of this daze.
 @export var daze_seconds: float = 0.0
 @export var daze_takes: float = 1.0
+## The moments (content/cues) as one of the adds that hold it falls, and as the last that daze it does and
+## the daze begins (none: only what any fall and any daze shows).
+@export var holder_falls_cue: StringName = &""
+@export var daze_cue: StringName = &""
 ## It clears the air as it starts: every live spell of the body ends quietly (shots, beams, totems, a
 ## cast winding up or still leaving) and the adds of its earlier phases crumble.
 @export var clears_air: bool = false
@@ -57,6 +61,16 @@ func bursts_into_any() -> bool:
 	return false
 
 
+## How many staffs every add that circles the body has to play its attacks with (`AttackPlan.by_circle`):
+## its entries' own (`EnemyAdds.staffs`), the fewest of several; 0 with none.
+func circle_staffs() -> int:
+	var fewest: int = 0
+	for entry: EnemyAdds in adds:
+		if entry != null and entry.circles() and (fewest == 0 or entry.staffs.size() < fewest):
+			fewest = entry.staffs.size()
+	return fewest
+
+
 ## What is wrong with its hold and its daze, one line each (empty when they are fine).
 func hold_problems() -> PackedStringArray:
 	var found := PackedStringArray()
@@ -77,6 +91,8 @@ func hold_problems() -> PackedStringArray:
 		found.append("daze_takes is %s; 1 (a hit's own damage) or more." % daze_takes)
 	elif daze_takes > 1.0 and not (daze_seconds > 0.0):
 		found.append("daze_takes with no daze_seconds.")
+	if (holder_falls_cue != &"" and not holds) or (daze_cue != &"" and not dazes):
+		found.append("a cue of its holders' falls or of its daze, but no adds entry that holds or dazes it.")
 	if bursts and (holds or dazes):
 		found.append("it bursts, so its adds neither hold nor daze it.")
 	return found

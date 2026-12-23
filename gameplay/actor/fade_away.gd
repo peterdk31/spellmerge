@@ -49,6 +49,8 @@ func start(asked: FadeMove) -> bool:
 	move = asked
 	_enter(Stage.OUT, asked.out_seconds)
 	_let_go()
+	if actor.data != null:
+		actor.show_cue(actor.data.vanish_cue)
 	return true
 
 
@@ -91,6 +93,8 @@ func end_here() -> void:
 	if is_gone():
 		_enter(Stage.IN, move.in_seconds)
 		actor.air_changed()
+		if actor.data != null:
+			actor.show_cue(actor.data.appear_cue)
 
 
 ## True from its start until it is whole again.

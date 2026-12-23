@@ -120,6 +120,20 @@ func test_its_stages_last_their_times() -> void:
 	check(not body.fade.is_fading() and body.fade.shown() == 1.0 and not body.holds_casts(), "whole again")
 
 
+## The moments its data names are shown as it starts to go and as it comes back, once each.
+func test_its_moments_are_shown() -> void:
+	var body: Actor = _still()
+	body.data.vanish_cue = &"test_go"
+	body.data.appear_cue = &"test_come"
+	var heard: Array[StringName] = []
+	fx.bus.cue_shown.connect(func(_a: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void: heard.append(cue))
+	body.fade.start(_move())
+	check_equal(heard, [&"test_go"] as Array[StringName], "as it goes")
+	_until(body, FadeAway.Stage.IN)
+	_tick(body, 30)
+	check_equal(heard, [&"test_go", &"test_come"] as Array[StringName], "as it comes back")
+
+
 ## Used by its AI as a player uses it: after its plan's wait, then as the relic has recharged (12 s), its
 ## glow going no faster than the relic's, to where nobody is near.
 func test_its_ai_uses_the_relic_as_it_recharges() -> void:

@@ -57,11 +57,12 @@ func test_every_phases_adds_are_enemies_of_the_registry() -> void:
 		for phase: EnemyPhase in data.phases:
 			for adds: EnemyAdds in phase.adds:
 				# Where Flow finds them (`Flow._enemy_data_of`): a boss's own pieces may live in its folder.
-				var called: EnemyBase = null
-				for folder: StringName in EnemyBase.FOLDERS:
-					if called == null:
-						called = registry.call("get_resource", folder, adds.enemy) as EnemyBase
-				check(called != null and not called.boss, "%s: its adds '%s' are an enemy of the registry" % [data.id, adds.enemy])
+				for id: StringName in [adds.enemy] + adds.prop_enemies.values():
+					var called: EnemyBase = null
+					for folder: StringName in EnemyBase.FOLDERS:
+						if called == null:
+							called = registry.call("get_resource", folder, id) as EnemyBase
+					check(called != null and not called.boss, "%s: its adds '%s' are an enemy of the registry" % [data.id, id])
 	registry.free()
 
 

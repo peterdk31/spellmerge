@@ -9,7 +9,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
 ## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
-## wizards are healed as they are hurt, so nobody goes down), `--read` (the bots read the shots of the whole
+## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
+## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display).
 
@@ -38,7 +39,9 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+var _from_phase: int = -1
 var _boss_hurt: Dictionary[String, float] = {}
+var _last_attack: String = ""
 var _winding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 
 
@@ -94,6 +97,7 @@ func take() -> void:
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
 			"--read": _reads = true
+			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
 			"--clip": _clip = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 	SessionRules.machine().boss_intros = 0
@@ -161,6 +165,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			bot.boss = _boss
 			bot.wizard = _flow.call("get_wizard", seat) as Actor
 			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
+	if _from_phase >= 0 and _from_phase < data.phases.size():
+		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
+		_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
 	var adds: int = 0
@@ -193,6 +200,11 @@ func _fight(data: EnemyBase, limit: float) -> void:
 				var held: StaffBase = _boss.caster.staff_of(at)
 				_say("winds up %s at %s, %.0f health" % [held.display_name, _boss.position.round(), _boss.health.health])
 			_winding[at] = 1 if now else 0
+		var led: String = _attack_now() if (_boss.controller as AIController) != null else ""
+		if led != _last_attack:
+			_last_attack = led
+			if not led.begins_with("before") and led != "none":
+				_say("%s, with %d round it, %.0f health" % [led, _boss.circled_by, _boss.health.health])
 		if _sturdy:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
@@ -264,9 +276,17 @@ func _attack_now() -> String:
 		return "none"
 	var names := PackedStringArray()
 	for at: int in plan.staffs:
-		var cast: StaffBase = _boss.staff_entries()[at].staff
+		var cast: StaffBase = (_circle_entries() if plan.by_circle else _boss.staff_entries())[at].staff
 		names.append(cast.display_name)
 	return " + ".join(names) if mind.brain.state == AIBrain.State.ATTACK else "before " + " + ".join(names)
+
+
+## The staffs of the adds that circle the boss in its phase.
+func _circle_entries() -> Array[StaffCards]:
+	for adds: EnemyAdds in _boss.data.phases[_boss.phases.current].adds:
+		if adds.circles():
+			return adds.staffs
+	return [] as Array[StaffCards]
 
 
 func _is_mate(caster: int) -> bool:

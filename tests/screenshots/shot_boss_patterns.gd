@@ -12,6 +12,9 @@ extends "res://tests/support/screenshot.gd"
 ## `--dodge=1`: the wizard casts at the boss and dodges what it sees, each shot reckoned to fly straight on.
 ## `--cover=whole|none`: what stands in the room and breaks is whole as each pattern begins, or all broken
 ## (neither: as the patterns before left it).
+## `--phase=N`: in place of the lists, every attack of that phase of the boss's data (0 its first) as the
+## boss itself makes it by its plans, each once, its adds standing and kept whole (a circle's attacks:
+## `AttackPlan.by_circle`; those it makes alone are left out). `--stand=X,Y`: where the wizard stands from the boss.
 ## `--clip=N`: every N-th frame as `clip_<name>_<n>` (needs a display). Each pattern's shots and beams a
 ## tick go to `user://patterns/<name>.shots`.
 
@@ -52,6 +55,8 @@ var _cover: String = ""
 var _reader := ReaderScript.new()
 var _hits: int = 0
 var _floor := Rect2()
+var _phase: int = -1
+var _stand := Vector2(0.0, -110.0)
 
 
 func _init() -> void:
@@ -77,6 +82,8 @@ func take() -> void:
 			"--dodge": _dodges = true
 			"--clip": _every = value.to_int()
 			"--cover": _cover = value
+			"--phase": _phase = value.to_int()
+			"--stand": _stand = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 	SessionRules.machine().boss_intros = 0
 	DirAccess.make_dir_recursive_absolute("user://patterns")
 	EventBus.of(root).hit_landed.connect(_on_hit)
@@ -85,7 +92,7 @@ func take() -> void:
 	var data := registry.call("get_resource", &"bosses", boss) as EnemyBase
 	data.biomes = [ALONE] as Array[StringName]
 	data.max_health = 1000000.0
-	data.phases = [] as Array[EnemyPhase]
+	data.phases = data.phases.slice(_phase, _phase + 1) if _phase >= 0 else ([] as Array[EnemyPhase])
 	var room := (registry.call("get_resource", &"rooms", room_id) as RoomBase).duplicate() as RoomBase
 	room.id = ALONE
 	room.regrowth = null
@@ -110,6 +117,11 @@ func take() -> void:
 		await physics_frame
 		if not _boss.is_spawning():
 			break
+	if _phase >= 0:
+		await _play_phase(data.phases[0], only)
+		_flow.call("stop_run")
+		bot.leave()
+		return
 	_boss.drive(_boss_mind)
 	_boss_mind.aim_at = _wizard
 	_boss_mind.goal = AIStation.rest_spot((_boss.home_controller as AIController).brain)
@@ -124,6 +136,51 @@ func take() -> void:
 			await _play(pattern)
 	_flow.call("stop_run")
 	bot.leave()
+
+
+## Every attack of `phase` as the boss makes it, one after another.
+func _play_phase(phase: EnemyPhase, only: PackedStringArray) -> void:
+	if _boss.phases.current < 0:
+		_boss.phases.begin(0)
+	var brain: AIBrain = (_boss.home_controller as AIController).brain
+	_floor = _boss.projectiles.grid().place_rect(_boss.projectiles.grid().place_at(_boss.place())).grow(-48.0)
+	var circle: Array[StaffCards] = []
+	for entry: EnemyAdds in phase.adds:
+		if entry.circles():
+			circle = entry.staffs
+	for at in phase.profile.attack_plans.size():
+		var plan: AttackPlan = phase.profile.attack_plans[at]
+		var name: String = "_".join(Array(plan.staffs).map(func(n: int) -> String: return ((circle if plan.by_circle else phase.staffs)[n] as StaffCards).staff.display_name)).to_snake_case()
+		if plan.alone or (not only.is_empty() and not only.has(name)):
+			continue
+		brain.attack_due = INF
+		for n in 60 * 12:
+			await _wait(1)
+			_walker.goal = AIStation.rest_spot(brain) + _stand
+			if n > 150 and _boss.circled_coming == 0 and AIStation.is_there(brain) and brain.state != AIBrain.State.ATTACK:
+				break
+		_set_cover()
+		brain.attack_next = at
+		brain.attack_due = brain.clock
+		var out := FileAccess.open("user://patterns/%s.shots" % name, FileAccess.WRITE)
+		_hits = 0
+		var most: int = 0
+		var ticks: int = int((plan.seconds + 3.0) * 60.0)
+		for tick in ticks:
+			if brain.state == AIBrain.State.ATTACK:
+				brain.attack_due = INF
+			elif tick > 30:
+				brain.attack_due = INF
+			if _dodges and tick % ReaderScript.LOOK_EVERY == 0:
+				_walker.goal = _reader.way_out(_wizard, _boss.place(), _floor)
+			_walker.held = 1 if _dodges else 0
+			await physics_frame
+			most = maxi(most, _write(out))
+			_heal()
+			if _every > 0 and tick % _every == 0:
+				save(await grab(), "clip_%s_%04d" % [name, tick / _every])
+		out.close()
+		print("PATTERN %s: %d hits on the wizard, %d shots at most" % [name, _hits, most])
 
 
 func _find(id: StringName) -> bool:
@@ -156,6 +213,9 @@ func _set_cover() -> void:
 func _heal() -> void:
 	for body: Actor in [_wizard, _boss]:
 		body.health.heal(body.health.max_health)
+	for enemy: Node in _flow.get("_enemies"):
+		if is_instance_valid(enemy) and (enemy as Actor).is_add:
+			(enemy as Actor).health.heal((enemy as Actor).health.max_health)
 
 
 func _play(pattern: Dictionary) -> void:

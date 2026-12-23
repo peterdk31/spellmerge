@@ -71,6 +71,29 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 		await _leave()
 
 
+## What a phase names for its moments is shown on the body: as each holder falls, and as the daze begins;
+## a name it does not give shows nothing.
+func test_its_moments_are_shown() -> void:
+	_holding(2)
+	_phase().holder_falls_cue = &"test_thread"
+	_phase().daze_cue = &"test_fall"
+	var heard: Array[StringName] = []
+	var hear: Callable = func(_a: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void:
+		if cue in [&"test_thread", &"test_fall", &""]:
+			heard.append(cue)
+	EventBus.of(root).cue_shown.connect(hear)
+	var boss: Actor = _start(1)
+	_begin(boss)
+	var holders: Array[Actor] = _called()
+	_kill(holders[0])
+	_play(0.2)
+	check_equal(heard, [&"test_thread"] as Array[StringName], "one falls")
+	_kill(holders[1])
+	_play(0.2)
+	check_equal(heard, [&"test_thread", &"test_thread", &"test_fall"] as Array[StringName], "the last, and the daze")
+	EventBus.of(root).cue_shown.disconnect(hear)
+
+
 ## The last holder falls while the body is faded out (`FadeAway`): it is dazed for the whole time as it
 ## comes back, and no part of it is lost while nothing could touch it.
 func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:

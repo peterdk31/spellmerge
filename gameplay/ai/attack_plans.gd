@@ -39,18 +39,22 @@ static func restart(brain: AIBrain) -> void:
 ## Draws the next attack (the owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted
 ## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
 ## one squared, never the last one again. One that has waited half as long again as there are attacks comes
-## without a roll, so all come round.
+## without a roll, so all come round. Only those that can be made now (`serves`); the one there is, if there is one.
 static func draw(brain: AIBrain) -> void:
 	var plans: Array[AttackPlan] = brain.profile.attack_plans
 	@warning_ignore("integer_division")
 	var overdue: int = plans.size() + plans.size() / 2
-	var longest: int = 0
+	var longest: int = -1
 	var sum: float = 0.0
 	var far: float = far_share(brain)
 	for at in plans.size():
-		if brain.attack_waits[at] > brain.attack_waits[longest]:
+		if serves(brain, plans[at]) and (longest < 0 or brain.attack_waits[at] > brain.attack_waits[longest]):
 			longest = at
 		sum += _weight(brain, at, far)
+	if longest < 0:
+		# None of them now (its circle is gone, and it has none for itself): asked again as it would begin.
+		brain.attack_next = -1
+		return
 	if brain.attack_waits[longest] >= overdue or sum <= 0.0:
 		_take(brain, longest)
 		return
@@ -67,8 +71,16 @@ static func draw(brain: AIBrain) -> void:
 
 static func _weight(brain: AIBrain, at: int, far: float) -> float:
 	var plan: AttackPlan = brain.profile.attack_plans[at]
+	if not serves(brain, plan):
+		return 0.0
 	var waited: float = brain.attack_waits[at]
 	return plan.weight * waited * waited * (1.0 + plan.far_lean * LEAN * (far * 2.0 - 1.0))
+
+
+## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
+## alone while none do.
+static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
+	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
 
 
 static func _take(brain: AIBrain, chosen: int) -> void:
@@ -102,18 +114,21 @@ static func begin(brain: AIBrain) -> bool:
 	if brain.attack_waits.size() != brain.profile.attack_plans.size():
 		# Its profile was handed to it since it began.
 		restart(brain)
-	if brain.attack_next < 0 and not brain.profile.attack_plans.is_empty():
+	if not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
 		draw(brain)
 	var plan: AttackPlan = current(brain)
 	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
 		return false
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
+	if plan.by_circle and brain.actor.circled_coming > 0:
+		# Its circle is still closing.
+		return false
 	for hand in brain.actor.caster.staff_count:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
 			return false
-	for at: int in plan.staffs:
+	for at: int in plan.staffs if not plan.by_circle else PackedInt32Array():
 		_take_up(brain, plan, at)
 	brain.begin_attack(plan.seconds)
 	if plan.raises > 0 and brain.actor.events != null:
@@ -138,6 +153,9 @@ static func pause_after(brain: AIBrain, plan: AttackPlan) -> float:
 static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 	var plan: AttackPlan = current(brain)
 	intent.move = Vector2.ZERO
+	if plan.by_circle:
+		# Its adds hear it from its brain (`AICircle`).
+		return
 	for n in plan.staffs.size():
 		if plan.seconds - left < plan.gap * n:
 			continue
@@ -155,7 +173,7 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 static func winding(brain: AIBrain) -> int:
 	var caster: Caster = brain.actor.caster
 	var found: int = -1
-	for at: int in current(brain).staffs:
+	for at: int in current(brain).staffs if not current(brain).by_circle else PackedInt32Array():
 		var hand: int = hand_of(brain, at)
 		if hand >= 0 and caster.is_winding(hand) and (found < 0 or caster.wind_left(hand) < caster.wind_left(found)):
 			found = hand

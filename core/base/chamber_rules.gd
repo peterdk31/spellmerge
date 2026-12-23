@@ -25,6 +25,9 @@ const MOST_ROWS: int = 16
 ## The most rooms in a row, and doors out of a room: a room's template has four sockets at most, one of
 ## them its entrance.
 const MOST_DOORS: int = 3
+## The different offers a kind's chest must be able to make for a run to have the kind (`leave_out_thin`):
+## a chest's pick of three.
+const LEAST_OFFERS: int = 3
 
 ## What the level is made of (the class doc).
 @export var rules: MapRules = null
@@ -46,6 +49,25 @@ func copied() -> ChamberRules:
 	made.rules = rules.copied() if rules != null else null
 	made.breather_rows = breather_rows.duplicate()
 	return made
+
+
+## Leaves out each line of the kind table whose chest cannot make LEAST_OFFERS different offers from
+## what `pool`, the run's, holds: a fresh save has no trigger card yet, so no door promises triggers. Its
+## boss's line and the kinds with no chest stay. Changes the level itself: call it on a copy
+## (`RunDefinition.for_pool`).
+func leave_out_thin(content: RunContent, pool: ContentPool) -> void:
+	var kept: Array[KindRule] = []
+	for line: KindRule in rules.kinds:
+		if line == null or line.stands_deepest() or not _is_thin(content.kind(line.kind), content, pool):
+			kept.append(line)
+	rules.kinds = kept
+
+
+static func _is_thin(kind: RoomKind, content: RunContent, pool: ContentPool) -> bool:
+	if kind == null or kind.rewards == &"":
+		return false
+	var table: RewardTable = pool.table(content.reward_table(kind.rewards))
+	return table != null and table.different_offers(pool.cards()) < LEAST_OFFERS
 
 
 ## The breather row that is the level's row `row` (null: the kind table's, the first room's or the boss's).

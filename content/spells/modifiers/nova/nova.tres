@@ -14,6 +14,7 @@ id = &"nova"
 display_name = "Nova"
 description = "The next spell, eight ways at once. Best when surrounded."
 complexity = 2
+themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 0.6

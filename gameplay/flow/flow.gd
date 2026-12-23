@@ -426,6 +426,9 @@ var joins: JoinGate = JoinGate.new()
 ## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
 ## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
 var world_joins: WorldJoins = WorldJoins.new()
+## A chamber run's doors: the vote at them and the move on (step CH1d, `ChamberDoors`; off on any
+## other map).
+var chamber_doors: ChamberDoors = ChamberDoors.new()
 ## The world's pocket worlds (open-world OW13): shut until their portal opens (a secret room's, a rift
 ## shard's), walked into and out of by their portals, closed for good once cleared and empty
 ## (`PocketWorlds`).
@@ -519,6 +522,8 @@ func _ready() -> void:
 	joins.events = events
 	world_joins.events = events
 	pockets.events = events
+	chamber_doors.events = events
+	chamber_doors.kind_of = _kind_of
 	if events == null:
 		push_warning("Flow: the Events autoload is missing, so the game cannot be started.")
 		return
@@ -2603,6 +2608,7 @@ func _clear_run() -> void:
 	boss_joins.clear()
 	boss_joins.forget()
 	world_scaling.clear()
+	chamber_doors.clear()
 	joins.clear()
 	if world_joins.joins() > 0:
 		world_joins.clear()
@@ -2736,6 +2742,7 @@ func _lay_biome(into: Node2D) -> bool:
 	pockets.begin(biome.map)
 	pockets.tell(biome.map, life, true)
 	world_scaling.begin(biome.map)
+	chamber_doors.begin(biome)
 	boss_joins.clear()
 	_place_last_gate()
 	if projectiles != null:
@@ -2775,7 +2782,7 @@ func _begin_gates(map: BiomeMap) -> void:
 ## chance (`_key_drops`), laid into the grid shut and told to the view; the gates passed begin with
 ## none (`Gates`).
 func _begin_locks(map: BiomeMap) -> void:
-	if not map.has_gates():
+	if not map.has_gates() and not map is ChamberMap:
 		_gate_by_rules(map)
 	var rules := PackedByteArray()
 	var elements: Array[StringName] = []
@@ -2886,7 +2893,7 @@ func _element_ids() -> Array[StringName]:
 func _on_map_teleport_requested(player: int, room: int) -> void:
 	if mode != MODE_RUN or state != State.RUNNING or biome.map == null or player < 0 or player >= PLAYER_SLOTS:
 		return
-	if room < 0 or room >= biome.map.rooms():
+	if room < 0 or room >= biome.map.rooms() or chamber_doors.is_on():
 		return
 	# The pick waits (`_teleports_waiting`, this tick's step on): the seat's view darkens first
 	# (`MoveFade`), then its room is laid round its spot at a tick's boundary (open-world OW10a), and
@@ -3300,7 +3307,11 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
-	teleports.tell(get_wizard, _driven_bodies(), biome, life)
+	if chamber_doors.is_on():
+		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
+		_step_chamber_doors(delta)
+	else:
+		teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if _count_portal():
 		_take_portal_home()
 		return true
@@ -3309,6 +3320,20 @@ func _step_biome(delta: float) -> bool:
 		TreeLater.lay(_lay_pieces)
 	_count_laying()
 	return false
+
+
+## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
+## views dark and the next room laid first, as every far move's.
+func _step_chamber_doors(delta: float) -> void:
+	var door: int = chamber_doors.step(delta, _wizards, life)
+	if door == ChamberDoors.NONE:
+		return
+	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
+	var seats: int = chamber_doors.seats_of(_wizards)
+	if fades.gave_up(seats):
+		chamber_doors.vote_again()
+	elif fades.dark(seats) and _ready_to_move_all(spots):
+		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a
@@ -3594,7 +3619,7 @@ func _clear_biome_room(room: int) -> void:
 	_follow_joins()
 	if world_joins.joins() == 0:
 		# A run of one biome ends at its boss's portal home, as always.
-		if gates.opens_home(room):
+		if gates.opens_home(room) and chamber_doors.may_end_in(room):
 			_open_portal_home(room)
 	elif world_joins.all_bosses_down(life) and world_joins.last_gate_room() != WorldJoins.NONE:
 		# A world's run ends through the last gate (open-world OW12): the start biome's boss room's
@@ -4081,6 +4106,7 @@ func _rebuild_biome() -> void:
 	world_joins.tell(biome, true)
 	pockets.forget()
 	pockets.tell(biome.map, life, true)
+	chamber_doors.rebuild(biome, life)
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)

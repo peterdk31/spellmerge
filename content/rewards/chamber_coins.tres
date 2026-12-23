@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="RewardTable" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="coins"]
+script = ExtResource("2_entry")
+kind = &"coin"
+id = &"coin"
+count = 30
+weight = 1.0
+opens = true
+
+[sub_resource type="Resource" id="healing"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"healing"
+count = 2
+weight = 1.0
+
+[sub_resource type="Resource" id="max_health"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"max_health"
+count = 2
+weight = 1.0
+
+[sub_resource type="Resource" id="vigor"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"vigor"
+count = 2
+weight = 1.0
+
+[sub_resource type="Resource" id="reward_reroll"]
+script = ExtResource("2_entry")
+kind = &"reroll"
+id = &"reward_reroll"
+count = 2
+weight = 1.0
+
+[resource]
+script = ExtResource("1_table")
+id = &"chamber_coins"
+entries = Array[ExtResource("2_entry")]([SubResource("coins"), SubResource("healing"), SubResource("max_health"), SubResource("vigor"), SubResource("reward_reroll")])

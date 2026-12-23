@@ -13,6 +13,9 @@ extends RefCounted
 ## purpose with the card's counter); a roll with none (a shop's shelf) picks evenly. **A first kind**
 ## (`first_kind`: a seat's first chest, its guaranteed sigil): the first choice is rolled among the
 ## lines of that item kind only (same purposes, keys and counters), any line once none of them gives.
+## **A table with openers** (`RewardEntry.opens`: a coin chest's coins) rolls its first choice among those
+## lines only, and a first kind asked for as well its second. **A narrowed line** (a kind of card or a theme,
+## `RewardEntry.is_narrowed`) picks by the lean alone, no tier, and never a card the offer has.
 ## **A relic line** weighs by the odds' ward lean (`ChestOdds.weight_of`, run loop RL7b).
 
 ## The chance's purposes: which line, and which card of a line of any card.
@@ -38,23 +41,27 @@ static func fill(offer: RewardOffer, table: RewardTable, count: int, sim: Sim, s
 		cards = RewardCards.new()
 	var allowed := PackedInt32Array()
 	var weights := PackedFloat64Array()
+	var opens: bool = table.has_openers()
+	var first_choice: int = 1 if opens else 0
 	for choice in mini(count, MOST):
 		var base: int = roll * TRIES_A_ROLL + choice * TRIES
-		if choice == 0 and first_kind != &"" and _choose(offer, table, sim, seat, base, cards, purpose, card_purpose, allowed, weights, lines, odds, first_kind):
+		if choice == 0 and opens and _choose(offer, table, sim, seat, base, cards, purpose, card_purpose, allowed, weights, lines, odds, &"", true):
+			continue
+		if choice == first_choice and first_kind != &"" and _choose(offer, table, sim, seat, base, cards, purpose, card_purpose, allowed, weights, lines, odds, first_kind):
 			continue
 		_choose(offer, table, sim, seat, base, cards, purpose, card_purpose, allowed, weights, lines, odds)
 
 
 ## One choice: up to TRIES lines rolled among the table's (counters from `base`), the first giving
 ## what the offer has not added. False when none does. `only`: the item kind a line must be of to
-## weigh anything (empty: any).
-static func _choose(offer: RewardOffer, table: RewardTable, sim: Sim, seat: int, base: int, cards: RewardCards, line_purpose: StringName, pick_purpose: StringName, allowed: PackedInt32Array, weights: PackedFloat64Array, lines: Array[RewardEntry], odds: ChestOdds, only: StringName = &"") -> bool:
+## weigh anything (empty: any); `opening`: only a line that opens the offer does (`RewardEntry.opens`).
+static func _choose(offer: RewardOffer, table: RewardTable, sim: Sim, seat: int, base: int, cards: RewardCards, line_purpose: StringName, pick_purpose: StringName, allowed: PackedInt32Array, weights: PackedFloat64Array, lines: Array[RewardEntry], odds: ChestOdds, only: StringName = &"", opening: bool = false) -> bool:
 	var total: float = 0.0
 	weights.resize(table.entries.size())
 	for at in table.entries.size():
 		var entry: RewardEntry = table.entries[at]
 		var weight: float = 0.0
-		if entry != null and entry.weight > 0.0 and (only == &"" or entry.kind == only):
+		if entry != null and entry.weight > 0.0 and (only == &"" or entry.kind == only) and (entry.opens or not opening):
 			weight = odds.weight_of(entry) if odds != null else entry.weight
 		weights[at] = weight
 		total += weight
@@ -69,13 +76,16 @@ static func _choose(offer: RewardOffer, table: RewardTable, sim: Sim, seat: int,
 		if entry.kind == ItemKinds.CARD:
 			if id == &"":
 				allowed.clear()
+				var narrowed: bool = entry.is_narrowed()
 				for at in cards.size():
-					if cards.line_gives(entry, at):
+					if cards.line_gives(entry, at) and not (narrowed and offer.holds(ItemKinds.CARD, cards.ids[at])):
 						allowed.append(at)
 				if allowed.is_empty():
 					continue
 				if odds == null:
 					id = cards.ids[allowed[sim.chance_int(pick_purpose, seat, counter, allowed.size())]]
+				elif narrowed:
+					id = cards.ids[odds.pick_by_lean(allowed, sim.chance(pick_purpose, seat, counter))]
 				else:
 					id = cards.ids[odds.pick(allowed, sim.chance(odds.tier_purpose, seat, counter), sim.chance(pick_purpose, seat, counter))]
 		if not offer.offers(entry.kind, id, entry.count):

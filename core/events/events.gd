@@ -986,6 +986,17 @@ signal start_stone_placed(standing: bool, at: Vector2)
 ## `open` true: what is told next is drawn as it stands, not played in).
 ## For the view only. Heard by feel (the door's bars, its lamps, the portal).
 signal gather_door_shown(door: int, rule: StringName, area: Rect2, gathered: int, standing: int, held: bool, open: bool)
+## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1d): door `door` (the map's own
+## number, `ChamberMap`) of the party's room: its `area` in world pixels (the floor a wizard votes on,
+## just inside the lip), the `way` out through it, the `kind` of the room it leads to, whether it is
+## `lit` (its room cleared), and the seats at it, a bit each. Sent as it changes; door -1 (the rest
+## empty): every door forgotten (the party moved on, the run gone; a restore, with `lit` true: what is
+## told next is drawn as it stands). For the view only. Heard by feel (the doors, their symbols and lamps).
+signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName, lit: bool, seats: int)
+## Sender: flow. In a chamber run: the vote's count: the door most wizards are at (-1: no count runs),
+## how much of the count is over (0 to 1; 1: the party goes), and whether a revive holds it. Sent as it
+## changes, in steps of 1/32. For the view only. Heard by feel (the count round the door's floor).
+signal chamber_vote_shown(door: int, share: float, held: bool)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
 ## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
 ## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as

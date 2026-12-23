@@ -194,11 +194,16 @@ func _put_on_page() -> void:
 
 
 ## The sprites its body's holds (a flame, a layered body's parts) drawn from the shared page of `place`,
-## those on it: the same pixels. One with a material keeps its art (a shader may read its UVs).
+## those on it: the same pixels. One the scene gives a material, its own or the one it takes from its
+## parent, keeps its art (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
+## reads a region right, on the body and on its parts alike.
 func _share_layers(place: StringName) -> void:
 	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
 		var layer := node as Sprite2D
-		if layer.material != null or layer.use_parent_material or layer.region_enabled:
+		var from: CanvasItem = layer
+		while from.use_parent_material and from.get_parent() is CanvasItem:
+			from = from.get_parent() as CanvasItem
+		if from.material != null or layer.region_enabled:
 			continue
 		layer.texture = TexturePage.shared_of(layer.texture, place)
 		if _part_art.has(layer):

@@ -89,10 +89,13 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 	var run_content: RunContent = registry.call(&"run_content")
 	for place: StringName in content.places():
 		var on_page: Array[Texture2D] = TexturePage.textures_of(place)
-		var standing: Array = run_content.rooms.filter(func(room: RoomBase) -> bool: return room.biome == place)
+		var standing: Array[Resource] = []
+		standing.append_array(run_content.rooms.filter(func(room: RoomBase) -> bool: return room.biome == place))
+		var rooms: int = standing.size()
 		for foe: Resource in registry.call(&"get_all", &"enemies"):
 			if (foe as EnemyBase).biomes.has(place) or (foe as EnemyBase).biomes.is_empty():
 				standing.append(foe)
+		check(standing.size() > rooms and rooms > 0, "%s: rooms and foes to look at (%d and %d)" % [place, rooms, standing.size() - rooms])
 		for run: RunDefinition in registry.call(&"get_all", &"runs"):
 			for rules: MapRules in run.every_rules():
 				if rules.biome != place:
@@ -100,7 +103,6 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 				for rule: KindRule in rules.kinds:
 					for from: StringName in rules.rooms_from(run_content, rule.kind):
 						standing.append_array(run_content.templates_for(from, rule.kind))
-		check(not standing.is_empty(), "%s: something stands there" % place)
 		for item: Resource in standing:
 			for texture: Texture2D in _small_art(item):
 				check(on_page.has(texture), "%s: %s's %s is on its page" % [place, item.resource_path, texture.resource_path])

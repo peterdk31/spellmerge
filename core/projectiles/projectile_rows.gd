@@ -5,6 +5,8 @@ extends Object
 ## end, `_kill` and `_expire`, is the manager's). Methods working on the manager (`pm`), whose members hold all of it.
 
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
+## The step between two 32-bit floats, as a part of the number: one to two steps of any number.
+const FLOAT32_STEP: float = 1.0 / 8388608.0
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
@@ -130,6 +132,16 @@ func spawn_batch(caster: int, origin: Vector2, velocities: PackedVector2Array, l
 	return count
 
 
+## The birth kept for a shot born at the clock `now`: `now` as `_born` holds it (32 bits), rounded down,
+## never up. Rounded up it is after the clock, and the shot, drawn before the next step, has an age
+## below 0, which its still clock (`still_code`) tells as long placed: a pool lay whole on the floor for the
+## frame it was cast in, and a rune stood armed (the owner's report, 2026-12-23).
+static func born_at(now: float) -> float:
+	# A Vector2 holds 32 bits, as the packed array does, and allocates nothing.
+	var kept: float = Vector2(now, 0.0).x
+	return kept if kept <= now else now - now * FLOAT32_STEP
+
+
 ## Write a new shot into the free `slot` (taken off the free list by the caller), with the
 ## caster's `team`, `ramp` and `budget` as the actor table gave them.
 func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, lifetime: float, radius: float, hit_layers: int, pierce: int, tag: int, motion: int, team: int, ramp: int, budget: int) -> void:
@@ -155,7 +167,7 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_tag[slot] = tag
 	_core[slot] = Color.WHITE
 	_look[slot] = 0
-	_born[slot] = pm.sim_time
+	_born[slot] = born_at(pm.sim_time)
 	_seq[slot] = pm._next_seq
 	pm._next_seq += 1
 	# Its tail (with the tails off) starts where it does, from a phase of its own.

@@ -1453,10 +1453,10 @@ func _on_player_joined(player: int) -> void:
 
 
 ## Seat `player` waits to join (the party left the biome's start room) or no more (`join_held`): its
-## corner panel says so.
-func _on_join_held(player: int, held: bool) -> void:
+## corner panel says so, and until when (`next_room`: the party's next room).
+func _on_join_held(player: int, held: bool, next_room: bool) -> void:
 	if player >= 0 and player < PLAYER_COUNT:
-		_panels[player].set_join_held(held)
+		_panels[player].set_join_held(held, next_room)
 
 
 func _on_player_left(player: int) -> void:

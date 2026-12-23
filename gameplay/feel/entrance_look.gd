@@ -67,6 +67,10 @@ const HUSH_BEAT: float = 11.0
 const HUSH_FLICKER: float = 0.4
 ## How high the clods hop as the ground shakes at its hardest (px).
 const HOP: float = 3.0
+## How far under the floor's line what lies against a buried body reaches (px).
+const MOUND_UNDER: float = 5.0
+## Its shade: it is drawn with the air, over the room's dark.
+const MOUND_SHADE: Color = Color(0.62, 0.62, 0.74)
 ## A stage begun longer ago than this (s) as the body is first seen plays no cue.
 const MISSED: float = 0.1
 
@@ -350,6 +354,7 @@ func _draw_air() -> void:
 		var ground: Ground = _grounds[key]
 		if not ground.lenders.is_empty() and ground.left >= 1.0:
 			_draw_lent(ground)
+		_draw_mound(ground)
 		var stage: EntranceStage = ground.passage.stage(ground.passage.wisps_in)
 		if stage == null or ground.into <= 0.0:
 			continue
@@ -372,6 +377,18 @@ func _draw_air() -> void:
 				var size: float = (2.0 if wisp % 3 == 0 else 1.5) - 0.25 * float(part)
 				var at: Vector2 = (_wisp_at(ground, wisp, order, there) * 2.0).round() * 0.5
 				_air.draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), Color(light[2] if part < 2 else light[1], shown))
+
+
+## What lies against the body in the ground, over it: it sinks into the floor, spreading, as the ground breaks.
+func _draw_mound(ground: Ground) -> void:
+	if ground.passage.mound == null:
+		return
+	var gone: float = smoothstep(0.0, 1.0, ground.passage.share(ground.passage.breaks_in, ground.into))
+	if gone >= 1.0:
+		return
+	var size: Vector2 = ArtDetail.size_of(ground.passage.mound) * Vector2(1.0 + 0.4 * gone, 1.0 - 0.7 * gone)
+	var at: Vector2 = ground.at + Vector2(-size.x * 0.5, MOUND_UNDER - size.y)
+	_air.draw_texture_rect(ground.passage.mound, Rect2(at, size), false, Color(MOUND_SHADE, 1.0 - gone))
 
 
 ## The light on its way: from each prop that lends it, motes with a tail winding along the ground into

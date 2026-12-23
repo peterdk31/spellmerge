@@ -19,11 +19,17 @@ const RANGE := Vector2(120.0, 170.0)
 ## This tick's shots of the wizards' foes (x, y, radius) by slot, and the live beams' (from, to, width) by row.
 var shots: Dictionary[int, Vector3] = {}
 var beams: Dictionary[int, PackedFloat32Array] = {}
+## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
+const LANE_ROW: int = -1
+const LANE_LASTS: int = 60
+var _lane := PackedFloat32Array()
+var _lane_left: int = 0
 var _shots_last: Dictionary[int, Vector3] = {}
 var _beams_last: Dictionary[int, PackedFloat32Array] = {}
 
 
-func look(projectiles: Node, spells: Node) -> void:
+## `mover`: a body whose own charges are read too, by the lane its wind-up shows and until it has run it.
+func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	_shots_last = shots
 	_beams_last = beams
 	shots = {}
@@ -41,6 +47,24 @@ func look(projectiles: Node, spells: Node) -> void:
 					var from: Vector2 = carrier._bm_points[row * carrier._bm_stride]
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
+	if mover != null:
+		_look_lane(mover, spells)
+
+
+func _look_lane(mover: Actor, spells: Node) -> void:
+	_lane_left -= 1
+	for hand in mover.caster.staff_count:
+		var sense: CastSense = mover.caster.next_cast_sense(hand) if mover.caster.is_winding(hand) else null
+		if sense == null or not sense.moves_along:
+			continue
+		var tag: int = SpellTag.make(mover.id, hand, 0, int(spells.get("_current")[mover.id * SpellLimits.STAFFS + hand]))
+		var wide: float = float(spells.call("carrier_pass", tag, mover.id))
+		var from: Vector2 = mover.place() + mover.body_offset
+		var to: Vector2 = from + mover.aim.normalized() * (sense.move_reach + wide)
+		_lane = PackedFloat32Array([from.x, from.y, to.x, to.y, wide])
+		_lane_left = LANE_LASTS
+	if _lane_left > 0:
+		beams[LANE_ROW] = _lane
 
 
 ## Where `wizard` walks to: of standing and walking WAYS ways, the one that keeps farthest from all it sees

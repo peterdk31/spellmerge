@@ -1,6 +1,6 @@
 # Chamber runs: room by room, the next room chosen by its reward (a trial beside the world run)
 
-**Status (2026-12-18): planned with the owner on 2026-12-18; awaiting the owner's approval; its open questions answered the same day ("The owner's answers").** Phase CH. A second kind of run, built **beside** the world run (connected biomes and the open world), playtested against it, and then one of the two is kept (decision 2). The trial changes no DESIGN.md line and none of the world run's rules. Every step leaves the world run's game byte for byte as it was: its pinned maps (`tests/gameplay/run/test_world_pinned.gd`, which hashes every member of a map) are unchanged, and the same inputs play the same world run. One thing both kinds share changes: the replay format moves on once, when the run's kind joins a run's rules (CH1c), so recordings made before it no longer play, as at every format change. Reviewed against the code by a fresh-context agent the same day, twice; its findings are written into the design and the steps.
+**Status (2026-12-23): being built.** Planned with the owner on 2026-12-18, its open questions answered the same day ("The owner's answers"). On 2026-12-23 the owner asked for it: "The alternative run mode needs to be revised an also looked at (implemented) tonight"; what that changed is in "Revised on 2026-12-23", which wins where the text below differs. Phase CH. A second kind of run, built **beside** the world run (connected biomes and the open world), playtested against it, and then one of the two is kept (decision 2). The trial changes no DESIGN.md line and none of the world run's rules. Every step leaves the world run's game byte for byte as it was: its pinned maps (`tests/gameplay/run/test_world_pinned.gd`, which hashes every member of a map) are unchanged, and the same inputs play the same world run. One thing both kinds share changes: the replay format moves on once, when the run's kind joins a run's rules (CH1c), so recordings made before it no longer play, as at every format change. Reviewed against the code by a fresh-context agent the same day, twice; its findings are written into the design and the steps.
 
 ## What the owner asked (2026-12-18)
 
@@ -25,6 +25,25 @@ The plan's open questions, answered with the question selector the same day:
 2. **The floor's leftovers when the vote passes: left behind.** What is not picked up before the count ends stays in the room the party leaves.
 3. **A downed wizard when the count ends: carried along downed,** revivable in the next room; a revive in progress holds the count.
 4. **Choosing the kind of run in the hub: a run switch stone** beside the rune circle, deleted after the trial.
+
+## Revised on 2026-12-23
+
+Read again against the game as it is now. The design holds; these are the changes. The owner was away and had asked for best judgement, so each is Claude's proposal, theirs to overturn in the playtest.
+
+1. **The second level is the Graveyard** ([graveyard.md](graveyard.md)), as it is in the world run since 2026-12-22, not the Deep Vaults of the crypt. Its boss is the Last Mourner, its rest room `grave_rest`, its fights the graveyard's own rooms and foes. Its special rooms come through `MapRules.borrows`: the chamber generator picks templates by `MapRules.rooms_from`, as the biome generator does, and `RoomKind.hosted_as` is resolved inside that rule, so a borrowed or an own room serves alike. Light, shade, air and music follow the room the party stands in already.
+2. **The length to start with:** a level is ten rows and its boss: the start (or rest) room, six rows of fights with a breather after the second and the fourth, and the row of rest rooms before the boss. CH0's numbers change it if a world run's biome holds clearly more or fewer fights than that. It is one number a level.
+3. **Doors differ:** two doors of one room never show the same kind while the row's table has another to give, since a choice between two alike is none.
+4. **What the first playable leaves out:** puzzle rooms and the lair join as door kinds once the rest works. Joining a run midway (`JoinGate`, CH1e) comes after the first playable too.
+5. **The world run stays the default.** The run switch in the hub starts on the world run, and a chamber run is there to be tried.
+6. **The build order** is made for sessions side by side (the steps' texts below still say what each delivers):
+
+| Order | Steps | Needs |
+| --- | --- | --- |
+| at once, side by side | **CH0** the baseline; **CH1a + CH1b** the map, the generator and the run's data in one PR, both levels from the start; **CH1c** the run's kind as a rule, and the hub's switch | nothing |
+| second | **CH1d** the doors, the vote, the move, the bots' vote; **CH2** the reward kinds and themed chests | CH1a + CH1b |
+| third | **CH1e** what the move carries; **CH3** the look and the Y map | CH1d |
+| last | **CH4** two levels' end (the cage, the unlock, the summary), **CH5** the comparison | all above |
+| the owner | **CH6** the playtest and the choice | CH4 |
 
 ## What the trial decides
 
@@ -71,7 +90,7 @@ A chamber level's length is set from CH0's numbers: about as many fights as a wo
   - **The kind table by rows:** `ChamberGenerator.rule_problems` rejects the lines that mean nothing in rows (`off_way`, `dead_end`, `on_top`, `replaces`, `before_end`). A breather row names its kinds in `ChamberRules` (`breather_rows`: a row and its kinds; the row before the boss all `rest`).
   - **Depth** is the room's row counted from the run's start across both levels. Scaling reads it against the room's level's `MapRules` (`scale_depth`, past which the curve stops growing; `elite_depth`), so `chambers.tres` sets each level's `scale_depth` to the run's last row and its `elite_depth` as a run-wide row. The second level gets no world `boss_step` on top, since its rows are already deeper. Run's chamber branch leaves the map's `world_steps` empty, although the run names a `world` for the unlock: with them set, Flow's world scaling would put the boss step (×1.25 in the crypt) on top of the rows.
 - **Restoring** a `ChamberMap` needs no snapshot code: a snapshot keeps each object's script and makes an object of that script where the one there differs (`Snapshot`, "Restoring", step 2), and Run's and Flow's `map` members, typed `BiomeMap`, hold the subclass. CH1a's snapshot test holds it.
-- **The run** `content/runs/chambers.tres`: the crypt's first two levels (the Vaults, the Deep Vaults), as the world run's first world holds, so both kinds play the same content.
+- **The run** `content/runs/chambers.tres`: the Vaults, then the Graveyard, the two levels the world run's first world holds, so both kinds play the same content.
 
 ### Rewards: each reward a room kind
 

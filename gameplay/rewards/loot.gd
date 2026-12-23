@@ -100,14 +100,15 @@ func heals(chance: float, key: int, sim: Sim) -> bool:
 
 
 ## Room `room` was filled with `foes` foes that drop (bosses and adds left out), its drops `scale`
-## times richer (`run_room_filled`'s loot scale; below 1 counts as 1). A room filled again (a new
+## times richer (`run_room_filled`'s loot scale; 0: they drop no cards, a chamber run's; between 0 and
+## 1 counts as 1). A room filled again (a new
 ## biome's) starts over.
 func filled(room: int, foes: int, scale: float = 1.0) -> void:
 	if room < 0:
 		return
 	_grow(room)
 	_filled[room] = maxi(foes, 0)
-	_scale[room] = maxf(scale, 1.0)
+	_scale[room] = maxf(scale, 1.0) if scale > 0.0 else 0.0
 	_due[room] = NOT_BEGUN
 	_left[room] = 0
 

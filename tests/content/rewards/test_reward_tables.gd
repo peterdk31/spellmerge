@@ -47,6 +47,9 @@ const LAIR: StringName = &"lair"
 const PUZZLE: StringName = &"puzzle"
 ## The Rune Hollow's shrine (meta progression MP5c): two power rewards beside its pile of Runedust.
 const HOLLOW: StringName = &"rune_hollow"
+## The chamber run's chests (docs/milestones/chamber-runs.md, "Rewards"): each of one thing, the thing its
+## door says, so a third of sigils is not theirs.
+const CHAMBERS: Array[StringName] = [&"chamber_cards"]
 ## The staff roll tiers from the least to the most rare (content/staff_rolls).
 const STAFF_TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 
@@ -59,9 +62,9 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
-		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE or kind.rewards == HOLLOW, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
+		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE or kind.rewards == HOLLOW or CHAMBERS.has(kind.rewards), "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "pocket_chest", "puzzle", "rune_hollow", "secret", "treasure"]), "the chest rooms (a pocket world's chest room too, open-world OW13; the Rune Hollow's shrine, MP5c); an ordinary fight none, the reward room gone (RL6b)")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "chamber_cards", "lair", "pocket_chest", "puzzle", "rune_hollow", "secret", "treasure"]), "the chest rooms (a pocket world's chest room too, open-world OW13; the Rune Hollow's shrine, MP5c; a chamber run's fights); an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
@@ -92,6 +95,13 @@ func test_a_third_of_every_chest_is_sigils() -> void:
 			if entry.kind == ItemKinds.SIGIL:
 				sigils += entry.weight
 		check(absf(sigils / total - 1.0 / 3.0) < 0.001, "%s: sigils %s of %s" % [id, sigils, total])
+
+
+func test_a_chamber_chest_holds_what_its_door_says() -> void:
+	var table := _registry.call(&"get_resource", RewardsScript.TABLES, &"chamber_cards") as RewardTable
+	for entry: RewardEntry in table.entries:
+		check_equal(entry.kind, ItemKinds.CARD, "a fight for cards gives a card")
+	check(table.entries.size() >= 3, "a line for each choice")
 
 
 func test_a_tables_problems_are_named() -> void:

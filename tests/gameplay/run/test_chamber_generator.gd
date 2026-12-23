@@ -1,0 +1,179 @@
+extends "res://tests/support/suite.gd"
+## A chamber run's making (docs/milestones/chamber-runs.md, CH1b; `ChamberGenerator`, `ChamberRules`):
+## over many seeds every map keeps its rules (rows that all reach the boss, templates that fit their
+## doors, none repeated while one that fits stood in no room, breathers where they are named), the same
+## seed makes the same map, one level's rolls never shift another's, the choices behind a room's doors
+## differ while the table has more to give, the rooms stand past any laying's reach, what means nothing
+## in rows is named, and a world run's lookups never see a chamber kind.
+##
+## The rooms and foes are the content's as they are now, so nothing here is pinned to a seed's rooms.
+
+const RegistryScript := preload("res://core/registry/registry.gd")
+const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+
+const SEEDS: int = 40
+
+var _registry: RegistryScript = null
+var _run: RunDefinition = null
+var _content: RunContent = null
+var _shapes: Dictionary = {}
+
+
+func before_each() -> void:
+	super.before_each()
+	_registry = own(RegistryScript.new()) as RegistryScript
+	_registry.scan()
+	_run = ChamberMaps.definition(_registry).copied()
+	_content = _registry.run_content()
+	_shapes = _registry.run_shapes(_run)
+
+
+func _map(seed_value: int, players: int = 1) -> ChamberMap:
+	return ChamberGenerator.generate(_run, _content, _shapes, Sim.seeded(seed_value), players)
+
+
+func test_the_run_is_two_levels() -> void:
+	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "the chamber run can be made")
+	check(_run.is_chambers() and _run.biomes.is_empty(), "it is a chamber run, with no biome maps")
+	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard"], "the Vaults, then the Graveyard")
+	check_equal(_run.world_biomes(), 2, "both held")
+	var last: int = _run.chambers[0].rows + _run.chambers[1].rows - 1
+	for rules: MapRules in _run.level_rules():
+		check_equal(rules.scale_depth, last, "%s: the scaling goes on to the run's last row" % rules.level_id())
+
+
+func test_every_map_keeps_its_rules() -> void:
+	for seed_value in SEEDS:
+		var map: ChamberMap = _map(seed_value)
+		check(map.is_made(), "seed %d: made: %s" % [seed_value, map.not_made])
+		check_equal(map.problems(_shapes), PackedStringArray(), "seed %d: a sound map" % seed_value)
+		check_equal(ChamberGenerator.rule_problems(map, _run, _content, _shapes), PackedStringArray(), "seed %d: its rules kept" % seed_value)
+		for level in 2:
+			var boss: int = map.first_room(level + 1) - 1
+			check_equal(map.room_kinds[boss], &"boss", "seed %d: level %d ends at its boss" % [seed_value, level])
+			var rest: PackedInt32Array = ChamberGenerator.rooms_in(map, level, _run.chambers[level].rows - 2)
+			check(rest.size() == 1 and map.room_kinds[rest[0]] == &"rest", "seed %d: a rest room before level %d's boss" % [seed_value, level])
+		check_equal(map.leads_to(map.first_room(1) - 1), PackedInt32Array([map.first_room(1)]), "seed %d: the first boss's door leads to the second level" % seed_value)
+		check_equal(map.room_kinds[map.first_room(1)], &"rest", "seed %d: into a rest room" % seed_value)
+		check(map.is_end(map.rooms() - 1), "seed %d: the last boss's room has no door on" % seed_value)
+		for room in map.rooms():
+			var foes: bool = _content.kind(map.room_kinds[room]).holds_fight()
+			check(map.enemies_of(room).is_empty() != foes, "seed %d: room %d (%s) filled as its kind is" % [seed_value, room, map.room_kinds[room]])
+
+
+func test_a_party_always_has_a_choice_of_doors() -> void:
+	for seed_value in SEEDS:
+		var map: ChamberMap = _map(seed_value)
+		for level in 2:
+			var rules: ChamberRules = _run.chambers[level]
+			for row in rules.rows - 3:
+				for room: int in ChamberGenerator.rooms_in(map, level, row):
+					var leads: PackedInt32Array = map.leads_to(room)
+					check(leads.size() >= rules.doors_least and leads.size() <= rules.doors_most, "seed %d: room %d has %d doors" % [seed_value, room, leads.size()])
+
+
+func test_the_kinds_behind_a_rooms_doors_differ() -> void:
+	# A second kind beside the cards: every room of three doors or two shows both.
+	_run.chambers[0].rules.kinds.append(KindRule.make(&"treasure", 1, -2, 0.2))
+	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "a table of two kinds")
+	for seed_value in SEEDS:
+		var map: ChamberMap = _map(seed_value)
+		check_equal(ChamberGenerator.rule_problems(map, _run, _content, _shapes), PackedStringArray(), "seed %d: its rules kept" % seed_value)
+		for room in map.first_room(1) - 1:
+			var shown: Dictionary = {}
+			for to: int in map.leads_to(room):
+				shown[map.room_kinds[to]] = true
+			check(shown.size() > 1 or map.leads_to(room).size() == 1, "seed %d: room %d's doors show %s" % [seed_value, room, shown.keys()])
+
+
+func test_a_kind_stands_no_more_than_its_most() -> void:
+	var few: KindRule = KindRule.make(&"treasure", 1, -2, 50.0)
+	few.max_per_run = 2
+	_run.chambers[0].rules.kinds.append(few)
+	for seed_value in 10:
+		var map: ChamberMap = _map(seed_value)
+		check_equal(map.room_kinds.count(&"treasure"), 2, "seed %d: two of the likely kind and no more" % seed_value)
+
+
+func test_the_same_seed_makes_the_same_map() -> void:
+	for seed_value in 6:
+		check(_map(seed_value).same_as(_map(seed_value)), "seed %d: twice the same" % seed_value)
+	check(not _map(1).same_as(_map(2)), "another seed, another map")
+	var two: ChamberMap = _map(3, 2)
+	var one: ChamberMap = _map(3)
+	check_equal(two.door_ends, one.door_ends, "the players change no door")
+	check_equal(two.room_templates, one.room_templates, "nor a room")
+	check(two.room_scales[1] > one.room_scales[1], "only how hard it is")
+
+
+func test_one_level_never_shifts_another() -> void:
+	var before: ChamberMap = _map(5)
+	_run.chambers[1].doors_most = 2
+	_run.chambers[1].rows = 9
+	var after: ChamberMap = _map(5)
+	var first: int = before.first_room(1)
+	check_equal(after.first_room(1), first, "as many rooms in the first level")
+	check_equal(after.room_templates.slice(0, first), before.room_templates.slice(0, first), "the same rooms")
+	check_equal(after.door_ends.slice(0, first), before.door_ends.slice(0, first), "the same doors")
+	for room in first:
+		check_equal(after.enemies_of(room), before.enemies_of(room), "room %d's foes" % room)
+
+
+func test_the_rooms_stand_past_a_layings_reach() -> void:
+	check(ChamberGenerator.ROOM_GAP > PieceLaying.LAY_DISTANCE + PieceLaying.EARLY, "a body in a room lays no other (PieceLaying)")
+
+
+func test_depth_is_the_runs_row() -> void:
+	var map: ChamberMap = _map(0)
+	var first: int = map.first_room(1)
+	check_equal(map.depths[first], _run.chambers[0].rows, "the second level's rows go on from the first's")
+	check_equal(map.row_of(first), 0, "and are its own from 0")
+	check(map.room_scales[first] > map.room_scales[first - 1], "a room is harder than the row before it")
+	check_equal(map.depths[map.rooms() - 1], _run.chambers[0].rows + _run.chambers[1].rows - 1, "to the last boss's")
+
+
+func test_what_means_nothing_in_rows_is_named() -> void:
+	for harm: Array in [["off_way", true], ["dead_end", true], ["on_top", true], ["before_end", true], ["replaces", &"shop"], ["least", 1], ["chance", 0.5], ["not_after", [&"shop"] as Array[StringName]]]:
+		var line: KindRule = KindRule.make(&"treasure", 1, -2)
+		line.max_per_run = 1
+		line.set(harm[0], harm[1])
+		_named("sets %s" % harm[0], func(level: ChamberRules) -> void: level.rules.kinds.append(line))
+	_named("one, its boss", func(level: ChamberRules) -> void: level.rules.kinds.remove_at(1))
+	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: level.rules.kinds[0].first_row = 2)
+	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: level.rules.kinds[0].max_per_run = 4)
+	_named("is not between", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(0, [&"shop"] as Array[StringName])))
+	_named("a breather row twice", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(3, [&"shop"] as Array[StringName])))
+	_named("no room kind of that id", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [&"nap"] as Array[StringName])))
+	_named("names no kind", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [] as Array[StringName])))
+	_named("rows; 3 to", func(level: ChamberRules) -> void: level.rows = 2)
+	_named("the least first", func(level: ChamberRules) -> void: level.doors_most = 1)
+	_named("has no rules", func(level: ChamberRules) -> void: level.rules = null)
+	_named("borrows from 'nowhere'", func(level: ChamberRules) -> void: level.rules.borrows = [&"nowhere"] as Array[StringName])
+	var both: RunDefinition = _run.copied()
+	both.biomes.append(MapRules.new())
+	check("\n".join(both.biome_problems(_content, _shapes)).contains("a run is of one kind"), "biomes beside chambers are named")
+
+
+## The run with `harm` done to its first level names a problem holding `words`, and makes no map.
+func _named(words: String, harm: Callable) -> void:
+	var run: RunDefinition = _run.copied()
+	harm.call(run.chambers[0])
+	var problems: PackedStringArray = run.biome_problems(_content, _shapes)
+	check("\n".join(problems).contains(words), "'%s' is named: %s" % [words, problems])
+	check(not ChamberGenerator.generate(run, _content, _shapes, Sim.seeded(0)).is_made(), "'%s': no map is made" % words)
+
+
+func test_a_copy_changes_nothing_of_the_registrys() -> void:
+	_run.chambers[0].rows = 5
+	_run.chambers[0].rules.kinds[0].weight = 9.0
+	var kept: RunDefinition = ChamberMaps.definition(_registry)
+	check_equal(kept.chambers[0].rows, 11, "the registry's rows")
+	check_equal(kept.chambers[0].rules.kinds[0].weight, 1.0, "and its table")
+
+
+func test_a_chamber_kind_stands_only_in_a_chamber_runs_rooms() -> void:
+	check_equal(_content.host_kind(&"chamber_cards"), &"fight", "a fight for cards stands in the fights' rooms")
+	check_equal(_content.host_kind(&"shop"), &"shop", "any other kind in its own")
+	check(not _run.chambers[0].templates(_content, _shapes, &"chamber_cards", 2).is_empty(), "by a level's own lookup")
+	for biome: StringName in [&"crypt", &"graveyard"]:
+		check_equal(_content.templates_for(biome, &"chamber_cards"), [] as Array[RoomBase], "no %s room lists the kind, so a world run's lookups never find one" % biome)

@@ -147,6 +147,7 @@ A chamber level's length is set from CH0's numbers: about as many fights as a wo
 ## Fit with the design
 
 - **Deep spell building** gets more of the run: a reward every room, and themed chests to steer a build by.
+- **An island across a gap** (docs/milestones/across-the-void.md): a chest left there unopened waits as any only if the island was bridged; one never reached is lost.
 - **Nobody waits:** menus stay per player and are never closed by a move. The quorum and the count cap how long anyone waits for another (8 s, 20 s in a breather), and one player alone goes at once. But the vote changes what rule 5 means ("Conflicts to settle").
 - **One game, the same everywhere:** the map is made once from the seed and kept as state, the vote and the move are state on the tick, the run's id is in the replay header, and doors' looks are view only.
 - **Short loops:** no walking between rooms; 3 seconds from death to a new run, unchanged.

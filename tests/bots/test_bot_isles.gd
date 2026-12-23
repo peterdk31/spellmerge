@@ -1,0 +1,73 @@
+extends "res://tests/support/suite.gd"
+## Bots and foes beside an island's gap (docs/milestones/across-the-void.md): on the real autoloads, in
+## the split test map (tests/support/biome_maps.gd) with rooms that have an island for its two fights, a
+## fighter bot walks to both, fights and clears them. Nobody falls into a gap, bot or foe, no foe stands
+## on an island, and the island's chest, which the bot cannot reach, does not hold it up.
+const BotScript := preload("res://bench/bots/bot.gd")
+const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+
+const DT: float = 1.0 / 60.0
+const IMP: StringName = &"ember_imp"
+const MITE: StringName = &"crypt_mite"
+## How long both fights may take (ticks).
+const TICKS: int = 5400
+
+var _bot: BotScript
+var _flow: Node
+var _events: EventBus
+var _tick: TickScript
+var _input: Node
+var _fell: Array[int] = []
+
+
+func before_each() -> void:
+	_flow = root.get_node("Flow")
+	_events = EventBus.of(root)
+	_tick = root.get_node("Tick") as TickScript
+	_input = root.get_node("PlayerInput")
+	_fell.clear()
+	_events.connect("body_fell", _on_fell)
+	_flow.world_parent = own(Node.new()) as Node
+	root.add_child(_flow.world_parent)
+
+
+func after_each() -> void:
+	_events.disconnect("body_fell", _on_fell)
+	if _bot != null:
+		_bot.leave()
+		_bot = null
+	_flow.stop_run()
+	_flow.world_parent = null
+	_input.leave(0)
+	root.get_node("Frames").call("begin_step", DT)
+
+
+func _on_fell(actor: int) -> void:
+	_fell.append(actor)
+
+
+func test_a_bot_clears_two_rooms_with_islands_and_nobody_falls() -> void:
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0], [&"arena_08", BiomeMaps.MIDDLE, &"arena_07"] as Array[StringName])
+	_bot = BotScript.new()
+	check(_bot.join(0, BotScript.Mode.FIGHTER, _input, _flow), "the bot takes seat 0")
+	var foes: Array[StringName] = [IMP, MITE, MITE]
+	check(_flow.start_biome(0, map, [RoomFight.new(), RoomFight.of(foes), RoomFight.of(foes)] as Array[RoomFight]), "the biome starts")
+	_tick.sim.run_seed = 7
+	var wizard := _flow.get_wizard(0) as Actor
+	wizard.health.hold(true)
+	var isles: Isles = _flow.isles
+	isles.kinds.fill(&"chest")
+	var life: RoomLife = _flow.life
+	var ticks: int = 0
+	var on_isle: int = 0
+	while ticks < TICKS and not (life.has(1, RoomLife.CLEARED) and life.has(2, RoomLife.CLEARED)):
+		_tick.run(DT)
+		ticks += 1
+		for foe: Node in _flow.get(&"_enemies"):
+			for isle in isles.isles():
+				if is_instance_valid(foe) and isles.stages[isle] == Isles.Stage.WARDED and isles.area_of(isle).has_point((foe as Actor).local_place()):
+					on_isle += 1
+	check(life.has(1, RoomLife.CLEARED) and life.has(2, RoomLife.CLEARED), "both rooms cleared in %d ticks" % ticks)
+	check_equal(_fell, [] as Array[int], "nobody fell")
+	check_equal(on_isle, 0, "no foe ever stood on an island")

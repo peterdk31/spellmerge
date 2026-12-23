@@ -166,6 +166,7 @@ const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_look
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
+const IsleLooksScript := preload("res://gameplay/feel/isle_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
@@ -752,6 +753,8 @@ var _mouths: MouthLooksScript = null
 var _locks: LockLooksScript = null
 ## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
 var _gate_bands: GateBandLooksScript = null
+## The islands across a gap: wards, plates, bridges, keepers (`isle_looks.gd`, docs/milestones/across-the-void.md).
+var _isles: IsleLooksScript = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
 var _puzzles: PuzzleLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
@@ -1363,6 +1366,12 @@ func _ready() -> void:
 	_gate_bands.view_boxes = _spectacle.view_boxes()
 	add_child(_gate_bands)
 	_gate_bands.bind(events)
+	_isles = IsleLooksScript.new()
+	_isles.name = "IsleLooks"
+	_isles.registry = registry
+	_isles.view_boxes = _spectacle.view_boxes()
+	add_child(_isles)
+	_isles.bind(events)
 	_puzzles = PuzzleLooksScript.new()
 	_puzzles.name = "PuzzleLooks"
 	add_child(_puzzles)
@@ -2175,6 +2184,11 @@ func room_hearing() -> RoomHearingScript:
 
 func mouth_looks() -> MouthLooksScript:
 	return _mouths
+
+
+## The islands' looks (docs/milestones/across-the-void.md).
+func isle_looks() -> IsleLooksScript:
+	return _isles
 
 
 ## The band gates' looks (open-world OW5b).

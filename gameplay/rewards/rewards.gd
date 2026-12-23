@@ -213,6 +213,8 @@ var sheets: BlueprintDrops = BlueprintDrops.new()
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
+## The islands' gifts across a gap (docs/milestones/across-the-void.md, isle_gifts.gd).
+var isle_gifts: IsleGifts = IsleGifts.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -323,6 +325,8 @@ func _ready() -> void:
 	events.room_dust_due.connect(_on_room_dust_due)
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
+	events.isle_gifts_due.connect(_on_isle_gifts_due)
+	events.isle_bridged.connect(_on_isle_bridged)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
 	events.enemy_died.connect(_on_enemy_died)
@@ -705,7 +709,7 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 	if at < 0:
 		return
 	var row: RewardOffer = _offers[at]
-	if choice < 0 or choice >= row.size():
+	if choice < 0 or choice >= row.size() or not _may_open(row):
 		return
 	if row.kinds[choice] == MetaRules.PILE_KIND:
 		_take_shrine_pile(at, choice)
@@ -766,7 +770,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		if each.number == offer and each.seat == player:
 			row = each
 			break
-	if row == null:
+	if row == null or not _may_open(row):
 		return
 	var body: Actor = _wizard_of(player)
 	var table: RewardTable = _table(row.table) if row.table != &"" else null
@@ -776,7 +780,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		return
 	var fresh := RewardOffer.new()
 	var cards: RewardCards = _cards()
-	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room)
+	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room, table.richer)
 	odds.relic_lean = _ward_lean(1 << player)
 	# A shrine's pile of Runedust (MP5c) is no roll: it stays, in its slot among the choices rolled anew.
 	var pile: int = row.pile_choice()
@@ -1423,10 +1427,10 @@ func _drop_loot(body: Actor, position: Vector2) -> void:
 ## up: a pocket world's chest, open-world OW13, `LootRules.richer_of` of room `room`'s loot scale), with
 ## the party's highest `loot_luck`, and the build lean at that depth with the party's highest
 ## `loot_lean`.
-func _chest_odds(cards: RewardCards, purpose: StringName, room: int = -1) -> ChestOdds:
+func _chest_odds(cards: RewardCards, purpose: StringName, room: int = -1, richer: int = 0) -> ChestOdds:
 	var odds := ChestOdds.new()
 	odds.tier_purpose = purpose
-	odds.tier_weights = LootRules.tier_weights(_party_stat(&"loot_luck"), loot.fights(), LootRules.CHEST_RICHER + LootRules.richer_of(loot.scale_of(room)))
+	odds.tier_weights = LootRules.tier_weights(_party_stat(&"loot_luck"), loot.fights(), LootRules.CHEST_RICHER + richer + LootRules.richer_of(loot.scale_of(room)))
 	odds.tiers = _tiers_of(cards)
 	odds.lean = LootLean.weigh(cards, _party_cards(), loot.fights(), _party_stat(&"loot_lean"))
 	return odds
@@ -1934,10 +1938,18 @@ func _on_chamber_left(room: int) -> void:
 		for seat in SEATS:
 			_due_spots[due * SEATS + seat] = Vector2.INF
 	var changed: int = 0
+	var lost: Array[RewardOffer] = []
 	for offer: RewardOffer in _offers:
 		if offer.lying and offer.room == room:
 			changed |= 1 << offer.seat
-			_let_wait(offer)
+			if offer.across:
+				# Never reached (docs/milestones/across-the-void.md): it stays where it lies.
+				lost.append(offer)
+			else:
+				_let_wait(offer)
+	for offer: RewardOffer in lost:
+		_say_reward_item(offer, false, true)
+		_offers.erase(offer)
 	if shrines.remove(room):
 		_say_shrine_gone(room)
 	if changed == 0:
@@ -1947,6 +1959,73 @@ func _on_chamber_left(room: int) -> void:
 			_say_waiting(seat)
 	_look_at_rewards()
 	_say_rewards_left(false)
+
+
+## The island of room `room` holds gifts (`isle_gifts_due`, Flow's; docs/milestones/across-the-void.md):
+## each seat's chest, in sight across the gap from the first entry (`open` false; a seat come since gets
+## its own as the island opens), or the pedestals' relic and staff, laid once it is open.
+func _on_isle_gifts_due(room: int, holds: StringName, table_id: StringName, spots: PackedVector2Array, open: bool) -> void:
+	var table: RewardTable = _table(table_id)
+	if table == null:
+		push_warning("Rewards: no reward table '%s' (content/rewards), so an island holds nothing." % table_id)
+		return
+	if holds == IsleKind.HOLDS_CHEST:
+		_lay_isle_chests(room, table_id, table, spots)
+	elif holds == IsleKind.HOLDS_PEDESTAL and open:
+		var gifts: RewardOffer = IsleGifts.roll_pedestals(table, _sim(), room, _cards(), registry)
+		for at in mini(gifts.size(), spots.size()):
+			var stack: ItemStack = gifts.stack_of(at) if gifts.stack_of(at) != null else _stack_of(gifts.kinds[at], gifts.ids[at], gifts.counts[at])
+			if stack != null and events != null:
+				events.item_place_requested.emit(stack, spots[at])
+
+
+## Room `room`'s island's chest for every seat with a wizard that has not had it, at its spot of `spots`.
+func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array) -> void:
+	var cards: RewardCards = _cards()
+	var odds: ChestOdds = _chest_odds(cards, IsleGifts.CHEST_TIER_PURPOSE, room, table.richer)
+	var laid: bool = false
+	for seat in mini(SEATS, spots.size()):
+		if _wizard_of(seat) == null or not isle_gifts.mark(room, seat):
+			continue
+		var offer := RewardOffer.new()
+		offer.seat = seat
+		offer.room = room
+		offer.here = true
+		offer.lying = true
+		offer.across = true
+		offer.at = spots[seat]
+		offer.table = table_id
+		odds.relic_lean = _ward_lean(1 << seat)
+		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry)
+		if offer.size() == 0:
+			continue
+		offer.number = _next_offer
+		_next_offer += 1
+		_offers.append(offer)
+		laid = true
+		if events != null:
+			var choices: Array[Dictionary] = []
+			choices.assign(_offer_view(offer)["choices"])
+			events.reward_rolled.emit(seat, offer.number, choices, true)
+		_say_reward_item(offer, true)
+		_say_waiting(seat)
+	if laid:
+		_say_rewards_left(false)
+
+
+## The bridge to room `room`'s island rose (`isle_bridged`, Flow's): its chests are ordinary ones now.
+func _on_isle_bridged(room: int) -> void:
+	for offer: RewardOffer in _offers:
+		if offer.room == room:
+			offer.across = false
+
+
+## Whether `offer`'s seat may open it from where the body it drives stands (`IsleGifts.may_open`).
+func _may_open(offer: RewardOffer) -> bool:
+	if not offer.across:
+		return true
+	var body: Actor = _driven_of(offer.seat)
+	return body != null and body.is_present() and IsleGifts.may_open(offer, body.local_place(), REWARD_REACH)
 
 
 ## `offer` lies nowhere from now on: its look goes, and it waits on its seat's corner panel.
@@ -2015,6 +2094,7 @@ func _clear_rooms() -> void:
 	for at in altars.sign_numbers.size():
 		_say_sign(at, false)
 	altars.clear()
+	isle_gifts.clear()
 	for seat in SEATS:
 		if _shelf_near[seat] >= 0:
 			_shelf_near[seat] = -1

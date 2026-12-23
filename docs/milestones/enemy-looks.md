@@ -44,7 +44,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
-**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
+**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Parts that move together hang from one that swings (the Cinder Rod's fire), and one not grown yet costs next to nothing too. With set 1 done the same crowd takes about 0.25 ms more, still some 2.8 ms. Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
 
 ## Loose parts
 
@@ -52,7 +52,7 @@ How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 
 1. Describe its parts in `tools/enemy_parts/<id>.py`, in world units on its 32×32 cell, each with the point it turns about. The file is found by itself. Take its old function out of `tools/enemy_art.py`.
 2. `python3 tools/enemy_art.py <id>` writes `content/enemies/<id>/<part>@2x.png`, each cut to what it draws, and `places.json`, the place of each.
-3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in.
+3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in. A part hung from another is placed in that part's art pixels, twice the world's (`under` in the parts file works it out).
 4. List each picture in `assets.json`; delete the old picture.
 5. Look at it: `tests/screenshots/shot_enemy_looks.gd -- --enemies=<id>`.
 

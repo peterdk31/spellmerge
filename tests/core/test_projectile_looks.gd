@@ -289,6 +289,32 @@ func test_a_still_shot_tells_its_shader_its_start_and_its_end() -> void:
 	check(ManagerScript.still_code(0.2, 0.3) > 0.0, "and its start before")
 
 
+func test_a_still_shot_is_drawn_new_in_the_frame_it_is_cast_in() -> void:
+	# The clock is 64 bits and a birth 32: a birth rounded up was after the clock, so about half the
+	# still shots were drawn long placed (a pool whole on the floor) in the frame they were cast in
+	# (the owner, 2026-12-23). Cast after each of many steps, by both paths, and by a clock that has
+	# run for an hour.
+	var kernel: Object = mgr._kernel
+	for path: Object in ([kernel, null] if kernel != null else [null]):
+		mgr.clear()
+		mgr._kernel = path
+		for start: float in [0.0, 3600.0]:
+			mgr.sim_time = start
+			var worst: float = 0.0
+			var later: int = 0
+			for i in 120:
+				mgr.step(1.0 / 60.0)
+				var slot: int = mgr.spawn(1, Vector2(50.0, 50.0), Vector2.ZERO, 5.0, 14.0, ManagerScript.LAYER_ENEMY, 0, 0, ManagerScript.MOTION_STILL)
+				later += int(mgr._born[slot] > mgr.sim_time)
+				mgr.update_draw(1.0)
+				worst = maxf(worst, ManagerScript.still_since(code_at(mgr._still_node, 0)))
+				mgr.clear()
+			var how: String = "%s, from %d s" % ["native" if path != null else "GDScript", int(start)]
+			check_equal(later, 0, "no birth is after the clock (%s)" % how)
+			check(worst < 0.03, "every one is drawn just placed (%s: one as %f s old)" % [how, worst])
+	mgr._kernel = kernel
+
+
 ## The value of `const float <name> = <value>;` in shader text `code`, or NAN.
 func _shader_const(code: String, name: String) -> float:
 	var found := RegEx.create_from_string("const\\s+float\\s+%s\\s*=\\s*([-0-9.]+)\\s*;" % name).search(code)

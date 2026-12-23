@@ -163,7 +163,9 @@ void vertex() {
 		// As the others see it, to the bit, so two pools agree on every pixel's owner.
 		me = merge_place[own];
 		me_index = float(own);
-		// The pools that may draw on its quad: within its quad's half and their own reach.
+		life = life_of(code_of(me.w));
+		// The pools that may draw on its quad: within its quad's half and their own reach. One still
+		// in the air is not on the floor yet: it bends no outline and owns no pixel until it lands.
 		float half_quad = GRID * L.zoom * 0.5 * 1.42;
 		int found = 0;
 		for (int j = 0; j < MERGE_MOST; j++) {
@@ -171,7 +173,7 @@ void vertex() {
 				break;
 			}
 			vec4 at = merge_place[j];
-			if (j != own && length(at.xy - me.xy) < half_quad + extent(at.z)) {
+			if (j != own && life_of(code_of(at.w)).x > 0.0 && length(at.xy - me.xy) < half_quad + extent(at.z)) {
 				near[found] = float(j);
 				found++;
 			}

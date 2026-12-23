@@ -402,6 +402,7 @@ func _ride_part() -> void:
 		shown = shown.round()
 	if _face.body_offset != shown:
 		_face.body_offset = shown
+	_face.go_under(_face_part.ground_cut())
 
 
 ## Its motion moves on, by what its row says it does.

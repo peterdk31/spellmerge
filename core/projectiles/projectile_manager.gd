@@ -1194,7 +1194,8 @@ class Solid:
 var _core: PackedColorArray = PackedColorArray()
 ## The packed look layers of each shot (0 none), see `set_look`.
 var _look: PackedInt32Array = PackedInt32Array()
-## The simulation time each shot was born at (`sim_time`), for the rune's trace.
+## The simulation time each shot was born at (`sim_time`), for the rune's trace: never after it
+## (`ProjectileRows.born_at`), so no shot is drawn with an age below 0.
 var _born: PackedFloat32Array = PackedFloat32Array()
 ## The batches (BATCH_*): each one's node, the shots its MultiMesh and buffer have room for now
 ## (see `_fit_batch`) and its buffer (the GDScript's; the native kernel writes its own).

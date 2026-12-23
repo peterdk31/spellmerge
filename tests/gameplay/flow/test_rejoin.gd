@@ -172,7 +172,7 @@ func test_a_join_waits_for_the_runs_end_once_a_player_left_the_start_room() -> v
 	tick.run(DT)
 	check(not JoinGate.closed(flow.life), "in the start room: open")
 	var told: Array = []
-	var hear := func(seat: int, held: bool) -> void: told.append([seat, held])
+	var hear := func(seat: int, held: bool, _next_room: bool) -> void: told.append([seat, held])
 	EventBus.of(root).join_held.connect(hear)
 	# A player has left the start room: another room entered.
 	flow.life.set_flag(1, RoomLife.ENTERED, true)

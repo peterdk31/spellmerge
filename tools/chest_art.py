@@ -42,7 +42,9 @@ FOOT = (16.0, 38.0)
 WHITE = "#ffffff"
 
 ANGLES = (0.0, 7.0, 17.0, 33.0, 53.0, 75.0, 97.0, 108.0)
-TIERS = ("Bone", "Arc", "Ice", "Void", "Spark")
+# The tiers' fittings are metal, silver and then gold, never the tiers' own hues: those are near the
+# players' (very rare's purple is player 4's), and whose chest it is must win.
+TIERS = ("Bone", "Bone", "Bone", "Spark", "Spark")
 
 # The body: its front, its mouth's back edge (the hinge) and the lid over it.
 LEFT, RIGHT, TOP, BASE = 3.0, 29.0, 26.0, 37.0
@@ -161,6 +163,8 @@ def standing(parts: list[Part], angle: float, high: float = 0.0) -> list[Part]:
 
 
 # --- What a chest holds, told by its crest ------------------------------------------------------------
+# A chamber kind's crest is the symbol over its door (content/room_kinds/chamber_*.tres), so a player
+# knows the chest by the door they picked.
 
 
 def hasp() -> list[Part]:
@@ -186,22 +190,19 @@ def crook() -> list[Part]:
 
 
 def coin() -> list[Part]:
-    """A great coin between two short stacks."""
-    stacks = [box(x - 2.1, -1.5 * at - 1.3, x + 2.1, -1.5 * at + 0.2, bevel=0.5, corner=0.5, material="Spark") for x, high in ((-6.6, 2), (6.6, 3)) for at in range(high)]
+    """Two stacks of coins, a tall one and a short."""
     return [
-        *stacks,
-        ball((0.0, -4.6), 4.8, 4.8, lean=0.45, material="Spark", glint=True),
-        ring((0.0, -4.6), 4.8, 3.7, material="Spark", seam=False),
-        box(-0.8, -7.0, 0.8, -2.2, bevel=0.3, colour=ramp("Spark")[0]),
+        box(x - 3.4, -2.2 * at - 2.2, x + 3.4, -2.2 * at + 0.3, bevel=0.6, corner=0.7, material="Spark", glint=at == high - 1)
+        for x, high in ((-4.2, 3), (4.0, 6)) for at in range(high)
     ]
 
 
 def pendant() -> list[Part]:
-    """A great jewel in a gold setting."""
+    """A great jewel in a gold setting, hung on its cord."""
     return [
-        ball((0.0, -4.6), 4.2, 5.0, lean=0.7, material="Spark"),
-        ball((0.0, -4.6), 2.9, 3.6, material="Mana", glint=True),
-        ball((0.0, -10.2), 1.2, 1.2, material="Spark", glint=True),
+        rod((-5.6, -14.0), (-2.4, -8.4), 0.8, material="Spark"), rod((5.6, -14.0), (2.4, -8.4), 0.8, material="Spark"),
+        ball((0.0, -4.8), 4.6, 4.8, lean=0.7, material="Spark"),
+        ball((0.0, -4.8), 3.2, 3.4, material="Mana", glint=True),
     ]
 
 
@@ -212,29 +213,31 @@ def flame() -> list[Part]:
 
 
 def blades() -> list[Part]:
-    """A round shield on two crossed blades."""
-    def blade(turn: float) -> list[Part]:
-        return [
-            moved(poly([(-1.2, -14.4), (0.0, -16.4), (1.2, -14.4), (1.2, -3.0), (-1.2, -3.0)], bevel=0.5, material="Bone"), 0.0, 1.2, turn=turn),
-        ]
+    """One broad sword laid aslant, its point up to the left."""
+    def laid(part: Part) -> Part:
+        return moved(part, 4.6, -1.6, turn=-0.82)
     return [
-        *blade(-0.58), *blade(0.58),
-        ball((0.0, -4.4), 4.2, 4.2, lean=0.6, material="Wood", surface="grain"),
-        ring((0.0, -4.4), 4.4, 3.3, material="Bone", seam=False),
-        ball((0.0, -4.4), 1.4, 1.4, material="Bone", glint=True),
+        laid(poly([(-1.7, -13.6), (0.0, -16.4), (1.7, -13.6), (1.7, -2.6), (-1.7, -2.6)], bevel=0.8, material="Bone", glint=True)),
+        laid(box(-0.8, -1.8, 0.8, 1.8, bevel=0.4, material="Wood", surface="grain")),
+        laid(box(-4.0, -3.4, 4.0, -1.6, bevel=0.5, corner=0.5, material="Spark")),
     ]
 
 
-def gear() -> list[Part]:
-    teeth = [moved(box(-1.1, -5.6, 1.1, -3.4, bevel=0.4, material="Spark", seam=False), 0.0, -4.8, turn=math.tau * at / 8.0) for at in range(8)]
-    return [*teeth, ring((0.0, -4.8), 4.2, 2.2, material="Spark", seam=False), ball((0.0, -4.8), 1.8, 1.8, material="Ice", glint=True)]
+def fork() -> list[Part]:
+    """One spark that sets off three."""
+    ways = ((4.8, -11.4), (5.8, -6.2), (4.8, -1.0))
+    return [
+        *[rod((-4.4, -6.2), way, 0.9, material="Spark") for way in ways],
+        *[ball(way, 2.1, 2.1, material="Ice", glint=True) for way in ways],
+        ball((-4.8, -6.2), 3.0, 3.0, material="Spark", glint=True),
+    ]
 
 
 def gems() -> list[Part]:
-    """Four stones, one an element, set in a lozenge."""
+    """Four stones, one an element, set in a square."""
     def stone(x: float, y: float, material: str) -> Part:
-        return poly([(x, y - 2.5), (x + 2.3, y), (x, y + 2.5), (x - 2.3, y)], bevel=0.9, material=material, glint=True)
-    return [stone(0.0, -8.0, "Fire"), stone(-3.4, -4.9, "Ice"), stone(3.4, -4.9, "Arc"), stone(0.0, -1.9, "Water")]
+        return poly([(x, y - 3.1), (x + 3.0, y), (x, y + 3.1), (x - 3.0, y)], bevel=0.9, material=material, glint=True)
+    return [stone(-3.4, -9.0, "Fire"), stone(3.4, -9.0, "Ice"), stone(-3.4, -2.8, "Arc"), stone(3.4, -2.8, "Water")]
 
 
 def skull() -> list[Part]:
@@ -333,15 +336,15 @@ KINDS: dict[str, Kind] = {
     "wood": Kind("Wood", "board", "Stone", BARREL, hasp, worn=True),
     "cards": Kind("Wood", "board", "Spark", BARREL, cards, worn=True),
     "staff": Kind("Wood", "grain", "Bone", FLAT, crook, worn=True),
-    "coins": Kind("Stone", "worn", "Spark", FLAT, coin, ends=knobs(3.6, 4.4, "Spark"), marks=studs, planks=1, iron="Spark"),
+    "coins": Kind("Stone", "worn", "Spark", FLAT, coin, marks=studs, planks=1, iron="Spark"),
     "relic": Kind("Bone", "", "Spark", GABLE, pendant, ends=knobs(8.0, 2.6, "Spark"), planks=1, iron="Spark"),
     "fire": Kind("Oil", "board", "Fire", HIPPED, flame, ends=horns((1.6, 6.6), 1.3, "Fire"), marks=embers),
     "melee": Kind("Stone", "", "Bone", BARREL, blades, marks=studs, planks=2),
-    "triggers": Kind("Wood", "board", "Spark", FLAT, gear, planks=2),
+    "triggers": Kind("Wood", "board", "Spark", FLAT, fork, planks=2),
     "elements": Kind("Stone", "worn", "Water", HIPPED, gems, planks=1),
     "trophy": Kind("Oil", "board", "Bone", BARREL, skull, ends=horns((1.4, 7.4), 1.6, "Bone")),
-    "stone": Kind("Stone", "worn", "Leaf", GABLE, rune, marks=moss, planks=2, lining="Stone"),
-    "void": Kind("Stone", "", "Void", HIPPED, shards, ends=knobs(5.0, 3.6, "Void"), planks=1),
+    "stone": Kind("Stone", "worn", "Stone", GABLE, rune, marks=moss, planks=2, lining="Stone"),
+    "void": Kind("Stone", "", "Stone", HIPPED, shards, ends=knobs(5.0, 3.6, "Stone"), planks=1),
 }
 
 
@@ -417,7 +420,7 @@ def chest(name: str, column: int) -> list[Part]:
 
 def fittings(tier: int) -> list[Part]:
     """A tier's fittings, richer by shape as well as by colour: none; toe caps; corner irons; irons and
-    claws with a boss on each strap; all that and a beaded rail."""
+    claws with a boss on each strap; all that and a beaded rail. Silver, then gold from very rare."""
     metal = TIERS[tier]
     parts: list[Part] = []
     for side in (-1.0, 1.0):

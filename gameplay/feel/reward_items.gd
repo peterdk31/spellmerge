@@ -83,6 +83,8 @@ const TAKEN_UP: float = 18.0
 const TAKEN_ARC: float = 16.0
 ## The dust of its landing: how many puffs, how far they roll and how big they get.
 const PUFFS: int = 8
+## How far it sinks as it goes, spent (world pixels).
+const SINKS: float = 3.0
 const PUFF_REACH: float = 20.0
 const PUFF_SIZE: float = 17.0
 ## The sparks of its burst: how many, and a tier's more; how fast they fly and fall.
@@ -275,7 +277,7 @@ func _shine(lamp: BodyLamp, chest: Chest) -> void:
 	lamp.position = chest.at - Vector2(0.0, LAMP_UP)
 	lamp.tint = _lights[chest.kind][2].lerp(Color.WHITE, LAMP_PALE)
 	lamp.level = chest.alpha() * maxf(LAMP_SHUT * chest.shaft, chest.light)
-	var seen: bool = not _stands[chest.player].is_finite() and unseen == null
+	var seen: bool = false
 	for stands: Vector2 in _stands:
 		seen = seen or stands.is_finite() and stands.distance_to(chest.at) <= LAMP_NEAR
 	lamp.visible = seen and _shown(chest)
@@ -319,14 +321,18 @@ func _draw_under(chest: Chest, number: int) -> void:
 	var breath: float = 0.85 + 0.15 * sin(_clock * 1.7 + float(number))
 	_glow(at, POOL, Color(player[1], POOL_ALPHA * alpha * breath * chest.shaft))
 	if chest.shaft > 0.0:
-		var light: Color = tier_light(chest.tier, _clock)
-		var tall: float = maxf(LootLooksScript.PILLAR_CELLS[chest.tier], LootLooksScript.CHEST_PILLAR_CELLS) * LootLooksScript.CELL * SHAFT_REACH * ease(chest.shaft, 0.4)
+		var light: Color = _light_of(chest)
+		var cells: float = lerpf(LootLooksScript.PILLAR_CELLS[chest.tier_from], LootLooksScript.PILLAR_CELLS[chest.tier_drawn], chest.tier_turn)
+		var tall: float = maxf(cells, LootLooksScript.CHEST_PILLAR_CELLS) * LootLooksScript.CELL * SHAFT_REACH * ease(chest.shaft, 0.4)
 		_shaft(at, Vector2(SHAFT_WIDE, tall), Color(light, SHAFT_ALPHA * chest.shaft * alpha))
 		_shaft(at, Vector2(SHAFT_WIDE * 0.3, tall * 0.8), Color(light, SHAFT_CORE * chest.shaft * alpha))
-		for mote in LootLooksScript.PILLAR_MOTES[chest.tier]:
+		var motes: int = LootLooksScript.PILLAR_MOTES[chest.tier_drawn]
+		var motes_from: int = LootLooksScript.PILLAR_MOTES[chest.tier_from] if chest.tier_turn < 1.0 else motes
+		for mote in maxi(motes, motes_from):
+			var there: float = 1.0 if mote < mini(motes, motes_from) else (chest.tier_turn if mote < motes else 1.0 - chest.tier_turn)
 			var rise: float = fposmod(_clock * MOTES_RATE + float(mote) * 0.381 + float(number) * 0.17, 1.0)
 			var side: float = sin(_clock * 1.6 + float(mote) * 2.4) * 6.0
-			draw_rect(Rect2(at + Vector2(side, -20.0 - rise * MOTES_RISE), Vector2.ONE), Color(light, sin(rise * PI) * chest.shaft * alpha))
+			draw_rect(Rect2(at + Vector2(side, -20.0 - rise * MOTES_RISE), Vector2.ONE), Color(light, sin(rise * PI) * chest.shaft * alpha * there))
 	# Its shadow gathers under it as it falls.
 	var over: float = chest.lift() / Chest.DROP
 	_glow(at, SHADOW_SIZE * (1.0 - 0.5 * over), Color(SHADOW, SHADOW.a * alpha * (1.0 - 0.6 * over)))
@@ -334,29 +340,32 @@ func _draw_under(chest: Chest, number: int) -> void:
 	if since >= 0.0 and since < 1.0:
 		var rolled: float = 1.0 - (1.0 - since) * (1.0 - since)
 		for puff in PUFFS:
-			var way: Vector2 = Vector2.from_angle(TAU * (float(puff) + 0.5) / float(PUFFS)) * Vector2(1.0, 0.4)
+			# Pressed out from under it to both sides, low along the floor.
+			var way := Vector2((1.0 if puff % 2 == 0 else -1.0) * (0.45 + 0.55 * _odd(puff + 7, number)), 0.5 * _odd(puff + 19, number) - 0.2)
 			var size: float = PUFF_SIZE * (0.5 + 0.5 * rolled) * (0.8 + 0.4 * _odd(puff, number))
-			_glow(at + way * (8.0 + PUFF_REACH * rolled) - Vector2(0.0, 3.0 * rolled), Vector2(size, size * 0.8), Color(_dust[0], 0.75 * (1.0 - since)))
+			_glow(at + way * (11.0 + PUFF_REACH * rolled) - Vector2(0.0, 3.0 * rolled), Vector2(size, size * 0.8), Color(_dust[0], 0.75 * (1.0 - since)))
 
 
 ## The chest itself: its outline while in reach, its box and lid, its tier's fittings, its pips.
 func _draw_chest(chest: Chest) -> void:
 	var alpha := Color(1.0, 1.0, 1.0, chest.alpha())
 	var column: int = ChestArt.column_of(chest.lid)
-	var sunk: float = (1.0 - chest.here) * 3.0 if chest.picked_for >= 0.0 else 0.0
-	draw_set_transform(chest.at.round() + Vector2(0.0, sunk - chest.lift()), 0.0, Vector2(1.0 + chest.squash * 0.7, 1.0 - chest.squash))
+	draw_set_transform(chest.at.round() + Vector2(0.0, SINKS * chest.sunk - chest.lift()), 0.0, Vector2(1.0 + chest.squash * 0.7, 1.0 - chest.squash))
 	var box := Rect2(-ChestArt.FOOT, ChestArt.SIZE)
 	var look: int = LootLooksScript.outline_look(chest.outline)
 	if look > 0:
-		var width: float = float(LootLooksScript.OUTLINE_PX[chest.tier])
-		var line: Color = LootLooksScript.OUTLINE_COMMON if chest.tier == LootLooksScript.COMMON else tier_light(chest.tier, _clock)
+		var width: float = lerpf(LootLooksScript.OUTLINE_PX[chest.tier_from], LootLooksScript.OUTLINE_PX[chest.tier_drawn], chest.tier_turn)
+		var line: Color = _line_of(chest.tier_from).lerp(_line_of(chest.tier_drawn), chest.tier_turn)
 		line.a = alpha.a
 		var shape: Rect2 = ChestArt.silhouette(chest.kind, column)
 		for way in LootLooksScript.OUTLINE_WAYS_BY_LOOK[look]:
 			draw_texture_rect_region(ChestArt.SHEET, Rect2(box.position + LootLooksScript.OUTLINE_WAYS[way] * width, box.size), shape, line)
 	draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.chest(chest.kind, _ramps[chest.player], column), alpha)
-	if chest.tier > LootLooksScript.COMMON:
-		draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier), alpha)
+	# A reroll's other fittings come over the ones before.
+	if chest.tier_from > LootLooksScript.COMMON and chest.tier_turn < 1.0:
+		draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier_from), Color(1.0, 1.0, 1.0, alpha.a * (1.0 - chest.tier_turn)))
+	if chest.tier_drawn > LootLooksScript.COMMON:
+		draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier_drawn), Color(1.0, 1.0, 1.0, alpha.a * chest.tier_turn))
 	draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.pips(chest.player), alpha)
 	draw_set_transform(Vector2.ZERO)
 
@@ -369,7 +378,7 @@ func _draw_light(chest: Chest, number: int) -> void:
 	var open: float = clampf(chest.lid, 0.0, 1.0)
 	var mouth: Vector2 = chest.at + Vector2(0.0, -MOUTH - chest.lift())
 	# A rattle lets a little out too.
-	var lit: float = maxf(chest.light, minf(open * 4.0, 0.35) if chest.lying else 0.0) * alpha
+	var lit: float = maxf(chest.light, minf(open * 4.0, 0.35) * chest.shaft) * alpha
 	if lit > 0.0 and open > 0.0:
 		var seam: float = minf(open * 6.0, 1.0)
 		_glow(mouth - Vector2(0.0, 2.0 * open), Vector2(MOUTH_SIZE.x, 4.0 + (MOUTH_SIZE.y - 4.0) * open), Color(tones[2], lit * seam))
@@ -386,7 +395,7 @@ func _draw_burst(chest: Chest, number: int, mouth: Vector2, tones: PackedColorAr
 	var share: float = since / Chest.BURST_SECONDS
 	var left: float = (1.0 - share) * (1.0 - share)
 	_glow(mouth, Vector2(80.0, 60.0) * (0.5 + 0.5 * sqrt(share)), Color(tones[2], 0.7 * left))
-	var light: Color = tier_light(chest.tier, _clock)
+	var light: Color = _light_of(chest)
 	for spark in SPARKS + SPARKS_A_TIER * chest.tier:
 		var way: Vector2 = Vector2.from_angle(-PI * (0.12 + 0.76 * _odd(spark, number)))
 		var speed: float = SPARK_SPEED * (0.55 + 0.6 * _odd(spark + 31, number))
@@ -407,10 +416,9 @@ func _draw_offers(chest: Chest, mouth: Vector2) -> void:
 		var place: Vector2 = chest.at + _offer_place(at, count) + Vector2(0.0, sin(_clock * 2.2 + float(at) * 1.3) * 1.5)
 		var size: float = 0.4 + 0.6 * share
 		if at == chest.choice:
-			# From wherever it had risen to.
-			share = maxf(share, clampf(chest.picked_for / Chest.BURST_AT, 0.0, 1.0))
-			size = 0.4 + 0.6 * share + 0.25 * sin(clampf(chest.picked_for / Chest.PRIZE_LEAVES, 0.0, 1.0) * PI)
-			var way: float = clampf((chest.picked_for - Chest.PRIZE_LEAVES) / (Chest.PRIZE_THERE - Chest.PRIZE_LEAVES), 0.0, 1.0)
+			share = chest.prize()
+			size = 0.4 + 0.6 * share + 0.25 * sin(clampf(chest.prize_age() / Chest.PRIZE_LEAVES, 0.0, 1.0) * PI)
+			var way: float = clampf((chest.prize_age() - Chest.PRIZE_LEAVES) / (Chest.PRIZE_THERE - Chest.PRIZE_LEAVES), 0.0, 1.0)
 			if way >= 1.0:
 				continue
 			place = mouth.lerp(place, share)
@@ -418,7 +426,7 @@ func _draw_offers(chest: Chest, mouth: Vector2) -> void:
 			if owner_at.is_finite():
 				place = place.lerp(owner_at - Vector2(0.0, TAKEN_UP), way * way) - Vector2(0.0, sin(way * PI) * TAKEN_ARC)
 			size *= 1.0 - 0.6 * way * way
-			share *= 1.0 - way * way * way
+			share *= (1.0 - way * way * way) * chest.prize_seen()
 			_glow(place, ICON * 2.2 * size, Color(_lights[chest.kind][2], 0.7 * share))
 		else:
 			place = mouth.lerp(place, share)
@@ -437,6 +445,16 @@ static func _offer_place(at: int, count: int) -> Vector2:
 ## A share (0 to 1) of its own for thing `at` of chest `number`: the view's scatter, never the game's chance.
 static func _odd(at: int, number: int) -> float:
 	return fposmod(sin(float(at) * 12.9898 + float(number) * 4.1414) * 43758.547, 1.0)
+
+
+## `chest`'s tier's light now, one tier's running over into another's as a reroll changes it.
+func _light_of(chest: Chest) -> Color:
+	return tier_light(chest.tier_from, _clock).lerp(tier_light(chest.tier_drawn, _clock), chest.tier_turn)
+
+
+## Its outline's colour for `tier`.
+func _line_of(tier: int) -> Color:
+	return LootLooksScript.OUTLINE_COMMON if tier == LootLooksScript.COMMON else tier_light(tier, _clock)
 
 
 ## `tier`'s light at `clock`: its ramp's, the fabled's running smoothly round the spell hues.

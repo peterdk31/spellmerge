@@ -43,14 +43,20 @@ func test_it_falls_in_and_lands() -> void:
 	var last: float = chest.lift()
 	check(last >= Chest.DROP - 0.01, "from up high")
 	var most: float = 0.0
+	var hop: float = 0.0
 	for frame in 60:
 		_run(1)
-		check(chest.lift() <= last, "only ever down")
+		if not chest.landed():
+			check(chest.lift() <= last, "only ever down as it falls")
+		else:
+			hop = maxf(hop, chest.lift())
+		check(absf(chest.lift() - last) < Chest.DROP * 0.2, "never in one jump")
 		most = maxf(most, chest.squash)
 		last = chest.lift()
 	check_equal(chest.lift(), 0.0, "on the floor")
 	check_equal(chest.alpha(), 1.0, "and whole")
-	check(most > 0.06, "squashed by its weight as it lands (%.3f)" % most)
+	check(most > 0.12, "squashed by its weight as it lands (%.3f)" % most)
+	check(hop > 2.0 and hop <= Chest.HOP, "and hops once, a little (%.1f)" % hop)
 
 
 func test_it_opens_for_its_menu_and_shuts_again() -> void:
@@ -103,7 +109,9 @@ func test_what_was_picked_leaves_it_and_the_rest_sink_back() -> void:
 	check_equal(chest.offered, 1.0, "risen")
 	_say(5, false)
 	_bus.reward_taken.emit(0, 5, 1, choices[1])
-	_run(20)
+	for frame in 20:
+		check(chest.prize() >= 0.999, "the one picked stays out, never back in the chest (frame %d: %.2f)" % [frame, chest.prize()])
+		_run(1)
 	check_equal(chest.choice, 1, "the one picked is told apart")
 	check_equal(chest.offered, 0.0, "the others are back in")
 
@@ -175,9 +183,16 @@ func test_nothing_jumps_whatever_is_told() -> void:
 					chest.pick()
 				53 when turn % 3 == 0:
 					chest.lie()
-			var before := PackedFloat32Array([chest.squash, chest.light, chest.shaft, chest.here, chest.offered])
+				31:
+					chest.tier = (chest.tier + 2) % ChestArt.TIERS
+			var before := PackedFloat32Array([chest.squash, chest.light, chest.shaft, chest.here, chest.offered, chest.sunk])
+			var shown: int = chest.tier_drawn
+			var turned: float = chest.tier_turn
+			var prized: float = chest.prize_seen()
 			chest.step(FRAME)
-			var after := PackedFloat32Array([chest.squash, chest.light, chest.shaft, chest.here, chest.offered])
+			var after := PackedFloat32Array([chest.squash, chest.light, chest.shaft, chest.here, chest.offered, chest.sunk])
+			check(shown < 0 or chest.tier_drawn == shown or turned + FRAME / Chest.TIER_SECONDS >= 0.999 and chest.tier_turn == 0.0 and chest.tier_from == shown, "turn %d, frame %d: its tier comes over the one before" % [turn, frame])
+			check(absf(chest.prize_seen() - prized) < 0.14 or chest.picked_for >= 0.0, "turn %d, frame %d: a pick taken back fades" % [turn, frame])
 			for at in before.size():
 				check(absf(after[at] - before[at]) < 0.14, "turn %d, frame %d: value %d jumped %.2f to %.2f" % [turn, frame, at, before[at], after[at]])
 			var now: int = ChestArt.column_of(chest.lid)

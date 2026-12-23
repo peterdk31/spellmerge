@@ -42,6 +42,14 @@ class ChestArt(unittest.TestCase):
                 apart = sum(a != b for a, b in zip(shapes[name], shapes[other]))
                 self.assertGreater(apart, 40, f"{name} and {other} look alike in black")
 
+    def test_a_tiers_fittings_keep_off_the_players_colours(self) -> None:
+        # Whose chest it is wins over its tier: very rare's purple is player 4's (2026-12-23).
+        players = {shade for ramp in ca.PLAYER_RAMPS for shade in ramp}
+        for tier in range(len(ca.TIERS)):
+            drawn = {c for row in ca.sr.draw(ca.fittings(tier), ca.WIDE, ca.TALL).pixels for c in row if c is not None}
+            self.assertFalse(drawn & players, f"tier {tier}")
+            self.assertIn(ca.TIERS[tier], ("Bone", "Spark"), "silver or gold")
+
     def test_the_lid_only_ever_opens_further(self) -> None:
         edges = [ca.down(*ca.turned(ca.DEPTH, 0.0, ca.math.radians(angle))) for angle in ca.ANGLES[: 7]]
         self.assertEqual(edges, sorted(edges, reverse=True))

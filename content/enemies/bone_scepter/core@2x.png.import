@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df72skfo6jpc"
-path="res://.godot/imported/rod@2x.png-84fc11331278f3da71c5f17bda558e08.ctex"
+uid="uid://ddmt8m8bfm4dk"
+path="res://.godot/imported/core@2x.png-5a2dfb95126e88c7a3ce334a5e866beb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/bone_scepter/rod@2x.png"
-dest_files=["res://.godot/imported/rod@2x.png-84fc11331278f3da71c5f17bda558e08.ctex"]
+source_file="res://content/enemies/bone_scepter/core@2x.png"
+dest_files=["res://.godot/imported/core@2x.png-5a2dfb95126e88c7a3ce334a5e866beb.ctex"]
 
 [params]
 

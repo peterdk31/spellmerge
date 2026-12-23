@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Crypt Mite: a bundle of splints strapped into a beetle: six legs of kindling, a coat of quills
-over one eye, and a splint of bone before it that it cuts with. It bunches up, quills on end, and springs."""
+over one eye, and a splint of bone before it that it cuts with. It bunches up, quills thrown back, and springs."""
 
 from sprite_rules import OUTLINE, ball, box, poly, rod
 

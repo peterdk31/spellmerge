@@ -297,3 +297,25 @@ func test_a_bot_reaches_an_altar_set_against_a_pillar() -> void:
 	check(bought >= 0 and rerolled >= 0, "it bought at the shop and rerolled an altar there")
 	check(rerolled - bought < int(ShopScript.GIVE_UP * 0.5 / DT), "its reroll by the pillar came soon after its first buy (%d ticks), not after a walk given up" % (rerolled - bought))
 	check(_count("merged") > 0, "then merged at the Spellmerger")
+
+
+## Regression (2026-12-23): the bots walked past every pool of healing, the rest room's campfire
+## (`RoomKind.holds`) and the fountain room's own.
+func test_a_hurt_bot_heals_at_a_campfire_and_at_a_fountain() -> void:
+	for kind: StringName in [&"rest", &"fountain"]:
+		var wizard: Actor = _start(kind, &"fight", 0, [] as Array[StringName])
+		if wizard == null:
+			return
+		var map: BiomeMap = _flow.biome.map
+		wizard.set_place(BiomeMaps.socket_point(root.get_node("Registry"), map, WEST, RoomSocket.Facing.EAST) - RoomSocket.way(RoomSocket.Facing.EAST) * 40.0)
+		wizard.health.health = wizard.health.max_health * 0.4
+		var rewards: Node = root.get_node("Rewards")
+		_run(func() -> bool: return _bot.shop.heals > 0)
+		check_equal(_bot.shop.heals, 1, "%s: the bot stood in the pool till it was done" % kind)
+		check_equal(wizard.health.health, wizard.health.max_health, "%s: whole again" % kind)
+		check(float(rewards.call(&"pool_left", WEST)) > 0.0, "%s: healing left in the pool" % kind)
+		for _tick_more in 120:
+			_tick.run(DT)
+		check_equal(_bot.shop.errand, ShopScript.Kind.NONE, "%s: whole, it is done with the pool" % kind)
+		await after_each()
+		before_each()

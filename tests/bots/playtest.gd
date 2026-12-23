@@ -31,6 +31,9 @@ extends "res://tests/support/screenshot.gd"
 ## gate (open-world OW12): once every boss is down the bots walk into the start biome's portal home,
 ## the rest brought in, and the run's end (`run_ended`) ends the playtest.
 ##
+## `--biomes=N` makes the run's world of N of its listed biomes (`WorldRules.biomes_held`, for this
+## process alone), as tests/benchmark/biome_start.gd does.
+##
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
@@ -88,6 +91,8 @@ var _limit: float = DEFAULT_LIMIT
 var _shots: bool = false
 var _sturdy: bool = false
 var _direct: bool = false
+## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
+var _biomes: int = 0
 ## `--pocket` (open-world OW13): P1 uses a rift shard in the first calm room of the run past the start,
 ## opening a pocket world; its opening, its rooms and its close are logged with their game times.
 var _pocket: bool = false
@@ -170,6 +175,8 @@ func take() -> void:
 			_seed = arg.trim_prefix("--seed=").to_int()
 		elif arg.begins_with("--limit="):
 			_limit = arg.trim_prefix("--limit=").to_float()
+		elif arg.begins_with("--biomes="):
+			_biomes = arg.trim_prefix("--biomes=").to_int()
 		elif arg == "--shots":
 			_shots = DisplayServer.get_name() != "headless"
 		elif arg.begins_with("--every="):
@@ -204,6 +211,9 @@ func take() -> void:
 	var feel: Node = root.get_node_or_null("Feel")
 	if feel != null:
 		feel.call("set_split_mode", _split)
+	if _biomes > 0:
+		var crypt := root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
+		crypt.world.biomes_held = _biomes
 	OS.add_logger(_log)
 	_audio = root.get_node_or_null("Audio")
 	for index in _players:
@@ -513,7 +523,7 @@ func _say_builds(when: String) -> void:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
-		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
+		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d, healed at %d pools; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
 
 
 ## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it

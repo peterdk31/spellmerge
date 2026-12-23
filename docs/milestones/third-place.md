@@ -1,6 +1,6 @@
 # The way home: the beach and jungle, the castle gardens, the castle
 
-**Status: the places and their order are decided by the owner, 2026-12-23. Everything else here is a proposal, awaiting the owner.**
+**Status: the places, their order and the choices below are decided by the owner, 2026-12-23. The rest (foes, card lists, numbers, the gardens' and the castle's sketches, the story's wording) is a first draft.**
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -16,18 +16,18 @@ Every foe and boss below is a living staff, as the Old Broom is: a broom, an oar
 
 The pictures are on the branch `shots/claude/third-place-proposal` (not for merging). Names, numbers and card lists are first drafts. What is left of this plan's first version is at the end.
 
-## The choices
+## The owner's answers (2026-12-23)
 
-In a hurry, this table is enough to answer from. The rest says why.
+Answered with the question selector.
 
-| # | Question | Recommended |
+| # | Question | Answer |
 | --- | --- | --- |
-| 1 | Beach and jungle: one place or two? | **One.** You land on the beach and walk inland until it is all jungle |
-| 2 | A **tide** that washes over the beach? You had pools of water taken out | **Yes, tried in a test room first.** It brings no new water: a wave passes, and leaves the floor soaked as a water spell does |
-| 3 | Is **the Castaway**, a beach parasol left behind on holiday, its boss? | **Yes,** as a first sketch |
-| 4 | How does a player get from two places to five? | **One more place each time every boss of a world has fallen,** as the third is earned today |
-| 5 | How big are the gardens and the castle? | **About half a place each,** 12 to 16 rooms, so the end of a long run speeds up |
-| 6 | The story: is the way home **out through the foot of the cliff**, and up to the castle's front door? | **Yes.** It says why the way home first leads down |
+| 1 | Beach and jungle: one place or two? | **One place.** You land on the beach and walk inland until it is all jungle |
+| 2 | A tide that washes over the beach? | **Yes, tried in a test room first.** It brings no new water: a wave passes, and leaves the floor soaked as a water spell does |
+| 3 | Its boss? | **The Castaway,** as a first sketch |
+| 4 | How does a player get from two places to five? | **All five at once.** Every run can reach the castle from the start, and nothing is left to unlock |
+| 5 | How many rooms in each place? | **Decided after the playtest** of the two kinds of run ([chamber-runs.md](chamber-runs.md)), for both kinds. "I think we need to look at other games in the genre, and decide how many rooms there is in each biome" ("How many rooms", below) |
+| 6 | Is the way home out through the foot of the cliff, and up to the castle's front door? | **Yes** |
 
 ## The beach and jungle
 
@@ -107,7 +107,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 | Piece | What is there | What it needs |
 | --- | --- | --- |
 | **The tide** | the soaked floor; pushes; telegraphs | a line that crosses a room on a clock, warns, pushes, washes shots away and soaks. In the simulation, so it is the same on every machine. **The biggest piece** |
-| **Rooms that know how deep they stand** | `MapRules` places *kinds* of room by depth | a range of depth on a template too, so beach comes first and jungle last |
+| **Rooms that know how deep they stand** | `MapRules` places *kinds* of room by depth | a range of depth on a template too (its row, in a chamber run), so beach comes first and jungle last |
 | **An open front that stops shots** | a Shield card stops one shot | a body that stops every shot from one side. The Graveyard's Pallbearer could use it |
 | **The thicket** | a prop's state changes by element and by clock; a broken prop can come back during a fight | health that fills again as it regrows, fire that spreads to the thicket beside it, and waiting while a body stands in it |
 | **A phase that sets props** | phases change staffs, looks and adds | a phase may put a room's props of a kind in a state ("all thickets up") |
@@ -119,10 +119,10 @@ A session each.
 | Step | What | Needs |
 | --- | --- | --- |
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
-| **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | choice 1 |
+| **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
 | **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them | BJ1, BJ2, BJ3 |
-| **BJ5** | The Castaway's body and look, for you to review alone | choice 3 |
+| **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props) | nothing |
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
@@ -175,27 +175,38 @@ Picture 10. **Night, and candles.** Tall windows, red carpet, suits of armour. T
 
 ## How it fits the game
 
-### From two places to five
+### All five from the first run
 
-A world holds two places at first and a third once a run has downed every boss of its world, won or not (docs/milestones/open-world.md, C). I would keep that rule and repeat it:
+A world holds two places at first today, and a third once a run has downed every boss of its world. That goes: **a run holds every place that is built**, so three when the beach and jungle stands, then four, then five. Until the castle is built, a run ends by the portal home, as now.
 
-| Your world holds | The run ends | Down every boss, and |
-| --- | --- | --- |
-| **2:** Vaults, Graveyard (a first run) | by the portal home, as today. The way on is a cave, and the tide is in | the tide goes out |
-| **3:** and the beach and jungle | by the portal home. The garden gate is locked | the gate is left open |
-| **4:** and the gardens | by the portal home. The castle's door is shut | somebody forgets to lock it |
-| **5:** and the castle | **behind the last gate, with the Favourite** | that is the ending |
+**What must change in the open world:**
 
-So the ending comes in a fourth run at the earliest, and three steps before it each open something new. If that is too slow, the gardens and the castle can open together.
-
-**What must change:**
-
-- **One flag for each size.** `WorldRules.bosses_unlock` holds one flag today. `world_lower_vaults` stays the first.
+- **The unlock goes.** `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
 - **The order holds.** Worlds are rolled in four shapes, and two of them (`branching`, `hub`) mix the order. You have now named an order, so I would keep only `long` and `loop`, and only `long` once a world holds the castle: a `loop`'s hidden way back opens after the last boss, when the run is already over.
 - **The last gate moves** from the first place to the last one, once a world holds the castle. This changes part of your decision 14. It still opens when every other boss is down and still brings every standing wizard.
-- **Longer runs.** Run length is no rule (decision 15), but the three places now are 20 to 28 rooms each. Hence choice 5.
+
+**In a chamber run** (the linear trial) each place is one more level in the list, in the same order. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 
 **The order of work:** the Old Broom's rework (another task, already next in line), the beach and jungle, the gardens, the castle. Each is worth playing without the next.
+
+### How many rooms
+
+Decided after the playtest. Until then the open world stays at 20 to 28 rooms a place, and a chamber level at 11 with its boss. To decide from (the other games' numbers are from web search summaries, not checked further):
+
+| | Rooms | In a whole run |
+| --- | --- | --- |
+| Enter the Gungeon | about 20 a floor, five floors | about 100, much of it optional |
+| The Binding of Isaac: Rebirth | 8 to 9 on the first floor, growing to 20 at most | about 130 over eight floors, much of it optional |
+| Hades | bosses at chambers 14, 24 and 36, then the Styx | about 40 to 72, nearly all played |
+| **Open world,** five places as today | 20 to 28 | 100 to 140, much of it optional |
+| **Chamber run,** five levels as today | 11 | 55, all played |
+
+**My proposal for that day** is a curve in both: a gentle start, the most in the middle, a quick end.
+
+| | Vaults | Graveyard | Beach and jungle | Gardens | Castle | Sum |
+| --- | --- | --- | --- | --- | --- | --- |
+| Open world | 16-20 | 20-24 | 20-24 | 16-20 | 10-14 | about 90 |
+| Chamber run | 9 | 11 | 11 | 9 | 7 | 47 |
 
 ### Out from under the ground
 

@@ -5,7 +5,8 @@ extends AIBehaviour
 ## it (`AIBrain.reaches`), and it never heals its caster, which it spares. The more hurt the one
 ## healed, the keener; the most hurt in reach is chosen (`AIBrain.hurt_mate`). It never aims a heal
 ## at another team: a teammate is one the board names and the actor table puts on its own team. (A
-## heal heals whatever it hits, owner 2026-11-12, so who it lands on is the aim's business.)
+## heal heals whatever it hits, owner 2026-11-12, so who it lands on is the aim's business.) A heal that
+## homes bends to its caster's foes, so it is held while one is within its reach (an elite's rolled card).
 
 ## Its want for a heal: BASE, plus HURT_BONUS times the share of health the one healed has lost.
 const BASE: float = 0.9
@@ -28,7 +29,7 @@ func want(brain: AIBrain) -> float:
 		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or sense.empty or not sense.heals or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
-		if sense.harms():
+		if sense.harms() or (sense.homing and brain.foes_round(brain.actor.place(), sense.reach) > 0):
 			continue
 		var mate: Actor = brain.hurt_mate(sense)
 		if mate == null:

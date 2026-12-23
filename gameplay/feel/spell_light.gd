@@ -122,9 +122,13 @@ const SPOT_ROW_STRENGTH: int = 11
 const SPOT_ROW_GROUND: int = 14
 ## The most boxes that block light (LightBlockers.MAX).
 const MAX_BLOCKERS: int = 32
-## The most rooms whose own light the apply rect tints at once (`set_room_tints`; light_apply.gdshaderinc's
-## MAX_TINTS): a biome's rooms at most (`MapRules.rooms_max` 32, and its start room).
+## The most rooms whose own light the apply rect tints at once (light_apply.gdshaderinc's MAX_TINTS):
+## those that reach the views drawn, however many the world holds (`set_room_tints`). The shader's
+## uniforms are few on the web, so a bigger world never raises this.
 const MAX_TINTS: int = 40
+## How far round the views the tints are gathered (world px, `_gather_tints`): a view moves this far
+## before every room of the world is looked at again.
+const TINT_NEAR: float = 256.0
 ## How far past its rectangle a room's tint draws (world px; light_apply.gdshaderinc's EDGE_BAND times
 ## EDGE_BANDS, and a pixel more for the art pixel's centre a band is measured from).
 const TINT_REACH: float = 6.0 * 2.0 + 1.0
@@ -213,15 +217,21 @@ var _view_boxes: PackedVector4Array = PackedVector4Array()
 var _lit_boxes: PackedVector4Array = PackedVector4Array()
 var _lit_views: int = -1
 var _changed: bool = true
-## The room tints held (`set_room_tints`, MAX_TINTS long, made once), those handed to the apply pass
-## (the ones reaching a view), how many were handed (-1: hand them again) and the views they were
-## culled to (the last `follow`'s count; 0: not yet, every tint handed).
+## The room tints held (`set_room_tints`, every room's of the world), those handed to the apply pass
+## (the ones reaching a view, MAX_TINTS long, made once), how many were handed (-1: hand them again)
+## and the views they were culled to (the last `follow`'s count; 0: not yet, the first MAX_TINTS handed).
 var _tint_rects_all: PackedVector4Array = PackedVector4Array()
 var _tint_hues_all: PackedVector4Array = PackedVector4Array()
 var _tint_rects: PackedVector4Array = PackedVector4Array()
 var _tint_hues: PackedVector4Array = PackedVector4Array()
 var _tints_handed: int = -1
 var _tint_views: int = 0
+## The tints held that stand near the views (`_gather_tints`: their numbers, in order, `_near_count` of
+## them), the boxes they were gathered in and for how many views (-1: gather them again).
+var _near_tints: PackedInt32Array = PackedInt32Array()
+var _near_count: int = 0
+var _near_boxes: PackedVector4Array = PackedVector4Array()
+var _near_views: int = -1
 ## Each view's grid as last set on the global uniforms (`_set_global`; set again only when it changes).
 var _grid_view_keys: PackedVector4Array = PackedVector4Array()
 var _grid_size_keys: PackedVector4Array = PackedVector4Array()
@@ -268,8 +278,7 @@ func _init(z: int) -> void:
 	_view_boxes.resize(VIEWS_MOST)
 	_lit_boxes.resize(VIEWS_MOST)
 	_drawn_views.resize(VIEWS_MOST)
-	_tint_rects_all.resize(MAX_TINTS)
-	_tint_hues_all.resize(MAX_TINTS)
+	_near_boxes.resize(VIEWS_MOST)
 	_tint_rects.resize(MAX_TINTS)
 	_tint_hues.resize(MAX_TINTS)
 	_grid_view_keys.resize(VIEWS_MOST)
@@ -746,7 +755,7 @@ func set_dark_map(map: Texture2D, rect: Rect2 = Rect2()) -> void:
 
 ## Each room's own light tinted by its kind (connected biomes CB12b, gameplay/feel/room_tints.gd):
 ## `count` rooms of `rects` (each a world rectangle: x0, y0, x1, y1) and `tints` (each the hue its
-## light leans toward, and how far), MAX_TINTS long each; a world pixel in a room's rectangle has its
+## light leans toward, and how far), any number of them; a world pixel in a room's rectangle has its
 ## dark and the light on it lean toward its hue (`light_apply.gdshader`). This node knows nothing of
 ## rooms. Set only when a tint changes. The apply pass is handed only those whose tint reaches a view
 ## drawn (`_hand_tints`, again each
@@ -754,22 +763,32 @@ func set_dark_map(map: Texture2D, rect: Rect2 = Rect2()) -> void:
 ## pixel drawn, so each pixel's loop over the tints is as short as the rooms in view (the GPU's work,
 ## the owner's report of 2026-12-13: the open world's rooms entered are many).
 func set_room_tints(rects: PackedVector4Array, tints: PackedVector4Array, count: int) -> void:
-	tint_count = clampi(count, 0, mini(MAX_TINTS, mini(rects.size(), tints.size())))
+	tint_count = clampi(count, 0, mini(rects.size(), tints.size()))
+	if _tint_rects_all.size() < tint_count:
+		_tint_rects_all.resize(tint_count)
+		_tint_hues_all.resize(tint_count)
+		_near_tints.resize(tint_count)
 	for k in tint_count:
 		_tint_rects_all[k] = rects[k]
 		_tint_hues_all[k] = tints[k]
 	_tints_handed = -1
+	_near_views = -1
 	_hand_tints()
 
 
-## The tints that reach the views of the last `follow` (every one before the first) onto the apply
-## pass, in their order (the shader takes the first rectangle a pixel is in), when they changed.
+## The tints that reach the views of the last `follow` (the first MAX_TINTS before the first) onto the
+## apply pass, in their order (the shader takes the first rectangle a pixel is in), when they changed.
 func _hand_tints() -> void:
+	if not _near_holds_views():
+		_gather_tints()
 	var shown: int = 0
-	for k in tint_count:
+	for near in _near_count:
+		var k: int = _near_tints[near]
 		var rect: Vector4 = _tint_rects_all[k]
-		if _tint_views > 0 and not _reaches_a_view(rect):
+		if _tint_views > 0 and not _reaches(rect, _view_boxes):
 			continue
+		if shown == MAX_TINTS:
+			break
 		# Written only when changed: the material shares the array handed, so a write copies it.
 		if _tint_rects[shown] != rect or _tint_hues[shown] != _tint_hues_all[k]:
 			_tints_handed = -1
@@ -785,11 +804,37 @@ func _hand_tints() -> void:
 	_set_apply(&"tint_count", shown)
 
 
-## Whether a tint's rectangle (x0, y0, x1, y1), grown by its edge bands, meets one of the views of the
-## last `follow` (`_tint_views` of `_view_boxes`).
-func _reaches_a_view(rect: Vector4) -> bool:
+## Whether every view of the last `follow` still stands inside the box its tints were gathered in.
+func _near_holds_views() -> bool:
+	if _near_views != _tint_views:
+		return false
 	for k in _tint_views:
 		var box: Vector4 = _view_boxes[k]
+		var near: Vector4 = _near_boxes[k]
+		if box.x < near.x or box.y < near.y or box.z > near.z or box.w > near.w:
+			return false
+	return true
+
+
+## The tints held that reach within TINT_NEAR of a view of the last `follow` (every one before the
+## first), so a frame looks at the few rooms near its views, not at every room of the world.
+func _gather_tints() -> void:
+	_near_views = _tint_views
+	for k in _tint_views:
+		_near_boxes[k] = _view_boxes[k] + Vector4(-TINT_NEAR, -TINT_NEAR, TINT_NEAR, TINT_NEAR)
+	_near_count = 0
+	for k in tint_count:
+		if _tint_views > 0 and not _reaches(_tint_rects_all[k], _near_boxes):
+			continue
+		_near_tints[_near_count] = k
+		_near_count += 1
+
+
+## Whether a tint's rectangle (x0, y0, x1, y1), grown by its edge bands, meets one of the first
+## `_tint_views` of `boxes`.
+func _reaches(rect: Vector4, boxes: PackedVector4Array) -> bool:
+	for k in _tint_views:
+		var box: Vector4 = boxes[k]
 		if rect.x - TINT_REACH < box.z and rect.z + TINT_REACH > box.x and rect.y - TINT_REACH < box.w and rect.w + TINT_REACH > box.y:
 			return true
 	return false

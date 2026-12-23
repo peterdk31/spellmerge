@@ -326,7 +326,7 @@ func test_its_ring_has_three_patterns_and_no_beam() -> void:
 	check(_plans(RITES)[0].opens and _plans(RITES)[0].by_circle, "a set opening, its ring's")
 	for entry: StaffCards in _ring().staffs:
 		var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
-		check(not entry.cards.has(&"beam") and entry.cards.has(&"slow"), "slow bolts, no beam")
+		check(not entry.cards.has(&"beam") and entry.cards.has(&"bolt"), "bolts, no beam")
 		check_equal([view.get("wasted"), (view.get("casts", []) as Array).size()], [{}, 1], "%s wastes no card" % entry.staff.display_name)
 		check(entry.staff.wind_up >= 0.5, "%s is warned of" % entry.staff.display_name)
 

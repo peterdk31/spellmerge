@@ -199,7 +199,7 @@ Picture 09. It settles at a resting place a little higher in its hall (0.5, 0.64
 | Pattern | Cards, on each ring staff | Warning | Lasts, then pause | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
 | **Procession** (opens) | `plus_two ×2 · bigger · slow · bolt` | 0.5 s | 6.6 s, 1.5 s | fans of five, every second staff and then the others 0.6 s later | Stand between two fans, and walk along with the ring |
-| **Petals** | `plus_two · curl · slow · bolt` | 0.7 s, once | 6.5 s, 1.5 s | all of them pour curling threes, eight petals that turn with the ring | Stand in the hollow of a petal and drift with it |
+| **Petals** | `plus_three · curl · bolt` | 0.7 s, once | 6.5 s, 1.5 s | all of them pour curling fours, eight petals that turn with the ring | Stand in the hollow of a petal and drift with it |
 | **Last look** | `plus_three ×2 · second_look · slow · bolt` | 0.8 s, each time | 6.4 s, 1.5 s | all fire arcs of seven at once, every 2.4 s; the bolts stop, look for you and fly on | Keep still while they stop, step aside as they turn |
 
 - **The ring fires, not the boss.** In the mockup its own staffs stopped more than half the bolts it cast from the middle. While no ring stands it tolls its Knell from the middle by itself.
@@ -278,7 +278,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 
 **A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 17 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
 
-**Last Rites.** Measured with the ring whole, over the floor a pattern reaches, for the wizard's true body: Procession leaves 81% safe at once (45 shots at most), Petals 56% (50% for someone chilled; 73 shots), Last look 80 to 85% (69 shots; it homes, so this is for one who keeps still or walks steadily). Measured by a script of this step's own, not the one of the table above, so compare them with each other rather than with that table. Fans of seven at the same pace, and Petals poured twice as fast (148 shots, 40% safe), were tried and taken back. Point blank a fan lands every bolt, so the ring's bolts do three quarters of a bolt's damage.
+**Last Rites.** Measured with the ring whole, over the floor a pattern reaches, for the wizard's true body: Procession leaves 81% safe at once (45 shots at most), Petals 71% (61% for someone chilled; 48 shots), Last look 79 to 85% (74 shots; it homes, so this is for one who keeps still or walks steadily). Measured by a script of this step's own, not the one of the table above, so compare them with each other rather than with that table. Fans of seven at the same pace were tried and taken back, and so were Petals of slow bolts: they curled right round and broke the ring's own staffs, up to 150 of its 480 health in one minute. Petals poured faster still (63 shots, 65% safe) hurt a lone bot more than twice as much as those did. Point blank a fan lands every bolt, so the ring's bolts do three quarters of a bolt's damage.
 
 **A lone bot that reads the shots, with the finale:** 2 of 16 fights won (4 of 16 before it). Eight reached the finale, already hurt 26 to 82 of 100, and six of those fell in it; it lasts 45 to 90 s for one.
 
@@ -336,7 +336,7 @@ The boss's own patterns never get denser with more players: the same gaps must h
 | --- | --- | --- |
 | The Vigil | up to 83 (Pinwheel) | 2 |
 | The Waking | up to 150 (Winding sheet and Lament), and the raised staffs' and wizards' own | 2 |
-| Last Rites | up to 73 (Petals) | 0 |
+| Last Rites | up to 74 (Last look) | 0 |
 
 The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. The Waking with four reading bots took 11.3 ms a frame on average, everything of the game counted, headless on a slow cloud machine. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
 

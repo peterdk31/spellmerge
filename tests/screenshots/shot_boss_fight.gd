@@ -41,6 +41,8 @@ var _red: Array[int] = [0, 0]
 var _seed: int = 0
 var _from_phase: int = -1
 var _boss_hurt: Dictionary[String, float] = {}
+## What its adds took, by the players and by the attack the rest came from.
+var _adds_hurt: Dictionary[String, float] = {}
 var _last_attack: String = ""
 var _winding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 
@@ -208,7 +210,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		if _sturdy:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
-			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, int((_seconds() - _clip.x) * 60.0) / _every])
+			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
 	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
 	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
@@ -216,6 +218,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
+	_say("its adds were hurt by %s" % _adds_hurt)
 
 
 func _say_cost(spent: Array[int]) -> void:
@@ -257,6 +260,11 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 	if is_instance_valid(_boss) and target == _boss:
 		var from: String = "itself" if caster == _boss.id else "players" if _is_mate(caster) else "others"
 		_boss_hurt[from] = snappedf(float(_boss_hurt.get(from, 0.0)) + amount, 0.1)
+		return
+	var struck := target as Actor
+	if struck != null and struck.is_add:
+		var whose: String = "players" if _is_mate(caster) else "its %s" % _attack_now()
+		_adds_hurt[whose] = snappedf(float(_adds_hurt.get(whose, 0.0)) + amount, 0.1)
 		return
 	for seat in _players:
 		if _flow.call("get_wizard", seat) == target:

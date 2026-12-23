@@ -825,7 +825,7 @@ display_name = "Petals"
 slots = 4
 draw = 1
 wind_up = 0.7
-cooldown = 0.3
+cooldown = 0.15
 spread = 0.0
 max_mana = 200.0
 mana_regen = 200.0
@@ -835,7 +835,7 @@ damage_mult = 0.75
 [sub_resource type="Resource" id="Cards_ring_petals"]
 script = ExtResource("10_entry")
 staff = SubResource("Staff_ring_petals")
-cards = Array[StringName]([&"plus_two", &"curl", &"slow", &"bolt"])
+cards = Array[StringName]([&"plus_three", &"curl", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_ring_looks"]
 script = ExtResource("9_staff")

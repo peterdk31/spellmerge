@@ -128,8 +128,9 @@ static func begin(brain: AIBrain) -> bool:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
 			return false
-	for at: int in plan.staffs if not plan.by_circle else PackedInt32Array():
-		_take_up(brain, plan, at)
+	if not plan.by_circle:
+		for at: int in plan.staffs:
+			_take_up(brain, plan, at)
 	brain.begin_attack(plan.seconds)
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
@@ -173,7 +174,9 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 static func winding(brain: AIBrain) -> int:
 	var caster: Caster = brain.actor.caster
 	var found: int = -1
-	for at: int in current(brain).staffs if not current(brain).by_circle else PackedInt32Array():
+	if current(brain).by_circle:
+		return -1
+	for at: int in current(brain).staffs:
 		var hand: int = hand_of(brain, at)
 		if hand >= 0 and caster.is_winding(hand) and (found < 0 or caster.wind_left(hand) < caster.wind_left(found)):
 			found = hand

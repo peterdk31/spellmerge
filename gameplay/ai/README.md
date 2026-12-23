@@ -63,9 +63,9 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 
 A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in its place (`AttackPlan.by_circle`; graveyard GY14): it takes its turns as above, and each add plays its part by `AICircle` (circle.gd), one of the brain's states (`State.CIRCLE`). No boss is named; any enemy with a circle may have them.
 
-- **Data:** `staffs` are places in the adds' own list (`EnemyAdds.staffs`), not the body's. `beat` is the seconds from one cast of an add to its next (0: held down), `turns` in how many turns the circle casts within a beat, by place: 1 all at once, 2 every second one and then the others.
+- **Data:** `staffs` are places in the adds' own list (`EnemyAdds.staffs`, which the entry must give), not the body's. `beat` is the seconds from one cast of an add to its next (0: held down), `turns` in how many turns the circle casts within a beat, by place: 1 all at once, 2 every second one and then the others.
 - **Aim:** straight out from the body, so the pattern turns with the circle; at its target while that wizard stands inside the circle.
-- **When:** it waits until they are in their places (`Actor.circled_coming`; one held back is waited for 5 s at most), is drawn only while some stand, and is over as the last falls. `alone` is the other way round: only while none stand.
+- **When:** it waits until they are in their places (`Actor.circled_coming`; one held back is waited for 5 s at most), is drawn only while some stand, and is over as the last falls. While the body is dazed or frozen its circle casts nothing. `alone` is the other way round: only while none stand.
 - **An add whose body leads its circle** (`AIProfile.leads_circle`) does nothing of its own. Possessed, it is the wizard's, and its part is not played.
 
 Tests: `tests/gameplay/ai/test_ai_attack_plans.gd`, `tests/gameplay/flow/test_flow_circle_attacks.gd`.

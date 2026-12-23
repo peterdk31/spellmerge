@@ -103,8 +103,10 @@ func test_every_second_one_then_the_others_once_they_are_in_place() -> void:
 			begun.append(at)
 		tick.run(STEP)
 	check(turns.size() >= 6, "on and on: %s" % [turns])
+	var first: int = 0 if turns[0] == [0, 2] else 1
 	for n in turns.size():
-		check(turns[n] == ([0, 2] if turns[0] == [0, 2] else [1, 3]) if n % 2 == 0 else turns[n] != turns[n - 1], "by turns: %s" % [turns])
+		var odd: int = (first + n) % 2
+		check_equal(turns[n], [odd, odd + 2], "by turns: %s" % [turns])
 	for n in range(1, begun.size()):
 		check(absf((begun[n] - begun[n - 1]) * STEP - BEAT / 2.0) < 0.09, "half a beat apart: %s" % [begun])
 
@@ -143,6 +145,35 @@ func test_alone_it_makes_its_own_and_a_smaller_circle_is_even() -> void:
 	var ways: Array = _called().map(func(add: Actor) -> float: return (add.place() - boss.place()).angle())
 	check(absf(absf(angle_difference(ways[0], ways[1])) - PI) < 0.2, "opposite each other: %s" % [ways])
 	check(_until(func() -> bool: return _brain(boss).state == AIBrain.State.ATTACK and _brain(boss).attack_next == 0, 5.0) >= 0, "and play again")
+
+
+## A daze of the body that leads is its players' opening: its circle is silent, and goes on after it.
+func test_its_circle_is_silent_while_it_is_dazed() -> void:
+	var pours: AttackPlan = _attack(true, 30.0)
+	pours.beat = 0.0
+	pours.turns = 1
+	for plan: AttackPlan in [pours, _attack(true, 30.0)]:
+		var boss: Actor = _begun([plan] as Array[AttackPlan])
+		check(_until(func() -> bool: return _winding().size() > 0, 8.0) >= 0, "it begins")
+		combat.call("daze", boss, 2.0, 1.0)
+		_play(0.5)
+		for at in roundi(1.3 / STEP):
+			tick.run(STEP)
+			check(_winding().is_empty(), "no cast while it is dazed")
+		check(_until(func() -> bool: return _winding().size() > 0, 2.5) >= 0, "and on again")
+		await _leave()
+
+
+## A phase's circles count by the one with the fewest staffs, whatever their order; none listed is told.
+func test_the_fewest_staffs_of_its_circles_count() -> void:
+	var bare := adds.duplicate() as EnemyAdds
+	bare.staffs = [] as Array[StaffCards]
+	var phase := EnemyPhase.new()
+	for order: Array in [[bare, adds], [adds, bare]]:
+		phase.adds.assign(order)
+		check_equal(phase.circle_staffs(), 0, "none")
+	phase.adds.assign([adds])
+	check_equal(phase.circle_staffs(), 1, "its one")
 
 
 ## No circle and nothing of its own: it waits, and never hangs on an attack nobody makes.

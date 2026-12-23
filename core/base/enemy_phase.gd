@@ -64,11 +64,11 @@ func bursts_into_any() -> bool:
 ## How many staffs every add that circles the body has to play its attacks with (`AttackPlan.by_circle`):
 ## its entries' own (`EnemyAdds.staffs`), the fewest of several; 0 with none.
 func circle_staffs() -> int:
-	var fewest: int = 0
+	var fewest: int = -1
 	for entry: EnemyAdds in adds:
-		if entry != null and entry.circles() and (fewest == 0 or entry.staffs.size() < fewest):
+		if entry != null and entry.circles() and (fewest < 0 or entry.staffs.size() < fewest):
 			fewest = entry.staffs.size()
-	return fewest
+	return maxi(fewest, 0)
 
 
 ## What is wrong with its hold and its daze, one line each (empty when they are fine).

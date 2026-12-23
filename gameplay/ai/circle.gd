@@ -40,7 +40,8 @@ static func play(brain: AIBrain, by: AIBrain, intent: ActorIntent) -> void:
 static func due(by: AIBrain, place: int, hand: int) -> bool:
 	var plan: AttackPlan = AIAttackPlans.current(by)
 	var since: float = by.attack_since()
-	if plan == null or since < 0.0 or not plan.by_circle:
+	if plan == null or since < 0.0 or not plan.by_circle or by.actor.is_held():
+		# A body dazed or frozen leads nothing: its circle is silent till it moves again.
 		return false
 	var at: int = plan.staffs.find(hand)
 	if at < 0:

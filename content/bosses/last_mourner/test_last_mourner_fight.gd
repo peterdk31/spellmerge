@@ -286,7 +286,8 @@ func test_the_second_ghost_form_and_its_last_rites() -> void:
 	_fell_adds()
 	check(_until(func() -> bool: return boss.phases.current == 3, 8.0) >= 0.0, "its last form after its daze")
 	check(_until(func() -> bool: return boss.circled_by == 8 and boss.circled_coming == 0, 6.0) >= 0.0, "eight round it")
-	check(boss.place().distance_to(_hall().position + _hall().size * mourner.phases[3].profile.rest_at) < 6.0 or boss.velocity.length() > 0.0, "at its resting place or on its way")
+	var rest: Vector2 = _hall().position + _hall().size * mourner.phases[3].profile.rest_at
+	check(_until(func() -> bool: return boss.place().distance_to(rest) < 6.0, 12.0) >= 0.0, "at its resting place")
 	var made: Array[AttackPlan] = []
 	var health: float = boss.health.health
 	for i in roundi(60.0 / STEP):
@@ -308,7 +309,8 @@ func test_the_second_ghost_form_and_its_last_rites() -> void:
 	check(_until(func() -> bool: return _adds().is_empty(), 4.0) >= 0.0, "they fall with it")
 
 
-## A wizard who stands in the ring is met there, and the ring goes on once they are down and up again.
+## A wizard who stands in the ring is met there; one is down and helped up again and the ring goes on;
+## and with everybody down the run ends.
 func test_a_wizard_in_the_ring_and_everybody_down_and_up_again() -> void:
 	_begin(2, Vector2(20.0, 10.0))
 	_to_phase(3)
@@ -319,12 +321,25 @@ func test_a_wizard_in_the_ring_and_everybody_down_and_up_again() -> void:
 		wizard.set_place(boss.place() + Vector2(24.0 * seat, 12.0))
 	var hurt: Callable = func() -> bool: return (flow.get_wizard(0) as Actor).health.health < (flow.get_wizard(0) as Actor).health.max_health
 	check(_until(hurt, 6.0) >= 0.0, "the middle is no place to rest")
-	(flow.get_wizard(0) as Actor).health.take(100000.0)
-	for i in roundi(4.0 / STEP):
-		tick.run(STEP)
-	(flow.get_wizard(0) as Actor).health.heal(1000.0)
-	(flow.get_wizard(1) as Actor).health.invincible = true
+	var down := flow.get_wizard(0) as Actor
+	var friend := flow.get_wizard(1) as Actor
+	friend.health.invincible = true
+	friend.set_place(down.place() + Vector2(8.0, 0.0))
+	down.health.take(100000.0)
+	check(down.is_down(), "down among them")
+	check(_until(func() -> bool: return not down.is_down(), 20.0) >= 0.0, "and helped up")
+	down.health.invincible = true
 	check(_until(func() -> bool: return _attack_of() == null, 12.0) >= 0.0 and _until(func() -> bool: return _attack_of() != null, 12.0) >= 0.0, "one attack after another")
+	var ended: Array[bool] = []
+	var hear: Callable = func(victory: bool) -> void: ended.append(victory)
+	EventBus.of(root).run_ended.connect(hear)
+	for wizard: Actor in [down, friend]:
+		wizard.health.invincible = false
+		wizard.health.take(100000.0)
+	check(_until(func() -> bool: return not ended.is_empty(), 15.0) >= 0.0, "with everybody down the run ends, lost")
+	check_equal(ended, [false] as Array[bool], "once")
+	check(_until(func() -> bool: return flow.mode == FlowScript.MODE_HUB and flow.state == FlowScript.State.RUNNING, 15.0) >= 0.0, "and they are back in the hub")
+	EventBus.of(root).run_ended.disconnect(hear)
 
 
 ## It dies in each of its forms, its staffs still up: they go with it and it is buried.

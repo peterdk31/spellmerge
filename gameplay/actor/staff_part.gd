@@ -73,6 +73,10 @@ func show_pose(body: BodyPose) -> void:
 	if motion == null:
 		super.show_pose(body)
 		return
+	if grows and not visible and motion.charge <= grows_from:
+		# Not grown yet, most of the time: it takes up the clock and the casts again as it grows.
+		_time = -1.0
+		return
 	var now: float = motion.time
 	if _time < 0.0:
 		_time = now

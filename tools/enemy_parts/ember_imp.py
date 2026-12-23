@@ -30,6 +30,7 @@ PARTS = {
     "flare": LoosePart(
         [poly(_tongue(16.0, 13.0, -5.0, 5.4, -1.8), bevel=1.1, **_FIRE), poly(_tongue(16.0, 13.0, 0.6, 2.8, -0.8), **_CORE)],
         (16.0, 13.0),
+        "flame",
     ),
     "rod": LoosePart(
         [

@@ -38,7 +38,7 @@ PARTS = {
     ),
     "carving": LoosePart(
         # What is carved in it, lit: a staff laid to rest, its head a ring.
-        [ring((16.0, 1.6), 2.6, 1.3, material="Spark"), box(15.3, 4.0, 16.7, 8.0, material="Spark", glint=True), box(13.4, 5.0, 18.6, 6.2, material="Spark")],
+        [ring((16.0, 1.6), 2.6, 1.3, material="Spark"), box(15.3, 4.0, 16.7, 8.0, material="Spark", bevel=0.0), box(13.4, 5.0, 18.6, 6.2, material="Spark", bevel=0.0)],
         (16.0, 3.0),
         "slab",
     ),

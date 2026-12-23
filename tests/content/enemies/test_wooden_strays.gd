@@ -58,6 +58,10 @@ func test_the_cinder_rods_flames_flare_and_sink() -> void:
 	for i in range(1, heights.size()):
 		check(absf(heights[i] - heights[i - 1]) < 0.06, "smoothly (%f)" % absf(heights[i] - heights[i - 1]))
 	check(not flare.visible, "no flare at rest")
+	# They hang from the great flame, in its art's pixels.
+	for named: String in ["FlameLeft", "FlameRight"]:
+		var off: float = absf(_part(look, named).global_position.x - flame.global_position.x)
+		check(absf(off - 5.0) < 1.0, "%s beside it (%f)" % [named, off])
 	_pose(look, 60, 1.0)
 	check(flare.visible and flare.scale.y > 0.8 * flare.rest_scale.y, "wound up, the great flame stands")
 	check(flame.self_modulate.g < 0.7, "and the glow leaves them red")

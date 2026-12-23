@@ -59,29 +59,6 @@ manner = ExtResource("20_manner")
 texture_filter = 1
 position = Vector2(0, -14)
 
-[node name="Flare" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
-position = Vector2(0, -3)
-texture = ExtResource("32_flare")
-offset = Vector2(0, -18)
-script = ExtResource("22_flame")
-hang = 1.5
-whip = -14.0
-flinch = 260.0
-stiffness = 90.0
-damping = 6.0
-flutter = 5.0
-flutter_rate = 1.7
-lick = 0.13
-lick_rate = 2.6
-grows = true
-grows_from = 0.1
-grows_to = 0.85
-phase = 0.15
-snap = -500.0
-opens_from_aim = true
-opens = -10.0
-
 [node name="Flame" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, -4)
@@ -97,47 +74,48 @@ flutter = 5.0
 flutter_rate = 1.7
 lick = 0.13
 lick_rate = 2.6
+snap = -500.0
+opens_from_aim = true
+opens = -10.0
 swells = 0.15
 
-[node name="FlameLeft" type="Sprite2D" parent="Sprite"]
+[node name="Flare" type="Sprite2D" parent="Sprite/Flame"]
+show_behind_parent = true
 use_parent_material = true
-position = Vector2(-5, -3.5)
+position = Vector2(0, 2)
+texture = ExtResource("32_flare")
+offset = Vector2(0, -18)
+script = ExtResource("22_flame")
+lick = 0.13
+lick_rate = 2.6
+grows = true
+grows_from = 0.1
+grows_to = 0.85
+phase = 0.15
+
+[node name="FlameLeft" type="Sprite2D" parent="Sprite/Flame"]
+use_parent_material = true
+position = Vector2(-10, 1)
 scale = Vector2(0.72, 0.72)
 texture = ExtResource("31_flame")
 offset = Vector2(0, -10)
 script = ExtResource("22_flame")
-hang = 1.5
-whip = -14.0
-flinch = 260.0
-stiffness = 90.0
-damping = 6.0
-flutter = 5.0
-flutter_rate = 1.7
 lick = 0.13
 lick_rate = 2.6
 phase = 0.35
-opens = -14.0
-swells = 0.25
+swells = 0.1
 
-[node name="FlameRight" type="Sprite2D" parent="Sprite"]
+[node name="FlameRight" type="Sprite2D" parent="Sprite/Flame"]
 use_parent_material = true
-position = Vector2(5, -3.5)
+position = Vector2(10, 1)
 scale = Vector2(-0.66, 0.66)
 texture = ExtResource("31_flame")
 offset = Vector2(0, -10)
 script = ExtResource("22_flame")
-hang = 1.5
-whip = -14.0
-flinch = 260.0
-stiffness = 90.0
-damping = 6.0
-flutter = 5.0
-flutter_rate = 1.7
 lick = 0.13
 lick_rate = 2.6
 phase = 0.7
-opens = 14.0
-swells = 0.25
+swells = 0.1
 
 [node name="Rod" type="Sprite2D" parent="Sprite"]
 use_parent_material = true

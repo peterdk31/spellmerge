@@ -19,21 +19,32 @@ const THINS: float = 0.5
 ## Its body's wind-up brightens it past what a colour holds, which would turn its orange a sickly yellow:
 ## it takes this much less of the green and the blue of it.
 const KEEPS_RED: float = 0.45
+## In steps of this, too small to see.
+const RED_STEP: float = 0.02
+
+## The wind-up it last showed its colour at.
+var _charge: float = 0.0
 
 
 func show_pose(body: BodyPose) -> void:
-	super.show_pose(body)
+	# One that rides another flame's spring has none of its own to step.
+	if _swings or grows:
+		super.show_pose(body)
 	var motion: StaffMotion = body.motion
 	if motion == null or not visible:
 		return
 	# Two rates that never meet, so it does not beat like a clock.
 	var turn: float = (motion.time * lick_rate - phase) * TAU
 	var up: float = lick * (0.65 * sin(turn) + 0.35 * sin(turn * 2.37))
-	var burns: float = grown(motion.charge) * (1.0 + swells * motion.charge) * (1.0 - SINKS * motion.daze)
-	var cool: float = 1.0 - KEEPS_RED * motion.charge
-	if self_modulate.g != cool:
-		self_modulate = Color(1.0, cool, cool)
-	scale = rest_scale * burns * Vector2(1.0 - THINS * up, 1.0 + up)
+	var burns: float = (1.0 + swells * motion.charge) * (1.0 - SINKS * motion.daze)
+	if grows:
+		burns *= grown(motion.charge)
+	scale = Vector2(rest_scale.x * burns * (1.0 - THINS * up), rest_scale.y * burns * (1.0 + up))
+	if motion.charge != _charge:
+		_charge = motion.charge
+		var cool: float = 1.0 - snappedf(KEEPS_RED * _charge, RED_STEP)
+		if self_modulate.g != cool:
+			self_modulate = Color(1.0, cool, cool)
 
 
 func depart() -> PartLeaving:

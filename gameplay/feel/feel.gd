@@ -160,6 +160,8 @@ const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
+const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const ChamberDoorSignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
 const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_looks.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
@@ -460,6 +462,8 @@ var registry: RegistryScript = null:
 		_hearing.registry = value
 		if _locks != null:
 			_locks.registry = value
+		if _chamber_doors != null:
+			_chamber_doors.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -733,6 +737,10 @@ var _altar_code: AltarCodeScript = null
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
+## A chamber run's doors, and the sign of each on every view (CH3, `chamber_door_looks.gd`,
+## `chamber_door_signs.gd`).
+var _chamber_doors: ChamberDoorLooksScript = null
+var _chamber_signs: ChamberDoorSignsScript = null
 ## The pocket worlds' portals (open-world OW13, `pocket_portal_looks.gd`).
 var _pocket_portals: PocketPortalLooksScript = null
 ## A biome's pieces as this machine hears them (connected biomes CB12, `room_hearing.gd`): which
@@ -1319,6 +1327,16 @@ func _ready() -> void:
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
+	_chamber_doors = ChamberDoorLooksScript.new()
+	_chamber_doors.name = "ChamberDoors"
+	_chamber_doors.registry = registry
+	_chamber_doors.sound = _play
+	add_child(_chamber_doors)
+	_chamber_doors.bind(events)
+	_chamber_signs = ChamberDoorSignsScript.new()
+	_chamber_signs.name = "ChamberSigns"
+	_chamber_signs.looks = _chamber_doors
+	add_child(_chamber_signs)
 	_pocket_portals = PocketPortalLooksScript.new()
 	_pocket_portals.name = "PocketPortals"
 	add_child(_pocket_portals)
@@ -1394,6 +1412,7 @@ func _ready() -> void:
 	_party_map = PartyMapViewScript.new()
 	_party_map.name = "PartyMap"
 	_party_map.pieces = _hearing
+	_party_map.chamber_doors = _chamber_doors
 	add_child(_party_map)
 	_party_map.bind(events)
 	_gate_marks = GateMarksScript.new()
@@ -1710,6 +1729,7 @@ func step(real_delta: float) -> void:
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
+		_chamber_signs.step(real_delta, views_now, SeatPanels.on(get_tree().root), _view_fades.darkness)
 	_job_view._write_seat_spots()
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
@@ -2130,6 +2150,16 @@ func special_rooms() -> SpecialRoomLooksScript:
 ## The gather doors' look (connected biomes CB7).
 func gather_doors() -> GatherDoorLooksScript:
 	return _gather_doors
+
+
+## A chamber run's doors' look (CH1d; for tests).
+func chamber_doors() -> ChamberDoorLooksScript:
+	return _chamber_doors
+
+
+## Its doors' signs (CH3; for tests).
+func chamber_signs() -> ChamberDoorSignsScript:
+	return _chamber_signs
 
 
 ## The pocket worlds' portals' look (open-world OW13).

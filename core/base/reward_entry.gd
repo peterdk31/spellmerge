@@ -28,6 +28,16 @@ extends Resource
 ## chest's or an altar's "card of a higher level"; read by no other line.
 @export_range(1, 3) var level: int = 1
 
+## For a card line with no id: the kinds of card it may give (`SpellComponent.kind`), as a shop's altar
+## narrows its cards (`ShelfAltar.card_kinds`); empty: any.
+@export var card_kinds: Array[StringName] = []
+## For a card line with no id: the theme every card it gives belongs to (`SpellComponent.themes`);
+## empty: any card.
+@export var theme: StringName = &""
+## True when an offer's first choice is rolled among the table's lines marked so (a coin chest's coins, a
+## Fire chest's Fire): what the chest promises is always there. A table with none rolls every choice alike.
+@export var opens: bool = false
+
 
 ## A line of `of_kind` (`of_id`, `of_count` of it) at `of_weight`.
 static func make(of_kind: StringName, of_id: StringName = &"", of_count: int = 1, of_weight: float = 1.0) -> RewardEntry:
@@ -37,6 +47,13 @@ static func make(of_kind: StringName, of_id: StringName = &"", of_count: int = 1
 	made.count = of_count
 	made.weight = of_weight
 	return made
+
+
+## True when it is a line of any card narrowed to a kind of card or a theme. `RewardRoll` picks its card by
+## the build lean alone, never by tier (a tier a drop richer would leave out every common card of a theme),
+## and never one the offer has.
+func is_narrowed() -> bool:
+	return kind == ItemKinds.CARD and id == &"" and (theme != &"" or not card_kinds.is_empty())
 
 
 ## What is wrong with it, one line each, named by `what`: a kind that is no item kind, a weight not
@@ -54,6 +71,8 @@ func problems(what: String) -> PackedStringArray:
 		found.append("%s: a line costs %d; at least 1." % [what, price])
 	if kind != ItemKinds.CARD and id == &"":
 		found.append("%s: a %s line names no item; only a card line may leave its id empty (any card)." % [what, kind])
+	if (theme != &"" or not card_kinds.is_empty()) and not is_narrowed():
+		found.append("%s: a %s line '%s' names a theme or card_kinds, which only a card line with no id reads." % [what, kind, id])
 	if level < CardLevels.FIRST or level > CardLevels.TOP or (level > CardLevels.FIRST and kind != ItemKinds.CARD):
 		found.append("%s: a line at level %d; a card line's level is %d to %d, any other line's %d." % [what, level, CardLevels.FIRST, CardLevels.TOP, CardLevels.FIRST])
 	if kind == ItemKinds.COIN and id != &"" and id != CoinBase.ID:

@@ -426,6 +426,9 @@ var joins: JoinGate = JoinGate.new()
 ## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
 ## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
 var world_joins: WorldJoins = WorldJoins.new()
+## A chamber run's doors: the vote at them and the move on (step CH1d, `ChamberDoors`; off on any
+## other map).
+var chamber_doors: ChamberDoors = ChamberDoors.new()
 ## The world's pocket worlds (open-world OW13): shut until their portal opens (a secret room's, a rift
 ## shard's), walked into and out of by their portals, closed for good once cleared and empty
 ## (`PocketWorlds`).
@@ -519,6 +522,8 @@ func _ready() -> void:
 	joins.events = events
 	world_joins.events = events
 	pockets.events = events
+	chamber_doors.events = events
+	chamber_doors.kind_of = _kind_of
 	if events == null:
 		push_warning("Flow: the Events autoload is missing, so the game cannot be started.")
 		return
@@ -1588,13 +1593,39 @@ func _on_player_joined(player: int) -> void:
 		return
 	if get_wizard(player) != null:
 		return
+	if mode == MODE_RUN and chamber_doors.moved_on():
+		# A chamber run (docs/milestones/chamber-runs.md, CH1e): it comes in with the party's next move, or
+		# now when nobody is left to move.
+		joins.hold(player, chamber_doors.leads_on())
+		if _wizards.is_empty():
+			_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
+		return
 	if mode == MODE_RUN and biome.map != null and JoinGate.closed(life):
 		# A player has left the biome's start room: this seat waits for the run's end (the owner,
 		# 2026-11-19), its wizard made with everyone's as the next world is.
 		joins.hold(player)
 		return
 	var joiners: PackedVector2Array = _places.joiner_spawns
-	var at: Vector2 = joiners[player] if player < joiners.size() else _joiner_spawn(_room, player)
+	_seat_joiner(player, joiners[player] if player < joiners.size() else _joiner_spawn(_room, player))
+
+
+## Every seat held from joining a chamber run (`JoinGate`) comes in now, each at its seat's place of
+## `spots`, materializing there as the party does.
+func _let_held_in(spots: PackedVector2Array) -> void:
+	for seat in PLAYER_SLOTS:
+		if not joins.is_held(seat):
+			continue
+		joins.release(seat)
+		_seat_joiner(seat, _on_ground(spots[seat], ChamberDoors.ARRIVE_GROUND))
+		var joiner := get_wizard(seat) as Actor
+		if joiner != null:
+			joiner.find_room()
+			joiner.spawn(MapTeleport.ARRIVE_SECONDS, MapTeleport.ARRIVE_STYLE)
+
+
+## The wizard of seat `player`, joining the run or the hub under way, stood at `at` (see
+## `_on_player_joined`).
+func _seat_joiner(player: int, at: Vector2) -> void:
 	# A player back after leaving this run comes back holding what it left with (`LeftPlayers`), its
 	# staffs' mana too (set once it is made: its Caster's pools start full).
 	# What still recharged of its relics recharges on from where it was (the recharge is the item's).
@@ -1669,6 +1700,9 @@ func _on_player_left(player: int) -> void:
 		_drop_stood_presses()
 	if _can_be_lost() and _restart_left < 0.0 and _all_down() and not _stands_up_by_itself():
 		_restart_left = restart_delay()
+	if _wizards.is_empty() and joins.held != 0 and chamber_doors.moved_on():
+		# Nobody is left to take the seats waiting along.
+		_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
 
 
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
@@ -2265,7 +2299,8 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 
 ## The props of `caller`'s room an add of `entry` may wake (`EnemyAdds.prop_roles`), the nearest to the
 ## caller first (of two as near, the one stood first): not one that is going, that still spawns in, that
-## somebody possesses, or that is in a state with nothing left of it (`PropState.gone`).
+## somebody possesses, that is in a state with nothing left of it (`PropState.gone`), or, where the entry
+## wakes whole ones only (`EnemyAdds.whole_only`), that has left its first state.
 func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 	var found: Array[Node2D] = []
 	var from: Vector2 = Actor.place_of(caller)
@@ -2274,6 +2309,8 @@ func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 			var actor := body as Actor
 			var in_state: PropState = actor.state_triggers.current() if actor.state_triggers != null else null
 			if actor.is_dying() or actor.is_leaving() or actor.is_spawning() or actor.possessed_by != null or (in_state != null and in_state.gone):
+				continue
+			if entry.whole_only and actor.state_triggers != null and not actor.state_triggers.in_first_state():
 				continue
 			if _room_at(Actor.place_of(actor)) != _room_at(from):
 				continue
@@ -2603,6 +2640,7 @@ func _clear_run() -> void:
 	boss_joins.clear()
 	boss_joins.forget()
 	world_scaling.clear()
+	chamber_doors.clear()
 	joins.clear()
 	if world_joins.joins() > 0:
 		world_joins.clear()
@@ -2736,6 +2774,7 @@ func _lay_biome(into: Node2D) -> bool:
 	pockets.begin(biome.map)
 	pockets.tell(biome.map, life, true)
 	world_scaling.begin(biome.map)
+	chamber_doors.begin(biome)
 	boss_joins.clear()
 	_place_last_gate()
 	if projectiles != null:
@@ -2775,7 +2814,7 @@ func _begin_gates(map: BiomeMap) -> void:
 ## chance (`_key_drops`), laid into the grid shut and told to the view; the gates passed begin with
 ## none (`Gates`).
 func _begin_locks(map: BiomeMap) -> void:
-	if not map.has_gates():
+	if not map.has_gates() and not map is ChamberMap:
 		_gate_by_rules(map)
 	var rules := PackedByteArray()
 	var elements: Array[StringName] = []
@@ -2886,7 +2925,7 @@ func _element_ids() -> Array[StringName]:
 func _on_map_teleport_requested(player: int, room: int) -> void:
 	if mode != MODE_RUN or state != State.RUNNING or biome.map == null or player < 0 or player >= PLAYER_SLOTS:
 		return
-	if room < 0 or room >= biome.map.rooms():
+	if room < 0 or room >= biome.map.rooms() or chamber_doors.is_on():
 		return
 	# The pick waits (`_teleports_waiting`, this tick's step on): the seat's view darkens first
 	# (`MoveFade`), then its room is laid round its spot at a tick's boundary (open-world OW10a), and
@@ -3300,7 +3339,11 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
-	teleports.tell(get_wizard, _driven_bodies(), biome, life)
+	if chamber_doors.is_on():
+		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
+		_step_chamber_doors(delta)
+	else:
+		teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if _count_portal():
 		_take_portal_home()
 		return true
@@ -3309,6 +3352,21 @@ func _step_biome(delta: float) -> bool:
 		TreeLater.lay(_lay_pieces)
 	_count_laying()
 	return false
+
+
+## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
+## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
+func _step_chamber_doors(delta: float) -> void:
+	var door: int = chamber_doors.step(delta, _wizards, life)
+	if door == ChamberDoors.NONE:
+		return
+	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
+	var seats: int = chamber_doors.seats_of(_wizards) | joins.held
+	if fades.gave_up(seats):
+		chamber_doors.vote_again()
+	elif fades.dark(seats) and _ready_to_move_all(spots):
+		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
+		_let_held_in(spots)
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a
@@ -3594,7 +3652,7 @@ func _clear_biome_room(room: int) -> void:
 	_follow_joins()
 	if world_joins.joins() == 0:
 		# A run of one biome ends at its boss's portal home, as always.
-		if gates.opens_home(room):
+		if gates.opens_home(room) and chamber_doors.may_end_in(room):
 			_open_portal_home(room)
 	elif world_joins.all_bosses_down(life) and world_joins.last_gate_room() != WorldJoins.NONE:
 		# A world's run ends through the last gate (open-world OW12): the start biome's boss room's
@@ -4081,6 +4139,7 @@ func _rebuild_biome() -> void:
 	world_joins.tell(biome, true)
 	pockets.forget()
 	pockets.tell(biome.map, life, true)
+	chamber_doors.rebuild(biome, life)
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)

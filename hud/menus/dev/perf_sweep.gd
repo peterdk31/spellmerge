@@ -59,7 +59,7 @@ func step(delta: float) -> bool:
 	if not _fresh and _spent >= SETTLE_SECONDS:
 		_fresh = true
 		_split.clear()
-	if _spent < _seconds(_at):
+	if _spent < _seconds(_at) or _split.held == 0:
 		return false
 	frame_ms.append(FrameSplit.mean(_split.sorted(&"frame")))
 	busy_ms.append(FrameSplit.at_share(_split.sorted(&"busy"), 0.5))

@@ -52,8 +52,9 @@ const SENT: String = "Sent: %s"
 const TOGGLE_VERB: String = "Switch"
 const SWITCHED: String = "%s: %s"
 const NOT_HERE: String = "Not available here"
-const MEASURING: String = "Measuring: half a minute, stand still"
-const COPIED: String = "Copied: paste it anywhere"
+const MEASURING: String = "Measuring: close this, stand still"
+const COPIED: String = "Copied: paste it (or press F7)"
+const NOT_YET: String = "Still measuring: copy in a moment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -438,11 +439,13 @@ func _switch_tool(row: Dictionary) -> void:
 		overlay.call(&"measure")
 		UiSounds.send(_events, UiSounds.CHOOSE)
 		_say(MEASURING, false)
+		_after_focus()
 		return
 	if StringName(row["id"]) == Rows.COPY_TOOL:
 		var copied: bool = bool(overlay.call(&"copy_report"))
 		UiSounds.send(_events, UiSounds.CHOOSE)
-		_say(COPIED if copied else MEASURING, false)
+		_say(COPIED if copied else NOT_YET, false)
+		_after_focus()
 		return
 	overlay.call(&"set_shown", not bool(overlay.get(&"shown")))
 	UiSounds.send(_events, UiSounds.CHOOSE)

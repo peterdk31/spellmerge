@@ -13,17 +13,37 @@ const HIDDEN_GPU: String = "WebKit WebGL"
 
 
 ## The machine's lines: MachineInfo's facts, then what this build runs on here and the settings that
-## change what a frame costs.
-static func machine_lines(tree: SceneTree, settings: SettingsFile) -> PackedStringArray:
+## change what a frame costs (`effects_row`: the row Auto draws now, -1 when it is not known).
+static func machine_lines(tree: SceneTree, settings: SettingsFile, effects_row: int = -1) -> PackedStringArray:
 	var out: PackedStringArray = MachineInfoScript.lines(tree)
 	if RenderingServer.get_video_adapter_name().contains(HIDDEN_GPU):
 		out.append("(this browser hides the GPU's name: chrome://gpu says it, and whether WebGL is \"Hardware accelerated\")")
 	var web: bool = OS.has_feature("web")
 	var saved: Variant = settings.get_setting(EffectsSetting.KEY, EffectsSetting.DEFAULT)
-	out.append("Threads %s, native module %s, simulation thread %s" % [_on(OS.has_feature("threads")), _on(Native.loaded()), _on(SimThreadSetting.at_start())])
-	out.append("Frame rate setting %s, effects %s, display %.0f Hz" % [
-		FrameCap.word_of(FrameCap.saved(settings, web)), EffectsSetting.word_of(int(saved) if saved is int else EffectsSetting.DEFAULT), DisplayServer.screen_get_refresh_rate()])
+	out.append("Threads %s, native module %s, simulation thread %s" % [_on(OS.has_feature("threads")), _on(Native.loaded()), _sim_thread(tree)])
+	out.append("Frame rate setting %s, effects %s, display %s" % [
+		FrameCap.word_of(FrameCap.saved(settings, web)), EffectsSetting.word_of(int(saved) if saved is int else EffectsSetting.DEFAULT, effects_row), _display_rate()])
 	return out
+
+
+## The parts the player switched off by hand (none: no line).
+static func parts_off_lines(view: DevView) -> PackedStringArray:
+	var words := PackedStringArray()
+	for id in view.parts_off():
+		words.append(view.part_label(id))
+	return PackedStringArray() if words.is_empty() else PackedStringArray(["SWITCHED OFF BY HAND: %s" % ", ".join(words)])
+
+
+## The simulation's thread as it runs (`Tick.threaded`), not as it was asked for: a thread that would
+## not start leaves the game on one.
+static func _sim_thread(tree: SceneTree) -> String:
+	var tick: Node = tree.root.get_node_or_null(^"Tick")
+	return _on(tick != null and bool(tick.get(&"threaded")))
+
+
+static func _display_rate() -> String:
+	var rate: float = DisplayServer.screen_get_refresh_rate()
+	return "%.0f Hz" % rate if rate > 1.0 else "rate not told"
 
 
 ## Where the frames `split` holds went: a line a part, how long the frames were, and the hitches.
@@ -35,7 +55,9 @@ static func split_lines(split: FrameSplit) -> PackedStringArray:
 	var words := PackedStringArray()
 	var counts: PackedInt32Array = split.spread()
 	for at in counts.size():
-		words.append("%s ms: %d" % ["to %.1f" % FrameSplit.SPREAD_MS[at] if at < FrameSplit.SPREAD_MS.size() else "longer", counts[at]])
+		words.append("%s: %d" % ["to %.1f ms" % FrameSplit.SPREAD_MS[at] if at < FrameSplit.SPREAD_MS.size() else "longer", counts[at]])
+	if MachineInfoScript.render_thread_separate():
+		out.append("(the renderer has a thread of its own here: its drawing is not timed, and waiting for it counts as scripts)")
 	out.append("Frames by length: %s; hitches %d" % [", ".join(words), split.hitches()])
 	return out
 

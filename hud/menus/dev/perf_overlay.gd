@@ -38,6 +38,7 @@ const COPY_KEY: Key = KEY_F7
 const FrameGraph := preload("res://hud/menus/dev/frame_graph.gd")
 const FrameSplit := preload("res://hud/menus/dev/frame_split.gd")
 const PerfSweep := preload("res://hud/menus/dev/perf_sweep.gd")
+const MachineInfoScript := preload("res://core/base/machine_info.gd")
 const PerfReport := preload("res://hud/menus/dev/perf_report.gd")
 const ALL_ON_KEY: Key = KEY_BACKSPACE
 ## The parts' keys in order, and the keypad's alike.
@@ -63,6 +64,8 @@ var shown: bool = false
 var readout: Dictionary = {}
 ## The settings the report reads (the game's own file; tests hand theirs).
 var settings: SettingsFile = null
+## The effects' row drawn now (`effects_row_changed`, told by `panels.gd`; -1 before it is).
+var effects_row: int = -1
 ## Where the text goes as it is copied (tests hand their own).
 var copy_to: Callable = DisplayServer.clipboard_set
 
@@ -93,8 +96,11 @@ var _numbers_text: String = ""
 ## Where the last frames' time went, and the measure under way or done (null: none yet).
 var _split: FrameSplit = FrameSplit.new()
 var _sweep: PerfSweep = null
+## Whether the renderer draws on a thread of its own (`MachineInfo`), read as the overlay is shown.
+var _render_apart: bool = false
 ## The report's split lines as the measure began to switch parts off (the picture as it is).
 var _whole_lines: PackedStringArray = PackedStringArray()
+var _measured_at: int = 0
 ## The report's line: what its keys do, or what was just done.
 var _report_note: String = ""
 
@@ -213,18 +219,23 @@ func report_text() -> String:
 	if settings == null:
 		settings = SettingsFile.new()
 	var lines := PackedStringArray(["SPELLMERGE PERFORMANCE REPORT"])
-	lines.append_array(PerfReport.machine_lines(get_tree(), settings))
+	lines.append_array(PerfReport.machine_lines(get_tree(), settings, effects_row))
 	var measured: bool = _sweep != null and _sweep.is_done()
-	lines.append_array(_whole_lines if measured else PerfReport.split_lines(_split))
+	lines.append_array(PerfReport.parts_off_lines(view))
+	lines.append_array(PerfReport.split_lines(_split))
 	lines.append(_numbers_text)
 	if measured:
+		lines.append("MEASURED %d s AGO, every part on" % ((Time.get_ticks_msec() - _measured_at) / 1000))
+		lines.append_array(_whole_lines)
 		lines.append_array(PerfReport.sweep_lines(_sweep, view))
 	return "\n".join(lines)
 
 
-## Copy the report (F7). False while a measure runs: there is nothing whole to copy yet.
+## Copy the report (F7). False when there is nothing whole to copy yet: while a measure runs, and until
+## the overlay (shown now if it was not) has read its first window.
 func copy_report() -> bool:
-	if is_measuring():
+	set_shown(true)
+	if is_measuring() or readout.is_empty():
 		return false
 	copy_to.call(report_text())
 	_report_note = "copied: paste it anywhere (F7 copies again)"
@@ -242,6 +253,7 @@ func _step_measure(delta: float) -> void:
 	if _sweep.off() != &"":
 		view.set_on(_sweep.off(), false)
 	if _sweep.is_done():
+		_measured_at = Time.get_ticks_msec()
 		_report_note = "measured: F7 copies the report as text"
 	_write()
 
@@ -252,6 +264,7 @@ func _feed_split(on: bool) -> void:
 		return
 	if on:
 		_split.clear()
+		_render_apart = MachineInfoScript.render_thread_separate()
 		get_tree().physics_frame.connect(_on_ticks_begin)
 		get_tree().process_frame.connect(_on_scripts_begin)
 		RenderingServer.frame_pre_draw.connect(_on_draw_begin)
@@ -273,10 +286,15 @@ func _on_scripts_begin() -> void:
 
 func _on_draw_begin() -> void:
 	_split.draw_begin(Time.get_ticks_usec())
+	if _render_apart:
+		# The renderer has a thread of its own (the desktop builds): the main thread's work ends as it
+		# hands the frame over, and `frame_post_draw` comes frames later.
+		_split.draw_end(Time.get_ticks_usec())
 
 
 func _on_draw_end() -> void:
-	_split.draw_end(Time.get_ticks_usec())
+	if not _render_apart:
+		_split.draw_end(Time.get_ticks_usec())
 
 
 func _apply_shown() -> void:
@@ -291,6 +309,7 @@ func _apply_shown() -> void:
 	if not shown:
 		view.stop_measures()
 	else:
+		readout = {}
 		view.start_measures(Time.get_ticks_usec)
 		_begin_window()
 		_numbers_text = "PERFORMANCE (F3)\nmeasuring..."

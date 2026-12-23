@@ -515,6 +515,8 @@ func _ready() -> void:
 		var overlay := PerfOverlayScript.new()
 		overlay.name = "PerfOverlay"
 		add_child(overlay)
+		if events != null:
+			ViewLater.hear(events.effects_row_changed, func(row: int) -> void: overlay.effects_row = row)
 		DevView.main().add_part(&"hud", "HUD panels", _show_panels)
 	_pause_menu.settings = settings
 	_pause_menu.bind(events, ui_focus, input)

@@ -134,7 +134,9 @@ func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
 	overlay.set_shown(true)
 	check(overlay.press(KEY_F6), "F6 measures")
 	var seen: Array[StringName] = []
+	check(not overlay.copy_report(), "nothing read yet, nothing to copy")
 	for i in 400:
+		_whole_frame(overlay, i)
 		overlay.call(&"_step_measure", 0.05)
 		for id in view.parts_off():
 			if not seen.has(id):
@@ -146,10 +148,30 @@ func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
 	check(not overlay.is_measuring(), "done")
 	check_equal(seen, view.parts(), "each part was off in turn")
 	check(view.parts_off().is_empty(), "every part on again")
+	overlay.read_window()
 	check(overlay.press(KEY_F7), "F7 copies")
 	check_equal(copied.size(), 1, "once")
 	for word: String in ["GPU: ", "Window: ", "Threads ", "native module ", "main thread busy", "waiting (GPU, display)", "Frames by length", "Light", "(everything on, again)"]:
 		check(copied[0].contains(word), "the report says %s" % word)
+
+
+func test_the_report_names_the_parts_switched_off_by_hand() -> void:
+	var view := _view()
+	var overlay := _overlay(view)
+	overlay.settings = SettingsFile.new("user://test_perf_report.cfg")
+	overlay.set_shown(true)
+	check(not overlay.report_text().contains("SWITCHED OFF"), "none off, no line")
+	overlay.press(KEY_2)
+	check(overlay.report_text().contains("SWITCHED OFF BY HAND: Motes"), "the part is named")
+	view.all_on()
+
+
+## A whole frame, the `at`-th, fed to the overlay's split.
+func _whole_frame(overlay: PerfOverlay, at: int) -> void:
+	var split: FrameSplit = overlay.get(&"_split")
+	split.scripts_begin(at * 50000)
+	split.draw_begin(at * 50000 + 1000)
+	split.draw_end(at * 50000 + 2000)
 
 
 func test_hiding_the_overlay_ends_a_measure() -> void:
@@ -158,6 +180,7 @@ func test_hiding_the_overlay_ends_a_measure() -> void:
 	overlay.measure()
 	check(overlay.shown, "measuring shows it")
 	for i in 120:
+		_whole_frame(overlay, i)
 		overlay.call(&"_step_measure", 0.05)
 	check(not view.parts_off().is_empty(), "a part is off")
 	overlay.set_shown(false)

@@ -119,6 +119,11 @@ const FACE_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 @export var planted: bool = false
 ## How it carries itself (see the class doc; null: stiff).
 @export var manner: StaffManner = null
+## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
+## would hardly show one).
+@export var steady: bool = false
+## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
+@export var gestures: Array[BodyGesture] = []
 
 var _idle_texture: Texture2D = null
 ## The body sprite as the scene made it (a snapshot's phase is shown from it again).
@@ -294,10 +299,25 @@ func step(delta: float) -> void:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
-		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt(), dir)
+		_body.hurting = is_hurt()
+		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
+		if not gestures.is_empty():
+			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		for part in _parts:
 			part.show_pose(_body)
+		if _face != null:
+			_face.dazed_told = _body.daze > 0.5
 	_hop(delta, dir)
+
+
+## The gesture of the staff that winds up (null: it has none).
+func _gesture_now() -> BodyGesture:
+	var staff: StaffBase = seen.staff
+	if staff != null:
+		for one: BodyGesture in gestures:
+			if one.cue == staff.wind_cue:
+				return one
+	return null
 
 
 ## The pose a layered body shows now (`BodyPose.Pose`; IDLE for a body of one sprite, which reads
@@ -326,6 +346,7 @@ func sync() -> void:
 		sprite.texture = _idle_texture
 	for part in _parts:
 		part.texture = _part_art.get(part, part.texture) as Texture2D
+		part.forget_phases()
 	_drop_phase_motes()
 	if _face != null:
 		_face.unstyle()
@@ -334,7 +355,7 @@ func sync() -> void:
 	for index in seen.phase + 1:
 		if index >= 0 and index < actor.data.phases.size() and actor.data.phases[index] != null:
 			var phase: EnemyPhase = actor.data.phases[index]
-			_show_phase(phase)
+			_show_phase(phase, true)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
 
@@ -558,7 +579,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
 
 
-func _show_phase(phase: EnemyPhase) -> void:
+func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
 	if look == null or sprite == null:
 		return
@@ -567,9 +588,7 @@ func _show_phase(phase: EnemyPhase) -> void:
 		if _pose == Pose.IDLE:
 			sprite.texture = _idle_texture
 	for part in _parts:
-		var art: Texture2D = look.parts.get(StringName(part.name)) as Texture2D
-		if art != null:
-			part.texture = art
+		part.take_phase(look, at_once)
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

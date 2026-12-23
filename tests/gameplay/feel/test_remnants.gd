@@ -300,8 +300,23 @@ func test_a_new_room_clears_what_is_leaving() -> void:
 	spirit.texture = _art(Vector2i(8, 8))
 	body.get_node("Sprite").add_child(spirit)
 	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	var going: PartLeaving = remnants.leaving()[0]
 	remnants.clear()
-	check(remnants.leaving().is_empty(), "nothing left behind")
+	check(remnants.leaving().is_empty() and going.is_queued_for_deletion(), "nothing left behind")
+
+
+## A run left while a body falls apart: what left it is the remnants' own from the first, so it goes with them.
+func test_what_is_leaving_is_freed_with_the_remnants() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	var spirit := Leaver.new()
+	spirit.texture = _art(Vector2i(8, 8))
+	body.get_node("Sprite").add_child(spirit)
+	remnants.leave(body.get_node("Sprite") as Sprite2D, Vector2(200.0, 88.0), 100.0)
+	var going: PartLeaving = remnants.leaving()[0]
+	check(going.get_parent() == remnants, "it is theirs before it has taken a step")
+	remnants.free()
+	check(not is_instance_valid(going), "and freed with them")
 
 
 func test_a_tinted_piece_comes_to_its_own_colours() -> void:

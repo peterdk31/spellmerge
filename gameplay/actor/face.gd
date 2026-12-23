@@ -106,6 +106,9 @@ var body_offset: Vector2 = Vector2.ZERO
 ## look that asked it this frame, just before this face steps (`CreatureLook`: an AI's); the step
 ## uses it once and forgets it. -1: not told, the step asks (performance, 2026-11-28).
 var winding_told: int = -1
+## Whether its body stands dazed, told by the body's look as it changes (`CreatureLook`): a face whose art
+## has a row for that (`FaceArt.dazed_row`) shows it, its brows worried.
+var dazed_told: bool = false
 
 var _eyes: Sprite2D = null
 var _brows: Sprite2D = null
@@ -387,14 +390,16 @@ func step(delta: float) -> void:
 			var y: int = 1 if aim.y > LOOK_LEAN else (-1 if aim.y < -LOOK_LEAN else 0)
 			column = (y + 1) * 3 + x + 1
 	# `_eye_row` and `_brow_row` written out too.
-	var eyes: Vector2i = Vector2i(column, clampi(art_row, 0, _eyes.vframes - 1) if _own_art else style)
+	var dazed: bool = dazed_told and _own_art and art.dazed_row >= 0
+	var row: int = art.dazed_row if dazed else art_row
+	var eyes: Vector2i = Vector2i(column, clampi(row, 0, _eyes.vframes - 1) if _own_art else style)
 	if eyes != _eyes_frame:
 		_eyes_frame = eyes
 		_eyes.frame_coords = eyes
 	var told: int = winding_told
 	winding_told = -1
 	var feeling: Mood = resting_mood
-	if down:
+	if down or dazed:
 		feeling = Mood.WORRIED
 	elif told == 1 if told >= 0 else seen.is_telegraphing():
 		feeling = Mood.FURIOUS
@@ -404,7 +409,7 @@ func step(delta: float) -> void:
 		feeling = Mood.RAISED
 	var brow_row: int = 0
 	if _own_art:
-		brow_row = clampi(art_row, 0, _brows.vframes - 1)
+		brow_row = clampi(row, 0, _brows.vframes - 1)
 	elif style == Style.STRAY_ONE:
 		brow_row = 1
 	var brows: Vector2i = Vector2i(feeling, brow_row)

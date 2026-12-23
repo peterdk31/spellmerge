@@ -73,6 +73,7 @@ var _root: Control = null
 var _shade: ColorRect = null
 var _label: Label = null
 var _graph: FrameGraph = null
+var _report_label: Label = null
 ## The physics steps run since the last drawn frame (each a tick of the simulation).
 var _steps: int = 0
 ## By steps a frame (0, 1, 2, 3 or more): the window's frames.
@@ -131,6 +132,17 @@ func _ready() -> void:
 	_graph = FrameGraph.new()
 	_graph.name = "FrameGraph"
 	_root.add_child(_graph)
+	_report_label = Label.new()
+	_report_label.name = "Report"
+	_report_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_report_label.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	_report_label.add_theme_constant_override(&"outline_size", OUTLINE)
+	_report_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	var back := StyleBoxFlat.new()
+	back.bg_color = SHADE
+	back.set_content_margin_all(2.0)
+	_report_label.add_theme_stylebox_override(&"normal", back)
+	_root.add_child(_report_label)
 	view.part_changed.connect(_on_part_changed)
 	_apply_shown()
 
@@ -238,7 +250,7 @@ func copy_report() -> bool:
 	if is_measuring() or readout.is_empty():
 		return false
 	copy_to.call(report_text())
-	_report_note = "copied: paste it anywhere (F7 copies again)"
+	_report_note = "Copied: paste it anywhere (F7 copies again)"
 	_write()
 	return true
 
@@ -254,7 +266,7 @@ func _step_measure(delta: float) -> void:
 		view.set_on(_sweep.off(), false)
 	if _sweep.is_done():
 		_measured_at = Time.get_ticks_msec()
-		_report_note = "measured: F7 copies the report as text"
+		_report_note = "Measured: F7 copies the report as text"
 	_write()
 
 
@@ -400,15 +412,17 @@ func _write() -> void:
 	for at in mini(parts.size(), KEY_WORDS.size()):
 		lines.append("%s  %s  %s" % [KEY_WORDS[at], "on " if view.is_on(parts[at]) else "OFF", view.part_label(parts[at])])
 	lines.append("Backspace  all on")
-	if is_measuring():
-		lines.append("measuring each part: %d s left, stand still" % ceili(_sweep.left()))
-	elif _report_note != "":
-		lines.append(_report_note)
-	else:
-		lines.append("F6  measure (half a minute)   F7  copy a report as text")
 	if _graph != null:
 		_graph.caption = "F4  %s  bodies drawn between ticks" % ("on " if DrawnPlaces.between else "OFF")
 	_label.text = "\n".join(lines)
+	_report_label.text = _report_words()
+
+
+## The report's line, under the graph: how long a measure still takes, what was just done, or its keys.
+func _report_words() -> String:
+	if is_measuring():
+		return "Measuring each part: %d s left, stand still" % ceili(_sweep.left())
+	return _report_note if _report_note != "" else "F6  measure (half a minute)   F7  copy a report as text"
 
 
 ## The shade behind the text, and the graph beside it (at its top: the text's lines fill the picture's
@@ -418,6 +432,7 @@ func _fit_shade() -> void:
 	_shade.size = _label.size + Vector2(4.0, 4.0)
 	if _graph != null:
 		_graph.position = _label.position + Vector2(_label.size.x + GRAPH_GAP, -2.0)
+		_report_label.position = _graph.position + Vector2(0.0, _graph.size.y + GRAPH_GAP)
 
 
 func _on_part_changed(_id: StringName, _on: bool) -> void:

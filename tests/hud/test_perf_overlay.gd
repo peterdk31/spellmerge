@@ -144,6 +144,7 @@ func test_f6_measures_each_part_and_f7_copies_the_report() -> void:
 		check(view.parts_off().size() <= 1, "one part off at a time")
 		if i == 100:
 			check(overlay.is_measuring(), "measuring still")
+			check((overlay.get_node("Root/Report") as Label).text.begins_with("Measuring"), "and it says so")
 			check(not overlay.copy_report(), "nothing to copy yet")
 	check(not overlay.is_measuring(), "done")
 	check_equal(seen, view.parts(), "each part was off in turn")

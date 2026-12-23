@@ -10,7 +10,8 @@ extends "res://tests/support/suite.gd"
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomData := preload("res://content/rooms/crypt/arena_04.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
-const Sarcophagus := preload("res://art/tilesets/crypt/sarcophagus@2x.svg")
+## The sarcophagi's drawings start so (docs/milestones/crypt-looks.md: three of each thing).
+const SARCOPHAGUS: String = "res://art/tilesets/crypt/sarcophagus"
 
 ## How far every spawn stands from the pit: a body's width and more.
 const SPAWN_CLEAR: float = 32.0
@@ -134,7 +135,7 @@ func test_its_four_sarcophagi_have_candles_beside_them() -> void:
 	var boxes: Array[Rect2] = []
 	for child in room_root.get_node("Walls").get_children():
 		var sprite: Sprite2D = child as Sprite2D
-		if sprite == null or sprite.texture != Sarcophagus:
+		if sprite == null or not sprite.texture.resource_path.begins_with(SARCOPHAGUS):
 			continue
 		var box: Rect2 = RoomScan.sprite_rect(sprite)
 		check(walls.has(box), "%s is a wall of its sprite's size: %s" % [child.name, box])

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_fountain/crypt_fountain_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
@@ -6,6 +6,10 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="4_zone"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/drain@2x.png" id="cl_drain"]
 
 [node name="CryptFountain" type="Node2D"]
 
@@ -13,7 +17,23 @@
 
 [node name="Decor" type="Node2D" parent="."]
 
-[node name="Candles1" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Look1" type="Sprite2D" parent="Decor"]
+z_index = -2
+texture_filter = 1
+position = Vector2(148, 212)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_drain")
+centered = false
+
+[node name="Look2" type="Sprite2D" parent="Decor"]
+z_index = -2
+texture_filter = 1
+position = Vector2(268, 212)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_drain")
+centered = false
+
+[node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_stand")]
 position = Vector2(104, 104)
 
 [node name="Core" parent="Decor/Candles1" index="1"]
@@ -35,7 +55,7 @@ frame = 2
 speed_scale = 0.9
 frame = 6
 
-[node name="Candles3" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_skull")]
 position = Vector2(104, 280)
 
 [node name="Core" parent="Decor/Candles3" index="1"]
@@ -46,7 +66,7 @@ frame = 7
 speed_scale = 1.25
 frame = 4
 
-[node name="Candles4" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stubs")]
 position = Vector2(344, 280)
 
 [node name="Core" parent="Decor/Candles4" index="1"]

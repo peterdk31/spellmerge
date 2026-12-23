@@ -167,18 +167,18 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "Broken stone on the floor: three knocked-off lumps and a few chips. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A few broken stones and chips. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "art/tilesets/crypt/skull@2x.svg",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "A skull lying on the floor. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A skull lying on the floor, its jaw on. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "content/wizard/base/wizard_idle@2x.svg",
@@ -914,27 +914,18 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "Three tallow candles on a pewter dish, burnt down to different heights: round and pale, wax run down their sides and pooled at their feet, a black wick in each cupped top. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
-    },
-    {
-      "path": "art/tilesets/crypt/candle_flame@2x.svg",
-      "origin": "ai",
-      "author": "Claude",
-      "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "One look of the three candles' flames: small tongues of fire over their wicks, gold at the foot, white at the heart, each flickering on its own. (32x32 units, 4 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside (none on a tile, which fills its cell and repeats with no seam, nor on a light, which is flat colours). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "Three tallow candles of three heights on a dish, wax run down them and pooled at their feet, a wick in each. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "art/tilesets/crypt/fallen_column@2x.svg",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "A broken column: its stump on its plinth, its top snapped off in jagged teeth, and two of its drums rolled away on the floor, dust and chips round them. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A broken fluted column: its stump on its base and two drums rolled away. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "art/tilesets/decor/beam@2x.png",
@@ -995,9 +986,9 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "A stone coffin: its heavy lid carved with a sleeper (a round head, a long robed body studded down its sides, a sword laid along it), a corner of the lid broken off, the panelled front of the chest under the lid's lip. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A stone sarcophagus with a sleeper in a pointed hat carved on its lid, staff in hands. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "art/tilesets/crypt/ossuary_wall@2x.png",
@@ -1013,9 +1004,9 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-      "prompt": "A heap of bones: a thigh bone laid across, a rib and a shin under it, a skull on top. (32x16 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a column or a ring: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone pores, worn stone, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-      "tier": "good"
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A low heap of bones. (32x16 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
       "path": "art/grounds/arena_02/arena_02_ground_floor.png",

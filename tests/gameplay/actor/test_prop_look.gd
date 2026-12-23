@@ -548,3 +548,41 @@ func test_the_problems_of_smooth_numbers() -> void:
 	look.layers[0].texture = layer.texture
 	look.fade = -1.0
 	check_equal(look.problems("x").size(), 1, "a fade below 0 is named")
+
+
+## docs/milestones/crypt-looks.md: a prop with other drawings shows one of them by where it stands, the
+## same one in every state, and two standing as the crypt's rooms stand them often differ.
+func test_a_prop_shows_one_of_its_drawings_by_where_it_stands() -> void:
+	var pillar: PropBase = load("res://content/props/crypt_pillar/crypt_pillar.tres") as PropBase
+	check_equal(pillar.look_problems(), PackedStringArray(), "its drawings are of one size")
+	var layer: PropLayer = pillar.look_of(&"intact").layers[0]
+	var shown: Dictionary[String, bool] = {}
+	for column in 4:
+		var body: Actor = _barrel(pillar, Vector2(144.0 + 128.0 * float(column), 200.0))
+		var own_drawing: bool = layer.drawing_at(body.global_position) == layer.texture
+		for state: StringName in [&"intact", &"cracked", &"split", &"rubble"]:
+			if state != &"intact":
+				_enter(body, state)
+				ViewLater.run()
+			check_equal(_body_art(body).contains("_rooted"), not own_drawing, "pillar %d, %s: the same drawing" % [column, state])
+		shown[_body_art(body)] = true
+	check_equal(shown.size(), 2, "both drawings in a row of four")
+	var alone := PropLayer.new()
+	alone.texture = layer.texture
+	check_equal(alone.drawing_at(Vector2(333.0, 77.0)), layer.texture, "a layer with no others shows its own")
+	alone.others = [load("res://content/props/crate/idle@2x.svg") as Texture2D]
+	check(not alone.problems("it").is_empty(), "another drawing of another size is a problem")
+
+
+## A pillar that is hit lets dust fall from its top (`PropStateLook.hit_cue`), its state unchanged.
+func test_a_hit_plays_the_looks_hit_cue() -> void:
+	var pillar: PropBase = load("res://content/props/crypt_pillar/crypt_pillar.tres") as PropBase
+	var body: Actor = _barrel(pillar)
+	body.damaged.emit(-1, 1.0, &"")
+	ViewLater.run()
+	check(_cues.has([body.id, &"pillar_dust"]), "dust falls: %s" % [_cues])
+	var barrel: Actor = _barrel(EXPLODING_BARREL, Vector2(400.0, 200.0))
+	_cues.clear()
+	barrel.damaged.emit(-1, 1.0, &"")
+	ViewLater.run()
+	check_equal(_cues, [], "a look with none plays none")

@@ -11,6 +11,8 @@ extends SceneTree
 ## nothing of a whole level's).
 
 const MEASURES_DIR: String = "user://run_measures"
+## A pocket world's depth in a record (run_measures.gd, POCKET).
+const POCKET: int = -2
 
 
 func _initialize() -> void:
@@ -45,8 +47,9 @@ static func table(records: Array[Dictionary]) -> PackedStringArray:
 		["Share of time in a fight, %", _median_of.bind(_fight_share, 100.0, 0)],
 	]
 	for level in levels:
-		measures.append(["Fights before level %d's boss fell" % (level + 1), _median_of.bind(_level_fights.bind(level), 1.0, 0)])
-		measures.append(["Fights level %d holds" % (level + 1), _median_of.bind(_level_figure.bind(level, "held"), 1.0, 0)])
+		measures.append(["Fights cleared in level %d" % (level + 1), _median_of.bind(_level_fights.bind(level, "fights"), 1.0, 0)])
+		measures.append(["Of them, before its boss", _median_of.bind(_level_fights.bind(level, "fights_before_boss"), 1.0, 0)])
+		measures.append(["Fight rooms on level %d's map" % (level + 1), _median_of.bind(_level_figure.bind(level, "held"), 1.0, 0)])
 		measures.append(["Minutes to level %d's boss" % (level + 1), _median_of.bind(_level_figure.bind(level, "boss_begun"), 1.0 / 60.0, 1)])
 	measures.append(["Minutes, a run won", _median_of.bind(_won_seconds, 1.0 / 60.0, 1)])
 	measures.append(["Downs a run", _median_of.bind(func(r: Dictionary) -> float: return float((r["down_depths"] as Array).size()), 1.0, 0)])
@@ -98,8 +101,8 @@ static func _won_seconds(run: Dictionary) -> float:
 	return float(run["seconds"]) if run["outcome"] == "won" else -1.0
 
 
-static func _level_fights(run: Dictionary, level: int) -> float:
-	return _level_figure(run, level, "fights") if _level_figure(run, level, "boss_down") >= 0.0 else -1.0
+static func _level_fights(run: Dictionary, level: int, key: String) -> float:
+	return _level_figure(run, level, key) if _level_figure(run, level, "boss_down") >= 0.0 else -1.0
 
 
 static func _level_figure(run: Dictionary, level: int, key: String) -> float:
@@ -138,5 +141,5 @@ static func _by_depth(counts: Dictionary[int, int]) -> String:
 	depths.sort()
 	var parts := PackedStringArray()
 	for depth: int in depths:
-		parts.append("%s: %d" % ["a pocket" if depth < 0 else str(depth), counts[depth]])
+		parts.append("%s: %d" % ["a pocket" if depth == POCKET else ("not joined" if depth < 0 else str(depth)), counts[depth]])
 	return ", ".join(parts)

@@ -97,10 +97,27 @@ func test_levels_and_downs() -> void:
 	_play()
 	var levels: Array = _measures.record(_tally(TallyScript.OUTCOME_DEFEAT), 2, "explore")["levels"]
 	check_equal(levels.size(), 2, "both levels")
-	check_equal(levels[0], {"biome": "first", "fights": 1, "held": 1, "boss_begun": 180.0, "boss_down": -1.0}, "the boss is no fight of the level, begun and not beaten")
+	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": 180.0, "boss_down": -1.0}, "the boss is no fight of the level, begun and not beaten")
 	check_equal(levels[1]["fights"], 0, "the second level was never reached")
 	check_equal(_measures.down_depths, PackedInt32Array([1, 2]), "on a bridge, as deep as the room before it")
 	check_equal(_measures.down_levels, PackedInt32Array([0, 0]), "both in the first level")
+
+
+func test_a_boss_beaten_and_the_next_level() -> void:
+	_begin()
+	_steps(60, [0, 0])
+	_events.room_fight_begun.emit(2, PackedInt32Array([0, 1]))
+	_steps(60, [2, 2])
+	_events.room_cleared.emit(&"arena", 2)
+	# A fight of the first level after its boss, then the second level's; a room with no fight is none.
+	for room: int in [1, 4]:
+		_events.room_fight_begun.emit(room, PackedInt32Array([0, 1]))
+		_steps(60, [room, room])
+		_events.room_cleared.emit(&"arena", room)
+	_events.room_cleared.emit(&"arena", 3)
+	var levels: Array = _measures.record(_tally(TallyScript.OUTCOME_NONE), 2, "explore")["levels"]
+	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 0, "held": 1, "boss_begun": 1.0, "boss_down": 2.0}, "the boss beaten, its level's fight after it")
+	check_equal(levels[1], {"biome": "second", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": -1.0, "boss_down": -1.0}, "the second level's own fight")
 
 
 func test_a_new_run_starts_from_nothing() -> void:
@@ -143,7 +160,7 @@ func test_the_table() -> void:
 	check(lines.has("| Seconds to the first new card or staff | 130 (130 to 130) |"), "the first new card")
 	check(lines.has("| Build changes a minute, a wizard | 0.50 (0.50 to 0.50) |"), "four changes in eight wizard minutes")
 	check(lines.has("| Share of time in a fight, % | 44 (44 to 44) |"), "the share")
-	check(lines.has("| Fights before level 1's boss fell | 5 (5 to 5), 1 of 2 |"), "only where the boss fell")
+	check(lines.has("| Fights cleared in level 1 | 5 (5 to 5), 1 of 2 |"), "only where the boss fell")
 	check(lines.has("| Minutes, a run won | 10.0 (10.0 to 10.0), 1 of 2 |"), "only a run won has a whole length")
 	check(lines.has("| Downs by depth (depth: downs) | 1: 2, 2: 2 |"), "the downs of both runs")
 	check(lines.has("| Runs lost, by the depth of the last down | 2: 1 |"), "the run lost")

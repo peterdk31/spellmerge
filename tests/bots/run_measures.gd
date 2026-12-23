@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## It hears the game's events and reads the run's map only as every kind of run has it (`BiomeMap`: a
 ## room's kind, its level, `biome_of`, its depth and its foes), so any run definition is measured the
-## same. The run's length, outcome and seed are the run's tally's (gameplay/run/run_tally.gd). It changes
-## nothing, and times are ticks: a slow machine measures the same as a fast one.
+## same. The run's outcome and seed are its tally's (gameplay/run/run_tally.gd). It changes nothing, and
+## times are the ticks it is told of (`step`; a stopped game, as a boss's intro, has none): a slow machine
+## measures the same as a fast one.
 ##
 ## - **A new card or staff:** picked up, bought or taken as a reward.
 ## - **A build change:** a card, staff, relic or sigil got that way, or a merge, by any seat.
@@ -15,7 +16,8 @@ extends RefCounted
 ## - **A fight:** a room whose fight begins (`room_fight_begun`), the boss's counted apart; a puzzle
 ##   room has none.
 ## - **Depth:** the map's (the fewest joins from the start room) where the wizard went down, a wizard
-##   on a bridge being as deep as the room it came from. -1 (and level -1): a pocket world.
+##   on a bridge being as deep as the room it came from. POCKET (and that level): a pocket world. -1: a room no
+##   join reaches yet.
 
 const TallyScript := preload("res://gameplay/run/run_tally.gd")
 
@@ -24,6 +26,8 @@ const BUILD_KINDS: Array[StringName] = [ItemKinds.CARD, ItemKinds.STAFF, ItemKin
 const NEW_KINDS: Array[StringName] = [ItemKinds.CARD, ItemKinds.STAFF]
 const MERGE: StringName = &"merge"
 const TICKS_A_SECOND: float = 60.0
+## The depth and level of a down in a pocket world.
+const POCKET: int = -2
 ## The room kind of a level's boss (content/room_kinds/boss.tres).
 const BOSS_KIND: StringName = &"boss"
 
@@ -40,8 +44,10 @@ var changes: Dictionary[StringName, int] = {}
 ## The wizards' ticks in all, and in a fight.
 var seat_ticks: int = 0
 var fight_ticks: int = 0
-## By level: the fights cleared, and the ticks its boss's fight began and was won (-1: not).
+## By level: the fights cleared, and the ticks its boss's fight began and was won (-1: not); `cleared_before`
+## counts the fights cleared before that boss's began.
 var cleared: PackedInt32Array = PackedInt32Array()
+var cleared_before: PackedInt32Array = PackedInt32Array()
 var boss_begun: PackedInt32Array = PackedInt32Array()
 var boss_down: PackedInt32Array = PackedInt32Array()
 ## The depth and the level of each down, in order.
@@ -93,6 +99,7 @@ func record(tally: TallyScript, players: int, bots: String) -> Dictionary:
 		levels.append({
 			"biome": String(_map.biome_ids[level]) if level < _map.biome_ids.size() else String(_map.biome),
 			"fights": cleared[level],
+			"fights_before_boss": cleared_before[level],
 			"held": _held(level),
 			"boss_begun": _seconds(boss_begun[level]),
 			"boss_down": _seconds(boss_down[level]),
@@ -140,6 +147,7 @@ func _on_map(map: RefCounted) -> void:
 	seat_ticks = 0
 	fight_ticks = 0
 	cleared.clear()
+	cleared_before.clear()
 	boss_begun.clear()
 	boss_down.clear()
 	down_depths.clear()
@@ -151,6 +159,8 @@ func _on_map(map: RefCounted) -> void:
 	var levels: int = _map.world_biomes()
 	cleared.resize(levels)
 	cleared.fill(0)
+	cleared_before.resize(levels)
+	cleared_before.fill(0)
 	boss_begun.resize(levels)
 	boss_begun.fill(-1)
 	boss_down.resize(levels)
@@ -173,6 +183,8 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		boss_down[level] = ticks
 	elif _map.pocket_of(room) < 0:
 		cleared[level] += 1
+		if boss_begun[level] < 0:
+			cleared_before[level] += 1
 
 
 func _on_item_picked_up(actor: int, kind: StringName, _id: StringName, _at: Vector2) -> void:
@@ -195,8 +207,8 @@ func _on_player_downed(player: int) -> void:
 		return
 	var room: int = _last_room.get(player, 0)
 	var in_pocket: bool = _map.pocket_of(room) >= 0
-	down_depths.append(-1 if in_pocket else _map.depths[room])
-	down_levels.append(-1 if in_pocket else _map.biome_of(room))
+	down_depths.append(POCKET if in_pocket else _map.depths[room])
+	down_levels.append(POCKET if in_pocket else _map.biome_of(room))
 
 
 func _on_run_ended(_victory: bool) -> void:
@@ -211,7 +223,8 @@ func _changed(kind: StringName) -> void:
 		first_new = ticks
 
 
-## The fights level `level` holds, its boss's and the pocket worlds' left out.
+## The rooms of level `level` with foes on the map, its boss's and the pocket worlds' left out: in a run
+## whose doors choose among rooms, more than a party can fight.
 func _held(level: int) -> int:
 	var held: int = 0
 	for room in _map.rooms():

@@ -465,7 +465,7 @@ func _play_run() -> void:
 			_say("back in the hub")
 			_ended = 1 if _boss_cleared else 0
 			break
-		if _measures != null:
+		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
 		_watch()
 		_listen()
@@ -531,7 +531,13 @@ func _rooms_of_wizards() -> PackedInt32Array:
 
 ## The run's measures (`--measure`): said as JSON, checked against the run's tally, and saved.
 func _say_measures() -> void:
+	if not _run_started:
+		fail("no run to measure: it never started")
+		return
 	var tally: TallyScript = root.get_node("Run").get("tally") as TallyScript
+	if _run_id != &"" and tally.run_id != _run_id:
+		fail("the run '%s' was asked for, but '%s' was played" % [_run_id, tally.run_id])
+		return
 	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "")
 	var record: Dictionary = _measures.record(tally, _players, bots)
 	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).

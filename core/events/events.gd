@@ -1050,7 +1050,7 @@ signal key_needed_shown(player: int, at: Vector2, needed: bool)
 signal teleport_rooms_shown(player: int, rooms: PackedInt32Array, at: PackedVector2Array)
 ## Sender: flow (the orchestrator's call on #1213, 2026-12-08). Why seat `player`'s wizard may not
 ## teleport from the map now (`why`: `MapTeleport.WHY_FIGHT` in a fight or sealed in, `WHY_DOWN` down or
-## leaving, `WHY_DRIVING` driving another body; `WHY_NONE` when nothing stops it, or with no room
+## leaving, `WHY_DRIVING` driving another body, `WHY_DOORS` in a chamber run; `WHY_NONE` when nothing stops it, or with no room
 ## cleared to go to, or out of a biome). Sent as it changes; `WHY_NONE` for every seat as the biome is
 ## left and after a restore. For the view only. Heard by hud (the large map's line).
 signal teleport_reason_shown(player: int, why: StringName)

@@ -1,7 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## A chamber run on the real autoloads (docs/milestones/chamber-runs.md, CH1a and CH1b), before it has
-## doors: Flow begins and lays it, only the party's room is laid, and only the next once a wizard is put
-## there by hand; the map is state that comes back through a snapshot; its foes drop no cards; and both
+## doors: Flow begins and lays it, only the party's room is laid, and only the next once it went there; the map is state that comes back through a snapshot; its foes drop no cards; and both
 ## levels' bosses down earn the world's unlock.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -69,6 +68,30 @@ func _start() -> bool:
 	return started
 
 
+## The party through its room's door to room `to`, as the vote takes it.
+func _go(to: int) -> void:
+	var doors: ChamberDoors = flow.chamber_doors
+	(flow.get_wizard(0) as Actor).set_place(doors.zone_of(_map().door_at(doors.room, _socket_to(to))).get_center())
+	for _at in 180:
+		if doors.room == to:
+			break
+		tick.run(DT)
+	check_equal(doors.room, to, "the party came to room %d" % to)
+	tick.run(DT)
+
+
+func _map() -> ChamberMap:
+	return flow.biome.map as ChamberMap
+
+
+## The socket of the party's room's door that leads to room `to`.
+func _socket_to(to: int) -> int:
+	for door: int in flow.chamber_doors.doors_here():
+		if _map().door_to(door) == to:
+			return _map().door_socket(door)
+	return ChamberMap.NONE
+
+
 ## The rooms laid now.
 func _laid() -> PackedInt32Array:
 	var out := PackedInt32Array()
@@ -77,20 +100,6 @@ func _laid() -> PackedInt32Array:
 		if laid[piece] != 0:
 			out.append(piece)
 	return out
-
-
-## The wizard put into room `room` as the game's own moves do it: only once the room is laid
-## (`Flow._ready_to_move`; before, its first foe would be stood on the nearest ground laid, a room off).
-func _put(room: int, ticks: int) -> void:
-	var at: Vector2 = ChamberMaps.arrival(flow.biome, registry, room)
-	for _at in PieceLaying.UNLAY_TICKS:
-		if flow.call(&"_ready_to_move", at):
-			break
-		tick.run(DT)
-	check(flow.biome.is_laid(room), "room %d is laid before the wizard comes" % room)
-	(flow.get_wizard(0) as Actor).set_local_place(at)
-	for _at in ticks:
-		tick.run(DT)
 
 
 func _hash() -> int:
@@ -110,12 +119,12 @@ func test_flow_lays_the_run_and_only_the_partys_room() -> void:
 	check_equal(_loot.size(), map.rooms(), "every room told")
 	check(_loot.values().all(func(scale: float) -> bool: return scale == 0.0), "each with no cards for its foes to drop")
 	check_equal(_laid(), PackedInt32Array([0]), "only the party's room is laid")
-	var to: int = map.leads_to(0)[0]
-	_put(to, 1)
-	check_equal(_laid(), PackedInt32Array([0, to]), "the room it is moved to is laid beside the one it left")
-	for _at in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS * 4 + 60:
+	for _at in PieceLaying.SPREAD_TICKS * 8:
 		tick.run(DT)
-	check_equal(_laid(), PackedInt32Array([to]), "and soon only that")
+	check_equal(_laid(), PackedInt32Array([0]), "and none beside it, however near they stand")
+	var to: int = map.leads_to(0)[0]
+	_go(to)
+	check_equal(_laid(), PackedInt32Array([to]), "moved on, only the room it came to")
 
 
 func test_an_elites_staffs_go_by_its_row_in_the_level() -> void:
@@ -134,7 +143,7 @@ func test_a_chamber_run_comes_back_through_a_snapshot() -> void:
 	if not _start():
 		return
 	var map := (run.get(&"map") as ChamberMap).copy() as ChamberMap
-	_put(map.leads_to(0)[0], 5)
+	_go(map.leads_to(0)[0])
 	var areas: Dictionary = tick.state_areas()
 	var snapshot := Snapshot.take(areas, root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken")
@@ -165,7 +174,9 @@ func test_the_hand_made_map_is_laid_and_played() -> void:
 	check(flow.start_biome(0, map, fights), "three rooms joined by doors alone are laid")
 	tick.run(DT)
 	check_equal(_laid(), PackedInt32Array([0]), "the start room")
-	_put(1, 3)
+	_go(1)
+	for _at in 60:
+		tick.run(DT)
 	check(flow.life.has(1, RoomLife.SEALED), "the fight begins as the party arrives, and seals")
 	check(not flow.life.has(2, RoomLife.SEALED), "the other room's does not")
 

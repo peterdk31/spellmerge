@@ -73,7 +73,7 @@
   "limit": 12
  },
  "gain": -2,
- "notes": "Old wood gives a little in the wind and settles: a few slow, dull catches, never quickening to anything.",
+ "notes": "Old wood gives a little in the wind and settles: a few slow, dull catches, never quickening to anything. 2 dB down, so its small catches keep under the peak limit.",
  "each": [
   {
    "notes": "a bough",

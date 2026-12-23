@@ -76,7 +76,7 @@
   "limit": 12
  },
  "gain": -2,
- "notes": "A lantern sways on its chain: a few links shift, the hook turns, and they settle as it swings back.",
+ "notes": "A lantern sways on its chain: a few links shift, the hook turns, and they settle as it swings back. 2 dB down, so its links keep under the peak limit.",
  "each": [
   {
    "notes": "one sway and back",

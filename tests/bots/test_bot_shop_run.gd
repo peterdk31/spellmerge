@@ -310,7 +310,7 @@ func test_a_hurt_bot_heals_at_a_campfire_and_at_a_fountain() -> void:
 		wizard.set_place(BiomeMaps.socket_point(root.get_node("Registry"), map, WEST, RoomSocket.Facing.EAST) - RoomSocket.way(RoomSocket.Facing.EAST) * 40.0)
 		wizard.health.health = wizard.health.max_health * 0.4
 		var rewards: Node = root.get_node("Rewards")
-		_run(func() -> bool: return _bot.shop.heals > 0)
+		_run(func() -> bool: return _bot.shop.heals > 0 and _bot.shop.errand == ShopScript.Kind.NONE)
 		check_equal(_bot.shop.heals, 1, "%s: the bot stood in the pool till it was done" % kind)
 		check_equal(wizard.health.health, wizard.health.max_health, "%s: whole again" % kind)
 		check(float(rewards.call(&"pool_left", WEST)) > 0.0, "%s: healing left in the pool" % kind)

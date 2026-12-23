@@ -105,7 +105,7 @@ var merges: int = 0
 var sales: int = 0
 var altar_rerolls: int = 0
 var gathers: int = 0
-## The pools it stood in until it was whole or the pool dry.
+## The times it stood in a pool to heal.
 var heals: int = 0
 
 var _seat: int = 0
@@ -317,7 +317,6 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 		_drop_errand()
 	if errand == Kind.HEAL and (float(_pool_left.get(target, 0.0)) <= 0.0 or wizard.health.health >= wizard.health.max_health):
 		# Whole, or the pool ran dry.
-		heals += 1
 		_drop_errand()
 	if errand != Kind.NONE:
 		_walked += delta
@@ -757,6 +756,9 @@ func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 			if _pool_areas[target].grow(-POOL_INSIDE).has_point(wizard.global_position):
 				# In it: it stands there while it draws (`step` ends the errand).
 				_walked = 0.0
+				if _there == 0:
+					_there = 1
+					heals += 1
 				return wizard.global_position
 		Kind.TAKE:
 			if items != null and int(items.call(&"near_of", _seat)) == target:

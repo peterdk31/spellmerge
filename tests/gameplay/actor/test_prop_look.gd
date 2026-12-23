@@ -561,6 +561,14 @@ func test_only_a_prop_that_talks_hears_the_speech_box() -> void:
 	check(not talker.talks(), "a barrel does not talk")
 	talker.look_of(&"idle").talk_cue = &"test_mumble"
 	check(talker.talks(), "with a cue a line, it does")
+	var strip := EXPLODING_BARREL.duplicate(true) as PropBase
+	strip.look_of(&"idle").talk = PropLayer.new()
+	check(strip.talks(), "with talking frames too")
+	var way := EXPLODING_BARREL.duplicate(true) as PropBase
+	var passage := PropStateLook.new()
+	passage.talk_cue = &"test_mumble"
+	way.look_of(&"idle").passages = [passage] as Array[Resource]
+	check(way.talks(), "or in a way into a look")
 	var body: Actor = _barrel(talker, Vector2(320, 200))
 	check_equal(_world.bus.speech_changed.get_connections().size(), before + 1, "it hears the box")
 	_world.bus.speech_changed.emit(body.id, "Hm?")

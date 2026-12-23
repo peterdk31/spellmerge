@@ -100,12 +100,13 @@ class PropArtTest(unittest.TestCase):
 
     def test_the_dust_heaps_puff_starts_on_the_heap_and_ends_clear(self) -> None:
         first = sr.draw(prop_art.heap_puff(0), prop_art.PUFF_W, prop_art.PUFF_H).pixels
-        heap = sr.draw(prop_art.heap_heap(), 24, 16).pixels
-        # The heap's shape, 4 units in and 7 down in the puff's frame (its 24 wide look on the scattered
+        heap = sr.draw(prop_art.heap_heap(), prop_art.HEAP_W, prop_art.HEAP_H).pixels
+        across, down = (prop_art.PUFF_W - prop_art.HEAP_W) // 2, prop_art.PUFF_H - prop_art.HEAP_H - 1
+        # The heap's shape in the puff's frame (its look a unit higher than the scattered
         # one's feet); its grit's speckle is drawn where it lies, so only the shape is the same.
         for y, row in enumerate(heap):
             for x, c in enumerate(row):
-                self.assertEqual(first[y + 7 * sr.DETAIL][x + 4 * sr.DETAIL] is None, c is None, f"({x}, {y})")
+                self.assertEqual(first[y + down * sr.DETAIL][x + across * sr.DETAIL] is None, c is None, f"({x}, {y})")
         last = sr.draw(prop_art.heap_puff(prop_art.PUFF_FRAMES - 1), prop_art.PUFF_W, prop_art.PUFF_H).pixels
         self.assertTrue(all(c is None for row in last for c in row), "its last frame clear")
 

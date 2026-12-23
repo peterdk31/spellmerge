@@ -13,6 +13,13 @@ extends Node2D
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
+## What it stirs as it comes down (`stirred_at`): how far that is felt (px), how long one hop lasts (s) and how
+## far it tips a thing meanwhile (radians).
+const FELT: float = 130.0
+const HOP: float = 0.3
+const TIPS: float = 0.07
+const QUIET: float = 1e3
+
 ## Half how wide it sweeps (world px): no wider than its moves strike (`Spells.carrier_pass`).
 @export var half_width: float = 30.0
 ## How far before its feet, along its way, the dust is rolled up (px).
@@ -29,6 +36,10 @@ const VIEW_ONLY: bool = true
 var heat: float = 0.0
 ## How often it came down on the floor so far.
 var slams: int = 0
+## Through a phase change it pounds the floor: every loose thing in the room feels it, near or far.
+var pounding: bool = false
+## Seconds of the look's clock since it came down last.
+var since: float = QUIET
 
 ## The ones in play, in the order they came.
 static var sweeping: Array[BodySweep] = []
@@ -44,6 +55,29 @@ func _exit_tree() -> void:
 
 func came_down() -> void:
 	slams += 1
+	since = 0.0
+
+
+## What a loose thing at `at` feels of the ones in play: how high it hops (0 to 1) and how far it tips
+## (radians).
+static func stirred_at(at: Vector2) -> Vector2:
+	var most := Vector2.ZERO
+	for one in sweeping:
+		if one.since >= HOP:
+			continue
+		var felt: float = 1.0 if one.pounding else 1.0 - smoothstep(FELT * 0.4, FELT, one.global_position.distance_to(at))
+		var high: float = felt * sin(one.since / HOP * PI)
+		if high > most.x:
+			most = Vector2(high, felt * TIPS * sin(one.since / HOP * TAU) * (1.0 if fposmod(at.x * 0.37 + at.y * 0.61, 2.0) < 1.0 else -1.0))
+	return most
+
+
+## How far the one that burns the most does (0 to 1; 0 with none).
+static func hottest() -> float:
+	var most: float = 0.0
+	for one in sweeping:
+		most = maxf(most, one.heat)
+	return most
 
 
 func dust() -> StringName:

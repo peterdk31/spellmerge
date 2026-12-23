@@ -66,6 +66,7 @@ The owner, 2026-12-23: "The old broom should get new VFX / animations to look mu
 - **The face** is sour at rest, sets itself for an attack, goes round-eyed and loose when he staggers, and is lit when he burns.
 - **Each attack has its own wind-up**: he rears back for a Sweep and farther, quivering, for the Big Sweep; swings up for a flick; rocks for a Brushstroke; stretches tall for Round the edges; shakes himself for Dust everywhere; and turns through a Swat.
 - **Dust is his element**: it rolls before the bristles, puffs as he comes down, and a brushstroke lies where he swept, never wider than the lane.
+- **The dust heaps matter, and look it**: high pale mounds with bristles and a bone sticking out, as wide as they are touched. They hop when he comes down near them, all of them as he pounds the floor before they wake, and embers glow in them once he burns.
 - **Spring cleaning**: the fire takes his bristles strand by strand and lights the hall, his strokes are scorched with cooling embers, and a dust heap he sweeps through goes up in a flash of embers and soot.
 - **His end**: the binding lets go, the straw is thrown up and drifts down glowing, and the handle stands a moment, creaks and topples.
 

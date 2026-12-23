@@ -201,6 +201,9 @@ func _swing(body: BodyPose, velocity: Vector2, delta: float) -> void:
 		_press_speed += ((down - _press) * PRESS.x - _press_speed * PRESS.y) * dt
 		_press += _press_speed * dt
 		left -= dt
+	if sweep != null:
+		sweep.since += delta
+		sweep.pounding = body.pose == BodyPose.Pose.TRANSITION
 	if _press > DOWN and not _is_down:
 		_is_down = true
 		if sweep != null:

@@ -1931,7 +1931,7 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 
 ## The party left room `room` of a chamber run for good (`chamber_left`, Flow's; docs/milestones/chamber-
 ## runs.md, CH1e): every offer still lying there waits on its seat's corner panel instead (rule 4), and a
-## clear there not yet rolled will.
+## clear there not yet rolled will. An island's chest nobody could reach on foot (`across`) is lost.
 func _on_chamber_left(room: int) -> void:
 	var due: int = _due_rooms.find(room)
 	if due >= 0:
@@ -2015,9 +2015,14 @@ func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots
 
 ## The bridge to room `room`'s island rose (`isle_bridged`, Flow's): its chests are ordinary ones now.
 func _on_isle_bridged(room: int) -> void:
+	var changed: int = 0
 	for offer: RewardOffer in _offers:
-		if offer.room == room:
+		if offer.room == room and offer.across:
 			offer.across = false
+			changed |= 1 << offer.seat
+	for seat in SEATS:
+		if changed & (1 << seat) != 0:
+			_say_waiting(seat)
 
 
 ## Whether `offer`'s seat may open it from where the body it drives stands (`IsleGifts.may_open`).
@@ -2124,7 +2129,7 @@ func _offer_view(offer: RewardOffer) -> Dictionary:
 	var choices: Array[Dictionary] = []
 	for choice in offer.size():
 		choices.append(_choice_view(offer, choice))
-	return {"offer": offer.number, "here": offer.here, "lying": offer.lying, "choices": choices}
+	return {"offer": offer.number, "here": offer.here, "lying": offer.lying, "across": offer.across, "choices": choices}
 
 
 ## The plain view of choice `choice` of `offer`: its kind, id, count, name and icon (a rolled staff's

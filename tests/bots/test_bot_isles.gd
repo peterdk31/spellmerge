@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## fighter bot walks to both, fights and clears them. Nobody falls into a gap, bot or foe, no foe stands
 ## on an island, and the island's chest, which the bot cannot reach, does not hold it up.
 const BotScript := preload("res://bench/bots/bot.gd")
+const BotShopScript := preload("res://bench/bots/bot_shop.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
@@ -12,6 +13,8 @@ const IMP: StringName = &"ember_imp"
 const MITE: StringName = &"crypt_mite"
 ## How long both fights may take (ticks).
 const TICKS: int = 5400
+## How long it goes on after the clears, the islands open (ticks).
+const AFTER: int = 900
 
 var _bot: BotScript
 var _flow: Node
@@ -47,7 +50,15 @@ func _on_fell(actor: int) -> void:
 	_fell.append(actor)
 
 
-func test_a_bot_clears_two_rooms_with_islands_and_nobody_falls() -> void:
+func test_a_bot_clears_two_rooms_with_chests_across_and_nobody_falls() -> void:
+	_play(&"chest")
+
+
+func test_a_bot_with_coins_leaves_the_shop_across_alone() -> void:
+	_play(&"shop")
+
+
+func _play(kind: StringName) -> void:
 	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0], [&"arena_08", BiomeMaps.MIDDLE, &"arena_07"] as Array[StringName])
 	_bot = BotScript.new()
 	check(_bot.join(0, BotScript.Mode.FIGHTER, _input, _flow), "the bot takes seat 0")
@@ -56,8 +67,12 @@ func test_a_bot_clears_two_rooms_with_islands_and_nobody_falls() -> void:
 	_tick.sim.run_seed = 7
 	var wizard := _flow.get_wizard(0) as Actor
 	wizard.health.hold(true)
+	wizard.inventory.add(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 500))
+	var bought: Array[int] = []
+	var hear := func(_seat: int, item: int) -> void: bought.append(item)
+	_events.shelf_buy_requested.connect(hear)
 	var isles: Isles = _flow.isles
-	isles.kinds.fill(&"chest")
+	isles.kinds.fill(kind)
 	var life: RoomLife = _flow.life
 	var ticks: int = 0
 	var on_isle: int = 0
@@ -69,5 +84,11 @@ func test_a_bot_clears_two_rooms_with_islands_and_nobody_falls() -> void:
 				if is_instance_valid(foe) and isles.stages[isle] == Isles.Stage.WARDED and isles.area_of(isle).has_point((foe as Actor).local_place()):
 					on_isle += 1
 	check(life.has(1, RoomLife.CLEARED) and life.has(2, RoomLife.CLEARED), "both rooms cleared in %d ticks" % ticks)
-	check_equal(_fell, [] as Array[int], "nobody fell")
 	check_equal(on_isle, 0, "no foe ever stood on an island")
+	# On with the islands open: it goes for nothing on them, and does not stand at a lip.
+	for _i in AFTER:
+		_tick.run(DT)
+		check(_bot.shop.errand == BotShopScript.Kind.NONE or not isles.area_of(isles.isle_of(1)).has_point(_bot.shop.point) and not isles.area_of(isles.isle_of(2)).has_point(_bot.shop.point), "no errand on an island")
+	_events.shelf_buy_requested.disconnect(hear)
+	check_equal(bought, [] as Array[int], "nothing bought from across")
+	check_equal(_fell, [] as Array[int], "nobody fell")

@@ -35,6 +35,8 @@ const PLATE_RADIUS: float = 9.0
 ## A bridge's glyphs' step along it, its seams', and its under side's depth (world pixels).
 const GLYPH_STEP: float = 12.0
 const SEAM: float = 16.0
+## How far behind the rising bridge's front a glyph still glows from its passing.
+const FLASH: float = 48.0
 const UNDER: float = 4.0
 const PEDESTAL: Vector2 = Vector2(18.0, 9.0)
 ## The keeper's line: seconds shown, faded in and out, its words' size and how far over its feet.
@@ -179,10 +181,10 @@ func _draw_ward(look: Look) -> void:
 	for at in WARD_RUNES:
 		var turn: float = TAU * float(at) / float(WARD_RUNES)
 		var place: Vector2 = look.middle + Vector2(cos(turn), sin(turn)) * radii
-		if not look.area.has_point(place):
+		if not look.area.grow(-6.0).has_point(place):
 			continue
-		var light: Color = _void[2].lerp(Palette.WHITE_HOT, maxf(flare, 0.35 * _breath(turn * 2.0)))
-		_draw_glyph(place, at, Color(light, left * (0.7 + 0.3 * _breath(turn * 2.0))))
+		var light: Color = _void[2].lerp(Palette.WHITE_HOT, maxf(flare, 0.25 + 0.35 * _breath(turn * 2.0)))
+		_draw_glyph(place, at, Color(light, left * (0.7 + 0.3 * _breath(turn * 2.0))), 2.0)
 	draw_set_transform(look.middle, 0.0, Vector2(1.0, radii.y / radii.x))
 	draw_arc(Vector2.ZERO, radii.x - 7.0, 0.0, TAU, 48, Color(_void[2], left * 0.5), 1.0, false)
 	draw_set_transform(Vector2.ZERO)
@@ -204,7 +206,9 @@ func _draw_bridge(look: Look) -> void:
 	var along: Vector2 = Vector2(1.0, 0.0) if flat else Vector2(0.0, 1.0)
 	var length: float = look.bridge.size.dot(along)
 	var out: float = signf((look.bridge.get_center() - look.plate).dot(along))
-	var reach: float = length * smoothstep(0.0, 1.0, look.risen)
+	# The light's front runs on past the end, so the last glyph's flash fades too; the slab ends there.
+	var front: float = (length + FLASH) * smoothstep(0.0, 1.0, look.risen)
+	var reach: float = minf(front, length)
 	if reach > 0.0:
 		var slab: Rect2 = look.bridge
 		if flat:
@@ -232,9 +236,12 @@ func _draw_bridge(look: Look) -> void:
 	while gone < length:
 		var place: Vector2 = look.bridge.get_center() + along * out * (gone - length * 0.5)
 		var light: Color = Color(_void[2], look.opened * (0.35 + 0.35 * _breath(float(glyph))))
-		if gone <= reach:
-			var fresh: float = 1.0 - clampf((reach - gone) / (GLYPH_STEP * 3.0), 0.0, 1.0) if look.risen < 1.0 else 0.0
-			light = _mana[1].lerp(_mana[2], _breath(float(glyph) * 0.7)).lerp(Palette.WHITE_HOT, fresh)
+		if gone < front:
+			# Up to white over a step of the front, and down to its own light over the rest of FLASH.
+			var past: float = front - gone
+			var lit: Color = _mana[1].lerp(_mana[2], _breath(float(glyph) * 0.7))
+			var white: float = 1.0 - clampf((past - GLYPH_STEP) / (FLASH - GLYPH_STEP), 0.0, 1.0)
+			light = light.lerp(lit.lerp(Palette.WHITE_HOT, white), minf(past / GLYPH_STEP, 1.0))
 		_draw_glyph(place, glyph, light)
 		glyph += 1
 		gone += GLYPH_STEP
@@ -266,9 +273,10 @@ func _draw_kept(look: Look) -> void:
 		FolkSpeech.draw(self, look.kind.line, Vector2(look.area.get_center().x, feet.y - LINE_OVER), fade, FONT_SIZE)
 
 
-func _draw_glyph(at: Vector2, which: int, colour: Color) -> void:
+## Glyph `which` with its middle at `at`, each of its pixels `pixel` world pixels wide.
+func _draw_glyph(at: Vector2, which: int, colour: Color, pixel: float = 1.0) -> void:
 	var bits: int = GLYPHS[posmod(which, GLYPHS.size())]
-	var corner: Vector2 = at.round() - Vector2(2.0, 2.0)
+	var corner: Vector2 = at.round() - Vector2(2.0, 2.0) * pixel
 	for cell in 25:
 		if (bits >> (24 - cell)) & 1 == 1:
-			draw_rect(Rect2(corner + Vector2(cell % 5, cell / 5), Vector2.ONE), colour)
+			draw_rect(Rect2(corner + Vector2(cell % 5, cell / 5) * pixel, Vector2.ONE * pixel), colour)

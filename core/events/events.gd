@@ -999,7 +999,7 @@ signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName
 signal chamber_vote_shown(door: int, share: float, held: bool)
 ## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1e): the party leaves room `room` for
 ## good, through a door, and nothing comes back to it. Once a room left, before its wizards are moved.
-## Heard by rewards (an offer still lying there waits for its player instead).
+## Heard by rewards (an offer still lying there waits for its player instead; an island's chest never bridged to is lost).
 signal chamber_left(room: int)
 ## Sender: flow (docs/milestones/across-the-void.md, `Isles`). Island `isle` of room `room` (one across a
 ## gap no walk crosses) as it stands: `kind` what it holds (`IsleKind`), `stage` (`Isles.Stage`: WARDED till

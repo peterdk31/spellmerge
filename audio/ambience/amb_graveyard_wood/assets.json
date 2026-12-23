@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_graveyard_wood/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_graveyard_wood/amb_graveyard_wood.sound.json",
+			"recipe_hash": "sha256:182697581276362a249a70246be9811548342eb1a8dd6445dbcdd7a1e5543b41",
+			"audio_hash": "sha256:5dd67528c1ebb98d332616a0f3dd9c81741090b49b713100346c58bd25d04723",
+			"loudness": -23.0,
+			"peak": -8.0
+		},
+		{
+			"path": "audio/ambience/amb_graveyard_wood/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_graveyard_wood/amb_graveyard_wood.sound.json",
+			"recipe_hash": "sha256:182697581276362a249a70246be9811548342eb1a8dd6445dbcdd7a1e5543b41",
+			"audio_hash": "sha256:8cd84dc5af6e1345616627d3cbde9bcca260b5932e045532691e06715f402770",
+			"loudness": -23.0,
+			"peak": -7.5
+		},
+		{
+			"path": "audio/ambience/amb_graveyard_wood/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_graveyard_wood/amb_graveyard_wood.sound.json",
+			"recipe_hash": "sha256:182697581276362a249a70246be9811548342eb1a8dd6445dbcdd7a1e5543b41",
+			"audio_hash": "sha256:0eb65c031a60bcab5c60f69fca894c4d57556b12a25cf4f270b11dc863db5e04",
+			"loudness": -23.0,
+			"peak": -7.5
+		}
+	]
+}

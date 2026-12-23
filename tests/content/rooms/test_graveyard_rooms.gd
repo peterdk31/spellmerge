@@ -71,6 +71,22 @@ func test_its_rooms_share_one_light_mist_and_sound() -> void:
 		check(room.hosts(&"boss") == (room.music == null), "%s: the rooms' music, the hall's is its boss's" % room.id)
 
 
+## The graveyard's air (docs/milestones/graveyard.md, "Sound"): a far bell, wood and a chain over the wind, each
+## with its file; all of them quiet, and the bell rare.
+func test_the_graveyards_air_has_its_own_sounds() -> void:
+	var heard: Dictionary[StringName, AmbienceAccent] = {}
+	var ambience: Ambience = _rooms()[0].ambience
+	for accent: AmbienceAccent in ambience.accents:
+		for id: StringName in accent.sounds:
+			heard[id] = accent
+			check(_registry.get_sound(id) != null, "%s has its file" % id)
+	for id: StringName in [&"amb_graveyard_bell", &"amb_graveyard_wood", &"amb_graveyard_chain"]:
+		var accent: AmbienceAccent = heard.get(id)
+		check(accent != null and ambience.volume + accent.volume + accent.volume_spread <= -6.0, "%s is heard, and quiet" % id)
+	var bell: AmbienceAccent = heard.get(&"amb_graveyard_bell")
+	check(bell != null and bell.gap_min >= 45.0, "the bell is rare")
+
+
 ## An open grave is flat decor and nobody falls in anywhere (the plan: a hole in a bullet hell's
 ## floor would be a second thing to watch).
 func test_nobody_falls_in_the_graveyard() -> void:

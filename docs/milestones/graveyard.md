@@ -111,7 +111,9 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
     - **The Waking** (2): `staff_graveyard_waking` over it: basses, near strings, the choir, harp and drums. Together they are the piece the owner approved.
     - **Last Rites** (3): `staff_graveyard_rites` over both: a bigger choir, which sings the tune where the piece has the piano alone, so the finale is never quiet, and a slow drum.
     - **The ghost forms** (4): `staff_graveyard_ghost` by itself: the same piano, and one far voice, the Mourner's.
-- **Ambience:** a low wind, its gusts and a far rumble play today, borrowed from the hub and the crypt. Still to be made: a far bell heard now and then, wood creaking, the lantern's chain. No birds.
+- **Ambience** (done; `content/rooms/graveyard/graveyard_ambience.tres`, one for every room and the boss's hall): a low wind with its gusts and a far rumble (the hub's and the crypt's), and now and then, quietly, sounds of its own (`audio/ambience/amb_graveyard_*`). No birds.
+  - **A far bell** (`_bell`, every 50 to 120 s): one stroke over the hill, no clapper to be heard, only its note coming and going. The Last Mourner's bells are struck near and hard, and are some 10 LU louder (20 dB at the strike), so it is never taken for a warning or for the burial's.
+  - **Wood creaking** (`_wood`) and **a lantern's chain** (`_chain`): one of the two every 14 to 40 s, the wood twice as often.
 
 ## Part 2: the boss
 
@@ -390,7 +392,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 (done) | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** (done) | The second ghost form at 30% and Last Rites, its three patterns; attacks a circle of adds plays for the body it circles, adds of several kinds from the props they wake from, and cues for the fight's moments | GY7, GY10 to GY13, the two relics |
-| **GY15** (done, but for the last of the ambience: "Sound" above) | Sound (the entrance's, the intro's, the fight's, the finale's), canon in docs/STORY.md | GY14 |
+| **GY15** (done) | Sound (the entrance's, the intro's, the fight's, the finale's, its music, the ambience), canon in docs/STORY.md | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own | GY8 |
 

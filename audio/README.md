@@ -87,7 +87,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 ## Example to copy
 
 - A one-shot: `sfx/enemy_death/` for a blow (its recipe; the bake made the rest), `content/spells/elements/frost/sounds/frost_hint/` for an element's voice, `frost_hum/` beside it for a loop, `content/spells/carriers/bolt/sounds/` for a cast and a hit from one source each.
-- Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`.
+- Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`; the graveyard's are `amb_graveyard_*`.
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
 - **Patches:** `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.

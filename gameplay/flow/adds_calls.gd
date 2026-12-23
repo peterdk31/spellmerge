@@ -1,8 +1,9 @@
 class_name AddsCalls
 extends RefCounted
-## The calls whose adds come one after another (`EnemyAdds.gap`), each as a row: whose call it is, its
-## entry, how many of its adds have stood and how many come in all, where its ring turned, and the
-## seconds to the next. The first add of a call stands at once (Flow), the rest from here. A call waits
+## The calls whose adds come one after another (`EnemyAdds.gap`) or later (`EnemyAdds.wait`), each as a
+## row: whose call it is, its entry, how many of its adds have stood and how many come in all, where its
+## ring turned, and the seconds to the next. The first add of a call that does not wait stands at once
+## (Flow), the rest from here. A call stands still
 ## while its caller is possessed (whoever drives it calls nobody), and ends with the caller's death or
 ## its phase. Flow's state (it holds one).
 
@@ -19,8 +20,8 @@ var turns: PackedInt32Array = PackedInt32Array()
 var left: PackedFloat64Array = PackedFloat64Array()
 
 
-## A call of `caller`'s `entry` (its entry `key`): its add `first` of `total` comes a gap from now, on a
-## ring turned by `turn` (`RoomAdds.ring`).
+## A call of `caller`'s `entry` (its entry `key`): its add `first` of `total` comes a gap from now (the
+## first of all: its wait), on a ring turned by `turn` (`RoomAdds.ring`).
 func add(caller: Node, entry: EnemyAdds, key: int, first: int, total: int, turn: int) -> void:
 	if first >= total:
 		return
@@ -30,7 +31,7 @@ func add(caller: Node, entry: EnemyAdds, key: int, first: int, total: int, turn:
 	next.append(first)
 	totals.append(total)
 	turns.append(turn)
-	left.append(entry.gap)
+	left.append(entry.gap if first > 0 else entry.wait)
 
 
 ## How many adds of `caller`'s entry `key` are still to come.

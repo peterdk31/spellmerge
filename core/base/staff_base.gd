@@ -54,6 +54,14 @@ extends Resource
 ## does, the next back, and so on. For an enemy's staff, whose telegraph shows which way
 ## (`gameplay/feel/lanes.gd`); off, every cast turns as the card does.
 @export var orbit_turns_back: bool = false
+## How far each cast's ring (Nova) stands turned on from the last one's, as a share of the gap between two
+## of its ways. The default never lines two casts up; a small step makes rings in quick succession the
+## arms of a turning wheel, and one below 0 turns it the other way.
+@export var ring_turn: float = SpellLimits.RING_STEP
+## Held on, it pours: only a new press winds the staff up (`wind_up`), and the casts that follow on from it
+## leave as the staff is ready again, so an enemy's stream is warned of once, before it starts. Its cards'
+## own wind-up stays.
+@export var pours: bool = false
 ## What every spell cast from it deals, as a factor (the owner, 2026-12-07: "a per staff base
 ## damage"): applied as the staff is compiled, beside each card's own factors (`StaffCompiler`), so
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
@@ -102,9 +110,10 @@ func ranges() -> Dictionary:
 		"slots": Vector2(1, 64),
 		"draw": Vector2(1, 4),
 		"wind_up": Vector2(0.0, 2.0),
-		"cooldown": Vector2(0.0, 30.0),
+		"cooldown": Vector2(0.0, 60.0),
 		"first_wait": Vector2(0.0, 60.0),
 		"spread": Vector2(0.0, 45.0),
+		"ring_turn": Vector2(-1.0, 1.0),
 		"tip": Vector2(0.0, 32.0),
 		"max_mana": Vector2(0.0, 1000000.0),
 		"mana_regen": Vector2(0.0, 1000000.0),
@@ -117,7 +126,7 @@ func ranges() -> Dictionary:
 ## staffs): 1 when more is better, -1 when less is, 0 when neither (a look, not a strength).
 ## `tests/core/test_staff_base.gd` checks it names every number `ranges()` does.
 const BETTER: Dictionary = {
-	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "tip": 0, "max_mana": 1, "mana_regen": 1, "damage_mult": 1,
+	"slots": 1, "draw": 1, "wind_up": -1, "cooldown": -1, "first_wait": -1, "spread": -1, "ring_turn": 0, "tip": 0, "max_mana": 1, "mana_regen": 1, "damage_mult": 1,
 }
 
 

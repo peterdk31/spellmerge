@@ -15,9 +15,9 @@ extends Resource
 
 @export_group("Where it comes back")
 ## For a relic that lets its body go somewhere (`UseEffect.reach`): the least pixels from there to every
-## wizard, and the most a wizard may be below there (0: no limit). With no such place it is not used.
+## wizard. No wizard may be farther below there than its profile's `most_below` either. With no such
+## place it is not used.
 @export var clearance: float = 96.0
-@export var most_below: float = 0.0
 
 
 ## What is wrong with it, one line each (empty when it is fine); `worn`: the relics its enemy wears.
@@ -25,7 +25,7 @@ func problems(worn: Array[StringName]) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not worn.has(relic):
 		found.append("plans to use the relic '%s', which it does not wear (relics)." % relic)
-	for part: Array in [["every", every], ["quiet_seconds", quiet_seconds], ["clearance", clearance], ["most_below", most_below]]:
+	for part: Array in [["every", every], ["quiet_seconds", quiet_seconds], ["clearance", clearance]]:
 		if not is_finite(part[1]) or part[1] < 0.0:
 			found.append("%s is %s; 0 or more." % [part[0], part[1]])
 	return found

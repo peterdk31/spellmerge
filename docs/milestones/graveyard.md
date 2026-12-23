@@ -44,9 +44,9 @@ Everything below is **proposed** in its details.
 
 | Phase | Health | What it asks |
 | --- | --- | --- |
-| 1. The Vigil | 100 to 65% | Can you walk with a turning beam and step through a ring? |
+| 1. The Vigil | 100 to 65% | Can you read one pattern at a time? |
 | Ghost form | at 65% | Who breaks which holding staff? |
-| 2. The Waking | 65 to 30% | Break the staff that lends the element, or hit the boss? |
+| 2. The Waking | 65 to 30% | Can you read two at once? Break the staff that lends the element, or hit the boss? |
 | Ghost form | at 30% | The same, with fewer tombstones |
 | 3. Last Rites | 30 to 0% | Which staff do you break to open a way in? |
 
@@ -120,21 +120,35 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 
 All of them exist today. Orbit on a beam was reworked for this first (GY1, #1498): the beam goes round its caster by itself, whatever the caster aims at, and cards that change speed change how fast it goes round. It starts where any other beam of its caster does (a wizard's staff tip, the Mourner's heart) and turns round that, so a 240 px beam reaches 240 px from it.
 
-- **The slow turn is Orbit with two Slows.** Orbit alone turns a beam 120° a second. One Slow (×0.3) makes 36°, still much faster than anyone walks at a beam's tip. Two make 10.8°, which everyone can outwalk.
-- **Two Slows also make a beam live long:** 3 s × 3 × 3 = 27 s. The rhythms below count on it: long turns with a rest between them.
-- **How many beams:** Mirror gives two and Nova eight, at 0.6 of the damage. The fight uses two, then eight. Mirror with Plus Two gives six, in two tight fans which nobody can stand inside, so it is left out.
+**Changed on 2026-12-22** (the owner, after the first film): the beams were nearly all of the fight, 27 s at a time. Now they are one attack of ten, about 5 s long, and the rest are patterns of slow bolts. Pictures 05 to 13 show the first draft.
+
+- **The slow turn is Orbit with two Heavies,** and Orbit's third level gives a beam that lives about 5 s: it turns 37° a second, some 180° in all.
 - **No even pace is needed.** Every shot leaves at 2.2 times its speed and ends at 0.2. I first evened that out with a card. Without it the patterns hold just as well (see "Fairness"), and it looks livelier: a ring bursts out, then hangs like embers.
 
 ### Phase 1: the Vigil
 
-Picture 05 is the warning, 06 the attack. It settles at its **resting place** for beams, midway between the sides and 64 px from the south edge, and drifts at 30 px/s when no beam is out.
+One attack at a time, with a short pause between ("One at a time, then mixed").
 
-| Attack | Cards | Wind-up | Warning | Again after | How to dodge |
+| Attack | Cards | Warning (wind-up) | Held, then pause | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| Watch-light | `mirror · slow · slow · orbit · beam`: two beams, opposite, 240 px long, turning for 27 s | 1.2 s | a thin lane where each beam will be | 8 s, in which it drifts or fades elsewhere | Walk the way it turns; you are faster. Or stand behind a stone |
-| Knell | `nova · bigger · slow · bolt`: a ring of 8 | 0.4 s | a bell tone, the gem glows | about 2.4 s | Step through a gap |
+| **Knell** (opens) | `nova bigger slow bolt` | 0.4 s, its bell | 4.4 s, 1.0 s | big rings of 8 | Step through a gap. Not from inside it: the whole ring starts there ("Keep it") |
+| Pinwheel | `faster_casting ×2, nova slow bolt` | 0.8 s | 6 s, 1.5 s | eight arms that turn | Walk round with an arm |
+| Lament | `plus_two ×2, slow bolt` | 0.6 s | 5 s, 1.2 s | fans of five, aimed at you as you walk | Go round the fan's end |
+| Last breath | `nova plus_two slow return bolt` | 0.8 s | 5.5 s, 1.5 s | rings that go out and are breathed in again | Find a gap twice |
+| Threads | `faster_casting ×2, nova spiral slow bolt` | 0.8 s | 6 s, 1.5 s | eight curling streams that stand still | Stand between two |
+| Watch-lights | `mirror heavy ×2, bigger orbit beam` | 1.2 s, a lane for each beam | 6.2 s, 1.0 s | two beams turning, from its resting place, the other way each time | Go in close and walk ahead of one, or stand behind a stone |
 
-`nova` makes its carrier's wind-down three times as long, so a bolt's 0.35 s becomes 1.2 s with Bigger. That is half of the 2.4 s, and the plan's rhythms count it. Each cast of a Nova is also turned a little from the last by the engine, so rings in a row make a slow spiral with no work.
+### How it chooses
+
+The owner, 2026-12-22; all of it general data (gameplay/ai/README.md, "Attacks in turn"):
+
+- **A set opening** for each form: Knell, then the Winding sheet.
+- **Then drawn,** never the same twice running, likelier the longer an attack has waited.
+- **It leans to where the wizards stand:** what reaches far while they all keep away, rings while they are close.
+- **It presses harder as it falls:** its pauses shrink to half as its health runs out, and no attack starts while the last one's wind-up is still leaving.
+- **What touches you hits you,** so the ways are made wide enough for the wizard's true body.
+
+**Tombstones rise again** ("Tombstones can regrow out of the earth after some time"): each 24 s after it broke, one at a time, and up to four as the Watch-lights' warning begins, the nearest to each wizard first, standing before the beams burn. Only in this hall, only while the fight lasts. Every pattern can be walked with no stone standing.
 
 ### Ghost form (twice)
 
@@ -154,16 +168,24 @@ Picture 08. At 65% and at 30% it fades, stops casting and can't be hurt. Three s
 
 Picture 07, moving in 11. Three Fallen Staffs wake, one at a time over 2 s, one of each element. Each lends the boss its element, all at the same time, along a thin glowing thread in that element's colour. Break one, and its thread and its element go at once, from the beams already burning too; break all, and its magic is plain until it raises more, 12 s later. With more players two staffs may lend the same element: it counts once, and stays until both are broken. The raised staffs fire the same small patterns as in ghost form. A broken one falls back into the grass as a lying staff, which can be raised again, so they never run out.
 
-| Attack | Cards | Wind-up | Warning | Again after | How to dodge |
-| --- | --- | --- | --- | --- | --- |
-| Eight lights | `nova · slow · slow · orbit · (elements) · beam`: eight beams, 240 px long, turning for 27 s, and the other way next time | 1.2 s | a lane for each beam, leaning the way it will turn | 10 s, filled by the Spiral and the Shroud | Pick a gap and walk with it |
-| Knell | the Vigil's, with the element | 0.4 s | a bell tone, the gem glows | about 2.4 s, while the beams turn | Step aside within your gap |
-| Spiral | `faster_casting · nova · bigger · slow · (elements) · bolt` | 0.2 s | the gem's glow | about 0.8 s, for 6 s, only while no beam is out | Side-step a little with every ring |
-| Shroud | `plus_three · plus_three · bigger · slow · (elements) · bolt`: a curtain of 7 across 30° | 0.6 s | a lane | about 4 s, only while no beam is out | Go round its end |
+It opens with the Winding sheet alone. After that it draws from these; the owner picked all ten patterns.
 
+| Attack | Cards | Warning | Held, then pause |
+| --- | --- | --- | --- |
+| **Winding sheet** (opens) | `plus_three ×3, nova spiral slow (elements) bolt`: a dense curling ring | 0.9 s | 6.5 s, 1.5 s |
+| Toll, alone | `double nova plus_two slow (elements) bolt nova plus_two (elements) bolt`: two rings, the second faster than the first | 0.8 s | 6 s, 1.5 s |
+| Wreath, alone | two `faster_casting nova slow (elements) bolt`, turning against each other | 0.8 s | 6 s, 1.5 s |
+| Grave seeds and Lament | seeds: `nova slow on_expire (elements) bolt nova slow (elements) bolt`, a ring whose bolts each open into a ring | 0.9 and 0.6 s, 1.2 s apart | 6.5 s, 1.5 s |
+| Pinwheel and Lament | the Vigil's, with the elements | 0.8 and 0.6 s, 1.2 s apart | 6 s, 1.5 s |
+| Winding sheet and Lament | the same | 0.9 and 0.6 s, 1.2 s apart | 6 s, 1.5 s |
+| Watch-lights and Knell | the same; the lights raise stones | 1.2 and 0.4 s, 1.2 s apart | 6.2 s, 1.2 s |
+| Last breath and Grave seeds | the same, but Last breath takes no element | 0.8 and 0.9 s, 2 s apart | 6 s, 1.5 s |
+
+- **Winding sheet and Watch-lights are no pair:** the way through falls to 43% of the floor, 20% for someone chilled.
+- **Last breath borrows nothing:** its bolts come home into the Mourner. With storm on them they charged it, and every bolt after that discharged at whoever stood near: one hit became a dozen.
 - **(elements)** is a free slot for each of the three, one to three filled at a time, so each of these lists needs three.
-- **What an element changes:** only what the element's card does today. Fire burns, frost chills, storm chains. How the three work together on one shot, their reactions included, is **to be measured** (GY12). **Frost is the hard one:** a chill takes 40% of a wizard's speed, and three in a row freeze them for a second, which a beam does in under half a second. That is why no beam here has a Reach card (see "Fairness"), and why a frozen wizard is only ever passed over, never followed.
-- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 285 px from its heart, well out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
+- **What an element changes:** only what the element's card does today. Fire burns, frost chills, storm chains. How the three work together on one shot, their reactions included, is **to be measured** (GY12). **Frost is the hard one:** a chill takes 40% of a wizard's speed, and three in a row freeze them for a second.
+- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. Raised staffs stand at least 285 px from its heart, well out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
 - **How it moves** is the two relics it wears (decision 21), the same ones players wear: the active **vanish**, which moves by the rules of a walk, and the passive **hover**, which crosses props and pits. Together they give the settling and drifting over stones, and the fading and reappearing. Its wisps and its shroud coming apart are its own look, not the relics'.
 - **The hover relic is its prize:** Trailing Hem, very rare, laid where it falls about one win in four, on top of its normal rewards (the owner, 2026-12-22), and found nowhere else.
 - **Fading away** (phases 1 and 2): between patterns, it uses its relic, the Glimmer Cape, whenever that has recharged (12 s): it comes apart over 0.35 s, drifts as glimmers for 1 s to where it will be, and comes together over 0.35 s. The numbers are the relic's, the same for whoever wears it (the owner, 2026-12-22: no exception for the boss). Never within 96 px of a wizard, never with any wizard more than 64 px below its feet (nor does it drift so), and it cannot cast for 0.5 s after.
@@ -212,11 +234,9 @@ None of these knows this boss. Each works for any enemy, by data.
 
 ## Fairness and co-op
 
-**To be measured again with all elements at once** (decision 18): the numbers below were read with one element at a time. Damage in the Waking, how fast a chill builds to a freeze and the reactions are the ones to watch.
-
 A wizard's hurt circle is 8 px, and they walk 90 px/s. Speeds, sizes and counts of shots were read from the running mockups, and damage from the compiled spells. "Power" is the boss's damage multiplier (`ActorStats.power`); it is 2, as the Old Broom's is.
 
-**Beams.** They turn round its heart, so distances are from there. At 10.8° a second a beam's tip, 240 px out, moves 45 px/s, and nearer in it is slower. **Walking always beats it:** 90 px/s, or 54 when chilled. A Reach card would make it 384 px and 72 px/s, too fast for someone chilled, so it has none. With eight beams the space between two is 78 px at 100 px from the heart and 157 at 200; the beam and the wizard take 28 of it, which leaves 50 and 129 free.
+**Beams.** They turn round its heart, two at a time, for about 5 s, and reach 240 px. At 37° a second a walk keeps ahead of one up to 140 px from its heart, 84 when chilled; farther out it has to pass behind a stone, or be gone before it comes.
 
 **Rings of 8.** The bolts are 12 px in radius and leave at 123 px/s, are slower than a walk from about 80 px out, and hang almost still at 200 px, where they end. The free gap is what is left between two bolts' edges once a wizard's own 16 px is taken off:
 
@@ -226,23 +246,34 @@ A wizard's hurt circle is 8 px, and they walk 90 px/s. Speeds, sizes and counts 
 | 120 px | 94 px | 54 px |
 | 160 px | 126 px | 86 px |
 
-**The spiral** sends such a ring every 0.8 s, and the engine turns each by about 28°. Someone who stood in the middle of a gap at 150 px finds the next ring's bolt 14 px from them and needs 20: a step of 6 px, with time to walk 72.
+**Each pattern, measured.** A recorded cast, all three elements lent in the Waking, stepped through: how much of the floor within reach of it a wizard can stand on now and still never be touched, at the worst moment. For the wizard's true body, with no tombstone standing (with stones it is a little more):
 
-**All of it together.** I worked out, step by step, how much of the floor between 45 and 190 px from its heart a wizard can go on standing on without ever being touched. This is the least it falls to, for a wizard who is chilled the whole time:
+| Pattern | Floor safe | Chilled all the while |
+| --- | --- | --- |
+| Knell | 85% | 83% |
+| Pinwheel | 58% | 56% |
+| Lament | 87% | 83% |
+| Last breath | 53% | 43% |
+| Threads | 56% | 51% |
+| Watch-lights | 84% | 70% |
+| Winding sheet | 70% | 53% |
+| Toll | 48% | 29% |
+| Wreath | 60% | 50% |
+| Grave seeds and Lament | 81% | 77% |
+| Pinwheel and Lament | 57% | 51% |
+| Winding sheet and Lament | 65% | 46% |
+| Watch-lights and Knell | 71% | 62% |
+| Last breath and Grave seeds | 62% | 57% |
 
-| Pattern | Floor still safe |
-| --- | --- |
-| Knell alone | 81% |
-| The Vigil: two beams and Knell | 74% |
-| Spiral alone | 63% |
-| The Waking: eight beams and Knell | 54% |
-| Eight beams and the spiral at once (not used) | 32% |
+It counts the arena's edges, but leaves out the raised staffs' bolts, and it knows only what can be walked, not what a person can read. `tests/screenshots/shot_boss_patterns.gd` records the casts.
 
-It counts the arena's edges, but leaves out the raised staffs' bolts and tombstones, and it knows only what can be walked, not what a person can read. With an even-paced bolt the numbers are the same within three points.
+**One hit must not become ten.** Freezes are not what makes hits certain (one or two in 22 casts). Charges were: tombstones, and the Mourner itself, charged by its own storm bolts, struck whoever stood near with each bolt that followed. So stone takes no charge, and Last breath carries none.
+
+**A lone bot that reads the shots,** with a bot's ordinary staffs and 100 health, no healing: all 16 runs lived through the Vigil, hurt 17 of 100 in the middle run; 4 of 16 won the fight. Four of them won 4 of 4, and nobody fell in the Vigil.
 
 **Last Rites.** The ring's staffs are of an ordinary size, so their bolts are 8 px in radius. The fans start 92 px out, so at 150 px from the boss each covers about 12° of the circle. Counting both halves of the ring, eight fans, about 33° stay free between two: some 54 px once the bolts and the wizard are taken off. That lane turns with the ring, at 52 px/s there. If it proves too kind for a finale, the fans become five bolts.
 
-**How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quiet in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there. If it is still too easy, the spiral gets a Reach card (290 px).
+**How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quieter in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there.
 
 **The arena** is 672×352, low and wide, with a floor of 608×288. The Old Broom's is 832×512. Its size and the resting place come from the camera.
 
@@ -265,7 +296,7 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 - **Four players don't split the screen.** It splits only when the box round them is wider than 704 px or taller than 354, and this floor is smaller than that. When they spread out, the picture's middle is the box's, which hides less than the last column: that is its worst case.
 - **While it drifts or fades elsewhere,** it picks places at most 64 px above the lowest wizard, and drifts back south when one walks below that. It is slower than they are, so its head can be under the bar for a moment; it casts no beams then.
 
-**Tombstones.** Eight. A pass of a beam over one takes about 1.2 s at 150 px. One of the Vigil's takes about 32 of its 100 health, so a stone hides you for three passes and falls in the fourth, near the end of the phase. One of the eight takes about 19, every 4 s, so a fresh stone lasts about one turn of them. Knell and the wizards wear them down too. **No stones left is no soft lock,** since every pattern can be walked. They don't come back.
+**Tombstones.** Eight, 100 health each. The beams, the bolts and the wizards wear them down; they rise again ("How it chooses"). **No stones left is no soft lock,** since every pattern can be walked.
 
 **Readability** (picture 10, four players casting):
 
@@ -284,7 +315,7 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 
 The boss's own patterns never get denser with more players: the same gaps must hold everyone. More comes from more staffs. In the mockup four wizards broke a 60-health staff within 5 s, which is why that number grows. A holding staff is always three, so a group can split up and nobody has to wait.
 
-**Damage,** at power 2: a ring's bolt about 8 of a wizard's 100, a beam 4 every 0.15 s in the Vigil and 2.4 with eight (without the elements' own). Standing still while one crosses you costs about 26 or 16.
+**Damage,** at power 2: a bolt 6 to 12 of a wizard's 100, a beam 5 every 0.15 s.
 
 **Length:** I aim for 3 to 4 minutes, about 80 s a phase and 15 s a ghost form. That is a wish until it is played: the health is tuned to it, not the other way round.
 
@@ -294,13 +325,11 @@ The boss's own patterns never get denser with more players: the same gaps must h
 
 | Moment | Shots alive | Beams |
 | --- | --- | --- |
-| The Vigil | 8 to 16 | 2 |
-| The Waking, one player | 35 | 8 |
-| The Waking, four players casting | 40 | 9 |
+| The Vigil | up to 83 (Pinwheel) | 2 |
+| The Waking | up to 150 (Winding sheet and Lament), and the raised staffs' and wizards' own | 2 |
 | Last Rites | 32 (48 with nothing in their way) | 0 |
-| **Worst I can work out** (an estimate)**:** the Waking with six staffs, a Reach card and four players' busy builds | about 200 | 12 |
 
-The first four rows are from the mockups (the Vigil's 16 is two rings at once). In the Waking's, the beams turned while the spiral fired, which the fight itself does not do. The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. What costs is hits, and a beam hits every 0.15 s but stops at the first thing it meets: eight beams make at most 53 hits a second. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
+Last Rites' row is from the mockups. The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step with 6,000 takes about 1 ms ([shot-scale.md](shot-scale.md)). So shots are no concern. The Waking with four reading bots took 11.3 ms a frame on average, everything of the game counted, headless on a slow cloud machine. **The mist and the lights are more likely to cost a slow machine,** so the arena is measured in the benchmark before it ships.
 
 ## The story
 
@@ -336,14 +365,14 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
 | **GY8** (done) | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
 | **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which comes apart as GY13's fade says | nothing |
-| **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere. It lies asleep until a player is near (decision 23), so the playtest's bots must walk up to it | GY1, GY2, GY8, GY9 |
+| **GY10** (done) | The fight: the Vigil, the first ghost form and the Waking, in its hall, hovering and fading elsewhere by its two relics, with `staff_graveyard` as its music; the Old Broom leaves the graveyard's list. With it, the general pieces it needed: the resting place and when a staff is cast, the limit on how far below its feet a foe may be ("Staying in view of those below"; `AIProfile`), and adds that come one after another, again once all are down, or only for more players. Until GY14 the Waking lasts to its end. The playtest's bots walk up to a boss that lies asleep | GY1, GY2, GY8, GY9 |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** (done) | Phases: held by others, extra damage while dazed, clearing the air; the thread between two bodies; several elements lent at once, and measured | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | After GY12 (done) | A loan that ends changes beams already burning (by GY11's session) | GY2, GY12 |
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 (done) | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
-| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too: its data's `relics` name them (`trailing_hem`, `glimmer_cape`), a `RelicPlan` in its profile says how it uses the vanish, and `relic_drops = {&"trailing_hem": 0.25}` makes the hover relic its prize | GY7, GY10 to GY13, the two relics |
-| **GY15** | Sound (the entrance's and the intro's are in; the rest: "Sound" above), music, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
+| **GY14** | The second ghost form at 30% and Last Rites | GY7, GY10 to GY13, the two relics |
+| **GY15** | Sound (the entrance's, the intro's and the fight's are in; the rest: "Sound" above), canon in docs/STORY.md (its music plays since GY10) | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 

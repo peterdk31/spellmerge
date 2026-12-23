@@ -328,8 +328,8 @@ func positions_of(caster: int, tag: int) -> PackedVector2Array:
 	return out
 
 
-## The nearest target of another team than `from_actor`'s within `ring` of `from` that is no totem
-## (`Actor.RANK_SHUNNED`) and can be targeted, or null (`AIBrain.nearest_foe`, when two totems or more
+## The nearest target of another team than `from_actor`'s within `ring` of `from` that is not
+## shunned (`AIBrain.is_shunned`) and can be targeted, or null (`AIBrain.nearest_foe`, when two such or more
 ## stand nearer than every other foe).
 func nearest_unshunned(from_actor: Actor, from: Vector2, ring: float) -> Node2D:
 	if projectiles == null:
@@ -339,7 +339,7 @@ func nearest_unshunned(from_actor: Actor, from: Vector2, ring: float) -> Node2D:
 	var best_d: float = INF
 	for i in count:
 		var node: Node2D = _near[i]
-		if node == from_actor or (node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED) or not AIBrain.can_target(node):
+		if node == from_actor or AIBrain.is_shunned(node) or not AIBrain.can_target(node):
 			continue
 		var d: float = _near_centres[i].distance_squared_to(from)
 		if d < best_d:

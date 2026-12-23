@@ -32,6 +32,8 @@ const SLIDE_OVER: float = 1.25
 ## How many stand as the phase starts, and how many more for each player after the first.
 @export_range(0, 64) var count: int = 0
 @export_range(0, 64) var per_player: int = 0
+## The fewest players in play for it to call anybody (1: always).
+@export_range(1, 4) var least_players: int = 1
 ## Seconds between waves while the phase lasts (0: none), and each wave's size, as above.
 @export var every: float = 0.0
 @export_range(0, 64) var wave_count: int = 0
@@ -61,6 +63,10 @@ const SLIDE_OVER: float = 1.25
 @export var gap: float = 0.0
 ## Seconds after the last of them fell until the next wave, instead of `every`'s clock (0: none).
 @export var after_last: float = 0.0
+## `after_last` counts from the fall of the last add of all the phase's entries, not of this one's.
+@export var after_all: bool = false
+## Seconds from a call to its first add (0: at once), so several entries' come one after another.
+@export var wait: float = 0.0
 
 @export_group("Their own numbers")
 ## Their most health with one player, in place of their enemy's (0: the enemy's own).
@@ -90,12 +96,12 @@ const SLIDE_OVER: float = 1.25
 
 ## How many the phase's start calls with `players` in play (1 at least).
 func burst_for(players: int) -> int:
-	return count + per_player * _extra(players)
+	return count + per_player * _extra(players) if maxi(players, 1) >= least_players else 0
 
 
 ## How many a wave calls with `players` in play.
 func wave_for(players: int) -> int:
-	return wave_count + wave_per_player * _extra(players)
+	return wave_count + wave_per_player * _extra(players) if maxi(players, 1) >= least_players else 0
 
 
 ## The most alive at once with `players` in play; -1 for no cap.
@@ -152,6 +158,12 @@ func problems() -> PackedStringArray:
 		found.append("a wave of %d (+%d a player) with no time between waves (every)." % [wave_count, wave_per_player])
 	if not is_finite(gap) or gap < 0.0:
 		found.append("gap is %s; 0 or more seconds." % gap)
+	if not is_finite(wait) or wait < 0.0:
+		found.append("wait is %s; 0 or more seconds." % wait)
+	if after_all and not (after_last > 0.0):
+		found.append("after_all with no after_last.")
+	if least_players > 1 and holds:
+		found.append("it holds its caller, but nobody stands with one player: least_players is %d." % least_players)
 	if not is_finite(after_last) or after_last < 0.0:
 		found.append("after_last is %s; 0 or more seconds." % after_last)
 	if every > 0.0 and after_last > 0.0:

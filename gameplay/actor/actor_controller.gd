@@ -122,7 +122,7 @@ func telegraph_progress() -> float:
 	return 0.0
 
 
-## True while it stands through a boss's phase change (an AI's TRANSITION): the body's pose
+## True while it stands through a boss's phase change (an AI's TRANSITION) or is held by its adds: the body's pose
 ## (`BodyView.is_transitioning`). The base never does.
 func is_transitioning() -> bool:
 	return false

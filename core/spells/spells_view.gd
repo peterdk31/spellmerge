@@ -606,7 +606,10 @@ func carrier_lanes(tag: int) -> int:
 ## Radians off its caster's aim lane `n` of those points, for the staff's next cast: the one it winds up.
 func carrier_lane_turn(tag: int, n: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)
-	return Orbit.lane_turn(spell, n, _casts_made(tag)) if spell != null else 0.0
+	if spell == null:
+		return 0.0
+	var staff: StaffBase = staff_of(SpellTag.caster_of(tag), SpellTag.staff_of(tag))
+	return Orbit.lane_turn(spell, n, _casts_made(tag), staff.ring_turn if staff != null else SpellLimits.RING_STEP)
 
 
 ## Which way that cast's copies will go round: 1, or -1 for a cast that turns back (`Orbit.turns_back`).

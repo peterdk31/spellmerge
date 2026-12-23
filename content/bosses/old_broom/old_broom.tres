@@ -232,5 +232,5 @@ hit_color = Color(0.949, 0.761, 0.188, 1)
 staffs = Array[ExtResource("4_entry")]([SubResource("Resource_sweep"), SubResource("Resource_flick"), SubResource("Resource_swat"), SubResource("Resource_big_sweep")])
 profile = SubResource("Resource_tidying")
 phases = Array[ExtResource("6_phase")]([SubResource("Resource_phase_2")])
-biomes = Array[StringName]([&"crypt", &"graveyard"])
+biomes = Array[StringName]([&"crypt"])
 cost = 1

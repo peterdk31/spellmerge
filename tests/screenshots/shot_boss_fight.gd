@@ -1,0 +1,277 @@
+extends "res://tests/support/screenshot.gd"
+## A boss's whole fight, played by one to four fighter bots (bench/bots/bot.gd) in a room of its own,
+## with a line for each thing that happens (`FIGHT <seconds of the fight>: ...`): the bots walk up to it
+## when it lies asleep and fight it to its end (no intro is shown). For looking at a boss and for its
+## numbers; it checks only that the boss came. Each phase's line says what a frame of the one before it
+## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`).
+##
+##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
+##
+## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
+## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
+## wizards are healed as they are hurt, so nobody goes down), `--read` (the bots read the shots of the whole
+## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
+## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display).
+
+const BotScript := preload("res://bench/bots/bot.gd")
+const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const ReaderScript := preload("res://tests/support/pattern_reader.gd")
+const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
+const ALONE: StringName = &"shot_fight_alone"
+## How long into its fight a boss's still is taken, seconds.
+const STILL_AT: float = 8.0
+
+var _flow: Node = null
+var _events: EventBus = null
+var _boss: Actor = null
+var _players: int = 1
+var _limit: float = 420.0
+var _every: int = 3
+var _clip := Vector2(-1.0, -1.0)
+var _sturdy: bool = false
+var _bots: Array[BotScript] = []
+var _ticks: int = 0
+var _hurt: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var _by_card: Dictionary = {}
+var _hits: Dictionary = {}
+var _downs: int = 0
+## Ticks the HUD's red vignette was over 0.2, and over 0.5.
+var _red: Array[int] = [0, 0]
+var _seed: int = 0
+var _boss_hurt: Dictionary[String, float] = {}
+var _winding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+
+
+
+## A fighter that reads the shots in the room (`pattern_reader.gd`) and walks by that while a boss stands.
+class Reading extends "res://bench/bots/bot.gd":
+	var reader: ReaderScript = null
+	var boss: Actor = null
+	var wizard: Actor = null
+	var floor_box := Rect2()
+	var goal: Vector2 = Vector2.INF
+	var ticks: int = 0
+
+	func fill_frame(frame: InputFrame, delta: float) -> void:
+		super.fill_frame(frame, delta)
+		if not is_instance_valid(boss) or not is_instance_valid(wizard) or boss.is_dying() or wizard.is_down():
+			return
+		if ticks % ReaderScript.LOOK_EVERY == 0:
+			goal = reader.way_out(wizard, boss.place(), floor_box)
+		ticks += 1
+		var way: Vector2 = goal - wizard.place()
+		frame.set_move(way.limit_length(1.0) if way.length() > 1.0 else Vector2.ZERO)
+
+
+var _reader := ReaderScript.new()
+var _reads: bool = false
+var _panels: Node = null
+## Hits on the players by the staffs of the attack under way (or last made).
+var _by_attack: Dictionary[String, int] = {}
+
+
+func _init() -> void:
+	pin_room = false
+	warm_first = DisplayServer.get_name() != "headless"
+
+
+func take() -> void:
+	if not need(["Registry", "Flow", "PlayerInput", "Events", "Projectiles"]):
+		return
+	_flow = root.get_node("Flow")
+	_panels = root.get_node_or_null("Hud")
+	_events = EventBus.of(root)
+	var registry: Node = root.get_node("Registry")
+	var wanted: StringName = &""
+	var template: RoomBase = ARENA
+	for arg: String in OS.get_cmdline_user_args():
+		var value: String = arg.get_slice("=", 1)
+		match arg.get_slice("=", 0):
+			"--boss": wanted = StringName(value)
+			"--room": template = registry.call("get_resource", &"rooms", StringName(value)) as RoomBase
+			"--players": _players = clampi(value.to_int(), 1, 4)
+			"--limit": _limit = value.to_float()
+			"--every": _every = maxi(value.to_int(), 1)
+			"--sturdy": _sturdy = true
+			"--read": _reads = true
+			"--seed": _seed = value.to_int()
+			"--clip": _clip = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
+	SessionRules.machine().boss_intros = 0
+	_events.player_downed.connect(_on_downed)
+	_events.hit_landed.connect(_on_hit)
+	for index in _players:
+		var bot: BotScript = Reading.new() if _reads else BotScript.new()
+		if not bot.join(index, BotScript.Mode.FIGHTER, root.get_node("PlayerInput"), _flow):
+			fail("bot %d could not join" % (index + 1))
+			return
+		_bots.append(bot)
+	var had: Array[StringName] = BuildsScript.stock(_flow)
+	for id: StringName in registry.call("get_ids", &"bosses"):
+		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
+		if id == wanted or (wanted == &"" and not data.biomes.is_empty()):
+			await _play(registry, data, template, wanted == &"")
+	_flow.set(&"play_bag", had)
+	for bot in _bots:
+		bot.leave()
+
+
+func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> void:
+	var kept: Array[StringName] = data.biomes
+	data.biomes = [ALONE] as Array[StringName]
+	var room := template.duplicate() as RoomBase
+	room.id = StringName("%s_%s" % [ALONE, data.id])
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	if _seed != 0:
+		seed(_seed)
+	_flow.call("start_run", 0)
+	_boss = null
+	if await wait_for(_find.bind(data.id), 600):
+		for bot in _bots:
+			bot.build_drawn(_players)
+		await _fight(data, STILL_AT if still else _limit)
+		if still:
+			await shot("fight_%s" % data.id)
+	else:
+		fail("the boss '%s' did not come" % data.id)
+	_flow.call("stop_run")
+	await settle(3)
+	data.biomes = kept
+
+
+func _find(id: StringName) -> bool:
+	for enemy: Node in _flow.get("_enemies"):
+		var actor := enemy as Actor
+		if actor != null and actor.data != null and actor.data.id == id:
+			_boss = actor
+	return _boss != null and _flow.call("get_wizard", _players - 1) != null
+
+
+func _fight(data: EnemyBase, limit: float) -> void:
+	_ticks = 0
+	var slept: int = 0
+	while is_instance_valid(_boss) and _boss.is_spawning() and slept < 60 * 60:
+		await physics_frame
+		slept += 1
+	_say("it stands, %.1f s after the players came" % (slept / 60.0))
+	var grid: RoomGrid = _boss.projectiles.grid()
+	for seat in _players:
+		if _reads:
+			var bot := _bots[seat] as Reading
+			bot.reader = _reader
+			bot.boss = _boss
+			bot.wizard = _flow.call("get_wizard", seat) as Actor
+			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
+	var phase: int = -2
+	var spent: Array[int] = [0, 0, 0]
+	var adds: int = 0
+	while is_instance_valid(_boss) and not _boss.is_dying() and _seconds() < limit and _anyone_stands():
+		var began: int = Time.get_ticks_usec()
+		await physics_frame
+		var took: int = Time.get_ticks_usec() - began
+		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
+		_ticks += 1
+		if _panels != null:
+			var red: float = _panels.call("get_vignette").get("strength")
+			_red[0] += int(red > 0.2)
+			_red[1] += int(red > 0.5)
+		if _reads and is_instance_valid(_boss):
+			_reader.look(_boss.projectiles, _boss.spells)
+		if not is_instance_valid(_boss) or _boss.is_dying():
+			break
+		if _boss.phases != null and _boss.phases.current != phase:
+			phase = _boss.phases.current
+			_say("phase %d, %.0f health; hurt so far %s" % [phase, _boss.health.health, _hurt.slice(0, _players)])
+			_say_cost(spent)
+			spent = [0, 0, 0]
+		var up: int = _boss.phases.adds_left() if _boss.phases != null else 0
+		if up != adds:
+			adds = up
+			_say("%d adds up or to come" % up)
+		for at in _boss.caster.staff_count:
+			var now: bool = _boss.caster.is_winding(at)
+			if now and _winding[at] == 0:
+				var held: StaffBase = _boss.caster.staff_of(at)
+				_say("winds up %s at %s, %.0f health" % [held.display_name, _boss.position.round(), _boss.health.health])
+			_winding[at] = 1 if now else 0
+		if _sturdy:
+			_heal()
+		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
+			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, int((_seconds() - _clip.x) * 60.0) / _every])
+	_say_cost(spent)
+	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
+	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
+	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
+	_say("hits by its attack: %s" % _by_attack)
+	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
+	_say("the boss was hurt by %s" % _boss_hurt)
+
+
+func _say_cost(spent: Array[int]) -> void:
+	if spent[1] > 1:
+		_say("frame ms %.2f / %.2f over %d frames" % [spent[0] / 1000.0 / spent[1], spent[2] / 1000.0, spent[1]])
+
+
+func _heal() -> void:
+	for seat in _players:
+		var wizard := _flow.call("get_wizard", seat) as Actor
+		if wizard != null and not wizard.is_down() and wizard.health.health < wizard.health.max_health:
+			wizard.health.heal(wizard.health.max_health)
+
+
+func _anyone_stands() -> bool:
+	for seat in _players:
+		var wizard := _flow.call("get_wizard", seat) as Actor
+		if wizard != null and not wizard.is_down():
+			return true
+	return false
+
+
+func _seconds() -> float:
+	return _ticks / 60.0
+
+
+func _say(what: String) -> void:
+	print("FIGHT %.1f: %s" % [_seconds(), what])
+
+
+func _on_downed(player: int) -> void:
+	_downs += 1
+	_say("downed P%d" % (player + 1))
+
+
+func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
+	if kind == &"heal":
+		return
+	if is_instance_valid(_boss) and target == _boss:
+		var from: String = "itself" if caster == _boss.id else "players" if _is_mate(caster) else "others"
+		_boss_hurt[from] = snappedf(float(_boss_hurt.get(from, 0.0)) + amount, 0.1)
+		return
+	for seat in _players:
+		if _flow.call("get_wizard", seat) == target:
+			_hurt[seat] += amount
+			var by: String = "%s %s" % ["boss" if is_instance_valid(_boss) and caster == _boss.id else "mates" if _is_mate(caster) else "adds", card]
+			_by_card[by] = snappedf(float(_by_card.get(by, 0.0)) + amount, 0.1)
+			_hits[by] = int(_hits.get(by, 0)) + 1
+			var under_way: String = _attack_now()
+			_by_attack[under_way] = _by_attack.get(under_way, 0) + 1
+
+
+## The staffs of the boss's attack under way, or of the next one while it pauses.
+func _attack_now() -> String:
+	var mind := _boss.controller as AIController if is_instance_valid(_boss) else null
+	var plan: AttackPlan = AIAttackPlans.current(mind.brain) if mind != null else null
+	if plan == null:
+		return "none"
+	var names := PackedStringArray()
+	for at: int in plan.staffs:
+		var cast: StaffBase = _boss.staff_entries()[at].staff
+		names.append(cast.display_name)
+	return " + ".join(names) if mind.brain.state == AIBrain.State.ATTACK else "before " + " + ".join(names)
+
+
+func _is_mate(caster: int) -> bool:
+	for seat in _players:
+		var wizard := _flow.call("get_wizard", seat) as Actor
+		if wizard != null and wizard.id == caster:
+			return true
+	return false

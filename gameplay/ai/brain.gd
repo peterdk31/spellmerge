@@ -100,7 +100,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL }
+enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK }
 ## How a plan walks: stand, toward or away from the target, a set way (`plan_way`), or to a point
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
@@ -336,6 +336,15 @@ var recover_time: float = 0.0
 ## How often it looked for a target (tests count it).
 var lookup_count: int = 0
 
+## Its attacks one after another (`AIProfile.attack_plans`, `AIAttackPlans`): which is under way or next
+## (-1: none drawn yet), and when (its `clock`) that is due.
+var attack_next: int = -1
+var attack_due: float = 0.0
+## Draws since each attack was last drawn, by its place in the profile's list.
+var attack_waits: PackedInt32Array = PackedInt32Array()
+## When (its `clock`) its attacks last held each hand's staff.
+var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
+
 var _chosen_sense: CastSense = null
 ## The intent `think` wrote last (the actor's own, or a bot's spare one), for letting go of holds.
 var _last_intent: ActorIntent = null
@@ -468,9 +477,9 @@ func reset() -> void:
 	behaviour = null
 	_stuck_since.fill(INF)
 	_clear_plan()
-	if _last_intent != null and chosen >= 0:
-		_last_intent.hold(chosen, false)
+	_let_go()
 	chosen = -1
+	AIAttackPlans.restart(self)
 	for i in memo.size():
 		memo[i] = -INF
 
@@ -508,7 +517,10 @@ func think(delta: float, intent: ActorIntent) -> void:
 				if _use_relic():
 					return
 				_decide()
-			_chase(intent)
+			if AIAttackPlans.begin(self):
+				_attack(0.0, intent)
+			else:
+				_chase(intent)
 		State.WINDUP:
 			# The cast winds up in Spells; the aim follows the target until it leaves, or until its
 			# profile's lock (measured against the wind-up the cast has left, so a chill moves it).
@@ -542,8 +554,11 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_attack_over()
 		State.REPOSITION:
 			_state_left -= delta
-			# Over once it can shoot (a hole is no wall to a shot, HR-H2).
-			if target == null or _state_left <= 0.0 or (_ground_clear_now(false) and _line_clear()):
+			# Over once it can shoot (a hole is no wall to a shot, HR-H2). A planned attack that is due waits for no
+			# clear line: against a wall it might look for one for good.
+			if AIAttackPlans.begin(self):
+				_attack(0.0, intent)
+			elif target == null or _state_left <= 0.0 or (_ground_clear_now(false) and _line_clear()):
 				_to_chase()
 				_perceive()
 				_decide()
@@ -557,6 +572,10 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_to_chase()
 		State.CALL:
 			_call(delta, intent)
+		State.ATTACK:
+			_attack(delta, intent)
+	if profile.most_below > 0.0 or profile.has_rest():
+		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
@@ -574,7 +593,7 @@ func _use_relic() -> bool:
 		if clock < float(_relic_at.get(plan.relic, plan.every)) or ItemUses.refusal(actor, bag, plan.relic) != "":
 			continue
 		var effect: UseEffect = actor.inventory.use_of(bag, plan.relic).effect
-		if effect != null and effect.reach() > 0.0 and not AILanding.find(actor, plan, effect.reach(), effect.takes(), _roll()).is_finite():
+		if effect != null and effect.reach() > 0.0 and not _land(plan, effect.reach(), effect.takes()).is_finite():
 			_relic_at[plan.relic] = clock + RELIC_RETRY
 			continue
 		ItemUses.use(actor, bag, plan.relic, actor.events)
@@ -595,9 +614,20 @@ func _steer_glow(delta: float, intent: ActorIntent) -> void:
 		_landing_sought = true
 		var plan: RelicPlan = _plan_of(_relic_used)
 		if plan != null:
-			_landing = AILanding.find(actor, plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds, _roll())
+			_landing = _land(plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds)
 	if _landing.is_finite():
 		intent.move = ((_landing - actor.place()) / maxf(actor.fade.move.steer_speed * delta, 0.0001)).limit_length(1.0)
+
+
+## Where a relic used by `plan` takes it, at most `reach` pixels off and `seconds` until it is back: its
+## resting place when that is where it goes next, else where a roll says (`AILanding`); Vector2.INF for nowhere.
+func _land(plan: RelicPlan, reach: float, seconds: float) -> Vector2:
+	var rest: Vector2 = AIStation.rest_spot(self)
+	if rest.is_finite() and AIStation.goes_next(self):
+		var far: float = actor.place().distance_squared_to(rest)
+		var there: bool = far >= AILanding.LEAST_WAY * AILanding.LEAST_WAY and far <= reach * reach and AILanding.serves(actor, rest, plan, profile.most_below, seconds)
+		return rest if there else Vector2.INF
+	return AILanding.find(actor, plan, profile.most_below, reach, seconds, _roll())
 
 
 ## Its profile's plan for `relic`, or null.
@@ -608,27 +638,43 @@ func _plan_of(relic: StringName) -> RelicPlan:
 	return null
 
 
-## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, and the
-## quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
+## True when it may press staff `at` with `within` seconds of wind-up now: the staff is ready, it casts at
+## all now, and no attack plan has the staff (`AIAttackPlans`).
 func _may_press(within: float, at: int) -> bool:
-	return clock >= _quiet_until and actor.caster.cast_ready(within, at)
+	return casts_now() and not AIAttackPlans.has(self, at) and actor.caster.cast_ready(within, at)
+
+
+## Its profile casts at all, and the quiet after a relic's use (`RelicPlan.quiet_seconds`) is over.
+func casts_now() -> bool:
+	return clock >= _quiet_until and not profile.holds_fire
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
 func is_telegraphing() -> bool:
 	# Read from the cast itself, so the warning ends the step the cast leaves.
+	if state == State.ATTACK:
+		return warns() and actor.caster != null and AIAttackPlans.winding(self) >= 0
 	return state == State.WINDUP and warns() and actor.caster != null and actor.caster.is_winding(chosen)
 
 
 ## 0.0 at the start of the telegraph, 1.0 when the cast leaves; 0.0 when not telegraphing.
 func telegraph_progress() -> float:
-	if not is_telegraphing() or windup_time <= 0.0:
+	if not is_telegraphing():
+		return 0.0
+	if state == State.ATTACK:
+		var at: int = AIAttackPlans.winding(self)
+		var whole: float = windup_for(at)
+		return clampf(1.0 - actor.caster.wind_left(at) / whole, 0.0, 1.0) if whole > 0.0 else 0.0
+	if windup_time <= 0.0:
 		return 0.0
 	return clampf(1.0 - _state_left / windup_time, 0.0, 1.0)
 
 
 ## The staff the telegraph is for: the one wound up, else the one planned, else 0.
 func telegraph_staff() -> int:
+	# No actor yet: asked while a snapshot of it in an attack is put back.
+	if state == State.ATTACK and actor != null and actor.caster != null:
+		return maxi(AIAttackPlans.winding(self), 0)
 	if chosen >= 0:
 		return chosen
 	return maxi(plan_staff, 0)
@@ -698,8 +744,8 @@ func carry_grudge(attacker: Node2D, seconds: float) -> void:
 func transition(seconds: float, next: AIProfile) -> void:
 	if next != null:
 		profile = next
-	if chosen >= 0 and _last_intent != null:
-		_last_intent.hold(chosen, false)
+	_let_go()
+	AIAttackPlans.restart(self)
 	state = State.TRANSITION
 	_state_left = seconds
 	_decide_now = true
@@ -1365,12 +1411,15 @@ func _read_staffs() -> void:
 		var sense: CastSense = caster.next_cast_sense(at) if at < staff_count else null
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
-		var entry: StaffCards = actor.data.entry_of(at, caster.staff_of(at), actor.phases.current if actor.phases != null else -1, actor.own_staffs()) if sense != null and actor.data != null else null
+		var entry: StaffCards = EnemyBase.entry_in(actor.staff_entries(), at, caster.staff_of(at)) if sense != null and actor.data != null else null
 		uses[at] = entry.use_mask() if entry != null else 0
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
 			# Nothing a fight may press: it gives no range band and is no strike.
+			continue
+		if AIAttackPlans.has(self, at):
+			# An attack's own (`AIAttackPlans`), whatever the distance: no reason to walk nearer or off.
 			continue
 		if sense.moves_caster:
 			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):
@@ -1472,6 +1521,13 @@ func walk_round(goal: Vector2) -> void:
 	else:
 		plan_via = Vector2.INF
 		plan_way = AISight.detour(actor.projectiles, from, goal, DETOUR_PROBE, actor.hovers_on())
+
+
+## The walk of this step along the way round to `goal` (`walk_round`), for a walk its plan did not make
+## (`AIStation`).
+func way_round(goal: Vector2) -> Vector2:
+	walk_round(goal)
+	return _way_now()
 
 
 ## True when the way kept (`_way_via`) still serves a walk from `from` to `goal`: `goal` is near the
@@ -1691,6 +1747,45 @@ func _in_lane(sense: CastSense, now: Vector2, radius: float) -> bool:
 		return true
 	var across: float = absf(now.cross(_locked_aim))
 	return across <= sense.radius + radius + LANE_MARGIN
+
+
+## An attack of its plans starts (`AIAttackPlans.begin`), `seconds` long, aimed at its target.
+func begin_attack(seconds: float) -> void:
+	state = State.ATTACK
+	_state_left = seconds
+	_note_aimed()
+	_attack_lead = aim_lead()
+	_aim_attack()
+
+
+## One step of the attack under way; over, it lets go and the next is due after the pause.
+func _attack(delta: float, intent: ActorIntent) -> void:
+	_state_left -= delta * _pace()
+	var plan: AttackPlan = AIAttackPlans.current(self)
+	if _state_left <= 0.0 or not casts_now():
+		_let_go()
+		AIAttackPlans.finish(self)
+		_attack_over()
+		return
+	if plan.follows and target != null:
+		_aim_attack()
+	intent.aim = _locked_aim
+	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## Aims the attack under way at its target, by its first staff's cast.
+func _aim_attack() -> void:
+	var now: Vector2 = Actor.place_of(target) - actor.place()
+	if now != Vector2.ZERO:
+		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
+
+
+## Lets go of every staff it holds down.
+func _let_go() -> void:
+	if _last_intent == null:
+		return
+	for at in ActorIntent.STAFFS:
+		_last_intent.hold(at, false)
 
 
 func _to_chase() -> void:
@@ -2061,6 +2156,15 @@ func move_clear(sense: CastSense, from: Vector2, end: Vector2) -> bool:
 	return not sense.moves_along or not AISight.hazard_along_near(projectiles, actor, _hazards, from + actor.body_offset, end_middle, round_it)
 
 
+## Whether an open well or a hazard that would hurt it keeps it from standing at `at` (its feet).
+func kept_off(at: Vector2) -> bool:
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	var middle: Vector2 = at + actor.body_offset
+	if AISight.in_well(projectiles, middle, actor.wall_radius()) >= 0:
+		return true
+	return _hazard_any and AISight.in_hazard_near(projectiles, actor, _hazards, middle, maxf(actor.wall_radius(), _hazard_round)) >= 0
+
+
 ## Whether a hazard would hurt it now (`_hazard_any`) and how far round its middle a hit takes it
 ## (`_hazard_round`), read once a step before it thinks: its steering, its moves and its way search
 ## then ask the hazards near what they ask. Costs one count while no hazard is marked.
@@ -2086,6 +2190,11 @@ func _sense_of(at: int) -> CastSense:
 
 func _reaction() -> float:
 	return profile.reaction * (1.0 + REACTION_JITTER * (_roll() * 2.0 - 1.0))
+
+
+## `_roll`, for its parts kept in scripts of their own (`AIAttackPlans`).
+func next_roll() -> float:
+	return _roll()
 
 
 ## Its next roll in [0, 1), from its actor's sim (core/sim/sim.gd).
@@ -2217,14 +2326,14 @@ static func nearest_foe(from_actor: Actor, lures: EntitiesScript = null) -> Node
 	var shunned: Node2D = null
 	for ring: float in LOOKS:
 		var found: Node2D = _nearest_in(from_actor, from, ring, shunned)
-		if found != null and _is_shunned(found) and shunned == null:
+		if found != null and is_shunned(found) and shunned == null:
 			# A totem: the nearest past it, if any, in this ring or a wider one.
 			shunned = found
 			found = _nearest_in(from_actor, from, ring, shunned)
-			if found != null and _is_shunned(found) and lures != null:
-				# Two totems or more: the nearest foe in the ring that is none (Entities' scan).
-				found = lures.nearest_unshunned(from_actor, from, ring)
-		if found != null and not _is_shunned(found):
+		if found != null and is_shunned(found) and lures != null:
+			# Two such or more: the nearest foe in the ring that is none (Entities' scan).
+			found = lures.nearest_unshunned(from_actor, from, ring)
+		if found != null and not is_shunned(found):
 			return found if can_target(found) else null
 	if shunned == null and lures != null:
 		shunned = lures.ranked_for(from_actor, Actor.RANK_SHUNNED, SIGHT)
@@ -2241,9 +2350,11 @@ static func _nearest_in(from_actor: Actor, from: Vector2, ring: float, past: Nod
 	return null
 
 
-## True for a body the other teams pick only when no other foe is found (a totem).
-static func _is_shunned(node: Node2D) -> bool:
-	return node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED
+## True for a body the other teams pick only when no other foe is found: a totem, and one that others
+## hold unhurt (`EnemyAdds.holds`), whose holders are the ones to hit.
+static func is_shunned(node: Node2D) -> bool:
+	var body := node as Actor
+	return body != null and (body.target_rank == Actor.RANK_SHUNNED or (body.health != null and body.health.held))
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down

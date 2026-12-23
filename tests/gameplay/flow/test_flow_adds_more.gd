@@ -174,6 +174,74 @@ func test_a_wave_comes_so_long_after_the_last_fell() -> void:
 	check_equal(_called().size(), 1, "a wave a second after the last fell")
 
 
+## Entries that come one after another and rise again together, once all of them are down.
+func test_entries_wait_their_turn_and_come_again_after_all_fell() -> void:
+	var entries: Array[EnemyAdds] = []
+	for at in 3:
+		var entry := EnemyAdds.new()
+		entry.enemy = &"shooting_dummy"
+		entry.count = 1
+		entry.wave_count = 1
+		entry.after_last = 1.0
+		entry.after_all = true
+		entry.wait = 0.5 * at
+		entry.least_players = 2 if at == 2 else 1
+		check_equal(entry.problems(), PackedStringArray(), "sound")
+		entries.append(entry)
+	boss_data.phases[0].adds = entries
+	for players: int in [1, 2]:
+		var boss: Actor = _start(players)
+		_begin(boss)
+		check_equal([_called().size(), boss.phases.adds_left()], [1, players + 1], "%d players: one stands, all count" % players)
+		_play(0.55)
+		check_equal(_called().size(), 2, "%d players: the second in its turn" % players)
+		_play(0.5)
+		check_equal(_called().size(), players + 1, "%d players: the third only for two" % players)
+		_kill(_called()[0])
+		_play(1.5)
+		check_equal(_called().size(), players, "%d players: none comes back while another stands" % players)
+		while not _called().is_empty():
+			_kill(_called()[0])
+		_play(0.9)
+		check_equal(boss.phases.adds_left(), 0, "%d players: not yet" % players)
+		_play(0.2)
+		check_equal(boss.phases.adds_left(), players + 1, "%d players: then all of them" % players)
+		_play(1.1)
+		check_equal(_called().size(), players + 1, "%d players: one after another again" % players)
+		await _leave()
+
+
+## The first one's fall before the second stands frees nobody.
+func test_a_held_caller_stays_held_until_those_to_come_fell_too() -> void:
+	var second := EnemyAdds.new()
+	for entry: EnemyAdds in [adds, second] as Array[EnemyAdds]:
+		entry.enemy = &"shooting_dummy"
+		entry.count = 1
+		entry.holds = true
+	second.wait = 0.8
+	boss_data.phases[0].adds = [adds, second] as Array[EnemyAdds]
+	var boss: Actor = _start(1)
+	_begin(boss)
+	_kill(_called()[0])
+	_play(0.4)
+	check(boss.health.held, "one is still to come")
+	_play(0.5)
+	check_equal(_called().size(), 1, "it stands")
+	check(boss.health.held, "and holds it")
+	_kill(_called()[0])
+	_play(0.1)
+	check(not boss.health.held, "free once both fell")
+
+
+func test_a_whole_call_waits() -> void:
+	adds.wait = 0.5
+	var boss: Actor = _start(1)
+	_begin(boss)
+	check_equal([_called().size(), boss.phases.adds_left()], [0, 3], "still to come, and counted")
+	_play(0.55)
+	check_equal(_called().size(), 3, "all at once then")
+
+
 # --- Their own numbers --------------------------------------------------------------------
 
 func test_adds_have_the_entry_s_health_and_staffs() -> void:

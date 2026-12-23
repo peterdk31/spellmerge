@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The Last Mourner (docs/milestones/graveyard.md): the graveyard's boss, a broken staff's pieces
-## floating in a shroud of light (the owner's pick D, 2026-12-22). So far its body and look (GY9): its
-## data is sound, the registry finds it, it stands in no run yet, it is as tall as planned, and its
-## shroud's shader hears everything its body tells it.
+## floating in a shroud of light (the owner's pick D, 2026-12-22). Its data is sound, the registry finds
+## it, it guards the graveyard, it is as tall as planned, its shroud's shader hears everything its body
+## tells it, and its fight is the plan's: the Vigil, ghost form and the Waking (GY10).
 ##
 ## This test is the Last Mourner's own: deleting its folder deletes it (decision 28).
 const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourner.tres")
@@ -12,6 +12,10 @@ const WARNINGS: Dictionary[StringName, float] = {
 	&"mourner_lights": 1.2, &"mourner_sheet": 0.9, &"mourner_toll": 0.8, &"mourner_wreath": 0.8, &"mourner_seeds": 0.9,
 }
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
+## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
+const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
+const SpellsScript := preload("res://core/spells/spells.gd")
+const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 ## How tall it is drawn, from its foot to its hood, and how far that may be out (px).
 const TALL: float = 88.0
 const TALL_WITHIN: float = 6.0
@@ -22,7 +26,7 @@ func test_it_is_sound() -> void:
 	check_equal(MOURNER.id, &"last_mourner", "its id is its folder's")
 	check(MOURNER.boss and MOURNER.stagger == &"boss", "a boss, with a boss's stagger")
 	check(root.get_node("Registry").call("get_resource", &"bosses", &"last_mourner") == MOURNER, "the registry finds it")
-	check(MOURNER.biomes.is_empty(), "in no run until its fight is made")
+	check_equal(MOURNER.biomes, [&"graveyard"] as Array[StringName], "the graveyard's")
 
 
 func test_its_body_is_the_staffs_pieces_in_a_shroud() -> void:
@@ -89,6 +93,183 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 		check(burial.stage(shroud.comes).to <= burial.stage(ring.comes).from, "the staff is bare as it sinks")
 		check(burial.stage(ring.lights).to <= burial.stage(ring.comes).from and burial.stage(burial.breaks_in).from < burial.stage(ring.comes).from, "dark, into ground that is open")
 	check(ring.buried < TALL + 10.0 and ring.buried > TALL - 10.0, "only the tip of its ring shows while it sleeps")
+
+
+# --- Its fight (GY10) --------------------------------------------------------------------
+
+func _staffs(phase: int = -1) -> Array[StaffCards]:
+	return MOURNER.staffs if phase < 0 else MOURNER.phases[phase].staffs
+
+
+func _with(entry: StaffCards, lent: Array[StringName]) -> Array[StringName]:
+	var cards: Array[StringName] = entry.cards.duplicate()
+	while not lent.is_empty() and cards.has(&""):
+		for element: StringName in lent:
+			cards[cards.find(&"")] = element
+	return cards
+
+
+func test_every_staff_casts_wastes_no_card_and_has_room_for_the_elements() -> void:
+	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript
+	spells.registry = root.get_node("Registry")
+	for phase in [-1, 1]:
+		for entry: StaffCards in _staffs(phase):
+			var name: String = entry.staff.display_name
+			check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
+			# What Last breath sends out comes home into the Mourner: charged by its own storm it would strike
+			# whoever stands near with every bolt, so it has room for no element.
+			check_equal(entry.cards.count(&""), 0 if phase < 0 or entry.cards.has(&"return") else LENT.size() * (entry.cards.count(&"bolt") + entry.cards.count(&"beam")), "%s: a free slot for each element lent, for each of its carriers" % name)
+			for lent: Array[StringName] in [[] as Array[StringName], LENT] if phase == 1 else [[] as Array[StringName]]:
+				var view: Dictionary = spells.staff_view(_with(entry, lent), entry.staff)
+				check_equal(view.get("wasted"), {}, "%s with %s wastes no card" % [name, lent])
+				check_equal((view.get("casts", []) as Array).size(), 1, "%s: one cast" % name)
+				check(float(view["casts"][0]["mana"]) <= entry.staff.max_mana, "%s: it can pay for it" % name)
+
+
+## Regression: a staff's own `wind_cue` plays in place of the plain `wind`, and Knell's had a sound alone,
+## so its warning drew nothing. Each attack names its own, once, as long as its sound is cut to.
+func test_every_attack_is_warned_of_by_its_own_cue() -> void:
+	var registry: Node = root.get_node("Registry")
+	var plain := registry.call("get_resource", &"cues", &"wind") as CueBase
+	check(not plain.parts.is_empty(), "the plain warning shows something")
+	for phase in [-1, 1]:
+		for plan: AttackPlan in _plans(phase):
+			var heard: Dictionary[StringName, bool] = {}
+			for at: int in plan.staffs:
+				var staff: StaffBase = _staffs(phase)[at].staff
+				if staff.wind_cue == &"":
+					# The Wreath's second staff: the two start as one, and one sound is enough.
+					check_equal(staff.display_name, "Wreath", "only the Wreath has a staff with no sound")
+					continue
+				check(not heard.has(staff.wind_cue), "%s is not heard twice" % staff.wind_cue)
+				heard[staff.wind_cue] = true
+				check_equal(staff.wind_up, WARNINGS.get(staff.wind_cue, -1.0), "%s: its warning is as long as its sound is made for" % staff.display_name)
+				check_equal((registry.call("get_resource", &"cues", staff.wind_cue) as CueBase).parts, plain.parts, "%s shows what the plain warning does" % staff.display_name)
+			check(not heard.is_empty(), "an attack is heard coming")
+
+
+func _plans(phase: int) -> Array[AttackPlan]:
+	return (MOURNER.profile if phase < 0 else MOURNER.phases[phase].profile).attack_plans
+
+
+## The owner, 2026-12-22: "They should just be one attack it uses. Maybe for 5 ish seconds?"
+func test_its_lights_are_one_attack_of_five_seconds() -> void:
+	for phase in [-1, 1]:
+		var staffs: Array[StaffCards] = _staffs(phase)
+		var lit: Array[AttackPlan] = _plans(phase).filter(func(plan: AttackPlan) -> bool: return Array(plan.staffs).any(func(at: int) -> bool: return staffs[at].cards.has(&"beam")))
+		check_equal(lit.size(), 1, "one of its attacks")
+		check(lit[0].at_rest, "from its resting place")
+		var lights: StaffCards = staffs[lit[0].staffs[0]]
+		check_equal(lights.cards[0], &"mirror", "two of them, opposite")
+		check(lights.staff.orbit_turns_back and lights.staff.wind_up >= 1.2, "warned of, and the other way each second cast")
+		var fx := Fixture.new(root)
+		var data: EnemyBase = MOURNER.duplicate() as EnemyBase
+		data.staffs = [lights] as Array[StaffCards]
+		data.phases = [] as Array[EnemyPhase]
+		data.profile = null
+		var sense: CastSense = fx.enemy(MOURNER.scene, data).caster.next_cast_sense(0)
+		check(is_equal_approx(sense.close_reach, 240.0), "reaching 240 px: %s" % sense.close_reach)
+		check(absf(sense.lasts - 5.0) < 0.6, "about five seconds: %s" % sense.lasts)
+		check(lights.staff.wind_up + lights.staff.cooldown >= lit[0].seconds, "once an attack")
+		fx.free_all()
+
+
+## The owner, 2026-12-22: "One at a time, then mixed".
+func test_one_attack_at_a_time_then_two_mixed() -> void:
+	for phase in [-1, 1]:
+		var used: Dictionary[int, bool] = {}
+		var mixed: int = 0
+		for plan: AttackPlan in _plans(phase):
+			var names: Dictionary[String, bool] = {}
+			check(plan.pause >= 1.0, "then a breather")
+			for at: int in plan.staffs:
+				used[at] = true
+				names[_staffs(phase)[at].staff.display_name] = true
+				check(_staffs(phase)[at].staff.wind_up >= 0.4, "%s is warned of" % _staffs(phase)[at].staff.display_name)
+			mixed += int(names.size() == 2)
+			# Measured, it leaves too little room (docs/milestones/graveyard.md, "Fairness").
+			check(not (names.has("Winding sheet") and names.has("Watch-lights")), "the sheet and the lights are no pair")
+			check_equal(plan.raises > 0, names.has("Watch-lights"), "stones rise for the lights")
+		check_equal(mixed, 0 if phase < 0 else 5, "how many are two at once")
+		check_equal(used.size(), _staffs(phase).size(), "every staff has its turn")
+	check(_plans(0).is_empty(), "a ghost makes none")
+
+
+## The owner, 2026-12-22: a set opening for each form, and each quicker the worse it fares.
+func test_each_form_has_its_opening() -> void:
+	for phase in [-1, 1]:
+		var opens: Array = _plans(phase).filter(func(plan: AttackPlan) -> bool: return plan.opens)
+		check_equal(opens.size(), 1, "one")
+		check_equal(_staffs(phase)[(opens[0] as AttackPlan).staffs[0]].staff.display_name, "Knell" if phase < 0 else "Winding sheet", "its name")
+
+
+## The stones it calls up stand before the lights burn.
+func test_the_stones_stand_before_the_lights() -> void:
+	var registry: Node = root.get_node("Registry")
+	var hall := registry.call("get_resource", &"rooms", &"boss_mourner") as RoomBase
+	var rise := registry.call("get_resource", SpawnStyle.FOLDER, hall.regrowth.style) as SpawnStyle
+	for phase in [-1, 1]:
+		for plan: AttackPlan in _plans(phase):
+			if plan.raises > 0:
+				check(_staffs(phase)[plan.staffs[0]].staff.wind_up > rise.seconds + 0.2, "in time")
+
+
+func test_its_resting_place_is_the_halls_and_its_picture_holds_it() -> void:
+	var hall: Resource = root.get_node("Registry").call("get_resource", &"rooms", &"boss_mourner")
+	var size: Vector2 = PieceShape.of_room(hall as RoomBase).size
+	for profile: AIProfile in [MOURNER.profile, MOURNER.phases[0].profile, MOURNER.phases[1].profile]:
+		check((profile.rest_at * size).distance_to((hall as RoomBase).places().enemy_spawns[0]) < 1.0, "where it rose: %s" % (profile.rest_at * size))
+		check_equal(profile.most_below, 64.0, "nobody farther below it than that")
+
+
+## Its moving about is two relics', as players wear them (the owner: "no special boss handling").
+func test_it_moves_by_the_relics_it_wears() -> void:
+	check_equal(MOURNER.relics, [&"glimmer_cape", &"trailing_hem"] as Array[StringName], "the vanish and the hover")
+	check_equal(MOURNER.relic_drops, {&"trailing_hem": 0.25} as Dictionary[StringName, float], "the hover is its prize")
+	check_equal(MOURNER.profile.relic_plans.size(), 1, "it uses the vanish")
+	check(MOURNER.phases[0].profile.relic_plans.is_empty(), "not as a ghost, held")
+
+
+func test_ghost_form_is_held_by_one_staff_of_each_element() -> void:
+	var ghost: EnemyPhase = MOURNER.phases[0]
+	check(ghost.clears_air and ghost.held_most == 30.0 and ghost.profile.holds_fire and ghost.profile.rests, "the breather, and no dead end")
+	check_equal([ghost.daze_seconds, ghost.daze_takes], [4.0, 1.5], "stunned, and hurt half as much again")
+	check_equal(ghost.adds.size(), 3, "three hold it")
+	for players in [1, 2, 3, 4]:
+		for entry: EnemyAdds in ghost.adds:
+			check(entry.holds and entry.dazes, "each holds it")
+			check_equal(entry.burst_for(players), 1, "however many players")
+			var data := root.get_node("Registry").call("get_resource", &"enemies", entry.enemy) as EnemyBase
+			check(absf(entry.health_for(data, players) - [60.0, 100.0, 140.0, 180.0][players - 1]) < 0.1, "their health for %d" % players)
+
+
+func test_the_waking_raises_more_for_more_players_and_all_lend() -> void:
+	var waking: EnemyPhase = MOURNER.phases[1]
+	check_equal(waking.health_below, MOURNER.phases[0].health_below, "as soon as it is free")
+	for players in [1, 2, 3, 4]:
+		var up: int = 0
+		var lent: Array[StringName] = []
+		for entry: EnemyAdds in waking.adds:
+			up += entry.burst_for(players)
+			check_equal(entry.wave_for(players), entry.burst_for(players), "as many again")
+			if entry.burst_for(players) > 0 and not lent.has(entry.lends):
+				lent.append(entry.lends)
+		check_equal(up, players + 2, "raised for %d" % players)
+		check_equal(lent, LENT, "every element, in the order settled")
+	for entry: EnemyAdds in waking.adds:
+		check(entry.after_all and entry.after_last == 12.0 and entry.leaves_prop, "again once all are down, from the staffs they leave")
+
+
+## Every staff it raises finds its prop in the hall, for four players too.
+func test_the_hall_has_a_staff_for_each_it_raises() -> void:
+	var places: RoomPlaces = (root.get_node("Registry").call("get_resource", &"rooms", &"boss_mourner") as RoomBase).places()
+	var roles: Array = places.placed_of(PropBase).map(func(prop: Resource) -> StringName: return (prop as PropBase).role)
+	for phase: EnemyPhase in MOURNER.phases:
+		var wanted: Dictionary[StringName, int] = {}
+		for entry: EnemyAdds in phase.adds:
+			wanted[entry.prop_roles[0]] = wanted.get(entry.prop_roles[0], 0) + entry.burst_for(4)
+		for role: StringName in wanted:
+			check(roles.count(role) >= wanted[role], "%d %s of %d" % [wanted[role], role, roles.count(role)])
 
 
 ## The owner, 2026-12-22: "All good". Each beat has its own sound, and nothing of it is still heard when

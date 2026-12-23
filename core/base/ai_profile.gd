@@ -65,8 +65,33 @@ extends Resource
 ## be used first. A relic with no plan is never used. A phase's profile gives its own, or none.
 @export var relic_plans: Array[RelicPlan] = []
 
+## Its attacks, made one after another (graveyard GY10, `AttackPlan`), each drawn as the last one ends
+## (`AIAttackPlans.draw`): those not made for longest are likeliest, and none twice running. A staff an attack names is cast by its attacks only; its behaviours press the others as
+## ever. Empty: its behaviours choose every cast (every enemy before this).
+@export var attack_plans: Array[AttackPlan] = []
+## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
+## less for one that presses harder the worse it fares (a share of it all the way down).
+@export_range(0.1, 1.0) var attack_pause_least: float = 1.0
+
+@export_group("Where in its room")
+## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
+## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
+## that over the lowest of them and comes down when one goes below it, and a relic takes it only to
+## where it holds (`RelicPlan`).
+@export_range(0.0, 1000.0) var most_below: float = 0.0
+## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
+## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
+## and stays till each is over.
+@export var rest_at: Vector2 = Vector2(-1.0, -1.0)
+## It stays at its resting place whatever it casts.
+@export var rests: bool = false
+## It casts nothing (a ghost waiting to be freed). It still walks.
+@export var holds_fire: bool = false
+
 ## The profile an actor with no profile of its own plays by.
 static var _fallback: AIProfile = null
+## `planned_staffs`, worked out once: a profile is content, made whole before play.
+var _planned: int = -1
 
 
 ## The shared default (every number as declared above).
@@ -74,6 +99,64 @@ static func fallback() -> AIProfile:
 	if _fallback == null:
 		_fallback = AIProfile.new()
 	return _fallback
+
+
+## The staffs its attack plans name, bit `staff` for each.
+func planned_staffs() -> int:
+	if _planned < 0:
+		_planned = 0
+		for plan: AttackPlan in attack_plans:
+			for at: int in plan.staffs if plan != null else PackedInt32Array():
+				_planned |= 1 << at
+	return _planned
+
+
+## True when it has a resting place.
+func has_rest() -> bool:
+	return rest_at.x >= 0.0 and rest_at.y >= 0.0
+
+
+## What is wrong with its places in its room, one line each, for a body that walks at `speed`.
+func place_problems(speed: float) -> PackedStringArray:
+	var found := PackedStringArray()
+	if not is_finite(most_below) or most_below < 0.0:
+		found.append("most_below is %s; 0 (no limit) or more pixels." % most_below)
+	if has_rest() and not Rect2(0.0, 0.0, 1.0, 1.0).has_point(rest_at):
+		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
+	if has_rest() and speed <= 0.0:
+		found.append("rest_at is %s, but it does not walk (move_speed %s)." % [rest_at, speed])
+	if rests and not has_rest():
+		found.append("it rests, with no resting place (rest_at).")
+	return found
+
+
+## What is wrong with its attack plans, one line each, for a body whose list is `staffs`: the first `hands`
+## are on its hands, and any past them only an attack takes up.
+func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	if attack_plans.reduce(func(sum: int, plan: AttackPlan) -> int: return sum + int(plan != null and plan.opens), 0) > 1:
+		found.append("more than one attack plan opens.")
+	if not (attack_pause_least >= 0.1 and attack_pause_least <= 1.0):
+		found.append("attack_pause_least is %s; 0.1 to 1." % attack_pause_least)
+	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
+		if planned_staffs() & (1 << at) == 0:
+			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])
+	var kept: int = 0
+	for at in mini(hands, staffs.size()):
+		kept += int(planned_staffs() & (1 << at) == 0)
+	for at in staffs.size():
+		for other in at:
+			if staffs.size() > hands and staffs[at] != null and staffs[other] != null and staffs[at].staff == staffs[other].staff:
+				found.append("staffs %d and %d are one staff; told apart by it, each needs its own." % [other, at])
+	for at in attack_plans.size():
+		if attack_plans[at] == null:
+			found.append("attack plan %d is empty." % at)
+			continue
+		if staffs.size() > hands and attack_plans[at].staffs.size() > hands - kept:
+			found.append("attack plan %d: it needs %d hands; %d of the %d are kept by staffs no plan has." % [at, attack_plans[at].staffs.size(), kept, hands])
+		for line: String in attack_plans[at].problems(staffs.size(), has_rest()):
+			found.append("attack plan %d: %s" % [at, line])
+	return found
 
 
 ## What is wrong with its relic plans, one line each, for an enemy that wears `worn`.

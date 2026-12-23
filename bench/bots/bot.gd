@@ -29,7 +29,7 @@ extends FrameSource
 ## shape and mirroring, through its mouths; on to a shut door's bridge to wait there; round the walls
 ## toward the landing where no walk is open), then steps in, and its fight seals it in; in a fight the brain plays as
 ## above, and a revive goes first (its brain's `revive` behaviour running: it stays by the one downed,
-## cleared room or not). It reads Flow's map and rooms (`biome`, `life`, `gates`), as a player reads the screen.
+## cleared room or not). In a room whose boss lies asleep it walks up to it (`_to_sleeper`). It reads Flow's map and rooms (`biome`, `life`, `gates`), as a player reads the screen.
 ## Rewards: a fighter answers a "pick 1 of N" offer waiting for its seat (gameplay/rewards, as the
 ## reward menu shows it) with the same command a player's A sends (`reward_pick_requested` on the bus,
 ## as the menu sends it), its first choice, the next one if that was refused (a full bag), so it never
@@ -107,6 +107,8 @@ const ROUTE_ON_BRIDGE: int = 0
 const ROUTE_OFF_BRIDGE: int = 1
 const ROUTE_IN_ROOM: int = 2
 const ROUTE_TO_DOOR: int = 3
+## It walks up to a sleeping boss to this share of how near wakes it.
+const SLEEPER_SHARE: float = 0.75
 ## A walk to a shopping errand's spot in its room (`bot_shop.gd`): its route's `to`, past every room.
 const ROUTE_ERRAND_TO: int = -1
 ## How near a shut door's mouth a traveller waits, on its bridge (`GatherDoors` counts it there).
@@ -829,7 +831,7 @@ func travel(wizard: Actor) -> Vector2:
 	var map: BiomeMap = biome.map
 	var here: int = wizard.room
 	if here >= 0 and here < map.rooms() and life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED):
-		return Vector2.ZERO
+		return _to_sleeper(wizard, biome, here)
 	# The bridges from each room, and how far each room is from the nearest fight still to come.
 	# The members themselves (a packed array copied to a local and resized would be a new one each step).
 	if _hops.size() != map.rooms():
@@ -896,6 +898,19 @@ func travel(wizard: Actor) -> Vector2:
 				return _walk_to(wizard, biome.room_rect(here).merge(over), map.rooms() + bridge, biome.mouth_rect(bridge, 1 - end).get_center(), DOOR_REACH, _route_key(ROUTE_TO_DOOR, here, bridge), _landing(biome, bridge, 1 - end))
 			var area: Rect2 = biome.room_rect(here).merge(over).merge(_inside(biome.room_rect(other), over))
 			return _walk_to(wizard, area, other, Vector2.ZERO, INF, _route_key(ROUTE_ON_BRIDGE, here, bridge), _landing(biome, bridge, 1 - end))
+	return Vector2.ZERO
+
+
+## The way up to a boss that lies asleep in the wizard's room `here` until a player is near it
+## (`BossEntrance`), as a player walks up to it; ZERO with none: a fight is its brain's.
+func _to_sleeper(wizard: Actor, biome: BiomeWorld, here: int) -> Vector2:
+	var entrances: BossEntrances = _flow.get(&"entrances") as BossEntrances
+	if entrances == null:
+		return Vector2.ZERO
+	for body: Node in entrances.bodies:
+		var boss := body as Actor if is_instance_valid(body) else null
+		if boss != null and boss.spawn_waits and boss.room == here:
+			return _walk_to(wizard, biome.room_rect(here), here, boss.place(), boss.data.entrance.near * SLEEPER_SHARE, _route_key(ROUTE_IN_ROOM, here, here), boss.place())
 	return Vector2.ZERO
 
 

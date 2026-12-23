@@ -286,6 +286,8 @@ func setup(owner_actor: Actor) -> void:
 			for id: Variant in caster.start_cards[at]:
 				cards.append(StringName(str(id)))
 		var stack := ItemStack.of_staff(caster.staff_of(at), cards)
+		if at < caster.start_levels.size() and caster.start_levels[at] is PackedInt32Array:
+			stack.levels = stack.fit_levels(caster.start_levels[at])
 		var rolled: int = at - actor.own_staffs().size()
 		if rolled >= 0 and actor.rolled_hand(rolled) == at:
 			# An elite's rolled staff (run loop RL5b): its own stack as rolled, its numbers and sigils on
@@ -1464,12 +1466,12 @@ func set_hand(number: int, hand: int) -> Refusal:
 	return Refusal.NONE
 
 
-## Hold `new_staffs` (one per button) with `new_cards` (card ids by slot, per staff) on its hands
+## Hold `new_staffs` (one per button) with `new_cards` (card ids by slot, per staff; `new_levels` theirs, none: the first) on its hands
 ## in place of the staffs there (items I8: a boss's phase, `Phases`): its Caster's staffs are
 ## replaced (`Caster.replace_staffs`, each pool full), the staffs that were on hands are gone (not
 ## into the bag), and each new one gets a new number and the cards its Caster built. The staff bag
 ## keeps what it holds. Nothing for an empty `new_staffs`.
-func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
+func replace_hands(new_staffs: Array[StaffBase], new_cards: Array, new_levels: Array = []) -> void:
 	if new_staffs.is_empty():
 		return
 	var caster: Caster = actor.caster if actor != null else null
@@ -1479,13 +1481,14 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 			changed.append(_hands[at].number)
 			_hands[at] = null
 	if caster != null:
-		caster.replace_staffs(new_staffs, new_cards)
+		caster.replace_staffs(new_staffs, new_cards, new_levels)
 	for at in mini(HANDS, new_staffs.size()):
 		var stack: ItemStack = null
 		if caster != null:
 			if not caster.holds(at):
 				continue
 			stack = ItemStack.of_staff(caster.staff_of(at), caster.cards_of(at))
+			stack.levels = stack.fit_levels(caster.levels_of(at))
 		else:
 			if new_staffs[at] == null:
 				continue
@@ -1494,12 +1497,33 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 				for id: Variant in new_cards[at]:
 					cards.append(StringName(str(id)))
 			stack = ItemStack.of_staff(new_staffs[at], cards)
+			stack.levels = stack.fit_levels(new_levels[at] if at < new_levels.size() else PackedInt32Array())
 		stack.number = _next_number
 		_next_number += 1
 		_hands[at] = stack
 		changed.append(stack.number)
 	for number in changed:
 		_say_staff(number)
+	_say_hands()
+
+
+## Hold `entry`'s staff on hand `hand` in place of the one there, as a phase puts its staffs on every hand
+## (`replace_hands`): the old one is gone, the new one has a full pool and is ready at once. For a body whose
+## list is longer than its hands (`AttackPlan`), its AI's to ask. Nothing for a hand it has not.
+func take_up(entry: StaffCards, hand: int) -> void:
+	var caster: Caster = actor.caster if actor != null else null
+	if entry == null or entry.staff == null or caster == null or hand < 0 or hand >= caster.staff_count or not _hand_in_step(hand):
+		return
+	if _hands[hand] != null:
+		var gone: ItemStack = _off_hand(hand)
+		_say_staff(gone.number)
+	var stack := ItemStack.of_staff(entry.staff, entry.cards)
+	stack.levels = stack.fit_levels(entry.levels)
+	stack.number = _next_number
+	_next_number += 1
+	_on_hand(stack, hand)
+	caster.make_ready(hand)
+	_say_staff(stack.number)
 	_say_hands()
 
 

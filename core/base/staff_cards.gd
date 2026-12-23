@@ -8,6 +8,8 @@ extends Resource
 @export var staff: StaffBase = null
 ## Card ids by slot (`&""` for an empty slot); no more than the staff's slots.
 @export var cards: Array[StringName] = []
+## The cards' levels by slot (`CardLevels.FIRST` to `TOP`); empty, or past its end: all at the first.
+@export var levels: PackedInt32Array = PackedInt32Array()
 ## Sigils on the staff (staff-language L4): it casts by itself while one holds, along the body's aim,
 ## at its cooldown and mana. At most `SigilBase.MOST_A_STAFF`, no two the same, and only on a staff
 ## that winds up (its telegraph warns before every cast it makes by itself).
@@ -47,6 +49,11 @@ func problems() -> PackedStringArray:
 		return found
 	if cards.size() > staff.slots:
 		found.append("It has %d cards but the staff has %d slots, so %s would be cut off." % [cards.size(), staff.slots, ", ".join(PackedStringArray(cards.slice(staff.slots)))])
+	for level: int in levels:
+		if level < CardLevels.FIRST or level > CardLevels.TOP:
+			found.append("It has a card at level %d; %d to %d." % [level, CardLevels.FIRST, CardLevels.TOP])
+	if levels.size() > cards.size():
+		found.append("It has %d levels for %d cards." % [levels.size(), cards.size()])
 	var any: bool = false
 	for card: StringName in cards:
 		if card != &"":

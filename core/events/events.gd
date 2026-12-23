@@ -539,6 +539,10 @@ signal prop_woken(actor: int, prop: Node)
 ## pixels), clear of what its room lays out. Told at Flow's step after its death. Heard by feel, whose drawing
 ## of it goes down there.
 signal boss_buried(actor: int, at: Vector2)
+## Sender: ai (an attack that starts, `AttackPlan.raises`, graveyard GY10). `count` broken props of the
+## room of the body `actor` rise again now, dealt round its standing players. Heard by flow (nothing in a
+## room whose props do not, `RoomBase.regrowth`).
+signal props_raise_requested(actor: int, count: int)
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.

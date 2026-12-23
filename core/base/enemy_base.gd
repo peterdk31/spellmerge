@@ -123,6 +123,8 @@ const MOST_MIN_DEPTH: int = 32
 
 ## The most staffs an enemy may hold (the staff buttons).
 const MAX_STAFFS: int = 4
+## The most in the list of a body whose attacks take them onto its hands (`AttackPlan`).
+const MAX_LISTED: int = 16
 ## The registry folders an enemy's data is found in: the enemies, then the bosses (content/bosses;
 ## boss OB2: a run's map stands both).
 const FOLDERS: Array[StringName] = [&"enemies", &"bosses"]
@@ -210,14 +212,27 @@ func profile_or_fallback() -> AIProfile:
 func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards] = staffs) -> StaffCards:
 	if at < 0 or staff == null:
 		return null
-	var entries: Array[StaffCards] = own
+	return entry_in(entries_in(phase, own), at, staff)
+
+
+## The entry of the list `entries` whose staff is `staff`, on hand `at`: that hand's own first, else the
+## one an attack took up, in a list longer than its hands (`AttackPlan`); null for a staff that is no entry's.
+static func entry_in(entries: Array[StaffCards], at: int, staff: StaffBase) -> StaffCards:
+	if at >= 0 and at < entries.size() and entries[at] != null and entries[at].staff == staff:
+		return entries[at]
+	for index in entries.size() if entries.size() > MAX_STAFFS else 0:
+		if entries[index] != null and entries[index].staff == staff:
+			return entries[index]
+	return null
+
+
+## The list of staffs it plays with in phase `phase` (-1: before any): the last begun phase's that has
+## staffs, else its own (`own`, `Actor.own_staffs`).
+func entries_in(phase: int = -1, own: Array[StaffCards] = staffs) -> Array[StaffCards]:
 	for index in range(mini(phase, phases.size() - 1), -1, -1):
 		if phases[index] != null and not phases[index].staffs.is_empty():
-			entries = phases[index].staffs
-			break
-	if at < entries.size() and entries[at] != null and entries[at].staff == staff:
-		return entries[at]
-	return null
+			return phases[index].staffs
+	return own
 
 
 ## What is wrong with the enemy's data, one line each (empty when it is fine): too many staffs,
@@ -227,12 +242,12 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards]
 ## health per player that is not a number, a cost below 1, a depth below 0, a biome twice, or a
 ## phase that bursts (`EnemyPhase.bursts`) but is not the last, leaves nothing that stays or names waves.
 func problems() -> PackedStringArray:
-	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, MAX_STAFFS)
+	var found: PackedStringArray = StaffCards.list_problems(String(id), staffs, _most_staffs(profile))
 	if stats != null:
 		for line: String in stats.problems():
 			found.append("%s: stats: %s" % [id, line])
 	if profile != null:
-		for line: String in profile.relic_plan_problems(relics):
+		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(move_speed) + profile.attack_plan_problems(staffs, MAX_STAFFS):
 			found.append("%s: %s" % [id, line])
 	if move_speed > 0.0:
 		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
@@ -278,7 +293,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
-			for line: String in phase.profile.relic_plan_problems(relics):
+			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(entries_in(at), MAX_STAFFS):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
 			found.append("%s: phase %d has %d adds entries; at most %d." % [id, at, phase.adds.size(), Phases.ADDS_MOST])
@@ -296,12 +311,13 @@ func problems() -> PackedStringArray:
 			for entry: EnemyAdds in phase.adds:
 				if entry != null and entry.has_waves():
 					found.append("%s: phase %d bursts, so its adds '%s' never call waves (the body is gone); take the waves out." % [id, at, entry.enemy])
-				if entry != null and (entry.gap > 0.0 or entry.circles() or entry.lends != &""):
-					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller: no gap, circle or lends." % [id, at, entry.enemy])
+				if entry != null and (entry.gap > 0.0 or entry.wait > 0.0 or entry.least_players > 1 or entry.circles() or entry.lends != &""):
+					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller, however few play: no gap, wait, least_players, circle or lends." % [id, at, entry.enemy])
 		for line: String in phase.hold_problems():
 			found.append("%s: phase %d: %s" % [id, at, line])
-		if phase.staffs.size() > MAX_STAFFS:
-			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), MAX_STAFFS])
+		var most: int = _most_staffs(phase.profile)
+		if phase.staffs.size() > most:
+			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), most])
 		for k in phase.staffs.size():
 			if phase.staffs[k] == null:
 				found.append("%s: phase %d staff %d is empty." % [id, at, k])
@@ -311,3 +327,8 @@ func problems() -> PackedStringArray:
 			for line: String in phase.staffs[k].problems():
 				found.append("%s: phase %d staff %d: %s" % [id, at, k, line])
 	return found
+
+
+## The most staffs a list may have beside `by`, the profile that plays them.
+static func _most_staffs(by: AIProfile) -> int:
+	return MAX_LISTED if by != null and not by.attack_plans.is_empty() else MAX_STAFFS

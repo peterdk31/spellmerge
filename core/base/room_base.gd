@@ -107,6 +107,9 @@ extends Resource
 ## gameplay/feel/mist.gd). Rooms of one biome share a file beside them. Null (the default): no mist,
 ## the room is as it was. Drawn only.
 @export var mist: RoomMist = null
+## Its props that rise again after they broke, while its fight lasts (`PropRegrowth`; graveyard GY10).
+## Null (the default): what breaks stays broken.
+@export var regrowth: PropRegrowth = null
 
 ## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
 ## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
@@ -170,6 +173,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 	found.append_array(air_problems())
 	if mist != null:
 		found.append_array(mist.problems(String(id)))
+	if regrowth != null:
+		found.append_array(regrowth.problems(String(id)))
 	return found
 
 

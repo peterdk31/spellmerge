@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=24 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=25 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar_states.tres" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/falling@2x.png" id="9"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="10"]
 [ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/light@2x.png" id="11"]
+[ext_resource type="Resource" path="res://content/props/crypt_pillar/stone_stats.tres" id="12"]
 
 [sub_resource type="Resource" id="light_layer"]
 script = ExtResource("4")
@@ -132,6 +133,7 @@ size = Vector2(22, 34)
 offset = Vector2(0, -17)
 footprint_size = Vector2(24, 10)
 footprint_offset = Vector2(0, -5)
+stats = ExtResource("12")
 states = ExtResource("2")
 looks = Array[ExtResource("5")]([SubResource("intact_look"), SubResource("cracked_look"), SubResource("split_look"), SubResource("rubble_look")])
 lends_light = true

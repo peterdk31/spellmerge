@@ -1134,10 +1134,12 @@ func hold_staffs(entries: Array[StaffCards], extra_card: StringName = &"") -> vo
 	var held: Array[StaffBase] = []
 	var cards: Array = []
 	var sigils: Array = []
+	var levels: Array = []
 	for entry: StaffCards in entries.slice(0, MAX_STAFFS):
 		held.append(entry.staff if entry != null else null)
 		cards.append(entry.cards.duplicate() if entry != null else [])
 		sigils.append(entry.sigils.duplicate() if entry != null else [])
+		levels.append(entry.levels.duplicate() if entry != null else PackedInt32Array())
 	if held.is_empty():
 		return
 	start_sigils = sigils
@@ -1148,11 +1150,14 @@ func hold_staffs(entries: Array[StaffCards], extra_card: StringName = &"") -> vo
 		var first: Array = [extra_card]
 		first.append_array((cards[0] as Array).slice(0, held[0].slots))
 		cards[0] = first
+		if not (levels[0] as PackedInt32Array).is_empty():
+			levels[0] = PackedInt32Array([CardLevels.FIRST]) + (levels[0] as PackedInt32Array)
 		extra_slots = 1
 	staff_count = held.size()
 	staffs = held
 	staff = held[0]
 	start_cards = cards
+	start_levels = levels
 
 
 ## Build `cards` (card ids by slot) at `levels` (their levels by slot, run loop RL6a; empty: all at the
@@ -1230,13 +1235,19 @@ func empty_hand(at: int) -> float:
 	return kept
 
 
+## Staff `at` may cast at once: no cooldown left.
+func make_ready(at: int) -> void:
+	if actor.spells != null and number >= 0:
+		actor.spells.ready_staff(number, at)
+
+
 ## Hold `new_staffs` (1-4, one per button; a null one falls back to `staff`, as in `hold_staffs`)
 ## with `new_cards` (card ids by slot, per staff) instead of the staffs it held: a boss's phase
 ## (`Phases`). Every button it is given holds its staff (none is an empty hand). Each pool starts
 ## full and each staff ready, with no cooldown left (boss plan OB14: so a phase's Big Sweep is its
 ## first move); a button it no longer has is emptied (its sustained cards end). `staff_built`
 ## follows for each.
-func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array) -> void:
+func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array, new_levels: Array = []) -> void:
 	if new_staffs.is_empty():
 		return
 	var before: int = staff_count
@@ -1258,9 +1269,8 @@ func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 			for id: Variant in new_cards[at]:
 				cards.append(StringName(str(id)))
 		if at < staff_count:
-			set_staff(at, cards)
-			if actor.spells != null and number >= 0:
-				actor.spells.ready_staff(number, at)
+			set_staff(at, cards, new_levels[at] if at < new_levels.size() else PackedInt32Array())
+			make_ready(at)
 		else:
 			_cards[at] = [] as Array[StringName]
 			_levels[at] = PackedInt32Array()

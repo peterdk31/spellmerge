@@ -2424,6 +2424,11 @@ func own_staffs() -> Array[StaffCards]:
 	return data.staffs if data != null else ([] as Array[StaffCards])
 
 
+## The list of staffs it plays with now (`EnemyBase.entries_in`): its phase's, else the ones it came with.
+func staff_entries() -> Array[StaffCards]:
+	return data.entries_in(phases.current if phases != null else -1, own_staffs()) if data != null else ([] as Array[StaffCards])
+
+
 ## An enemy's coins into its own currency bag as it first comes (the owner, 2026-11-19: its data's
 ## `coins`, or a roll up to `coins_most`, keyed by its actor key, so after its id is open). None for
 ## an add, and nothing again for a body made from a snapshot (its inventory holds what was saved).

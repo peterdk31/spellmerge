@@ -130,11 +130,13 @@ func begin(index: int) -> void:
 	if not phase.staffs.is_empty() and actor.caster != null:
 		var staffs: Array[StaffBase] = []
 		var cards: Array = []
+		var levels: Array = []
 		for entry: StaffCards in phase.staffs.slice(0, EnemyBase.MAX_STAFFS):
 			staffs.append(entry.staff if entry != null else null)
 			cards.append(entry.cards.duplicate() if entry != null else [])
+			levels.append(entry.levels if entry != null else PackedInt32Array())
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
-		actor.inventory.replace_hands(staffs, cards)
+		actor.inventory.replace_hands(staffs, cards, levels)
 	if phase.look != null and phase.look.size > 0.0:
 		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
 		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the
@@ -295,12 +297,14 @@ func _count_waves(delta: float) -> void:
 	if current < 0 or wave_left.is_empty():
 		return
 	var phase: EnemyPhase = list[current]
+	# Asked once: a wave called below is up at once, and the others due with it still come.
+	var any_up: int = adds_left()
 	for k in wave_left.size():
 		if wave_left[k] <= 0.0:
 			continue
 		var adds: EnemyAdds = phase.adds[k]
-		if adds.after_last > 0.0 and adds_up[k] > 0:
-			# Its time runs from the last one's fall.
+		if adds.after_last > 0.0 and (any_up if adds.after_all else adds_up[k]) > 0:
+			# Its time runs from the last one's fall, of its own or of all.
 			wave_left[k] = adds.after_last
 			continue
 		wave_left[k] -= delta

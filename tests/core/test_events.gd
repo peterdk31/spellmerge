@@ -191,6 +191,7 @@ const EVENTS: Dictionary = {
 	&"pull_requested": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["strength", TYPE_FLOAT], ["tag", TYPE_INT], ["to", TYPE_VECTOR2]],
 	&"well_pulled": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["reach", TYPE_FLOAT], ["core_strength", TYPE_FLOAT], ["edge_strength", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"well_engulfed": [["caster", TYPE_INT], ["position", TYPE_VECTOR2], ["reach", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
+	&"props_raise_requested": [["actor", TYPE_INT], ["count", TYPE_INT]],
 	&"prop_woken": [["actor", TYPE_INT], ["prop", TYPE_OBJECT]],
 	&"prop_swallowed": [["caster", TYPE_INT], ["prop", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["health", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"hub_dark_shown": [["shown", TYPE_BOOL]],

@@ -29,6 +29,10 @@ extends Resource
 ## complexity, `LootTier.of_card`). Fabled comes only from here (docs/milestones/run-loop.md,
 ## "Rarity tiers"). Read through `Spells.component_tier`.
 @export_range(-1, 4) var rarity: int = -1
+## The themes it belongs to (`&"fire"`, `&"melee"`): what a reward line of a theme gives
+## (`RewardEntry.theme`, a chamber run's themed chests, content/rewards). A card may have several or
+## none. Read only by reward tables, never by the spell runtime.
+@export var themes: Array[StringName] = []
 ## Its icon, 16 by 16 world units: at 2x detail a 32 by 32 `icon@2x.svg` (ArtDetail; ART2).
 @export var icon: Texture2D
 ## Its icon at 1x (16 by 16 art pixels, `icon.svg`), for the HUD's small cells until the HUD is

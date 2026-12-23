@@ -1,0 +1,165 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_tomb/grave_tomb_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Resource" path="res://content/props/broken_claw_stuck/broken_claw_stuck.tres" id="broken_claw_stuck"]
+[ext_resource type="Resource" path="res://content/props/broken_crook_lying/broken_crook_lying.tres" id="broken_crook_lying"]
+[ext_resource type="Resource" path="res://content/props/iron_lantern/iron_lantern.tres" id="iron_lantern"]
+[ext_resource type="Resource" path="res://content/props/open_grave/open_grave.tres" id="open_grave"]
+[ext_resource type="Resource" path="res://content/props/tombstone_ring/tombstone_ring.tres" id="tombstone_ring"]
+[ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
+[ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
+[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
+
+[sub_resource type="Resource" id="leaves"]
+script = ExtResource("motes")
+kind = &"dead_leaf"
+rate = 1.5
+from = 2
+size = Vector2(288, 224)
+way = Vector2(1, 0.25)
+spread = 50.0
+colours = Array[StringName]([&"wood"])
+
+[node name="GraveTomb" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(192, 160)
+metadata/mote_source = SubResource("leaves")
+
+[node name="Moon1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(192, 196)
+metadata/light_tint = Color(0.72, 0.84, 1, 1)
+metadata/light_reach = 130.0
+metadata/light_strength = 0.36
+metadata/light_flicker = 0.0
+
+[node name="Beam" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(192, 216)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="TombstoneSlab1" type="Node2D" parent="Props"]
+position = Vector2(88, 72)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("tombstone_slab")
+
+[node name="TombstoneRing1" type="Node2D" parent="Props"]
+position = Vector2(124, 70)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("tombstone_ring")
+
+[node name="TombstoneRound1" type="Node2D" parent="Props"]
+position = Vector2(260, 70)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("tombstone_round")
+
+[node name="TombstoneSlab2" type="Node2D" parent="Props"]
+position = Vector2(296, 72)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("tombstone_slab")
+
+[node name="OpenGrave1" type="Node2D" parent="Props"]
+position = Vector2(108, 94)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("open_grave")
+
+[node name="OpenGrave2" type="Node2D" parent="Props"]
+position = Vector2(282, 94)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("open_grave")
+
+[node name="Lantern1" type="Node2D" parent="Props"]
+position = Vector2(60, 118)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("iron_lantern")
+
+[node name="BrokenClawStuck1" type="Node2D" parent="Props"]
+position = Vector2(68, 204)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broken_claw_stuck")
+
+[node name="BrokenMoonLying1" type="Node2D" parent="Props"]
+position = Vector2(92, 244)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broken_crook_lying")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 128)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 128)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 192)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 192)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 284.0
+offset_top = 192.0
+offset_right = 308.0
+offset_bottom = 216.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Reward" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 160.0
+offset_right = 216.0
+offset_bottom = 192.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"reward"
+
+[node name="Portal" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 144.0
+offset_right = 216.0
+offset_bottom = 176.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"portal"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 160)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(352, 160)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(192, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(192, 288)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

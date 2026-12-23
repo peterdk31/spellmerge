@@ -91,6 +91,16 @@ func clear() -> void:
 	at.clear()
 
 
+## Room `room`'s shrine gone (the party left it for good); false when none stood there.
+func remove(room: int) -> bool:
+	var i: int = index_of(room)
+	if i < 0:
+		return false
+	rooms.remove_at(i)
+	at.remove_at(i)
+	return true
+
+
 ## The shrines standing in `area` gone (a pocket world closed); the rooms they stood in.
 func clear_in(area: Rect2) -> PackedInt32Array:
 	var gone := PackedInt32Array()

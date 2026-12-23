@@ -124,6 +124,8 @@ var _scene_row: int = 0
 var _eye_point: Vector2 = Vector2.ZERO
 var _brow_point: Vector2 = Vector2.ZERO
 var _placed: bool = false
+## Under the ground with the part it rides (`go_under`).
+var _under: bool = false
 var _pop_left: float = 0.0
 var _shown_mood: Mood = Mood.NEUTRAL
 var _shown_left: float = 0.0
@@ -329,9 +331,18 @@ func eyes_lifted() -> bool:
 	return _eyes != null and not _eyes.z_as_relative
 
 
-## True while the eyes are shut (a blink, or down).
+## The part it rides is still in the ground (`BodyPart.ground_cut`; null: it is out): the eyes and the
+## brows are cut at the floor's line as it is, and it sleeps, eyes shut.
+func go_under(cut: Material) -> void:
+	_under = cut != null
+	if _eyes != null and _eyes.material != cut:
+		_eyes.material = cut
+		_brows.material = cut
+
+
+## True while the eyes are shut (a blink, down, or asleep in the ground).
 func is_shut() -> bool:
-	return _blink_left > 0.0 or seen.is_downed()
+	return _under or _blink_left > 0.0 or seen.is_downed()
 
 
 ## The frames the layers show (column, row of their sheets), for tests.
@@ -364,7 +375,7 @@ func step(delta: float) -> void:
 	# face and steps it every frame.
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
-	if _blink_left <= 0.0 and not down:
+	if _blink_left <= 0.0 and not down and not _under:
 		if _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:

@@ -90,8 +90,8 @@ const SETS: Array = [
 		[&"on_reaction", &"fire", &"plus_two", &"nova", &"bolt", &"frost", &"plus_two", &"nova", &"bolt"],
 		[&"on_wall", &"bounce", &"plus_two", &"nova", &"bolt", &"plus_two", &"atom"],
 		[&"possess", &"pull", &"plus_two", &"bolt"],
-		[&"reach", &"recoil", &"relay", &"plus_two", &"nova", &"bolt"],
-		[&"scatter", &"faster_casting", &"siphon", &"slow", &"sniper", &"storm", &"plus_two", &"nova", &"bolt", &"bolt"],
+		[&"reach", &"recoil", &"plus_two", &"nova", &"bolt"],
+		[&"plus_two", &"faster_casting", &"siphon", &"slow", &"sniper", &"storm", &"plus_two", &"nova", &"bolt", &"bolt"],
 	],
 ]
 ## The spread of the staff they are on, in degrees: every shot draws from the generator.

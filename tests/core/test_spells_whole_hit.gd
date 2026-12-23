@@ -1,12 +1,8 @@
 extends "res://tests/support/suite.gd"
-## An echo, a zap, a relay and a chain jump hit with the carrier's whole hit (phase R, R1a,
+## An echo, a zap and a chain jump hit with the carrier's whole hit (phase R, R1a,
 ## docs/milestones/M2-rules.md, rule 2: nothing takes a card away): heal, slam, every status and
-## the kind stay; only the strength is scaled. An echoed mend bolt heals a teammate, a relay mend
-## bolt still heals, an echoed beam's chain jumps hit at the echo's half on every tick.
+## the kind stay; only the strength is scaled. An echoed mend bolt heals a teammate, an echoed beam's chain jumps hit at the echo's half on every tick.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
-
-## What the imp lacks before a mend bolt reaches it.
-const IMP_HURT: int = 20
 
 const ALLY_HURT: int = 40
 const BIG: int = 100000
@@ -76,44 +72,6 @@ func test_an_echoed_mend_bolt_heals_the_teammate_and_never_hurts_it() -> void:
 	check_equal(echoed[0], plain[0] + roundi(plain[0] * SpellLimits.ECHO_DAMAGE), "the echo heals half again")
 	check_equal(echoed[2], ALLY_HURT - echoed[0], "the teammate was never hurt")
 	check_equal(echoed[1], 0, "nor the imp: a mend is a heal only, friend or foe (owner 2026-11-12)")
-
-
-func test_a_relay_mend_bolt_still_heals_after_it_takes_on_frost() -> void:
-	var arena := ArenaScript.new(root)
-	var imp: Node2D = arena.add_imp(Vector2(110.0, 0.0))
-	var ally: Node2D = arena.add_guard(1, Vector2(60.0, 0.0))
-	arena.hurt(ally, ALLY_HURT)
-	# The imp is hurt too, so the bolt is seen to reach it: a mend heals foes as well.
-	arena.hurt(imp, IMP_HURT)
-	arena.install_cards(1, 0, ["frost", "bolt"])
-	arena.install_cards(0, 0, ["relay", "mend", "pierce", "bolt"])
-	check(arena.cast(1, 0, Vector2.DOWN), "the teammate casts frost")
-	arena.run(0.1)
-	check(arena.cast(0, 0), "the relay mend bolt is cast")
-	arena.run(1.5)
-	check(arena.healed() > 0, "the teammate is healed")
-	check_equal(arena.lost(ally), ALLY_HURT - arena.healed(), "and never hurt")
-	# (That relay takes on a teammate's statuses is test_relay_keeps_each_new_elements_status's.)
-	check(arena.lost(imp) < IMP_HURT, "the bolt reached the imp and healed it (%d of %d)" % [arena.lost(imp), IMP_HURT])
-	check(not arena.was_given(imp, &"chill"), "but did not chill it: a heal does nothing else (owner 2026-11-12)")
-	arena.free_all()
-
-
-func test_relay_keeps_each_new_elements_status() -> void:
-	# A relay bolt that takes on frost and lightning from a teammate: both statuses ride on.
-	var arena := ArenaScript.new(root)
-	var imp: Node2D = arena.add_imp(Vector2(110.0, 0.0), BIG)
-	arena.add_guard(1, Vector2(60.0, 0.0))
-	arena.install_cards(1, 0, ["frost", "lightning", "bolt"])
-	arena.install_cards(0, 0, ["relay", "pierce", "bolt"])
-	check(arena.cast(1, 0, Vector2.DOWN), "the teammate casts frost and lightning")
-	arena.run(0.1)
-	check(arena.cast(0, 0), "the relay bolt is cast")
-	arena.run(1.5)
-	# Every two statuses react: the first one alone would not.
-	check(arena.was_given(imp, &"chill"), "the first element's status")
-	check(not arena.reaction_ids().is_empty(), "the second one's status reacts with it")
-	arena.free_all()
 
 
 func test_an_echoed_beams_jumps_hit_at_half_on_every_tick() -> void:

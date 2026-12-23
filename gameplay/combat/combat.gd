@@ -38,8 +38,8 @@ extends Node
 ## The one rules (owner, 2026-10-28), the same on every actor:
 ##  - **gust:** a spell hit shoves it harder (its power in per cent more), and a gusted body
 ##    knocked into a wall takes a slam, as a heavy hit's; the storm hit that gusts it shoves so too;
-##  - **static:** any hit (not a burn tick) sets it off: the victim's actors of other teams
-##    within STATIC_RANGE take its share, and the charge is always spent;
+##  - **static:** any hit (not a burn tick) sets it off: one random body within STATIC_RANGE, of
+##    any team, takes its share (`_discharge`), and the charge is always spent;
 ##  - **hex:** extra damage, and a spell hit pulls the victim toward it instead of pushing;
 ##  - **pull:** moves every actor in the circle;
 ##  - **barriers:** on any actor (`wizard_shield_requested` gives the caster's actor one; a Barrier
@@ -192,8 +192,8 @@ const GUST_SLAM_SHARE: float = 0.5
 ## A spell hit on a hexed actor pulls it toward the hit point with this share of the push it
 ## would have had away from it.
 const HEX_PULL_SHARE: float = 0.5
-## A charged (static) actor that is hit discharges to every actor of another team within this
-## many pixels of it, once: the discharge is plain damage, so it sets off nothing else.
+## A charged (static) actor that is hit discharges to one random actor within this many pixels of
+## it, once: the discharge is plain damage, so it sets off nothing else.
 const STATIC_RANGE: float = 96.0
 ## The statuses a reaction can start from, in the order they are looked at: a hit reacts with the
 ## first the target has that has a row for the hit's element (a frozen target counts as chilled).
@@ -315,6 +315,8 @@ var _burn_by: PackedInt32Array = PackedInt32Array()
 ## Who put each row's static charge on (run loop RL7c): its discharge passes through what that
 ## caster's spells pass through (`_discharge`).
 var _static_by: PackedInt32Array = PackedInt32Array()
+## The discharges that looked for a body to jump to so far: names each one's roll (`_discharge_target`).
+var _discharge_rolls: int = 0
 var _chill_stacks: PackedInt32Array = PackedInt32Array()
 ## REACTING_STATUSES as ST_* (`_status_bits`). Not state: made from the constants.
 var _reacting_at: PackedInt32Array = _reacting_indices()
@@ -1230,8 +1232,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
 	if discharge_share > 0.0:
-		# A charged actor is a lightning rod: the charge leaves in one step to the other teams near.
-		_discharge(actor, team, node, centre, amount * one_share * discharge_share / 100.0, charger)
+		# A charged actor is a lightning rod: the charge leaves in one step to someone near.
+		_discharge(actor, node, centre, amount * one_share * discharge_share / 100.0, charger)
 	_discharged = discharge_share > 0.0
 	return true
 
@@ -1821,39 +1823,60 @@ func _gust_power(row: int, profile: HitProfile) -> float:
 	return power
 
 
-## A charged actor (`actor`, of `team`, the body `victim`) was hit: every foe of it
-## (`Actors.is_foe`) within STATIC_RANGE of `from` takes `amount`, credited to the charged actor, and
-## `reaction_triggered(actor, &"discharge", ...)` and `discharge_arc(actor, from, to)` are sent for
-## each. One step: the damage sets off nothing else (`_discharging`), and is no spell's kill. Its arcs
-## pass through what the spells of `charger` (who put the charge on) pass through (run loop RL7c).
-func _discharge(actor: int, team: int, victim: Node2D, from: Vector2, amount: float, charger: int = EventsScript.NO_PLAYER) -> void:
+## A charged actor (`actor`, the body `victim`) was hit: one random body near (`_discharge_target`)
+## takes `amount`, credited to the charged actor, and `reaction_triggered(actor, &"discharge", ...)`
+## and `discharge_arc(actor, from, to)` are sent for it; with nobody in reach nothing happens. One
+## step: the damage sets off nothing else (`_discharging`), and is no spell's kill. Its arc passes
+## through what the spells of `charger` (who put the charge on) pass through (run loop RL7c).
+func _discharge(actor: int, victim: Node2D, from: Vector2, amount: float, charger: int = EventsScript.NO_PLAYER) -> void:
 	if projectiles == null or _discharging:
+		return
+	var zapped_row: int = _discharge_target(actor, victim, from, charger)
+	if zapped_row == ActorsScript.NONE:
 		return
 	_discharging = true
 	var spell_tag: int = _tag
 	_tag = 0
+	if events != null:
+		# Feel shows a burst on the actor zapped and a jagged arc from the struck one.
+		var node: Node2D = _nodes[zapped_row]
+		var zapped: Vector2 = _position_of(node) + _hurt_offset[zapped_row]
+		_tell_reaction(actor, DISCHARGE, zapped)
+		hit_stop.reaction(actor, DISCHARGE, _slot)
+		_tell_arc(actor, from, zapped)
+		# A listener may have changed the registrations.
+		zapped_row = _row_of_node(node)
+	if zapped_row != ActorsScript.NONE:
+		_hit(actor, zapped_row, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, DISCHARGE_WARDS)
+	_tag = spell_tag
+	_discharging = false
+
+
+## The row a discharge of `actor` (its body `victim`, struck at `from`) jumps to: any body within
+## STATIC_RANGE that a hit would land on now, whoever it is, the caster and the charged body's own
+## side too, each as likely (the owner, 2026-12-23: "a random valid target in reach! And that could
+## be anyone!"); never the charged body, nor a prop (the world's team is no one). NONE with nobody.
+## Each body draws a roll named by its row and the highest wins, so the order they are found in
+## does not matter.
+func _discharge_target(actor: int, victim: Node2D, from: Vector2, charger: int) -> int:
+	var found: int = ActorsScript.NONE
+	var best: int = -1
+	var chance: Sim = Sim.found(self)
 	var near: Array[Node2D] = _take_scratch()
 	var count: int = projectiles.targets_in(from, STATIC_RANGE, projectiles.hits_of(charger), near)
 	for i in count:
-		var other_node: Node2D = near[i]
-		if other_node == victim or not is_instance_valid(other_node):
+		var row: int = _row_of_node(near[i])
+		if row == ActorsScript.NONE or near[i] == victim or _team(row) == ActorsScript.TEAM_WORLD:
 			continue
-		var other: int = _row_of_node(other_node)
-		if other == ActorsScript.NONE or not ActorsScript.is_foe(team, _team(other)):
+		if not _can_hurt(row) or _air[row] != 0 or _passes(actor, row):
 			continue
-		if events != null:
-			# Feel shows a burst on each actor zapped and a jagged arc from the struck one.
-			var zapped: Vector2 = _position_of(other_node) + _hurt_offset[other]
-			_tell_reaction(actor, DISCHARGE, zapped)
-			hit_stop.reaction(actor, DISCHARGE, _slot)
-			_tell_arc(actor, from, zapped)
-			# A listener may have changed the registrations.
-			other = _row_of_node(other_node)
-		if other != ActorsScript.NONE:
-			_hit(actor, other, amount, Vector2.ZERO, 0.0, KIND_REACTION, null, false, TEAM_UNREAD, DISCHARGE_WARDS)
+		var roll: int = chance.bits(&"discharge", row, _discharge_rolls)
+		if roll > best or (roll == best and row < found):
+			best = roll
+			found = row
 	_give_scratch()
-	_tag = spell_tag
-	_discharging = false
+	_discharge_rolls += 1
+	return found
 
 
 # --- Reactions ---------------------------------------------------------------

@@ -138,7 +138,7 @@ func test_a_part_goes_with_its_body_in_the_spread_hash() -> void:
 	arena.free_all()
 
 
-## Two runs whose caster 1 parts (another infusion): the desync report names Spells' part of caster
+## Two runs whose caster 1 parts (another build): the desync report names Spells' part of caster
 ## 1 only.
 func test_a_desync_names_the_caster() -> void:
 	var a := ArenaScript.new(root)
@@ -146,7 +146,7 @@ func test_a_desync_names_the_caster() -> void:
 	for arena: ArenaScript in [a, b]:
 		arena.install_cards(0, 0, [&"bolt"])
 		arena.install_cards(1, 0, [&"bolt"])
-	b.spells._last_infused[1] = b.spells.profile(b.spells.current_tag(0, 0))
+	_change(b.spells, &"_installed", 1)
 	var first := Desync.new(0)
 	var second := Desync.new(0)
 	first.capture({"Spells": a.spells})
@@ -165,8 +165,6 @@ func _change(spells: SpellsScript, member: StringName, actor: int) -> bool:
 	match member:
 		&"_installed":
 			spells._installed[actor * SpellLimits.STAFFS + 1] = other_build
-		&"_last_infused":
-			spells._last_infused[actor] = other
 		&"_profiles", &"_node_counts", &"_live", &"_generation_live":
 			var table: Dictionary = spells.get(member)
 			for key: int in table:

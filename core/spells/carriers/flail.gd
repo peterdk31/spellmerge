@@ -344,11 +344,10 @@ func _strike_path(at: int, from: float) -> void:
 		return
 	var struck: Array = _fl_struck[at]
 	var before: int = struck.size()
-	var took: HitProfile = kit.strike(spell, tag, _fl_actor[at], found, struck, _fl_origin[at], _fl_chain[at], _fl_prev[at], _fl_hit[at])
+	kit.strike(spell, tag, _fl_actor[at], found, struck, _fl_origin[at], _fl_chain[at], _fl_prev[at], _fl_hit[at])
 	# A hit handler may have ended this whirl (a rebuild) or reused its row.
 	if _fl_on[at] == 0 or _fl_spell[at] != spell or _fl_tag[at] != tag:
 		return
-	_fl_hit[at] = took
 	for i in range(before, struck.size()):
 		_fl_struck_at[at].append(_fl_age[at])
 

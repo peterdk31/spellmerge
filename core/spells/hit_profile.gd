@@ -5,9 +5,9 @@ extends RefCounted
 ## field. One object per compiled spell, shared and read-only: no hit allocates.
 ##
 ## FROZEN (core/sim/README.md, "Contract", "Made once"): set whole where it is made (the compiler, `copy` and
-## `scaled`, a relay's merge before it is kept) and never written after, so the state walk hashes
+## `scaled`, an infusion's merge before it is kept) and never written after, so the state walk hashes
 ## it by what it holds, not by which object it is, and a snapshot keeps it as itself (online-ready
-## N10). Before, a snapshot copied a profile a relay shot held (its compiled spell's own, until an
+## N10). Before, a snapshot copied a profile a shot held (its compiled spell's own, until an
 ## infusion changes it) as state, so the restored shot held an equal copy and the hash, which tells
 ## an object met twice from two equal ones, parted (N12 found it on echo).
 const FROZEN: bool = true
@@ -66,7 +66,7 @@ var card: StringName = &""
 
 ## A new profile with everything this one has: every element and status, the kind, heal, slam, pin
 ## and barrier.
-## For a hit that changes later (`relay`), so the shared one is never written.
+## For a hit that changes later (`merge_hit`), so the shared one is never written.
 func copy() -> HitProfile:
 	return scaled(1.0, 1.0)
 

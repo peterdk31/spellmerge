@@ -2,7 +2,61 @@
 
 The owner, 2026-12-23: "Also please go over each card and make sure it makes sense to have in the game! - check that they make sense and that they a different enough to exist".
 
-All 100 cards in `content/spells/` were looked at: 28 carriers, 48 modifiers, 12 triggers, 8 elements and 4 multicasts. **Nearly all of them are good:** 89 stay as they are. Of the other eleven, two should go and nine need a change of numbers or of a rule. +2 and +3 are close enough to ask about. Nothing on this list has been done; each line waits for the owner's yes.
+All 100 cards in `content/spells/` were looked at: 28 carriers, 48 modifiers, 12 triggers, 8 elements and 4 multicasts. **Nearly all of them are good:** 89 stay as they are. Of the other eleven, two should go and nine need a change of numbers or of a rule. +2 and +3 are close enough to ask about. The owner answered on 2026-12-23 and all of it is done: the next part says what changed and what it measures now. Parts 1 to 3 are the audit as it was asked, with the numbers from before.
+
+## Done (2026-12-23)
+
+The owner's answers, and what each card does now.
+
+| Card | The owner's answer | Now |
+| --- | --- | --- |
+| Lightning | "The zap should simply just jump to a random valid target in reach! And that could be anyone!" | The arc goes to one body picked at random among all that can be hit within its reach of the charged one: foe, friend or caster. Props are not picked. This replaces the rule of 2026-10-28 |
+| Scatter, Relay | Cut | Gone, with the code only they used. A save, a loadout or a replay header that names one still loads: the card is an empty slot (`tests/gameplay/player/test_cut_cards.gd`) |
+| Scythe, Javelin | Yes | Damage 2 to 3, and 3 to 4 |
+| Overcharge | Yes | Mana ×2 to ×1.5 |
+| Lumber | Yes | Wind-down ×1.3 to ×2, which a weapon with no mana cost pays too |
+| Slow | Yes | Mana ×1.5 |
+| Linger | Yes | Stops for 2 seconds, was 1 |
+| Burst | "Change all three" | Each of its two repeats costs half the group's mana, the price +2 asks for a shot. At least 4 mana, its old price, so a weapon's burst costs what it did |
+| Blast | "Change all three" | Mana ×1.5 |
+| +2, +3 | Both stay | As they were |
+
+**Before and after**, damage per second and (mana over the ten seconds). The audit's own bench was not kept, so both columns come from one rebuilt from "How it was measured". It gives the audit's numbers again except for groups, whose exact layout is a guess (a Blast bolt does 45 there, 63 in the audit), so compare these columns with each other, not with part 1.
+
+| What | Where | Before | After |
+| --- | --- | --- | --- |
+| Bolt, for scale | near | 9.5 (95) | 9.5 (95) |
+| Lightning bolt | ring | 9.5 (95), 27 to yourself | 11.3 (95), 9 to yourself |
+| Lightning bolt | group | 9.0 (95), 27 to yourself | 10.8 (95), 9 to yourself |
+| Lightning katana | ring | 12.0 (0), 36 to yourself | 14.9 (0), 7 to yourself |
+| Scythe | one foe / ring | 3.2 / 25.6 (0) | 4.8 / 38.4 (0) |
+| Javelin | one foe / line | 4.2 / 4.2 (0) | 5.6 / 5.6 (0) |
+| Overcharge bolt | near | 19.0 (190) | 19.0 (142) |
+| Overcharge rocket | near | 19.6 (196) | 28.0 (210) |
+| Lumber bolt | near | 22.5 (206) | 16.5 (151) |
+| Lumber katana | near / group | 10.2 / 71.4 (0) | 9.0 / 63.0 (0) |
+| Lumber chakram | near / group | 20.7 / 80.1 (0) | 17.1 / 66.6 (0) |
+| Slow beam | near | 38.4 (92) | 38.4 (138) |
+| Slow saw | group | 43.8 (130) | 43.8 (195) |
+| Linger bolt, On Near a bolt | beside the path | 71.0 (190) | 96.0 (190) |
+| Linger bolt, alone or with Timer | near, far, group | 9.0 to 9.5 | the same |
+| Blast bolt | near / group | 19.0 / 45.0 (95) | 19.0 / 45.0 (142) |
+| Burst bolt | near | 27.5 (171) | 27.5 (190) |
+| Burst rocket | near / group | 46.2 / 135.8 (198) | 29.4 / 95.9 (196) |
+| Burst lob | one foe / group | 21.6 / 86.4 (208) | 14.4 / 57.6 (216) |
+
+- **Lumber** still doubles what a weapon does, and lets it reach a group; it no longer comes close to tripling it. On a bolt it is now behind Overcharge in damage and ahead in reach.
+- **Burst** on a dear carrier now runs the staff dry: 7 casts of rockets in ten seconds, where it made 11. It still does nearly twice a plain rocket's damage, for a quarter more mana.
+- **Linger** is still a card for payloads beside the path; the longer stop does nothing for the shot itself.
+
+**The enemies and bosses keep their pace.** Slow's price would have left the Fallen Fire unable to cast at all (7.5 mana from a pool of 5). Each of these got it back in its own staff, never in the fight:
+
+- the three Fallen, the shooting dummy, the Tomb Cudgel and the Runekeeper's two last waves: half more mana and half more of it a second;
+- the Old Broom: its Sweeps' cooldowns are shorter by the 0.26 s Lumber adds (2.34, 19.74 and 1.88 s for its double Sweep), and the double Sweep's pool pays for Slow. Inside the double Sweep the second Sweep starts 0.26 s later than it did, and the next one 0.26 s sooner;
+- the Bound Three: the Flare's embers hang for 2 seconds, so its first Flare comes a second sooner and they fly when they did;
+- the Last Mourner needed nothing: its staffs get 200 mana a second and no cast costs more than 92.
+
+The storm enemies' lightning can now zap their own side, as the owner asked.
 
 ## 1. What to cut, merge or change
 
@@ -58,7 +112,7 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | Field | Holding shots for one volley | Wall | Does no damage of its own; it stores yours | keep |
 | Flail | Melee against a crowd | Scythe | 38.4 in a ring, the best of the weapons | keep |
 | Hammer | One heavy melee hit | Javelin | The hardest shove away and stagger of the weapons | keep |
-| Javelin | A melee lunge along a line | Chakram | Staggers and shoves more; half the damage on one foe, about a quarter on a line | change |
+| Javelin | A melee lunge along a line | Chakram | Staggers and shoves more; half the damage on one foe, about a quarter on a line | changed |
 | Katana | The plain melee weapon | Claws | Widest quick cut: 12.0 in a ring | keep |
 | Leap | Getting out, landing hard | Dash | Out of reach in the air; 19.6 to a group where it lands | keep |
 | Lob | Hitting a group over walls | Rocket | Goes over foes and walls: 54.6 to a group, nothing up close | keep |
@@ -68,7 +122,7 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | Rocket | One big burst at range | Lob | Direct, bursts on the first foe; hurts you up close | keep |
 | Rune | A trap | Pool | Waits, then one strong hit | keep |
 | Saw Disc | Rooms with walls, and lines | Chakram | Follows walls round corners; 19.8 on a line | keep |
-| Scythe | A quick spin round you | Flail | Less damage and less reach | change |
+| Scythe | A quick spin round you | Flail | Less damage and less reach | changed |
 | Spray | Pushing foes back while held | Beam | Little damage (2.9); its use is the push, and wetting or burning many | keep |
 | Swap | Trading places | Teleport | Moves a foe as well as you | keep |
 | Teleport | Getting out cleanly | Dash | Farther and cheaper (96 px for 20 mana, to 80 for 25), but does not strike on the way | keep |
@@ -83,7 +137,7 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | --- | --- | --- | --- | --- |
 | Fire | More damage over time | Void | Burns on after the hit: 18.2 to 9.0 in a small room, 11.4 to 9.5 on one foe | keep |
 | Frost | Slowing and freezing | Storm | The one status that stops a foe | keep |
-| Lightning | Charging a foe | Void | Its arc hits you, not the foes | change |
+| Lightning | Charging a foe | Void | Its arc hits you, not the foes | changed |
 | Mend | Healing | Barrier | The only heal | keep |
 | Oil | Preparing the floor | Fire | Stays on the floor, burns long once lit; less damage alone | keep |
 | Storm | Shoves into walls | Heavy | Doubles every shove on the foe, whoever makes it | keep |
@@ -96,8 +150,8 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | --- | --- | --- | --- | --- |
 | Double | Two carriers in one cast, or in one payload | Triple | Adds no damage by itself (11.0 to 11.5); its use is what it holds together | keep |
 | Triple | The same with three | Double | The largest payload of different carriers | keep |
-| Burst | The next group three times | Echo | Quick, at full strength | change |
-| Scatter | Three carriers at random | Triple | Only that it can't be aimed | cut |
+| Burst | The next group three times | Echo | Quick, at full strength | changed |
+| Scatter | Three carriers at random | Triple | Only that it can't be aimed | cut (done) |
 
 ### Triggers (12)
 
@@ -122,7 +176,7 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | --- | --- | --- | --- | --- |
 | Barrier | Protecting a friend | Mend | Before the hurt, not after | keep |
 | Bigger | Hitting wider | Growth | Wide from the start, and stronger: 10.4 on foes beside the path, to Growth's 7.0 | keep |
-| Blast | A burst at the end of a shot | Spill | Damage all round, you too | change |
+| Blast | A burst at the end of a shot | Spill | Damage all round, you too | changed |
 | Bounce | Shots off walls | Ghost | Uses walls instead of ignoring them | keep |
 | Chain | Jumping between foes | Pierce | Finds foes off the line: 17.6 in a room to Pierce's 8.1 | keep |
 | Charge | One big hit | Overcharge | Nearly a bolt's damage for a fifth of the mana (20 to 95), in rare hits | keep |
@@ -137,13 +191,13 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | Hold | Keeping a spell going | Slow | One price for as long as you like | keep |
 | Homing | Not having to aim | Second Look | 8.1 to 3.0 on a moving foe | keep |
 | Jolt | Breaking a foe's cast | Heavy | Staggers without moving the foe | keep |
-| Linger | A stop in mid-air | Slow | A stop, then normal speed; a small gain | change |
-| Lumber | Reach and a hard hit | Overcharge | More damage and three times the reach | change |
+| Linger | A stop in mid-air | Slow | A stop, then normal speed; a small gain | changed |
+| Lumber | Reach and a hard hit | Overcharge | More damage and three times the reach | changed |
 | Magnet | Pulling foes to the path | Black Hole | Turns any lasting shot into a gatherer: a pool on a group does 63 to 9 | keep |
 | Mirror | Hitting behind you | Nova | Two ways for no mana; very rare | keep |
 | Nova | Hitting all round | Penta | 16.8 in a ring with a bolt, for 80 mana | keep |
 | Orbit | A spell that guards you | Hold | Circles you; a beam does 66.0 in a ring | keep |
-| Overcharge | Twice the damage | Lumber | Only that it slows nothing | change |
+| Overcharge | Twice the damage | Lumber | Only that it slows nothing | changed |
 | Penta | Five shots into the middle | Nova | Aimed inward, so best round something: a payload's bolts do 18.0 on one foe to Nova's 7.0. Cast plainly, it hurts you | keep |
 | Pierce | Hitting a line | Chain | Keeps its aim and nearly all its damage: 8.6 to Chain's 7.6 on one foe | keep |
 | Plow | Carrying foes into a wall | Heavy | Holds them in front: 32.0 on a line | keep |
@@ -154,13 +208,13 @@ The most certain comes first. Numbers are damage per second and mana is the tota
 | Pull | Hooking yourself to a target | Whip | Moves you, not the foe | keep |
 | Reach | Going farther | Lumber | Farther and nothing else, for little mana | keep |
 | Recoil | Moving by shooting | Dash | A step back for free on any staff | keep |
-| Relay | Borrowing an element | Fire | Needs a target that has one | cut |
+| Relay | Borrowing an element | Fire | Needs a target that has one | cut (done) |
 | Return | Hitting on the way back | Bounce | Two passes for piercing shots: 9.9 to 6.3 beside the path | keep |
 | Second Look | A second chance to hit | Homing | Flies true, then turns: 8.5 on a moving foe | keep |
 | Shield | Blocking a shot | Deflect | Stops one shot for no mana | keep |
 | Siphon | Mana back | Faster Casting | The only card that gives mana | keep |
 | Skyfall | Striking from above | Lob | Ignores what stands between; for payloads, as cast plainly it lands on you | keep |
-| Slow | Making things last | Hold | Three times the life, free | change |
+| Slow | Making things last | Hold | Three times the life, free | changed |
 | Sniper | Steadying a wild staff | Homing | Nothing on a steady staff; 9.0 to 3.0 at 200 px on one with 10° of spread | keep |
 | Spill | A wide wet or burning splash | Blast | Spreads the element, not damage | keep |
 | Spiral | Covering a wider path | Growth | Weaves: with Pierce, 16.2 to 6.3 beside the path | keep |
@@ -189,7 +243,7 @@ Four descriptions said something the card does not do. The cards are unchanged; 
 
 | Card | It said | It does |
 | --- | --- | --- |
-| Lightning | It zaps "the others near" | It zaps the charged foe's own foes: you |
+| Lightning | It zaps "the others near" | It zapped the charged foe's own foes: you (anyone near since the same day, above) |
 | Beam | It burns "everything on its line" | It stops at the first foe |
 | Pierce | It goes through "a couple of foes" | One card goes through one |
 | On Expire | It casts "where the shot ends" | Not when a foe stops the shot |

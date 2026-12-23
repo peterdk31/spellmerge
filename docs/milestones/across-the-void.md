@@ -4,7 +4,7 @@
 
 ## What it is
 
-An island in a fight room's corner, across a gap of 56 px, seen from the start and never on the way. Six templates have one (four in the crypt, two in the graveyard), which is a little under one room in six of a run, never a boss's hall.
+An island in a fight room's corner, across a gap of 56 px, seen from the start and never on the way. Six templates have one (four in the crypt, two in the graveyard), which came to 13% of the rooms over 24 made worlds (about 7 a world; one fight room in four or five), never a boss's hall.
 
 1. **Warded.** While the room's fight is on, a ring of runes keeps everybody off: nobody shoots from an island at foes that cannot answer, and foes neither queue at the gap nor walk in.
 2. **Open.** The clear takes the ward. Faint glyphs over the gap show where a bridge would be. Whoever has a way across goes: the table of them is in content/rooms/README.md ("Ways across a gap"), each proven by a test.

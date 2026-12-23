@@ -63,3 +63,9 @@ func test_on_expire_does_not_fire_when_the_shot_hit_something() -> void:
 	_tick(120)
 	check_equal(_hits.size(), 1, "the bolt hit the target")
 	check_equal(_born(_spells.current_tag(0, 0, 1)), 0, "a shot that ends on a hit does not expire")
+
+
+func test_its_description_leaves_out_a_shot_spent_on_a_foe() -> void:
+	# It promised "where the shot ends", but a shot spent on a hit ends there and fires nothing
+	# (`test_on_expire_does_not_fire_when_the_shot_hit_something`).
+	check(_card(&"on_expire").description.contains("hits no foe"), "its description says which shots: %s" % _card(&"on_expire").description)

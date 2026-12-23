@@ -15,6 +15,11 @@ extends Node
 ## biomes CB10: its rule changes of a run stat whose flags the run's unlocks hold), which the Rewards
 ## area works each player's stats out from.
 ##
+## **A chamber run** (`RunDefinition.chambers`, docs/milestones/chamber-runs.md) has a map of rooms joined
+## by doors instead (`ChamberGenerator`, a `ChamberMap`), told to Flow the same way: its levels are its
+## biomes (the world's unlock, the folk's cage read them so), its foes drop no cards (`CHAMBER_LOOT`),
+## and it has no world's scaling steps, since its rows go on from one level to the next.
+##
 ## The map is the run's state (`map`: hashed, saved in snapshots), the same on every machine; a
 ## joining machine gets it from the snapshot. A run's start renews it (`begin_run`): out of a run
 ## (the hub) there is no map.
@@ -60,6 +65,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
+## Every room's loot scale in a chamber run (docs/milestones/chamber-runs.md, the owner's answer 1): its
+## foes drop no cards, since each room's chest is the card source; their coins drop as ever.
+const CHAMBER_LOOT: float = 0.0
 
 ## Not state: services (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
@@ -199,29 +207,20 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var content: RunContent = registry.run_content()
 	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
 	content.cards = sim.pool_of(registry).cards()
+	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
 	played = played.for_pool(content, sim.pool_of(registry))
-	# The run's world (open-world OW11: every biome's map made now, joined side by side), played whole
-	# as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one biome
-	# always numbered them, each later biome's after them.
 	var shapes: Dictionary = registry.run_shapes(played)
-	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
-	if not world.is_made():
-		# A world whose later biomes found no place still has its start biome to play (its map the
-		# same either way).
-		push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [run_id, "; ".join(world.not_made)])
-		var alone: BiomeMap = BiomeGenerator.generate(played, content, shapes, sim, players)
-		world = WorldMap.new()
-		if alone.is_made():
-			world.add_biome(played.biomes[0].level_id(), alone, Vector2.ZERO)
-		else:
-			world.not_made = alone.not_made
-	var made: BiomeMap = world.combined() if world.is_made() else null
-	if made == null:
-		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made)])
+	var chambers: bool = played.is_chambers()
+	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
+	# map (`_made_world`).
+	var world: WorldMap = _made_world(played, content, shapes, sim, players) if not chambers else null
+	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
+	if made == null or not made.is_made():
+		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
 		return
-	if played.world != null:
+	if played.world != null and not chambers:
 		# The world's scaling steps (open-world OW12, decision 16), for Flow to fix each biome's scale
-		# as it is first entered.
+		# as it is first entered. A chamber run grows by its rows alone, so it has none.
 		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
@@ -229,10 +228,33 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
 	# the save flags', then the meta's rule changes' (MP3b).
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
-	_fill_rooms(world, played, content, sim)
+	if chambers:
+		_fill_chambers(made, played, content, sim)
+	else:
+		_fill_rooms(world, played, content, sim)
 	_cage_folk(made, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
+
+
+## The world of `played` (open-world OW11: every biome's map made now, joined side by side), which is
+## played whole as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one
+## biome always numbered them, each later biome's after them. One whose later biomes found no place is
+## its start biome alone; a world not made has no biomes, and says why (`WorldMap.not_made`).
+func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> WorldMap:
+	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
+	if world.is_made():
+		return world
+	# A world whose later biomes found no place still has its start biome to play (its map the
+	# same either way).
+	push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [played.id, "; ".join(world.not_made)])
+	var alone: BiomeMap = BiomeGenerator.generate(played, content, shapes, sim, players)
+	world = WorldMap.new()
+	if alone.is_made():
+		world.add_biome(played.biomes[0].level_id(), alone, Vector2.ZERO)
+	else:
+		world.not_made = alone.not_made
+	return world
 
 
 ## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`
@@ -259,10 +281,7 @@ func _cage_folk(made: BiomeMap, sim: Sim) -> void:
 ## Then each pocket world's rooms (open-world OW13), after every biome's, as its host biome's pocket
 ## rules made them, every one at the host's `MapRules.pocket_loot`.
 func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
-	var staff_rules: Dictionary = elite_rules(registry)
-	var cards: RewardCards = content.cards
-	var pool: ContentPool = sim.pool_of(registry)
-	var filled: int = 0
+	var rolls := EliteRolls.new(elite_rules(registry), content.cards, sim, sim.pool_of(registry))
 	var firsts: PackedInt32Array = world.first_rooms()
 	for biome in world.biomes() + world.pockets():
 		var pocket: int = biome - world.biomes()
@@ -273,20 +292,27 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
 			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
 		for local in own.rooms():
-			var room: int = firsts[biome] + local
-			var enemies: Array[StringName] = own.enemies_of(local)
-			var scale: float = own.room_scales[local]
-			var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
-			var elites: Array[StringName] = own.elites_of(local)
-			var staffs: Array = []
-			var depth: int = own.depths[local] if local < own.depths.size() else 0
-			for card: StringName in elites:
-				var rows: Array = []
-				if card != &"":
-					rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled, pool)
-					filled += EliteStaffs.count_at(depth)
-				staffs.append(rows)
-			events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[local])
+			_tell_room(firsts[biome] + local, own, local, rules, loot_scales[local], rolls)
+
+
+## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
+## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT.
+func _fill_chambers(made: BiomeMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
+	var rolls := EliteRolls.new(elite_rules(registry), content.cards, sim, sim.pool_of(registry))
+	var levels: Array[MapRules] = played.level_rules()
+	for room in made.rooms():
+		_tell_room(room, made, room, levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
+
+
+## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled
+## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls`.
+func _tell_room(room: int, own: BiomeMap, local: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
+	var enemies: Array[StringName] = own.enemies_of(local)
+	var scale: float = own.room_scales[local]
+	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
+	var elites: Array[StringName] = own.elites_of(local)
+	var depth: int = own.depths[local] if local < own.depths.size() else 0
+	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(elites, room, depth), loot_scale)
 
 
 # --- The world's unlock (OW12, decision 18) --------------------------------------------------

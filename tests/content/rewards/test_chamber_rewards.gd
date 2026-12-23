@@ -185,3 +185,36 @@ func test_the_doors_symbols_read_apart() -> void:
 			for pixel in mine.size():
 				apart += 1 if (mine[pixel] == RoomKind.SYMBOL_NONE) != (theirs[pixel] == RoomKind.SYMBOL_NONE) else 0
 			check(apart >= SYMBOLS_APART, "%s and %s differ in %d pixels" % [doors[at].id, doors[other].id, apart])
+
+
+## The chambers run as its save fills it: every map made, its breathers where their rows put them, a
+## fresh save's doors a choice too.
+func test_the_chambers_run_is_made_for_any_save() -> void:
+	var definition := _world.registry.get_resource(&"runs", &"chambers") as RunDefinition
+	var shapes: Dictionary = _world.registry.run_shapes(definition)
+	for pool: ContentPool in [ContentPool.of(_world.registry, RunMeta.new()), ContentPool.whole(_world.registry)]:
+		var content: RunContent = _world.registry.run_content()
+		content.cards = pool.cards()
+		var played: RunDefinition = definition.for_pool(content, pool)
+		check(played.biome_problems(content, shapes).is_empty(), "sound: %s" % [played.biome_problems(content, shapes)])
+		var seen: Dictionary[StringName, bool] = {}
+		for seed in CLEARS:
+			var map: ChamberMap = ChamberGenerator.generate(played, content, shapes, Sim.seeded(seed), SEATS)
+			check(map.is_made() and ChamberGenerator.rule_problems(map, played, content, shapes).is_empty(), "seed %d: %s %s" % [seed, map.not_made, ChamberGenerator.rule_problems(map, played, content, shapes) if map.is_made() else PackedStringArray()])
+			for room in map.rooms():
+				seen[map.room_kinds[room]] = true
+				var kinds: Dictionary[StringName, bool] = {}
+				for to: int in map.leads_to(room):
+					kinds[map.room_kinds[to]] = true
+				if kinds.size() < mini(map.leads_to(room).size(), 2):
+					check(false, "seed %d: room %d's doors are all alike: %s" % [seed, room, kinds.keys()])
+			for level in played.chambers.size():
+				for breather: BreatherRow in played.chambers[level].breather_rows:
+					var row: int = KindRule.row_at(breather.row, played.chambers[level].rows)
+					for room: int in ChamberGenerator.rooms_in(map, level, row):
+						if not breather.kinds.has(map.room_kinds[room]):
+							check(false, "seed %d: a '%s' in breather row %d" % [seed, map.room_kinds[room], row])
+		for line: KindRule in played.chambers[0].rules.kinds + played.chambers[1].rules.kinds:
+			check(seen.has(line.kind), "%s stands behind some door" % line.kind)
+		for own: StringName in OWN_ROOMS:
+			check(seen.has(own), "%s stands in some run" % own)

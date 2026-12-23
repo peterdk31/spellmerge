@@ -81,6 +81,8 @@ const UNSPENT_TEXT: String = "%d to pick"
 ## the word in the health number's place, and the line under it that says why.
 const WAIT_TEXT: String = "WAIT"
 const JOIN_HELD_TEXT: String = "Joins after this run:\nthe party left the start room"
+## The same line in a chamber run, where it comes in with the party's next move (CH1e).
+const JOIN_NEXT_ROOM_TEXT: String = "Joins in the next room"
 
 ## The player index 0-3. Set before adding the node to the tree.
 @export var index: int = 0
@@ -361,9 +363,12 @@ func set_online(on: bool) -> void:
 
 
 ## The seat joined while the run could not be joined (`held`), or no more: "WAIT" in the health
-## number's place and the line that says why (the owner, 2026-11-19).
-func set_join_held(held: bool) -> void:
+## number's place and the line that says why (the owner, 2026-11-19), or, with `next_room`, that it
+## comes in with the party's next move.
+func set_join_held(held: bool, next_room: bool = false) -> void:
 	_join_held = held
+	if held:
+		_held_note.text = JOIN_NEXT_ROOM_TEXT if next_room else JOIN_HELD_TEXT
 	_held_note.visible = held
 	_refresh_status()
 

@@ -56,6 +56,8 @@ const SLIDE_OVER: float = 1.25
 @export var prop_enemies: Dictionary[StringName, StringName] = {}
 ## Every prop of those roles in the room wakes, however few the call names (the cap still holds).
 @export var every_prop: bool = false
+## Only props in the state they start in wake, not those broken or trodden down since.
+@export var whole_only: bool = false
 ## An add that woke a prop leaves that prop where it falls, in its state `leaves_state` (empty: the
 ## state it starts in), to be woken again.
 @export var leaves_prop: bool = false
@@ -228,8 +230,8 @@ func _prop_problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if at == At.PROPS and (prop_roles.is_empty() or prop_roles.has(&"")):
 		found.append("it wakes props of no role: name their prop_roles.")
-	if at != At.PROPS and (not prop_roles.is_empty() or every_prop or leaves_prop):
-		found.append("prop_roles, every_prop and leaves_prop are for adds that wake props (at PROPS).")
+	if at != At.PROPS and (not prop_roles.is_empty() or every_prop or whole_only or leaves_prop):
+		found.append("prop_roles, every_prop, whole_only and leaves_prop are for adds that wake props (at PROPS).")
 	for role: StringName in prop_enemies:
 		if not prop_roles.has(role) or prop_enemies[role] == &"":
 			found.append("prop_enemies names '%s' for the role '%s'; an enemy, for one of its prop_roles." % [prop_enemies[role], role])

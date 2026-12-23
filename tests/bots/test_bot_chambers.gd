@@ -82,6 +82,52 @@ func test_a_party_plays_from_the_start_room_to_the_portal_home() -> void:
 	check_equal(rooms[-1], 4, "the last is the boss's")
 
 
+## The start room, two fights in a row and the boss's room, one door each.
+func _row() -> ChamberMap:
+	return ChamberMaps.made(
+		[&"crypt_start", &"arena_05", &"arena_05", &"boss_broom"] as Array[StringName],
+		[&"start", &"fight", &"fight", &"boss"] as Array[StringName],
+		[Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3)] as Array[Vector2i])
+
+
+## CH1e: a bot joins in the first fight, comes in with the next move and plays the run to its end.
+func test_a_bot_joining_midway_plays_the_run_to_its_end() -> void:
+	_party(1, _row())
+	_play_until(func() -> bool: return flow.life.has(1, RoomLife.STARTED))
+	var late := BotScript.new()
+	check(late.join(1, BotScript.Mode.FIGHTER, input, flow), "a second bot joins")
+	bots.append(late)
+	tick.run(DT)
+	check(flow.joins.is_held(1), "it waits for the next move")
+	_play_until(func() -> bool: return flow.chamber_doors.room == 2)
+	check(flow.get_wizard(1) != null and (flow.get_wizard(1) as Actor).room == 2, "it came with the party")
+	_play_until(func() -> bool: return not won.is_empty())
+	check_equal(won, [true] as Array[bool], "the run is won")
+	check(flow.get_wizard(1) != null, "with both")
+
+
+## CH1e: a bot goes down and is carried on (its teammate votes before it can revive), and the two still
+## play the run to its end.
+func test_a_bot_carried_along_downed_plays_the_run_to_its_end() -> void:
+	_party(2, _row())
+	_play_until(func() -> bool: return flow.chamber_doors.chosen != ChamberDoors.NONE)
+	var wizard := flow.get_wizard(1) as Actor
+	wizard.health.take(wizard.health.health + 100.0)
+	_play_until(func() -> bool: return flow.chamber_doors.room == 1)
+	check(wizard.is_downed() and wizard.room == 1, "carried into the next room downed")
+	_play_until(func() -> bool: return not won.is_empty())
+	check_equal(won, [true] as Array[bool], "the run is won")
+
+
+## Ticks until `reached` says so, MOST at most.
+func _play_until(reached: Callable) -> void:
+	for _i in MOST:
+		if reached.call():
+			return
+		tick.run(DT)
+	check(false, "it came to that within %d ticks" % MOST)
+
+
 func test_a_bot_follows_the_door_a_teammate_stands_at() -> void:
 	for door: int in [ChamberMaps.TO_FIGHT, ChamberMaps.TO_SHOP]:
 		_party(1, ChamberMaps.forked())

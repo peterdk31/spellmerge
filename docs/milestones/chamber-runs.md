@@ -1,0 +1,234 @@
+# Chamber runs: room by room, the next room chosen by its reward (a trial beside the world run)
+
+**Status (2026-12-23): being built.** Planned with the owner on 2026-12-18, its open questions answered the same day ("The owner's answers"). On 2026-12-23 the owner asked for it: "The alternative run mode needs to be revised an also looked at (implemented) tonight"; what that changed is in "Revised on 2026-12-23", which wins where the text below differs. Phase CH. A second kind of run, built **beside** the world run (connected biomes and the open world), playtested against it, and then one of the two is kept (decision 2). The trial changes no DESIGN.md line and none of the world run's rules. Every step leaves the world run's game byte for byte as it was: its pinned maps (`tests/gameplay/run/test_world_pinned.gd`, which hashes every member of a map) are unchanged, and the same inputs play the same world run. One thing both kinds share changes: the replay format moves on once, when the run's kind joins a run's rules (CH1c), so recordings made before it no longer play, as at every format change. Reviewed against the code by a fresh-context agent the same day, twice; its findings are written into the design and the steps.
+
+## What the owner asked (2026-12-18)
+
+> "So I actually think we are on to something with the whole spell system now! The new melee carriers makes for fun builds. However the run structure is kinda slow! Can we brainstorm on other ideas for the core gameplay loop?"
+
+After a brainstorm (an RPG with a roguelike twist, a skill tree, level-ups in the fight: none chosen, see "Not in this plan"):
+
+> "A completely different direction could be more linear runs [...], with choices for the next room type (reward)"
+
+## Owner decisions (2026-12-18)
+
+Answered with the question selector the same day:
+
+1. **The party picks a door by a walk-in vote:** the door the most standing wizards stand at opens after a short count, and every player still gets their own pick of the reward. The vote's rules are proposed below ("The vote"). They are a conflict with DESIGN.md's no-waiting rules for the owner to settle ("Conflicts to settle").
+2. **Try it side by side:** the chamber run is built as a second kind of run beside the world run, both are playtested, and then one is kept. The other is removed in a PR of its own ("After the trial").
+
+## The owner's answers (2026-12-18)
+
+The plan's open questions, answered with the question selector the same day:
+
+1. **Foes' card drops in a chamber run: off.** Each room's chest is the card source; foes still drop coins.
+2. **The floor's leftovers when the vote passes: left behind.** What is not picked up before the count ends stays in the room the party leaves.
+3. **A downed wizard when the count ends: carried along downed,** revivable in the next room; a revive in progress holds the count.
+4. **Choosing the kind of run in the hub: a run switch stone** beside the rune circle, deleted after the trial.
+
+## Revised on 2026-12-23
+
+Read again against the game as it is now. The design holds; these are the changes. The owner was away and had asked for best judgement, so each is Claude's proposal, theirs to overturn in the playtest.
+
+1. **The second level is the Graveyard** ([graveyard.md](graveyard.md)), as it is in the world run since 2026-12-22, not the Deep Vaults of the crypt. Its boss is the Last Mourner, its rest room `grave_rest`, its fights the graveyard's own rooms and foes. Its special rooms come through `MapRules.borrows`: the chamber generator picks templates by `MapRules.rooms_from`, as the biome generator does, and `RoomKind.hosted_as` is resolved inside that rule, so a borrowed or an own room serves alike. Light, shade, air and music follow the room the party stands in already.
+2. **The length to start with:** a level is ten rows and its boss: the start (or rest) room, six rows of fights with a breather after the second and the fourth, and the rest room before the boss. CH0's numbers change it if a world run's biome holds clearly more or fewer fights than that. It is one number a level.
+3. **Doors differ:** two doors of one room never show the same kind while the row's table has another to give, since a choice between two alike is none.
+4. **What the first playable leaves out:** puzzle rooms and the lair join as door kinds once the rest works. Joining a run midway (`JoinGate`, CH1e) comes after the first playable too.
+5. **The world run stays the default.** The run switch in the hub starts on the world run, and a chamber run is there to be tried.
+6. **Settled after a review against the code,** the same day:
+   - **A room's doors follow its template:** at most 3, and never more than its sockets less the entrance, so a graveyard fight (3 sockets) has 2 and a crypt arena of 2 sockets has 1.
+   - **The row before the boss is one rest room,** every door of the row before leading to it. Rooms that are no fight may repeat a template freely.
+   - **A kind's templates:** the chamber generator's lookup first turns a kind into the kind it is hosted as (`RoomKind.hosted_as`), then asks `MapRules.rooms_from` as it is. `rooms_from` itself does not change.
+   - **The rule `run`:** 0 is "the run Flow plays by default" (`run_id_to_play`, the world run), n the registry's nth run by id counted from 1. So the default, the tests and the bench keep their run.
+   - **Where a wizard votes:** a zone on the floor just inside the door's lip, not the mouth's rectangle, which lies outside the slab.
+   - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's.
+   - **Changes to a run's rules** (unlocks, pacts, `RunDefinition.copied`) reach each level's `MapRules` as they reach a world's.
+   - **Elites' staffs** are counted by the row within the level, as a biome's are by its depth.
+   - **The hub's switch is merged only once a chamber run can be played** (after CH1d).
+7. **The build order** is made for sessions side by side (the steps' texts below still say what each delivers):
+
+| Order | Steps | Needs |
+| --- | --- | --- |
+| at once, side by side | **CH0** the baseline; **CH1a + CH1b** the map, the generator and the run's data in one PR, both levels from the start; **CH1c** the run's kind as a rule, and the hub's switch | nothing |
+| second | **CH1d** the doors, the vote, the move, the bots' vote; **CH2** the reward kinds and themed chests | CH1a + CH1b |
+| third | **CH1e** what the move carries; **CH3** the look and the Y map | CH1d |
+| last | **CH4** two levels' end (the cage, the unlock, the summary), **CH5** the comparison | all above |
+| the owner | **CH6** the playtest and the choice | CH4 |
+
+## What the trial decides
+
+The owner finds the world run slow. The trial asks one question: **does a run of chambers feel faster and better, with the same spell system and content?** A chamber run has a reward at every room's end and no walking between rooms.
+
+What "slow" means was not pinned down. So the bench measures both kinds of run with the same bots, seeds and content (CH0 for the world run, CH5 for chambers), and the owner's playtest decides:
+
+| Measure | What it shows |
+| --- | --- |
+| Seconds to the first new card or staff | how soon a build starts to change |
+| Build changes a minute (a card, staff, relic or sigil taken, a merge) | how often the build changes |
+| Share of time in a fight (a sealed room) against walking, shopping and menus | how much of a run is the fighting the spells are for |
+| Fights a level, minutes to the first boss, and a whole run | a run's length |
+| Downs and runs lost, by depth | whether the difficulty curve still holds |
+
+A chamber level's length is set from CH0's numbers: about as many fights as a world-run party fights in a biome, so the two kinds are compared on the same amount of fighting, not on one being shorter.
+
+## What the players see
+
+- The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
+- A chamber run starts in a small safe start room with two or three **doors**. Each door shows a **symbol** of the room behind it: a fight that gives a card chest, a themed chest (one element, triggers, melee...), coins, a staff or a relic; or a room of its own (a shop, the Spellmerger, a rest room's fountain, a Rune Hollow, a challenge, a mini boss's lair, a puzzle).
+- A wizard walks into a door's mouth to vote for it. A lamp lights there for each wizard, in their hat colour, and a count runs. When it ends, the party fades out and arrives together at the next room's entrance. Nobody walks between rooms; there are no bridges.
+- A fight seals as any fight does. Once it is cleared, each player gets their own chest of the room's kind (pick 1 of 3, each player's own), and the next doors light.
+- Every few rows comes a breather: a shop, the Spellmerger or a rest room. The row before the boss is all rest rooms. After the first boss come a rest room and the second level's rows, then its boss, then the portal home.
+- The Y map shows the chambers behind the party, the room it is in and the doors ahead. Nothing can be gone back to.
+
+## The design
+
+### The map: data, made once from the seed
+
+- **A `ChamberMap extends BiomeMap`** (gameplay/run). Everything that reads a room reads it as it reads a biome: room life, fills, scaling, elites, rewards, the folk's cage, the tally, snapshots. The world run's maps stay `BiomeMap`s with not one member more, so their hashes and pins hold. `ChamberMap` adds its doors: a row `door_ends` (from room, from socket, to room). It overrides `neighbours`, `joins_of`, `copy`, `same_as` and `problems` so its doors count as joins wherever joins are read (depths, reach).
+- **Levels as biomes:** each room's level is its `room_biomes` entry, as a combined world map's rooms carry their biome. So `biome_of`, `world_biomes()`, the world's unlock (`run.gd`, which also needs the run's `world` and its `bosses_unlock`) and the folk's `first_biome` rule (`FolkCages`) read a chamber map's levels as biomes.
+- **Rows of chambers:** row 0 is the start room and the last row of a level is its boss. Each row holds 2 or 3 rooms, each room's doors lead to 2 or 3 rooms of the next row, and every room reaches the boss. Run generation had rows before connected biomes (`RunMap`, removed in CB8), and `KindRule`'s `first_row` and `last_row` still read as rows. **Rows count within a level**: a level's kind table, its `-1` boss line and its `breather_rows` read the level's own rows (row 0 its first room). A level's boss room has doors on to the next level's first row (a rest room); only the last level's boss has none.
+- **Where the rooms stand** is the first thing CH1a measures. Rooms must stand at least `PieceLaying.LAY_DISTANCE` plus its `EARLY` apart (about 2100 px), so only the party's room and the one it moves to are laid. But a world area that large grows everything sized to it (the room grid, the floor marks' and the mist's masks). There are two ways:
+  - (a) rooms at that spacing, the cost measured;
+  - (b) rooms sharing a few places, a chamber map's rooms laid by being the party's or the next rather than by distance.
+
+  The spike picks by the numbers.
+- **A room's template** hosts its kind and has a socket for its entrance and one for each door (a free socket stays lip). The generator picks among the templates with enough sockets; a template stands once a level before any repeat (open-world decision 11's rule, as the biome generator keeps it). The crypt's templates have enough: the special rooms' four sockets each (the start room, which also hosts `rest`, among them), the boss's hall three, the fight arenas two to four (an arena of two stands only for a room of one door).
+- **Who makes it:** `ChamberGenerator.generate(definition, content, shapes, sim, players)` (gameplay/run, beside `BiomeGenerator`), a pure function. Its rolls are under its own purposes (`chamber_map`, keyed by level, row and room), and it has `rule_problems` of its own.
+- **The run's data:** `RunDefinition.chambers: Array[ChamberRules]` (`core/base/`), one a level. Each `ChamberRules` names its level's `MapRules` (the biome, room budget, spawning, the kind table, elites) and adds the rows a level and the doors a room (2 to 3). A run with `chambers` set is a chamber run. These change with it:
+  - **Run:** `run_begun` asks the chamber generator, and `_fill_rooms` reads each room's level's `MapRules` from the definition rather than from a `WorldMap` (today it takes the world map, its `spawning`, `room_budget` and `BiomeGenerator.loot_scales`). Every room of a chamber run has loot scale 0, so foes drop no cards (the owner's answer 1).
+  - **The registry (`core/`):** `RunDefinition.biome_problems` gains a chamber branch (today a run with no `biomes` is "no biomes", and Flow refuses to start it), and `run_shapes` reads each level's biome.
+  - **The kind table by rows:** `ChamberGenerator.rule_problems` rejects the lines that mean nothing in rows (`off_way`, `dead_end`, `on_top`, `replaces`, `before_end`). A breather row names its kinds in `ChamberRules` (`breather_rows`: a row and its kinds; the row before the boss all `rest`).
+  - **Depth** is the room's row counted from the run's start across both levels. Scaling reads it against the room's level's `MapRules` (`scale_depth`, past which the curve stops growing; `elite_depth`), so `chambers.tres` sets each level's `scale_depth` to the run's last row and its `elite_depth` as a run-wide row. The second level gets no world `boss_step` on top, since its rows are already deeper. Run's chamber branch leaves the map's `world_steps` empty, although the run names a `world` for the unlock: with them set, Flow's world scaling would put the boss step (×1.25 in the crypt) on top of the rows.
+- **Restoring** a `ChamberMap` needs no snapshot code: a snapshot keeps each object's script and makes an object of that script where the one there differs (`Snapshot`, "Restoring", step 2), and Run's and Flow's `map` members, typed `BiomeMap`, hold the subclass. CH1a's snapshot test holds it.
+- **The run** `content/runs/chambers.tres`: the Vaults, then the Graveyard, the two levels the world run's first world holds, so both kinds play the same content.
+
+### Rewards: each reward a room kind
+
+- **A door's reward is the next room's kind.** A fight that gives a card chest is the kind `chamber_cards`; one that gives a staff is `chamber_staff`; then `chamber_coins`, `chamber_relic` and one themed kind a theme (`chamber_fire`, `chamber_triggers`, `chamber_melee`...). Each is a `RoomKind` file that fills with enemies like `fight`, with its own `rewards` table and `symbol`. It stands in the fight's templates by a new field (`RoomKind.hosted_as`, `fight`), resolved only by the chamber generator's own lookup (a `RunContent` function it alone calls). `RoomBase.hosts()` and its callers (the biome generator, `RunContent`'s lookups) stay as they are, so no template's `kinds` changes and the world run's lookups are untouched. The existing path does the rest: a cleared room's kind tells `room_rewards_due` (Flow), each player's chest is rolled from that table (no-waiting rule 3), and the door shows the kind's symbol as a bridge mouth does today. Each kind's weight by row is its `KindRule` in the level's kind table. There is no door table, no new map row and no new event field.
+- **Rooms of their own** (shop, Spellmerger, the rest room's fountain, challenge, lair, Rune Hollow, puzzle) keep their kinds and are their own reward, as in the world run.
+- **Themed chests are new Rewards work:** the run loop's typed rewards (`RewardType`) were removed (`bcb3b5778`). A themed table's card lines are narrowed as a shop's altars narrow theirs (`ShelfAltar`'s `card_kinds`, an element). That is a field on `RewardEntry` or `RewardTable`, in CH2.
+- **This reverses run loop RL3b for chamber runs only.** In the world run an ordinary fight's clear gives nothing, and foes' drops are the reward. In a chamber run every fight's clear gives its kind's chest. The world run keeps RL3b as it is: its `fight` kind names no table.
+- **Foes' drops:** coins keep dropping as they do. Foes' cards (about one a player a fight, leaning toward the party's builds) are off in a chamber run (the owner's answer 1), since every room's chest is the card source. That is a loot scale of 0 in `run_room_filled`, no code.
+- Selling, rerolls, the Spellmerger, the shop's altars and their prices stay as in the world run.
+
+### Doors
+
+- A door is a prop at its socket's mouth. It is shut while the room's fight is on and lit once the room is cleared, or as the room is entered if it has no fight. Over a lit door stands the next room's symbol. The row map's `room_exit` prop of RG4 had a dark and a lit look (`fc3d0f595`); its 32 px art is redrawn at 64 px (@2x, docs/STYLE.md).
+- **Doors are Flow's:** a helper `ChamberDoors` (gameplay/flow), as `GatherDoors` is: pure rules on Flow's state (who stands at which door, the count), with Flow moving the bodies and sending the room events. It reads only a `ChamberMap`'s doors; on any other map it does nothing, so a world run never steps it.
+- **A boss's portal home** opens only in a room with no doors onward. Today a run whose map has no world joins opens the portal home at every boss room's clear (Flow's `_clear_biome_room`, "a run of one biome"). On a chamber map, the first level's boss lights its doors instead.
+
+### The vote (proposed; decision 1)
+
+- **At a door** is where a wizard's own body stands (as a gather door counts): in a lit door's mouth zone. A seat driving another body counts where its own body is. Only **standing** wizards vote; a downed one does not.
+- **The count starts** once at least half of the standing wizards (rounded up) are at lit doors: one of one or two, two of three or four. With two players, one alone starts the count and takes the other along when it ends; that is decision 1's plurality at its sharpest ("Conflicts to settle"). It runs `VOTE_SECONDS`, a number of the room's kind (proposed 8 s after a fight, 20 s in a shop, the Spellmerger or a rest room, where players are busy). When every standing wizard is at a door, it drops to `SETTLE_SECONDS` (proposed 1 s), so one player alone, or a party that agrees, goes at once. Moving between doors does not restart it. Below the quorum it stops, and starts again from the full count.
+- **A revive holds it:** while a standing wizard is reviving a downed one (the hold, gameplay/coop), the count does not end. A downed wizard nobody is reviving goes along downed, and can be revived in the next room (the owner's answer 3).
+- **When it ends**, the door with the most wizards wins. A tie goes to whichever tied door was stood at first (the earliest tick a wizard stepped into it and stayed), never a roll.
+- **Who goes:** every wizard of the party, standing or downed, wherever it is in the room. They go through `MoveFade` (the short fade every far move has) to the next room's **entrance socket**, on clear ground beside it, not its player spawns (`MapTeleport.spot_in` falls back to enemy spawns), and materialize there (`MapTeleport.arrive`). A seat driving another body goes back to its own first; how possession ends on a move is CH1e's, checked against Possess's rules.
+- **What stays behind** is ended as the party leaves: bodies a wizard made (a totem's, a stand-in) and shots. Otherwise `PieceLaying` would keep the old room laid round them.
+- **Menus are never closed by it:** a wizard in the builder or at an altar moves with the party, its menu still open. An offer lying in the room (a chest not yet taken) does not stay there: it turns into a waiting offer, the unspent icon (no-waiting rule 4). Today a present seat's offer lies in its room until the biome is left, so this is Rewards work in CH1e.
+- **What lies on the floor** (coins, cards, keys, Runedust, a blueprint, a staff an elite dropped) as the vote passes is left behind (the owner's answer 2): what is not picked up before the count ends stays in the room the party leaves, never seen again. The count's ring and lamps make the end of the count plain.
+- **No command, no menu:** the vote is walking, so `InputFrame` does not change. Its state (the count, the first-stood ticks, which door won) is Flow's, hashed and snapshotted; the view (lamps, the count's ring, the symbols) is told by an event, never read back.
+
+### The run's kind in replays and online
+
+`Flow.run_id_to_play` is Flow's own member today, set only by tests and the pinned bench. A replay's header names no run, so a chamber run's recording would replay as the crypt, and a guest would make the crypt. The run's kind is a setting that changes the game, so it becomes a run's rule (core/sim/README.md, "A run's start"): a `SessionRules` field `run`, the run definition's place among the registry's runs sorted by id, as `RunMeta` names ids by their place. The machine's rules (`SessionRules.machine()`) never take it: the run switch is a prop of the hub's simulation, so its state is Flow's, and Flow says the next run's kind to the frames service as a recording begins, as it says the party's loadout (`Frames.set_party_source`). The replay header and the online start carry it with the other rules (`SessionRules.BYTES` grows by 4), and Flow takes the run's id from it at the run's start. That moves the replay format on (`Replay`'s version), in CH1c. It stays whichever kind of run is kept.
+
+### Joining
+
+`JoinGate` today closes once the first room past the start is entered, so nobody joins a world run later. In a chamber run, a seat may join while the party stands in a cleared room. It arrives with the next move and plays the rooms as they were filled for the party that started (a room's fill is made once, at the run's start, and never scaled again), as a later joiner in the world run plays the map as made.
+
+### Levels, bosses and the run's end
+
+- A level is its rows, its boss last. The boss's room has no bridge mouths, so it opens with no gather door, as a room entered from the void does today, and its intro plays as it does (no-waiting rule 7).
+- After the first level's boss its doors light: on to the second level's first row, a rest room (the world run's `rest` kind, a fountain). Its doors lead on into the second level. After the last boss, the portal home ends the run, won. Everyone down: lost, back to the hub, as now.
+- **The folk's cage** stands in a boss room, which every party passes: one folk a run, as the world run cages one. Only the Wright's `cage_kinds` name the boss room (its `first_biome`: the first level's boss); the other folk name treasure, secret and challenge rooms, which a chamber run may skip or not have. So `ChamberRules` names the kinds a chamber run cages in (`cage_kinds`: the boss), which Run hands `FolkCages` in place of each folk's own, and a folk that is not `first_biome` stands in the last level's boss room.
+- **The world's unlock** (`world_lower_vaults`) works as in the world run once the levels are biomes and `chambers.tres` names the world's `bosses_unlock` ("The map", above): both bosses down unlocks it.
+
+## Fit with the design
+
+- **Deep spell building** gets more of the run: a reward every room, and themed chests to steer a build by.
+- **Nobody waits:** menus stay per player and are never closed by a move. The quorum and the count cap how long anyone waits for another (8 s, 20 s in a breather), and one player alone goes at once. But the vote changes what rule 5 means ("Conflicts to settle").
+- **One game, the same everywhere:** the map is made once from the seed and kept as state, the vote and the move are state on the tick, the run's id is in the replay header, and doors' looks are view only.
+- **Short loops:** no walking between rooms; 3 seconds from death to a new run, unchanged.
+- **Readable chaos:** one room at a time keeps the party in one view; the Voronoi split stays for a big room.
+- **Small and excellent:** the trial adds a map subclass, a generator, one Flow helper, a door prop, room kinds and data. It changes no area's contract for the world run.
+
+## Conflicts to settle
+
+DESIGN.md is not edited by the trial, since the trial may be deleted. If the owner keeps chamber runs, these lines change in the PR that keeps them:
+
+1. **No-waiting rules 1 and 5.** Today every shared choice by walking is unanimous: a gather door opens when *every* standing wizard is at it, and the row map's exits (RG4) took the party on only when every standing wizard stood in one. A walk-in vote is a plurality with a count. The wizards at the winning door take along those who stood elsewhere or nowhere, so a choice of some is made for the others (rule 1: "No player controls another player's choices"). Proposed wording for rule 5, if kept: "Shared decisions are made by walking: unanimous at a gather door (a boss's gate, a challenge), and at a chamber run's doors by a walk-in vote, the most wizards at a door after a short count."
+2. **Run loop RL3b** (an ordinary fight's clear gives nothing): kept for the world run, reversed for chamber runs ("Rewards"). If chamber runs are kept, RL3b and the foes' card drops are decided again with it.
+3. **"Meaningful choices"** names foes' drops leaning toward the party's builds. With foes' cards off in a chamber run, the themed chests do that work. The line changes only if chambers are kept and drops stay off.
+
+## What changes for existing features
+
+These rows describe a chamber run. The world run keeps every row as it is.
+
+| Feature | In the world run (kept) | In a chamber run | Step |
+| --- | --- | --- | --- |
+| The map (`BiomeMap`) | rooms, bridges, runes | **`ChamberMap`**, a subclass: rooms joined by doors; levels as `room_biomes` | CH1a |
+| Run's map making (`WorldGenerator`, `BiomeGenerator`) | made from `biomes` and `world` | **new** `ChamberGenerator` when `RunDefinition.chambers` is set | CH1b |
+| Run's room fill (`_fill_rooms`) | reads the `WorldMap` | **changed**: reads each room's level's `MapRules` from the definition | CH1b |
+| The registry's run checks (`biome_problems`, `validate_runs`, `run_shapes`) | biomes only | **changed**: a chamber branch | CH1b |
+| The kind table (`KindRule`) | by depth (bridges) | **kept**, read by row; lines meaningless in rows rejected | CH1b |
+| Room templates and their `kinds` | each lists the kinds it hosts | **kept**: a `chamber_*` kind stands in the fight's templates (`RoomKind.hosted_as`, new) | CH1b |
+| Bridges, walkways, seams, room gaps | joins of rooms | **none** | CH1a |
+| Piece laying near the players (OW10) | lays the rooms round bodies | **kept** or laid by the party's room (the spike's choice); what a wizard leaves behind is ended | CH1a, CH1d |
+| Gather doors, the boss's gate, `BossJoins` | gather to open, the boss invites | **none**: the party arrives together; the boss intro as now | CH1d |
+| The portal home at a boss (`_clear_biome_room`) | every boss of a one-biome run | **changed**: only in a room with no doors onward | CH1d |
+| The far move's fade (`MoveFade`) | teleports, gather doors, portals | **kept**, for the vote's move | CH1d |
+| The map's teleport (`MapTeleport`) | to a cleared room | **off**: nothing to go back to | CH1d |
+| Joining (`JoinGate`) | closed once the first room is entered | **changed**: a seat may join in a cleared room, arriving with the next move | CH1e |
+| A run's rules (`SessionRules`), the replay header, the online start | no run kind | **changed**: the field `run`; the replay format moves on (shared with the world run) | CH1c |
+| A present seat's offer left in a room | lies until the biome is left | **changed**: turns into a waiting offer as the party moves | CH1e |
+| The held Y map | rooms, kinds, seen rooms | **changed**: the chambers behind, the room, the doors ahead | CH3 |
+| The Voronoi camera | splits across rooms | **kept**: splits only within a big room | — |
+| One-way seals, room life, waking and sleeping | every fight | **kept** | — |
+| A fight's clear | gives nothing (RL3b); foes' drops | **changed**: each player's chest of the room's kind (`chamber_*` kinds) | CH2 |
+| Foes' coin drops | the main income | **kept** | — |
+| Foes' card drops | about one a player a fight | **off**: loot scale 0 (the owner's answer 1) | CH1b |
+| Reward tables | chest rooms, shelf | **new** tables for the `chamber_*` kinds; themed card lines narrowed as an altar's | CH2 |
+| Chests, rerolls, the unspent icon | chest rooms | **kept**, every fight room's | CH2 |
+| Floor items when the party leaves (Items, Rewards) | stay in their room | **kept**: left behind (the owner's answer 2) | — |
+| Shop, Spellmerger, the rest room's fountain | off the way; a rest room between biomes | **kept** as door kinds and breather rows | CH2 |
+| Challenge room, the lair, the Rune Hollow, puzzle rooms | special rooms | **kept** as door kinds | CH2 |
+| Treasure rooms and keys | behind a key door | **none** (no key doors) | — |
+| Gates, secret rooms, secret runes, pocket worlds, rift shards | off the way, come back later | **none** in the trial ("Not in this plan") | — |
+| The world of biomes, world joins, `WorldScaling` | levels walked between, a step a join and a boss | **changed**: levels one after another; scaling by row only | CH4 |
+| The folk's cage (`FolkCages`, `cage_kinds`) | a room of its kinds | **changed**: the boss rooms | CH4 |
+| The world's unlock | every biome's boss down | **kept** (levels are biomes) | CH4 |
+| The run's tally and summary | by seat | **kept**; the summary names the run's kind | CH4 |
+| Starting a run (`run_requested`, the rune circle, the Armory build) | the world run | **kept**; a run switch beside the circle sets the next run's `run` rule | CH1c |
+| Bots (`bench/bots/`) | route through a biome, open chests, buy, merge | **changed**: vote (walk to a door) | CH1d |
+
+## Left to tune in the playtest
+
+- **The numbers:** the count (8 s, 20 s in a breather, 1 s once everyone is at a door), the quorum (half, rounded up), rows a level (from CH0's fights a biome): tuned in the playtest.
+
+## Steps
+
+Each is one PR with its tests, merged before the next.
+
+0. **CH0 the baseline.** The bench plays the world run with the bots on fixed seeds and writes this plan's measures here ("What the trial decides"), before anything changes.
+1. **CH1a the spike and the map.** A hand-made `ChamberMap` of three crypt rooms joined only by doors, laid and played, the party moved by a test's hand. It measures where rooms stand ("Where the rooms stand": the world's area, (a) or (b)). `ChamberMap` with `door_ends` and its overrides. Tests: the world run's pinned maps unchanged, a chamber map hashed, copied and snapshotted, its doors as joins, only the party's room and the next laid.
+2. **CH1b the generator and the run's data.** `ChamberRules`, `RunDefinition.chambers`, `ChamberGenerator` (fight rooms, breathers and the boss, one to three doors, both levels), Run's choice and its `_fill_rooms` by level, the registry's chamber branch, `content/runs/chambers.tres`, `RoomKind.hosted_as` and the first kind, `chamber_cards` (every fight room one, its chest the card table). Tests: the generator over many seeds (rows reach the boss, templates fit their doors, no repeat before every template stood, the rejected kind lines), the registry's validator quiet on the crypt and on chambers.
+3. **CH1c the run's kind as a run's rule.** The `SessionRules` field `run`, Flow taking the run's id from it, the header's bytes and the replay format, the online start, and the run switch in the hub. Kept whichever kind of run is kept. Tests: a recording of each kind replays as its kind, a guest makes the host's kind (`tools/online_pair.sh`), the world run's game unchanged.
+4. **CH1d doors, the vote and the move.** Flow's `ChamberDoors` (the quorum, the count, a tie, the revive hold, the move to the entrance socket, what stays behind ended), the door prop (dark, lit, a plain symbol), the portal home only past the last level, the map's teleport off, and the bots' vote. Tests: the vote's rules one by one, determinism and a snapshot mid-count and mid-move, a replay of a chamber run, a bot party from the start room to the boss.
+5. **CH1e what the move carries.** A present seat's offers turning waiting as the party moves (Rewards), `JoinGate` letting a seat in at each cleared room, how possession ends on a move (checked against Possess's rules). Tests: an offer left in a room waits, a seat joining mid-run arrives with the next move, a possessed foe left behind.
+6. **CH2 rewards and room kinds.** The `chamber_*` kinds and their tables, themed card lines (the narrowing field), and the shop, Spellmerger, rest room, challenge and Rune Hollow as door kinds and breather rows (the lair and puzzles later, "Revised", point 4). Tests: each kind's chest per player, a themed chest's cards all of its theme, every breather row where its rule puts it.
+7. **CH3 the look and the map.** The symbols over doors, the vote's lamps in hat colours, the count's ring (Smooth: every change over frames), doors lighting as a room clears, the door sound, the Y map's chambers. Screenshots of a room with three lit doors, a vote with two lamps, the Y map.
+8. **CH4 two levels and the end.** The second level after the first boss and its rest room, scaling by row across both, the folk's cages in the boss rooms ("Revised", point 6), the unlock, the summary naming the run's kind. Tests: a whole two-level run by bots; the cage and the unlock with a test meta that is not fully unlocked (bots' metas unlock everything, which cages no folk).
+9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
+10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
+
+## After the trial
+
+- **If the world run is kept,** the removal deletes `RunDefinition.chambers`, `ChamberRules`, `ChamberMap`, `ChamberGenerator`, `RoomKind.hosted_as`, Run's and the registry's chamber branches, Flow's `ChamberDoors` and its portal-home and join rules, the door prop, the run switch, the `chamber_*` kinds and tables, `content/runs/chambers.tres`, the bots' voting and their tests. What stays, because it is useful to both: the run's kind as a run's rule, offers turning waiting, themed card lines.
+- **If chamber runs are kept,** a plan of its own decides what of the world run goes (bridges, gates, pocket worlds, world joins, the map's teleport, the Voronoi split across rooms) and what stays, with the DESIGN.md lines above.
+
+## Not in this plan
+
+- **A skill tree** (raised by the owner on 2026-12-18), **level-ups in the fight** and **persistent progress between runs**: discussed in the brainstorm, not chosen. Each is a plan of its own, for either kind of run.
+- **Side doors only a build opens** (a gate's element, a hole a teleport crosses), secret rooms and pocket worlds in a chamber run: after the trial, if chambers are kept.
+- **A third level and new biomes:** M6.

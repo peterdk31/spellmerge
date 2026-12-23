@@ -17,7 +17,7 @@ The owner's answers, and what each card does now.
 | Lumber | Yes | Wind-down ×1.3 to ×2, which a weapon with no mana cost pays too |
 | Slow | Yes | Mana ×1.5 |
 | Linger | Yes | Stops for 2 seconds, was 1 |
-| Burst | "Change all three" | Each of its two repeats costs half the group's mana, the price +2 asks for a shot. At least 4 mana, its old price, so a weapon's burst costs what it did |
+| Burst | "Change all three" | Each of its two repeats costs half the group's mana, the price +2 asks for a shot. A second Burst pays for the first one's firings too. At least 4 mana, its old price, so a weapon's burst costs what it did |
 | Blast | "Change all three" | Mana ×1.5 |
 | +2, +3 | Both stay | As they were |
 

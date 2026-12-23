@@ -1070,7 +1070,9 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 		if bounces > 0:
 			_beam_keep_path(at)
 		return
-	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], _bm_hit[at], -1)
+	# Kept: a hit handler may end this beam or reuse its row.
+	var with: HitProfile = _bm_hit[at]
+	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], with, -1)
 	kit.projectiles.ray_gates = true
 	kit.projectiles.ray_wells = true
 	kit.projectiles.ray_air = _air(at)
@@ -1091,7 +1093,7 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 	kit.ray_end()
 	# A tick that ended at a core feeds its hole (H5, H6), with what it hit with.
 	if well >= 0 and ticks:
-		var fed_by: HitProfile = _bm_hit[at] if _bm_hit[at] != null else kit.shot_hit(tag, -1)
+		var fed_by: HitProfile = with if with != null else kit.shot_hit(tag, -1)
 		if fed_by != null:
 			kit.projectiles.feed_well(well, fed_by.damage * SpellLimits.HOLE_BEAM_FEED)
 	# A hit handler may have ended this beam (a rebuild) or reused its row.

@@ -69,6 +69,8 @@ func test_the_price_grows_with_what_is_fired_again() -> void:
 		check(burst < plain * 3.0, "still cheaper than three casts")
 	# A Double's own mana is not fired again: the same price whichever card comes first.
 	check(is_equal_approx(mana.call(["burst", "double", "rocket", "bolt"]), mana.call(["double", "burst", "rocket", "bolt"])), "the slot order changes no price")
+	# Two Bursts fire nine times: the second pays for the first one's firings too.
+	check(is_equal_approx(mana.call(["burst", "burst", "rocket"]), mana.call(["rocket"]) * 4.0), "a second Burst doubles the price again")
 	# A weapon that costs no mana pays the least.
 	check_equal(mana.call(["burst", "katana"]), mana.call(["katana"]) + 4.0, "a katana's burst costs 4")
 	arena.free_all()

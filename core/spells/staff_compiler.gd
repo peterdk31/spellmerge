@@ -334,7 +334,11 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int,
 		if _graft_depth == 0:
 			group.multicast_slots.append(slot)
 		_use(slot)
-		_cast.mana += multicast.mana_for(group_mana)
+		var price: float = multicast.mana_for(group_mana)
+		_cast.mana += price
+		if multicast.mana_share > 0.0:
+			# A second Burst fires the first one's firings again, so it pays for them too.
+			group_mana += price
 		if not _in_payload:
 			_cast.wind_down += multicast.wind_down
 		match multicast.mode:

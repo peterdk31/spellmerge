@@ -531,7 +531,7 @@ func test_overload_the_other_way_fire_on_a_charged_enemy() -> void:
 	# The hit lets the charge go as well: it zaps the one body near, whoever it is (the owner, 2026-12-23).
 	check_equal(_ids(), [&"discharge", &"overload"], "the charge goes, then fire on static")
 	check_equal(_reacted[1][0], 1, "it names the player who hit")
-	check(_combat.health_of(near) < 100 - 4, "the neighbour takes the zap and the burst (%s)" % _combat.health_of(near))
+	check(is_equal_approx(_combat.health_of(near), 100.0 - 2.4 - 4.0), "the neighbour takes the zap and the burst (%s)" % _combat.health_of(near))
 	check(not _combat.has_status(enemy, &"burn"), "and fire's burn did not go on")
 
 

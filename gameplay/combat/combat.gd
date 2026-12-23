@@ -112,7 +112,7 @@ const STATUS_APPLIED: Array[bool] = [true, true, false, true, true, true, true]
 ## burn's damage a second, chill's share of speed (its strength a percent), gust's, hex's,
 ## static's and soak's percent (soak's: how much more a heal on it heals); freeze has none.
 const STATUS_STRENGTH_PER_POWER: Array[float] = [1.0, 100.0, 0.0, 1.0, 1.0, 1.0, 1.0]
-## The id a discharge is announced with on `reaction_triggered`, at each actor it hits.
+## The id a discharge is announced with on `reaction_triggered`, at the one body it hits.
 const DISCHARGE: StringName = &"discharge"
 ## The element of each status an element puts on (its `ElementBase.status_id`; freeze, three chills),
 ## for a reaction's wards (run loop RL7b, `_reaction_wards`).

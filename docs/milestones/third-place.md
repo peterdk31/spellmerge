@@ -1,6 +1,6 @@
 # The way home: the beach and jungle, the castle gardens, the castle
 
-**Status: the places, their order and the choices below are decided by the owner, 2026-12-23. The rest (foes, card lists, numbers, the gardens' and the castle's sketches, the story's wording) is a first draft.**
+**Status: the places, their order and the choices below are decided by the owner, 2026-12-23. The rest (foes, card lists, numbers, the gardens' and the castle's sketches, the story's wording) is a first draft, and what is marked *proposed* has not been put to the owner.**
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -121,7 +121,7 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props) | nothing |
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
@@ -181,9 +181,9 @@ A world holds two places at first today, and a third once a run has downed every
 
 **What must change in the open world:**
 
-- **The unlock goes.** `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
-- **The order holds.** Worlds are rolled in four shapes, and two of them (`branching`, `hub`) mix the order. You have now named an order, so I would keep only `long` and `loop`, and only `long` once a world holds the castle: a `loop`'s hidden way back opens after the last boss, when the run is already over.
-- **The last gate moves** from the first place to the last one, once a world holds the castle. This changes part of your decision 14. It still opens when every other boss is down and still brings every standing wizard.
+- **The unlock goes,** in BJ4 and not before, or the stand-in would be in every run. `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
+- ***Proposed:* the order holds.** Worlds are rolled in four shapes, and two of them (`branching`, `hub`) mix the order. You have now named an order, so I would keep only `long` and `loop`, and only `long` once a world holds the castle: a `loop`'s hidden way back opens after the last boss, when the run is already over.
+- ***Proposed:* the last gate moves** from the first place to the last one, once a world holds the castle. This changes part of your decision 14. It still opens when every other boss is down and still brings every standing wizard.
 
 **In a chamber run** (the linear trial) each place is one more level in the list, in the same order. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 
@@ -198,8 +198,8 @@ Decided after the playtest. Until then the open world stays at 20 to 28 rooms a 
 | Enter the Gungeon | about 20 a floor, five floors | about 100, much of it optional |
 | The Binding of Isaac: Rebirth | 8 to 9 on the first floor, growing to 20 at most | about 130 over eight floors, much of it optional |
 | Hades | bosses at chambers 14, 24 and 36, then the Styx | about 40 to 72, nearly all played |
-| **Open world,** five places as today | 20 to 28 | 100 to 140, much of it optional |
-| **Chamber run,** five levels as today | 11 | 55, all played |
+| **Open world,** five places of today's size | 20 to 28 | 100 to 140, much of it optional |
+| **Chamber run,** five levels of the trial's length | 11 | 55, all played |
 
 **My proposal for that day** is a curve in both: a gentle start, the most in the middle, a quick end.
 

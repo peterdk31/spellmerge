@@ -548,3 +548,20 @@ func test_the_problems_of_smooth_numbers() -> void:
 	look.layers[0].texture = layer.texture
 	look.fade = -1.0
 	check_equal(look.problems("x").size(), 1, "a fade below 0 is named")
+
+
+## Regression (2026-12-23): every prop heard the speech box on the bus, and each hearing looks through
+## every one before it, so a big world's start grew with the square of its props (over a second).
+func test_only_a_prop_that_talks_hears_the_speech_box() -> void:
+	var before: int = _world.bus.speech_changed.get_connections().size()
+	_barrel()
+	_barrel(EXPLODING_BARREL, Vector2(260, 200))
+	check_equal(_world.bus.speech_changed.get_connections().size(), before, "two barrels hear nothing of it")
+	var talker := EXPLODING_BARREL.duplicate(true) as PropBase
+	check(not talker.talks(), "a barrel does not talk")
+	talker.look_of(&"idle").talk_cue = &"test_mumble"
+	check(talker.talks(), "with a cue a line, it does")
+	var body: Actor = _barrel(talker, Vector2(320, 200))
+	check_equal(_world.bus.speech_changed.get_connections().size(), before + 1, "it hears the box")
+	_world.bus.speech_changed.emit(body.id, "Hm?")
+	check(_cues.has([body.id, &"test_mumble"]), "and mumbles its line")

@@ -71,6 +71,11 @@ extends Resource
 @export var talk_cue: StringName = &""
 
 
+## True when it answers the speech box: talking frames, or a cue a line.
+func talks() -> bool:
+	return talk != null or talk_cue != &""
+
+
 ## The row `i` of `passages` (null: none, or not a look).
 func passage_at(i: int) -> PropStateLook:
 	return passages[i] as PropStateLook if i >= 0 and i < passages.size() else null

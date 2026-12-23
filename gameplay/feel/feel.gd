@@ -160,6 +160,7 @@ const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
+const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_looks.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
@@ -733,6 +734,8 @@ var _altar_code: AltarCodeScript = null
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
+## A chamber run's doors and the vote at them (CH1d, `chamber_door_looks.gd`).
+var _chamber_doors: ChamberDoorLooksScript = null
 ## The pocket worlds' portals (open-world OW13, `pocket_portal_looks.gd`).
 var _pocket_portals: PocketPortalLooksScript = null
 ## A biome's pieces as this machine hears them (connected biomes CB12, `room_hearing.gd`): which
@@ -1319,6 +1322,11 @@ func _ready() -> void:
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
+	_chamber_doors = ChamberDoorLooksScript.new()
+	_chamber_doors.name = "ChamberDoors"
+	_chamber_doors.registry = registry
+	add_child(_chamber_doors)
+	_chamber_doors.bind(events)
 	_pocket_portals = PocketPortalLooksScript.new()
 	_pocket_portals.name = "PocketPortals"
 	add_child(_pocket_portals)
@@ -2130,6 +2138,11 @@ func special_rooms() -> SpecialRoomLooksScript:
 ## The gather doors' look (connected biomes CB7).
 func gather_doors() -> GatherDoorLooksScript:
 	return _gather_doors
+
+
+## A chamber run's doors' look (CH1d; for tests).
+func chamber_doors() -> ChamberDoorLooksScript:
+	return _chamber_doors
 
 
 ## The pocket worlds' portals' look (open-world OW13).

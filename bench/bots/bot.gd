@@ -96,6 +96,8 @@ const LANDING: float = 20.0
 const GOAL_REACH: float = 24.0
 ## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide).
 const PORTAL_REACH: float = 8.0
+## How far inside a chamber door's floor (or the portal's) it stops, in pixels.
+const DOOR_INSIDE: float = 8.0
 ## How near a pocket world's portal's middle a bot walks to go through it (open-world OW13; within
 ## `PocketWorlds.PORTAL_REACH`), and where it steps first when it was set down in one.
 const POCKET_REACH: float = 4.0
@@ -832,6 +834,8 @@ func travel(wizard: Actor) -> Vector2:
 	var here: int = wizard.room
 	if here >= 0 and here < map.rooms() and life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED):
 		return _to_sleeper(wizard, biome, here)
+	if map is ChamberMap:
+		return _to_chamber_door(wizard, biome, gates, here)
 	# The bridges from each room, and how far each room is from the nearest fight still to come.
 	# The members themselves (a packed array copied to a local and resized would be a new one each step).
 	if _hops.size() != map.rooms():
@@ -899,6 +903,36 @@ func travel(wizard: Actor) -> Vector2:
 			var area: Rect2 = biome.room_rect(here).merge(over).merge(_inside(biome.room_rect(other), over))
 			return _walk_to(wizard, area, other, Vector2.ZERO, INF, _route_key(ROUTE_ON_BRIDGE, here, bridge), _landing(biome, bridge, 1 - end))
 	return Vector2.ZERO
+
+
+## In a chamber run, its room cleared: onto the door it votes for (`_door_wanted`), where it stands until
+## the party goes; in the last room into the portal home. ZERO there, and in a room not cleared.
+func _to_chamber_door(wizard: Actor, biome: BiomeWorld, gates: GatherDoors, here: int) -> Vector2:
+	var votes: ChamberDoors = _flow.get(&"chamber_doors") as ChamberDoors
+	if biome.map != _route_map:
+		_route_map = biome.map
+		_route.reset()
+	var goal: Rect2 = Rect2()
+	if gates.portal_open and gates.portal_room == here:
+		goal = gates.portal_area
+	elif votes != null and votes.room == here and (_flow.get(&"life") as RoomLife).has(here, RoomLife.CLEARED) and not votes.doors_here().is_empty():
+		goal = votes.zone_of(_door_wanted(votes))
+	if not goal.has_area() or goal.grow(-DOOR_INSIDE).has_point(wizard.global_position):
+		return Vector2.ZERO
+	var middle: Vector2 = goal.get_center()
+	if wizard.global_position.distance_to(middle) <= GOAL_REACH:
+		return _toward(wizard.projectiles, wizard.global_position, middle)
+	return _walk_to(wizard, biome.room_rect(here), here, middle, PORTAL_REACH, _route_key(ROUTE_IN_ROOM, here, ROUTE_ERRAND_TO - roundi(middle.x) * 4096 - roundi(middle.y)), middle)
+
+
+## The door it votes for: the one the first other seat at a door is at (the party goes together), else
+## one picked by its team's seed and the room, the same for every bot of the team.
+func _door_wanted(votes: ChamberDoors) -> int:
+	for seat in ActorsScript.SEATS:
+		if seat != player and votes.at_door[seat] != ChamberDoors.NONE:
+			return votes.at_door[seat]
+	var doors: PackedInt32Array = votes.doors_here()
+	return doors[posmod(hash(Vector2i(SEED, votes.room)), doors.size())]
 
 
 ## The way up to a boss that lies asleep in the wizard's room `here` until a player is near it

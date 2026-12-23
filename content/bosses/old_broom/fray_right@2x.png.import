@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7ocpiesmvvo6"
-path="res://.godot/imported/portrait@2x.svg-1df069b2297ff9cf47de0a98cada8dab.ctex"
+uid="uid://bfc1nqf46n3c8"
+path="res://.godot/imported/fray_right@2x.png-644e220c183abed90f6254bb221ad4af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/old_broom/portrait@2x.svg"
-dest_files=["res://.godot/imported/portrait@2x.svg-1df069b2297ff9cf47de0a98cada8dab.ctex"]
+source_file="res://content/bosses/old_broom/fray_right@2x.png"
+dest_files=["res://.godot/imported/fray_right@2x.png-644e220c183abed90f6254bb221ad4af.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

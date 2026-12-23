@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b53w1oa7m4s4w"
-path="res://.godot/imported/head@2x.png-da7b7b102e6cdf8825f2116001276f89.ctex"
+uid="uid://blg5iq1oythyx"
+path="res://.godot/imported/block@2x.png-dd7bb288af521bdb7dd845378f9f9f62.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/old_broom/head@2x.png"
-dest_files=["res://.godot/imported/head@2x.png-da7b7b102e6cdf8825f2116001276f89.ctex"]
+source_file="res://content/bosses/old_broom/block@2x.png"
+dest_files=["res://.godot/imported/block@2x.png-dd7bb288af521bdb7dd845378f9f9f62.ctex"]
 
 [params]
 

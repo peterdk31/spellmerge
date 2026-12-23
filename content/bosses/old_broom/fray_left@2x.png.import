@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2jksa77tinq6"
-path="res://.godot/imported/head_burning@2x.png-1b6f94183b0b14b0488a85fdf4d9d031.ctex"
+uid="uid://bh3476qfrg5ud"
+path="res://.godot/imported/fray_left@2x.png-92ac69bac36e47559c6a1e207349a4bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/old_broom/head_burning@2x.png"
-dest_files=["res://.godot/imported/head_burning@2x.png-1b6f94183b0b14b0488a85fdf4d9d031.ctex"]
+source_file="res://content/bosses/old_broom/fray_left@2x.png"
+dest_files=["res://.godot/imported/fray_left@2x.png-92ac69bac36e47559c6a1e207349a4bb.ctex"]
 
 [params]
 

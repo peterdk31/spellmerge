@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdpmihftnmckv"
-path="res://.godot/imported/eyes@2x.svg-8dcaf1bdeb17cf4752a9d2578436135d.ctex"
+uid="uid://qffmuymvmmir"
+path="res://.godot/imported/handle@2x.png-d4da9f20d7a0dc3cfbeb9ded30184249.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/old_broom/eyes@2x.svg"
-dest_files=["res://.godot/imported/eyes@2x.svg-8dcaf1bdeb17cf4752a9d2578436135d.ctex"]
+source_file="res://content/bosses/old_broom/handle@2x.png"
+dest_files=["res://.godot/imported/handle@2x.png-d4da9f20d7a0dc3cfbeb9ded30184249.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

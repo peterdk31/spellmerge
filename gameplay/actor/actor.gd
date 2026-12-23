@@ -379,6 +379,13 @@ func tie(to: int, element: StringName) -> void:
 	view_due = true
 
 
+## So many adds more circle it, or fewer, and so many more or fewer of them are on their way to their places.
+func count_circling(more: int, more_coming: int) -> void:
+	circled_by += more
+	circled_coming += more_coming
+	view_due = true
+
+
 ## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
 func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0

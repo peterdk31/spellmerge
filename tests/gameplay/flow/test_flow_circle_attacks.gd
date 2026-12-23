@@ -147,6 +147,26 @@ func test_alone_it_makes_its_own_and_a_smaller_circle_is_even() -> void:
 	check(_until(func() -> bool: return _brain(boss).state == AIBrain.State.ATTACK and _brain(boss).attack_next == 0, 5.0) >= 0, "and play again")
 
 
+## Regression: a frame that reads its own copy of the bodies (the threaded mode) was never told that the circle
+## had closed or gone, so its sound (`EnemyAdds.circle_sound`) did not follow it.
+func test_a_detached_view_sees_the_circle_close_and_break() -> void:
+	adds.wave_count = 2
+	adds.after_last = 1.0
+	var boss: Actor = _begun([_attack(true, 30.0), _attack(false, 1.0)] as Array[AttackPlan])
+	var view: ActorsView = boss.actors.view
+	view.detach()
+	tick.run(STEP)
+	check(not boss.seen.circled(), "still closing")
+	for many: int in [4, 2]:
+		check(_until(func() -> bool: return boss.seen.circled(), 10.0) >= 0, "seen closed")
+		check_equal([boss.circled_by, boss.circled_coming], [many, 0], "as it is")
+		for add: Actor in _called():
+			_kill(add)
+		check(_until(func() -> bool: return boss.circled_by == 0, 0.5) >= 0, "broken")
+		check(not boss.seen.circled(), "and seen so")
+	view.attach()
+
+
 ## A daze of the body that leads is its players' opening: its circle is silent, and goes on after it.
 func test_its_circle_is_silent_while_it_is_dazed() -> void:
 	var pours: AttackPlan = _attack(true, 30.0)

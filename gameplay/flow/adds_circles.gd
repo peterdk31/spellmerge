@@ -69,8 +69,7 @@ func join(add: Actor, caller: Actor, key: int, most: int) -> void:
 	coming.append(COMING_MOST)
 	add.circles_id = caller.id
 	add.circle_place = best
-	caller.circled_by += 1
-	caller.circled_coming += 1
+	caller.count_circling(1, 1)
 
 
 ## Every circle turns on by `delta` and each add is sent to its place. One that went, or whose caller
@@ -88,7 +87,7 @@ func step(delta: float) -> void:
 		if coming[i] > 0.0 and not add.is_spawning():
 			coming[i] = 0.0 if Actor.place_of(add).distance_squared_to(spot) <= THERE * THERE else maxf(coming[i] - delta, 0.0)
 			if coming[i] == 0.0:
-				caller.circled_coming -= 1
+				caller.count_circling(0, -1)
 		if add.mover == null:
 			continue
 		if add.possessed_by != null:
@@ -117,8 +116,7 @@ func _leave(at: int, add: Actor) -> void:
 			add.mover.glide_off()
 	var caller := callers[at] as Actor if is_instance_valid(callers[at]) else null
 	if caller != null:
-		caller.circled_by -= 1
-		caller.circled_coming -= int(coming[at] > 0.0)
+		caller.count_circling(-1, -int(coming[at] > 0.0))
 	adds.remove_at(at)
 	callers.remove_at(at)
 	keys.remove_at(at)

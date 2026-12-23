@@ -317,6 +317,29 @@ func test_every_room_of_a_world_of_three_biomes_is_tinted_in_view() -> void:
 	light.use_views([] as Array[Viewport])
 
 
+## A room entered while the view stands still is handed to the apply pass at every stage of its tint.
+func test_a_room_entered_under_a_still_view_tints_in_on_the_apply_pass() -> void:
+	var map: BiomeMap = _start(1)
+	_step_tints()
+	var light: SpellLightScript = _light()
+	var view := own(SubViewport.new()) as SubViewport
+	view.size = Vector2i(1280, 720)
+	view.world_2d = root.get_viewport().world_2d
+	root.add_child(view)
+	_look(view, _middle_of(2))
+	light.use_views([view] as Array[Viewport])
+	light.follow()
+	var before: int = light.tints_drawn
+	_enter_court(map)
+	for stage in RoomTintsScript.STAGES:
+		_step_tints(FRAME)
+		light.follow()
+		check_equal(_tints().stage_of(2), stage + 1, "the court's tint a stage further")
+		check_equal(light.tints_drawn, before + 1, "the court's tint handed over")
+		_check_handed(light, _tints(), view)
+	light.use_views([] as Array[Viewport])
+
+
 ## `view` looking at world point `at`.
 func _look(view: SubViewport, at: Vector2) -> void:
 	view.canvas_transform = Transform2D(0.0, Vector2(view.size) * 0.5 - at)
@@ -326,14 +349,14 @@ func _look(view: SubViewport, at: Vector2) -> void:
 func _check_handed(light: SpellLightScript, tints: RoomTintsScript, view: SubViewport) -> void:
 	var box: Rect2 = view.canvas_transform.affine_inverse() * Rect2(Vector2.ZERO, Vector2(view.size))
 	var all: PackedVector4Array = tints.get(&"_rects")
-	var hues: PackedVector4Array = tints.get(&"_tint_rows")
 	var rects := PackedVector4Array()
 	var leans := PackedVector4Array()
 	for i in all.size():
 		var rect := Rect2(all[i].x, all[i].y, all[i].z - all[i].x, all[i].w - all[i].y)
-		if rect.grow(SpellLightScript.TINT_REACH).intersects(box):
+		var tint: Color = tints.tint_at(rect.get_center())
+		if tint.a > 0.0 and rect.grow(SpellLightScript.TINT_REACH).intersects(box):
 			rects.append(all[i])
-			leans.append(hues[i])
+			leans.append(Vector4(tint.r, tint.g, tint.b, tint.a))
 	var apply: ShaderMaterial = light.targets.material
 	var count: int = apply.get_shader_parameter(&"tint_count")
 	var handed: PackedVector4Array = apply.get_shader_parameter(&"tint_rects")

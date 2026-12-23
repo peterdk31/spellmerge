@@ -33,6 +33,8 @@ const EVENTS: Dictionary = {
 	&"teleport_rooms_shown": [["player", TYPE_INT], ["rooms", TYPE_PACKED_INT32_ARRAY], ["at", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"teleport_reason_shown": [["player", TYPE_INT], ["why", TYPE_STRING_NAME]],
 	&"wizard_teleported": [["player", TYPE_INT], ["from", TYPE_VECTOR2], ["to", TYPE_VECTOR2]],
+	&"chamber_door_shown": [["door", TYPE_INT], ["area", TYPE_RECT2], ["way", TYPE_VECTOR2], ["kind", TYPE_STRING_NAME], ["lit", TYPE_BOOL], ["seats", TYPE_INT]],
+	&"chamber_vote_shown": [["door", TYPE_INT], ["share", TYPE_FLOAT], ["held", TYPE_BOOL]],
 	&"join_held": [["player", TYPE_INT], ["held", TYPE_BOOL]],
 	&"door_vote_requested": [["player", TYPE_INT], ["door", TYPE_INT]],
 	&"pause_requested": [["player", TYPE_INT], ["on", TYPE_INT]],
@@ -346,7 +348,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"save_slot_chosen",
-	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
 	&"room_fight_begun", &"loot_drop_requested", &"walk_over_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",

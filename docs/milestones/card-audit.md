@@ -52,7 +52,7 @@ The owner's answers, and what each card does now.
 **The enemies and bosses keep their pace.** Slow's price would have left the Fallen Fire unable to cast at all (7.5 mana from a pool of 5). Each of these got it back in its own staff, never in the fight:
 
 - the three Fallen, the shooting dummy, the Tomb Cudgel and the Runekeeper's two last waves: half more mana and half more of it a second;
-- the Old Broom: its Sweeps' cooldowns are shorter by the 0.26 s Lumber adds (2.34, 19.74 and 1.88 s for its double Sweep), and the double Sweep's pool pays for Slow. Inside the double Sweep the second Sweep starts 0.26 s later than it did, and the next one 0.26 s sooner;
+- the Old Broom, in its new fight: each of its five Sweeps has a cooldown 0.19 s shorter, the time Lumber adds to its wind-down, so one Sweep follows the other as before. Its pools (300 mana, 200 a second) pay for Slow;
 - the Bound Three: the Flare's embers hang for 2 seconds, so its first Flare comes a second sooner and they fly when they did;
 - the Last Mourner needed nothing: its staffs get 200 mana a second and no cast costs more than 92.
 

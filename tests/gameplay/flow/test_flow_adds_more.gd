@@ -45,6 +45,21 @@ func test_two_roles_and_every_prop_of_them_under_the_cap() -> void:
 		await _leave()
 
 
+## A prop broken before the call wakes nobody where the entry wants whole ones only.
+func test_only_whole_props_wake_where_it_says_so() -> void:
+	for whole_only: bool in [false, true]:
+		_wake()
+		adds.every_prop = true
+		adds.count = 1
+		adds.whole_only = whole_only
+		var boss: Actor = _start(1)
+		_crate(boss, Vector2(60, 0))
+		_crate(boss, Vector2(-60, 0)).state_triggers.enter(&"broken")
+		_begin(boss)
+		check_equal(_called().size(), 1 if whole_only else 2, "whole ones only: %s" % whole_only)
+		await _leave()
+
+
 ## A wave that comes while a gapped call still wakes props calls none for the props that call is to wake.
 func test_every_prop_is_called_once_across_two_calls() -> void:
 	_wake()

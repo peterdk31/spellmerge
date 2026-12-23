@@ -65,6 +65,23 @@ func test_the_new_card_prices_left_every_enemys_pace_as_it_was() -> void:
 		var entry: StaffCards = by_id[id].staffs[0]
 		var cast: CompiledCast = world.spells.compile_staff(entry.cards, entry.staff).casts[0]
 		check(is_equal_approx(cast.mana / entry.staff.mana_regen, waits[id]), "%s: %.3f s of mana a cast, as before (%.3f)" % [id, cast.mana / entry.staff.mana_regen, waits[id]])
+	# The Old Broom's Sweeps, by name: the wait after a cast, wind-down and cooldown, in seconds.
+	var broom: EnemyBase = by_id[&"old_broom"]
+	var after: Dictionary[String, Array] = {"Sweep": [2.75], "Big Sweep": [20.35, 3.35], "Sweep, and back": [0.85], "Burning Sweep": [0.85]}
+	var sweeps: Array[StaffCards] = broom.staffs.duplicate()
+	for phase: EnemyPhase in broom.phases:
+		sweeps.append_array(phase.staffs)
+	var seen: int = 0
+	for entry: StaffCards in sweeps:
+		if not entry.cards.has(&"lumber"):
+			continue
+		seen += 1
+		var delay: float = world.spells.compile_staff(entry.cards, entry.staff).casts[0].delay
+		var kept: bool = false
+		for was: float in after.get(entry.staff.display_name, []):
+			kept = kept or absf(delay - was) < 0.01
+		check(kept, "%s: %.3f s after a cast, as before" % [entry.staff.display_name, delay])
+	check(seen >= 5, "each of its Sweeps was looked at (%d)" % seen)
 	world.free_all()
 
 

@@ -111,7 +111,9 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
     - **The Waking** (2): `staff_graveyard_waking` over it: basses, near strings, the choir, harp and drums. Together they are the piece the owner approved.
     - **Last Rites** (3): `staff_graveyard_rites` over both: a bigger choir, which sings the tune where the piece has the piano alone, so the finale is never quiet, and a slow drum.
     - **The ghost forms** (4): `staff_graveyard_ghost` by itself: the same piano, and one far voice, the Mourner's.
-- **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
+- **Ambience** (done; `content/rooms/graveyard/graveyard_ambience.tres`, one for every room and the boss's hall): a low wind with its gusts and a far rumble, and now and then, one at a time and quiet, sounds of its own (`audio/ambience/amb_graveyard_*`). No birds.
+  - **A far bell** (`_bell`, every 50 to 120 s): one stroke over the hill, no clapper to be heard, only its note coming and going. It is on A, and some 20 dB under the Last Mourner's bells, which are struck near and hard on D, so it is never taken for a warning or for the burial's.
+  - **Wood creaking** (`_wood`) and **a lantern's chain** (`_chain`): one of the two every 14 to 40 s, the wood twice as often.
 
 ## Part 2: the boss
 

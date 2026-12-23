@@ -90,7 +90,7 @@ func _phases() -> Array[Array]:
 	return found
 
 
-## Every staff but the two used between attacks belongs to an attack, and every attack warns.
+## Every staff but those used between attacks belongs to an attack, and every attack warns.
 func test_its_attacks() -> void:
 	var profiles: Array[AIProfile] = [BROOM.profile, BROOM.phases[RUG].profile, BROOM.phases[SPRING].profile]
 	var phases: Array[Array] = _phases()
@@ -99,8 +99,11 @@ func test_its_attacks() -> void:
 		for plan: AttackPlan in profiles[n].attack_plans:
 			for at: int in plan.staffs:
 				planned[at] = true
-		check_equal(planned.size(), phases[n].size() - SWEEP, "phase %d: every staff but the Swat and the Big Sweep is an attack's" % (n + 1))
-		check(not planned.has(SWAT) and not planned.has(BIG), "phase %d: those two are used between them" % (n + 1))
+		check(not planned.has(SWAT), "phase %d: the Swat is for between its attacks" % (n + 1))
+		# In the last phase the pauses are too short for its run-up: there it is an attack of its own.
+		check_equal(planned.has(BIG), phases[n] == BROOM.phases[SPRING].staffs, "phase %d: the Big Sweep's turn" % (n + 1))
+		for at in range(SWEEP, phases[n].size()):
+			check(planned.has(at), "phase %d: %s is an attack's" % [n + 1, phases[n][at].staff.display_name])
 		check(profiles[n].attack_plans[0].opens and profiles[n].attack_plans[0].staffs[0] == SWEEP, "phase %d opens with its Sweep" % (n + 1))
 		for entry: StaffCards in phases[n]:
 			check(entry.staff.wind_up >= 0.35, "phase %d: %s warns %s s" % [n + 1, entry.staff.display_name, entry.staff.wind_up])
@@ -462,4 +465,27 @@ func test_its_2x_parts_carry_the_face_where_it_rests() -> void:
 	check(face.body_offset.length() <= 4.0, "the face rests on the binding (%s)" % face.body_offset)
 	var head := body.get_node(^"Sprite/Head") as Sprite2D
 	check_equal(head.scale, ArtDetail.draw_scale(head.texture), "the head at half its art")
+	fx.free_all()
+
+
+## In the ground it is cut at the floor's line, its face with it and its eyes shut; out, it wears its
+## body's own material again (its parts share their parent's, which once hid the cut) and wakes.
+func test_it_sleeps_cut_at_the_floor() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
+	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
+	body.wait_to_enter(BROOM.entrance)
+	fx.run(body, 3)
+	var binding := body.get_node(^"Sprite/Head/Binding") as BodyPart
+	var face := body.get_node(^"Face") as Face
+	check(binding.ground_cut() != null and binding.material == binding.ground_cut() and not binding.use_parent_material, "cut at the floor's line")
+	check(face.is_shut(), "its eyes shut")
+	body.spawn_waits = false
+	fx.run(body, roundi(BROOM.entrance.seconds / Fixture.STEP) + 40)
+	check(binding.ground_cut() == null and binding.material == null and binding.use_parent_material, "out, it wears its body's own again")
+	var woke: bool = false
+	for i in 60:
+		fx.run(body, 1)
+		woke = woke or not face.is_shut()
+	check(woke, "and its eyes open")
 	fx.free_all()

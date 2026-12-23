@@ -354,3 +354,34 @@ func test_one_that_follows_stands_still_before_it_hits() -> void:
 			check(body.aim.is_equal_approx(held), "its line stands still, %.2f s left" % body.caster.wind_left(0))
 	check(held != Vector2.ZERO, "it came to its lock")
 	check_equal(told, [body.id] as Array[int], "told once")
+
+
+## An attack over in the middle of a wind-up sees it out: the line it locked is still where the cast goes.
+func test_a_wind_up_outlasting_its_attack_keeps_its_line() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.6, 1.0, 0.0, true)] as Array[AttackPlan], 0.8)
+	var brain: AIBrain = Fixture.ai(body).brain
+	brain.profile.aim_lock = 0.3
+	var held: Vector2 = Vector2.ZERO
+	var left: float = INF
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		fx.players[0].set_local_place(body.place() + Vector2.from_angle(i * 0.02) * 100.0)
+		if not body.caster.is_winding(0):
+			if held != Vector2.ZERO:
+				break
+			continue
+		left = body.caster.wind_left(0)
+		if left <= 0.3 and held == Vector2.ZERO:
+			held = body.aim
+		elif held != Vector2.ZERO and left > STEP:
+			check(body.aim.is_equal_approx(held), "its line stands still, %.2f s left" % left)
+	check(held != Vector2.ZERO and left < 0.1, "it was seen out: %.2f s left at the last" % left)
+	check(_ends(brain, 1.0), "then the attack is over")
+
+
+func _ends(brain: AIBrain, most: float) -> bool:
+	for i in roundi(most / STEP):
+		if brain.state != AIBrain.State.ATTACK:
+			return true
+		_tick(brain.actor)
+	return false

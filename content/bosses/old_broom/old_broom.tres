@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="15_attack"]
 [ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="16_entrance"]
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="17_stage"]
+[ext_resource type="Texture2D" path="res://content/props/dust_heap/heap@2x.svg" id="18_mound"]
 
 [sub_resource type="Resource" id="Staff_swat"]
 script = ExtResource("3_staff")
@@ -227,12 +228,11 @@ wind_up = 1.2
 wind_cue = &"broom_big_scrape"
 move_cue = &"broom_swish"
 wall_cue = &"broom_wall"
-cooldown = 20.0
+cooldown = 3.0
 damage_mult = 0.9
 spread = 0.0
 max_mana = 300.0
-mana_regen = 30.0
-first_wait = 12.0
+mana_regen = 200.0
 
 [sub_resource type="Resource" id="Cards_big_burning"]
 script = ExtResource("4_entry")
@@ -306,6 +306,15 @@ follows = true
 raises = 2
 weight = 1.5
 
+[sub_resource type="Resource" id="Attack_big_burning"]
+script = ExtResource("15_attack")
+staffs = PackedInt32Array(1)
+seconds = 3.0
+pause = 1.4
+follows = true
+weight = 0.7
+far_lean = 0.5
+
 [sub_resource type="Resource" id="Attack_sparks"]
 script = ExtResource("15_attack")
 staffs = PackedInt32Array(3)
@@ -358,7 +367,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.7
 teamwork = 0.0
-attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_burning"), SubResource("Attack_sparks"), SubResource("Attack_embers")])
+attack_plans = Array[ExtResource("15_attack")]([SubResource("Attack_burning"), SubResource("Attack_sparks"), SubResource("Attack_embers"), SubResource("Attack_big_burning")])
 attack_pause_least = 0.6
 
 [sub_resource type="Resource" id="Resource_sparks"]
@@ -490,6 +499,7 @@ ground = 34.0
 wisps_in = &"dust"
 wisps_from = 130.0
 breaks_in = &"stir"
+mound = ExtResource("18_mound")
 
 [sub_resource type="Resource" id="Resource_music"]
 script = ExtResource("12_music")

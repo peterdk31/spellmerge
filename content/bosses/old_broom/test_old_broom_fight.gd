@@ -150,6 +150,39 @@ func _play_all(profile: AIProfile, phase: int) -> void:
 		check(made[n] != made[n - 1], "none twice running: %s" % [made])
 
 
+## The Sweep it opens a later phase with goes there and back, and the Big Sweep still has its turn.
+func test_it_sweeps_and_back_and_the_big_sweep_has_its_turn() -> void:
+	_begin(1, Vector2(90.0, -60.0))
+	for phase: int in [RUG, SPRING]:
+		_to_phase(phase)
+		var health: float = boss.health.health
+		var sweeps: int = 0
+		var big: bool = false
+		var opened: bool = false
+		var before: StringName = &""
+		for i in roundi(60.0 / STEP):
+			tick.run(STEP)
+			boss.health.health = health
+			var now: StringName = _winds()
+			if now != before and now == broom.phases[phase].staffs[2].staff.display_name and not opened:
+				sweeps += 1
+			opened = opened or (sweeps > 0 and _brain().state != AIBrain.State.ATTACK)
+			big = big or now == &"Big Sweep"
+			before = now
+			if opened and big:
+				break
+		check(sweeps >= 2, "phase %d: %d Sweeps in its opening" % [phase, sweeps])
+		check(big, "phase %d: the Big Sweep within a minute" % phase)
+
+
+## The name of the staff it winds up now, or none.
+func _winds() -> StringName:
+	for hand in boss.caster.staff_count:
+		if boss.caster.is_winding(hand):
+			return boss.caster.staff_of(hand).display_name
+	return &""
+
+
 ## What the players left standing is what wakes: with every heap kicked flat only the two that always
 ## come do; with the heaps whole, as many as the cap lets.
 func test_the_heaps_left_standing_wake_as_mites() -> void:

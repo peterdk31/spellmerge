@@ -276,17 +276,17 @@ script = ExtResource("8_prop_stand_in")
 prop = ExtResource("10_heap")
 
 [node name="DustHeap6" type="Node2D" parent="Props"]
-position = Vector2(128, 240)
+position = Vector2(118, 236)
 script = ExtResource("8_prop_stand_in")
 prop = ExtResource("10_heap")
 
 [node name="DustHeap7" type="Node2D" parent="Props"]
-position = Vector2(704, 256)
+position = Vector2(714, 260)
 script = ExtResource("8_prop_stand_in")
 prop = ExtResource("10_heap")
 
 [node name="DustHeap8" type="Node2D" parent="Props"]
-position = Vector2(312, 448)
+position = Vector2(268, 452)
 script = ExtResource("8_prop_stand_in")
 prop = ExtResource("10_heap")
 
@@ -428,8 +428,3 @@ facing = 0
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("cb_socket_preview")
-
-[node name="DustHeap10" type="Node2D" parent="Props"]
-position = Vector2(416, 262)
-script = ExtResource("8_prop_stand_in")
-prop = ExtResource("10_heap")

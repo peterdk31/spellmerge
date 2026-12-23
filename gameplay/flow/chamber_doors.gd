@@ -53,11 +53,13 @@ const ARRIVE_GROUND: float = 8.0
 ## The steps the count is told to the view in.
 const COUNT_STEPS: int = 32
 
-## Not state: the bus (Flow's), the map (`BiomeWorld`'s), the party's room's doors read from it, and what
-## the view was last told.
-const DERIVED: Array[StringName] = [&"events", &"_map", &"_here", &"_zones", &"_ways", &"_shown", &"_count_told"]
+## Not state: the bus and the rooms' kinds (Flow's), the map (`BiomeWorld`'s), the party's room's doors and
+## how long a count runs in it, read from them, and what the view was last told.
+const DERIVED: Array[StringName] = [&"events", &"kind_of", &"_seconds", &"_map", &"_here", &"_zones", &"_ways", &"_shown", &"_count_told"]
 
 var events: EventsScript = null
+## The kind of a room (a room to its RoomKind, null for none): Flow's.
+var kind_of: Callable = Callable()
 ## The room the party is in (NONE: no chamber map).
 var room: int = NONE
 ## By seat: the lit door its wizard is at (NONE: none), and the tick (`clock`) it stepped onto it.
@@ -73,6 +75,8 @@ var chosen: int = NONE
 ## By seat: how far its wizard's revive had got at the last tick.
 var revive_seen: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var _map: ChamberMap = null
+## How long a count runs in the party's room (`vote_seconds`).
+var _seconds: float = VOTE_SECONDS
 ## The party's room's doors, each one's zone in the world and the way out through it.
 var _here: PackedInt32Array = PackedInt32Array()
 var _zones: Array[Rect2] = []
@@ -116,16 +120,14 @@ func may_end_in(room_cleared: int) -> bool:
 
 
 ## One tick in the party's room: the wizards at its doors read, the count moved on by `delta`, the view
-## told. The door the party is to go through now, or NONE. `seconds`: how long a count runs here
-## (`vote_seconds`).
-func step(delta: float, party: Array[Node2D], life: RoomLife, seconds: float) -> int:
+## told. The door the party is to go through now, or NONE.
+func step(delta: float, party: Array[Node2D], life: RoomLife) -> int:
 	clock += 1
 	var lit: bool = life.has(room, RoomLife.CLEARED)
 	var standing: int = 0
 	var gathered: int = 0
 	var held: bool = false
-	var was: PackedInt32Array = at_door.duplicate()
-	at_door.fill(NONE)
+	var voters: int = 0
 	for wizard: Node2D in party:
 		var actor: Actor = _wizard(wizard)
 		var seat: int = _seat_of(actor)
@@ -135,17 +137,28 @@ func step(delta: float, party: Array[Node2D], life: RoomLife, seconds: float) ->
 		if actor.is_downed():
 			continue
 		standing += 1
-		at_door[seat] = _door_under(actor) if lit else NONE
-		if at_door[seat] != NONE:
+		voters |= 1 << seat
+		var door: int = _door_under(actor) if lit else NONE
+		if door != NONE:
 			gathered += 1
-		if at_door[seat] != was[seat]:
+		if door != at_door[seat]:
+			at_door[seat] = door
 			since[seat] = clock
+	# A seat with no wizard standing is at no door.
+	for seat in SEATS:
+		if voters & (1 << seat) == 0:
+			at_door[seat] = NONE
 	if standing == 0 or not lit:
 		_stop()
 	elif chosen == NONE:
-		_count(delta, standing, gathered, seconds, held)
-	_tell(lit, seconds, held)
+		_count(delta, standing, gathered, held)
+	_tell(lit, held)
 	return chosen
+
+
+## The move to the door chosen gave up (its next room never laid): the vote starts over.
+func vote_again() -> void:
+	_stop()
 
 
 ## The seats a move takes (every wizard of `party`), a bit a seat: whose views darken first.
@@ -194,12 +207,12 @@ func go(door: int, party: Array[Node2D], spots: PackedVector2Array, world: Biome
 	_arrive_in(_map.door_to(door), world)
 
 
-## Set again from the world laid (after a restore), the view told every door as it stands; `life` and
-## `seconds` as `step`'s.
-func rebuild(world: BiomeWorld, life: RoomLife, seconds: float) -> void:
+## Set again from the world laid (after a restore), the view told every door as it stands; `life` as
+## `step`'s.
+func rebuild(world: BiomeWorld, life: RoomLife) -> void:
 	_know(world if is_on() else null)
 	_forget(true)
-	_tell(life.has(room, RoomLife.CLEARED), seconds, false)
+	_tell(life.has(room, RoomLife.CLEARED), false)
 
 
 ## Door `door`'s zone in the world, while the party is in its room (empty: it is not).
@@ -215,12 +228,12 @@ func doors_here() -> PackedInt32Array:
 
 # --- The vote -------------------------------------------------------------------------------------
 
-func _count(delta: float, standing: int, gathered: int, seconds: float, held: bool) -> void:
+func _count(delta: float, standing: int, gathered: int, held: bool) -> void:
 	if gathered * 2 < standing or gathered == 0:
 		_stop()
 		return
 	if left == STOPPED:
-		left = seconds
+		left = _seconds
 	if held:
 		return
 	left = maxf(left - delta, 0.0)
@@ -320,6 +333,7 @@ static func _seat_of(actor: Actor) -> int:
 func _know(world: BiomeWorld) -> void:
 	_map = world.map as ChamberMap if world != null else null
 	_here = _map.doors_from(room) if _map != null else PackedInt32Array()
+	_seconds = vote_seconds(kind_of.call(room) as RoomKind if _map != null and kind_of.is_valid() else null)
 	_zones.clear()
 	_ways.clear()
 	for door: int in _here:
@@ -330,7 +344,7 @@ func _know(world: BiomeWorld) -> void:
 # --- The view ---------------------------------------------------------------------------------------
 
 ## The view told each door that changed, then the count.
-func _tell(lit: bool, seconds: float, held: bool) -> void:
+func _tell(lit: bool, held: bool) -> void:
 	if events == null:
 		return
 	for n in _here.size():
@@ -346,7 +360,7 @@ func _tell(lit: bool, seconds: float, held: bool) -> void:
 	if chosen != NONE:
 		count = Vector3i(chosen, COUNT_STEPS, 0)
 	elif left != STOPPED:
-		var share: float = maxf(1.0 - left / seconds, settled / SETTLE_SECONDS)
+		var share: float = maxf(1.0 - left / _seconds, settled / SETTLE_SECONDS)
 		count = Vector3i(_leader(), clampi(floori(share * COUNT_STEPS), 0, COUNT_STEPS), 1 if held else 0)
 	if count != _count_told:
 		_count_told = count

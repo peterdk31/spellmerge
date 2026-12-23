@@ -12,8 +12,9 @@ const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const DT: float = 1.0 / 60.0
 ## The most ticks the party may take to the end: seventy seconds of play.
 const MOST: int = 4200
-## How long a party that goes different ways may take to settle on a door.
-const VOTE: int = 1500
+## How long the bot may take to its teammate's door: less than the count runs (`ChamberDoors.VOTE_SECONDS`,
+## 480 ticks), which would take it along from anywhere.
+const VOTE: int = 420
 
 var flow: FlowScript
 var tick: TickScript

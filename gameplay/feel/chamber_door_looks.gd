@@ -69,6 +69,8 @@ var _doors: Array[Door] = []
 var _leader: int = -1
 var _share: float = 0.0
 var _held: bool = false
+## How far the count's outline has gone over to the held shade (0 to 1).
+var _hold: float = 0.0
 ## Each seat's hat ramp's shades (`see`).
 var _hats: Array[PackedColorArray] = []
 var _as_they_stand: bool = false
@@ -103,7 +105,7 @@ func see(actor_table: ActorsScript) -> void:
 			_hats[seat] = Palette.shades_of(HATS[clampi(table.ramp_of(id), 0, ActorsScript.SEATS - 1)])
 
 
-## How many doors are drawn, how lit door `door` is, how full its count and how bright seat `seat`'s
+## How many doors are drawn, how lit door `door` is, how full its count, how far held, and how bright seat `seat`'s
 ## lamp at it (for tests; -1: no such door).
 func doors() -> int:
 	return _doors.size()
@@ -119,6 +121,10 @@ func fill_of(door: int) -> float:
 	return found.fill if found != null else -1.0
 
 
+func hold() -> float:
+	return _hold
+
+
 func lamp_of(door: int, seat: int) -> float:
 	var found: Door = _door(door)
 	return found.lamps[seat] if found != null else -1.0
@@ -127,7 +133,9 @@ func lamp_of(door: int, seat: int) -> float:
 ## Every change `delta` seconds on toward what was told. True while something still moved.
 func advance(delta: float) -> bool:
 	var by: float = delta / CHANGE_SECONDS
-	var moved: bool = false
+	var hold: float = move_toward(_hold, 1.0 if _held else 0.0, by)
+	var moved: bool = hold != _hold
+	_hold = hold
 	for door: Door in _doors:
 		var light: float = move_toward(door.light, 1.0 if door.lit else 0.0, by)
 		var fill: float = move_toward(door.fill, _fill_wanted(door), by)
@@ -169,6 +177,7 @@ func _on_door_shown(number: int, area: Rect2, way: Vector2, kind: StringName, li
 		_leader = -1
 		_share = 0.0
 		_held = false
+		_hold = 0.0
 		_as_they_stand = lit
 		queue_redraw()
 		return
@@ -237,7 +246,7 @@ func _draw_frame(door: Door) -> void:
 ## The voting floor's outline, and the count's share of it filled, clockwise from its upper left.
 func _draw_floor(door: Door) -> void:
 	_draw_round(door.area, 1.0, Color(door.shades[0], door.light))
-	_draw_round(door.area, door.fill, (_held_shades if _held else door.shades)[2])
+	_draw_round(door.area, door.fill, door.shades[2].lerp(_held_shades[2], _hold))
 
 
 func _draw_round(area: Rect2, share: float, colour: Color) -> void:

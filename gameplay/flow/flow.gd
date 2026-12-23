@@ -523,6 +523,7 @@ func _ready() -> void:
 	world_joins.events = events
 	pockets.events = events
 	chamber_doors.events = events
+	chamber_doors.kind_of = _kind_of
 	if events == null:
 		push_warning("Flow: the Events autoload is missing, so the game cannot be started.")
 		return
@@ -3324,11 +3325,14 @@ func _step_biome(delta: float) -> bool:
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
 ## views dark and the next room laid first, as every far move's.
 func _step_chamber_doors(delta: float) -> void:
-	var door: int = chamber_doors.step(delta, _wizards, life, ChamberDoors.vote_seconds(_kind_of(chamber_doors.room)))
+	var door: int = chamber_doors.step(delta, _wizards, life)
 	if door == ChamberDoors.NONE:
 		return
 	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
-	if fades.dark(chamber_doors.seats_of(_wizards)) and _ready_to_move_all(spots):
+	var seats: int = chamber_doors.seats_of(_wizards)
+	if fades.gave_up(seats):
+		chamber_doors.vote_again()
+	elif fades.dark(seats) and _ready_to_move_all(spots):
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
 
 
@@ -4102,7 +4106,7 @@ func _rebuild_biome() -> void:
 	world_joins.tell(biome, true)
 	pockets.forget()
 	pockets.tell(biome.map, life, true)
-	chamber_doors.rebuild(biome, life, ChamberDoors.vote_seconds(_kind_of(chamber_doors.room)))
+	chamber_doors.rebuild(biome, life)
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)

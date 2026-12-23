@@ -178,21 +178,22 @@ func test_stepping_off_stops_the_count() -> void:
 
 func test_half_the_standing_wizards_start_the_count_and_the_most_win() -> void:
 	_start(4)
-	_at(0, TO_SHOP)
+	_at(0, TO_FIGHT)
 	_ticks(2)
 	check_equal(_doors().left, ChamberDoors.STOPPED, "one of four is no quorum")
-	_at(1, TO_FIGHT)
+	_at(1, TO_SHOP)
 	_ticks(1)
 	check(_doors().left > ChamberDoors.VOTE_SECONDS - 0.1, "two of four start the whole count")
 	_ticks(4 * SECOND)
 	_at(2, TO_FIGHT)
-	_at(0, NONE)
+	_ticks(1)
+	_at(2, TO_SHOP)
 	_ticks(1)
 	check(_doors().left < ChamberDoors.VOTE_SECONDS - 3.9, "changing doors does not start it again")
-	_at(0, TO_SHOP)
-	_until_in(ChamberMaps.FIGHT, 5 * SECOND)
+	# The other door is the lower number and was stood at first: only the most wizards choose the shop.
+	_until_in(ChamberMaps.SHOP, 5 * SECOND)
 	for seat in 4:
-		check_equal(_wizard(seat).room, ChamberMaps.FIGHT, "the door with the most wizards took seat %d, the one at no door too" % seat)
+		check_equal(_wizard(seat).room, ChamberMaps.SHOP, "the door with the most wizards took seat %d, the one at no door too" % seat)
 
 
 func test_a_tie_goes_to_the_door_stood_at_first() -> void:
@@ -234,12 +235,39 @@ func test_a_breather_counts_longer() -> void:
 func test_a_downed_wizard_has_no_vote_and_comes_along_downed() -> void:
 	_start(2)
 	_down(1)
-	_at(1, TO_SHOP)
-	_at(0, TO_FIGHT)
-	_until_in(ChamberMaps.FIGHT, 3 * SECOND)
+	# The downed one's door is the lower number and was reached first: a vote of its own would win the tie.
+	_at(1, TO_FIGHT)
+	_ticks(5)
+	_at(0, TO_SHOP)
+	_until_in(ChamberMaps.SHOP, 3 * SECOND)
 	check(_wizard(1).is_downed(), "still down")
-	check_equal(_wizard(1).room, ChamberMaps.FIGHT, "in the next room")
+	check_equal(_wizard(1).room, ChamberMaps.SHOP, "in the next room")
 	check(_wizard(1).local_place().distance_to(_wizard(0).local_place()) < 60.0, "beside its teammate, to be revived")
+
+
+func test_a_player_leaving_mid_count_no_longer_votes() -> void:
+	_start(3)
+	_at(0, TO_SHOP)
+	_at(1, TO_SHOP)
+	_at(2, TO_FIGHT)
+	_ticks(10)
+	input.leave(0)
+	_ticks(2)
+	check_equal(_doors().at_door[0], NONE, "its seat is at no door")
+	input.leave(1)
+	_until_in(ChamberMaps.FIGHT, 3 * SECOND)
+
+
+func test_a_move_that_never_goes_is_voted_on_again() -> void:
+	_start(1)
+	_at(0, TO_FIGHT)
+	while _doors().chosen == NONE:
+		_ticks(1)
+	# As if the next room could not be laid all the while the view may be dark.
+	flow.fades.dark_for[0] = MoveFade.DARK_MOST + 1
+	_ticks(1)
+	check_equal(_doors().chosen, NONE, "given up: the vote starts over")
+	_until_in(ChamberMaps.FIGHT, 3 * SECOND)
 
 
 func test_a_revive_holds_the_count() -> void:

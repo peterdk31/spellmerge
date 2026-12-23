@@ -66,6 +66,17 @@ func test_only_the_leading_door_fills_with_the_count() -> void:
 	check_equal([_looks.fill_of(0), _looks.fill_of(1)], [0.0, 0.0], "the count stopped")
 
 
+func test_a_held_count_goes_over_to_the_held_shade_over_frames() -> void:
+	_tell(true)
+	_bus.chamber_vote_shown.emit(0, 0.5, false)
+	_until_still()
+	_bus.chamber_vote_shown.emit(0, 0.5, true)
+	_looks.advance(FRAME)
+	check(_looks.hold() > 0.0 and _looks.hold() < 1.0, "no jump")
+	_until_still()
+	check_equal(_looks.hold(), 1.0, "held")
+
+
 func test_told_again_after_a_restore_it_is_drawn_as_it_stands() -> void:
 	_bus.chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", true, 0)
 	_tell(true, 0b1)

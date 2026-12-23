@@ -17,6 +17,10 @@ extends Resource
 ## (open-world OW11, `WorldGenerator`) holds the first `WorldRules.held` of them, joined by its
 ## `world` rules; the game plays the first (OW11b lays and walks the rest).
 @export var biomes: Array[MapRules] = []
+## Its levels as rows of chambers (docs/milestones/chamber-runs.md), one after another, the first played
+## first. Set: it is a chamber run (`is_chambers`), its map made by `ChamberGenerator`, and it has no
+## `biomes`; its `world` is read for `bosses_unlock` alone.
+@export var chambers: Array[ChamberRules] = []
 ## How its world is made of its biomes (open-world OW11; null: a world of its first biome alone).
 @export var world: WorldRules = null
 ## How it grows harder with depth and players (run generation RG5; null: the same everywhere).
@@ -32,8 +36,27 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
 
 
-## How many of its biomes its world holds (`WorldRules.held`; its first alone with no `world`).
+## True for a chamber run (`chambers`).
+func is_chambers() -> bool:
+	return not chambers.is_empty()
+
+
+## The rules of each of its levels, in order: its `biomes`, or a chamber run's levels' (`ChamberRules.rules`).
+## The array is a chamber run's own copy: change the rules in it, never the array.
+func level_rules() -> Array[MapRules]:
+	if not is_chambers():
+		return biomes
+	var found: Array[MapRules] = []
+	for level: ChamberRules in chambers:
+		found.append(level.rules if level != null else null)
+	return found
+
+
+## How many of its biomes its world holds (`WorldRules.held`; its first alone with no `world`; every
+## level of a chamber run).
 func world_biomes() -> int:
+	if is_chambers():
+		return chambers.size()
 	if biomes.is_empty():
 		return 0
 	return world.held(biomes.size()) if world != null else 1
@@ -53,10 +76,10 @@ func rooms_biomes() -> Array[StringName]:
 	return found
 
 
-## The rules of every map of it: its biomes', each followed by its pocket's.
+## The rules of every map of it: its levels', each followed by its pocket's.
 func every_rules() -> Array[MapRules]:
 	var found: Array[MapRules] = []
-	for rules: MapRules in biomes:
+	for rules: MapRules in level_rules():
 		for of_rules: MapRules in [rules, rules.pocket_rules if rules != null else null]:
 			if of_rules != null:
 				found.append(of_rules)
@@ -91,7 +114,7 @@ func changed_by(unlocks: RunUnlocks) -> RunDefinition:
 			continue
 		if made == null:
 			made = copied()
-		made.scaling = change.apply_to(made.biomes, made.scaling, made.world)
+		made.scaling = change.apply_to(made.level_rules(), made.scaling, made.world)
 	if made == null:
 		return self
 	# The rules played are final: a copy has no changes left to apply (its `problems` checks it as
@@ -119,6 +142,10 @@ func copied() -> RunDefinition:
 	for rules: MapRules in biomes:
 		biomes_made.append(rules.copied() if rules != null else null)
 	made.biomes = biomes_made
+	var chambers_made: Array[ChamberRules] = []
+	for level: ChamberRules in chambers:
+		chambers_made.append(level.copied() if level != null else null)
+	made.chambers = chambers_made
 	made.scaling = scaling.copied() if scaling != null else null
 	made.world = world.duplicate(false) as WorldRules if world != null else null
 	made.changes = changes.duplicate()
@@ -134,7 +161,9 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	var name: String = String(id) if id != &"" else "A run"
 	if id == &"":
 		found.append("A run definition has no id.")
-	if biomes.is_empty():
+	if is_chambers():
+		found.append_array(_chamber_problems(content, shapes, name))
+	elif biomes.is_empty():
 		found.append("%s: no biomes." % name)
 	var seen: Array[StringName] = []
 	for at in biomes.size():
@@ -151,12 +180,36 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		if rules.pocket_rules != null and found.is_empty():
 			for line: String in rules.pocket_rules.biome_problems(content, shapes):
 				found.append("%s: %s's pocket: %s" % [name, rules.level_id(), line])
-	if world != null and found.is_empty():
+	if world != null and not is_chambers() and found.is_empty():
 		found.append_array(world.world_problems(biomes, content, shapes, name))
 	if scaling != null:
 		found.append_array(scaling.problems(name))
 	if found.is_empty():
 		found.append_array(change_problems(func(changed: RunDefinition) -> PackedStringArray: return changed.biome_problems(content, shapes)))
+	return found
+
+
+## What keeps a chamber run's map from being made (`biome_problems`), one line each: biomes beside its
+## chambers, an empty level, a level twice, and each level's own (`ChamberRules.problems`).
+func _chamber_problems(content: RunContent, shapes: Dictionary, name: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	if not biomes.is_empty():
+		found.append("%s: biomes and chambers: a run is of one kind, so clear one." % name)
+	if world != null and world.bosses_unlock != &"" and not RunUnlocks.is_flag(world.bosses_unlock):
+		found.append("%s: bosses_unlock '%s' is no save flag (letters, digits and _)." % [name, world.bosses_unlock])
+	var seen: Array[StringName] = []
+	var depth: int = 0
+	for at in chambers.size():
+		var level: ChamberRules = chambers[at]
+		if level == null:
+			found.append("%s: chamber level %d is empty." % [name, at])
+			continue
+		for line: String in level.problems(content, shapes, depth):
+			found.append("%s: %s" % [name, line])
+		depth += level.rows
+		if level.rules != null and seen.has(level.rules.level_id()):
+			found.append("%s: level '%s' twice." % [name, level.rules.level_id()])
+		seen.append(level.rules.level_id() if level.rules != null else &"")
 	return found
 
 
@@ -172,7 +225,7 @@ func change_problems(check: Callable) -> PackedStringArray:
 		if change == null:
 			found.append("%s: an empty rule change." % name)
 		else:
-			found.append_array(change.problems(biomes, name))
+			found.append_array(change.problems(level_rules(), name))
 	if flags().size() > RunUnlocks.MAX_FLAGS:
 		found.append("%s: its rule changes name %d flags, more than the %d a run's start carries." % [name, flags().size(), RunUnlocks.MAX_FLAGS])
 	if not found.is_empty():

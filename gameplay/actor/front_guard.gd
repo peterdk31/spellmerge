@@ -19,8 +19,10 @@ extends ActorComponent
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## Up enough to stop a shot.
 const STOPS_FROM: float = 0.5
-## Shots further off than they fly in this many steps are not looked at.
-const STEPS_AHEAD: float = 2.0
+## Shots further than this many steps from their closest to the body's middle are not looked at. That is
+## counted to the middle, not to the reach: a shot just outside the reach that flies past it into the body
+## in one step is up to about seven steps from the middle (a big shot; four for a bolt).
+const STEPS_AHEAD: float = 10.0
 
 ## Degrees either side of the aim that it covers.
 @export_range(0.0, 180.0) var half_arc: float = 60.0

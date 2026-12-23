@@ -59,8 +59,9 @@ func _shoot(body: Actor, from: Vector2, speed: float = BOLT_SPEED) -> void:
 
 
 ## True when a shot from `degrees` off the body's aim, `speed` px/s, reaches it (it hits, or is stopped).
-func _reaches(degrees: float, speed: float) -> bool:
+func _reaches(degrees: float, speed: float, away: float = 60.0, size: float = 1.0) -> bool:
 	var body: Actor = _bearer(Vector2(400.0, 0.0))
+	body.set_size(size)
 	# It stands, so a slow shot meets it from the way it was sent.
 	body.mover.speed = 0.0
 	var blocked: Array[int] = []
@@ -69,8 +70,8 @@ func _reaches(degrees: float, speed: float) -> bool:
 	var on_hit := func(_caster: int, target: Node, _at: Vector2, _way: Vector2) -> void: hits.append(1 if target == body else 0)
 	_world.bus.shot_blocked.connect(on_block)
 	_world.bus.projectile_impact.connect(on_hit)
-	_shoot(body, _middle(body) + body.aim.rotated(deg_to_rad(degrees)) * 60.0, speed)
-	for n in ceili((60.0 / speed + 0.2) / TickScript.DT):
+	_shoot(body, _middle(body) + body.aim.rotated(deg_to_rad(degrees)) * away * size, speed)
+	for n in ceili((away * size / speed + 0.2) / TickScript.DT):
 		_tick(body)
 	_world.bus.shot_blocked.disconnect(on_block)
 	_world.bus.projectile_impact.disconnect(on_hit)
@@ -86,6 +87,17 @@ func test_the_slab_stops_shots_from_the_front_alone() -> void:
 			check(not _reaches(degrees, speed), "%d degrees off its front at %d px/s: stopped" % [degrees, speed])
 		for degrees: float in [100.0, -100.0, 140.0, 180.0]:
 			check(_reaches(degrees, speed), "%d degrees off its front at %d px/s: it hits" % [degrees, speed])
+
+
+## Regression (the review): a shot of 420 to 800 px/s that stood just outside the reach at one step and
+## in the body at the next slipped through, as it was looked for too few steps ahead.
+func test_no_speed_or_distance_slips_past_the_slab() -> void:
+	for speed: float in [360.0, 420.0, 480.0, 540.0, 600.0, 700.0, 800.0, 1000.0]:
+		for step in 12:
+			var away: float = 50.0 + step * 1.3
+			check(not _reaches(0.0, speed, away), "%d px/s from %.1f px: stopped" % [speed, away])
+	for speed: float in [600.0, 1200.0]:
+		check(not _reaches(0.0, speed, 50.0, 2.0) and _reaches(180.0, speed, 50.0, 2.0), "a body twice the size at %d px/s: its front alone" % speed)
 
 
 ## One player alone, a plain bolt every half a second, for `seconds`: the share of its health the

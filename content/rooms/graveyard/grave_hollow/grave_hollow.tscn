@@ -94,14 +94,25 @@ position = Vector2(224, 192)
 
 [node name="Rune" type="ReferenceRect" parent="Zones"]
 script = ExtResource("zone")
-offset_left = 284.0
+offset_left = 72.0
 offset_top = 192.0
-offset_right = 308.0
+offset_right = 96.0
 offset_bottom = 216.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
+
+[node name="Portal" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 260.0
+offset_top = 168.0
+offset_right = 308.0
+offset_bottom = 200.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"portal"
 
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 160)

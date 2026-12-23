@@ -10,7 +10,7 @@
 [sub_resource type="Resource" id="still_layer"]
 script = ExtResource("4")
 texture = ExtResource("3")
-offset = Vector2(0, 56)
+offset = Vector2(0, 40)
 drawn = 2
 
 [sub_resource type="Resource" id="still_look"]

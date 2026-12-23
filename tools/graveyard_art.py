@@ -695,15 +695,15 @@ def open_grave() -> list[Part]:
     ]
 
 
-HUT_W, HUT_H = 160, 112
+HUT_W, HUT_H = 160, 80
 
 
 def hut_floor() -> list[Part]:
     """What is left of a hut, seen from above: its boards on the bare earth, some rotted short, some
     gone, the stubs of its corner posts, and the spade of whoever dug here. Flat on the floor."""
-    bed = [(7.0, 9.0), (30.0, 6.0), (72.0, 7.4), (118.0, 5.6), (152.0, 8.6), (154.4, 40.0), (152.0, 78.0), (153.6, 103.0), (120.0, 106.4), (84.0, 104.6), (40.0, 106.6), (8.0, 103.6), (5.6, 70.0), (7.8, 36.0)]
+    bed = [(7.0, 9.0), (30.0, 6.0), (72.0, 7.4), (118.0, 5.6), (152.0, 8.6), (154.4, 40.0), (152.0, 58.0), (153.6, 73.6), (120.0, 77.0), (84.0, 75.4), (40.0, 77.2), (8.0, 74.6), (5.6, 54.0), (7.8, 36.0)]
     # Each board: its row, where it starts and ends (two in a row are one broken in the middle).
-    boards = [(0, 14.0, 92.0), (0, 101.0, 146.0), (1, 12.0, 147.0), (2, 13.0, 58.0), (2, 69.0, 147.6), (3, 12.4, 146.4), (4, 27.0, 148.0), (5, 12.0, 118.0), (5, 129.0, 147.0), (6, 13.6, 147.4), (7, 12.4, 84.0), (7, 90.0, 139.0), (8, 21.0, 146.0)]
+    boards = [(0, 14.0, 92.0), (0, 101.0, 146.0), (1, 12.0, 147.0), (2, 13.0, 58.0), (2, 69.0, 147.6), (3, 12.4, 146.4), (4, 27.0, 148.0), (5, 12.0, 118.0), (5, 129.0, 147.0), (6, 13.6, 139.0)]
     parts: list[Part] = [dull(poly(bed, bevel=1.4, seed=210, **EARTH))]  # type: ignore[arg-type]
     for at, (row, x0, x1) in enumerate(boards):
         y0 = 11.0 + row * 10.0
@@ -718,18 +718,18 @@ def hut_floor() -> list[Part]:
         length = x1 - x0
         grain = [[(x0 + length * a, y0 + v), (x0 + length * b, y0 + v + 0.4)] for a, b, v in ((0.12, 0.36, 2.6), (0.44, 0.71, 6.2), (0.62, 0.9, 3.0))]
         parts.append(strokes(grain, PALETTE["Wood"][0], 0.26))
-    posts = [(12.0, 12.0), (147.6, 11.6), (12.6, 99.0), (147.0, 99.6)]
+    posts = [(12.0, 12.0), (147.6, 11.6), (12.6, 70.0), (147.0, 70.4)]
     for at, (x, y) in enumerate(posts):
         parts += [box(x - 4.4, y - 4.4, x + 4.4, y + 4.4, bevel=1.0, corner=1.0, seed=230 + at, **WOOD), strokes([_arc((x, y), 2.0, 0.4, 5.4)], PALETTE["Wood"][0], 0.3)]  # type: ignore[arg-type]
     spade = [
-        rod((74.0, 57.6), (102.0, 48.4), 1.1, seed=240, **WOOD),  # type: ignore[arg-type]
-        rod((101.4, 45.6), (103.4, 51.2), 1.1, seed=241, **WOOD),  # type: ignore[arg-type]
-        poly([(75.2, 54.2), (77.2, 60.0), (68.0, 63.4), (62.6, 62.6), (65.4, 57.8)], bevel=0.9, **IRON),  # type: ignore[arg-type]
+        rod((74.0, 47.6), (102.0, 38.4), 1.1, seed=240, **WOOD),  # type: ignore[arg-type]
+        rod((101.4, 35.6), (103.4, 41.2), 1.1, seed=241, **WOOD),  # type: ignore[arg-type]
+        poly([(75.2, 44.2), (77.2, 50.0), (68.0, 53.4), (62.6, 52.6), (65.4, 47.8)], bevel=0.9, **IRON),  # type: ignore[arg-type]
     ]
     return parts + spade + [
         *tuft(18.0, 58.4, 4.4, -0.4, 250), *tuft(23.0, 58.8, 3.2, 0.4, 253), *tuft(63.4, 39.0, 4.6, 0.2, 256), *tuft(96.8, 20.0, 4.0, -0.3, 259),
-        *tuft(123.4, 69.4, 4.6, 0.3, 262), *tuft(144.0, 89.4, 3.8, 0.4, 265), *tuft(8.8, 103.4, 4.2, -0.4, 268), *tuft(86.8, 104.0, 3.4, 0.3, 271),
-        pebble(65.0, 34.0, 1.2), pebble(124.4, 63.4, 1.0), pebble(17.0, 95.4, 1.1),
+        *tuft(123.4, 69.4, 4.6, 0.3, 262), *tuft(139.6, 74.0, 3.8, 0.4, 265), *tuft(22.0, 75.4, 4.2, -0.4, 268), *tuft(86.8, 74.4, 3.4, 0.3, 271),
+        pebble(65.0, 34.0, 1.2), pebble(124.4, 63.4, 1.0), pebble(130.0, 74.6, 1.1),
     ]
 
 

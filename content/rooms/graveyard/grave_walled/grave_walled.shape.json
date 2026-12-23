@@ -1,5 +1,5 @@
 {
-	"about": "A secret room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): one open grave shut in behind other graves' stones, where nobody was meant to look; a rift may stand over it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_walled_ground.tscn and its art from this.",
+	"about": "A secret room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): one open grave hidden away among other graves' stones, where nobody was meant to look; a rift may stand over it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_walled_ground.tscn and its art from this.",
 	"size": [
 		320,
 		256

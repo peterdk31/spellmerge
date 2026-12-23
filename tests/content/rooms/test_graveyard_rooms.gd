@@ -127,7 +127,7 @@ func _doorways(rooms: Array[RoomBase]) -> Array[String]:
 
 
 ## A chest is easy to see (docs/milestones/run-loop.md): in each mirroring, no prop's picture stands in
-## front of one, and a rift's portal (`Flow.ZONE_PORTAL`) keeps off them all.
+## front of one, and the portal (`Flow.ZONE_PORTAL`) keeps off them all.
 func test_nothing_hides_a_chest() -> void:
 	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
 		var size: Vector2 = PieceShape.of_room(room).size
@@ -143,9 +143,28 @@ func test_nothing_hides_a_chest() -> void:
 					if layer.drawn == PropLayer.Drawn.ON_FLOOR or at[i].y < chest.y:
 						continue
 					check(not _drawn_box(layer, at[i]).intersects(box), "%s mirrored %d: the %s at %s stands before the chest at %s" % [room.id, mirror, prop.id, at[i], chest])
-				if room.hosts(&"secret"):
-					var portal: Rect2 = places.zone(&"portal")
-					check(portal.has_area() and portal.get_center().distance_to(chest) >= PORTAL_OFF, "%s mirrored %d: its portal keeps off the chest at %s" % [room.id, mirror, chest])
+				check(places.zone(&"portal").get_center().distance_to(chest) >= PORTAL_OFF, "%s mirrored %d: its portal keeps off the chest at %s" % [room.id, mirror, chest])
+
+
+## Nor a portal: a rift's in a secret room, the way out of a pocket's last room (`Flow._pocket_spot`).
+func test_nothing_hides_or_blocks_a_portal() -> void:
+	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
+		var size: Vector2 = PieceShape.of_room(room).size
+		for mirror: int in PieceShape.MIRRORINGS:
+			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
+			check(places.zone(&"portal").has_area(), "%s says where its portal opens" % room.id)
+			var middle: Vector2 = places.zone(&"portal").get_center()
+			var portal := Rect2(middle - GatherDoors.PORTAL_SIZE * 0.5, GatherDoors.PORTAL_SIZE)
+			var props: Array[Resource] = places.placed_of(PropBase)
+			var at: PackedVector2Array = places.placed_at_of(PropBase)
+			for i in props.size():
+				var prop := props[i] as PropBase
+				var layer: PropLayer = prop.look_of(prop.states.list[0].state_id).layers[0]
+				if layer.drawn == PropLayer.Drawn.ON_FLOOR:
+					continue
+				var ground := Rect2(at[i] + prop.footprint_offset - prop.footprint_size * 0.5, prop.footprint_size)
+				var hides: bool = at[i].y > middle.y and _drawn_box(layer, at[i]).intersects(portal)
+				check(not hides and not ground.intersects(portal), "%s mirrored %d: the %s at %s stands in its portal at %s" % [room.id, mirror, prop.id, at[i], middle])
 
 
 ## Where the first frame of `layer` of a prop at `at` is drawn, its clear margin left out.

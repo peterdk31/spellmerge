@@ -68,18 +68,46 @@ func test_it_mends_the_hurt_one_and_no_faster_than_it_should() -> void:
 	check_equal(healed.keys(), [mate], "nobody else is mended")
 
 
+## Regression (the review): an elite's rolled card goes in front of its own, and with Homing its mends
+## went to the wizards. It holds them while a wizard is near, and casts them with none in reach.
+func test_an_elite_with_homing_never_mends_a_wizard() -> void:
+	for far: float in [100.0, 900.0]:
+		healed.clear()
+		var mate: Actor = _mate(Vector2(200.0, 0.0), 0.2)
+		fx.players[0].set_local_place(Vector2(far, 40.0))
+		fx.players[0].health.reset(60.0)
+		var elite := LANTERN.scene.instantiate() as Actor
+		elite.data = LANTERN
+		elite.elite_card = &"homing"
+		fx.wire(elite)
+		root.add_child(elite)
+		elite.ticking = false
+		elite.mover.speed = 0.0
+		fx.enemies.append(elite)
+		fx.run_all(80)
+		check(elite.caster.next_cast_sense(0).homing, "its mend homes")
+		check(not healed.has(fx.players[0]), "wizard at %.0f px: not mended" % far)
+		check_equal(healed.has(mate), far > 500.0, "wizard at %.0f px: its teammate is mended only with no foe in reach" % far)
+		elite.free()
+		mate.free()
+		fx.enemies.clear()
+
+
 ## Why it has no Homing card, as it was planned with: a homing shot bends to its caster's foes, so a
-## homing heal goes to the wizard beside the one it is meant for.
+## homing heal aimed at the hurt one goes to the wizard beside its way. (Cast by hand: the AI holds it.)
 func test_a_homing_heal_would_go_to_the_wizard() -> void:
 	var got: Array[bool] = []
 	for cards: Array in [["homing", "mend", "bolt"], ["bigger", "mend", "bolt"]]:
 		healed.clear()
 		var mate: Actor = _mate(Vector2(200.0, 0.0), 0.2)
-		fx.players[0].set_local_place(Vector2(100.0, 40.0))
+		fx.players[0].set_local_place(Vector2(120.0, 26.0))
 		fx.players[0].health.reset(60.0)
 		var healer: Actor = fx.staffed_enemy([cards], Vector2.ZERO)
+		healer.controller = null
+		healer.aim = Vector2.RIGHT
 		healer.mover.speed = 0.0
-		fx.run_all(60)
+		check(healer.caster.cast(0), "%s: cast" % [cards])
+		fx.run_all(40)
 		got.append(healed.has(fx.players[0]))
 		healer.free()
 		mate.free()

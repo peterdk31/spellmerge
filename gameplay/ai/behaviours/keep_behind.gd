@@ -11,6 +11,8 @@ extends AIBehaviour
 ## Pixels past its teammate it stands, and within how many of its spot it is there.
 const BEHIND: float = 56.0
 const SETTLE: float = 14.0
+## The shares of BEHIND it tries, the farthest first.
+const SHARES: PackedFloat32Array = [1.0, 0.6]
 ## Its want off its spot (above keeping range, under a heal and a dodge) and on it (above a chase).
 const OFF: float = 0.5
 const THERE: float = 0.2
@@ -100,7 +102,7 @@ static func _spot(brain: AIBrain, mate: Actor) -> Vector2:
 	var actor: Actor = brain.actor
 	if actor.projectiles == null:
 		return feet + way * BEHIND
-	for share: float in [1.0, 0.6]:
+	for share: float in SHARES:
 		var spot: Vector2 = feet + way * BEHIND * share
 		if AISight.stand_clear(actor.projectiles, spot, actor.wall_radius(), actor.hovers_on()) and AISight.line_clear(actor.projectiles, feet, spot):
 			return spot

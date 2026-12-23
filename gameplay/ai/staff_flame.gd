@@ -8,7 +8,7 @@ extends ActorLook
 ## It draws with two nodes of the scene, either left out: `flame`, a strip of `frames` side by side
 ## under the body's `Sprite` (it rides the sprite's hop and bob), and `lamp`, the light it throws
 ## on the world round it (`BodyLamp`). For a body of one staff: it reads the mana of the staff on show
-## (`BodyView.mana`).
+## (`BodyView.mana`), whichever that is on an elite with more.
 ##
 ## Smooth (docs/STYLE.md): its level only ever eases, over EASE_SECONDS for a whole change. Nothing
 ## here allocates per frame, and the frame is set only as it changes.

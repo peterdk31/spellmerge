@@ -107,6 +107,7 @@ var _rested: bool = false
 ## What it wears instead while it comes up out of the ground (null: it does not).
 var _cut: ShaderMaterial = null
 var _own_material: Material = null
+var _own_shared: bool = false
 
 
 ## Note the part as it stands now as its rest (the look calls it once, before it moves the part).
@@ -231,6 +232,7 @@ func _under_ground(body: BodyPose) -> Vector2:
 	if came >= 1.0:
 		if _cut != null:
 			material = _own_material
+			use_parent_material = _own_shared
 			_cut = null
 		return Vector2.ZERO
 	if _cut == null:
@@ -238,10 +240,18 @@ func _under_ground(body: BodyPose) -> Vector2:
 		_cut = ShaderMaterial.new()
 		_cut.shader = GROUND_CUT
 		material = _cut
+		# A part that shares its parent's material would not wear its own.
+		_own_shared = use_parent_material
+		use_parent_material = false
 	_cut.set_shader_parameter(&"floor_y", body.floor_y + FLOOR_UNDER)
 	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
 	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
 	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+
+
+## What it is cut at the floor's line with while the ground still holds it (null: it is out).
+func ground_cut() -> Material:
+	return _cut
 
 
 ## Dark until it is lit, flaring as it is.

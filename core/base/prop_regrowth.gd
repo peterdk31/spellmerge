@@ -8,6 +8,8 @@ extends Resource
 @export var props: Array[StringName] = []
 ## The state one is in once it is broken (`PropState.state_id`).
 @export var broken: StringName = &"rubble"
+## Other states it rises from as well (dust lying flat, beside dust burnt away).
+@export var also_broken: Array[StringName] = []
 ## Seconds from its breaking to its rising.
 @export_range(1.0, 600.0) var after: float = 24.0
 ## How many of the room rise at a time by the clock; the others wait their turn.
@@ -18,7 +20,7 @@ extends Resource
 
 ## Whether a prop `id` that comes into the state `state` is broken and will rise again.
 func takes(id: StringName, state: StringName) -> bool:
-	return state == broken and props.has(id)
+	return (state == broken or also_broken.has(state)) and props.has(id)
 
 
 ## What is wrong with it, one line each. `known` ((folder: StringName, id: StringName) -> Resource): the registry's.
@@ -34,8 +36,10 @@ func problems(owner: String, known: Callable = Callable()) -> PackedStringArray:
 		var data := known.call(&"props", id) as PropBase
 		if data == null:
 			found.append("%s: its regrowth names the prop '%s', which is none." % [owner, id])
-		elif data.states == null or data.states.state_at(broken) <= 0:
-			found.append("%s: '%s' has no state '%s' to rise from." % [owner, id, broken])
+			continue
+		for state: StringName in [broken] + also_broken:
+			if data.states == null or data.states.state_at(state) <= 0:
+				found.append("%s: '%s' has no state '%s' to rise from." % [owner, id, state])
 	if known.call(SpawnStyle.FOLDER, style) == null:
 		found.append("%s: its regrowth rises in the style '%s', which is none." % [owner, style])
 	return found

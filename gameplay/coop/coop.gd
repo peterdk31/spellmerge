@@ -267,6 +267,16 @@ func _set_revive(player: int, progress: float) -> void:
 			events.revive_progress.emit(player, progress)
 
 
+## After a snapshot was restored (core/sim/README.md, "Snapshots"): every revive's progress told again. Each
+## wizard's `Downed` keeps what it was last told, for its look and for whoever reads whether a revive gets on
+## (a chamber run's vote, gameplay/flow/chamber_doors.gd), and is no state of its own.
+func rebuild_derived() -> void:
+	if events == null:
+		return
+	for player in PLAYER_SLOTS:
+		events.revive_progress.emit(player, _revive_sent[player])
+
+
 ## How far the revive of `player` has got, 0 to 1.
 func revive_progress_of(player: int) -> float:
 	return _revive[player] if player >= 0 and player < PLAYER_SLOTS else 0.0

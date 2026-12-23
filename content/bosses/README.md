@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Boss fights with several phases, fair and readable for 1 to 4 players. The example is **the Old Broom** (`old_broom/`, docs/milestones/boss-old-broom.md).
+Boss fights with several phases, fair and readable for 1 to 4 players. The example is **the Old Broom** (`old_broom/`, docs/milestones/boss-old-broom-2.md).
 
 ## What a boss is
 
@@ -23,7 +23,7 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Clearing the air** (`EnemyPhase.clears_air`): as the phase starts every live spell of the boss ends quietly (bolts, beams, totems, a cast winding up; a beam hurts no more at once and its look dies out over a moment) and its earlier phases' adds crumble (but those that `stay`). A wizard's spells, and a bolt a wizard turned back, stay.
 - **Bursting** (`EnemyPhase.bursts`, the last phase only): the body splits into separate enemies instead of sharing health: as the phase's `transition` ends Flow stands its adds (an entry with `stays` outlives it) and the body crumbles (its parts flying apart, its phase's `burst_sound`), so the fight goes on until every piece is down; if no piece can stand, it lives on and never bursts (the owner, 2026-12-09: never won for free). Its payoff (its coins, its death's stop, its `death_sound` and boss death cue) waits for the last of its pieces (`burst_paid`, the owner, 2026-12-09). Give the pieces `shows_bar` so each has a bar of its own. The pieces' data may live in the boss's folder, in a folder named by their id (`<id>/<piece_id>/<piece_id>.tres`, the Bound Three's `flare_staff/`, `rime_staff/` and `cairn_staff/`), so deleting the boss's folder deletes them too.
 - **Adds:** `EnemyPhase.adds` (`EnemyAdds`, core/base/enemy_adds.gd: `enemy` (never a boss), counts per player, waves, caps, `at`, `stays`); they crumble when the boss dies, unless they `stay`. More an entry may say, each by itself, for any enemy (`tests/gameplay/flow/test_flow_adds_more.gd` plays each):
-  - **Waking props:** `at = PROPS` with `prop_roles` (`PropBase.role`): each add takes the place of such a prop of the boss's room, the nearest to the boss first, and the prop goes; `every_prop` wakes them all, however few the call names (1 at least). With none left the rest stand on the ring, so a boss needs no props to be whole. `leaves_prop` puts the prop an add woke from back where the add falls, in its state `leaves_state` (a lying one), to be woken again (not while it still fades in, about a second). Give such a state no `blocks`. `prop_enemies` (role → enemy id) wakes another enemy from props of that role than `enemy`, with the entry's numbers, so one call may be of several kinds. A prop somebody possesses does not wake.
+  - **Waking props:** `at = PROPS` with `prop_roles` (`PropBase.role`): each add takes the place of such a prop of the boss's room, the nearest to the boss first, and the prop goes; `every_prop` wakes them all, however few the call names (1 at least); `whole_only` leaves those that are not in their first state (a dust heap kicked flat). With none left the rest stand on the ring, so a boss needs no props to be whole. `leaves_prop` puts the prop an add woke from back where the add falls, in its state `leaves_state` (a lying one), to be woken again (not while it still fades in, about a second). Give such a state no `blocks`. `prop_enemies` (role → enemy id) wakes another enemy from props of that role than `enemy`, with the entry's numbers, so one call may be of several kinds. A prop somebody possesses does not wake.
   - **Their time:** `gap`: seconds between one add of a call and the next (all at once without). `after_last`: a wave comes that long after the last of the entry's adds fell, instead of `every`'s clock; with `after_all`, after the last of all the phase's entries' adds fell, so several entries come again together. `wait`: seconds from a call to its first add, so several entries come one after another; those to come count as adds left at once (they hold it too). None of these counts while the boss is possessed; a call still coming ends with its phase.
   - **For more players only:** `least_players`: the entry calls nobody with fewer in play.
   - **Their own numbers:** `health`, `health_per_player` (the share more for each player after the first) and `staffs` (as a phase's `staffs`), in place of the enemy's own; so one enemy serves as several adds.
@@ -76,7 +76,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Example to copy
 
-`content/bosses/old_broom/`: `old_broom.tres` (Sweep, dust flick, swat, Big Sweep; phase 2 "Spring cleaning" under 55%), `old_broom.tscn` (`Head`, `Handle`, `Binding`), `@2x` art, `portrait@2x.svg`, `eyes@2x.svg`, `brows@2x.svg`, `assets.json`, `test_old_broom.gd`.
+`content/bosses/old_broom/`: `old_broom.tres` (its attacks in turn over three phases: tidying up, "Under the rug" under 66% with mites out of the heaps left standing, "Spring cleaning" under 33%, burning; its entrance out of the floor), `old_broom.tscn` (`Head`, `Handle`, `Binding`), `@2x` art, `portrait@2x.svg`, `eyes@2x.svg`, `brows@2x.svg`, `assets.json`, `test_old_broom.gd` (its data), `test_old_broom_fight.gd` (the fight as the game plays it).
 
 ## Tests
 

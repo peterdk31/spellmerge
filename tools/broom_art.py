@@ -46,26 +46,26 @@ def mirrored(part: Part, axis: float) -> Part:
 
 # --- its body -----------------------------------------------------------------------------------
 
-HANDLE_SIZE = (24, 64)
+HANDLE_SIZE = (24, 52)
 BLOCK_SIZE = (60, 26)
 FRAY_SIZE = (12, 20)
 
 
 def handle() -> list[Part]:
-    """Its handle (24x64, bound at its bottom middle): an old branch, never quite straight, worn pale
+    """Its handle (24x52, bound at its bottom middle): an old branch, never quite straight, worn pale
     where hands held it, a knot, a split bound with a rag of cord, a stone cap with its hanging ring."""
     x = 12.0
     return [
-        rod((x - 0.4, 40.0), (x, 66.0), 3.1, 3.5, seed=12, material="Wood", surface="grain", cracks=[[(x - 1.2, 46.0), (x - 0.4, 50.5), (x - 0.9, 53.0)], [(x + 1.2, 55.0), (x + 0.9, 58.5)]]),
-        rod((x + 0.9, 24.0), (x - 0.5, 42.0), 2.7, 3.0, seed=15, seam=False, material="Wood", surface="grain", cracks=[[(x + 0.4, 34.0), (x - 0.4, 38.0)]]),
-        rod((x + 0.2, 9.0), (x + 0.9, 25.0), 2.5, 2.7, seed=18, seam=False, material="Wood", surface="grain"),
+        rod((x - 0.4, 28.0), (x, 54.0), 3.1, 3.5, seed=12, material="Wood", surface="grain", cracks=[[(x - 1.2, 34.0), (x - 0.4, 38.5), (x - 0.9, 41.0)], [(x + 1.2, 43.0), (x + 0.9, 46.5)]]),
+        rod((x + 0.9, 18.0), (x - 0.5, 30.0), 2.7, 3.0, seed=15, seam=False, material="Wood", surface="grain", cracks=[[(x + 0.2, 27.4), (x - 0.4, 29.4)]]),
+        rod((x + 0.2, 11.4), (x + 0.9, 19.0), 2.5, 2.7, seed=18, seam=False, material="Wood", surface="grain"),
         # The knot, where a twig was once.
-        ball((x + 2.9, 43.4), 1.5, 1.9, material="Wood"),
-        ball((x + 3.0, 43.4), 0.55, 0.8, colour=PALETTE["Wood"][0], seam=False),
+        ball((x + 2.9, 31.6), 1.5, 1.9, material="Wood"),
+        ball((x + 3.0, 31.6), 0.55, 0.8, colour=PALETTE["Wood"][0], seam=False),
         # The rag of cord round the split, one end loose.
-        box(x - 3.2, 28.2, x + 3.8, 34.2, corner=1.0, material="Bone", surface="wrap"),
-        rod((x + 3.2, 33.4), (x + 5.2, 37.0), 0.6, 0.4, material="Bone"),
-        rod((x + 5.2, 37.0), (x + 4.8, 40.0), 0.45, 0.3, seam=False, material="Bone"),
+        box(x - 3.2, 19.6, x + 3.8, 25.6, corner=1.0, material="Bone", surface="wrap"),
+        rod((x + 3.2, 24.8), (x + 5.2, 28.2), 0.6, 0.4, material="Bone"),
+        rod((x + 5.2, 28.2), (x + 4.8, 30.6), 0.45, 0.3, seam=False, material="Bone"),
         # Its cap and its ring.
         ring((x + 0.2, 5.2), 4.1, 2.4, material="Stone", surface="speckle"),
         box(x - 3.0, 8.4, x + 3.4, 12.4, corner=1.1, material="Stone", surface="rivets"),

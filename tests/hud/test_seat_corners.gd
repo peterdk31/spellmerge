@@ -116,6 +116,31 @@ func test_the_hud_moves_p3s_panel_and_menus_into_the_right_half_and_back() -> vo
 	check_equal(hud.get_radial(2).quarter_at, SeatCornersScript.quarter_origin(2, view), "its builder too")
 
 
+## What Feel draws by the screen keeps clear of the panels (`SeatPanels`): each joined seat's box is
+## published where its panel lies, follows it as it slides, and is gone with the HUD.
+func test_the_hud_publishes_where_each_seats_panel_lies() -> void:
+	var made: Array = _make_hud([0, 2])
+	var hud: HudScript = made[0]
+	var bus: EventsScript = made[1]
+	hud.step_corners()
+	var panels: SeatPanels = SeatPanels.on(root)
+	check(panels != null, "the HUD published its panels")
+	if panels == null:
+		return
+	var shown: Transform2D = hud.get_final_transform()
+	for seat: int in [0, 2]:
+		var panel: Control = hud.get_panel(seat)
+		check_equal(panels.boxes[seat], shown * Rect2(panel.position, panel.size), "seat %d's box is its panel's" % seat)
+	check(not panels.boxes[1].has_area(), "a seat nobody plays has none")
+	var before: Rect2 = panels.boxes[2]
+	bus.hud_corners_changed.emit(PackedInt32Array([0, 2, 6, 6]))
+	for i in 200:
+		hud.step_corners()
+	check(panels.boxes[2].position.x > before.position.x, "P3's box went with its panel")
+	root.remove_child(hud)
+	check(SeatPanels.on(root) != panels, "nothing published once the HUD left")
+
+
 ## Regression (review): the reward menu's room jumped back by the panels' band (32 px) as its quarter
 ## slid from the bottom row to the top.
 func test_the_reward_room_slides_with_its_quarter_never_jumping() -> void:

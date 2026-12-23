@@ -1638,13 +1638,39 @@ func _on_player_joined(player: int) -> void:
 		return
 	if get_wizard(player) != null:
 		return
+	if mode == MODE_RUN and chamber_doors.moved_on():
+		# A chamber run (docs/milestones/chamber-runs.md, CH1e): it comes in with the party's next move, or
+		# now when nobody is left to move.
+		joins.hold(player, chamber_doors.leads_on())
+		if _wizards.is_empty():
+			_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
+		return
 	if mode == MODE_RUN and biome.map != null and JoinGate.closed(life):
 		# A player has left the biome's start room: this seat waits for the run's end (the owner,
 		# 2026-11-19), its wizard made with everyone's as the next world is.
 		joins.hold(player)
 		return
 	var joiners: PackedVector2Array = _places.joiner_spawns
-	var at: Vector2 = joiners[player] if player < joiners.size() else _joiner_spawn(_room, player)
+	_seat_joiner(player, joiners[player] if player < joiners.size() else _joiner_spawn(_room, player))
+
+
+## Every seat held from joining a chamber run (`JoinGate`) comes in now, each at its seat's place of
+## `spots`, materializing there as the party does.
+func _let_held_in(spots: PackedVector2Array) -> void:
+	for seat in PLAYER_SLOTS:
+		if not joins.is_held(seat):
+			continue
+		joins.release(seat)
+		_seat_joiner(seat, _on_ground(spots[seat], ChamberDoors.ARRIVE_GROUND))
+		var joiner := get_wizard(seat) as Actor
+		if joiner != null:
+			joiner.find_room()
+			joiner.spawn(MapTeleport.ARRIVE_SECONDS, MapTeleport.ARRIVE_STYLE)
+
+
+## The wizard of seat `player`, joining the run or the hub under way, stood at `at` (see
+## `_on_player_joined`).
+func _seat_joiner(player: int, at: Vector2) -> void:
 	# A player back after leaving this run comes back holding what it left with (`LeftPlayers`), its
 	# staffs' mana too (set once it is made: its Caster's pools start full).
 	# What still recharged of its relics recharges on from where it was (the recharge is the item's).
@@ -1719,6 +1745,9 @@ func _on_player_left(player: int) -> void:
 		_drop_stood_presses()
 	if _can_be_lost() and _restart_left < 0.0 and _all_down() and not _stands_up_by_itself():
 		_restart_left = restart_delay()
+	if _wizards.is_empty() and joins.held != 0 and chamber_doors.moved_on():
+		# Nobody is left to take the seats waiting along.
+		_let_held_in(chamber_doors.arrivals_in(chamber_doors.room, biome))
 
 
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
@@ -2315,7 +2344,8 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 
 ## The props of `caller`'s room an add of `entry` may wake (`EnemyAdds.prop_roles`), the nearest to the
 ## caller first (of two as near, the one stood first): not one that is going, that still spawns in, that
-## somebody possesses, or that is in a state with nothing left of it (`PropState.gone`).
+## somebody possesses, that is in a state with nothing left of it (`PropState.gone`), or, where the entry
+## wakes whole ones only (`EnemyAdds.whole_only`), that has left its first state.
 func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 	var found: Array[Node2D] = []
 	var from: Vector2 = Actor.place_of(caller)
@@ -2324,6 +2354,8 @@ func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 			var actor := body as Actor
 			var in_state: PropState = actor.state_triggers.current() if actor.state_triggers != null else null
 			if actor.is_dying() or actor.is_leaving() or actor.is_spawning() or actor.possessed_by != null or (in_state != null and in_state.gone):
+				continue
+			if entry.whole_only and actor.state_triggers != null and not actor.state_triggers.in_first_state():
 				continue
 			if _room_at(Actor.place_of(actor)) != _room_at(from):
 				continue
@@ -3375,17 +3407,18 @@ func _step_biome(delta: float) -> bool:
 
 
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
-## views dark and the next room laid first, as every far move's.
+## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
 func _step_chamber_doors(delta: float) -> void:
 	var door: int = chamber_doors.step(delta, _wizards, life)
 	if door == ChamberDoors.NONE:
 		return
 	var spots: PackedVector2Array = chamber_doors.arrivals(door, biome)
-	var seats: int = chamber_doors.seats_of(_wizards)
+	var seats: int = chamber_doors.seats_of(_wizards) | joins.held
 	if fades.gave_up(seats):
 		chamber_doors.vote_again()
 	elif fades.dark(seats) and _ready_to_move_all(spots):
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
+		_let_held_in(spots)
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a

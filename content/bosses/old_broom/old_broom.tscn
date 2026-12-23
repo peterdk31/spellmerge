@@ -83,6 +83,8 @@ wall_squash = 0.25
 shudder = 1.5
 fling = 2.0
 pose_frames = PackedInt32Array(0, 1, 0, 2, 0, 3, 4)
+comes = &"rise"
+buried = 42.0
 
 [node name="Handle" type="Sprite2D" parent="Sprite/Head"]
 show_behind_parent = true
@@ -97,6 +99,8 @@ sway_rate = 0.6
 wall_squash = 0.3
 shudder = 1.0
 fling = 0.8
+comes = &"rise"
+buried = 1.0
 
 [node name="Binding" type="Sprite2D" parent="Sprite/Head"]
 use_parent_material = true
@@ -108,6 +112,8 @@ wall_squash = 0.15
 shudder = 1.0
 fling = 2.0
 carries_face = true
+comes = &"rise"
+buried = 1.0
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")

@@ -23,7 +23,9 @@ extends RefCounted
 ## - **The move** (`go`) takes every wizard, standing or downed, wherever it is: each goes back to its
 ##   own body, what the party cast is ended quietly (`Spells.clear_air`: shots, totems, walls), and each
 ##   is put beside the next room's entrance, a standing one materializing there (`MapTeleport.arrive`).
-##   A soul follows its holder by itself; what lies on the floor stays behind.
+##   A soul follows its holder by itself; what lies on the floor stays behind, but a reward not yet
+##   picked, which waits for its player (`chamber_left`, Rewards'). A foe possessed gets its own
+##   controller back and stays in the room left.
 ## - **The view** is told the party's doors as they change (`chamber_door_shown`) and the count
 ##   (`chamber_vote_shown`), and door NONE when they are forgotten (the next room, the run gone, a
 ##   restore). Never read back by the simulation.
@@ -173,9 +175,23 @@ func seats_of(party: Array[Node2D]) -> int:
 	return seats
 
 
+## True once the party left the run's first room.
+func moved_on() -> bool:
+	return is_on() and room != EventsScript.FIRST_ROOM
+
+
+## True when a door leads on from the party's room: a move is still to come.
+func leads_on() -> bool:
+	return not _here.is_empty()
+
+
 ## Where each seat arrives through door `door`, by seat: beside the next room's entrance.
 func arrivals(door: int, world: BiomeWorld) -> PackedVector2Array:
-	var to: int = _map.door_to(door)
+	return arrivals_in(_map.door_to(door), world)
+
+
+## Where each seat arrives in room `to` (not the run's first, which has no entrance), by seat.
+func arrivals_in(to: int, world: BiomeWorld) -> PackedVector2Array:
 	var entrance: int = _map.entrance_of(to)
 	var out: Vector2 = world.socket_way(to, entrance)
 	var side := Vector2(-out.y, out.x) * ARRIVE_SPREAD
@@ -190,6 +206,8 @@ func arrivals(door: int, world: BiomeWorld) -> PackedVector2Array:
 ## wizard to its seat's place of `spots`, put on clear ground by `on_ground` (a spot and a radius to a
 ## spot: Flow's). The party's room is the next one from here on.
 func go(door: int, party: Array[Node2D], spots: PackedVector2Array, world: BiomeWorld, spells: SpellsScript, table: ActorsScript, on_ground: Callable) -> void:
+	if events != null:
+		events.chamber_left.emit(room)
 	for wizard: Node2D in party:
 		_come_home(_wizard(wizard))
 	_end_casts(spells, table)

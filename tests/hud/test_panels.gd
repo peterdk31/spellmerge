@@ -749,6 +749,8 @@ func test_a_held_join_says_why_on_its_panel() -> void:
 	check_equal(panel.status_text(), PlayerPanelScript.WAIT_TEXT, "WAIT in the number's place")
 	var note := panel.find_child("JoinHeld", true, false) as Label
 	check(note != null and note.visible and note.text.contains("start room"), "and why: the party left the start room")
+	panel.set_join_held(true, true)
+	check_equal(note.text, PlayerPanelScript.JOIN_NEXT_ROOM_TEXT, "in a chamber run: it comes in with the next room")
 	panel.set_join_held(false)
 	check_equal(panel.status_text(), "", "let in: no word")
 	check(not note.visible, "no note")

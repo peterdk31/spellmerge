@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/broom_stir/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/broom_stir/broom_stir.sound.json",
+			"recipe_hash": "sha256:e3f8de78f8f5fef79dca799907cbe5b0af0fa1da257c53f0a1d1220ba8574ce5",
+			"audio_hash": "sha256:0c66546f8087387818c7ce8b4067568038e4bbb9b21a79c7316c17cb18f70a49",
+			"loudness": -20.0,
+			"peak": -7.0
+		},
+		{
+			"path": "audio/sfx/broom_stir/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/broom_stir/broom_stir.sound.json",
+			"recipe_hash": "sha256:e3f8de78f8f5fef79dca799907cbe5b0af0fa1da257c53f0a1d1220ba8574ce5",
+			"audio_hash": "sha256:eebe5a939873be104d591320276b15f83f5036d32f6cb1230f651067f3ee061b",
+			"loudness": -20.0,
+			"peak": -7.7
+		},
+		{
+			"path": "audio/sfx/broom_stir/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/broom_stir/broom_stir.sound.json",
+			"recipe_hash": "sha256:e3f8de78f8f5fef79dca799907cbe5b0af0fa1da257c53f0a1d1220ba8574ce5",
+			"audio_hash": "sha256:28b79277b900b88c95eecf988bd1a8b60f35492495732d3ee200c0b919306ab5",
+			"loudness": -20.0,
+			"peak": -7.1
+		}
+	]
+}

@@ -97,6 +97,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `chamber_left` | `flow` | `rewards` |
 | `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |

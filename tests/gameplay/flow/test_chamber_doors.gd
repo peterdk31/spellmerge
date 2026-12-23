@@ -380,6 +380,25 @@ func test_a_snapshot_mid_count_and_mid_move_plays_on_the_same() -> void:
 	check_equal(_hash_after(92), end, "the same state from mid-count")
 
 
+## A revive under way holds the count from the first tick after a restore: its progress is Coop's state, and
+## each wizard's own copy of it (`Downed`) is told again (found in CH1e: the copy kept what it was before
+## the restore, so the vote read another game's revive).
+func test_a_snapshot_mid_revive_holds_the_count_the_same() -> void:
+	_start(2)
+	_down(1)
+	_at(0, TO_FIGHT)
+	_wizard(1).set_place(_doors().zone_of(TO_FIGHT).get_center() + Vector2(10.0, 0.0))
+	_ticks(SECOND / 2)
+	var reviving := Snapshot.take(tick.state_areas(), root)
+	var next: int = _hash_after(1)
+	var end: int = _hash_after(SECOND)
+	check(_wizard(1).is_downed(), "still being revived, further on than the snapshot")
+	check(reviving.restore(tick.state_areas(), root).is_empty(), "restored")
+	check_equal(Downed.of(_wizard(1)).revive_progress(), root.get_node("Coop").call(&"revive_progress_of", 1), "its wizard knows how far it is")
+	check_equal(_hash_after(1), next, "the same state a tick on")
+	check_equal(_hash_after(SECOND), end, "and a second on")
+
+
 func test_the_same_run_twice_is_the_same() -> void:
 	var hashes: Array[int] = []
 	for _run in 2:

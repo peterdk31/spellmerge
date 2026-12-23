@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## A sweeping body's strokes and dust (gameplay/feel/sweep_look.gd): one stroke behind each of its own moves,
 ## as long as the move and as wide as the body sweeps; dust along the way, one puff a slam; hot ones while it
 ## burns; gone in time.
-const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SweepLookScript := preload("res://gameplay/feel/sweep_look.gd")
 const STEP: float = 1.0 / 60.0
 
@@ -37,7 +37,7 @@ func after_each() -> void:
 ## The body dashes `ticks` ticks, the look stepped after each.
 func _dash(ticks: int) -> float:
 	var from: Vector2 = BodyView.drawn_of(_body)
-	_body.mover.call("_on_caster_move_requested", _body.id, &"dash", Vector2(300.0 * ticks * STEP, 0.0), ticks * STEP, 0)
+	_body.mover.call("_on_caster_move_requested", _body.id, &"dash", Vector2(300.0 * ticks * STEP, 0.0), ticks * STEP, SpellTag.make(_body.id, 0, 0, 1))
 	for tick in ticks:
 		_world.run(_body, 1)
 		_look.step(STEP)
@@ -69,7 +69,7 @@ func test_a_slam_puffs_once_and_a_new_room_has_none() -> void:
 	_sweep.came_down()
 	_look.step(STEP)
 	_look.step(STEP)
-	check(_cues == [&"puff"] as Array[StringName], "one puff a slam (%s)" % [_cues])
+	check(_cues.size() == 1 and _cues[0] == &"puff", "one puff a slam (%s)" % [_cues])
 	_dash(12)
 	_look.clear()
 	check(_look.lying() == 0, "a new room's floor is clean")

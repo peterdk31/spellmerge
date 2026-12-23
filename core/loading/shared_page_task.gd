@@ -1,14 +1,14 @@
 extends "res://core/loading/load_task.gd"
 ## The shared texture pages built behind the loading screen before the first play (the drawing
-## audit's follow-up, 2026-12-14; core/base/texture_page.gd, "The shared pages"): the small art of
-## every foe kind (`enemies`), prop (`props`) and room (`rooms`: its decals) packed onto a few big pages,
-## so the y-sorted bodies, props and decals of any kind read one texture and batch into one draw call.
-## Its steps, one a frame: the gathering, the pixels read READ_A_UNIT textures a step, then the packing. Built once
-## a session (`built`): the pages are kept, as the textures they copy are. View only: nothing of the
-## game reads the pages.
+## audit's follow-up, 2026-12-14; core/base/texture_page.gd, "The shared pages"): a page a place (the
+## hub, each biome of a run), holding the small art of all that may stand there: the rooms it may hold
+## (their decals and props), the foes that fight there (`PlaceContent`), and every foe and prop no place's
+## content names, which may turn up anywhere. So the y-sorted bodies, props and decals side by side read
+## one texture and batch into one draw call, however many places the game has.
+## Its steps, one a frame: the gathering, the pixels read READ_A_UNIT textures a step, then a place packed
+## a step. Built once a session (`built`): the pages are kept, as the textures they copy are, since a
+## run's world holds several places at once. View only: nothing of the game reads the pages.
 
-## The content folders whose art goes on the shared pages.
-const FOLDERS: Array[StringName] = [&"enemies", &"props", &"rooms"]
 ## The ground art, baked into the floors and never drawn among the bodies: left off.
 const SKIP_DIRS: PackedStringArray = ["res://art/grounds/"]
 ## Textures read a unit (a frame of the loading screen).
@@ -18,11 +18,13 @@ const READ_A_UNIT: int = 16
 static var built: bool = false
 
 ## The units the loading bar counts it as (fixed before it starts, as `Loading.run` adds them up then):
-## the gathering, the reading, the packing.
+## the gathering, the reading, the packing of each place.
 const UNITS: int = 8
 
 var _registry: Node = null
 var _build: TexturePage.SharedBuild = null
+## Whether every texture's pixels are read.
+var _read: bool = false
 ## Steps taken, and the steps it will take (known once gathered).
 var _steps: int = 0
 var _units: int = 2
@@ -55,18 +57,34 @@ func step() -> void:
 	_steps += 1
 	_usec += Time.get_ticks_usec() - began
 	if built:
-		print("Shared texture pages: %d textures on %d pages in %.1f ms (%d steps)" % [TexturePage.shared_count(), TexturePage.shared_pages.size(), _usec / 1000.0, _steps])
+		var rows := PackedStringArray()
+		for place: StringName in TexturePage.shared_places():
+			for page: Texture2D in TexturePage.pages_of(place):
+				rows.append("%s %d" % [place, page.get_height()])
+		print("Shared texture pages: %d textures on %d pages in %.1f ms (%d steps; rows of %d: %s)" % [TexturePage.shared_count(), TexturePage.shared_pages.size(), _usec / 1000.0, _steps, TexturePage.SHARED_SIDE, ", ".join(rows)])
 
 
 func _step() -> void:
 	if _steps == 0:
 		if _registry != null:
-			for folder: StringName in FOLDERS:
-				_build.gather(_registry.call(&"get_all", folder))
-		_units = 2 + ceili(float(_build.count()) / float(READ_A_UNIT))
-	elif _build.read(READ_A_UNIT):
-		_build.seal()
-		built = true
+			gather(_build, PlaceContent.of(_registry))
+		_units = 1 + ceili(float(_build.count()) / float(READ_A_UNIT)) + _build.places()
+	elif not _read:
+		_read = _build.read(READ_A_UNIT)
+	else:
+		built = _build.seal_next()
+
+
+## Gathers into `build` what `content` says may stand in each place, and in every place what no place's
+## content holds.
+static func gather(build: TexturePage.SharedBuild, content: PlaceContent) -> void:
+	for place: StringName in content.places():
+		build.begin_place(place)
+		build.gather(content.of_place[place])
+	var anywhere: Array[Resource] = content.loose.filter(func(item: Resource) -> bool: return not build.met(item))
+	for place: StringName in content.places():
+		build.begin_place(place)
+		build.gather(anywhere)
 
 
 func is_done() -> bool:

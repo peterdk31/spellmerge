@@ -44,15 +44,22 @@ func world_biomes() -> int:
 ## makes the shapes of.
 func rooms_biomes() -> Array[StringName]:
 	var found: Array[StringName] = []
+	for of_rules: MapRules in every_rules():
+		var names: Array[StringName] = of_rules.borrows.duplicate()
+		names.push_front(of_rules.biome)
+		for named: StringName in names:
+			if not found.has(named):
+				found.append(named)
+	return found
+
+
+## The rules of every map of it: its biomes', each followed by its pocket's.
+func every_rules() -> Array[MapRules]:
+	var found: Array[MapRules] = []
 	for rules: MapRules in biomes:
 		for of_rules: MapRules in [rules, rules.pocket_rules if rules != null else null]:
-			if of_rules == null:
-				continue
-			var names: Array[StringName] = of_rules.borrows.duplicate()
-			names.push_front(of_rules.biome)
-			for named: StringName in names:
-				if not found.has(named):
-					found.append(named)
+			if of_rules != null:
+				found.append(of_rules)
 	return found
 
 

@@ -537,6 +537,18 @@ func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
+## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind (or a bridge,
+## or a seam) this biome has none of its own for.
+func may_hold(content: RunContent, room: RoomBase) -> bool:
+	if room.biome == biome:
+		return true
+	if not borrows.has(room.biome):
+		return false
+	if room.walkway:
+		return _walkways_from(content, room.seam).has(room.biome)
+	return room.kinds.any(func(kind_id: StringName) -> bool: return rooms_from(content, kind_id).has(room.biome))
+
+
 ## The biomes the pieces `is_such` (a room, true for one of the sort asked) come from: this one when it
 ## has such a piece of its own, or borrows nothing, else those it `borrows` from.
 func _sources(content: RunContent, is_such: Callable) -> Array[StringName]:

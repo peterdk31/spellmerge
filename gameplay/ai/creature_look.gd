@@ -165,13 +165,13 @@ func setup(owner_actor: Actor) -> void:
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
-## kind's (`TexturePage`), so the body and the face are one draw call and a crowd of its kind one too
+## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
 ## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well; a
 ## layered body, a boss's phases or a face of its own keep their art.
 func _put_on_page() -> void:
 	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or seen.has_phases:
 		return
-	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D])
+	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D], page_place())
 	if paged.size() != 5 or not (paged[0] is AtlasTexture):
 		return
 	if sprite.texture == _idle_texture:

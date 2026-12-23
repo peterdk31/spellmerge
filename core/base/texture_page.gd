@@ -16,17 +16,23 @@ extends RefCounted
 ## pixels cannot be read (none, compressed past reading) the textures are handed back as they are.
 ## View only: nothing of the game reads it. Not state, made at load or a spawn, never a frame.
 ##
-## **The shared pages** (the drawing audit's follow-up, 2026-12-14: in a fight, about half a frame's
-## draw calls were the y-sorted bodies, each kind's page, each prop layer's and each decal's file a
-## call of its own as their neighbours by y changed texture): the small art of every foe kind, prop
-## and room is packed once onto a few big pages (`SharedBuild`, behind the loading screen before the
-## first play: `core/loading/shared_page_task.gd`), so bodies, props and decals of any kind standing
-## by each other read one texture and are one call. `shared_of(texture)` is a texture's region on them
-## (the texture itself when it is on none), and `regions_of` hands back the shared regions when every
-## texture asked is on them. Same pixels, same rect, nearest: the picture is the same.
+## **The shared pages** (the drawing audit's follow-up, 2026-12-14; a page a place since 2026-12-23): in
+## a fight, about half a frame's draw calls were the y-sorted bodies, each kind's page, each prop
+## layer's and each decal's file a call of its own as their neighbours by y changed texture. So the
+## small art of all that may stand in one **place** (a biome, or the hub) is packed once onto one page of
+## that place's (`SharedBuild`, behind the loading screen before the first play:
+## `core/loading/shared_page_task.gd`), and bodies, props and decals of any kind standing by each other
+## read one texture and are one call. Art met in several places is on the page of each, so one place's
+## page never fills up with another's art. `shared_of(texture, place)` is a texture's region on the
+## place's page, and `regions_of` hands back shared regions when every texture asked is on one. Asked for
+## a place that lacks it (a prop or a foe met where nothing says it may be), a texture comes from the
+## first place that has it: the same pixels, at worst a draw call more. On no page it is itself.
 
 ## Clear pixels between two textures on a page, so a scaled draw's edge never reads its neighbour.
 const GAP: int = 2
+
+## Any place: whichever has the art.
+const ANYWHERE: StringName = &""
 
 ## The regions made, by the list of textures they were made from.
 static var _made: Dictionary = {}
@@ -40,27 +46,28 @@ static var _images: Dictionary[Texture2D, Image] = {}
 const SHARED_SIDE: int = 2048
 const SHARED_WIDEST: int = 1024
 const SHARED_MOST: int = 512
-## Each texture on the shared pages, its region there (`SharedBuild.seal`).
-static var _shared_regions: Dictionary[Texture2D, AtlasTexture] = {}
-## The shared pages made (for tests and the census).
+## By place, in the order built: each texture on its page and its region there (`SharedBuild.seal_next`).
+static var _shared_regions: Dictionary[StringName, Dictionary] = {}
+## The shared pages made, all places' (for tests and the census), and each one's place.
 static var shared_pages: Array[Texture2D] = []
-## Tinted copies on the shared pages, by their texture and then by the tint (`tinted_of`).
-static var _tinted: Dictionary[Texture2D, Dictionary] = {}
+static var _place_of_page: Dictionary[Texture2D, StringName] = {}
+## By place: the tinted copies on its page, by their texture and then by the tint (`tinted_of`).
+static var _tinted: Dictionary[StringName, Dictionary] = {}
 
 
 ## A copy of each of `textures` on one page, in order (null stays null; a texture listed twice is
-## one copy); `textures` itself when one cannot be copied.
-static func regions_of(textures: Array[Texture2D]) -> Array[Texture2D]:
+## one copy); `textures` itself when one cannot be copied. The regions on the shared page of `place`
+## when all of them are on it, else on the first place's that has them all.
+static func regions_of(textures: Array[Texture2D], place: StringName = ANYWHERE) -> Array[Texture2D]:
 	var sources: Array[Texture2D] = []
 	for texture: Texture2D in textures:
 		sources.append(_source.get(texture, texture) as Texture2D if texture != null else null)
+	var on_shared: Array[Texture2D] = _shared_list(sources, place)
+	if not on_shared.is_empty():
+		return on_shared
 	var known: Variant = _made.get(sources, null)
 	if known != null:
 		return known
-	var on_shared: Array[Texture2D] = _shared_list(sources)
-	if not on_shared.is_empty():
-		_made[sources] = on_shared
-		return on_shared
 	var made: Array[Texture2D] = _page(sources)
 	_made[sources] = made
 	for i in made.size():
@@ -69,68 +76,133 @@ static func regions_of(textures: Array[Texture2D]) -> Array[Texture2D]:
 	return made
 
 
-## `texture`'s region on the shared pages, or `texture` itself when it is on none (null: null).
-static func shared_of(texture: Texture2D) -> Texture2D:
+## `texture`'s region on the shared page of `place`, else on the first place's that has it, else
+## `texture` itself (null: null).
+static func shared_of(texture: Texture2D, place: StringName = ANYWHERE) -> Texture2D:
 	if texture == null:
 		return null
-	return _shared_regions.get(_source.get(texture, texture), texture) as Texture2D
+	var source: Texture2D = source_of(texture)
+	var at: StringName = _place_with([source] as Array[Texture2D], place)
+	return _shared_regions[at][source] as Texture2D if at != ANYWHERE else texture
 
 
 ## A copy of `texture` on the shared pages with `tint` multiplied in, as `modulate` would draw it (each
 ## channel rounded to a byte: within 1/255 of a modulated draw, which rounds after blending; invisible),
 ## or null when none was made (a glow no scene starts with, a boss's phase: drawn modulated). Drawn with a white
 ## modulate, it batches with the white-modulated art beside it, which a tinted modulate never does (a
-## change of modulate between two items is a new draw call in Godot's 2D renderer).
+## change of modulate between two items is a new draw call in Godot's 2D renderer). Of a region on a
+## place's page the copy on that place's, so what is drawn beside it stays on one page; of the texture
+## itself the first place's that has one.
 static func tinted_of(texture: Texture2D, tint: Color) -> Texture2D:
 	if texture == null:
 		return null
-	var by_tint: Dictionary = _tinted.get(_source.get(texture, texture), {})
+	var source: Texture2D = source_of(texture)
+	var place: StringName = place_of(texture)
+	if place != ANYWHERE:
+		return _tint_in(place, source, tint)
+	for other: StringName in _tinted:
+		var found: Texture2D = _tint_in(other, source, tint)
+		if found != null:
+			return found
+	return null
+
+
+static func _tint_in(place: StringName, source: Texture2D, tint: Color) -> Texture2D:
+	var by_tint: Dictionary = (_tinted.get(place, {}) as Dictionary).get(source, {})
 	return by_tint.get(tint, null) as Texture2D
 
 
-## How many textures (and tinted copies) are on the shared pages.
+## The place whose shared page `region` is on (ANYWHERE: none's).
+static func place_of(region: Texture2D) -> StringName:
+	var atlas := region as AtlasTexture
+	return place_of_page(atlas.atlas) if atlas != null else ANYWHERE
+
+
+## The place the shared page `page` is of (ANYWHERE: no shared page).
+static func place_of_page(page: Texture2D) -> StringName:
+	return _place_of_page.get(page, ANYWHERE)
+
+
+## The places that have a shared page, in the order built.
+static func shared_places() -> Array[StringName]:
+	return _shared_regions.keys()
+
+
+## The shared pages of `place`: one, unless its art fills more than one (a test says so long before).
+static func pages_of(place: StringName) -> Array[Texture2D]:
+	return shared_pages.filter(func(page: Texture2D) -> bool: return place_of_page(page) == place)
+
+
+## The textures on the shared pages of `place`, untinted.
+static func textures_of(place: StringName) -> Array[Texture2D]:
+	var found: Array[Texture2D] = []
+	found.assign((_shared_regions.get(place, {}) as Dictionary).keys())
+	return found
+
+
+## How many textures (and tinted copies) are on the shared pages, one on several places' counted on each.
 static func shared_count() -> int:
-	var count: int = _shared_regions.size()
-	for by_tint: Dictionary in _tinted.values():
-		count += by_tint.size()
+	var count: int = 0
+	for place: StringName in _shared_regions:
+		count += _shared_regions[place].size()
+	for by_source: Dictionary in _tinted.values():
+		for by_tint: Dictionary in by_source.values():
+			count += by_tint.size()
 	return count
 
 
-## Whether `texture` is on the shared pages.
+## Whether `texture` is on a shared page.
 static func is_shared(texture: Texture2D) -> bool:
-	return texture != null and _shared_regions.has(_source.get(texture, texture) as Texture2D)
+	return texture != null and _place_with([source_of(texture)] as Array[Texture2D], ANYWHERE) != ANYWHERE
 
 
 ## Forgets the shared pages (tests; a texture shown from them keeps its region).
 static func forget_shared() -> void:
-	for region: AtlasTexture in _shared_regions.values():
-		_source.erase(region)
+	for by_source: Dictionary in _shared_regions.values():
+		for region: AtlasTexture in by_source.values():
+			_source.erase(region)
 	_shared_regions.clear()
 	for page: Texture2D in shared_pages:
 		_images.erase(page)
 	shared_pages.clear()
-	for by_tint: Dictionary in _tinted.values():
-		for region: Texture2D in by_tint.values():
-			_source.erase(region)
+	_place_of_page.clear()
+	for by_source: Dictionary in _tinted.values():
+		for by_tint: Dictionary in by_source.values():
+			for region: Texture2D in by_tint.values():
+				_source.erase(region)
 	_tinted.clear()
 	_made.clear()
 
 
-## The shared regions of `sources` in order (null stays null), or empty when one is on no shared page
-## or none is given.
-static func _shared_list(sources: Array[Texture2D]) -> Array[Texture2D]:
-	var out: Array[Texture2D] = []
-	var any: bool = false
+## `place` when every one of `sources` (null aside) is on its page, else the first place on whose page
+## they all are; ANYWHERE when there is none, or nothing to find.
+static func _place_with(sources: Array[Texture2D], place: StringName) -> StringName:
+	if sources.count(null) == sources.size():
+		return ANYWHERE
+	if _shared_regions.has(place) and _has_all(_shared_regions[place], sources):
+		return place
+	for other: StringName in _shared_regions:
+		if other != place and _has_all(_shared_regions[other], sources):
+			return other
+	return ANYWHERE
+
+
+static func _has_all(regions: Dictionary, sources: Array[Texture2D]) -> bool:
 	for texture: Texture2D in sources:
-		if texture == null:
-			out.append(null)
-			continue
-		var region: AtlasTexture = _shared_regions.get(texture, null)
-		if region == null:
-			return []
-		out.append(region)
-		any = true
-	return out if any else []
+		if texture != null and not regions.has(texture):
+			return false
+	return true
+
+
+## The shared regions of `sources` in order (null stays null) on one place's page, `place`'s first, or
+## empty when no place has them all or none is given.
+static func _shared_list(sources: Array[Texture2D], place: StringName) -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	var at: StringName = _place_with(sources, place)
+	if at != ANYWHERE:
+		for texture: Texture2D in sources:
+			out.append(_shared_regions[at][texture] as Texture2D if texture != null else null)
+	return out
 
 
 ## The texture `region` was copied from (itself when it is no page's).
@@ -201,23 +273,46 @@ static func _image_of(texture: Texture2D) -> Image:
 	return image
 
 
-## Builds the shared pages in parts (a LoadTask's units): `gather` the content's art, `read` its pixels
-## a few textures a call, then `seal` packs them, shelf by shelf, onto pages of SHARED_SIDE and makes
-## the regions. Textures already shared, unreadable or bigger than SHARED_MOST a side are left out.
+## Builds the shared pages in parts (a LoadTask's units): `gather` each place's content's art
+## (`begin_place`, then what may stand there), `read` its pixels a few textures a call (one on several
+## places' pages once), then `seal_next` packs a place a call onto a page of SHARED_SIDE and makes its
+## regions. Unreadable textures and those bigger than SHARED_WIDEST or SHARED_MOST are left out.
 class SharedBuild:
 	extends RefCounted
 
 	## Folders whose art is left off (set before `gather`: a floor's art, which is baked, never drawn
 	## among the bodies).
 	var skip_dirs: PackedStringArray = PackedStringArray()
+	## By place: the pictures on its page (their numbers in `_textures`), and what of its content was seen.
+	var _pictures: Dictionary[StringName, Dictionary] = {}
+	var _seen_in: Dictionary[StringName, Dictionary] = {}
+	## The place being gathered.
+	var _place: StringName = &""
+	## The pictures of every place, each once, and their numbers by texture and tint (`_put`).
 	var _textures: Array[Texture2D] = []
+	var _numbers: Dictionary[Array, int] = {}
 	## The tint each texture is put on with (white: its own pixels), and each texture's source (a
 	## tinted copy's untinted texture).
 	var _tints: Array[Color] = []
-	var _seen: Dictionary[Object, bool] = {}
-	var _tint_seen: Dictionary[String, bool] = {}
+	var _seen: Dictionary = {}
 	var _images: Array[Image] = []
 	var _read: int = 0
+	var _sealed: int = 0
+
+	## What is gathered from now on is `place`'s (again: added to what it has).
+	func begin_place(place: StringName) -> void:
+		_place = place
+		if not _pictures.has(place):
+			_pictures[place] = {}
+			_seen_in[place] = {}
+		_seen = _seen_in[place]
+
+	## Whether `what` (a Resource) was met in any place's content so far.
+	func met(what: Resource) -> bool:
+		for seen: Dictionary in _seen_in.values():
+			if seen.has(what):
+				return true
+		return false
 
 	## Every texture of `what` (a Resource's stored properties, arrays and sub-resources; a scene's
 	## nodes' properties, their scripts' texture constants and the scenes it holds), at any depth.
@@ -261,12 +356,16 @@ class SharedBuild:
 	func tint(texture: Texture2D, tint_by: Color) -> void:
 		if texture == null or tint_by == Color.WHITE or not (texture is CompressedTexture2D):
 			return
-		var key: String = "%d %s" % [texture.get_instance_id(), tint_by]
-		if _tint_seen.has(key):
-			return
-		_tint_seen[key] = true
-		_textures.append(texture)
-		_tints.append(tint_by)
+		_put(texture, tint_by)
+
+	## `texture`, tinted by `tint_by`, goes on the page of the place being gathered.
+	func _put(texture: Texture2D, tint_by: Color) -> void:
+		var key: Array = [texture, tint_by]
+		if not _numbers.has(key):
+			_numbers[key] = _textures.size()
+			_textures.append(texture)
+			_tints.append(tint_by)
+		_pictures[_place][_numbers[key]] = true
 
 	## A scene node whose script names texture constants drawn tinted (`PAGE_TINTED`, their names)
 	## and the property that tints them (`PAGE_TINT`, a Color; a face's eyes and its glow): a tinted
@@ -292,7 +391,11 @@ class SharedBuild:
 		for name: StringName in constants[&"PAGE_TINTED"]:
 			tint(constants.get(name, null) as Texture2D, tint_by as Color)
 
-	## How many textures were gathered.
+	## How many places there are pages of.
+	func places() -> int:
+		return _pictures.size()
+
+	## How many pictures were gathered, one of several places once.
 	func count() -> int:
 		return _textures.size()
 
@@ -305,73 +408,71 @@ class SharedBuild:
 			_read += 1
 		return _read >= _textures.size()
 
-	## Packs what was read onto shared pages and makes their regions. Returns how many pages it made.
+	## Packs every place at once (`seal_next`). Returns how many pages were made.
 	func seal() -> int:
+		var before: int = TexturePage.shared_pages.size()
+		while not seal_next():
+			pass
+		return TexturePage.shared_pages.size() - before
+
+	## Packs the next place's pictures onto its page (a second when they do not fit) and makes their
+	## regions. True once every place is packed.
+	func seal_next() -> bool:
 		read(_textures.size())
-		var pages: Array[Image] = []
-		var used: PackedInt32Array = PackedInt32Array()
-		# The tallest first, each on the first shelf with room for it, so a shelf holds pictures of
-		# about one height and its end is filled by later ones (in the order gathered, half a page went
-		# to the gaps). A tie keeps the order gathered: the same pages every time.
-		var order: Array[int] = []
-		for i in _textures.size():
-			if _images[i] != null:
-				order.append(i)
+		if _sealed < _pictures.size():
+			var place: StringName = _pictures.keys()[_sealed]
+			_seal_place(place, _pictures[place].keys())
+			_sealed += 1
+		if _sealed < _pictures.size():
+			return false
+		_images.clear()
+		# The kinds' own pages made before are asked for no more.
+		TexturePage._made.clear()
+		return true
+
+	func _seal_place(place: StringName, pictures: Array) -> void:
+		# The tallest first (`PagePacker`). A tie keeps the order gathered: the same pages every time.
+		var order: Array = pictures.filter(func(i: int) -> bool: return _images[i] != null)
 		order.sort_custom(func(a: int, b: int) -> bool:
 			var tall_a: int = _images[a].get_height()
 			var tall_b: int = _images[b].get_height()
 			return a < b if tall_a == tall_b else tall_a > tall_b)
-		# Where each texture goes (page, x, y; page -1: none), and the shelves (page, y, the x free from).
-		var places: Array[Vector3i] = []
-		places.resize(_textures.size())
-		places.fill(Vector3i(-1, 0, 0))
-		var shelves: Array[Vector3i] = []
+		var packer := PagePacker.new(SHARED_SIDE, GAP)
+		var spots: Array[Vector3i] = []
 		for i: int in order:
-			var image: Image = _images[i]
-			var w: int = image.get_width()
-			var h: int = image.get_height()
-			var on: int = 0
-			while on < shelves.size() and shelves[on].z + w > SHARED_SIDE:
-				on += 1
-			if on == shelves.size():
-				if pages.is_empty() or used[-1] + h > SHARED_SIDE:
-					pages.append(Image.create_empty(SHARED_SIDE, SHARED_SIDE, false, Image.FORMAT_RGBA8))
-					used.append(0)
-				shelves.append(Vector3i(pages.size() - 1, used[-1], 0))
-				used[-1] += h + GAP
-			var shelf: Vector3i = shelves[on]
-			pages[shelf.x].blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(shelf.z, shelf.y))
-			places[i] = Vector3i(shelf.x, shelf.z, shelf.y)
-			shelves[on].z += w + GAP
-		var made: Array[Texture2D] = []
-		for p in pages.size():
-			# Only as tall as its shelves (video memory).
-			var image: Image = pages[p].get_region(Rect2i(0, 0, SHARED_SIDE, maxi(used[p] - GAP, 1)))
+			spots.append(packer.place(_images[i].get_size()))
+		var pages: Array[Texture2D] = []
+		for page in packer.pages():
+			# Only as tall as its pictures (video memory).
+			var image := Image.create_empty(SHARED_SIDE, packer.height_of(page), false, Image.FORMAT_RGBA8)
+			for k in order.size():
+				if spots[k].x == page:
+					var picture: Image = _images[order[k]]
+					image.blit_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), Vector2i(spots[k].y, spots[k].z))
 			var texture := ImageTexture.create_from_image(image)
 			# The page's CPU copy, for tests (`pixels_of`); a release build keeps none.
 			if OS.is_debug_build():
 				TexturePage._images[texture] = image
 			TexturePage.shared_pages.append(texture)
-			made.append(texture)
-		for i in _textures.size():
-			if places[i].x < 0:
-				continue
-			var source: Texture2D = _textures[i]
+			TexturePage._place_of_page[texture] = place
+			pages.append(texture)
+		TexturePage._shared_regions[place] = {}
+		TexturePage._tinted[place] = {}
+		for k in order.size():
+			var source: Texture2D = _textures[order[k]]
 			var region := AtlasTexture.new()
-			region.atlas = made[places[i].x]
-			region.region = Rect2(Vector2(places[i].y, places[i].z), source.get_size())
+			region.atlas = pages[spots[k].x]
+			region.region = Rect2(Vector2(spots[k].y, spots[k].z), source.get_size())
 			ArtDetail.mark(region, ArtDetail.of(source))
 			TexturePage._source[region] = source
-			if _tints[i] == Color.WHITE:
-				TexturePage._shared_regions[source] = region
+			var tint_by: Color = _tints[order[k]]
+			if tint_by == Color.WHITE:
+				TexturePage._shared_regions[place][source] = region
 			else:
-				if not TexturePage._tinted.has(source):
-					TexturePage._tinted[source] = {}
-				(TexturePage._tinted[source] as Dictionary)[_tints[i]] = region
-		_images.clear()
-		# A list asked for before is on the shared pages from now on (no kind's page of its own).
-		TexturePage._made.clear()
-		return made.size()
+				var by_source: Dictionary = TexturePage._tinted[place]
+				if not by_source.has(source):
+					by_source[source] = {}
+				by_source[source][tint_by] = region
 
 	## `image` with `tint_by` multiplied in, each channel rounded to the nearest byte as the GPU
 	## writes a modulated texel (white: `image` itself).
@@ -385,7 +486,7 @@ class SharedBuild:
 		return Image.create_from_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
 
 	func _take(texture: Texture2D) -> void:
-		if _seen.has(texture) or TexturePage._shared_regions.has(texture) or TexturePage._source.has(texture):
+		if _seen.has(texture) or TexturePage._source.has(texture):
 			return
 		_seen[texture] = true
 		# Imported art only (a texture made in code may change; its pixels may not be readable yet).
@@ -397,5 +498,4 @@ class SharedBuild:
 		var size: Vector2 = texture.get_size()
 		if size.x < 1.0 or size.y < 1.0 or size.x > SHARED_WIDEST or size.y > SHARED_MOST:
 			return
-		_textures.append(texture)
-		_tints.append(Color.WHITE)
+		_put(texture, Color.WHITE)

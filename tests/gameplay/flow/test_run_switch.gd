@@ -2,13 +2,15 @@ extends "res://tests/support/suite.gd"
 ## The hub's run switch (chamber runs CH1c, gameplay/flow/run_switch.gd; deleted after the trial): a
 ## rune stone beside the circle that stands only with two named runs or more, which a hit of any element
 ## turns to the next run once, whose choice is Flow's, taken by the run from the circle, kept through a
-## snapshot and in a recording, and forgotten at the main menu. The other run is made up here.
+## snapshot and in a recording, and forgotten at the main menu. The other run is made up here, but for the
+## last test's, the chamber run itself.
 # unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const EventsScript := preload("res://core/events/events.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
 const SWITCH: PropBase = preload("res://content/props/run_switch/run_switch.tres")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -291,3 +293,55 @@ func test_a_choice_made_in_a_recording_replays() -> void:
 	await _run.play(replay, 0, played)
 	check_equal(_flow().room_id, _other(), "replayed as chosen")
 	check_equal(Desync.first_parting(recorded, played), -1, "the same at every tick")
+
+
+## `Chooser`, and in a chamber run it walks to its room's first door and stands there.
+class ChamberChooser:
+	extends Chooser
+
+	func fill_frame(frame: InputFrame, delta: float) -> void:
+		super.fill_frame(frame, delta)
+		var wizard: Node2D = flow.get_wizard(0)
+		if flow.mode != FlowType.MODE_RUN or wizard == null or not flow.chamber_doors.is_on():
+			return
+		var doors: PackedInt32Array = (flow.biome.map as ChamberMap).doors_from(flow.chamber_doors.room)
+		if doors.is_empty():
+			return
+		var to: Vector2 = flow.chamber_doors.zone_of(doors[0]).get_center() - Actor.local_place_of(wizard)
+		if to.length() > 8.0:
+			frame.set_move(to.normalized())
+
+
+## The real chamber run: the stone hit, the circle entered, its first room's door taken; and the
+## recording of it plays the same.
+func test_the_chamber_run_is_chosen_played_through_a_door_and_replayed() -> void:
+	_run.at_fresh = Callable()
+	await _run.fresh()
+	_name_all()
+	check_equal(RunSwitch.choices(_registry() as RunSwitch.RegistryScript), [&"chambers", FlowScript.DEFAULT_RUN_ID] as Array[StringName], "the two runs on offer")
+	_run.ticks = 800
+	_run.run_seed = 0x5eed
+	_run.stone_press_at = 100000
+	var moved: Array[int] = []
+	_run.at_tick = func(i: int, events: EventBus) -> void:
+		if i == 0:
+			var source := ChamberChooser.new()
+			source.flow = _flow()
+			root.get_node("Frames").call("set_source", 0, source)
+		if _flow().is_stone_lit() and _flow().run_id_to_play == &"chambers" and not _flow().departure.is_under_way():
+			events.emit_signal("run_requested", 0)
+		if moved.is_empty() and _flow().chamber_doors.room > EventsScript.FIRST_ROOM:
+			moved.append(i)
+	var recorded := Desync.new()
+	var replay: Replay = await _run.record(&"hub_requested", 0, 1, recorded)
+	check_equal(_flow().run_id_to_play, &"chambers", "the chamber run")
+	check(_flow().biome.map is ChamberMap, "on its own map")
+	check(not moved.is_empty(), "a door took the party on")
+	var room: int = _flow().chamber_doors.room
+	_run.at_tick = Callable()
+	var played := Desync.new()
+	await _run.play(replay, 0, played)
+	check_equal(_flow().chamber_doors.room, room, "replayed into the same room")
+	check_equal(Desync.first_parting(recorded, played), -1, "the same at every tick")
+	for problem in _run.problems:
+		check(false, problem)

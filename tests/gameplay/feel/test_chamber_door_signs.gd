@@ -233,6 +233,31 @@ func test_no_sign_lies_over_a_wizard() -> void:
 	check(_signs.place_of(0).distance_to(Vector2(300.0, 180.0)) < 0.1, "back in its doorway")
 
 
+## Regression (review): a wizard going to and fro under a sign had it swap sides over it each time.
+func test_a_sign_standing_aside_stays_on_its_side() -> void:
+	_light(0, Vector2(300.0, 0.0), Vector2.UP)
+	_step(120)
+	var was: Vector2 = _signs.place_of(0)
+	var wizards: PackedVector2Array = _looks.get("_wizards")
+	for turn in 4:
+		wizards[1] = Vector2(290.0 if turn % 2 == 0 else 310.0, 30.0)
+		_looks.set("_wizards", wizards)
+		_step(30)
+		check(_signs.place_of(0).distance_to(was) < 1.0, "still at %s, turn %d" % [was, turn])
+
+
+## Regression (review): the sign of a view that went followed another view's picture as it folded.
+func test_a_folding_sign_stays_where_it_stood() -> void:
+	_quarter()
+	_light(0, Vector2(160.0, 90.0), Vector2.RIGHT)
+	_step(120)
+	var stood: Vector2 = _signs.place_of(0, 3)
+	_views.set_single(SCREEN, Transform2D(0.0, Vector2(-200.0, 60.0)), 0b1111)
+	for _frame in 5:
+		_step()
+		check_equal(_signs.place_of(0, 3), stood, "where it stood")
+
+
 ## Told apart by shape alone, whatever the colours: of any two kinds a chamber run's doors can show, the
 ## silhouettes share at most four pixels in five, laid over each other a pixel any way.
 func test_the_door_symbols_differ_in_shape() -> void:

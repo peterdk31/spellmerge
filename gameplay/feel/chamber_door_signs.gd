@@ -51,6 +51,10 @@ const TIP_OVER: float = 12.0
 ## would lie within the other of it again.
 const ASIDE_FROM: float = 6.0
 const ASIDE_UNTIL: float = 2.0
+## How much nearer another place must be before a sign standing aside leaves one that is still clear.
+const STAY: float = 32.0
+## How many frames a sign standing aside, its place still clear, goes between looks for a nearer one.
+const SEARCH_EVERY: int = 8
 ## A wizard's body round its place, in world pixels.
 const WIZARD: Rect2 = Rect2(-14.0, -38.0, 28.0, 48.0)
 ## The room a sign needs round its middle: the board, its rim and the lamps; and how far its middle lies
@@ -81,8 +85,8 @@ var looks: DoorLooksScript = null
 var _at: Dictionary[int, Vector2] = {}
 var _doorway: Dictionary[int, Vector2] = {}
 var _up: Dictionary[int, float] = {}
-## The signs that stand aside (ASIDE_FROM).
-var _aside: Dictionary[int, bool] = {}
+## The signs that stand aside (ASIDE_FROM): the way out of its doorway each was last sent.
+var _aside: Dictionary[int, Vector2] = {}
 ## The signs of this frame and of the last, the first `_count` and `_last_count` of each (the rest is room
 ## kept, so no frame allocates); a view's that went come last.
 var _shown: PackedInt32Array = PackedInt32Array()
@@ -92,6 +96,9 @@ var _last_count: int = 0
 ## What this view's next sign keeps clear of: the first `_taken_count` (the rest have no area).
 var _taken: Array[Rect2] = []
 var _taken_count: int = 0
+var _kept: int = 0
+## The frames stepped (SEARCH_EVERY).
+var _frame: int = 0
 ## Scratch: a tip's corners, and a symbol's shades as drawn.
 var _tip: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _shades: PackedColorArray = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK])
@@ -118,6 +125,7 @@ func step(delta: float, views: ScreenViewsScript, panels: SeatPanels, darkness: 
 	_last_count = _count
 	_shown = kept
 	_count = 0
+	_frame += 1
 	if looks != null and looks.doors() > 0:
 		for view in views.count:
 			_place_view(view, delta, views, panels, _light_of(views.seats[view], views.count == 1, darkness))
@@ -182,11 +190,6 @@ func _leave(key: int, delta: float, views: ScreenViewsScript) -> void:
 		_up.erase(key)
 		_aside.erase(key)
 		return
-	# It follows the picture it stands in now.
-	var out: Vector2 = _at[key] - _doorway[key]
-	var doorway: Vector2 = views.to_screen[maxi(views.view_at(_at[key]), 0)] * DoorLooksScript.doorway_of(door.area, door.way)
-	_at[key] = doorway + out
-	_doorway[key] = doorway
 	_up[key] = up
 	_show(key)
 
@@ -232,10 +235,7 @@ func _place_view(view: int, delta: float, views: ScreenViewsScript, panels: Seat
 			continue
 		var key: int = _key(door.number, views.ids[view])
 		var doorway: Vector2 = views.to_screen[view] * DoorLooksScript.doorway_of(door.area, door.way)
-		var place: Vector2 = clear_place(views, view, doorway, _taken)
-		_aside[key] = place.distance_to(doorway) > (ASIDE_UNTIL if _aside.get(key, false) else ASIDE_FROM)
-		if _aside[key]:
-			place = _place_aside(views, view, doorway)
+		var place: Vector2 = _place_of(views, view, doorway, key)
 		var half: Vector2 = _half_of(place.distance_to(doorway))
 		_take(Rect2(place + Vector2(0.0, UNDER) - half, half * 2.0))
 		# The way out of the doorway eases, not the place: the sign follows the picture at once.
@@ -250,17 +250,44 @@ func _place_view(view: int, delta: float, views: ScreenViewsScript, panels: Seat
 		_show(key)
 
 
-## The place clear of the lit doors' voting floors as well.
-func _place_aside(views: ScreenViewsScript, view: int, doorway: Vector2) -> Vector2:
-	var kept: int = _taken_count
+## Where sign `key` belongs: in its doorway, or aside, clear of the lit doors' voting floors as well. One
+## standing aside keeps its place while that is clear and no other is much nearer (STAY), so it never swaps
+## sides back and forth; it looks for another only every SEARCH_EVERY frames, the signs in turn.
+func _place_of(views: ScreenViewsScript, view: int, doorway: Vector2, key: int) -> Vector2:
+	var had: Vector2 = doorway + _aside.get(key, Vector2.ZERO)
+	var stays: bool = false
+	if _aside.has(key):
+		_take_floors(views, view)
+		var half: Vector2 = _half_of(_aside[key].length())
+		stays = _inside(views, view, had, half).distance_to(had) < 0.5 and _is_clear(had, half, _taken)
+		_drop_floors()
+		if stays and (_frame + _count) % SEARCH_EVERY != 0:
+			return had
+	var place: Vector2 = clear_place(views, view, doorway, _taken)
+	if place.distance_to(doorway) <= (ASIDE_UNTIL if _aside.has(key) else ASIDE_FROM):
+		_aside.erase(key)
+		return place
+	_take_floors(views, view)
+	place = clear_place(views, view, doorway, _taken)
+	_drop_floors()
+	if stays and _aside[key].length() < place.distance_to(doorway) + STAY:
+		return had
+	_aside[key] = place - doorway
+	return place
+
+
+## The lit doors' voting floors in what the next sign keeps clear of, and out of it again.
+func _take_floors(views: ScreenViewsScript, view: int) -> void:
+	_kept = _taken_count
 	for door: DoorLooksScript.Door in looks.all():
 		if door.light > 0.0:
 			_take(views.to_screen[view] * door.area)
-	var place: Vector2 = clear_place(views, view, doorway, _taken)
-	while _taken_count > kept:
+
+
+func _drop_floors() -> void:
+	while _taken_count > _kept:
 		_taken_count -= 1
 		_taken[_taken_count] = Rect2()
-	return place
 
 
 ## How grown the tip is of a sign `far` from its doorway (0 to 1).
@@ -277,7 +304,10 @@ static func _half_of(far: float) -> Vector2:
 ## clear of `taken`.
 static func clear_place(views: ScreenViewsScript, view: int, wanted: Vector2, taken: Array[Rect2]) -> Vector2:
 	var bare: Vector2 = _clear(views, view, wanted, taken, HALF)
-	return _clear(views, view, wanted, taken, _half_of(bare.distance_to(wanted)))
+	if bare.distance_to(wanted) <= TIP_FROM:
+		return bare
+	# The whole tip's room: how far out it ends is only known once it is placed.
+	return _clear(views, view, wanted, taken, HALF + Vector2.ONE * TIP)
 
 
 ## The place nearest `wanted` where a sign that needs `half` round it lies in the cell and clear.

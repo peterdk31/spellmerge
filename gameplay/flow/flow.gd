@@ -3342,6 +3342,7 @@ func _step_biome(delta: float) -> bool:
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
 		_step_chamber_doors(delta)
+		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
 		teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if _count_portal():
@@ -3364,9 +3365,18 @@ func _step_chamber_doors(delta: float) -> void:
 	var seats: int = chamber_doors.seats_of(_wizards) | joins.held
 	if fades.gave_up(seats):
 		chamber_doors.vote_again()
-	elif fades.dark(seats) and _ready_to_move_all(spots):
+		if laying.hold(_held_pieces()):
+			TreeLater.lay(_lay_pieces)
+	elif fades.dark(seats):
+		if chamber_doors.look_ahead(door):
+			laying.hold(_held_pieces())
+		if not _ready_to_move_all(spots):
+			return
 		chamber_doors.go(door, _wizards, spots, biome, spells, actors, _on_ground)
 		_let_held_in(spots)
+		# The room left goes now, behind the dark (`ChamberDoors.held_pieces`).
+		if laying.hold(_held_pieces()):
+			TreeLater.lay(_lay_pieces)
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a
@@ -3770,13 +3780,14 @@ func _portal_middle(room: int) -> Vector2:
 
 # --- Pocket worlds (open-world OW13) -------------------------------------------------------------
 
-## The pieces held unlaid now: a world's hidden joins not shown (`WorldJoins`) and its pockets not
-## open (`PocketWorlds`).
+## The pieces held unlaid now: a world's hidden joins not shown (`WorldJoins`), its pockets not
+## open (`PocketWorlds`), and a chamber run's rooms the party is not in (`ChamberDoors`).
 func _held_pieces() -> PackedByteArray:
 	var held: PackedByteArray = world_joins.held_pieces(laying.pieces())
 	var shut: PackedByteArray = pockets.held_pieces(biome.map, laying.pieces())
+	var chambers: PackedByteArray = chamber_doors.held_pieces(biome.map, laying.pieces())
 	for piece in held.size():
-		held[piece] |= shut[piece]
+		held[piece] |= shut[piece] | chambers[piece]
 	return held
 
 

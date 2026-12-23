@@ -196,8 +196,18 @@ func test_a_possessed_foe_is_left_behind_under_its_own_ai() -> void:
 	check(_beside_the_entrance(0, ChamberMaps.BOSS), "in the next room")
 	check(is_instance_valid(foe) and foe.room == ChamberMaps.FIGHT, "the foe stays in the room left")
 	check(foe.possessed_by == null and foe.controller == own, "under its own AI")
-	_ticks(PieceLaying.UNLAY_TICKS + SECOND)
-	check(is_instance_valid(foe) and foe.room == ChamberMaps.FIGHT, "it does not follow")
+	_ticks(1)
+	check(flow.actors.is_dormant(foe.id), "it rests at once")
+	check(not flow.biome.is_laid(ChamberMaps.FIGHT) and not flow.life.is_awake(ChamberMaps.FIGHT), "and keeps the room neither laid nor awake")
+	var id: int = foe.id
+	var kept := Snapshot.take(tick.state_areas(), root)
+	check_equal(kept.problems, PackedStringArray(), "a snapshot holds it")
+	_ticks(SECOND)
+	var after: int = SimHash.whole(SimHash.areas(tick.state_areas()))
+	check_equal(kept.restore(tick.state_areas(), root), PackedStringArray(), "restored")
+	_ticks(SECOND)
+	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), after, "and it plays on the same")
+	check(flow.actors.is_dormant(id), "the foe still at rest")
 
 
 func test_every_foe_possessed_is_let_go() -> void:

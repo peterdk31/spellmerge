@@ -25,7 +25,9 @@ extends RefCounted
 ##   is put beside the next room's entrance, a standing one materializing there (`MapTeleport.arrive`).
 ##   A soul follows its holder by itself; what lies on the floor stays behind, but a reward not yet
 ##   picked, which waits for its player (`chamber_left`, Rewards'). A foe possessed gets its own
-##   controller back and stays in the room left.
+##   controller back and rests in the room left.
+## - **Only the party's room is laid**, and from the dark of a move the next (`held_pieces`): the room left
+##   is freed as the party goes, whoever is still in it resting there (dormant pieces).
 ## - **The view** is told the party's doors as they change (`chamber_door_shown`) and the count
 ##   (`chamber_vote_shown`), and door NONE when they are forgotten (the next room, the run gone, a
 ##   restore). Never read back by the simulation.
@@ -74,6 +76,8 @@ var left: float = STOPPED
 var settled: float = 0.0
 ## The door the vote chose, until the party went through it (NONE: none yet).
 var chosen: int = NONE
+## The room the party is about to be moved to, laid from when its views are dark (NONE: none yet).
+var ahead: int = NONE
 ## By seat: how far its wizard's revive had got at the last tick.
 var revive_seen: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var _map: ChamberMap = null
@@ -156,6 +160,30 @@ func step(delta: float, party: Array[Node2D], life: RoomLife) -> int:
 		_count(delta, standing, gathered, held)
 	_tell(lit, held)
 	return chosen
+
+
+## The views are dark for door `door`: the room it leads to may be laid now. True when it was not yet.
+func look_ahead(door: int) -> bool:
+	var to: int = _map.door_to(door)
+	if ahead == to:
+		return false
+	ahead = to
+	return true
+
+
+## By piece of `map` (`pieces` of them), 1 for each kept unlaid (`PieceLaying.hold`): on a chamber map
+## every room but the party's and the one it is about to be moved to, however near they stand and
+## whoever was left in them.
+func held_pieces(map: BiomeMap, pieces: int) -> PackedByteArray:
+	var held := PackedByteArray()
+	held.resize(pieces)
+	if not is_on() or not map is ChamberMap:
+		return held
+	held.fill(1)
+	for kept: int in [room, ahead]:
+		if kept >= 0 and kept < pieces:
+			held[kept] = 0
+	return held
 
 
 ## The move to the door chosen gave up (its next room never laid): the vote starts over.
@@ -264,6 +292,7 @@ func _stop() -> void:
 	left = STOPPED
 	settled = 0.0
 	chosen = NONE
+	ahead = NONE
 
 
 ## The door most wizards are at; among as many, the one stood at first, then the first by number (NONE:

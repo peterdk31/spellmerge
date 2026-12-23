@@ -554,6 +554,21 @@ func mouth_rect(bridge: int, end: int) -> Rect2:
 	return _moved(shape.mouth_rect(map.end_socket(bridge, end)), map.room_places[room]) if shape != null else Rect2()
 
 
+## The world rectangle across socket `socket` of room `room`, from `from` to `to` pixels out along the way
+## it faces (`PieceShape.strip`; below 0: inside the room), as a chamber run's doors stand there
+## (`ChamberDoors`); and where the socket is, and the way it faces.
+func socket_strip(room: int, socket: int, from: float, to: float) -> Rect2:
+	return _moved(_room_shape(room).strip(socket, from, to), map.room_places[room])
+
+
+func socket_point(room: int, socket: int) -> Vector2:
+	return map.room_places[room] + _room_shape(room).socket_at[socket]
+
+
+func socket_way(room: int, socket: int) -> Vector2:
+	return _room_shape(room).way_of(socket)
+
+
 ## The world rectangle of a gate's band where bridge `bridge`'s end `end` meets its room (open-world
 ## OW5b: vines, a block, the dark, a hole, `BuildGates`): across the
 ## doorway, from just past its mouth `depth` pixels out onto the bridge, a cell wider each side (its

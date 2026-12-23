@@ -207,6 +207,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var content: RunContent = registry.run_content()
 	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
 	content.cards = sim.pool_of(registry).cards()
+	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
+	played = played.for_pool(content, sim.pool_of(registry))
 	var shapes: Dictionary = registry.run_shapes(played)
 	var chambers: bool = played.is_chambers()
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one

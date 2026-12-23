@@ -16,57 +16,60 @@ Nothing here needs a fire build. The burning broom lights its own dust.
 
 ## The entrance
 
-It sleeps in the middle of its hall, sunk to its binding in a great heap of its own sweepings, like any broom somebody left there. A wizard comes within 120 px: it shudders, the dust runs in to it, and it heaves itself up out of the heap (about 3 s, untouchable meanwhile). Then its two lines, its bar and its music, as before.
+It sleeps in the middle of its hall, sunk in the floor to its handle, a heap of its own sweepings against it, like any broom somebody left there. A wizard comes within 120 px: it shudders, the ground breaks, the dust runs in to it, and it heaves itself up, eyes shut until it is out (3 s, untouchable meanwhile). Then its two lines, its bar and its music, as before.
 
 ## The phases
 
-Every Sweep has a lane on the floor, exactly as wide and as long as it strikes (the owner's complaint of 2026-11-18). A lane that follows you stops following before it goes. One attack at a time, with a pause after each; the pauses shrink to 0.6 of themselves as its health runs out.
+Every Sweep has a lane on the floor, exactly as wide and as long as it strikes, and no wider than its bristles (the owner's complaint of 2026-11-18). Until this rework it was half as wide again: the check measured the bristles in the pixels of the 2x art, twice what the world shows. A lane that follows you stops following 0.3 s before it goes; in phase 1 none follows during a wind-up. One attack at a time, with a pause after each; the pauses shrink to 0.6 of themselves as its health runs out.
 
 ### Phase 1: Tidying up (from full health)
 
 | Attack | Cards | Warning | Held, then pause | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| **Sweep** (opens) | `on_wall bigger lumber plow dash · pulse` | 0.8 s, a lane that stays put | 2.2 s, 1.2 s | a charge that carries you to the wall; a ring of dust where a wall stops it | step out of the lane; a pillar stops it |
-| Dust flick | `triple · bolt bolt bolt` | 0.5 s | 3.6 s, 1.0 s | three quick flicks at you | keep walking sideways |
-| Brushstroke | `plus_two ×2 · curl · slow · bolt`, two heaps rise | 0.7 s | 4 s, 1.2 s | broad strokes of five that bend as they go | walk against the bend |
-| Round the edges | `mirror · lumber · saw` | 0.9 s | 1.6 s, 1.4 s | two discs of dust that run along the walls, one each way | keep off the walls |
+| **Sweep** (opens) | `on_wall lumber plow dash · pulse` | 0.8 s, a lane that stays put | 2.2 s, 1.2 s | a charge that carries you to the wall; a ring of dust where a wall stops it | step out of the lane; a pillar stops it |
+| Dust flick | `triple · bolt bolt bolt` | a lane at you | 3.6 s, 1.0 s | quick flicks of three | keep walking sideways |
+| Brushstroke | `plus_two ×2 · curl · slow · bolt`, two heaps rise | a lane at you | 4 s, 1.2 s | broad strokes of five that bend as they go | walk against the bend |
+| Round the edges | `mirror · reach · saw` | a lane | 1.6 s, 1.4 s | two discs that run along the walls, one each way | keep off the walls |
 | Swat (between attacks, close by) | `bigger heavy katana` | 0.35 s | | throws you off | don't stand on its bristles |
-| Big Sweep (about every 20 s) | `on_wall reach ×2 bigger lumber plow dash · pulse` | 1.2 s, from the hall's end | | the Sweep, twice as long | behind a pillar, or out of the lane |
+| Big Sweep (about every 20 s) | `on_wall reach ×2 lumber plow dash · pulse` | the longest | | the Sweep, twice as long | behind a pillar, or out of the lane |
 
 ### Phase 2: Under the rug (below 66%)
 
-It beats the floor, the air clears, and every heap that still stands wakes as a mite (two at least, for one player; one more for each other player). More come while it lasts, out of the heaps its strokes gather.
+It beats the floor, the air clears, its brows come down and dust falls off its bristles. Every heap that still stands wakes as a mite, up to five for one player and one more for each other; with the hall tidied only two come, and one more for each other player. More come 7 s after the last has fallen, out of the heaps its strokes gather. A heap walked flat wakes nothing.
 
-| Attack | Cards | Warning | Held, then pause |
-| --- | --- | --- | --- |
-| **Sweep, and back** (opens) | the Sweep twice, aimed anew each time | 0.7 s each, the lane follows, then stays put for the last 0.3 s | 4.2 s, 1.4 s |
-| Brushstroke | as before | 0.7 s | 4 s, 1.2 s |
-| Round the edges and the flick | both, 1.2 s apart | 0.9 and 0.5 s | 4 s, 1.4 s |
-| Swat, Big Sweep | as before | | |
+| Attack | Cards | Held, then pause |
+| --- | --- | --- |
+| **Sweep, and back** (opens) | the Sweep twice, aimed anew each time | 4.2 s, 1.4 s |
+| Brushstroke, two heaps rise | as before | 4 s, 1.2 s |
+| Round the edges and the flick | both, 1.2 s apart | 4 s, 1.4 s |
+| Swat, Big Sweep | as before | |
 
 ### Phase 3: Spring cleaning (below 33%)
 
-Its bristles catch fire. The mites it called crumble, so all eyes are on the lanes and the dust.
+Its bristles catch fire and its music's second layer comes in. No more mites are called, so all eyes are on the lanes and the dust.
 
-| Attack | Cards | Warning | Held, then pause |
-| --- | --- | --- | --- |
-| **Burning Sweep** (opens), two heaps rise | `timer on_wall bigger lumber plow fire dash · slow fire pool · pulse`, twice | 0.7 s each, as above | 4.2 s, 1.6 s |
-| Sparks | `nova · curl · slow · fire · bolt`: rings of embers that bend | 0.8 s | 3.6 s, 1.2 s |
-| Ember flick, two heaps rise | `triple · fire bolt ×3` | 0.5 s | 3.4 s, 1.0 s |
-| Swat, Big Sweep | as before | | |
+| Attack | Cards | Held, then pause |
+| --- | --- | --- |
+| **Burning Sweep** (opens), two heaps rise | `timer on_wall lumber plow fire dash · slow fire pool · pulse`, twice | 4.2 s, 1.6 s |
+| Sparks | `nova · curl · slow · fire · bolt`: rings of embers that bend | 3.6 s, 1.2 s |
+| Ember flick, two heaps rise | `triple · fire bolt ×3` | 3.4 s, 1.0 s |
+| Swat, Big Sweep | the Big Sweep burns too | |
 
-**A heap that bursts** hurts everybody within about 40 px, the broom above all: its blast staggers fourfold (Jolt). About four of them daze it for the meter's 2 s.
+**A heap that bursts** hurts everybody within its blast, the broom above all: `jolt ×2 fire blast pulse`, so it staggers many times over. For one player two bursts are about enough to daze it; with more players its meter is longer.
 
 ## The arena
 
-The hall keeps its shape, its size, its doors and its four pillars. About eight dust heaps lie in the drifts round the swept ring in place of today's few; they rise again where they lay while the fight lasts, one at a time by the clock, or when a stroke gathers them. The pillars break as they do now, so shelter runs out.
+The hall keeps its shape, its size, its doors and its four pillars. Ten dust heaps lie about it in place of today's few. One that has blown or been kicked flat rises again 20 s later, one at a time, while the fight lasts, or at once when a stroke gathers it. The pillars break as they do now, so shelter runs out.
 
-## The numbers to start from
+## The numbers
 
-900 health for one player and 0.7 of that more for each other, as now; power 2, 2, 2.2. **Aim:** an ordinary crypt build beats it alone in 90 to 150 s, more often than not; four players in 150 to 210 s with a few downs. Each attack is measured (hits a minute) before and after, by bots, at 1, 2 and 4 players.
+720 health for one player (900 before) and 0.7 of that more for each other, as before; power 2, 2, 2.2.
 
-## General pieces it needs
+MEASURES
 
-- **A planned attack that follows can lock its aim** (`AIProfile.aim_lock`, which a plan ignores today): the lane follows, then stays put for the last part of the wind-up. For every enemy with plans.
-- **A room's props may rise again from more than one broken state** (`PropRegrowth`): dust is swept up from a flat heap as from a burnt one.
-- **An entrance for a body with a face of eyes and brows**, if the one built for a body of light does not do already.
+## General pieces it added
+
+- **A planned attack that follows locks its aim** (`AIProfile.aim_lock`, which a plan ignored): for every enemy with plans.
+- **A room's props may rise again from more than one broken state** (`PropRegrowth.also_broken`).
+- **Adds may wake only from props still whole** (`EnemyAdds.whole_only`).
+- **A buried part that shares its parent's material is cut at the floor too**, and the face it carries is cut with it and sleeps until it is out (`BodyPart.ground_cut`, `Face.go_under`).

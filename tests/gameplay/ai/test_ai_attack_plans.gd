@@ -328,3 +328,29 @@ func test_a_plan_says_what_is_wrong_with_it() -> void:
 	data.profile = AIProfile.new()
 	data.profile.attack_plans = [_plan([4], 5.0, 1.0), _plan([0], 5.0, 1.0)] as Array[AttackPlan]
 	check_equal(data.problems(), PackedStringArray(), "sound")
+
+
+## An attack that follows its target stops for the last `aim_lock` seconds of the wind-up, and says so once:
+## what it warned of is where it goes.
+func test_one_that_follows_stands_still_before_it_hits() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 1.5, 1.0, 0.0, true)] as Array[AttackPlan], 0.8)
+	var brain: AIBrain = Fixture.ai(body).brain
+	brain.profile.aim_lock = 0.3
+	var told: Array[int] = []
+	body.events.aim_locked.connect(func(actor: int, _staff: int) -> void: told.append(actor))
+	var held: Vector2 = Vector2.ZERO
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		fx.players[0].set_local_place(body.place() + Vector2.from_angle(i * 0.02) * 100.0)
+		if brain.state != AIBrain.State.ATTACK or not body.caster.is_winding(0):
+			if held != Vector2.ZERO:
+				break
+			continue
+		if body.caster.wind_left(0) > 0.3:
+			check(told.is_empty(), "it follows till then")
+		elif held == Vector2.ZERO:
+			held = body.aim
+		elif body.caster.wind_left(0) > STEP:
+			check(body.aim.is_equal_approx(held), "its line stands still, %.2f s left" % body.caster.wind_left(0))
+	check(held != Vector2.ZERO, "it came to its lock")
+	check_equal(told, [body.id] as Array[int], "told once")

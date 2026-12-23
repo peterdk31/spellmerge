@@ -2265,7 +2265,8 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 
 ## The props of `caller`'s room an add of `entry` may wake (`EnemyAdds.prop_roles`), the nearest to the
 ## caller first (of two as near, the one stood first): not one that is going, that still spawns in, that
-## somebody possesses, or that is in a state with nothing left of it (`PropState.gone`).
+## somebody possesses, that is in a state with nothing left of it (`PropState.gone`), or, where the entry
+## wakes whole ones only (`EnemyAdds.whole_only`), that has left its first state.
 func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 	var found: Array[Node2D] = []
 	var from: Vector2 = Actor.place_of(caller)
@@ -2274,6 +2275,8 @@ func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
 			var actor := body as Actor
 			var in_state: PropState = actor.state_triggers.current() if actor.state_triggers != null else null
 			if actor.is_dying() or actor.is_leaving() or actor.is_spawning() or actor.possessed_by != null or (in_state != null and in_state.gone):
+				continue
+			if entry.whole_only and actor.state_triggers != null and not actor.state_triggers.in_first_state():
 				continue
 			if _room_at(Actor.place_of(actor)) != _room_at(from):
 				continue

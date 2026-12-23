@@ -190,11 +190,11 @@ func test_it_is_a_stray_drawn_wider_than_the_others() -> void:
 	if sprite == null or sprite.texture == null:
 		return
 	check_equal(ArtDetail.size_of(sprite.texture), Vector2(32, 32), "one 32-unit body, as every stray")
-	# Fat: at the height of its middle its body is far wider than the Bone Husk's shaft there.
+	# Fat: at the height of its middle its body is far wider than the Bone Husk's spine.
 	var mine: int = _width_at_middle(sprite.texture)
 	var husk_body: Node = own(HUSK.scene.instantiate()) as Node
-	var husk: int = _width_at_middle((husk_body.get_node(^"Sprite") as Sprite2D).texture)
-	check(mine >= 2 * husk, "its middle is at least twice as wide as the Bone Husk's (%d against %d art pixels)" % [mine, husk])
+	var husk: int = _width_at_middle((husk_body.get_node(^"Sprite/Spine") as Sprite2D).texture)
+	check(2 * mine >= 3 * husk, "its middle is at least half as wide again as the Bone Husk's spine (%d against %d art pixels)" % [mine, husk])
 	var hurt := body.get_node_or_null(^"Hurtbox") as Hurtbox
 	var husk_hurt := husk_body.get_node_or_null(^"Hurtbox") as Hurtbox
 	check(hurt != null and husk_hurt != null and hurt.radius > husk_hurt.radius, "and its hurt shape is wider than the Bone Husk's (%.0f against %.0f)" % [hurt.radius if hurt != null else 0.0, husk_hurt.radius if husk_hurt != null else 0.0])

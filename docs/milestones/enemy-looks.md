@@ -35,7 +35,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 ## The shared pieces
 
-- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`. A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
+- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `rickety` (loose bones: slow to settle), `scuttling` (low and quick). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
 - **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`).
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
@@ -52,6 +52,7 @@ How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 1. Describe its parts in `tools/enemy_parts/<id>.py`, in world units on its 32×32 cell, each with the point it turns about. The file is found by itself. Take its old function out of `tools/enemy_art.py`.
 2. `python3 tools/enemy_art.py <id>` writes `content/enemies/<id>/<part>@2x.png`, each cut to what it draws, and `places.json`, the place of each.
 3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in.
+   A part with `carries_face` takes the face with it. A steady stream of motes is a `MoteSource` on a node under the `Sprite`, with `mote_follow` (the Bone Husk's crumbs): keep it to one or two a second.
 4. List each picture in `assets.json`; delete the old picture.
 5. Look at it: `tests/screenshots/shot_enemy_looks.gd -- --enemies=<id>`.
 
@@ -67,6 +68,9 @@ Rules:
 
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
+- **Bone Husk** (`rickety`): a great skull loose on a thin spine. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib at its shoulder is its katana: lowered wide of its pale skull as it winds up, whipped up through with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
+- **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. Its three knuckles turn each on its own, and wisps of void rise off it.
+- **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, quills thrown back and its bone splint out, and springs. Five parts, for it comes in crowds.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
 
@@ -77,11 +81,7 @@ Set 1, the wooden strays:
 - **Spitter** (`spitter`): its head swells and its cheeks fill as it winds up; its beak opens and it spits itself back.
 - **Tomb Cudgel** (`tomb_cudgel`): its slab head is a weight. It drags as it leans, lifts slowly off its collar and slams down with the cast; stone chips fly.
 
-Set 2, the bones:
-
-- **Bone Husk** (`bone_husk`): a skull loose on its stick. It lolls and rattles, its jaw drops as it winds up; it falls off first as it dies.
-- **Bone Scepter** (`bone_scepter`): a glow in its hollow head, void motes drawn into it as it winds up, its knuckles turning one by one.
-- **Crypt Mite** (`crypt_mite`): a bundle of splints on a strap. It scuttles, its legs patter, and it bunches up to spring.
+Set 2, the bones: done (above).
 
 Set 3, the graveyard (the Fallen Staffs and the Grave Lantern drawn by `tools/graveyard_art.py`; the props that look like the Fallen Staffs must stay their very picture):
 

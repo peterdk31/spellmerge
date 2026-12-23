@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The swarmers (the `swarmer` profile): the Crypt Mite and the Bone Husk are cheap strays, made for
-## crowds. Each is an actor with one 32 px body and the stray Face and one short melee staff, a Swing
+## crowds. Each is an actor with one small body (loose parts, `StaffPart`) and the stray Face and one short melee staff, a Swing
 ## with a telegraphed wind-up (the owner, 2026-12-14: no enemy hurts by touch, so the swing is their
 ## only attack). The mite is small, fast and dies to two plain bolts, its swing weak and quick
 ## (about 3 a hit); the husk is slow and tough, its swing slow and heavy (about 12). Touching either
@@ -47,7 +47,10 @@ func test_each_is_a_cheap_body_with_a_stray_face() -> void:
 	for data in _swarmers():
 		var body: Node = own(data.scene.instantiate()) as Node
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
-		check(sprite != null and sprite.texture != null, "%s: a body sprite" % data.id)
+		var parts: Array[BodyPart] = []
+		BodyPart.parts_of(sprite, parts)
+		check(sprite != null and (sprite.texture != null or not parts.is_empty()), "%s: a body sprite, or a body of parts" % data.id)
+		check(parts.size() <= 5, "%s: few parts, for it comes in crowds (%d)" % [data.id, parts.size()])
 		if sprite != null and sprite.texture != null:
 			check_equal(ArtDetail.size_of(sprite.texture), Vector2(FRAME, FRAME), "%s: one 32 px body (in world units; 64 art pixels at 2x)" % data.id)
 		check(body.get_node_or_null(^"Caster") != null, "%s: a caster for its swing" % data.id)

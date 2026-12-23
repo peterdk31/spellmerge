@@ -1,13 +1,40 @@
 {
 	"assets": [
 		{
-			"path": "content/enemies/bone_husk/idle@2x.svg",
+			"path": "content/enemies/bone_husk/spine@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART1's redraw at 2x detail, 2026-11-26)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, about its 1x silhouette, size and frames: The Bone Husk: a knuckled bone with a dark socket, a wooden band round its neck, a knuckle below, a gold tip. Drawn part by part, each a rod, a ball, a bevelled box or polygon (or, for the straw, its 1x outline and tuft splits filled with strands): lit from the top-left in three shades of its material, the base the most on wood, leaf, gold, stone and bone, with its material's surface where it has one (wood grain along each piece, bone pores and cracks, a leaf's vein, a flame's bright core, ice streaks, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_husk.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Husk, a great skull loose on a thin spine, with a rib honed to a blade, drawn in loose parts: its thin spine of three knuckles with a snapped rib and a gold tip. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, bone pores and cracks), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/bone_husk/skull@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_husk.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Husk, a great skull loose on a thin spine, with a rib honed to a blade, drawn in loose parts: its great cracked skull with two dark sockets. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, bone pores and cracks), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/bone_husk/jaw@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_husk.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Husk, a great skull loose on a thin spine, with a rib honed to a blade, drawn in loose parts: its lower jaw with three teeth, hung from one hinge. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, bone pores and cracks), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/bone_husk/blade@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_husk.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Husk, a great skull loose on a thin spine, with a rib honed to a blade, drawn in loose parts: its long rib, bound to its shoulder with wood and honed to a blade, lowered wide as it winds up. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, bone pores and cracks), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

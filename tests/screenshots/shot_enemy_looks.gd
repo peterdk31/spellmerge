@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## `-- --enemies=splinter,rime_crook` takes those alone (default: DONE, the ones done to the full),
 ## `--no-crowd` leaves the crowds out, `--tag=old` puts a tag on each name (old beside new).
 
-const DONE: PackedStringArray = ["splinter", "rime_crook"]
+const DONE: PackedStringArray = ["splinter", "rime_crook", "bone_husk", "bone_scepter", "crypt_mite"]
 const DAZE_LEFT: int = 60
 const COLUMNS: int = 10
 const HALF: Vector2i = Vector2i(24, 24)

@@ -393,8 +393,13 @@ func _hop(delta: float, dir: Vector2) -> void:
 
 ## The face goes with the part it rides (its lift too, through the sprite it hangs from).
 func _ride_part() -> void:
-	var anchor: Vector2 = _face.position + _face.anchor
-	var shown: Vector2 = (_in_actor(_face_part) * (_face_rest * anchor) - anchor).round()
+	var at: Vector2 = _face.position + _face.anchor
+	if _motion != null:
+		# A part on a spring turns far: the face goes by its middle, so its eyes stay in their sockets.
+		at += FACE_MIDDLE
+	var shown: Vector2 = _in_actor(_face_part) * (_face_rest * at) - at
+	if _motion == null:
+		shown = shown.round()
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 

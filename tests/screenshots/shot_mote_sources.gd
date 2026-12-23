@@ -10,7 +10,8 @@ extends "res://tests/support/screenshot.gd"
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
-const HUSK := preload("res://content/enemies/bone_husk/idle@2x.svg")
+const EnemyPicture := preload("res://tests/support/enemy_picture.gd")
+const HUSK := preload("res://content/enemies/bone_husk/bone_husk.tscn")
 const DUMMY := preload("res://content/enemies/training_dummy/idle@2x.svg")
 const FIRE := preload("res://content/spells/elements/fire/fire.tres")
 const FROST := preload("res://content/spells/elements/frost/frost.tres")
@@ -93,7 +94,7 @@ func _make(what: StringName, actor: int, at: Vector2) -> void:
 			var shot: int = shots.spawn(actor, at + Vector2(0.0, 4000.0), Vector2.RIGHT, 0.5, 4.0, 0)
 			shots.set_look(shot, 1 << (FIRE.look_layer - 1))
 			shots.set_core(shot, FIRE.tint)
-			var body: Sprite2D = _body(HUSK, at)
+			var body: Sprite2D = _body(EnemyPicture.of(HUSK), at)
 			events.emit_signal(&"enemy_died", actor, body.get_parent(), at, shot)
 			body.get_parent().queue_free()
 		&"nova":

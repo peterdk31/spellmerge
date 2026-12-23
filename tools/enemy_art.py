@@ -81,22 +81,6 @@ def storm_fork() -> list[Part]:
     return parts
 
 
-def bone_scepter() -> list[Part]:
-    """The Bone Scepter: a round skull of bone with a window of void, a row of teeth, a shaft with
-    void bands."""
-    parts: list[Part] = [
-        rod((16.5, 17.5), (16.5, 26.8), 2.0, material="Wood", surface="grain", seed=8),
-        ball((16.5, 9.2), 9.0, 7.4, lean=0.6, material="Bone", surface="pores", cracks=[[(21.6, 3.8), (22.4, 5.2)]]),
-        poly([(8.8, 12.0), (24.2, 12.0), (23.0, 15.4), (20.6, 16.8), (12.4, 16.8), (10.0, 15.4)], material="Bone", surface="pores", seam=False),
-        box(9.6, 7.6, 23.4, 13.4, corner=0.8, material="Void", colour=PALETTE["Void"][0]),
-    ]
-    for x in (12.0, 14.0, 16.0, 18.0, 20.0):
-        parts.append(box(x - 0.1, 16.4, x + 1.1, 18.0, corner=0.3, material="Bone"))
-    parts.append(box(13.4, 19.4, 19.6, 21.6, corner=0.6, material="Void", glint=True))
-    parts.append(poly([(14.4, 26.4), (18.6, 26.4), (18.2, 28.2), (16.5, 29.4), (14.8, 28.2)], material="Void", glint=True))
-    return parts
-
-
 def spitter() -> list[Part]:
     """The Spitter: a hooded leafy head with a pale face and a forked spit, its stalk wound with
     leaves."""
@@ -120,41 +104,6 @@ def spitter() -> list[Part]:
 
 
 # --- the swarmers -------------------------------------------------------------------------------
-
-
-def crypt_mite() -> list[Part]:
-    """The Crypt Mite: a round wooden beetle, its shell split down the middle, six thin legs and a
-    bone sting."""
-    legs: list[Part] = []
-    for start, end in (((11.8, 18.8), (10.4, 17.4)), ((11.0, 21.4), (8.8, 20.4)), ((11.2, 24.0), (9.0, 23.4))):
-        for a, b in ((start, end), (_mirror([start], 16.0)[0], _mirror([end], 16.0)[0])):
-            legs.append(rod(a, b, 0.3, colour=OUTLINE, seam=False))
-    shell = dict(material="Wood", surface="grain")
-    return [
-        *legs,
-        poly([(13.2, 24.4), (18.8, 24.4), (17.2, 27.6), (14.8, 27.6)], material="Wood", surface="grain", bevel=0.7),
-        ball((16.0, 21.2), 5.6, 4.8, lean=0.7, **shell),  # type: ignore[arg-type]
-        rod((16.0, 17.0), (16.0, 25.6), 0.35, colour=OUTLINE, seam=False),
-        box(14.6, 27.4, 17.4, 28.9, corner=0.5, material="Bone", glint=True),
-    ]
-
-
-def bone_husk() -> list[Part]:
-    """The Bone Husk: a knuckled bone with a dark socket, a wooden band round its neck, a knuckle
-    below, a gold tip."""
-    bone = dict(material="Bone", surface="pores")
-    return [
-        box(14.6, 27.4, 18.4, 29.0, corner=0.5, material="Spark", glint=True),
-        ball((13.8, 25.6), 2.4, 2.2, **bone),  # type: ignore[arg-type]
-        ball((19.2, 25.6), 2.4, 2.2, **bone),  # type: ignore[arg-type]
-        ball((16.5, 25.2), 3.6, 2.4, seam=False, **bone),  # type: ignore[arg-type]
-        rod((16.5, 15.0), (16.5, 24.0), 2.6, cracks=[[(15.6, 22.0), (16.4, 23.0), (16.0, 24.0)], [(16.4, 17.6), (16.0, 18.6)]], **bone),  # type: ignore[arg-type]
-        box(12.4, 18.6, 20.6, 20.6, corner=0.5, material="Wood", surface="board"),
-        ball((12.6, 6.6), 3.6, 2.6, **bone),  # type: ignore[arg-type]
-        ball((20.4, 6.6), 3.6, 2.6, **bone),  # type: ignore[arg-type]
-        poly([(8.6, 7.0), (24.4, 7.0), (24.4, 13.0), (22.0, 15.6), (11.0, 15.6), (8.6, 13.0)], seam=False, **bone),  # type: ignore[arg-type]
-        box(10.6, 8.6, 22.4, 13.6, corner=1.0, material="Bone", colour=OUTLINE, seam=False),
-    ]
 
 
 def tomb_cudgel() -> list[Part]:
@@ -739,9 +688,6 @@ def mourner_portrait() -> Canvas:
 
 
 SPRITES: dict[str, Callable[[], list[Part]]] = {
-    "bone_husk": bone_husk,
-    "bone_scepter": bone_scepter,
-    "crypt_mite": crypt_mite,
     "ember_imp": ember_imp,
     "shooting_dummy": shooting_dummy,
     "spitter": spitter,

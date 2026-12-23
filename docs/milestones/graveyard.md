@@ -106,7 +106,7 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
   - **Of the fight's moments:** `mourner_vanish` and `mourner_appear` (fading elsewhere: `EnemyBase.vanish_cue`, `appear_cue`), `mourner_thread` (a holding staff breaks and its thread snaps: `EnemyPhase.holder_falls_cue`), `mourner_fall` (the last one is gone and it drops, stunned, in both ghost forms and as the ring breaks: `daze_cue`).
   - **Of ghost form and the ring** (GY14): `mourner_ghost` and `mourner_whole` as it goes into ghost form and comes out of it (its voice climbs out of its body, and comes home; each phase's `PhaseLook.cue`), `mourner_raise` as the staffs are raised one after another (one sound for all of a call, 2 s: `EnemyAdds.called_cue`), `mourner_tie` as a thread is tied to each (two quick notes up a fifth, as `mourner_thread` falls a fifth when it snaps: `tied_cue`), `mourner_gather` as the ring slides in, the first of eight and each of four after it (old wood dragged through earth, its knocks quicker and quicker), and `mourner_ring`, held low while it turns (`circle_sound`), silent while it is broken.
   - **The ring's three warnings,** kinds of event of their own again: `mourner_procession` (an old staff set down once: soft and short, as it comes every 0.55 s), `mourner_petals` (something thin unfurling, five small notes curling up), `mourner_look` (a click as the bolts stop, and its voice asks, two quick notes up: Lament's falls; short and soft too, as it comes every 0.75 s). However many staffs give one together, a few frames apart, it sounds once (`ONCE_IN`, core/audio/audio.gd). The bolts and beams are players' cards and sound already.
-  - **Its fight's music** is `staff_graveyard`, to be handed to the fight in GY15. It starts once the intro is over (never while the boss lies asleep). Today it is one layer, so a phase (`EnemyPhase.intensity`) has nothing to raise: it needs layers that follow the phases (the Vigil held back, ghost form nearly only the voice and piano, the Waking all of it, Last Rites the choir on top), stacked, so a change of phase never restarts it. Not built before GY10.
+  - **Its fight's music** is `staff_graveyard`, playing since GY10. It starts once the intro is over (never while the boss lies asleep). Today it is one layer, so a phase (`EnemyPhase.intensity`) has nothing to raise: it needs layers that follow the phases (the Vigil held back, ghost form nearly only the voice and piano, the Waking all of it, Last Rites the choir on top), stacked, so a change of phase never restarts it. Not made yet.
 - **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
 
 ## Part 2: the boss
@@ -352,14 +352,9 @@ The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step wi
 
 ## The story
 
-**Where it meets canon, and what I would write.** Every dropped staff lands on the Landing, and in every run the players' staffs land there alive. The Runekeeper was dropped "long before anyone else" and stands there still. So the fall cannot be deadly as a rule. What fits: *nearly* everyone survives it, the Mourner was the first who did not, and the Runekeeper, dropped before it, simply landed better. It also makes the stakes real, as canon asks: some did not get up.
+**The canon is in [docs/STORY.md](../STORY.md)** (the Graveyard under "The place", the Last Mourner under "The foes"): its place, its grudge, the staffs that stand by it, and its burial.
 
-**Canon to add to docs/STORY.md** (step GY15), in the list of places and the list of bosses:
-
-> - **The Graveyard** (below the Vaults): where the staffs who did not survive the fall are buried. Most staffs land badly and get up again. A few don't, and are carried down from the Landing by the first of them. There are more stones than anyone likes to count, and the grass is very well kept.
-> - **The Last Mourner** (the Graveyard's boss): the first staff to die of the fall. Nobody had thought to bury anyone yet, so nobody did. That is its grudge. It stayed, as a ghost, and has buried every one since, properly, with a stone. It thinks it means well. It has a grave ready for you, and it is not used to being told you are not finished with being alive.
-
-**Its lore line** (47 characters): *Nobody buried it. It has a grave ready for you.*
+**Where it met what was there.** Every dropped staff lands on the Landing, and in every run the players' staffs land there alive. The Runekeeper was dropped "long before anyone else" and stands there still. So the fall is not deadly as a rule: *nearly* everyone survives it, the Mourner was the first who did not, and the Runekeeper, dropped before it, simply landed better. It also makes the stakes real, as canon asks: some did not get up.
 
 **Its intro,** three lines of at most 60 characters:
 
@@ -367,7 +362,7 @@ The manager holds 1,000 shots on the web and 6,000 on the desktop, and a step wi
 > "I have dug you a good one. It faces the light."
 > "Please. Lie down."
 
-And when it is beaten: its light sinks into the last open grave, the raised staffs lie down again, and somebody has put up a stone. It got what it wanted.
+And when it is beaten: decision 23's burial, and its own stone.
 
 ## The steps
 
@@ -391,7 +386,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 (done) | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** (done) | The second ghost form at 30% and Last Rites, its three patterns; attacks a circle of adds plays for the body it circles, adds of several kinds from the props they wake from, and cues for the fight's moments | GY7, GY10 to GY13, the two relics |
-| **GY15** | Sound (the entrance's, the intro's and the fight's are in; the rest: "Sound" above), canon in docs/STORY.md (its music plays since GY10) | GY14 |
+| **GY15** (done, but for its music's layers: "Sound" above) | Sound (the entrance's, the intro's, the fight's, the finale's), canon in docs/STORY.md | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 

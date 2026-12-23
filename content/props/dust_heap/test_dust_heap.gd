@@ -150,9 +150,40 @@ func test_one_heap_sets_off_the_next() -> void:
 	check_equal(_left.count(first.caster_number()) + _left.count(second.caster_number()), 2, "each once")
 
 
+## What a sweeping body does to its look (`PropLayer.stirs`, `smoulders`; drawn only): it hops as one comes down
+## near it, or anywhere while it pounds the floor, and its embers show only as far as one burns.
+func test_a_sweeping_body_stirs_it_and_its_fire_glows_in_it() -> void:
+	var heap: Actor = _heap()
+	var look := heap.get_node("PropLook") as PropLook
+	look.call("_process", Fixture.STEP)
+	var art := heap.get_node("Sprite") as Sprite2D
+	var embers := look.get_node("Layer1") as Sprite2D
+	var rest: float = art.position.y
+	check(embers.self_modulate.a == 0.0, "no broom: no embers")
+	var broom := own(BodySweep.new()) as BodySweep
+	root.add_child(broom)
+	broom.global_position = Vector2(900.0, 200.0)
+	broom.came_down()
+	broom.since = BodySweep.HOP * 0.5
+	look.call("_process", Fixture.STEP)
+	check(is_equal_approx(art.position.y, rest), "one that comes down far off does not stir it")
+	broom.pounding = true
+	look.call("_process", Fixture.STEP)
+	check(art.position.y < rest - 2.0, "pounding, it does (%.1f)" % (art.position.y - rest))
+	broom.pounding = false
+	broom.global_position = Vector2(230.0, 200.0)
+	look.call("_process", Fixture.STEP)
+	check(art.position.y < rest - 2.0, "and so does one near it")
+	broom.since = BodySweep.HOP
+	broom.heat = 1.0
+	look.call("_process", Fixture.STEP)
+	check(is_equal_approx(art.position.y, rest) and embers.self_modulate.a > 0.3, "it lies still again, its embers lit (%.2f)" % embers.self_modulate.a)
+
+
 ## Its sounds (boss plan OB15): each state it breaks into plays its cue, naming its sound.
 func test_its_sounds() -> void:
 	var registry: Node = root.get_node("Registry")
 	var scattered: CueBase = registry.get_resource(&"cues", HEAP.look_of(&"scattered").cue) as CueBase
 	check(scattered != null and scattered.sound == &"dust_scatter", "its scattered state sounds dust_scatter as it is entered (boss plan OB15)")
-	check_equal(HEAP.look_of(&"burnt").cue, &"", "its burnt state plays no cue of its own: its blast's fireball booms (the owner, 2026-11-18: one explosion sound, the blast's)")
+	var burnt: CueBase = registry.get_resource(&"cues", HEAP.look_of(&"burnt").cue) as CueBase
+	check(burnt != null and burnt.sound == &"", "its burnt state's cue is only seen: its blast's fireball booms (the owner, 2026-11-18: one explosion sound, the blast's)")

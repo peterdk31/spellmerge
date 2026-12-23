@@ -51,6 +51,11 @@ extends RefCounted
 ##   drawn it behind its loading screen and said so (the command `world_shown_requested`); 0: it
 ##   starts at once. A rule, because it changes when the game stops: a replay plays its run's. Off
 ##   for automation (nobody's screen to wait for), as `boss_intros`.
+## - `run` (chamber runs CH1c, docs/milestones/chamber-runs.md, "The run's kind in replays and online"):
+##   which run is played, the run definition's place among the registry's runs sorted by id, counted
+##   from 1 (`RunKinds`, gameplay/flow); 0, the default: none said, so the game plays its own. Never a
+##   setting of this machine (`machine()` keeps it 0): the game says the kind chosen
+##   (`Frames.set_run_source`, Flow's), and a replay's header carries it for the run it starts with.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
 ## records or plays (its header), otherwise a copy of this machine's. Online (later), the host's
@@ -69,6 +74,8 @@ const BAG_RULE: String = "bag_"
 ## The relic slots a body has by default, and the most a run may give (`relic_slots`).
 const RELIC_SLOTS: int = 2
 const MOST_RELIC_SLOTS: int = 10
+## The most runs a header may count to (`run`; what the registry holds is the game's to check).
+const MAX_RUN: int = 0xffff
 ## The ticks a second a run may play at (`sim_rate`): the default first.
 const SIM_RATES: PackedInt32Array = [60, 30]
 ## Every rule, in a replay header's order: its member, its name in a decoder's message, and the
@@ -90,9 +97,10 @@ const FIELDS: Array = [
 	[&"hit_stop", "hit stop", 0, 1],
 	[&"sim_rate", "sim rate", 30, 60],
 	[&"screen_waits", "screen waits", 0, 1],
+	[&"run", "run", 0, MAX_RUN],
 ]
 ## The header's bytes: a 32-bit number for each of FIELDS.
-const BYTES: int = 56
+const BYTES: int = 60
 
 var shot_cap: int = ManagerScript.DEFAULT_CAP_DESKTOP
 var hit_work: int = ManagerScript.WORK_PER_STEP
@@ -108,6 +116,7 @@ var relic_slots: int = RELIC_SLOTS
 var hit_stop: int = 1
 var sim_rate: int = SIM_RATES[0]
 var screen_waits: int = 1
+var run: int = 0
 
 ## Not state: this machine's rules.
 const DERIVED: Array[StringName] = [&"_machine"]

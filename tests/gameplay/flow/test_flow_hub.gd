@@ -217,7 +217,9 @@ func test_the_rune_circle_follows_the_stone() -> void:
 	var circle: Actor = null
 	for node: Node in flow.room_props():
 		var prop := node as Actor
-		ids.append(prop.prop.id)
+		# The run switch stands only while there are runs to choose from (test_run_switch.gd).
+		if prop.prop.role != RunSwitch.ROLE:
+			ids.append(prop.prop.id)
 		if prop.prop.role == HubRules.ROLE_RUN_START:
 			circle = prop
 	check_equal(ids, [&"rune_circle", &"runekeeper", &"fire_pit", &"hub_altar", &"armory_stand", &"armory_stand", &"armory_stand", &"armory_stand"] as Array[StringName], "the circle, the Runekeeper, the fire pit, the altar and the Armory's four stands stand")

@@ -1,52 +1,49 @@
 extends RefCounted
-## Hand-made chamber maps for the tests (docs/milestones/chamber-runs.md, CH1d): crypt rooms joined by
-## doors alone, far enough apart that only the party's room and the next are laid.
+## Chamber runs for the tests (docs/milestones/chamber-runs.md): the spike's hand-made map of three
+## crypt rooms joined only by doors (`three`), the run's own map of a seed (`made`), and the way a party
+## is moved before the doors' vote does it (`arrival`).
 
-const BiomeMaps := preload("res://tests/support/biome_maps.gd")
-## How far apart the rooms' corners stand (a multiple of the placement grid).
-const APART: float = 3200.0
-## `forked`'s rooms.
-const START: int = 0
-const FIGHT: int = 1
-const SHOP: int = 2
-const BOSS: int = 3
-## `forked`'s doors: the start room's two, then the fight's and the shop's to the boss's room.
-const TO_FIGHT: int = 0
-const TO_SHOP: int = 1
-const FIGHT_ON: int = 2
-const SHOP_ON: int = 3
+const RUN: StringName = &"chambers"
 
 
-## A chamber map of rooms of `templates` and `kinds`, each arrived at by its socket 0, and doors `ways` (from
-## room, to room): a room's doors take its sockets from 1 on (the first room's from 0).
-static func made(templates: Array[StringName], kinds: Array[StringName], ways: Array[Vector2i]) -> ChamberMap:
+## The chamber run's definition in `registry`.
+static func definition(registry: Object) -> RunDefinition:
+	return registry.call(&"get_resource", &"runs", RUN) as RunDefinition
+
+
+## The chamber run's map of `seed_value` for `players` players.
+static func made(registry: Object, seed_value: int, players: int = 1) -> ChamberMap:
+	var run: RunDefinition = definition(registry)
+	return ChamberGenerator.generate(run, registry.call(&"run_content"), registry.call(&"run_shapes", run), Sim.seeded(seed_value), players)
+
+
+## Three crypt rooms, the start room with a door to each of two arenas (rooms 1 and 2), both leading
+## nowhere: two rows of one level, spaced as the generator spaces them.
+static func three(registry: Object) -> ChamberMap:
 	var map := ChamberMap.new()
 	map.biome = &"crypt"
 	map.biome_ids = [&"crypt"] as Array[StringName]
-	for room in templates.size():
-		map.add_chamber(templates[room], Vector2(APART * float(room), 0.0), 0, kinds[room], ChamberMap.NONE if room == 0 else 0)
-	for way: Vector2i in ways:
-		map.add_door(way.x, map.doors_from(way.x).size() + (0 if way.x == 0 else 1), way.y)
+	var step: float = 1024.0 + ChamberGenerator.ROOM_GAP
+	map.add_chamber(&"crypt_start", Vector2.ZERO, 0, &"start", ChamberMap.NONE)
+	map.add_chamber(&"arena_01", Vector2(step, 0.0), 0, &"chamber_cards", _west(registry, &"arena_01"))
+	map.add_chamber(&"arena_06", Vector2(0.0, step), 0, &"chamber_cards", _west(registry, &"arena_06"))
+	map.add_door(0, _socket(registry, &"crypt_start", RoomSocket.Facing.NORTH), 1)
+	map.add_door(0, _socket(registry, &"crypt_start", RoomSocket.Facing.EAST), 2)
 	map.work_out_depths()
 	return map
 
 
-## The start room with two doors, to a fight and to a shop, both leading on to the boss's room, the end.
-static func forked() -> ChamberMap:
-	return made(
-		[&"crypt_start", &"arena_05", &"crypt_shop", &"boss_broom"] as Array[StringName],
-		[&"start", &"fight", &"shop", &"boss"] as Array[StringName],
-		[Vector2i(START, FIGHT), Vector2i(START, SHOP), Vector2i(FIGHT, BOSS), Vector2i(SHOP, BOSS)] as Array[Vector2i])
+## Where a party arrives in room `room` of the world `biome`: in from its entrance's doorway.
+static func arrival(biome: BiomeWorld, registry: Object, room: int) -> Vector2:
+	var map := biome.map as ChamberMap
+	var shape: PieceShape = map.room_shape(room, registry.call(&"run_shapes", definition(registry)))
+	var entrance: int = map.entrance_of(room)
+	return map.room_places[room] + shape.mouth_rect(entrance).get_center() - shape.way_of(entrance) * 64.0
 
 
-## A fight a room for `map`: `foes` in each room whose kind is a fight or the boss's.
-static func fights(map: ChamberMap, foes: Array[StringName]) -> Array[RoomFight]:
-	var out: Array[RoomFight] = []
-	for kind: StringName in map.room_kinds:
-		out.append(RoomFight.of(foes) if kind == &"fight" or kind == &"boss" else RoomFight.new())
-	return out
+static func _west(registry: Object, template: StringName) -> int:
+	return _socket(registry, template, RoomSocket.Facing.WEST)
 
 
-## What is wrong with `map` (its rooms' shapes read from `registry`).
-static func problems(registry: Object, map: ChamberMap) -> PackedStringArray:
-	return map.problems(BiomeMaps.shapes(registry, map))
+static func _socket(registry: Object, template: StringName, facing: int) -> int:
+	return PieceShape.of_room(registry.call(&"get_resource", &"rooms", template) as RoomBase).socket_facing.find(facing)

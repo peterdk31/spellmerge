@@ -1,10 +1,10 @@
 extends "res://tests/support/suite.gd"
 ## A chamber run's doors, the vote at them and the move to the next room (docs/milestones/chamber-runs.md,
 ## CH1d; gameplay/flow/chamber_doors.gd), on the real autoloads with a hand-made map
-## (tests/support/chamber_maps.gd: a start room, a fight or a shop, the boss's room).
+## (tests/support/hand_made_chambers.gd: a start room, a fight or a shop, the boss's room).
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
-const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60

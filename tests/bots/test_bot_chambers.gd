@@ -1,14 +1,14 @@
 extends "res://tests/support/suite.gd"
 ## A party of bots plays a chamber run through (docs/milestones/chamber-runs.md, CH1d; bench/bots/bot.gd,
 ## "Travel"): it votes at the doors, moves on, fights, and goes home by the portal of the last room. On the
-## real autoloads with a hand-made map (tests/support/chamber_maps.gd).
+## real autoloads with a hand-made map (tests/support/hand_made_chambers.gd).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
-const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const DT: float = 1.0 / 60.0
 ## The most ticks the party may take to the end: seventy seconds of play.
 const MOST: int = 4200

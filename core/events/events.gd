@@ -706,7 +706,8 @@ signal run_begun(run_id: StringName, players: int)
 ## Array for one that is no elite; it fights with exactly those staffs and drops them as they were.
 ## `loot_scale` (open-world OW2, decision 10): how much richer its drops are, a plain number, 1 for
 ## most rooms, the biome's `MapRules.off_way_loot` for a fight off the way to the boss (its card
-## budget times it, its cards' tiers a step richer above 1).
+## budget times it, its cards' tiers a step richer above 1), 0 for a room whose foes drop no cards (a
+## chamber run's, docs/milestones/chamber-runs.md).
 ## Sent for every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`) and rewards
 ## (the drops' budget).
 signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, loot_scale: float)

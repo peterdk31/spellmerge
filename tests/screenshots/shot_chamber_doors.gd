@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## its two lit doors (chamber_doors_lit); a vote under way, three of four at the doors, the leading one's
 ## count half run (chamber_doors_vote); the same doors shut in the fight (chamber_doors_shut).
 
-const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const DOOR_A: int = 1
 const DOOR_B: int = 2
 

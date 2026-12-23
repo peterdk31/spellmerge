@@ -1,0 +1,167 @@
+{
+	"about": "The graveyard's challenge room: a plot between two old iron fences, each running from lip to lip across its north and its south with one gap before the doorway there, old graves lining its sides. Its sides are the drop, so with its one bridge it has one way in. The fences stop feet and no shot; inside, four graves for cover and open ground between them for a fight of elites. The lip is held straight where the fences meet it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_challenge_ground.tscn and its art from this.",
+	"size": [
+		640,
+		448
+	],
+	"seed": 83,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 84,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				600,
+				192,
+				640,
+				256
+			],
+			[
+				288,
+				0,
+				352,
+				40
+			],
+			[
+				288,
+				408,
+				352,
+				448
+			],
+			[
+				0,
+				52,
+				40,
+				92
+			],
+			[
+				600,
+				52,
+				640,
+				92
+			],
+			[
+				0,
+				356,
+				40,
+				396
+			],
+			[
+				600,
+				356,
+				640,
+				396
+			]
+		],
+		"bays": [],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor",
+				"Zones"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				320,
+				224
+			],
+			"radii": [
+				150,
+				96
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				320,
+				224
+			],
+			"radii": [
+				40,
+				170
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 5
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				320,
+				224
+			],
+			"radii": [
+				270,
+				26
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 6
+		}
+	]
+}

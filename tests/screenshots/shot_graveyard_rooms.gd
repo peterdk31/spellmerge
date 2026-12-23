@@ -4,7 +4,9 @@ extends "res://tests/support/screenshot.gd"
 ## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it, and
 ##   the chests of a room that holds some (its kind's, a treasure or a secret room's) lying in it;
 ## - `<id>_fight`: the room as four players see it a few seconds into its fight, casting at the nearest
-##   foe (the boss's hall: its boss; a room no fight stands in has none).
+##   foe (the boss's hall: its boss; a room no fight stands in has none);
+## - `<id>_open`: a special room (a shop, a Spellmerger, a fountain) as four players walk into it, what
+##   it holds standing in it, as it does in its rest picture.
 ##
 ## `-- --room=<id>` takes one room only (`--room=<id>,<id>` a few); `--ambient=<share>` shows them in another light
 ## (bodies lifted out of it as much more) and names the
@@ -12,12 +14,12 @@ extends "res://tests/support/screenshot.gd"
 ## runs of a room show the same moment.
 
 const BIOME: StringName = &"graveyard"
-const KINDS: StringName = &"room_kinds"
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
 const FIGHT_FRAMES: int = 240
 const BUDGET: int = 18
 const FIGHT_SEED: int = 5
+const ELITE_CARDS: Array[StringName] = [&"faster", &"bigger", &"pierce", &"homing"]
 
 ## What `--ambient` named (-1: the rooms' own light), and the end of the pictures' names for it.
 var _ambient: float = -1.0
@@ -51,24 +53,30 @@ func take() -> void:
 			continue
 		if not only.is_empty() and not only.has(String(room.id)):
 			continue
-		await _rest(room)
-		if room.hosts(&"fight") or room.hosts(&"boss"):
-			await _fight(room)
+		var kind: RoomKind = _kind_of(room)
+		var special: bool = RoomKind.SPECIAL_FILLS.has(kind.fill)
+		await _rest(room, kind.fill if special else RoomKind.FILL_NONE)
+		if special:
+			save(await grab(), "%s_open%s" % [room.id, _named])
+		elif kind.holds_fight():
+			await _fight(room, kind.fill)
 
 
-## The whole room, its foes taken out and the wizards hidden.
-func _rest(room: RoomBase) -> void:
-	if not await _start(room, RoomKind.FILL_NONE):
+## The first kind `room` hosts.
+func _kind_of(room: RoomBase) -> RoomKind:
+	return root.get_node("Registry").call("get_resource", &"room_kinds", room.kinds[0]) as RoomKind
+
+
+## The whole room, filled by `fill` (none: its foes taken out) and the wizards hidden; as it was after.
+func _rest(room: RoomBase, fill: StringName) -> void:
+	if not await _start(room, fill):
 		return
 	var camera: Camera2D = root.get_viewport().get_camera_2d()
 	var feel: Node = root.get_node("Feel")
 	var size: Vector2 = room.places().size
 	var wizard := _flow.call("get_wizard", 0) as Actor
 	var middle: Vector2 = wizard.global_position - room.places().player_spawns[0] + size * 0.5
-	for seat in 4:
-		var body := _flow.call("get_wizard", seat) as Actor
-		if body != null:
-			body.visible = false
+	_wizards(false)
 	await settle(REST_FRAMES)
 	# Feel held for the picture: its party camera eases the zoom back every frame.
 	feel.set_process(false)
@@ -78,11 +86,13 @@ func _rest(room: RoomBase) -> void:
 	await settle(2)
 	save(await grab(), "%s_rest%s" % [room.id, _named])
 	_hud(true)
+	_wizards(true)
 	feel.set_process(true)
+	await settle(REST_FRAMES)
 
 
-func _fight(room: RoomBase) -> void:
-	if not await _start(room, RoomKind.FILL_BOSS if room.hosts(&"boss") else RoomKind.FILL_ENEMIES):
+func _fight(room: RoomBase, fill: StringName) -> void:
+	if not await _start(room, fill):
 		return
 	for seat in 4:
 		_input.call("send_virtual", seat, &"staff_1", 1.0)
@@ -105,11 +115,13 @@ func _start(room: RoomBase, fill: StringName) -> bool:
 		copy.body_lift = snappedf(clampf(0.93 / _ambient, 1.0, 3.0), 0.05)
 	seed(FIGHT_SEED)
 	var registry: Node = root.get_node("Registry")
-	var run: StringName = PinnedRun.pin(registry, copy, &"", fill, BUDGET)
-	if fill == RoomKind.FILL_NONE and not room.hosts(&"boss"):
-		var own_kind := registry.call("get_resource", KINDS, room.kinds[0]) as RoomKind
-		(registry.call("get_resource", KINDS, run) as RoomKind).rewards = own_kind.rewards
-	_flow.set("run_id_to_play", run)
+	var run_id: StringName = PinnedRun.pin(registry, copy, &"", fill, BUDGET)
+	# What a shop sells and an elite is given, which a pinned run names none of.
+	(registry.call("get_resource", &"room_kinds", run_id) as RoomKind).shelf = _kind_of(room).shelf
+	(registry.call("get_resource", &"runs", run_id) as RunDefinition).biomes[0].elite_cards = ELITE_CARDS
+	if fill == RoomKind.FILL_NONE and _kind_of(room).fill == RoomKind.FILL_NONE:
+		(registry.call("get_resource", &"room_kinds", run_id) as RoomKind).rewards = _kind_of(room).rewards
+	_flow.set("run_id_to_play", run_id)
 	if not _flow.call("start_run", 0):
 		fail("the run of %s did not start" % room.id)
 		return false
@@ -130,6 +142,13 @@ func _aim(seat: int) -> Vector2:
 			nearest = to.length()
 			way = to.normalized()
 	return way
+
+
+func _wizards(shown: bool) -> void:
+	for seat in 4:
+		var body := _flow.call("get_wizard", seat) as Actor
+		if body != null:
+			body.visible = shown
 
 
 func _hud(on: bool) -> void:

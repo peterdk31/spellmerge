@@ -103,7 +103,9 @@ BRISTLES_SIZE = (160, 100)
 
 def _strand_tone(number: int, layer: int, across: float, down: float, u: float) -> str:
     straw, wood = PALETTE["Spark"], PALETTE["Wood"]
-    ramp = ((straw[0], straw[1], straw[2]), (wood[1], wood[2], wood[2]), (wood[0], wood[1], wood[1]))[layer]
+    # Old straw: gold where it catches the light, brown where it is worn (bristles.gdshader's own shades).
+    worn = sr._hash(number // 4, layer, 7) % 100 > 45
+    ramp = ((wood[1], wood[2] if worn else straw[0], straw[1]), (wood[1], wood[1], wood[2]), (wood[0], wood[0], wood[1]))[layer]
     own = (sr._hash(number, layer, 5) % 1000) / 1000.0
     light = 0.5 + 0.28 * (0.5 - across) + 0.4 * (own - 0.5) - 0.2 * u - 0.3 * max(0.0, down - 0.55) * 2.2 - 0.45 * max(0.0, 0.16 - down) * 6.0
     return ramp[2] if light > 0.74 else (ramp[1] if light > 0.42 else ramp[0])
@@ -248,6 +250,99 @@ def brows() -> Canvas:
     return sheet
 
 
+# --- its portrait -------------------------------------------------------------------------------
+
+PORTRAIT = 96
+
+
+def _wide_block(top: float) -> list[Part]:
+    """Its block as the portrait shows it, from close by: 74 wide, its top at `top`."""
+    left, right = 11.0, 85.0
+    board = [(left + 2.0, top + 27.0), (left, top + 23.0), (left, top + 9.0), (left + 2.4, top + 4.4), (left + 7.0, top + 1.6), (36.0, top), (60.0, top), (right - 7.6, top + 1.8), (right - 3.6, top + 4.6), (right - 3.2, top + 7.4), (right, top + 8.6), (right, top + 23.0), (right - 2.0, top + 27.0)]
+    return [
+        poly(board, bevel=1.4, seed=13, material="Wood", surface="board", cracks=[[(76.0, top + 3.0), (74.6, top + 7.0), (77.0, top + 11.0), (75.4, top + 15.0)], [(14.0, top + 17.0), (18.6, top + 16.0), (21.4, top + 17.4)], [(47.0, top + 1.0), (48.4, top + 4.0), (47.6, top + 6.4)]]),
+        box(left - 1.0, top + 24.6, right + 1.0, top + 30.0, corner=1.8, material="Bone", surface="wrap"),
+        box(16.0, top + 25.0, 19.4, top + 31.2, corner=0.9, material="Bone"),
+        box(74.4, top + 25.0, 77.8, top + 31.6, corner=0.9, material="Bone"),
+    ]
+
+
+def _wide_handle(foot: float, up: float, lean: float) -> list[Part]:
+    """Its handle over a block whose top is `foot`: up to `up`, its top `lean` aside."""
+    high = foot - up
+
+    def at(share: float, aside: float = 0.0) -> Point:
+        return (48.0 + lean * share + aside, foot - high * share)
+
+    parts = [
+        rod(at(0.0), at(0.62, 0.6), 4.6, 4.0, seed=12, material="Wood", surface="grain", cracks=[[at(0.2, -1.6), at(0.32, -0.6), at(0.4, -1.2)]]),
+        rod(at(0.6, 0.6), at(0.84), 4.0, 3.6, seed=15, seam=False, material="Wood", surface="grain"),
+        box(40.6, foot - 4.0, 55.4, foot + 2.4, corner=1.8, material="Bone", surface="wrap"),
+    ]
+    if up > 4.0:
+        parts += [ball(at(0.42, 4.4), 2.0, 2.6, material="Wood"), ring(at(1.0), 5.4, 3.0, material="Stone", surface="speckle")]
+    return parts
+
+
+def _wide_eyes(middle: float, mood: int, only: bool = False) -> list[Part]:
+    """Its two eyes, twice as big as its body's, their middles at `middle` down; `only` the lit part of
+    each (Spark), inside what is seen of the white under its lid."""
+    parts: list[Part] = []
+    for cx, inner in ((32.0, 1.0), (64.0, -1.0)):
+        eye: list[Part] = []
+        if only:
+            lit = ball((cx, middle), 7.6, 5.6, material="Spark", glint=True)
+            under, pupil = lit.test, (cx + 2.4 * inner, middle + 2.4)
+            line = lambda x, i=inner, c=cx: middle - 1.4 + i * (x - c) * 0.16  # noqa: E731
+            lit.test = lambda x, y, t=under, q=pupil, l=line: t(x, y) if y > l(x) + 1.0 and (x - q[0]) ** 2 + (y - q[1]) ** 2 > 12.0 else None
+            parts.append(lit)
+            continue
+        eye += [ball((cx, middle), 9.4, 7.8, colour=PALETTE["Bone"][1]), ball((cx - 0.6, middle - 0.4), 8.4, 6.9, colour=PALETTE["Bone"][2], seam=False)]
+        eye.append(ball((cx + 2.4 * inner, middle + 2.4), 2.7, 2.9, colour=OUTLINE, seam=False))
+        eye.append(box(cx + 2.4 * inner - 1.8, middle + 0.6, cx + 2.4 * inner - 0.8, middle + 1.6, colour=PALETTE["Bone"][2], seam=False))
+        inside, outside = (3.4, -4.0) if mood == ANGRY else (0.0, -2.8)
+        left, right = (outside, inside) if inner > 0 else (inside, outside)
+        eye.append(poly([(cx - 11.0, middle - 10.0), (cx + 11.0, middle - 10.0), (cx + 11.0, middle + right), (cx - 11.0, middle + left)], colour=PALETTE["Bone"][0], seam=False))
+        eye.append(rod((cx - 11.0, middle + left), (cx + 11.0, middle + right), 0.5, colour=OUTLINE, seam=False))
+        parts += _within(eye, cx, middle, 9.4, 7.8)
+    return parts
+
+
+def _wide_brows(middle: float, outer: float, inner: float) -> list[Part]:
+    """Its brows over eyes at `middle`: their outer and inner ends this far down from there."""
+    shape = [(19.0, middle + outer), (45.0, middle + inner), (45.0, middle + inner + 6.4), (19.0, middle + outer + 2.6)]
+    parts = [poly(shape, bevel=1.0, material="Bone", surface="strands")]
+    for share, long in ((0.12, 2.0), (0.34, 2.8), (0.56, 2.2), (0.78, 3.2), (0.94, 2.0)):
+        x, y = 19.0 + 26.0 * share, middle + outer + (inner - outer) * share
+        parts.append(poly([(x - 2.2, y + 1.2), (x - 3.2, y - long), (x + 1.8, y + 1.2)], bevel=0.6, seam=False, material="Bone"))
+    return parts + [mirrored(part, 48.0) for part in parts]
+
+
+def _portrait(parts: list[Part], bound: float) -> Canvas:
+    """`parts` over straw bound at `bound` down, that runs out of the picture."""
+    out = Canvas(PORTRAIT * sr.DETAIL, PORTRAIT * sr.DETAIL)
+    straw(out, (48.0, bound), 50.0, 35.0, 60.0)
+    outlined(out)
+    out.blit(sr.draw(parts, PORTRAIT, PORTRAIT), 0, 0)
+    return out
+
+
+def portrait() -> Canvas:
+    """Its intro portrait (three 96x96 frames, BossIntro): hunched and sour, reared up and furious, and
+    the eyes that light in the dark."""
+    size = PORTRAIT * sr.DETAIL
+    rest, mean = 44.0, 26.0
+    frames = [
+        _portrait([*_wide_handle(rest, 26.0, -7.0), *_wide_block(rest), *_wide_eyes(rest + 13.6, SOUR), *_wide_brows(rest + 13.6, -9.6, -6.2)], rest + 28.0),
+        _portrait([*_wide_handle(mean, 7.6, 3.0), *_wide_block(mean), *_wide_eyes(mean + 14.0, ANGRY), *_wide_brows(mean + 14.0, -15.0, -4.4)], mean + 28.0),
+        sr.draw(_wide_eyes(rest + 13.6, SOUR, True), PORTRAIT, PORTRAIT, outline=False),
+    ]
+    sheet = Canvas(size * len(frames), size)
+    for at, frame in enumerate(frames):
+        sheet.blit(frame, at * size, 0)
+    return sheet
+
+
 def files() -> dict[Path, Callable[[], Canvas]]:
     return {
         BROOM / "handle@2x.png": lambda: sr.draw(handle(), *HANDLE_SIZE),
@@ -257,6 +352,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         BROOM / "bristles@2x.png": bristles,
         BROOM / "eyes@2x.png": eyes,
         BROOM / "brows@2x.png": brows,
+        BROOM / "portrait@2x.png": portrait,
     }
 
 

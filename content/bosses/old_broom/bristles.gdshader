@@ -16,6 +16,7 @@ uniform vec4 state = vec4(0.0);  // x wind-up, y going, z dazed, w hurt
 uniform float shiver = 0.0;      // px
 uniform float alight = 0.0;      // how far the fire has taken it
 uniform float floor_y = 1000000000.0; // nothing under it is drawn (the world's y)
+uniform float wide_end = 41.0;   // half how wide they are on the floor (world px)
 uniform int layer = 0;           // 0 the strands, 1 their flames
 
 uniform vec3 outline : source_color = vec3(0.078, 0.071, 0.122);
@@ -37,7 +38,6 @@ const float TOP_Y = -13.0;
 const float LONG = 30.0;
 const float FLOOR_Y = 17.0;
 const float WIDE_TOP = 23.0;
-const float WIDE_END = 41.0;
 
 varying vec4 tint;
 varying float at_y;
@@ -78,7 +78,7 @@ vec4 strand(vec2 p, int at) {
 	float x = p.x - hang.x * (0.55 * curl + 0.45 * curl * curl * v);
 	x -= sin(clock * 1.3 + v * 2.6 + back * 1.4) * (0.7 + 2.6 * state.z) * curl;
 	x -= sin(clock * 71.0 + p.y * 0.9 + back * 2.0) * shiver * curl;
-	float wide = mix(WIDE_TOP, WIDE_END - 1.5 * back, pow(v, 0.8));
+	float wide = mix(WIDE_TOP, wide_end - 1.5 * back, pow(v, 0.8));
 	wide += held * 5.0 * smoothstep(0.35, 1.0, v) * (0.6 + 0.4 * v);
 	wide -= back * 0.6;
 	float u = x / wide;
@@ -123,9 +123,10 @@ vec3 colour(vec4 at, int back, vec2 p) {
 	float seed = 11.0 + float(back) * 23.0;
 	float own = hash(vec2(at.x, seed));
 	float tuft = hash(vec2(floor(at.x / 4.0), seed + 3.0));
-	vec3 low = back == 0 ? straw_low : (back == 1 ? wood_mid : wood_low);
-	vec3 mid = back == 0 ? straw_mid : (back == 1 ? wood_high : wood_mid);
-	vec3 high = back == 0 ? straw_high : (back == 1 ? wood_high : wood_mid);
+	// Old straw: gold where it catches the light, brown where it is worn.
+	vec3 low = back == 0 ? wood_mid : (back == 1 ? wood_mid : wood_low);
+	vec3 mid = back == 0 ? (tuft > 0.45 ? wood_high : straw_low) : (back == 1 ? wood_mid : wood_low);
+	vec3 high = back == 0 ? straw_mid : (back == 1 ? wood_high : wood_mid);
 	// Lit from the top left: a strand's left side and the brush's left, its lower end darker.
 	float light = 0.5 + 0.28 * (0.5 - at.y) + 0.3 * (own - 0.5) + 0.28 * (tuft - 0.5) - 0.2 * at.w;
 	light -= 0.3 * smoothstep(0.55, 1.0, at.z) + 0.45 * smoothstep(0.16, 0.0, at.z);
@@ -192,7 +193,7 @@ void fragment() {
 		// Its flames: tongues that lick up off the burning ends and lean after the way it goes.
 		float up = FLOOR_Y - p.y;
 		float lean = p.x - bend.x * (0.62 - up * 0.012) - sin(clock * 3.0 + up * 0.2) * 1.5;
-		float u = lean / (WIDE_END - 1.0 + 5.0 * press);
+		float u = lean / (wide_end - 1.0 + 5.0 * press);
 		if (abs(u) < 1.15 && up > 0.0 && up < 40.0) {
 			float fire = taken(clamp(u, -1.0, 1.0), 0.5);
 			float tongue = noise(vec2(lean * 0.17, up * 0.075 - clock * 2.6)) * 0.65 + noise(vec2(lean * 0.4 + 9.0, up * 0.16 - clock * 4.2)) * 0.35;

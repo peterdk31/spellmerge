@@ -175,6 +175,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._woken.clear()
 	if feel._threads != null:
 		feel._threads.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	feel._beam_fades.clear()
 	_reaction_heard.clear()
 	_juiced_frame.fill(0)

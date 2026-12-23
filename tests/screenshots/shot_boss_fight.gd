@@ -12,7 +12,8 @@ extends "res://tests/support/screenshot.gd"
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
-## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display).
+## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
+## without the HUD and the banners).
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -30,6 +31,7 @@ var _limit: float = 420.0
 var _every: int = 3
 var _clip := Vector2(-1.0, -1.0)
 var _sturdy: bool = false
+var _bare: bool = false
 var _bots: Array[BotScript] = []
 var _ticks: int = 0
 var _hurt: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
@@ -98,6 +100,7 @@ func take() -> void:
 			"--limit": _limit = value.to_float()
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
+			"--bare": _bare = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
@@ -210,6 +213,10 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		if _sturdy:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
+			if _bare:
+				for layer: Node in root.find_children("*", "CanvasLayer", true, false):
+					if (layer as CanvasLayer).layer > 0:
+						(layer as CanvasLayer).visible = false
 			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
 	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"

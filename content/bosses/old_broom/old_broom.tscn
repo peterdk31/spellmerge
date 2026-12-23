@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="12_part"]
 [ext_resource type="Script" path="res://gameplay/actor/brush_body.gd" id="10_brush"]
 [ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="19_lamp"]
+[ext_resource type="Script" path="res://gameplay/actor/body_sweep.gd" id="23_sweep"]
 [ext_resource type="Shader" path="res://content/bosses/old_broom/bristles.gdshader" id="20_shader"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/bristles@2x.png" id="13_head"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/handle@2x.png" id="14_handle"]
@@ -80,6 +81,14 @@ tint = Color(1, 0.62, 0.26, 1)
 flicker = 0.25
 ground = Vector2(0, 14)
 
+[node name="Sweep" type="Node2D" parent="."]
+script = ExtResource("23_sweep")
+half_width = 36.0
+dust_cue = &"sweep_dust"
+puff_cue = &"sweep_puff"
+hot_dust_cue = &"sweep_dust_hot"
+hot_puff_cue = &"sweep_puff_hot"
+
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
@@ -114,12 +123,13 @@ fling = 0.8
 comes = &"rise"
 buried = 1.0
 
-[node name="Bristles" type="Sprite2D" parent="Sprite/Body" node_paths=PackedStringArray("lamp")]
+[node name="Bristles" type="Sprite2D" parent="Sprite/Body" node_paths=PackedStringArray("lamp", "sweep")]
 material = SubResource("ShaderMaterial_bristles")
 texture = ExtResource("13_head")
 offset = Vector2(0, -32)
 script = ExtResource("10_brush")
 lamp = NodePath("../../../Lamp")
+sweep = NodePath("../../../Sweep")
 fling = 1.6
 comes = &"rise"
 buried = 1.0

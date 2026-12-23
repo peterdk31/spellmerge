@@ -17,6 +17,7 @@ extends BodyPart
 ## | `shiver` | how far its strands shake (world px) |
 ## | `alight` | how far the fire has taken it (0 to 1: strand by strand) |
 ## | `floor_y` | the floor's line (the world's y) its strands are drawn over while the ground still holds them |
+## | `wide_end` | `half_width` |
 ## | `layer` | which of it this one draws: 0 the strands, 1 only their flames |
 ##
 ## - **Alight** from the phase whose look says so (`PhaseLook.sets_alight`), over `CATCH_SECONDS`; after a
@@ -70,11 +71,20 @@ const WIND_OUT: float = 5.0
 const CATCH_SECONDS: float = 1.7
 ## No floor's line: all of it is drawn.
 const NO_FLOOR: float = 1e9
+## Pressed past DOWN it came down on the floor (its dust puffs), and may again once it was lifted under UP.
+const DOWN: float = 0.7
+const UP: float = 0.35
 const LAYER_STRANDS: int = 0
 const LAYER_FLAMES: int = 1
 
+## Half how wide its strands lie on the floor, splayed (world px; the shader's `wide_end`): a sweep of
+## theirs strikes no wider.
+@export var half_width: float = 41.0
 ## The light it gives while it burns (null: none).
 @export var lamp: BodyLamp = null
+## The dust and strokes its strands leave on the floor (null: none): told how they burn and when they
+## come down.
+@export var sweep: BodySweep = null
 
 var _shades: Array[ShaderMaterial] = []
 var _flames: Sprite2D = null
@@ -90,6 +100,7 @@ var _shiver: float = 0.0
 var _burns: bool = false
 var _alight: float = 0.0
 var _floor: float = NO_FLOOR
+var _is_down: bool = false
 var _was_winding: bool = false
 var _was_hurt: bool = false
 var _last_at: Vector2 = Vector2.ZERO
@@ -132,9 +143,11 @@ func _set_up(time: float) -> void:
 		push_warning("%s: a body of strands with no shader is its still." % name)
 		shading = ShaderMaterial.new()
 	material = shading.duplicate()
+	(material as ShaderMaterial).set_shader_parameter(&"wide_end", half_width)
 	_shades.append(material as ShaderMaterial)
 	var over := shading.duplicate() as ShaderMaterial
 	over.set_shader_parameter(&"layer", LAYER_FLAMES)
+	over.set_shader_parameter(&"wide_end", half_width)
 	_flames = Sprite2D.new()
 	_flames.name = "Flames"
 	_flames.texture = texture
@@ -176,6 +189,12 @@ func _swing(body: BodyPose, velocity: Vector2, delta: float) -> void:
 		_press_speed += ((down - _press) * PRESS.x - _press_speed * PRESS.y) * dt
 		_press += _press_speed * dt
 		left -= dt
+	if _press > DOWN and not _is_down:
+		_is_down = true
+		if sweep != null:
+			sweep.came_down()
+	elif _press < UP:
+		_is_down = false
 	var shaking: float = SHIVER_WOUND * smoothstep(0.5, 1.0, body.progress) + SHIVER_HURT * _hurt
 	if body.pose == BodyPose.Pose.TRANSITION:
 		shaking += SHIVER_CHANGE
@@ -217,6 +236,8 @@ func _tell(body: BodyPose) -> void:
 		shade.set_shader_parameter(&"floor_y", _floor)
 	if lamp != null:
 		lamp.level = _alight
+	if sweep != null:
+		sweep.heat = _alight
 
 
 ## The strands as drawn now: the front ones' tips from their rest (px), how hard they are pressed, and

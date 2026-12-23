@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_gather/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_gather/mourner_gather.sound.json",
+			"recipe_hash": "sha256:5e76b99ce8260ae274e04c9ede59b4e86d5735023a7f6c7ebf9bae01d382215a",
+			"audio_hash": "sha256:452ffaf4faf5a24facc16bdd12e9a1b71982c8fdd5299fd96c733f12e91a6a19",
+			"loudness": -18.0,
+			"peak": -4.8
+		},
+		{
+			"path": "audio/sfx/mourner_gather/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_gather/mourner_gather.sound.json",
+			"recipe_hash": "sha256:5e76b99ce8260ae274e04c9ede59b4e86d5735023a7f6c7ebf9bae01d382215a",
+			"audio_hash": "sha256:a713d733ce4d7b687d85642d54ba444332a94e026d71c999c308bf07bf5e13fb",
+			"loudness": -18.0,
+			"peak": -4.6
+		},
+		{
+			"path": "audio/sfx/mourner_gather/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_gather/mourner_gather.sound.json",
+			"recipe_hash": "sha256:5e76b99ce8260ae274e04c9ede59b4e86d5735023a7f6c7ebf9bae01d382215a",
+			"audio_hash": "sha256:7d027b5d6fc46c7bd3a7289199c5de5a0a4946a42a40873c10f0b9232353bf26",
+			"loudness": -18.0,
+			"peak": -5.0
+		}
+	]
+}

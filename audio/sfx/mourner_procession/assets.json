@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_procession/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
+			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
+			"audio_hash": "sha256:5135b159e2210c380a9a9c9ac6dade15f43774f8c92ffddd79d1ea6cf7fa3750",
+			"loudness": -27.0,
+			"peak": -8.0
+		},
+		{
+			"path": "audio/sfx/mourner_procession/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
+			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
+			"audio_hash": "sha256:663351e166b4ccd51875a6bea3b44880644699e3ebf6b78b1cf8c415a47be409",
+			"loudness": -27.0,
+			"peak": -7.4
+		},
+		{
+			"path": "audio/sfx/mourner_procession/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_procession/mourner_procession.sound.json",
+			"recipe_hash": "sha256:411d76559252da4277d2ee874c0adba6dfb1a0c9795a66dfda9103a87bbb9eb9",
+			"audio_hash": "sha256:3e027d4de2b6cb90a4ddff2cbfca7f43801507d3e2142af14f78166d6085ee84",
+			"loudness": -27.0,
+			"peak": -7.8
+		}
+	]
+}

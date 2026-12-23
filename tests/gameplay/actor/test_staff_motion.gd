@@ -157,7 +157,6 @@ func test_its_tip_stays_where_it_stands() -> void:
 
 func _part(motion: StaffMotion) -> Array:
 	var part := own(StaffPart.new()) as StaffPart
-	part.take_rest()
 	var body := BodyPose.new()
 	body.motion = motion
 	body.aim = Vector2.RIGHT
@@ -173,6 +172,7 @@ func test_a_loose_part_swings_and_settles() -> void:
 	part.hang = 1.0
 	part.whip = 10.0
 	part.flinch = 300.0
+	part.take_rest()
 	part.show_pose(made[1] as BodyPose)
 	motion.struck(Vector2.RIGHT)
 	var most: float = 0.0
@@ -192,10 +192,12 @@ func test_a_part_opens_and_a_part_grows_with_the_wind_up() -> void:
 	var made: Array = _part(motion)
 	var jaw := made[0] as StaffPart
 	jaw.opens = 24.0
+	jaw.take_rest()
 	var ice := _part(motion)[0] as StaffPart
 	ice.grows = true
 	ice.grows_from = 0.2
 	ice.grows_to = 0.8
+	ice.take_rest()
 	var body := made[1] as BodyPose
 	ice.show_pose(body)
 	check(not ice.visible, "nothing of it at rest")

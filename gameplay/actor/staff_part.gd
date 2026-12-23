@@ -47,6 +47,13 @@ var _speed: float = 0.0
 var _time: float = -1.0
 var _casts: int = 0
 var _hits: int = 0
+## Whether anything turns it (a trunk, a coat of frost: nothing does).
+var _swings: bool = false
+
+
+func take_rest() -> void:
+	super.take_rest()
+	_swings = hang != 0.0 or whip != 0.0 or opens != 0.0 or snap != 0.0 or flinch != 0.0 or flutter != 0.0
 
 
 ## How much of it is there (0 to 1, a little past 1 as it comes): for what grows.
@@ -60,19 +67,23 @@ func grown(charge: float) -> float:
 	return 1.0 + (PAST + 1.0) * left * left * left + PAST * left * left if share > 0.0 else 0.0
 
 
-func _more(body: BodyPose) -> void:
+## Drawn by the body's motion alone: a `BodyPart`'s own moves (`lean`, `sway`...) are for a body with none.
+func show_pose(body: BodyPose) -> void:
 	var motion: StaffMotion = body.motion
 	if motion == null:
+		super.show_pose(body)
 		return
-	var delta: float = clampf(motion.time - _time, 0.0, 0.1) if _time >= 0.0 else 0.0
+	var now: float = motion.time
 	if _time < 0.0:
+		_time = now
 		_casts = motion.casts
 		_hits = motion.hits
-	_time = motion.time
+	var delta: float = minf(now - _time, 0.1)
+	_time = now
 	if grows:
 		_show_grown(grown(motion.charge))
-		if not visible:
-			return
+	if not _swings or not visible:
+		return
 	var aimed: float = signf(body.aim.x) if opens_from_aim and absf(body.aim.x) > 0.1 else 1.0
 	if motion.casts != _casts:
 		_casts = motion.casts
@@ -81,7 +92,8 @@ func _more(body: BodyPose) -> void:
 		_hits = motion.hits
 		_speed += flinch * motion.hit_way.x
 	var goal: float = -hang * motion.lean - whip * motion.lean_speed * 0.01 + opens * aimed * motion.charge
-	goal += flutter * sin((motion.time * flutter_rate - phase) * TAU)
+	if flutter != 0.0:
+		goal += flutter * sin((now * flutter_rate - phase) * TAU)
 	_speed = clampf(_speed, -MOST_SPEED, MOST_SPEED)
 	while delta > 0.0:
 		var dt: float = minf(delta, StaffMotion.LONGEST)
@@ -91,7 +103,9 @@ func _more(body: BodyPose) -> void:
 	if absf(_swing) > MOST_SWING:
 		_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
 		_speed = 0.0
-	more_turn = snappedf(_swing * motion.awake, StaffMotion.TURN_STEP)
+	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake, StaffMotion.TURN_STEP))
+	if rotation != turn:
+		rotation = turn
 
 
 func _show_grown(share: float) -> void:
@@ -101,5 +115,5 @@ func _show_grown(share: float) -> void:
 	if fades:
 		if there and self_modulate.a != share:
 			self_modulate.a = share
-	else:
-		more_scale = maxf(share, 0.01)
+	elif there:
+		scale = rest_scale * share

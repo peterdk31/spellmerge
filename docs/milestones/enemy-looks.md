@@ -43,6 +43,8 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
+**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
+
 ## Loose parts
 
 How to draw an enemy in parts (copy the Splinter or the Rime Crook):
@@ -57,7 +59,7 @@ Rules:
 
 - **Its outline tells it at a glance**, still and in motion, and it is drawn about as wide as it is hit (`tests/content/enemies/test_loose_parts.gd`).
 - **What grows as it winds up stays close to the body:** it hides no shot, lane or wizard.
-- **Parts, not frames:** the shared texture page is nearly full. Three to nine parts, all on one page with the face, so a body stays one draw call.
+- **Parts, not frames:** the shared texture page is nearly full. Three to nine parts, all on one page with the face.
 
 ## Each enemy
 

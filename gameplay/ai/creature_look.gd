@@ -151,6 +151,9 @@ var _phase_motes: Node2D = null
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
+## True when its parts are all loose ones of a body with a motion (`StaffPart`): they follow that alone,
+## so no pose is read for them.
+var _loose: bool = false
 var _detail_of: Texture2D = null
 var _detail: float = 1.0
 ## Its motion (null: no `manner`), how brightly its wind-up shows (eased), and whether it was coming in
@@ -196,6 +199,7 @@ func setup(owner_actor: Actor) -> void:
 	_put_on_page()
 	if manner != null and sprite != null:
 		_set_motion()
+	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart)
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
@@ -282,7 +286,11 @@ func step(delta: float) -> void:
 		_update_sprite(progress)
 	# The staff animation's aim, read once for the step (each read walks its table).
 	var dir: Vector2 = pose_dir()
-	if _layered:
+	if _loose:
+		_body.aim = seen.aim
+		for part in _parts:
+			part.show_pose(_body)
+	elif _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress

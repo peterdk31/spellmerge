@@ -9,8 +9,8 @@ extends RefCounted
 ## Everything is a spring's or an eased value, so no state jumps to another. Drawn only, on the looks'
 ## clock; nothing here allocates.
 
-## The longest step the springs take at once (s).
-const LONGEST: float = 1.0 / 60.0
+## The longest step the springs take at once (s): a little over a frame at 60 a second.
+const LONGEST: float = 1.0 / 50.0
 ## The most it bends (degrees), and the least and the most of its height it is drawn at.
 const MOST_BEND: float = 20.0
 ## However many hits land, it leans no further than this (degrees) nor slides further (px), and no faster

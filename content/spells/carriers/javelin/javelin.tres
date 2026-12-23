@@ -14,6 +14,7 @@ id = &"javelin"
 display_name = "Javelin"
 description = "No mana: lunge through a line; hurl the last one back."
 complexity = 2
+themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 4

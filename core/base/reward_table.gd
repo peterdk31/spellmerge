@@ -32,6 +32,27 @@ func total_weight() -> float:
 	return total
 
 
+## True when an offer's first choice is rolled among its lines marked so (`RewardEntry.opens`).
+func has_openers() -> bool:
+	return entries.any(func(entry: RewardEntry) -> bool: return entry != null and entry.opens and entry.weight > 0.0)
+
+
+## How many different things it can offer with `cards` the cards there are: each card any line gives
+## once, whatever its count or level, and each other line's item and count once.
+func different_offers(cards: RewardCards) -> int:
+	var things: Dictionary[String, bool] = {}
+	for entry: RewardEntry in entries:
+		if entry == null or entry.weight <= 0.0:
+			continue
+		if entry.kind != ItemKinds.CARD:
+			things["%s %s %d" % [entry.kind, entry.id, entry.count]] = true
+			continue
+		for at in cards.size():
+			if cards.line_gives(entry, at):
+				things["%s %s" % [entry.kind, cards.ids[at]]] = true
+	return things.size()
+
+
 ## What is wrong with it, one line each: no id, no line, an empty line, each line's own.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()

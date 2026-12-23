@@ -54,6 +54,14 @@ func offers(kind: StringName, id: StringName, count: int) -> bool:
 	return false
 
 
+## True when a choice is the item `id` of `kind`, however many of it.
+func holds(kind: StringName, id: StringName) -> bool:
+	for choice in kinds.size():
+		if kinds[choice] == kind and ids[choice] == id:
+			return true
+	return false
+
+
 ## Its rarity tier: the best of its choices' (`LootTier`), so a chest holding a fabled thing looks
 ## and bursts open as one (docs/milestones/run-loop.md, "Rarity tiers"). Worked out from its choices,
 ## never kept.

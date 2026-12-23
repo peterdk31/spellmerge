@@ -47,3 +47,13 @@ func pick(allowed: PackedInt32Array, tier_roll: float, card_roll: float) -> int:
 	if lean.size() != tiers.size():
 		return among[mini(floori(card_roll * float(among.size())), among.size() - 1)]
 	return LootLean.pick(lean, among, card_roll)
+
+
+## The card (its index) picked among `allowed` by the build lean alone, no tier (a narrowed line's,
+## `RewardEntry.is_narrowed`); evenly without a lean; none: -1.
+func pick_by_lean(allowed: PackedInt32Array, card_roll: float) -> int:
+	if allowed.is_empty():
+		return -1
+	if lean.is_empty():
+		return allowed[mini(floori(card_roll * float(allowed.size())), allowed.size() - 1)]
+	return LootLean.pick(lean, allowed, card_roll)

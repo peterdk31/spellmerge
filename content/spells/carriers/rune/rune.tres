@@ -27,6 +27,7 @@ id = &"rune"
 display_name = "Rune"
 description = "Waits where you put it, arms in a second, then goes off."
 complexity = 2
+themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 8

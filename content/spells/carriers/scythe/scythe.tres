@@ -15,6 +15,7 @@ id = &"scythe"
 display_name = "Scythe"
 description = "No mana: grow a blade and spin, striking all round you."
 complexity = 2
+themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 3

@@ -14,6 +14,7 @@ id = &"whip"
 display_name = "Whip"
 description = "No mana: crack a long lash; drag what it hits to you."
 complexity = 2
+themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 3

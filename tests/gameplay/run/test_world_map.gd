@@ -23,7 +23,7 @@ const HIDDEN_SEEDS: int = 20
 const HIDDEN_WORLDS: int = 6
 ## The seeds the share of neighbouring pairs with a hidden join is held over, for worlds of two and of
 ## three biomes, and the least it may be (the owner, 2026-12-09: "There should be multiple ways into a
-## biome"; the aim is 80%, about 85% when last measured over 100 seeds of the run itself).
+## biome"; the aim is 80%, about 84% when last measured over 100 seeds of the run itself).
 const SHARE_SEEDS: Dictionary = {2: 24, 3: 12}
 const HIDDEN_SHARE: float = 0.75
 ## A world made in at most this many tries has its first biome as made alone: only once the tenth try

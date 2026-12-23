@@ -260,13 +260,17 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 
 
 ## Biome `index`'s start room alone, as its first try rolls it (`made_biome`, its `remade` keys): the
-## room a later biome is grown from (`grown_toward`).
+## room a later biome is grown from (`grown_toward`). Not made (`BiomeMap.not_made`) where no template
+## can be one.
 static func start_alone(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, remade: int, tables: Dictionary) -> BiomeMap:
 	var rules: MapRules = definition.biomes[index]
 	var hosts: Array[RoomBase] = start_hosts(GrowthTables.of(tables, rules, content, shapes).look, true)
 	var start: Array = start_rolled(hosts, shapes, MapDice.new(sim, PURPOSE, dice_attempt(index, 0, remade), Step.size()), true)
 	var map := BiomeMap.new()
 	map.biome = rules.biome
+	if start.is_empty():
+		map.not_made.append("no template of kind '%s' has a socket for the way in and one to go on by." % rules.start_kind)
+		return map
 	map.add_room(start[0], Vector2.ZERO, start[1], rules.start_kind)
 	map.work_out_depths()
 	return map
@@ -972,9 +976,19 @@ class Growth:
 		var problems: PackedStringArray = BiomeGenerator.rule_problems(to_map(), rules, content, shapes, true, look)
 		return problems[0] if not problems.is_empty() else ""
 
-	## True when only a map that meets a neighbour's doorway will do (`JoinSpots.needed`) and none is met.
+	## True when only a map that meets a doorway of one neighbour will do (`JoinSpots.needed`) and none
+	## of its is met.
 	func _meets_too_few() -> bool:
-		return spots != null and spots.needed and met.is_empty()
+		return spots != null and spots.needed >= 0 and not _met_enough()
+
+	## True when a doorway is met: of the neighbour needed (`JoinSpots.needed`), or of any where none is.
+	func _met_enough() -> bool:
+		if spots.needed < 0:
+			return not met.is_empty()
+		for doorway: Vector3i in met:
+			if doorway.x == spots.needed:
+				return true
+		return false
 
 	## The map grown so far, moved so its corner is at (0, 0), its depths worked out.
 	func to_map() -> BiomeMap:
@@ -1206,7 +1220,7 @@ class Growth:
 		for room in room_templates.size():
 			if _may_lead_to(room, rule):
 				parents.append(room)
-		if met.is_empty() and not target_points.is_empty() and _opens(rule.kind) and _door_open(rule.kind):
+		if not target_points.is_empty() and not _met_enough() and _opens(rule.kind) and _door_open(rule.kind):
 			# Grown toward its neighbours and at none of their doorways yet: off the rooms nearest one,
 			# a few at a time.
 			while not parents.is_empty():

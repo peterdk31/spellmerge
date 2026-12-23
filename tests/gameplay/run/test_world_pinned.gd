@@ -72,7 +72,7 @@ const THREE_BIOMES: PackedStringArray = [
 	"674ec82f5e5726aeede0205381e4bb7f",
 	"6dd84f5fcbdc9e3f26bc0730e3f1a590",
 	"e2550e318bfa38fab33dcd2a9e42c1b4",
-	"f2a88dc38140e7ccf96902d305299cec",
+	"4b47e0a221b6907f397319440b563bf2",
 	"13bb00ce2f937207349e1fa0fef966df",
 	"81922c255538df7ab9f8440ea0fa0592",
 	"1a17ad1bc8d6cf2616ba4bf93dba3c33",

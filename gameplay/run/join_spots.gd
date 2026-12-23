@@ -16,8 +16,9 @@ var meetings: Dictionary = {}
 ## Where a socket leads to a meeting by one room more: a bridge from it reaches a socket of a template
 ## the biome may hold whose other socket stands at a meeting's spot. Keyed as `meetings` (a set).
 var leads: Dictionary = {}
-## True when only a map that keeps a meeting will do (`BiomeGenerator.Growth` gives up any other).
-var needed: bool = false
+## The neighbour only a map that keeps a meeting with will do (`BiomeGenerator.Growth` gives up any
+## other); -1: any map will.
+var needed: int = -1
 
 
 ## A meeting of a socket at `spot`, facing `facing`, with doorway `doorway` (Vector3i(biome, room,

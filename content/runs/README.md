@@ -22,6 +22,8 @@ A run is defined as data (run generation, docs/milestones/run-generation.md): a 
 
 **A chamber run** sets `chambers` in place of `biomes`, a `ChamberRules` a level (`core/base/chamber_rules.gd`): its `rules` (a `MapRules`: biome, budget, spawning, elites, scaling and a kind table), its `rows` (the first room's and the boss's among them), the doors a room (`doors_least`, `doors_most`), and its `breather_rows` (`BreatherRow`: a row, below 0 from the last, and the kinds it holds, each once). In its kind table `first_row` and `last_row` are rows of the level; the lines that speak of a way, a dead end or bridges (`off_way`, `dead_end`, `on_top`, `before_end`, `replaces`, `least`, `chance`, `not_after`) are named as problems. Depth is the row counted from the run's start, so `scale_depth` and `elite_depth` are rows of the whole run (`gameplay/run/README.md`, "The chamber map").
 
+**What stands behind the doors of `chambers`** (CH2): fights for cards in every row; early rows what a staff is built from (a staff, melee, elements, coins before the shops), later ones what deepens it (triggers and relics from the Vaults' row 4, a challenge and a Rune Hollow from row 5; the Graveyard sooner, with fewer staffs and more relics); the shop, the Spellmerger and the rest room are its breather rows. A run leaves out the kinds whose chest its save cannot fill three different ways (`RunDefinition.for_pool`).
+
 ## Allowed files
 
 `.tres`, plus `.uid` and `.license` files. Limit: 1 MB per file.

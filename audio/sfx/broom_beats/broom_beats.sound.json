@@ -1,0 +1,92 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 915
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.008,
+   "gain": -4
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.4,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "shaft",
+   "source": "knocks",
+   "pitch": 180,
+   "snaps": [
+    [
+     0.0,
+     1
+    ],
+    [
+     0.26,
+     0.8
+    ],
+    [
+     0.48,
+     0.9
+    ]
+   ],
+   "ring": 0.09,
+   "edge": -3,
+   "gain": -5
+  },
+  {
+   "name": "straw5",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1700
+    ],
+    [
+     0.3,
+     700
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.35
+   },
+   "gain": -6,
+   "start": 0.05
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 4,
+  "limit": 10
+ },
+ "gain": -5,
+ "notes": "Under the rug: the broom beats the floor three times and the dust jumps."
+}

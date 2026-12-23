@@ -1,6 +1,6 @@
 # The way home: the beach and jungle, the castle gardens, the castle
 
-**Status: the places, their order and the choices below are decided by the owner, 2026-12-23. The rest (foes, card lists, numbers, the gardens' and the castle's sketches, the story's wording) is a first draft, and what is marked *proposed* has not been put to the owner.**
+**Status: the places, their order and the choices below are decided by the owner, 2026-12-23. The rest (foes, card lists, numbers, the gardens' and the castle's sketches, the story's wording) is a first draft. How the castle is kept last ("The castle is last in every layout") is a proposal.**
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -11,6 +11,8 @@
 | **3** | **The beach and jungle.** Takes the place of "The Lower Vaults", a stand-in. Planned in full here | *the Castaway* |
 | **4** | **The castle gardens.** A sketch | *the Shears* |
 | **5** | **The wizard's castle.** The run ends here. A sketch | the Favourite (docs/STORY.md) |
+
+This is the usual order, not a promise: some worlds branch (answer 8). The Vaults come first in all of them, and the run ends in the castle.
 
 Every foe and boss below is a living staff, as the Old Broom is: a broom, an oar or a parasol is only what the wizard used it for.
 
@@ -28,6 +30,8 @@ Answered with the question selector.
 | 4 | How does a player get from two places to five? | **All five at once.** Every run can reach the castle from the start, and nothing is left to unlock |
 | 5 | How many rooms in each place? | **Decided after the playtest** of the two kinds of run ([chamber-runs.md](chamber-runs.md)), for both kinds. "I think we need to look at other games in the genre, and decide how many rooms there is in each biome" ("How many rooms", below) |
 | 6 | Is the way home out through the foot of the cliff, and up to the castle's front door? | **Yes** |
+| 7 | Does the last gate move to the castle? | **Yes.** This changes the end of the run that came with open-world decision 14 (its part C, "The run's end") |
+| 8 | Keep only the world layouts that hold the order (`long`, `loop`)? | **No. "Keep all layouts"** |
 
 ## The beach and jungle
 
@@ -182,10 +186,46 @@ A world holds two places at first today, and a third once a run has downed every
 **What must change in the open world:**
 
 - **The unlock goes,** in BJ4 and not before, or the stand-in would be in every run. `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
-- ***Proposed:* the order holds.** Worlds are rolled in four shapes, and two of them (`branching`, `hub`) mix the order. You have now named an order, so I would keep only `long` and `loop`, and only `long` once a world holds the castle: a `loop`'s hidden way back opens after the last boss, when the run is already over.
-- ***Proposed:* the last gate moves** from the first place to the last one, once a world holds the castle. This changes part of your decision 14. It still opens when every other boss is down and still brings every standing wizard.
+- **The last gate moves** from the first place to the castle, once a world holds the castle (answer 7). Until then it stays where it is, as the portal home. It still brings every standing wizard.
+- **The castle gets a rule of its own,** next.
 
-**In a chamber run** (the linear trial) each place is one more level in the list, in the same order. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
+### The castle is last in every layout
+
+*Proposed; the owner's answers 7 and 8 ask for it.* All four layouts stay, at today's equal weights. Today a layout joins each place onto one earlier in the list, so a `branching` or a `hub` world could hang the castle straight on the Vaults, and it would open as the Old Broom falls. Three rules stop that:
+
+1. **The castle always hangs on the gardens.** Only the other four places take the layout's shape.
+2. **Its front door is shut until every other boss is down,** not only the Shears. If the gardens were done early, the party goes back to them by the map's teleport, as to any cleared room. Until then the castle is not laid at all, as a hidden way is not today. Otherwise a wearer of Void Step could walk in across the dark, and a place once reached stays open.
+3. **It has no hidden ways.** One opens when the bosses at both its ends are down, and in the castle that is the end of the run. A `loop`'s hidden way home starts from the gardens.
+
+| Layout | The ways on | The places between the Vaults and the castle |
+| --- | --- | --- |
+| `long` | Vaults, Graveyard, beach and jungle, gardens, castle | in the usual order |
+| `loop` | the same, with a hidden way from the gardens to the Vaults | in the usual order |
+| `branching` | each hangs on any place before it in the list | partly free: a place opens when the boss it hangs on falls |
+| `hub` | all three hang on the Vaults | any order, the party's choice |
+
+So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and the castle never do.
+
+**Why the gardens:** they hold the front door in the story, and the Vaults have no doorway to spare.
+
+**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word.
+
+**Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.25 for each join between it and the Vaults, and by 0.25 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
+
+| | 1st place | 2nd | 3rd | 4th | Castle |
+| --- | --- | --- | --- | --- | --- |
+| `long`, `loop` | 1.0 | 1.5 | 2.0 | 2.5 | 3.0 |
+| `hub` | 1.0 | 1.5 | 1.75 | 2.0 | 2.5 |
+| `branching` | 1.0 | 1.5 | 1.75 to 2.0 | 2.0 to 2.5 | 2.5 to 3.0 |
+
+- **The castle is always the hardest place,** and always entered with four bosses down.
+- **A `hub` world ends gentler than a `long` one,** though the party has won as many fights. I would leave it and look at it in the playtest. If it shows, count the castle as four joins deep in every layout, which makes it 3.0 everywhere.
+- **No place may be built harder because it is late in the list.** The gardens can be the second place, and the Graveyard the fourth. Every foe's and boss's own numbers are written for a scale of 1, and the scale does the rest.
+- **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.5. That is possible today too, but three places make it worth more.
+
+**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway comes sooner, with the gardens. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
+
+**In a chamber run** (the linear trial) each place is one more level in the list, in the usual order, the castle last. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 
 **The order of work:** the Old Broom's rework (another task, already next in line), the beach and jungle, the gardens, the castle. Each is worth playing without the next.
 
@@ -210,17 +250,19 @@ Decided after the playtest. Until then the open world stays at 20 to 28 rooms a 
 
 ### Out from under the ground
 
-**The castle stands on a cliff over the sea.** The hole, the shaft, the Vaults and the Graveyard are all inside that cliff. The shaft is too long and too smooth to climb. So the way home is down to the foot of the cliff, out through a cave to the beach, up through the jungle, across the gardens and in by the front door.
+**The castle stands on a cliff over the sea.** The hole, the shaft, the Vaults and the Graveyard are all inside that cliff. The shaft is too long and too smooth to climb. So the way home, as a rule, is down to the foot of the cliff, out through a cave to the beach, up through the jungle, across the gardens and in by the front door.
 
-- **It answers docs/STORY.md's open question,** why the way home first leads down: *the only way out is at the bottom.*
-- **The light tells it too:** night under the ground, day on the beach, shade in the jungle, dusk in the gardens, night in the castle.
+- **It answers docs/STORY.md's open question,** why the way home first leads down: *the only ways out are further down.*
+- **In a branching world the cliff is full of cracks,** and one from the Vaults may come out on the beach or in the gardens. So no text names the place you came from, and each place's rest room is a cave or a gate that fits any of them.
+- **The front door is shut** (proposed above) until every other boss has fallen: the castle opens when it has nobody left to send.
+- **The light tells it too,** in the usual order: night under the ground, day on the beach, shade in the jungle, dusk in the gardens, night in the castle.
 
 ### What docs/STORY.md would say
 
 Not edited here. For the PRs that build each place:
 
-- **Canon 4, "The place",** its first sentence today: "The wizard's tower, and the crypt under it". Proposed: *The wizard's castle on its cliff by the sea, and the crypt inside the cliff: a long shaft down from a hole in the floor of the wizard's room, at the top of the tallest tower, and below it rooms that are not the same from one visit to the next. Home is up, and the shaft cannot be climbed. The only way out is at the bottom.*
-- **The Lost Shore (new):** *Where the cave under the Graveyard comes out: a beach nobody visits, and a jungle that would like it back. The wizard came here on holiday once and left most of the luggage.*
+- **Canon 4, "The place",** its first sentence today: "The wizard's tower, and the crypt under it". Proposed: *The wizard's castle on its cliff by the sea, and the crypt inside the cliff: a long shaft down from a hole in the floor of the wizard's room, at the top of the tallest tower, and below it rooms that are not the same from one visit to the next. Home is up, and the shaft cannot be climbed. The ways out are further down, where the cliff is cracked, and they all come round to the front door.*
+- **The Lost Shore (new):** *Where the caves in the cliff come out: a beach nobody visits, and a jungle that would like it back. The wizard came here on holiday once and left most of the luggage.*
 - **The Castle Gardens (new):** *Clipped, raked and watered every day by staffs who still have a job, and mean to keep it. The wizard has never once walked in them.*
 - **The Castle (new):** *Where the wizard lives, and everything in use is kept. It is very clean. Nobody here has ever been dropped, and nobody mentions the hole.*
 - **Canon 6** gains the Castaway, the Shears and the Snuffer, with the lore lines above, and a second kind of foe. Today every foe is a stray, dropped by the wizard. Proposed: *Staffs in service are the ones the wizard still uses, in the gardens and the castle. They have never been dropped, are sure they never will be, and do not want you giving anyone ideas.*

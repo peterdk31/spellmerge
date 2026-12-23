@@ -77,6 +77,8 @@ var _share: float = 0.0
 var _held: bool = false
 ## How far the count's outline has gone over to the held shade (0 to 1).
 var _hold: float = 0.0
+## By seat: where its wizard is drawn (INF: none; `see`).
+var _wizards: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF])
 ## Each seat's hat ramp's shades (`see`).
 var _hats: Array[PackedColorArray] = []
 var _as_they_stand: bool = false
@@ -102,13 +104,16 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.chamber_vote_shown, _on_vote_shown)
 
 
-## Whose hat is which, from the table's view (Feel's, once a frame); read only while a door is drawn.
+## Whose hat is which and where its wizard is drawn, from the table's view (Feel's, once a frame); read
+## only while a door is drawn.
 func see(actor_table: ActorsScript) -> void:
 	if _doors.is_empty() or actor_table == null:
 		return
 	var table: ActorsView = actor_table.view
 	for seat in ActorsScript.SEATS:
 		var id: int = table.home_of_seat(seat)
+		var body := table.node_of(id) as Node2D
+		_wizards[seat] = table.place_of(body) if body != null and body.is_inside_tree() else Vector2.INF
 		if id != ActorsScript.NONE:
 			_hats[seat] = Palette.shades_of(HATS[clampi(table.ramp_of(id), 0, ActorsScript.SEATS - 1)])
 
@@ -153,11 +158,17 @@ func is_unseen(shown: Door) -> bool:
 	return unseen != null and unseen.hides(shown.area.get_center())
 
 
-## Seat `seat`'s hat's shades, and the shade a held count is drawn in.
+## Seat `seat`'s hat's shades.
 func hat_of(seat: int) -> PackedColorArray:
 	return _hats[seat]
 
 
+## Where seat `seat`'s wizard is drawn (world pixels; INF: none).
+func wizard_of(seat: int) -> Vector2:
+	return _wizards[seat]
+
+
+## The shade a held count is drawn in.
 func held_shade() -> Color:
 	return _held_shades[2]
 

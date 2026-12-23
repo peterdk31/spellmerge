@@ -143,4 +143,5 @@ func test_feel_steps_the_signs_and_plays_the_sounds() -> void:
 	var looks := _feel.call(&"chamber_doors") as DoorLooksScript
 	check_equal(looks.light_of(looks.all()[0].number), 1.0, "a door lit")
 	check_equal(int((_feel.call(&"chamber_signs") as Node).call(&"signs")), 2, "a sign a door")
+	check(looks.wizard_of(0).is_finite(), "where the wizard stands is told, for the signs to keep off")
 	check_equal(looks.sound, Callable(_feel, &"_play"), "Feel plays their sounds")

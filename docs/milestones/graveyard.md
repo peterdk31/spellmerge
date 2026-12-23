@@ -394,6 +394,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY14** (done) | The second ghost form at 30% and Last Rites, its three patterns; attacks a circle of adds plays for the body it circles, adds of several kinds from the props they wake from, and cues for the fight's moments | GY7, GY10 to GY13, the two relics |
 | **GY15** (done) | Sound (the entrance's, the intro's, the fight's, the finale's, its music, the ambience), canon in docs/STORY.md | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
+| Treasure and secret rooms (done, 2026-12-23) | `grave_tomb`, `grave_sunken`, `grave_hollow`; `grave_walled`, `grave_hut` in place of the crypt's (content/rooms/README.md, "The graveyard") | GY8 |
 | Special rooms: shop, Spellmerger, fountain, challenge (done, 2026-12-23) | `grave_shop`, `grave_spellmerger`, `grave_fountain`, `grave_challenge` in place of the crypt's | GY8 |
 | Later | The Grave Lantern, the Pallbearer (done), the other special rooms of the graveyard's own | GY8 |
 

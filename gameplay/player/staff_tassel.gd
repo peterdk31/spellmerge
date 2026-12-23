@@ -18,9 +18,8 @@ const LINK: Array[float] = [2.1, 1.6]
 const FALL: float = 330.0
 const KEPT: float = 0.9
 const STEP: float = 1.0 / 60.0
-## How many steps a frame at most, and how often a step pulls the joints back to their links.
+## How many steps a frame at most.
 const STEPS_MOST: int = 4
-const PULLS: int = 2
 ## A place this far from the last is a jump: the ends come along (px).
 const JUMP: float = 24.0
 ## They flutter this much (px/s²), each to its own beat.
@@ -103,19 +102,20 @@ func _carry(by: Vector2) -> void:
 
 
 func _swing(end: int, knot: Vector2, floor_y: float) -> void:
-	var flutter: float = sin(_time * FLUTTER_RATE + float(end) * 1.9) * FLUTTER
-	var push: Vector2 = Vector2(flutter, FALL) * STEP * STEP
+	var at: PackedVector2Array = _at[end]
+	var before: PackedVector2Array = _before[end]
+	var link: float = LINK[end]
+	var push: Vector2 = Vector2(sin(_time * FLUTTER_RATE + float(end) * 1.9) * FLUTTER, FALL) * (STEP * STEP)
+	at[0] = knot
+	var above: Vector2 = knot
+	# From the knot down, so one pass has every link its length.
 	for i in range(1, POINTS):
-		var was: Vector2 = _at[end][i]
-		_at[end][i] = was + (was - _before[end][i]) * KEPT + push * (0.6 + 0.4 * float(i) / float(POINTS - 1))
-		_before[end][i] = was
-	_at[end][0] = knot
-	for pull in PULLS:
-		for i in range(1, POINTS):
-			var above: Vector2 = _at[end][i - 1]
-			var held: Vector2 = above + (_at[end][i] - above).limit_length(LINK[end])
-			held.y = minf(held.y, floor_y)
-			_at[end][i] = held
+		var was: Vector2 = at[i]
+		var held: Vector2 = above + (was + (was - before[i]) * KEPT + push * (0.6 + 0.1 * i) - above).limit_length(link)
+		held.y = minf(held.y, floor_y)
+		before[i] = was
+		at[i] = held
+		above = held
 
 
 func _draw() -> void:

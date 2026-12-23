@@ -44,3 +44,8 @@ The face took two general switches for it, `Face.lids` (how open the eyes are) a
 
 The marks take the player's own light shade or Stone's grey, are no bigger than the staff and are over in half a second; the wrap's ends are the wrap's own Spark, never the player's colour, which stays the head's alone (docs/STYLE.md).
 
+## Cost (four players, before and after)
+
+- The looks pass (`tests/benchmark/looks_cost.gd --enemies=0`, four wizards alone): median 0.14 ms before, 0.30 ms after, so 0.04 ms a staff more, spread over the springs, the wrap's ends, the eyes and the light. It is GDScript for at most four bodies: no kernel is worth it.
+- A four-player fight (`play_frames.gd --only="4p together"`): at most 608 draw calls, 587 before. Its frame times on a machine with no GPU say nothing of this change.
+- No new texture, shader, mote or light; nothing allocates a frame.

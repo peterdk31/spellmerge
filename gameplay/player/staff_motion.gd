@@ -274,8 +274,10 @@ func _compose(way: Vector2, easy: float, phase: float) -> void:
 	var still: float = clampf((_bob - BOB) / (BOB_IDLE - BOB), 0.0, 1.0)
 	var turn: float = _tilt + sin(time * SWAY_RATE + phase) * SWAY * still
 	turn += side * maxf(WEAK.y * weak, EMPTY.y * empty)
-	turn += sin(time * WAVER_RATE + phase) * WAVER * weak * (1.0 - empty)
-	turn += sin((COUGH_TIME - cough_left) * COUGH_RATE) * COUGH * cough_left / COUGH_TIME
+	if weak > 0.0:
+		turn += sin(time * WAVER_RATE + phase) * WAVER * weak * (1.0 - empty)
+	if cough_left > 0.0:
+		turn += sin((COUGH_TIME - cough_left) * COUGH_RATE) * COUGH * cough_left / COUGH_TIME
 	tilt = clampf(turn, -TILT_MOST, TILT_MOST) * easy * up
 	tall = clampf(_tall, -TALL_MOST, TALL_MOST) * easy * up
 

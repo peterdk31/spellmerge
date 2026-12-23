@@ -91,7 +91,7 @@ New, each a folder of its own:
 | Enemy | What it does | Cards |
 | --- | --- | --- |
 | **Fallen Staff**, three folders: fire, frost, storm | A broken staff that rises and stands still. Each has a small pattern of its own. Fire: a slow bolt at you and one behind. Frost: a fan of three at you. Storm: a ring of eight. 20 health | `mirror · bigger · slow · fire · bolt`; `plus_two · bigger · slow · frost · bolt`; `nova · bigger · slow · lightning · bolt` |
-| **Grave Lantern** | A lantern on a crook. Drifts behind the others and mends them. Break it first | `homing · mend · bolt` |
+| **Grave Lantern** (done) | A lantern on a crook. Drifts behind the others and mends them. Break it first | `bigger · mend · bolt` (planned with `homing`, which bends to its caster's foes and so mended the wizards) |
 | **Pallbearer** | A slow heavy one carrying a slab before it, which blocks shots from its front | a Shield card kept up, and `heavy · hammer` |
 
 The Fallen Staff comes first, since the boss needs it. The other two are later and optional.

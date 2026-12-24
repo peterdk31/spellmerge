@@ -111,6 +111,12 @@ func test_the_movers_are_the_near_bodies_but_the_still_props() -> void:
 	near.gather(_world.table.view, _boxes(VIEW))
 	check_equal(near.count, 4, "all four are near")
 	check(NearBodiesScript.is_still(pillar) and not NearBodiesScript.is_still(walker), "a pillar is still, a walker is not")
+	pillar.seen.is_made = false
+	check(not NearBodiesScript.is_still(pillar), "one not set up yet is not told still")
+	pillar.seen.is_made = true
+	pillar.seen.has_fade = true
+	check(not NearBodiesScript.is_still(pillar), "nor one that can fade")
+	pillar.seen.has_fade = false
 	var listed: Array[int] = []
 	for n in near.mover_count:
 		listed.append(near.movers[n])

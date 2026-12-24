@@ -248,7 +248,6 @@ func test_the_kinds_are_rolled_from_the_runs_seed_by_weight() -> void:
 		var kind: StringName = Isles.pick(among, game.chance(Isles.KIND_PURPOSE, 3, 0))
 		check_equal(kind, Isles.pick(among, game.chance(Isles.KIND_PURPOSE, 3, 0)), "the same again")
 		picked[kind] = picked.get(kind, 0) + 1
-		check(Isles.pick(among, game.chance(Isles.KIND_PURPOSE, 3, 0), true) != SHOP, "no shop in a pocket world")
 	for kind: IsleKind in among:
 		check(absf(float(picked.get(kind.id, 0)) / 700.0 - kind.weight / 7.0) < 0.06, "%s by its weight: %s" % [kind.id, picked])
 

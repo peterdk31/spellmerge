@@ -79,9 +79,10 @@ func _sort_out(table: ActorsView) -> void:
 
 
 ## Whether `body` is a prop that never moves by itself or is moved: no Mover, nothing to fade it. Never
-## changes once a body is set up.
+## changes once a body is set up, and one not set up yet (`BodyView.is_made`) is no still prop: nothing is
+## known of it. Read from its view row, as a tick may be writing the body itself beside the frame.
 static func is_still(body: Actor) -> bool:
-	return body.prop != null and body.mover == null and body.fade == null
+	return body.prop != null and body.seen.is_made and not body.seen.has_mover and not body.seen.has_fade
 
 
 func _find(table: ActorsView, seen: ViewBoxesScript) -> void:

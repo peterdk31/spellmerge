@@ -146,12 +146,15 @@ static func draw(art: Dictionary, spec: Dictionary) -> Dictionary:
 static func _things_of(shape: Dictionary, w: int, h: int, mirror_x: bool, mirror_y: bool) -> Array[Array]:
 	var found: Array[Array] = []
 	for pit: Dictionary in shape["pits"]:
+		if not pit.has("shaft"):
+			# A pit drawn as an outline (`points`) needs a `centre`, a place in it, for its things alone.
+			continue
 		var cell := Vector2i(int(pit["centre"][0]) / CELL, int(pit["centre"][1]) / CELL)
 		if mirror_x:
 			cell.x = w / CELL - 1 - cell.x
 		if mirror_y:
 			cell.y = h / CELL - 1 - cell.y
-		for thing: Dictionary in pit.get("shaft", []):
+		for thing: Dictionary in pit["shaft"]:
 			found.append([cell, thing["kind"], 100 - int(thing["at"]) if mirror_x else int(thing["at"])])
 	return found
 

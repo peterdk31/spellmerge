@@ -98,6 +98,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var taken_up: bool = false
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
+## Its share of how far its body's staff bends (`BodyGesture.bends`): the pieces of a shaft, each hung from the one below,
+## bend it together.
+@export var bend_share: float = 0.0
 @export var goes_along: bool = false
 ## The frame it goes in then (below 0: the one it shows).
 @export var last_frame: int = -1
@@ -141,6 +144,8 @@ var rest_scale: Vector2 = Vector2.ONE
 var made_bare: bool = false
 ## Art pixels a world unit of the part it hangs from (its `position` and moves are in them):
 ## ArtDetail of the parent's texture, 1 under a plain node.
+## Its scene draws it lit in a dark room (`RoomBase.LIT_Z`).
+var _scene_lit: bool = false
 var _parent_detail: float = 1.0
 var _rested: bool = false
 ## Seconds its being brought takes (`bring`; 0: it is in its place), how far into it is, the look's clock
@@ -353,6 +358,10 @@ func brought_already() -> void:
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
+	if _scene_lit or z_index == RoomBase.LIT_Z:
+		# Down on the floor it lies under whoever it came down on.
+		_scene_lit = true
+		z_index = 0 if body.landed > 0.5 else RoomBase.LIT_Z
 	var loose: float = smoothstep(0.0, 1.0, body.loosened(comes))
 	var degrees: float = lean * body.drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
@@ -360,10 +369,11 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze + turned_by(body)
 	if lies != 0.0:
 		degrees += lies * (1.0 - heaved(body.came(comes)))
+	degrees += body.bent * bend_share
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if gestures:
-		degrees += body.tipped
+		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
 		at.y += body.dug - body.lifted
 		at += body.thrown
 		if body.spun != 0.0:
@@ -384,6 +394,8 @@ func show_pose(body: BodyPose) -> void:
 	var stretch: Vector2 = Vector2(1.0 + squash * body.going, 1.0 - squash * body.going)
 	if gestures and body.pressed != 0.0:
 		stretch *= Vector2(1.0 + PRESSED_WIDER * body.pressed, 1.0 - body.pressed)
+	if gestures and body.away > 0.0:
+		stretch.y *= 1.0 - body.away
 	var wall: float = body.wall_share()
 	if wall > 0.0 and wall_squash > 0.0:
 		# Squashed along the way it hit, then stretched, dying away.

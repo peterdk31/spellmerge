@@ -78,7 +78,7 @@ func test_seats_at_the_place_are_told_as_they_come_and_go() -> void:
 	check_equal(_of(0).back(), [0, &"", Vector2.ZERO], "away: at no place")
 	Actor.set_place_of(flow.get_wizard(0) as Node2D, feet + Vector2(0.0, KEEPER.place_reach - 4.0))
 	tick.run(DT)
-	var at: Vector2 = feet + Vector2(0.0, KEEPER.hurt_rect().position.y)
+	var at: Vector2 = feet + Vector2(0.0, KEEPER.body_rect().position.y)
 	check_equal(_of(0).back(), [0, &"runekeeper", at], "within its zone: at the Runekeeper, the hint over its head")
 	check_equal(_of(1).back()[1], &"", "the other seat is not")
 	var count: int = told.size()

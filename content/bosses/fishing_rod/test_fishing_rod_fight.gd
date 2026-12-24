@@ -224,7 +224,7 @@ func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_roun
 		if not boss.hooks.states.has(Hooks.State.TOWS):
 			break
 		await physics_frame
-		if i == 14:
+		if i == 10:
 			early = look.bent()
 		late = maxf(late, look.bent())
 		spun += absf(angle_difference(was, spool.rotation))

@@ -170,3 +170,29 @@ func test_it_says_where_the_floor_shows_as_water() -> void:
 	_events.cover_changed.emit(1, PackedInt32Array([cell]), PackedInt32Array([1]))
 	check(_rooms.water_at(at), "water once it is told")
 	check(not _rooms.water_at(Vector2(-5000.0, 0.0)), "none outside every room")
+
+
+## The sea draws back (`floor_drained`, then `cover_changed` for the cells that dry): the view of the
+## first room and of a later one hear it, and that water goes as the sea's.
+func test_every_view_hears_the_sea_draw_back() -> void:
+	var floor_kind: CoverKind = (_registry.get_resource(&"cover", &"floor") as CoverKind).duplicate() as CoverKind
+	floor_kind.biomes = [] as Array[StringName]
+	_rooms.first().use_kinds([floor_kind])
+	_events.room_built.emit(START, EventsScript.FIRST_ROOM, _piece(START, Vector2.ZERO))
+	_events.room_built.emit(FIGHT, 1, _piece(FIGHT, Vector2(1200.0, 0.0)))
+	var drying: int = -1
+	for at in floor_kind.states.size():
+		if floor_kind.states[at].state_id == &"drying":
+			drying = at
+	for room: int in [EventsScript.FIRST_ROOM, 1]:
+		var view: Node2D = _rooms.view_of(room)
+		var layout: CoverLayout = view.get(&"layout")
+		var cell: int = _covered(layout)
+		_events.floor_drained.emit(room, &"water", PackedVector2Array([layout.cell_rect(cell).get_center()]))
+		_events.cover_changed.emit(room, PackedInt32Array([cell]), PackedInt32Array([drying]))
+		var flats: Array = view.get(&"_flats")
+		check(flats.size() == 1 and flats[0] != null, "room %d: a flat floor" % room)
+		if flats.size() != 1 or flats[0] == null:
+			continue
+		flats[0].call(&"hand", 0.0)
+		check((flats[0].call(&"depth_of", cell) as Vector2).y < 0.0, "room %d: its water goes with the sea's" % room)

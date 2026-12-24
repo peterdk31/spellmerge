@@ -31,7 +31,9 @@ static func make(data: PropBase) -> Actor:
 ## before it is added: a component it lacks is left out.
 static func fill(body: Actor, data: PropBase) -> void:
 	body.prop = data
-	body.body_offset = data.offset
+	# Its middle for whoever aims at it is its hurt shape's; its hand stays its whole body's middle.
+	var hurt: Rect2 = data.hurt_rect()
+	body.body_offset = hurt.get_center()
 	body.hand_offset = data.offset
 	var hurt_box: Vector2 = Vector2.ZERO
 	for child in body.get_children():
@@ -44,9 +46,9 @@ static func fill(body: Actor, data: PropBase) -> void:
 		elif child is Hurtbox:
 			var hurtbox := child as Hurtbox
 			hurtbox.radius = data.radius
-			hurtbox.size = data.size
-			hurtbox.offset = data.offset
-			hurt_box = data.size if hurtbox.is_box() else Vector2.ZERO
+			hurtbox.size = hurt.size if data.is_box() else Vector2.ZERO
+			hurtbox.offset = hurt.get_center()
+			hurt_box = data.size if data.is_box() else Vector2.ZERO
 		elif child is PropStateTriggers:
 			(child as PropStateTriggers).states = data.states
 			(child as PropStateTriggers).area = data.area_rect()

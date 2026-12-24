@@ -101,6 +101,7 @@ const ARC_SHADER: Shader = preload("res://core/projectiles/shot_arc.gdshader")
 const STATUS_SHADER: Shader = preload("res://core/projectiles/shot_status.gdshader")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const PropTopsScript := preload("res://gameplay/feel/prop_tops.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -110,6 +111,7 @@ const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
+const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
@@ -628,6 +630,9 @@ var _lob_looks: LobLooksScript = null
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
 var _thunderbolt_looks: ThunderboltLooksScript = null
+## The bells (`bell_looks.gd`, the Bell card), read each frame through the spell runtime's view
+## (`SpellsView.bells`, a `BellView`).
+var _bell_looks: BellLooksScript = null
 ## The arcs between fenced shots (`fence_looks.gd`, the Electric Fence card).
 var _fence_looks: FenceLooksScript = null
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
@@ -685,6 +690,8 @@ var _leap_look: LeapLook = LeapLook.new()
 ## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
 ## (the jump, the shadows, the light's blockers, the dark's hiding) instead of every body of the world.
 var _near_bodies: NearBodiesScript = NearBodiesScript.new()
+## What the tall props near hide of all that flies (`prop_tops.gd`).
+var _prop_tops: PropTopsScript = PropTopsScript.new()
 ## The places near the views, gathered once a frame (`near_places.gd`): the mouths, their signs and
 ## the rooms out of view read a far place only on its turn.
 var _near_places: NearPlacesScript = NearPlacesScript.new()
@@ -949,6 +956,8 @@ var _flash_light: PackedFloat32Array = PackedFloat32Array()
 ## Whether the cue whose parts are playing now lights by its own `light` part (`play_cue`), so the
 ## flashes it shows are unlit.
 var _cue_unlit: bool = false
+## How high over its ground the cue being shown is (`CueContextScript.height`; below 0: not said).
+var _cue_height: float = -1.0
 ## Where a followed flash sits from its node (a status rises above it, a poof sits on the staff).
 var _flash_offset: PackedVector2Array = PackedVector2Array()
 ## The actor whose staff tip each flash sits on, turning with its live aim (a wind-up's ring:
@@ -1198,6 +1207,8 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
+	_bell_looks = BellLooksScript.new()
+	add_child(_bell_looks)
 	_fence_looks = FenceLooksScript.new()
 	add_child(_fence_looks)
 	_saw_looks = SawLooksScript.new()
@@ -1824,6 +1835,7 @@ func step(real_delta: float) -> void:
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_near_places.gather(grid_now, _spectacle.view_boxes())
+	_prop_tops.step(table_now.view if table_now != null else null, _near_bodies)
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
@@ -1867,6 +1879,8 @@ func step(real_delta: float) -> void:
 		_profile_mark(2)
 		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
+	if _bell_looks != null:
+		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
 	if _fence_looks != null:
 		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
@@ -2136,6 +2150,11 @@ func stand_ins() -> StandInsScript:
 ## The lobs' look (tests).
 func lob_looks() -> LobLooksScript:
 	return _lob_looks
+
+
+## The bells' look (tests).
+func bell_looks() -> BellLooksScript:
+	return _bell_looks
 
 
 ## The fence arcs' look (tests).

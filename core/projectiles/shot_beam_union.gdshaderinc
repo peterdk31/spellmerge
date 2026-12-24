@@ -64,6 +64,8 @@
 
 #include "res://core/projectiles/shot_beam_data.gdshaderinc"
 
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+
 // The most pieces a piece's pixels look at besides their own (its quad's nearest; `near_d`, `near_i`
 // in vertex() hold this many).
 const int NEAR_MOST = 8;
@@ -258,6 +260,12 @@ struct Piece {
 	vec2 a;
 	vec2 b;
 };
+
+// The point of the middle of the piece `p` nearest `at` (all that flies passes a tall prop on its middle's line).
+vec2 piece_middle(Piece p, vec2 at) {
+	vec2 way = p.b - p.a;
+	return p.a + way * clamp(dot(at - p.a, way) / max(dot(way, way), 0.0001), 0.0, 1.0);
+}
 
 // How many pixels each side of its middle a piece's beam reaches at `swell`, its width and size
 // in `wide` (its S_WIDTH texel): its look at rest (`look_bands` at its width over its size), scaled

@@ -713,6 +713,13 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		# Nothing of the walls it met.
 		turned = 0
 		walled = false
+	if pm._any_solid:
+		# The round solid shots it turned at or ended on are struck (the Bell).
+		for k in turned:
+			if turns[k] < walked - 1:
+				_job_walls.strike_round(walk[turns[k]], walk[turns[k] - 1], width)
+		if walled:
+			_job_walls.strike_round(end, walk[walked - 2] if walked > 1 else end, width)
 	# A spark at every wall it turned at before it ended, and at the wall it ended on; then
 	# `wall_met` for each (a handler's payload may fire rays: this level's scratch is kept).
 	for k in turned:

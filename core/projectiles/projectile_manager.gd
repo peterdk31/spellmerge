@@ -539,6 +539,11 @@ const LOOK_CHANNEL_MAX: int = (1 << LOOK_CHANNEL_BITS) - 1
 ## any ramp that is not a hat ramp (0-3): the shader's ramp field is two bits and this flag;
 ## kind 30 is Feel's EXACT.
 const LOOK_ENEMY_RAMP: int = 1 << 28
+## A flag just past the kinds (kind LOOK_COUNT of the shader, CLOD), so a birth's float still holds it: the shot is a
+## clod of earth with grass on it (`StaffBase.throws_clods`). And the colour of one no card infuses: the palette's Oil
+## light, whose ramp is earth's.
+const LOOK_CLOD: int = 1 << (LOOK_COUNT - 1)
+const CLOD_TINT: Color = Color("b88a3e")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
@@ -1189,6 +1194,18 @@ class Solid:
 	var at: Vector2 = Vector2.INF
 	var radius: float = 0.0
 	var cells: PackedInt32Array = PackedInt32Array()
+	## A round one (`set_round_solid`: the Bell): half the thickness of its wall, a closed ring as wide
+	## as its shot's radius (0: a row of stones). What struck it since its carrier last asked
+	## (`STRUCK_*`, `take_struck`), and where it was struck first.
+	var rim: float = 0.0
+	var struck: int = 0
+	var struck_at: Vector2 = Vector2.INF
+	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
+	var heaved_at: Vector2 = Vector2.INF
+
+## What struck a round solid shot (`Solid.struck`): something from outside it, something from inside.
+const STRUCK_OUTSIDE: int = 1
+const STRUCK_INSIDE: int = 2
 
 ## The colour of each shot's core (white for a plain shot), see `set_core`.
 var _core: PackedColorArray = PackedColorArray()
@@ -2183,6 +2200,64 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 	return _job_walls.set_solid(slot, across, stones, gap)
 
 
+## See `ProjectileWalls.set_round_solid`.
+func set_round_solid(slot: int, rim: float) -> bool:
+	return _job_walls.set_round_solid(slot, rim)
+
+
+## See `ProjectileWalls.take_struck`.
+func take_struck(slot: int) -> int:
+	return _job_walls.take_struck(slot)
+
+
+## Where the round solid shot in `slot` was first struck, as `take_struck` last read it.
+func struck_at_of(slot: int) -> Vector2:
+	return (_solids[slot] as Solid).struck_at if _any_solid and _solids.has(slot) else Vector2.INF
+
+
+## True once the solid shot in `slot` lies in the wall grid (one held in the air does not yet).
+func is_laid(slot: int) -> bool:
+	return _any_solid and _solids.has(slot) and (_solids[slot] as Solid).at.is_finite()
+
+
+## See `ProjectileWalls.strike_ring`.
+func strike_ring(centre: Vector2, from: float, to: float) -> void:
+	if _any_solid:
+		_job_walls.strike_ring(centre, from, to)
+
+
+## The point of the target `node` a wall must not stand between a hit and (`ProjectileTargets.sight_point`:
+## its feet, for a body drawn over a wall); INF for one not registered.
+func sight_point_of(node: Object) -> Vector2:
+	var row: int = _target_row(node)
+	return _job_targets.sight_point(row) if row >= 0 else Vector2.INF
+
+
+## See `ProjectileWalls.stand_clear`.
+func stand_clear(point: Vector2, size: float, heaves: bool = false) -> Vector2:
+	return _job_walls.stand_clear(point, size, heaves) if _any_solid else point
+
+
+## Where a body the round solid shot in `slot` cannot hold came up or down in it (INF for none).
+func heaved_at_of(slot: int) -> Vector2:
+	return (_solids[slot] as Solid).heaved_at if _any_solid and _solids.has(slot) else Vector2.INF
+
+
+## See `ProjectileWalls.clear_of_rim`.
+func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
+	return _job_walls.clear_of_rim(at, radius, rim, point, size)
+
+
+## See `ProjectileWalls.shut_in`.
+func shut_in(point: Vector2) -> float:
+	return _job_walls.shut_in(point) if _any_solid else 0.0
+
+
+## See `ProjectileWalls.clear_past_solid`.
+func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
+	return _job_walls.clear_past_solid(slot, from, to)
+
+
 ## See `ProjectileWalls.shots_clear`.
 func shots_clear(a: int, b: int) -> bool:
 	return _job_walls.shots_clear(a, b)
@@ -2211,12 +2286,12 @@ func ground_clear(from: Vector2, to: Vector2) -> bool:
 	return _room_grid.ground_clear(from, to)
 
 
-## True when no hit shape of the world's (a prop's: a pillar's whole body, a crate) lies within
-## `width` of the segment from `from` to `to`: where a shot that wide along it would not be spent on
-## a prop first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its
-## tall hurt box, not only by its ground (`ground_clear`): what an AI's line of fire asks. Only the
-## world's rows are looked at (`_world_rows`, filled with the grid: props are few, whatever the
-## number of bodies); nothing is allocated.
+## True when no hit shape of the world's (a prop's: a pillar's foot, a crate) lies within `width` of
+## the segment from `from` to `to`: where a shot that wide along it would not be spent on a prop
+## first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its hurt
+## box (`PropBase.hurt_rect`), not only by its ground (`ground_clear`): what an AI's line of fire
+## asks. Only the world's rows are looked at (`_world_rows`, filled with the grid: props are few,
+## whatever the number of bodies); nothing is allocated.
 func props_clear(from: Vector2, to: Vector2, width: float = 0.0) -> bool:
 	if not from.is_finite() or not to.is_finite():
 		return true
@@ -2813,7 +2888,7 @@ func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
 	var carrier_card: StringName = launch.carrier_card
 	var core_ok: bool = is_finite(color.r) and is_finite(color.g) and is_finite(color.b)
 	var core: Color = Color(color.r, color.g, color.b, 1.0)
-	var look_ok: bool = look >= 0 and look < 1 << (LOOK_COUNT - 1)
+	var look_ok: bool = look >= 0 and look < 1 << LOOK_COUNT
 	var kind: int = clampi(launch.body, 0, _body_shaders.size())
 	for n in count:
 		var slot: int = slots[n]
@@ -2857,7 +2932,7 @@ func _set_body(slot: int, body: int) -> void:
 ## off and what its head shows (`shot_head.gdshader`). Returns false for an empty slot or a look with a
 ## bit for a kind that does not exist.
 func set_look(slot: int, look: int) -> bool:
-	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= 1 << (LOOK_COUNT - 1):
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= 1 << LOOK_COUNT:
 		return false
 	_look[slot] = look
 	return true
@@ -4127,8 +4202,14 @@ func touches_near(origin: Vector2, reach: float) -> bool:
 	return _job_rays.touches_near(origin, reach)
 
 
-## See `ProjectileRays.sweep`.
-func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0) -> int:
+## See `ProjectileRays.sweep`. A swing, a slam, a lash or a blast also strikes the round solid shots it
+## reaches (a bell, `ProjectileWalls.strike_solids`); without `strikes` it only finds bodies: what
+## touches by rolling or flying by (a saw disc, a wisp: their native steps sweep only near a body), a
+## pulse, whose walls are its segments' (`strike_ring`), and
+## a beam's zap, whose line strikes for it.
+func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0, strikes: bool = true) -> int:
+	if strikes and _any_solid:
+		_job_walls.strike_solids(origin, direction, side, from_angle, to_angle, reach, walls, inner)
 	return _job_rays.sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner)
 
 

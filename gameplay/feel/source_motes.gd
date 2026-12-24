@@ -54,6 +54,8 @@ class Source:
 	var follow: bool = false
 	var origin: Vector2 = Vector2.ZERO
 	var moved: Vector2 = Vector2.ZERO
+	## The tall prop whose part it is (`PropTops.height_on`; null: none's).
+	var prop: Actor = null
 	## The frame (`give_off_in`'s count) it was last walked in: one not walked the frame before was out
 	## of every view then, and owes nothing.
 	var walked: int = -2
@@ -165,6 +167,7 @@ func read(node: Node) -> void:
 	source.look = look
 	source.place = MotePlaces.make(look.from)
 	source.follow = MoteSource.follows(node)
+	source.prop = _tall_prop_of(node)
 	# A body's place as the views see it (its row of the table's view, perf plan T4-10d).
 	source.origin = (where as Actor).seen.place_seen() if where is Actor else where.global_position
 	var mask: PackedVector2Array = _mask_points(art) if source.place.wants_mask() and art != null else PackedVector2Array()
@@ -360,6 +363,15 @@ func _sources_of(look: MoteSource, art: Sprite2D) -> PackedInt32Array:
 	return found
 
 
+## The tall prop `node` is a part of, or null.
+static func _tall_prop_of(node: Node) -> Actor:
+	var over: Node = node
+	while over != null and not over is Actor:
+		over = over.get_parent()
+	var body := over as Actor
+	return body if body != null and body.prop != null and body.prop.is_tall() else null
+
+
 ## One mote of kind `k` off `source`, into `pool`: from where its place picks, in one of its ramps.
 func _throw(source: Source, k: int, pool: MotesScript) -> void:
 	var look: MoteSource = source.look
@@ -371,6 +383,8 @@ func _throw(source: Source, k: int, pool: MotesScript) -> void:
 	if lit_reach < INF and at.distance_squared_to(lit_at) > lit_reach * lit_reach:
 		return
 	var shown: Vector2 = at - Vector2(0.0, look.height) if look.height > 0.0 else at
+	if height < 0.0 and source.prop != null and is_instance_valid(source.prop):
+		height = PropTops.height_on(source.prop, shown)
 	pool.throw_part(k, shown, place.way, ramp, Color.WHITE, 1, look.reach, look.spread, 1.0, false, true, Vector2.ZERO, 1.0, 0, height)
 	given += 1
 

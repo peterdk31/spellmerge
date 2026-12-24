@@ -578,6 +578,18 @@ func test_a_staffs_cue_with_no_sound_of_its_own_plays_over_the_casts_sounds() ->
 	check_equal(_voices().voices_of(&"bolt_cast"), 1, "a look of its own (a spitter's jet) does not silence the cast (review finding)")
 
 
+func test_a_staffs_cue_plays_where_its_blow_lands() -> void:
+	var feel: FeelScript = _world()
+	_cue(&"test_blow", [{"flash": &"burst", "zoom": 1}] as Array[Dictionary])
+	var data: EnemyBase = Fixture.staffed([[&"bolt"]])
+	data.staffs[0].staff.wind_up = 0.0
+	data.staffs[0].staff.cast_cue = &"test_blow"
+	data.staffs[0].staff.cast_cue_ahead = 70.0
+	var body: Actor = fx.imp(Vector2(40, 0), data)
+	fx.spells.call(&"cast_staff", body.id, 0, body.global_position, Vector2.RIGHT, 1000.0)
+	check((feel.flash_info(&"burst")["at"] as Vector2).distance_to(body.muzzle_position() + body.aim * 70.0) < 1.0, "70 px ahead of its hand")
+
+
 func test_a_pours_hints_wait_until_the_last_have_rung_out() -> void:
 	var sounds: CastSoundsScript = CastSoundsScript.new()
 	sounds.registry = reg

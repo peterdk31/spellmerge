@@ -1140,6 +1140,8 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DYING
 	if is_out_of_reach():
 		flags |= ActorsScript.FLAG_AIR
+	if data != null and (data.boss or data.is_mini_boss()):
+		flags |= ActorsScript.FLAG_BOSS
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 
@@ -1632,13 +1634,14 @@ func _land() -> void:
 	if not has_ground:
 		at = projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
 	set_place(at)
+	stand_clear()
 	fell_by = ActorsScript.NONE
 	if combat != null:
 		combat.take_fall(self)
 	if health != null and not _down and not _dying:
 		health.protect(HoleRules.RETURN_PROTECTION)
 	if events != null and not _dying:
-		events.body_returned.emit(id, at)
+		events.body_returned.emit(id, place())
 
 
 ## The rest of a step while it spawns in (see the class doc): it stands, thinks nothing and casts
@@ -1750,6 +1753,16 @@ func is_held() -> bool:
 ## True while nothing reaches it and it reaches nothing: in the air, or gone.
 func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
+
+
+## It comes back to the floor, out of the ground, the air, a fall or its spawn: never in the wall of a bell that fell there
+## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
+func stand_clear() -> void:
+	if projectiles == null:
+		return
+	var at: Vector2 = projectiles.stand_clear(place(), wall_radius(), data != null and (data.boss or data.is_mini_boss()))
+	if at != place():
+		set_place(at)
 
 
 ## True while it stands in play where it is: not down, falling or spawning in, and not gone. What
@@ -1897,6 +1910,7 @@ func step(delta: float) -> void:
 		# Landed: it steps as a standing body from this tick on (its hurt shape registers below), and
 		# the actor table hears whether it is still now (it was not while it spawned in).
 		spawn_left = 0.0
+		stand_clear()
 		write_row()
 		if actors != null and id != ActorsScript.NONE:
 			actors.set_still(id, is_still())

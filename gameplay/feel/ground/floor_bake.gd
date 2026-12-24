@@ -1,8 +1,8 @@
 extends RefCounted
 ## A laid room's floor baked into one texture (the owner's choice of 2026-11-21, after #900: "bake
 ## each room's floor"), so a room in view draws its floor in one call, not seven: the floor art (its 2x `Detail` over it), the
-## rock face under it (`Underside`), the edges' glow (`Glow`, added) and the shades its walls cast
-## (`Shade`'s polygons) are drawn once, in that order (the order the screen draws them in), into a
+## rock face under it (`Underside`), the edges' glow (`Glow`, added), what lies flat on it
+## (`Lying`'s sprites: ripples, tracks, a palm's shade) and the shades its walls cast (`Shade`'s polygons) are drawn once, in that order (the order the screen draws them in), into a
 ## viewport of the floor's size (`bake`), and from the frame after it was drawn (`step`) a sprite under the `Floor`
 ## sprite shows that viewport's texture and the four layers are hidden, their textures let go.
 ##
@@ -10,7 +10,7 @@ extends RefCounted
 ## would sum them, over a clear pixel (the void seen through a pit) the glow only light. Drawn
 ## premultiplied it puts the same pixels on screen as the layers did, but where something drawn
 ## between them on screen lies over them: a floor mark, ground cover, a floor prop or a shot on the
-## floor now lies over the glow and the shades, not under (docs/LOG.md, 2026-11-21, "Baked floors").
+## floor now lies over the glow, what lies on the floor and the shades, not under (docs/LOG.md, 2026-11-21, "Baked floors").
 ##
 ## Until the bake is drawn the layers show as before, so nothing is ever missing for a frame. With
 ## no renderer (a headless run, whose viewports are never drawn) nothing is baked (`enabled`), and a
@@ -46,6 +46,8 @@ const GLOW: StringName = &"Glow"
 const DETAIL: StringName = &"Detail"
 const UNDERSIDE: StringName = &"Underside"
 const SHADE: StringName = &"Shade"
+## The template's flat things that are part of the ground, plain sprites (content/rooms/README.md, "Lying").
+const LYING: StringName = &"Lying"
 ## The viewport's name on the layout root (one a layout).
 const BAKE: StringName = &"FloorBake"
 ## The floor's own texture, kept on it while `keep_layers` is on.
@@ -141,6 +143,8 @@ func bake(root: Node) -> SubViewport:
 		if layer.name == GLOW:
 			copy.material = glow_material()
 		viewport.add_child(copy)
+	for thing: Sprite2D in lying(root):
+		viewport.add_child(_sprite_copy(thing, base * to_floor * _in(thing, root)))
 	for shade: Polygon2D in shades(root):
 		var copy := Polygon2D.new()
 		copy.polygon = shade.polygon
@@ -152,6 +156,11 @@ func bake(root: Node) -> SubViewport:
 		copy.transform = base * to_floor * _in(shade, root)
 		viewport.add_child(copy)
 	root.add_child(viewport)
+	# The copies' order said now: a viewport's own children are given theirs in a deferred call, after a
+	# bake drawn in this very frame, and until then all are one: past 16 of them the engine's sort then
+	# lays them in any order (the floor over its own 2x art and all that lies on it).
+	for copy: Node in viewport.get_children():
+		RenderingServer.canvas_item_set_draw_index((copy as CanvasItem).get_canvas_item(), copy.get_index())
 	_pending.append(viewport)
 	_seen_at.append(-1)
 	return viewport
@@ -188,9 +197,7 @@ func show_bake(viewport: SubViewport) -> void:
 			layer.texture = null
 	if keep_layers or _from_file(ground.texture):
 		ground.set_meta(KEPT_META, ground.texture)
-	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
-	if holder != null:
-		holder.visible = false
+	_show_holders(root, false)
 	# The bake on a sprite of its own, the floor's first child, at its size in the world: `by` times
 	# finer than the floor's art (ArtDetail), its own scale a 1/by. The floor itself keeps its
 	# transform (its children are the room's holes, mote lines and wall art) and draws nothing more.
@@ -274,9 +281,15 @@ static func _restore(root: Node, ground: Sprite2D) -> void:
 		if layer != null and layer.has_meta(HIDDEN_META):
 			layer.remove_meta(HIDDEN_META)
 			layer.visible = true
-	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
-	if holder != null:
-		holder.visible = true
+	_show_holders(root, true)
+
+
+## `root`'s baked holders (what lies on its floor, the shades) shown or hidden, whole.
+static func _show_holders(root: Node, on: bool) -> void:
+	for named: StringName in [LYING, SHADE]:
+		var holder := root.get_node_or_null(NodePath(named)) as CanvasItem
+		if holder != null:
+			holder.visible = on
 
 
 ## True for a texture loaded from a file (kept by whoever loaded it, so keeping it costs nothing).
@@ -293,7 +306,7 @@ static func is_baked(root: Node) -> bool:
 
 ## True when everything `bake` would hide draws as it copies it, so the bake draws it all: a plain
 ## `Floor` with a texture and no material or tint; a rock face drawn plainly, a glow added
-## (`CanvasItemMaterial`, add), each plain, shown or not; every child of `Shade` a plain shown
+## (`CanvasItemMaterial`, add), each plain, shown or not; every child of `Lying` a plain shown sprite; every child of `Shade` a plain shown
 ## polygon of one colour (no texture, material, vertex colours, sub-polygons, inversion or children)
 ## and the holder shown. Anything else is left as it is drawn: not baked.
 static func bakeable(root: Node) -> bool:
@@ -312,10 +325,18 @@ static func bakeable(root: Node) -> bool:
 		var add := glow.material as CanvasItemMaterial
 		if not _plain(glow) or add == null or add.blend_mode != CanvasItemMaterial.BLEND_MODE_ADD or glow.top_level:
 			return false
+	var lies := root.get_node_or_null(NodePath(LYING)) as CanvasItem
+	if lies != null:
+		if not _plain_holder(lies):
+			return false
+		for child: Node in lies.get_children():
+			var thing := child as Sprite2D
+			if thing == null or not thing.visible or not _plain(thing) or thing.material != null or thing.get_child_count() > 0 or thing.top_level:
+				return false
 	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
 	if holder == null:
 		return true
-	if not holder.visible or holder.material != null or holder.modulate != Color.WHITE or holder.self_modulate != Color.WHITE:
+	if not _plain_holder(holder):
 		return false
 	for child: Node in holder.get_children():
 		var shade := child as Polygon2D
@@ -324,6 +345,11 @@ static func bakeable(root: Node) -> bool:
 				or not shade.skeleton.is_empty():
 			return false
 	return true
+
+
+## True for a holder shown and drawn with no material or tint of its own.
+static func _plain_holder(holder: CanvasItem) -> bool:
+	return holder.visible and holder.material == null and holder.modulate == Color.WHITE and holder.self_modulate == Color.WHITE
 
 
 ## The floor's layers baked with it, in the order drawn: its 2x art, its rock face, then its glow
@@ -339,6 +365,19 @@ static func layers(root: Node) -> Array[Sprite2D]:
 	for layer: Sprite2D in [detail, under, glow]:
 		if layer != null and layer.visible and layer.texture != null and _plain(layer):
 			found.append(layer)
+	return found
+
+
+## What lies on the floor and is baked with it (its `Lying`'s sprites; `bakeable` holds that they are
+## every child and plain).
+static func lying(root: Node) -> Array[Sprite2D]:
+	var found: Array[Sprite2D] = []
+	var holder := root.get_node_or_null(NodePath(LYING))
+	if holder == null:
+		return found
+	for child: Node in holder.get_children():
+		if child is Sprite2D:
+			found.append(child as Sprite2D)
 	return found
 
 

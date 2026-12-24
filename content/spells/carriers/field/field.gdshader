@@ -24,6 +24,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_particle.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
@@ -52,6 +53,7 @@ void vertex() {
 	float closed = floor(clamp((STILL_END - still_left(code)) / max(look_clock.y, 0.001), 0.0, 1.0) * 4.0 + 0.001);
 	phase = vec4(opened, closed, fract(sim_time * 0.6 + L.seed), floor(sim_time * 6.0 + L.seed));
 	pal = palette_floats(L.core, L.bits);
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 vec4 field_look(vec2 uv) {
@@ -151,4 +153,5 @@ vec4 field_look(vec2 uv) {
 
 void fragment() {
 	COLOR = field_look(UV);
+	COLOR *= tops_shown();
 }

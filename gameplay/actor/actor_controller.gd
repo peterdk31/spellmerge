@@ -134,6 +134,11 @@ func phase_started(_actor: Actor, _phase: EnemyPhase) -> void:
 	pass
 
 
+## The gesture of what it winds up without a staff (`PropDig.wind_cue`), empty for a cast's own. The base winds up none.
+func winds_by() -> StringName:
+	return &""
+
+
 ## The staff a committed cast is wound up on (the telegraph's; 0 in the base).
 func telegraph_staff() -> int:
 	return 0

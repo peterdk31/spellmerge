@@ -41,7 +41,7 @@ func before_each() -> void:
 		by_room[room.id] = found
 		if room.dark_hall:
 			dark_halls.append(room.id)
-		if room.ambient >= 1.0:
+		if room.biome == &"shore" and room.ambient >= 1.0:
 			in_daylight.append(room.id)
 		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
 		for torch in found:
@@ -84,8 +84,8 @@ func _lit_props(room: RoomBase) -> int:
 func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
-		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`), and a room in
-		# full day (`RoomBase.ambient` 1) is lit all over.
+		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`), and the beach, in
+		# full day (`RoomBase.ambient` 1), is lit all over.
 		if dark_halls.has(id) or in_daylight.has(id):
 			continue
 		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)

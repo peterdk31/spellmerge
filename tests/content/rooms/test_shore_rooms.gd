@@ -43,6 +43,8 @@ func test_it_has_eight_fights_and_a_rest() -> void:
 	for room: RoomBase in _rooms(&"fight"):
 		var size: Vector2 = PieceShape.of_room(room).size
 		check(size.x >= FIGHT_LEAST.x and size.y >= FIGHT_LEAST.y and size.x <= FIGHT_MOST.x and size.y <= FIGHT_MOST.y, "%s is of a fight room's sizes: %s" % [room.id, size])
+		var facings: Array = Array(PieceShape.of_room(room).socket_facing)
+		check(facings.has(RoomSocket.Facing.WEST) and facings.has(RoomSocket.Facing.EAST), "%s is entered from the west, mirrored or not" % room.id)
 
 
 func test_each_half_has_one_light_and_one_sound() -> void:

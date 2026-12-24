@@ -120,7 +120,7 @@ position = Vector2(720, 200)
 position = Vector2(720, 330)
 
 [node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(160, 256)
+position = Vector2(190, 440)
 
 [node name="Zones" type="Node2D" parent="."]
 
@@ -135,20 +135,20 @@ border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
 
-[node name="SocketNorth" type="Node2D" parent="."]
-position = Vector2(544, 32)
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 256)
 script = ExtResource("socket")
-facing = 0
+facing = 3
 
 [node name="SocketEast" type="Node2D" parent="."]
 position = Vector2(832, 256)
 script = ExtResource("socket")
 facing = 1
 
-[node name="SocketSouth" type="Node2D" parent="."]
-position = Vector2(544, 480)
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(544, 32)
 script = ExtResource("socket")
-facing = 2
+facing = 0
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")

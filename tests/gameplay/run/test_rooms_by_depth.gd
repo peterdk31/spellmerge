@@ -69,6 +69,12 @@ func test_a_part_of_the_way_no_room_takes_is_found() -> void:
 	last.depth_to = 0.75
 	check_equal(RoomBase.depth_gap([last, first] as Array[RoomBase]), 0.75, "one at the end")
 	first.depth_from = 0.6
+	first.depth_from = 0.0
+	last.depth_to = 1.0
+	check_equal(RoomBase.depth_gap([last, first] as Array[RoomBase], 2), 0.0, "two abreast nowhere")
+	first.depth_to = 0.6
+	check_equal(RoomBase.depth_gap([last, first, RoomBase.new()] as Array[RoomBase], 2), -1.0, "with one that stands anywhere, two all along")
+	first.depth_from = 0.7
 	check(first.template_problems([] as Array[StringName]).size() == 1, "a range the wrong way round is named")
 
 
@@ -117,3 +123,40 @@ func test_a_row_no_room_stands_in_is_named() -> void:
 	var found: String = "\n".join(run.biome_problems(_content, shapes))
 	check(found.contains("stands in row 9"), "the row is named: %s" % found)
 	check_equal(run.biome_problems(_registry.run_content(), shapes), PackedStringArray(), "the content as it is has none")
+
+
+## `_content` with the rooms `which` picks each changed by `change`, on copies.
+func _with(which: Callable, change: Callable) -> RunContent:
+	var content: RunContent = _registry.run_content()
+	_with_a_boss(content)
+	for at in content.rooms.size():
+		if which.call(content.rooms[at]):
+			content.rooms[at] = content.rooms[at].duplicate() as RoomBase
+			change.call(content.rooms[at])
+	return content
+
+
+func test_a_way_with_no_start_no_end_or_one_fight_alone_is_named() -> void:
+	var run: RunDefinition = _world_run()
+	var shapes: Dictionary = _registry.run_shapes(run)
+	var short := func(room: RoomBase) -> void: room.depth_to = 0.9
+	var late := func(room: RoomBase) -> void: room.depth_from = 0.1
+	var no_end: RunContent = _with(func(room: RoomBase) -> bool: return room.hosts(&"boss"), short)
+	check("\n".join(run.biome_problems(no_end, shapes)).contains("the way's end"), "a hall that never stands at the end")
+	var no_start: RunContent = _with(func(room: RoomBase) -> bool: return room.hosts(&"rest"), late)
+	check("\n".join(run.biome_problems(no_start, shapes)).contains("the way's start"), "a start room that never stands first")
+	var alone: RunContent = _with(func(room: RoomBase) -> bool: return room.biome == PLACE and room.depth_from <= 0.0 and room.hosts(&"fight") and room.id != &"shore_long", late)
+	check("\n".join(run.biome_problems(alone, shapes)).contains("fewer than 2 rooms"), "one fight room alone where two follow each other")
+
+
+func test_a_start_room_stands_first() -> void:
+	var content: RunContent = _registry.run_content()
+	var second := _room(&"shore_rest").duplicate() as RoomBase
+	second.id = &"late_rest"
+	second.depth_from = 0.5
+	content.rooms.append(second)
+	var run: RunDefinition = _world_run()
+	var shapes: Dictionary = _registry.run_shapes(run)
+	shapes[second.id] = shapes[&"shore_rest"]
+	var hosts: Array[RoomBase] = BiomeGenerator.start_hosts(MapLookups.new(run.biomes[0], content, shapes), false)
+	check(hosts.has(_room(&"shore_rest")) and not hosts.has(second), "a rest that stands late is no start")

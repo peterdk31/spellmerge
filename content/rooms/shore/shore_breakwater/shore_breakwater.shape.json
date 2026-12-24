@@ -1,5 +1,5 @@
 {
-	"about": "A fight room of the beach (docs/milestones/third-place.md, BJ4): a line of rocks up the sand that the wave breaks on. Behind them it stays dry; between them it runs through. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_breakwater_ground.tscn and its art from this.",
+	"about": "A fight room of the beach (docs/milestones/third-place.md, BJ4): a line of rocks up the sand that the wave breaks on. Behind them it stays dry; between them it runs through. A bar of sand comes in through the sea. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_breakwater_ground.tscn and its art from this.",
 	"size": [
 		864,
 		512
@@ -216,6 +216,63 @@
 				796,
 				256
 			]
+		},
+		{
+			"ground": "sand",
+			"points": [
+				[
+					16,
+					300
+				],
+				[
+					57,
+					303
+				],
+				[
+					98,
+					304
+				],
+				[
+					138,
+					304
+				],
+				[
+					179,
+					298
+				],
+				[
+					220,
+					300
+				],
+				[
+					220,
+					215
+				],
+				[
+					179,
+					216
+				],
+				[
+					138,
+					213
+				],
+				[
+					98,
+					213
+				],
+				[
+					57,
+					208
+				],
+				[
+					16,
+					211
+				]
+			],
+			"centre": [
+				138,
+				256
+			]
 		}
 	],
 	"frame": {
@@ -233,10 +290,10 @@
 		"seed": 122,
 		"pins": [
 			[
-				512,
 				0,
-				576,
-				40
+				224,
+				40,
+				288
 			],
 			[
 				824,
@@ -246,9 +303,9 @@
 			],
 			[
 				512,
-				472,
+				0,
 				576,
-				512
+				40
 			]
 		],
 		"bays": [

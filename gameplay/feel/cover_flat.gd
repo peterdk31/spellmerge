@@ -405,9 +405,10 @@ func _goes_with_the_sea(cell: int) -> bool:
 	return after >= 0.0 and after <= DRAIN_SECONDS and _shrinks(_state[cell])
 
 
-## Whether cells `a` and `b` play one motion: the same growing or shrinking state, begun at the same moment.
+## Whether cells `a` and `b` play one motion: the same growing or shrinking state, begun at the same moment, both
+## or neither of them the sea's water going.
 func _same_motion(a: int, b: int) -> bool:
-	return _state[a] == _state[b] and _since[a] == _since[b] and _is_moving(_state[a])
+	return _state[a] == _state[b] and _since[a] == _since[b] and _is_moving(_state[a]) and _goes_with_the_sea(a) == _goes_with_the_sea(b)
 
 
 ## The chamfer's distance for cell `at` through cell (`x`, `y`) at `step` more: a cell not of its

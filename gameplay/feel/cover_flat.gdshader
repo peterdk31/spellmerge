@@ -164,7 +164,7 @@ bool settled(int s, float age) {
 
 // The distance from its motion's edge (cells) at the room's art pixel `px`, for a cell whose texel is
 // `here`: the cells' distances (`depths` red, at each cell's middle) weighed between the four nearest
-// middles, a cell not of the same motion (another state or another start) or outside the grid -0.5;
+// middles, a cell not of the same motion (another state, another start or the sea's) or outside the grid -0.5;
 // never below 0 inside the cell.
 float depth_at(ivec2 px, int side, ivec2 size, vec4 here) {
 	vec2 p = (vec2(px) + 0.5) / float(side) - 0.5;
@@ -177,7 +177,8 @@ float depth_at(ivec2 px, int side, ivec2 size, vec4 here) {
 		ivec2 safe = clamp(at, ivec2(0), size - ivec2(1));
 		vec4 other = texelFetch(cells, safe, 0);
 		bool same = inside && abs(other.r - here.r) < 0.5 && other.g == here.g;
-		v[k] = same ? texelFetch(depths, safe, 0).r : -0.5;
+		vec2 depth = texelFetch(depths, safe, 0).rg;
+		v[k] = same && depth.g >= 0.0 ? depth.r : -0.5;
 	}
 	return max(mix(mix(v[0], v[1], t.x), mix(v[2], v[3], t.x), t.y), 0.0);
 }

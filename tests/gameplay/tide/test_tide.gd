@@ -328,6 +328,26 @@ func test_the_sea_draws_back_the_way_its_last_wave_came() -> void:
 	check_equal(_floor_state(wetted), &"dry", "and let go, its caller dead since")
 
 
+func test_a_wave_from_the_right_goes_back_to_the_right() -> void:
+	var caller: Actor = _walker(Vector2(400.0, 20.0))
+	caller.room = 0
+	var called: RoomTide = _called(RoomTide.Shore.RIGHT)
+	called.element = &"water"
+	called.reach = 200.0
+	called.every = 20.0
+	called.stands = 3.0
+	_world.bus.tides_called.emit(caller.id, [called] as Array[RoomTide])
+	var gone: Array[float] = []
+	var hear := func(_room: int, _element: StringName, at: PackedVector2Array) -> void: gone.append(at[0].x)
+	_world.bus.floor_drained.connect(hear)
+	_through()
+	_step(400)
+	_world.bus.floor_drained.disconnect(hear)
+	var sorted: Array[float] = gone.duplicate()
+	sorted.sort()
+	check(gone.size() > 3 and gone == sorted, "its farthest rows, on the left, go first (%s)" % [gone])
+
+
 func test_the_sea_takes_its_water_back_while_a_body_calls_the_other_side() -> void:
 	_data.every = 20.0
 	_data.stands = 3.0

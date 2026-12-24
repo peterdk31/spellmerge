@@ -271,6 +271,21 @@ func test_only_the_seas_water_goes_in_pools() -> void:
 	check(flat.depth_of(4 * laid.columns + 6).y > 0.0, "freezing is no going")
 
 
+func test_a_puddle_going_in_the_same_moment_as_the_sea_keeps_an_edge_of_its_own() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var middle: int = 2 * laid.columns + 3
+	for y in range(1, 4):
+		for x in range(2, 5):
+			var cell: int = y * laid.columns + x
+			if cell != middle:
+				flat.drain(cell, 1.0)
+			flat.show_cell(cell, laid.columns, _state(&"drying"), 1.0)
+	flat.hand(1.0)
+	check(flat.depth_of(middle - 1).y < 0.0, "the sea's water all round it")
+	check_equal(flat.depth_of(middle), Vector2(0.5, 0.5), "a puddle of one cell, not the middle of the sea's")
+
+
 func test_the_freezing_ice_creeps_in_from_the_edge() -> void:
 	check_equal(FLOOR.states[_state(&"freezing")].flat_motion, CoverState.FlatMotion.GROW_IN, "freezing: ice from the shore in")
 	check_equal(FLOOR.states[_state(&"drying")].flat_motion, CoverState.FlatMotion.SHRINK, "drying: shrinks from its edge")

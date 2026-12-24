@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-24: The beach's sand and sea
 
-What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.4 ms less over five pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
+What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
 
 ## 2026-12-24: The Lost Shore joins the chamber runs
 

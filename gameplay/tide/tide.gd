@@ -448,7 +448,7 @@ func _wet(run: TideRun, shore: TideShore, front: float) -> void:
 
 
 ## The sea draws back at rest: each row of cells lets go what the wave left on it, from `stands`
-## seconds after the wave set out, the farthest rows first and back to the sea at the wave's own speed. The
+## seconds after the wave broke, the farthest rows first and back to the sea at the wave's own speed. The
 ## side it draws back to is that wave's own, not the next one's.
 func _drain(run: TideRun, delta: float) -> void:
 	if run.drained >= run.left_rows or run.left == null:

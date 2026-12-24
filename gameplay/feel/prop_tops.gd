@@ -189,7 +189,7 @@ func _write() -> void:
 		# (In the world: a part of a drawing is a child of the drawing, scaled already.)
 		var detail: float = 1.0 / maxf(absf(sprite.global_scale.x), 0.001)
 		# Where it rests: a lean of a pixel or two is not followed.
-		var corner: Vector2 = sprite.global_position + (sprite.offset - (Vector2(_frame_size(sprite)) * 0.5 if sprite.centered else Vector2.ZERO)) / detail
+		var corner: Vector2 = Vector2(_shown[at * SIGNS + 1], _shown[at * SIGNS + 2]) + (sprite.offset - (Vector2(_frame_size(sprite)) * 0.5 if sprite.centered else Vector2.ZERO)) / detail
 		_rows.set_pixel(count, 0, Color(corner.x, corner.y, _shown[at * SIGNS + 3], detail))
 		_write_frame(at)
 		var used: Rect2i = _used[_key_of(sprite.texture)]

@@ -35,6 +35,16 @@ func _init(near_by: Vector2 = Vector2.ONE) -> void:
 	ShaderWarmupScript.want(ADDED, ShaderWarmupScript.RECT)
 
 
+## The material of lines drawn from one thing in the air to another (the Reel card's): each point of one is
+## behind what it passes behind itself.
+static func between() -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = PLAIN
+	made.set_shader_parameter(&"each_its_own", true)
+	ShaderWarmupScript.want(PLAIN, ShaderWarmupScript.RECT)
+	return made
+
+
 ## This frame's things from here on: none.
 func clear() -> void:
 	_count = 0

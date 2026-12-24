@@ -8,6 +8,7 @@ extends Node2D
 ## only; with nobody on a line it does nothing, and it allocates nothing after it is made.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
@@ -69,6 +70,7 @@ func _init() -> void:
 func _ready() -> void:
 	top_level = true
 	z_index = Z
+	material = FlownPointsScript.between()
 
 
 func bind(bus: EventsScript) -> void:

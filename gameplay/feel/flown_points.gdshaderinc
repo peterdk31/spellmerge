@@ -9,6 +9,8 @@ const int POINTS_MOST = 32;
 uniform vec3 points[32];
 uniform int point_count = 0;
 uniform vec2 near_by = vec2(1.0);
+// For a line between two things in the air: each of its points is on a line of its own.
+uniform bool each_its_own = false;
 
 void vertex() {
 	vec2 at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -23,7 +25,7 @@ void vertex() {
 		line = far < nearest ? points[i].z : line;
 		nearest = min(nearest, far);
 	}
-	TOPS_PLACE(at, line);
+	TOPS_PLACE(at, each_its_own ? at.y : line);
 }
 
 void fragment() {

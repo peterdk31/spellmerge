@@ -12,14 +12,17 @@ import shapes  # noqa: E402,F401  (sets the path to sprite_rules)
 import sprite_rules as sr  # noqa: E402
 
 
-def one(job: tuple[str, str]) -> str:
-    out, name = job
+def picture(name: str) -> sr.Canvas:
+    """The picture of <module>.<function>.<pose>."""
     module, function, pose = name.split(".")
     m = importlib.import_module(module)
-    parts = getattr(m, function)(pose)
-    canvas = sr.draw(parts, *getattr(m, "SIZES", {}).get(function, m.SIZE))
-    Path(out, name + ".png").write_bytes(canvas.png())
-    return f"{name}: {len(parts)} shapes"
+    return sr.draw(getattr(m, function)(pose), *getattr(m, "SIZES", {}).get(function, m.SIZE))
+
+
+def one(job: tuple[str, str]) -> str:
+    out, name = job
+    Path(out, name + ".png").write_bytes(picture(name).png())
+    return name
 
 
 if __name__ == "__main__":

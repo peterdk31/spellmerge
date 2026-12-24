@@ -4,7 +4,7 @@
 from __future__ import annotations
 from shapes import *  # noqa: F403
 
-SIZE = (170, 140)
+SIZE = (170, 150)
 FLOOR = 134.0
 
 
@@ -66,6 +66,7 @@ def scorpion(pose: str = "still") -> list[Part]:
             tip = (152 - abs(k) * 5.0, 113 + k * 6.2)
             parts.append(limb([(106, 113 + k * 1.2), (130 - abs(k) * 2, 112 + k * 4.4), tip, (tip[0] + 3, tip[1] - 6)], [2.4, 2.4, 2.2, 1.0], material="Spark", surface="streak"))
         parts += turned(_head(x, y, False, (0.7, -0.3)), (x, y), 0.0, (104, 112), 0.72)
+        parts = turned(parts, (0, 0), 0.0, (6, 0))
         return parts + _leaf((126, 96), 0.4, 1.0) + _leaf((132, 128), -0.3, 0.9, "Fire") + tuft((60, 120), 11, 0.0, 4) + tuft((112, 134), 10, 0.2, 4) + tuft((30, 121), 9, -0.2, 3)
     if pose == "open":
         # The smack that missed: bolt upright, trembling to its tines.

@@ -64,16 +64,16 @@ def night(pose: str = "still") -> list[Part]:
     if pose == "slam":
         # Lifted high, the whole night open under it.
         y = 100.0
-        parts = _cap(x, y) + [limb([(x - 41, y), (x - 32, y - 9), (x, y - 14), (x + 32, y - 9), (x + 41, y)], [4, 4, 4, 4, 4], material="Spark")] + [mass([(x - 38, y), (x - 30, y - 8), (x, y - 12), (x + 30, y - 8), (x + 38, y), (x, y + 6)], rim=1, colour=NIGHT, seam=False)] + _smoke(x, y, 34, 4) + _eyes(x, y + 12, False, 0.0)
-        return sized(turned(parts, (x, y), -0.2, (x + 6, y + 6)), 0.80, (x, FLOOR))
+        parts = _cap(x, y) + [limb([(x - 41, y), (x - 32, y - 9), (x, y - 14), (x + 32, y - 9), (x + 41, y)], [4, 4, 4, 4, 4], material="Spark")] + [mass([(x - 38, y), (x - 30, y - 8), (x, y - 12), (x + 30, y - 8), (x + 38, y), (x, y + 6)], rim=1, colour=NIGHT, seam=False)] + _smoke(x, y, 34, 4) + turned(_eyes(x, y + 12, False, 0.0), (x, y + 12), 0.0, (x, y + 14), 1.25)
+        return sized(turned(parts, (x, y), -0.2, (x + 6, y + 6)), 0.72, (x, FLOOR))
     if pose == "open":
         # Sat over a candle, and cannot turn: the light leaks out all round.
         y = 133.0
         glow = [mass([(x - 50, y + 5), (x - 38, y + 19), (x, y + 25), (x + 38, y + 19), (x + 50, y + 5), (x, y - 12)], rim=1, colour="#ffa23c", seam=False), mass([(x - 46, y + 5), (x - 35, y + 17), (x, y + 22), (x + 35, y + 17), (x + 46, y + 5), (x, y - 12)], rim=1, colour="#fff3a6", seam=False)]
-        return sized(glow + _cap(x, y) + _rim(x, y)[:1], 0.80, (x, FLOOR))
+        return sized(glow + _cap(x, y) + _rim(x, y)[:1], 0.72, (x, FLOOR))
     y = 104.0
-    parts = _cap(x, y) + _smoke(x, y, 44, 6) + _eyes(x + 1, y + 14, False, 0.3)
+    parts = _cap(x, y) + _smoke(x, y, 44, 6) + turned(_eyes(x, y + 14, False, 0.22), (x, y + 14), 0.0, (x + 1, y + 17), 1.25)
     # The rim, high in front, pulled down to its eyes.
     parts.append(limb([(x - 41, y - 2), (x - 26, y + 2), (x, y + 3.5), (x + 26, y + 2), (x + 41, y - 2)], [4.6, 5.2, 5.4, 5.2, 4.6], material="Spark", surface="streak"))
     parts += [limb([(x + dx, y + 1), (x + dx, y + 1 + long)], [3.0, r], material="Bone") for dx, long, r in ((-31, 15, 3.4), (29, 10, 3.0), (-1, 7, 2.6))]
-    return sized(parts, 0.80, (x, FLOOR))
+    return sized(parts, 0.72, (x, FLOOR))

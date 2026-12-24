@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from shapes import *  # noqa: F403
 
-SIZE = (150, 140)
+SIZE = (162, 148)
 WOOD = dict(material="Wood", surface="grain")
 CORD = dict(material="Oil", surface="twist")
 
@@ -139,10 +139,10 @@ def huddle(pose: str = "still") -> list[Part]:
 def _fallen() -> list[Part]:
     """The wheel fallen flat: its hub run out, two heads on the floor and the stone one on top of it all."""
     out = [limb([(74, 116), (56, 104), (40, 108), (30, 120)], [8, 8, 7, 6], seed=3, **WOOD), limb([(78, 116), (94, 102), (110, 106), (118, 116)], [8, 8, 7, 6], seed=4, **WOOD)]
-    out += put("flare", (24, 122), 0.98, -0.75, "dazed") + put("rime", (124, 118), 0.92, 0.7, "dazed")
+    out += put("flare", (34, 122), 0.92, -0.75, "dazed") + put("rime", (124, 118), 0.92, 0.7, "dazed")
     for k, (y, w) in enumerate(((112, 24), (120, 30), (128, 34))):
         out.append(relit(limb([(74 - w, y + 1), (74, y + 3), (74 + w, y - 1)], [5.0, 5.4, 5.0], seed=k, **CORD), 0.05 + 0.06 * k, 0.44 + 0.06 * k))
-    out.append(_rope([(48, 130), (34, 135), (22, 131), (8, 135)], 3.2))
+    out.append(_rope([(48, 130), (34, 135), (24, 131), (14, 134)], 3.2))
     out += [limb([(74, 112), (80, 98), (76, 86)], [8, 7.4, 7], seed=5, **WOOD)] + put("cairn", (76, 78), 1.0, 0.24, "dazed")
     return sized(out, 0.86, (75, 138))
 
@@ -185,7 +185,7 @@ def wheel(pose: str = "still") -> list[Part]:
 def apart(pose: str = "still") -> list[Part]:
     """After the cord: the three alone."""
     out: list[Part] = []
-    for name, x in (("flare", 28.0), ("rime", 72.0), ("cairn", 126.0)):
+    for name, x in (("flare", 38.0), ("rime", 80.0), ("cairn", 132.0)):
         lean = {"flare": -5, "rime": 6, "cairn": 0}[name]
         out += [limb([(x + lean, 134), (x - lean * 0.4, 112), (x, 90)], [3.4, 4.6, 5.0], seed=4, **WOOD)]
         out += put(name, (x + (2 if name != "rime" else 8), 80 if name != "rime" else 76), 0.88)

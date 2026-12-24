@@ -44,7 +44,9 @@ def _mirror(c: Point, mood: str) -> list[Part]:
                 glass.append(rod((e[0] + k * 4, y + 3 - abs(k)), (e[0] + k * 6.4, y + 7 - abs(k) * 2), 0.6, colour=OUTLINE, seam=False))
         else:
             lid = {"cracked": (0.05, 0.3) if side < 0 else (0.52, 0.3), "cast": (0.2, 0.3)}.get(mood, (0.5, 0.56) if side < 0 else (0.56, 0.5))
-            glass += eye(e, 8.4, 8.8, (-0.3, 0.45), lid, lid_material="Spark")
+            glass += eye(e, 8.4, 8.8, (-0.3, 0.45), lid, lid_material="Void")
+            for k in (0, 1, 2):
+                glass.append(rod((e[0] + side * (6.6 + k * 0.9), y - 2 - k * 1.6), (e[0] + side * (11.6 + k * 0.6), y - 4 - k * 3.0), 0.9, 0.5, colour=OUTLINE, seam=False))
         lift = 4 if side > 0 and mood != "cracked" else 0
         glass.append(limb([(e[0] - side * 7, y - 11 - lift), (e[0] + side, y - 15 - lift), (e[0] + side * 9, y - 11 - lift * 1.3)], [1.4, 2.2, 1.0], material="Spark"))
     if mood == "cracked":
@@ -119,7 +121,7 @@ VELVET = dict(material="Mana")
 
 
 def _curl(c: Point, limp: bool) -> list[Part]:
-    """A great gold curl round one stone: a player's staff, thirty times as dear."""
+    """A great gold curl round one stone: a player's staff, seven times as tall."""
     parts: list[Part] = []
     if limp:
         line = [(c[0] - 10, c[1] + 54), (c[0] - 30, c[1] + 24), (c[0] - 22, c[1] - 14), (c[0] + 12, c[1] - 30), (c[0] + 44, c[1] - 12), (c[0] + 58, c[1] + 22), (c[0] + 52, c[1] + 50)]
@@ -215,7 +217,7 @@ def king(pose: str = "still") -> list[Part]:
     c, face = (x + 3, y - 86), (x - 1, y - 29)
     top = _curl(c, undone) + _ruff((x, y - 1), 41, undone) + _porcelain(face, pose)
     lean = {"cast": 0.16, "admire": -0.16, "undone": 0.12}.get(pose, 0.05)
-    return turned(back + shaft + halves + turned(top, (x, y), lean), (x, FLOOR_KING), 0.0, (x + 14, 226), 0.97)
+    return turned(back + shaft + halves + turned(top, (x, y), lean), (x, FLOOR_KING), 0.0, (x + 14, 226), 0.87)
 
 
 SIZE = (240, 236)

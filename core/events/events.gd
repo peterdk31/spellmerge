@@ -870,7 +870,8 @@ signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements:
 ## Sender: gameplay/tide. What a wave's `element` left on the floor of room `number` goes from the cell
 ## under each of `at` (the sea draws back from a row of cells). A cell an actor's own touch has wetted
 ## or renewed keeps it, and one that is something else by now (ice, live) goes once it is water again.
-## The array is the tide's own: read it while it is sent. Heard by the cover area, at once.
+## The array is the tide's own: read it while it is sent. Heard by the cover area, at once,
+## and by Feel, which breaks that water up as the sea's.
 signal floor_drained(number: int, element: StringName, at: PackedVector2Array)
 ## Sender: core/spells (open-world OW5b). A spell that shoves (a modifier of `GateRule.PUSH_BEHAVIOURS`
 ## or a hit's knockback of `GateRule.PUSH_LEAST` or more) went off within `radius` of `at`, by the

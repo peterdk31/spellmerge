@@ -179,16 +179,19 @@ func test_what_a_prop_drops_does_not_hang_on_its_id() -> void:
 	var room: int = _far_room()
 	var ids: Array = [[], []]
 	var keys: Array = [[], []]
+	var others: Array[int] = []
 	for time in 2:
 		if time == 1:
 			for _n in 3:
-				actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+				others.append(actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY))
 		_lay(room, true)
 		for slot: int in _slots_of(room):
 			var body := flow.contents.bodies[slot] as Actor
 			ids[time].append(body.id)
 			keys[time].append(rewards.call(&"_key_of", body))
 		_lay(room, false)
+	for id: int in others:
+		actors.close(id)
 	check(ids[0] != ids[1], "other ids the second time")
 	check_equal(keys[1], keys[0], "the same rolls")
 	check(not keys[0].has(0), "each has a key")

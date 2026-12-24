@@ -23,7 +23,8 @@ extends ActorComponent
 ## - a body that walks overlapping its `area` (`Actor.touched`: `touched`, boss plan OB5), heard
 ##   while its state has a `touched` trigger: only then is its area laid in the actor table
 ##   (`Actors.set_touch_area`), where the walking bodies ask after their moves;
-## - any hit at all (`hit`), and a body that walks pressing on its `area` without a break (`leaned`, told by
+## - any hit that hurt it (`hit`, `Events.actor_hurt`: no burn's tick, nor a hit a ward took whole), heard only by a
+##   prop with such a row, after the hit's `element_hit` if that left it in its state; and a body that walks pressing on its `area` without a break (`leaned`, told by
 ##   `step`: a state with such a row keeps time too);
 ## - a prop of its kind near it coming into a state (`neighbour`, BJ1; `Events.prop_state_changed`,
 ##   heard only by a prop with such a row).
@@ -44,7 +45,8 @@ extends ActorComponent
 ## on, the outer moment's triggers stop and its `then` is dropped: that state was left.
 ##
 ## **Entering a state:** the casts that state's predecessor wound up and this moment did not cast
-## leave no more (a lit barrel shot apart blows now, and its fuse no longer does); its hurt shape and
+## leave no more (a lit barrel shot apart blows now, and its fuse no longer does), but where the new state
+## `keeps_winds`; its hurt shape and
 ## footprint follow `hittable` and `blocks`; `prop_state_changed` goes on the bus and `entered` here;
 ## then its `entered` triggers fire; and a `gone` state, if still the one it is in, frees the body.
 ## The state it starts in is not entered.
@@ -89,7 +91,7 @@ const CLEAR_MARGIN: float = 8.0
 
 ## Not state: how deep in moments the component is and how many states it entered, only read within
 ## one moment (scratch).
-const DERIVED: Array[StringName] = [&"_signals", &"_depth", &"_entries", &"_leaving", &"_fizzled", &"_refusing", &"_ground_ids"]
+const DERIVED: Array[StringName] = [&"_signals", &"_depth", &"_entries", &"_leaving", &"_fizzled", &"_refusing", &"_hit_in", &"_ground_ids"]
 
 ## Its states (set before the body is ready: `PropBody.make`).
 @export var states: PropStates = null
@@ -118,6 +120,8 @@ var _leaving: int = 0
 var _fizzled: int = 0
 ## The staffs whose `refused` moment runs now, by bit (`_cast`).
 var _refusing: int = 0
+## How many states it had entered as the hit being told began (`_on_damaged`): one hit moves it on once.
+var _hit_in: int = -1
 ## Scratch of `_ground_clear`: empty until one of its rows first asks.
 var _ground_ids: PackedInt32Array = PackedInt32Array()
 
@@ -148,6 +152,8 @@ func attach() -> void:
 		actor.events.cast_left.connect(_on_cast_left)
 	if _hears_refusals() and not actor.events.cast_fizzled.is_connected(_on_cast_fizzled):
 		actor.events.cast_fizzled.connect(_on_cast_fizzled)
+	if _hears_hits() and not actor.events.actor_hurt.is_connected(_on_actor_hurt):
+		actor.events.actor_hurt.connect(_on_actor_hurt)
 	if actor.events != null and states != null and not actor.events.prop_state_requested.is_connected(_on_state_requested):
 		actor.events.prop_state_requested.connect(_on_state_requested)
 	if actor.events != null and states != null and not actor.events.well_engulfed.is_connected(_on_well_engulfed):
@@ -168,6 +174,8 @@ func detach() -> void:
 		actor.events.cast_left.disconnect(_on_cast_left)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.cast_fizzled.is_connected(_on_cast_fizzled):
 		actor.events.cast_fizzled.disconnect(_on_cast_fizzled)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.actor_hurt.is_connected(_on_actor_hurt):
+		actor.events.actor_hurt.disconnect(_on_actor_hurt)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.prop_state_requested.is_connected(_on_state_requested):
 		actor.events.prop_state_requested.disconnect(_on_state_requested)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.well_engulfed.is_connected(_on_well_engulfed):
@@ -287,6 +295,10 @@ func _hears_casts() -> bool:
 	return actor.events != null and states != null and states.listens(PropTrigger.When.CAST)
 
 
+func _hears_hits() -> bool:
+	return actor.events != null and states != null and states.listens(PropTrigger.When.HIT)
+
+
 func _hears_refusals() -> bool:
 	return actor.events != null and states != null and states.listens(PropTrigger.When.REFUSED)
 
@@ -306,8 +318,14 @@ func _hears_while_unhit(kind: PropTrigger.When) -> bool:
 
 
 func _on_damaged(_by: int, amount: float, element: StringName) -> void:
-	_moment(PropTrigger.When.HIT, element, amount)
+	_hit_in = _entries
 	_moment(PropTrigger.When.ELEMENT_HIT, element, amount)
+
+
+## `actor_hurt`, right after `damaged`: a hit, and no burn's tick.
+func _on_actor_hurt(hurt: int, amount: float, _at: Vector2, _tag: int, _kind: StringName) -> void:
+	if hurt == actor.id and _entries == _hit_in:
+		_moment(PropTrigger.When.HIT, &"", amount)
 
 
 func _on_status_gained(_by: int, status: StringName) -> void:
@@ -452,7 +470,7 @@ func _enter(at: int, cast_bits: int) -> void:
 	_pressed = false
 	_entries += 1
 	var entries: int = _entries
-	if actor.caster != null:
+	if actor.caster != null and not current().keeps_winds:
 		for staff in actor.caster.staff_count:
 			if cast_bits & (1 << staff) == 0:
 				actor.caster.cancel_wind(staff)

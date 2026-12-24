@@ -22,6 +22,9 @@ extends Resource
 ## Entering it fills the prop's health again (a thicket cut down, that grows back whole).
 @export var mends: bool = false
 
+## Entering it leaves what its staffs wind up alone (a copper rod shaken loose still sends its fence).
+@export var keeps_winds: bool = false
+
 
 ## A state named `id` with `rows` (tests and code-made props).
 static func make(id: StringName, rows: Array[PropTrigger] = [], is_blocking: bool = true, is_hittable: bool = true, is_gone: bool = false) -> PropState:

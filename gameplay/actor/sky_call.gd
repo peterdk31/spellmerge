@@ -40,8 +40,6 @@ const DERIVED: Array[StringName] = [&"_ids"]
 @export var daze_seconds: float = 3.0
 @export_range(1.0, 10.0) var daze_takes: float = 1.0
 
-## The node of its scene a strike on it comes down on (read by its look only).
-@export var crown: NodePath = ^""
 
 ## How many charges it holds.
 var charges: int = 0
@@ -105,10 +103,6 @@ func strikes_at() -> Vector2:
 	var prop: Actor = _prop(target)
 	return prop.place() if prop != null else actor.place()
 
-
-## For its look: the node of its `crown`, null without one.
-func crown_node() -> Node2D:
-	return actor.get_node_or_null(crown) as Node2D if actor != null and not crown.is_empty() else null
 
 
 func _on_cast_left(caster: int, staff: int) -> void:

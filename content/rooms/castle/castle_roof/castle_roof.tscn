@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof/castle_roof_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
-[ext_resource type="Texture2D" path="res://art/grounds/castle_roof/castle_roof_sky@2x.png" id="sky"]
 [ext_resource type="Resource" path="res://content/props/copper_rod/copper_rod.tres" id="copper_rod"]
 [ext_resource type="Resource" path="res://content/props/roof_chimney/roof_chimney.tres" id="roof_chimney"]
 [ext_resource type="Resource" path="res://content/bosses/lightning_rod/lightning_rod.tres" id="lightning_rod"]
@@ -13,13 +12,6 @@
 [node name="Floor" parent="." instance=ExtResource("ground")]
 
 [node name="Decor" type="Node2D" parent="."]
-
-[node name="Sky" type="Sprite2D" parent="Decor"]
-z_index = -1
-texture_filter = 1
-position = Vector2(416, 8)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("sky")
 
 [node name="Props" type="Node2D" parent="."]
 

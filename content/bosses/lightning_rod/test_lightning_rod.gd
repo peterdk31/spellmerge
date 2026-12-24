@@ -98,6 +98,7 @@ func test_its_fences_come_and_go_and_end_with_their_rod() -> void:
 	check(await _until(func() -> bool: return not rod.caster.is_winding(0), 1.5), "then it is there")
 	var beams: CarrierBeam = CarrierBeam.of(boss.spells)
 	check_equal(beams.beam_count(), 1, "one beam")
+	check(beams._bm_dir[beams._bm_on.find(1)].dot(rod.place().direction_to(other.place())) > 0.999, "that points at the other rod")
 	var short: float = rod.place().distance_to(other.place()) - beams._bm_length[beams._bm_on.find(1)]
 	check(short > 0.0 and short < 30.0, "that ends just before the other rod (%.1f)" % short)
 	var other_state: StringName = other.state_triggers.state_id()
@@ -108,7 +109,62 @@ func test_its_fences_come_and_go_and_end_with_their_rod() -> void:
 	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "another comes")
 	rod = boss.actors.node_of(fences.to[0]) as Actor
 	rod.state_triggers.enter(&"fallen")
+	var caster: Actor = boss.actors.node_of(fences.from[0]) as Actor
 	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "a rod that falls ends it at once")
+	check_equal(boss.spells._ray_most[caster.id], INF, "its rod's beams reach as far as any again")
+	check(boss.projectiles.spared_by(caster.id) < 0, "and pass through nobody")
+
+
+## Regression (review): a light hit on the rod that casts it broke a warned fence, which was still counted.
+func test_a_light_hit_leaves_a_warned_fence_be_and_a_possessed_rod_has_none() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var fences: RodFences = boss.rod_fences
+	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "a fence")
+	var rod: Actor = boss.actors.node_of(fences.from[0]) as Actor
+	rod.state_triggers.enter(&"loose")
+	check(rod.caster.is_winding(0), "shaken, it still winds up")
+	check(await _until(func() -> bool: return CarrierBeam.of(boss.spells).beam_count() == 1, 1.5), "and its fence comes")
+	check(Possession.begin(flow.get_wizard(0) as Actor, rod, 3.0) != null, "a player takes the rod over")
+	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "it is theirs now: no fence")
+
+
+func test_no_fence_while_it_calls_and_all_end_as_it_is_dazed() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var fences: RodFences = boss.rod_fences
+	var muddled: Array[int] = [0]
+	for call in 2:
+		check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls")
+		await _until(func() -> bool:
+			for id in fences.from:
+				if (boss.actors.node_of(id) as Actor).caster.is_winding(0):
+					muddled[0] += 1
+			return not boss.sky_call.calling, 4.0)
+	# The tick its call begins in the fences are stepped after it.
+	check_equal(muddled[0], 0, "no fence is warned of while it calls")
+	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "and they come again after")
+	boss.combat.daze(boss, 2.0)
+	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "they end with it")
+
+
+## Its state is all there is of a fence: taken in the middle of one's warning and restored, the fight goes on as it did.
+func test_a_snapshot_in_the_middle_of_a_fence() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	check(await _until(func() -> bool: return _boss().rod_fences.from.size() == 1, 20.0), "a fence")
+	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
+	var taken := Snapshot.take(areas, root)
+	check_equal(taken.problems, PackedStringArray(), "taken")
+	await _until(func() -> bool: return false, 1.5)
+	var went: Dictionary = SimHash.areas(areas, StateWalk.new())
+	check_equal(taken.restore(areas, root), PackedStringArray(), "restored")
+	check_equal(_boss().rod_fences.from.size(), 1, "its fence with it")
+	await _until(func() -> bool: return false, 1.5)
+	check_equal(SimHash.areas(areas, StateWalk.new()), went, "the same again")
 
 
 ## The Rod on its roof, a player who cannot die beside it; null when the trial run did not start.

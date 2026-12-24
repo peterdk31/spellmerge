@@ -39,6 +39,12 @@ func _press(rod: Actor, seconds: float, by: Actor) -> void:
 		rod.step(DT)
 
 
+## A hit as Combat tells it: the body first, then the bus.
+func _hit(rod: Actor, amount: float, element: StringName = &"") -> void:
+	rod.damaged.emit(-1, amount, element)
+	rod.events.actor_hurt.emit(rod.id, amount, rod.place(), 0, &"shot")
+
+
 func test_it_is_sound() -> void:
 	check_equal(ROD.problems(PropNames.known(_world.registry)), PackedStringArray(), "its data")
 	check_equal(ROD.look_problems(), PackedStringArray(), "its looks")
@@ -47,12 +53,20 @@ func test_it_is_sound() -> void:
 func test_three_small_hits_or_one_heavy_one() -> void:
 	var rod: Actor = _rod()
 	for want: StringName in [&"loose", &"looser", &"fallen"] as Array[StringName]:
-		rod.damaged.emit(-1, 1.0, &"")
+		_hit(rod, 1.0)
 		check_equal(_state(rod), want, "one hit more")
 	check(not rod.footprint.solid and not rod.hurtbox.is_on(), "down, it is walked over and shot past")
 	rod.state_triggers.enter(&"standing")
-	rod.damaged.emit(-1, 20.0, &"fire")
+	_hit(rod, 20.0, &"fire")
 	check_equal(_state(rod), &"fallen", "one heavy hit, of any element")
+
+
+## Regression (review): a burn's tick and a hit a ward took whole are told to the body as well, and knocked it over.
+func test_a_burn_s_tick_shakes_nothing() -> void:
+	var rod: Actor = _rod()
+	rod.damaged.emit(-1, 2.0, &"fire")
+	rod.damaged.emit(-1, 0.0, &"")
+	check_equal(_state(rod), &"standing", "only a hit does")
 
 
 func test_a_real_shot_counts() -> void:

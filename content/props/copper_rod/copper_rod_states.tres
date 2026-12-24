@@ -72,11 +72,13 @@ triggers = Array[ExtResource("trigger")]([SubResource("heavy"), SubResource("lea
 [sub_resource type="Resource" id="loose"]
 script = ExtResource("state")
 state_id = &"loose"
+keeps_winds = true
 triggers = Array[ExtResource("trigger")]([SubResource("heavy"), SubResource("leaned"), SubResource("second_hit")])
 
 [sub_resource type="Resource" id="looser"]
 script = ExtResource("state")
 state_id = &"looser"
+keeps_winds = true
 triggers = Array[ExtResource("trigger")]([SubResource("leaned"), SubResource("third_hit")])
 
 [sub_resource type="Resource" id="fallen"]

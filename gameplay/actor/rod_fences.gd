@@ -9,11 +9,15 @@ extends ActorComponent
 ## sound are the beam's.
 ##
 ## - **Between two props** of the kind `rod`, both in one of the states `stands`, `apart` px from each other at
-##   most, with nothing solid between them. One that falls ends its fences.
-## - **Never a cage:** `WayThrough` is asked first, of this fence with every other there is; one that would shut
+##   most, with no wall between them and no other prop of the kind in
+##   the way. One that falls ends its fences; a lighter hit does not.
+## - **Never a cage:** `FenceWays` is asked first, of this fence with every other there is; one that would shut
 ##   anybody in is not made, and the next pair is tried.
 ## - **How many:** `at_once` by phase, a new round `every` seconds, each fence of a round SOON after the last.
 ## - It ends them all as a phase begins, while the body is dazed, and as it falls.
+## - **While the body calls the storm** (`SkyCall`) it makes none, and one still warned of goes: that ring is all
+##   there is to look at.
+## - A prop somebody possesses is theirs: no fence stands on it.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## Seconds between two fences of a round, and before the first of a phase.
@@ -48,7 +52,7 @@ var made: int = 0
 var rolls: int = 0
 ## The pairs still to try, two ids each; the first is being asked of.
 var pairs: PackedInt32Array = PackedInt32Array()
-var way: WayThrough = WayThrough.new()
+var way: FenceWays = FenceWays.new()
 var _phase: int = -1
 var _ids: PackedInt32Array = PackedInt32Array()
 
@@ -73,8 +77,11 @@ func step(delta: float) -> void:
 		_rest(FIRST)
 		return
 	_run(delta)
+	if actor.sky_call != null and actor.sky_call.calling:
+		_hush()
+		return
 	if not way.is_ready() and pairs.is_empty():
-		if way.stage == WayThrough.Stage.UNREAD:
+		if way.stage == FenceWays.Stage.UNREAD:
 			way.read(_room(), actor.place())
 		way.step(actor.projectiles.grid())
 		return
@@ -86,6 +93,21 @@ func step(delta: float) -> void:
 		_look()
 
 
+## What is only warned of goes, and the pairs being tried.
+func _hush() -> void:
+	_forget_pairs()
+	for n in range(from.size() - 1, -1, -1):
+		var one: Actor = _standing(from[n])
+		if one != null and one.caster.is_winding(STAFF):
+			_end(n)
+
+
+func _forget_pairs() -> void:
+	pairs.clear()
+	if way.stage > FenceWays.Stage.READY:
+		way.stage = FenceWays.Stage.READY
+
+
 ## Every fence ends, and none is made for `wait` seconds.
 func _rest(wait: float) -> void:
 	end_all()
@@ -94,9 +116,7 @@ func _rest(wait: float) -> void:
 
 
 func end_all() -> void:
-	pairs.clear()
-	if way.stage > WayThrough.Stage.READY:
-		way.stage = WayThrough.Stage.READY
+	_forget_pairs()
 	while not from.is_empty():
 		_end(from.size() - 1)
 
@@ -106,6 +126,9 @@ func _run(delta: float) -> void:
 		var one: Actor = _standing(from[n])
 		if one == null or _standing(to[n]) == null:
 			_end(n)
+		elif not one.caster.is_winding(STAFF) and not one.caster.is_holding(STAFF):
+			# Its cast was broken: there is no fence.
+			_end(n)
 		elif not one.caster.is_winding(STAFF):
 			left[n] -= delta
 			if left[n] <= 0.0:
@@ -113,11 +136,16 @@ func _run(delta: float) -> void:
 
 
 func _end(n: int) -> void:
-	var one: Actor = actor.actors.node_of(from[n]) as Actor if actor.actors != null else null
-	if one != null and one.spells != null:
-		one.spells.clear_air(one.id)
-		one.spells.set_ray_most(one.id, INF)
-		one.projectiles.set_pass_actor(one.id, ActorsScript.NONE)
+	var id: int = from[n]
+	var one: Actor = actor.actors.node_of(id) as Actor if actor.actors != null and is_instance_valid(actor.actors) else null
+	# What somebody who took the prop over casts is theirs.
+	if one != null and one.spells != null and one.possessed_by == null:
+		one.spells.clear_air(id)
+	# Its id's, whoever has it: one handed out again passes nobody.
+	if actor.spells != null and is_instance_valid(actor.spells):
+		actor.spells.set_ray_most(id, INF)
+	if actor.projectiles != null and is_instance_valid(actor.projectiles):
+		actor.projectiles.set_pass_actor(id, ActorsScript.NONE)
 	from.remove_at(n)
 	to.remove_at(n)
 	left.remove_at(n)
@@ -174,7 +202,7 @@ func _joins(a: int, b: int, rods: PackedInt32Array) -> bool:
 func _ask() -> void:
 	if _standing(pairs[0]) == null or _standing(pairs[1]) == null:
 		pairs.clear()
-		way.stage = WayThrough.Stage.READY
+		way.stage = FenceWays.Stage.READY
 		return
 	if way.is_ready():
 		var ends: PackedVector2Array = PackedVector2Array([actor.actors.places[pairs[0]], actor.actors.places[pairs[1]]])
@@ -183,10 +211,10 @@ func _ask() -> void:
 		way.ask(ends)
 		return
 	match way.step(actor.projectiles.grid()):
-		WayThrough.Answer.OPEN:
+		FenceWays.Answer.OPEN:
 			_begin(pairs[0], pairs[1])
 			pairs.clear()
-		WayThrough.Answer.SHUT:
+		FenceWays.Answer.SHUT:
 			pairs = pairs.slice(2)
 			if pairs.is_empty():
 				made = 1 << 16
@@ -194,6 +222,9 @@ func _ask() -> void:
 
 func _begin(a: int, b: int) -> void:
 	var one: Actor = _standing(a)
+	if one.caster.is_winding(STAFF) or one.caster.is_holding(STAFF):
+		# Another body's fence, or what is left of a possessor's.
+		return
 	var long: Vector2 = actor.actors.places[b] - actor.actors.places[a]
 	one.aim = long.normalized()
 	actor.spells.set_ray_most(a, maxf(long.length() - _side_of(_standing(b), one.aim), 1.0))
@@ -217,7 +248,7 @@ static func _side_of(body: Actor, heading: Vector2) -> float:
 ## The prop `id` if a fence may stand on it, else null.
 func _standing(id: int) -> Actor:
 	var body := actor.actors.node_of(id) as Actor
-	if body == null or body.is_dying() or body.prop == null or body.prop.id != rod or body.caster == null or body.state_triggers == null:
+	if body == null or body.is_dying() or body.prop == null or body.prop.id != rod or body.possessed_by != null or body.caster == null or body.state_triggers == null:
 		return null
 	return body if stands.has(body.state_triggers.state_id()) else null
 

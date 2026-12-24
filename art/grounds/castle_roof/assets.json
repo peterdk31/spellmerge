@@ -44,15 +44,6 @@
 			"tier": "good",
 			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
 			"prompt": "The Lightning Rod's roof (docs/milestones/boss-lightning-rod.md, LR1), drawn per pixel by tools/ground_shape.py from content/rooms/castle/castle_roof/castle_roof.shape.json: wet slates by night in even rows, a wall all round. Rough: to be made whole in LR3. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game)."
-		},
-		{
-			"path": "art/grounds/castle_roof/castle_roof_sky@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (tools/roof_art.py, a procedural generator; 2026-12-24)",
-			"prompt": "The storm behind the roof's far wall: soft banks of dark blue cloud, softer than anything that can be touched, and the small warm lights of the gardens far below. Drawn at 2x detail."
 		}
 	]
 }

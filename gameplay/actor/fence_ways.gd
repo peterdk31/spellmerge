@@ -1,25 +1,28 @@
-class_name WayThrough
+class_name FenceWays
 extends RefCounted
 ## Whether everybody could still go everywhere in a room with fences across it (docs/milestones/
-## boss-lightning-rod.md, "Fences"): asked before a fence is even warned of, so no floor is cut off and no way
-## left is narrower than two ROOMY.
+## boss-lightning-rod.md, "Fences"): asked before a fence is even warned of, so nobody is ever cut off.
 ##
 ## It knows the room as cells of CELL px: where a circle of ROOMY fits, and where a player's own (SLIM) does
 ## (`read`). Asked of fences (`ask`), it takes out the cells they come too near, and walks over what is left: the
-## roomy cells must still be one piece, and every spot a player could stand on must reach it.
+## roomy cells left must still be one piece, every spot a player could stand on must reach it, and no such spot that
+## was roomy may be more than NEAR cells from a roomy one now: two fences side by side leave no slit.
 ##
 ## Both are done a few cells a step (`step`), the same on every machine; what it holds between is state.
 
 const CELL: float = 16.0
 const ROOMY: float = 24.0
 const SLIM: float = 10.0
-## Half a fence's own width, and how far from the line between its feet it may be drawn and strike.
+## How far from the line between its feet a fence may strike (px), with a little over. It is drawn a little higher,
+## as whoever it strikes is.
 const THICK: float = 8.0
+## How far a spot by a fence may be from the nearest roomy one (cells).
+const NEAR: int = 2
 ## Cells read, marked or walked in one step.
 const READ: int = 60
 const WALK: int = 260
 enum Answer { ASKING, OPEN, SHUT }
-enum Stage { UNREAD, READING, WHOLE_ROOMY, WHOLE_SLIM, READY, MARKING, WALK_ROOMY, WALK_SLIM }
+enum Stage { UNREAD, READING, WHOLE_ROOMY, WHOLE_SLIM, READY, MARKING, WALK_ROOMY, WALK_SLIM, SLITS }
 ## A cell's bits: such a circle fits there; the same with the fences asked of; and walked to.
 const FITS_ROOMY: int = 1
 const FITS_SLIM: int = 2
@@ -93,7 +96,18 @@ func step(grid: RoomGrid) -> Answer:
 				_walk_from(first, Stage.WALK_SLIM)
 		Stage.WALK_SLIM:
 			if _walked(LEFT_SLIM):
-				return _done(Answer.OPEN if queue.size() == _count(LEFT_SLIM) else Answer.SHUT)
+				if queue.size() < _count(LEFT_SLIM):
+					return _done(Answer.SHUT)
+				_forget_walk()
+				at = 0
+				stage = Stage.SLITS
+		Stage.SLITS:
+			for n in WALK:
+				if at >= cells.size():
+					return _done(Answer.OPEN)
+				if cells[at] & (FITS_ROOMY | LEFT_SLIM | LEFT_ROOMY) == FITS_ROOMY | LEFT_SLIM and not _roomy_near(at):
+					return _done(Answer.SHUT)
+				at += 1
 	return Answer.ASKING
 
 
@@ -196,6 +210,17 @@ func _keep_walked(bit: int) -> void:
 		if cells[cell] & WALKED == 0:
 			cells[cell] &= ~bit
 		cells[cell] &= ~WALKED
+
+
+func _roomy_near(cell: int) -> bool:
+	var x: int = cell % wide
+	@warning_ignore("integer_division")
+	var y: int = cell / wide
+	for v in range(maxi(y - NEAR, 0), mini(y + NEAR, high - 1) + 1):
+		for u in range(maxi(x - NEAR, 0), mini(x + NEAR, wide - 1) + 1):
+			if cells[v * wide + u] & LEFT_ROOMY != 0:
+				return true
+	return false
 
 
 func _forget_walk() -> void:

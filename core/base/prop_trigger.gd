@@ -46,7 +46,8 @@ enum When {
 	## A prop of its kind (the same `PropBase.id`), its middle at most `within` pixels from its own, came
 	## into the state `neighbour`: fire that goes along a wall of thickets.
 	NEIGHBOUR,
-	## A hit of at least `at_least` damage lands (0: any), whatever its element: a rod knocked over.
+	## A hit of at least `at_least` damage lands (0: any), whatever its element: a rod knocked over. A burn's tick is
+	## no hit, nor one a ward took whole.
 	HIT,
 	## A body that walks has pressed on its area (as TOUCHED) without a break for `seconds`: once each time.
 	LEANED,
@@ -80,7 +81,7 @@ const DRY: StringName = &"dry"
 ## TIMER: only while no body that walks stands on its ground (its footprint, blocking or not): one held
 ## up so is asked again at the next whole number of its seconds.
 @export var clear: bool = false
-## TOUCHED, LEANED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no foe).
+## TOUCHED, LEANED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no enemy).
 @export var by_player: bool = false
 ## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels).
 @export var neighbour: StringName = &""

@@ -4,7 +4,7 @@ extends Node2D
 ## each drawn as one big `StormStrike` in place of its card's own bolt: Feel hands it the thunderbolts of the
 ## frame before their look draws them (`take`), and it takes out those whose caster calls the storm.
 ##
-## A strike on the caller comes down on its crown (`SkyCall.crown`) and stays on it as it moves; any other on what
+## A strike on the caller comes down on its crown (the node of its look in the group CROWN) and stays on it as it moves; any other on what
 ## lies low there. Each is made while its caller still winds up (`prepare`), so nothing is made as it lands. The
 ## light it throws keeps to the room's floor and falls on each slab of that floor by itself, by the floor's own
 ## numbers (content/grounds), and what stands near throws its shadow.
@@ -13,6 +13,7 @@ extends Node2D
 
 const VIEW_ONLY: bool = true
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
+const CROWN: StringName = &"sky_crown"
 ## Frames between two looks for a body that calls.
 const LOOK_EVERY: int = 15
 ## A strike this near its caller's feet (px) is on the caller.
@@ -35,6 +36,13 @@ class Caller extends RefCounted:
 	var ready: bool = false
 	var on_it: bool = false
 	var foot: Vector2 = Vector2.ZERO
+	## The body it is, and its crown (null: it has none): an id is handed out again.
+	var body: Actor = null
+	var crown: Node2D = null
+
+	## Whether its body is still there, under the id it had.
+	func stands(as_id: Actor) -> bool:
+		return is_instance_valid(body) and body == as_id
 
 
 var _callers: Dictionary[int, Caller] = {}
@@ -59,58 +67,69 @@ func take(view: ThunderboltView, table: ActorsView, grid: RoomGrid, delta: float
 	if view != null:
 		for r in range(view.bolts - 1, -1, -1):
 			var caller: Caller = _callers.get(view.caster[r])
-			if caller == null:
+			if caller == null or not caller.stands(_body(table, view.caster[r])):
 				continue
 			if view.id[r] != caller.bolt:
 				caller.bolt = view.id[r]
-				_strike(caller, _body(table, view.caster[r]), view.at[r], table, grid)
+				_strike(caller, view.at[r], table, grid)
 			view.drop(r)
 	for id: int in _callers:
 		var caller: Caller = _callers[id]
 		if caller.strike.age >= StormStrike.SECONDS:
 			continue
-		if caller.on_it:
-			caller.strike.follow(_crown(_body(table, id), caller.foot, caller.strike.tip()))
+		if caller.on_it and caller.stands(_body(table, id)):
+			caller.strike.follow(_crown(caller, caller.strike.tip()))
 		caller.strike.step(delta)
 
 
 ## Who calls now: each gets its strike made. A caller that is gone is let go once its last strike is over.
 func _look(table: ActorsView) -> void:
+	for id: int in _callers.keys():
+		if not _callers[id].stands(_body(table, id)) and _callers[id].strike.age >= StormStrike.SECONDS:
+			_callers[id].strike.queue_free()
+			_callers.erase(id)
 	for n in table.open_ids(_ids):
 		var body: Actor = _body(table, _ids[n])
 		if body == null or not body.seen.strikes_at().is_finite():
 			continue
 		if not _callers.has(_ids[n]):
-			_callers[_ids[n]] = Caller.new()
-			add_child(_callers[_ids[n]].strike)
+			var made := Caller.new()
+			made.body = body
+			made.crown = _crown_of(body)
+			_callers[_ids[n]] = made
+			add_child(made.strike)
 		var caller: Caller = _callers[_ids[n]]
-		if not caller.ready:
+		if not caller.ready and caller.stands(body):
 			caller.ready = true
 			caller.strike.prepare(_key(_ids[n], caller))
-	for id: int in _callers.keys():
-		if _body(table, id) == null and _callers[id].strike.age >= StormStrike.SECONDS:
-			_callers[id].strike.queue_free()
-			_callers.erase(id)
+
+
+## The node of `body`'s look its strikes come down on (null: none).
+static func _crown_of(body: Actor) -> Node2D:
+	for node: Node in body.find_children("*", "Marker2D", true, false):
+		if node.is_in_group(CROWN):
+			return node as Node2D
+	return null
 
 
 static func _key(id: int, caller: Caller) -> int:
 	return id * 1009 + caller.shown
 
 
-func _strike(caller: Caller, body: Actor, at: Vector2, table: ActorsView, grid: RoomGrid) -> void:
+func _strike(caller: Caller, at: Vector2, table: ActorsView, grid: RoomGrid) -> void:
 	caller.foot = at
-	caller.on_it = body != null and table.place_of(body).distance_to(at) <= ON_CALLER
+	var body: Actor = caller.body
+	caller.on_it = table.place_of(body).distance_to(at) <= ON_CALLER
 	caller.strike.flashes = flashes
 	_lay(caller.strike, at, grid)
-	caller.strike.strike(at, _crown(body, at, LOW) if caller.on_it else LOW, _key(body.id if body != null else 0, caller), _standing(at, body, table))
+	caller.strike.strike(at, _crown(caller, LOW) if caller.on_it else LOW, _key(body.id, caller), _standing(at, body, table))
 	caller.shown += 1
 	caller.ready = false
 
 
-## The caller's crown from `foot`, `other` when it has none.
-static func _crown(body: Actor, foot: Vector2, other: Vector2) -> Vector2:
-	var crown: Node2D = body.sky_call.crown_node() if body != null and body.sky_call != null else null
-	return crown.global_position - foot if crown != null else other
+## The caller's crown from where the strike landed, `other` when it has none.
+static func _crown(caller: Caller, other: Vector2) -> Vector2:
+	return caller.crown.global_position - caller.foot if is_instance_valid(caller.crown) else other
 
 
 ## Whoever stands in the light at `at` but `but`, nearest or not: each its foot, half its width and its height.

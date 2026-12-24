@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A party of bots plays the whole chamber run (docs/milestones/chamber-runs.md, CH4), as Flow makes it
-## from content/runs/chambers.tres: the Vaults, their boss, a rest room, the Graveyard, its boss, and
+## from content/runs/chambers.tres: the Vaults, the Graveyard and the Lost Shore, each ending at its boss, and
 ## home by the portal, the run told by its id in the summary. With a save that is not full, the Wright's
-## cage stands in the first boss's room, and both bosses down earn the world's unlock.
+## cage stands in the first boss's room; and all three bosses down earn the world's unlock.
 ##
 ## The bots walk, vote, shop and fight, and cannot be hurt; the test leaves each foe a last point of
 ## health. So it asks whether the run holds together, never how strong a bot is
@@ -17,8 +17,8 @@ const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const SEED: int = 11
-## The most ticks the run may take: twelve minutes of play.
-const MOST: int = 12 * 60 * SECOND
+## The most ticks the run may take: eighteen minutes of play.
+const MOST: int = 18 * 60 * SECOND
 ## How often the foes standing in the party's fight are weakened.
 const WEAKEN_EVERY: int = SECOND / 2
 
@@ -80,7 +80,7 @@ func _on_freed(_seat: int, folk: StringName, _at: Vector2) -> void:
 	_freed.append(folk)
 
 
-func test_two_levels_from_the_start_room_to_the_summary() -> void:
+func test_every_level_from_the_start_room_to_the_summary() -> void:
 	for seat in 2:
 		var bot := BotScript.new()
 		check(bot.join(seat, BotScript.Mode.FIGHTER, input, flow), "bot %d joins" % seat)
@@ -95,7 +95,7 @@ func test_two_levels_from_the_start_room_to_the_summary() -> void:
 	if map == null:
 		check(false, "a chamber map")
 		return
-	var bosses := PackedInt32Array([map.first_room(1) - 1, map.rooms() - 1])
+	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1])
 	check_equal(run.get(&"cage_room"), bosses[0], "the Wright waits in the first boss's room")
 	var rooms := PackedInt32Array()
 	var caged: bool = false
@@ -118,12 +118,12 @@ func test_two_levels_from_the_start_room_to_the_summary() -> void:
 	var rows := PackedInt32Array()
 	for room: int in rooms:
 		rows.append(map.depths[room])
-	check_equal(rows, PackedInt32Array(range(map.depths[bosses[1]] + 1)), "a room of every row of both levels, in order")
-	check(rooms.has(bosses[0]) and rooms.has(bosses[1]), "both bosses' among them")
-	check_equal(map.room_kinds[map.first_room(1)], &"rest", "a rest room after the first boss")
+	check_equal(rows, PackedInt32Array(range(map.depths[bosses[2]] + 1)), "a room of every row of every level, in order")
+	check(Array(bosses).all(func(boss: int) -> bool: return rooms.has(boss)), "every boss's among them")
+	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)]], [&"rest", &"rest"], "a rest room after each boss but the last")
 	check(caged, "the cage stood in the first boss's room")
 	check_equal(_freed, [&"wright"] as Array[StringName], "and the Wright is freed")
-	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "both bosses down: the unlock, once")
+	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "every boss down: the unlock, once")
 	check_equal(_summary.size(), 2, "a summary a player")
 	for row: Dictionary in _summary:
 		check_equal([row["run"], row["victory"]], [ChamberMaps.RUN, true], "naming the run, won")

@@ -18,8 +18,6 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const MOST: int = 2
 ## Seconds a hook takes to come back.
 const BACK_SECONDS: float = 0.4
-## How far ahead of a towed body its ground is looked at (px).
-const AHEAD: float = 10.0
 
 ## Whose it is now: the attack's under way (null: its lashes hook nothing).
 var line: HookLine = null
@@ -115,24 +113,19 @@ func step(delta: float) -> void:
 
 func _tow(row: int) -> void:
 	var body := actor.actors.node_of(who[row]) as Actor if actor.actors != null else null
-	if body == null or line == null or body.is_dying() or body.is_down() or body.is_out_of_reach() or body.room != actor.room or _is_dazed():
+	if body == null or line == null or body.room != actor.room or _is_dazed():
+		_back(row)
+		return
+	var velocity: Vector2 = Tow.velocity_of(body, actor.place(), line.tow_speed, line.lets_go, actor.projectiles.grid() if actor.projectiles != null else null)
+	if not velocity.is_finite() and (body.is_dying() or body.is_down() or body.is_out_of_reach()):
 		_back(row)
 		return
 	at[row] = body.place() + body.body_offset
 	high[row] = -body.body_offset.y
-	var way: Vector2 = actor.place() - body.place()
-	var far: float = way.length()
-	if far <= line.lets_go or ages[row] > line.bite + line.longest or _falls_ahead(body, way):
+	if not velocity.is_finite() or ages[row] > line.bite + line.longest:
 		_back(row)
 		return
-	_hold(body, way / far * line.tow_speed if ages[row] >= line.bite else Vector2.ZERO)
-
-
-## Whether `body` would come over a hole, going `way`.
-func _falls_ahead(body: Actor, way: Vector2) -> bool:
-	if actor.projectiles == null or body.hovers():
-		return false
-	return actor.projectiles.grid().touches_hole(body.place() + way.limit_length(AHEAD), body.wall_radius())
+	_hold(body, velocity if ages[row] >= line.bite else Vector2.ZERO)
 
 
 func _hold(body: Actor, velocity: Vector2) -> void:

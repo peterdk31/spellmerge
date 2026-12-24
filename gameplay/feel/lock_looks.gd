@@ -25,8 +25,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const StoneBarsScript := preload("res://gameplay/feel/stone_bars.gd")
 
-## Over the floor and the doors' bars (the gather doors' 2), under the labels.
-const Z: int = 3
+## Over the floor and, added after them, the doors' bars; under the bodies, as the gather doors' look.
+const Z: int = 0
 ## Frames a second the changes step at.
 const FPS: float = 12.0
 ## A key door's stages: the padlock turning, falling, then the bars sinking.

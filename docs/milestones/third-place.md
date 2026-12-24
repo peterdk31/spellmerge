@@ -131,6 +131,7 @@ A session each.
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
+| Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
 | Later | Long Line, Coconut Club, special rooms of its own | BJ4 |
 
 Steps that need nothing can run side by side. Until the Castaway is ready, the Old Broom can list the place.

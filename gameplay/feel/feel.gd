@@ -2420,12 +2420,12 @@ func set_mote_density(density: float) -> float:
 ## The "Enemy telegraphs" and "Boss telegraphs" settings (`Lanes.set_shown`): whether those lanes show.
 func set_enemy_telegraphs(on: bool) -> void:
 	if _lanes != null:
-		_lanes.set_shown(false, on)
+		_lanes.set_shown(TelegraphLanes.Kind.ENEMY, on)
 
 
 func set_boss_telegraphs(on: bool) -> void:
 	if _lanes != null:
-		_lanes.set_shown(true, on)
+		_lanes.set_shown(TelegraphLanes.Kind.BOSS, on)
 
 
 ## The "Floor marks" setting (`Spectacle.set_floor_marks`).

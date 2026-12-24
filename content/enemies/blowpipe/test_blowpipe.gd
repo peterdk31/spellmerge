@@ -30,6 +30,23 @@ func test_it_is_the_beachs_alone_and_sound() -> void:
 		check(entry.staff.wind_up >= 0.6, "%s is told long enough to read (%.2f s)" % [entry.staff.display_name, entry.staff.wind_up])
 
 
+## Its aim is a line on the floor to step out of, though "Enemy telegraphs" is off as it is from the start.
+func test_its_aiming_line_always_shows() -> void:
+	_world.players[0].set_local_place(Vector2(140.0, 0.0))
+	var body: Actor = _foe()
+	_world.with_feel().call(&"set_enemy_telegraphs", false)
+	for i in 120:
+		_world.run_all(1)
+		if AiFixture.ai(body).is_telegraphing():
+			break
+	check(AiFixture.ai(body).is_telegraphing(), "it takes aim")
+	_world.run_all(10)
+	var line: Sprite2D = _world.lanes().call("sprite_of", body.id) as Sprite2D
+	check(line != null and line.visible, "its line is on the floor")
+	if line != null:
+		check(absf(angle_difference(line.global_rotation, (_world.players[0].global_position - body.global_position).angle())) < 0.2, "along its aim (%.2f)" % line.global_rotation)
+
+
 ## What `seconds` in its sights cost a wizard who stands still.
 func _lost(seconds: float) -> float:
 	var health: Health = _world.players[0].health

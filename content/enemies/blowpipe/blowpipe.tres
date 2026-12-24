@@ -39,6 +39,7 @@ scene = ExtResource("2_scene")
 staffs = Array[ExtResource("4_entry")]([SubResource("entry_dart")])
 stats = SubResource("stats")
 profile = ExtResource("5_profile")
+shows_lanes = true
 biomes = Array[StringName]([&"shore"])
 cost = 3
 min_depth = 1

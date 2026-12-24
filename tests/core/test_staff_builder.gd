@@ -94,3 +94,9 @@ func test_a_recipe_with_a_problem_says_so() -> void:
 	var odd: StaffRecipe = _recipe(["bolt"])
 	odd.role = &"sideways"
 	check(not odd.problems(known).is_empty(), "a role there is none of")
+
+
+## A builder let go of is freed: its compiler's lookup does not hold it.
+func test_a_builder_let_go_of_is_freed() -> void:
+	var held: WeakRef = weakref(StaffBuilder.new(_builder.cards, [] as Array[StaffRecipe]))
+	check(held.get_ref() == null, "nothing holds it once its owner does not")

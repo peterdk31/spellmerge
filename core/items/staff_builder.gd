@@ -53,7 +53,10 @@ func _init(of_cards: RewardCards, of_recipes: Array[StaffRecipe]) -> void:
 	recipes = of_recipes
 	for at in cards.size():
 		_by_id[cards.ids[at]] = cards.cards[at]
-	_compiler = StaffCompiler.new(func(id: StringName) -> SpellComponent: return _by_id.get(id))
+	# The lookup holds the table, not this builder: the compiler is this builder's own, and a ring of the
+	# two would never be freed.
+	var table: Dictionary[StringName, SpellComponent] = _by_id
+	_compiler = StaffCompiler.new(func(id: StringName) -> SpellComponent: return table.get(id))
 
 
 ## The recipes among `found` (what the registry's `get_all` gives for `StaffRecipe.FOLDER`).

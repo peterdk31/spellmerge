@@ -98,7 +98,7 @@ const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 @export var anchor: Vector2 = Vector2(11.0, -5.0)
 ## The face's middle from its anchor (world px): what rides the part that carries it (`BodyPart.carries_face`),
 ## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself, or, for the shared
-## face, its own middle (`middle_drawn`).
+## face on a body with a manner, its own middle (`middle_drawn`).
 @export var middle: Vector2 = Vector2.ZERO
 ## The eyes' tint: white for a player, the element colour for a stray.
 @export var glow: Color = Color.WHITE
@@ -167,7 +167,7 @@ var _k_delta: float = -1.0
 var _k: float = 0.0
 
 
-## The point of the face, from its anchor, that goes with the body or the part it is on.
+## The point of the face, from its anchor, that goes with a body with a manner, or with its part.
 func middle_drawn() -> Vector2:
 	return SHARED_MIDDLE if middle == Vector2.ZERO and art == null else middle
 

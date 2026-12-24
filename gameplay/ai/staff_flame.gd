@@ -32,8 +32,6 @@ var _body_sprite: Sprite2D = null
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	if flame != null:
-		# On the bodies' shared page, so it breaks no run of them.
-		flame.texture = TexturePage.shared_of(flame.texture)
 		flame.hframes = frames
 		_body_sprite = flame.get_parent() as Sprite2D
 	_show()

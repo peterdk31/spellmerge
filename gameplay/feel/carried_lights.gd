@@ -160,8 +160,6 @@ func _step_lamps(delta: float) -> void:
 		count += 1
 
 
-## The body that carries `lamp`: the nearest above it in the tree, however deep in its look it hangs
-## (null: none, a lamp of the room's own).
 ## The slot lamp `id` has, else a free one (-1: none is left).
 func _slot_of(id: int) -> int:
 	var at: int = _lamp_id.find(id)

@@ -172,8 +172,8 @@ var _change_into: float = 0.0
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
-## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before it, `TurnedPart`): they follow that alone,
-## so no pose is read for them.
+## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before
+## it, `TurnedPart`): they follow that alone, so no pose is read for them.
 var _loose: bool = false
 ## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
 var _held: Array[TurnedPart] = []
@@ -521,8 +521,9 @@ func _hop(delta: float, dir: Vector2) -> void:
 
 ## The face goes with the part it rides (its lift too, through the sprite it hangs from).
 func _ride_part() -> void:
-	# By its middle: a part turns far, and its eyes stay in their sockets.
-	var at: Vector2 = _face.position + _face.anchor + _face.middle_drawn()
+	# By its middle where a part turns far (on a spring), so its eyes stay in their sockets; a boss's by the
+	# point it names.
+	var at: Vector2 = _face.position + _face.anchor + (_face.middle_drawn() if _motion != null else _face.middle)
 	var shown: Vector2 = _in_actor(_face_part) * (_face_rest * at) - at
 	if _motion == null:
 		# A part on a spring goes smoothly; a boss's goes by whole pixels, and its face with it.

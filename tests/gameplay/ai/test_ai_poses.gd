@@ -254,6 +254,22 @@ func test_the_face_rides_its_part() -> void:
 	check(face.body_offset.x < resting.x, "the face goes with the trailing head (%s, %s)" % [resting, face.body_offset])
 
 
+## A boss's face (a body with no manner) goes by the point it names, its anchor when it names none: only a
+## part on a spring takes the shared face by its middle.
+func test_a_boss_s_face_rides_by_the_point_it_names() -> void:
+	var body := _body(true)
+	var look := _look(body)
+	look._motion = null
+	var face := body.get_node(^"Face") as Face
+	look._face_part.rotation = 0.5
+	for named: Vector2 in [Vector2.ZERO, Vector2(20.0, 9.0)]:
+		face.middle = named
+		look._ride_part()
+		var at: Vector2 = face.position + face.anchor + named
+		var want: Vector2 = (look._in_actor(look._face_part) * (look._face_rest * at) - at).round()
+		check_equal(face.body_offset, want, "by %s" % named)
+
+
 ## Parts drawn at 2x detail (ART1) nest: the head at half its art, the handle under it at its
 ## parent's scale, both where and as big as the 1x parts, and the face riding the head rests where
 ## it would at 1x (regression: the rest was measured before the head took its scale).

@@ -46,7 +46,7 @@ const WAY_OUT: float = 40.0
 ## Not state: the services, where each tide runs (from `room_built`) and scratch.
 const DERIVED: Array[StringName] = [
 	&"events", &"actors", &"registry", &"projectiles", &"sim", &"_shores", &"_called_shores",
-	&"_ids", &"_wet_casters", &"_wet_tags", &"_wet_elements", &"_wet_at",
+	&"_ids", &"_wet_casters", &"_wet_tags", &"_wet_elements", &"_wet_at", &"_drain_at",
 ]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads (and the
@@ -70,6 +70,7 @@ var _wet_casters: PackedInt32Array = PackedInt32Array()
 var _wet_tags: PackedInt64Array = PackedInt64Array()
 var _wet_elements: Array[StringName] = []
 var _wet_at: PackedVector2Array = PackedVector2Array()
+var _drain_at: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
@@ -183,6 +184,7 @@ func _on_room_entered(_room_id: StringName, number: int) -> void:
 		_runs[at].waves = 0
 		_runs[at].let_go()
 		_rest(_runs[at], shore)
+		_runs[at].left_rows = 0
 		at += 1
 
 
@@ -288,6 +290,7 @@ func step(delta: float) -> void:
 			continue
 		run.clock += delta
 		if run.phase == TideRun.Phase.REST:
+			_drain(run, delta)
 			if run.clock >= run.wait:
 				_begin(run, shore, grid)
 			continue
@@ -297,8 +300,16 @@ func step(delta: float) -> void:
 			events.tide_moved.emit(run.room, run.clock)
 
 
-## The sea at rest until the next wave, which is of the next tide it is called by, or its room's `own`.
+## The sea at rest until the next wave, which is of the next tide it is called by, or its room's `own`; what the
+## wave now past left on the floor is yet to go. At rest already (its waves are called, or let go), it only waits
+## anew: the last wave's water goes on going.
 func _rest(run: TideRun, own: TideShore) -> void:
+	if run.phase == TideRun.Phase.COMING:
+		run.left = run.tide
+		run.left_reaches = run.reaches.duplicate()
+		run.left_rows = run.wetted
+		run.since = maxf(run.clock - run.tide.warn, 0.0)
+		run.drained = 0
 	var first: bool = run.turn == 0 and not run.called.is_empty()
 	var tide: RoomTide = own.tide
 	if not run.called.is_empty():
@@ -434,6 +445,41 @@ func _wet(run: TideRun, shore: TideShore, front: float) -> void:
 				at += 1
 		_wet_elements.fill(shore.tide.element)
 		events.floor_passed.emit(_wet_casters, _wet_tags, _wet_elements, _wet_at)
+
+
+## The sea draws back at rest: each row of cells lets go what the wave left on it, `stands` seconds
+## after its front came over, the rows by the sea first as they were wetted. The side it draws back to is that
+## wave's own, not the next one's.
+func _drain(run: TideRun, delta: float) -> void:
+	if run.drained >= run.left_rows or run.left == null:
+		return
+	run.since += delta
+	var tide: RoomTide = run.left
+	if tide.stands <= 0.0 or tide.element == &"" or events == null:
+		return
+	var shore: TideShore = shore_of(run.room)
+	if shore == null:
+		return
+	if shore.tide != tide and run.since >= (float(run.drained) + 0.5) * TideShore.CELL / tide.speed + tide.stands:
+		shore = shore.with(tide)
+	while run.drained < run.left_rows:
+		var middle: float = (float(run.drained) + 0.5) * TideShore.CELL
+		if run.since < middle / tide.speed + tide.stands:
+			return
+		run.drained += 1
+		var cells: int = 0
+		for reach in run.left_reaches:
+			cells += 1 if reach >= middle else 0
+		if cells == 0:
+			continue
+		if _drain_at.size() != cells:
+			_drain_at.resize(cells)
+		var at: int = 0
+		for lane in run.left_reaches.size():
+			if run.left_reaches[lane] >= middle:
+				_drain_at[at] = shore.point_at(lane, middle)
+				at += 1
+		events.floor_drained.emit(run.room, tide.element, _drain_at)
 
 
 func _tell(run: TideRun) -> void:

@@ -1202,6 +1202,11 @@ func _ready() -> void:
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
+	_tides = TidesScript.new(MARK_Z)
+	_tides.name = "Tides"
+	_tides.events = events
+	# The sand a wave wets lies under the cover's water, the wave over it.
+	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
 	_cover_rooms.name = "CoverRooms"
 	_cover_rooms.events = events
@@ -1209,9 +1214,6 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
-	_tides = TidesScript.new(MARK_Z)
-	_tides.name = "Tides"
-	_tides.events = events
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
@@ -2146,6 +2148,11 @@ func _on_carrier_spell_ended(caster: int, tag: int) -> void:
 
 func _on_effect_slots_changed(slots: int) -> void:
 	_job_flashes.set_effect_slots(slots)
+
+
+## `tint` for a word over the ground at `point` (`GroundGlare.letters`).
+func letters_at(tint: Color, point: Vector2) -> Color:
+	return _ground_layout.glare.letters(tint, point) if _ground_layout != null and _ground_layout.glare != null else tint
 
 
 # --- The spectacle (spectacle.gd): forwards for the tests, the benchmarks and the menus ---------

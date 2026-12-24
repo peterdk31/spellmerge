@@ -15,12 +15,12 @@ The waves that run in over a shore ([docs/milestones/third-place.md](../../docs/
 - **It harms nobody.** Element and push are all it has.
 - **Nobody is carried where they cannot leave:** the push is Combat's knock, so walls and props stop it, and none is given to a body that would come over a hole before it could stop. Bodies in the air, down, asleep, or that nothing moves are let be. A push raises a body's knock to the wave's speed, never adds to it, so waves and hits do not stack.
 - **Shots:** those that fly straight, whoever's, go with no last blast (`ProjectileManager.swallow`). Beams, runes, totems, orbits and lobs stay.
-- **The wet floor** is the cover area's own (`floor_passed` with the tide's `element`), so lightning, frost and fire do to it what they do to any water, and it dries as any does.
+- **The wet floor** is the cover area's own (`floor_passed` with the tide's `element`), so lightning, frost and fire do to it what they do to any water, and the sea draws back from it `stands` seconds after the front came over (`floor_drained`, a row at a time): a cell a spell has wetted since stays, and one that is live or ice by now goes once it is water again. With `stands` 0 it dries as any water does.
 - **The AI** sees the lanes of a wave on its way as harmful floor (`cover_danger_looked`), from the foam's start until the wave is past, but for what lies `WAY_OUT` further inland, so it walks out inland as from burning grass.
 - **At rest it costs an addition a room**, and nothing in a world with none; a wave in makes nothing anew each tick (its reaches are laid once a wave; its row of wet cells is made again only where a row is longer or shorter than the last).
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Uses `core/` only.
 - **Events** (`core/events/events.gd` owns the definitions; the table is in [gameplay/README.md](../README.md)):
-  - Sends: `tide_told` (after a restore, and as a boss stands up, a sea at rest too, with no lanes), `tide_moved`, `body_washed`, `floor_passed`, `prop_state_requested`.
+  - Sends: `tide_told` (after a restore, and as a boss stands up, a sea at rest too, with no lanes), `tide_moved`, `body_washed`, `floor_passed`, `floor_passed`, `floor_drained`, `prop_state_requested`.
   - Listens to: `room_built`, `piece_laid`, `room_entered` (flow), `boss_shown` (actor), `cover_danger_looked`, `tide_looked` (ai), `tides_called` (actor), `enemy_died` (combat).
 
 ## The step

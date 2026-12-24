@@ -41,7 +41,7 @@ Answered with the question selector.
 
 - **In the crypt you use the room's shape. In the graveyard you use up your cover. Here the cover grows back, and the floor will not keep still.**
 - **The tide** (beach rooms). Every 20 s or so a line of foam runs up the sand and shows how far the wave will come. Two seconds later the wave follows. It pushes everyone it meets a few steps inland, foes too, washes shots off the sand and puts out fire. Then it is gone, and the sand is soaked for a while.
-- **The soaked sand is the game's own.** It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
+- **The soaked sand is the game's own.** The sea draws back from it after some 7 s (`RoomTide.stands`), so the beach is mostly sand. It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
 - **Thickets** (jungle rooms). A wall of green that blocks feet and shots. Fire burns it down, and the fire spreads along it. Hits wear it down slowly. After some 20 s it sends up shoots, which block nothing, and then it closes again. **Water makes it grow at once.**
 - **A thicket never closes on anyone:** it stays shoots while a body stands in it. And no spot is ever closed in: every ring and wall of thicket keeps a gap, so nobody is locked in and a downed friend can always be reached.
 - **The sea is an edge,** like the void round the other places. Nobody swims, and it is no pool to walk round.
@@ -50,11 +50,11 @@ Answered with the question selector.
 
 Daylight at last, after two dark places: the reward for getting out of the ground. It darkens again as you walk in.
 
-- **Beach** (the first rooms): pale sand, dark where it is wet, under a long late sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
+- **Beach** (the first rooms): pale sand, dark and gleaming where it is wet, under a noon sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
 - **Jungle** (the deep rooms): moss, roots and trodden paths in green shade, with shafts of sun. Great trunks with creepers, big leaves, ferns, thickets.
 - **In between,** rooms have both: sand at the bottom, trees at the top.
 
-**Bullets on bright sand** are the risk. Most shots are bright too, and glows show less in the sun. The sand is kept a step darker than a real beach, and BJ1 tests every element on it before any art is made.
+**Bright sand** (the owner, 2026-12-24: "Bright, sunny sand"). The sand is pale and warm under a noon sun, darker and gleaming where the wave went back. Most shots are bright too, and light added to pale sand is not seen, so there shape and colour carry a shot instead of light: a bolt is a solid comet in its element's colours with a thin, hard, dark rim, sparks are small solid pixels (rimmed while they glow), a burst goes from white-hot to a coloured edge, a beam has a dark rim, and a warning lane is filled in its colour between dashed edges. The game works out where by itself, from each room's shape and its grounds' colours (`gameplay/feel/ground/ground_glare.gd`): nothing changes on dark ground, and a room of sand and moss is bright on its sand alone. Checked by `tests/screenshots/shot_ground_contrast.gd` (every element's bolt, beam and slam, measured) and `shot_sand.gd` (a full fight, the boss).
 
 ### Rooms
 

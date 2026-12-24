@@ -29,6 +29,13 @@ var called: Array[RoomTide] = []
 var turn: int = 0
 ## How many rows of cells the wave has wetted.
 var wetted: int = 0
+## The last wave's tide, its lanes and its rows wetted, which the sea draws back from: seconds since it broke,
+## and how many of the rows are let go.
+var left: RoomTide = null
+var left_reaches: PackedFloat32Array = PackedFloat32Array()
+var left_rows: int = 0
+var since: float = 0.0
+var drained: int = 0
 
 
 ## Its waves are the room's own again.

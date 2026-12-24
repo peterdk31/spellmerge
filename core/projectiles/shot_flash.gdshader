@@ -225,7 +225,11 @@ void vertex() {
 			a0 = vec4(lined ? 3.0 : metric, centre, k, 0.0);
 			a1 = lit;
 			a2 = column;
-			k0 = vec4(L.glow, 1.0);
+			k0 = vec4(L.glow, glare_at(MODEL_MATRIX[3].xy));
+			k1 = vec4(L.hi, 1.0);
+			k2 = vec4(L.mid, 1.0);
+			a3 = vec4(L.hot, 0.0);
+			a4 = vec4(L.lo, 0.0);
 		} else if (quake) {
 			// The cracks: their reach, the age, the seed of their place (crack_tree.gdshaderinc: the crack
 			// mark left there draws the same lines), the way of its aim (its pixels turn with it: the
@@ -321,7 +325,7 @@ void fragment() {
 	if (mode < M_LIGHT + 0.5) {
 		// The light: v0.z x (v1.x falloff from the ring at v0.y over v1.y, v1.z falloff over v1.w).
 		float lit = v0.z * (v1.x * falloff(abs(r - v0.y), v1.y) + v1.z * falloff(r, v1.w));
-		colour = vec4(c0.rgb * lit * glow_strength, 0.0);
+		colour = glare_burst(lit, v3.rgb, c1.rgb, c2.rgb, v4.rgb, c0.rgb * lit * glow_strength, c0.a);
 	} else if (mode < M_CLOUD + 0.5) {
 		// A bone cloud round v0.xy of reach v0.z, lit from the top-left: light on that side,
 		// shadow on the far rim; dotted (v0.w) as it goes.

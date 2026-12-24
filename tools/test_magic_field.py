@@ -61,6 +61,8 @@ class HubFieldTest(unittest.TestCase):
         cls.drawing = gs.draw(HUB)
         # The field takes long to work out: the two tests that do it again have it done in processes of
         # their own, beside this one.
+        # The 2x drawing is made (on first asking) before it is handed to them, so it is drawn once.
+        cls.drawing.fine
         pool = ProcessPoolExecutor(max_workers=2)
         cls.addClassCleanup(pool.shutdown)
         cls.again = pool.submit(_images_of, cls.drawing, cls.shape)

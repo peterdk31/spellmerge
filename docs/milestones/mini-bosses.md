@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: a proposal, 2026-12-24. That every place has one, halfway, is the owner's wish. The three new ones are a first draft for the owner to say yes to; nothing is built.** The open questions are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. Nothing is built yet; the Spade is next.** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -42,9 +42,9 @@ In the card lists, modifiers stand before what they change. Every list below was
 
 ## The graveyard: the Spade
 
-Lore line: *After forty holes and no treasure, the wizard threw it down the last one.*
+Lore line: *The Mourner gets the thanks. It did the digging.*
 
-The hole went a long way down, and at the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
+The wizard wanted to dig for treasure, once. After forty holes and no treasure, the Spade was thrown down the last one. At the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
 
 **Look** (picture 01). A worn blade with its point up, heavy eyelids, mud on its chin with a little grass in it. A long shaft with a green rag, and the D-shaped handle for a foot.
 
@@ -126,7 +126,7 @@ It was left in the grass, teeth up, as one does. The wizard's nose healed in a w
 
 **How it differs.** The Shears cuts your cover and charges down lanes. The Topiary also waits, but it turns shots back; the Rake lets them pass and wants your feet.
 
-**It takes the small Rake's place.** The gardens' plan has a small foe called Rake that lies in wait. Two of them would spoil the joke. I would make the small one a **Hoe**: it walks up to you and hooks you, and does not hide. (Its card list there, `pull claws`, pulls the *caster* to what it hits, not you, so it leaps at you. That suits a Hoe too.)
+**It takes the small Rake's place.** The gardens' plan has a small foe called Rake that lies in wait. Two of them would spoil the joke, so the small one is a **Hoe** now: it walks up to you, leaps the last stretch and hacks, and does not hide.
 
 ## The two we have
 
@@ -206,7 +206,7 @@ Small pieces, each general, none for one boss alone.
 | Step | What | Needs |
 | --- | --- | --- |
 | first | The halfway room in the chamber run, with the Bound Three standing in (branch `claude/chamber-mini-boss`) | nothing |
-| **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | your yes to the Spade |
+| **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
 | **MB2** | The Bound Three's health, measured before and after | nothing |
 | **MB3** | The Fishing Rod | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
 | **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
@@ -227,11 +227,12 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | the Last Mourner and the Castaway | the Shears, cut out of the gardens' plan's picture |
 | | all three bodies: one still, rough picture each. The rooms are fight and trial rooms, not their own |
 
-## Open questions for the owner
+## Decided, and still open
 
-| # | Question | I would |
-| --- | --- | --- |
-| 1 | **The Spade** for the graveyard, with this idea and this look? | **Yes.** It is the first to be built |
-| 2 | May the mini boss be **the Rake**, and the gardens' small Rake become a **Hoe**? | **Yes.** The joke works once |
-| 3 | The beach's later list has a small fishing rod, **Long Line**. Drop it? | **Yes.** The mini boss is that idea done in full |
-| 4 | May the **Bound Three** be cut to less than half of their health (630 to 295)? | **Yes,** if they are to stand halfway in every run |
+The owner saw the pictures on 2026-12-24 and said yes to all three:
+
+- **The Spade, the Fishing Rod and the Rake** as they are here. The Spade is built first; the other two wait for their places.
+- **The gardens' small Rake becomes a Hoe** ([castle-gardens.md](castle-gardens.md)).
+- **The beach's small Long Line is dropped** ([third-place.md](third-place.md)).
+
+**Still open:** may the Bound Three go from about 630 health in all to 295? I would, if they are to stand halfway in every run.

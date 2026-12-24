@@ -43,17 +43,23 @@ const FILL_MINI_BOSS: StringName = &"mini_boss"
 ## `PuzzleRooms`). No foes, never sealed; it is cleared when its puzzle is solved (`END_SOLVED`), and
 ## its clear rolls each player's reward from the kind's `rewards`.
 const FILL_PUZZLE: StringName = &"puzzle"
+## How a room of the kind is filled: the Magician's stage and one of his tricks, the kind's `trick`
+## (docs/milestones/magician.md; Flow's `TrickRooms`). No enemies, never sealed; it is cleared when the
+## trick is over (`END_TRICK`), which pays each player by how they did (`trick_rewards_due`).
+const FILL_TRICK: StringName = &"trick"
 ## Every way of filling the game knows.
-const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS, FILL_PUZZLE]
+const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS, FILL_PUZZLE, FILL_TRICK]
 ## What ends a room of the kind: every enemy in it down.
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
 ## What ends a room of the kind: its puzzle solved (`FILL_PUZZLE`).
 const END_SOLVED: StringName = &"solved"
+## What ends a room of the kind: its trick played (`FILL_TRICK`).
+const END_TRICK: StringName = &"trick"
 ## The fills a kind may hold besides its own (`holds`): a shop's shelf, a fountain's pool (the rest
 ## room's campfire) and a Spellmerger's stone, the fills a room is opened for as it is first entered.
 const SPECIAL_FILLS: Array[StringName] = [FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER]
 ## Every way of ending the game knows.
-const ENDS: Array[StringName] = [END_ENEMIES_DOWN, END_SOLVED]
+const ENDS: Array[StringName] = [END_ENEMIES_DOWN, END_SOLVED, END_TRICK]
 ## How a room of the kind is entered in a biome (connected biomes CB7, decisions 23 and 25): freely
 ## (none: its mouths open as any room's).
 const DOOR_NONE: StringName = &""
@@ -123,6 +129,8 @@ const LAYOUT_META: StringName = &"room_kind"
 ## A puzzle room's difficulty (`FILL_PUZZLE`; open-world OW6): how its puzzles are rolled. Read for no
 ## other fill.
 @export var puzzle: PuzzleRules = null
+## The trick played in it (`FILL_TRICK`): a `TrickBase` id (content/tricks). Read for no other fill.
+@export var trick: StringName = &""
 ## The run stat (`RunStats`) that, above 0, puts every room of the kind on the party's map from a
 ## biome's start (meta progression MP14: a special room's `special_reveal`, the perk Cartographer; the
 ## Rune Hollow's `hollow_reveal`, the perk Dowsing Rod). Read by Flow as the biome is laid. Empty: the
@@ -266,6 +274,10 @@ func problems() -> PackedStringArray:
 		else:
 			for problem in puzzle.problems():
 				found.append("%s's puzzle: %s" % [id, problem])
+	if (fill == FILL_TRICK) != (ends == END_TRICK) or (fill == FILL_TRICK) != (trick != &""):
+		found.append("%s: a trick room, and only one, ends with its trick and names one (fill '%s', ends '%s', trick '%s')." % [id, fill, ends, trick])
+	if fill == FILL_TRICK and rewards != &"":
+		found.append("%s: a trick pays what it gives (`TrickBase.rewards`); its room has no rewards of its own." % id)
 	if light != &"" and (not Palette.has(light) or Palette.OWNED.has(light)):
 		found.append("%s: light '%s' is not a palette material the world may use." % [id, light])
 	if light_tint < 0.0 or light_tint > LIGHT_TINT_MOST:

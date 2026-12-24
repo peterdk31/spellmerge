@@ -131,6 +131,7 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
 - **Together.** Nothing in the story needs one player to wait for another, and no character talks about "the player" or "the hero". Several staffs are always possible.
 - Speech is in lines of at most 60 characters: a boss's intro (at most three lines, docs/milestones/boss-intro.md), the Runekeeper's (docs/milestones/hub-awakening.md, `content/story/runekeeper.tres`) and the hub folk's (`content/folk/`).
 - The limits are constants of the story validator (`core/story/story_validator.gd`): 90 for a card's description and for a boss's one-line story, 60 for a line of speech.
+10. **The Magician** (docs/milestones/magician.md, the owner, 2026-12-24): a black wand with white ends, two white gloves with nobody in them, and a small stage he sets up in side rooms. The wizard loved the trick with the vanishing dinner, until it was time to eat. He is delighted to have an audience, is a little absent-minded about where things went, and wants to play his tricks to the end. He is nobody's enemy yet.
 
 ## Not fixed yet
 

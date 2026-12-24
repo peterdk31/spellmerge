@@ -131,6 +131,25 @@ func test_a_party_always_has_a_choice_of_doors() -> void:
 					check(leads.size() >= rules.doors_least and leads.size() <= rules.doors_most, "seed %d: room %d has %d doors" % [seed_value, room, leads.size()])
 
 
+## The Magician's room (docs/milestones/magician.md) is one a level at most and never the only way on: a
+## party that wants no trick takes another door.
+func test_the_magician_is_met_and_never_the_only_door() -> void:
+	var met: int = 0
+	for seed_value in SEEDS:
+		var map: ChamberMap = _map(seed_value)
+		for level in 2:
+			var here: int = 0
+			for room in map.rooms():
+				here += 1 if map.biome_of(room) == level and map.room_kinds[room] == &"magician" else 0
+			check(here <= 1, "seed %d: level %d meets him once at most (%d)" % [seed_value, level, here])
+			met += here
+		for room in map.rooms():
+			var leads: PackedInt32Array = map.leads_to(room)
+			if leads.size() == 1:
+				check(map.room_kinds[leads[0]] != &"magician", "seed %d: room %d leads to him alone" % [seed_value, room])
+	check(met > 0, "he is met")
+
+
 func test_the_kinds_behind_a_rooms_doors_differ() -> void:
 	# A second kind beside the cards: every room of three doors or two shows both.
 	_run.chambers[0].rules.kinds.append(KindRule.make(&"treasure", 1, -2, 0.2))

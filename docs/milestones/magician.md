@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-24:** "An ideas for a boss is "The Magician" - a classic black wand with white ends - maybe moved by a hand in white gloves. It needs cool effects like confetti and it shows classical magical tricks." Asked then whether he is a boss or a character, the owner chose a character first and a boss later: "You meet him in a side room with a small stage, where he plays a trick with you for a reward. After you have met him a few times, he wants his grand finale: a boss fight."
 
-**Status: a plan with pictures. Nothing here is built.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
+**Status: MG1 is built (2026-12-24): his room, him and the three hats. The rest is a plan.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
 
 The pictures are on the branch `shots/claude/magician`. All but the first are at the size of play. "What the pictures staged", at the end, says what in them is real.
 
@@ -175,7 +175,7 @@ I would build four of these, not six: the fan, the hats, the saw and the vanish.
 | The scarf | none | one strip of cloth of about 100 points, and at most 9 knots in the room at once, each a breakable prop that any hit opens |
 | Confetti | none | 12 motes a frame for 40 frames, 480 at most alive. A frame may write 256, with 128 kept for moments like this. It thins with the "Particle amount" setting |
 
-These are counts from the design, not measurements. MG1 measures the room with the benchmark before and after.
+These are counts from the design. Measured for MG1 in a shuffle with two players (the build container, 2026-12-24): a frame of the view's stepping 0.12 to 0.15 ms, a tick of the rules 0.02 ms. What the drawing costs a graphics card is not measured.
 
 **New in the engine:**
 

@@ -410,6 +410,9 @@ var build_gates: BuildGates = BuildGates.new()
 ## each room of a puzzle kind, rolled as the biome begins; its state is Flow's, its boards laid from the
 ## map. A puzzle solved clears its room (its reward: a sigil or a relic, `room_rewards_due`).
 var puzzles: PuzzleRooms = PuzzleRooms.new()
+## The Magician's rooms (docs/milestones/magician.md, `TrickRooms`): his trick's state is Flow's, its
+## stage laid from the map. A trick played clears its room and pays each player (`trick_rewards_due`).
+var tricks: TrickRooms = TrickRooms.new()
 ## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
 ## is cleared, then open to whoever can cross, then bridged for everyone.
 var isles: Isles = Isles.new()
@@ -523,6 +526,7 @@ func _ready() -> void:
 	passed_gates.events = events
 	build_gates.events = events
 	puzzles.events = events
+	tricks.events = events
 	isles.events = events
 	teleports.events = events
 	fades.events = events
@@ -2753,6 +2757,7 @@ func _clear_run() -> void:
 	locks.clear()
 	build_gates.lay(null, null, null)
 	puzzles.forget()
+	tricks.forget()
 	isles.forget()
 	passed_gates.clear()
 	runes.clear()
@@ -2962,6 +2967,8 @@ func _begin_locks(map: BiomeMap) -> void:
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	var puzzle_rules: Array[PuzzleRules] = []
 	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
+	var trick_rules: Array[HatsTrickBase] = []
+	tricks.begin(biome, projectiles.grid() if projectiles != null else null, _trick_rooms(trick_rules), trick_rules)
 	isles.begin(biome, projectiles.grid() if projectiles != null else null, game, _isle_kinds())
 	locks.tell_all()
 	runes.tell_all(map, locks)
@@ -3136,6 +3143,41 @@ func _puzzle_rooms(rules: Array[PuzzleRules] = []) -> PackedInt32Array:
 	return rooms
 
 
+## The rooms of the biome's map of a trick kind (`RoomKind.FILL_TRICK`), in order, each one's trick
+## added to `rules`.
+func _trick_rooms(rules: Array[HatsTrickBase]) -> PackedInt32Array:
+	var rooms := PackedInt32Array()
+	if biome.map == null or registry == null:
+		return rooms
+	for room in biome.map.rooms():
+		var kind: RoomKind = _kind_of(room)
+		if kind != null and kind.fill == RoomKind.FILL_TRICK:
+			rooms.append(room)
+			rules.append(registry.get_resource(TrickBase.FOLDER, kind.trick) as HatsTrickBase)
+	return rooms
+
+
+## The Magician's tricks played on: one that ends clears its room and pays each player by how many
+## rounds it had right.
+func _step_tricks(delta: float) -> void:
+	for room: int in tricks.step(delta, _driven_bodies(), Sim.found(self)):
+		if life.has(room, RoomLife.CLEARED):
+			continue
+		_clear_biome_room(room)
+		var trick: int = tricks.trick_of(room)
+		var rules: HatsTrickBase = tricks.rules_of(trick)
+		var seats: int = 0
+		var coins := PackedInt32Array()
+		var right: PackedByteArray = tricks.rights_of(trick)
+		for seat in right.size():
+			var all: bool = right[seat] >= rules.rounds()
+			seats |= (1 << seat) if all else 0
+			coins.append(0 if all else rules.coins[right[seat]])
+		if events != null:
+			var spots: PackedVector2Array = SpecialPlaces.reward_spots(null, tricks.middle_of(trick))
+			events.trick_rewards_due.emit(room, rules.rewards, seats, coins, spots)
+
+
 ## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step
 ## (open-world OW5b, `BuildGates`).
 func _on_floor_shoved(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
@@ -3297,6 +3339,7 @@ func _retell_grid() -> void:
 		build_gates.relay(grid)
 		world_joins.lay(biome, grid)
 		puzzles.relay(grid, biome.laid_set())
+		tricks.relay(grid, biome.laid_set())
 		isles.relay(grid, biome.laid_set())
 		return
 	life.tell_seals(grid)
@@ -3307,6 +3350,7 @@ func _retell_grid() -> void:
 	world_joins.lay(biome, grid)
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(grid, biome.laid_set())
+	tricks.relay(grid, biome.laid_set())
 	# The islands' wards and bridges, in the rooms laid (docs/milestones/across-the-void.md).
 	isles.relay(grid, biome.laid_set())
 
@@ -3471,6 +3515,7 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
+	_step_tricks(delta)
 	_step_isles()
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
@@ -3540,7 +3585,7 @@ func _tell_isle_gifts(room: int, open: bool) -> void:
 ## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
 func _step_chamber_doors(delta: float) -> void:
 	var ahead: int = chamber_doors.ahead
-	var door: int = chamber_doors.step(delta, _wizards, life)
+	var door: int = chamber_doors.step(delta, _wizards, life, tricks.is_waiting(chamber_doors.room))
 	if door == ChamberDoors.NONE:
 		# Nobody left standing in the dark: the move is off, its next room held again.
 		if ahead != ChamberDoors.NONE and laying.hold(_held_pieces()):
@@ -3706,6 +3751,9 @@ func _enter_biome_room(room: int) -> void:
 	_tell_isle_gifts(room, false)
 	if puzzles.puzzle_of(room) >= 0:
 		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
+		return
+	if tricks.trick_of(room) >= 0:
+		# The Magician's: no enemies, never sealed; cleared when his trick is over.
 		return
 	var fight: RoomFight = life.fights[room]
 	if not fight.has_enemies():
@@ -4328,6 +4376,9 @@ func _rebuild_biome() -> void:
 	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
+	var trick_rules: Array[HatsTrickBase] = []
+	var trick_rooms: PackedInt32Array = _trick_rooms(trick_rules)
+	tricks.lay(biome, trick_rooms, trick_rules)
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()

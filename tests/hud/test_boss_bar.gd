@@ -326,3 +326,23 @@ func test_a_boss_behind_the_bar_is_seen_through_it() -> void:
 	bus.boss_drawn.emit(9, Rect2(0.4, 0.0, 0.2, 0.3))
 	bar.step(1.0)
 	check_equal(bar.clearness(), 0.0, "a body with no bar is not its")
+
+
+func test_the_next_bar_comes_in_whole() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(1.0)
+	bus.boss_hidden.emit(7)
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bar.step(1.0)
+	check_equal(bar.clearness(), 0.0, "back before it was gone: not where it was")
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(1.0)
+	bus.boss_hidden.emit(7)
+	bar.step(BossBarScript.FADE_OUT + 0.1)
+	bar.step(0.0)
+	bus.boss_shown.emit(8, "The Next", "A line.", MARKS, false)
+	bar.step(0.01)
+	check_equal(bar.clearness(), 0.0, "one that died behind it leaves nothing to the next")

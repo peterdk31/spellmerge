@@ -180,6 +180,7 @@ func _show(actor: int, bar_name: String, label: String, marks: PackedFloat32Arra
 	elif row.leaving:
 		# Back while it was going (its body came back): it comes in again from where it was.
 		row.leaving = false
+		row.body = Rect2()
 	row.name = bar_name
 	row.label = label
 	row.marks = marks.duplicate()
@@ -244,6 +245,8 @@ func release(actor: int, _played: bool = true) -> void:
 ## Move the rows' fades, health bars and stagger lines on by `delta` seconds (the HUD's frame).
 func step(delta: float) -> void:
 	if _rows.is_empty():
+		_over = false
+		_clear = 0.0
 		return
 	var changed: bool = false
 	_over = _is_over_one()

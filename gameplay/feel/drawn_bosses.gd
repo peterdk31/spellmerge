@@ -37,7 +37,8 @@ func step(table: ActorsView, views: ScreenViews) -> void:
 		events.boss_drawn.emit(_ids[n], box)
 
 
-## The box `body` is drawn in as shares of the screen, in the view it reaches highest in (empty: in none).
+## The box `body` is drawn in as shares of the screen (empty: in no view). Split views may each show it: the
+## one nearest the middle of the screen's top edge, where the bars hang, is told.
 static func _on_screen(body: Actor, views: ScreenViews) -> Rect2:
 	var found := Rect2()
 	if body == null or views.count == 0 or not body.is_visible_in_tree():
@@ -48,9 +49,16 @@ static func _on_screen(body: Actor, views: ScreenViews) -> Rect2:
 	var world: Rect2 = BodyPart.drawn_box(sprite, sprite.global_transform)
 	if not world.has_area():
 		return found
+	var bars := Vector2(views.screen.x * 0.5, 0.0)
+	var least: float = INF
 	for view in views.count:
 		var shown: Rect2 = (views.to_screen[view] * world).intersection(_cell_box(views, view))
-		if shown.has_area() and (not found.has_area() or shown.position.y < found.position.y):
+		if not shown.has_area():
+			continue
+		var nearest: Vector2 = bars.clamp(shown.position, shown.end)
+		# Past a slanted divider the other view is drawn, not this one's body.
+		if nearest.distance_squared_to(bars) < least and views.cell_holds(view, nearest, 1.0):
+			least = nearest.distance_squared_to(bars)
 			found = shown
 	return Rect2(found.position / views.screen, found.size / views.screen)
 

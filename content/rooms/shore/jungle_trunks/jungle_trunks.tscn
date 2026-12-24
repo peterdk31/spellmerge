@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/shore/jungle_trunks/jungle_trunks_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
+[ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
+[ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
+[ext_resource type="Resource" path="res://content/props/great_trunk/great_trunk.tres" id="great_trunk"]
+[ext_resource type="Resource" path="res://content/props/palm/palm.tres" id="palm"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+
+[sub_resource type="Resource" id="leaves"]
+script = ExtResource("motes")
+kind = &"dead_leaf"
+rate = 1.5
+from = 2
+size = Vector2(736, 416)
+way = Vector2(0.4, 1)
+spread = 50.0
+colours = Array[StringName]([&"leaf"])
+
+[node name="JungleTrunks" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(416, 256)
+metadata/mote_source = SubResource("leaves")
+
+[node name="Sun1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(336, 250)
+metadata/light_tint = Color(1, 0.94, 0.72, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.0
+
+[node name="Beam1" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(336, 250)
+
+[node name="Sun2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(640, 270)
+metadata/light_tint = Color(1, 0.94, 0.72, 1)
+metadata/light_reach = 100.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.0
+
+[node name="Beam2" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(640, 270)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="GreatTrunk1" type="Node2D" parent="Props"]
+position = Vector2(256, 196)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="GreatTrunk2" type="Node2D" parent="Props"]
+position = Vector2(416, 172)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="GreatTrunk3" type="Node2D" parent="Props"]
+position = Vector2(576, 196)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="GreatTrunk4" type="Node2D" parent="Props"]
+position = Vector2(256, 372)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="GreatTrunk5" type="Node2D" parent="Props"]
+position = Vector2(576, 372)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="GreatTrunk6" type="Node2D" parent="Props"]
+position = Vector2(416, 330)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("great_trunk")
+
+[node name="Palm1" type="Node2D" parent="Props"]
+position = Vector2(112, 132)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("palm")
+
+[node name="Palm2" type="Node2D" parent="Props"]
+position = Vector2(720, 128)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("palm")
+
+[node name="BroadLeaves1" type="Node2D" parent="Props"]
+position = Vector2(160, 408)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broad_leaves")
+
+[node name="BroadLeaves2" type="Node2D" parent="Props"]
+position = Vector2(690, 404)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broad_leaves")
+
+[node name="Fern1" type="Node2D" parent="Props"]
+position = Vector2(330, 110)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("fern")
+
+[node name="Fern2" type="Node2D" parent="Props"]
+position = Vector2(500, 112)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("fern")
+
+[node name="Fern3" type="Node2D" parent="Props"]
+position = Vector2(120, 330)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("fern")
+
+[node name="Fern4" type="Node2D" parent="Props"]
+position = Vector2(716, 330)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("fern")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(336, 236)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(496, 236)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(336, 290)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(496, 290)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(120, 200)
+
+[node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(712, 200)
+
+[node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(180, 310)
+
+[node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(652, 310)
+
+[node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(336, 416)
+
+[node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(496, 416)
+
+[node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(336, 130)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 628.0
+offset_top = 118.0
+offset_right = 652.0
+offset_bottom = 142.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 256)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(800, 256)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(416, 480)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

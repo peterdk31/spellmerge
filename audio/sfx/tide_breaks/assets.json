@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/tide_breaks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/tide_breaks/tide_breaks.sound.json",
+			"recipe_hash": "sha256:8eb94d4158fc51fff0c24633cdba08b9fd214ea70b5947f8add930cf654c991d",
+			"audio_hash": "sha256:5fa43a7f22a2bed8cb7805d10ae025ae8b9f30f59be136a44a4289167bd3d1e9",
+			"loudness": -23.0,
+			"peak": -8.0
+		},
+		{
+			"path": "audio/sfx/tide_breaks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/tide_breaks/tide_breaks.sound.json",
+			"recipe_hash": "sha256:8eb94d4158fc51fff0c24633cdba08b9fd214ea70b5947f8add930cf654c991d",
+			"audio_hash": "sha256:968f52217a876e2f610a2efa6a0b5457d1ca600e941e19e387cea93c65d62c43",
+			"loudness": -23.0,
+			"peak": -7.9
+		},
+		{
+			"path": "audio/sfx/tide_breaks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/tide_breaks/tide_breaks.sound.json",
+			"recipe_hash": "sha256:8eb94d4158fc51fff0c24633cdba08b9fd214ea70b5947f8add930cf654c991d",
+			"audio_hash": "sha256:964b894dfb55be6a0d411ceee8e9bab4c9d459ea8974456c23a251fc12bed5d6",
+			"loudness": -23.0,
+			"peak": -7.6
+		},
+		{
+			"path": "audio/sfx/tide_breaks/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/tide_breaks/tide_breaks.sound.json",
+			"recipe_hash": "sha256:8eb94d4158fc51fff0c24633cdba08b9fd214ea70b5947f8add930cf654c991d",
+			"audio_hash": "sha256:9555d96400df8cd1ee68c6a64b4d2284debf746babc6b781cf210de3b2474316",
+			"loudness": -23.0,
+			"peak": -7.9
+		}
+	]
+}

@@ -114,6 +114,23 @@ static func put(node: Node, source: MoteSource, art: NodePath = NodePath(), foll
 		node.set_meta(FOLLOW, true)
 
 
+## `source` given off by `body` from now on, following it as it moves: the node that holds it, for `unhang`.
+static func hang(body: Node2D, source: MoteSource) -> Node2D:
+	var held := Node2D.new()
+	held.name = "Motes"
+	put(held, source, NodePath(".."), true)
+	body.add_child(held)
+	return held
+
+
+## What `hang` gave is let go of (null: nothing to). Always null, for its keeper.
+static func unhang(held: Node2D) -> Node2D:
+	if held != null:
+		held.get_parent().remove_child(held)
+		held.free()
+	return null
+
+
 ## True when `node`'s source follows it as it moves (FOLLOW).
 static func follows(node: Node) -> bool:
 	return node != null and bool(node.get_meta(FOLLOW, false))

@@ -16,6 +16,7 @@ uniform vec4 shape = vec4(1.5, 0.55, 0.42, 0.0); // xy its ribs, z how far it is
 uniform vec4 sway = vec4(0.0, 0.0, 0.35, 0.0);   // xy the creepers' tips from their rest (world px), z its turn, w how far it is tipped off its pole
 uniform vec4 look = vec4(0.35, 0.3, 0.0, 0.0);   // x how far it is grown over, y torn, z soaked, w what lies in its bowl
 uniform vec4 state = vec4(0.0);                  // x hurt
+uniform vec4 dents[3];                           // a ripple each: xy where (world px from the pole's top), z how far out, w how strong
 uniform float floor_y = 1000000000.0;            // nothing under it is drawn (the world's y)
 uniform float rib_long = 70.0;                   // world px
 uniform vec2 top = vec2(72.0, 52.0);             // the pole's top in its picture (world px)
@@ -65,6 +66,10 @@ const vec2 NUT[4] = vec2[4](vec2(-9.0, -34.0), vec2(10.0, -36.0), vec2(-22.0, -2
 const vec3 LIT_FROM = vec3(-0.55, -0.62, 0.56);
 
 varying vec4 tint;
+
+// How bright its body's glow makes it at most, and how pale a blow does.
+const float GLOW_MOST = 1.12;
+const float PALE = 0.35;
 varying float at_y;
 varying flat vec4 turned; // the picture's own right and down, in the world
 varying flat vec4 eyed; // xy `seen`, zw how it is tipped off its pole (its cosine and sine)
@@ -277,7 +282,19 @@ vec3 pick(vec3 low, vec3 mid, vec3 high, int shade) {
 	return shade >= 2 ? high : (shade == 1 ? mid : low);
 }
 
-vec3 colour(vec4 at) {
+// How much lighter or darker the ripples of what drums on it make the cloth at `p`.
+float rippled(vec2 p) {
+	float all = 0.0;
+	for (int i = 0; i < 3; i++) {
+		if (dents[i].w > 0.0) {
+			float off = distance(p, dents[i].xy) - dents[i].z;
+			all += dents[i].w * cos(off * 0.55) * exp(-off * off * 0.018);
+		}
+	}
+	return 0.95 * all;
+}
+
+vec3 colour(vec4 at, vec2 p) {
 	float s = at.x;
 	float a = at.y;
 	vec2 eye = eyed.xy;
@@ -316,7 +333,7 @@ vec3 colour(vec4 at) {
 		return shown > 0.72 ? leaf_high : (shown > 0.2 ? leaf_mid : leaf_low);
 	}
 	// Soaked, it is dark and has no shine.
-	level -= 0.3 * look.z;
+	level += rippled(p) - 0.3 * look.z;
 	int shade = level > 0.88 - (striped ? 0.0 : 0.14) ? 2 : (level > 0.12 ? 1 : 0);
 	if (edge < 0.45 || abs(s - hem + 0.1) * rib_long < 0.4) {
 		shade = max(0, shade - 1);
@@ -403,7 +420,7 @@ vec4 drawn(vec2 p, bool near) {
 	} else if (nut >= 0.0 && (found.x < 0.0 || found.w > 0.0)) {
 		c = vec4(nut > 2.5 ? outline : pick(rib_low, rib_mid, rib_high, int(nut)), 1.0);
 	} else if (found.x >= 0.0) {
-		c = vec4(colour(found), 1.0);
+		c = vec4(colour(found, p), 1.0);
 	}
 	if (c.a > 0.0 && found.w <= 0.0 && !(hangs.x >= 0.0 && hangs.y > 0.0) && behind_pole(p)) {
 		c.a = 0.0;
@@ -424,8 +441,10 @@ void fragment() {
 			c = vec4(outline, 1.0);
 		}
 	}
-	// Struck: it goes pale.
-	c.rgb = mix(c.rgb, vec3(1.0), state.x * 0.75);
+	// Its body's glow, held low: the cloth is nearly white as it is, and its pattern is to be read. Struck,
+	// it goes pale.
+	c.rgb = min(c.rgb * min(tint.rgb, vec3(GLOW_MOST)), vec3(1.0));
+	c.rgb = mix(c.rgb, vec3(1.0), state.x * PALE);
 	c.a *= step(at_y, floor_y);
-	COLOR = c * tint;
+	COLOR = vec4(c.rgb, c.a * tint.a);
 }

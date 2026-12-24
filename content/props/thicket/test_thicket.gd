@@ -169,3 +169,15 @@ func test_it_never_closes_on_anybody() -> void:
 	_wait(1.0)
 	check_equal(_state(thicket), &"thick", "clear of it, it closes")
 	check(not _world.projectiles.grid().circle_blocked(walker.place(), walker.wall_radius()), "and the walker walks free")
+
+
+func test_a_hit_rustles_it_and_paints_it_no_flash() -> void:
+	var thicket: Actor = _thicket()
+	var sprite := thicket.get_node("Sprite") as Sprite2D
+	check(sprite.get_meta(PropLook.OWN_HIT, false), "Feel's white flash leaves it alone")
+	check_equal(_world.shoot(thicket, &"").size(), 1, "a shot lands")
+	var flares: Array[Node] = thicket.find_children("Flare", "Sprite2D", true, false)
+	check(flares.size() == 1 and (flares[0] as Sprite2D).visible, "its leaves turn")
+	var strip: Image = THICKET.look_of(&"thick").flare.texture.get_image()
+	var wide: int = strip.get_width() / THICKET.look_of(&"thick").flare.frames
+	check(strip.get_region(Rect2i(strip.get_width() - wide, 0, wide, strip.get_height())).is_invisible(), "and settle: its last frame is clear")

@@ -234,3 +234,30 @@ func test_a_gesture_digs_its_foot_in_and_lets_go() -> void:
 	for tick in 120:
 		_pose.gesture(null, STEP)
 	check_equal(_pose.dug, 0.0, "and out, whole again")
+
+
+func test_a_stuck_strike_tugs_and_comes_free() -> void:
+	var stab := BodyGesture.new()
+	stab.thrust = 44.0
+	stab.follows = 0.62
+	stab.tugs = 2
+	var pose := BodyPose.new()
+	pose.aim = Vector2.DOWN
+	for tick in 30:
+		pose.gesture(stab, STEP, 1.0)
+	var turns: int = 0
+	var last: float = 0.0
+	var way: float = 1.0
+	var ticks: int = 0
+	while ticks < 120:
+		pose.gesture(null, STEP, 0.0)
+		ticks += 1
+		if pose.struck <= 0.0:
+			break
+		var moved: float = pose.thrown.y - last
+		if moved * way < -0.05:
+			turns += 1
+			way = -way
+		last = pose.thrown.y
+	check(turns >= 3, "it heaves back and is held, and heaves again (%d turns)" % turns)
+	check(absf(ticks * STEP - 0.62) < 0.05, "for as long as it follows through (%.2f s)" % (ticks * STEP))

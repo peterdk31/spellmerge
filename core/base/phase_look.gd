@@ -21,6 +21,8 @@ extends Resource
 ## it lies where the body's partner fell, then turns through the air to its place, there as the phase's
 ## `transition` ends (`BodyPart.bring`; empty: none).
 @export var brought: StringName = &""
+## The share of the phase's transition it is brought in: the rest is for what is made of it there (it is tied on).
+@export_range(0.1, 1.0, 0.01) var brought_by: float = 1.0
 ## Its strands catch fire as this phase starts (a body with a `BrushBody` part; false: out again).
 @export var sets_alight: bool = false
 ## How its canopy is from this phase on (a body with a `CanopyBody` part; null: keep).

@@ -119,7 +119,7 @@ takes = &"copper_rod"
 lying = Array[StringName]([&"fallen", &"rocking", &"rising"])
 struck = &"burnt"
 reach = 144.0
-daze_takes = 1.5
+daze_takes = 2.0
 
 [node name="RodFences" type="Node" parent="."]
 script = ExtResource("rod_fences")

@@ -6,7 +6,7 @@
 script = ExtResource("1_trick")
 id = &"hats"
 greeting = Array[String](["Oh! People! Sit, sit. There are no chairs. Stand, then."])
-before = Array[String](["Keep your eyes on the star, I always lose it myself."])
+before = Array[String](["Keep your eyes on the star. I always lose it myself."])
 wrong = Array[String](["Not that one! Oh, I have missed saying that."])
 after = Array[String](["You can clap, you know. Knock something together."])
 rewards = &"magician"

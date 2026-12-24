@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-24:** "An ideas for a boss is "The Magician" - a classic black wand with white ends - maybe moved by a hand in white gloves. It needs cool effects like confetti and it shows classical magical tricks." Asked then whether he is a boss or a character, the owner chose a character first and a boss later: "You meet him in a side room with a small stage, where he plays a trick with you for a reward. After you have met him a few times, he wants his grand finale: a boss fight."
 
-**Status: MG1 is built (2026-12-24): his room, him and the three hats. The rest is a plan.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
+**Status: MG1 and MG2 are built (2026-12-24): his room, him, the three hats and the endless scarf. The rest is a plan.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
 
 The pictures are on the branch `shots/claude/magician`. All but the first are at the size of play. "What the pictures staged", at the end, says what in them is real.
 
@@ -28,10 +28,10 @@ He is glad to see you. He talks like a showman who has not had an audience for y
 | --- | --- |
 | The first time | Oh! People! Sit, sit. There are no chairs. Stand, then. |
 | When you come back | You came back! I kept your places. |
-| Before the hats | Keep your eyes on the star, I always lose it myself. |
+| Before the hats | Keep your eyes on the star. I always lose it myself. |
 | A wrong hat | Not that one! Oh, I have missed saying that. |
 | Before the card | Any card you like, though I'd pick one you won't miss. |
-| The rabbit comes out | That's the rabbit. I've asked him to stop eating them. |
+| The rabbit comes out | That's the rabbit. He eats cards. I've asked him not to. |
 | Before the scarf | This was a short scarf when I packed it. |
 | After a trick | You can clap, you know. Knock something together. |
 | He asks for his finale | There's one big trick left, and I've never got to the end. |
@@ -81,7 +81,7 @@ A room kind of its own, `magician`, with a top hat as its sign on the map and ov
 1. **Nobody waits.** A player who stands aside, arrives late, is downed or is in another room holds nothing up: only standing players in the room count, and every choice ends on a clock. A latecomer joins at the next round.
 2. **What you see is what happens.** The star really is under the hat it is under, and the odds on the board are the odds that are rolled.
 3. **You lose nothing you did not stake.** Only the card trick takes a stake.
-4. **Another trick each time,** in a fixed order: hats, card, scarf, and round again. The first three meetings show all three.
+4. **Another trick each time,** in a fixed order: hats, card, scarf, and round again. The first three meetings show all three. That needs his count in the save (MG4); until then the run's seed picks one of those he has.
 
 ### 1. Three hats
 
@@ -122,10 +122,11 @@ You give one card, and something comes out. The board beside the hat shows six p
 
 My own, and the one you play with spells. He pulls a scarf out of the hat, and it does not end. It runs out through the room, tied in knots. **Any hit of any spell opens a knot.** Open them all before he runs out of scarf.
 
-- **30 seconds.** The gloves pull hand over hand, and each pull brings three more knots into the room. One player gets 9 knots, and each further player in the room adds 3, one pull more.
+- **30 seconds.** The gloves pull hand over hand, and each pull brings three more knots into the room. One player gets 9 knots, and each further player in the room adds 3, one pull more. A pull comes every 4 seconds, or at once when every knot in the room is open, so a quick party does not wait.
 - **Strength does not matter,** so a weak staff can win. Aim, spread and quick feet do. Every kind of carrier works, melee too.
 - **The knots stand still, and the cloth sways between them.** A scarf that slides about under the shots would need moving bodies. That can come later, if this is too easy.
-- **What it gives:** this one is played together. If all the knots are open, each player who opened at least one gets a pick from his table. If at least half are, each of them gets 15 coins.
+- **He runs it the same way each time,** over the stage's side and along the floor before it, each knot a little off its place. One player's nine knots fill the floor before the stage; more players' go on round the room's side.
+- **What it gives:** this one is played together. If all the knots are open, each player who opened at least one gets a pick from his table. If at least half are, each of them gets 15 coins, and otherwise one coin from behind the ear.
 - At the end the last knot turns out to be tied to the rabbit.
 
 Left for later: a coin that vanishes, and a box you put a friend in.
@@ -173,7 +174,7 @@ I would build four of these, not six: the fan, the hats, the saw and the vanish.
 | The stage | part of the room's art; the curtain is one sprite | the curtain's frames as it opens and closes |
 | Three hats | none | 3 hats, 3 shadows, a star: a few numbers of state a tick |
 | A card in the hat | none | the board and the hat; one roll a player |
-| The scarf | none | one strip of cloth of about 100 points, and at most 9 knots in the room at once, each a breakable prop that any hit opens |
+| The scarf | none | one strip of cloth of 70 to 180 points, and at most 18 knots in the room at once (four players who open none), each a prop that any hit opens |
 | Confetti | none | 12 motes a frame for 40 frames, 480 at most alive. A frame may write 256, with 128 kept for moments like this. It thins with the "Particle amount" setting |
 
 These are counts from the design. Measured for MG1 in a shuffle with two players (the build container, 2026-12-24): a frame of the view's stepping 0.12 to 0.15 ms, a tick of the rules 0.02 ms. What the drawing costs a graphics card is not measured.
@@ -198,7 +199,7 @@ All of a trick is simulation state: it is hashed, saved in snapshots and the sam
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **MG1** | His room in the crypt's light, him with his gloves and lines, the three hats, the confetti, his sounds and his table. Played from the developer menu (Tools, Trial runs) first; in the runs as above once a test shows that a party with a downed, absent or idle player always gets through and out. Until MG4 the graveyard borrows the crypt's room, as it does for its puzzles, and he plays the hats at every visit | the owner's yes to the pictures: given |
+| **MG1** | His room in the crypt's light, him with his gloves and lines, the three hats, the confetti, his sounds and his table. Played from the developer menu (Tools, Trial runs) first; in the runs as above once a test shows that a party with a downed, absent or idle player always gets through and out. Until MG4 the graveyard borrows the crypt's room, as it does for its puzzles, and the run's seed picks the trick | the owner's yes to the pictures: given |
 | **MG2** | The endless scarf | MG1 played |
 | **MG3** | A card in the hat, with its menu | MG1 played |
 | **MG4** | The graveyard's room, his count in the save | MG2, MG3 |

@@ -2,8 +2,8 @@ class_name TrickBase
 extends Resource
 ## One of the Magician's tricks (docs/milestones/magician.md): what he says round it and what it gives.
 ## One folder is one trick (`content/tricks/<id>/`); a room kind of the fill `trick` names it
-## (`RoomKind.trick`). How a kind of trick is played is a subclass of numbers (`HatsTrickBase`) and its
-## rules in Flow (`HatsTrick`).
+## (`RoomKind.tricks`). How a kind of trick is played is a subclass of numbers (`HatsTrickBase`,
+## `ScarfTrickBase`) and its rules in Flow (`TrickPlay`).
 
 ## The registry folder of the tricks.
 const FOLDER: StringName = &"tricks"
@@ -22,6 +22,13 @@ const FOLDER: StringName = &"tricks"
 ## The coins a player who did less gets, by how much they did (the first: played, and nothing
 ## right).
 @export var coins: PackedInt32Array = PackedInt32Array()
+@export_group("Its times (seconds)")
+## How long somebody stands on the star for him to start (and before a hat to have chosen it).
+@export var settle_seconds: float = 1.0
+## The drum roll. It waits for nobody: who comes later plays what is left.
+@export var roll_seconds: float = 4.0
+## From the trick's last moment to what it gives: his things fly home, then the cannons.
+@export var finale_seconds: float = 1.7
 
 
 ## Every line he may say in it.
@@ -42,4 +49,7 @@ func problems() -> PackedStringArray:
 	for amount: int in coins:
 		if amount < 0:
 			found.append("%s: gives %d coins; 0 or more." % [id, amount])
+	for seconds: float in [settle_seconds, roll_seconds, finale_seconds]:
+		if seconds <= 0.0:
+			found.append("%s: a phase takes no time." % id)
 	return found

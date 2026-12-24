@@ -1,9 +1,9 @@
 class_name TrickLook
 extends RefCounted
 ## What a trick is made of as Flow plays it and the view draws it (the Magician,
-## docs/milestones/magician.md, "Three hats"; `trick_shown`): its phases, where his stage and the hats
+## docs/milestones/magician.md; `trick_shown`, `scarf_shown`): its phases, where his stage and the hats
 ## stand in its room and the codes of the hats' moves. Shared words of the bus, so the view draws a
-## trick without knowing the rules that play it (Flow's `TrickRooms`, `HatsTrick`).
+## trick without knowing the rules that play it (Flow's `TrickRooms` and its `TrickPlay`s).
 ##
 ## **All of it stands in one zone in the middle of its room** (a template is laid mirrored both ways): the
 ## same rectangle whichever way the room lies, the stage always at its top, facing down the picture.
@@ -25,10 +25,14 @@ const PICK_AREA: Rect2 = Rect2(-28.0, 36.0, 56.0, 40.0)
 ## How far outside the zone a player still takes part; one farther off is out, and nobody waits for them.
 const NEAR: float = 40.0
 
-## The phases, in order: waiting for somebody on the star; the drum roll; the star put under its hat;
-## the shuffle; the pick; the hats lifted (then the next round's HIDE, or the end); the hats gone back
-## to him; over, what it gives lying there. The view plays the last two as one, its bow after the end.
-enum Phase { WAITING, ROLL, HIDE, SHUFFLE, PICK, REVEAL, FINALE, OVER }
+## The phases, in order: waiting for somebody on the star; the drum roll; the hats' own: the star put under
+## its hat, the shuffle, the pick, the hats lifted (then the next round's HIDE, or the end); the scarf's one;
+## his things gone back to him; over, what it gives lying there. The view plays the last two as one, its bow
+## after the end.
+enum Phase { WAITING, ROLL, HIDE, SHUFFLE, PICK, REVEAL, SCARF, FINALE, OVER }
+
+## A knot of the scarf (`scarf_shown`): not out yet, tied, or open.
+enum Knot { TO_COME, TIED, OPEN }
 
 ## A move of the shuffle: two places' hats change places (their pair, `PAIRS`), or all three go one
 ## place on (to the right) or back.

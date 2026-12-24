@@ -1,7 +1,7 @@
 class_name HatsTrickBase
 extends TrickBase
 ## The three hats' numbers (docs/milestones/magician.md, "Three hats"): a round a row of `swaps`, each
-## faster. Played by Flow's `HatsTrick` and `TrickRooms`; the view reads `swap_seconds` and
+## faster. Played by Flow's `HatsPlay`; the view reads `swap_seconds` and
 ## `swap_pauses` to move the hats.
 
 ## The most moves a round may have (the state's row a round).
@@ -14,19 +14,14 @@ const MOST_SWAPS: int = 16
 ## The first round whose moves may be a ring of all three hats, and how often one is.
 @export var rings_from: int = 2
 @export_range(0.0, 1.0, 0.01) var ring_share: float = 0.3
-@export_group("Its times (seconds)")
-## The drum roll. It waits for nobody: who comes later plays the rounds left.
-@export var roll_seconds: float = 4.0
-## The star shown and put under its hat; the most a pick takes; how long everybody stands before a hat for
-## it to be over at once; the hats lifted.
+@export_group("A round's times (seconds)")
+## The star shown and put under its hat; the most a pick takes (over at once when everybody has stood
+## before a hat for `settle_seconds`); the hats lifted.
 @export var hide_seconds: float = 2.4
 @export var pick_seconds: float = 6.0
-@export var settle_seconds: float = 1.0
 ## The least a pick takes, so nobody still at the last round's hat has chosen before they looked.
 @export var pick_least: float = 2.5
 @export var reveal_seconds: float = 2.4
-## From the last hats lifted to what the trick gives: the hats fly home, then the cannons.
-@export var finale_seconds: float = 1.7
 
 
 func rounds() -> int:
@@ -50,7 +45,7 @@ func problems() -> PackedStringArray:
 			found.append("%s: a move takes no time." % id)
 	if coins.size() != rounds():
 		found.append("%s: coins is a row for 0 to %d right." % [id, rounds() - 1])
-	for seconds: float in [roll_seconds, hide_seconds, pick_seconds, settle_seconds, reveal_seconds, finale_seconds]:
+	for seconds: float in [hide_seconds, pick_seconds, reveal_seconds]:
 		if seconds <= 0.0:
 			found.append("%s: a phase takes no time." % id)
 	if pick_least > pick_seconds:

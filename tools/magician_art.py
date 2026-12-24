@@ -8,7 +8,7 @@ He is a black wand with white ends and a thin gold ring at each; his face is the
 (gameplay/actor/face.gd). Two white gloves with nobody in them do the acting, five shapes each for
 left and right, side by side in one strip (`gloves@2x.png`, `GLOVES` names its frames). His hat is
 black with a gold band, brim down (`hat`) or mouth up (`hat_up`). A gold star and a rabbit go under
-it. His stage is posts, a back cloth, swags and boards with brass footlights (`stage`), and one half of its
+it. The knots of his scarf are bows, one a silk (`knots`, `SILKS`). His stage is posts, a back cloth, swags and boards with brass footlights (`stage`), and one half of its
 curtain in CURTAIN frames from closed to tied back with its cord (`curtain`; the other is it mirrored).
 
 Drawn by tools/sprite_rules.py, as tools/folk_art.py draws the folk; the stage and its cloth per pixel.
@@ -40,6 +40,10 @@ OUT = ROOT / "art/magician"
 LACQUER = ("#14121f", "#2b2840", "#4a4663")
 SILK = ("#14121f", "#2b2840", "#7a7694")
 CLOTH = ("#2a0f1a", "#4a1826", "#722634", "#9c3b40")
+
+# The scarf's silks along it, and a knot's frame.
+SILKS = ("Spark", "Void", "Ice", "Bone")
+KNOT_W, KNOT_H = 14, 11
 
 GLOVE = 18
 WAND_W, WAND_H = 14, 54
@@ -161,6 +165,20 @@ def rabbit() -> list[Part]:
         ball((5.3, 10), 0.7, 0.9, colour=OUTLINE, seam=False), ball((8.7, 10), 0.7, 0.9, colour=OUTLINE, seam=False),
         ball((7, 11.8), 0.7, 0.5, colour=PALETTE["Skin"][1], seam=False),
     ]
+
+
+def knot(colour: str) -> list[Part]:
+    """A knot of the scarf: a bow, its two ends out to the sides."""
+    own = dict(material=colour)
+    return [
+        poly([(7, 5.2), (1.2, 1.4), (2.4, 5.4), (0.9, 9.4)], bevel=0.8, **own),
+        poly([(7, 5.2), (12.8, 1.4), (11.6, 5.4), (13.1, 9.4)], bevel=0.8, **own),
+        ball((7, 5.3), 2.7, 2.6, **own),
+    ]
+
+
+def knots() -> Canvas:
+    return sr.strip([knot(colour) for colour in SILKS], KNOT_W, KNOT_H)
 
 
 def star() -> list[Part]:
@@ -300,6 +318,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "hat": lambda: sr.draw(hat(), HAT_W, HAT_H),
         "hat_up": lambda: sr.draw(hat_up(), HAT_W, HAT_H),
         "rabbit": lambda: sr.draw(rabbit(), 14, 16),
+        "knots": knots,
         "star": lambda: sr.draw(star(), 14, 14),
         "stage": stage,
         "swags": swags,

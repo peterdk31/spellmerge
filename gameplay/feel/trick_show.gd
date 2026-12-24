@@ -1,18 +1,17 @@
 extends Node2D
-## One of the Magician's rooms, drawn: his stage with its curtain and lights, him, his gloves, the
-## three hats and the star (docs/milestones/magician.md, "How he plays to the room"). `TrickLooks` hands
-## it what the bus tells (`tell`) and its clock (`advance`); its middle is the zone's middle, and every place
-## here is from there.
+## One of the Magician's rooms, drawn: his stage with its curtain and lights, him and his gloves, the star
+## that starts him, his words, the score's lamps and his bow (docs/milestones/magician.md, "How he plays to
+## the room"). What a trick itself looks like, its things and his part in it, is a show of its own that
+## extends this (`hats_show.gd`, `scarf_show.gd`) and gives what the `_trick_*` functions ask.
+## `TrickLooks` hands it what the bus tells (`tell`) and its clock (`advance`); its middle is the zone's middle,
+## and every place here is from there.
 ##
-## **He acts by his gloves.** Each frame says where he, his face and each glove should be (`_act`), and
-## they ease there, so whatever is told he never jumps; a glove changes its shape by fading into the next.
-## The hats' places in a move are not eased but worked out from the move's clock (`hat_at`), as they
-## are what the player follows: a hat going right passes in front, one going left behind. The clock
-## never runs past the move the simulation has begun.
+## **He acts by his gloves.** Each frame says where he, his face and each glove should be (`_act`, the
+## `_to_*` members), and they ease there, so whatever is told he never jumps; a glove changes its shape by
+## fading into the next.
 ##
-## **Layers:** the stage and him under the bodies (STAGE_Z), the hats and his gloves over them (HATS_Z), so no
-## body hides the shuffle, the light over all of it, added (LIGHT_Z), and his words over the room's light
-## (WORDS_Z).
+## **Layers:** the stage and him under the bodies (STAGE_Z), the trick's things and his gloves over them
+## (HATS_Z), the light over all of it, added (LIGHT_Z), and his words over the room's light (WORDS_Z).
 ##
 ## **At rest it costs nothing:** with the curtain closed and still, or far from every view, nothing is
 ## drawn again. View only, on real time.
@@ -29,7 +28,6 @@ const WAND: Texture2D = preload("res://art/magician/wand@2x.png")
 const GLOVES: Texture2D = preload("res://art/magician/gloves@2x.png")
 const HAT: Texture2D = preload("res://art/magician/hat@2x.png")
 const HAT_UP: Texture2D = preload("res://art/magician/hat_up@2x.png")
-const RABBIT: Texture2D = preload("res://art/magician/rabbit@2x.png")
 const STAR: Texture2D = preload("res://art/magician/star@2x.png")
 const STAGE: Texture2D = preload("res://art/magician/stage@2x.png")
 const SWAGS: Texture2D = preload("res://art/magician/swags@2x.png")
@@ -69,26 +67,16 @@ const CURTAIN_LINE: float = -30.0
 const BODY: Vector2 = Vector2(0.0, -34.0)
 const EYES: Vector2 = Vector2(0.0, -10.0)
 const HANDS: Vector2 = Vector2(15.0, -26.0)
-## How high a lifted hat floats and the star over its place; how deep a hat swings in a move, a place it goes.
-const LIFTED: float = 26.0
+## How high the star floats over its place, and its size as it waits.
 const STAR_UP: float = 7.0
 const STAR_WAITING: float = 1.25
 ## How long the star takes to be gone at the end, and its glow to come.
 const STAR_FADE: float = 0.25
-const SWING: float = 13.0
-## When in HIDE the star is over its place and the hats come down, and how long a hat falls and is lifted.
-const STAR_SECONDS: float = 0.9
-const FALL_AT: float = 1.5
-const FALL_SECONDS: float = 0.3
-const LIFT_SECONDS: float = 0.45
-## A hat's flight out of his own or back into it, and how long after the last the next one leaves.
-const FLIGHT_SECONDS: float = 0.6
-const FLIGHT_GAP: float = 0.35
 const BOW_AT: float = 4.2
 const BACK_AT: float = 5.6
 const CLOSE_AT: float = 6.3
 const OVER_AT: float = CLOSE_AT + CURTAIN_SECONDS + 0.2
-## Each cannon's pieces a second and seconds, by how many rounds the best player had right.
+## Each cannon's pieces a second and seconds, by how well it went (`_trick_success`).
 const CANNON_SECONDS: PackedFloat32Array = [0.12, 0.25, 0.4, 0.67]
 const CANNON_RATE: float = 360.0
 ## The seconds from one clap of his gloves to the next.
@@ -119,7 +107,7 @@ const SHAPE_SECONDS: float = 0.1
 const LAMPS: Array[Vector2] = [Vector2(-90.0, -100.0), Vector2(0.0, -104.0), Vector2(90.0, -100.0)]
 const POOL: Vector2 = Vector2(46.0, 26.0)
 const LAMP_EASE: float = 10.0
-## The footlights along the boards' front (their middles), and a seat's lamps under them, one a round.
+## The footlights along the boards' front (their middles), and a seat's lamps under them (`_trick_lamps`).
 const FOOTLIGHTS: int = 8
 const FOOTLIGHT_FIRST: Vector2 = Vector2(-84.0, -1.0)
 const FOOTLIGHT_GAP: float = 24.0
@@ -150,7 +138,7 @@ var sound: Callable = Callable()
 ## Throws confetti (`TrickLooks.throw_confetti`: from where in the world, which way, how many, how fast).
 var confetti: Callable = Callable()
 
-var _rules: HatsTrickBase = null
+var _rules: TrickBase = null
 var _room: int = -1
 ## As told.
 var _phase: int = TrickLook.Phase.WAITING
@@ -159,6 +147,7 @@ var _star: int = TrickLook.MIDDLE
 var _moves: PackedByteArray = PackedByteArray()
 var _picks: PackedInt32Array = PackedInt32Array()
 var _right: PackedByteArray = PackedByteArray()
+var _took_part: PackedByteArray = PackedByteArray()
 ## By seat: 1 for who gets the coin at the end (it played, and had nothing right), set as the end
 ## begins; and where each coin left his glove.
 var _consoled: PackedByteArray = PackedByteArray([0, 0, 0, 0])
@@ -178,20 +167,29 @@ var _him: Vector2 = BEHIND
 var _lean: float = 0.0
 var _look: Vector2 = Vector2.ZERO
 var _mood: int = Face.Mood.NEUTRAL
+## What the frame wants of him (`_act`): his feet and lean, each glove's place from his feet, its shape and
+## turn, whether they keep up with a moving thing, and whether he holds his hat.
+var _to_feet: Vector2 = BEHIND
+var _to_lean: float = 0.0
+var _to_left: Vector2 = Vector2.ZERO
+var _to_right: Vector2 = Vector2.ZERO
+var _to_shapes: Vector2i = Vector2i(Glove.REST, Glove.REST)
+var _to_turns: Vector2 = Vector2.ZERO
+var _to_hold: bool = false
+var _to_hat: bool = false
 ## The gloves, ours left then right: place, turn, shape, the shape before and how far it has faded.
 var _hands: PackedVector2Array = PackedVector2Array([BEHIND - Vector2(15.0, 26.0), BEHIND + Vector2(15.0, -26.0)])
 var _turns: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 var _shapes: PackedInt32Array = PackedInt32Array([Glove.REST, Glove.REST])
 var _old_shapes: PackedInt32Array = PackedInt32Array([Glove.REST, Glove.REST])
 var _shape_ages: PackedFloat32Array = PackedFloat32Array([1.0, 1.0])
-## The hats his gloves push in the move drawn (by the place each began the round at), and that move.
-var _held: Vector2i = Vector2i(0, 2)
-var _held_move: int = -1
 ## How many footlights are lit, and the star's size (bigger while it waits on the floor).
 var _footlit: float = FOOTLIGHTS
 var _star_size: float = STAR_WAITING
-## His own hat in his hand (0: none, 1: all of it).
+## His own hat (0: none, 1: all of it), and how far it has left his glove for `_hat_rest` (1: it stands there).
 var _hat_shown: float = 0.0
+var _hat_free: float = 0.0
+var _hat_rest: Vector2 = FRONT + Vector2(30.0, -20.0)
 ## The star's place as drawn, and where it was as the round's HIDE began.
 var _star_at: Vector2 = TrickLook.PLACES[TrickLook.MIDDLE]
 var _star_from: Vector2 = TrickLook.PLACES[TrickLook.MIDDLE]
@@ -210,7 +208,6 @@ var _clap_left: Vector2 = Vector2.ZERO
 var _clap_right: Vector2 = Vector2.ZERO
 var _beam: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _beam_colours: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
-var _order: PackedInt32Array = PackedInt32Array([0, 1, 2])
 ## The colours drawn with: the lights' and by seat its own, three shades each.
 var _warm: Color = Palette.shades_of(&"spark")[2]
 var _seats: Array[PackedColorArray] = []
@@ -251,11 +248,11 @@ func _layer(as_name: String, z: int, draw_it: Callable) -> Node2D:
 	return node
 
 
-func setup(rules: HatsTrickBase, room: int, middle: Vector2) -> void:
+func setup(rules: TrickBase, room: int, middle: Vector2) -> void:
 	_rules = rules
 	_room = room
 	position = middle
-	_scores.resize(SEATS * rules.rounds())
+	_scores.resize(SEATS * _trick_lamps())
 	_scores.fill(0.0)
 	_jumps.resize(_scores.size())
 	_jumps.fill(0.0)
@@ -282,6 +279,7 @@ func tell(phase: int, seconds: float, round_number: int, star: int, moves: Packe
 	_moves = moves
 	_picks = picks
 	_right = right
+	_took_part = played
 	if phase == TrickLook.Phase.OVER and _phase == TrickLook.Phase.FINALE:
 		# One act to the view: it goes on where it is.
 		_phase = phase
@@ -291,12 +289,15 @@ func tell(phase: int, seconds: float, round_number: int, star: int, moves: Packe
 		_time = seconds
 		_before = seconds
 		_star_from = _star_at
-		_held_move = -1
 		if phase == TrickLook.Phase.FINALE:
-			for seat in SEATS:
-				_consoled[seat] = 1 if played[seat] != 0 and right[seat] == 0 else 0
+			_console()
 		if fresh:
-			_light_won(played)
+			for seat in SEATS:
+				if played[seat] != 0:
+					_playing[seat] = 1.0
+					_marks[seat] = TrickLook.PLACES[TrickLook.MIDDLE] + Vector2((seat - 1.5) * 10.0, 6.0)
+				for lamp in _trick_won(seat, true):
+					_scores[seat * _trick_lamps() + lamp] = 1.0
 			_open = 1.0 if phase != TrickLook.Phase.WAITING and phase != TrickLook.Phase.OVER else 0.0
 			_open_goal = _open
 			_him = FRONT if _open > 0.0 else BEHIND
@@ -304,24 +305,16 @@ func tell(phase: int, seconds: float, round_number: int, star: int, moves: Packe
 				_time = OVER_AT
 		else:
 			_begin_phase()
-	elif _phase == TrickLook.Phase.SHUFFLE:
-		_time = maxf(seconds, _time if _time < seconds + _rules.move_seconds(_round) else 0.0)
+	else:
+		_trick_told(seconds)
 	if phase != TrickLook.Phase.WAITING and not _is_ending():
 		_open_goal = 1.0
 
 
-## A show that begins in the middle has the lamps won before lit, with no jump; this round's, while it is
-## still to come, is not.
-func _light_won(played: PackedByteArray) -> void:
-	var rounds: int = _rules.rounds()
-	var coming: bool = _phase == TrickLook.Phase.REVEAL and _time <= 0.5
+## Who gets the coin at the end.
+func _console() -> void:
 	for seat in SEATS:
-		if played[seat] != 0:
-			_playing[seat] = 1.0
-			_marks[seat] = TrickLook.PLACES[TrickLook.MIDDLE] + Vector2((seat - 1.5) * 10.0, 6.0)
-		var won: int = _right[seat] - (1 if coming and _picks[seat] == _place_now(_star) else 0)
-		for lamp in won:
-			_scores[seat * rounds + lamp] = 1.0
+		_consoled[seat] = 1 if _took_part[seat] != 0 and _trick_consoles(seat) else 0
 
 
 func _begin_phase() -> void:
@@ -329,9 +322,8 @@ func _begin_phase() -> void:
 		TrickLook.Phase.ROLL:
 			_say(_rules.before, 0)
 			_sound(SOUND_ROLL, Vector2.ZERO)
-		TrickLook.Phase.REVEAL:
-			if _nobody_right() and _somebody_picked():
-				_say(_rules.wrong, _round)
+		_:
+			_trick_phase_begun()
 
 
 ## Somebody came in: the curtain opens, and he greets them the first time.
@@ -368,8 +360,7 @@ func advance(seconds: float, near: bool) -> void:
 	_clock += seconds
 	_before = _time
 	_time += seconds
-	if _phase == TrickLook.Phase.SHUFFLE:
-		_time = minf(_time, _move_end())
+	_time = minf(_time, _trick_until())
 	_line_age += seconds
 	_open = move_toward(_open, _open_goal, seconds / CURTAIN_SECONDS)
 	_moments(near)
@@ -393,144 +384,37 @@ func _dark() -> bool:
 # --- What is where --------------------------------------------------------------------------------
 
 
-## The move being drawn, and its end in the phase's seconds.
-func _move_now() -> int:
-	return mini(floori(_time / _rules.move_seconds(_round)), _moves.size() - 1)
-
-
-func _move_end() -> float:
-	var each: float = _rules.move_seconds(_round)
-	return minf((floorf(_before / each) + 1.0) * each - 0.0001, _moves.size() * each)
-
-
-## Where the hat that began the round at `place` stands, z its height over the floor.
-func hat_at(place: int) -> Vector3:
-	var home: Vector2 = TrickLook.PLACES[place]
-	match _phase:
-		TrickLook.Phase.ROLL:
-			var t: float = _flight(place)
-			var from: Vector2 = _hat_mouth()
-			var at: Vector2 = from.lerp(home, _smooth(t))
-			return Vector3(at.x, at.y, lerpf(0.0, LIFTED, t) + sin(t * PI) * 34.0 + _bob(place) * t)
-		TrickLook.Phase.HIDE:
-			var fall: float = clampf((_time - FALL_AT) / FALL_SECONDS, 0.0, 1.0)
-			return Vector3(home.x, home.y, (LIFTED + _bob(place) * (1.0 - fall)) * (1.0 - fall * fall))
-		TrickLook.Phase.SHUFFLE:
-			return _shuffled(place)
-		TrickLook.Phase.PICK:
-			var stands: Vector2 = TrickLook.PLACES[_place_now(place)]
-			return Vector3(stands.x, stands.y, 0.0)
-		TrickLook.Phase.REVEAL:
-			var stands: Vector2 = TrickLook.PLACES[_place_now(place)]
-			var up: float = _smooth(clampf((_time - 0.35 - 0.12 * _place_now(place)) / LIFT_SECONDS, 0.0, 1.0))
-			return Vector3(stands.x, stands.y, up * (LIFTED + _bob(_place_now(place))))
-		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
-			var t: float = _smooth(_flight(place))
-			var at: Vector2 = home.lerp(_hat_mouth(), t)
-			return Vector3(at.x, at.y, lerpf(LIFTED + _bob(place), 0.0, t) + sin(t * PI) * 26.0)
-	return Vector3(home.x, home.y, LIFTED)
-
-
-func _shuffled(place: int) -> Vector3:
-	if _moves.is_empty():
-		return Vector3(TrickLook.PLACES[place].x, TrickLook.PLACES[place].y, 0.0)
-	var move: int = _move_now()
-	var from: int = TrickLook.place_after(place, _moves, move)
-	var to: int = TrickLook.moved(from, _moves[move])
-	var part: float = clampf((_time - move * _rules.move_seconds(_round)) / _rules.swap_seconds[_round], 0.0, 1.0)
-	var turn: float = _smooth(part) * PI
-	var a: Vector2 = TrickLook.PLACES[from]
-	var b: Vector2 = TrickLook.PLACES[to]
-	var deep: float = SWING * float(to - from)
-	return Vector3(lerpf(a.x, b.x, (1.0 - cos(turn)) * 0.5), a.y + sin(turn) * deep, 0.0)
-
-
-## Where that hat stands once the round's shuffle is over.
-func _place_now(place: int) -> int:
-	return TrickLook.place_after(place, _moves, _moves.size())
-
-
-## The hat's flight out of his (ROLL) or back into it (OVER): 0 to 1.
-func _flight(place: int) -> float:
-	return clampf((_time - 0.35 - FLIGHT_GAP * place) / FLIGHT_SECONDS, 0.0, 1.0)
-
-
 ## His own hat's mouth, held out by his right glove.
 func _hat_mouth() -> Vector2:
 	return _him + Vector2(24.0, -36.0)
-
-
-func _bob(place: int) -> float:
-	return sin(_clock * 2.6 + place * 1.7) * 2.0
 
 
 static func _smooth(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 
-## Whether the star is in sight, and where it floats (its height over the floor in z).
+## Where the star floats, its height over the floor in z: here as it waits and the drum rolls, else the
+## trick's (`_trick_star`).
 func _star_place() -> Vector3:
 	match _phase:
 		TrickLook.Phase.WAITING:
 			return Vector3(_star_from.x, _star_from.y, 0.0)
 		TrickLook.Phase.ROLL:
 			return Vector3(_star_from.x, _star_from.y, _smooth(clampf(_time / 0.6, 0.0, 1.0)) * (STAR_UP + sin(_clock * 3.0) * 1.5))
-		TrickLook.Phase.HIDE:
-			var t: float = _smooth(clampf((_time - 0.2) / STAR_SECONDS, 0.0, 1.0))
-			var at: Vector2 = _star_from.lerp(TrickLook.PLACES[_star], t)
-			return Vector3(at.x, at.y, STAR_UP + sin(t * PI) * 10.0)
-		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
-			var t: float = clampf((_time - 0.3) / 1.0, 0.0, 1.0)
-			var top: Vector2 = _him + Vector2(0.0, -4.0)
-			var at: Vector2 = _star_from.lerp(top, _smooth(t))
-			return Vector3(at.x, at.y, lerpf(STAR_UP, 80.0, _smooth(t)))
-	var under: Vector2 = TrickLook.PLACES[_place_now(_star)]
-	return Vector3(under.x, under.y, STAR_UP)
+	return _trick_star()
 
 
-## The star is seen: under no hat, and until it bursts at the end.
+## The star is in sight, and how strongly it glows: up with the curtain.
 func _star_seen() -> bool:
-	match _phase:
-		TrickLook.Phase.HIDE:
-			return _time < FALL_AT + FALL_SECONDS
-		TrickLook.Phase.SHUFFLE, TrickLook.Phase.PICK:
-			return false
-		TrickLook.Phase.REVEAL:
-			return _time > 0.35
-		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
-			return _star_left() > 0.0
-	return true
+	return _phase == TrickLook.Phase.WAITING or _phase == TrickLook.Phase.ROLL or _trick_star_shown() > 0.0
 
 
-## What is left of the star as it bursts at the end (1: all of it).
-func _star_left() -> float:
-	return clampf(1.0 - (_time - _rules.finale_seconds) / STAR_FADE, 0.0, 1.0)
-
-
-## How strongly the star glows: up with the curtain, out as the hats fall, back as they lift.
 func _star_glow() -> float:
 	var glow: float = clampf(_open * 2.0 - 1.0, 0.0, 1.0)
-	if _phase == TrickLook.Phase.HIDE:
-		glow *= clampf(1.0 - (_time - FALL_AT) / FALL_SECONDS, 0.0, 1.0)
-	elif _phase == TrickLook.Phase.REVEAL:
-		glow *= clampf((_time - 0.35) / STAR_FADE, 0.0, 1.0)
-	elif _is_ending():
-		glow *= _star_left()
-	return glow
+	return glow if _phase == TrickLook.Phase.WAITING or _phase == TrickLook.Phase.ROLL else glow * _trick_star_shown()
 
 
-func _somebody_picked() -> bool:
-	for place: int in _picks:
-		if place != TrickLook.NONE:
-			return true
-	return false
-
-
-func _nobody_right() -> bool:
-	return not _picks.has(_place_now(_star))
-
-
-## The trick's end: the hats gone home, then the cannons, his bow and the curtain.
+## The trick's end: his things gone home, then the cannons, his bow and the curtain.
 func _is_ending() -> bool:
 	return _phase == TrickLook.Phase.FINALE or _phase == TrickLook.Phase.OVER
 
@@ -550,12 +434,90 @@ func _is_before(at: Vector2) -> bool:
 	return at.is_finite() and Rect2(TrickLook.ZONE_SIZE * -0.5, TrickLook.ZONE_SIZE).grow(WATCH_REACH).has_point(at)
 
 
-## The most rounds one player had right.
-func _best() -> int:
-	var best: int = 0
-	for count: int in _right:
-		best = maxi(best, count)
-	return best
+# --- What a trick's show gives ---------------------------------------------------------------------
+
+
+## How many lamps of the score a player has, and how many of them are lit now; `at_once` as a show begins in
+## the middle (one still to come is not).
+func _trick_lamps() -> int:
+	return 1
+
+
+func _trick_won(_seat: int, _at_once: bool) -> int:
+	return 0
+
+
+## How well it went, 0 (nobody did anything) to 3 (all of it): how much his end makes of it.
+func _trick_success() -> int:
+	return 0
+
+
+## True when seat `seat`, who took part, gets the coin from behind his ear; and where it lands.
+func _trick_consoles(_seat: int) -> bool:
+	return false
+
+
+func _trick_coin_to(seat: int) -> Vector2:
+	return _marks[seat] + Vector2(0.0, 24.0)
+
+
+## Told again within a phase, `seconds` into it; a phase of the trick's begun; the second its clock may not
+## pass until it is told on.
+func _trick_told(_seconds: float) -> void:
+	pass
+
+
+func _trick_phase_begun() -> void:
+	pass
+
+
+func _trick_until() -> float:
+	return INF
+
+
+## The trick's own moments that sound or throw something, his part in its phases (the `_to_*` members, `_look`
+## and `_mood`), and what of it eases on its own.
+func _trick_moments(_near: bool) -> void:
+	pass
+
+
+func _trick_act(_sway: float) -> void:
+	pass
+
+
+func _trick_follow(_delta: float, _follow: float) -> void:
+	pass
+
+
+## Where limelight `lamp`'s pool goes and how bright (z), and how many of the footlights are lit.
+func _trick_lamp(lamp: int) -> Vector3:
+	return Vector3(TrickLook.PLACES[lamp].x, TrickLook.PLACES[lamp].y, 0.7)
+
+
+func _trick_footlights() -> float:
+	return FOOTLIGHTS
+
+
+## The star once the trick has it: its place (height in z) and how much of it is seen.
+func _trick_star() -> Vector3:
+	return Vector3(_star_at.x, _star_at.y, STAR_UP)
+
+
+func _trick_star_shown() -> float:
+	return 0.0
+
+
+## What is drawn of it on the floor under the bodies, over them, and added as light.
+func _trick_draw_floor(_on: Node2D) -> void:
+	pass
+
+
+func _trick_draw_over(_on: Node2D) -> void:
+	pass
+
+
+func _trick_draw_light(_on: Node2D) -> void:
+	pass
 
 
 # --- Acting ---------------------------------------------------------------------------------------
@@ -572,22 +534,15 @@ func _moments(near: bool) -> void:
 		TrickLook.Phase.ROLL:
 			if floorf(_before / ROLL_REPEATS) != floorf(_time / ROLL_REPEATS):
 				_sound(SOUND_ROLL, Vector2.ZERO)
-		TrickLook.Phase.HIDE:
-			if _passes(FALL_AT + FALL_SECONDS):
-				_sound(SOUND_TAP, TrickLook.PLACES[TrickLook.MIDDLE])
-		TrickLook.Phase.REVEAL:
-			if _passes(0.5):
-				var right: bool = not _nobody_right()
-				_sound(SOUND_WIN if right else SOUND_MISS, TrickLook.PLACES[_place_now(_star)])
-				if right and near and confetti.is_valid():
-					confetti.call(position + TrickLook.PLACES[_place_now(_star)], Vector2.UP, 24, 0.7)
 		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
 			_finale(near)
+		_:
+			_trick_moments(near)
 
 
 ## The end's: the cannons at both corners, the claps, his words and the curtain.
 func _finale(near: bool) -> void:
-	var best: int = mini(_best(), CANNON_SECONDS.size() - 1)
+	var best: int = mini(_trick_success(), CANNON_SECONDS.size() - 1)
 	if _passes(_rules.finale_seconds):
 		_thrown = 0.0
 		_sound(SOUND_CANNON, STAGE_MIDDLE, float(best) * 2.0 - 6.0)
@@ -618,144 +573,96 @@ func _finale(near: bool) -> void:
 ## Where he, his face and his gloves should be now, and each eased there.
 func _act(delta: float) -> void:
 	var sway: float = sin(_clock * 1.7)
-	var feet: Vector2 = FRONT if _open > 0.55 and _open_goal > 0.0 else BEHIND
-	var lean: float = sway * 0.025
-	var look: Vector2 = Vector2.ZERO
-	var mood: int = Face.Mood.NEUTRAL
-	var hold: bool = false
-	var hat: bool = false
-	var left := Vector2(-HANDS.x, HANDS.y + sin(_clock * 1.7 + 0.6) * 1.2)
-	var right := Vector2(HANDS.x, HANDS.y + sin(_clock * 1.7 + 1.4) * 1.2)
-	var shapes := Vector2i(Glove.REST, Glove.REST)
-	var turns := Vector2.ZERO
+	_to_feet = FRONT if _open > 0.55 and _open_goal > 0.0 else BEHIND
+	_to_lean = sway * 0.025
+	_look = Vector2.ZERO
+	_mood = Face.Mood.NEUTRAL
+	_to_hold = false
+	_to_hat = false
+	_to_left = Vector2(-HANDS.x, HANDS.y + sin(_clock * 1.7 + 0.6) * 1.2)
+	_to_right = Vector2(HANDS.x, HANDS.y + sin(_clock * 1.7 + 1.4) * 1.2)
+	_to_shapes = Vector2i(Glove.REST, Glove.REST)
+	_to_turns = Vector2.ZERO
 	match _phase:
 		TrickLook.Phase.WAITING:
 			var since: float = _clock - _greeted_at
 			if since > 0.9 and since < 3.6:
 				# He waves them in.
-				right = Vector2(20.0, -50.0)
-				shapes.y = Glove.WAVE
-				turns.y = sin(_clock * 9.0) * 0.28
-				lean += 0.05
-				mood = Face.Mood.RAISED
+				_to_right = Vector2(20.0, -50.0)
+				_to_shapes.y = Glove.WAVE
+				_to_turns.y = sin(_clock * 9.0) * 0.28
+				_to_lean += 0.05
+				_mood = Face.Mood.RAISED
 			elif fmod(since, 7.0) > 4.4:
 				# And shows them the star on the floor.
-				left = Vector2(-18.0, -34.0)
-				right = Vector2(17.0, -16.0 + absf(sin(_clock * 4.0)) * 3.0)
-				shapes = Vector2i(Glove.SHOW, Glove.POINT)
-				turns.y = PI * 0.5
-				look = Vector2.DOWN
+				_to_left = Vector2(-18.0, -34.0)
+				_to_right = Vector2(17.0, -16.0 + absf(sin(_clock * 4.0)) * 3.0)
+				_to_shapes = Vector2i(Glove.SHOW, Glove.POINT)
+				_to_turns.y = PI * 0.5
+				_look = Vector2.DOWN
 		TrickLook.Phase.ROLL:
-			hat = true
-			right = Vector2(30.0, -34.0)
-			shapes = Vector2i(Glove.SHOW, Glove.GRIP)
-			left = Vector2(-19.0, -38.0)
-			look = Vector2(1.0, 0.0) if _time < 1.8 else Vector2.ZERO
-			mood = Face.Mood.RAISED
-			lean -= 0.05
-		TrickLook.Phase.HIDE:
-			var under: Vector2 = TrickLook.PLACES[_star] - _him
-			look = under.normalized()
-			lean += under.x * 0.0012
-			if _time < FALL_AT - 0.15:
-				left = Vector2(-20.0, -40.0)
-				right = Vector2(20.0, -40.0)
-				shapes = Vector2i(Glove.SHOW, Glove.SHOW)
-			else:
-				# Both gloves come down on the hats and tap them.
-				var tap: float = absf(sin(maxf(_time - FALL_AT - FALL_SECONDS, 0.0) * 9.0)) * 5.0
-				left = _crown(0) - _him - Vector2(0.0, tap)
-				right = _crown(2) - _him - Vector2(0.0, tap)
-		TrickLook.Phase.SHUFFLE:
-			hold = true
-			_take_hats()
-			left = _crown(_held.x) - _him
-			right = _crown(_held.y) - _him
-			look = Vector2.DOWN
-			lean += (left.x + right.x) * 0.0014
-			mood = Face.Mood.ANGRY if _round >= 2 else Face.Mood.NEUTRAL
-		TrickLook.Phase.PICK:
-			left = Vector2(-22.0, -34.0 + sway * 2.0)
-			right = Vector2(22.0, -34.0 - sway * 2.0)
-			shapes = Vector2i(Glove.SHOW, Glove.SHOW)
-			mood = Face.Mood.RAISED
-			look = Vector2(signf(sin(_clock * 2.1)), 1.0)
-		TrickLook.Phase.REVEAL:
-			look = (TrickLook.PLACES[_place_now(_star)] - _him).normalized()
-			if _time < 0.8:
-				left = Vector2(-20.0, -48.0)
-				right = Vector2(20.0, -48.0)
-				shapes = Vector2i(Glove.WAVE, Glove.WAVE)
-			elif _nobody_right():
-				# Not that one: he shakes his head and points at the right one.
-				lean += sin(_time * 13.0) * 0.09
-				mood = Face.Mood.WORRIED
-				var way: Vector2 = TrickLook.PLACES[_place_now(_star)] - (_him + HANDS)
-				right = Vector2(20.0, -24.0)
-				shapes.y = Glove.POINT
-				turns.y = clampf(way.angle(), -PI, PI)
-			else:
-				mood = Face.Mood.RAISED
-				feet.y -= absf(sin(_time * 8.0)) * 4.0
-				_clap(_time - 0.8)
-				left = _clap_left
-				right = _clap_right
-				shapes = Vector2i(Glove.SHOW, Glove.SHOW)
+			_to_hat = true
+			_to_right = Vector2(30.0, -34.0)
+			_to_shapes = Vector2i(Glove.SHOW, Glove.GRIP)
+			_to_left = Vector2(-19.0, -38.0)
+			_look = Vector2(1.0, 0.0) if _time < 1.8 else Vector2.ZERO
+			_mood = Face.Mood.RAISED
+			_to_lean -= 0.05
 		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
-			hat = _time < _rules.finale_seconds or (_time > BOW_AT - 0.3 and _time < BACK_AT)
-			feet = BEHIND if _time > BACK_AT else FRONT
+			_to_hat = _time < _rules.finale_seconds or (_time > BOW_AT - 0.3 and _time < BACK_AT)
+			_to_feet = BEHIND if _time > BACK_AT else FRONT
 			if _time < _rules.finale_seconds:
-				right = Vector2(30.0, -34.0)
-				shapes = Vector2i(Glove.SHOW, Glove.GRIP)
-				left = Vector2(-19.0, -36.0)
-				look = Vector2(1.0, 0.0)
+				_to_right = Vector2(30.0, -34.0)
+				_to_shapes = Vector2i(Glove.SHOW, Glove.GRIP)
+				_to_left = Vector2(-19.0, -36.0)
+				_look = Vector2(1.0, 0.0)
 			elif _time < _rules.finale_seconds + 0.6:
-				if _best() > 0:
-					left = Vector2(-19.0, -58.0)
-					right = Vector2(19.0, -58.0)
-					shapes = Vector2i(Glove.WAVE, Glove.WAVE)
-					turns = Vector2(-0.35, 0.35)
-					look = Vector2.UP
-					mood = Face.Mood.RAISED
-					feet.y -= sin((_time - _rules.finale_seconds) / 0.6 * PI) * 9.0
+				if _trick_success() > 0:
+					_to_left = Vector2(-19.0, -58.0)
+					_to_right = Vector2(19.0, -58.0)
+					_to_shapes = Vector2i(Glove.WAVE, Glove.WAVE)
+					_to_turns = Vector2(-0.35, 0.35)
+					_look = Vector2.UP
+					_mood = Face.Mood.RAISED
+					_to_feet.y -= sin((_time - _rules.finale_seconds) / 0.6 * PI) * 9.0
 				else:
 					# Nobody right: he covers his eyes with one glove.
-					left = Vector2(-21.0, -30.0)
-					right = BODY + EYES + Vector2(2.0, 1.0)
-					shapes = Vector2i(Glove.SHOW, Glove.WAVE)
-					turns.y = -0.5
-					mood = Face.Mood.WORRIED
-					lean += 0.12
+					_to_left = Vector2(-21.0, -30.0)
+					_to_right = BODY + EYES + Vector2(2.0, 1.0)
+					_to_shapes = Vector2i(Glove.SHOW, Glove.WAVE)
+					_to_turns.y = -0.5
+					_mood = Face.Mood.WORRIED
+					_to_lean += 0.12
 			elif _time < _claps_from():
 				# From behind his ear, and out to who had nothing right.
 				var flick: float = fmod(_time - _rules.finale_seconds - COINS_AT, COIN_GAP) / COIN_GAP
-				right = EAR.lerp(TOSS, _smooth(clampf(flick * 1.7, 0.0, 1.0)))
-				left = Vector2(-20.0, -34.0)
-				shapes = Vector2i(Glove.SHOW, Glove.GRIP if flick < 0.4 else Glove.SHOW)
-				look = Vector2(1.0, 0.0)
-				mood = Face.Mood.RAISED
+				_to_right = EAR.lerp(TOSS, _smooth(clampf(flick * 1.7, 0.0, 1.0)))
+				_to_left = Vector2(-20.0, -34.0)
+				_to_shapes = Vector2i(Glove.SHOW, Glove.GRIP if flick < 0.4 else Glove.SHOW)
+				_look = Vector2(1.0, 0.0)
+				_mood = Face.Mood.RAISED
 			elif _time < BOW_AT - 0.3:
 				_clap(_time - _claps_from())
-				left = _clap_left
-				right = _clap_right
-				shapes = Vector2i(Glove.SHOW, Glove.SHOW)
-				mood = Face.Mood.RAISED if _best() > 0 else Face.Mood.WORRIED
+				_to_left = _clap_left
+				_to_right = _clap_right
+				_to_shapes = Vector2i(Glove.SHOW, Glove.SHOW)
+				_mood = Face.Mood.RAISED if _trick_success() > 0 else Face.Mood.WORRIED
 			elif _time < BACK_AT:
 				var deep: float = sin(clampf((_time - BOW_AT) / (BACK_AT - BOW_AT), 0.0, 1.0) * PI)
-				lean = deep * 0.75
-				left = Vector2(-20.0, -32.0)
-				right = Vector2(30.0, -30.0 + deep * 12.0)
-				shapes = Vector2i(Glove.SHOW, Glove.GRIP)
-				turns = Vector2(0.25, 0.4) * deep
-				look = Vector2.DOWN
+				_to_lean = deep * 0.75
+				_to_left = Vector2(-20.0, -32.0)
+				_to_right = Vector2(30.0, -30.0 + deep * 12.0)
+				_to_shapes = Vector2i(Glove.SHOW, Glove.GRIP)
+				_to_turns = Vector2(0.25, 0.4) * deep
+				_look = Vector2.DOWN
+		_:
+			_trick_act(sway)
 	var ease_: float = 1.0 - exp(-delta * EASE)
-	_him = _him.lerp(feet, ease_)
-	_lean = lerpf(_lean, lean, ease_)
-	_look = look
-	_mood = mood
-	_hat_shown = move_toward(_hat_shown, 1.0 if hat else 0.0, delta / 0.2)
-	_hand(0, _him + left, turns.x, shapes.x, delta, hold)
-	_hand(1, _him + right, turns.y, shapes.y, delta, hold)
+	_him = _him.lerp(_to_feet, ease_)
+	_lean = lerpf(_lean, _to_lean, ease_)
+	_hat_shown = move_toward(_hat_shown, 1.0 if _to_hat else 0.0, delta / 0.2)
+	_hand(0, _him + _to_left, _to_turns.x, _to_shapes.x, delta, _to_hold)
+	_hand(1, _him + _to_right, _to_turns.y, _to_shapes.y, delta, _to_hold)
 
 
 ## The gloves' places `since` seconds into a clap: together at each CLAP_SECONDS.
@@ -775,38 +682,11 @@ func _hand(which: int, at: Vector2, turn: float, shape: int, delta: float, hold:
 		_shape_ages[which] = 0.0
 
 
-## The top of the hat that began the round at `place`: where a glove rests on it.
-func _crown(place: int) -> Vector2:
-	var at: Vector3 = hat_at(place)
-	return Vector2(at.x, at.y - at.z - 23.0)
-
-
-## His gloves take the hats of the move drawn as it begins: the two of a swap, or the outer two of a ring,
-## each glove the one it is nearer to.
-func _take_hats() -> void:
-	if _moves.is_empty() or _held_move == _move_now():
-		return
-	_held_move = _move_now()
-	_sound(SOUND_SLIDE, TrickLook.PLACES[TrickLook.MIDDLE], 0.0, 1.0 + 0.12 * _round)
-	var pair: Vector2i = TrickLook.PAIRS[_moves[_held_move]] if _moves[_held_move] < TrickLook.PAIRS.size() else Vector2i(0, 2)
-	for place in TrickLook.HATS:
-		var stands: int = TrickLook.place_after(place, _moves, _held_move)
-		if stands == pair.x:
-			_held.x = place
-		elif stands == pair.y:
-			_held.y = place
-	var a: Vector2 = _crown(_held.x)
-	var b: Vector2 = _crown(_held.y)
-	if _hands[0].distance_to(b) + _hands[1].distance_to(a) < _hands[0].distance_to(a) + _hands[1].distance_to(b):
-		_held = Vector2i(_held.y, _held.x)
-
-
 ## The lights, the picks' marks and the score's lamps, each toward what they show.
 func _follow(delta: float) -> void:
 	_star_at = Vector2(_star_place().x, _star_place().y)
 	var follow: float = 1.0 - exp(-delta * LAMP_EASE)
-	var left: float = FOOTLIGHTS * (1.0 - _time / _rules.pick_seconds) if _phase == TrickLook.Phase.PICK else float(FOOTLIGHTS)
-	_footlit = move_toward(_footlit, maxf(left, 0.0), delta * FOOTLIGHTS * 2.0)
+	_footlit = move_toward(_footlit, maxf(_trick_footlights(), 0.0), delta * FOOTLIGHTS * 2.0)
 	_star_size = lerpf(_star_size, STAR_WAITING if _phase == TrickLook.Phase.WAITING else 1.0, follow)
 	for lamp in LAMPS.size():
 		var at: Vector2 = TrickLook.PLACES[lamp]
@@ -819,41 +699,35 @@ func _follow(delta: float) -> void:
 				# They sweep over the floor.
 				at = Vector2(sin(_clock * 2.2 + lamp * 2.1) * 76.0, 58.0 + sin(_clock * 4.4 + lamp * 1.3) * 16.0)
 				bright = 0.55
-			TrickLook.Phase.SHUFFLE, TrickLook.Phase.PICK:
-				# In the pick they show where to stand.
-				var hat: Vector3 = hat_at(lamp)
-				at = Vector2(hat.x, hat.y) if _phase == TrickLook.Phase.SHUFFLE else TrickLook.pick_spot(lamp)
-				bright = 0.8 if _phase == TrickLook.Phase.SHUFFLE else 0.65
-			TrickLook.Phase.REVEAL:
-				if _time > 0.45:
-					at = TrickLook.PLACES[_place_now(_star)]
-					bright = 0.3
 			TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
 				at = _him + Vector2(0.0, -4.0)
 				bright = 0.45 if _time < CLOSE_AT else 0.0
+			_:
+				var goal: Vector3 = _trick_lamp(lamp)
+				at = Vector2(goal.x, goal.y)
+				bright = goal.z
 		if _open_goal <= 0.0:
 			bright = 0.0
 		_pools[lamp] = _pools[lamp].lerp(at, follow)
 		_bright[lamp] = move_toward(_bright[lamp], bright, delta * 1.6)
-	var star: int = _place_now(_star)
+	_trick_follow(delta, follow)
+	var each: int = _trick_lamps()
 	for seat in SEATS:
 		var place: int = _picks[seat] if seat < _picks.size() else TrickLook.NONE
-		var lit: bool = place != TrickLook.NONE and (_phase == TrickLook.Phase.PICK or _phase == TrickLook.Phase.REVEAL or _phase == TrickLook.Phase.WAITING)
+		var lit: bool = place != TrickLook.NONE and _phase != TrickLook.Phase.ROLL and not _is_ending()
 		if lit:
 			var to: Vector2 = TrickLook.PLACES[place] + Vector2((seat - 1.5) * 10.0, 6.0)
 			_marks[seat] = to if _mark_lit[seat] <= 0.0 else _marks[seat].lerp(to, follow)
 		_mark_lit[seat] = move_toward(_mark_lit[seat], 1.0 if lit else 0.0, delta / LIGHT_SECONDS)
-		var right: int = _right[seat] if seat < _right.size() else 0
-		if (place != TrickLook.NONE and _phase != TrickLook.Phase.WAITING) or right > 0:
+		if (place != TrickLook.NONE and _phase != TrickLook.Phase.WAITING) or (seat < _right.size() and _right[seat] > 0):
 			_playing[seat] = move_toward(_playing[seat], 1.0, delta / LIGHT_SECONDS)
-		var rounds: int = _rules.rounds()
-		for lamp in rounds:
-			var on: bool = lamp < right and (_phase != TrickLook.Phase.REVEAL or _time > 0.5 or place != star or lamp < right - 1)
-			var index: int = seat * rounds + lamp
-			if on and _scores[index] <= 0.0 and _phase == TrickLook.Phase.REVEAL:
+		var won: int = _trick_won(seat, false) if seat < _right.size() else 0
+		for lamp in each:
+			var index: int = seat * each + lamp
+			if lamp < won and _scores[index] <= 0.0 and not _is_ending():
 				_jumps[index] = 1.0
 			_jumps[index] = move_toward(_jumps[index], 0.0, delta / JUMP_SECONDS)
-			_scores[index] = move_toward(_scores[index], 1.0 if on else 0.0, delta / LIGHT_SECONDS)
+			_scores[index] = move_toward(_scores[index], 1.0 if lamp < won else 0.0, delta / LIGHT_SECONDS)
 
 
 func _say(lines: Array[String], turn: int) -> void:
@@ -884,6 +758,7 @@ func _draw_stage() -> void:
 	if not behind:
 		_draw_him(on)
 	_draw_score(on)
+	_trick_draw_floor(on)
 
 
 func _draw_curtain(on: Node2D, corner: Vector2) -> void:
@@ -926,12 +801,12 @@ static func _sign(value: float) -> int:
 	return 1 if value > Face.LOOK_LEAN else (-1 if value < -Face.LOOK_LEAN else 0)
 
 
-## His own hat, mouth up, over his right glove; then the gloves.
+## His own hat, mouth up, at his right glove or where it stands; then the gloves.
 func _draw_gloves(on: Node2D) -> void:
 	if _hat_shown > 0.0:
 		var bows: bool = _is_ending() and _time > BOW_AT - 0.3
 		var picture: Texture2D = HAT if bows else HAT_UP
-		on.draw_set_transform(_hands[1] + Vector2(-9.0, 2.0), _turns[1], Vector2.ONE * _smooth(_hat_shown))
+		on.draw_set_transform((_hands[1] + Vector2(-9.0, 2.0)).lerp(_hat_rest, _smooth(_hat_free)), _turns[1] * (1.0 - _hat_free), Vector2.ONE * _smooth(_hat_shown))
 		on.draw_texture_rect(picture, Rect2(-picture.get_size() * 0.25, picture.get_size() * 0.5), false)
 	for which in 2:
 		on.draw_set_transform(_hands[which], _turns[which])
@@ -947,7 +822,7 @@ func _draw_glove(on: Node2D, which: int, shape: int, alpha: float) -> void:
 
 ## Each player's lamps on the stage's front, a round each, once they have picked.
 func _draw_score(on: Node2D) -> void:
-	var rounds: int = _rules.rounds()
+	var rounds: int = _trick_lamps()
 	for seat in SEATS:
 		if _playing[seat] <= 0.0:
 			continue
@@ -961,12 +836,12 @@ func _draw_score(on: Node2D) -> void:
 
 ## Where lamp `lamp` of seat `seat`'s score is drawn and how big: it jumps as it is won.
 func lamp_at(seat: int, lamp: int) -> Vector2:
-	var rounds: int = _rules.rounds()
+	var rounds: int = _trick_lamps()
 	return SCORE_AT + Vector2(seat * SCORE_GAP + (lamp - (rounds - 1) * 0.5) * SCORE_PITCH, -sin(_jumps[seat * rounds + lamp] * PI) * JUMP)
 
 
 func _lamp_size(seat: int, lamp: int) -> float:
-	return SCORE_SIZE * (1.0 + sin(_jumps[seat * _rules.rounds() + lamp] * PI) * JUMP_SIZE)
+	return SCORE_SIZE * (1.0 + sin(_jumps[seat * _trick_lamps() + lamp] * PI) * JUMP_SIZE)
 
 
 func _seat_shades(seat: int) -> PackedColorArray:
@@ -981,12 +856,7 @@ func _draw_hats() -> void:
 		if _mark_lit[seat] > 0.0:
 			on.draw_circle(_marks[seat], 3.2 * _mark_lit[seat], Palette.OUTLINE)
 			on.draw_circle(_marks[seat], 2.2 * _mark_lit[seat], _seat_shades(seat)[1])
-	if _hats_seen():
-		_draw_rabbit(on)
-		# The ones behind first.
-		_sort_hats()
-		for place: int in _order:
-			_draw_hat(on, place)
+	_trick_draw_over(on)
 	if _him.y >= CURTAIN_LINE:
 		_draw_gloves(on)
 	_draw_coins(on)
@@ -1013,7 +883,7 @@ func _toss_at(number: int) -> float:
 	return _rules.finale_seconds + COINS_AT + COIN_GAP * (number + 0.6)
 
 
-## The coins in the air: each spins in an arc to where its player picked last, and is gone there.
+## The coins in the air: each spins in an arc to its player (`_trick_coin_to`), and is gone there.
 func _draw_coins(on: Node2D) -> void:
 	if not _is_ending():
 		return
@@ -1028,7 +898,7 @@ func _draw_coins(on: Node2D) -> void:
 		if since < 0.0 or since > COIN_SECONDS + COIN_FADE:
 			continue
 		var along: float = minf(since / COIN_SECONDS, 1.0)
-		var to: Vector2 = _marks[seat] + Vector2(0.0, 24.0)
+		var to: Vector2 = _trick_coin_to(seat)
 		var at: Vector2 = from.lerp(to, along) - Vector2(0.0, sin(along * PI) * 30.0)
 		var alpha: float = 1.0 - clampf((since - COIN_SECONDS) / COIN_FADE, 0.0, 1.0)
 		on.draw_set_transform(at, 0.0, Vector2(maxf(absf(cos(since * 14.0)), 0.2), 1.0) * clampf(since / COIN_GROWS, 0.0, 1.0))
@@ -1036,65 +906,6 @@ func _draw_coins(on: Node2D) -> void:
 		on.draw_circle(Vector2.ZERO, 3.5, Color(shades[1], alpha))
 		on.draw_circle(Vector2(-0.5, -0.5), 2.0, Color(shades[2], alpha))
 		on.draw_set_transform(Vector2.ZERO)
-
-
-## The hats in the order they are drawn, the one farthest up the picture first (kept: none is made a frame).
-func _sort_hats() -> void:
-	for at in range(1, _order.size()):
-		var place: int = _order[at]
-		var before: int = at - 1
-		while before >= 0 and hat_at(_order[before]).y > hat_at(place).y:
-			_order[before + 1] = _order[before]
-			before -= 1
-		_order[before + 1] = place
-
-
-func _hats_seen() -> bool:
-	return _phase != TrickLook.Phase.WAITING and not (_is_ending() and _flight(TrickLook.HATS - 1) >= 1.0)
-
-
-func _draw_hat(on: Node2D, place: int) -> void:
-	var at: Vector3 = hat_at(place)
-	var size: float = 1.0
-	var squash: float = 0.0
-	match _phase:
-		TrickLook.Phase.ROLL:
-			size = clampf(_flight(place) * 2.5, 0.0, 1.0)
-		TrickLook.Phase.FINALE, TrickLook.Phase.OVER:
-			size = clampf((1.0 - _flight(place)) * 2.5, 0.0, 1.0)
-		TrickLook.Phase.HIDE:
-			var landed: float = _time - FALL_AT - FALL_SECONDS
-			if landed > 0.0:
-				squash = exp(-landed * 11.0) * cos(landed * 24.0) * 0.22
-	if size <= 0.0:
-		return
-	var feet := Vector2(at.x, at.y)
-	_shadow(on, feet, Vector2(12.0, 3.5) * size * lerpf(1.0, 0.7, clampf(at.z / 40.0, 0.0, 1.0)), 0.45)
-	on.draw_set_transform(feet - Vector2(0.0, at.z), 0.0, Vector2(1.0 + squash, 1.0 - squash) * size)
-	on.draw_texture_rect(HAT, Rect2(Vector2(-13.0, -20.0), HAT.get_size() * 0.5), false)
-	on.draw_set_transform(Vector2.ZERO)
-
-
-## Under the first wrong hat somebody stood at: the rabbit, up and away again.
-func _draw_rabbit(on: Node2D) -> void:
-	if _phase != TrickLook.Phase.REVEAL:
-		return
-	var star: int = _place_now(_star)
-	var under: int = TrickLook.NONE
-	for place: int in _picks:
-		if place != TrickLook.NONE and place != star:
-			under = place
-			break
-	if under == TrickLook.NONE:
-		return
-	var up: float = _smooth(clampf((_time - 0.45) / 0.25, 0.0, 1.0)) * _smooth(clampf((_rules.reveal_seconds - 0.15 - _time) / 0.25, 0.0, 1.0))
-	if up <= 0.0:
-		return
-	var hop: float = absf(sin(_time * 7.0)) * 3.0
-	var size: Vector2 = RABBIT.get_size() * 0.5
-	on.draw_set_transform(TrickLook.PLACES[under] - Vector2(0.0, hop), 0.0, Vector2(1.0, up))
-	on.draw_texture_rect(RABBIT, Rect2(Vector2(-size.x * 0.5, -size.y), size), false)
-	on.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_star(on: Node2D) -> void:
@@ -1105,7 +916,7 @@ func _draw_star(on: Node2D) -> void:
 		size *= _star_size + sin(_clock * 3.0) * 0.08
 	elif _is_ending():
 		turn = _time * _time * 5.0
-		size *= (1.0 + _time * 0.5) * _star_left()
+		size *= (1.0 + _time * 0.5) * _trick_star_shown()
 	else:
 		size *= _star_size
 		turn = sin(_clock * 3.2) * 0.2
@@ -1123,6 +934,7 @@ func _shadow(on: Node2D, at: Vector2, half: Vector2, alpha: float) -> void:
 
 func _draw_light() -> void:
 	var on: Node2D = _light_art
+	_trick_draw_light(on)
 	var warm: Color = _warm
 	for lamp in LAMPS.size():
 		if _bright[lamp] > 0.0:
@@ -1135,9 +947,9 @@ func _draw_light() -> void:
 	if _is_ending() and _time >= _rules.finale_seconds:
 		# Where the star burst: a flash that spreads and is gone.
 		var since: float = (_time - _rules.finale_seconds) / 0.5
-		if since < 1.0 and _best() > 0:
+		if since < 1.0 and _trick_success() > 0:
 			_glow(on, FRONT + Vector2(0.0, -84.0), 60.0 + since * 150.0, warm, (1.0 - since) * 0.9)
-	var rounds: int = _rules.rounds()
+	var rounds: int = _trick_lamps()
 	for seat in SEATS:
 		var light: Color = _seat_shades(seat)[2]
 		if _mark_lit[seat] > 0.0:

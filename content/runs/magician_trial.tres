@@ -16,4 +16,5 @@ script = ExtResource("1_run")
 id = &"magician_trial"
 display_name = "The Magician: three hats"
 trial = true
+trick = &"hats"
 biomes = Array[ExtResource("2_rules")]([SubResource("crypt")])

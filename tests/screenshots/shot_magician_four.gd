@@ -42,7 +42,7 @@ func take() -> void:
 		var number: int = _tricks().rounds[0] + 1
 		var beside: Dictionary = {}
 		for seat in 4:
-			var place: int = (_tricks().star_place(0) + int(off[seat])) % TrickLook.HATS
+			var place: int = (_tricks().hats.star_place(0) + int(off[seat])) % TrickLook.HATS
 			var count: int = off.count(off[seat])
 			var index: int = beside.get(place, 0)
 			beside[place] = index + 1

@@ -1015,11 +1015,16 @@ signal puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols
 ## `room` as it stands: its zone's `middle` (world pixels; `TrickLook` says where the stage and the
 ## hats stand from it), its `phase` (`TrickLook.Phase`) and the `seconds` in it, its `round_number`, the
 ## place the `star` went under as the round began, the round's `moves`, by seat the place it stands at
-## (`picks`, `TrickLook.NONE` for none), how many rounds it had `right` and whether it `played` (1: it
-## picked in one that was scored). Sent as it is laid, restored,
-## and as its phase, a move or a pick changes; room -1 (the rest empty): every trick forgotten. For the
+## (`picks`, `TrickLook.NONE` for none), how many rounds it had `right` (or knots it opened) and whether it
+## `played` (1). Of the scarf the round is the pulls made (`scarf_shown` has its knots). Sent as it is laid,
+## restored, and as its phase or anything in it changes; room -1 (the rest empty): every trick forgotten. For the
 ## view only. Heard by feel (`trick_looks.gd`).
 signal trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray, played: PackedByteArray)
+## Sender: flow (`TrickRooms`, `ScarfPlay`). The endless scarf of room `room` as it is now, after its
+## `trick_shown`: each knot's place (`places`, world pixels) in the order they come along the cloth, what it is
+## (`knots`, `TrickLook.Knot`) and the seat that opened it (`openers`; -1: nobody). Told as it is laid with its
+## trick begun, and as a pull is made or a knot opened. For the view only. Heard by feel (`trick_looks.gd`).
+signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray, openers: PackedInt32Array)
 ## Sender: flow (`TrickRooms`). Room `room`'s trick is over, its room just cleared: each seat of `seats`
 ## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
 ## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.

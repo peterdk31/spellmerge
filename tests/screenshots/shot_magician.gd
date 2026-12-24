@@ -50,7 +50,7 @@ func take() -> void:
 		await _until(TrickLook.Phase.SHUFFLE, 0.9)
 		save(await grab(), "magician_5_shuffle_%d" % (number + 1))
 		await _until(TrickLook.Phase.PICK, 0.3)
-		var star: int = _tricks().star_place(0)
+		var star: int = _tricks().hats.star_place(0)
 		_put(0, TrickLook.pick_spot(star))
 		_put(1, TrickLook.pick_spot((star + 1) % TrickLook.HATS))
 		await settle(20)

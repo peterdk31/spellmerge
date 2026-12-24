@@ -14,6 +14,8 @@ extends Node2D
 
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
+const HatsShowScript := preload("res://gameplay/feel/hats_show.gd")
+const ScarfShowScript := preload("res://gameplay/feel/scarf_show.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -54,6 +56,7 @@ func _init() -> void:
 func bind(events: EventBus) -> void:
 	if events != null:
 		ViewLater.hear(events.trick_shown, _on_trick_shown)
+		ViewLater.hear(events.scarf_shown, _on_scarf_shown)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.piece_laid, _on_piece_laid)
 		ViewLater.hear(events.piece_unlaid, _on_piece_unlaid)
@@ -72,10 +75,10 @@ func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, 
 		return
 	var on: TrickShowScript = _shows.get(room)
 	if on == null:
-		var rules := registry.get_resource(TrickBase.FOLDER, trick) as HatsTrickBase if registry != null else null
+		var rules := registry.get_resource(TrickBase.FOLDER, trick) as TrickBase if registry != null else null
 		if rules == null:
 			return
-		on = TrickShowScript.new()
+		on = ScarfShowScript.new() if rules is ScarfTrickBase else HatsShowScript.new()
 		on.name = "Trick%d" % room
 		on.setup(rules, room, middle)
 		on.sound = sound
@@ -85,6 +88,12 @@ func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, 
 		on.visible = not _unlaid.has(room)
 		_make_motes()
 	on.tell(phase, seconds, round_number, star, moves, picks, right, played)
+
+
+func _on_scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray, openers: PackedInt32Array) -> void:
+	var on := _shows.get(room) as ScarfShowScript
+	if on != null:
+		on.tell_scarf(places, knots, openers)
 
 
 func _on_room_entered(_room_id: StringName, room: int) -> void:

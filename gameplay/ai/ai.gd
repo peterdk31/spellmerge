@@ -224,6 +224,11 @@ func telegraph_progress() -> float:
 	return brain.telegraph_progress()
 
 
+## True while it lies in wait (`AIProfile.wakes_within`): its look is a thing of the place's.
+func is_lying() -> bool:
+	return brain.state == AIBrain.State.LIE
+
+
 ## True while its brain stands through a phase change, or others hold its body unhurt
 ## (`ActorController.is_transitioning`).
 func is_transitioning() -> bool:

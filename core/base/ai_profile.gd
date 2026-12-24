@@ -83,6 +83,13 @@ extends Resource
 @export var parts_targets: bool = false
 
 @export_group("Where in its room")
+## It lies still till a foe comes this near (px; 0: it is up from the start), taken for a thing of the place:
+## it neither walks, aims nor casts. A hit wakes it too, and having no teammate left that is up
+## (`AIBrain.State.LIE`). Once up it stays up.
+@export_range(0.0, 400.0) var wakes_within: float = 0.0
+## The most seconds it goes on looking for a place from which its shot crosses a bed that lends its element
+## (`FloorLends`) before it shoots from where it stands (gameplay/ai/behaviours/across_bed.gd). 0: it never looks.
+@export_range(0.0, 20.0) var seeks_beds: float = 0.0
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
 ## that over the lowest of them and comes down when one goes below it, and a relic takes it only to

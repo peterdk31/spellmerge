@@ -176,6 +176,15 @@ func mate(team: int, slot: int) -> int:
 	return _who[row]
 
 
+## Whether another of `team` than `who` reported lately: some teammate is up and in play.
+func has_other(team: int, who: int) -> bool:
+	for slot in PLACES:
+		var there: int = mate(team, slot)
+		if there >= 0 and there != who:
+			return true
+	return false
+
+
 ## Where the actor in `slot` of `team` stood at its report.
 func mate_place(team: int, slot: int) -> Vector2:
 	return _at[team * PLACES + slot]

@@ -21,9 +21,8 @@ def _hook(at: Point, k: float = 1.0, turn: float = 0.0) -> list[Part]:
     return turned(parts, (0, 0), turn, at, k)
 
 
-def _line(a: Point, b: Point, sag: float = 0.0) -> list[Part]:
-    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag)
-    return [limb([a, mid, b], [0.55, 0.55], colour="#f4f1ea")]
+def _line(a: Point, b: Point) -> list[Part]:
+    return [limb([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], [0.55, 0.55], colour="#f4f1ea")]
 
 
 def _fly(at: Point, turn: float, k: float = 1.0, flip: int = 1) -> list[Part]:
@@ -38,17 +37,16 @@ def _fly(at: Point, turn: float, k: float = 1.0, flip: int = 1) -> list[Part]:
 
 def _bobber(at: Point, r: float, turn: float = 0.0) -> list[Part]:
     parts = [
-        limb([(0, -r - 4), (0, r + 3)], [1.3, 1.3], **CANE),
         mass([(r * math.cos(t / 8 * math.pi), r * 1.05 * math.sin(t / 8 * math.pi)) for t in range(16)], rim=r * 0.6, lean=0.7, material="Bone"),
         clip(mass([(r * math.cos(t / 8 * math.pi), r * 1.05 * math.sin(t / 8 * math.pi)) for t in range(16)], rim=r * 0.6, lean=0.7, material="Fire"), lambda x, y: y < -r * 0.05),
     ]
     return turned(parts, (0, 0), turn, at)
 
 
-def _reel(c: Point, k: float = 1.0) -> list[Part]:
+def _reel(c: Point) -> list[Part]:
     """A small brass reel on the shaft, its crank out."""
     parts = [limb([(0, 0), (14, 7)], [2.4, 2.2], material="Stone"), ball((15, 8), 4.2, 4.2, material="Bone", glint=True), ball((0, 0), 11.5, 11.5, **BRASS), ball((0, 0), 8.2, 8.2, material="Stone"), ball((0, 0), 3.2, 3.2, glint=True, **BRASS)]
-    return turned(parts, (0, 0), 0.0, c, k)
+    return turned(parts, (0, 0), 0.0, c)
 
 
 def _grip(line: list[Point]) -> list[Part]:
@@ -82,7 +80,7 @@ def lure(pose: str = "still") -> list[Part]:
     skull = teeth_up + skull + [limb([(-24, -9), (-10, -9), (2, -17), (28, -19), (55, -20)], [1.6, 1.8, 1.8, 1.8, 1.6], **BRASS)]
     floats: list[Part] = []
     for (x, y, r) in ((20.0, -47.0, 11.0), (-3.0, -44.0, 14.5)):
-        floats += _bobber((x, y), r, 0.12)[1:] + eye((x + r * 0.2, y + 1.5), r * 0.64, r * 0.68, (0.6, 0.2), None if dz else ((0.0, 0.26) if r > 13 else (0.24, 0.0)), lid_material="Fire", dazed=dz)
+        floats += _bobber((x, y), r, 0.12) + eye((x + r * 0.2, y + 1.5), r * 0.64, r * 0.68, (0.6, 0.2), None if dz else ((0.0, 0.26) if r > 13 else (0.24, 0.0)), lid_material="Fire", dazed=dz)
     throat = [mass([(-6, -20), (30, -22), (52, -22), (48, -8), (12, -4)], rim=1, lean=0, colour=OUTLINE)]
     head += fin + throat + turned(teeth_low + jaw, (-14, -10), gape) + skull + floats
     out += turned(head, (0, 0), turn, at, 0.82) + [band(line, 0.95, 9.0, 2.6, **BRASS)]

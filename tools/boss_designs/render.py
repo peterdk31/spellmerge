@@ -16,7 +16,7 @@ def picture(name: str) -> sr.Canvas:
     """The picture of <module>.<function>.<pose>."""
     module, function, pose = name.split(".")
     m = importlib.import_module(module)
-    return sr.draw(getattr(m, function)(pose), *getattr(m, "SIZES", {}).get(function, m.SIZE))
+    return sr.draw(getattr(m, function)(pose), *m.SIZE)
 
 
 def one(job: tuple[str, str]) -> str:
@@ -26,6 +26,7 @@ def one(job: tuple[str, str]) -> str:
 
 
 if __name__ == "__main__":
+    Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         for said in pool.map(one, [(sys.argv[1], n) for n in sys.argv[2:]]):
             print(said)

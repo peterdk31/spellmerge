@@ -22,9 +22,9 @@ def _blade(upper: bool) -> list[Part]:
     return parts
 
 
-def _sprig(x: float, y: float, turn: float, size: float, dark: bool = False) -> list[Part]:
+def _sprig(x: float, y: float, turn: float, size: float) -> list[Part]:
     """A cut leaf, its rib down the middle."""
-    leaf = relit(mass([(-3, 0), (3, -5.5), (11, -5), (20, 0), (11, 5), (3, 5.5)], rim=2.5, lean=0.7, material="Leaf"), 0.5 if dark else 0.3, 0.95 if dark else 0.72)
+    leaf = relit(mass([(-3, 0), (3, -5.5), (11, -5), (20, 0), (11, 5), (3, 5.5)], rim=2.5, lean=0.7, material="Leaf"), 0.5, 0.95)
     return turned([leaf, rod((0, 0), (15, 0), 0.55, colour="#2f4022", seam=False)], (0, 0), turn, (x, y), size)
 
 
@@ -63,7 +63,7 @@ def _garland(at: Point) -> list[Part]:
     """What it cut and never shook off, caught round the pin."""
     parts: list[Part] = []
     for x, y, a, k in ((-13, 10, 2.7, 0.9), (13, 10, 0.4, 0.9), (-8, 14, 2.1, 0.8), (8, 14, 1.0, 0.8)):
-        parts += _sprig(at[0] + x * 0.6, at[1] + y * 0.6, a, k, True)
+        parts += _sprig(at[0] + x * 0.6, at[1] + y * 0.6, a, k)
     return parts
 
 

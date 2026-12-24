@@ -3,17 +3,18 @@
 """The test of question 1: a wizard, face hidden by the hat, walking with each design in one hand."""
 from __future__ import annotations
 import importlib
+from collections.abc import Callable
 from shapes import *  # noqa: F403
 
 SIZE = (290, 232)
 FLOOR = 222.0
-# Each design's place for the hand, in its own coordinates, and its floor there.
-HELD: dict[str, tuple[Point, float]] = {
-    "bound.braid": ((80, 129), 178), "bound.sheaf": ((73, 138), 178),
-    "spade.gravedigger": ((79, 120), 173), "spade.stoop": ((49, 108), 173),
-    "rod.lure": ((63, 122), 183), "rod.bend": ((50, 125), 183),
-    "rake.crown": ((78, 131), 176), "shears.leaf": ((83, 146), 192), "snuffer.hood": ((69, 123), 176),
-    "favourite.mirror": ((91, 137), 213), "favourite.king": ((91, 137), 213),
+# Each design's place for the hand, in its own coordinates.
+HELD: dict[str, Point] = {
+    "bound.braid": (80, 129), "bound.sheaf": (73, 138),
+    "spade.gravedigger": (79, 120), "spade.stoop": (49, 108),
+    "rod.lure": (63, 122), "rod.bend": (50, 125),
+    "rake.crown": (78, 131), "shears.leaf": (83, 146), "snuffer.hood": (69, 123),
+    "favourite.mirror": (91, 137), "favourite.king": (91, 137),
 }
 ROBE = dict(material="Void")
 
@@ -35,8 +36,9 @@ def _body(x: float, y: float) -> list[Part]:
 
 def holding(design: str) -> list[Part]:
     module, _, function = design.partition(".")
-    (gx, gy), floor = HELD[design]
+    gx, gy = HELD[design]
     made = importlib.import_module(module)
+    floor = made.FLOOR
     hand = (160.0, FLOOR - (floor - gy))
     staff = turned(getattr(made, function)(), (0, 0), 0.0, (hand[0] - gx, FLOOR - floor))
     x, y = 70.0, FLOOR
@@ -46,7 +48,7 @@ def holding(design: str) -> list[Part]:
     return _body(x, y) + staff + [ball((hand[0] - 9, hand[1]), 7, 8, material="Skin")] + sleeve + fingers
 
 
-def _pose(design: str):  # noqa: ANN202
+def _pose(design: str) -> Callable[..., list[Part]]:
     return lambda pose="still": holding(design)
 
 

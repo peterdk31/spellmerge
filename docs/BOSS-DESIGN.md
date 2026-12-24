@@ -29,7 +29,7 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 | 5 | **Has it a temper?** | Take the eyes away: the way it stands should still say something. Not every boss may have the same tired eyes |
 | 6 | **Three or four main colours, and real light and dark?** | One colour covers the most, one is the accent. Head and shaft have a lit side and a side in shadow, seen at real size |
 | 7 | **Is its power seen while it stands still?** | A still picture should tell a new player what to be afraid of |
-| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. An enemy is 30 to 50 |
+| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner, the Castaway and the pair are 90 to 130 today; the owner decides whether they grow) An enemy is 30 to 50 |
 | 9 | **Does its body do its fight?** | The part that hits you is the biggest or the brightest part of it. Nothing appears from nowhere |
 | 10 | **Does a phase change its outline?** | Not only its colour. Told apart in black |
 | 11 | **Do you see when it can be hit?** | Its opening is a pose of its own: the shaft bends or falls, or the head gets stuck |

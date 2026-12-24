@@ -106,7 +106,7 @@ def mirror(pose: str = "still") -> list[Part]:
     neck = line[-1]
     head = (neck[0], neck[1] - 42)
     bow = turned(_bow(neck[0], neck[1] - 1, torn), neck, turn * 0.6, None, 0.72)
-    top = turned(_sun(head, spread, torn) + _mirror(head, {"still": "smug"}.get(pose, pose)), neck, turn, None, 0.88)
+    top = turned(_sun(head, spread, torn) + _mirror(head, pose), neck, turn, None, 0.88)
     return bow[:2] + _shaft(line, torn) + top + bow[2:]
 
 

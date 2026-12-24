@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Shapes for a boss's big forms, on top of tools/sprite_rules.py: round masses, curved limbs, a forced
-shade where one part throws its shadow on another, and eyes that sit under a lid. Everything is a
+"""Shapes for a boss's big forms, on top of tools/sprite_rules.py: round masses, curved limbs, bands
+and sleeves that follow a bent shaft, and eyes that sit under a lid. Everything is a
 `sprite_rules.Part`, so a design can be handed to `sprite_rules.draw` or cut into `LoosePart`s as it is.
 """
 
@@ -122,18 +122,6 @@ def clip(part: Part, where: Where) -> Part:
     return part
 
 
-def tone(part: Part, where: Where, shade: int) -> Part:
-    """`part` in the one `shade` (0 its shadow, 2 its light) `where`: a shadow thrown on it, a worn place."""
-    inner = part.test
-
-    def test(x: float, y: float) -> Hit | None:
-        hit = inner(x, y)
-        return Hit(_FACING[shade], hit.u, hit.v) if hit is not None and where(x, y) else hit
-
-    part.test = test
-    return part
-
-
 def relit(part: Part, dark: float, light: float) -> Part:
     """`part` with its own limits of shadow and light (sprite_rules.lit: a flat face is about 0.56)."""
     inner = part.test
@@ -174,24 +162,22 @@ def above(a: Point, b: Point) -> Where:
     return lambda x, y: not under(x, y)
 
 
-def eye(c: Point, rx: float, ry: float, look: Point = (0.0, 0.0), lid: tuple[float, float] | None = None, under: float | None = None,
-        lid_material: str = "Wood", white: str = "#f4f1ea", shade: str = "#d4d0e0", pupil: float = 0.42, dazed: bool = False) -> list[Part]:
+def eye(c: Point, rx: float, ry: float, look: Point = (0.0, 0.0), lid: tuple[float, float] | None = None,
+        lid_material: str = "Wood", white: str = "#f4f1ea", shade: str = "#d4d0e0", dazed: bool = False) -> list[Part]:
     """An eye in its socket: `look` (-1 to 1), its upper `lid` down to these shares of its height at its
-    left and right side, its lower lid up to `under`."""
+    left and right side."""
     x, y = c
     parts = [ball(c, rx + 0.9, ry + 0.9, colour=OUTLINE, seam=False), ball(c, rx, ry, colour=white, seam=False)]
     parts.append(clip(ball(c, rx, ry, colour=shade, seam=False), lambda px, py: ((px - x) / rx + 0.35) ** 2 + ((py - y) / ry + 0.4) ** 2 > 1.1))
     if dazed:
         parts += [ring(c, min(rx, ry) * 0.78, min(rx, ry) * 0.5, colour=OUTLINE, seam=False), ball(c, rx * 0.2, ry * 0.2, colour=OUTLINE, seam=False)]
     else:
-        pr = min(rx, ry) * pupil
+        pr = min(rx, ry) * 0.42
         px, py = x + look[0] * (rx - pr) * 0.8, y + look[1] * (ry - pr) * 0.8
         parts += [ball((px, py), pr, pr * 1.15, colour=OUTLINE, seam=False), ball((px - pr * 0.35, py - pr * 0.45), pr * 0.3, pr * 0.3, colour=white, seam=False)]
     if lid is not None:
         a, b = (x - rx, y - ry + 2 * ry * lid[0]), (x + rx, y - ry + 2 * ry * lid[1])
         parts.append(clip(ball(c, rx + 0.9, ry + 0.9, material=lid_material), above(a, b)))
-    if under is not None:
-        parts.append(clip(ball(c, rx + 0.9, ry + 0.9, material=lid_material), below((x - rx, y + ry - 2 * ry * under), (x + rx, y + ry - 2 * ry * under))))
     return parts
 
 
@@ -214,11 +200,6 @@ def tuft(at: Point, size: float, turn: float = 0.0, blades: int = 4, material: s
     return out
 
 
-def sized(parts: list[Part], scale: float, at: Point) -> list[Part]:
-    """`parts` drawn `scale` as big about `at` (its foot), so a design can be drawn large and set to size."""
-    return turned(parts, at, 0.0, at, scale)
-
-
 def along(points: list[Point], t: float) -> tuple[Point, Point]:
     """The point at share `t` of a bent line, and which way the line runs there."""
     line = curve(points)
@@ -237,11 +218,6 @@ def band(points: list[Point], t: float, r: float, thick: float = 2.0, slant: flo
 def stretch(points: list[Point], a: float, b: float, r: float, **kw: object) -> Part:
     """A sleeve on a shaft from share `a` to share `b`: a grip, a wrap."""
     return limb([along(points, a + (b - a) * k / 4)[0] for k in range(5)], [r, r], **kw)
-
-
-def about(p: Point, k: float, foot: Point) -> Point:
-    """Where `p` goes when a staff is drawn `k` times as large on the same foot."""
-    return foot[0] + (p[0] - foot[0]) * k, foot[1] + (p[1] - foot[1]) * k
 
 
 def grown(parts: list[Part], k: float, foot: Point) -> list[Part]:

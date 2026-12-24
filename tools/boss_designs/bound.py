@@ -7,13 +7,13 @@ import math
 from shapes import *  # noqa: F403
 
 SIZE = (170, 184)
-FLOOR = 177.0
+FLOOR = 178.0
 WOOD = dict(material="Wood", surface="grain")
 CORD = dict(material="Oil", surface="twist")
 
 
-def _rope(points, r=3.6, **kw):
-    return relit(limb(points, [r, r], **CORD, **kw), 0.0, 0.42)
+def _rope(points: list[Point], r: float) -> Part:
+    return relit(limb(points, [r, r], **CORD), 0.0, 0.42)
 
 
 # --- the heads, each about (0, 0), looking right ----------------------------------------------------
@@ -181,7 +181,7 @@ def apart(pose: str = "still") -> list[Part]:
     out: list[Part] = []
     for name, x, top in (("flare", 36.0, 74.0), ("rime", 80.0, 66.0), ("cairn", 128.0, 78.0)):
         lean = {"flare": -4, "rime": 5, "cairn": 0}[name]
-        out += [limb([(x + lean, FLOOR - 4), (x - lean * 0.5, 128), (x, top + 8)], [3.6, 4.6, 5.0], seed=4, **WOOD)]
+        out += [limb([(x + lean, FLOOR - 5), (x - lean * 0.5, 128), (x, top + 8)], [3.6, 4.6, 5.0], seed=4, **WOOD)]
         out += put(name, (x + (2 if name != "rime" else 8), top), 0.86)
         out += [_rope([(x - 6, 124), (x + 6, 122)], 2.2), _rope([(x - 6, 129), (x + 6, 127)], 2.2), _rope([(x + 5, 126), (x + 12, 132), (x + 9, 141)], 1.5)]
     return out

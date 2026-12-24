@@ -10,7 +10,8 @@ extends SceneTree
 ## body's view row written at the tick's end) and also times that hand-over (`Actor.write_views`
 ## and `Actors.hand_view`), a second `BENCH:` line.
 ##
-## godot --headless --path . --script res://tests/benchmark/looks_cost.gd [-- --enemies=N --steps=N --detached]
+## godot --headless --path . --script res://tests/benchmark/looks_cost.gd [-- --enemies=N --steps=N --detached
+## --of=bone_husk,crypt_mite (these kinds alone)]
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -33,16 +34,21 @@ func _initialize() -> void:
 	var steps: int = STEPS
 	var count: int = ENEMIES
 	var detached: bool = false
+	var paths: Array[String] = STRAYS.duplicate()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--steps="):
 			steps = arg.trim_prefix("--steps=").to_int()
 		elif arg.begins_with("--enemies="):
 			count = arg.trim_prefix("--enemies=").to_int()
+		elif arg.begins_with("--of="):
+			paths.clear()
+			for id in arg.trim_prefix("--of=").split(",", false):
+				paths.append("res://content/enemies/%s/%s.tres" % [id, id])
 		elif arg == "--detached":
 			detached = true
 	var world := Fixture.new(root, 4)
 	var kinds: Array[EnemyBase] = []
-	for path in STRAYS:
+	for path in paths:
 		kinds.append(load(path) as EnemyBase)
 	for index in 4:
 		var wizard: Actor = world.players[index]

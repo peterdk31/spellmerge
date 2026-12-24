@@ -4,14 +4,15 @@
 """The Pallbearer (content/enemies/pallbearer/; docs/milestones/graveyard.md, "Enemies"), drawn at 2x
 detail from its own shapes.
 
-- **Its body** (`body@2x.png`): a stout staff in an undertaker's low black hat, a mourning sash round
-  its shaft, its burl bare for the game's `Face`. Drawn by tools/sprite_rules.py.
+- **Its body** (`body()`, in loose parts, written by tools/enemy_art.py): a stout staff in an
+  undertaker's low black hat, a mourning sash round its shaft, two bent limbs that hold the slab, its
+  burl bare for the game's `Face`. Drawn by tools/sprite_rules.py.
 - **Its slab** (`slab@2x.png`): one block of stone, its shoulders cut, a staff's ring carved in its
   front and two carrying straps across its back, seen from where the game looks (from the south, and
   above). A sheet of `TURNS` ways it faces (the first right, then on clockwise) by `STAGES` further and
   further down in the ground: the frames of a `TurnedPart` (gameplay/actor/turned_part.gd).
 
-    tools/pallbearer_art.py            # writes both files
+    tools/pallbearer_art.py            # writes the slab
     tools/pallbearer_art.py --check    # fails when a file differs from what the rules draw
 """
 
@@ -27,11 +28,11 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graveyard_art as ga  # noqa: E402
 import sprite_rules as sr  # noqa: E402
+from enemy_parts import LoosePart  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 FOLDER = ga.ENEMIES / "pallbearer"
-BODY_W, BODY_H = 32, 48
 
 # --- the slab -----------------------------------------------------------------------------------
 
@@ -144,7 +145,8 @@ def slab_sheet() -> Canvas:
 # --- the body -----------------------------------------------------------------------------------
 
 
-def body() -> list[Part]:
+def body() -> dict[str, LoosePart]:
+    """Its body in the parts it moves by (tools/enemy_parts/pallbearer.py): the rest hangs from its trunk."""
     wood = dict(material="Wood", surface="grain")
     cloth = dict(material="Oil")
 
@@ -152,28 +154,44 @@ def body() -> list[Part]:
         """Mourning black: a shade down, and nothing on it shines."""
         return ga.dull(ga.tarnished(part))
 
-    return [
-        # Its shaft, thick as a post, and an iron shoe.
-        rod((16.0, 22.0), (16.0, 42.0), 3.5, 3.0, seed=11, **wood),  # type: ignore[arg-type]
-        box(12.6, 41.0, 19.4, 46.4, bevel=0.0, corner=0.8, material="Bone", colour=PALETTE["Stone"][1]),
-        # The sash: once round, its two tails hanging.
-        black(poly([(17.4, 30.0), (21.4, 30.6), (22.4, 40.0), (20.4, 38.6), (18.4, 40.6)], bevel=0.6, **cloth)),  # type: ignore[arg-type]
-        black(box(11.8, 27.6, 20.2, 31.4, bevel=0.8, corner=0.8, **cloth)),  # type: ignore[arg-type]
-        ball((18.0, 29.6), 1.7, 1.7, material="Bone", glint=True),
-        # The burl its face is in.
-        ball((16.0, 18.4), 7.6, 6.6, seed=12, **wood),  # type: ignore[arg-type]
+    def arm(side: int) -> list[Part]:
+        """A limb of the staff, bent at the elbow, that reaches round the slab: a knot of a hand."""
+        def at(x: float, y: float) -> tuple[float, float]:
+            return (16.0 + side * x, y)
+        return [
+            rod(at(2.6, 26.6), at(7.8, 30.8), 1.8, 1.5, seed=13, **wood),  # type: ignore[arg-type]
+            rod(at(7.8, 30.8), at(11.2, 28.2), 1.5, 1.3, seed=14, **wood),  # type: ignore[arg-type]
+            ball(at(11.8, 27.6), 2.3, 2.1, material="Wood"),
+        ]
+
+    return {
+        "trunk": ga.raised([
+            # Its shaft, thick as a post, and an iron shoe.
+            rod((16.0, 22.0), (16.0, 42.0), 3.5, 3.0, seed=11, **wood),  # type: ignore[arg-type]
+            box(12.6, 41.0, 19.4, 46.4, bevel=0.0, corner=0.8, material="Bone", colour=PALETTE["Stone"][1]),
+            # The sash, once round.
+            black(box(11.8, 27.6, 20.2, 31.4, bevel=0.8, corner=0.8, **cloth)),  # type: ignore[arg-type]
+            ball((18.0, 29.6), 1.7, 1.7, material="Bone", glint=True),
+            # The burl its face is in.
+            ball((16.0, 18.4), 7.6, 6.6, seed=12, **wood),  # type: ignore[arg-type]
+        ], (16.0, 46.0)),
+        "arm_left": ga.raised(arm(-1), (13.5, 26.5), "trunk"),
+        "arm_right": ga.raised(arm(1), (18.5, 26.5), "trunk"),
+        # The sash's two tails.
+        "tails": ga.raised([black(poly([(17.4, 30.0), (21.4, 30.6), (22.4, 40.0), (20.4, 38.6), (18.4, 40.6)], bevel=0.6, **cloth))], (19.0, 30.5), "trunk"),  # type: ignore[arg-type]
         # The hat: a low crown, a pale band, a wide brim pulled down over its brow.
-        black(poly([(10.6, 3.6), (21.4, 3.6), (22.2, 12.0), (9.8, 12.0)], bevel=1.2, **cloth)),  # type: ignore[arg-type]
-        box(9.6, 8.8, 22.4, 11.4, bevel=0.5, material="Bone", colour=PALETTE["Bone"][0]),
-        black(ball((16.0, 12.6), 11.4, 2.3, **cloth)),  # type: ignore[arg-type]
-    ]
+        "hat": ga.raised([
+            black(poly([(10.6, 3.6), (21.4, 3.6), (22.2, 12.0), (9.8, 12.0)], bevel=1.2, **cloth)),  # type: ignore[arg-type]
+            box(9.6, 8.8, 22.4, 11.4, bevel=0.5, material="Bone", colour=PALETTE["Bone"][0]),
+            black(ball((16.0, 12.6), 11.4, 2.3, **cloth)),  # type: ignore[arg-type]
+        ], (16.0, 13.0), "trunk"),
+    }
 
 
 # --- the files ----------------------------------------------------------------------------------
 
 
 FILES: dict[Path, Callable[[], Canvas]] = {
-    FOLDER / "body@2x.png": lambda: sr.draw(body(), BODY_W, BODY_H),
     FOLDER / "slab@2x.png": slab_sheet,
 }
 

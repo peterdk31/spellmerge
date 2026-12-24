@@ -34,3 +34,11 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	lit.erase(self)
+
+
+## The body that carries it, itself or by a part of it (null: none).
+func body() -> Actor:
+	var above: Node = get_parent()
+	while above != null and not above is Actor:
+		above = above.get_parent()
+	return above as Actor

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"cinder_embers"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"ember", "count": 6, "radius": 16.0, "spread": 100.0, "way": &"aim", "up": 0.6, "color": Color(0.878431, 0.34902, 0.184314, 1)}])

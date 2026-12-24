@@ -305,8 +305,8 @@ func test_a_lit_row_is_where_the_sprite_draws_it() -> void:
 	var body: Actor = _spawning(Vector2(100.0, 100.0), 0.6)
 	var sprite := body.get_node(^"Sprite") as Sprite2D
 	var bottom: float = Materialize.body_bottom(body)
-	check_equal(Materialize.lit_place(sprite, 0, bottom, 1.0), Rect2(-8.0, 15.0, 16.0, 1.0), "its lowest row, in the sprite's own pixels")
-	check_equal(Materialize.lit_place(sprite, 31, bottom, 1.0), Rect2(-8.0, -16.0, 16.0, 1.0), "its top row")
-	check_equal(Materialize.lit_place(sprite, 32, bottom, 1.0).size.y, 0.0, "none above its art")
+	check_equal(Materialize.lit_place(sprite, sprite.transform, 0, bottom, 1.0), Rect2(-8.0, 15.0, 16.0, 1.0), "its lowest row, in the sprite's own pixels")
+	check_equal(Materialize.lit_place(sprite, sprite.transform, 31, bottom, 1.0), Rect2(-8.0, -16.0, 16.0, 1.0), "its top row")
+	check_equal(Materialize.lit_place(sprite, sprite.transform, 32, bottom, 1.0).size.y, 0.0, "none above its art")
 	sprite.flip_h = true
-	check_equal(Materialize.lit_place(sprite, 0, bottom, 1.0), Rect2(-8.0, 15.0, -16.0, 1.0), "flipped: the same place, a negative width, as Sprite2D draws it")
+	check_equal(Materialize.lit_place(sprite, sprite.transform, 0, bottom, 1.0), Rect2(-8.0, 15.0, -16.0, 1.0), "flipped: the same place, a negative width, as Sprite2D draws it")

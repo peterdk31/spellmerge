@@ -55,8 +55,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# its Phases' `started` the same way (one read more: perf plan T4-11e, a phase restyles the
 		# face after the steps, where `Phases` set it in its step; whether it has phases is its row's).
 		"res://gameplay/actor/face.gd": {"setup": 4},
-		# It hears its Phases' `started`.
-		"res://gameplay/ai/creature_look.gd": {"setup": 3},
+		# It hears its Phases' `started`, and with a manner its Caster's `cast_done` (its recoil).
+		"res://gameplay/ai/creature_look.gd": {"setup": 6},
 		# It hears its body's `state_triggers.entered`. Its state and its hurt shape's reach are
 		# its view row's.
 		"res://gameplay/actor/prop_look.gd": {"setup": 3},

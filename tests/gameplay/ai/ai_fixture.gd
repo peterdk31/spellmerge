@@ -155,6 +155,31 @@ func enemy(scene: PackedScene, data: EnemyBase, at: Vector2 = Vector2.ZERO) -> A
 	return body
 
 
+## A scene of the imp whose body is one sprite, `picture`, in place of its loose parts: what poses
+## and a page of one body are tested on, whatever the content's own bodies are made of.
+static func one_sprite(picture: Texture2D) -> PackedScene:
+	var body: Node = ImpData.scene.instantiate()
+	var sprite := body.get_node(^"Sprite") as Sprite2D
+	for part in sprite.get_children():
+		sprite.remove_child(part)
+		part.free()
+	sprite.texture = picture
+	var scene := PackedScene.new()
+	scene.pack(body)
+	body.free()
+	return scene
+
+
+## The art `body` is drawn from: its `Sprite`'s own, or its first loose part's.
+static func art_of(body: Node) -> Texture2D:
+	var sprite := body.get_node(^"Sprite") as Sprite2D
+	if sprite.texture != null:
+		return sprite.texture
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(sprite, parts)
+	return null if parts.is_empty() else parts[0].texture
+
+
 ## An enemy on the imp's body holding `rows` (`staffed`, big pools) at `at`, playing by `profile`
 ## (`exact()` when null), in this world.
 func staffed_enemy(rows: Array, at: Vector2 = Vector2.ZERO, profile: AIProfile = null) -> Actor:

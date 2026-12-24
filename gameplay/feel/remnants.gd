@@ -22,7 +22,9 @@ const CLEAR_RATE: float = 6.0
 ## Seconds a piece still whole would take to come apart (`leave`, `coming_apart`).
 const APART: float = 0.5
 ## The most pieces at once.
-const MOST: int = 32
+const MOST: int = 64
+## How far a picture's break is off the even one (a share of a piece's height, either way).
+const BREAK_SPREAD: float = 0.15
 ## How fast a piece flies off at `fling` 1 (px/s along the floor, and up), how hard it falls (px/s²),
 ## its spin (radians a second at most) and the spread round the way out (radians either side).
 const SPEED: float = 45.0
@@ -151,18 +153,60 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	sprite.flip_v = part.flip_v
 	sprite.material = null
 	# As it was tinted (a piece seen in a ghost's grey, a body lifted out of the dark): it comes to its own colours as it flies.
-	sprite.modulate = tint * part.modulate
+	sprite.modulate = tint * part.modulate * part.self_modulate
 	var shown: Transform2D = unsquash * part.global_transform
+	_fly(at, shown, shown * part.offset, middle, feet, part.fling, coming_apart)
+
+
+## Leave `count` pieces of a body of one sprite `body` flying apart: its picture's frame, broken across
+## into bands of its height, not quite even, each from where it was drawn. As `leave` otherwise.
+func leave_pieces(body: Sprite2D, count: int, middle: Vector2, feet: float, unsquash: Transform2D = Transform2D.IDENTITY, coming_apart: ShaderMaterial = null) -> void:
+	if body.texture == null or count <= 0 or not body.is_visible_in_tree():
+		return
+	var whole := body.get_parent() as CanvasItem
+	var tint: Color = whole.modulate if whole != null else Color.WHITE
+	var sheet: Rect2 = body.region_rect if body.region_enabled else Rect2(Vector2.ZERO, body.texture.get_size())
+	var size: Vector2 = (sheet.size / Vector2(maxi(body.hframes, 1), maxi(body.vframes, 1))).floor()
+	var corner: Vector2 = sheet.position + Vector2(body.frame_coords) * size
+	var drawn_at: Vector2 = body.offset - (size * 0.5 if body.centered else Vector2.ZERO)
+	var shown: Transform2D = unsquash * body.global_transform
+	var top: float = 0.0
+	for i in count:
+		var bottom: float = size.y if i == count - 1 else roundf(size.y * (float(i + 1) + _rng.randf_range(-BREAK_SPREAD, BREAK_SPREAD)) / float(count))
+		var at: int = _take()
+		var sprite: Sprite2D = _sprites[at]
+		move_child(sprite, -1)
+		sprite.texture = body.texture
+		sprite.hframes = 1
+		sprite.vframes = 1
+		sprite.frame = 0
+		sprite.region_enabled = true
+		sprite.region_rect = Rect2(corner + Vector2(0.0, top), Vector2(size.x, bottom - top))
+		sprite.centered = true
+		sprite.offset = Vector2.ZERO
+		sprite.flip_h = body.flip_h
+		sprite.flip_v = body.flip_v
+		sprite.material = null
+		sprite.modulate = tint * body.modulate
+		# It turns about its own middle.
+		var its_middle := Vector2(drawn_at.x + size.x * 0.5, drawn_at.y + (top + bottom) * 0.5)
+		var place := Transform2D(shown.x, shown.y, shown * its_middle)
+		_fly(at, place, place.origin, middle, feet, 1.0, coming_apart)
+		top = bottom
+
+
+## Piece `at`, its art set, from `shown` on: thrown out of `middle` the way its art's middle
+## `art_middle` is, as far as `fling` says.
+func _fly(at: int, shown: Transform2D, art_middle: Vector2, middle: Vector2, feet: float, fling: float, coming_apart: ShaderMaterial) -> void:
+	var sprite: Sprite2D = _sprites[at]
 	sprite.rotation = shown.get_rotation()
 	sprite.scale = shown.get_scale()
 	sprite.z_index = FLY_Z
 	sprite.visible = true
-	# Its art's middle, from which way it flies out.
-	var art_middle: Vector2 = shown * part.offset
+	# It flies out the way its art's middle is.
 	var out: Vector2 = art_middle - middle
 	out = Vector2.RIGHT.rotated(_rng.randf() * TAU) if out.length_squared() < 1.0 else out.normalized()
 	out = out.rotated(_rng.randf_range(-SPREAD, SPREAD))
-	var fling: float = part.fling
 	_ground[at] = Vector2(shown.origin.x, feet)
 	_height[at] = maxf(feet - shown.origin.y, 0.0)
 	_velocity[at] = out * SPEED * fling * _rng.randf_range(0.7, 1.2)

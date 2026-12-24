@@ -137,6 +137,8 @@ Steps that need nothing can run side by side. Until the Castaway is ready, the O
 
 ## The castle gardens (a sketch)
 
+**The full plan is in [castle-gardens.md](castle-gardens.md) (a proposal); where they differ, that one counts.**
+
 Picture 09. **Dusk.** Hedges cut dead straight, gravel, stone wizards on plinths. The staffs here still have a job, and would like you off the grass.
 
 **Its idea: the flower beds.** A bed of fire flowers lends fire to every shot that crosses it, yours and theirs. So where you stand decides what your spell is. Hedges make long lanes, and a bed lies across the good ones.

@@ -1,0 +1,270 @@
+# The castle gardens
+
+**Status: a proposal, 2026-12-24. The place, its place in the order and the Shears are decided ([third-place.md](third-place.md)). Everything else here is a first draft for the owner to say yes to.** The open questions are at the end.
+
+> "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
+
+The pictures are on the branch `shots/claude/gardens-plan` (not for merging). What they fake is in the last section.
+
+| Picture | Shows |
+| --- | --- |
+| `01_room_at_dusk.png` | a fight in a garden room |
+| `02_a_flower_bed.png` | a shot before and after a bed, a foe's too, and a bed's five looks |
+| `03_the_enemies.png` | the new foes in a row, beside two from today |
+| `04_the_shears_whole_and_apart.png` | the boss, one staff and two |
+| `05_the_shears_cutting_the_hall.png` | the boss at the hedges, four already cut |
+| `06_the_rooms.png` | eight fight rooms, the rest room and the boss's hall, as small maps |
+
+## What it is
+
+**Dusk.** Hedges cut dead straight, raked gravel, lawn in stripes, and stone statues of the wizard looking wise. The staffs here still have a job, and would like you off the grass.
+
+| Place | What you play with |
+| --- | --- |
+| Vaults | the room's shape |
+| Graveyard | cover that you use up |
+| Beach and jungle | cover that grows back, and a floor that moves |
+| **Gardens** | **where you stand decides what your spell is** |
+
+Nothing else in the game changes your spell from outside your staff. In the gardens a plain bolt can be a fire bolt, if you stand behind the right flowers. So can the enemy's.
+
+## The flower beds
+
+**The rule in one sentence: a shot that crosses a flower bed takes the bed's element, on top of what it has.** It is one rule for players and foes (picture 02).
+
+- **The shot keeps its own element.** A frost bolt through tulips is frost and fire, and sets off the reaction those two already have. The same element twice does nothing more. Two beds in a row give both.
+- **It keeps the element until it ends.**
+- **Three beds to start:** fire, frost and lightning.
+
+### Which spells take it
+
+The rule follows the tags of [CARRIERS.md](../CARRIERS.md), so a new carrier fits in by itself.
+
+| Kind of spell | When it takes the element |
+| --- | --- |
+| Shots that fly: bolt, swap, rocket, chakram, saw, wisps | when their middle enters the bed |
+| Beam | where it crosses the bed. What it hits before the bed gets nothing |
+| Swings and strikes, spray, pulse, thunderbolt | when the caster stands in the bed |
+| Dash | when it crosses the bed |
+| Lob, skyfall, leap | never in the air, only if it lands in the bed |
+| Things that stay: rune, pool, wall, field, portal, black hole, totem | if it is placed in the bed |
+| A spell let go by a trigger | only if it crosses a bed itself |
+
+### What happens to a bed
+
+**What flies over a bed never hurts it. Only what lands in it does.** With four players shooting, a bed that every fire bolt burned would be gone in seconds.
+
+| What lands | The bed | For how long (first numbers) |
+| --- | --- | --- |
+| Fire | burns, then is bare soil and lends nothing. Buds come, then flowers | 12 s bare, 3 s buds |
+| Frost | freezes and lends nothing. Fire thaws it at once | 6 s |
+| Water | grows back at once. In an open bed, the buds on the rim open too, so it is one step wider | 10 s wider |
+| Feet | bends and springs back. This is only how it looks | |
+
+A fire bed does not burn, and a frost bed does not freeze. So burning the enemy's bed is a real move, and so is watering your own.
+
+### How you see it before you cast
+
+- **Each element has its own flower shape,** not only its colour: a pointed tulip for fire, a round daisy for frost, a kinked spike for lightning.
+- **Every bed has a wooden label** with the element's icon, the same as on the card.
+- **Aim across a bed,** and the flowers on your line lean and glow, and your aim mark takes the icon.
+- **After the bed,** the shot looks like a shot of that element: its colour, its flames, its trail.
+
+The shape, the label and the icon work without seeing colour.
+
+### What I would not do
+
+| Other idea | Why not |
+| --- | --- |
+| The bed **replaces** the shot's element | It takes away what you built. Mixing makes a new spell |
+| Check the aim line once, when you cast | Cheaper, but wrong for every shot that turns, bounces or comes back |
+| A bed gives its element only to who **stands** in it | Everyone would stand in the flowers. A bed to shoot across makes a line, and a line can be blocked |
+| Build a bed as a Field, the card | A Field's check runs on every shot, every step. It costs more and needs new native code |
+
+## The engine work
+
+**The surprise: the shots' hot loop does not have to change.** The sketch in third-place.md expected that. But the two halves are already in the game.
+
+1. **Knowing that a shot entered a new square.** Shots with an element already leave a trail on the floor, and the native code already hands back each one that enters a new 16-unit square (`ShotKernel.trail_pass`, read in `SpellStrikes`). In a room with beds, plain shots join that list.
+2. **Giving a flying shot an element.** Portals and fields do it today (`CarrierKit.infuse_shot`).
+
+So for shots that fly, a bed is one look-up on a small map of the room. The shot takes the element one step after it enters.
+
+| Piece | Where |
+| --- | --- |
+| A bed is a new ground cover, as grass and leaves are: its states, regrowing, spreading water | `content/cover/`, `gameplay/cover/` |
+| "This cover lends an element", and "only what lands changes it" | `core/base/` (`CoverState`, `CoverTrigger`) |
+| The map of beds, one byte a square, filled by the cover and read by the spells | `core/spells/` |
+| Shots that fly | `SpellStrikes`, beside the trails |
+| Beams, swings, spray, dash, lobs and things placed | a small hook each, where they already touch the floor |
+
+**The same on every machine:** no dice, no angles, no clock. **Snapshots:** the bed's state is the cover's, and saved already. A shot's element is in its hit, and saved already. The map is worked out again after a snapshot (`rebuild_derived`).
+
+### What it costs
+
+Measured with a rough version of the rule for bolts, in plain GDScript with no native code. One room, six beds, on the 4-core machine this was written on. Two runs.
+
+| Shots in the air | The beds, a step | The shots' own step, beside it | Worst single step for the beds |
+| --- | --- | --- | --- |
+| about 60 | 0.005 ms | 0.03 to 0.04 ms | not noted |
+| about 600 | 0.03 to 0.04 ms | 0.13 to 0.16 ms | 0.5 ms |
+| about 2,000 | 0.10 to 0.11 ms | 0.45 to 0.46 ms | 1.8 ms |
+
+- **In a room without beds:** nothing runs but one check of whether the room has any. By design, not measured.
+- **To keep:** the merged hits must be kept and used again, a handful a room. Without that the worst step was 3 to 4 ms at 2,000 shots.
+- **Not measured:** beams, swings and the rest; the flowers being drawn; the web build. CG1 measures the first two, and a playtest build the third.
+
+**The cheaper rule is the first step.** Bolts and the other shots that fly are most of the play, and cost the least work. CG1 builds only them. The rest follows in CG2, once the idea has shown it is fun.
+
+## Hedges
+
+- **A tall hedge is a wall.** It stops feet and shots, and makes the long lanes.
+- **Hits cut it down to a low hedge.** A low hedge stops feet, but shots fly over. A hedge is never quite gone.
+- **Fire does it double harm** but does not spread along it. That is the jungle's trick.
+- **What was cut lies there as clippings,** and clippings burn.
+- **Water grows it tall again,** and waits while a body stands there. Without water it stays low for the rest of the fight.
+- **Every room can be walked through with all its hedges tall.** A test holds this for every room, as one does today for props that grow.
+
+First number: 50 health. A low hedge is only data, since a prop that stops feet and not shots exists. The jungle's thicket (BJ1) brings regrowing.
+
+## Enemies
+
+**Most of them shoot plain shots, on purpose.** The bed gives them their element, so taking the bed away makes them weaker.
+
+| Enemy | Cost, health | Does | Cards | Your choice |
+| --- | --- | --- | --- | --- |
+| **Dibber** (new). Makes holes for bulbs | 2, 11 | Puts a bed between you and it, so its three shots arrive burning or cold | `plus_two bolt` | Burn its bed, step off the line, or shoot back through it |
+| **Rake.** The melee one | 3, 14 | Lies flat in the gravel. Step near, and it is up, hooks you and drags you in | `pull claws` | Look before you walk, or shoot it while it lies |
+| **Watering Can** | 3, 16 | Slow shots that follow you. Waters burnt beds and cut hedges | `homing slow water bolt`; `slow water lob` | Break it first, or see your work undone |
+| **Topiary.** A staff in a clipped bush | 4, 30 | Only a bush, until you pass it. Its ring turns shots back. Fire hurts it double | `deflect pulse` | Hold your fire when it breathes in, or go close |
+
+Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with 30.
+
+**From today's game,** by adding the place to their list: Storm Fork (a garden fork), Spitter (a weed), Splinter, Crypt Mite.
+
+**What I changed from the sketch**
+
+- **Rake** had `on_near rune nova slow bolt`. A rune in dark gravel at dusk is hard to see, and it left the place with no melee foe. Lying in wait is now what it does itself.
+- **Topiary** had `deflect nova bolt`. A ring of bolts turns back only the shots that happen to meet one. `deflect pulse` turns back all of them, and you can see it coming.
+- **Watering Can** has a second spell, so that watering is something it does, and you can stop it.
+- **Dibber** is new: without it, no foe used the beds.
+
+**It needs two small pieces of AI:** lie still until somebody is near (Rake, Topiary), and stand so that a bed is between you and the target (Dibber).
+
+**Fair:** the Rake's teeth always show, and it creaks for half a second before it is up. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
+
+## The boss: the Shears
+
+Lore line: *Its hedges were perfect. The wizard wanted a view.*
+
+**One long staff, sawn in two along its length** to make the handles of garden shears. It kept these gardens for years and never cut a hedge crooked. Then the wizard wanted to see the sunset from the window, and a hedge was in the way. The Shears would not cut it. So it was thrown out, over that same hedge. It has cut its way back in, and it is still angry with the hedge (pictures 04 and 05).
+
+**Its intro**
+
+1. "Hold still. You are uneven."
+2. "The wizard wanted a view. I had made a hedge."
+3. "I will start at the top."
+
+**What makes the fight its own: it cuts your cover, and the hall opens.** You start among tall hedges and end on an open lawn. It never cuts the flowers, not even when angry. So the beds are what you have left.
+
+| Phase | Health | What happens | Attacks |
+| --- | --- | --- | --- |
+| **1. A Light Trim** | 100 to 60% | One staff. Hedges in its way are cut low | **Snip:** two wide cuts that turn shots back, `bigger deflect katana`. **Hedge run:** it opens, draws a line, runs along it and shuts at the end, `on_expire plow dash bigger katana`. **Leaves:** a slow fan, `plus_three plus_two slow bolt` |
+| **2. In Two** | 60 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
+| **3. Nothing Left Standing** | 25 to 0% | Together again, loosely. It spins once round the hall, and every hedge left is cut low | **Mow:** `reach bigger heavy scythe`. **Both blades:** `mirror slow bigger chakram`. **Clippings:** `nova slow chakram`. The clippings on the ground burn, for you and for it |
+
+**Alone:** in phase 2 only one half attacks at a time, and the other walks. **With four:** both attack, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
+
+**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them the last hedge falls, and there is the castle against the sunset. It is a good view.
+
+Numbers to start from: 1,300 health, and 0.7 of that more for each extra player. The Castaway's draft has 1,150.
+
+**What it is built from**
+
+| Piece | From |
+| --- | --- |
+| Two bodies in one fight, taking turns | the plan for two bosses ([boss-duo.md](boss-duo.md)) |
+| A phase that sets the room's props ("all hedges low") | PR #1604, open |
+| One health bar for two bodies | **new, small** |
+| An attack that cuts the props it meets | **new, small** |
+| The front that stops shots (PR #1604) | not used. Its cuts turn shots back with the Deflect card |
+
+## Rooms
+
+Eight fight rooms, each with one idea (picture 06):
+
+| Room | Its idea |
+| --- | --- |
+| **The Long Walk** | One long lane with two beds right across it. Teaches the rule |
+| **The Crossing** | A statue in the middle, and a bed on each way in |
+| **The Small Maze** | Tall hedges. Walk round, or cut your own way |
+| **The Avenue** | Two rows of bushes. Some of them are not |
+| **The Kitchen Garden** | Many small beds in rows: line up two and get both |
+| **The Knot** | Low hedges only: every shot passes, no feet do |
+| **The Blind Corner** | Short sight, and Rakes in the gravel |
+| **The Round Pond** | Water in the middle: shots cross it, feet go round |
+
+- **The rest room, the Gardener's Bench:** a lamp, a bench, and one of each bed to try your staff on in peace.
+- **The boss's hall, the Great Lawn:** tall hedges on every side. Behind the ones to the north is the view.
+- **Statues** of the wizard stop everything and cannot be broken. Each one is a little more flattering than the last.
+- **The fountain room** is the first special room of its own: a stone wizard pouring water from a hat.
+- **The rest are borrowed** from the crypt at first, as the Graveyard did. A secret room behind a hedge you must cut, and a potting shed as the shop, can follow.
+
+How many rooms a run gets here is still decided after the playtest, for all places at once.
+
+## Look, light and sound
+
+- **Look.** Straight lines everywhere, unlike every place before. Three quiet materials: striped lawn, raked gravel, dark hedge. The flowers are the only strong colours on the ground, so you find them at once.
+- **Light.** Low sun from the west: long shadows and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
+- **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
+- **Music.** Written as a score and made by the game's own tool (`tools/sound_score.py`). A slow, polite dance in three-time: plucked strings and a small music box, a little too neat. A fight adds low strings and a ticking snip on the beat. The Shears's music loses its neat beat when it splits in two.
+- **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Rake, a soft chime when a shot takes an element, one for each element. Evening insects behind it all.
+
+Nothing comes from other files or other games.
+
+## The steps
+
+A session each.
+
+| Step | What | Needs |
+| --- | --- | --- |
+| **CG1** | The bed rule for shots that fly, three beds and one hedge, in a test room with rough art. Every element over every bed. Measured. **You try it before any room or real art is made** | nothing |
+| **CG2** | The rule for beams, swings, spray, dash, lobs and things placed; the glow on your aim line | your yes to CG1 |
+| **CG3** | Lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | CG1 |
+| **CG4** | Dibber, Rake, Watering Can and Topiary, with the two pieces of AI | CG1 |
+| **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG6** | The Shears's body and look, for you to review alone | nothing |
+| **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
+| **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |
+| **CG9** | Music, sounds, evening air; docs/STORY.md | CG8 |
+| **CG10** | A playtest and tuning with you; the benchmark | CG9 |
+
+CG1 and CG6 can start side by side.
+
+## Open questions for the owner
+
+| # | Question | I would |
+| --- | --- | --- |
+| 1 | A shot with its own element crosses a bed: does it get **both**, or does the bed's **replace** it? | **Both.** It makes new spells, and never takes away what you built |
+| 2 | Bosses are staffs that were thrown out. May the **small foes** here still have a job? | **Yes.** They guard the way to the castle, and it is funnier. The Shears is the one that lost its job |
+| 3 | May players **cut the hedges**, or only the Shears? | **Players too,** down to a low hedge. It gives every room a second way to play |
+| 4 | A **void bed** from the start? | **Later.** Three are enough to learn, and dark flowers are the hardest to see at dusk |
+| 5 | When the Shears is in two: **one health bar**, or one each? | **One.** You can hit whichever is near, and nobody has to count |
+| 6 | May the **front door of the castle** show in the Shears's end, or should the castle stay hidden until you get there? | **Show it.** It is the first time you see where you are going |
+
+## What was checked, and what the pictures staged
+
+- **Every card list** here was compiled by the game's staff compiler: all cards exist and none is wasted. How they play is not tested.
+- **The rule** in picture 02 really runs, in a rough version, for bolts only.
+- **The times** in "What it costs" are measured. All other numbers are guesses to start from.
+
+The running game drew pictures 01 to 05, from a throwaway copy. A script drew the first-draft art, placed the foes, which stand still, and told them when to cast.
+
+| Picture | Faked |
+| --- | --- |
+| `01_room_at_dusk.png` | the long shadows are painted on the floor |
+| `02_a_flower_bed.png` | enlarged; the bed's five looks are drawings, not states |
+| `03_the_enemies.png` | nobody fights; both looks of the Rake and the Topiary are separate foes |
+| `04_the_shears_whole_and_apart.png` | the halves are two still foes |
+| `05_the_shears_cutting_the_hall.png` | the flying leaves are a still picture, the cut hedges were placed cut, and no part of the fight is built |
+| `06_the_rooms.png` | drawn by a script, not the game. No room is built or walked |

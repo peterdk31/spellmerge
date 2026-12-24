@@ -56,6 +56,20 @@ class BossDesigns(unittest.TestCase):
                     for left, top, right, bottom in staff.hits.values():
                         self.assertTrue(left < right and top < bottom, "a hit box with nothing in it")
 
+    def test_the_boxes_cover_their_part_and_no_pose_is_drawn_larger(self) -> None:
+        # A design's solid part, and the box it is hit in: in every pose most of it is inside, and it is as large as before.
+        for design, piece, box in (("rake.crown", "block", "head"), ("rake.crown", "tines", "tines"), ("shears.leaf", "blade_left", "blade_left"),
+                                   ("shears.leaf", "blade_right", "blade_right"), ("spade.stoop", "blade", "blade"), ("rod.bend", "reel", "reel")):
+            areas = {}
+            for pose in POSES[design]:
+                staff, size = render.made(f"{design}.{pose}")
+                drawn = [(x / 2, y / 2) for y, row in enumerate(sr.draw(staff.pieces[piece], *size).pixels) for x, c in enumerate(row) if c]
+                left, top, right, bottom = staff.hits[box]
+                areas[pose] = len(drawn)
+                with self.subTest(f"{design}.{pose} {piece}"):
+                    self.assertGreater(sum(left <= x <= right and top <= y <= bottom for x, y in drawn) / len(drawn), 0.7)
+                    self.assertAlmostEqual(areas[pose] / areas["still"], 1.0, delta=0.12)
+
     def test_each_half_of_the_shears_is_made_of_the_whole_ones_pieces(self) -> None:
         whole = render.made("shears.leaf.still")[0]
         for side in POSES["shears.half"]:

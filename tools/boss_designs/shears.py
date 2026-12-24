@@ -6,6 +6,11 @@ from shapes import *  # noqa: F403
 
 SIZE = (180, 200)
 FLOOR = 192.0
+SCALE = 0.86
+
+
+# Where a blade can be hit, pointing up from the pin: Left and Right.
+BLADE: dict[int, Box] = {-1: (-16, -82, 2, -14), 1: (-2, -82, 16, -14)}
 
 
 def _blade(upper: bool) -> list[Part]:
@@ -80,7 +85,7 @@ def leaf(pose: str = "still") -> Staff:
         left, right = [[(x + side * 4.6, y) for x, y in line[:-1]] + [line[-1]] for side in (-1, 1)]
     pin = line[-1]
     # Beak down in the lawn, the shaft stands on its head.
-    about, turn, to, k = {"snip": (pin, 0.5, (70.0, 110.0), 1.0), "open": (pin, 2.7, (96.0, 119.0), 0.92)}.get(pose, (line[0], 0.08, line[0], 1.0))
+    about, turn, to, k = {"snip": (pin, 0.5, (70.0, 110.0), 1.0), "open": (pin, 2.7, (96.0, 124.0), SCALE)}.get(pose, (line[0], 0.08, line[0], 1.0))
     pieces = _half(right, 1, gape, pose == "open", look) | _half(left, -1, gape, pose == "open", look)
     # The wrap ties the handles together, so it is off while they are apart.
     pieces["wrap"] = [] if pose == "snip" else [stretch(line, 0.4, 0.56, 11.0, material="Fire", surface="wrap"), band(line, 0.39, 11.4, 1.8, material="Spark"), band(line, 0.57, 11.4, 1.8, material="Spark")]
@@ -97,11 +102,11 @@ def leaf(pose: str = "still") -> Staff:
         points["ground"] = (points["tip"][0], 184.0)
     ends = [points["foot"], points["neck"]]
     left_x, top, right_x, low = min(p[0] for p in ends), min(p[1] for p in ends), max(p[0] for p in ends), max(p[1] for p in ends)
-    hits = {"shaft": (left_x - 9, top, right_x + 9, low), "face": around(points["face"], 44, 34)}
+    hits = {"shaft": (left_x - 9, top, right_x + 9, low), "face": turned_box((-22, -28, 22, 6), turn, points["neck"], k)}
     for name, side in (("blade_left", -1), ("blade_right", 1)):
-        hits[name] = around(place(spot((side * 8, -50), side * gape, pin)), 30, 56)
+        hits[name] = turned_box(BLADE[side], turn + side * gape, points["neck"], k)
     staff = Staff(pieces, points, hits)
-    return staff if pose == "open" else staff.grown(0.86)
+    return staff if pose == "open" else staff.grown(SCALE)
 
 
 def half(pose: str = "left") -> Staff:
@@ -110,5 +115,5 @@ def half(pose: str = "left") -> Staff:
     line = [(84.0, 190.0), (84.0 + side * 7, 160.0), (84.0 + side * 2, 130.0), (86.0, 106.0)]
     (x, y), (px, py) = line[0], line[-1]
     points = {"foot": (x, y), "ground": (x, y + 3), "grip": along(line, 0.48)[0], "neck": (px, py), "tip": spot((0, -80), side * 0.12, (px, py)), "face": spot((side * 10, -13), side * 0.12, (px, py))}
-    hits = {"shaft": (min(p[0] for p in line) - 6, py, max(p[0] for p in line) + 6, y), "face": around(points["face"], 30, 30), f"blade_{pose}": around(spot((side * 8, -50), side * 0.12, (px, py)), 24, 60)}
+    hits = {"shaft": (min(p[0] for p in line) - 6, py, max(p[0] for p in line) + 6, y), "face": around(points["face"], 30, 30), f"blade_{pose}": turned_box(BLADE[side], side * 0.12, (px, py))}
     return Staff(_half(line, side, 0.12, False, (0.3, 0.6)) | {"pin": _pin((px, py))}, points, hits).grown(0.9)

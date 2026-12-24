@@ -9,7 +9,7 @@ extends FrameSource
 ## every enemy plays by (`AIBrain`, gameplay/ai/brain.gd), with the bot's profile
 ## (`bot_profile.tres`: no rest, pressing on, quick to react, dodging). The brain drives the
 ## wizard but writes a spare `ActorIntent`, never the wizard's own, and the bot turns that into its
-## frame (`send`): the walk (each axis full on or off, as the four move keys), the aim, a press for
+## frame (`send`): the walk (the way it wants, a pad's stick pushed all the way), the aim, a press for
 ## each press and the button held while a staff is held. The wizard is on
 ## the players' team, so the brain winds up nothing (enemies telegraph, allies don't: owner,
 ## 2026-11-01) and casts the step a staff is ready. It reads what each staff casts next
@@ -122,6 +122,8 @@ const DETOUR_PROBE: float = 32.0
 ## A downed bot's crawl: how near a teammate it stops, and how far an enemy pushes it aside.
 const CRAWL_BESIDE: float = 14.0
 const CRAWL_SHY: float = 64.0
+## A want to walk shorter than this (of 1) lets the stick go (`_stick`).
+const STICK_LEAST: float = 1.0 / 3.0
 ## How near a teammate's body may be to its line of fire before it holds fire (pixels: a body's
 ## hurt circle and a bolt's width, with a margin).
 const MATE_CLEAR: float = 16.0
@@ -399,7 +401,7 @@ func _step_hub(wizard: Actor) -> void:
 		if not build.is_empty():
 			send_build()
 		hub.built()
-	_wanted.set_move(_axes(hub.step(player, wizard, build, _starter, _flow)))
+	_wanted.set_move(_stick(hub.step(player, wizard, build, _starter, _flow)))
 	if hub.tap != &"":
 		tap(hub.tap)
 	if hub.command != &"" and _events != null:
@@ -808,19 +810,22 @@ static func _offset_of(body: Node2D) -> Vector2:
 	return as_actor.body_offset if as_actor != null else Vector2.ZERO
 
 
-## Want `wanted` in the next frame: the walk (each axis full on or off, as the move keys), the aim
+## Want `wanted` in the next frame: the walk (a stick pushed all the way, `_stick`), the aim
 ## (ZERO keeps it, and the wizard aims where it walks), a press per pressed staff and the button
 ## held per held staff. A press waits for the frame, so none is lost.
 func send(wanted: ActorIntent) -> void:
-	_wanted.set_move(_axes(wanted.move))
+	_wanted.set_move(_stick(wanted.move))
 	_wanted.set_aim(wanted.aim)
 	_wanted.held_bits = wanted.held_bits
 	_wanted.pressed_bits |= wanted.pressed_bits
 
 
-## `move` as the four move keys: each axis full on or off.
-static func _axes(move: Vector2) -> Vector2:
-	return Vector2(signi(roundi(move.x * 1.5)), signi(roundi(move.y * 1.5))).limit_length(1.0)
+## `move` as a pad's stick: pushed all the way toward it, or let go under STICK_LEAST. The way itself is
+## kept, never rounded to eight ways: the brain and the route look whether the way they answer is
+## clear, and a shallow way rounded flat walked into the ledge beside it, or up and down a fence, for
+## the rest of the run (found 2026-12-24, two graveyard fights no bot could end).
+static func _stick(move: Vector2) -> Vector2:
+	return move.normalized() if move.length() >= STICK_LEAST else Vector2.ZERO
 
 
 ## The way to walk to the nearest fight still to come (unit length), or ZERO: in a fight under way,

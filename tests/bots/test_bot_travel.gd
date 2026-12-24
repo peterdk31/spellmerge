@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## to west, straight north to south, and the corners (square, wide and tall), each in all four
 ## mirrorings, walked from either room. The bot's wizard stands in one room, the fight still to come
 ## in the other, and it walks there as the game moves it (the actor fixture), each tick as its frame
-## wants (each axis full on or off).
+## wants (a stick pushed all the way).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")

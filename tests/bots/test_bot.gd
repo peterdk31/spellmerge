@@ -242,7 +242,7 @@ func test_opening_the_builder_presses_nothing_else() -> void:
 
 
 # --- What the brain wants becomes the frame ----------------------------------------------------
-# As the frame a person's buttons would make: the walk each axis full on or off, the aim, a press,
+# As the frame a person's pad would make: the walk a stick pushed all the way, the aim, a press,
 # a hold, a press and hold; a press lasts one frame.
 
 
@@ -281,9 +281,26 @@ func _wanted_frame(again: bool = false) -> InputFrame:
 	return frame
 
 
-func test_the_frame_walks_each_axis_full_on_or_off() -> void:
-	var frame: InputFrame = _wanted_frame()
-	check_equal(frame.move_vector(), Vector2.RIGHT, "it walks the way wanted")
+## A shallow way is walked as it is, not flat along an axis (2026-12-24: a bot that wanted a little up
+## walked flat into the ledge beside it, another up and down a fence, and no fight there ever ended).
+## (0.984883, -0.173222) and (-0.973445, -0.228923) are the ways those two wanted.
+func test_the_frame_walks_the_very_way_wanted() -> void:
+	var bot: BotScript = _bot(1)
+	var wanted := ActorIntent.new()
+	for way: Vector2 in [Vector2(0.984883, -0.173222), Vector2(-0.973445, -0.228923), Vector2(1.0, 0.1), Vector2.UP, Vector2(-1.0, 1.0)]:
+		wanted.move = way
+		bot.send(wanted)
+		var walked: Vector2 = bot.wanted_frame().move_vector()
+		check(absf(walked.angle_to(way)) <= deg_to_rad(0.5) and walked.length() >= 0.98, "it walks %s, wanting %s" % [walked, way])
+
+
+func test_the_frame_lets_the_stick_go_for_a_small_want() -> void:
+	var bot: BotScript = _bot(1)
+	var wanted := ActorIntent.new()
+	for way: Vector2 in [Vector2(0.2, -0.1), Vector2.ZERO]:
+		wanted.move = way
+		bot.send(wanted)
+		check_equal(bot.wanted_frame().move, Vector2i.ZERO, "wanting %s it stands" % way)
 
 
 func test_the_frame_aims_where_wanted() -> void:

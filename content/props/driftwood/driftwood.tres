@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/driftwood/still@2x.png" id="3"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="6"]
+[ext_resource type="Texture2D" path="res://content/props/driftwood/still_b@2x.png" id="7"]
+
+[sub_resource type="Resource" id="still_layer"]
+script = ExtResource("4")
+texture = ExtResource("3")
+others = Array[Texture2D]([ExtResource("7")])
+offset = Vector2(0, 2)
+
+[sub_resource type="Resource" id="still_look"]
+script = ExtResource("5")
+layers = Array[ExtResource("4")]([SubResource("still_layer")])
+
+[resource]
+script = ExtResource("6")
+id = &"driftwood"
+display_name = "Driftwood"
+scene = ExtResource("1")
+invincible = true
+size = Vector2(64, 26)
+offset = Vector2(0, -13)
+footprint_size = Vector2(62, 12)
+footprint_offset = Vector2(0, -6)
+states = ExtResource("2")
+looks = Array[ExtResource("5")]([SubResource("still_look")])

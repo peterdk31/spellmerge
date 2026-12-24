@@ -89,6 +89,7 @@ func _ready() -> void:
 	events.room_built.connect(_on_room_built)
 	events.piece_laid.connect(_on_piece_laid)
 	events.room_entered.connect(_on_room_entered)
+	events.boss_shown.connect(_on_boss_shown)
 	# After the cover area's own (an earlier autoload), whose answer begins the sight again.
 	events.cover_danger_looked.connect(_on_cover_danger_looked)
 	events.tides_called.connect(_on_tides_called)
@@ -235,6 +236,15 @@ func _on_tide_looked(_actor: int, at: Vector2, look: TideLook) -> void:
 			runs = run.reaches[lane] if lane >= 0 and lane < run.reaches.size() else -1.0
 		if far <= runs:
 			look.note((run.wait if run.phase == TideRun.Phase.REST else 0.0) + shore.tide.warn + maxf(far, 0.0) / shore.tide.speed - run.clock, shore.inland)
+
+
+## A boss stands up: the sea of its room is told, though no wave came yet, so its look knows water from sand.
+## Not while the last wave still thins away: that would take it off the picture.
+func _on_boss_shown(actor: int, _name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool) -> void:
+	var body := actors.node_of(actor) as Actor if actors != null else null
+	var run: TideRun = run_of(body.room) if body != null else null
+	if run != null and (run.phase != TideRun.Phase.REST or run.waves == 0 or run.clock > RoomTide.LEAVE):
+		_tell(run)
 
 
 ## An actor looks at the floor round it: the cells a wave on its way will come over are danger until it

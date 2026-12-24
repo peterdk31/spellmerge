@@ -78,7 +78,7 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *On the last day of the holiday it finally hooked something, and it was the wizard's own hat.*
+Lore line: *It caught the wizard's hat. The wizard broke it in two.*
 
 It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 
@@ -143,7 +143,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | --- | --- | --- | --- | --- |
 | the Bound Three | halfway through the first place | 1.43 | 295 in all (measured since: 208, below) | 675, 45 s |
 | **the Spade** | halfway through the second | 2.15 | **180** | 620, 41 s |
-| **the Fishing Rod** | the third place or later | 2.48 | **150** | 595, 40 s |
+| **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
@@ -210,7 +210,7 @@ Small pieces, each general, none for one boss alone.
 | first | The halfway room in the chamber run, with the Bound Three standing in (branch `claude/chamber-mini-boss`) | nothing |
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
 | **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
-| **MB3** | The Fishing Rod | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
+| **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
 | **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 

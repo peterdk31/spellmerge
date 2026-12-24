@@ -397,6 +397,12 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 	_cut.set_shader_parameter(&"floor_y", floor_line + FLOOR_UNDER)
 
 
+## Hold it back at the floor's line `floor_line` (the world's y) while `on`, for a look that brings its body up out of
+## the ground itself (`LineLook`).
+func hold_at_floor(on: bool, floor_line: float) -> void:
+	_cut_at_floor(on, floor_line)
+
+
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).
 func ground_cut() -> Material:
 	return _cut

@@ -416,3 +416,16 @@ func test_a_wave_flattens_the_props_it_comes_over() -> void:
 	check(is_instance_valid(other) and not other.is_dying(), "one with no such state stands")
 	_step(60 * 5)
 	check_equal(near.state_triggers.state_id(), &"flat", "and stays so")
+
+
+func test_a_boss_that_stands_up_is_told_where_the_sea_lies() -> void:
+	var boss: Actor = _world.actor(Vector2(200.0, 80.0), [&"health"] as Array[StringName], Fixture.Scripted.new())
+	boss.room = 0
+	_told.clear()
+	_world.bus.boss_shown.emit(boss.id, "", "", PackedFloat32Array(), false)
+	check_equal(_told.size(), 1, "before the first wave")
+	check(_told.size() == 1 and (_told[0][1] as PackedFloat32Array).is_empty(), "with no lanes")
+	var marks: LineMarks = own(LineMarks.new()) as LineMarks
+	var shore: TideShore = _tide.shore_of(0)
+	marks.take_tide(shore.tide, shore.corner, shore.inland, shore.along, _told[0][1], _told[0][2])
+	check(marks.is_wet(Vector2(10.0, 80.0)) and not marks.is_wet(Vector2(200.0, 80.0)), "the sea is water, the sand is not")

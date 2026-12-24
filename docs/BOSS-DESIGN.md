@@ -29,7 +29,7 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 | 5 | **Has it a temper?** | Take the eyes away: the way it stands should still say something. Not every boss may have the same tired eyes |
 | 6 | **Three or four main colours, and real light and dark?** | One colour covers the most, one is the accent. Head and shaft have a lit side and a side in shadow, seen at real size |
 | 7 | **Is its power seen while it stands still?** | A still picture should tell a new player what to be afraid of |
-| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24) An enemy is 30 to 50 |
+| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24. The Bound Three keep their size of today too) An enemy is 30 to 50 |
 | 9 | **Does its body do its fight?** | The part that hits you is the biggest or the brightest part of it. Nothing appears from nowhere |
 | 10 | **Does a phase change its outline?** | Not only its colour. Told apart in black |
 | 11 | **Do you see when it can be hit?** | Its opening is a pose of its own: the shaft bends or falls, or the head gets stuck |
@@ -61,7 +61,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 | Boss | Judgement | Verdict |
 | --- | --- | --- |
-| **The Castaway** | The parasol is one huge shape, tilted, with three colours and a whole story on it, and the grumpy burl under it is somebody. Its foot is thin, but that makes the top look heavier. | Strong: leave it |
+| **The Castaway** | The parasol is one huge shape, tilted, with three colours and a whole story on it, and the grumpy burl under it is somebody. Its foot is thin, but that makes the top look heavier. | Strong: I would leave it (open again) |
 | **The Last Mourner** | One closed shape, one light, one sad face, and nothing else: it is read in a blink. In black it is only a soft bell, so its power is in its light, and that is fine for a ghost. | Strong: leave it |
 | **The Old Broom** | The block is a brow and the bristles are a robe, so it is a person at once, and the part that sweeps you is the biggest part. Its handle is a stiff pole straight up, the only weak line in it. | Strong: leave it |
 | **The Crutch** | A good face, a wide pad for a head and an outline nobody else has. Under the pad it is all thin sticks, so half of it disappears in a dark hall. | Middling: make it heavier |
@@ -79,7 +79,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 **Status, 2026-12-24:**
 
 - **Picked, the looks to build** at the sizes they are drawn: the King, the Crown, the Closed Leaf and the Dead Lantern.
-- **Open again:** the Stoop, the Long Bend, the Castaway, and the Crutch and the Cane. The owner wants the old body and the new one side by side first. Until then nobody builds the new ones.
+- **Open again:** the Stoop, the Long Bend, the Castaway, and the Crutch and the Cane. The owner wants the old body and the new one side by side first. Until then nobody builds the new ones. This page has no new body for the Castaway: what is compared is today's and whatever is proposed beside it.
 - **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, "with better movement". The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
 
 The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
@@ -99,7 +99,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 
 ### Building one
 
-Each design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points` and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
+Each design in the table below is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points` and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
 
 `python3 tools/boss_designs/render.py --pieces <folder> favourite.king.still rake.crown.still`
 

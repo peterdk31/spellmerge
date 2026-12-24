@@ -15,7 +15,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import OUTLINE, Hit, Part, Point, ball, box, box_round, moved, poly, ring, rod, unit  # noqa: E402,F401
+from sprite_rules import OUTLINE, Hit, Part, Point, ball, box_round, moved, poly, ring, rod, unit  # noqa: E402,F401
 
 # Facings that give each shade (sprite_rules.shade_of).
 _FACING = {0: unit(0.8, 0.9, 0.25), 1: (0.0, 0.0, 1.0), 2: unit(-0.55, -0.62, 0.56)}

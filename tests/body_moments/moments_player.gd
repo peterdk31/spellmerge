@@ -204,8 +204,9 @@ func _show_face(share: float) -> void:
 		mood = Face.Mood.WORRIED
 	elif share > 0.0 or pose.pose == BodyPose.Pose.TRANSITION:
 		mood = Face.Mood.FURIOUS
-	_eyes.frame_coords = Vector2i(Face.BLINK_COLUMN if under else (look.y + 1) * 3 + look.x + 1, row)
-	_brows.frame_coords = Vector2i(mood, row)
+	_eyes.frame_coords = Vector2i(Face.BLINK_COLUMN if under else (look.y + 1) * 3 + look.x + 1, mini(row, _eyes.vframes - 1))
+	# (As the game does: brows of one row stay on it.)
+	_brows.frame_coords = Vector2i(mood, mini(row, _brows.vframes - 1))
 	_eyes.material = cut
 	_brows.material = cut
 	var place: Vector2 = (_in_body(_face_part) * (_face_rest * (_anchor + _middle)) - _middle).round()

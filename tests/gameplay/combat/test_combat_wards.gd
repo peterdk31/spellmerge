@@ -208,15 +208,16 @@ func test_the_spell_still_hurts_everything_else() -> void:
 
 
 func test_a_discharge_into_a_lightning_warded_wizard_takes_nothing() -> void:
-	var warded := _wizard(0, Vector2(30.0, 12.0))
-	var plain := _wizard(1, Vector2(-30.0, 12.0))
+	var wizard := _wizard(0, Vector2(30.0, 12.0))
 	var enemy := _enemy(Vector2.ZERO)
-	_ward(warded, LIGHTNING)
 	_projectiles.step(STEP)
 	_combat.apply_status(0, enemy, &"static", 5.0, 50.0)
 	_combat.hit(0, enemy, 10)
-	check_equal(warded.health.health, warded.health.max_health, "the arc to the warded wizard takes nothing")
-	check_equal(plain.health.health, plain.health.max_health - 5, "the other takes its half")
+	check_equal(wizard.health.health, wizard.health.max_health - 5, "unwarded, the wizard takes its half")
+	_ward(wizard, LIGHTNING)
+	_combat.apply_status(0, enemy, &"static", 5.0, 50.0)
+	_combat.hit(0, enemy, 10)
+	check_equal(wizard.health.health, wizard.health.max_health - 5, "warded, the arc takes nothing more")
 
 
 func test_a_reaction_with_the_element_in_it_is_warded() -> void:

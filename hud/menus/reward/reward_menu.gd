@@ -18,7 +18,7 @@ extends Control
 ## and on the seat's A with no menu open and nothing else for A while it has an offer waiting that
 ## lies nowhere (one rolled while it was away: `waiting_away`, the
 ## unspent icon on its corner panel says so; `open_menu()`, the oldest such). It is that seat's
-## alone and pauses nothing (pillar 2). It closes by itself when the offer it shows is gone. A pick
+## alone and pauses nothing (pillar 2); the view is told as it opens and closes (`reward_menu_shown`). It closes by itself when the offer it shows is gone. A pick
 ## the Rewards area refuses (`reward_refused`: no room in the bag, a heal while down) opens it again
 ## on that offer, its title saying so. Display and intent only: what a pick gives is the Rewards
 ## area's, told back by `rewards_waiting_changed`. **Y** (`extra`; R on the keyboard) on it sends the command
@@ -292,6 +292,7 @@ func open_menu(offer: int = -1) -> bool:
 	_focused = maxi(_ui_focus.focus_index(index), 0)
 	_settle()
 	_show_detail()
+	_tell(true)
 	return true
 
 
@@ -818,9 +819,16 @@ func _on_closed(player: int) -> void:
 		return
 	_remembered_offer = _shown
 	_remembered_card = _focused
+	_tell(false)
 	# It rolls up (`step`) and hides once rolled up; nothing in it can be focused meanwhile.
 	_open = false
 	_shown = -1
+
+
+## The view is told its offer's menu opened or closed (the chest it lies in opens with it).
+func _tell(open: bool) -> void:
+	if _events != null:
+		_events.reward_menu_shown.emit(index, _shown, open)
 
 
 func _on_focus_changed(player: int, control: Control) -> void:

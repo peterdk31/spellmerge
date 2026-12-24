@@ -263,10 +263,9 @@ func _pass_step(dash: MovePass, from: Vector2, to: Vector2) -> void:
 			kit.projectiles.sweep_heads[i] = Vector2(turned.y, -turned.x)
 			kit.projectiles.sweep_points[i] = point
 		if found > 0:
-			var took: HitProfile = kit.strike(spell, dash.tag, dash.actor, found, dash.struck, point, dash.chain, dash.prev, dash.hit)
+			kit.strike(spell, dash.tag, dash.actor, found, dash.struck, point, dash.chain, dash.prev, dash.hit)
 			if dash.left <= 0.0 or dash.spell != spell:
 				return
-			dash.hit = took
 
 
 ## A dash of the body (not a shot's) ended at `at` (`CasterMoves.end`: its way done, or a head-on

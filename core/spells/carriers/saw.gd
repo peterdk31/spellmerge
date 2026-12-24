@@ -461,11 +461,10 @@ func _grind(at: int) -> void:
 		# passed a body, outward would be back toward its caster.
 		var before: int = struck.size()
 		# No chain on the strike: the disc rolls on to the next foe itself (`_chain_on`), never a ray.
-		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, 0, 0, _sd_hit[at], _sd_dir[at])
+		kit.strike(spell, tag, _sd_actor[at], found, struck, centre, 0, 0, _sd_hit[at], _sd_dir[at])
 		# What its hits set off may have ended it (a revoked build) or taken its row.
 		if _sd_on[at] == 0 or _sd_spell[at] != spell or _sd_tag[at] != tag:
 			return
-		_sd_hit[at] = took
 		# The bodies it struck now, at its age now.
 		var have: int = struck.size()
 		if have > _sd_age_room:

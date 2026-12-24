@@ -12,7 +12,7 @@ extends RefCounted
 ## - **a modifier:** its `behaviour_strength` ×1.25 and ×1.5 (most modifiers have their own rules:
 ##   a count goes up by whole steps, a wait gets shorter, a cost smaller);
 ## - **an element:** its status strength and length (`status_strength`, `status_duration`) ×1.25 and ×1.5;
-## - **a multicast:** its mana cost ×0.85 and ×0.7;
+## - **a multicast:** its mana cost ×0.85 and ×0.7 (Burst's own rules: its share of the group's mana too);
 ## - **a trigger:** the mana of the payload it fires ×0.85 and ×0.7 (`payload_mana`; it costs none itself).
 ##   A trigger's own rules may also shorten its `wind_up` (the Timer's tick: 0.5, 0.3, 0.1 s; the owner,
 ##   2026-12-21), read where the compiler reads any trigger's wind-up.
@@ -58,6 +58,7 @@ const DOWN: int = -1
 const NUMBERS: Dictionary = {
 	&"base_damage": [UP, false, "damage", ""],
 	&"mana_cost": [DOWN, false, "mana", ""],
+	&"mana_share": [DOWN, false, "mana a repeat", ""],
 	&"wind_down": [DOWN, false, "delay", "s"],
 	&"wind_up": [DOWN, false, "wind-up", "s"],
 	&"status_strength": [UP, false, "status", ""],

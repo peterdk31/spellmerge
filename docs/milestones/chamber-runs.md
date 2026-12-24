@@ -71,6 +71,35 @@ What "slow" means was not pinned down. So the bench measures both kinds of run w
 
 A chamber level's length is set from CH0's numbers: about as many fights as a world-run party fights in a biome, so the two kinds are compared on the same amount of fighting, not on one being shorter.
 
+### The world run's numbers (CH0, 2026-12-23)
+
+Measured on the game of commit 70c7f720 (`main`), so without what came after it that night (the graveyard's own shop, Spellmerger, fountain and challenge room among it). The run `crypt`, the Vaults and then the Graveyard; seeds 11 to 15, with one bot and with two. The commands are in [tests/bots/README.md](../../tests/bots/README.md), "The measures of a run". Three ways of playing:
+
+- **as they are:** the bots clear every fight they reach, and die as they do. They never reached the first boss.
+- **straight, healed:** they make for the boss, healed every half second. The fewest fights a party can do.
+- **clearing, healed:** they clear all they can reach, healed the same. The most.
+
+A figure is the median, with the least and the most. Healed runs say how long a run is, not how hard.
+
+| Measure | as they are, 1 bot | as they are, 2 bots | straight, healed, 1 bot | straight, healed, 2 bots | clearing, healed, 1 bot | clearing, healed, 2 bots |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs: lost, still going after an hour | 5, 0 | 5, 0 | 5, 0 | 5, 0 | 4, 1 | 3, 1 (one hung, left out) |
+| Seconds to the first new card or staff | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 29) |
+| Build changes a minute, a wizard | 2.45 (1.03 to 2.60) | 0.90 (0.66 to 1.58) | 0.89 (0.74 to 1.08) | 0.57 (0.46 to 0.64) | 1.14 (0.82 to 1.79) | 0.63 (0.53 to 0.91) |
+| Share of time in a fight, % | 70 (64 to 87) | 61 (49 to 87) | 59 (54 to 75) | 71 (65 to 82) | 60 (53 to 76) | 64 (53 to 79) |
+| Fights before the Vaults' boss | not reached | not reached | 7 (5 to 15) | 7 (5 to 15) | 14 (10 to 19), 4 of 5 | 14 (9 to 19) |
+| Minutes to the Vaults' boss | not reached | not reached | 9.0 (3.8 to 16.4) | 6.6 (3.5 to 11.4) | 14.5 (9.7 to 21.8), 4 of 5 | 11.4 (6.3 to 18.5) |
+| Fights before the Graveyard's boss | not reached | not reached | 10 (7 to 18) | 10 (7 to 18) | 14 (12 to 18), 3 of 5 | 13 (11 to 19) |
+| Minutes to the Graveyard's boss, from the run's start | not reached | not reached | 24.9 (19.9 to 55.7) | 19.6 (13.5 to 38.1) | 48.3 (33.0 to 56.5), 3 of 5 | 31.5 (26.5 to 46.0) |
+| Downs a run | 1 (1 to 1) | 7 (2 to 20) | 1 (1 to 1) | 8 (4 to 8) | 1 (0 to 1) | 2 (1 to 6) |
+| Runs lost, by the depth of the last down | 3: 3, 5: 1, 6: 1 | 3: 2, 4: 2, 10: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 5: 1, 15: 1, 17: 1, 21: 1 | 15: 1, 17: 1, 21: 1 |
+
+- **No run was won,** so there is no length of a whole run. All but one of the healed runs that were lost, were lost at the Last Mourner. The minutes to that boss are the nearest there is.
+- **The map holds** 12 to 20 fight rooms in the Vaults and 14 to 22 in the Graveyard (median 18 each).
+- **29 of 30 runs:** with two bots, clearing and healed, seed 14 hung at 1427.6 s, twice at the same place, and is in no figure.
+
+**The starting length by these numbers: about eleven rows of fights and a boss a level, not six.** A party meets a level's boss after 7 to 14 fights (straight, clearing), so six is fewer than even the straight way; "Revised", point 2 says when to change it. That is Claude's reading, the owner's to settle.
+
 ## What the players see
 
 - The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
@@ -147,6 +176,7 @@ A chamber level's length is set from CH0's numbers: about as many fights as a wo
 ## Fit with the design
 
 - **Deep spell building** gets more of the run: a reward every room, and themed chests to steer a build by.
+- **An island across a gap** (docs/milestones/across-the-void.md): a chest left there unopened waits as any only if the island was bridged; one never reached is lost.
 - **Nobody waits:** menus stay per player and are never closed by a move. The quorum and the count cap how long anyone waits for another (8 s, 20 s in a breather), and one player alone goes at once. But the vote changes what rule 5 means ("Conflicts to settle").
 - **One game, the same everywhere:** the map is made once from the seed and kept as state, the vote and the move are state on the tick, the run's id is in the replay header, and doors' looks are view only.
 - **Short loops:** no walking between rooms; 3 seconds from death to a new run, unchanged.
@@ -231,6 +261,18 @@ Each is one PR with its tests, merged before the next.
    - Which kinds of room a cage stands in is each level's own (`ChamberRules.cage_kinds`, the boss's).
    - The large map says "No teleport in the chambers".
    - The summary names the run beside its time ("The Chambers · Time 12:34"), for both kinds of run.
+   **The bosses there, measured (2026-12-24;** two bots healed all the way, seeds 11 and 23, `tests/bots/playtest.gd`): the Last Mourner is exactly as strong as in the world run, and a chamber wizard comes to it with about half the cards.
+
+   | | Chambers | World run |
+   | --- | --- | --- |
+   | The Old Broom's health for two (row 10; the first world boss) | 2148 | 2020 |
+   | The Last Mourner's health for two (row 21; the second world boss) | 4207 | 4207 |
+   | Two bots' damage a second, Old Broom | 10.4, 11.7 | 9.3, 10.9 |
+   | Two bots' damage a second, Last Mourner | 7.1 (seed 23; seed 11 fell within 42 s) | 6.6 (seed 11; on seed 23 the pair wandered off and the run was stopped) |
+   | Cards a wizard was given by the Last Mourner | 9 to 12 | 19 to 23 |
+   | Levels on its cards, relics by then | 0 to 1 and 0 to 1 (seed 11), 6 and 2 to 4 (seed 23) | 0 and 0 to 1 |
+
+   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

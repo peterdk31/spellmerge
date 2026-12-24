@@ -68,5 +68,11 @@
 				"Zones"
 			]
 		}
-	}
+	},
+	"marks": [
+		{"kind": "sunk", "at": [[291, 80], [285, 130]]},
+		{"kind": "lifted", "at": [[283, 222]]},
+		{"kind": "gone", "at": [[89, 102]]},
+		{"kind": "inlay", "pattern": "star", "at": [[192, 160]], "radius": 70}
+	]
 }

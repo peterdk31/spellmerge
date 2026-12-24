@@ -40,12 +40,16 @@ enum When {
 	TOUCHED,
 	## Every `seconds` it stays in its state, counted on the simulation's clock from when the state
 	## was entered (or from the start, in the state it starts in): a fountain's bursts. A prop with
-	## a timer row in any state is stepped (it is not still), so its pools refill as any staff's.
+	## a timer row in any state is stepped (it is not still), so its pools refill as any staff's
+	## (`PropStates.rests` for one that is not while its state has none).
 	TIMER,
+	## A prop of its kind (the same `PropBase.id`), its middle at most `within` pixels from its own, came
+	## into the state `neighbour`: fire that goes along a wall of thickets.
+	NEIGHBOUR,
 }
 
 ## The names of `When`, as the problems and the moments name them.
-const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer"]
+const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour"]
 ## TIMER: a clock this close under a whole number of its seconds has reached it (a clock summed
 ## from steps of 1/60 s is a hair under 2.4 after 144 of them, and would fire a step late).
 const TIMER_SLACK: float = 1e-6
@@ -69,6 +73,12 @@ const DRY: StringName = &"dry"
 @export var dry: bool = false
 ## TIMER: the seconds between two of it (above 0).
 @export var seconds: float = 0.0
+## TIMER: only while no body that walks stands on its ground (its footprint, blocking or not): one held
+## up so is asked again at the next whole number of its seconds.
+@export var clear: bool = false
+## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels).
+@export var neighbour: StringName = &""
+@export var within: float = 0.0
 
 ## What it does: cast this staff of the prop's (1-4; 0: none), as the prop, along its aim.
 @export_range(0, 4) var cast: int = 0
@@ -90,7 +100,8 @@ static func make(when_kind: When, cast_staff: int = 0, then_state: StringName = 
 ## share it fell to, the staff number that cast or was refused, TIMER the seconds in its state now).
 ## HEALTH_BELOW is handed the share it fell from too (`before`): it fires on the hit that crosses its
 ## share; TIMER the seconds it had been in its state before this step: it fires on each step that
-## passes a whole number of its `seconds`.
+## passes a whole number of its `seconds`. NEIGHBOUR is handed the state's name and how far off the
+## other stands. `clear` is the component's to ask, of the bodies.
 func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> bool:
 	if kind != when:
 		return false
@@ -109,6 +120,8 @@ func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> 
 			return int(amount) == staff and (not dry or name == DRY)
 		When.TIMER:
 			return seconds > 0.0 and floori(amount / seconds + TIMER_SLACK) > floori(before / seconds + TIMER_SLACK)
+		When.NEIGHBOUR:
+			return name == neighbour and amount <= within
 	return true
 
 
@@ -152,9 +165,16 @@ func problems(staffs: int, state_ids: PackedStringArray, known: Dictionary = {})
 		When.TIMER:
 			if not (seconds > 0.0):
 				found.append("timer: seconds is %s; above 0." % seconds)
+		When.NEIGHBOUR:
+			if not state_ids.has(String(neighbour)):
+				found.append("neighbour: the state '%s' is none of its kind's." % neighbour)
+			if not (within > 0.0):
+				found.append("neighbour: within is %s; above 0." % within)
 		When.CAST, When.REFUSED:
 			if staff < 1 or staff > staffs:
 				found.append("%s hears staff %d; the prop holds %d." % [when_name(), staff, staffs])
+	if clear and when != When.TIMER:
+		found.append("%s: clear is a timer's." % when_name())
 	return found
 
 

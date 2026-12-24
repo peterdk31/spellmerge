@@ -20,3 +20,14 @@ extends Resource
 @export var rocks: float = 2.0
 ## How hard it quivers by the end (px).
 @export var quiver: float = 0.0
+## True: its head is turned to point along its aim by the wind-up's end, and held there as the cast leaves (a
+## lance levelled, whichever way that is).
+@export var points: bool = false
+## How far the whole body is drawn back from its aim meanwhile, and thrown after it as the cast leaves (px).
+@export var draw: float = 0.0
+@export var thrust: float = 0.0
+## How deep it is driven into the floor by the wind-up's end (px): what is under the floor is not drawn, of a
+## part that can be buried (`BodyPart.buried`).
+@export var digs: float = 0.0
+## Seconds the cast's follow-through lasts.
+@export var follows: float = 0.22

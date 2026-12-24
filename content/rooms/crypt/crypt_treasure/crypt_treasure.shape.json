@@ -68,5 +68,14 @@
 				"Zones"
 			]
 		}
-	}
+	},
+	"areas": [
+		{"ground": "setts", "centre": [90, 240], "radii": [50, 36], "rough": [[44, 0.22], [14, 0.08]], "seed": 47}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[295, 231], [292, 149]]},
+		{"kind": "lifted", "at": [[261, 84]]},
+		{"kind": "gone", "at": [[143, 98], [231, 228]]},
+		{"kind": "inlay", "pattern": "sun", "at": [[192, 160]], "radius": 50}
+	]
 }

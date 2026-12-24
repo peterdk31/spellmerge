@@ -60,6 +60,10 @@ extends Resource
 ## Feel flashes and squashes the body as any). A look only: no state changes. With one, Feel's
 ## flash and squash leave the body alone (`PropLook.OWN_HIT`).
 @export var flare: PropLayer = null
+## The cue played at the top of its body each time a hit lands on it in this state (dust falling from a
+## pillar that is hit, docs/milestones/crypt-looks.md): beside Feel's flash and squash, which it leaves
+## alone. A cue's own `every` keeps a stream of hits from playing it at each. Empty: none.
+@export var hit_cue: StringName = &""
 ## Its talking frames (hub awakening HA-N, the Runekeeper): a strip of the body's own size that loops in
 ## place of the body's layer while the speech box is open on the prop (`speech_changed`), from
 ## its first frame each time it starts talking, the body's layer again once the box shuts (null:
@@ -69,6 +73,11 @@ extends Resource
 ## a soft mumble a line), while this look shows (a look with a cue and no `talk` mumbles and keeps its
 ## frames: the Runekeeper's pulses, as it says its stir lines). Empty: none.
 @export var talk_cue: StringName = &""
+
+
+## True when it answers the speech box: talking frames, or a cue a line.
+func talks() -> bool:
+	return talk != null or talk_cue != &""
 
 
 ## The row `i` of `passages` (null: none, or not a look).

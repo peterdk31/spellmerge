@@ -287,8 +287,8 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	for k in _light_count:
 		var span: float = _light_reach[k] + _light_at[k].distance_to(_light_from[k])
 		_light_near[k] = blockers.near(_light_at[k], span) if blockers != null and blockers.count > 0 else 0
-	var ids: PackedInt32Array = near.ids if near != null else _ids
-	var open: int = (near.count if near != null else table.open_ids(_ids)) if table != null else 0
+	var ids: PackedInt32Array = near.movers if near != null else _ids
+	var open: int = (near.mover_count if near != null else table.open_ids(_ids)) if table != null else 0
 	var out: int = 0
 	_steps += 1
 	_index_lights()

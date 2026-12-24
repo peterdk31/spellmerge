@@ -137,7 +137,7 @@ func test_a_dev_command_marks_the_run_and_it_does_no_deeds() -> void:
 ## The orchestrator's decision of 2026-12-16: any dev command since the hub's landing (the hub's cheat
 ## code, the Y map's teleport, the developer menu's) marks the next run, which is told as it begins.
 func test_a_dev_command_in_the_hub_marks_the_next_run() -> void:
-	for command: Array in [[&"all_cards_requested", [0]], [&"map_teleport_requested", [1, 3]], [&"dev_spawn_requested", [0, &"ember_imp"]]]:
+	for command: Array in [[&"all_cards_requested", [0]], [&"map_teleport_requested", [1, 3]], [&"dev_spawn_requested", [0, &"ember_imp"]], [&"dev_run_requested", [0, &"shore_trial"]]]:
 		_bus.hub_requested.emit(0)
 		_progression.begin_run()
 		_marked = 0

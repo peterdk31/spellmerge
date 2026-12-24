@@ -96,6 +96,7 @@ var _stagger_kind: StringName = &""
 var _bursting: bool = false
 var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
+var _partner_fell_at: Vector2 = Vector2.ZERO
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _revive: float = 0.0
@@ -118,12 +119,13 @@ var _empty_at: int = -1
 var _own_reach_at: float = NAN
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
-## move), a Footprint, a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## move), a Footprint, a Health (Combat's view answers -1 for a body with none), a FadeAway (it can fade) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
 ## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
 var has_mover: bool = false
 var has_health: bool = false
 var has_footprint: bool = false
 var has_phases: bool = false
+var has_fade: bool = false
 ## True once its body found its components (`made`): the facts above hold for good from then on.
 var is_made: bool = false
 ## Its body's cold-part mark was taken into its other row since this one last took (perf plan
@@ -187,6 +189,7 @@ func made() -> void:
 	has_health = _body.health != null
 	has_footprint = _body.footprint != null
 	has_phases = _body.phases != null
+	has_fade = _body.fade != null
 	is_made = true
 
 
@@ -389,6 +392,11 @@ func burst_sound() -> StringName:
 ## card it lends (`Actor.tied_to`, `tied_element`).
 func tied_to() -> int:
 	return _tied_to if _of != null and _of.detached else _body.tied_to
+
+
+## Where its last partner to fall fell (`Actor.partner_fell_at`).
+func partner_fell_at() -> Vector2:
+	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
 
 
 ## Whether adds circle it, all of them in their places (`Actor.is_circled`).
@@ -644,6 +652,7 @@ func _take_cold(body: Actor) -> void:
 	_bursting = body.bursting
 	_burst_sound = body.burst_sound() if body.bursting else &""
 	_tied_to = body.tied_to
+	_partner_fell_at = body.partner_fell_at
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	if body.state_triggers != null:

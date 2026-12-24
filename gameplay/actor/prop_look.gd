@@ -27,6 +27,7 @@ extends ActorLook
 ## - **its flare** (`PropStateLook.flare`): a strip played once over the look each time a hit lands
 ##   on the body (`Actor.damaged`), again from its first frame on each hit, hidden on its last; the
 ##   body sprite says so (`OWN_HIT`), so Feel's hit flash and squash leave it alone.
+## - **its hit cue** (`PropStateLook.hit_cue`): played at the body's top on each hit (a pillar's dust).
 ## - **its talking frames** (`PropStateLook.talk`, hub awakening HA-N): while the speech box is
 ##   open on the body (`speech_changed` naming it), the body's layer loops the look's talking strip
 ##   instead, from its first frame each time it starts (the body's layer starting again from its own
@@ -47,19 +48,29 @@ extends ActorLook
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
 ## A still prop is never stepped, so its animated layers run on `_process` (the rule in
-## `ActorLook`). View only: nothing in the game reads it.
+## `ActorLook`). Out of sight (SEEN_MARGIN past every view) only its clocks and its light run: its
+## layers are functions of the clocks, so the frame it comes near they are where they would have been.
+## View only: nothing in the game reads it.
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
 const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## How high up the body's picture a hit's cue plays (`PropStateLook.hit_cue`; 1: its frame's top).
+const HIT_CUE_AT: float = 0.85
 ## The share of its spawn from which a prop's light comes up (it stands lit).
 const LIGHTS_FROM: float = 0.4
+## How far past a view a prop's layers are still moved (world px): past the widest prop's art and a
+## frame of the fastest camera.
+const SEEN_MARGIN: float = 256.0
 
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
 var _parts: Array[Node] = []
+## Where the prop stood as this look was set up: which of its drawings it shows, in every state
+## (`PropLayer.drawing_at`), wherever it is pushed.
+var _drawn_for: Vector2 = Vector2.ZERO
 ## The layers' sprites, one a layer (the body's first; null for an empty layer), and how long the
 ## look has shown (s, its animations' clock).
 var _sprites: Array[Sprite2D] = []
@@ -109,8 +120,11 @@ func setup(owner_actor: Actor) -> void:
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
 	if not ViewLater.hears(actor.damaged, _on_damaged):
 		ViewLater.hear(actor.damaged, _on_damaged)
-	if actor.events != null and not ViewLater.hears(actor.events.speech_changed, _on_speech_changed):
+	# Only a prop that talks hears the bus: each hearing looks through every one before it, and a world
+	# stands hundreds of props at its start (over a second of a 3-biome start, 2026-12-23).
+	if actor.events != null and actor.prop != null and actor.prop.talks():
 		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
+	_drawn_for = seen.place_seen()
 	sync()
 
 
@@ -155,6 +169,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	var before: Array[PropLayer] = []
 	var frames_before: PackedInt32Array = PackedInt32Array()
 	if shown != null and entered:
+		# Out of sight its sprites were left behind its clocks (`_process`).
+		_show_layers()
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
@@ -304,13 +320,10 @@ func _sprite_for(i: int) -> Sprite2D:
 
 
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its
-## offset (whole pixels), drawn among the bodies or over them, or hidden; embers over the dark.
+## offset (whole pixels), drawn among the bodies or over them, or hidden.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
 	layer.dress(sprite, _place)
-	if layer.smoulders:
-		# Light itself: over the room's dark, under the shots.
-		sprite.z_as_relative = false
-		sprite.z_index = SpiritBody.LIT_Z
+	layer.redraw(sprite, _drawn_for, _place)
 
 
 ## A node giving off `source` from the feet, its mask (if any) `sprite`'s art.
@@ -417,15 +430,25 @@ func _process(delta: float) -> void:
 	if _next != &"" and _clock + PropLayer.FRAME_SLACK >= shown.settle_seconds():
 		show_state(_next, true)
 		return
-	_show_frames()
+	var moves: bool = _animated()
+	# The last frame is always shown: nothing shows it later.
+	if not moves or SeenWorld.shows(get_viewport(), seen.place_seen(), SEEN_MARGIN):
+		_show_layers()
+	_show_light()
 	# Every strip held on its last frame and the light settled: nothing moves any more.
-	set_process(_animated())
+	set_process(moves)
 
 
-## Each animated layer's frame at its clock (`PropLayer.frame_at`), and the light in its window.
+## The look as it is at its clocks: its layers and its light.
 func _show_frames() -> void:
 	if shown == null:
 		return
+	_show_layers()
+	_show_light()
+
+
+## Each animated layer's frame at its clock (`PropLayer.frame_at`).
+func _show_layers() -> void:
 	for i in _sprites.size():
 		var layer: PropLayer = shown.layers[i] if i < shown.layers.size() else null
 		var blend: Sprite2D = _blends[i] if i < _blends.size() else null
@@ -440,6 +463,10 @@ func _show_frames() -> void:
 			if layer.is_animated():
 				_sprites[i].frame = layer.frame_at(_layer_clock(i))
 			_smooth_layer(i, layer, blend)
+
+
+## The light in its window, as bright as the prop has come.
+func _show_light() -> void:
 	var shine: bool = shown.light_reach > 0.0
 	if shine and not _rested:
 		shine = _clock + PropLayer.FRAME_SLACK >= shown.light_after and (shown.light_until <= 0.0 or _clock < shown.light_until)
@@ -492,9 +519,15 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 	layer.lean(sprite, motion)
 
 
-## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).
+## A hit landed on the body: the look's hit cue plays at its top, and its flare over it from its first
+## frame (none: nothing).
 func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
-	if shown == null or shown.flare == null or actor == null:
+	if shown == null or actor == null:
+		return
+	if shown.hit_cue != &"" and actor.events != null and not shown.layers.is_empty() and shown.layers[0] != null:
+		var size: Vector2i = shown.layers[0].frame_size()
+		actor.events.cue_shown.emit(actor.id, shown.hit_cue, seen.place_seen() + Vector2(0.0, -float(size.y) * HIT_CUE_AT), Vector2.DOWN, float(size.x) * 0.5, Color.WHITE, 0)
+	if shown.flare == null:
 		return
 	if _flare == null:
 		_flare = Sprite2D.new()
@@ -578,7 +611,7 @@ func _dress_body() -> void:
 	if _talking():
 		shown.talk.dress(_sprites[0], _place)
 	elif not shown.layers.is_empty() and shown.layers[0] != null:
-		shown.layers[0].dress(_sprites[0], _place)
+		_draw_layer(_sprites[0], shown.layers[0])
 
 
 func _on_entered(state_id: StringName) -> void:

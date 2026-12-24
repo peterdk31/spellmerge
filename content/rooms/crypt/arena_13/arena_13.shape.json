@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -91,23 +90,18 @@
 					0.05
 				]
 			],
-			"seed": 29
+			"seed": 29, "shaft": [{"kind": "beam", "at": 22}, {"kind": "pillar", "at": 70}]
 		}
 	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.0,
-			"width": 6,
-			"length": 64,
-			"seed": 4
-		},
-		{
-			"pit": 0,
-			"angle": 0.5,
-			"width": 5,
-			"length": 56,
-			"seed": 9
-		}
+	"areas": [
+		{"ground": "setts", "centre": [110, 250], "radii": [60, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 23}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[137, 126], [124, 310], [193, 191]]},
+		{"kind": "lifted", "at": [[587, 336], [258, 126]]},
+		{"kind": "gone", "at": [[210, 128], [515, 234], [201, 363]]},
+		{"kind": "path", "width": 34, "at": [[32, 224], [230, 290], [400, 300], [560, 270], [736, 224]]},
+		{"kind": "stain", "of": "wine", "at": [[560, 370]], "radii": [40, 22]},
+		{"kind": "roots", "at": [[700, 40], [610, 90]]}
 	]
 }

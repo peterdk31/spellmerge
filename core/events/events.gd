@@ -42,6 +42,9 @@ const NO_PLAYER: int = -1
 ## what a listener keeps of the world (totems, revives, the camera, the ground's items) starts over
 ## then, and only then. ALL_ROOMS: every room of the world at once (`room_left` as the world goes).
 const FIRST_ROOM: int = 0
+## How fast a push on a body fades, in pixels a second each second (Combat's knockback, `body_washed`):
+## one of speed v that is no longer given carries a body v * v / (2 * PUSH_FADE) pixels on.
+const PUSH_FADE: float = 1200.0
 ## `item_picked_up`'s kind for a reward item's offer taken (not an `ItemKinds` kind: the reward item
 ## on the floor, gameplay/rewards).
 const PICKUP_REWARD: StringName = &"reward"
@@ -344,6 +347,12 @@ signal dev_give_requested(player: int, kind: StringName, id: StringName, level: 
 ## as a fight's spawn would, its bar, music, phases and intro as any boss's. Only the host's seats
 ## send it (`InputFrame.HOST_ONLY`).
 signal dev_spawn_requested(player: int, id: StringName)
+## Sender: hud (the developer menu's Tools; BJ1). `player` asked for the trial run `id`
+## (`RunDefinition.trial`). A command: heard by flow at the next tick's start, which sends the party
+## from the hub into it as the rune circle would (anywhere else: nothing); its end brings them back to
+## the hub, the circle's run the default one again. Only the host's seats send it
+## (`InputFrame.HOST_ONLY`).
+signal dev_run_requested(player: int, id: StringName)
 ## `player` opened (`on` 1) or closed (`on` 0) the pause menu: offline the game stops while it is
 ## open (online-ready N4). A command: heard by the Tick (core/sim/tick.gd, `Sim.stop`), which pauses
 ## the tree for the picture once the game stands stopped.
@@ -866,6 +875,19 @@ signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Arra
 ## burning grass does). Heard by the cover area; heard by nobody, or in a room with no cover, `sight`
 ## stays empty (every cell safe). An ask with its answer, so the AI never calls the cover area.
 signal cover_danger_looked(actor: int, at: Vector2, reach: float, sight: CoverSight)
+## Sender: the tide area (BJ1, docs/milestones/third-place.md). The foam of a wave of `tide` set out in
+## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are
+## counted along `along` from `corner`, and each runs `reaches[lane]` pixels along `inland`; the wave
+## itself follows at the tide's `warn`, at its `speed` (`tide_moved` has its time). Heard
+## by feel (`tides.gd`).
+signal tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, along: Vector2, reaches: PackedFloat32Array, seconds: float)
+## Sender: the tide area, each tick of a wave coming in: it is `seconds` old now, by the game's own
+## time (which a hit stop holds), so what is drawn is where it pushes. Heard by feel (`tides.gd`).
+signal tide_moved(room: int, seconds: float)
+## Sender: the tide area, each tick a body stands in a wave. `target` is carried along `way` (a unit
+## step) at `speed` pixels a second, less for a heavier body. Heard by Combat, which raises its push that
+## way to that speed and never past it, so a wave does not add up tick by tick.
+signal body_washed(target: Node, way: Vector2, speed: float)
 ## Sender: core/loading. Work before playing has begun behind the loading screen (`Loading.run`;
 ## Flow runs `play_tasks` on Play). Heard by hud, which shows the screen until `loading_finished`.
 signal loading_started()
@@ -1005,8 +1027,22 @@ signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName
 signal chamber_vote_shown(door: int, share: float, held: bool)
 ## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1e): the party leaves room `room` for
 ## good, through a door, and nothing comes back to it. Once a room left, before its wizards are moved.
-## Heard by rewards (an offer still lying there waits for its player instead).
+## Heard by rewards (an offer still lying there waits for its player instead; an island's chest never bridged to is lost).
 signal chamber_left(room: int)
+## Sender: flow (docs/milestones/across-the-void.md, `Isles`). Island `isle` of room `room` (one across a
+## gap no walk crosses) as it stands: `kind` what it holds (`IsleKind`), `stage` (`Isles.Stage`: WARDED till
+## the room is cleared, OPEN, BRIDGED), its box `area`, the middle its things lie round, its plate and its
+## bridge's rectangle over the gap (world pixels). Sent as it is laid, after a restore and as its stage
+## changes; isle -1 (the rest empty): every island forgotten. For the view only. Heard by feel.
+signal isle_shown(isle: int, room: int, kind: StringName, stage: int, area: Rect2, middle: Vector2, plate: Vector2, bridge: Rect2)
+## Sender: flow (docs/milestones/across-the-void.md). The island of room `room` holds gifts to roll from
+## the reward table `table`: `holds` what (`IsleKind.HOLDS_CHEST`: a chest each seat, by seat;
+## `HOLDS_PEDESTAL`: a relic and a staff, shared), at `spots` (world pixels). Sent as the room is first
+## entered, and again as it is cleared and the island opens (`open`). Never by a restore. Heard by rewards.
+signal isle_gifts_due(room: int, holds: StringName, table: StringName, spots: PackedVector2Array, open: bool)
+## Sender: flow (docs/milestones/across-the-void.md). The bridge to room `room`'s island rose: whatever is
+## there is within anyone's walk from now on. Once a room. Heard by rewards.
+signal isle_bridged(room: int)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
 ## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
 ## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as
@@ -1300,6 +1336,9 @@ signal room_fight_begun(room: int, seats: PackedInt32Array)
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
 ## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
 signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
+## Sender: rewards (docs/milestones/across-the-void.md, an island's pedestals). `stack` is to lie right at
+## `place` (world pixels), shared, first come, no foe's drop: it counts toward no cap. Heard by items.
+signal item_place_requested(stack: ItemStack, place: Vector2)
 ## Sender: rewards (meta progression MP6b, the Runekeeper's Mending Drops). A dying foe of the room
 ## `room` (its home room) drops `stack` (one copy: a small healing potion) where it fell, `place`
 ## (world pixels), to be taken by walking over it: the Items area lays it as `loot_drop_requested`'s

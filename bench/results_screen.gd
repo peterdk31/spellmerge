@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## The benchmark's results (D1, 2026-11-22), for the owner to screenshot: what it ran on
-## (`machine_info.gd`), then a row a scenario (`benchmark.gd`'s `ROW_COLUMNS`), over an opaque
+## (`core/base/machine_info.gd`), then a row a scenario (`benchmark.gd`'s `ROW_COLUMNS`), over an opaque
 ## panel above the game and the HUD, with where the text file was written. Its button, Esc or B
 ## calls `back` (the benchmark's way back to the main menu). Drawn with the project theme; a tool's
 ## screen, so it shows whole at once.

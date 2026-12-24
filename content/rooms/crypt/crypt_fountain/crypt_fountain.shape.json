@@ -68,5 +68,12 @@
 				"Zones"
 			]
 		}
-	}
+	},
+	"marks": [
+		{"kind": "sunk", "at": [[335, 239], [333, 148], [161, 106]]},
+		{"kind": "lifted", "at": [[328, 90], [133, 284]]},
+		{"kind": "gone", "at": [[255, 290], [94, 208]]},
+		{"kind": "inlay", "pattern": "rosette", "at": [[224, 192]], "radius": 70},
+		{"kind": "stain", "of": "damp", "at": [[300, 290]], "radii": [40, 24]}
+	]
 }

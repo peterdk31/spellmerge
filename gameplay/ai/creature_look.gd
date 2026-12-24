@@ -107,8 +107,6 @@ const FREEZE: StringName = &"freeze"
 const POSE_STRETCH: float = 0.5
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
-## Where a face's middle is from its anchor, for how it goes with its body (px).
-const FACE_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
 ## Optional poses for the sprite: strips of square frames (width / height frames).
 @export var windup_texture: Texture2D = null
@@ -158,6 +156,11 @@ var _sprite_position: Vector2 = Vector2.ZERO
 ## node giving off the phase's motes (null for none).
 var _part_art: Dictionary = {}
 var _phase_motes: Node2D = null
+## What the body does through the change into its phase (`PhaseLook.change`; null: nothing of its own), how
+## long that lasts and how far into it it is (s).
+var _change: BodyGesture = null
+var _change_seconds: float = 0.0
+var _change_into: float = 0.0
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -359,7 +362,10 @@ func step(delta: float) -> void:
 		_body.progress = progress
 		_body.hurting = is_hurt()
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
-		if not gestures.is_empty():
+		if transition and _change != null:
+			_change_into += delta
+			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
+		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		for part in _parts:
 			part.show_pose(_body)
@@ -371,10 +377,14 @@ func step(delta: float) -> void:
 ## The gesture of the staff that winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	var staff: StaffBase = seen.staff
-	if staff != null:
-		for one: BodyGesture in gestures:
-			if one.cue == staff.wind_cue:
-				return one
+	return _gesture_of(staff.wind_cue) if staff != null else null
+
+
+## Its gesture of the cue `cue` (null: none).
+func _gesture_of(cue: StringName) -> BodyGesture:
+	for one: BodyGesture in gestures:
+		if one.cue == cue:
+			return one
 	return null
 
 
@@ -402,11 +412,13 @@ func sync() -> void:
 	_pressed = false
 	_wound = -1.0
 	_ask_in = 0
+	_change = null
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
 	for part in _parts:
-		part.texture = _part_art.get(part, part.texture) as Texture2D
+		part.brought_already()
+		part.wear(_part_art.get(part, part.texture) as Texture2D)
 		part.forget_phases()
 	_drop_phase_motes()
 	if _face != null:
@@ -475,12 +487,11 @@ func _hop(delta: float, dir: Vector2) -> void:
 
 ## The face goes with the part it rides (its lift too, through the sprite it hangs from).
 func _ride_part() -> void:
-	var at: Vector2 = _face.position + _face.anchor
-	if _motion != null:
-		# A part on a spring turns far: the face goes by its middle, so its eyes stay in their sockets.
-		at += FACE_MIDDLE
+	# By its middle: a part turns far, and its eyes stay in their sockets.
+	var at: Vector2 = _face.position + _face.anchor + _face.middle_drawn()
 	var shown: Vector2 = _in_actor(_face_part) * (_face_rest * at) - at
 	if _motion == null:
+		# A part on a spring goes smoothly; a boss's goes by whole pixels, and its face with it.
 		shown = shown.round()
 	if _face.body_offset != shown:
 		_face.body_offset = shown
@@ -566,7 +577,7 @@ func _carry(dir: Vector2) -> void:
 	if _face_part != null:
 		_ride_part()
 	else:
-		var middle: Vector2 = _face.position + _face.anchor + FACE_MIDDLE - tip
+		var middle: Vector2 = _face.position + _face.anchor + _face.middle_drawn() - tip
 		_face.body_offset = about_tip * middle - tip - middle
 
 
@@ -667,10 +678,17 @@ func _show_strip(strip: Texture2D) -> void:
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
+	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
+		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
+		return
+	for part in _parts:
+		if StringName(part.name) == phase.look.brought:
+			part.bring(seen.partner_fell_at(), phase.transition)
 
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
+	_change = null
 	if look == null or sprite == null:
 		return
 	if look.texture != null and _parts.is_empty():
@@ -679,6 +697,10 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 			sprite.texture = _idle_texture
 	for part in _parts:
 		part.take_phase(look, at_once)
+	if look.change != &"":
+		_change = _gesture_of(look.change)
+	_change_seconds = phase.transition
+	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

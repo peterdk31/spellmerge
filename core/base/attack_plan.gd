@@ -45,6 +45,13 @@ extends Resource
 ## How it leans by where the wizards stand: 1 is drawn more while they keep far, -1 while they stand
 ## close, 0 either way. A lean, no rule: every attack still comes round.
 @export_range(-1.0, 1.0) var far_lean: float = 0.0
+## Drawn, and begun, only with its target within so many px (0: from anywhere).
+@export_range(0.0, 1000.0) var within: float = 0.0
+## A big attack of a body with partners (`Actor.partners`): made only while none of them is in one, nor in
+## the pause after one (its opening), and in turn with theirs (`AIAttackPlans.has_turn`). Alone it is as any.
+@export var takes_turn: bool = false
+## Made only in a partner's opening (the pause after one of its big attacks): it keeps the players off it.
+@export var covers: bool = false
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -72,6 +79,10 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("beat and turns are a circle's (by_circle).")
 	elif turns > 1 and not (beat > 0.0):
 		found.append("turns %d with no beat to share." % turns)
+	if takes_turn and covers:
+		found.append("it both takes a turn and covers a partner's.")
+	if not is_finite(within) or within < 0.0:
+		found.append("within %s; 0 or more." % within)
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:

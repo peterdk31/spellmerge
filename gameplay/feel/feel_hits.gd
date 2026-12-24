@@ -737,9 +737,6 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 		return source
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
-		var actor := enemy as Actor
-		if actor != null and actor.data != null and actor.data.death_cue != &"" and not actor.seen.bursting():
-			_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, _feet_of(actor))
 	elif body != null and keep >= 0:
 		_leave_pieces(body, enemy)
 		var to_world: Transform2D = _rest_transform(body, enemy)
@@ -869,7 +866,10 @@ func _leave_remnant(body: Sprite2D, enemy: Node) -> void:
 			feel._spectacle.break_body(part, unsquash * part.global_transform, preset.death_mote_kind, preset.death_mote_share * FeelScript.REMNANT_MOTE_SHARE, most, preset.death_mote_speed, preset.death_mote_up)
 	var feet: Vector2 = _feet_of(enemy)
 	var middle: Vector2 = feet + ((enemy as Actor).body_offset if enemy is Actor else Vector2.ZERO)
-	feel._remnants.leave(body, middle, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null)
+	feel._remnants.leave(body, middle, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null, enemy is Actor and (enemy as Actor).seen.bursting())
+	var actor := enemy as Actor
+	if actor != null and actor.data != null and actor.data.death_cue != &"" and not actor.seen.bursting():
+		_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, feet)
 
 
 ## The feet of the dead body `enemy`, where it stands.

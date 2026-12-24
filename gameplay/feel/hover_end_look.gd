@@ -53,8 +53,8 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 	_kept = 0
 	_begin_rings()
 	if table != null:
-		var ids: PackedInt32Array = near.ids if near != null else _ids
-		var count: int = near.count if near != null else table.open_ids(_ids)
+		var ids: PackedInt32Array = near.movers if near != null else _ids
+		var count: int = near.mover_count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
 			if body != null and body.is_inside_tree():

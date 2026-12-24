@@ -9,7 +9,8 @@ extends "res://tests/support/suite.gd"
 const RoomData := preload("res://content/rooms/crypt/arena_03.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const BoneWall := preload("res://art/tilesets/crypt/ossuary_wall@2x.png")
-const BonePile := preload("res://art/tilesets/crypt/bone_pile@2x.svg")
+## The bone piles' drawings start so (docs/milestones/crypt-looks.md: three of each thing).
+const BONE_PILE: String = "res://art/tilesets/crypt/bone_pile"
 
 ## The slab's edge line on the sides (the frame's inset) and the old way's width beside a side pillar.
 const EDGE: float = 32.0
@@ -50,7 +51,7 @@ func test_its_landmark_is_its_low_walls_of_bones() -> void:
 	check_equal(boxes.size(), 4, "four low walls of bones")
 	var piles: Array[Rect2] = []
 	for child in room_root.get_node("Decor").get_children():
-		if child is Sprite2D and (child as Sprite2D).texture == BonePile:
+		if child is Sprite2D and (child as Sprite2D).texture.resource_path.begins_with(BONE_PILE) and not child.name.begins_with("Look"):
 			piles.append(RoomScan.sprite_rect(child as Sprite2D))
 	for box in boxes:
 		var at_foot: bool = false

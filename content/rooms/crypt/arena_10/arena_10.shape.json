@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -95,23 +94,18 @@
 					0.05
 				]
 			],
-			"seed": 23
+			"seed": 23, "shaft": [{"kind": "stair", "at": 72}, {"kind": "roots", "at": 25}]
 		}
 	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.0,
-			"width": 6,
-			"length": 60,
-			"seed": 2
-		},
-		{
-			"pit": 0,
-			"angle": 0.5,
-			"width": 5,
-			"length": 60,
-			"seed": 6
-		}
+	"areas": [
+		{"ground": "setts", "centre": [510, 240], "radii": [60, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 19}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[337, 401], [124, 195], [491, 91]]},
+		{"kind": "lifted", "at": [[446, 433], [144, 431]]},
+		{"kind": "gone", "at": [[429, 163], [177, 374], [82, 108]]},
+		{"kind": "path", "width": 34, "at": [[32, 320], [200, 290], [430, 300], [608, 320]]},
+		{"kind": "stain", "of": "damp", "at": [[330, 440]], "radii": [60, 28]},
+		{"kind": "roots", "at": [[110, 40], [190, 110]]}
 	]
 }

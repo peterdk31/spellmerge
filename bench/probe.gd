@@ -21,7 +21,7 @@ extends Node
 ## queue with its deferred calls and frees, the renderer) is the frame less the two.
 
 const FeelScript := preload("res://gameplay/feel/feel.gd")
-const MachineInfoScript := preload("res://bench/machine_info.gd")
+const MachineInfoScript := preload("res://core/base/machine_info.gd")
 
 ## Frames kept. Further frames still count towards the average and the peaks, but not
 ## the percentile.

@@ -3,14 +3,15 @@ extends "res://tests/support/suite.gd"
 ## a floating room drawn from its shape, its ring of four pillars `crypt_pillar` props and its two
 ## sockets; its landmark the ring round the middle, where the floor fell in: a round pit inside the ring
 ## in the edge style `crypt_pit`, small enough to dash over, ringed by floor and clear of every spawn and
-## pillar, its two cracks running out between the pillars; the shaft falling into the pit; four
+## pillar; the shaft falling into the pit; four
 ## sarcophagi (each a low wall of the room's own `Walls`, drawn by a sprite of its box's size) with lit
 ## candles beside them.
 
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomData := preload("res://content/rooms/crypt/arena_04.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
-const Sarcophagus := preload("res://art/tilesets/crypt/sarcophagus@2x.svg")
+## The sarcophagi's drawings start so (docs/milestones/crypt-looks.md: three of each thing).
+const SARCOPHAGUS: String = "res://art/tilesets/crypt/sarcophagus"
 
 ## How far every spawn stands from the pit: a body's width and more.
 const SPAWN_CLEAR: float = 32.0
@@ -19,8 +20,6 @@ const PILLAR_CLEAR: float = 24.0
 ## The pit's most extent across, in its 8 px hole cells: small enough to dash over ("The rooms": about
 ## 56×44 px drawn).
 const PIT_ACROSS: float = 64.0
-## How far out from the pit's middle a crack's heading is checked to pass between the pillars.
-const CRACK_HEAD: float = 96.0
 
 var room_root: Node
 
@@ -66,9 +65,8 @@ func test_its_landmark_is_the_ring_round_the_fallen_floor() -> void:
 
 
 ## The pit: holes in the ground's own `Holes` body, small enough to dash over, every spawn and exit
-## well clear of it, and ringed by floor (no wall touches a hole, so its lip, its cold glow and its rim
-## are the pit's own); its two cracks run out from it, between the pillars, drawn into the floor. A
-## prop's ground on open floor is test_template_layout.gd's; the way round it test_template_layout.gd's
+## well clear of it, and ringed by floor (no wall touches a hole, so its lip and its rim are the
+## pit's own). A prop's ground on open floor is test_template_layout.gd's; the way round it test_template_layout.gd's
 ## flood and test_ai_pit_rooms.gd's chases.
 func test_its_middle_has_fallen_into_a_pit_small_enough_to_dash_over() -> void:
 	var ground: Node = room_root.get_node("Floor")
@@ -88,25 +86,10 @@ func test_its_middle_has_fallen_into_a_pit_small_enough_to_dash_over() -> void:
 	for hole in holes:
 		for wall in walls:
 			check(not hole.grow(8.0).intersects(wall.grow(-0.5)), "the hole %s has floor between it and the wall %s" % [hole, wall])
-	var glow: Sprite2D = ground.get_node_or_null("Glow") as Sprite2D
-	check(glow != null and glow.texture.get_image().get_used_rect().has_area(), "the pit's still cold glow is drawn")
-	# The cracks as the shape gives them (tools/ground_shape.py draws them, stopping short of every
-	# pillar, spawn and decal, tools/test_ground_shape.py): two from the pit, each heading out through
-	# a gap of the ring, its first `CRACK_HEAD` px from the pit's middle passing no pillar's foot nearer
-	# than the shape's keep-clear round.
+	for hole in holes:
+		check(RoomScan.shaft_shown(ground, hole), "one sees down its shaft at %s" % hole)
 	var shape: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/rooms/crypt/arena_04.shape.json"))
-	var centre: Vector2 = Vector2((shape["pits"][0]["centre"] as Array)[0], (shape["pits"][0]["centre"] as Array)[1])
-	var round: float = float(shape["keep_clear_round"])
-	var cracks: int = 0
-	for crack: Dictionary in shape.get("cracks", []):
-		if not crack.has("pit"):
-			continue
-		cracks += 1
-		var way: Vector2 = Vector2.RIGHT.rotated(float(crack["angle"]) * TAU)
-		for foot in _pillar_feet():
-			var along: float = clampf((foot - centre).dot(way), 0.0, CRACK_HEAD)
-			check(foot.distance_to(centre + way * along) >= round, "the crack at %.2f turns runs out between the pillars, clear of %s" % [float(crack["angle"]), foot])
-	check_equal(cracks, 2, "two cracks run out of the pit")
+	check(not shape.has("cracks"), "no crack runs out of it (the owner, 2026-12-23)")
 
 
 ## `Enemy1` stood where the pit is: it moved out of the ring ("The rooms"), and no enemy starts in it.
@@ -134,7 +117,7 @@ func test_its_four_sarcophagi_have_candles_beside_them() -> void:
 	var boxes: Array[Rect2] = []
 	for child in room_root.get_node("Walls").get_children():
 		var sprite: Sprite2D = child as Sprite2D
-		if sprite == null or sprite.texture != Sarcophagus:
+		if sprite == null or not sprite.texture.resource_path.begins_with(SARCOPHAGUS):
 			continue
 		var box: Rect2 = RoomScan.sprite_rect(sprite)
 		check(walls.has(box), "%s is a wall of its sprite's size: %s" % [child.name, box])

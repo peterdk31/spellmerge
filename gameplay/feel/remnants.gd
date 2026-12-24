@@ -95,8 +95,9 @@ func _ready() -> void:
 ## flying apart from `middle` down to the floor at `feet` (world y), drawn in the order the parts
 ## were (a part `show_behind_parent` under its parent). False when it has no parts (a body of one
 ## sprite breaks into motes only). `coming_apart`: what a body killed as it came apart was drawn through
-## (`body_dissolve.gd`), null for one that was whole.
-func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D = Transform2D.IDENTITY, coming_apart: ShaderMaterial = null) -> bool:
+## (`body_dissolve.gd`), null for one that was whole. `partners_stand`: a part one of them takes up
+## (`BodyPart.taken_up`) is not left.
+func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D = Transform2D.IDENTITY, coming_apart: ShaderMaterial = null, partners_stand: bool = false) -> bool:
 	if body == null:
 		return false
 	var parts: Array[BodyPart] = []
@@ -107,7 +108,7 @@ func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D =
 	var whole := body.get_parent() as CanvasItem
 	var tint: Color = whole.modulate if whole != null else Color.WHITE
 	for part in parts:
-		if part.texture == null or not part.is_visible_in_tree():
+		if part.texture == null or not part.is_visible_in_tree() or (partners_stand and part.taken_up):
 			continue
 		_leave_part(part, middle, feet, unsquash, tint, coming_apart)
 	return true
@@ -129,6 +130,7 @@ static func _drawn_order_of(node: Node, into: Array[BodyPart]) -> void:
 func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D, tint: Color, coming_apart: ShaderMaterial) -> void:
 	var going: PartLeaving = part.depart()
 	if going != null:
+		going.feet = feet
 		add_child(going)
 		going.modulate = tint
 		going.z_index = maxi(FLY_Z, part.z_index)

@@ -55,8 +55,8 @@ func entering_play() -> void:
 	pass
 
 
-## The body it is a child of leaves the play it entered in the tick's steps before its node was in the
-## tree (`Actor.leave_play`, `tree_refused`): what it does as its node leaves the tree, done now (none
+## The body it is a child of leaves play in the tick's steps, its node still in the tree or never yet in
+## it (`Actor.leave_play`, `tree_refused`): what it does as its node leaves the tree, done now (none
 ## here; the AI forgets its body's entities).
 func leaving_play() -> void:
 	pass

@@ -96,7 +96,7 @@ const FLAG_AIR: int = 32
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
 ## `_live`: the ids in play (`open_ids`), worked out from `_open`.
 ## `dormancy_changes`: a count of the changes to which ids are dormant, for the areas that follow them.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"node_moved", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"node_moved", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes", &"goings"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -114,6 +114,9 @@ var _live: PackedInt32Array = PackedInt32Array()
 ## `RoomContents`) follows the dormancy again when it changed, never walking the dormant rows
 ## meanwhile. Not state.
 var dormancy_changes: int = 0
+## Counts up whenever an id closes or its body's row says it is dying (`FLAG_DYING`): a list of bodies
+## is looked through for the gone only when it changed (Flow's `RoomContents`). Not state.
+var goings: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _seat: PackedInt32Array = PackedInt32Array()
@@ -279,6 +282,7 @@ func close(id: int) -> void:
 	_release_hold(id)
 	set_touch_area(id, Rect2())
 	_empty_row(id)
+	goings += 1
 	_count -= 1
 	if id < _lowest_free:
 		_lowest_free = id
@@ -760,6 +764,8 @@ func write_row(id: int, place: Vector2, velocity: Vector2, radius: float, flags:
 	velocities[id] = velocity
 	radii[id] = radius
 	body_flags[id] = flags | FLAG_BODY
+	if flags & FLAG_DYING != 0:
+		goings += 1
 
 
 ## After a snapshot gave the table its state back (core/sim/README.md, "Snapshots"): the rows of

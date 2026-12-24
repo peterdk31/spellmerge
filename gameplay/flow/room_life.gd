@@ -31,9 +31,11 @@ const ENTERED: int = 1
 const STARTED: int = 2
 const SEALED: int = 4
 const CLEARED: int = 8
+const NOT_FOUND: int = -1
 
-## Not state: scratch reused each tick (the open ids, the places shots are in).
-const DERIVED: Array[StringName] = [&"_ids", &"_shot_places", &"_places", &"_woken", &"_woke", &"_shot_list", &"_told", &"_fighting", &"_flags_hash"]
+## Not state: scratch reused each tick (the open ids, the places shots are in), and where the bodies at
+## rest were found (`_found`, by id: found again after `_found_for` changes).
+const DERIVED: Array[StringName] = [&"_ids", &"_shot_places", &"_places", &"_woken", &"_woke", &"_shot_list", &"_told", &"_fighting", &"_flags_hash", &"_asked", &"_asked_places", &"_asked_at", &"_found", &"_found_at", &"_found_node", &"_found_grid", &"_found_for"]
 
 ## Each room's flags, by its number.
 var flags: PackedByteArray = PackedByteArray()
@@ -52,6 +54,21 @@ var _woken: PackedInt32Array = PackedInt32Array()
 var _woke: int = 0
 var _shot_list: PackedInt32Array = PackedInt32Array()
 var _told: PackedInt32Array = PackedInt32Array()
+## Scratch: the bodies `wake` asks this tick, the open ones but those at rest where they were found
+## (`_ask_moved`): their ids, lowest first, their places, and where each stands in `_ids`.
+var _asked: PackedInt32Array = PackedInt32Array()
+var _asked_places: PackedInt32Array = PackedInt32Array()
+var _asked_at: PackedInt32Array = PackedInt32Array()
+## By actor id: the place its body was last found in, where it stood then and its node (NOT_FOUND: none
+## kept). A still body (`Actors.still`: nothing drives or steps it) that has not moved since stands in
+## the same place and wakes none, so nothing is asked of it.
+var _found: PackedInt32Array = PackedInt32Array()
+var _found_at: PackedVector2Array = PackedVector2Array()
+var _found_node: PackedInt64Array = PackedInt64Array()
+## What `_found` was found by: the grid, its count of places laid and the table's dormancy count (a
+## laying, a restore); any other, and every body is asked again.
+var _found_grid: RoomGrid = null
+var _found_for: PackedInt64Array = PackedInt64Array([NOT_FOUND, NOT_FOUND])
 ## The rooms whose fight is under way (STARTED, not CLEARED), lowest first (`fights_under_way`), worked
 ## out again from `flags` when they changed since (their hash, `_flags_hash`: a fight begun or cleared,
 ## a restore).
@@ -70,6 +87,7 @@ func begin(rooms: int, places: int, room_fights: Array[RoomFight]) -> void:
 	awake.resize(places)
 	awake.fill(1)
 	_ids.resize(ActorsScript.ACTORS)
+	forget_found()
 
 
 ## Nothing: no biome.
@@ -166,18 +184,20 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	var count: int = table.open_ids(_ids)
 	if _places.size() < count:
 		_places.resize(count)
+	var asked: int = _ask_moved(table, projectiles.grid() if projectiles != null else null, count, counts)
 	# Every body's place made current and kept for the second pass, in one native call when the
 	# module is loaded (sim-native SN2, `RoomGrid.find_places`), else `gd_find_places`.
-	if projectiles == null or not projectiles.grid().find_places(table.nodes(), _ids, count, table.places, projectiles, _places):
-		gd_find_places(table, count)
+	if projectiles == null or not projectiles.grid().find_places(table.nodes(), _asked, asked, table.places, projectiles, _asked_places):
+		gd_find_places(table, _asked, asked, _asked_places)
 	if TreeLater.entering() > 0:
 		# A body that entered play in these steps, its node not yet in the tree (`Actor.enter_play`),
 		# finds its place as one in the tree does: both passes above ask the tree, alike to the bit.
-		for n in count:
-			var body := table.node_of(_ids[n]) as Actor
+		for n in asked:
+			var body := table.node_of(_asked[n]) as Actor
 			if body != null and not body.is_inside_tree() and TreeLater.in_play(body):
 				body.find_room()
-				_places[n] = body.room
+				_asked_places[n] = body.room
+	_keep_found(table, asked)
 	# Each place awake while a body that acts is in it, asked of the bodies in id order; a place
 	# already awake is not asked again (`keeps_awake` changes nothing). Asked after every body's
 	# place is found, as before between them: what it reads is the body's own, never a place. In
@@ -186,9 +206,9 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	# place GDScript finds (`ASK_GDSCRIPT`) for `_wake_one`, else `_wake_one` for each.
 	var kernel: Object = WallSlide.kernel() if TreeLater.settled() else null
 	var next: int = 0
-	while next < count:
+	while next < asked:
 		if kernel != null:
-			var done: Vector3i = kernel.call(&"wake_bodies", table, _ids, next, count, _places, counts, PieceLaying.unlay_ticks(), strays, awake, _woken, _woke, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
+			var done: Vector3i = kernel.call(&"wake_bodies", table, _asked, next, asked, _asked_places, counts, PieceLaying.unlay_ticks(), strays, awake, _woken, _woke, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
 			if done.x < 0:
 				# Refused (logged): GDScript takes the rest.
 				kernel = null
@@ -196,10 +216,12 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 			_woke = done.y
 			strays = done.z != 0
 			next = done.x
-			if next >= count:
+			if next >= asked:
 				break
 		strays = _wake_one(next, table, counts, strays)
 		next += 1
+	for n in asked:
+		_places[_asked_at[n]] = _asked_places[n]
 	if projectiles != null:
 		var shots: int = projectiles.shot_places(projectiles.grid(), _shot_places, _shot_list)
 		for n in shots:
@@ -212,21 +234,79 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	return strays
 
 
-## `wake`'s second pass for its `n`th open body (`_places[n]` its place from the first): a body in a
+## Every body asked again at the next `wake`, at rest or not.
+func forget_found() -> void:
+	_found_node.resize(ActorsScript.ACTORS)
+	_found_node.fill(NOT_FOUND)
+	_found.resize(ActorsScript.ACTORS)
+	_found_at.resize(ActorsScript.ACTORS)
+	_found_grid = null
+	_found_for.fill(NOT_FOUND)
+
+
+## The first `count` of `_ids` told apart: a body at rest where it was found (still, its node and its
+## place in the table as then) has its place in `_places` at once; the others are listed to be asked
+## (`_asked`). One in a piece whose count is up is asked too: it may rest (`may_rest`). How many are asked.
+func _ask_moved(table: ActorsScript, grid: RoomGrid, count: int, counts: PackedInt32Array) -> int:
+	var laid: int = grid.places_laid if grid != null else 0
+	if _found_grid != grid or _found_for[0] != laid or _found_for[1] != table.dormancy_changes:
+		forget_found()
+		_found_grid = grid
+		_found_for[0] = laid
+		_found_for[1] = table.dormancy_changes
+	if _asked.size() < count:
+		_asked.resize(count)
+		_asked_places.resize(count)
+		_asked_at.resize(count)
+	var still: PackedByteArray = table.still
+	var nodes: PackedInt64Array = table.nodes()
+	var stands: PackedVector2Array = table.places
+	var unlaid: int = PieceLaying.unlay_ticks()
+	var asked: int = 0
+	for n in count:
+		var id: int = _ids[n]
+		if still[id] != 0 and _found_node[id] == nodes[id] and _found_at[id] == stands[id]:
+			var place: int = _found[id]
+			if place < 0 or place >= counts.size() or counts[place] < unlaid:
+				_places[n] = place
+				continue
+		_asked[asked] = id
+		_asked_at[asked] = n
+		asked += 1
+	return asked
+
+
+## Where the first `asked` of `_asked` were found is kept for the ticks they rest there: the still ones,
+## and none while a node came or went in the steps (its place is not found by the tree yet) or where
+## the place is GDScript's to find. What was kept of any other asked is dropped: it was found elsewhere
+## since, so standing where it once stood says nothing of its `room` now.
+func _keep_found(table: ActorsScript, asked: int) -> void:
+	var settled: bool = TreeLater.settled()
+	for n in asked:
+		var id: int = _asked[n]
+		if settled and table.still[id] != 0 and _asked_places[n] != RoomGrid.ASK_GDSCRIPT:
+			_found[id] = _asked_places[n]
+			_found_at[id] = table.places[id]
+			_found_node[id] = table.nodes()[id]
+		else:
+			_found_node[id] = NOT_FOUND
+
+
+## `wake`'s second pass for its `n`th body asked (`_asked_places[n]` its place from the first): a body in a
 ## piece whose count is up may rest (`strays`, asked until one may: returned), and a place still asleep
 ## is woken by a body in it that acts. The reference `BodyKernel.wake_bodies` mirrors, and the fallback.
 func _wake_one(n: int, table: ActorsScript, counts: PackedInt32Array, strays: bool) -> bool:
-	var place: int = _places[n]
+	var place: int = _asked_places[n]
 	if place == RoomGrid.ASK_GDSCRIPT:
-		var asked := table.node_of(_ids[n]) as Actor
+		var asked := table.node_of(_asked[n]) as Actor
 		if asked != null:
 			asked.find_room()
 		place = asked.room if asked != null else RoomGrid.NO_PLACE
-		_places[n] = place
+		_asked_places[n] = place
 	if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.unlay_ticks() and not strays:
-		strays = may_rest(table.node_of(_ids[n]) as Actor, table)
+		strays = may_rest(table.node_of(_asked[n]) as Actor, table)
 	if place >= 0 and place < awake.size() and awake[place] == 0:
-		var body := table.node_of(_ids[n]) as Actor
+		var body := table.node_of(_asked[n]) as Actor
 		if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
 			_wake_place(place)
 	return strays
@@ -271,17 +351,17 @@ static func may_rest(body: Actor, table: ActorsScript) -> bool:
 ## Each open body in the tree has its place made current (`Actor.find_room`); `_places[n]` is the
 ## `room` of the `n`th open body after (NO_PLACE for a missing one), each body looked up once (the
 ## performance pass, 2026-11-21; the shots' places between move no body).
-func gd_find_places(table: ActorsScript, count: int) -> void:
+func gd_find_places(table: ActorsScript, ids: PackedInt32Array, count: int, places: PackedInt32Array) -> void:
 	for n in count:
-		var body := table.node_of(_ids[n]) as Actor
+		var body := table.node_of(ids[n]) as Actor
 		if body == null:
-			_places[n] = RoomGrid.NO_PLACE
+			places[n] = RoomGrid.NO_PLACE
 			continue
 		# In the tree, as the native kernel asks (`BodyKernel.places`, which mirrors this to the bit): a
 		# body entering play in the steps finds its room after both (`wake`).
 		if body.is_inside_tree():
 			body.find_room()
-		_places[n] = body.room
+		places[n] = body.room
 
 
 ## True when `body` keeps the place it is in awake: it acts (a seat drives it, or it is no world prop

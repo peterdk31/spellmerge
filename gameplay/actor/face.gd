@@ -87,12 +87,19 @@ const BLINK_TIME: PackedFloat32Array = [0.12, 0.12, 0.4, 0.1, 0.1, 0.1]
 const GLANCE_EVERY: PackedFloat32Array = [3.0, 1.8, 5.0, 4.0, 0.0, 0.0]
 const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
+## The shared face's middle from its anchor (px).
+const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
+
 @export var style: Style = Style.CHEER
 ## The brows when nothing else holds: a personality's (the Show-off's raised, the Sergeant's
 ## angry) or a stray's (angry).
 @export var resting_mood: Mood = Mood.NEUTRAL
 ## Where the left eye's top-left pixel sits on the body at rest, in the actor's space.
 @export var anchor: Vector2 = Vector2(11.0, -5.0)
+## The face's middle from its anchor (world px): what rides the part that carries it (`BodyPart.carries_face`),
+## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself, or, for the shared
+## face, its own middle (`middle_drawn`).
+@export var middle: Vector2 = Vector2.ZERO
 ## The eyes' tint: white for a player, the element colour for a stray.
 @export var glow: Color = Color.WHITE
 ## A face of its own (a boss's): its sheets in place of the shared ones (null: the shared sheets,
@@ -158,6 +165,12 @@ var _eyes_sheet: Texture2D = null
 ## How far the layers close on the body in one step of `_k_delta` seconds.
 var _k_delta: float = -1.0
 var _k: float = 0.0
+
+
+
+## The point of the face, from its anchor, that goes with the body or the part it is on.
+func middle_drawn() -> Vector2:
+	return SHARED_MIDDLE if middle == Vector2.ZERO and art == null else middle
 
 
 func setup(owner_actor: Actor) -> void:

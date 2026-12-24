@@ -203,7 +203,7 @@ func test_strays_hop_while_walking_and_the_face_goes_with_them() -> void:
 		body.velocity = Vector2(40.0, 0.0)
 		highest = maxf(highest, look.lift())
 		# Its face stays on the place of its art it is drawn on, however the body leans and hops.
-		var middle: Vector2 = face.position + face.anchor + CreatureLook.FACE_MIDDLE
+		var middle: Vector2 = face.position + face.anchor + face.middle_drawn()
 		var on_art: Vector2 = (middle - Vector2(0.0, -14.0)) * float(ArtDetail.of(sprite.texture))
 		var drawn: Vector2 = sprite.transform * on_art
 		check(drawn.distance_to(middle + face.body_offset) < 0.75, "the face goes with the body (%s, %s)" % [drawn, middle + face.body_offset])

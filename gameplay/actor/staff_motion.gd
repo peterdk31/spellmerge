@@ -42,8 +42,7 @@ const LAND_POP: float = 2.6
 ## only as it shows.
 const TURN_STEP: float = 0.2
 const TALL_STEP: float = 0.004
-## Slower than these a step of two frames shows no jump (it turns some 4 degrees, and nothing of it goes
-## further than about a pixel), so its look may step it every other frame: its turn (degrees a second), its
+## Slower than these a step of two frames shows no jump (at most some 4 degrees, and a pixel or two), so its look may step it every other frame: its turn (degrees a second), its
 ## height (shares a second), its slide (px a second) and its wind-up (shares a second).
 const SLOW_LEAN: float = 130.0
 const SLOW_TALL: float = 1.2

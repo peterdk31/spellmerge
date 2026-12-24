@@ -45,7 +45,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **What it costs:** the looks of 48 strays and 4 wizards take about 1.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine, quiet; compare two trees run in turn, as that machine's speed drifts). What keeps it there, and what new art keeps to:
 
-- **Slow is stepped every other frame.** While nothing of a body goes further than about a pixel in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
+- **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
 - **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.
 - **Parts draw with the crowd:** every part is on the shared page. In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
 - **The springs in the native module** come later, as a task of their own (`StaffMotion.step`, `StaffPart.show_pose`).

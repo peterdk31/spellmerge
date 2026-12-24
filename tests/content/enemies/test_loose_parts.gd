@@ -231,3 +231,45 @@ func test_a_slow_body_waits_every_other_step() -> void:
 	var stood: float = look.motion().time
 	look.step(1.0 / 60.0)
 	check(look.motion().time > stood, "struck, it is stepped at once")
+	# Struck as it waits: the step it waited is not lost.
+	for i in 90:
+		look.step(1.0 / 60.0)
+	if look._owed == 0.0:
+		look.step(1.0 / 60.0)
+	check(look._owed > 0.0, "it waits")
+	stood = look.motion().time
+	look.motion().struck(Vector2.LEFT)
+	look.step(1.0 / 60.0)
+	check(absf(look.motion().time - stood - 2.0 / 60.0) < 0.001, "both steps are taken (%f)" % (look.motion().time - stood))
+
+
+## The picture of a body in parts leaves their art as it is (a texture may hand out the very image it keeps).
+func test_a_picture_of_parts_leaves_their_art_alone() -> void:
+	var image := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var art := ImageTexture.create_from_image(image)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := StaffPart.new()
+	part.texture = art
+	sprite.add_child(part)
+	part.take_rest()
+	check(PartsPicture.of(sprite) != null, "a picture")
+	check_equal(art.get_image().get_size(), Vector2i(16, 16), "the art is as large as it was")
+
+
+## A wind-up broken before its end lets nothing go; one of a cast that left while nobody saw it neither.
+func test_a_broken_wind_up_does_not_whip() -> void:
+	_world = Fixture.new(root, 1)
+	var data := load("res://content/enemies/ember_imp/ember_imp.tres") as EnemyBase
+	var look := _world.enemy(data.scene, data, Vector2(-300.0, 0.0)).get_node(^"CreatureLook") as CreatureLook
+	for ends: float in [0.5, 1.0]:
+		var before: int = look.motion().casts
+		look._pressed = true
+		for i in 30:
+			look._let_go(1.0 / 60.0, ends * float(i) / 30.0)
+		look._let_go(1.0 / 60.0, -1.0)
+		check_equal(look.motion().casts - before, 1 if ends == 1.0 else 0, "wound up to %.1f" % ends)
+	var seen: int = look.motion().casts
+	look._pressed = true
+	look._let_go(0.5, -1.0)
+	check_equal(look.motion().casts, seen, "long gone")

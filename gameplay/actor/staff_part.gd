@@ -79,7 +79,7 @@ func show_pose(body: BodyPose) -> void:
 		return
 	var now: float = motion.time
 	if _time < 0.0:
-		# Every other part's slow steps fall on the frames between the others'.
+		# On a body that is not slow, every other part's slow steps fall between the others'.
 		_time = now - StaffMotion.SLOW_STEP * 0.5 * float(get_index() & 1)
 		_casts = motion.casts
 		_hits = motion.hits

@@ -98,6 +98,8 @@ const GLOW_TO: float = 1.2
 ## A wind-up that would have come this far by now let its cast go as it ended; one that ends sooner was
 ## broken.
 const LEFT_FROM: float = 0.98
+## A cast pressed longer than this before it is seen (s) left while the body was off the screen.
+const LONG_AGO: float = 0.1
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
@@ -282,14 +284,13 @@ func _put_parts_on_page() -> void:
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
-	if _waits and _motion.slow and (_showing or not _pressed):
+	delta += _owed
+	if _waits and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
 		# Slow enough that every other step shows the same (`StaffMotion.slow`).
-		_owed += delta
-		if _owed < StaffMotion.SLOW_STEP:
-			if _face != null:
-				_face.waits = true
-			return
-		delta = _owed
+		_owed = delta
+		if _face != null:
+			_face.waits = true
+		return
 	_owed = 0.0
 	# Its controller's telegraph, from the body's view row (`BodyView`, perf plan T4-10d): only an AI
 	# winds up (`ActorController.is_telegraphing`: the base never does).
@@ -303,8 +304,8 @@ func step(delta: float) -> void:
 	var dir: Vector2 = Vector2.ZERO
 	if _motion != null:
 		dir = pose_dir()
-		# A staff animation's strike is fast; its wind-up is not.
-		_waits = telegraphing or dir.is_zero_approx()
+		# A staff animation's strike is fast; its wind-up is not. (A plain `BodyPart` follows the body tick by tick.)
+		_waits = (_loose or not _layered) and (telegraphing or dir.is_zero_approx())
 		_showing = telegraphing
 		_glow_up(delta, progress if telegraphing else -1.0)
 		_step_motion(delta, progress if telegraphing else -1.0)
@@ -479,15 +480,19 @@ func _step_motion(delta: float, progress: float) -> void:
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
 
 
-## A cast pressed leaves as its wind-up ends (at once with none): its body whips into its aim then. A
-## wind-up that was broken lets nothing go.
+## A cast pressed leaves as its wind-up ends (at once with none, or none that is told): its body whips
+## into its aim then. A wind-up that was broken lets nothing go; one that starts over lets the last go.
 func _let_go(delta: float, progress: float) -> void:
+	var left: bool = _wound + _wind_pace * delta >= LEFT_FROM
 	if progress >= 0.0:
+		if _pressed and progress < _wound and left:
+			_motion.release(seen.aim)
+			_wound = -1.0
 		_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
 		_wound = progress
 		return
 	# It is seen to end up to a step after it did.
-	if _pressed and (_wound < 0.0 or _wound + _wind_pace * delta >= LEFT_FROM):
+	if _pressed and delta < LONG_AGO and (_wound < 0.0 or left):
 		_motion.release(seen.aim)
 	_pressed = false
 	_wound = -1.0
@@ -690,6 +695,8 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 	_hurt_left = HURT_TIME
 	_update_sprite()
 	if _motion != null:
+		# (Asked at once whether the hit froze it.)
+		_ask_in = 0
 		_motion.struck(way)
 
 

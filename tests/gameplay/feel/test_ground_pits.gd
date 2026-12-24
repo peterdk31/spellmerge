@@ -133,7 +133,7 @@ func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
 
 
 func test_no_two_holes_are_alike() -> void:
-	# Each names what sticks out of its shaft, one that stands there drawn mirrored too.
+	# Each names what sticks out of its shaft.
 	var kinds: Array[String] = ["beam", "stair", "roots", "pillar"]
 	var seen: Dictionary = {}
 	for room: RoomBase in _pit_rooms():
@@ -143,8 +143,27 @@ func test_no_two_holes_are_alike() -> void:
 			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit["centre"]])
 			for thing: Dictionary in things:
 				check(String(thing["kind"]) in kinds, "%s: %s is a thing a shaft can have" % [room.id, thing["kind"]])
+				check(int(thing["at"]) > 0 and int(thing["at"]) < 100, "%s: its %s stands inside its pit" % [room.id, thing["kind"]])
 			check(not here.has(things), "%s: its holes differ from each other" % room.id)
 			here[things] = true
 			var named: String = "%s %s %s" % [things, pit["radii"], pit["seed"]]
 			check(not seen.has(named), "%s: no other room's hole is this one" % room.id)
 			seen[named] = true
+
+
+func test_what_sticks_out_of_a_shaft_is_drawn_in_its_own_pit_in_every_mirroring() -> void:
+	for room: RoomBase in _pit_rooms():
+		var shape: Dictionary = room.ground_shape.data
+		var size := Vector2i(int(shape["size"][0]), int(shape["size"][1]))
+		for mirror: Vector2i in MIRRORINGS:
+			var pit: PackedByteArray = PitsScript.pit_mask(shape, mirror.x != 0, mirror.y != 0)
+			var cells: Array[Vector2i] = PitsScript.cells_of(pit, size.x, size.y, mirror.x != 0, mirror.y != 0)
+			for thing: Array in PitsScript._things_of(shape, size.x, size.y, mirror.x != 0, mirror.y != 0):
+				check(thing[0] in cells, "%s %s: its %s has a pit to stand in" % [room.id, mirror, thing[1]])
+			var bare: Dictionary = shape.duplicate(true)
+			for one: Dictionary in bare["pits"]:
+				one.erase("shaft")
+			var with_them: Dictionary = PitsScript.draw(_plain_floor(size, pit), ShapeScript.spec(shape, room.scene, _shared, mirror))
+			var without: Dictionary = PitsScript.draw(_plain_floor(size, pit), ShapeScript.spec(bare, room.scene, _shared, mirror))
+			check(with_them["fine_floor"] == without["fine_floor"], "%s %s: the floor is as it was" % [room.id, mirror])
+			check(with_them["fine_under"] != without["fine_under"], "%s %s: they are seen in the shaft" % [room.id, mirror])

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://s1827pmvknf7"
-path="res://.godot/imported/intact_rooted@2x.png-e8dc399a9106474177d74d0a87115546.ctex"
+uid="uid://bk2f7ew6mpwa8"
+path="res://.godot/imported/roots_b_falling@2x.png-d87407f93267bd1226623c07a27bd105.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/crypt_pillar/intact_rooted@2x.png"
-dest_files=["res://.godot/imported/intact_rooted@2x.png-e8dc399a9106474177d74d0a87115546.ctex"]
+source_file="res://content/props/crypt_pillar/roots_b_falling@2x.png"
+dest_files=["res://.godot/imported/roots_b_falling@2x.png-d87407f93267bd1226623c07a27bd105.ctex"]
 
 [params]
 

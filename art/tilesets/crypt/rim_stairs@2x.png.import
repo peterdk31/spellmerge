@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3u4p78w83en4"
-path="res://.godot/imported/splitting_rooted@2x.png-46284428635cdb0d807797ceb66fad05.ctex"
+uid="uid://dq6fh2sse3x8i"
+path="res://.godot/imported/rim_stairs@2x.png-cf6ab768d6fafb2a41ea9dbc492f08dc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/crypt_pillar/splitting_rooted@2x.png"
-dest_files=["res://.godot/imported/splitting_rooted@2x.png-46284428635cdb0d807797ceb66fad05.ctex"]
+source_file="res://art/tilesets/crypt/rim_stairs@2x.png"
+dest_files=["res://.godot/imported/rim_stairs@2x.png-cf6ab768d6fafb2a41ea9dbc492f08dc.ctex"]
 
 [params]
 

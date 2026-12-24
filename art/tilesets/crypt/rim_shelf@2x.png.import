@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3an5ye82jsev"
-path="res://.godot/imported/cracking_rooted@2x.png-b1e876089cf4c3f026338ebc3191199a.ctex"
+uid="uid://dkn8umsx3pfn5"
+path="res://.godot/imported/rim_shelf@2x.png-f692d121b73808254f860262a9c9818e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/crypt_pillar/cracking_rooted@2x.png"
-dest_files=["res://.godot/imported/cracking_rooted@2x.png-b1e876089cf4c3f026338ebc3191199a.ctex"]
+source_file="res://art/tilesets/crypt/rim_shelf@2x.png"
+dest_files=["res://.godot/imported/rim_shelf@2x.png-f692d121b73808254f860262a9c9818e.ctex"]
 
 [params]
 

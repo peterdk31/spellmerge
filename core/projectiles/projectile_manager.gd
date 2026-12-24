@@ -1338,6 +1338,8 @@ var _well_edge: PackedFloat32Array = PackedFloat32Array()
 ## `feed_well`, `take_feed`), in damage already its feed's share.
 var _well_feed: PackedFloat64Array = PackedFloat64Array()
 var _well_live: int = 0
+## The fronts bodies hold up that stop rays (`ShotFronts`).
+var fronts: ShotFronts = ShotFronts.new()
 ## What the native questions of the hazards near (`hazard_kernel`) answer when they refuse: the
 ## hazard grid is not built for this step, or an array is not as they expect (GDScript asks, which
 ## builds it).
@@ -2288,6 +2290,7 @@ func clear() -> void:
 	_well_on.fill(0)
 	_well_live = 0
 	_well_count = 0
+	fronts.clear()
 	_hazard_slot.fill(0)
 	_hazard_seq.fill(0)
 	_hazard_live = 0

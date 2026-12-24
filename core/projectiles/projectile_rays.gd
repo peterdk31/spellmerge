@@ -8,11 +8,12 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_over_rows", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_guards", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_over_rows", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows"]
 
 var pm: Manager = null
 var _job_places: ProjectilePlaces = null
 var _job_targets: ProjectileTargets = null
+var _job_guards: ProjectileGuards = null
 var _job_walls: ProjectileWalls = null
 var _targets: Array
 var _target_radius: PackedFloat32Array
@@ -103,7 +104,7 @@ func ray_points(caster: int, points: PackedVector2Array, offset: int, count: int
 ## `ray_end_heading` after its `ray_points`), and the manager is left as those calls, one after
 ## another, leave it. The native kernel walks them (`ShotKernel.ray_walks`) when it is loaded, handing
 ## back each ray `ray_points` must walk here (one not cast, a scratch to grow, the targets' grid to fill
-## first); else `ray_points` walks each. Only with no gate open and no ray caster set (`ray_cast_by`):
+## first); else `ray_points` walks each. Only with no gate open, no front up and no ray caster set (`ray_cast_by`):
 ## the caller's to see (`walks_batch`).
 func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, offsets: PackedInt32Array, counts: PackedInt32Array, lengths: PackedFloat64Array, pierces: PackedInt32Array, widths: PackedFloat64Array, ghosts: PackedByteArray, sources: Array[Node], layers: int, got: PackedFloat64Array, ends: PackedVector2Array, headings: PackedVector2Array) -> void:
 	var kernel: Object = pm._kernel if pm._kernel_rays and walks_batch() else null
@@ -150,11 +151,11 @@ func ray_walks(rays: int, actors: PackedInt32Array, points: PackedVector2Array, 
 		at += 1
 
 
-## True when `ray_walks` may walk rays together: no gate is open (a ray would stop at one, P4) and no
-## ray caster is set (a wall's own ray lifts its stone, `ray_cast_by`). Open wells are walked together
+## True when `ray_walks` may walk rays together: no gate is open (a ray would stop at one, P4), no front
+## is up (the same, `ShotFronts`) and no ray caster is set (a wall's own ray lifts its stone, `ray_cast_by`). Open wells are walked together
 ## (the kernel stops at their cores too).
 func walks_batch() -> bool:
-	return pm._gate_live <= 0 and pm._ray_caster < 0
+	return pm._gate_live <= 0 and pm.fronts.live <= 0 and pm._ray_caster < 0
 
 
 ## `_path`'s first `used` pieces with the first `air` pixels taken off its start (`ray_air`): returns
@@ -413,8 +414,9 @@ func strike(caster: int, target: Node, point: Vector2, heading: Vector2, tag: in
 	return true
 
 
-## The beam along the first `segments` pieces of `_path` (see `ray` and `ray_curve`).
-func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, width: float, exclude: Node, hit: bool, bounces: int = 0, steer: Callable = Callable(), ghost: bool = false) -> float:
+## The beam along the first `segments` pieces of `_path` (see `ray` and `ray_curve`). One that falls
+## `from_above` lands behind any front (`ShotFronts`); every other ends at the first it meets.
+func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, width: float, exclude: Node, hit: bool, bounces: int = 0, steer: Callable = Callable(), ghost: bool = false, from_above: bool = false) -> float:
 	var events: Manager.EventsScript = pm.events
 	var air: float = pm.ray_air
 	if air > 0.0:
@@ -424,7 +426,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		if left == 0:
 			_no_ray()
 			return air
-		return air + _ray_path(caster, left, pierce, layers, tag, width, exclude, hit, bounces, steer, ghost)
+		return air + _ray_path(caster, left, pierce, layers, tag, width, exclude, hit, bounces, steer, ghost, true)
 	pm.ray_end = Vector2.INF
 	pm.ray_end_heading = Vector2.ZERO
 	pm.ray_path_count = 0
@@ -444,6 +446,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	var wells: bool = pm.ray_wells and pm._well_live > 0
 	pm.ray_wells = false
 	var w_well: int = -1
+	# The front it stopped at (`ShotFronts`), and the one it passes: that of the body it is cast from.
+	var fronts: ShotFronts = pm.fronts if pm.fronts.live > 0 and not from_above else null
+	var front: int = -1
+	var own_front: int = _front_actor(exclude) if fronts != null else -1
 	# Who it spares, and whether it tells of walls (`ray_recent`, `ray_quiet`): for this ray alone too.
 	var recent: RecentHits = pm.ray_recent
 	pm.ray_recent = null
@@ -485,6 +491,16 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		var gate_at: float = _job_places.gate_cut(a, b) if gates else -1.0
 		# A well's core before the gate (or with no gate): the ray ends at the core's edge.
 		var well_at: float = _job_places.well_cut(a, b) if wells else -1.0
+		if fronts != null:
+			# A front before the gate, the core and the wall (or with none of them): the ray ends there.
+			var front_at: float = fronts.cut(a, b, width, _job_guards._team_now(caster), at_piece == 0, own_front)
+			if front_at >= 0.0 and (gate_at < 0.0 or front_at <= gate_at) and (well_at < 0.0 or front_at <= well_at):
+				var wall_past: float = _room_grid.shot_hit(a, b, crosses) if not ghost else -1.0
+				if wall_past < 0.0 or front_at <= wall_past:
+					front = fronts.found
+					_path[at_piece + 1] = a.lerp(b, front_at)
+					reach += piece * front_at
+					break
 		if well_at >= 0.0 and (gate_at < 0.0 or well_at < gate_at):
 			gate_at = -1.0
 		else:
@@ -640,9 +656,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		got = alongs[found - 1]
 		walled = false
 		if got < reach - 0.001:
-			# Spent before the gate or the core: it never got there.
+			# Spent before the gate, the core or the front: it never got there.
 			g_gate = -1
 			w_well = -1
+			front = -1
 	var end: Vector2 = _path_point(used, got)
 	var end_heading: Vector2 = pm._path_heading
 	# What it walked, kept for `ray_path` (and its turns' events) past the hit handlers' rays.
@@ -662,6 +679,8 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		_set_ray_gate(g_gate, g_at, g_heading, g_left)
 		pm.ray_well = w_well
 		return got
+	if front >= 0 and not quiet:
+		fronts.strike(front, end)
 	pm._ray_depth += 1
 	var outer_slot: int = pm._event_slot
 	pm._event_slot = -1
@@ -746,6 +765,17 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 	_set_ray_gate(g_gate, g_at, g_heading, g_left)
 	pm.ray_well = w_well
 	return got
+
+
+## The actor of a front laid now whose body is `body` (-1: none).
+func _front_actor(body: Node) -> int:
+	if body == null:
+		return -1
+	for row in pm.fronts.live:
+		var actor: int = pm.fronts.actor_at(row)
+		if pm.actor_table().node_of(actor) == body:
+			return actor
+	return -1
 
 
 ## What the last ray says of the gate it stopped at (`ray_gate`).

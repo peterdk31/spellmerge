@@ -226,12 +226,12 @@ From the branch `claude/plain-texts`. Texts that were already plain are not list
 
 | Where | Old | New |
 | --- | --- | --- |
-| The Old Broom | The wizard's first staff, demoted to sweeping. It remembers. | The wizard's first staff, until the day the floor was dirty. |
-| The Last Mourner | Nobody buried it. It has a grave ready for you. | It waited years to be buried, and took up digging meanwhile. |
+| The Old Broom | The wizard's first staff, demoted to sweeping. It remembers. | The wizard's first staff, until the floor needed sweeping and it was the nearest stick. |
+| The Last Mourner | Nobody buried it. It has a grave ready for you. | It has waited years for a funeral of its own, and practises on everybody who falls in. |
 | The Bound Three | Three dropped staffs, tied so none would fall alone. | Three staffs tied together. If one falls, now they all do. |
 | Cairn Staff | A stone-headed staff, heavier than it looks. | Dropped last of the three. It landed on the other two. |
 | Flare Staff | A staff of embers, still hot from the hilt up. | The wizard lit a pipe with it, then dropped it still lit. |
-| Rime Staff | A crook of frost that never let go of the cold. | Kept the wizard's drinks cold, until winter did it for free. |
+| Rime Staff | A crook of frost that never let go of the cold. | It was fired from cooling the wizard's drinks the day a neighbour mentioned cellars. |
 
 ## What the bosses say
 

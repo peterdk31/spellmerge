@@ -303,6 +303,7 @@ func _step_row(at: int, delta: float) -> void:
 	var x: float = into / _ck_life[at]
 	_ck_at[at] = flight_at(x, _ck_from[at], _ck_far[at], catch_of(at))
 	_drive_staff(at, x)
+	spell = _cross(at, was)
 	# Its ring touches the floor along its way (the floor's first slice).
 	kit.pass_floor(spell, tag, _ck_actor[at], was, _ck_at[at])
 	if coming_back(x) and _ck_back[at] == 0:
@@ -349,6 +350,15 @@ func catch_of(at: int) -> Vector2:
 func way_to_ring(at: int) -> Vector2:
 	var out: Vector2 = _ck_at[at] - _ck_origin[at]
 	return out.normalized() if out.length() > HEAD_START * 0.5 else _ck_dir[at]
+
+
+## Throw `at` flew on from `from`: it goes on with what the flower beds on its way lend. Returns its
+## spell now.
+func _cross(at: int, from: Vector2) -> CompiledSpell:
+	var spell: CompiledSpell = kit.beds().lent_along(_ck_spell[at], from, _ck_at[at])
+	_ck_hit[at] = kit.beds().hit_as(_ck_spell[at], spell, _ck_hit[at])
+	_ck_spell[at] = spell
+	return spell
 
 
 ## Throw `at` turns back where it hangs: its `blast` and `on expire` go off there, along its aim, and
@@ -451,6 +461,7 @@ func _chase_step(at: int, delta: float) -> void:
 	_pause(at, delta)
 	_ck_at[at] = was.move_toward(_ck_chase[at], chase_speed(at) * delta)
 	_drive_staff(at, (_ck_age[at] - _ck_wind[at] - _ck_paused[at]) / _ck_life[at])
+	spell = _cross(at, was)
 	kit.pass_floor(spell, tag, _ck_actor[at], was, _ck_at[at])
 	_guard(at, was, delta)
 	if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:

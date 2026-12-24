@@ -148,6 +148,9 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	if kit.projectiles == null or not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx():
 		return 0
 	var way: Vector2 = direction.normalized()
+	var mouth_at: Vector2 = kit.placed_at(spell, origin, way)
+	# Opened in a flower bed it gives what comes out of it that bed's element too.
+	spell = kit.beds().lent_at(spell, mouth_at)
 	var at: int = _pt_on.find(0)
 	if at < 0:
 		at = _pt_on.size()
@@ -169,7 +172,6 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	_pt_zap_at[at] = kit.clock() + (SpellLimits.ZAP_AGAIN if spell.zap_chance > 0.0 else 0.0)
 	_pt_zap_rolls[at] = 0
 	var used: int = 0
-	var mouth_at: Vector2 = kit.placed_at(spell, origin, way)
 	var mouth: int = kit.projectiles.open_gate(born, tag, mouth_at, way, spell.radius, true)
 	if mouth >= 0:
 		_pt_gates[at * _pt_stride] = mouth
@@ -223,6 +225,16 @@ func step(delta: float) -> void:
 	if kit.projectiles != null and kit.projectiles.has_gates():
 		_pass_shots()
 		_pass_bodies()
+
+
+## The spell of the open portal gate `gate` is of (null for none): as cast, or with what the flower bed
+## it opened in lent it.
+func spell_of_gate(gate: int) -> CompiledSpell:
+	var born: int = kit.projectiles.gate_group(gate)
+	for at in _pt_on.size():
+		if _pt_on[at] != 0 and _pt_born[at] == born:
+			return _pt_spell[at]
+	return null
 
 
 ## Growth widens its gates, as a growing shot widens, up to the room's size.
@@ -291,7 +303,7 @@ func _pass_shots() -> void:
 		var actor: int = kit.projectiles.get_actor_of(slot)
 		var life: float = kit.projectiles.get_life_of(slot)
 		var spell: CompiledSpell = kit.spell_of(tag)
-		var portal: CompiledSpell = kit.spell_of(kit.projectiles.gate_tag(gate))
+		var portal: CompiledSpell = spell_of_gate(gate)
 		var into: Vector2 = kit.projectiles.get_position_of(slot)
 		_shown(gate, into, velocity)
 		var first: int = _outs[0]

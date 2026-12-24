@@ -33,7 +33,7 @@ const OFF: int = -2
 ## with them, what this machine's view was told, and scratch emptied within a step.
 const DERIVED: Array[StringName] = [
 	&"layout", &"_moves", &"_moves_of", &"_rest_harms", &"_harming", &"_gives", &"_danger", &"_danger_bits", &"_words", &"_danger_rows", &"_danger_columns",
-	&"_row_bits", &"_column_bits", &"_said",
+	&"_row_bits", &"_column_bits", &"_said", &"lends", &"_lends_due",
 	&"_changed_cells", &"_changed_states", &"_spread_cells", &"_spread_by", &"_spread_actor", &"_spread_tag",
 ]
 
@@ -62,6 +62,10 @@ var _row_bits: PackedInt64Array = PackedInt64Array()
 var _column_bits: PackedInt64Array = PackedInt64Array()
 ## Each cell's state as this machine's view was last told (`cover_changed`).
 var _said: PackedByteArray = PackedByteArray()
+## What the room's cells lend to the spells that cross them now (`CoverState.lends`), from the state;
+## null for a room with no cell of a kind that lends. `_lends_due`: core/spells must be told it (`flush`).
+var lends: FloorLends = null
+var _lends_due: bool = false
 ## This tick's changes, sent once (`flush`).
 var _changed_cells: PackedInt32Array = PackedInt32Array()
 var _changed_states: PackedInt32Array = PackedInt32Array()
@@ -100,6 +104,7 @@ func bind(laid: CoverLayout) -> void:
 			_rest_harms = true
 	if _state.is_empty():
 		_size_at_rest()
+	_lay_lends()
 	_count_harming()
 	_said.resize(laid.cells.size())
 	_said.fill(0)
@@ -111,6 +116,9 @@ func unbind() -> void:
 	layout = null
 	_moves = null
 	_said.resize(0)
+	if lends != null:
+		lends = null
+		_lends_due = true
 
 
 ## The room starts in play: every cell at rest.
@@ -126,6 +134,7 @@ func rest() -> void:
 ## After a snapshot was restored: what is worked out from the state, and the view told every cell
 ## whose state it was told otherwise.
 func retell() -> void:
+	_lends_due = lends != null
 	_count_harming()
 	tell_all()
 
@@ -325,8 +334,8 @@ func touch(element_name: StringName, at: Vector2, radius: float, actor: int = Ev
 ## in order, as a touch of no radius on it. The loop of a tick with every shot touching: its tables read here.
 func touch_cells(elements: Array[StringName], at: PackedVector2Array, actors: PackedInt32Array, tags: PackedInt64Array, rooms: PackedInt32Array, number: int, first: int, last: int) -> void:
 	var cells: PackedByteArray = layout.cells
-	var to_table: PackedInt32Array = _moves.to_table
-	var renew_table: PackedByteArray = _moves.renew_table
+	var to_table: PackedInt32Array = _moves.pass_to_table
+	var renew_table: PackedByteArray = _moves.pass_renew_table
 	var width: int = _moves.width
 	var count: int = _moves.elements.size()
 	var origin: Vector2 = layout.origin
@@ -448,6 +457,8 @@ func _enter(cell: int, to: int, actor: int, tag: int) -> void:
 		_set_bit(_row_bits, line, _danger_rows[line] > 0)
 		_danger_columns[column] += danger
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
+	if lends != null:
+		lends.put(cell, _moves.lends_table[row + to])
 	_state[cell] = to
 	_age[cell] = 0.0
 	if was == 0 and to != 0:
@@ -535,10 +546,37 @@ func _count_harming() -> void:
 			_danger_bits[word] |= 1 << (column % BITS)
 			_danger_rows[cell / columns] += 1
 			_danger_columns[column] += 1
+	if lends != null:
+		var lends_table: PackedByteArray = _moves.lends_table
+		for cell in _state.size():
+			lends.put(cell, lends_table[(cells[cell] - 1) * width + _state[cell]] if cells[cell] != 0 else 0)
 	for row in layout.rows:
 		_set_bit(_row_bits, row, _danger_rows[row] > 0)
 	for column in columns:
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
+
+
+## The room's `lends`, laid out for its layout with nothing lent yet (`_count_harming` fills it): none
+## when no cell of it is of a kind that lends.
+func _lay_lends() -> void:
+	var had: bool = lends != null
+	lends = null
+	var box := Rect2()
+	if _moves.kind_lends.has(1):
+		for cell in layout.cells.size():
+			var kind: int = layout.cells[cell] - 1
+			if kind >= 0 and _moves.kind_lends[kind] != 0:
+				var rect: Rect2 = layout.cell_rect(cell)
+				box = box.merge(rect) if box.has_area() else rect
+	if box.has_area():
+		lends = FloorLends.new()
+		lends.origin = layout.origin
+		lends.columns = layout.columns
+		lends.rows = layout.rows
+		lends.elements = _moves.lent
+		lends.cells.resize(layout.cells.size())
+		lends.bounds = box
+	_lends_due = had or lends != null
 
 
 ## Bit `at` of `bits` (BITS a word) set when `on`, else cleared.
@@ -572,8 +610,13 @@ func tell_all() -> void:
 			_tell(cell, 0)
 
 
-## The changes told since the last, sent as one `cover_changed` of room `number` on `events`.
+## What the room lends, when it is a new one or gone (`floor_lends_told`), and the changes told since
+## the last, sent as one `cover_changed`, of room `number` on `events`.
 func flush(events: EventsScript, number: int) -> void:
+	if _lends_due:
+		_lends_due = false
+		if events != null:
+			events.floor_lends_told.emit(number, lends)
 	if _changed_cells.is_empty():
 		return
 	if events != null:

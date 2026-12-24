@@ -151,6 +151,8 @@ const DERIVED: Array[StringName] = [&"_row_live", &"_row_at", &"_row_core", &"_r
 var _bh_slot: PackedInt32Array = PackedInt32Array()
 var _bh_seq: PackedInt64Array = PackedInt64Array()
 var _bh_actor: PackedInt32Array = PackedInt32Array()
+## Its spell with what the flower beds it was over lent it (null: none): what it bursts with.
+var _bh_given: Array[CompiledSpell] = []
 var _bh_tag: PackedInt32Array = PackedInt32Array()
 var _bh_clock: PackedFloat32Array = PackedFloat32Array()
 var _bh_at: PackedVector2Array = PackedVector2Array()
@@ -314,6 +316,7 @@ func _add_row(slot: int, seq: int, actor: int, tag: int, way: Vector2, open: flo
 	_bh_seq.append(seq)
 	_bh_actor.append(actor)
 	_bh_tag.append(tag)
+	_bh_given.append(null)
 	_bh_clock.append(SpellLimits.POOL_TICK)
 	_bh_at.append(kit.projectiles.get_position_of(slot))
 	_bh_grown.append(open)
@@ -450,6 +453,9 @@ func step(delta: float) -> void:
 		else:
 			_fly(i, slot, spell, delta)
 		var at: Vector2 = kit.projectiles.get_position_of(slot)
+		if kit.beds().live:
+			var given: CompiledSpell = kit.beds().lent_along(_bh_given[i] if _bh_given[i] != null else spell, _bh_at[i], at)
+			_bh_given[i] = given if given != spell else null
 		_bh_at[i] = at
 		if spell.radius > 0.0:
 			_bh_grown[i] = kit.projectiles.get_radius_of(slot) / spell.radius
@@ -998,6 +1004,8 @@ func _collapse(i: int) -> void:
 	var spell: CompiledSpell = kit.spell_of(tag)
 	if spell == null:
 		return
+	if _bh_given[i] != null:
+		spell = _bh_given[i]
 	var actor: int = _bh_actor[i]
 	var at: Vector2 = _bh_at[i]
 	var bang: float = bang_of(spell)
@@ -1071,6 +1079,7 @@ func _drop(i: int) -> void:
 	_bh_seq.remove_at(i)
 	_bh_actor.remove_at(i)
 	_bh_tag.remove_at(i)
+	_bh_given.remove_at(i)
 	_bh_clock.remove_at(i)
 	_bh_at.remove_at(i)
 	_bh_grown.remove_at(i)
@@ -1126,6 +1135,7 @@ func clear() -> void:
 	_bh_seq.resize(0)
 	_bh_actor.resize(0)
 	_bh_tag.resize(0)
+	_bh_given.clear()
 	_bh_clock.resize(0)
 	_bh_at.resize(0)
 	_bh_grown.resize(0)

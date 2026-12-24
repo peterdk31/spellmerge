@@ -184,6 +184,7 @@ func end(tag: int, at: Vector2, heading: Vector2, caster: int, walled: bool = fa
 	var actor: int = SpellTag.caster_of(tag)
 	if spell == null or not at.is_finite():
 		return
+	spell = kit.carrier_of(spell).moved_spell(spell, tag, actor, at, caster)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, at, heading, spell.radius, spell.tint, spell.look)

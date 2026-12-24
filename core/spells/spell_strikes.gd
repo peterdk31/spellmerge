@@ -76,6 +76,12 @@ func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Arr
 	_strike_listed(spell, tag, actor, first, centre, chain, prev, hit, way)
 
 
+## `hit`, what a carrier of `spell` hits with when not its spell's own (null): its spell's own too for
+## one that a flower bed lent an element, since its tag is the spell's as compiled (`hit_profile`).
+static func _own_hit(spell: CompiledSpell, hit: HitProfile) -> HitProfile:
+	return spell.hit if hit == null and spell.unlent != null else hit
+
+
 ## `_strike` of bodies a carrier picked itself (a Pulse's ring: those its segments reach): the
 ## first `count` of `nodes`, each struck at its `points` entry going along its `heads` entry, those
 ## not in `struck` yet (and adds them).
@@ -97,7 +103,7 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 	var last: int = _strike_bodies.size()
 	if last == first:
 		return
-	var ray: RayHit = _ray_begin(tag, Vector2.RIGHT, chain, prev, hit, -1)
+	var ray: RayHit = _ray_begin(tag, Vector2.RIGHT, chain, prev, _own_hit(spell, hit), -1)
 	for n in range(first, last):
 		var point: Vector2 = _strike_marks[n * 2]
 		var head: Vector2 = _strike_marks[n * 2 + 1]
@@ -137,10 +143,10 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 	rt.cue_tag = tag
 	rt.events.cue_shown.emit(actor, spell.cue_of(ModifierBase.Behaviour.BLAST), at, Vector2.ZERO, radius, spell.tint, spell.look)
 	rt.cue_tag = 0
-	_touch_floor(spell, actor, at, radius, tag)
+	_touch_floor(spell, actor, at, radius, tag, shot)
 	var was: bool = rt._blasting
 	rt._blasting = true
-	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, rt.hit_profile(tag, shot)))
+	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, _own_hit(spell, null) if spell.unlent != null and shot < 0 else rt.hit_profile(tag, shot)))
 	rt._blasting = was
 
 
@@ -150,12 +156,15 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## for a spell of no element, but that it struck there (`floor_struck`, open-world OW6: once, of any
 ## element or none: a puzzle room's mirror turns). A spell that shoves (`shoves`) is sent once more as a shove there, of any
 ## element or none (`floor_shoved`, open-world OW5b: a heavy block slides).
-func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
+## With `slot` (a shot's; it may have just ended) its elements are those the shot hits with: its spell's,
+## and what a portal, a field or a flower bed gave it on the way.
+func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int, slot: int = -1) -> void:
 	if rt.events == null or spell == null or not at.is_finite():
 		return
 	var wide: float = maxf(radius, 0.0) + spell.behaviour(ModifierBase.Behaviour.SPILL)
 	rt.events.floor_struck.emit(actor, at, wide, tag)
-	for element: StringName in spell.element_ids:
+	var own: HitProfile = rt._rec_own_hit[slot] if slot >= 0 and rt._same(slot) and rt.projectiles.get_tag_of(slot) == tag else null
+	for element: StringName in own.element_ids if own != null else spell.element_ids:
 		rt.events.floor_touched.emit(actor, element, at, wide, tag)
 	if shoves(spell):
 		rt.events.floor_shoved.emit(actor, at, maxf(radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
@@ -197,16 +206,20 @@ func _spill(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
 
 ## The shots the projectile manager's last step handed back as entering a new floor cell
 ## (`Projectiles.trail_slot`, in slot order): each element of what each hits with (an infusion's too) passes over the floor along its step's way, every 16 px (a fast shot crosses more than a
-## cell a step: no gap is left along its line).
+## cell a step: no gap is left along its line). In a world with flower beds every flying shot is handed
+## back, of an element or none, and first takes what the beds on that way lend (`SpellBeds`).
 func _trail_shots() -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	if projectiles == null:
 		return
+	var beds: SpellBeds = rt._beds
 	for n in projectiles.trail_count():
 		var slot: int = projectiles.trail_slot(n)
 		if not projectiles.is_alive(slot):
 			continue
 		var tag: int = projectiles.get_tag_of(slot)
+		if beds.live:
+			beds.cross_shot(slot, tag, projectiles.get_prev_of(slot), projectiles.get_position_of(slot))
 		var hit: HitProfile = rt.hit_profile(tag, slot)
 		if hit == null:
 			continue
@@ -259,10 +272,11 @@ func _send_passed() -> void:
 
 ## A shot (or a ray) of `spell` ended at `at`: its elements touch the floor there, within its radius
 ## (rule 5); a shot with a blast touches as its blast does (`_blast`), so not twice.
-func _touch_end(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
+## `slot` is the shot (`_touch_floor`).
+func _touch_end(spell: CompiledSpell, actor: int, at: Vector2, tag: int, slot: int = -1) -> void:
 	if spell == null or spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 		return
-	_touch_floor(spell, actor, at, spell.radius, tag)
+	_touch_floor(spell, actor, at, spell.radius, tag, slot)
 
 
 ## One beam (a chain jump of any ray): counted while it is cast, with its context set

@@ -130,7 +130,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	var lies: Vector2 = kit.projectiles.get_position_of(slot)
 	_fd_slot.append(slot)
 	_fd_seq.append(seq)
-	_fd_spell.append(spell)
+	# Laid in a flower bed it gives what it lets go that bed's element too.
+	_fd_spell.append(kit.beds().lent_at(spell, lies))
+	kit.lend_shot(slot, tag, lies)
 	_fd_at.append(lies)
 	_fd_radius.append(spell.radius)
 	_fd_held.append(0)

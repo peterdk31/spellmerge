@@ -173,7 +173,7 @@ func step(delta: float) -> void:
 			at = kit.projectiles.get_anchor(dash.body)
 		elif kit.projectiles.is_alive(dash.shot) and kit.projectiles.get_seq_of(dash.shot) == dash.seq:
 			at = kit.projectiles.get_position_of(dash.shot)
-		if dash.left > 0.0 and at.is_finite() and kit.spell_of(dash.tag) == dash.spell:
+		if dash.left > 0.0 and at.is_finite() and kit.is_spell_of(dash.spell, dash.tag):
 			kit.cast_as(dash.caster, dash.caster_seq)
 			_pass_step(dash, dash.last if dash.last.is_finite() else at, at)
 			kit.cast_done()
@@ -239,7 +239,10 @@ func carry_reach(spell: CompiledSpell, actor: int, _slot: int) -> float:
 ## ahead of it, never one wholly behind, which its lane on the floor does not show. Each is struck
 ## from the mover's middle outward, as a whole circle strikes.
 func _pass_step(dash: MovePass, from: Vector2, to: Vector2) -> void:
-	var spell: CompiledSpell = dash.spell
+	# What the flower beds on its way lend, from here on.
+	var spell: CompiledSpell = kit.beds().lent_along(dash.spell, from, to)
+	dash.hit = kit.beds().hit_as(dash.spell, spell, dash.hit)
+	dash.spell = spell
 	var reach: float = dash.reach
 	# It touches the floor all along its way (the floor's first slice).
 	kit.pass_floor(spell, dash.tag, dash.actor, from, to)
@@ -266,6 +269,15 @@ func _pass_step(dash: MovePass, from: Vector2, to: Vector2) -> void:
 			kit.strike(spell, dash.tag, dash.actor, found, dash.struck, point, dash.chain, dash.prev, dash.hit)
 			if dash.left <= 0.0 or dash.spell != spell:
 				return
+
+
+## Its pass took what the flower beds on its way lend; the last step of it is still to come.
+func moved_spell(spell: CompiledSpell, tag: int, actor: int, at: Vector2, caster: int) -> CompiledSpell:
+	var body: int = SpellRuntime.body_of(caster, actor)
+	for dash in _passes:
+		if dash.tag == tag and dash.spell != null and (dash.shot == caster if caster >= 0 else dash.shot < 0 and dash.body == body):
+			return kit.beds().lent_along(dash.spell, dash.last, at)
+	return spell
 
 
 ## A dash of the body (not a shot's) ended at `at` (`CasterMoves.end`: its way done, or a head-on

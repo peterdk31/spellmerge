@@ -98,14 +98,14 @@ func test_nothing_jumps_and_the_glow_dies_away() -> void:
 
 func test_only_the_head_that_casts_draws_the_wind_up() -> void:
 	_show(1)
-	check(not _head.casts(), "at rest: none")
+	check(_head.casting() == 0.0, "at rest: none")
 	_cast(&"other")
 	_pose.acted = 0.5
 	_show(5)
-	check(not _head.casts(), "in another's cast: not it")
+	check(_head.casting() == 0.0, "in another's cast: not it")
 	_cast(&"mine")
 	_show(1)
-	check(_head.casts(), "in its own, from the first frame")
+	check(_head.casting() > 1.0, "in its own, from the first frame")
 
 
 func test_a_straight_strike_is_there_in_its_time() -> void:
@@ -182,11 +182,42 @@ func test_the_cord_thins_and_throws_threads_as_they_pull() -> void:
 	check(cord.frame == 0 and cord.get_child_count() == 0, "at rest it is whole (frame %d)" % cord.frame)
 	_pose.pose = BodyPose.Pose.TRANSITION
 	_pose.acted = 1.0
-	_pose.time += STEP
-	cord.take_rest()
-	cord.show_pose(_pose)
+	for tick in 20:
+		_pose.time += STEP
+		cord.show_pose(_pose)
 	check(cord.frame == 1 and cord.scale.x > rest.x * 1.2, "pulled, it is thin and wide (frame %d, %s of %s)" % [cord.frame, cord.scale, rest])
 	check_equal(cord.get_child_count(), 1, "its threads fly")
+
+
+func test_a_cast_begun_in_a_pull_never_snaps_the_cord() -> void:
+	var cord := own(CordPart.new()) as CordPart
+	cord.texture = PICTURE
+	cord.hframes = 2
+	root.add_child(cord)
+	cord.take_rest()
+	cord.show_pose(_pose)
+	var rest: float = cord.scale.x
+	_pose.whole = 0.5
+	while LeanPart.pull_of(_pose) < 0.6:
+		_pose.time += STEP
+		cord.show_pose(_pose)
+	var was: float = cord.scale.x
+	check(was > rest * 1.2, "pulled wide")
+	_cast(&"mine")
+	for tick in 30:
+		_pose.time += STEP
+		cord.show_pose(_pose)
+		check(absf(cord.scale.x - was) < rest * 0.07, "it lets go over some frames")
+		was = cord.scale.x
+	check(is_equal_approx(was, rest), "and is as it was")
+
+
+## A copy of a body (a totem's) laid the whole picture for each part cut out of it.
+func test_a_copy_of_a_body_lays_its_parts_regions() -> void:
+	var body: Node = own((load("res://content/bosses/bound_three/flare_staff/flare_staff.tscn") as PackedScene).instantiate())
+	var laid: Image = PartsPicture.of(body.get_node(^"Sprite") as Sprite2D).get_image()
+	var whole: Image = PICTURE.get_image()
+	check_equal(laid.get_used_rect().size, whole.get_used_rect().size, "one staff, as big as its picture")
 
 
 ## A toppling body cut out of one picture showed the whole picture for each part: two heads.

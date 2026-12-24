@@ -59,6 +59,8 @@ const WOOZY: Vector2 = Vector2(4.0, 0.7)
 ## How much its own cast is under way (0 to 1, eased), and how hard it winds up (0 to 1, by the wind-up).
 var charge: float = 0.0
 var wound: float = 0.0
+## Whether the cast its body makes now is its own.
+var casts: bool = false
 ## Degrees it is turned from its rest, and how fast.
 var turned: float = 0.0
 var turning: float = 0.0
@@ -119,6 +121,7 @@ func show_pose(body: BodyPose) -> void:
 	var one: PartLean = lean_for(body)
 	# A straight strike begins just before the cast leaves, so it lands as it does.
 	var strikes: bool = one != null and (body.struck > 0.0 or (one.strikes_in > 0.0 and body.acted >= STRIKES_FROM))
+	casts = one != null and one.own
 	if one != null:
 		var ends: Vector2 = one.strike if strikes else one.wind
 		var share: float = 1.0 if strikes else smoothstep(0.0, 0.6, body.acted)

@@ -16,14 +16,18 @@ extends BodyPart
 ## The threads fly while the pull is at least this share of the hardest of late.
 const FLY_AT: float = 0.8
 const LEAST: float = 0.12
+## How fast it is stretched and lets go (shares of the hardest a second): a cast begun in a pull never snaps it.
+const RATE: float = 7.0
 
 var _hardest: float = 0.0
 var _motes: Node2D = null
 var _pull: float = 0.0
+var _clock: float = -1.0
 
 
 func show_pose(body: BodyPose) -> void:
-	_pull = LeanPart.pull_of(body)
+	_pull = move_toward(_pull, LeanPart.pull_of(body), RATE * maxf(body.time - _clock, 0.0)) if _clock >= 0.0 else LeanPart.pull_of(body)
+	_clock = body.time
 	super.show_pose(body)
 	if _pull <= 0.0:
 		_hardest = 0.0
@@ -38,3 +42,8 @@ func show_pose(body: BodyPose) -> void:
 
 func frame_for(shown_pose: int) -> int:
 	return mini(1, hframes - 1) if _pull >= thins else super.frame_for(shown_pose)
+
+
+func forget_phases() -> void:
+	super.forget_phases()
+	_clock = -1.0

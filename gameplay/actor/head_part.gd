@@ -29,6 +29,7 @@ var _limb: LeanPart = null
 var _motes: Node2D = null
 ## How much its own cast is under way and how hard it winds up: its limb's, or its body's.
 var _charge: float = 0.0
+var _casts: bool = false
 var _wound: float = 0.0
 var _glow: float = 0.0
 var _clock: float = -1.0
@@ -44,10 +45,10 @@ func shows_windup() -> bool:
 	return true
 
 
-## True from its own cast's wind-up on, until it has let go of it: the wind-up is drawn at its `middle` (in its
-## own space).
-func casts() -> bool:
-	return _charge > 0.0
+## Over 0 from its own cast's wind-up on, until it has let go of it, the most in the cast made now: the wind-up is
+## drawn at the `middle` (in its own space) of the head with the most.
+func casting() -> float:
+	return _charge + (1.0 if _casts else 0.0)
 
 
 func middle() -> Vector2:
@@ -91,8 +92,10 @@ func turned_by(_body: BodyPose) -> float:
 func _take_charge(body: BodyPose, delta: float) -> void:
 	if _limb != null:
 		_charge = _limb.charge
+		_casts = _limb.casts
 		_wound = _limb.wound
 		return
+	_casts = body.acting != null
 	_charge = move_toward(_charge, 1.0 if body.acting != null else 0.0, LeanPart.CHARGE_RATE * delta)
 	_wound = body.acted if body.acting != null and body.struck <= 0.0 else 0.0
 

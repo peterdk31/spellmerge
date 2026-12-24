@@ -320,9 +320,12 @@ func _measure() -> void:
 
 ## From its hand to its head as it leans now.
 func cast_rise() -> Vector2:
+	var caster: HeadPart = null
 	for head in _heads:
-		if head.casts():
-			return head.to_global(head.middle()) - actor.global_position - actor.hand_offset
+		if head.casting() > (caster.casting() if caster != null else 0.0):
+			caster = head
+	if caster != null:
+		return caster.to_global(caster.middle()) - actor.global_position - actor.hand_offset
 	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 

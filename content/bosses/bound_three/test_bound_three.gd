@@ -230,6 +230,37 @@ func test_the_binding_snaps_at_half_health() -> void:
 	check(total <= BOUND.max_health * 0.5 + 1.0, "together no more than its other half")
 
 
+## Its movement is drawing alone: no cue of its body stops the game (`CueBase`: only a boss's death does).
+func test_its_snap_does_not_stop_the_game() -> void:
+	var registry: Node = root.get_node("Registry")
+	for id: StringName in [BOUND.phases[0].look.cue, BOUND.phases[0].adds[0].called_cue, &"bound_lands_flare", &"bound_lands_rime", &"bound_lands_cairn"]:
+		var cue := registry.call("get_resource", &"cues", id) as CueBase
+		check(cue != null and cue.stop_game == 0.0 and cue.hold == 0.0, "%s holds nothing" % id)
+
+
+## It lies toppled, its heads asleep, until a player is near (`EnemyBase.entrance`); then it stands with all awake.
+func test_it_lies_asleep_until_it_enters() -> void:
+	var scene: Node = own(BOUND.scene.instantiate())
+	var sprite := scene.get_node("Sprite") as Sprite2D
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(sprite, parts)
+	var pose := BodyPose.new()
+	pose.passage = BOUND.entrance
+	for part: BodyPart in parts:
+		part.take_rest()
+	for ends: Array in [[0.0, true], [1.0, false]]:
+		pose.into = BOUND.entrance.seconds * float(ends[0])
+		for tick in 60:
+			pose.time += 1.0 / 60.0
+			for part: BodyPart in parts:
+				part.show_pose(pose)
+		var foot := sprite.get_node("Foot") as BodyPart
+		check((absf(foot.rotation) > 1.0) == ends[1], "it lies: %s (%.2f)" % [ends[1], foot.rotation])
+		for part: BodyPart in parts:
+			if part is HeadPart:
+				check_equal(part.face_sleeps(), ends[1], "%s sleeps" % part.name)
+
+
 func test_its_music_goes_on_through_the_snap() -> void:
 	var registry: Node = root.get_node("Registry")
 	check(BOUND.music != null and BOUND.music.problems("bound_three").is_empty(), "a track of its own")
@@ -302,11 +333,12 @@ func test_its_wind_up_is_drawn_at_the_head_that_casts() -> void:
 	var farthest: float = 0.0
 	for i in 60 * 14:
 		fx.run(bound, 1)
-		var casting: Array[Node] = bound.find_children("*Head", "Sprite2D", true, false).filter(func(node: Node) -> bool: return (node as HeadPart).casts())
+		var casting: Array[Node] = bound.find_children("*Head", "Sprite2D", true, false).filter(func(node: Node) -> bool: return (node as HeadPart).casting() > 0.0)
 		var rise: Vector2 = bound.seen.cast_rise()
 		if casting.is_empty():
 			check_equal(rise, Vector2.ZERO, "none casts: at its hand")
 			continue
+		casting.sort_custom(func(a: Node, b: Node) -> bool: return (a as HeadPart).casting() > (b as HeadPart).casting())
 		var head := casting[0] as HeadPart
 		seen[head.name] = true
 		var off: float = (bound.global_position + bound.hand_offset + rise).distance_to(head.to_global(head.middle()))
@@ -354,6 +386,7 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		check_equal(bound.phases.current, 0, "under half health the binding strains")
 		check(bound.health.is_protected(), "protected while it strains")
 		check_equal(flow.enemies_left(), 1, "nothing yet")
+		var burst_at: Vector2 = Actor.place_of(bound)
 		for i in 100:
 			if not is_instance_valid(bound) or bound.is_dying():
 				break
@@ -369,6 +402,7 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 		check_equal(ids, [&"cairn_staff", &"flare_staff", &"rime_staff"] as Array[StringName], "its three staffs, one of each")
 		check(free.all(func(body: Actor) -> bool: return body.is_spawning()), "each rising: nothing hits it while it comes")
+		check(free.all(func(body: Actor) -> bool: return body.called_from.is_equal_approx(burst_at)), "each leaps out of where it stood")
 		Spawning.land(flow)
 		flow.step(0.01)
 		check_equal(flow.enemies_left(), 3, "they fight on as the room's own")

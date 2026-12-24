@@ -42,6 +42,9 @@ const NO_PLAYER: int = -1
 ## what a listener keeps of the world (totems, revives, the camera, the ground's items) starts over
 ## then, and only then. ALL_ROOMS: every room of the world at once (`room_left` as the world goes).
 const FIRST_ROOM: int = 0
+## How fast a push on a body fades, in pixels a second each second (Combat's knockback, `body_washed`):
+## one of speed v that is no longer given carries a body v * v / (2 * PUSH_FADE) pixels on.
+const PUSH_FADE: float = 1200.0
 ## `item_picked_up`'s kind for a reward item's offer taken (not an `ItemKinds` kind: the reward item
 ## on the floor, gameplay/rewards).
 const PICKUP_REWARD: StringName = &"reward"
@@ -866,6 +869,16 @@ signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Arra
 ## burning grass does). Heard by the cover area; heard by nobody, or in a room with no cover, `sight`
 ## stays empty (every cell safe). An ask with its answer, so the AI never calls the cover area.
 signal cover_danger_looked(actor: int, at: Vector2, reach: float, sight: CoverSight)
+## Sender: the tide area (BJ1, docs/milestones/third-place.md). The foam of a wave of `tide` set out in
+## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are
+## counted along `along` from `corner`, and each runs `reaches[lane]` pixels along `inland`; the wave
+## itself follows at the tide's `warn`, at its `speed`. All a view needs to draw the whole wave. Heard
+## by feel (`tides.gd`).
+signal tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, along: Vector2, reaches: PackedFloat32Array, seconds: float)
+## Sender: the tide area, each tick a body stands in a wave. `target` is carried along `way` (a unit
+## step) at `speed` pixels a second, less for a heavier body. Heard by Combat, which raises its push that
+## way to that speed and never past it, so a wave does not add up tick by tick.
+signal body_washed(target: Node, way: Vector2, speed: float)
 ## Sender: core/loading. Work before playing has begun behind the loading screen (`Loading.run`;
 ## Flow runs `play_tasks` on Play). Heard by hud, which shows the screen until `loading_finished`.
 signal loading_started()

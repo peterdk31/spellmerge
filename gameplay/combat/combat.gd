@@ -180,7 +180,7 @@ const CONTACT_COOLDOWN: float = 1.0
 ## more (a crowd of two teams that both touch) are found with the projectile manager's grid.
 const CONTACT_DIRECT: int = 16
 ## How fast knockback speed falls, in pixels per second per second.
-const KNOCKBACK_DECAY: float = 1200.0
+const KNOCKBACK_DECAY: float = EventsScript.PUSH_FADE
 ## Chill stacks that freeze, how long the freeze lasts, and the largest share of speed
 ## chill can take away.
 const CHILL_STACKS_TO_FREEZE: int = 3
@@ -525,6 +525,8 @@ func setup() -> void:
 		events.well_pulled.connect(_on_well_pulled)
 	if not events.status_requested.is_connected(_on_status_requested):
 		events.status_requested.connect(_on_status_requested)
+	if not events.body_washed.is_connected(_on_body_washed):
+		events.body_washed.connect(_on_body_washed)
 	if not events.floor_strike_requested.is_connected(_on_floor_strike_requested):
 		events.floor_strike_requested.connect(_on_floor_strike_requested)
 	if not events.carry_ended.is_connected(_on_carry_ended):
@@ -2143,6 +2145,15 @@ func _on_wizard_shield_requested(caster: int, charges: int, seconds: float, tag:
 func _on_status_requested(caster: int, target: Node, status_id: StringName, duration: float, strength: float) -> void:
 	if status_id != &"" and is_instance_valid(target):
 		apply_status(caster, target, status_id, duration, strength)
+
+
+## A wave carries `target` along `way` (`body_washed`): its push that way is raised to `speed` (less for
+## a heavier body), never past it, whatever pushes it already. No hit: nobody's, and it slams nobody.
+func _on_body_washed(target: Node, way: Vector2, speed: float) -> void:
+	var row: int = _row_of_node(target) if is_instance_valid(target) else ActorsScript.NONE
+	if row == ActorsScript.NONE or _air[row] != 0 or _is_down(row):
+		return
+	_knock[row] += way * maxf(speed / _mass(row) - _knock[row].dot(way), 0.0)
 
 
 ## The floor strikes `target` (`floor_strike_requested`, the floor's first slice: live water): a

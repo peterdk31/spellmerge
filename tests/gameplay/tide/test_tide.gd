@@ -1,0 +1,294 @@
+extends "res://tests/support/suite.gd"
+## The tide area (gameplay/tide, BJ1): when a wave comes and how far, whom it carries and whom it lets
+## be, what it does to shots, fire and the floor, and what an AI sees of it.
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const TideScript := preload("res://gameplay/tide/tide.gd")
+const CoverScript := preload("res://gameplay/cover/cover.gd")
+const EventsScript := preload("res://core/events/events.gd")
+const FLOOR: CoverKind = preload("res://content/cover/floor/floor.tres")
+
+const DT: float = 1.0 / 60.0
+## The room: the sea on its left, the sand from x 32 in.
+const ROOM: Rect2 = Rect2(0.0, 0.0, 480.0, 160.0)
+
+var _world: Fixture
+var _tide: TideScript
+var _cover: CoverScript
+var _data: RoomTide
+var _layout: Node2D
+## Every `tide_told`: [room, reaches, seconds].
+var _told: Array = []
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+	_told = []
+	_world.bus.tide_told.connect(func(room: int, _t: RoomTide, _c: Vector2, _i: Vector2, _a: Vector2, reaches: PackedFloat32Array, seconds: float) -> void: _told.append([room, reaches, seconds]))
+	_data = RoomTide.new()
+	_data.edge = 32.0
+	_data.reach = 256.0
+	_data.wobble = 32.0
+	_data.every = 5.0
+	_data.spread = 1.0
+	_layout = Node2D.new()
+	var field := CoverField.new()
+	field.kind = FLOOR.id
+	field.offset_right = ROOM.end.x
+	field.offset_bottom = ROOM.end.y
+	_layout.add_child(field)
+	_cover = CoverScript.new()
+	_wire(_cover)
+	_cover.use_kinds([FLOOR] as Array[CoverKind])
+	root.add_child(_cover)
+	_tide = TideScript.new()
+	_wire(_tide)
+	root.add_child(_tide)
+	_world.bus.room_built.emit(&"none", 0, _layout)
+	_tide.lay_shore(0, TideShore.at(_data, ROOM))
+	_world.bus.room_entered.emit(&"none", 0)
+
+
+func after_each() -> void:
+	_tide.free()
+	_cover.free()
+	_layout.free()
+	_world.free_all()
+
+
+func _wire(area: Node) -> void:
+	area.set(&"events", _world.bus)
+	area.set(&"actors", _world.table)
+	area.set(&"registry", _world.registry)
+	area.set(&"projectiles", _world.projectiles)
+	area.set(&"sim", Sim.seeded(7))
+
+
+func _run() -> TideRun:
+	return _tide.run_of(0)
+
+
+## A tick of the whole: the shots, the bodies, the floor, the tide, in the Tick's order.
+func _step(count: int = 1) -> void:
+	for i in count:
+		_world.projectiles.step(DT)
+		_world.combat.step(DT)
+		for body in _world.actors:
+			if is_instance_valid(body) and not body.is_dying():
+				body.step(DT)
+				if body.mover != null:
+					body.move(DT)
+		_cover.step(DT)
+		_tide.step(DT)
+
+
+## Steps until the foam sets out, then until the wave breaks (`broken`).
+func _until(broken: bool) -> void:
+	for i in 60 * 10:
+		if _run().phase == TideRun.Phase.COMING and (not broken or _run().is_breaking(_data)):
+			return
+		_step()
+	check(false, "a wave came within ten seconds")
+
+
+## Steps the wave coming in to its end.
+func _through() -> void:
+	_until(true)
+	for i in 60 * 5:
+		if _run().phase == TideRun.Phase.REST:
+			return
+		_step()
+	check(false, "the wave ended within five seconds")
+
+
+func _walker(at: Vector2) -> Actor:
+	return _world.actor(at, [&"health", &"hurtbox", &"mover"] as Array[StringName], Fixture.Scripted.new())
+
+
+func test_a_wave_comes_after_its_wait_and_is_warned_of() -> void:
+	check(_run().wait >= 4.0 and _run().wait <= 6.0, "the wait is the data's, give or take its spread: %s" % _run().wait)
+	var ticks: int = 0
+	while _run().phase == TideRun.Phase.REST:
+		_step()
+		ticks += 1
+	check(absf(float(ticks) * DT - _tide.sim.chance_range(TideScript.WAIT, 0, 0, 4.0, 6.0)) < 2.0 * DT, "the foam sets out when the wait is over")
+	check_equal(_told.size(), 1, "told once")
+	ticks = 0
+	while not _run().is_breaking(_data):
+		_step()
+		ticks += 1
+	check(absf(float(ticks) * DT - _data.warn) < 2.0 * DT, "the wave breaks two seconds after its foam: %d ticks" % ticks)
+	_through()
+	check_equal(_told.size(), 1, "one word tells the whole wave")
+
+
+func test_its_lanes_bend_within_the_data() -> void:
+	_until(false)
+	var reaches: PackedFloat32Array = _told[0][1]
+	check_equal(reaches.size(), 10, "a lane every cell of the shore")
+	var least: float = INF
+	var most: float = 0.0
+	for reach in reaches:
+		least = minf(least, reach)
+		most = maxf(most, reach)
+	check(least >= 224.0 and most <= 256.0 and most > least, "from %s to %s" % [least, most])
+
+
+func test_a_lane_stops_at_a_wall() -> void:
+	_world.projectiles.grid().add_wall(Rect2(128.0, 32.0, 16.0, 32.0))
+	_until(false)
+	var reaches: PackedFloat32Array = _told[0][1]
+	check(absf(reaches[2] - 96.0) < 9.0, "up to the wall: %s" % reaches[2])
+	check(reaches[6] > 200.0, "the lanes beside it run on")
+
+
+func test_it_carries_everyone_it_meets_a_few_steps_inland() -> void:
+	var near: Actor = _walker(Vector2(80.0, 40.0))
+	var also: Actor = _walker(Vector2(120.0, 120.0))
+	var beyond: Actor = _walker(Vector2(400.0, 80.0))
+	_through()
+	_step(30)
+	for body: Actor in [near, also]:
+		var far: float = body.place().x - (80.0 if body == near else 120.0)
+		check(far > 64.0 and far < 160.0, "carried %s px" % far)
+	check_equal(beyond.place(), Vector2(400.0, 80.0), "past its reach, nobody moves")
+	check_equal(near.health.health, near.health.max_health, "it hurts nobody")
+
+
+func test_it_never_stacks_its_push() -> void:
+	var body: Actor = _walker(Vector2(80.0, 40.0))
+	_until(true)
+	for i in 120:
+		_step()
+		check(_world.combat.knockback_of(body).length() <= _data.push + 0.01, "never faster than its push")
+
+
+func test_nobody_is_carried_into_a_hole() -> void:
+	_world.projectiles.grid().set_holes([Rect2(160.0, 0.0, 48.0, 160.0)] as Array[Rect2])
+	var bodies: Array[Actor] = []
+	for i in 7:
+		bodies.append(_walker(Vector2(48.0 + float(i) * 16.0, 16.0 + float(i) * 18.0)))
+	_until(true)
+	for i in 200:
+		_step()
+		for body in bodies:
+			check(not _world.projectiles.grid().is_hole(body.place()), "over the floor at %s" % body.place())
+	check(bodies[0].place().x > 60.0, "it was carried up to it")
+
+
+func test_nobody_is_carried_into_a_wall_or_a_prop() -> void:
+	_world.projectiles.grid().add_wall(Rect2(160.0, 0.0, 16.0, 80.0))
+	_world.prop(Vector2(160.0, 130.0))
+	var by_wall: Actor = _walker(Vector2(120.0, 40.0))
+	var by_prop: Actor = _walker(Vector2(120.0, 122.0))
+	_through()
+	_step(30)
+	for body: Actor in [by_wall, by_prop]:
+		check(not _world.projectiles.grid().circle_blocked(body.place(), 4.0), "it stands clear at %s" % body.place())
+
+
+func test_it_lets_be_who_is_in_the_air_or_down() -> void:
+	var down: Actor = _walker(Vector2(80.0, 40.0))
+	down.set_down(true)
+	_through()
+	check_equal(down.place(), Vector2(80.0, 40.0), "down: it lies where it lay")
+
+
+func test_it_washes_the_shots_off_the_sand() -> void:
+	_until(true)
+	var in_it: Array[int] = []
+	for i in 8:
+		in_it.append(_world.projectiles.spawn(0, Vector2(60.0 + float(i) * 10.0, 16.0 + float(i) * 16.0), Vector2(-20.0 if i % 2 == 0 else 60.0, 0.0), 20.0))
+	var beyond: int = _world.projectiles.spawn(0, Vector2(330.0, 80.0), Vector2(0.0, 1.0), 20.0)
+	var rune: int = _world.projectiles.spawn(0, Vector2(100.0, 80.0), Vector2.ZERO, 20.0, 4.0, 2, 0, 0, 1)
+	_through()
+	for slot in in_it:
+		check(not _world.projectiles.is_alive(slot), "a flying shot in it is gone")
+	check(_world.projectiles.is_alive(beyond), "one past its reach flies on")
+	check(_world.projectiles.is_alive(rune), "what lies on the floor stays")
+
+
+func _floor_state(at: Vector2) -> StringName:
+	return FLOOR.states[_cover.state_at(_cover.layout.cell_of(at))].state_id
+
+
+func test_it_leaves_the_sand_soaked() -> void:
+	_through()
+	_step(20)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "the floor's own water")
+	check_equal(_floor_state(Vector2(400.0, 80.0)), &"dry", "dry past its reach")
+	check_equal(_floor_state(Vector2(16.0, 80.0)), &"dry", "the sea itself is no floor of its")
+	_world.bus.floor_touched.emit(0, &"lightning", Vector2(100.0, 80.0), 8.0, 0)
+	_step(2)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"live", "lightning runs through it")
+
+
+func test_it_puts_out_fire() -> void:
+	_world.bus.floor_touched.emit(0, &"oil", Vector2(140.0, 80.0), 24.0, 0)
+	_step(30)
+	_world.bus.floor_touched.emit(0, &"fire", Vector2(140.0, 80.0), 8.0, 0)
+	_run().clock = _run().wait
+	_step(2)
+	_run().clock = _data.warn
+	var burning: Actor = _walker(Vector2(80.0, 40.0))
+	_world.combat.apply_status(0, burning, &"burn", 30.0, 1.0)
+	_through()
+	_step(60)
+	check_equal(_world.combat.status_left(burning, &"burn"), 0.0, "whoever burnt is out")
+	check(not FLOOR.states[_cover.state_at(_cover.layout.cell_of(Vector2(140.0, 80.0)))].is_danger(), "nor does the floor burn: %s" % _floor_state(Vector2(140.0, 80.0)))
+
+
+func _look(at: Vector2) -> CoverSight:
+	var sight := CoverSight.new()
+	_world.bus.cover_danger_looked.emit(0, at, 64.0, sight)
+	return sight
+
+
+func test_an_ai_sees_the_wave_from_its_foam_until_it_has_passed() -> void:
+	check(not _look(Vector2(100.0, 80.0)).harms(Vector2(100.0, 80.0)), "at rest the sand is safe")
+	_until(false)
+	var sight: CoverSight = _look(Vector2(100.0, 80.0))
+	check(sight.harms(Vector2(100.0, 80.0)), "in the foam's reach it is not")
+	check(sight.harms(Vector2(70.0, 80.0)), "nor toward the sea")
+	check(not sight.harms(Vector2(156.0, 80.0)), "inland is the way out")
+	check(not _look(Vector2(400.0, 80.0)).harms(Vector2(400.0, 80.0)), "past its reach it is safe")
+	_until(true)
+	while _run().front(_data) < 200.0:
+		_step()
+	check(not _look(Vector2(100.0, 80.0)).harms(Vector2(100.0, 80.0)), "once the wave is by, safe again")
+
+
+func test_a_mirrored_room_mirrors_its_sea() -> void:
+	var plain := TideShore.at(_data, ROOM)
+	var turned := TideShore.at(_data, ROOM, PieceShape.MIRROR_X)
+	check_equal(plain.point_at(0, 0.0), Vector2(32.0, 8.0), "the sea on the left")
+	check_equal(turned.point_at(0, 0.0), Vector2(448.0, 8.0), "on the right")
+	check_equal(turned.far_of(Vector2(400.0, 8.0)), 48.0, "running in the other way")
+	_data.side = RoomTide.Shore.BOTTOM
+	var up := TideShore.at(_data, ROOM)
+	check_equal(up.lanes, 30, "a lane a column from below")
+	check_equal(up.far_of(Vector2(8.0, 100.0)), 28.0, "running up")
+
+
+func test_two_machines_run_the_same_waves() -> void:
+	_until(false)
+	var first: PackedFloat32Array = _run().reaches.duplicate()
+	_through()
+	var wait: float = _run().wait
+	_world.bus.room_entered.emit(&"none", 0)
+	_until(false)
+	check_equal(_run().reaches, first, "the same bend")
+	_through()
+	check_equal(_run().wait, wait, "the same wait")
+
+
+func test_the_data_says_what_is_wrong() -> void:
+	check_equal(_data.problems("room"), PackedStringArray(), "sound")
+	_data.push = 300.0
+	_data.edge = 20.0
+	_data.warn = 0.0
+	check_equal(_data.problems("room").size(), 3, "a wave slower than its push, an edge off the cells, no warning")
+
+
+func test_a_tide_at_rest_only_counts() -> void:
+	_step(10)
+	check(_run().reaches.is_empty() and _told.is_empty(), "nothing laid, nothing told")

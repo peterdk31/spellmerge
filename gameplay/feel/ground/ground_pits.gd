@@ -1,7 +1,8 @@
 class_name GroundPits
 extends RefCounted
 ## A room's pits, drawn over its ground (content/edges/README.md, "shaft"): the twin of
-## `tools/ground_pits.py`, line by line, the same bytes (which says what a pit looks like and why). A
+## `tools/ground_pits.py`, the same bytes (which says what a pit looks like and why); some loops go another
+## way round here, for speed (`_ragged`, `_shaft`). A
 ## pass of its own on what `GroundDrawing` or the native `GroundKernel` drew (`GroundShape.draw_with`),
 ## so neither knows of it. View only: where the holes are is the room's (`RoomPlaces.hole_rects`); this
 ## only draws them, from the same cells.
@@ -26,10 +27,15 @@ const JUTS: int = 3
 const NORTH_JUTS: Array[int] = [-5, -2, 0, 1, 3, 6]
 const RAGGED: int = 2
 const WALL_FROM: int = 6
-## How far a stone may hang over its own north side: more, and it juts from another side.
+## The most a stone may hang over its own north side: the opening starting farther below a side was closed by
+## another side, and no overhang is drawn there.
 const HANG_MOST: int = 16
-## How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders).
+## How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders), and
+## how far above its column a thing in the shaft needs floor to hang from: with none it is not drawn.
 const SWEPT: int = 8
+## How much floor of its own (world pixels of 64) a cell beside the pit needs to be laid with floor: a shape
+## round a hole leaves far more, and less is a crumb at the edge of the void.
+const FLOORED: int = 16
 const RAG: int = 9131
 const CRACK: int = 9132
 const THING: int = 9133
@@ -280,6 +286,8 @@ func _draw(pit: PackedByteArray, cells: Array[Vector2i]) -> void:
 ## with no floor of its own: that is the void a gap runs out into.
 func _lay(pit: PackedByteArray, held: Dictionary) -> void:
 	var wide: int = _w / DETAIL
+	# As it was before any was laid.
+	var was: PackedByteArray = _floor.duplicate()
 	var floored: Dictionary[Vector2i, bool] = {}
 	var at: int = pit.find(1)
 	while at >= 0:
@@ -287,11 +295,16 @@ func _lay(pit: PackedByteArray, held: Dictionary) -> void:
 		var y: int = at / wide
 		var cell := Vector2i(x / CELL, y / CELL)
 		if not held.has(cell) and not floored.has(cell):
-			floored[cell] = _has_floor(cell, wide)
+			floored[cell] = _has_floor(was, cell, wide)
 		if floored.get(cell, false):
-			# And the seam beside it, where a side drawn by points rounds to neither floor nor pit.
-			for q: int in [at, at - 1, at + 1, at - wide, at + wide]:
-				if q == at or (q >= 0 and q < pit.size() and pit[q] == 0 and _floor[q * 4 + 3] == 0 and not held.has(Vector2i(q % wide / CELL, q / wide / CELL))):
+			_lay_on(at)
+			# And the seam between it and the floor, where a side drawn by points rounds to neither.
+			for way: Vector2i in AWAY:
+				var far := Vector2i(x, y) + way * 2
+				if far.x < 0 or far.x >= wide or far.y < 0 or far.y >= _h / DETAIL:
+					continue
+				var q: int = at + way.x + way.y * wide
+				if pit[q] == 0 and was[q * 4 + 3] == 0 and was[(far.y * wide + far.x) * 4 + 3] != 0 and not held.has((Vector2i(x, y) + way) / CELL):
 					_lay_on(q)
 		at = pit.find(1, at + 1)
 
@@ -306,13 +319,14 @@ func _lay_on(at: int) -> void:
 	_floor.encode_u32(at * 4, _tones[0])
 
 
-## Whether any of a cell's pixels is floor (`wide`: the 1x floor's width).
-func _has_floor(cell: Vector2i, wide: int) -> bool:
+## Whether a cell has floor of its own (`FLOORED`) in `image`, the 1x floor, `wide` pixels wide.
+static func _has_floor(image: PackedByteArray, cell: Vector2i, wide: int) -> bool:
+	var count: int = 0
 	for j in CELL:
 		for i in CELL:
-			if _floor[((cell.y * CELL + j) * wide + cell.x * CELL + i) * 4 + 3] != 0:
-				return true
-	return false
+			if image[((cell.y * CELL + j) * wide + cell.x * CELL + i) * 4 + 3] != 0:
+				count += 1
+	return count >= FLOORED
 
 
 func _draw_pit(cells: Array[Vector2i]) -> void:
@@ -865,7 +879,7 @@ static func _light_of(word: int) -> int:
 # --- What sticks out of a shaft ---------------------------------------------------------------------
 
 ## What a pit names in its shaft (`shaft`), on its far wall at column x, leaning `way` (1 right, -1
-## left).
+## left): nothing where no floor lies over it (`SWEPT`).
 func _thing(kind: String, x: int, way: int) -> void:
 	var at: int = x - _x0
 	while at < _base.size() and _base[at] == 0:

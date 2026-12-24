@@ -204,6 +204,8 @@ hits move nothing, as with Pull: `Events.reel_requested`).
 - **A friend** the spell reaches comes too, at half the pace, unharmed by it.
 - **It takes the place of any other push** on the body while it lasts: a Heavy hit's shove and its slam into a wall
   do not happen with it. A caster that goes down, and a body that goes out of reach, end it.
+- **Its look:** a flash and motes along the way as it catches, then a thin taut line in the spell's colour for as
+  long as it draws, which fades as it lets go (`gameplay/feel/reel_lines.gd`).
 - **With Pull** both move, and they meet on the way: the hit body is let go in front of where its caster is now.
 
 **Second Look** (`content/spells/modifiers/second_look/`; the owner, 2026-12-22): the next shot stops

@@ -27,6 +27,8 @@ var _by: PackedInt32Array = PackedInt32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _time: PackedFloat32Array = PackedFloat32Array()
+## How many bodies are on their way in.
+var count: int = 0
 
 
 func _init() -> void:
@@ -56,6 +58,8 @@ func take(row: int, body: Actor, caster: int, to: Vector2, strength: float, frie
 	var far: float = maxf(body.place().distance_to(to) - LETS_GO, 0.0) * minf(strength / mass, 1.0)
 	if far <= 0.0:
 		return false
+	if not holds(row):
+		count += 1
 	_by[row] = caster
 	_left[row] = far
 	_speed[row] = SPEED * (FRIEND_SHARE if friend else 1.0)
@@ -76,6 +80,9 @@ func velocity_of(row: int, body: Actor, to: Vector2, grid: RoomGrid, delta: floa
 
 
 func let_go(row: int) -> void:
+	if not holds(row):
+		return
+	count -= 1
 	_by[row] = ActorsScript.NONE
 	_left[row] = 0.0
 	_speed[row] = 0.0

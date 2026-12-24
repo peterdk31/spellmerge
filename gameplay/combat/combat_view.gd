@@ -45,6 +45,9 @@ var _stagger_mark: PackedFloat32Array = PackedFloat32Array()
 var _stagger_whole: PackedFloat32Array = PackedFloat32Array()
 var _stagger_dazed: PackedFloat32Array = PackedFloat32Array()
 var _stagger_flags: PackedByteArray = PackedByteArray()
+## Who draws each row's body in (`CombatReels`), and how many are on their way.
+var _reel_by: PackedInt32Array = PackedInt32Array()
+var _reel_count: int = 0
 var _live: PackedInt32Array = PackedInt32Array()
 ## The back view (perf plan T4-11l, the Tick's threaded mode): a detached view of the same Combat that
 ## the tick's thread fills at its steps' end (`copy_back`), whose rows this one trades with at the
@@ -127,6 +130,12 @@ func trade(combat: CombatScript) -> void:
 	var flags: PackedByteArray = _stagger_flags
 	_stagger_flags = b._stagger_flags
 	b._stagger_flags = flags
+	var reel_by: PackedInt32Array = _reel_by
+	_reel_by = b._reel_by
+	b._reel_by = reel_by
+	var reel_count: int = _reel_count
+	_reel_count = b._reel_count
+	b._reel_count = reel_count
 
 
 ## A detached view takes Combat as it is now (the tick's end, `Combat.hand_view`): each array
@@ -161,6 +170,9 @@ func copy_from(combat: CombatScript) -> void:
 	_stagger_dazed.append_array(meters._dazed_left)
 	_stagger_flags.clear()
 	_stagger_flags.append_array(meters._flags)
+	_reel_by.clear()
+	_reel_by.append_array(combat.reels._by)
+	_reel_count = combat.reels.count
 
 
 ## Seconds left of `status_id` on `actor` (an id or its node); 0 when it is off or the actor is not
@@ -208,6 +220,26 @@ func staggered(out: PackedInt32Array, told_too: bool = false) -> int:
 			out[count] = row
 			count += 1
 	return count
+
+
+## The bodies the Reel card draws in now, written into `out` (at least `Actors.ACTORS`), how many returned:
+## for Feel's lines (`reel_lines.gd`). With none on its way it looks at no row.
+func reeled(out: PackedInt32Array) -> int:
+	if (_reel_count if detached else _combat.reels.count) == 0:
+		return 0
+	var live: PackedInt32Array = _live if detached else _combat._live
+	var rows: int = live.size() if detached else _combat._in_play
+	var count: int = 0
+	for at in rows:
+		if reeler_of(live[at]) != ActorsScript.NONE and count < out.size():
+			out[count] = live[at]
+			count += 1
+	return count
+
+
+## Who draws the body of the row `row` in (an actor id); NONE when nobody does.
+func reeler_of(row: int) -> int:
+	return _reel_by[row] if detached else _combat.reels.caster_of(row)
 
 
 ## The body of the row `row` (as `staggered` names it), or null when it has gone.

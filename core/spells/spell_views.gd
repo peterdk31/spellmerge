@@ -231,7 +231,7 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 ## (the radial builder shows what a card would change before it is put in).
 ## With `relics` (run loop RL7a) it is compiled with them: a row's `grafts`, `relic_icons` and `relics`
 ## (`SpellRuntime.staff_view`).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1) -> Dictionary:
 	var shaping: Array[RelicBase] = []
 	var held: Array[RelicBase] = []
 	var relic_icons: Dictionary = {}
@@ -241,7 +241,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 		if relic != null and relic.shapes_spells():
 			shaping.append(relic)
 			relic_icons[relic.id] = relic.icon_small if relic.icon_small != null else relic.icon
-	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, -1, levels, shaping)
+	var compiled: CompiledStaff = rt.compile_staff(cards, staff, 1.0, slots, levels, shaping)
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({

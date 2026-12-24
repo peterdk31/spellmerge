@@ -74,6 +74,7 @@ var _hook_at: PackedVector2Array = PackedVector2Array()
 var _hook_high: PackedFloat32Array = PackedFloat32Array()
 var _hook_who: PackedInt32Array = PackedInt32Array()
 var _under: bool = false
+var _tunnels: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
@@ -361,6 +362,11 @@ func hook_who(row: int) -> int:
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
 func is_under() -> bool:
 	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
+
+
+## Whether it is steered under the ground by a card (`FadeAway.is_tunnelling`): its earth shows where it goes.
+func tunnels() -> bool:
+	return _tunnels if _of != null and _of.detached else (_body.fade != null and _body.fade.is_tunnelling())
 
 
 ## How far the ground is stirred where it comes up out of it (`FadeAway.stirs`; 0 for one that goes no such way).
@@ -682,6 +688,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
 		_under = fade.is_under()
+		_tunnels = fade.is_tunnelling()
 		_stirs = fade.stirs()
 		_burrow_earth = fade.earth()
 	if body.hooks != null:

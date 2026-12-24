@@ -65,6 +65,12 @@ const ARMORY: int = MERGER + 1
 ## Runekeeper"). Shown as item PLACE (past any item's number, apart from the stone's and the stand's).
 const VISIT: String = "Visit"
 const PLACE: int = ARMORY + 1
+## At the Magician's hat in his card trick (docs/milestones/magician.md): A opens the seat's menu of its bag's
+## cards; with none there, a note. Shown as item HAT.
+const GIVE: String = "Give"
+const HAT_NAME: String = "a card"
+const NO_CARD: String = "No card in your bag"
+const HAT: int = PLACE + 1
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

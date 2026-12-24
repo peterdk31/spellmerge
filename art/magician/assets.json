@@ -89,6 +89,24 @@
       "tool": "Claude (drawn by tools/magician_art.py from shape and light rules of its own, on tools/sprite_rules.py; the Magician, 2026-12-24)",
       "prompt": "The four knots of the Magician's endless scarf, one a colour of its silk (gold, violet, ice, bone): a small bow, its two ends out to the sides, 14x11 units a frame. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside; every pixel fully clear or fully opaque.",
       "tier": "good"
+    },
+    {
+      "path": "art/magician/board@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/magician_art.py from shape and light rules of its own, on tools/sprite_rules.py; the Magician, 2026-12-24)",
+      "prompt": "The Magician's board for his card trick, on an easel: a dark slate in a wooden frame, six pictures of one size in two rows of three: a white rabbit; a card with a blue gem; a card with a violet gem; a card with a gold gem beside a gold arrow up; two of the blue card; the blue card under two gold dots (42x47 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/magician/table@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/magician_art.py from shape and light rules of its own, on tools/sprite_rules.py; the Magician, 2026-12-24)",
+      "prompt": "A small round wooden table with a white cloth over it, its edge scalloped, for the Magician's hat to stand on (25x22 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside; every pixel fully clear or fully opaque.",
+      "tier": "good"
     }
   ]
 }

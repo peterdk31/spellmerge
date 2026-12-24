@@ -32,6 +32,11 @@ func test_a_leap_with_casts_waiting_plays_the_same_twice() -> void:
 	_check_twice(&"leap")
 
 
+## A wizard steered under the ground (the owner, 2026-12-24), let go of, and under again.
+func test_a_burrow_plays_the_same_twice() -> void:
+	_check_twice(&"burrow")
+
+
 ## Hovers to their ends, over a prop and over a pit (the owner's first active relics, 2026-12-22).
 func test_hovers_play_the_same_twice() -> void:
 	_check_twice(&"uses")

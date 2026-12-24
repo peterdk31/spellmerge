@@ -13,13 +13,16 @@ const HALF := Vector2i(200, 112)
 const SHEET: int = 12
 
 
-## A seat's frames: it walks `move`, nothing else.
+## A seat's frames: it walks `move` and holds the button of the staff `held` (-1: none), nothing else.
 class Walk:
 	extends FrameSource
 	var move: Vector2 = Vector2.ZERO
+	var held: int = -1
 
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		frame.set_move(move)
+		if held >= 0:
+			frame.hold(held, true)
 
 
 var _world: Node2D = null
@@ -49,6 +52,7 @@ func _start(room: RoomBase, relics: Array[StringName]) -> bool:
 	flow.set("run_id_to_play", PinnedRun.pin(root.get_node("Registry"), room))
 	for walk in _walks:
 		walk.move = Vector2.ZERO
+		walk.held = -1
 	flow.call("start_run", 0)
 	if not await wait_for(func() -> bool: return flow.call("get_wizard", 1) != null, 300):
 		fail("the run did not start")

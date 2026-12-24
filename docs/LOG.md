@@ -10,6 +10,21 @@ On the web, three doors on foot, main and this in turn: the largest upload in a 
 
 The picture is the same to the pixel, on both renderers.
 
+## 2026-12-24: The Lost Shore joins the chamber runs
+
+The beach and jungle is the third place of both chamber runs (docs/milestones/third-place.md, BJ4), the Fishing Rod halfway and the Castaway at its end. Foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.
+
+## 2026-12-24: A room's ground drawn in about half the time
+
+`test_ground_layout.gd` failed now and then on a busy machine: `castle_trial`, the largest room, took 24.2 to 25.0 native references against 24, and `boss_castaway` 24.6. Neither is dear for its size; with the other cores busy, the drawing takes what it takes on one thread, and that was near the limit for a room so large. So the drawing itself (`GroundKernel.draw`) does less, with the same bytes out:
+
+- a slab's middle is filled at once, as far as no joint can reach: only the pixels near a joint measure how near (`Material::slab_column`);
+- the sands' patches are read from a lattice's corners, not hashed again at each point (40 ms of `boss_castaway`'s 126);
+- the 2x drawing reads the sides, tapers, bands, pits and cracks of the 1x one, and copies only the three masks it reads all over;
+- the steps in from the ground's edge are worked out once, for the floor's grit and its lips.
+
+With everything on one core, `castle_trial` goes from 24.2 references to 16.1 and `boss_castaway` from 15.4 to 9.8; on four, 15.8 to 11.7 and 14.8 to 7.2. All rooms on one thread: 25.4 to 18.0 references a megapixel. The limit of 24 stays, and the one-thread guard is tightened to the new cost. All 72 rooms, plain and mirrored both ways, on one thread and four, are the same to the byte as before.
+
 ## 2026-12-24: A room lays only the ground cover it has
 
 Every room's cover view made a batch (or a flat look) for every cover kind of the game, also those the room has no cell of; the flower beds' six new kinds made that up to 8 batches a room instead of 2, each empty one still handed the bodies near and gone through every frame. Now `gameplay/feel/cover.gd` lays a kind only where the room has a cell of it, so a new kind costs nothing where it does not grow. The picture is the same.
@@ -764,7 +779,6 @@ A new modifier card for everyone, `content/spells/modifiers/lumber/`: numbers on
 ## 2026-11-15: Run generation RG5, scaling by depth and players
 
 Every room of a run is now harder by one scale, from its depth and the number of players: the run definition's `scaling` (`RunScaling`, core/base), a curve per depth (from the first row to the deepest the rules allow) times one per extra player (from one to four), each a `ScaleCurve` (start, end, easing, as a card's speed curve). The generator stores each room's scale (`RunNode.scale`) and spends its enemy budget at it; the players are the seats joined at the run's start (`run_begun(run_id, players)`), so every machine and replay agrees, and a wizard joining later plays the run as it was made. A new area, `Difficulty` (gameplay/difficulty), hears the scale as the party enters the room (`run_room_scaled`) and sets every enemy and boss Flow is about to stand to it (`enemy_standing`, `Actor.stat_scale` on its data's health), so the hub and the sandbox scale nothing. The crypt: 1.5 times by its deepest row, 1.3 times with four players. Two fresh-context reviews: the first found `difficulty_changed` was planned for the enemies' skill (AI10), so the room's scale no longer goes out on it, and docs out of step; the second found two tests proving less than they said; all fixed. The full suite's 4-bot smoke failed at a first four-player factor of 1.75 (three of its four seats fight); the smoke now plays the run unscaled, and measured here main passes it 20 of 22 times, the branch unscaled 18 of 22. Power, spell size and adds wait for the boss plan's OB7 and OB13. RG6 (meta progression's hook) is next.
-
 
 ## 2026-11-15: Run generation RG3b, more crypt fight rooms
 

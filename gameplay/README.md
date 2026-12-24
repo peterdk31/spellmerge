@@ -190,6 +190,10 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `card_merge_requested` | HUD (a command) | `rewards` |
 | `card_merged` | `rewards` | `feel` (the merge look), HUD (the merge menu) |
 | `card_merge_refused`, `merger_near_changed` | `rewards` | HUD |
+| `card_hat_told` | `flow` | `rewards` |
+| `card_give_requested` | HUD (a command) | `rewards` |
+| `card_given` | `rewards` | `flow` (the player's turn is had), `feel` (what comes out of the hat), HUD (the menu closes) |
+| `card_give_refused`, `card_hat_near_changed` | `rewards` | HUD |
 | `merger_shown` | `rewards` | `feel` |
 | `relics_changed` | `actor` (an Inventory: its relics' summary, `RelicEffects`) | `combat` (wards, passes), `hud` (the corner panel's icons) |
 | `relics_asked` | `combat` | `actor` (each Inventory) |

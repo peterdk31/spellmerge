@@ -473,8 +473,6 @@ func step(delta: float) -> void:
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
-		if _body.strikes:
-			_show_strike(_body.acting)
 		_throw_up()
 		for part in _parts:
 			part.show_pose(_body)
@@ -521,12 +519,6 @@ func _on_partner_damaged(_by: int, _amount: float, _element: StringName) -> void
 		_acting.partner_hit((_beside.seen.place_seen() - seen.place_seen()).normalized())
 
 
-## The cue its gesture strikes with, on the floor.
-func _show_strike(one: BodyGesture) -> void:
-	if one != null and one.strikes_with != &"" and actor.events != null:
-		actor.events.cue_shown.emit(actor.id, one.strikes_with, seen.place_seen() + _body.strikes_way * one.strikes_at, _body.strikes_way, 0.0, Color.WHITE, 0)
-
-
 ## The cue of a hit that went `way`.
 func _show_hurt(way: Vector2) -> void:
 	if hurt_cue == &"" or not _layered or actor.events == null or not actor.is_inside_tree():
@@ -535,16 +527,16 @@ func _show_hurt(way: Vector2) -> void:
 	actor.events.cue_shown.emit(actor.id, hurt_cue, from, way if not way.is_zero_approx() else Vector2.UP, 0.0, Color.WHITE, 0)
 
 
-## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`), at its feet.
+## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`, `free_cue`).
 func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
 	var strikes: bool = _body.struck > 0.0
-	if one != null and strikes and not _threw and _body.daze <= 0.0:
-		_struck_at = BodyView.drawn_of(actor) + _body.aim * one.strikes_at
+	if _body.strikes and not _threw:
+		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at
 		_frees = one.free_cue
-		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.aim, one.thrust)
+		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.thrust)
 	if _threw and not strikes:
-		LookCues.ask(_frees, actor.id, _struck_at, -_body.aim, 0.0)
+		LookCues.ask(_frees, actor.id, _struck_at, -_body.strikes_way, 0.0)
 		_frees = &""
 	_threw = strikes
 	var worked: int = 0

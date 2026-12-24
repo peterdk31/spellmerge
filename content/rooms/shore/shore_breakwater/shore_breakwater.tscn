@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
-[ext_resource type="Resource" path="res://content/props/beach_rock/beach_rock.tres" id="beach_rock"]
+[ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
 [ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
 [ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
 [ext_resource type="Resource" path="res://content/props/palm/palm.tres" id="palm"]
@@ -20,25 +20,35 @@
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="BeachRock1" type="Node2D" parent="Props"]
-position = Vector2(300, 120)
+[node name="Driftwood1" type="Node2D" parent="Props"]
+position = Vector2(300, 112)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("beach_rock")
+prop = ExtResource("driftwood")
 
-[node name="BeachRock2" type="Node2D" parent="Props"]
-position = Vector2(316, 212)
+[node name="Driftwood2" type="Node2D" parent="Props"]
+position = Vector2(322, 176)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("beach_rock")
+prop = ExtResource("driftwood")
 
-[node name="BeachRock3" type="Node2D" parent="Props"]
-position = Vector2(300, 304)
+[node name="Driftwood3" type="Node2D" parent="Props"]
+position = Vector2(300, 244)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("beach_rock")
+prop = ExtResource("driftwood")
 
-[node name="BeachRock4" type="Node2D" parent="Props"]
-position = Vector2(318, 396)
+[node name="Driftwood4" type="Node2D" parent="Props"]
+position = Vector2(322, 312)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("beach_rock")
+prop = ExtResource("driftwood")
+
+[node name="Driftwood5" type="Node2D" parent="Props"]
+position = Vector2(300, 380)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("driftwood")
+
+[node name="Driftwood6" type="Node2D" parent="Props"]
+position = Vector2(322, 444)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("driftwood")
 
 [node name="Palm1" type="Node2D" parent="Props"]
 position = Vector2(792, 140)

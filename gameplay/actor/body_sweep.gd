@@ -22,6 +22,8 @@ const QUIET: float = 1e3
 
 ## Half how wide it sweeps (world px): no wider than its moves strike (`Spells.carrier_pass`).
 @export var half_width: float = 30.0
+## It leaves a brushstroke behind it (off: only its dust; a body that sails).
+@export var strokes: bool = true
 ## How far before its feet, along its way, the dust is rolled up (px).
 @export var ahead: float = 14.0
 ## The dust rolled before it, played again each `every` px of its way; and what puffs from under it.

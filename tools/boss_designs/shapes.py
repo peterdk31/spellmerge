@@ -15,7 +15,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import OUTLINE, Hit, Part, Point, ball, box, box_round, moved, poly, ring, rod, unit  # noqa: E402,F401
+from sprite_rules import OUTLINE, Hit, Part, Point, ball, box_round, moved, poly, ring, rod, unit  # noqa: E402,F401
 
 # Facings that give each shade (sprite_rules.shade_of).
 _FACING = {0: unit(0.8, 0.9, 0.25), 1: (0.0, 0.0, 1.0), 2: unit(-0.55, -0.62, 0.56)}
@@ -136,16 +136,6 @@ def relit(part: Part, dark: float, light: float) -> Part:
 
     part.test = test
     return part
-
-
-def _twist(hit: Hit, shade: int) -> int:
-    """A rope's lay: its strands slanting across it, a dark line between two."""
-    lane = (hit.u + hit.v * 2.2) % 4.6
-    return max(0, shade - 1) if lane < 0.9 else shade
-
-
-_known = sr._surface
-sr._surface = lambda part, hit, shade, ax, ay: _twist(hit, shade) if part.surface == "twist" else _known(part, hit, shade, ax, ay)
 
 
 def inside(points: list[Point], smooth: bool = True) -> Where:

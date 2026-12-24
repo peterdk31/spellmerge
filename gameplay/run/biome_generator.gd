@@ -285,9 +285,10 @@ static func dice_attempt(index: int, tried: int, remade: int = 0) -> int:
 
 
 ## The templates a start room by `look`'s rules may be (`Growth._place_start`): those hosting the start
-## kind, with two sockets for a biome entered from another (`entrance`: one kept for the way in).
+## kind that may stand first (`RoomBase.stands_at`), with two sockets for a biome entered from another
+## (`entrance`: one kept for the way in).
 static func start_hosts(look: MapLookups, entrance: bool) -> Array[RoomBase]:
-	return look.templates(look.rules.start_kind, 2 if entrance else 1)
+	return RoomBase.standing_at(look.templates(look.rules.start_kind, 2 if entrance else 1), 0, 1)
 
 
 ## The start room an attempt rolls by `dice` (its PLACE step's first rolls, made before any other of
@@ -344,7 +345,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		if kind == end_kind:
 			deepest = room
-	found.append_array(_repeat_problems(map, look, whole))
+	found.append_array(_repeat_problems(map, look, whole, map.depths[deepest] if deepest >= 0 else 0))
 	var rects: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, shapes)
@@ -375,6 +376,8 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
 		elif not look.templates(map.room_kinds[room], 0).has(host):
 			found.append("room %d's template %s is of '%s', whose rooms stand for no '%s' in %s (MapRules.rooms_from)." % [room, map.room_templates[room], host.biome, map.room_kinds[room], rules.biome])
+		elif deepest >= 0 and not host.stands_at(map.depths[room], map.depths[deepest]):
+			found.append("room %d's template %s stands %d of %d bridges deep, outside its share of the way (RoomBase.depth_from, depth_to)." % [room, host.id, map.depths[room], map.depths[deepest]])
 	if deepest < 0 or int(counts.get(end_kind, 0)) != 1:
 		found.append("%d rooms of '%s', the kind that stands deepest; one." % [int(counts.get(end_kind, 0)), end_kind])
 		return found
@@ -591,7 +594,7 @@ static func loot_scales(map: BiomeMap, rules: MapRules, content: RunContent) -> 
 ## has had already, and two rooms joined (a bridge, a seam or a rune) of one template. With `whole`
 ## false (a map still growing) the free template is not looked for: a room on the way has its one
 ## join until the next is placed, so the sockets it needs are not known yet.
-static func _repeat_problems(map: BiomeMap, look: MapLookups, whole: bool) -> PackedStringArray:
+static func _repeat_problems(map: BiomeMap, look: MapLookups, whole: bool, end_depth: int) -> PackedStringArray:
 	var found := PackedStringArray()
 	var had: Dictionary = {}  # template -> [its first room, its mirrorings so far (a bit each)]
 	for room in range(1, map.rooms()):
@@ -605,7 +608,7 @@ static func _repeat_problems(map: BiomeMap, look: MapLookups, whole: bool) -> Pa
 			found.append("rooms %d and %d are both %s in mirroring %d: a template repeats only in a mirroring it has not had." % [first, room, template, map.room_mirrors[room]])
 		if whole:
 			for free: RoomBase in look.templates(map.room_kinds[room], mini(2, map.joins_of(room))):
-				if not had.has(free.id):
+				if not had.has(free.id) and free.stands_at(map.depths[room], end_depth):
 					found.append("room %d repeats %s while %s, hosting its kind, stood in no room yet: every template once before a repeat." % [room, template, free.id])
 					break
 		had[template][1] = int(had[template][1]) | bit
@@ -1334,18 +1337,20 @@ class Growth:
 	## "" when it is placed, else why not.
 	func _place_among(rule: KindRule, parents: Array[int], weights: PackedFloat32Array, sockets: int) -> String:
 		var hosts: Array[RoomBase] = []
+		# By parent: one that may stand off it, unique first, then a repeat of a template with a mirroring
+		# left (decision 11). A room that names its depth (`RoomBase.stands_at`) may stand off one parent
+		# and not off another, so each is asked for itself.
 		var templates: Array[RoomBase] = look.templates(rule.kind, sockets)
+		var repeats: Array[bool] = []
+		for parent: int in parents:
+			repeats.append(not templates.any(func(room: RoomBase) -> bool: return not used.has(room.id) and _stands_off(room, parent)))
 		for room: RoomBase in templates:
-			if not used.has(room.id):
-				hosts.append(room)
-		# Unique first; then a repeat of a template with a mirroring left (decision 11).
-		var repeat: bool = hosts.is_empty()
-		if repeat:
-			for room: RoomBase in templates:
-				if int(used[room.id]) != ALL_MIRRORINGS:
+			for k in parents.size():
+				if _may_stand_off(room, parents[k], repeats[k]):
 					hosts.append(room)
+					break
 		if hosts.is_empty():
-			return "every %s template hosting '%s' with %d sockets stands in the biome already, in every mirroring." % [rules.biome, rule.kind, sockets]
+			return "every %s template hosting '%s' with %d sockets that stands so deep stands in the biome already, in every mirroring." % [rules.biome, rule.kind, sockets]
 		var opens: bool = not (rule.dead_end or rule.stands_deepest())
 		var pull: float = style.loop_pull if opens else 0.0
 		# A style with no loop pull may still lean toward doorways for the extra entrances, among the
@@ -1364,12 +1369,26 @@ class Growth:
 			var found_weights := PackedFloat32Array()
 			for host: RoomBase in trying:
 				for k in parents.size():
-					_gather(parents[k], weights[k], lean, host.id, rule.kind, repeat, found, found_weights)
+					if _may_stand_off(host, parents[k], repeats[k]):
+						_gather(parents[k], weights[k], lean, host.id, rule.kind, repeats[k], found, found_weights)
 			if found.is_empty():
 				continue
 			_lay_found(found[dice.pick(Step.PLACE, found_weights)], rule)
 			return ""
 		return "no placement for a '%s' off room %d (%s)." % [rule.kind, parents[0], room_templates[parents[0]]]
+
+	## How deep the boss's room stands as the map is now: a loop closed may have brought it nearer than
+	## the way it was placed at the end of (`end_depth`, its number too).
+	func _boss_depth() -> int:
+		return room_depths[end_depth] if room_depths.size() > end_depth else end_depth
+
+	## True when template `room` may stand as deep as a room off room `parent` (`RoomBase.stands_at`).
+	func _stands_off(room: RoomBase, parent: int) -> bool:
+		return room.stands_at(room_depths[parent] + 1, _boss_depth())
+
+	## True when it may, and is one not used yet, or with `repeat` one with a mirroring left.
+	func _may_stand_off(room: RoomBase, parent: int, repeat: bool) -> bool:
+		return (int(used.get(room.id, 0)) != ALL_MIRRORINGS if repeat else not used.has(room.id)) and _stands_off(room, parent)
 
 	## The placement `pick` (as `_gather` finds them) of a room of `rule` laid, with its way there.
 	func _lay_found(pick: Array, rule: KindRule) -> void:
@@ -1393,13 +1412,12 @@ class Growth:
 	## how near a doorway it stands. What a placement is worth is looked up before whether it is clear,
 	## the dearer question. False when none fits.
 	func _place_seeking(rule: KindRule, parents: Array[int]) -> bool:
-		var templates: Array[RoomBase] = look.templates(rule.kind, 1)
-		var fresh: bool = false
-		for room: RoomBase in templates:
-			fresh = fresh or not used.has(room.id)
+		var all_templates: Array[RoomBase] = look.templates(rule.kind, 1)
 		var best: int = 0
 		var found: Array = []  # [parent, socket, crossing, template, mirroring, its socket, its place, the bridge's place]
 		for parent: int in parents:
+			var templates: Array[RoomBase] = RoomBase.standing_at(all_templates, room_depths[parent] + 1, _boss_depth())
+			var fresh: bool = templates.any(func(room: RoomBase) -> bool: return not used.has(room.id))
 			var parent_shape: PieceShape = room_shapes[parent]
 			for socket in parent_shape.sockets():
 				if room_free[parent][socket] == 0:

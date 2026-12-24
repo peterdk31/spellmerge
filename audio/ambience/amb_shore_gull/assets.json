@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_shore_gull/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_shore_gull/amb_shore_gull.sound.json",
+			"recipe_hash": "sha256:a590e01dac628008a889f8fc6b00d7c234c8773a9f3fa70fee36ada35799fcb6",
+			"audio_hash": "sha256:f7885f30b9f6fef9f1789bc9b717ef86795da13f057a561592e6956c589d3cfd",
+			"loudness": -25.0,
+			"peak": -13.9
+		},
+		{
+			"path": "audio/ambience/amb_shore_gull/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_shore_gull/amb_shore_gull.sound.json",
+			"recipe_hash": "sha256:a590e01dac628008a889f8fc6b00d7c234c8773a9f3fa70fee36ada35799fcb6",
+			"audio_hash": "sha256:2bbaa9ca3574f115cd90785b29cf3777da183ad3bc048f29c525341f96bdf329",
+			"loudness": -25.0,
+			"peak": -13.3
+		},
+		{
+			"path": "audio/ambience/amb_shore_gull/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_shore_gull/amb_shore_gull.sound.json",
+			"recipe_hash": "sha256:a590e01dac628008a889f8fc6b00d7c234c8773a9f3fa70fee36ada35799fcb6",
+			"audio_hash": "sha256:35d61f92dfc72d2a669e53ff7c8db02b1b66f1f3b4be75679b07e9d18b739532",
+			"loudness": -25.0,
+			"peak": -12.1
+		}
+	]
+}

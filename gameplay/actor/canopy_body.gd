@@ -71,6 +71,18 @@ const SPIN_RATE: float = 9.0
 const CHANGE_SECONDS: float = 1.6
 const LOAD_RATE: float = 6.0
 const NO_FLOOR: float = 1e9
+## A shot stopped on it leaves a ripple that runs out over the cloth so fast (px a second) and dies away in so
+## many seconds, at most as many at once as the shader has; and it knocks the canopy (its ribs, its tilt).
+const DENTS: int = 3
+const DENT_RUNS: float = 95.0
+const DENT_SECONDS: float = 0.55
+const DRUMS: Vector2 = Vector2(-1.6, 1.3)
+## Seconds between two knocks at least.
+const DRUM_EVERY: float = 0.09
+## How open it is (its ribs' two angles together) past which it snapped open, and under which shut.
+const SNAPS: Vector2 = Vector2(0.9, 1.6)
+## Standing, it is turned a little every so many seconds, for this share of them, this fast (turns a second).
+const IDLE_TURN: Vector3 = Vector3(9.0, 0.16, 0.7)
 ## What is handed on is rounded to this, so a canopy at rest is told nothing: no change of a pixel is lost.
 const GRAIN: Vector4 = Vector4(0.004, 0.004, 0.004, 0.004)
 const SWAY_GRAIN: Vector4 = Vector4(0.5, 0.5, 0.004, 0.004)
@@ -81,6 +93,13 @@ const SWAY_GRAIN: Vector4 = Vector4(0.5, 0.5, 0.004, 0.004)
 @export var rib_long: float = 70.0
 ## The stage of its body's entrance it opens in (empty: it is open from the start).
 @export var opens: StringName = &""
+## What it throws up (cues; `LookCues`), as big as a rib is long: as it snaps open and shut, and from its hem each
+## third of a turn it spins at more than a turn a second.
+@export var open_cue: StringName = &""
+@export var shut_cue: StringName = &""
+@export var spin_cue: StringName = &""
+## The cue of its droop as its body is dazed.
+@export var daze_cue: StringName = &""
 @export_group("Its end")
 ## Its body floats away in it as it dies, its parts that say so with it (`goes_along`), and the face it then
 ## wears: its art, the row of it, and where on the pole it is (px from the pole's top).
@@ -107,9 +126,19 @@ var _grown: float = 0.0
 var _torn: float = 0.0
 var _soaked: float = 0.0
 var _load: float = 0.0
+var _dazed: bool = false
 var _hurt: float = 0.0
 var _was_hurt: bool = false
 var _floor: float = NO_FLOOR
+var _was_open: bool = false
+var _thrown: float = 0.0
+## Its ripples: where (from the pole's top, world px), how far out (px), how strong; the next one's place.
+var _dents: PackedVector4Array = PackedVector4Array()
+var _next_dent: int = 0
+var _denting: bool = false
+var _drooping: bool = false
+var _drum_rests: float = 0.0
+var _drummed: int = 0
 var _last_at: Vector2 = Vector2.ZERO
 var _last_time: float = 0.0
 ## What it asks its springs for, worked out each step.
@@ -117,6 +146,8 @@ var _to_ribs: Vector2 = Vector2.ZERO
 var _to_tip: Vector4 = Vector4.ZERO
 var _to_spin: float = 0.0
 var _to_load: float = 0.0
+var _on: Actor = null
+var _on_known: bool = false
 ## What the shader was told last.
 var _told_shape: Vector4 = Vector4.INF
 var _told_sway: Vector4 = Vector4.INF
@@ -159,6 +190,8 @@ func show_pose(body: BodyPose) -> void:
 	if delta > 0.0:
 		_ask(body)
 		_swing(body, delta)
+		_ripple(body, delta)
+		_throw_up(body, delta)
 	super.show_pose(body)
 	_tell()
 
@@ -189,9 +222,12 @@ func _set_up(body: BodyPose) -> void:
 		_shade.set_shader_parameter(&"pole_top", -Vector2.ONE * NO_FLOOR)
 	if _grown == 0.0 and _torn == 0.0 and _soaked == 0.0:
 		_wear(look)
+	_dents.resize(DENTS)
+	_drummed = body.drummed
 	_ask(body)
 	_ribs = _to_ribs
 	_tip = _to_tip
+	_was_open = _ribs.x + _ribs.y > SNAPS.y
 
 
 func _wear(one: CanopyLook) -> void:
@@ -220,6 +256,8 @@ func _ask(body: BodyPose) -> void:
 	if body.daze > 0.0:
 		_to_ribs = _to_ribs.lerp(DROOPS, body.daze)
 		_to_tip.z = lerpf(_to_tip.z, DROOPS_AWAY + 0.1 * sin(body.time * 2.3), body.daze)
+	if body.pose == BodyPose.Pose.IDLE and body.daze <= 0.0:
+		_to_spin = IDLE_TURN.z * sin(minf(fposmod(body.time / IDLE_TURN.x, 1.0) / IDLE_TURN.y, 1.0) * PI)
 	var own := body.acting as CanopyGesture
 	if own != null:
 		_act(body, own)
@@ -283,6 +321,75 @@ func _swing(body: BodyPose, delta: float) -> void:
 	_grown = move_toward(_grown, look.grown, eased)
 	_torn = move_toward(_torn, look.torn, eased)
 	_soaked = move_toward(_soaked, look.soaked, eased)
+
+
+## A shot stopped since the last step knocks it and leaves a ripple; the ripples run on.
+func _ripple(body: BodyPose, delta: float) -> void:
+	_drum_rests -= delta
+	if body.drummed != _drummed and _drum_rests <= 0.0:
+		# A beam held on it stops every step: it knocks it no faster than DRUM_EVERY.
+		_drum_rests = DRUM_EVERY
+		_drummed = body.drummed
+		var way: Vector2 = (body.drum_at - (global_position + Vector2(0.0, rib_long))).normalized()
+		_ribs_speed.y += DRUMS.x
+		_tip_speed.z -= DRUMS.y * way.x
+		# On the cloth of that side: toward the viewer it is low on it, away from the viewer high.
+		var hem := Vector2(rib_long * 0.62, rib_long * 0.42)
+		_dents[_next_dent] = Vector4(way.x * hem.x, hem.y * (0.75 + 0.45 * way.y), 0.0, 1.0)
+		_next_dent = (_next_dent + 1) % DENTS
+		_denting = true
+	if not _denting:
+		return
+	_denting = false
+	for n in DENTS:
+		var one: Vector4 = _dents[n]
+		if one.w > 0.0:
+			one.z += DENT_RUNS * delta
+			one.w = maxf(one.w - delta / DENT_SECONDS, 0.0)
+			_dents[n] = one
+			_denting = _denting or one.w > 0.0
+	_shade.set_shader_parameter(&"dents", _dents)
+
+
+## What it throws up as it snaps open or shut and as it spins.
+func _throw_up(body: BodyPose, delta: float) -> void:
+	var on: Actor = get_parent_actor()
+	if on == null:
+		return
+	var open: float = _ribs.x + _ribs.y
+	var hem: Vector2 = global_position + Vector2(0.0, rib_long * 0.45)
+	if body.daze > 0.3 and not _dazed:
+		LookCues.ask(daze_cue, on.id, hem, body.aim, rib_long)
+	_dazed = body.daze > 0.3
+	# Dazed it droops: neither snaps shut nor, as it comes to, open.
+	_drooping = _dazed or (_drooping and body.acting == null and open <= SNAPS.y)
+	if _drooping:
+		_was_open = true
+		return
+	if _was_open and open < SNAPS.x:
+		_was_open = false
+		LookCues.ask(shut_cue, on.id, hem, body.aim, rib_long)
+	elif not _was_open and open > SNAPS.y:
+		_was_open = true
+		if body.passage == null:
+			# As it comes in, its entrance's stage has a cue of its own.
+			LookCues.ask(open_cue, on.id, hem, body.aim, rib_long)
+	if absf(_spin) > 1.0 and _was_open:
+		_thrown += absf(_spin) * delta * 3.0
+		if _thrown >= 1.0:
+			_thrown = fmod(_thrown, 1.0)
+			LookCues.ask(spin_cue, on.id, hem, Vector2.RIGHT.rotated(_spun * TAU), rib_long)
+
+
+## The body it is part of (null: none, a picture of its parts).
+func get_parent_actor() -> Actor:
+	if not _on_known:
+		_on_known = true
+		var above: Node = get_parent()
+		while above != null and not above is Actor:
+			above = above.get_parent()
+		_on = above as Actor
+	return _on
 
 
 func _tell() -> void:

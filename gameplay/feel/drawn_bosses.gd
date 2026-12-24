@@ -47,6 +47,11 @@ static func _on_screen(body: Actor, views: ScreenViews) -> Rect2:
 	if sprite == null:
 		return found
 	var world: Rect2 = BodyPart.drawn_box(sprite, sprite.global_transform)
+	for i in body.get_child_count():
+		var look := body.get_child(i) as ActorLook
+		var more: Rect2 = look.drawn_box() if look != null else Rect2()
+		if more.has_area():
+			world = world.merge(more) if world.has_area() else more
 	if not world.has_area():
 		return found
 	var bars := Vector2(views.screen.x * 0.5, 0.0)

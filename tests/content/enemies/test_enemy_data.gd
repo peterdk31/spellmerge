@@ -102,7 +102,7 @@ func test_no_enemy_or_boss_hurts_by_touch() -> void:
 	for data in _enemies():
 		ids.append(data.id)
 		check_equal(data.contact_damage, 0, "%s: touching it hurts nobody" % data.id)
-	for id: StringName in [&"crypt_mite", &"bone_husk", &"splinter", &"old_broom", &"bound_three", &"cairn_staff", &"flare_staff", &"rime_staff"]:
+	for id: StringName in [&"crypt_mite", &"bone_husk", &"splinter", &"old_broom", &"bound_three", &"spade", &"cairn_staff", &"flare_staff", &"rime_staff"]:
 		check(ids.has(id), "%s is one of the registry's enemies checked" % id)
 
 

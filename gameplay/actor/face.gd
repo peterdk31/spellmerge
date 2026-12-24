@@ -420,7 +420,7 @@ func step(delta: float) -> void:
 	# face and steps it every frame.
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
-	if _blink_left <= 0.0 and not down and not _under:
+	if _blink_left <= 0.0 and not down and not _under and not asleep:
 		if _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:

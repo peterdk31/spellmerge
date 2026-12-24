@@ -49,9 +49,9 @@ position = Vector2(0, -14)
 
 [node name="Flame" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, -4)
+position = Vector2(0, -19)
 texture = ExtResource("31_flame")
-offset = Vector2(0, -10)
+offset = Vector2(0, -12)
 script = ExtResource("22_flame")
 hang = 1.5
 whip = -14.0
@@ -65,14 +65,14 @@ lick_rate = 2.6
 snap = -500.0
 opens_from_aim = true
 opens = -10.0
-swells = 0.7
+swells = 0.5
 
 [node name="FlameLeft" type="Sprite2D" parent="Sprite/Flame"]
 use_parent_material = true
-position = Vector2(-10, 1)
+position = Vector2(-8, 1)
 scale = Vector2(0.72, 0.72)
 texture = ExtResource("31_flame")
-offset = Vector2(0, -10)
+offset = Vector2(0, -12)
 script = ExtResource("22_flame")
 lick = 0.13
 lick_rate = 2.6
@@ -81,10 +81,10 @@ swells = 0.0
 
 [node name="FlameRight" type="Sprite2D" parent="Sprite/Flame"]
 use_parent_material = true
-position = Vector2(10, 1)
+position = Vector2(8, 1)
 scale = Vector2(-0.66, 0.66)
 texture = ExtResource("31_flame")
-offset = Vector2(0, -10)
+offset = Vector2(0, -12)
 script = ExtResource("22_flame")
 lick = 0.13
 lick_rate = 2.6
@@ -95,15 +95,15 @@ swells = 0.0
 use_parent_material = true
 position = Vector2(0, 10)
 texture = ExtResource("33_rod")
-offset = Vector2(0, -4)
+offset = Vector2(0, -19)
 script = ExtResource("21_part")
 fling = 0.9
 
 [node name="Basket" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, 6.5)
+position = Vector2(0, -9.5)
 texture = ExtResource("34_basket")
-offset = Vector2(0, -13)
+offset = Vector2(0, -11)
 script = ExtResource("21_part")
 fling = 1.4
 
@@ -111,5 +111,5 @@ fling = 1.4
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-5, -14)
+anchor = Vector2(-5, -29)
 glow = Color(1, 0.635, 0.235, 1)

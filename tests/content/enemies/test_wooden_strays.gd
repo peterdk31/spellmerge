@@ -212,7 +212,8 @@ func test_the_picture_of_a_body_not_set_up_is_its_size() -> void:
 	PartsPicture._pictures.clear()
 	var body: Node = own(CUDGEL.scene.instantiate())
 	var used: Rect2i = PartsPicture.of(body.get_node(^"Sprite") as Sprite2D).get_image().get_used_rect()
-	check(used.size.x < 72 and used.size.y < 96, "two art pixels a unit (%s)" % used)
+	# (Laid without its rest it was twice this: a tall staff is some 100 high.)
+	check(used.size.x < 72 and used.size.y < 120, "two art pixels a unit (%s)" % used)
 
 
 ## A flame leaves in the colour it burnt in.

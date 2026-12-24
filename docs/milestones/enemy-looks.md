@@ -94,12 +94,12 @@ Rules:
 
 **Done to the full:**
 
-- **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
+- **Splinter** (`light`): a plain long staff, its upper third split down the middle. The two halves, raw wood inside, are jaws that gape as it winds up and snap at the cast; a snapped twig flaps at its side; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
-- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
-- **Storm Fork** (`storm_fork`, `springing`): two prongs like raised arms on a burl. They spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
+- **Cinder Rod** (`ember_imp`, `stray`): a torch, a small brazier on a long iron-shod rod, no wider than it is hit. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
+- **Storm Fork** (`storm_fork`, `springing`): a long staff whose head is a tuning fork, a bolt for its tip. Its two prongs spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
 - **Spitter** (`spitter`, `winding`): a pitcher plant with a beak. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, its ruff shaking.
-- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul with a gravestone for a head, yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
+- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul on a long, stout haft, its head a small gravestone yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its haft as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
 - **Bone Husk** (`rickety`): a great skull loose on a thin spine. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib at its shoulder is its katana: lowered wide of its pale skull as it winds up, whipped up through with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
 - **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The upper of its three knuckles turns loose, and wisps of void rise off it.
 - **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, legs braced and its bone splint out wide, and springs. Three parts, for it comes in crowds.

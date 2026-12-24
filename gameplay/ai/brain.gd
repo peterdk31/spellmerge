@@ -1786,6 +1786,9 @@ func begin_attack(seconds: float) -> void:
 	state = State.ATTACK
 	_state_left = seconds
 	_note_aimed()
+	if AIAttackPlans.current(self).each_another:
+		# The first staff keeps whom it starts at as the next do, whoever is nearer.
+		_turn_to = target
 	_attack_lead = aim_lead()
 	_aim_locked = false
 	attack_aimed.clear()
@@ -1801,6 +1804,11 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_let_go()
 		if casts_now() and _sees_out(intent):
 			return
+		if plan.each_another:
+			# The next attack is drawn for who is nearest now, not for the last one it took.
+			_turn_to = null
+			_retarget_left = 0.0
+			_track_target()
 		AIAttackPlans.finish(self)
 		_attack_over()
 		return

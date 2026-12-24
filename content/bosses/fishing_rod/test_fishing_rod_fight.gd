@@ -1,0 +1,181 @@
+extends "res://tests/support/suite.gd"
+## The Fishing Rod's fight as the game plays it (docs/milestones/mini-bosses.md): by its trial run, in its own room
+## with the tide, against wizards nothing hurts, on the real autoloads. It hooks who stands in the open and brings
+## them to its feet; driftwood in the way holds its hook; from half its health two hooks take two players; nobody is
+## ever left in a wall or a hole; and its look shows all of it and is taken out to sea.
+##
+## This test is the Fishing Rod's own: deleting its folder deletes it (decision 28).
+# unit-test-heavy
+
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const TRIAL: StringName = &"rod_trial"
+const STEP: float = 1.0 / 60.0
+## Behind the lower of the room's two near pieces of driftwood, from the boss (`shore_snags.tscn`).
+const BEHIND_DRIFTWOOD := Vector2(-160.0, 103.0)
+
+var flow: FlowScript
+var tick: TickScript
+var input: Node
+var boss: Actor
+var look: LineLook
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	tick = root.get_node("Tick") as TickScript
+	input = root.get_node("PlayerInput")
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	SessionRules.machine().boss_intros = 0
+	flow.run_id_to_play = TRIAL
+
+
+func after_each() -> void:
+	flow.stop_run()
+	flow.world_parent = null
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	for seat in 4:
+		input.call("leave", seat)
+	await commands_applied()
+
+
+## The fight begun with a wizard nothing hurts at each of `offs` from the boss.
+func _begin(offs: Array[Vector2]) -> void:
+	for seat in offs.size():
+		input.call("add_virtual_device", seat)
+	EventBus.of(root).play_requested.emit(0)
+	boss = flow.entrances.bodies[0] as Actor
+	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
+	for seat in offs.size():
+		var wizard: Actor = _wizard(seat)
+		wizard.health.invincible = true
+		wizard.set_place(boss.place() + offs[seat])
+	check(_until(func() -> bool: return not boss.is_spawning(), 10.0) >= 0.0, "it comes in")
+
+
+func _wizard(seat: int) -> Actor:
+	return flow.get_wizard(seat) as Actor
+
+
+## Seconds until `there` holds, or -1 after `most`.
+func _until(there: Callable, most: float) -> float:
+	for i in roundi(most / STEP):
+		if there.call():
+			return i * STEP
+		tick.run(STEP)
+	return -1.0
+
+
+func test_its_data_is_sound() -> void:
+	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"fishing_rod") as EnemyBase
+	check_equal(data.problems(), PackedStringArray(), "no problems")
+	check(data.lore.length() <= 60, "its story fits its card")
+
+
+func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var wound: float = _until(func() -> bool: return boss.hooks.states.has(Hooks.State.TOWS), 8.0)
+	check(wound >= 0.0, "it hooks it")
+	check(_until(func() -> bool: return not boss.hooks.states.has(Hooks.State.TOWS), 3.0) >= 0.0, "and lets it go")
+	var far: float = _wizard(0).place().distance_to(boss.place())
+	check(far > 20.0 and far < 60.0, "at its feet (%.0f px)" % far)
+
+
+func test_every_cast_is_seen_coming() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	boss.health.health = boss.health.max_health * 0.45
+	# How long each staff has wound up as it strikes.
+	var wound: PackedFloat32Array = [0.0, 0.0, 0.0]
+	var struck: PackedInt32Array = [0, 0, 0]
+	for i in 60 * 30:
+		tick.run(STEP)
+		_wizard(0).set_place(boss.place() + Vector2(-180.0 if i % 600 < 400 else -40.0, 0.0)) if not boss.hooks.is_busy() else null
+		for hand in 3:
+			if boss.caster.is_winding(hand):
+				wound[hand] += STEP
+			elif wound[hand] > 0.0:
+				check(wound[hand] >= 0.55, "staff %d is warned of for %.2f s" % [hand, wound[hand]])
+				struck[hand] += 1
+				wound[hand] = 0.0
+	for hand in 3:
+		check(struck[hand] > 0, "staff %d struck" % hand)
+
+
+func test_driftwood_holds_its_hook() -> void:
+	_begin([BEHIND_DRIFTWOOD] as Array[Vector2])
+	var stuck: float = _until(func() -> bool: return boss.hooks.states.has(Hooks.State.STUCK), 12.0)
+	check(stuck >= 0.0, "the driftwood holds it")
+	check(boss.combat.dazed_left(boss.id) > 2.0, "it can do nothing meanwhile")
+
+
+func test_two_hooks_take_two_players_and_nobody_ends_in_a_wall_or_a_hole() -> void:
+	_begin([Vector2(-180.0, 0.0), Vector2(-60.0, -150.0), Vector2(-60.0, 150.0), Vector2(90.0, -120.0)] as Array[Vector2])
+	boss.health.health = boss.health.max_health * 0.45
+	var grid: RoomGrid = boss.projectiles.grid()
+	# Whom its hooks took, and when.
+	var took: Array[Vector2] = []
+	var last: PackedInt32Array = [-1, -1]
+	for i in 60 * 45:
+		tick.run(STEP)
+		boss.health.health = maxf(boss.health.health, boss.health.max_health * 0.3)
+		for row in Hooks.MOST:
+			var who: int = boss.hooks.who[row] if boss.hooks.states[row] == Hooks.State.TOWS else -1
+			if who != -1 and last[row] == -1:
+				took.append(Vector2(who, i * STEP))
+			last[row] = who
+		for seat in 4:
+			var wizard: Actor = _wizard(seat)
+			check(not grid.circle_blocked(wizard.place(), wizard.wall_radius() - 1.0, false), "player %d stands in a wall at %s" % [seat, wizard.place()])
+			check(not wizard.is_falling(), "player %d falls at %s" % [seat, wizard.place()])
+		if i % 240 == 0:
+			# They walk off again, round it, out to the room's edges.
+			for seat in 4:
+				var off: Vector2 = [Vector2(-150.0, 0.0), Vector2(-20.0, -130.0), Vector2(-20.0, 140.0), Vector2(110.0, 60.0)][seat]
+				_wizard(seat).set_place(grid.nearest_ground(boss.place() + off, 12.0))
+	var pairs: int = 0
+	for n in range(1, took.size()):
+		if took[n].y - took[n - 1].y < 1.2:
+			check(took[n].x != took[n - 1].x, "its two hooks took one player at %.1f s, with four there" % took[n].y)
+			pairs += 1
+	check(pairs >= 2, "two casts of two hooks that both took somebody (%s)" % [took])
+
+
+func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> void:
+	for seat in 1:
+		input.call("add_virtual_device", seat)
+	EventBus.of(root).play_requested.emit(0)
+	boss = flow.entrances.bodies[0] as Actor
+	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
+	var shaft: LoadedPart = boss.get_node("Sprite/Shaft") as LoadedPart
+	_wizard(0).health.invincible = true
+	for i in 30:
+		await physics_frame
+	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its float")
+	_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+	var highest: float = 0.0
+	for i in 60 * 4:
+		await physics_frame
+		highest = minf(highest, shaft.sunk)
+		if not boss.is_spawning():
+			break
+	check(highest < -10.0, "it hops off the ground (%.0f px)" % -highest)
+	for i in 3:
+		await physics_frame
+	check(shaft.sunk == 0.0 and shaft.ground_cut() == null, "and stands")
+	var ploughed: int = 0
+	var bent: float = 0.0
+	for i in 60 * 6:
+		await physics_frame
+		ploughed = maxi(ploughed, look.marks().furrow_points())
+		bent = maxf(bent, look.bent())
+	check(ploughed > 10 and bent > 0.6, "who is dragged ploughs a furrow (%d), its tip bends (%.2f)" % [ploughed, bent])
+	var going: PartLeaving = shaft.depart()
+	check(going is PulledAway, "it is pulled off the beach")
+	root.add_child(going)
+	going.global_position = Vector2(500.0, 300.0)
+	var steps: int = 0
+	while going.step(STEP) and steps < 600:
+		steps += 1
+	check(going.global_position.x < 100.0, "out to sea, on the left (%s)" % going.global_position)
+	going.free()

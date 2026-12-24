@@ -24,10 +24,12 @@ const AHEAD: float = 10.0
 ## Whose it is now: the attack's under way (null: its lashes hook nothing).
 var line: HookLine = null
 var states: PackedByteArray = PackedByteArray()
+## Whom each holds (`NONE`: nobody).
 var who: PackedInt32Array = PackedInt32Array()
 var ages: PackedFloat32Array = PackedFloat32Array()
-## Where each hook is.
+## Where each hook is, and how high over the floor.
 var at: PackedVector2Array = PackedVector2Array()
+var high: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
@@ -36,6 +38,7 @@ func _init() -> void:
 	who.fill(ActorsScript.NONE)
 	ages.resize(MOST)
 	at.resize(MOST)
+	high.resize(MOST)
 
 
 func attach() -> void:
@@ -63,6 +66,7 @@ func _on_lash_struck(caster: int, struck: Node, point: Vector2) -> void:
 	# (Its first hook, unless that is out still.)
 	var row: int = maxi(states.find(State.NONE), 0)
 	at[row] = point
+	high[row] = -actor.hand_offset.y
 	ages[row] = 0.0
 	who[row] = ActorsScript.NONE
 	var body := struck as Actor
@@ -70,6 +74,7 @@ func _on_lash_struck(caster: int, struck: Node, point: Vector2) -> void:
 		states[row] = State.BACK
 		_tell(line.miss_cue, row)
 	elif body.is_still():
+		who[row] = body.id
 		_stick(row)
 	else:
 		states[row] = State.TOWS
@@ -112,6 +117,7 @@ func _tow(row: int) -> void:
 		_back(row)
 		return
 	at[row] = body.place() + body.body_offset
+	high[row] = -body.body_offset.y
 	var way: Vector2 = actor.place() - body.place()
 	var far: float = way.length()
 	if far <= line.lets_go or ages[row] > line.bite + line.longest or _falls_ahead(body, way):

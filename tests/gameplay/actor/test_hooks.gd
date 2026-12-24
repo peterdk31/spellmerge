@@ -142,8 +142,11 @@ func test_each_staff_takes_another_player_and_one_alone_takes_both() -> void:
 		var hooked: Array[int] = []
 		var on_struck := func(_by: int, struck: Node, _at: Vector2) -> void: hooked.append((struck as Actor).id if struck != null else -1)
 		fx.bus.lash_struck.connect(on_struck)
-		_run(3.4)
-		check_equal(hooked, [fx.players[0].id, fx.players[1 if players > 1 else 0].id] as Array[int], "%d players" % players)
+		# (Its second attack too: it starts at the nearest again.)
+		_run(3.4 + 4.0)
+		check_equal(hooked.size(), 4, "%d players: two attacks of two hooks" % players)
+		for first in range(0, hooked.size() - 1, 2):
+			check((hooked[first] != hooked[first + 1]) == (players > 1), "%d players: attack %d takes %s" % [players, first / 2 + 1, hooked])
 
 
 func test_a_stuck_hook_lets_go_of_everybody() -> void:

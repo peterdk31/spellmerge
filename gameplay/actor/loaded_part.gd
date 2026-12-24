@@ -6,17 +6,25 @@ extends StaffPart
 ## - **bends**: `bends` degrees under a whole load on its line (a rod's tip, a length on a length), the other way
 ##   as it is drawn back to cast;
 ## - **spins** with the line paid out and wound in (a reel's crank), `spins` times as fast as the reel;
-## - **widens**: grows to so many times its size as its body is startled (an eye's lid, a brow; `lifts` px up);
+## - **heaves** (`heaves` degrees) back against what will not come, the whole of what hangs from it with it;
+## - **widens**: goes `lifts` px up as its body is startled (an eye's lid, a brow);
 ## - **turns about** (`turns_about`): the whole of what hangs from it is turned to face the other way, narrowed
 ##   to nothing halfway round.
 ##
-## Its look tells it (`told`) before its body's look draws it. Drawn only, as every part.
+## - **is pulled off** (`pulled_off`): as its body dies the whole of what hangs from it gets a bite and goes out to
+##   `sea` (`PulledAway`), its line from the part `line_from`.
+##
+## (`sunk`: how far under the ground its look has it, px, as its body comes in.)
+##
+## Its look tells it before its body's look draws it. Drawn only, as every part.
 
 @export_group("Line")
 @export var bends: float = 0.0
 @export var spins: float = 0.0
+@export var heaves: float = 0.0
 @export var lifts: float = 0.0
 @export var turns_about: bool = false
+@export var pulled_off: bool = false
 @export_group("")
 
 ## The narrowest it is drawn as it turns about (a share: never quite nothing, so it is never mirrored by a zero).
@@ -27,11 +35,17 @@ const EDGE_ON: float = 0.08
 var pulled: float = 0.0
 var reeled: float = 0.0
 var startled: float = 0.0
+var heaved: float = 0.0
+var sunk: float = 0.0
 var faces: float = 1.0
+## The side the sea is on (-1 left, 1 right), and the part its line comes from, with where in its art.
+var sea: float = -1.0
+var line_from: StringName = &""
+var line_end: Vector2 = Vector2.ZERO
 
 
 func swings() -> bool:
-	return bends != 0.0 or spins != 0.0 or super.swings()
+	return bends != 0.0 or spins != 0.0 or heaves != 0.0 or super.swings()
 
 
 func swing_in(springs: StaffSprings) -> void:
@@ -46,12 +60,16 @@ func moves_by_itself() -> bool:
 func move_by(motion: StaffMotion) -> void:
 	super.move_by(motion)
 	if _springs != null and swings():
-		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled
-	if lifts != 0.0:
-		var up: Vector2 = rest_position + Vector2(0.0, -lifts * startled)
+		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * heaved
+	if lifts != 0.0 or turns_about:
+		var up: Vector2 = rest_position + Vector2(0.0, sunk - lifts * startled)
 		if position != up:
 			position = up
 	if turns_about:
 		var wide: float = faces if absf(faces) >= EDGE_ON else (EDGE_ON if faces >= 0.0 else -EDGE_ON)
 		if scale.x != rest_scale.x * wide:
 			scale.x = rest_scale.x * wide
+
+
+func depart() -> PartLeaving:
+	return PulledAway.of(self, sea, line_from, line_end) if pulled_off else super.depart()

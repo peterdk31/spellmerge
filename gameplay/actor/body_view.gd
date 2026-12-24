@@ -71,6 +71,8 @@ var _gone: bool = false
 var _hook_states: PackedByteArray = PackedByteArray()
 var _hook_ages: PackedFloat32Array = PackedFloat32Array()
 var _hook_at: PackedVector2Array = PackedVector2Array()
+var _hook_high: PackedFloat32Array = PackedFloat32Array()
+var _hook_who: PackedInt32Array = PackedInt32Array()
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _moving: bool = false
@@ -334,6 +336,19 @@ func hook_at(row: int) -> Vector2:
 	if _of != null and _of.detached:
 		return _hook_at[row] if row < _hook_at.size() else Vector2.ZERO
 	return _body.hooks.at[row] if _body.hooks != null else Vector2.ZERO
+
+
+## How high over the floor that hook is (px), and the id of whom it holds (`Actors.NONE`: nobody).
+func hook_high(row: int) -> float:
+	if _of != null and _of.detached:
+		return _hook_high[row] if row < _hook_high.size() else 0.0
+	return _body.hooks.high[row] if _body.hooks != null else 0.0
+
+
+func hook_who(row: int) -> int:
+	if _of != null and _of.detached:
+		return _hook_who[row] if row < _hook_who.size() else ActorsScript.NONE
+	return _body.hooks.who[row] if _body.hooks != null else ActorsScript.NONE
 
 
 ## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
@@ -658,10 +673,14 @@ func _take_hooks(hooks: Hooks) -> void:
 		_hook_states.resize(Hooks.MOST)
 		_hook_ages.resize(Hooks.MOST)
 		_hook_at.resize(Hooks.MOST)
+		_hook_high.resize(Hooks.MOST)
+		_hook_who.resize(Hooks.MOST)
 	for row in Hooks.MOST:
 		_hook_states[row] = hooks.states[row]
 		_hook_ages[row] = hooks.ages[row]
 		_hook_at[row] = hooks.at[row]
+		_hook_high[row] = hooks.high[row]
+		_hook_who[row] = hooks.who[row]
 
 
 ## The staff part (`take_changed`), `shown` being the staff on show (`Caster.staff_of` its current).

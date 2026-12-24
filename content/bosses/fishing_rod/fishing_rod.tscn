@@ -58,13 +58,16 @@ script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("12_manner")
 
-[node name="LineLook" type="Node2D" parent="." node_paths=PackedStringArray("tip", "reel")]
+[node name="LineLook" type="Node2D" parent="." node_paths=PackedStringArray("tip", "reel", "crown")]
 script = ExtResource("16_line")
 tip = NodePath("../Sprite/Shaft/Head/Tip1/Tip2/Tip3")
 tip_end = Vector2(24, 10)
 hook = ExtResource("t_hook")
 tied = Vector2(3, -14)
 reel = NodePath("../Sprite/Shaft/Reel")
+crown = NodePath("../Sprite/Shaft/Head")
+comes = &"rise"
+buried = 74.0
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -76,10 +79,10 @@ position = Vector2(0, 12)
 texture = ExtResource("t_shaft")
 offset = Vector2(0, -60)
 script = ExtResource("15_load")
+heaves = -20.0
 turns_about = true
+pulled_off = true
 fling = 0.6
-comes = &"rise"
-buried = 112.0
 
 [node name="Reel" type="Sprite2D" parent="Sprite/Shaft"]
 use_parent_material = true
@@ -91,7 +94,7 @@ spins = -0.15
 flinch = 60.0
 stiffness = 200.0
 damping = 8.0
-fling = 1.6
+goes_along = true
 
 [node name="Crank" type="Sprite2D" parent="Sprite/Shaft/Reel"]
 use_parent_material = true
@@ -99,7 +102,7 @@ texture = ExtResource("t_crank")
 offset = Vector2(9, -5)
 script = ExtResource("15_load")
 spins = -1.0
-fling = 2.0
+goes_along = true
 
 [node name="Head" type="Sprite2D" parent="Sprite/Shaft"]
 use_parent_material = true
@@ -115,8 +118,8 @@ stiffness = 80.0
 damping = 5.0
 flutter = 2.6
 flutter_rate = 0.45
-bends = 3.0
-fling = 1.0
+bends = 6.0
+goes_along = true
 
 [node name="Tip1" type="Sprite2D" parent="Sprite/Shaft/Head"]
 use_parent_material = true
@@ -132,7 +135,7 @@ stiffness = 150.0
 damping = 5.0
 flutter = 1.4
 flutter_rate = 0.4
-fling = 1.4
+goes_along = true
 
 [node name="Tip2" type="Sprite2D" parent="Sprite/Shaft/Head/Tip1"]
 use_parent_material = true
@@ -149,7 +152,7 @@ damping = 5.0
 flutter = 1.6
 flutter_rate = 0.4
 phase = 0.12
-fling = 1.8
+goes_along = true
 
 [node name="Tip3" type="Sprite2D" parent="Sprite/Shaft/Head/Tip1/Tip2"]
 use_parent_material = true
@@ -166,7 +169,7 @@ damping = 5.0
 flutter = 2.0
 flutter_rate = 0.4
 phase = 0.24
-fling = 2.2
+goes_along = true
 
 [node name="Lid" type="Sprite2D" parent="Sprite/Shaft/Head"]
 use_parent_material = true
@@ -176,7 +179,7 @@ offset = Vector2(0, 5)
 script = ExtResource("15_load")
 lifts = 11.0
 flinch = 30.0
-fling = 1.8
+goes_along = true
 
 [node name="BrowLeft" type="Sprite2D" parent="Sprite/Shaft/Head"]
 use_parent_material = true
@@ -189,7 +192,7 @@ opens = 16.0
 flinch = 70.0
 stiffness = 170.0
 damping = 9.0
-fling = 1.8
+goes_along = true
 
 [node name="BrowRight" type="Sprite2D" parent="Sprite/Shaft/Head"]
 use_parent_material = true
@@ -202,7 +205,7 @@ opens = -14.0
 flinch = 70.0
 stiffness = 170.0
 damping = 9.0
-fling = 1.8
+goes_along = true
 
 [node name="Fly" type="Sprite2D" parent="Sprite/Shaft/Head"]
 use_parent_material = true
@@ -216,4 +219,4 @@ stiffness = 70.0
 damping = 3.4
 flutter = 8.0
 flutter_rate = 0.7
-fling = 2.4
+goes_along = true

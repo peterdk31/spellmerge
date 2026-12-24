@@ -33,7 +33,7 @@ func take() -> void:
 	_rows.append(await _windup_of(rod, 1, 2) + await _frames(rod, 6, 7))
 	var log: Actor = PropBody.make(DRIFT)
 	_wizard.get_parent().add_child(log)
-	log.set_place(rod.place() + Vector2(84.0, 8.0))
+	log.set_place(rod.place() + Vector2(104.0, 8.0))
 	await _far(rod)
 	await _cast(rod, 0)
 	await wait_for(func() -> bool: return rod.seen.hook_state(0) == Hooks.State.STUCK, 240)

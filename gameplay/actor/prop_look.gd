@@ -108,6 +108,8 @@ var _motion_clock: float = 0.0
 var _ghosts: Array[Sprite2D] = []
 var _ghost_clock: PackedFloat32Array = PackedFloat32Array()
 var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
+## How it is jerked now (`jerk`: px up, radians).
+var _jerked: Vector2 = Vector2.ZERO
 ## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
 var _place: StringName = &""
 
@@ -642,3 +644,13 @@ func _on_entered(state_id: StringName) -> void:
 	_next = state_id
 	set_process(true)
 
+
+## Its body jerked where it stands (something pulls at it: `LineLook`): `lift` px up and turned by `turn` radians
+## from how its look has it; 0 and 0: at rest again.
+func jerk(lift: float, turn: float) -> void:
+	if _sprites.is_empty() or _sprites[0] == null:
+		return
+	var body: Sprite2D = _sprites[0]
+	body.position += Vector2(0.0, _jerked.x - lift)
+	body.rotation += turn - _jerked.y
+	_jerked = Vector2(lift, turn)

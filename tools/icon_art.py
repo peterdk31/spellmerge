@@ -626,6 +626,18 @@ def staff_souls() -> list[Part]:
     ]
 
 
+def copycat() -> list[Part]:
+    """A cat's face in a ring, its pale double peeking out behind it: it casts what another cast."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Water"),
+        poly([(8.0, 6.6), (8.2, 2.4), (10.4, 4.0), (12.0, 4.0), (13.6, 2.8), (13.6, 7.6), (12.0, 10.0), (9.0, 10.0)], bevel=0.5, material="Ice"),
+        poly([(2.8, 8.6), (3.0, 4.4), (5.4, 6.2), (8.0, 6.2), (10.4, 4.4), (10.6, 8.6), (9.4, 12.0), (6.7, 13.2), (4.0, 12.0)], bevel=0.8, material="Fire", glint=True),
+        ball((5.0, 9.0), 0.8, 1.1, colour=OUTLINE),
+        ball((8.4, 9.0), 0.8, 1.1, colour=OUTLINE),
+        ball((6.7, 11.0), 0.7, 0.5, colour=OUTLINE),
+    ]
+
+
 # --- relics ---------------------------------------------------------------------------------------
 
 
@@ -1424,6 +1436,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
+    "copycat": (SIGILS / "copycat", copycat),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),

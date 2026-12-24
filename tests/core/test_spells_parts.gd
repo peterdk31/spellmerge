@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## Spells' state by caster, hashed caster by caster (props W3, core/sim/README.md, "The hash"):
-## Spells' BY_ACTOR tables (builds, spells by tag, node counts, live counts, last infusion) are walked
+## Spells' BY_ACTOR tables (builds, spells by tag, node counts, live counts, last cast) are walked
 ## as one part a caster (`actor_part`, "Spells 7"), never with the rest of Spells. A caster with
-## nothing of its builds alive is its builds as installed; one with shots in the air is its
+## nothing of its builds alive is its builds as installed and its last cast; one with shots in the air is its
 ## generations too, and an older build's spells. What lets a resting caster skip its tables is
 ## checked by `actor_part_problems`, here through fights and a wrap of the generations, and at every walk
 ## of every card (tests/core/test_state_walked.gd). Every change to a BY_ACTOR table either changes
@@ -29,11 +29,15 @@ func test_a_resting_caster_is_its_builds() -> void:
 
 
 ## While an older build's shot flies, its generation is in its caster's part; once it is gone the
-## part hashes as that of a caster that never cast (a resting caster is its builds).
+## part hashes as it did at rest (a resting caster is its builds and its last cast).
 func test_an_older_build_in_the_air_joins_the_part() -> void:
 	var arena := ArenaScript.new(root)
 	var spells: SpellsScript = arena.spells
 	arena.install_cards(0, 0, [&"bolt"])
+	var fresh: int = SimHash.areas({"Spells": spells})["Spells 0"]
+	check(arena.cast(0, 0), "a first cast")
+	arena.run(3.0)
+	check(SimHash.areas({"Spells": spells})["Spells 0"] != fresh, "its last cast is in the part (what a copying staff reads)")
 	var resting: int = SimHash.areas({"Spells": spells})["Spells 0"]
 	check(arena.cast(0, 0), "cast")
 	arena.run(0.05)
@@ -43,7 +47,7 @@ func test_an_older_build_in_the_air_joins_the_part() -> void:
 	check_equal(spells.actor_part_problems(), PackedStringArray(), "nothing wrong while it flies")
 	arena.run(3.0)
 	check_equal(arena.projectiles.get_count(), 0, "the shot is gone")
-	check_equal(SimHash.areas({"Spells": spells})["Spells 0"], resting, "at rest again: its builds only, as before it cast")
+	check_equal(SimHash.areas({"Spells": spells})["Spells 0"], resting, "at rest again: as before it cast again")
 	arena.free_all()
 
 
@@ -165,6 +169,8 @@ func _change(spells: SpellsScript, member: StringName, actor: int) -> bool:
 	match member:
 		&"_installed":
 			spells._installed[actor * SpellLimits.STAFFS + 1] = other_build
+		&"_last_cast":
+			spells._last_cast[actor] = other_build.casts[0]
 		&"_profiles", &"_node_counts", &"_live", &"_generation_live":
 			var table: Dictionary = spells.get(member)
 			for key: int in table:

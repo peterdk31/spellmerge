@@ -40,6 +40,11 @@ extends Control
 ## (it allocates, once per plan); `set_timing` takes the cursor and the seconds left each frame and only
 ## redraws when what it shows changed, allocating nothing.
 ##
+## **A copied spell** (a plan with `copied`, a staff whose sigil copies a foe's; the owner, 2026-12-24): a
+## plan to or from one fades (docs/STYLE.md, "Smooth"): what the tile and the sequence show of the old
+## spell (its card with two small signs: the sigil that copies and the spell's element) fades out over LOOK_FRAMES frames, the new plan is taken, and it fades in; the chip, the mana
+## line, the shade and the sigils stay as they are. The delay runs on through it.
+##
 ## **Work only on change** (the HUD's performance pass of 2026-12-14, Audit B): a `set_timing` whose
 ## numbers are the last one's returns at once while the row is at rest (`_at_rest`: no rim or fizzle
 ## counting down, the strip on its target, the arrows and the sigils' glow at their ends), since its
@@ -85,6 +90,12 @@ const ARROW_FRAMES: int = 3
 const LEAD: float = STRIP_STEP
 ## How many frames (`set_timing` calls) the white rim stays on a tile whose staff became ready.
 const RIM_FRAMES: int = 7
+
+## Frames a copied spell takes to fade out, and the next to fade in.
+const LOOK_FRAMES: int = 4
+## The side of a copied spell's small signs (half an icon, so its pixels are taken evenly): the sigil that copies at its card's upper left, its element at
+## the lower right, each over the card's corner.
+const SIGN: float = 4.0
 
 ## A sigil's glow round its icons while one holds (staff-language L4): grown and shrunk a stage a
 ## frame, by whole pixels (docs/STYLE.md, "Smooth").
@@ -139,6 +150,8 @@ var live: bool = false:
 signal live_changed
 ## The staff cast (its delay rose) or began to wind up a cast: the panel's strip shows its sequence.
 signal cast_seen
+## A plan that waited for a copied spell's fade is shown now: the strip may have to show another staff.
+signal plan_taken
 
 ## The width of the panel's strip this staff's sequence is shown on (`cast_strip.gd`); its sequence
 ## scrolls when longer.
@@ -155,6 +168,21 @@ var style: Style = Style.BUTTON:
 			style = value
 			_redraw_all()
 
+## The plan shown: its cards, and whether they are a copied spell's.
+var _cards: Array = []
+var _is_copy: bool = false
+## The plan that waits for the last one to fade out (`_waits`), with its icons.
+var _coming: Dictionary = {}
+var _coming_icons: Array[Texture2D] = []
+var _coming_sigils: Array[Texture2D] = []
+var _coming_signs: Array[Texture2D] = []
+var _waits: bool = false
+## The small signs on a copied spell's card: the sigil that copies, its element (null for none).
+var _signs: Array[Texture2D] = []
+## How far what is shown has faded in, 0 to LOOK_FRAMES, and whether the fade is to or from no card (the
+## tile's own fill and its chip then fade with it).
+var _look: int = LOOK_FRAMES
+var _look_empty: bool = false
 ## Per card shown, in read order: its icon (null draws a plain square) and whether it is wasted.
 var _icons: Array[Texture2D] = []
 ## The staff's sigils' icons (staff-language L4), drawn at the lane's right end, and their glow.
@@ -196,6 +224,8 @@ var _tile: Control = null
 var _mana: MeterScript = null
 var _cover: Control = null
 var _pen: ClipPen = null
+## The pen the tile's card, frame and pips are drawn through (a copied spell's fade).
+var _tile_pen: ClipPen = ClipPen.new()
 ## The tile's size as laid out last (`_measure`).
 var _size_now: Vector2 = Vector2(TILE_MIN_WIDTH, ICON)
 ## What the last draw showed (for tests): the cast whose card has the solid gold frame and the one
@@ -259,8 +289,69 @@ func _notification(what: int) -> void:
 
 ## Show the plan of `Spells.staff_view` (`cards`, `casts` with `slots` and `wasted`, the staff's
 ## `wasted`); `icons` holds the icon of each card id of `plan["cards"]` by slot (null for none).
-## A plan with no cast but cards (every card unknown) shows them as one wasted group.
-func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = []) -> void:
+## A plan with no cast but cards (every card unknown) shows them as one wasted group. One to or from a
+## copied spell (`copied`) is taken once the last has faded out (`plan_taken`). `signs`: a copied spell's
+## two small signs on the tile's card, the sigil that copies and the spell's element (null for none).
+func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = [], signs: Array[Texture2D] = []) -> void:
+	var copy: bool = plan.get("copied", false)
+	if (copy or _is_copy) and (copy != _is_copy or plan.get("cards", []) != _cards) and _tile != null:
+		_coming = plan
+		_coming_icons = icons
+		_coming_sigils = sigil_icons
+		_coming_signs = signs
+		_waits = true
+		_look_empty = (_look_empty and _look < LOOK_FRAMES) or not has_cards() or (plan.get("cards", []) as Array).is_empty()
+		_at_rest = false
+		return
+	_waits = false
+	_take_plan(plan, icons, sigil_icons, signs)
+
+
+## One frame of a copied spell's fade: the old one out, the plan that waits taken (its staff's delay runs
+## on), the new one in.
+func _step_look() -> void:
+	if not _waits:
+		_look = mini(_look + 1, LOOK_FRAMES)
+		return
+	_look -= 1
+	if _look > 0:
+		return
+	_look = 0
+	_waits = false
+	var left: float = _left
+	var total: float = _total
+	var recharging: bool = _recharging
+	var winding: bool = _winding
+	var fizzles: int = _fizzle_frames
+	var rims: int = _rim_frames
+	_take_plan(_coming, _coming_icons, _coming_sigils, _coming_signs)
+	_left = left
+	_total = total
+	_recharging = recharging
+	_winding = winding
+	_fizzle_frames = fizzles
+	_rim_frames = rims
+	plan_taken.emit()
+
+
+## How much of what is shown is there, 0 to 1 (a copied spell's fade), and of the tile's own fill and chip:
+## a tile of no card has the quiet ones.
+func look_share() -> float:
+	return float(_look) / float(LOOK_FRAMES)
+
+
+func _held_share() -> float:
+	if not has_cards():
+		return 0.0
+	return look_share() if _look_empty else 1.0
+
+
+func _take_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D], signs: Array[Texture2D]) -> void:
+	_signs.clear()
+	for sign: Texture2D in signs:
+		_signs.append(IconAtlasScript.region_of(sign))
+	_cards = plan.get("cards", [])
+	_is_copy = plan.get("copied", false)
 	_sigil_icons.clear()
 	for icon: Texture2D in sigil_icons:
 		_sigil_icons.append(IconAtlasScript.region_of(icon))
@@ -330,6 +421,7 @@ func set_timing(cursor: int, left: float, winding: bool = false, firing: int = F
 	if _at_rest and not every_frame and cursor == _cursor and left == _left and winding == _winding and firing == _firing:
 		rests += 1
 		return
+	_step_look()
 	var was_waiting: bool = _left > 0.0
 	var cast: bool = (left > _left + 0.0001 and not winding) or (winding and not _winding)
 	if left > _left + 0.0001 or winding != _winding:
@@ -360,7 +452,7 @@ func set_timing(cursor: int, left: float, winding: bool = false, firing: int = F
 ## Nothing of the row steps by itself any more: no rim or fizzle counting down, the strip on its
 ## target, each arrow and the sigils' glow at its end (`set_timing` with the same numbers is a no-op).
 func _settled() -> bool:
-	return _rim_frames == 0 and _fizzle_frames == 0 and _scroll == _scroll_target \
+	return not _waits and _look == LOOK_FRAMES and _rim_frames == 0 and _fizzle_frames == 0 and _scroll == _scroll_target \
 		and _left_in == (ARROW_FRAMES if hides_left() else 0) and _right_in == (ARROW_FRAMES if hides_right() else 0) \
 		and _glow == (GLOW_STAGES if _sigils_live and not _sigil_icons.is_empty() else 0)
 
@@ -635,25 +727,27 @@ func _draw_tile() -> void:
 	if not has_cards():
 		HudArt.flat_tile(_tile, tile, HudArt.TILE_EMPTY)
 		return
-	HudArt.flat_tile(_tile, tile, HudArt.TILE_FILL)
+	HudArt.flat_tile(_tile, tile, HudArt.TILE_EMPTY.lerp(HudArt.TILE_FILL, _held_share()))
+	_tile_pen.begin(_tile, Vector2.ZERO, tile, look_share())
 	var next: int = next_cast()
 	var card: Rect2 = card_rect()
 	var face: int = face_card()
 	var short: bool = is_short(next)
 	var tint: Color = SHORT_TINT if short else Color.WHITE
 	if face >= 0 and _icons[face] != null:
-		_tile.draw_texture_rect(_icons[face], card, false, tint)
+		_tile_pen.draw_texture_rect(_icons[face], card, false, tint)
 	elif face >= 0:
-		_tile.draw_rect(card.grow(-1.0), PLACEHOLDER * tint)
+		_tile_pen.draw_rect(card.grow(-1.0), PLACEHOLDER * tint)
 	var frame: Rect2 = card.grow(HudArt.TILE_DEPTH)
 	if _firing == -1 or short:
-		HudArt.tile(_tile, frame, HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW])
+		HudArt.tile(_tile_pen, frame, HudArt.FIRE[HudArt.BASE], HudArt.FIRE[HudArt.SHADOW])
 	elif is_recharging():
-		HudArt.dashed_tile(_tile, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
+		HudArt.dashed_tile(_tile_pen, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
 		_drawn_dashed = next
 	else:
-		HudArt.tile(_tile, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
+		HudArt.tile(_tile_pen, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
 		_drawn_outline = next
+	_draw_signs(frame)
 	var window: Vector2i = pips()
 	var width: float = window.y * PIP_STEP - (PIP_STEP - PIP)
 	var x: float = floorf((tile.size.x - width) * 0.5)
@@ -667,7 +761,17 @@ func _draw_tile() -> void:
 			tall = NEXT_PIP
 		elif is_short(c):
 			color = SHORT
-		_tile.draw_rect(Rect2(x + i * PIP_STEP, low - tall, PIP, tall), color)
+		_tile_pen.draw_rect(Rect2(x + i * PIP_STEP, low - tall, PIP, tall), color)
+
+
+## A copied spell's signs over the corners of its card's `frame`.
+func _draw_signs(frame: Rect2) -> void:
+	for i in _signs.size():
+		if _signs[i] != null:
+			var at: Vector2 = frame.position if i == 0 else frame.end - Vector2(SIGN, SIGN)
+			var box := Rect2(at, Vector2(SIGN, SIGN))
+			HudArt.flat_tile(_tile_pen, box.grow(HudArt.A), HudArt.OUTLINE)
+			_tile_pen.draw_texture_rect(_signs[i], box)
 
 
 ## The sequence through `pen` (begun by the strip on its room, `STRIP_BOX` tall, at its own alpha while it
@@ -677,6 +781,8 @@ func _draw_tile() -> void:
 func draw_sequence_onto(pen: ClipPen, icons: bool) -> void:
 	_pen = pen
 	_draw_sigils(icons)
+	# The sigils stay; the spell fades (a copied one's change).
+	_pen.set_alpha(_pen.alpha() * look_share())
 	var next: int = next_cast()
 	var recharging: bool = is_recharging()
 	var view: float = view_width()
@@ -874,7 +980,7 @@ func _ring(rect: Rect2, wide: float) -> void:
 
 ## What the tile draws, as one number: its card, its frame and its pips (and so the strip's marks).
 func _tile_looks() -> int:
-	return next_cast() | (_cursor << 8) | ((_firing + 2) << 16) | (int(is_recharging()) << 24) | (int(has_cards()) << 25)
+	return next_cast() | (_cursor << 8) | ((_firing + 2) << 16) | (int(is_recharging()) << 24) | (int(has_cards()) << 25) | (_look << 48)
 
 
 ## What the sequence draws, as one number: its marks, its scroll, its arrows and its sigils' glow.
@@ -888,7 +994,7 @@ func _cover_looks() -> int:
 	var shade: Rect2 = _shade_rect()
 	var dim: bool = style == Style.NEXT_CAST and _left > 0.0
 	var looks: int = (int(shade.position.x) & 0x7f) | (int(shade.position.y) & 0x7f) << 7 | (int(shade.size.x) & 0x7f) << 14 | (int(shade.size.y) & 0x7f) << 21
-	return looks | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
+	return looks | (int(_held_share() * LOOK_FRAMES) << 34) | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
 
 
 ## Redraw only what looks other than it was drawn (`set_timing`'s frames: a delay counted down draws
@@ -929,8 +1035,8 @@ func _redraw_cover() -> void:
 
 func _dim_glyph() -> void:
 	if _glyph != null:
-		var dim: bool = (style == Style.NEXT_CAST and _left > 0.0) or not has_cards()
-		var tint: Color = GLYPH_DIM if dim else Color.WHITE
+		var dim: bool = style == Style.NEXT_CAST and _left > 0.0
+		var tint: Color = GLYPH_DIM if dim else GLYPH_DIM.lerp(Color.WHITE, _held_share())
 		if _glyph.modulate != tint:
 			_glyph.modulate = tint
 			# A modulate draws nothing by itself: the redraw tells a cached panel the glyph changed.

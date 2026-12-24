@@ -2,7 +2,7 @@
 	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 3.0,
+	"seconds": 2.4,
 	"vary": {
 		"pitch": 0.02,
 		"time": 0.03,
@@ -41,5 +41,5 @@
 		"limit": 9
 	},
 	"gain": -6,
-	"notes": "The Magician's drum roll: a small drum rolled quickly, about three seconds, played again while he waits for somebody."
+	"notes": "The Magician's drum roll: a small drum rolled quickly, about two and a half seconds, played again while he waits for somebody."
 }

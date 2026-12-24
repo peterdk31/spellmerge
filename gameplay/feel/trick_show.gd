@@ -54,7 +54,7 @@ const SOUNDS: Array[StringName] = [SOUND_CURTAIN, SOUND_ROLL, SOUND_TAP, SOUND_S
 
 ## The seconds the curtain takes, and the drum roll's sound lasts before it is played again.
 const CURTAIN_SECONDS: float = 1.1
-const ROLL_REPEATS: float = 2.9
+const ROLL_REPEATS: float = 2.35
 ## Where he stands: behind the curtain, and at the boards' front.
 const BEHIND: Vector2 = Vector2(0.0, -34.0)
 const FRONT: Vector2 = Vector2(0.0, -8.0)

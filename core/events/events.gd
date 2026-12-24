@@ -893,7 +893,8 @@ signal cover_danger_looked(actor: int, at: Vector2, reach: float, sight: CoverSi
 ## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are
 ## counted along `along` from `corner`, and each runs `reaches[lane]` pixels along `inland`; the wave
 ## itself follows at the tide's `warn`, at its `speed` (`tide_moved` has its time). Heard
-## by feel (`tides.gd`).
+## by feel (`tides.gd`) and a line's look (`LineLook`). A sea at rest is told with no lanes, after a restore and as
+## a boss stands up in its room.
 signal tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, along: Vector2, reaches: PackedFloat32Array, seconds: float)
 ## Sender: the tide area, each tick of a wave coming in: it is `seconds` old now, by the game's own
 ## time (which a hit stop holds), so what is drawn is where it pushes. Heard by feel (`tides.gd`).

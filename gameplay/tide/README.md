@@ -17,8 +17,8 @@ The waves that run in over a shore ([docs/milestones/third-place.md](../../docs/
 - **At rest it costs an addition a room**, and nothing in a world with none; a wave in makes nothing anew each tick (its reaches are laid once a wave; its row of wet cells is made again only where a row is longer or shorter than the last).
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Uses `core/` only.
 - **Events** (`core/events/events.gd` owns the definitions; the table is in [gameplay/README.md](../README.md)):
-  - Sends: `tide_told` (after a restore a sea at rest too, with no lanes), `tide_moved`, `body_washed`, `floor_passed`.
-  - Listens to: `room_built`, `piece_laid`, `room_entered` (flow), `cover_danger_looked` (ai).
+  - Sends: `tide_told` (after a restore, and as a boss stands up, a sea at rest too, with no lanes), `tide_moved`, `body_washed`, `floor_passed`.
+  - Listens to: `room_built`, `piece_laid`, `room_entered` (flow), `boss_shown` (actor), `cover_danger_looked` (ai).
 
 ## The step
 

@@ -82,6 +82,7 @@ func _ready() -> void:
 	events.room_built.connect(_on_room_built)
 	events.piece_laid.connect(_on_piece_laid)
 	events.room_entered.connect(_on_room_entered)
+	events.boss_shown.connect(_on_boss_shown)
 	# After the cover area's own (an earlier autoload), whose answer begins the sight again.
 	events.cover_danger_looked.connect(_on_cover_danger_looked)
 
@@ -165,6 +166,15 @@ func _on_room_entered(_room_id: StringName, number: int) -> void:
 ## at rest with no lanes, so the view lets go of a wave the restore undid.
 func rebuild_derived() -> void:
 	for run in _runs:
+		_tell(run)
+
+
+## A boss stands up: the sea of its room is told, though no wave came yet, so its look knows water from sand.
+## Not while the last wave still thins away: that would take it off the picture.
+func _on_boss_shown(actor: int, _name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool) -> void:
+	var body := actors.node_of(actor) as Actor if actors != null else null
+	var run: TideRun = run_of(body.room) if body != null else null
+	if run != null and (run.phase != TideRun.Phase.REST or run.waves == 0 or run.clock > RoomTide.LEAVE):
 		_tell(run)
 
 

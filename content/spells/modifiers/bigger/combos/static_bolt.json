@@ -1,7 +1,7 @@
 {
 	"id": "static_bolt",
 	"name": "Static discharge",
-	"does": "A lightning ring charges three imps standing close together; a lightning bolt then hits one of them and sets its charge off (it arcs to one body near, picked at random).",
+	"does": "Charge a group of enemies with lightning, then hit one of them. It zaps someone nearby, even you.",
 	"casts": [
 		{"staff": 0, "cards": ["lightning", "bigger", "nova", "bolt"]},
 		{"staff": 1, "cards": ["lightning", "bolt"], "at": 0.6}

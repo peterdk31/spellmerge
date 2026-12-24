@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## The Castaway's body (docs/milestones/third-place.md, BJ5), before it has a fight: its parts, its face, its
+## The Castaway's body (docs/milestones/third-place.md, BJ5), apart from its fight (`test_castaway_fight.gd`): its parts, its face, its
 ## moments, and that a real actor's look plays them when its staffs, its phases and its entrance name them.
 ##
 ## This test is the Castaway's own: deleting its folder deletes it (decision 28).

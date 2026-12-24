@@ -76,3 +76,23 @@ func test_a_body_gone_is_forgotten_at_the_next_step() -> void:
 	contents.forget_gone(actors)
 	check(is_same(contents.bodies[1], null), "and is forgotten as it dies there")
 	check(contents.bodies[2] != null, "the last stands")
+
+
+## A prop placed in a state of its own stands in it from the start (BJ7), mirrored too.
+func test_a_prop_starts_in_the_state_it_is_placed_in() -> void:
+	var layout: Node2D = own(Node2D.new()) as Node2D
+	for starts: StringName in [&"", &"flat", &"no_such_state"]:
+		var stand_in := PropStandIn.new()
+		stand_in.prop = load("res://content/props/thicket/thicket.tres")
+		stand_in.starts = starts
+		layout.add_child(stand_in)
+	var places: RoomPlaces = RoomPlaces.read(layout)
+	check(places.problems().size() > 0 and "no_such_state" in "\n".join(places.problems()), "a state it has not is a problem")
+	places = places.placed_in(Vector2.ZERO, 0, Vector2(100.0, 100.0))
+	for i in 3:
+		var body := RoomContents.make_body(places.placed[i]) as Actor
+		PropBody.start_in(body, places.starts_in(i))
+		for child in body.get_children():
+			if child is PropStateTriggers:
+				check_equal((child as PropStateTriggers).state_id(), [&"thick", &"flat", &"thick"][i], "prop %d" % i)
+		body.free()

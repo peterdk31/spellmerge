@@ -1,7 +1,7 @@
 {
 	"id": "lightning_orb",
 	"name": "Lightning orb",
-	"does": "Slow orbs crawl past an imp without touching it; each has a 50% chance to zap it with static as it comes near.",
+	"does": "Slow bolts with a 50% chance to zap each enemy they pass.",
 	"casts": [
 		{"staff": 0, "cards": ["slow", "lightning", "zap", "bolt"]},
 		{"staff": 0, "cards": ["slow", "lightning", "zap", "bolt"], "at": 1.0},

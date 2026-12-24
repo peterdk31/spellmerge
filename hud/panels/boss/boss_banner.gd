@@ -20,7 +20,7 @@ const LORE_SIZE: int = 8
 const OUTLINE: int = 4
 ## Seconds it fades in, holds and fades out.
 const FADE_IN: float = 0.3
-const HOLD: float = 3.0
+const HOLD: float = 4.5
 const FADE_OUT: float = 0.6
 ## How far down the view its top stands, as a share of the view's height.
 const DROP: float = 0.22

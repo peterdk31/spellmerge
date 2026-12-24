@@ -1,7 +1,7 @@
 {
 	"id": "teleport_flicker_strike",
 	"name": "Flicker strike",
-	"does": "A homing teleport blinks to a random imp in reach and strikes it; each landing hit blinks on again, so one press hops from imp to imp, and the last blink ends in a swing.",
+	"does": "Teleports you from enemy to enemy, hitting each one, and ends with a slash.",
 	"needs": "homing",
 	"moves": true,
 	"casts": [{"staff": 0, "cards": ["on_hit", "homing", "teleport", "on_hit", "homing", "teleport", "on_expire", "homing", "teleport", "katana"]}],

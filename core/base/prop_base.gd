@@ -92,6 +92,9 @@ extends Resource
 ## one a state by `state_id`, an empty `state_id` for every state with none of its own. On the prop,
 ## not its states, so props sharing a states file look as each wants. View only.
 @export var looks: Array[PropStateLook] = []
+## True for a prop whatever stands it draws (a knot of the Magician's scarf, drawn with its cloth): it has no
+## looks of its own.
+@export var drawn_elsewhere: bool = false
 
 ## The most staffs a prop holds (the staff buttons), as an enemy.
 const MAX_STAFFS: int = EnemyBase.MAX_STAFFS
@@ -226,6 +229,10 @@ func _touch_problems() -> PackedStringArray:
 ## for one state, one for a state it does not have, and a state with no look at all.
 func look_problems() -> PackedStringArray:
 	var found := PackedStringArray()
+	if drawn_elsewhere:
+		if not looks.is_empty():
+			found.append("%s is drawn elsewhere, so it has no looks." % id)
+		return found
 	var seen: Dictionary[StringName, bool] = {}
 	for look in looks:
 		if look == null:

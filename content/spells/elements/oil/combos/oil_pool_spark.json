@@ -1,7 +1,7 @@
 {
 	"id": "oil_pool_spark",
 	"name": "Oil pool and a spark",
-	"does": "A wide oil pool coats the floor under an imp; a fire atom flies past it, close enough to touch the oil, and the pool goes up round the imp.",
+	"does": "Pour a wide pool of oil, then shoot fire past it. Everyone standing in the oil burns.",
 	"floor": true,
 	"casts": [
 		{"staff": 0, "cards": ["oil", "bigger", "pool"]},

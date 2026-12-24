@@ -1,7 +1,7 @@
 {
 	"id": "whip_pull_in",
 	"name": "Whip pulls one in",
-	"does": "The whip's crack strikes the first imp far out on its long line twice as hard and drags it toward the caster, while the imp behind it and the one beside the line are not touched.",
+	"does": "Pulls the first enemy in a long line toward you. If that enemy is far out, it takes double damage.",
 	"casts": [{"staff": 0, "cards": ["whip"]}],
 	"imps": [[80, 0], [92, 2], [40, 26]],
 	"seconds": 1.0,

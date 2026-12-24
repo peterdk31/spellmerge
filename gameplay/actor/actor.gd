@@ -323,6 +323,8 @@ var front_guard: FrontGuard = null
 var sky_call: SkyCall = null
 ## The fences it makes between the props of its room (null: none).
 var rod_fences: RodFences = null
+## The hooks it has out (`Hooks`; null: none of its attacks hooks).
+var hooks: Hooks = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -1911,6 +1913,8 @@ func step(delta: float) -> void:
 		sky_call.step(delta)
 	if rod_fences != null:
 		rod_fences.step(delta)
+	if hooks != null:
+		hooks.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2388,6 +2392,8 @@ func _find_components() -> void:
 			sky_call = _first(sky_call, child) as SkyCall
 		elif child is RodFences:
 			rod_fences = _first(rod_fences, child) as RodFences
+		elif child is Hooks:
+			hooks = _first(hooks, child) as Hooks
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2431,7 +2437,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, sky_call, rod_fences, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2465,6 +2471,9 @@ func _apply_data() -> void:
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
 		_add_component(phases, "Phases")
+	if hooks == null and data.profiles().any(func(one: AIProfile) -> bool: return one.hooks_any()):
+		hooks = Hooks.new()
+		_add_component(hooks, "Hooks")
 	if not data.relics.is_empty() and fade == null:
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")

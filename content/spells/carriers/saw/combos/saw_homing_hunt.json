@@ -1,7 +1,7 @@
 {
 	"id": "saw_homing_hunt",
 	"name": "Hunting disc",
-	"does": "A homing disc is bowled at an imp in reach off its aim and grinds it.",
+	"does": "A disc that rolls toward a nearby enemy, even when you aim to the side.",
 	"needs": "homing",
 	"casts": [{"staff": 0, "cards": ["homing", "saw"]}],
 	"imps": [[60, -70]],

@@ -186,6 +186,7 @@ turn_speed = 30.0
 open_time = 0.6
 stops_beams = true
 lands_past = true
+catches_own = true
 shut_by = Array[StringName]([&"castaway_lunge"])
 drops_dazed = true
 shut_stagger = 2.0

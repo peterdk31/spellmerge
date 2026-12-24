@@ -201,10 +201,10 @@ func _mark_blades() -> void:
 	var thrusts: CarrierJavelin = CarrierJavelin.of(spells)
 	for row in thrusts._jv_on.size():
 		if thrusts.thrust_on(row) and thrusts._jv_age[row] >= thrusts._jv_wind[row]:
-			var spell: CompiledSpell = thrusts._jv_spell[row]
+			var half: float = maxf(thrusts._jv_spell[row].radius, CarrierJavelin.LINE_HALF_MIN)
 			var from: Vector2 = thrusts._jv_origin[row]
-			for along in range(0, int(spell.ray_length) + 1, int(CELL)):
-				_shut_round(from + thrusts._jv_dir[row] * along, maxf(spell.radius, CarrierJavelin.LINE_HALF_MIN) + body)
+			for along in range(0, int(thrusts.reach_of(thrusts._jv_spell[row])) + 1, int(CELL)):
+				_shut_round(from + thrusts._jv_dir[row] * along, half + body)
 
 
 func _shut_round(at: Vector2, far: float) -> void:

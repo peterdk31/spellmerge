@@ -66,7 +66,7 @@ A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `ou
 
 A fight room may have an island no walk reaches, always extra, with something worth it on it (docs/milestones/across-the-void.md; the owner, 2026-12-23): `arena_07`, `arena_08`, `arena_09`, `arena_17`, `grave_corner`, `grave_neck`. What it holds is rolled from content/isles; Flow's `Isles` wards it till the room is cleared, then opens it, and its plate raises a bridge for everyone. To add one to a room:
 
-- **Four zones** (`RoomZone`; `IsleKind.ZONES`): `isle` (the box round it), `isle_gifts` (the square its things lie round), `isle_plate` and `isle_bridge` (over the gap, from floor to floor, 32 px wide). All four or none.
+- **Four zones** (`RoomZone`; `IsleKind.ZONES`): `isle` (the box round it on the 8 px grid, a cell past its lip each way: every floor cell in it is warded, so none may lie outside), `isle_gifts` (the square its things lie round), `isle_plate` and `isle_bridge` (over the gap, from floor to floor, 32 px wide). All four or none.
 - **The gap** is the last of the shape's `pits` (`pit_edge` `crypt_pit`), **56 px** wide (`tests/content/rooms/test_isles_drawn.gd` allows 48 to 64), rough as any edge. Spawns, props, sockets and the `rune` zone stay on the room's side; no door needs the island. Never in a boss's hall.
 - About one room in six of a run has one: count them before adding more.
 

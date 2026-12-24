@@ -39,12 +39,12 @@ texture = ExtResource("6_ossuary")
 centered = false
 
 [node name="Block2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(480, 160)
+position = Vector2(464, 192)
 shape = SubResource("RectangleShape2D_128x32")
 
 [node name="Bones2" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(416, 144)
+position = Vector2(400, 176)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("6_ossuary")
 centered = false
@@ -57,7 +57,7 @@ polygon = PackedVector2Array(288, 152, 298, 157, 299, 170, 297, 184, 174, 186, 1
 
 [node name="Block2Shade" type="Polygon2D" parent="Shade"]
 color = Color(0.078, 0.071, 0.122, 0.35)
-polygon = PackedVector2Array(544, 152, 554, 157, 555, 170, 553, 184, 430, 186, 420, 176, 544, 176)
+polygon = PackedVector2Array(528, 184, 538, 189, 539, 202, 537, 216, 414, 218, 404, 208, 528, 208)
 
 [node name="Props" type="Node2D" parent="."]
 
@@ -113,7 +113,7 @@ centered = false
 
 [node name="BonePile2" type="Sprite2D" parent="Decor"]
 texture_filter = 1
-position = Vector2(448, 180)
+position = Vector2(432, 212)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_bones")
 centered = false
@@ -237,19 +237,19 @@ script = ExtResource("gc_preview")
 [node name="Rune" type="ReferenceRect" parent="Zones"]
 script = ExtResource("rz_zone")
 offset_left = 56.0
-offset_top = 372.0
+offset_top = 348.0
 offset_right = 80.0
-offset_bottom = 396.0
+offset_bottom = 372.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
 
 [node name="Isle" type="ReferenceRect" parent="Zones"]
-offset_left = 520.0
-offset_top = 32.0
-offset_right = 672.0
-offset_bottom = 144.0
+offset_left = 512.0
+offset_top = 24.0
+offset_right = 680.0
+offset_bottom = 152.0
 mouse_filter = 2
 script = ExtResource("rz_zone")
 border_color = Color(0.61, 0.46, 0.94, 1)

@@ -420,7 +420,9 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 			out.append("+%d carriers" % multicast.extra_draws)
 		if multicast.repeats > 1:
 			out.append("%d times" % multicast.repeats)
-		if multicast.mana_cost > 0.0:
+		if multicast.mana_share > 0.0:
+			out.append("Mana x" + Runtime._short(1.0 + multicast.repeat_share()))
+		elif multicast.mana_cost > 0.0:
 			out.append("Mana " + Runtime._short(multicast.mana_cost))
 	if out.size() > 3:
 		out.resize(3)

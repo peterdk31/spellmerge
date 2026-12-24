@@ -94,6 +94,16 @@ func test_back_in_the_hub_each_player_s_panel_unrolls() -> void:
 	check(Rect2(Vector2.ZERO, (_hud.get_node("Root") as Control).size).encloses(Rect2(panel.position, panel.size)), "it lies inside the view")
 
 
+func test_it_names_the_run_played() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	check_equal(_hud.get_end_panel(0).time_words(), "The Crypt · Time 1:35", "the run by its name, and its time")
+	var alone := own(EndPanelScript.new()) as EndPanelScript
+	root.add_child(alone)
+	alone.open_panel(_rows(true)[0])
+	check_equal(alone.time_words(), "Time 1:35", "a row with no name: its time alone")
+
+
 func test_a_defeat_says_so() -> void:
 	_back_in_hub(false)
 	_hud.step_ends()

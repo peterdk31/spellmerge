@@ -3,13 +3,14 @@ extends "res://tests/support/suite.gd"
 ## over many seeds every map keeps its rules (rows that all reach the boss, templates that fit their
 ## doors, none repeated while one that fits stood in no room, breathers where they are named), the same
 ## seed makes the same map, one level's rolls never shift another's, the choices behind a room's doors
-## differ while the table has more to give, the rooms stand past any laying's reach, what means nothing
+## differ while the table has more to give, the rooms stand past what a view shows, what means nothing
 ## in rows is named, and a world run's lookups never see a chamber kind.
 ##
 ## The rooms and foes are the content's as they are now, so nothing here is pinned to a seed's rooms.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 
 const SEEDS: int = 40
 
@@ -149,8 +150,10 @@ func _broken(map: ChamberMap, what: String) -> void:
 	check("\n".join(ChamberGenerator.rule_problems(map, _run, _content, _shapes)).contains(what), "named: %s" % what)
 
 
-func test_the_rooms_stand_past_a_layings_reach() -> void:
-	check(ChamberGenerator.ROOM_GAP > PieceLaying.LAY_DISTANCE + PieceLaying.EARLY, "a body in a room lays no other (PieceLaying)")
+func test_no_view_from_a_rooms_lip_reaches_the_next_room() -> void:
+	var half: float = PictureGrid.SIZE.x * 0.5 / PartyCameraScript.MIN_ZOOM
+	check(ChamberGenerator.ROOM_GAP > half, "a wizard at the lip sees %d px past it, the rooms stand %d apart" % [int(half), int(ChamberGenerator.ROOM_GAP)])
+	check_equal(fmod(ChamberGenerator.ROOM_GAP, PieceShape.GRID), 0.0, "on the grid")
 
 
 func test_depth_is_the_runs_row() -> void:
@@ -174,6 +177,7 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 	_named("is not between", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(0, [&"shop"] as Array[StringName])))
 	_named("a breather row twice", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(3, [&"shop"] as Array[StringName])))
 	_named("no room kind of that id", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [&"nap"] as Array[StringName])))
+	_named("cage_kinds names 'nap'", func(level: ChamberRules) -> void: level.cage_kinds.append(&"nap"))
 	_named("names no kind", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [] as Array[StringName])))
 	_named("rows; 3 to", func(level: ChamberRules) -> void: level.rows = 2)
 	_named("the least first", func(level: ChamberRules) -> void: level.doors_most = 1)

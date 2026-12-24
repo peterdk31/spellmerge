@@ -15,7 +15,8 @@ extends Resource
 ## - **Where it is found:** the cage (`CAGE_PROP`, content/props/folk_cage) stands in one room of a run
 ##   holding the first folk by `order` the run's meta has not rescued (`next_caged`): in a room of one
 ##   of its `cage_kinds` (room kind ids), of the run's first biome only when `first_biome` (the Wright,
-##   in the first boss's room, so the first boss down brings the first islet). Gameplay/run picks it.
+##   in the first boss's room, so the first boss down brings the first islet); in a chamber run the
+##   level names the kinds instead (`ChamberRules.cage_kinds`). Gameplay/run picks it.
 ## - **Meta content** (`MetaContent`: `meta_id`, `top_rank`, `meta_sets`): held in the meta's FOLK set
 ##   once rescued; the Unlocked save holds every folk rescued (`SaveMeta.everything`).
 ##

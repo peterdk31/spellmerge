@@ -357,6 +357,11 @@ func test_the_line_says_why_flow_told_there_is_nowhere_to_go() -> void:
 		legend.step(1.0 / MapLegendScript.FPS, 1, 0, Transform2D.IDENTITY)
 	words = (legend.strip_of(0).get("row") as Object).get("words")
 	check_equal(words[0], MapLegendScript.EMPTY_WORDS, "no reason (nothing cleared yet): the neutral line")
+	_bus.teleport_reason_shown.emit(0, &"doors")
+	for _step in 9:
+		legend.step(1.0 / MapLegendScript.FPS, 1, 0, Transform2D.IDENTITY)
+	words = (legend.strip_of(0).get("row") as Object).get("words")
+	check_equal(words[0], "No teleport in the chambers", "a chamber run, where the doors take the party on")
 
 
 func test_the_peek_hides_its_tap_hint_where_a_tap_does_something_else() -> void:

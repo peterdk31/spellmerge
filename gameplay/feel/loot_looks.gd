@@ -321,22 +321,6 @@ static func draw_silhouette(canvas: CanvasItem, texture: Texture2D, box: Rect2, 
 			canvas.draw_texture_rect(sil, moved, false, colour)
 
 
-## The outline round a chest's box `box` (world pixels) for `tier` at `clock` by `look`: its bottom,
-## then its top, then its sides.
-static func draw_outline(canvas: CanvasItem, box: Rect2, tier: int, clock: float, look: int) -> void:
-	if look <= 0:
-		return
-	var width: float = float(OUTLINE_PX[tier_of(tier)])
-	var colour: Color = outline_colour(tier, clock)
-	var outer: Rect2 = box.grow(width)
-	canvas.draw_rect(Rect2(Vector2(outer.position.x + 1.0, outer.end.y - width), Vector2(outer.size.x - 2.0, width)), colour)
-	if look >= 2:
-		canvas.draw_rect(Rect2(outer.position + Vector2(1.0, 0.0), Vector2(outer.size.x - 2.0, width)), colour)
-	if look >= 3:
-		canvas.draw_rect(Rect2(outer.position + Vector2(0.0, 1.0), Vector2(width, outer.size.y - 2.0)), colour)
-		canvas.draw_rect(Rect2(Vector2(outer.end.x - width, outer.position.y + 1.0), Vector2(width, outer.size.y - 2.0)), colour)
-
-
 ## The ring on the floor round `feet` for `tier` at `clock`: `half` its half size (world pixels), a
 ## pixel larger on the second step of a stepping ring.
 static func draw_ring(canvas: CanvasItem, feet: Vector2, half: Vector2, tier: int, clock: float) -> void:

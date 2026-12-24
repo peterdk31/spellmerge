@@ -40,7 +40,7 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
 		var art: Image = TexturePage.source_of(part.texture).get_image()
 		if art != null:
-			# A copy: with no renderer a texture hands out its own image.
+			# Its own copy: a texture may hand out the very image it keeps.
 			art = art.duplicate() as Image
 			if art.is_compressed():
 				art.decompress()

@@ -176,3 +176,26 @@ func test_a_frames_service_reads_the_saved_rules_as_it_starts() -> void:
 	check_equal(frames.next_run_rules().hit_stop, 0, "the first run takes it")
 	frames.free()
 	DirAccess.remove_absolute(path)
+
+
+## The run's kind (`run`, chamber runs CH1c) is the game's to say, never this machine's: a recording's
+## header carries it, the first run a replay starts takes the header's, and a later one the game's.
+func test_the_runs_kind_is_the_games_and_a_headers_for_its_first_run() -> void:
+	check_equal(SessionRules.machine().run, 0, "this machine says none")
+	var frames: FramesScript = FramesScript.new()
+	check_equal(frames.next_run_kind(), 0, "nor does a game with nothing to say")
+	var chosen: Array[int] = [2]
+	frames.set_run_source(func() -> int: return chosen[0])
+	check_equal(frames.next_run_rules().run, 2, "the game's")
+	check_equal(SessionRules.machine().run, 0, "the machine's rules never take it")
+	var replay := Replay.new()
+	replay.rules.run = 3
+	frames.set(&"_tape", ReplayTape.playing(replay))
+	check_equal(frames.next_run_kind(), 3, "asked before the first run: the header's")
+	frames.next_run_seed()
+	check_equal(frames.next_run_rules().run, 3, "the first run plays by it")
+	chosen[0] = 1
+	check_equal(frames.next_run_kind(), 1, "asked before the next (from the hub's circle): the game's")
+	frames.next_run_seed()
+	check_equal(frames.next_run_rules().run, 1, "and it plays by it")
+	frames.free()

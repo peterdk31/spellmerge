@@ -54,7 +54,7 @@ const PLAIN: StringName = &"bolt"
 ## Where the wizards stand, by seat (two unless the fight is made with more: an online party's).
 const WIZARDS_AT: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.0, 60.0), Vector2(-40.0, 20.0), Vector2(-40.0, 80.0)]
 const FOES_AT: Array[Vector2] = [Vector2(150.0, 10.0), Vector2(190.0, 70.0)]
-## The fight's shot cap: room for every shot its casts make (a burst, a split on a scatter).
+## The fight's shot cap: room for every shot its casts make (a burst, a split on a Triple).
 const SHOT_CAP: int = 512
 ## The room of a fight with holes (`holes`): round every place its bodies stand, the void past it.
 const HOLES_BOUNDS: Rect2 = Rect2(-320.0, -240.0, 960.0, 600.0)

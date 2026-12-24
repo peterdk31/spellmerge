@@ -7,4 +7,4 @@ script = ExtResource("1_base")
 id = &"broom_beats"
 sound = &"broom_beats"
 duck = -3.0
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 28, "radius": 40.0, "spread": 360.0, "up": 0.7}])
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"sweep_dust", "radius": 36.0, "seconds": 0.8}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 28, "radius": 40.0, "spread": 360.0, "up": 0.7}])

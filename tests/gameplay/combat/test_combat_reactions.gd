@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## with several players at once. Hits arrive as `projectile_hit` with the tag of a real
 ## compiled spell built from the real element resources; time moves by `Combat.step`.
 ## The players are actors 0-3 of the test's actor table, seated 0-3 (actors G3b: hits name actor
-## ids). `_foe` makes a body of the wizards' team, for the rules that aim by team (a discharge).
+## ids). `_foe` makes a body of the wizards' team, for the rules that aim by team (a burst's).
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -528,9 +528,10 @@ func test_overload_the_other_way_fire_on_a_charged_enemy() -> void:
 	var near := _enemy(Vector2(30.0, 0.0))
 	_combat.apply_status(1, enemy, &"static", 5.0, 60.0)
 	_hit(1, enemy, &"fire")
-	check_equal(_ids(), [&"overload"], "fire on static")
-	check_equal(_reacted[0][0], 1, "it names the player who hit")
-	check_equal(_combat.health_of(near), 100 - 4, "the neighbour takes the burst")
+	# The hit lets the charge go as well: it zaps the one body near, whoever it is (the owner, 2026-12-23).
+	check_equal(_ids(), [&"discharge", &"overload"], "the charge goes, then fire on static")
+	check_equal(_reacted[1][0], 1, "it names the player who hit")
+	check(is_equal_approx(_combat.health_of(near), 100.0 - 2.4 - 4.0), "the neighbour takes the zap and the burst (%s)" % _combat.health_of(near))
 	check(not _combat.has_status(enemy, &"burn"), "and fire's burn did not go on")
 
 
@@ -544,7 +545,7 @@ func test_fire_on_a_charged_enemy_discharges_and_then_bursts() -> void:
 	var ids: Array = _ids()
 	check_equal(ids.size(), 2, "two reactions, no more: the discharge does not start another")
 	check(ids.has(CombatScript.DISCHARGE) and ids.has(&"overload"), "the discharge and the overload both fired")
-	check_equal(arcs.size(), 1, "one arc, to the one neighbour of another team")
+	check_equal(arcs.size(), 1, "one arc, to the one neighbour")
 	# The discharge is 60% of the 4 damage (2.4); the burst is 4.
 	check(is_equal_approx(_combat.health_of(near), 100.0 - 2.4 - 4.0), "the neighbour takes the discharge and the burst (%s)" % _combat.health_of(near))
 	check_equal(_combat.health_of(enemy), 100 - BOLT - 4, "the struck enemy takes its hit and the burst, not the discharge")

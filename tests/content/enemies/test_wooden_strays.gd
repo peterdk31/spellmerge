@@ -156,16 +156,16 @@ func test_a_body_whips_as_its_cast_leaves_not_as_it_winds_up() -> void:
 	check(wound > 3 and left, "it whips the frame its wind-up is over (%d frames wound)" % wound)
 
 
-## Broken in its last moments too: what its wind-up looked like as it ended says nothing of a cast leaving.
+## Broken late (this world steps a sixteenth of a second: its next step but one would have been the cast's).
 func test_a_broken_wind_up_lets_nothing_go() -> void:
 	_world.players[0].set_local_place(Vector2(90.0, 0.0))
 	var body: Actor = _world.enemy(ROD.scene, ROD, Vector2.ZERO)
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	for i in 600:
 		_world.run_all(1)
-		if body.seen.telegraph_progress() > 0.85:
+		if body.seen.telegraph_progress() > 0.6:
 			break
-	check(body.seen.telegraph_progress() > 0.85, "all but wound up")
+	check(body.seen.telegraph_progress() > 0.6, "well wound up")
 	check_equal(_world.spells.call("interrupt_winds", body.id), 1, "and broken")
 	# Shorter than its next wind-up.
 	_world.run_all(4)

@@ -23,7 +23,7 @@ const KEEPS_RED: float = 0.45
 const RED_STEP: float = 0.02
 
 ## The wind-up it last showed its colour at.
-var _charge: float = 0.0
+var _red_at: float = 0.0
 
 
 func show_pose(body: BodyPose) -> void:
@@ -40,9 +40,9 @@ func show_pose(body: BodyPose) -> void:
 	if grows:
 		burns *= grown(motion.charge)
 	scale = Vector2(rest_scale.x * burns * (1.0 - THINS * up), rest_scale.y * burns * (1.0 + up))
-	if motion.charge != _charge:
-		_charge = motion.charge
-		var cool: float = 1.0 - snappedf(KEEPS_RED * _charge, RED_STEP)
+	if motion.charge != _red_at:
+		_red_at = motion.charge
+		var cool: float = 1.0 - snappedf(KEEPS_RED * _red_at, RED_STEP)
 		if self_modulate.g != cool:
 			self_modulate = Color(1.0, cool, cool)
 

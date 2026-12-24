@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## blast strikes every body round its end point through the one strike a swing, a slam, a dash and a
 ## teleport use (`Spells._strike`), so each body it catches is a hit of its carrier:
 ## `on hit`, chain, siphon and the rest work on it, its caster's own body is caught too, and a hit
-## of a blast does not blast again. A strike keeps what relay took on and what an echo hits with.
+## of a blast does not blast again. A strike keeps what an echo hits with.
 ## It runs a real projectile manager and event bus, stepped by hand, with cards built in code.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -234,19 +234,3 @@ func test_an_echoed_slam_strikes_at_the_echos_half() -> void:
 	check_equal(damages.size(), 2, "the slam and its echo strike: %s" % [damages])
 	if damages.size() == 2:
 		check(int(damages[1]) < int(damages[0]), "the echo at less: %s" % [damages])
-
-
-func test_a_relay_swing_keeps_what_it_took_on_for_the_rest_of_its_sweep() -> void:
-	for relay: bool in [false, true]:
-		var arena := ArenaScript.new(root)
-		# The swing turns from above its aim to below it: the teammate first, then the imp.
-		arena.add_mate(Vector2(14.0, -12.0), 1)
-		var imp: Node2D = arena.add_imp(Vector2(14.0, 12.0))
-		arena.install_cards(1, 0, ["frost", "bolt"])
-		arena.install_cards(0, 0, ["relay", "katana"] if relay else ["katana"])
-		check(arena.cast(1, 0, Vector2.UP), "the teammate casts frost, away from the imp")
-		arena.run(0.1)
-		check(arena.cast(0, 0), "the swing is cast")
-		arena.run(0.5)
-		check_equal(arena.was_given(imp, &"chill"), relay, "the imp struck after the teammate is chilled only with relay")
-		arena.free_all()

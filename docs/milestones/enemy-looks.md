@@ -44,7 +44,32 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
-**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Parts that move together hang from one that swings (the Cinder Rod's fire), and one not grown yet costs next to nothing too. Set 1 adds about 0.2 ms for the same crowd (2.42 against 2.22 ms on one machine). Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
+**What it costs:** the looks of 48 strays and 4 wizards take about 1.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine, quiet; compare two trees run in turn, as that machine's speed drifts). What keeps it there, and what new art keeps to:
+
+- **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
+- **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.
+- **Parts draw with the crowd:** every part is on the shared page. In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
+- **The springs in the native module** come later, as a task of their own (`StaffMotion.step`, `StaffPart.show_pose`).
+
+**Which piece is for what** (the Old Broom's pieces beside these, gameplay/actor/README.md):
+
+| For | Use |
+| --- | --- |
+| how an ordinary enemy's whole body stands, walks, winds up, casts and is hurt | `StaffManner` on its `CreatureLook` |
+| a part that swings, opens or grows on such a body | `StaffPart` |
+| a flame on such a body | `FlamePart` |
+| one kind of a boss's cast told from another by how it winds up | `BodyGesture` (`CreatureLook.gestures`), on a layered body with no manner |
+| strands: a broom, a mop, a mane | `BrushBody` |
+| a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
+| any other part at a death | it flies off by its `fling` |
+
+**Room for art:** each place gets a texture page of its own, 2048 px square (the shared pages' session, claude/place-pages). A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 3,044 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material.
+
+| Place | Free for its foes | For each foe, at most |
+| --- | --- | --- |
+| Crypt alone: Splinter, Cinder Rod, Spitter | about 535 frames, with the six that fight in both | 55 |
+| Crypt and graveyard: Rime Crook, Storm Fork, Tomb Cudgel, Bone Husk, Bone Scepter, Crypt Mite | counts on both | 22 |
+| Graveyard alone: the Fallen Flame, Frost and Storm, Pallbearer, Grave Lantern | about 220 frames, with the six | 22 |
 
 ## Loose parts
 
@@ -60,7 +85,7 @@ Rules:
 
 - **Its outline tells it at a glance**, still and in motion, and it is drawn about as wide as it is hit (`tests/content/enemies/test_loose_parts.gd`).
 - **What grows as it winds up stays close to the body:** it hides no shot, lane or wizard.
-- **Parts, not frames:** the shared texture page is nearly full. Three to nine parts, all on one page with the face.
+- **Parts, not frames:** three to nine parts, all on one page with the face; frames only for what no part can do, within the room above.
 
 ## Each enemy
 

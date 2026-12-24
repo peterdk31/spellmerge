@@ -241,7 +241,7 @@ func test_its_big_row_compiles_to_a_slow_far_homing_leap_and_a_nova_of_slow_bolt
 	var cast: CompiledCast = compiled.casts[0]
 	var staff: StaffBase = CUDGEL.staffs[BIG].staff
 	var plain: CompiledStaff = _compiled(BIG, PLAIN_ROW)
-	check(is_equal_approx(cast.mana, plain.casts[0].mana), "neither Homing nor Slow changes what the cast costs (%.1f mana, %.1f without them)" % [cast.mana, plain.casts[0].mana])
+	check(is_equal_approx(cast.mana, plain.casts[0].mana * SLOW.mana_mult), "Slow makes the cast dearer, Homing does not (%.1f mana, %.1f without them)" % [cast.mana, plain.casts[0].mana])
 	check(cast.mana <= staff.max_mana, "its pool pays for a leap (%.1f of %.1f mana)" % [cast.mana, staff.max_mana])
 	check(cast.mana * 2.0 > staff.max_mana, "and never for two in a row")
 	var air: float = leap.ray_length / leap.speed

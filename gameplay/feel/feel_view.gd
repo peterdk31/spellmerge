@@ -79,6 +79,8 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 		feel._gather_doors.see(table)
 	if feel._chamber_doors != null:
 		feel._chamber_doors.see(table)
+	if feel._reward_items != null:
+		feel._reward_items.see(table)
 	if feel._mouths != null:
 		feel._mouths.step(real_delta, grid)
 	if feel._mouth_symbols != null:
@@ -178,6 +180,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._woken.clear()
 	if feel._threads != null:
 		feel._threads.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	feel._beam_fades.clear()
 	_reaction_heard.clear()
 	_juiced_frame.fill(0)
@@ -211,6 +215,8 @@ func _read_laid() -> void:
 func _on_main_menu_requested(_player: int) -> void:
 	if feel._lanes != null:
 		feel._lanes.clear()
+	if feel._sweeps != null:
+		feel._sweeps.clear()
 	if feel._body_sounds != null:
 		feel._body_sounds.room_entered(null)
 

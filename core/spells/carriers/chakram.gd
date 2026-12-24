@@ -402,11 +402,10 @@ func _strike_path(at: int, from: Vector2) -> void:
 			continue
 		var before: int = _ck_struck[at].size()
 		# No chain on the strike: the ring flies on itself (`_chain_on`), never a ray.
-		var took: HitProfile = kit.strike(spell, tag, _ck_actor[at], found, _ck_struck[at], centre, 0, 0, _ck_hit[at], heading)
+		kit.strike(spell, tag, _ck_actor[at], found, _ck_struck[at], centre, 0, 0, _ck_hit[at], heading)
 		# A hit handler may have ended this throw (a rebuild) or reused its row.
 		if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:
 			return
-		_ck_hit[at] = took
 		if _ck_back[at] == 0 and _ck_struck[at].size() > before and _chain_on(at, centre):
 			# It turned to its next foe: the rest of this way is not its way any more.
 			return

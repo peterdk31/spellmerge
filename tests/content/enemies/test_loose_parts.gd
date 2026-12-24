@@ -166,3 +166,110 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
 			if i >= 6:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
+
+
+## A body whips into its aim as its cast leaves, not as its wind-up begins (`Caster.cast_done` is sent at
+## the press).
+func test_a_body_whips_as_its_wind_up_ends_not_as_it_begins() -> void:
+	for data: EnemyBase in [load("res://content/enemies/ember_imp/ember_imp.tres"), load("res://content/enemies/rime_crook/rime_crook.tres")]:
+		_world = Fixture.new(root, 1)
+		_world.players[0].health.protect(1.0e9)
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-90.0, 0.0))
+		var look := body.get_node(^"CreatureLook") as CreatureLook
+		var early: int = 0
+		var ends: int = 0
+		var whips: int = 0
+		var before: int = 0
+		var winding: bool = false
+		var since: int = 0
+		for i in 900:
+			_world.run_all(1)
+			var now: bool = look.seen.is_telegraphing()
+			if now and not winding:
+				before = look.motion().casts
+			elif now and look.motion().casts != before:
+				early += 1
+			elif winding and not now:
+				since = 4
+				ends += 1
+			if since > 0:
+				since -= 1
+				if since == 0 and look.motion().casts > before:
+					whips += 1
+			winding = now
+		check(ends > 0, "%s: it winds up" % data.id)
+		check_equal(early, 0, "%s: it does not whip while it winds up" % data.id)
+		check(whips >= ends - 1, "%s: it whips as each cast leaves (%d of %d)" % [data.id, whips, ends])
+		_world.free_all()
+		_world = null
+
+
+## A slow body is stepped every other step, its face with it, and one struck at the next.
+func test_a_slow_body_waits_every_other_step() -> void:
+	_world = Fixture.new(root, 1)
+	var data := load("res://content/enemies/rime_crook/rime_crook.tres") as EnemyBase
+	var body: Actor = data.scene.instantiate() as Actor
+	body.data = data
+	body.get_node(^"AIController").free()
+	body.position = Vector2(-300.0, 0.0)
+	_world.wire(body)
+	root.add_child(body)
+	own(body)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	for i in 90:
+		look.step(1.0 / 60.0)
+	check(look.motion().slow, "it stands")
+	var steps: int = 0
+	var began: float = look.motion().time
+	for i in 60:
+		var time: float = look.motion().time
+		look.step(1.0 / 60.0)
+		steps += 1 if look.motion().time != time else 0
+	check(steps == 30, "stepped every other step (%d of 60)" % steps)
+	check(absf(look.motion().time - began - 1.0) < 0.04, "and no time is lost (%f)" % (look.motion().time - began))
+	look.motion().struck(Vector2.LEFT)
+	var stood: float = look.motion().time
+	look.step(1.0 / 60.0)
+	check(look.motion().time > stood, "struck, it is stepped at once")
+	# Struck as it waits: the step it waited is not lost.
+	for i in 90:
+		look.step(1.0 / 60.0)
+	if look._owed == 0.0:
+		look.step(1.0 / 60.0)
+	check(look._owed > 0.0, "it waits")
+	stood = look.motion().time
+	look.motion().struck(Vector2.LEFT)
+	look.step(1.0 / 60.0)
+	check(absf(look.motion().time - stood - 2.0 / 60.0) < 0.001, "both steps are taken (%f)" % (look.motion().time - stood))
+
+
+## The picture of a body in parts leaves their art as it is (a texture may hand out the very image it keeps).
+func test_a_picture_of_parts_leaves_their_art_alone() -> void:
+	var image := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var art := ImageTexture.create_from_image(image)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := StaffPart.new()
+	part.texture = art
+	sprite.add_child(part)
+	part.take_rest()
+	check(PartsPicture.of(sprite) != null, "a picture")
+	check_equal(art.get_image().get_size(), Vector2i(16, 16), "the art is as large as it was")
+
+
+## A wind-up broken before its end lets nothing go; one of a cast that left while nobody saw it neither.
+func test_a_broken_wind_up_does_not_whip() -> void:
+	_world = Fixture.new(root, 1)
+	var data := load("res://content/enemies/ember_imp/ember_imp.tres") as EnemyBase
+	var look := _world.enemy(data.scene, data, Vector2(-300.0, 0.0)).get_node(^"CreatureLook") as CreatureLook
+	for ends: float in [0.5, 1.0]:
+		var before: int = look.motion().casts
+		look._pressed = true
+		for i in 30:
+			look._let_go(1.0 / 60.0, ends * float(i) / 30.0)
+		look._let_go(1.0 / 60.0, -1.0)
+		check_equal(look.motion().casts - before, 1 if ends == 1.0 else 0, "wound up to %.1f" % ends)
+	var seen: int = look.motion().casts
+	look._pressed = true
+	look._let_go(0.5, -1.0)
+	check_equal(look.motion().casts, seen, "long gone")

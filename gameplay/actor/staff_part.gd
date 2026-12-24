@@ -39,6 +39,8 @@ extends BodyPart
 ## The most it swings from its rest (degrees).
 const MOST_SWING: float = 75.0
 const MOST_SPEED: float = 900.0
+## Turning slower than this (degrees a second) it is stepped at `StaffMotion.SLOW_STEP`.
+const SLOW: float = 90.0
 ## How far past its size it grows before it settles there.
 const PAST: float = 0.7
 
@@ -46,6 +48,8 @@ var _swing: float = 0.0
 var _speed: float = 0.0
 var _time: float = -1.0
 var _casts: int = 0
+## The wind-up it last grew by.
+var _charge: float = -1.0
 var _hits: int = 0
 ## Whether anything turns it (a trunk, a coat of frost: nothing does).
 var _swings: bool = false
@@ -73,21 +77,23 @@ func show_pose(body: BodyPose) -> void:
 	if motion == null:
 		super.show_pose(body)
 		return
-	if grows and not visible and motion.charge <= grows_from:
-		# Not grown yet, most of the time: it takes up the clock and the casts again as it grows.
-		_time = -1.0
-		return
 	var now: float = motion.time
 	if _time < 0.0:
-		_time = now
+		# On a body that is not slow, every other part's slow steps fall between the others'.
+		_time = now - StaffMotion.SLOW_STEP * 0.5 * float(get_index() & 1)
 		_casts = motion.casts
 		_hits = motion.hits
-	var delta: float = minf(now - _time, 0.1)
-	_time = now
-	if grows:
-		_show_grown(grown(motion.charge))
+	if grows and motion.charge != _charge:
+		_charge = motion.charge
+		_show_grown(grown(_charge))
 	if not _swings or not visible:
+		_time = now
 		return
+	var delta: float = now - _time
+	if delta < StaffMotion.SLOW_STEP and absf(_speed) < SLOW and motion.casts == _casts and motion.hits == _hits:
+		return
+	delta = minf(delta, 0.1)
+	_time = now
 	var aimed: float = signf(body.aim.x) if opens_from_aim and absf(body.aim.x) > 0.1 else 1.0
 	if motion.casts != _casts:
 		_casts = motion.casts

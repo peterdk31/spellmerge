@@ -128,6 +128,12 @@ var has_health: bool = false
 var has_footprint: bool = false
 var has_phases: bool = false
 var has_fade: bool = false
+## How tall its look draws it at rest, in pixels over the feet at its size 1 (0: not told, only its hurt
+## shape says), told once by the look as it is set up and never by a step (`Actor.take_drawn`; `CreatureLook`: a living staff
+## stands far over its hurt circle).
+var drawn_tall: float = 0.0
+## The look that says where its spells are drawn from (`ActorLook.cast_rise`; null: its hand), told the same way.
+var cast_look: ActorLook = null
 ## True once its body found its components (`made`): the facts above hold for good from then on.
 var is_made: bool = false
 ## Its body's cold-part mark was taken into its other row since this one last took (perf plan
@@ -365,6 +371,17 @@ func hurt_top() -> float:
 	if _of != null and _of.detached:
 		return _hurt_top
 	return -_body.hurtbox.offset.y + _body.hurtbox.outer_radius() if _body.hurtbox != null else -INF
+
+
+## The top of what is seen of it, in pixels over the feet: the higher of its hurt shape's top and its
+## drawn one (`drawn_tall`; -INF with neither). What sits over a head goes by this (the daze's sparks).
+func top() -> float:
+	return maxf(hurt_top(), drawn_tall * size) if drawn_tall > 0.0 else hurt_top()
+
+
+## How far from its hand its wind-up is drawn now (`ActorLook.cast_rise`): a tall staff's gathers at its head.
+func cast_rise() -> Vector2:
+	return cast_look.cast_rise() if cast_look != null and is_instance_valid(cast_look) else Vector2.ZERO
 
 
 ## The state a prop is in (`PropStateTriggers.state_id`; &"" for a body with no states).

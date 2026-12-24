@@ -1,24 +1,21 @@
-# The pair: a boss fight against two
+# The Crutch and the Cane: a boss fight against two
 
 **Asked for by the owner, 2026-12-23:** "Do we have any plans for a boss using a melee skill? Or just regular enemies?", and then a dual boss, of which "one could then be melee". The shape of the fight: a heavy one and a quick one who press you together, and when one falls the other grows stronger.
 
-**Status: a plan, and a first playable in stand-in bodies (`content/bosses/pair/`, developer menu only).** The first draft, two staffs in service at the castle's door, was turned down by the owner on 2026-12-23: "The theme for the rest of the bosses is that they are thrown out staffs. This should also be the case for this duo boss, so rework it". The fight's shape stays. Which of the three pairs below they are is for the owner to pick.
+**Status: built (`content/bosses/crutch/`), from the developer menu only until the castle stands.** The owner turned down the first draft, two staffs in service at the castle's door, on 2026-12-23 ("The theme for the rest of the bosses is that they are thrown out staffs. This should also be the case for this duo boss, so rework it"), and picked the Crutch and the Cane from three pairs on 2026-12-24.
 
 ## Who they are
 
-**Two staffs the wizard threw out together, once used as a pair, one in each hand.** They still fight as a pair, and neither goes anywhere alone. When one falls, the other picks it up and holds it: that is why their spells merge.
+**A crutch and a cane the wizard threw out together, once the leg was better.** *The leg got better. Nobody needed them after that.* They were the only two who ever carried anybody, and they still go everywhere as a pair. When one falls, the other picks it up and holds it: that is why their spells merge.
 
-Three pairs to choose from, each in rough art with a wizard for size: `04_three_new_pairs.png` on the branch `shots/claude/boss-duo-plan`.
+| | Its body | Its face | How it fights |
+| --- | --- | --- | --- |
+| **The Crutch** | two worn uprights out of one leg, an iron collar, a rubber foot, a red pad with a green patch, split at one end with its stuffing coming out | heavy red lids, brows of its own stuffing | heavy, up close |
+| **The Cane** | thin dark wood, brass ends, an ice spike in its foot, a white crook with a crack in it | one eye behind a brass-rimmed glass, brows like a stroke of a pen | quick, from range |
 
-| | The heavy one | The quick one | Their line of lore | What makes them a pair |
-| --- | --- | --- | --- | --- |
-| **A (my pick)** | **Main Hand:** a thick shaft with a cracked wooden knob, patched and banded in iron | **Off Hand:** a thin, bent shaft with a curled head, its tip snapped off, round a chipped blue crystal | *Thrown out together. Neither has let go since.* | the same red cloth wound round both grips |
-| **B** | **The Crutch:** two uprights under a red pad, patched, its stuffing coming out | **The Cane:** dark, thin, a white crook and brass ends | *The leg got better. Nobody needed them after that.* | the same bandage on both |
-| **C** | **Day:** a brass sun with bent and broken rays on a thick shaft | **Night:** a pale, chipped moon on a thin one, a blue drop hanging in it | *One for day, one for night. Then came one for both.* | they were a set |
+**The same white bandage is on both,** and the one left ties the other on with it.
 
-A is my pick: "one in each hand" is said by their names alone, and one of them holding the other in the last phase explains itself. B is the funniest. C is the easiest to tell apart from afar, but the least like something that was used up.
-
-Below they are **the heavy one** and **the quick one**. Attack names are working names until the pair is chosen.
+The pairs not chosen: a **Main Hand** and an **Off Hand** (one held in each hand), and a brass sun and a chipped moon, **Day** and **Night** (a set).
 
 ## The one idea: when one falls, the other holds it and their spells merge
 
@@ -26,80 +23,88 @@ The first half is a fight against two. Which one you bring down first decides th
 
 | You drop first | Who is left | How it holds it | The last phase |
 | --- | --- | --- | --- |
-| The quick one | The heavy one | lashed across its shaft | its swings and its charge let cold shots loose |
-| The heavy one | The quick one | slung low across its shaft | its shots carry blows to you |
+| The Cane | The Crutch | tied across its grip | its swings and its charge let cold shots loose |
+| The Crutch | The Cane | carried on its back | its shots carry blows to you |
 
-Each spell of a last phase is one card list, built the way a player builds one: the heavy one's kind of blow (a blade, a flail, a hammer, a charge) and the quick one's bolts, joined by a trigger. What you see on the floor is what your own staff could do with those cards.
+Each spell of a last phase is one card list, built the way a player builds one: the Crutch's kind of blow (a blade, a flail, a hammer, a charge) and the Cane's bolts, joined by a trigger. What you see on the floor is what your own staff could do with those cards.
 
-**The merge is a scene** (2.6 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other, who catches it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the heavy one) or 80% (the quick one) of its health, if it has less.
+**The merge is a scene** (2.6 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other, who catches it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the Crutch) or 80% (the Cane) of its health, if it has less.
 
 ## Two that work together
 
 1. **One big attack at a time.** Each attack is marked big or small. A big one starts only while the other is not in a big one, and not in the opening after the other's. Then it is the other's turn; one that cannot take its turn (it is dazed, or you are out of its reach) loses it after 7 s.
-2. **An opening after every big attack** (1.8 to 2.4 s in the first half, 1.6 to 1.9 s in the last phase; down to 0.7 of that as it is hurt). The heavy one stands still in its own attacks, so this is when to strike.
-3. **The quick one covers it.** As the heavy one's opening begins, the quick one sends one short, cold fan at whoever it aims at (1.2 s, its warning counted). It is made only where it ends before the opening does: sidestep it, then strike.
+2. **An opening after every big attack** (1.8 to 2.4 s in the first half, 1.6 to 1.9 s in the last phase; down to 0.7 of that as it is hurt). The Crutch stands still in its own attacks, so this is when to strike.
+3. **The Cane covers it.** As the Crutch's opening begins, the Cane sends one short, cold fan at whoever it aims at (1.2 s, its warning counted). It is made only where it ends before the opening does: sidestep it, then strike.
 4. **They go for different players.** Each takes the nearest player the other is not after, while there is one. With one player left, both go for that one, and rules 1 to 3 keep it fair.
-5. **Their attacks hit each other,** as every enemy's do. The charge fills a stagger meter four times as fast as a plain hit, so a heavy one led through the quick one may daze it. The quick one's shots hurt the heavy one. In a last phase their merged shots may catch the caster itself where one ends right beside it (against a wall, or on a player at its foot), as a player's own spell may: 7 to 60 of its health a fight with the bots.
+5. **Their attacks hit each other,** as every enemy's do. The charge fills a stagger meter four times as fast as a plain hit, so the Crutch led through the Cane may daze it. The Cane's shots hurt the Crutch. In a last phase their merged shots may catch the caster itself where one ends right beside it (against a wall, or on a player at its foot), as a player's own spell may: 7 to 60 of its health a fight with the bots.
 6. **Nothing starts from off the screen.** An attack starts only with its target within a set reach (at most 300 px for a charge, whose lane shows; 230 px or less for shots). Farther off, it walks up first.
 
 ## The attacks
 
-Every attack winds up with a lane or a ring on the floor, as wide as it strikes. One that follows you stops 0.35 s before it goes (the quick one 0.3 s). "Held" counts from the start of the warning; "first" is the attack a phase begins with; in a card list, `·` stands before what a trigger casts, or between the casts of a multicast.
+Every attack winds up with a lane or a ring on the floor, as wide as it strikes. One that follows you stops 0.35 s before it goes (the Cane 0.3 s). "Held" counts from the start of the warning; "first" is the attack a phase begins with; in a card list, `·` stands before what a trigger casts, or between the casts of a multicast.
 
-### The heavy one
-
-| Attack | Cards | Warning | Held, then opening | What it is | How to dodge |
-| --- | --- | --- | --- | --- | --- |
-| **Round swing** (big, first) | `reach bigger heavy scythe` | 0.9 s, a ring | 3.2 s, 2.2 s | it spins all round, again and again | step out of the ring |
-| **Charge** (big) | `on_expire plow jolt dash · bigger scythe` | 0.8 s, a lane | 2.6 s, 2.4 s | a charge that carries you along, and a spin where it ends | step sideways, and not to its end |
-| **Thrust** (big) | `reach bigger javelin` | 0.7 s, a lane | 3.0 s, 2.2 s | thrusts down a line, the last one thrown | sidestep, go round it |
-| Swat (small, close by) | `heavy bigger claws` | 0.5 s | | rakes three times and shoves | do not stay on its toes |
-
-### The quick one
+### The Crutch
 
 | Attack | Cards | Warning | Held, then opening | What it is | How to dodge |
 | --- | --- | --- | --- | --- | --- |
-| **Ring** (big, first) | `nova slow curl frost bolt` | 0.8 s | 2.8 s, 1.8 s | rings of eight that bend as they go | walk with the bend, through a gap |
-| **Hanging fan** (big) | `plus_three plus_two linger slow bolt` | 0.7 s | 2.8 s, 1.8 s | a wide fan that hangs in the air, then comes on | go round while it hangs |
-| **There and back** (big) | `mirror reach bigger chakram` | 0.8 s | 2.4 s, 1.8 s | blades out both ways, and back | off its line, both times |
-| **Cover shot** (covers) | `plus_two frost bolt` | 0.45 s | 1.2 s, 0.8 s | a quick fan of three, cold | one step sideways |
-| Peck (small) | `double · bolt bolt` | 0.45 s | | two shots | keep walking |
-| Blink | `teleport` | none, hits nobody | | a blink away from who comes close, every 4.5 s at most | chase it into a corner |
+| **Sweep the Leg** (big, first) | `reach bigger heavy scythe` | 1.1 s, a ring | 3.2 s, 2.2 s | it leans back and spins all round, again and again | step out of the ring |
+| **Hobble** (big) | `on_expire plow jolt dash · bigger scythe` | 0.8 s, a lane | 2.6 s, 2.4 s | it rocks from side to side, then a charge that carries you along, and a spin where it ends | step sideways, and not to its end |
+| **Kick** (big) | `reach bigger javelin` | 0.7 s, a lane | 3.0 s, 2.2 s | it tips over backwards and drives its foot at you down a line | sidestep, go round it |
+| Shove Off (small, close by) | `heavy bigger claws` | 0.5 s | | rakes three times and shoves | do not stay on its toes |
 
-### Last phase: the heavy one, holding the quick one
+### The Cane
+
+| Attack | Cards | Warning | Held, then opening | What it is | How to dodge |
+| --- | --- | --- | --- | --- | --- |
+| **Black Ice** (big, first) | `nova slow curl frost bolt` | 0.8 s | 2.8 s, 1.8 s | it rises and brings its ice spike down: rings of eight that bend as they go | walk with the bend, through a gap |
+| **Mind the Step** (big) | `plus_three plus_two linger slow bolt` | 0.7 s | 2.8 s, 1.8 s | a wide fan that hangs in the air, then comes on | go round while it hangs |
+| **By the Crook** (big) | `mirror reach bigger chakram` | 0.8 s | 2.4 s, 1.8 s | drawn far back, its crook is thrown out both ways, and comes back | off its line, both times |
+| **After You** (covers) | `plus_two frost bolt` | 0.45 s | 1.2 s, 0.8 s | a small bow, and a quick fan of three, cold | one step sideways |
+| Tap, Tap (small) | `double · bolt bolt` | 0.45 s | | two shots | keep walking |
+| Spry | `teleport` | none, hits nobody | | a blink away from who comes close, every 4.5 s at most | chase it into a corner |
+
+### Last phase: the Crutch, holding the Cane
 
 | Attack | Cards | Held, then opening | How to dodge |
 | --- | --- | --- | --- |
-| **Cold swing** (first) | `on_cast reach bigger heavy scythe · nova slow frost bolt` | 3.2 s, 1.6 s | out of the ring, then between the eight shots |
-| **Cold charge** | `on_expire plow jolt dash · nova curl slow frost bolt` | 3.4 s, 1.8 s | sideways, and away from where it stops |
-| **Cold flail** | `timer reach bigger flail · plus_two slow frost bolt` | 3.4 s, 1.7 s | walk round with the head; the shots leave where it is |
-| Swat | as before | | |
+| **Sweep the Ice** (first) | `on_cast reach bigger heavy scythe · nova slow frost bolt` | 3.2 s, 1.6 s | out of the ring, then between the eight shots |
+| **Slip and Slide** | `on_expire plow jolt dash · nova curl slow frost bolt` | 3.4 s, 1.8 s | sideways, and away from where it stops |
+| **Swing the Cane** | `timer reach bigger flail · plus_two slow frost bolt` | 3.4 s, 1.7 s | walk round with the head; the shots leave where it is |
+| Shove Off | as before | | |
 
-### Last phase: the quick one, holding the heavy one
+### Last phase: the Cane, carrying the Crutch
 
 | Attack | Cards | Held, then opening | How to dodge |
 | --- | --- | --- | --- |
-| **Spinning shot** (first) | `timer slow bigger bolt · bigger scythe` | 3.2 s, 1.7 s | a slow shot that spins a blade every half second: well off its line, or past it between two spins |
-| **Ring of blades** | `nova slow on_expire bolt · bigger scythe` | 3.0 s, 1.9 s | eight shots that end in a ring of blades: stand near it, or far out |
-| **Three blows** | `plus_two on_expire slow curl bolt · bigger hammer` | 3.4 s, 1.7 s | three bending shots, a blow where each ends: walk against the bend |
-| Peck, Blink | as before | | |
+| **Lend a Leg** (first) | `timer slow bigger bolt · bigger scythe` | 3.2 s, 1.7 s | a slow shot that spins a blade every half second: well off its line, or past it between two spins |
+| **Stand Back** | `nova slow on_expire bolt · bigger scythe` | 3.0 s, 1.9 s | eight shots that end in a ring of blades: stand near it, or far out |
+| **Knock, Knock** | `plus_two on_expire slow curl bolt · bigger hammer` | 3.4 s, 1.7 s | three bending shots, a blow where each ends: walk against the bend |
+| Tap, Tap and Spry | as before | | |
+
+**Every one of them has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is, and in the first half with the Cane's Tap, Tap on top: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). It is why the three round swings warn for 1.1 s: at 0.9 s a wizard at the Crutch's toes could not always walk out of the ring.
+
+## The intro and the end
+
+**The intro** names them both, over one picture of the two, weary and then furious: "You walk well. On your own, I see." "So did the leg, in the end." "Out of our way. We are going home." In the dark before it, two walk up in step: a rubber foot, a tap.
+
+**The end:** the last one tips over with the other still tied to it, and they lie there together, their eyes shut. Only then is the boss downed, for its coins and for the deeds.
 
 ## One player, and four
 
 - **One player:** both are after you, but only one big attack is ever under way, and an opening follows each. What to learn is which to bring down first.
 - **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first, as the Old Broom's does. The attacks do not change.
-- **Numbers:** 480 health (the heavy one), 340 (the quick one), set by the bots' fights below.
+- **Numbers:** 480 health (the Crutch), 340 (the Cane), set by the bots' fights below.
 - **One blast that would take both** takes the first it strikes; the other is protected, so the merge always comes.
 
 ### The bots' fights
 
-Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=pair --read --players=N --seed=11` to `15`, 2026-12-24):
+Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=crutch --read --players=N --seed=11` to `15`, 2026-12-24):
 
 | Players | Won | Seconds, whole fight | Downs, all five fights | First to fall |
 | --- | --- | --- | --- | --- |
-| 1 | 4 of 5 | 50 to 71 | 1 | the heavy one, 5 times |
-| 2 | 5 of 5 | 87 to 142 | 7 | the heavy one 3 times, the quick one twice |
-| 4 | 5 of 5 | 83 to 115 | 6 | the heavy one 3 times, the quick one twice |
+| 1 | 4 of 5 | 50 to 71 | 1 | the Crutch, 5 times |
+| 2 | 5 of 5 | 87 to 142 | 7 | the Crutch 3 times, the Cane twice |
+| 4 | 5 of 5 | 83 to 115 | 6 | the Crutch 3 times, the Cane twice |
 
 Two big attacks were never under way at once. A bot alone lost 34 to 101 of its health; whether it is too easy or too hard is for people to say.
 
@@ -124,6 +129,10 @@ What was there already: attacks in turn with pauses (`AttackPlan`), a phase with
 
 All of it is data in the boss's folder; no script knows these two.
 
+## Their bodies
+
+Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they come to hold; they move by the living staffs' springs (`StaffManner`, the presets `heavy` and `light`), and each wind-up has a gesture of its own (`BodyGesture`), so an attack is told by how the body moves before its warning is read. Nothing is drawn or stepped for them that an enemy's look does not have. `moments.tres` lists what each can be seen doing.
+
 ## Left out for now
 
-Final art, an intro (it needs a portrait), a hall, music of their own (they are silent but for their sounds), and a place in any run.
+A hall, music of their own (they are silent but for their sounds), and a place in any run.

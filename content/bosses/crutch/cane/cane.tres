@@ -324,7 +324,7 @@ face_row = 1
 
 [sub_resource type="Resource" id="Stats_first"]
 script = ExtResource("stats")
-power = 1.6
+power = 1.8
 mass = 3.0
 spell_scale = 1.0
 resist_chill = 0.6
@@ -348,7 +348,7 @@ id = &"cane"
 display_name = "The Cane"
 lore = "The leg got better. Nobody needed them after that."
 death_sound = &"crutch_falls"
-max_health = 340.0
+max_health = 380.0
 health_per_player = 0.7
 move_speed = 95.0
 contact_damage = 0

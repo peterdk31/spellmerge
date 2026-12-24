@@ -128,7 +128,7 @@ Cost is how much of a fight's budget one takes.
 
 ## The front door: two at once
 
-Two thrown-out staffs stand at the castle's front door and want to be let back in. It opens when every boss outside the castle is down. **Their plan is [boss-duo.md](boss-duo.md),** and which pair it is, is still your choice there. For the castle it means one room, a square hall with four pillars, fully lit, laid together with the castle.
+Two thrown-out staffs stand at the castle's front door and want to be let back in. It opens when every boss outside the castle is down. **They are the Crutch and the Cane** (your pick of 2026-12-24; [boss-duo.md](boss-duo.md)), built and playable from the developer menu: *The leg got better. Nobody needed them after that.* For the castle it means one room, a square hall with four pillars, fully lit, laid together with the castle.
 
 ## The mini boss: the Snuffer
 

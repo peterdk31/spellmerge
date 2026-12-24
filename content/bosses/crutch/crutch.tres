@@ -266,7 +266,7 @@ face_row = 1
 
 [sub_resource type="Resource" id="Stats_first"]
 script = ExtResource("stats")
-power = 1.8
+power = 2.1
 mass = 8.0
 spell_scale = 1.2
 resist_chill = 0.4
@@ -302,9 +302,9 @@ partners = Array[StringName]([&"cane"])
 boss_intro = SubResource("Intro")
 death_cue = &"crutch_rests"
 death_sound = &"crutch_falls"
-max_health = 480.0
+max_health = 540.0
 health_per_player = 0.7
-move_speed = 62.0
+move_speed = 72.0
 contact_damage = 0
 scene = ExtResource("scene")
 size = 1.0

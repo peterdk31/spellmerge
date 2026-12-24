@@ -33,6 +33,8 @@ const CoverScript := preload("res://gameplay/cover/cover.gd")
 ## The fight's ground cover (ground cover GC5): the test grass over the whole floor, so every fire,
 ## frost and burn of a card or an enemy plays on it too.
 const GRASS: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
+## How wide each kind of a fight with flower beds lies, in turn.
+const BED_STRIPE: float = 32.0
 const COVER_ROOM: StringName = &"content_fight"
 const COVER_FIELD: Rect2 = Rect2(0.0, 0.0, 608.0, 336.0)
 const FramesScript := preload("res://core/sim/frames.gd")
@@ -135,8 +137,9 @@ static func staff_for(card: SpellComponent) -> Array[StringName]:
 ## world of its own in `root` (`world`), with `wizards` scripted wizards (2 to 4; those past seat 1
 ## cast plain bolts as seat 1's does). With `holes` (hub rework HR-H2: a crypt room with a pit), the
 ## fight's room is HOLES_BOUNDS with those holes in it, so bodies walk round them, are pushed and dash
-## over them and fall in.
-func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int = 2, holes: Array[Rect2] = []) -> void:
+## over them and fall in. With `beds` (kinds of flower beds: the gardens, CG1) the floor is laid with them,
+## BED_STRIPE wide each in turn, in place of the grass, so every spell crosses some.
+func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int = 2, holes: Array[Rect2] = [], beds: Array[CoverKind] = []) -> void:
 	# Everything under a world of its own, named as in every fight, so a snapshot's parents (by path
 	# under the world: Entities, for the totems) are found again in a fresh one.
 	world = Node2D.new()
@@ -186,9 +189,12 @@ func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int 
 	cover.events = fight.bus
 	cover.actors = fight.actors
 	cover.projectiles = fight.projectiles
-	cover.use_kinds([GRASS])
+	var kinds: Array[CoverKind] = [GRASS]
+	if not beds.is_empty():
+		kinds = beds
+	cover.use_kinds(kinds)
 	world.add_child(cover)
-	_lay_cover()
+	_lay_cover(kinds)
 	fight.bus.connect(&"staff_cast", _on_staff_cast)
 	fight.bus.connect(&"body_fell", func(_actor: int) -> void: falls += 1)
 	var cards: Array[StringName] = [PLAIN]
@@ -223,7 +229,7 @@ func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int 
 
 ## The fight's room for the cover: a layout of the screen's size (a wall in its last cell) with the
 ## test grass over COVER_FIELD, built and entered as Flow tells a room.
-func _lay_cover() -> void:
+func _lay_cover(kinds: Array[CoverKind]) -> void:
 	var layout := Node2D.new()
 	var walls := StaticBody2D.new()
 	walls.collision_layer = RoomBase.WALL_LAYER
@@ -234,12 +240,14 @@ func _lay_cover() -> void:
 	shape.shape = box
 	shape.position = COVER_FIELD.end + Vector2(24.0, 24.0)
 	walls.add_child(shape)
-	var field := CoverField.new()
-	field.kind = GRASS.id
-	field.density = 1.0
-	field.offset_right = COVER_FIELD.end.x
-	field.offset_bottom = COVER_FIELD.end.y
-	layout.add_child(field)
+	for n in ceili(COVER_FIELD.end.x / BED_STRIPE) if kinds.size() > 1 else 1:
+		var field := CoverField.new()
+		field.kind = kinds[n % kinds.size()].id
+		field.density = 1.0
+		field.offset_left = BED_STRIPE * float(n)
+		field.offset_right = minf(field.offset_left + BED_STRIPE, COVER_FIELD.end.x) if kinds.size() > 1 else COVER_FIELD.end.x
+		field.offset_bottom = COVER_FIELD.end.y
+		layout.add_child(field)
 	fight.bus.room_built.emit(COVER_ROOM, 0, layout)
 	fight.bus.room_entered.emit(COVER_ROOM, 0)
 	layout.free()

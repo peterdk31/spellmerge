@@ -235,8 +235,8 @@ A session each.
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **CG1** | The bed rule for shots that fly, three beds, and one hedge with all it does (cut, clippings, water), in a test room with rough art. Every element over every bed. Measured. **You try it before any room or place art is made** | nothing |
-| **CG2** | The rule for beams, swings, spray, dash, lobs and things placed; the glow on your aim line | your yes to CG1 |
+| **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge with all it does (cut, clippings, water), in a test room with rough art. Every element over every bed. Measured. **You try it before any room or place art is made** | nothing |
+| **CG2** | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | your yes to CG1 |
 | **CG3** | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | your yes to CG1 |
 | **CG4** | Dibber, Rake, Watering Can and Topiary, with the three pieces of AI | your yes to CG1 |
 | **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |

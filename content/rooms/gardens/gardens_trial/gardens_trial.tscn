@@ -222,6 +222,9 @@ offset_bottom = 144.0
 script = ExtResource("field")
 kind = &"fire_bed"
 
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("preview")
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Hedge1" type="Node2D" parent="Props"]

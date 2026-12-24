@@ -25,6 +25,10 @@ extends Resource
 ## its wind-up is longer than their rise.
 @export_range(0, 16) var raises: int = 0
 
+## It rides the next wave of its room's tide (`RoomTide`): it begins so many seconds before the wave's front is where
+## the body stands, aimed the way the wave runs and not at its target (0: it knows no wave). Drawn only while one
+## is near.
+@export_range(0.0, 5.0) var on_wave: float = 0.0
 ## Its staffs' lashes hook what they strike first (`HookLine`; null: they do not).
 @export var hooks: HookLine = null
 ## Each staff after the first aims, as it starts, at the next player it has not aimed at in this attack, the
@@ -100,6 +104,10 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("it both takes a turn and covers a partner's.")
 	if not is_finite(within) or within < 0.0:
 		found.append("within %s; 0 or more." % within)
+	if not is_finite(on_wave) or on_wave < 0.0:
+		found.append("on_wave %s; 0 or more." % on_wave)
+	elif on_wave > 0.0 and (follows or by_circle):
+		found.append("it rides a wave (on_wave), so it neither follows its target nor is its circle's.")
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:

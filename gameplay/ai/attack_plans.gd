@@ -14,6 +14,10 @@ const LEAN: float = 0.6
 ## Seconds a body waits for a partner to take its turn before it takes another itself: one that is dazed,
 ## frozen or finds nobody within reach never stops the fight.
 const TURN_PATIENCE: float = 7.0
+## The most seconds a body holds back for a wave it means to ride (`AttackPlan.on_wave`).
+const WAVE_PATIENCE: float = 3.0
+## The most seconds later than `on_wave` that it still catches the wave; one nearer is let go by.
+const WAVE_LATE: float = 0.2
 
 
 ## The plan under way, or the next one; null for a body with none, or whose first is not drawn yet.
@@ -81,7 +85,7 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 
 
 ## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
-## alone while none do; its target within its reach, and its body's turn among partners.
+## alone while none do; its target within its reach, its body's turn among partners, and a wave to ride near.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
@@ -89,6 +93,10 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
+	if plan.on_wave > 0.0:
+		var until: float = brain.look_tide().until
+		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
+			return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
 
 
@@ -165,6 +173,9 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
 		# Its circle is still closing.
+		return false
+	if plan.on_wave > 0.0 and brain.look_tide().until > plan.on_wave:
+		# The wave is on its way.
 		return false
 	for hand in brain.actor.caster.staff_count:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):

@@ -160,6 +160,7 @@ func _ready() -> void:
 	events.room_entered.connect(_on_room_entered)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
+	events.floor_drained.connect(_on_floor_drained)
 	events.cover_danger_looked.connect(_on_cover_danger_looked)
 
 
@@ -374,6 +375,14 @@ func _on_floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, element
 		_pass_at.append(at[n])
 		_pass_actor.append(casters[n])
 		_pass_tag.append(tags[n])
+
+
+## What an element left on room `number`'s floor goes (`floor_drained`), at once.
+func _on_floor_drained(number: int, element: StringName, at: PackedVector2Array) -> void:
+	if number < 0 or number >= _rooms.size() or not _rooms[number].plays():
+		return
+	_rooms[number].drain_cells(element, at)
+	_mark_due(number)
 
 
 ## An actor looked at the floor round it (`cover_danger_looked`, rule 8): its sight is filled at once.

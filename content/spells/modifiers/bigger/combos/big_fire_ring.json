@@ -1,7 +1,7 @@
 {
 	"id": "big_fire_ring",
 	"name": "Big fire ring",
-	"does": "One ring hits every imp within reach around the caster.",
+	"does": "A ring of big fire bolts that burns the enemies around you.",
 	"casts": [{"staff": 0, "cards": ["fire", "bigger", "nova", "bolt"]}],
 	"imps": [[36, 0], [0, 36], [-36, 0], [0, -36]],
 	"seconds": 1.0,

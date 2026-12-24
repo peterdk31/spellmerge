@@ -1,7 +1,7 @@
 {
 	"id": "reach_far_bolt",
 	"name": "Reach far bolt",
-	"does": "A fire bolt with reach flies longer and burns an imp past where a plain bolt ends.",
+	"does": "A fire bolt that flies farther.",
 	"needs": "reach",
 	"casts": [{"staff": 0, "cards": ["reach", "fire", "bolt"]}],
 	"imps": [[320, 0]],

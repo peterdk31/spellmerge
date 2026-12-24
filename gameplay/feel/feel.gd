@@ -171,6 +171,7 @@ const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const IsleLooksScript := preload("res://gameplay/feel/isle_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
+const TrickLooksScript := preload("res://gameplay/feel/trick_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
@@ -470,6 +471,8 @@ var registry: RegistryScript = null:
 			_locks.registry = value
 		if _chamber_doors != null:
 			_chamber_doors.registry = value
+		if _tricks != null:
+			_tricks.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -768,6 +771,8 @@ var _gate_bands: GateBandLooksScript = null
 var _isles: IsleLooksScript = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
 var _puzzles: PuzzleLooksScript = null
+## The Magician's rooms (`trick_looks.gd`, docs/milestones/magician.md).
+var _tricks: TrickLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
 var _runes: RuneLooksScript = null
 var _unseen: UnseenDarkScript = null
@@ -1200,6 +1205,11 @@ func _ready() -> void:
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
+	_tides = TidesScript.new(MARK_Z)
+	_tides.name = "Tides"
+	_tides.events = events
+	# The sand a wave wets lies under the cover's water, the wave over it.
+	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
 	_cover_rooms.name = "CoverRooms"
 	_cover_rooms.events = events
@@ -1207,9 +1217,6 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
-	_tides = TidesScript.new(MARK_Z)
-	_tides.name = "Tides"
-	_tides.events = events
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
@@ -1406,6 +1413,16 @@ func _ready() -> void:
 	_puzzles.view_boxes = _spectacle.view_boxes()
 	add_child(_puzzles)
 	_puzzles.bind(events)
+	_tricks = TrickLooksScript.new()
+	_tricks.name = "TrickLooks"
+	_tricks.view_boxes = _spectacle.view_boxes()
+	_tricks.registry = registry
+	_tricks.ramps = _spectacle.ramp_table()
+	_tricks.sound = _play
+	_tricks.particles_on = _spectacle.motes_on
+	_tricks.density = func() -> float: return _spectacle.mote_density
+	add_child(_tricks)
+	_tricks.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -1736,6 +1753,7 @@ func step(real_delta: float) -> void:
 		_job_view._apply_camera()
 	party_camera.follow(_job_view._live_camera())
 	var seats_here: int = _job_view._seats_here()
+	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
 	party_camera.look(_actor_table(), seats_here)
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
@@ -2139,6 +2157,11 @@ func _on_effect_slots_changed(slots: int) -> void:
 	_job_flashes.set_effect_slots(slots)
 
 
+## `tint` for a word over the ground at `point` (`GroundGlare.letters`).
+func letters_at(tint: Color, point: Vector2) -> Color:
+	return _ground_layout.glare.letters(tint, point) if _ground_layout != null and _ground_layout.glare != null else tint
+
+
 # --- The spectacle (spectacle.gd): forwards for the tests, the benchmarks and the menus ---------
 
 ## The spectacle node.
@@ -2246,6 +2269,11 @@ func gate_band_looks() -> GateBandLooksScript:
 ## The puzzle rooms' looks (tests).
 func puzzle_looks() -> PuzzleLooksScript:
 	return _puzzles
+
+
+## The Magician's rooms' looks (tests, screenshots).
+func trick_looks() -> TrickLooksScript:
+	return _tricks
 
 
 func lock_looks() -> LockLooksScript:

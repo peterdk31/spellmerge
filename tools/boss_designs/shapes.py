@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -162,10 +163,15 @@ def above(a: Point, b: Point) -> Where:
     return lambda x, y: not under(x, y)
 
 
+def lidded(c: Point, rx: float, ry: float, lid: tuple[float, float], material: str) -> list[Part]:
+    """An eye's upper lid, down to these shares of its height at its left and right side."""
+    (x, y), (left, right) = c, lid
+    return [clip(ball(c, rx + 0.9, ry + 0.9, material=material), above((x - rx, y - ry + 2 * ry * left), (x + rx, y - ry + 2 * ry * right)))]
+
+
 def eye(c: Point, rx: float, ry: float, look: Point = (0.0, 0.0), lid: tuple[float, float] | None = None,
         lid_material: str = "Wood", white: str = "#f4f1ea", shade: str = "#d4d0e0", dazed: bool = False) -> list[Part]:
-    """An eye in its socket: `look` (-1 to 1), its upper `lid` down to these shares of its height at its
-    left and right side."""
+    """An eye in its socket: `look` (-1 to 1), and its upper `lid` if it is drawn with it (`lidded`)."""
     x, y = c
     parts = [ball(c, rx + 0.9, ry + 0.9, colour=OUTLINE, seam=False), ball(c, rx, ry, colour=white, seam=False)]
     parts.append(clip(ball(c, rx, ry, colour=shade, seam=False), lambda px, py: ((px - x) / rx + 0.35) ** 2 + ((py - y) / ry + 0.4) ** 2 > 1.1))
@@ -176,8 +182,7 @@ def eye(c: Point, rx: float, ry: float, look: Point = (0.0, 0.0), lid: tuple[flo
         px, py = x + look[0] * (rx - pr) * 0.8, y + look[1] * (ry - pr) * 0.8
         parts += [ball((px, py), pr, pr * 1.15, colour=OUTLINE, seam=False), ball((px - pr * 0.35, py - pr * 0.45), pr * 0.3, pr * 0.3, colour=white, seam=False)]
     if lid is not None:
-        a, b = (x - rx, y - ry + 2 * ry * lid[0]), (x + rx, y - ry + 2 * ry * lid[1])
-        parts.append(clip(ball(c, rx + 0.9, ry + 0.9, material=lid_material), above(a, b)))
+        parts += lidded(c, rx, ry, lid, lid_material)
     return parts
 
 
@@ -221,5 +226,49 @@ def stretch(points: list[Point], a: float, b: float, r: float, **kw: object) -> 
 
 
 def grown(parts: list[Part], k: float, foot: Point) -> list[Part]:
-    """The whole staff `k` times as large, on the same foot."""
+    """`parts` drawn `k` times as large, on the same foot."""
     return turned(parts, foot, 0.0, None, k)
+
+
+Box = tuple[float, float, float, float]
+
+
+@dataclass
+class Staff:
+    """One pose of a design, for whoever draws or builds it.
+
+    `pieces` are its loose parts by name, in the order they are drawn. `points` are places on it: always
+    `foot` (the end of the shaft, which it turns and grows about), `ground` (what stands on the floor), `grip`,
+    `neck` and `tip`, and the design's own. `hits` are the boxes it could be hit in (left,
+    top, right, bottom): a suggestion. All in the design's own coordinates, in world units, y down."""
+
+    pieces: dict[str, list[Part]]
+    points: dict[str, Point]
+    hits: dict[str, Box] = field(default_factory=dict)
+
+    def parts(self) -> list[Part]:
+        return [part for piece in self.pieces.values() for part in piece]
+
+    def grown(self, k: float) -> Staff:
+        """The whole staff `k` times as large, on the same foot."""
+        fx, fy = foot = self.points["foot"]
+        put = lambda x, y: (fx + (x - fx) * k, fy + (y - fy) * k)  # noqa: E731
+        return Staff({name: grown(piece, k, foot) for name, piece in self.pieces.items()},
+                     {name: put(*p) for name, p in self.points.items()},
+                     {name: (*put(a, b), *put(c, d)) for name, (a, b, c, d) in self.hits.items()})
+
+
+def spot(p: Point, by: float, to: Point, k: float = 1.0) -> Point:
+    """Where `p` of a head drawn about (0, 0) lies once it is turned by `by`, drawn `k` times as large and put at `to`."""
+    return to[0] + (p[0] * math.cos(by) - p[1] * math.sin(by)) * k, to[1] + (p[0] * math.sin(by) + p[1] * math.cos(by)) * k
+
+
+def around(p: Point, wide: float, high: float) -> Box:
+    return p[0] - wide / 2, p[1] - high / 2, p[0] + wide / 2, p[1] + high / 2
+
+
+def turned_box(box: Box, by: float, to: Point, k: float = 1.0) -> Box:
+    """The upright box round `box` of a head drawn about (0, 0), turned, scaled and put as `spot` does."""
+    left, top, right, bottom = box
+    corners = [spot(p, by, to, k) for p in ((left, top), (right, top), (right, bottom), (left, bottom))]
+    return min(x for x, _ in corners), min(y for _, y in corners), max(x for x, _ in corners), max(y for _, y in corners)

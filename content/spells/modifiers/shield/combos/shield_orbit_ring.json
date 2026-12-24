@@ -1,7 +1,7 @@
 {
 	"id": "shield_orbit_ring",
 	"name": "Shielded frost ring",
-	"does": "A ring of frost shots round the caster, each one a ward that stops an enemy shot flying at the caster, and chills an imp that comes close.",
+	"does": "A ring of frost bolts circles you. Each can block one enemy shot.",
 	"needs": "shield",
 	"casts": [{"staff": 0, "cards": ["shield", "frost", "orbit", "nova", "bolt"]}],
 	"imps": [[36, 0], [-36, 0]],

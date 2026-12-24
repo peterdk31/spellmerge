@@ -1,7 +1,7 @@
 {
 	"id": "plow_ram",
 	"name": "Plow ram",
-	"does": "A plowed bolt is a battering ram: the first imp it meets does not spend it, so it hits the imp behind too.",
+	"does": "A bolt that pushes the first enemy ahead of it into the ones behind.",
 	"needs": "plow",
 	"casts": [{"staff": 0, "cards": ["plow", "bolt"]}],
 	"imps": [[60, 0], [100, 0]],

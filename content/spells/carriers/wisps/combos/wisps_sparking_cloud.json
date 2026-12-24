@@ -1,7 +1,7 @@
 {
 	"id": "wisps_sparking_cloud",
 	"name": "Sparking cloud",
-	"does": "Chained wisps sting the imp in their cloud and each sting jumps on to the imp behind it, out of the cloud's reach.",
+	"does": "When a wisp hits an enemy, the hit jumps to another one, even out of the wisps' reach.",
 	"needs": "chain",
 	"casts": [{"staff": 0, "cards": ["chain", "wisps"]}],
 	"imps": [[80, 0], [168, 0]],

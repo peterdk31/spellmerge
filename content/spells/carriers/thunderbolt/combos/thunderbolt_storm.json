@@ -1,7 +1,7 @@
 {
 	"id": "thunderbolt_storm",
 	"name": "The storm",
-	"does": "Held, a homing thunderbolt strikes again each time the last bolt is over: a storm that keeps striking the imp in reach.",
+	"does": "Lightning keeps hitting the nearest enemy until you cast that staff again.",
 	"needs": "hold",
 	"casts": [{"staff": 0, "cards": ["hold", "homing", "thunderbolt"]}],
 	"imps": [[80, 20]],

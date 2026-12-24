@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the pacts (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"): a
 ## save that rescued the Binder, raised its islet, won a run (Lean Purse's deed) and holds 200 Runedust
-## lands in the hub; seat 0 buys Thin Veil at the pact stone and turns it and Lean Purse on (the one
+## lands in the hub; seat 0 buys Thin Veil at the pact stone, which turns it on, and turns Lean Purse on (the one
 ## place command, as the menu sends it), then its A at the stone opens the pact stone's menu: Thin Veil
 ## and Lean Purse "On", Brittle Staff locked by its deed. Then it walks into the rune circle, where the
 ## circle's line says which pacts the run takes.
@@ -51,8 +51,8 @@ func take() -> void:
 	var wizard := flow.call("get_wizard", 0) as Actor
 	Actor.set_local_place_of(wizard, islets.origin_of(binder) + binder.place_at + Vector2(4.0, 22.0))
 	await settle(30)
-	# Bought, then on, as the menu's A sends each (the one place command).
-	for id: StringName in [&"thin_veil", &"thin_veil", &"lean_purse"]:
+	# Bought is on, and an unlocked one turns on, as the menu's A sends each (the one place command).
+	for id: StringName in [&"thin_veil", &"lean_purse"]:
 		events.emit_signal("place_act_requested", 0, PactBase.PLACE, id, 0)
 		await settle(3)
 	var on: Array[StringName] = (progression.call("hub_meta") as RunMeta).ids(RunMeta.PACTS_ON)

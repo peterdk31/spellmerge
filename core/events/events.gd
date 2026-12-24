@@ -526,7 +526,7 @@ signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
 signal status_applied(caster: int, target: Node, status_id: StringName)
 ## Sender: actor (a prop's `PropStateTriggers`, props W6). The prop `actor` entered its state `state` (`PropState.state_id`), by one of its triggers. For other areas: the prop's own look hears its component's `entered` directly, as an actor's parts hear its body. Heard by nobody in the game yet (tests).
 signal prop_state_changed(actor: int, state: StringName)
-## Sender: flow (its hub rules, `HubRules`, props W8c). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
+## Sender: flow (its hub rules, `HubRules`, props W8c; a phase's props, `PropCalls`), and the tide area (a wave that flattens, `RoomTide.flattens`). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
 signal prop_state_requested(actor: int, state: StringName)
 ## Sender: core/spells, and the cover area (ground cover GC5, rule 4: the status of the cover a body
 ## stands in, burning grass's burn, by NO_PLAYER). Something that hits nothing gives `target` a status
@@ -558,6 +558,10 @@ signal props_raise_requested(actor: int, count: int)
 ## props of its room that `props` names set into a state, in the order and time it says, while that phase lasts.
 ## Heard by flow, which asks each prop in its turn (`prop_state_requested`), never one that would close on a body.
 signal props_set_requested(actor: int, props: PhaseProps, phase: int)
+## Sender: actor (a body's `Phases` as a phase starts, `EnemyPhase.tides`). From now on the waves of the body
+## `actor`'s room run by `tides`, one after another in turn, the first `RoomTide.LEAVE` seconds after the sea is still, until it dies or others are called. Heard
+## by the tide area (nothing in a room that has no tide of its own).
+signal tides_called(actor: int, tides: Array[RoomTide])
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.
@@ -857,6 +861,11 @@ signal floor_touched(caster: int, element: StringName, at: Vector2, radius: floa
 ## lightning shot passes over is lit, open-world OW5b, `BuildGates`); a lock or a secret rock opens to
 ## `floor_touched`, never to a shot passing.
 signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array)
+## Sender: gameplay/tide. What a wave's `element` left on the floor of room `number` goes from the cell
+## under each of `at` (the sea draws back from a row of cells). A cell an actor's own touch has wetted
+## or renewed keeps it, and one that is something else by now (ice, live) goes once it is water again.
+## The array is the tide's own: read it while it is sent. Heard by the cover area, at once.
+signal floor_drained(number: int, element: StringName, at: PackedVector2Array)
 ## Sender: core/spells (open-world OW5b). A spell that shoves (a modifier of `GateRule.PUSH_BEHAVIOURS`
 ## or a hit's knockback of `GateRule.PUSH_LEAST` or more) went off within `radius` of `at`, by the
 ## actor `caster` with the spell of `tag`: wherever its elements would touch the floor
@@ -896,6 +905,9 @@ signal floor_lends_told(room: int, lends: FloorLends)
 ## burning grass does). Heard by the cover area; heard by nobody, or in a room with no cover, `sight`
 ## stays empty (every cell safe). An ask with its answer, so the AI never calls the cover area.
 signal cover_danger_looked(actor: int, at: Vector2, reach: float, sight: CoverSight)
+## Sender: ai (an attack that rides a wave, `AttackPlan.on_wave`). The actor `actor`, standing at `at`, looks out for
+## the next wave: the tide area fills `look` at once (`TideLook`); in a room with no tide it stays empty.
+signal tide_looked(actor: int, at: Vector2, look: TideLook)
 ## Sender: the tide area (BJ1, docs/milestones/third-place.md). The foam of a wave of `tide` set out in
 ## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are
 ## counted along `along` from `corner`, and each runs `reaches[lane]` pixels along `inland`; the wave
@@ -999,6 +1011,24 @@ signal gate_passed(room: int, gate: StringName)
 ## `CAUSE_NONE` as it is laid or restored). Puzzle -1 (the rest empty): every puzzle forgotten. For
 ## the view only. Heard by feel (`puzzle_looks.gd`).
 signal puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int)
+## Sender: flow (the Magician, docs/milestones/magician.md; `TrickRooms`). The trick `trick` of room
+## `room` as it stands: its zone's `middle` (world pixels; `TrickLook` says where the stage and the
+## hats stand from it), its `phase` (`TrickLook.Phase`) and the `seconds` in it, its `round_number`, the
+## place the `star` went under as the round began, the round's `moves`, by seat the place it stands at
+## (`picks`, `TrickLook.NONE` for none), how many rounds it had `right` (or knots it opened) and whether it
+## `played` (1). Of the scarf the round is the pulls made (`scarf_shown` has its knots). Sent as it is laid,
+## restored, and as its phase or anything in it changes; room -1 (the rest empty): every trick forgotten. For the
+## view only. Heard by feel (`trick_looks.gd`).
+signal trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray, played: PackedByteArray)
+## Sender: flow (`TrickRooms`, `ScarfPlay`). The endless scarf of room `room` as it is now, after its
+## `trick_shown`: each knot's place (`places`, world pixels) in the order they come along the cloth, what it is
+## (`knots`, `TrickLook.Knot`) and the seat that opened it (`openers`; -1: nobody). Told as it is laid with its
+## trick begun, and as a pull is made or a knot opened. For the view only. Heard by feel (`trick_looks.gd`).
+signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray, openers: PackedInt32Array)
+## Sender: flow (`TrickRooms`). Room `room`'s trick is over, its room just cleared: each seat of `seats`
+## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
+## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
+signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

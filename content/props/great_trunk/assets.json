@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/great_trunk/still@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/shore_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-24)",
+			"prompt": "The foot of a very great tree broken off long ago, its roots like boards, a creeper winding round it. 1 frame of 80x112 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

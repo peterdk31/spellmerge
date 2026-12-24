@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ambience" format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+
+[sub_resource type="Resource" id="wind"]
+script = ExtResource("layer")
+sound = &"amb_hub_wind"
+volume = 0.0
+
+[resource]
+script = ExtResource("ambience")
+layers = Array[ExtResource("layer")]([SubResource("wind")])
+volume = -10.0
+fade = 2.0

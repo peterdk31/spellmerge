@@ -3160,7 +3160,7 @@ func _trick_rooms(rules: Array[HatsTrickBase]) -> PackedInt32Array:
 ## The Magician's tricks played on: one that ends clears its room and pays each player by how many
 ## rounds it had right.
 func _step_tricks(delta: float) -> void:
-	for room: int in tricks.step(delta, _driven_bodies(), Sim.found(self)):
+	for room: int in tricks.step(delta, _driven_bodies(true), Sim.found(self)):
 		if life.has(room, RoomLife.CLEARED):
 			continue
 		_clear_biome_room(room)
@@ -3169,10 +3169,11 @@ func _step_tricks(delta: float) -> void:
 		var seats: int = 0
 		var coins := PackedInt32Array()
 		var right: PackedByteArray = tricks.rights_of(trick)
+		var played: PackedByteArray = tricks.played_of(trick)
 		for seat in right.size():
 			var all: bool = right[seat] >= rules.rounds()
 			seats |= (1 << seat) if all else 0
-			coins.append(0 if all else rules.coins[right[seat]])
+			coins.append(0 if all or played[seat] == 0 else rules.coins[right[seat]])
 		if events != null:
 			var spots: PackedVector2Array = SpecialPlaces.reward_spots(null, tricks.middle_of(trick))
 			events.trick_rewards_due.emit(room, rules.rewards, seats, coins, spots)

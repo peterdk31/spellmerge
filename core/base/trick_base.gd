@@ -19,7 +19,8 @@ const FOLDER: StringName = &"tricks"
 @export_group("What it gives")
 ## The reward table (content/rewards) a player who did all of it picks from.
 @export var rewards: StringName = &""
-## The coins a player who did less gets, by how much they did (0: nothing right).
+## The coins a player who did less gets, by how much they did (the first: played, and nothing
+## right).
 @export var coins: PackedInt32Array = PackedInt32Array()
 
 

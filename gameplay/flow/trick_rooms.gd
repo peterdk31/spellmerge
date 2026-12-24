@@ -6,13 +6,13 @@ extends RefCounted
 ## the three hats (`HatsTrickBase`, `HatsTrick`'s rolls). No enemies, never sealed.
 ##
 ## - **It starts** as a standing player has been on the star in front of his stage for `settle_seconds`
-##   (`Phase.WAITING`). The drum roll waits up to `roll_most` for a player who is in another room.
+##   (`Phase.WAITING`). Who is elsewhere then can still play the rounds left.
 ## - **A round** is HIDE (the star under a hat), SHUFFLE (the round's moves, one after another), PICK
-##   and REVEAL. A player picks by standing at a hat, and may change until the time is up; any number
+##   and REVEAL. A player picks by standing before a hat (`TrickLook.PICK_AREA`), and may change until the time is up; any number
 ##   may share one.
-## - **Nobody waits for anybody:** only standing bodies in the room count (`_standing`), every phase ends
-##   on a clock, and a round nobody picks in ends the trick. A pick is over at once when every standing
-##   player in the room has been at a hat for `settle_seconds` (`pick_least` into it at the earliest).
+## - **Nobody waits for anybody:** only standing bodies near the hats count (`_standing`), so one who
+##   walks off is out; every phase ends on a clock, and a round nobody picks in ends the trick. A pick is over at once when every standing
+##   player near has been before a hat for `settle_seconds` (`pick_least` into it at the earliest).
 ## - **At its end** Flow clears the room and pays each seat by how many it had right (`right`).
 ##
 ## **State** (Flow's, hashed and snapshotted): by trick, in the rooms' order. Its places are read from the map (`lay`),
@@ -30,7 +30,7 @@ const SEATS: int = 4
 
 var events: EventsScript = null
 ## By trick: its phase (`TrickLook.Phase`), the seconds in it, its round, the place the star went under,
-## how many moves of the shuffle were told, and how long everybody has stood at a hat (or somebody on
+## how many moves of the shuffle were told, and how long everybody has stood before a hat (or somebody on
 ## the star).
 var phases: PackedByteArray = PackedByteArray()
 var seconds: PackedFloat32Array = PackedFloat32Array()
@@ -44,6 +44,8 @@ var move_counts: PackedByteArray = PackedByteArray()
 ## By trick and seat: the place it stands at (`TrickLook.NONE`: none), and how many it had right.
 var picks: PackedInt32Array = PackedInt32Array()
 var right: PackedByteArray = PackedByteArray()
+## And whether it picked in any round (1).
+var played: PackedByteArray = PackedByteArray()
 
 var _rooms: PackedInt32Array = PackedInt32Array()
 var _rules: Array[HatsTrickBase] = []
@@ -79,7 +81,7 @@ func _read(world: BiomeWorld, rooms: PackedInt32Array, rules: Array[HatsTrickBas
 	_rules.clear()
 	_middles.resize(0)
 	if had and events != null:
-		events.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray())
+		events.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray(), PackedByteArray())
 	if world == null or world.map == null:
 		return
 	for at in rooms.size():
@@ -115,6 +117,8 @@ func _fresh_state() -> void:
 	picks.fill(TrickLook.NONE)
 	right.resize(count * SEATS)
 	right.fill(0)
+	played.resize(count * SEATS)
+	played.fill(0)
 
 
 ## Every stage laid on `grid` as stones, in the rooms `laid` says are laid (as `PuzzleRooms.relay`).
@@ -192,6 +196,11 @@ func moves_of(trick: int) -> PackedByteArray:
 	return moves.slice(first, first + move_counts[trick])
 
 
+## By seat: whether it picked in any of trick `trick`'s rounds (1).
+func played_of(trick: int) -> PackedByteArray:
+	return played.slice(trick * SEATS, trick * SEATS + SEATS)
+
+
 ## By seat: how many of trick `trick`'s rounds it had right.
 func rights_of(trick: int) -> PackedByteArray:
 	return right.slice(trick * SEATS, trick * SEATS + SEATS)
@@ -217,6 +226,7 @@ func _step_one(trick: int, delta: float, driven: Array[Node2D], game: Sim) -> bo
 		# Who joins on a seat somebody left begins with nothing right.
 		if seat >= driven.size() or not is_instance_valid(driven[seat]):
 			right[trick * SEATS + seat] = 0
+			played[trick * SEATS + seat] = 0
 	var now: float = seconds[trick]
 	match phases[trick]:
 		TrickLook.Phase.WAITING:
@@ -225,7 +235,7 @@ func _step_one(trick: int, delta: float, driven: Array[Node2D], game: Sim) -> bo
 			if settled[trick] >= rules.settle_seconds:
 				_go_to(trick, TrickLook.Phase.ROLL)
 		TrickLook.Phase.ROLL:
-			if now >= rules.roll_most or (now >= rules.roll_seconds and not _somebody_away(trick, driven)):
+			if now >= rules.roll_seconds:
 				_begin_round(trick, 0, game)
 		TrickLook.Phase.HIDE:
 			if now >= rules.hide_seconds:
@@ -293,6 +303,8 @@ func _nobody_picked(trick: int) -> bool:
 func _score(trick: int) -> void:
 	var star: int = star_place(trick)
 	for seat in SEATS:
+		if picks[trick * SEATS + seat] != TrickLook.NONE:
+			played[trick * SEATS + seat] = 1
 		if picks[trick * SEATS + seat] == star:
 			right[trick * SEATS + seat] += 1
 
@@ -305,21 +317,14 @@ func _body(trick: int, driven: Array[Node2D], seat: int) -> Actor:
 	return body if body != null and body.is_present() and body.room == _rooms[trick] else null
 
 
+## How many standing bodies are near enough to take part.
 func _standing(trick: int, driven: Array[Node2D]) -> int:
 	var count: int = 0
 	for seat in SEATS:
-		if _body(trick, driven, seat) != null:
+		var body: Actor = _body(trick, driven, seat)
+		if body != null and TrickLook.is_near(body.local_place(), _middles[trick]):
 			count += 1
 	return count
-
-
-## True while a standing seat's body is in another room.
-func _somebody_away(trick: int, driven: Array[Node2D]) -> bool:
-	for seat in mini(SEATS, driven.size()):
-		var body := driven[seat] as Actor if is_instance_valid(driven[seat]) else null
-		if body != null and body.is_present() and body.room != _rooms[trick]:
-			return true
-	return false
 
 
 ## The seats' picks read from where their bodies stand (`only_star`: only at the star that starts him),
@@ -329,9 +334,11 @@ func _count(trick: int, driven: Array[Node2D], only_star: bool) -> int:
 	var changed: bool = false
 	for seat in SEATS:
 		var body: Actor = _body(trick, driven, seat)
-		var place: int = TrickLook.place_at(body.local_place(), _middles[trick]) if body != null else TrickLook.NONE
-		if only_star and place != TrickLook.MIDDLE:
-			place = TrickLook.NONE
+		var place: int = TrickLook.NONE
+		if body != null and only_star:
+			place = TrickLook.MIDDLE if TrickLook.on_star(body.local_place(), _middles[trick]) else TrickLook.NONE
+		elif body != null:
+			place = TrickLook.pick_at(body.local_place(), _middles[trick])
 		if place != TrickLook.NONE:
 			count += 1
 		if picks[trick * SEATS + seat] != place:
@@ -352,4 +359,4 @@ func tell_all() -> void:
 
 func _tell(trick: int) -> void:
 	if events != null:
-		events.trick_shown.emit(_rooms[trick], _rules[trick].id, _middles[trick], phases[trick], seconds[trick], rounds[trick], stars[trick], moves_of(trick), picks.slice(trick * SEATS, trick * SEATS + SEATS), rights_of(trick))
+		events.trick_shown.emit(_rooms[trick], _rules[trick].id, _middles[trick], phases[trick], seconds[trick], rounds[trick], stars[trick], moves_of(trick), picks.slice(trick * SEATS, trick * SEATS + SEATS), rights_of(trick), played_of(trick))

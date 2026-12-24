@@ -28,8 +28,8 @@ func before_each() -> void:
 	rules = looks.registry.get_resource(TrickBase.FOLDER, &"hats") as HatsTrickBase
 
 
-func _tell(phase: int, seconds: float = 0.0, number: int = 0, moves: PackedByteArray = PackedByteArray(), picks: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1]), right: PackedByteArray = PackedByteArray([0, 0, 0, 0])) -> void:
-	bus.trick_shown.emit(ROOM, &"hats", Vector2(300, 200), phase, seconds, number, 1, moves, picks, right)
+func _tell(phase: int, seconds: float = 0.0, number: int = 0, moves: PackedByteArray = PackedByteArray(), picks: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1]), right: PackedByteArray = PackedByteArray([0, 0, 0, 0]), played: PackedByteArray = PackedByteArray([0, 0, 0, 0])) -> void:
+	bus.trick_shown.emit(ROOM, &"hats", Vector2(300, 200), phase, seconds, number, 1, moves, picks, right, played)
 	ViewLater.run()
 
 
@@ -128,11 +128,48 @@ func test_a_party_before_a_closed_stage_opens_it() -> void:
 	check(looks.show_of(ROOM).is_open(), "somebody before it")
 
 
+## The coin goes to who the trick says played and had nothing right (a tap each), and to no other: one who
+## stood before a hat but stepped off did not play. A show that begins at the end, restored, has it too.
+func test_a_coin_is_thrown_to_who_had_nothing_right() -> void:
+	var none := PackedInt32Array([-1, -1, -1, -1])
+	var right := PackedByteArray([1, 0, 0, 0])
+	var played := PackedByteArray([1, 1, 1, 0])
+	for restored: bool in [false, true]:
+		if restored:
+			bus.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), none, right, played)
+			ViewLater.run()
+		else:
+			_tell(Phase.PICK, 0.0, 0, PackedByteArray(), PackedInt32Array([1, 0, 2, 2]))
+			_run(0.5)
+		sounds.clear()
+		_tell(Phase.FINALE, 0.0, 0, PackedByteArray(), none, right, played)
+		_run(rules.finale_seconds)
+		_tell(Phase.OVER, 0.0, 0, PackedByteArray(), none, right, played)
+		_run(2.0)
+		check_equal(sounds.count(ShowScript.SOUND_TAP), 2, "a coin each for the two (restored: %s)" % restored)
+
+
+## A lamp jumps as it is won, and one won before a restore does not jump again.
+func test_a_lamp_jumps_once() -> void:
+	var picks := PackedInt32Array([1, -1, -1, -1])
+	var played := PackedByteArray([1, 0, 0, 0])
+	_tell(Phase.REVEAL, 0.0, 1, PackedByteArray(), picks, PackedByteArray([2, 0, 0, 0]), played)
+	var on: ShowScript = looks.show_of(ROOM)
+	var least: Array[float] = [on.lamp_at(0, 0).y, on.lamp_at(0, 1).y]
+	var floor_: float = least[0]
+	for _i in 90:
+		looks.advance(DT)
+		for lamp in 2:
+			least[lamp] = minf(least[lamp], on.lamp_at(0, lamp).y)
+	check_equal(least[0], floor_, "the one won before stays")
+	check(least[1] < floor_ - 10.0, "this round's jumps")
+
+
 func test_a_trick_over_is_laid_closed_and_minus_one_forgets_it() -> void:
 	_tell(Phase.OVER)
 	_run(0.2)
 	check(looks.show_of(ROOM).is_still(), "restored after its end: closed, still")
-	bus.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray())
+	bus.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray(), PackedByteArray())
 	ViewLater.run()
 	check(looks.show_of(ROOM) == null, "forgotten")
 

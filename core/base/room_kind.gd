@@ -131,6 +131,10 @@ const LAYOUT_META: StringName = &"room_kind"
 @export var puzzle: PuzzleRules = null
 ## The trick played in it (`FILL_TRICK`): a `TrickBase` id (content/tricks). Read for no other fill.
 @export var trick: StringName = &""
+## In what share of the runs whose levels list the kind one of them keeps its line, picked by the run's
+## seed (`RunDefinition.for_sim`); it stands there if the map has a place for it. The Magician, met now
+## and then. Only for a kind every map can do without. 0: every level's own rules say.
+@export_range(0.0, 1.0) var run_share: float = 0.0
 ## The run stat (`RunStats`) that, above 0, puts every room of the kind on the party's map from a
 ## biome's start (meta progression MP14: a special room's `special_reveal`, the perk Cartographer; the
 ## Rune Hollow's `hollow_reveal`, the perk Dowsing Rod). Read by Flow as the biome is laid. Empty: the

@@ -260,7 +260,7 @@ const EVENTS: Dictionary = {
 	&"isle_bridged": [["room", TYPE_INT]],
 	&"item_place_requested": [["stack", TYPE_OBJECT], ["place", TYPE_VECTOR2]],
 	&"gate_passed": [["room", TYPE_INT], ["gate", TYPE_STRING_NAME]],
-	&"trick_shown": [["room", TYPE_INT], ["trick", TYPE_STRING_NAME], ["middle", TYPE_VECTOR2], ["phase", TYPE_INT], ["seconds", TYPE_FLOAT], ["round_number", TYPE_INT], ["star", TYPE_INT], ["moves", TYPE_PACKED_BYTE_ARRAY], ["picks", TYPE_PACKED_INT32_ARRAY], ["right", TYPE_PACKED_BYTE_ARRAY]],
+	&"trick_shown": [["room", TYPE_INT], ["trick", TYPE_STRING_NAME], ["middle", TYPE_VECTOR2], ["phase", TYPE_INT], ["seconds", TYPE_FLOAT], ["round_number", TYPE_INT], ["star", TYPE_INT], ["moves", TYPE_PACKED_BYTE_ARRAY], ["picks", TYPE_PACKED_INT32_ARRAY], ["right", TYPE_PACKED_BYTE_ARRAY], ["played", TYPE_PACKED_BYTE_ARRAY]],
 	&"trick_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["seats", TYPE_INT], ["coins", TYPE_PACKED_INT32_ARRAY], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"puzzle_shown": [["puzzle", TYPE_INT], ["type", TYPE_STRING_NAME], ["room", TYPE_INT], ["board", TYPE_RECT2], ["cols", TYPE_INT], ["cells", TYPE_PACKED_BYTE_ARRAY], ["path", TYPE_PACKED_VECTOR2_ARRAY], ["lit", TYPE_INT], ["goal", TYPE_PACKED_BYTE_ARRAY], ["spots", TYPE_PACKED_VECTOR2_ARRAY], ["solved", TYPE_BOOL], ["cause", TYPE_INT]],
 	&"loading_started": [],

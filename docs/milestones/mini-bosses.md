@@ -42,7 +42,7 @@ In the card lists, modifiers stand before what they change. Every list below was
 
 ## The graveyard: the Spade
 
-Lore line: *The Mourner gets the thanks. It did the digging.*
+One-line story: *After forty holes and no treasure, the wizard threw it down the last one.*
 
 The wizard wanted to dig for treasure, once. After forty holes and no treasure, the Spade was thrown down the last one. At the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
 
@@ -243,11 +243,14 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 28 s | 24, 59 s | 0 |
-| two (one of them a healer) | 60 s | 47, 104 s | 0 |
-| four | 37 s | 26, 47 s | 0 |
+| one | 37 s | 29, 60 s | 0 |
+| two fighters | 30 s | 25, 39 s | 0 |
+| a fighter and a healer | 58 s | 46, 84 s | 0 |
+| four (one of them a healer) | 34 s | 22, 46 s | 0 |
 
-In all thirty a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. People with the cards of the second place should be faster than the bots, so two players land nearer 40 s; that is a guess until it is played.
+Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
+
+In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The attacks have not changed since.
 
 ## Decided, and still open
 

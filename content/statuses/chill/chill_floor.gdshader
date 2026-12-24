@@ -11,7 +11,7 @@ void vertex() {
 }
 
 void fragment() {
-	Body b = STATUS_BODY;
+	Body b = STATUS_FLOOR;
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone) * mix(0.5, 1.0, smoothstep(0.0, 0.6, b.left));
 	float reach = (b.radius + mix(4.0, 13.0, b.strength) * b.k) * shown;
 	float r = length(b.p);

@@ -13,6 +13,6 @@ void vertex() {
 }
 
 void fragment() {
-	Body b = STATUS_BODY;
+	Body b = STATUS_FLOOR;
 	COLOR = whirl(b, b.p, -1.0);
 }

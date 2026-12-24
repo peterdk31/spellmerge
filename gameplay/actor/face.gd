@@ -133,6 +133,10 @@ var dazed_told: bool = false
 ## How far a blink has the eyes open, eased (`eased_blinks`), and how open they were last drawn.
 var _blink_open: float = 1.0
 var _opened: float = 1.0
+## The eyes' own box in their frame (`eyes_box`), and the sheet and row it was measured in.
+var _eyes_seen: Rect2 = Rect2()
+var _eyes_seen_in: Texture2D = null
+var _eyes_seen_row: int = -1
 var _eyes: Sprite2D = null
 var _brows: Sprite2D = null
 var _rng: RandomNumberGenerator = null
@@ -393,6 +397,29 @@ func eye_offset() -> Vector2:
 
 func brow_offset() -> Vector2:
 	return _brows.position - _eyes.position + Vector2(0.0, LID_MIDDLE * (1.0 - _opened))
+
+
+## The box its open eyes are drawn in, in the face's own space, for what must not cover them
+## (`gameplay/feel/status_bodies.gd`); empty with none drawn.
+func eyes_box() -> Rect2:
+	if _eyes == null or not _eyes.visible or _eyes.texture == null:
+		return Rect2()
+	var row: int = _eyes.frame_coords.y
+	if _eyes_seen_in != _eyes.texture or _eyes_seen_row != row:
+		_eyes_seen_in = _eyes.texture
+		_eyes_seen_row = row
+		var frame: Rect2 = _eyes.get_rect()
+		var size := Vector2i(frame.size)
+		_eyes_seen = frame
+		var sheet: Image = _eyes.texture.get_image()
+		if sheet != null and sheet.is_compressed():
+			sheet.decompress()
+		if sheet != null and not sheet.is_empty():
+			# (The middle look's.)
+			var used: Rect2i = sheet.get_region(Rect2i(Vector2i(4, row) * size, size)).get_used_rect()
+			if used.has_area():
+				_eyes_seen = Rect2(frame.position + Vector2(used.position), used.size)
+	return Rect2(_eyes.position - Vector2(0.0, LID_MIDDLE * (1.0 - _opened)) + _eyes_seen.position * _eyes.scale.x, _eyes_seen.size * _eyes.scale.x)
 
 
 func step(delta: float) -> void:

@@ -13,6 +13,6 @@ void vertex() {
 }
 
 void fragment() {
-	Body b = STATUS_BODY;
+	Body b = STATUS_FLOOR;
 	COLOR = rune_ring(b, b.p - mix(b.tail, b.head, 0.3), -1.0);
 }

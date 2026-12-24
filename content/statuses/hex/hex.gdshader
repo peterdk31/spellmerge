@@ -20,22 +20,25 @@ void fragment() {
 	// The eye: two arcs that meet in points, its lids open as it comes and as it is struck, shut as it
 	// goes; it blinks more the less is left.
 	float open = smoothstep(0.35, 1.0, b.shown) * (1.0 - smoothstep(0.0, 0.7, b.gone));
-	float beat = fract(sim_time * mix(1.1, 0.3, b.left) + b.seed);
-	open *= 1.0 - 0.95 * smoothstep(0.93, 0.96, beat) * (1.0 - smoothstep(0.97, 1.0, beat));
+	float beat = fract(sim_time * mix(1.1, 0.45, b.left) + b.seed);
+	open *= 1.0 - 0.95 * smoothstep(0.86, 0.9, beat) * (1.0 - smoothstep(0.94, 1.0, beat));
 	float here = smoothstep(0.0, 0.35, b.shown) * (1.0 - smoothstep(0.7, 1.0, b.gone));
-	float wide = 7.5 * b.k * here;
+	float big = b.k * mix(1.0, 0.65, b.small);
+	float wide = 7.5 * big * here;
 	float top = min(b.tail.y, b.head.y);
 	vec2 q = b.p - vec2(b.head.x, top - (10.0 - sin(sim_time * 1.7 + b.seed * 9.0)) * b.k);
 	float arc = 1.0 - q.x * q.x / max(wide * wide, 0.01);
 	if (arc > 0.0) {
-		float lid = arc * mix(0.6, 4.9, open) * b.k;
-		float rim = arc * mix(0.6, 4.9, open) * b.k + 1.0;
+		float lid = arc * mix(0.6, 4.9, open) * big;
+		float rim = arc * mix(0.6, 4.9, open) * big + 1.0;
 		if (abs(q.y) < lid) {
 			// It looks down at whom it is on.
-			vec2 iris = q - vec2(sin(sim_time * 0.9 + b.seed * 20.0) * 1.3, 1.1) * b.k;
-			float r = length(iris) / b.k;
+			vec2 looks = b.eyes - (b.p - q);
+			looks = normalize(looks + vec2(sin(sim_time * 0.9 + b.seed * 20.0) * 3.0, 0.01));
+			vec2 iris = q - looks * vec2(2.6, 2.2) * big;
+			float r = length(iris) / big;
 			drawn = solid(r < 3.0 ? shades[1] : shades[5], 1.0);
-			if (abs(iris.x) < 0.75 * b.k && abs(iris.y) < 2.6 * b.k) {
+			if (abs(iris.x) < 0.75 * big && abs(iris.y) < 2.6 * big) {
 				drawn = solid(OUTLINE, 1.0);
 			} else if (r < 3.0 && r > 2.4) {
 				drawn = solid(shades[0], 1.0);
@@ -48,12 +51,12 @@ void fragment() {
 	}
 	// Lashes over it, crooked.
 	for (int i = 0; i < 3; i++) {
-		float x = (float(i) - 1.0) * 4.4 * b.k;
-		vec2 root = vec2(x, -(1.0 - x * x / (56.0 * b.k * b.k)) * 4.9 * open * b.k - 1.0);
+		float x = (float(i) - 1.0) * 4.4 * big;
+		vec2 root = vec2(x, -(1.0 - x * x / (56.0 * big * big)) * 4.9 * open * big - 1.0);
 		float t;
-		if (line_distance(q, root, root + vec2(float(i) - 1.0, -2.4) * 1.3 * b.k * open, t) < 0.6 && open > 0.3) {
+		if (line_distance(q, root, root + vec2(float(i) - 1.0, -2.4) * 1.3 * big * open, t) < 0.6 && open > 0.3) {
 			drawn = solid(shades[2], 1.0);
 		}
 	}
-	COLOR = drawn;
+	COLOR = eyes_clear(b, drawn);
 }

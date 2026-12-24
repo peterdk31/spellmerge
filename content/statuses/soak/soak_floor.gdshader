@@ -12,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	Body b = STATUS_BODY;
+	Body b = STATUS_FLOOR;
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone * b.gone) * mix(0.6, 1.0, smoothstep(0.0, 0.5, b.left));
 	float big = (b.radius + mix(3.0, 6.0, b.strength) * b.k) * shown;
 	float turn = atan(b.p.y, b.p.x);

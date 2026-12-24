@@ -14,15 +14,15 @@ vec4 rune_ring(Body b, vec2 p, float near_half) {
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone);
 	vec4 drawn = vec4(0.0);
 	float pull = pow(fract(sim_time * 0.45 + b.seed), 3.0);
-	float wide = (b.radius + (9.0 - 3.5 * pull + 14.0 * b.gone + 8.0 * (1.0 - shown)) * b.k);
-	float size = 1.3 * b.k;
+	float wide = (b.widest + (7.0 - 3.5 * pull + 14.0 * b.gone + 8.0 * (1.0 - shown)) * b.k);
+	float size = b.k * (1.0 - b.small);
 	for (int i = 0; i < RUNES; i++) {
-		float turn = (float(i) + 0.25 * hash1(float(i) + b.seed * 3.0)) * 6.2832 / float(RUNES) + sim_time * 0.9 + b.seed * 6.0;
-		if (sin(turn) * near_half < 0.0) {
+		float turn = float(i) * 6.2832 / float(RUNES) + sim_time * 0.9 + b.seed * 6.0;
+		if (sin(turn) * near_half < 0.0 || b.small > 0.95) {
 			continue;
 		}
-		vec2 at = vec2(cos(turn) * wide, sin(turn) * wide * 0.36 + sin(turn * 2.0 + float(i)) * 1.2 * b.k);
-		float crook = (hash1(float(i) + b.seed * 11.0) - 0.5) * 0.9;
+		vec2 at = vec2(cos(turn) * wide, sin(turn) * wide * 0.36);
+		float crook = (hash1(float(i) + b.seed * 11.0) - 0.5) * 0.5;
 		vec2 q = p - at;
 		q = vec2(q.x * cos(crook) + q.y * sin(crook), q.y * cos(crook) - q.x * sin(crook)) / (size * max(shown, 0.05)) + vec2(1.5, 2.5);
 		if (abs(q.x - 1.5) > 2.6 || abs(q.y - 2.5) > 3.6) {

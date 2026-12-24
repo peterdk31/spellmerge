@@ -10,14 +10,20 @@
 
 #include "res://core/display/art_detail.gdshaderinc"
 
-// Feel's clock (s), how much detail there is time for (1 all, down to 0 in a crowd), and the shades
-// of the look's two materials: shadow, base, light, then the second's.
+// Feel's clock (s), how much detail there is time for (1 all, down to 0 in a crowd), the shades of the
+// look's two materials (shadow, base, light, then the second's), the bodies' outlines
+// (gameplay/feel/body_outlines.gd: a row a kind), and how far over and under the body the look is drawn.
 uniform float sim_time = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 shades[6];
+uniform sampler2D outlines : filter_linear, repeat_disable;
+uniform vec2 past = vec2(0.0);
 
 const vec3 WHITE_HOT = vec3(0.957, 0.945, 0.918);
 const vec3 OUTLINE = vec3(0.078, 0.071, 0.122);
+// The outlines' texture: its bands, a texel after them, and its rows.
+const float BANDS = 16.0;
+const float KINDS = 128.0;
 
 varying vec2 s_at;
 varying flat vec4 s_line;
@@ -28,41 +34,87 @@ varying flat vec4 s_row;
 	s_at = VERTEX - MODEL_MATRIX[3].xy; \
 	s_line = INSTANCE_CUSTOM; \
 	s_row = COLOR;
-#define STATUS_BODY status_body(s_at, s_line, s_row)
+// What a `front` is drawn on, from the middle of the body's line, and what a `floor` is, from its feet.
+#define STATUS_BODY status_front(s_at, s_line, s_row)
+#define STATUS_FLOOR status_floor(s_at, s_line, s_row)
 
 struct Body {
-	vec2 p; // this pixel, from the row's middle (px, y down)
+	vec2 p; // this pixel (px, y down)
 	vec2 tail; // the body's line, from its foot to its head
 	vec2 head;
-	float radius; // half its width
-	float face; // how far along its line its eyes are
+	vec2 up; // the way it goes, and across it, to its right
+	vec2 across;
+	float tall; // how long it is
+	float radius; // half its common width, and its widest
+	float widest;
+	float kind; // its row of the outlines
+	vec2 eyes; // the middle of its eyes, and half their box (0: none; a floor is not told)
+	vec2 eye_half;
+	float ground; // the floor under it (y)
 	float k; // how much bigger than a common staff's its things are drawn
 	float seed; // 0 to 1, a body's own
 	float lean; // -1 to 1: what is loose on it trails this way
 	float shown; // 0 to 1 as it comes
 	float gone; // 0 to 1 as it goes
 	float hit; // 1 as it is struck, down to 0
+	float small; // 1: in its smallest form, a stronger one being on the same body
 	float strength; // 0 to 1
 	float left; // 1, down to 0 as it runs out
 };
 
-Body status_body(vec2 at, vec4 line, vec4 row) {
+Body status_body(vec2 tail, vec2 head, vec4 row) {
 	Body b;
-	b.p = art_centre(at);
-	b.tail = line.xy;
-	b.head = line.zw;
-	b.radius = floor(row.x / 16.0);
-	b.face = mod(row.x, 16.0) / 15.0;
-	b.k = clamp(sqrt(max(distance(b.tail, b.head), b.radius * 2.0) / 34.0), 0.85, 2.6);
+	b.tail = tail;
+	b.head = head;
+	b.tall = max(distance(tail, head), 1.0);
+	b.up = (head - tail) / b.tall;
+	b.across = vec2(-b.up.y, b.up.x);
+	b.kind = floor(row.x / 16.0);
+	vec2 wide = texelFetch(outlines, ivec2(int(BANDS), int(b.kind)), 0).rg * b.tall;
+	b.radius = max(wide.x, 3.0);
+	b.widest = wide.y;
+	b.eyes = vec2(0.0);
+	b.eye_half = vec2(0.0);
+	b.ground = 0.0;
+	b.k = clamp(sqrt(max(b.tall, b.radius * 2.0) / 34.0), 0.85, 2.6);
 	b.seed = floor(row.y / 64.0) / 32.0;
 	b.lean = mod(row.y, 64.0) / 31.5 - 1.0;
 	float phase = floor(row.z / 32.0) / 31.0;
 	b.shown = min(phase, 1.0);
 	b.gone = max(phase - 1.0, 0.0);
-	b.hit = mod(row.z, 32.0) / 31.0;
+	b.hit = floor(mod(row.z, 32.0) / 8.0) / 3.0;
+	b.small = mod(row.z, 8.0) / 7.0;
 	b.strength = floor(row.w / 64.0) / 31.0;
 	b.left = mod(row.w, 64.0) / 63.0;
 	return b;
+}
+
+Body status_front(vec2 at, vec4 line, vec4 row) {
+	Body b = status_body(line.xy * -0.5, line.xy * 0.5, row);
+	float drop = mod(line.z, 16.0) * 2.0;
+	b.p = art_centre(at + vec2(0.0, (drop + (past.y - past.x) * b.k) * 0.5));
+	b.ground = abs(line.y) * 0.5 + drop;
+	float wide = mod(row.x, 16.0) * 2.0;
+	b.eyes = vec2(floor(line.z / 16.0) - 64.0, line.w);
+	b.eye_half = wide > 0.0 ? vec2(wide + 0.5, wide * 0.35 + 2.5) : vec2(0.0);
+	return b;
+}
+
+Body status_floor(vec2 at, vec4 line, vec4 row) {
+	Body b = status_body(line.xy, line.zw, row);
+	b.p = art_centre(at);
+	return b;
+}
+
+// How far the body reaches from its line at `u` of the way up it, to its right (`side` 1) or left (-1).
+float edge_at(Body b, float u, float side) {
+	vec2 reach = textureLod(outlines, vec2((0.5 + clamp(u, 0.0, 1.0) * (BANDS - 1.0)) / (BANDS + 1.0), (b.kind + 0.5) / KINDS), 0.0).rg;
+	return (side > 0.0 ? reach.x : reach.y) * b.tall;
+}
+
+// The point `u` of the way up the body, `out_to` of the way from its line to its edge (below 0: its left).
+vec2 on_body(Body b, float u, float out_to) {
+	return b.tail + b.up * b.tall * u + b.across * edge_at(b, u, out_to) * out_to;
 }
 
 float hash1(float n) {
@@ -87,9 +139,15 @@ float line_distance(vec2 p, vec2 a, vec2 b, out float t) {
 	return distance(p, a + way * t);
 }
 
-// How clear of the body's eyes `at` on it is: 0 on them, 1 past them. What would hide them keeps off.
-float off_face(Body b, vec2 at) {
-	return smoothstep(5.0, 8.0, distance(at, mix(b.tail, b.head, b.face)) / b.k);
+// How clear of the body's eyes `at` is: 0 at their box, 1 well past it. What would hide them keeps off.
+float off_eyes(Body b, vec2 at) {
+	return b.eye_half.x <= 0.0 ? 1.0 : smoothstep(0.0, 4.0 * b.k, length(max(abs(at - b.eyes) - b.eye_half, vec2(0.0))));
+}
+
+// `drawn`, and nothing of it over the body's eyes: the last a `front` that is not see-through does.
+vec4 eyes_clear(Body b, vec4 drawn) {
+	vec2 past_them = abs(b.p - b.eyes) - b.eye_half;
+	return b.eye_half.x > 0.0 && max(past_them.x, past_them.y) < 0.0 ? vec4(0.0) : drawn;
 }
 
 // `over` drawn on `under`, both premultiplied.

@@ -16,31 +16,41 @@ const int ARCS = 4;
 const int JOINTS = 5;
 const int HAIRS = 9;
 
+// `at`, or if that is by the body's eyes the nearest place well clear of them: an arc goes round.
+vec2 round_eyes(Body b, vec2 at) {
+	vec2 off = (at - b.eyes) / (b.eye_half * 1.42 + 3.0 * b.k);
+	float far = length(off);
+	return b.eye_half.x <= 0.0 || far >= 1.0 ? at : b.eyes + (far > 0.05 ? off / far : vec2(0.0, 1.0)) * (b.eye_half * 1.42 + 3.0 * b.k);
+}
+
 void fragment() {
 	Body b = STATUS_BODY;
-	vec2 way = b.head - b.tail;
-	float tall = length(way);
-	vec2 along_way = way / max(tall, 0.01);
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone);
 	vec4 drawn = vec4(0.0);
-	// The fibres, fanned out over its head, trembling.
+	// The fibres: thin, no two alike, each bent and twitching, here and gone.
 	for (int i = 0; i < HAIRS; i++) {
 		if (detail < 0.4 && i % 2 == 1) {
 			continue;
 		}
 		float n = float(i) + b.seed * 19.0;
-		float fan = (float(i) / float(HAIRS - 1) - 0.5) * 2.7;
-		float shake = sin(sim_time * 31.0 + n * 5.0) * 0.07;
-		vec2 out_way = vec2(sin(fan + shake), -cos(fan + shake));
-		vec2 root = b.head + vec2(sin(fan), 0.35 * (1.0 - cos(fan))) * min(b.radius * 0.5, 4.0 * b.k) + vec2(0.0, 2.0);
+		float twitch = floor(sim_time * 11.0 + n * 3.0);
+		if (hash1(n + twitch * 1.3) > 0.72) {
+			continue;
+		}
+		float fan = (float(i) / float(HAIRS - 1) - 0.5) * 2.6 + (hash1(n) - 0.5) * 0.5;
+		vec2 out_way = vec2(sin(fan), -cos(fan));
+		vec2 root = b.head + vec2(sin(fan) * min(b.radius * 0.6, 5.0 * b.k), 1.5);
+		vec2 bent = vec2(out_way.y, -out_way.x) * (hash1(n + twitch) - 0.5) * 4.0 * b.k;
+		float far = (3.0 + 8.0 * hash1(n + 1.0)) * b.k * shown;
+		vec2 elbow = root + out_way * far * 0.5 + bent;
 		float t;
-		float off = line_distance(b.p, root, root + out_way * (6.0 + 5.0 * hash1(n)) * b.k * shown, t);
-		if (off < mix(0.75, 0.4, t) && shown > 0.1) {
-			drawn = solid(t > 0.75 ? shades[2] : shades[1], 1.0);
+		float off = min(line_distance(b.p, root, elbow, t), line_distance(b.p, elbow, root + out_way * far, t));
+		if (off < 0.4 && shown > 0.1) {
+			drawn = solid(hash1(n + twitch * 2.1) > 0.6 ? WHITE_HOT : shades[1], 1.0);
 		}
 	}
 	// Splinters hang round it, shivering.
-	for (int i = 0; i < 5 && detail > 0.3; i++) {
+	for (int i = 0; i < 5 && detail > 0.3 && b.small < 0.5; i++) {
 		float n = float(i) * 3.0 + b.seed * 29.0;
 		float side = i % 2 == 0 ? 1.0 : -1.0;
 		vec2 at = mix(b.tail, b.head, hash1(n) * 0.7) + vec2(side * (b.radius + (4.0 + 5.0 * hash1(n + 1.0)) * b.k), sin(sim_time * 2.0 + n) * 1.5 + (1.0 - shown) * 6.0);
@@ -54,7 +64,7 @@ void fragment() {
 	// The arcs: each strikes from one side of it to the other or to the floor, holds and fades.
 	float near = 1000.0;
 	float bright = 0.0;
-	int most = int(mix(2.0, float(ARCS), detail) + 0.5);
+	int most = int(mix(2.0, float(ARCS), detail) * mix(1.0, 0.4, b.small) + 0.5);
 	for (int i = 0; i < most; i++) {
 		float beat = sim_time * mix(3.4, 5.2, b.strength) + float(i) * 0.37 + b.seed * 7.0;
 		float life = fract(beat);
@@ -65,9 +75,10 @@ void fragment() {
 		}
 		float side = hash1(turn) > 0.5 ? 1.0 : -1.0;
 		float low = hash1(turn + 1.0);
-		vec2 from = mix(b.tail, b.head, 0.35 + 0.6 * low) + vec2(side * b.radius * 0.8, 0.0);
-		vec2 to = i == 0 ? vec2(b.tail.x + side * (b.radius + 9.0 * b.k), max(b.tail.y, b.head.y) + 1.0) : mix(b.tail, b.head, 0.05 + 0.5 * hash1(turn + 2.0)) - vec2(side * b.radius * 1.1, 0.0);
+		vec2 from = on_body(b, 0.35 + 0.6 * low, side * 0.9);
+		vec2 to = i == 0 ? vec2(b.tail.x + side * (b.radius + 9.0 * b.k), b.ground) : on_body(b, 0.05 + 0.5 * hash1(turn + 2.0), -side * 1.1);
 		vec2 bulge = i == 0 ? vec2(side * 5.0, 0.0) * b.k : (i % 2 == 0 ? vec2(side * 9.0, 0.0) * b.k : vec2(0.0));
+		from = round_eyes(b, from);
 		vec2 last = from;
 		for (int j = 1; j <= JOINTS; j++) {
 			float u = float(j) / float(JOINTS);
@@ -75,6 +86,7 @@ void fragment() {
 			if (j < JOINTS) {
 				next += (vec2(hash1(turn + float(j) * 1.7), hash1(turn + float(j) * 2.9)) - 0.5) * 9.0 * b.k;
 			}
+			next = round_eyes(b, next);
 			float t;
 			float off = line_distance(b.p, last, next, t);
 			if (off / max(live, 0.35) < near) {
@@ -84,13 +96,11 @@ void fragment() {
 			last = next;
 		}
 	}
-	// They thin away to nothing over its eyes.
-	near /= max(off_face(b, b.p), 0.02);
 	if (near < 0.5 * sqrt(b.k)) {
 		drawn = solid(WHITE_HOT, 1.0);
 	} else if (near < 1.2 * sqrt(b.k)) {
 		drawn = solid(shades[1], 1.0);
 	}
-	drawn.rgb += shades[1] * bright * 0.5 * pow(clamp(1.0 - near / (8.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
-	COLOR = drawn;
+	drawn.rgb += shades[1] * bright * 0.5 * off_eyes(b, b.p) * pow(clamp(1.0 - near / (8.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
+	COLOR = eyes_clear(b, drawn);
 }

@@ -35,6 +35,8 @@ const MOST: int = 256
 ## Floats a row holds (a 2D MultiMesh's with colours and custom data), and the rows a batch starts with.
 const STRIDE: int = 16
 const FIRST_ROWS: int = 16
+## A look's drawing stands on the art's own pixels, this many a world pixel.
+const MIDDLE_STEPS: float = 2.0
 ## Rows drawn at which the detail starts to go, and at which it is gone; how fast it follows (a second).
 const FULL_ROWS: float = 10.0
 const CROWD_ROWS: float = 40.0
@@ -46,6 +48,10 @@ const LEAN_RATE: float = 6.0
 const LEAN_FULL: float = 130.0
 ## How long a blow shows on a look (s).
 const HIT_SECONDS: float = 0.3
+## With this many on one body, all but the strongest are drawn in their smallest form; the seconds to
+## come to it and back.
+const CROWDED: int = 3
+const SMALL_SECONDS: float = 0.3
 ## How far past a view's edge a body is still drawn (px).
 const MARGIN: float = 48.0
 
@@ -82,7 +88,12 @@ var _tail: PackedVector2Array = PackedVector2Array()
 var _head: PackedVector2Array = PackedVector2Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
 var _seen: PackedFloat32Array = PackedFloat32Array()
-var _face: PackedFloat32Array = PackedFloat32Array()
+var _widest: PackedFloat32Array = PackedFloat32Array()
+var _kind: PackedInt32Array = PackedInt32Array()
+var _eyes: Array[Rect2] = []
+## How far it is in its smallest form (0 to 1), and whether it goes there.
+var _small: PackedFloat32Array = PackedFloat32Array()
+var _lesser: PackedByteArray = PackedByteArray()
 ## The entry of each status of each row of Combat's (-1: none), the ones told this time, and which
 ## asking each entry was last found in.
 var _entry: PackedInt32Array = PackedInt32Array()
@@ -97,13 +108,15 @@ var _bodies: StatusBodiesScript = StatusBodiesScript.new()
 
 func _init() -> void:
 	name = "StatusLooks"
-	for each: PackedInt32Array in [_at, _st, _stamp]:
+	for each: PackedInt32Array in [_at, _st, _stamp, _kind]:
 		each.resize(MOST)
-	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _health, _lean, _radius, _seen, _face]:
+	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _health, _lean, _radius, _widest, _seen, _small]:
 		each.resize(MOST)
 	for each: PackedVector2Array in [_feet, _tail, _head]:
 		each.resize(MOST)
 	_body.resize(MOST)
+	_lesser.resize(MOST)
+	_eyes.resize(MOST)
 	_found.resize(MOST)
 	_entry.resize(ActorsScript.ACTORS * CombatScript.STATUS_COUNT)
 	_entry.fill(-1)
@@ -155,6 +168,8 @@ func _add_batch(look: StatusLook, shader: Shader, z: int) -> int:
 	for shade in shades:
 		plain.append(Vector3(shade.r, shade.g, shade.b))
 	paint.set_shader_parameter(&"shades", plain)
+	paint.set_shader_parameter(&"outlines", _bodies.outlines.texture)
+	paint.set_shader_parameter(&"past", Vector2(look.above, look.below))
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var batch: MultiMesh = BatchesScript.multimesh()
@@ -251,6 +266,29 @@ func _ask(view: CombatView) -> void:
 	for i in count:
 		if _at[i] >= 0 and _stamp[i] != _asked:
 			_let_go(i)
+	_rank()
+
+
+## Which of those on one body are drawn small: with CROWDED or more on it, all but the strongest (what
+## holds it still first, then by strength, then by their order).
+func _rank() -> void:
+	for i in count:
+		_lesser[i] = 0
+		if _at[i] < 0:
+			continue
+		var on_it: int = 0
+		var beaten: bool = false
+		for j in count:
+			if _at[j] < 0 or _body[j] != _body[i]:
+				continue
+			on_it += 1
+			beaten = beaten or _weight(j) > _weight(i)
+		_lesser[i] = 1 if beaten and on_it >= CROWDED else 0
+
+
+func _weight(i: int) -> float:
+	var look: StatusLook = _looks[_st[i]]
+	return (10.0 if look.still else 0.0) + _wanted[i] + float(look.order) * 0.001
 
 
 func _begin(at: int, st: int, node: Node2D) -> int:
@@ -269,6 +307,8 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_health[i] = -INF
 	_lean[i] = 0.0
 	_seen[i] = 0.0
+	_small[i] = 0.0
+	_lesser[i] = 0
 	return i
 
 
@@ -289,6 +329,7 @@ func _move(i: int, delta: float) -> bool:
 		_shown[i] = minf(_shown[i] + delta / look.arrives, 1.0)
 		_left[i] = maxf(_left[i] - delta, 0.0)
 		_strength[i] = move_toward(_strength[i], _wanted[i], STRENGTH_RATE * delta)
+	_small[i] = move_toward(_small[i], float(_lesser[i]), delta / SMALL_SECONDS)
 	_hit[i] = maxf(_hit[i] - delta / HIT_SECONDS, 0.0)
 	# What holds its body still stays round it as it was put on; what goes stays where it was let go.
 	if look.still and _seen[i] > 0.0 and going:
@@ -302,7 +343,9 @@ func _move(i: int, delta: float) -> bool:
 	_tail[i] = _bodies.tail[line]
 	_head[i] = _bodies.head[line]
 	_radius[i] = _bodies.radius[line]
-	_face[i] = _bodies.face[line]
+	_widest[i] = _bodies.widest[line]
+	_kind[i] = _bodies.kind[line]
+	_eyes[i] = _bodies.eyes[line]
 	_lean[i] = lerpf(_lean[i], clampf(-_bodies.speed[line].x / LEAN_FULL, -1.0, 1.0), minf(LEAN_RATE * delta, 1.0))
 	return true
 
@@ -331,26 +374,38 @@ func _drop(i: int) -> void:
 	_head[i] = _head[count]
 	_radius[i] = _radius[count]
 	_seen[i] = _seen[count]
-	_face[i] = _face[count]
+	_widest[i] = _widest[count]
+	_kind[i] = _kind[count]
+	_eyes[i] = _eyes[count]
+	_small[i] = _small[count]
+	_lesser[i] = _lesser[count]
 	if _at[i] >= 0:
 		_entry[_at[i]] = i
 
 
-## Entry `i`'s rows, a drawing each (`status_look.gdshaderinc` unpacks them).
+## Entry `i`'s rows, a drawing each (`status_look.gdshaderinc` unpacks them). The one over the body is
+## handed the body's line about its middle, its eyes and how far under it the floor is; the one on the
+## floor stands on the feet and is handed the line from there.
 func _write(i: int) -> void:
 	var st: int = _st[i]
 	var look: StatusLook = _looks[st]
 	var tail: Vector2 = _tail[i]
 	var head: Vector2 = _head[i]
-	var radius: float = _radius[i]
-	var k: float = scale_of(tail.distance_to(head), radius)
+	var way: Vector2 = head - tail
+	var k: float = scale_of(way.length(), _radius[i])
 	if _front_of[st] >= 0:
-		var low: Vector2 = tail.min(head) - Vector2(radius + look.aside * k, look.above * k)
-		var high: Vector2 = tail.max(head) + Vector2(radius + look.aside * k, look.below * k)
-		_put(_front_of[st], i, look, (low + high) * 0.5, high - low)
+		var drop: float = clampf(roundf((_feet[i].y - maxf(tail.y, head.y)) * 0.5), 0.0, 15.0)
+		var middle: Vector2 = ((tail + head) * MIDDLE_STEPS * 0.5).round() / MIDDLE_STEPS
+		var size := Vector2(absf(way.x) + 2.0 * (_widest[i] + look.aside * k), absf(way.y) + (look.above + look.below) * k + drop * 2.0)
+		var centre := middle + Vector2(0.0, drop + (look.below - look.above) * k * 0.5)
+		var eyes: Rect2 = _eyes[i]
+		var half: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0)
+		var at: Vector2 = (eyes.get_center() - middle).clamp(Vector2(-63.0, -1000.0), Vector2(63.0, 1000.0)) if half > 0.0 else Vector2.ZERO
+		_put(_front_of[st], i, look, centre, size, half, Vector2(way.x, way.y), Vector2(roundf(at.x + 64.0) * 16.0 + drop, at.y))
 	if _floor_of[st] >= 0:
-		var reach: float = 2.0 * (radius + look.around * k)
-		_put(_floor_of[st], i, look, _feet[i], Vector2(reach, reach))
+		var feet: Vector2 = (_feet[i] * MIDDLE_STEPS).round() / MIDDLE_STEPS
+		var reach: float = 2.0 * (_widest[i] + look.around * k)
+		_put(_floor_of[st], i, look, feet, Vector2(reach, reach), 0.0, tail - feet, head - feet)
 
 
 ## How much bigger than a common staff's what is on a body `tall` and `radius` wide each way is drawn
@@ -359,16 +414,13 @@ static func scale_of(tall: float, radius: float) -> float:
 	return clampf(sqrt(maxf(tall, radius * 2.0) / 34.0), 0.85, 2.6)
 
 
-func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2) -> void:
+func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2, eyes: float, one: Vector2, two: Vector2) -> void:
 	var n: int = _used[batch]
 	var rows: PackedFloat32Array = _rows[batch]
 	if (n + 1) * STRIDE > rows.size():
 		rows.resize(rows.size() * 2)
 		_nodes[batch].multimesh.instance_count = floori(float(rows.size()) / float(STRIDE))
 	_used[batch] = n + 1
-	middle = (middle * 2.0).round() * 0.5
-	var tail: Vector2 = _tail[i] - middle
-	var head: Vector2 = _head[i] - middle
 	var at: int = n * STRIDE
 	rows[at] = size.x
 	rows[at + 1] = 0.0
@@ -379,14 +431,14 @@ func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2) 
 	rows[at + 6] = 0.0
 	rows[at + 7] = middle.y
 	var shown: float = _shown[i] * _seen[i]
-	rows[at + 8] = roundf(clampf(_radius[i], 1.0, 120.0)) * 16.0 + roundf(_face[i] * 15.0)
+	rows[at + 8] = float(_kind[i]) * 16.0 + eyes
 	rows[at + 9] = float((_body[i] >> 3) % 32) * 64.0 + roundf((_lean[i] + 1.0) * 31.5)
-	rows[at + 10] = roundf((1.0 + maxf(_gone[i], 0.033) if _gone[i] > 0.0 else shown) * 31.0) * 32.0 + roundf(_hit[i] * 31.0)
+	rows[at + 10] = roundf((1.0 + maxf(_gone[i], 0.033) if _gone[i] > 0.0 else shown) * 31.0) * 32.0 + roundf(_hit[i] * 3.0) * 8.0 + roundf(_small[i] * 7.0)
 	rows[at + 11] = roundf(_strength[i] * 31.0) * 64.0 + roundf(look.share_left(_left[i], _whole[i]) * 63.0)
-	rows[at + 12] = tail.x
-	rows[at + 13] = tail.y
-	rows[at + 14] = head.x
-	rows[at + 15] = head.y
+	rows[at + 12] = one.x
+	rows[at + 13] = one.y
+	rows[at + 14] = two.x
+	rows[at + 15] = two.y
 	_rows[batch] = rows
 
 

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The whirl round a gusted body's foot, `near_half` 1 for the half of it before the body and -1 for the
 // half behind: bands of wind turning round it, wider the higher they are, with leaves and dust in them.
-const int BANDS = 4;
+const int TURNS = 4;
 const int LEAVES = 6;
 
 vec4 whirl(Body b, vec2 p, float near_half) {
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone);
 	float wild = mix(0.75, 1.15, b.strength) * mix(0.6, 1.0, smoothstep(0.0, 0.5, b.left));
 	vec4 drawn = vec4(0.0);
-	for (int i = 0; i < BANDS; i++) {
-		float h = float(i) / float(BANDS - 1);
+	for (int i = 0; i < TURNS; i++) {
+		float h = float(i) / float(TURNS - 1);
 		float wide = (b.radius * 0.7 + (3.0 + 9.0 * h) * b.k) * wild * mix(0.4, 1.0, shown) * (1.0 + 0.7 * b.gone);
-		float high = (1.0 + 15.0 * h) * b.k * wild * shown;
+		float high = (1.0 + 15.0 * h * mix(1.0, 0.35, b.small)) * b.k * wild * shown;
 		vec2 at = p + vec2(-sin(sim_time * 5.0 + h * 3.0) * 1.5 * h * b.k - b.lean * h * 6.0 * b.k, high);
 		vec2 q = vec2(at.x, at.y / 0.34) / wide;
 		if (q.y * near_half < 0.0) {
@@ -27,12 +27,12 @@ vec4 whirl(Body b, vec2 p, float near_half) {
 		}
 	}
 	for (int i = 0; i < LEAVES; i++) {
-		if (detail < 0.4 && i > 2) {
+		if ((detail < 0.4 || b.small > 0.5) && i > 2) {
 			break;
 		}
 		float n = float(i) + b.seed * 27.0;
 		float turn = sim_time * (5.0 + 2.0 * hash1(n)) + n * 2.3;
-		float h = 0.25 + 0.75 * fract(hash1(n + 1.0) + sim_time * 0.35);
+		float h = (0.25 + 0.75 * fract(hash1(n + 1.0) + sim_time * 0.35)) * mix(1.0, 0.35, b.small);
 		vec2 at = vec2(cos(turn) * (b.radius * 0.7 + (5.0 + 10.0 * h) * b.k), sin(turn) * 4.5 * b.k - (1.0 + 18.0 * h) * b.k) * wild;
 		if (sin(turn) * near_half < 0.0 || h > 0.97) {
 			continue;

@@ -184,6 +184,22 @@ static func reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> floa
 	return way * reach
 
 
+## The box `sprite`'s art and its shown parts' are drawn in now, `place` being where it stands (empty: none is).
+static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
+	var box := Rect2()
+	if not sprite.visible:
+		return box
+	if sprite.texture != null:
+		box = place * sprite.get_rect()
+	for i in sprite.get_child_count():
+		var part := sprite.get_child(i) as BodyPart
+		if part != null:
+			var one: Rect2 = drawn_box(part, place * part.get_transform())
+			if one.has_area():
+				box = box.merge(one) if box.has_area() else one
+	return box
+
+
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,
 ## added to `into`.
 static func parts_of(root: Node, into: Array[BodyPart]) -> void:

@@ -72,12 +72,9 @@ extends Resource
 ## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
-## Seconds before the first of its attacks as this profile begins: its fight opens before it does.
-@export_range(0.0, 10.0, 0.1) var attack_first: float = 0.0
-
 ## Seconds before the first of these attacks as this profile comes into force (0: at once): a boss that stands up
-## into its fight leaves its name time to be read.
-@export_range(0.0, 10.0) var attack_first: float = 0.0
+## into its fight leaves its name time to be read, and one that opens with a move of its own ends it first.
+@export_range(0.0, 10.0, 0.1) var attack_first: float = 0.0
 ## How near its target it goes when only its attacks cast its staffs, px (0: into it): those give it no range band, so
 ## without this a big body stands on whom it fights. Keep it under its attacks' `within`.
 @export_range(0.0, 400.0) var stands_off: float = 0.0

@@ -38,7 +38,7 @@ extends StaffPart
 ## The narrowest it is drawn as it turns about (a share: never quite nothing, so it is never mirrored by a zero).
 const EDGE_ON: float = 0.08
 
-## What its line tells it: the load (1: whole), how far the reel has turned (degrees), how startled it is (0 to 1;
+## What its line tells it: its load, 1 when whole, how far the reel has turned (degrees), how startled it is (0 to 1;
 ## below 0: it dozes), the way it looks (as long as 1) and the way it faces (1 as drawn, -1 mirrored, between: turning).
 var pulled: float = 0.0
 var reeled: float = 0.0

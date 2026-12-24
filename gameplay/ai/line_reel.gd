@@ -33,7 +33,7 @@ const LATE: float = 16.0
 const FOLLOWS: float = 7.0
 ## Where its line leaves it.
 const LEAVES: Vector2 = Vector2(0.45, -0.8)
-## How far its line to the tip sags at rest, how it trembles under a load (px), and how often (a second).
+## How far its line to the tip sags at rest, how it trembles as it is loaded, px, and how often a second.
 const SAGS: float = 5.0
 const SINGS: float = 1.1
 const SING_RATE: float = 34.0

@@ -18,6 +18,7 @@ import json
 import math
 import sys
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -46,21 +47,34 @@ def _pixels(mask: bytearray, w: int) -> dict[tuple[int, int], tuple[int, int]]:
     return {((i // 2) % w, (i // 2) // w): (mask[i], mask[i + 1]) for i in range(0, len(mask), 2) if mask[i + 1]}
 
 
+def _images_of(drawing: gs.Drawing, shape: dict) -> tuple[bytearray, bytearray, bytearray, bytearray]:
+    """The masks and the painted floors of a drawing's field. At module level, so a worker process can
+    work them out."""
+    field = mf.field_of(drawing, shape)
+    return field.fine_mask, field.mask, field.fine_floor, field.floor
+
+
 class HubFieldTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.shape = json.loads(HUB.read_text(encoding="utf-8"))
         cls.drawing = gs.draw(HUB)
+        # The field takes long to work out: the two tests that do it again have it done in processes of
+        # their own, beside this one.
+        pool = ProcessPoolExecutor(max_workers=2)
+        cls.addClassCleanup(pool.shutdown)
+        cls.again = pool.submit(_images_of, cls.drawing, cls.shape)
+        cls.files = pool.submit(gs.files_of, cls.drawing, HUB)
         cls.field = mf.field_of(cls.drawing, cls.shape)
         cls.fine = _pixels(cls.field.fine_mask, cls.field.fw)
         cls.coarse = _pixels(cls.field.mask, cls.field.w)
 
     def test_the_same_field_each_time(self) -> None:
-        again = mf.field_of(self.drawing, self.shape)
-        self.assertEqual(again.fine_mask, self.field.fine_mask)
-        self.assertEqual(again.mask, self.field.mask)
-        self.assertEqual(again.fine_floor, self.field.fine_floor)
-        self.assertEqual(again.floor, self.field.floor)
+        fine_mask, mask, fine_floor, floor = self.again.result()
+        self.assertEqual(fine_mask, self.field.fine_mask)
+        self.assertEqual(mask, self.field.mask)
+        self.assertEqual(fine_floor, self.field.fine_floor)
+        self.assertEqual(floor, self.field.floor)
 
     def test_every_mask_pixel_in_range(self) -> None:
         for pixels, d in ((self.fine, 2), (self.coarse, 1)):
@@ -179,7 +193,7 @@ class HubFieldTest(unittest.TestCase):
         self.assertGreater(len(shown), len(self.field.runes) * 0.7, "most runes show at 1x too")
 
     def test_the_masks_are_written_beside_the_floors_under_1_mb(self) -> None:
-        files = gs.files_of(self.drawing, HUB)
+        files = self.files.result()
         outs = gs.outputs_of(HUB)
         self.assertEqual(outs["field"].name, "hub_ground_field.png")
         self.assertEqual(outs["fine_field"].name, "hub_ground_field@2x.png")

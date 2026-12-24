@@ -18,14 +18,16 @@ off its edge, and its edge still an invisible wall.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import os
 import re
 import sys
 import unittest
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -60,19 +62,99 @@ HALL = {
 HALL_CLEAR = [(60.0, 40.0, 24.0)]
 
 
-def _room_problems(path: Path) -> list[str]:
-    """What is wrong with the committed ground of the shape file `path` (nothing when it is up to
-    date): stale, or drawn again here, a file that is not the one committed (a hand-edited scene or
-    picture fails). At module level, so a worker process can run it."""
+# The rooms whose gaps run out into the void (docs/milestones/across-the-void.md).
+GAP_ROOMS = [gs.ROOT / f"content/rooms/{room}/{room.split('/')[1]}.shape.json" for room in (
+    "crypt/arena_07", "crypt/arena_08", "crypt/arena_09", "crypt/arena_17", "graveyard/grave_corner", "graveyard/grave_neck")]
+
+
+class RoomCheck(NamedTuple):
+    """What is wrong with one room, by what was checked (nothing when it is right)."""
+
+    ground: list[str]
+    gaps: list[str]
+
+
+def _check_room(path: Path) -> RoomCheck:
+    """Every check of the shape file `path`'s ground, on one drawing of it: drawing a room is what
+    takes the time. At module level, so a worker process can run it."""
     try:
         why = gs.stale(path)
-        if why is not None:
-            return [why]
-        outs = gs.outputs_of(path)
-        return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn"
-                for kind, data in gs.files_of(gs.draw(path), path).items() if outs[kind].read_bytes() != data]
+        if why is not None and path not in GAP_ROOMS:
+            return RoomCheck([why], [])
+        drawing = gs.draw(path)
+        return RoomCheck([why] if why is not None else _file_problems(drawing, path),
+                         _gap_problems(drawing) if path in GAP_ROOMS else [])
     except Exception as error:  # named with its room, and the other rooms are still checked
-        return [f"drawing it failed: {error!r}"]
+        failed = [f"checking it failed: {error!r}"]
+        return RoomCheck(failed, failed)
+
+
+def _file_problems(drawing: gs.Drawing, path: Path) -> list[str]:
+    """The files of the shape file `path` that are not the ones committed (a hand-edited scene or
+    picture fails)."""
+    outs = gs.outputs_of(path)
+    return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn"
+            for kind, data in gs.files_of(drawing, path).items() if outs[kind].read_bytes() != data]
+
+
+def _gap_problems(d: gs.Drawing) -> list[str]:
+    """Where a gap that runs out of its room does not open out into the void: no lip, no sliver of
+    floor and no wall hang there where nothing holds them, and no overhang runs down the whole shaft."""
+    shaft = gs.load_style("crypt_pit")["shaft"]
+    cut = [gs.colour(c, d.mats) for c in shaft["cut"]]
+    wall = {gs.colour(shaft["wall"][name], d.mats) for name in ("light", "joint")}
+    fine, side, seen, found = d.fine, ground_pits.SIDE, 0, []
+    cells = set(ground_pits.cells_of(d.ground.pit, d.w, d.h))
+    at = lambda image, x, y: tuple(image[(y * fine.w + x) * 4:(y * fine.w + x) * 4 + 4])  # noqa: E731
+    for c, r in cells:
+        for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+            if (c + dx, r + dy) in cells:
+                continue
+            out = [((c + dx) * side + i, (r + dy) * side + j) for i in range(side) for j in range(side)]
+            if any(at(fine.floor, x, y)[3] for x, y in out):
+                continue
+            seen += 1
+            x, y = c * side + side // 2 + dx * (side // 2 - 1), r * side + side // 2 + dy * (side // 2 - 1)
+            if at(fine.floor, x, y)[3] != 0:
+                found.append(f"a lip at {(x, y)}")
+            if dy == -1 and {at(fine.under, x, y + k)[:3] for k in range(8)} & {*wall, *cut[:5]}:
+                found.append(f"a wall at {(x, y)}")
+    if seen <= 3:
+        found.append(f"only {seen} edges onto the void")
+    longest = 0
+    for x in range(fine.w):
+        run = 0
+        for y in range(fine.h):
+            run = run + 1 if at(fine.under, x, y)[:3] == cut[7] and at(fine.under, x, y)[3] else 0
+            longest = max(longest, run)
+    if longest > ground_pits.HANG_MOST + 4:
+        found.append(f"the dark under a stone runs on for {longest}")
+    return found
+
+
+@functools.cache
+def _pool() -> ProcessPoolExecutor:
+    """The worker processes the rooms are checked in (they share nothing)."""
+    return ProcessPoolExecutor(max_workers=os.process_cpu_count() or 1)
+
+
+@functools.cache
+def _room_check(path: Path) -> "Future[RoomCheck]":
+    """The check of the shape file `path`, started when a test first asks and shared by them all."""
+    return _pool().submit(_check_room, path)
+
+
+def _check_rooms(paths: list[Path]) -> dict[Path, RoomCheck]:
+    """The checks of `paths`, made side by side, the slowest first."""
+    asked = {path: _room_check(path) for path in sorted(paths, key=lambda path: path.stat().st_size, reverse=True)}
+    return {path: check.result() for path, check in asked.items()}
+
+
+def tearDownModule() -> None:
+    if _pool.cache_info().currsize:
+        _pool().shutdown()
+    _room_check.cache_clear()
+    _pool.cache_clear()
 
 
 class GroundShapeTest(unittest.TestCase):
@@ -341,10 +423,7 @@ class GroundShapeTest(unittest.TestCase):
     def test_every_rooms_ground_is_up_to_date(self) -> None:
         shapes = gs.shape_files()
         self.assertTrue(shapes, "the hub has a shape file")
-        # Every room is drawn again, one a process at a time (they share nothing), the slowest first.
-        shapes.sort(key=lambda path: path.stat().st_size, reverse=True)
-        with ProcessPoolExecutor(max_workers=min(len(shapes), os.process_cpu_count() or 1)) as pool:
-            found = {path: problems for path, problems in zip(shapes, pool.map(_room_problems, shapes)) if problems}
+        found = {path: check.ground for path, check in _check_rooms(shapes).items() if check.ground}
         self.assertEqual(found, {}, "run python3 tools/ground_shape.py on each of these: "
                          + "; ".join(f"{path.relative_to(gs.ROOT)}: {', '.join(problems)}" for path, problems in found.items()))
 
@@ -613,35 +692,9 @@ class PitLookTest(unittest.TestCase):
         cls.shaft = gs.load_style("crypt_pit")["shaft"]
 
     def test_a_gap_that_runs_out_of_its_room_opens_out_into_the_void(self) -> None:
-        # The islands' gaps (docs/milestones/across-the-void.md): no lip, no sliver of floor and no wall
-        # hang there where nothing holds them, and no overhang runs down the whole shaft.
-        colours = {name: [gs.colour(c, self.drawing.mats) for c in self.shaft[name]] for name in ("cut",)}
-        wall = {gs.colour(self.shaft["wall"][name], self.drawing.mats) for name in ("light", "joint")}
-        for room in ("crypt/arena_07", "crypt/arena_08", "crypt/arena_09", "crypt/arena_17", "graveyard/grave_corner", "graveyard/grave_neck"):
-            d = gs.Drawing(json.loads((gs.ROOT / f"content/rooms/{room}/{room.split('/')[1]}.shape.json").read_text(encoding="utf-8")))
-            fine, side, seen = d.fine, ground_pits.SIDE, 0
-            cells = set(ground_pits.cells_of(d.ground.pit, d.w, d.h))
-            at = lambda image, x, y: tuple(image[(y * fine.w + x) * 4:(y * fine.w + x) * 4 + 4])  # noqa: E731
-            for c, r in cells:
-                for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
-                    if (c + dx, r + dy) in cells:
-                        continue
-                    out = [((c + dx) * side + i, (r + dy) * side + j) for i in range(side) for j in range(side)]
-                    if any(at(fine.floor, x, y)[3] for x, y in out):
-                        continue
-                    seen += 1
-                    x, y = c * side + side // 2 + dx * (side // 2 - 1), r * side + side // 2 + dy * (side // 2 - 1)
-                    self.assertEqual(at(fine.floor, x, y)[3], 0, f"{room}: no lip at {(x, y)}")
-                    if dy == -1:
-                        self.assertFalse({at(fine.under, x, y + k)[:3] for k in range(8)} & {*wall, *colours["cut"][:5]}, f"{room}: no wall at {(x, y)}")
-            self.assertGreater(seen, 3, room)
-            longest = 0
-            for x in range(fine.w):
-                run = 0
-                for y in range(fine.h):
-                    run = run + 1 if at(fine.under, x, y)[:3] == colours["cut"][7] and at(fine.under, x, y)[3] else 0
-                    longest = max(longest, run)
-            self.assertLessEqual(longest, ground_pits.HANG_MOST + 4, f"{room}: the dark under a stone ends")
+        # The islands' gaps (docs/milestones/across-the-void.md), on the rooms as they are drawn.
+        found = {str(path.relative_to(gs.ROOT)): check.gaps for path, check in _check_rooms(GAP_ROOMS).items() if check.gaps}
+        self.assertEqual(found, {})
 
     def _light(self, image: bytearray, p: int) -> int:
         return sum(image[p * 4:p * 4 + 3])

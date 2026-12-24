@@ -55,7 +55,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 ## A room's ground from a shape
 
-A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `outlines` (or a `frame`, a hall inside walls: `inset`, `corner`, `rough`, `wander`, `pins`, `bays`, `clear`; or polygon `points`), `cracks`, `pits`, `areas`, `edge` (content/edges), `pit_edge`, `ground` (content/grounds), `void`. `python3 tools/ground_shape.py <shape file>` writes `<room>_ground.tscn` (instanced as `Floor`, with its walls, holes, rock face, glow and `MoteSource` lines) and its art in `art/grounds/<room>/`.
+A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `outlines` (or a `frame`, a hall inside walls: `inset`, `corner`, `rough`, `wander`, `pins`, `bays`, `clear`; or polygon `points`), `cracks`, `pits` (each may name what sticks out of its `shaft`: content/edges/README.md), `areas`, `edge` (content/edges), `pit_edge`, `ground` (content/grounds), `void`. `python3 tools/ground_shape.py <shape file>` writes `<room>_ground.tscn` (instanced as `Floor`, with its walls, holes, rock face, glow and `MoteSource` lines) and its art in `art/grounds/<room>/`.
 
 - **Never edit a ground scene by hand:** edit the shape and draw it again. `python3 -m unittest discover -s tools` fails when a shape, the room's placements, edge style, ground or generator changed since.
 - A room whose `.tres` names `ground_shape` is drawn again by the game as Flow lays it out, mirrored or not (gameplay/feel/README.md, "The ground, drawn as a room is laid out"); a new room drawn from a shape must name it.

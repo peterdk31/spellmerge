@@ -1,5 +1,6 @@
 extends "res://tests/support/suite.gd"
-## The Linger card (content/spells/modifiers/linger/, staffs C): the next shot stops mid-air for a second, then goes on. Each of its combos does
+## The Linger card (content/spells/modifiers/linger/, staffs C): the next shot stops mid-air for two seconds
+## (one until the owner, 2026-12-23), then goes on. Each of its combos does
 ## what it promises with the card and fails without it.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const ComboFiles := preload("res://tests/support/combo_files.gd")
@@ -66,7 +67,7 @@ func test_the_card_is_a_valid_modifier() -> void:
 		return
 	check_equal(card.id, &"linger", "its id is its folder")
 	check_equal(card.behaviour, ModifierBase.Behaviour.LINGER, "the linger behaviour")
-	check(card.behaviour_strength > 0.0, "with a strength")
+	check_equal(card.behaviour_strength, 2.0, "two seconds")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
 

@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The Burst card (content/spells/multicasts/burst/, staffs C): the next group fires three times,
-## 0.1 s apart, for the mana of one cast. The engine side is tested in
+## 0.1 s apart, for a price that grows with the group's mana (the owner, 2026-12-23):
+## half of it a repeat, at least 4. The engine side is tested in
 ## `tests/core/test_spells_multicast.gd`; here the card's data and its combos.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 
@@ -54,8 +55,33 @@ func test_the_burst_costs_more_mana_than_the_bolt_alone() -> void:
 	var arena := ArenaScript.new(root)
 	var plain: CompiledStaff = arena.install_cards(0, 0, ["bolt"])
 	var burst: CompiledStaff = arena.install_cards(0, 1, ["burst", "bolt"])
-	check_equal(burst.casts[0].mana, plain.casts[0].mana + 4.0, "the card adds its 4 mana, once")
+	check_equal(burst.casts[0].mana, plain.casts[0].mana * 2.0, "each repeat costs half the bolt's mana")
 	arena.free_all()
+
+
+func test_the_price_grows_with_what_is_fired_again() -> void:
+	var arena := ArenaScript.new(root)
+	var mana := func(cards: Array) -> float: return arena.install_cards(0, 0, cards).casts[0].mana
+	for cards: Array in [["rocket"], ["overcharge", "rocket"], ["on_hit", "rocket", "lob"]]:
+		var plain: float = mana.call(cards)
+		var burst: float = mana.call(["burst"] + cards)
+		check(is_equal_approx(burst, plain * 2.0), "%s: twice its %s mana, its payload's too (%s)" % [cards, plain, burst])
+		check(burst < plain * 3.0, "still cheaper than three casts")
+	# A Double's own mana is not fired again: the same price whichever card comes first.
+	check(is_equal_approx(mana.call(["burst", "double", "rocket", "bolt"]), mana.call(["double", "burst", "rocket", "bolt"])), "the slot order changes no price")
+	# Two Bursts fire nine times: the second pays for the first one's firings too.
+	check(is_equal_approx(mana.call(["burst", "burst", "rocket"]), mana.call(["rocket"]) * 4.0), "a second Burst doubles the price again")
+	# A weapon that costs no mana pays the least.
+	check_equal(mana.call(["burst", "katana"]), mana.call(["katana"]) + 4.0, "a katana's burst costs 4")
+	arena.free_all()
+
+
+func test_a_level_makes_it_cheaper() -> void:
+	var card: MulticastBase = load("res://content/spells/multicasts/burst/burst.tres") as MulticastBase
+	var two := CardLevels.leveled(card, 2) as MulticastBase
+	var three := CardLevels.leveled(card, 3) as MulticastBase
+	check(three.mana_for(14.0) < two.mana_for(14.0) and two.mana_for(14.0) < card.mana_for(14.0), "a dear group's price")
+	check(three.mana_for(0.0) < two.mana_for(0.0) and two.mana_for(0.0) < card.mana_for(0.0), "and the least price")
 
 
 func test_four_players_burst_at_once() -> void:

@@ -16,8 +16,8 @@ draw = 1
 wind_up = 0.9
 cooldown = 0.0
 spread = 8.0
-max_mana = 50.0
-mana_regen = 8.0
+max_mana = 75.0
+mana_regen = 12.0
 
 [sub_resource type="Resource" id="Resource_entry"]
 script = ExtResource("4_entry")

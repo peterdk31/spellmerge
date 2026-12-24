@@ -235,8 +235,7 @@ func add_entities() -> void:
 	_owned.push_front(entities)
 
 
-## Puts the body of teammate `player` at `at`: a shot of another actor hits it (and `relay` reads
-## what `player` last cast), and it is nothing else, so it takes no damage. Returns the node.
+## Puts the body of teammate `player` at `at`: a shot of another actor hits it, and it is nothing else, so it takes no damage. Returns the node.
 func add_mate(at: Vector2, player: int) -> Node2D:
 	var mate := _own(Node2D.new()) as Node2D
 	_root.add_child(mate)

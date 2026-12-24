@@ -330,6 +330,31 @@ func test_back_leaves_it_unspent_and_a_at_its_item_opens_it_again() -> void:
 	check_equal(waiting.size(), 1, "one was waiting")
 
 
+## The chest opens and shuts with the menu (gameplay/feel/reward_items.gd): the view is told each, by offer.
+func test_the_view_is_told_as_it_opens_and_closes() -> void:
+	var told: Array = []
+	_bus.reward_menu_shown.connect(func(seat: int, offer: int, open: bool) -> void: told.append([seat, offer, open]))
+	_roll(0, 7, true)
+	_frame()
+	check_equal(told, [[0, 7, true]], "opened")
+	_tap(0, &"back")
+	_frame()
+	check_equal(told, [[0, 7, true], [0, 7, false]], "left with B")
+	_settle(_hud.get_reward(0))
+	_frame()
+	_tap(0, &"take")
+	_frame()
+	_tap(0, &"accept")
+	_frame()
+	check_equal(told.slice(2), [[0, 7, true], [0, 7, false]], "opened again, and picked")
+	_settle(_hud.get_reward(0))
+	_bus.reward_refused.emit(0, 7)
+	_frame()
+	_frame()
+	_bus.rewards_waiting_changed.emit(0, [] as Array[Dictionary])
+	check_equal(told.slice(4), [[0, 7, true], [0, 7, false]], "a refused pick opens it again, and it closes as its offer goes")
+
+
 func test_an_offer_for_a_seat_that_was_not_there_waits() -> void:
 	_roll(0, 1, false)
 	_frame()

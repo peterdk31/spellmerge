@@ -344,9 +344,7 @@ func _strike(at: int, from: float, to: float) -> void:
 	var found: int = kit.projectiles.sweep(_cl_actor[at], _cl_origin[at], _cl_dir[at], rake_side(_cl_side[at], rake), from, to, rake_reach(spell.ray_length, rake), SpellRuntime.HITS, source)
 	if found == 0:
 		return
-	var took: HitProfile = kit.strike(spell, tag, _cl_actor[at], found, _cl_struck[at], _cl_origin[at], _cl_chain[at], _cl_prev[at], _cl_hit[at])
-	if _still(at, spell, tag):
-		_cl_hit[at] = took
+	kit.strike(spell, tag, _cl_actor[at], found, _cl_struck[at], _cl_origin[at], _cl_chain[at], _cl_prev[at], _cl_hit[at])
 
 
 ## Cast `at`'s rake guards from `from` to `to` radians off its aim (and `ahead` seconds of each

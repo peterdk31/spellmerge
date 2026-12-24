@@ -14,7 +14,7 @@ var dir: Vector2 = Vector2.ZERO
 var chain: int = 0
 var prev: int = 0
 ## What the hit does when it is not its spell's own `hit` (null): an echo's half, a zap's share,
-## what the hit a jump came from hit with, or what `relay` took on while the ray is out.
+## what the hit a jump came from hit with.
 var hit: HitProfile = null
 ## The slot of the shot whose zap this is (-1 for none): the zap is a hit of that shot.
 var zap_slot: int = -1

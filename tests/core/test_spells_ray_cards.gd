@@ -2,8 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Cards on beams (rules R4f, docs/milestones/M2-rules.md; owner, 2026-10-29): a ray's chain
 ## jump pierces as its carrier does; ghost takes a beam through walls; a beam with magnet pulls
 ## toward its line, with growth widens every second it is on, with spiral waves sideways and hits
-## along the wave (after a turn at a wall too); relay on a beam takes on the infusions of the actors its line hits, for that
-## hit and every one after while it is on. Cards built in code on a real projectile manager, and
+## along the wave (after a turn at a wall too). Cards built in code on a real projectile manager, and
 ## the real cards in the combo arena where combat has to answer.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -30,8 +29,6 @@ var _bus: EventsScript
 var _hits: Array = []
 ## Every pull_requested as [position, to, radius].
 var _pulls: Array = []
-## The teammate of the last `_relay_scene`.
-var _mate: Node2D = null
 
 
 func before_each() -> void:
@@ -274,50 +271,3 @@ func test_a_spiral_beam_waves_on_after_it_turns_at_a_wall() -> void:
 			turn = n
 	check(CarrierBeam.of(_spells).beam_point(at, turn).x > 78.0, "it turned at the wall (%s)" % str(CarrierBeam.of(_spells).beam_point(at, turn)))
 	check(count - 1 - turn >= 3, "and goes on waving, not straight (%d points past the turn)" % (count - 1 - turn))
-
-
-# --- Item 15: relay on a beam ---------------------------------------------------------------
-
-## The teammate (seat 1, at 60 px) casts frost, then seat 0 casts `cards` through it at an imp at
-## 110 px. Returns the arena; the caller frees it.
-func _relay_scene(cards: Array) -> ArenaScript:
-	var arena := ArenaScript.new(root)
-	_mate = arena.add_mate(Vector2(60.0, 0.0), 1)
-	arena.add_imp(Vector2(110.0, 0.0))
-	arena.install_cards(1, 0, ["frost", "bolt"])
-	arena.install_cards(0, 0, cards)
-	check(arena.cast(1, 0, Vector2.DOWN), "the teammate casts frost")
-	arena.run(0.1)
-	return arena
-
-
-func test_a_relay_beam_takes_on_what_it_passes_through_while_it_is_on() -> void:
-	for relay: bool in [false, true]:
-		var cards: Array = ["pierce", "beam"]
-		if relay:
-			cards.push_front("relay")
-		var arena: ArenaScript = _relay_scene(cards)
-		var imp: Node2D = arena.imps[0]
-		# The elements of every hit on the imp.
-		var hits: Array = []
-		arena.bus.projectile_hit.connect(func(_actor: int, target: Node, _at: Vector2, tag: int, shot: int) -> void:
-			if target == imp:
-				var profile: HitProfile = arena.spells.hit_profile(tag, shot)
-				hits.append(profile.element_ids.duplicate() if profile != null else PackedStringArray()))
-		check(arena.cast(0, 0), "the beam is cast")
-		arena.run(0.05)
-		# The teammate steps off the line: what the beam took on stays while it is on.
-		arena.projectiles.remove_target(_mate)
-		arena.run(0.3)
-		check(hits.size() >= 2, "the imp is hit on more than one tick (%d)" % hits.size())
-		var frosted: int = 0
-		for elements: Variant in hits:
-			if not (elements as PackedStringArray).is_empty():
-				frosted += 1
-		if relay:
-			check_equal(frosted, hits.size(), "every hit after the teammate carries its frost")
-			check(arena.was_given(imp, &"chill"), "the imp is chilled")
-		else:
-			check_equal(frosted, 0, "without relay nothing is taken on")
-			check(not arena.was_given(imp, &"chill"), "and nothing chills")
-		arena.free_all()

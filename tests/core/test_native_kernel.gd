@@ -653,7 +653,7 @@ func _step_the_scene_alike(threads: int) -> void:
 		for side in 2:
 			_drive(side, step)
 		if step % 10 == 4:
-			# Some shots hit alone (a relay's own profile, `set_hits_alone`), alike on both sides.
+			# Some shots hit alone (an infusion's own profile, `set_hits_alone`), alike on both sides.
 			for side in 2:
 				for slot in range(step % 11, _mgrs[side]._high, 11):
 					_mgrs[side].set_hits_alone(slot)

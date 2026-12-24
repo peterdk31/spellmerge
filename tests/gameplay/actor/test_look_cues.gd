@@ -51,6 +51,14 @@ func test_a_rider_hops_as_its_seat_is_hit_and_higher_as_its_body_strikes() -> vo
 	var drummed: float = _rider(pose, rider, 1.0)
 	check(drummed > 1.0, "drummed on it hops (%.1f px)" % drummed)
 	check(rider.hops() < 0.5, "and sits again")
+	var held: float = 0.0
+	for tick in 120:
+		pose.drummed += 1
+		pose.time += STEP
+		rider.show_pose(pose)
+		held = maxf(held, rider.hops())
+	check(held < drummed * 1.6, "a beam held on its seat bounces it, never carries it off (%.1f px)" % held)
+	_rider(pose, rider, 1.0)
 	pose.struck = 0.5
 	var struck: float = _rider(pose, rider, 1.0)
 	check(struck > drummed, "its body's strike throws it higher (%.1f px)" % struck)

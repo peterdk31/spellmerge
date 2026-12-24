@@ -364,6 +364,7 @@ func _throw_up(body: BodyPose, delta: float) -> void:
 	# Dazed it droops: neither snaps shut nor, as it comes to, open.
 	_drooping = _dazed or (_drooping and body.acting == null and open <= SNAPS.y)
 	if _drooping:
+		_was_open = true
 		return
 	if _was_open and open < SNAPS.x:
 		_was_open = false

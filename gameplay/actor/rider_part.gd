@@ -41,7 +41,9 @@ func show_pose(body: BodyPose) -> void:
 	_last = body.time
 	if body.drummed != _drummed:
 		_drummed = body.drummed
-		_high_speed = maxf(_high_speed, hop)
+		if _high < 1.0:
+			# Sitting: a beam held on its seat knocks it every step, and must not carry it off.
+			_high_speed = maxf(_high_speed, hop)
 	if body.struck > _struck:
 		_high_speed = maxf(_high_speed, strike_hop)
 	_struck = body.struck

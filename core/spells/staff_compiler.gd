@@ -128,6 +128,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			break
 		cursor = _pos
 	for cast in _out.casts:
+		for slot: int in cast.slots:
+			cast.cards.append(_out.cards[slot])
+			cast.card_levels.append(_out.levels[slot])
 		for slot: int in cast.wasted:
 			if not _useful.has(slot):
 				_out.wasted[slot] = true

@@ -727,7 +727,7 @@ func hub_lines() -> PackedStringArray:
 
 ## What a staff's sigils make it do (staff-language L4), in words: "By itself when hurt, when close";
 ## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`); a sigil that
-## summons (`SigilBase.summons`) says its own whole line instead ("Only its ghosts can cast it").
+## summons or copies (`SigilBase.says_own_line`) says its own whole line instead ("Only its ghosts can cast it").
 func sigil_line(plan: Dictionary) -> String:
 	var ids: Array = plan.get("sigils", [])
 	if ids.is_empty():
@@ -737,7 +737,7 @@ func sigil_line(plan: Dictionary) -> String:
 	var own_lines := PackedStringArray()
 	for id: Variant in ids:
 		var sigil: SigilBase = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as SigilBase
-		if sigil != null and sigil.summons():
+		if sigil != null and sigil.says_own_line():
 			own_lines.append(sigil.shown_words())
 		else:
 			words.append(sigil.shown_words() if sigil != null else String(id))

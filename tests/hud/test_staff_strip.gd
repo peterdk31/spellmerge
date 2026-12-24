@@ -634,3 +634,62 @@ func test_emptying_the_shown_staff_moves_the_strip() -> void:
 	check_equal(strip.shown(), 0, "the first staff with cards")
 	_build(0, 0, 0)
 	check_equal(strip.shown(), 3, "emptied: the next staff with cards")
+
+
+## A copied spell (a staff whose sigil copies a foe's; the owner, 2026-12-24) never jumps: the last one
+## fades out, the new plan is taken and fades in, its delay running on through it, and the tile rests after.
+func test_a_copied_spell_fades_in_as_the_last_fades_out() -> void:
+	_build(0, 0, 3)
+	_cast(0, 0)
+	var row: RowScript = _hud.get_panel(0).staff_row(0)
+	for i in RowScript.LOOK_FRAMES:
+		_hud.step_staffs()
+	var delay: float = row.cooldown_fill()
+	check(delay > 0.0, "its delay runs")
+	_copy(0, 0, [FakeCards.id(5)])
+	check_equal(row.card_count(), 3, "the last spell still shows as the next comes")
+	var last: float = row.look_share()
+	var lows: int = 0
+	for i in RowScript.LOOK_FRAMES * 2:
+		_hud.step_staffs()
+		var share: float = row.look_share()
+		check(is_equal_approx(absf(share - last), 1.0 / RowScript.LOOK_FRAMES), "frame %d: a stage at a time (%s to %s)" % [i, last, share])
+		if row.card_count() == 1 and share == 0.0:
+			lows += 1
+		last = share
+	check_equal(lows, 1, "the new spell is taken where the last one has faded out")
+	check_equal(row.look_share(), 1.0, "and is there whole")
+	check_equal(row.cooldown_fill(), delay, "the delay runs on through it, no new one started")
+	_wait_ready(0, 0)
+	_tick(RowScript.RIM_FRAMES + 2)
+	var rests: int = row.rests
+	_copy(0, 0, [FakeCards.id(5)])
+	_hud.step_staffs()
+	check_equal(row.look_share(), 1.0, "the same spell told again does not fade")
+	_tick(3)
+	check(row.rests > rests, "and the tile rests")
+
+
+func test_a_copied_spell_changed_in_its_fade_shows_only_the_newest() -> void:
+	_copy(0, 0, [])
+	var row: RowScript = _hud.get_panel(0).staff_row(0)
+	check(not row.has_cards(), "no spell yet: a quiet tile")
+	_copy(0, 0, [FakeCards.id(1)])
+	_hud.step_staffs()
+	_copy(0, 0, [FakeCards.id(2), FakeCards.id(3)])
+	for i in RowScript.LOOK_FRAMES * 2 + 1:
+		_hud.step_staffs()
+		check(row.card_count() != 1, "frame %d: the spell passed over never shows" % i)
+	check_equal(row.card_count(), 2, "the newest is held")
+	_build(0, 0, 4)
+	for i in RowScript.LOOK_FRAMES * 2:
+		_hud.step_staffs()
+	check_equal(row.card_count(), 4, "its own cards again, once the sigil is off")
+	check_equal(row.look_share(), 1.0, "whole")
+
+
+## Announce `player`'s staff `staff` as holding a copied spell of `cards`, as the player's caster does.
+func _copy(player: int, staff: int, cards: Array[StringName]) -> void:
+	var plan: Dictionary = _spells.staff_view(cards, _staff, PackedInt32Array(), [], cards.size())
+	plan["copied"] = true
+	_bus.staff_changed.emit(player, staff, plan)

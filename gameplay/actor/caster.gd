@@ -45,6 +45,16 @@ extends ActorComponent
 ## waits on that hand's cooldown, in turn with the staff's other souls (`pool_wait`, `pool_took`,
 ## `SoulTurns`), so the HUD's bar of that staff drains as they cast.
 ##
+## **A copied spell** (a staff whose sigil copies, `SigilBase.copies`; the owner, 2026-12-24): the staff's
+## own cards (`cards_of`) are asleep and it is built of the cards of a foe's last cast instead (`_copied`,
+## `copied_spell`; `Spells.last_cast`), on its own staff, at its holder's relics, size and damage: a spell
+## its holder casts. The foe is the closest one within the sigil's reach and in sight that has cast
+## (`_nearest_spell`), looked for at a press and once someone has cast (`_step_copies`: a number compared
+## a step, a look every COPY_EVERY seconds at most). With none it keeps the spell it holds; holding none
+## yet, a press fizzles, free. A staff busy with a cast, or one whose oldest shots a new build would end,
+## changes once it is not. A copy is never copied (`CompiledStaff.copied`). The souls of a staff that
+## copies cast what it holds. A spell dearer than the staff's whole pool is passed over. Off its hand, or without the sigil, the staff forgets the spell.
+##
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
 ## `next_cast_radius` size its telegraph. For a seat: `cast_done` and `staff_built` are what the
@@ -78,6 +88,9 @@ const SIGIL_CLOCK_MOST: float = 60.0
 ## How long a soul's wind-up that waits for its body to land keeps its staff busy, a step at a time
 ## (`_pool_busy`): any time above 0 holds the other souls until it leaves.
 const SOUL_WIND_BUSY: float = 0.001
+## The least seconds between two looks for a spell to copy when someone has cast (`_step_copies`; a press
+## looks at once).
+const COPY_EVERY: float = 0.2
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -127,7 +140,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -136,6 +149,10 @@ static var _cache: Dictionary = {}
 static var _trials: Dictionary = {}
 ## One float32, to round a value as a pool holds it (`_as_held`).
 static var _held_scratch: PackedFloat32Array = PackedFloat32Array([0.0])
+## The foes a look for a spell to copy found (`_nearest_spell`: scratch, emptied after each).
+static var _near: Array[Node2D] = []
+static var _near_at: PackedVector2Array = PackedVector2Array()
+static var _near_radii: PackedFloat32Array = PackedFloat32Array()
 
 ## Not state: what its holder's relics do (`RelicEffects`, run loop RL7c), worked out from the relics it wears
 ## (handed by its own body's Inventory, `set_relic_effects`; `set_relics` by hand; `rebuild_derived` reads
@@ -190,6 +207,14 @@ var _soul_since: PackedFloat64Array = PackedFloat64Array()
 ## Whose turn it is among the souls casting each summoning hand's staff (`SoulTurns`): they share that
 ## hand's pool and cooldown (`pool_wait`, `pool_took`). State: hashed and snapshotted.
 var _soul_turns: SoulTurns = SoulTurns.new()
+## The hands whose staff holds a sigil that copies (`SigilBase.copies`, a bit each), how far off each
+## looks for a foe, and the spell each holds (null: none yet). Set with the sigils (`set_sigils`).
+var _copy_bits: int = 0
+var _copy_reach: PackedFloat32Array = PackedFloat32Array()
+var _copied: Array[CompiledCast] = []
+## The casts it had seen at its last look (`Spells.casts_told`; -1: look anew), and the seconds before the next.
+var _copy_seen: int = -1
+var _copy_wait: float = 0.0
 
 ## Other bodies, kept as who they are: the holder whose staff's pool and cooldown a soul casts from.
 const REFS: Array[StringName] = [&"pool_holder"]
@@ -255,6 +280,8 @@ func setup(owner_actor: Actor) -> void:
 	_beat_since.resize(MAX_STAFFS)
 	_soul_every.resize(MAX_STAFFS)
 	_soul_since.resize(MAX_STAFFS)
+	_copy_reach.resize(MAX_STAFFS)
+	_copied.resize(MAX_STAFFS)
 	for at in MAX_STAFFS:
 		var sigils: Array[SigilBase] = []
 		if at < start_sigils.size() and start_sigils[at] is Array:
@@ -345,6 +372,8 @@ func step(delta: float) -> void:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:
 		_step_souls(delta)
+	if _copy_bits != 0 or pool_holder != null:
+		_step_copies(delta)
 	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
 		# Only when the body moved, turned or showed another staff: the systems still hold what
 		# was sent (performance pass, 2026-10-28).
@@ -368,6 +397,9 @@ func step(delta: float) -> void:
 			# has nothing to show.
 			if intent.is_pressed(at) and holds(at):
 				_show(at)
+				if _copy_bits & (1 << at) != 0:
+					# It holds no spell yet: the press looks for one, or fizzles (`_ready_copy`).
+					cast(at)
 			continue
 		# A held button casts whenever the staff is ready, except while it holds a sustained card:
 		# then only a new press casts, which switches it off.
@@ -473,6 +505,7 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 	var whens: Array[StringName] = []
 	var amounts := PackedFloat32Array()
 	var every: float = 0.0
+	var reach: float = 0.0
 	for sigil: SigilBase in sigils:
 		if sigil == null or ids.has(sigil.id) or ids.size() >= SigilBase.MOST_A_STAFF:
 			continue
@@ -481,7 +514,10 @@ func set_sigils(at: int, sigils: Array[SigilBase]) -> void:
 		amounts.append(sigil.amount)
 		if sigil.summons() and (every <= 0.0 or sigil.amount < every):
 			every = sigil.amount
+		if sigil.copies():
+			reach = maxf(reach, sigil.amount)
 	_set_souls(at, every)
+	_set_copies(at, reach)
 	_sigil_ids[at] = ids
 	_sigil_whens[at] = whens
 	_sigil_amounts[at] = amounts
@@ -551,6 +587,121 @@ func _step_souls(delta: float) -> void:
 		_soul_since[at] = 0.0
 		if actor.events != null:
 			actor.events.entity_spawn_requested.emit(number, SigilBase.SOUL, actor.place(), INF, at)
+
+
+# --- A copied spell (the owner, 2026-12-24) ------------------------------------------------------
+
+## Hand `at`'s staff copies foes within `reach` pixels (0: it casts its own cards). As it starts or stops
+## it is built anew, holding no spell, and its souls go (they come back casting what it casts now).
+func _set_copies(at: int, reach: float) -> void:
+	var was: bool = _copy_bits & (1 << at) != 0
+	_copy_reach[at] = reach
+	if was == (reach > 0.0):
+		return
+	_copy_bits ^= 1 << at
+	_copied[at] = null
+	_copy_seen = -1
+	_copy_wait = 0.0
+	if number >= 0 and holds(at):
+		_install(at)
+		if not may_cast(at):
+			_end_souls(at)
+
+
+## True while staff `at` casts a copied spell and not its own cards: its sigil copies, or it is a soul's
+## and its holder's staff copies.
+func copies(at: int) -> bool:
+	if pool_holder == null:
+		return _copy_bits & (1 << at) != 0
+	var pool: Caster = _pool()
+	return pool != null and pool.copies(pool_hand)
+
+
+## The spell staff `at` has copied (its `cards` and `card_levels`), null for none yet.
+func copied_spell(at: int) -> CompiledCast:
+	return _copied[at] if at >= 0 and at < _copied.size() else null
+
+
+## Each step of a body with a staff that copies: once someone has cast since its last look, and
+## COPY_EVERY after that one, every such staff looks again (one that may not change yet, next time). A
+## soul's takes what its holder's holds.
+func _step_copies(delta: float) -> void:
+	if actor.spells == null:
+		return
+	if pool_holder != null:
+		var pool: Caster = _pool()
+		if pool != null and pool.copies(pool_hand):
+			for at in staff_count:
+				_hold_spell(at, pool.copied_spell(pool_hand))
+		return
+	_copy_wait = maxf(_copy_wait - delta, 0.0)
+	var told: int = actor.spells.casts_told()
+	if _copy_wait > 0.0 or told == _copy_seen:
+		return
+	_copy_wait = COPY_EVERY
+	var settled: bool = true
+	for at in staff_count:
+		if _copy_bits & (1 << at) != 0 and holds(at) and not _look_for_spell(at):
+			settled = false
+	_copy_seen = told if settled else -1
+
+
+## Staff `at` takes the closest foe's last spell. False when it found another than it holds and may not
+## change yet (`_hold_spell`).
+func _look_for_spell(at: int) -> bool:
+	return _hold_spell(at, _nearest_spell(_copy_reach[at], max_mana_of(at)))
+
+
+## Staff `at` holds `spell` from now on (null: what it holds), built of its cards. One of the same cards
+## changes nothing. False, and nothing changes, while a new build would cut short a cast of the staff or
+## end the oldest of its shots still alive.
+func _hold_spell(at: int, spell: CompiledCast) -> bool:
+	var held: CompiledCast = _copied[at]
+	if spell == null or spell == held or (held != null and held.cards == spell.cards and held.card_levels == spell.card_levels):
+		return true
+	if is_waiting(at) or actor.spells.is_staff_busy(number, at) or actor.spells.would_revoke(number, at):
+		return false
+	_copied[at] = spell
+	_install(at)
+	_signals.staff_built.emit(at)
+	return true
+
+
+## The last spell of the closest foe within `reach` pixels and in sight whose last one a pool of `most`
+## mana pays (a dearer one the staff could never cast), or null.
+func _nearest_spell(reach: float, most: float) -> CompiledCast:
+	if actor.projectiles == null or actor.actors == null:
+		return null
+	var eye: Vector2 = actor.place() + actor.body_offset
+	var count: int = actor.projectiles.targets_near(eye, reach, SpellsScript.HITS, actor.actors.team_of(actor.id), _near, _near_at, _near_radii)
+	var found: CompiledCast = null
+	var nearest: float = INF
+	for i in count:
+		var foe: Actor = _near[i] as Actor
+		var away: float = eye.distance_squared_to(_near_at[i])
+		if foe == null or away >= nearest:
+			continue
+		var spell: CompiledCast = actor.spells.last_cast(foe.id)
+		if spell != null and spell.mana <= most and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
+			nearest = away
+			found = spell
+	_near.clear()
+	return found
+
+
+## Staff `at` copies and is asked to cast: it looks for the closest foe's spell first (at a press, or for
+## a held button once it is ready). True when it holds one to cast; a press of one that holds none fizzles
+## (`cast_fizzled`), free.
+func _ready_copy(at: int, pressed: bool) -> bool:
+	if at < 0 or at >= staff_count or not holds(at) or actor.spells == null or number < 0:
+		return false
+	if pool_holder == null and (pressed or (actor.spells.cooldown_left(number, at) <= 0.0 and not is_waiting(at))):
+		_look_for_spell(at)
+	if _has_build[at] != 0:
+		return true
+	if pressed and actor.events != null:
+		actor.events.cast_fizzled.emit(number, at)
+	return false
 
 
 # --- A staff's pool shared by its souls (the owner, 2026-12-04) -----------------------------
@@ -782,7 +933,7 @@ func _auto_cast(intent: ActorIntent) -> void:
 ## and every pool full, and no staff holds a sigil (its clocks run). The staff on show is in the
 ## actor's `rest_leaf`.
 func at_rest() -> bool:
-	if _edited or _own_winds != 0 or _wait_count != 0 or _sigil_bits != 0:
+	if _edited or _own_winds != 0 or _wait_count != 0 or _sigil_bits != 0 or pool_holder != null:
 		return false
 	for at in staff_count:
 		if _mana[at] != _as_held(max_mana_of(at)):
@@ -856,7 +1007,11 @@ func _origin() -> Vector2:
 ## While a jump has the body in the air it casts nothing: the cast is kept and made once it has landed
 ## (`_wait`, `_cast_waiting`; the class doc), and this returns false.
 func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
-	if actor.is_down() or actor.holds_casts() or not has_staff(at) or not may_cast(at) or _pool_wait() > 0.0:
+	if actor.is_down() or actor.holds_casts() or not may_cast(at) or _pool_wait() > 0.0:
+		return false
+	if copies(at) and not _ready_copy(at, pressed):
+		return false
+	if not has_staff(at):
 		return false
 	if actor.is_airborne():
 		if pressed:
@@ -1113,11 +1268,18 @@ func _show(at: int, anew: bool = false) -> void:
 
 
 ## The plain view of staff `at` for a builder (`Spells.staff_view`); empty without Spells and for
-## an empty hand.
+## an empty hand. A staff that copies is seen as the spell it holds (`copied` true; no card yet: none).
 func plan_of(at: int) -> Dictionary:
 	if actor.spells == null or not holds(at):
 		return {}
-	var view: Dictionary = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at), actor.spells.relics_of(number))
+	var view: Dictionary
+	if copies(at):
+		var spell: CompiledCast = copied_spell(at)
+		var cards: Array[StringName] = spell.cards if spell != null else ([] as Array[StringName])
+		view = actor.spells.staff_view(cards, staff_of(at), spell.card_levels if spell != null else PackedInt32Array(), actor.spells.relics_of(number), cards.size())
+		view["copied"] = true
+	else:
+		view = actor.spells.staff_view(cards_of(at), staff_of(at), levels_of(at), actor.spells.relics_of(number))
 	# Its sigils (staff-language L4), for the corner panel: ids in the order put on.
 	view["sigils"] = sigils_of(at)
 	return view
@@ -1406,8 +1568,12 @@ func _install(at: int, keep_turn: bool = false) -> void:
 	_has_build[at] = 1 if actor.spells.install_staff(number, at, _build_of(at), keep_turn) != 0 else 0
 
 
-## Staff `at` compiled (or found), with the cards it is lent.
+## Staff `at` compiled (or found), with the cards it is lent; one that copies, of the spell it holds alone.
 func _build_of(at: int) -> CompiledStaff:
+	if copies(at):
+		var spell: CompiledCast = _copied[at]
+		var of: Array[StringName] = spell.cards if spell != null else ([] as Array[StringName])
+		return _compiled(of, staff_of(at), of.size(), spell.card_levels if spell != null else PackedInt32Array(), true)
 	var cards: Array[StringName] = _cards[at]
 	var levels: PackedInt32Array = _levels[at]
 	if not lent.is_empty():
@@ -1417,15 +1583,16 @@ func _build_of(at: int) -> CompiledStaff:
 	return _compiled(cards, staff_of(at), slot_count(at), levels)
 
 
-func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:
+func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array(), copied: bool = false) -> CompiledStaff:
 	var relics: Array[RelicBase] = actor.spells.relics_of(number)
-	var key: String = _key(cards, base, slots, levels, _effects.key)
+	var key: String = _key(cards, base, slots, levels, _effects.key) + ("|copied" if copied else "")
 	var found: CompiledStaff = _cache.get(key) as CompiledStaff
 	if found != null:
 		return found
 	if _cache.size() >= CACHE_SIZE:
 		_cache.clear()
 	found = actor.spells.compile_staff(cards, base, _spell_scale(), slots, levels, relics)
+	found.copied = copied
 	_cache[key] = found
 	return found
 

@@ -21,8 +21,8 @@ extends Resource
 ## - **The joins' bridges** (`longest_join`): the biome's walkways, as between any two of its rooms,
 ##   up to a walk of their own.
 ## - **How many biomes** (`biomes_held`): the world holds the first this many of the definition's
-##   biomes (0: all). Meta progression raises it (OW12, decision 18: `RunRuleChange.Target.BIOMES_HELD`):
-##   a first world holds few.
+##   biomes (0: all, as the crypt's since docs/milestones/third-place.md, BJ4). A rule change may raise
+##   it (OW12: `RunRuleChange.Target.BIOMES_HELD`).
 ## - **A biome's scaling** (OW12, decision 16): a base from its depth in the world (main joins from the
 ##   start biome: `depth_step` a join) plus `boss_step` for each biome's boss already down when a
 ##   wizard first enters it, fixed then (Flow's `WorldScaling`, state), so it never shifts under the
@@ -61,9 +61,9 @@ const MOST_HIDDEN: int = 8
 @export_range(0.0, 4.0, 0.05) var depth_step: float = 0.0
 @export_range(0.0, 4.0, 0.05) var boss_step: float = 0.0
 ## The save flag a run earns once every biome's boss of its world is down, win or not, in a world of
-## more than one biome (decision 18; the owner, 2026-12-11: the crypt's `world_lower_vaults`, which
-## adds the Lower Vaults to the next world). The Run area says it (`unlock_gained`) and the view writes
-## it to the save (hud/panels/save_keeper.gd). Empty: none.
+## more than one biome (OW12). The Run area says it (`unlock_gained`) and the view writes it to the save
+## (hud/panels/save_keeper.gd). Empty: none, as in every run since the first world holds every place
+## (docs/milestones/third-place.md, BJ4; saves may still have the crypt's `world_lower_vaults`).
 @export var bosses_unlock: StringName = &""
 
 

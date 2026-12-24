@@ -13,8 +13,8 @@ extends Node
 ##   more, won or not, the most rooms a seat cleared and the run's name (its definition's
 ##   `shown_name`). Not by a machine playing a replay (a joiner, whose save is none anyway; a replay
 ##   watched).
-## - **A run's unlock** is written from `unlock_gained` (the Run area's, open-world OW12, decision 18:
-##   the crypt's `world_lower_vaults` once every boss of its world is down), heard after the steps:
+## - **A run's unlock** is written from `unlock_gained` (the Run area's, open-world OW12:
+##   `WorldRules.bosses_unlock`, once every boss of its world is down; no run has one today), heard after the steps:
 ##   the flag set on the slot in play, which the next run's start reads (`Run.unlocks_now`). Not by a
 ##   machine playing a replay, as the stats.
 ## - **The meta progression's changes** (meta progression MP5; docs/milestones/meta-progression.md,

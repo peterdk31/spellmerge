@@ -88,6 +88,7 @@ flutter_rate = 0.7
 fling = 1.6
 
 [node name="DropsLeft" type="Sprite2D" parent="Sprite/Cap"]
+show_behind_parent = true
 use_parent_material = true
 position = Vector2(-15, -3)
 texture = ExtResource("34_drops_left")
@@ -103,6 +104,7 @@ flutter_rate = 1.1
 fling = 2.2
 
 [node name="DropsRight" type="Sprite2D" parent="Sprite/Cap"]
+show_behind_parent = true
 use_parent_material = true
 position = Vector2(15, -3)
 texture = ExtResource("35_drops_right")

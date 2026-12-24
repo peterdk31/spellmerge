@@ -57,7 +57,7 @@ script = ExtResource("21_part")
 hang = 0.3
 whip = 16.0
 opens = -20.0
-snap = 420.0
+snap = -420.0
 flinch = 420.0
 stiffness = 80.0
 damping = 4.0
@@ -73,6 +73,17 @@ offset = Vector2(0, -14)
 script = ExtResource("21_part")
 fling = 0.8
 
+[node name="Breath" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -1)
+texture = ExtResource("35_breath")
+offset = Vector2(0, 0)
+script = ExtResource("21_part")
+grows = true
+grows_from = 0.05
+grows_to = 0.85
+fling = 1.2
+
 [node name="Mouth" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, -5)
@@ -82,7 +93,7 @@ script = ExtResource("21_part")
 whip = 6.0
 opens = 40.0
 opens_from_aim = true
-snap = -520.0
+snap = 520.0
 flinch = 160.0
 stiffness = 130.0
 damping = 9.0
@@ -101,17 +112,6 @@ grows = true
 grows_from = 0.35
 grows_to = 0.95
 fling = 1.8
-
-[node name="Breath" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
-position = Vector2(0, -1)
-texture = ExtResource("35_breath")
-offset = Vector2(0, 0)
-script = ExtResource("21_part")
-grows = true
-grows_from = 0.05
-grows_to = 0.85
-fling = 1.2
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")

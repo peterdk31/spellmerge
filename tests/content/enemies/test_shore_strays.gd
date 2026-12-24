@@ -67,3 +67,24 @@ func test_each_leans_by_its_aim() -> void:
 		var stick: CreatureLook = _look(RAIN_STICK)
 		_pose(stick, 90, 1.0, way)
 		check(_part(stick, "Cap").rotation * side < -0.15, "the cap tips back from it")
+
+
+## As the cast leaves, what leaned with the wind-up is thrown the other way.
+func test_each_whips_back_as_its_cast_leaves() -> void:
+	var leaning: Dictionary[EnemyBase, String] = {PADDLE: "Blade", BLOWPIPE: "Mouth", RAIN_STICK: "Cap"}
+	for data in leaning:
+		for side: float in [-1.0, 1.0]:
+			var way := Vector2(side, 0.0)
+			var look: CreatureLook = _look(data)
+			_pose(look, 90, 1.0, way)
+			var part: StaffPart = _part(look, leaning[data])
+			var wound: float = part.rotation
+			look.motion().release(way)
+			var past: float = 0.0
+			var further: float = 0.0
+			for i in 24:
+				_pose(look, 1, -1.0, way)
+				past = maxf(past, -part.rotation * signf(wound))
+				further = maxf(further, part.rotation * signf(wound) - absf(wound))
+			check(further < 0.02, "%s: its %s leans no further as it leaves (%.2f)" % [data.id, leaning[data], further])
+			check(past > 0.05, "%s: its %s goes from %.2f past upright by %.2f" % [data.id, leaning[data], wound, past])

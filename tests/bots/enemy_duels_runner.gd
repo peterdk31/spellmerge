@@ -47,9 +47,11 @@ func _run() -> void:
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
 	_flow.run_id_to_play = PinnedRun.pin(get_tree().root.get_node("Registry"), ROOM, &"", RoomKind.FILL_NONE)
+	var played: int = 0
 	for kind in KINDS:
 		if not only.is_empty() and not only.has(String(kind.id)):
 			continue
+		played += 1
 		var lost: Array[float] = []
 		var stood: Array[float] = []
 		for at in SEEDS:
@@ -70,7 +72,7 @@ func _run() -> void:
 			_flow.stop_run()
 			await get_tree().physics_frame
 		print("DUEL: %d x %s (cost %d): lost %.1f %s, stood %.1f s %s; a point: %.1f health, %.1f s" % [FOES, kind.id, kind.cost, _mean(lost), lost, _mean(stood), stood, _mean(lost) / (FOES * kind.cost), _mean(stood) / (FOES * kind.cost)])
-	_finish("")
+	_finish("" if played > 0 else "no enemy of KINDS is named in --only")
 
 
 ## The health the wizard lost and the seconds the foes stood.

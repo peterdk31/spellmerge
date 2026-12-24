@@ -217,13 +217,15 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		var shown: Array[StringName] = []
 		var hear := func(_id: int, cue: StringName, _at: Vector2, _aim: Vector2, _size: float, _colour: Color, _more: int) -> void: shown.append(cue)
 		events.cue_shown.connect(hear)
+		# (Kept by their names once played: forgotten here, then read frame by frame.)
 		var strikes: Array[StringName] = []
+		LookCues.clear()
+		LookCues._cues.clear()
 		for i in 90:
 			await physics_frame
-			for body: Actor in [falls, left]:
-				var pose: BodyPose = (body.get_node(^"CreatureLook") as CreatureLook)._body
-				if pose.struck > 0.0 and not strikes.has(pose.acting.strike_cue):
-					strikes.append(pose.acting.strike_cue)
+			for cue: StringName in LookCues._cues:
+				if cue != &"" and not strikes.has(cue):
+					strikes.append(cue)
 		check(strikes.has(CRUTCH_OPENS), "they open: %s" % [strikes])
 		await process_frame
 		check_equal(LookCues.waiting(), 0, "and Feel plays what their looks ask for")

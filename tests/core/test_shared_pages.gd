@@ -283,7 +283,8 @@ func test_foes_of_two_kinds_draw_from_one_page() -> void:
 	var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2(64.0, 0.0))
 	var page: Texture2D = _page_of((imp.get_node(^"Sprite") as Sprite2D).texture)
 	check(page != null and TexturePage.shared_pages.has(page), "the imp's body is on the shared page")
-	check(_page_of((husk.get_node(^"Sprite") as Sprite2D).texture) == page, "the husk's body on the same page")
+	for part in (husk.get_node(^"CreatureLook") as CreatureLook).parts():
+		check(_page_of(part.texture) == page, "the husk's %s on the same page" % part.name)
 	for body: Actor in [imp, husk]:
 		for layer: Texture2D in (body.get_node(^"Face") as Face).layer_textures():
 			check(_page_of(layer) == page, "%s's face on the same page" % body.name)

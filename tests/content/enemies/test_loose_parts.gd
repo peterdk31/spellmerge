@@ -137,7 +137,8 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 			continue
 		var image: Image = copy.sprite.texture.get_image()
 		var used: Rect2i = image.get_used_rect()
-		check(used.size.x > 20 and used.size.y > 40, "%s: of all of it (%s)" % [data.id, used])
+		var hit: float = 2.0 * body.seen.hurt_radius() * float(ArtDetail.DETAIL)
+		check(used.size.x > hit * (1.0 - WIDTH_SLACK) and used.size.y > hit, "%s: of all of it (%s)" % [data.id, used])
 		check(used.end.y * 0.5 - 48.0 < 18.0 and used.end.y * 0.5 - 48.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
 		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
@@ -159,6 +160,33 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
 			if i >= 6:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
+
+
+## A face that rides a loose part (a skull) keeps to the place of its art it is drawn on, however far the
+## part is thrown: its eyes stay in their sockets.
+func test_a_face_stays_on_the_part_it_rides() -> void:
+	_world = Fixture.new(root, 1)
+	var seen_any: int = 0
+	for data in _in_parts():
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
+		_world.run_all(30)
+		var look := body.get_node(^"CreatureLook") as CreatureLook
+		var face := body.get_node(^"Face") as Face
+		for part in look.parts():
+			if not part.carries_face:
+				continue
+			seen_any += 1
+			var middle: Vector2 = face.position + face.anchor + CreatureLook.FACE_MIDDLE
+			var at_rest: Vector2 = Transform2D(0.0, Vector2.ONE / float(ArtDetail.DETAIL), 0.0, Vector2(0.0, -14.0) + part.rest_position).affine_inverse() * middle
+			var furthest: float = 0.0
+			look.motion().struck(Vector2.LEFT)
+			for i in 40:
+				look.step(Fixture.STEP)
+				var drawn: Vector2 = (body.global_transform.affine_inverse() * part.global_transform) * at_rest
+				check(drawn.distance_to(middle + face.body_offset) < 0.05, "%s: its face on %s (%s, %s)" % [data.id, part.name, drawn, middle + face.body_offset])
+				furthest = maxf(furthest, absf(part.global_rotation))
+			check(furthest > 0.1, "%s: %s was thrown (%.2f rad)" % [data.id, part.name, furthest])
+	check(seen_any >= 1, "the Bone Husk's skull at least")
 
 
 ## A body whips into its aim as its cast leaves, not as its wind-up begins (`Caster.cast_done` is sent at

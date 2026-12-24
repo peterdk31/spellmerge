@@ -18,7 +18,6 @@ const HATS: Array[Texture2D] = [
 ]
 const IMP := preload("res://content/enemies/ember_imp/idle@2x.svg")
 const FORK := preload("res://content/enemies/storm_fork/idle@2x.svg")
-const SCEPTER := preload("res://content/enemies/bone_scepter/idle@2x.svg")
 const WALL_TOP := preload("res://art/tilesets/crypt/wall_top@2x.svg")
 const PILLAR := preload("res://art/tilesets/crypt/pillar@2x.svg")
 const PILLAR_TOP := preload("res://art/tilesets/crypt/pillar_top@2x.svg")
@@ -56,7 +55,6 @@ func take() -> void:
 		x += FRAME * SCALE
 	# Row 4: other strays (those in loose parts are in shot_enemy_looks), then the torch flame and glow frames.
 	_frame(FORK, 0, 32.0 + FRAME * SCALE, 266.0)
-	_frame(SCEPTER, 0, 32.0 + FRAME * SCALE * 3.0, 266.0)
 	x = 32.0 + FRAME * SCALE * 4.0
 	_strip(TORCH_FLAME, x, 266.0)
 	await shot("art_sheet")

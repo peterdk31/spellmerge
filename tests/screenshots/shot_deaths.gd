@@ -7,12 +7,13 @@ extends "res://tests/support/screenshot.gd"
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const EnemyPicture := preload("res://tests/support/enemy_picture.gd")
 ## The bodies, and how much bigger than its art each is drawn.
-const BODIES: Array[Texture2D] = [
-	preload("res://content/enemies/crypt_mite/idle@2x.svg"),
-	preload("res://content/enemies/ember_imp/idle@2x.svg"),
-	preload("res://content/enemies/bone_husk/idle@2x.svg"),
-	preload("res://content/enemies/bone_scepter/idle@2x.svg"),
+const BODIES: Array[PackedScene] = [
+	preload("res://content/enemies/crypt_mite/crypt_mite.tscn"),
+	preload("res://content/enemies/ember_imp/ember_imp.tscn"),
+	preload("res://content/enemies/bone_husk/bone_husk.tscn"),
+	preload("res://content/enemies/bone_scepter/bone_scepter.tscn"),
 ]
 const SCALES: Array[float] = [1.0, 1.0, 1.0, 2.0]
 const NAMES: Array[String] = ["mite", "imp", "husk", "boss size"]
@@ -61,7 +62,7 @@ func _kill(actor: int, at: Vector2, r: int) -> void:
 	Actor.set_place_of(body, at)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
-	sprite.texture = BODIES[r]
+	sprite.texture = EnemyPicture.of(BODIES[r])
 	ArtDetail.fit(sprite, Vector2.ONE * SCALES[r])
 	body.add_child(sprite)
 	root.add_child(body)

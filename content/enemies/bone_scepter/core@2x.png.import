@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr27jqpc21f5w"
-path="res://.godot/imported/idle@2x.svg-2b8deb078fa4d5de0bf403bd823ed46a.ctex"
+uid="uid://ddmt8m8bfm4dk"
+path="res://.godot/imported/core@2x.png-5a2dfb95126e88c7a3ce334a5e866beb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/bone_scepter/idle@2x.svg"
-dest_files=["res://.godot/imported/idle@2x.svg-2b8deb078fa4d5de0bf403bd823ed46a.ctex"]
+source_file="res://content/enemies/bone_scepter/core@2x.png"
+dest_files=["res://.godot/imported/core@2x.png-5a2dfb95126e88c7a3ce334a5e866beb.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

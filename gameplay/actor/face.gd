@@ -167,7 +167,6 @@ var _k_delta: float = -1.0
 var _k: float = 0.0
 
 
-
 ## The point of the face, from its anchor, that goes with the body or the part it is on.
 func middle_drawn() -> Vector2:
 	return SHARED_MIDDLE if middle == Vector2.ZERO and art == null else middle

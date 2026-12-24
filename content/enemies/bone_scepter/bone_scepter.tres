@@ -55,3 +55,4 @@ cost = 4
 min_depth = 2
 coins = 2
 coins_most = 3
+hit_color = Color(0.627, 0.188, 0.604, 1)

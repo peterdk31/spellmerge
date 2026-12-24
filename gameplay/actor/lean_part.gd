@@ -51,6 +51,8 @@ const LIMP_FROM: float = 0.84
 const SECOND: float = 0.45
 const STIFFER: float = 5.0
 const SPARKS_FOR: float = 0.14
+## The share of the wind-up a straight strike begins at (`PartLean.strikes_in`).
+const STRIKES_FROM: float = 0.96
 ## Limp, it sways so far (degrees), so often (a second).
 const WOOZY: Vector2 = Vector2(4.0, 0.7)
 
@@ -115,7 +117,8 @@ func show_pose(body: BodyPose) -> void:
 	var stiff: float = 1.0
 	wound = 0.0
 	var one: PartLean = lean_for(body)
-	var strikes: bool = one != null and body.struck > 0.0
+	# A straight strike begins just before the cast leaves, so it lands as it does.
+	var strikes: bool = one != null and (body.struck > 0.0 or (one.strikes_in > 0.0 and body.acted >= STRIKES_FROM))
 	if one != null:
 		var ends: Vector2 = one.strike if strikes else one.wind
 		var share: float = 1.0 if strikes else smoothstep(0.0, 0.6, body.acted)

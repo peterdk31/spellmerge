@@ -22,12 +22,15 @@ const NOD_MOST: float = 16.0
 const AWAKE_FROM: float = 0.35
 ## Its own cast shows on it from this much of its limb's `charge`.
 const BURNS_FROM: float = 0.3
+## How fast its glow comes and dies away (shares a second).
+const GLOW_RATE: float = 7.0
 
 var _limb: LeanPart = null
 var _motes: Node2D = null
 ## How much its own cast is under way and how hard it winds up: its limb's, or its body's.
 var _charge: float = 0.0
 var _wound: float = 0.0
+var _glow: float = 0.0
 var _clock: float = -1.0
 var _asleep: bool = false
 
@@ -55,10 +58,13 @@ func face_sleeps() -> bool:
 
 
 func show_pose(body: BodyPose) -> void:
-	_take_charge(body)
+	var delta: float = maxf(body.time - _clock, 0.0) if _clock >= 0.0 else 0.0
+	_clock = body.time
+	_take_charge(body, delta)
 	super.show_pose(body)
 	var by: float = _wound * (1.0 - DEEP * (0.5 + 0.5 * cos(_wound * _wound * PULSES * TAU)))
-	var shown := Color(1.0 + glows.r * by, 1.0 + glows.g * by, 1.0 + glows.b * by)
+	_glow = move_toward(_glow, by, GLOW_RATE * delta)
+	var shown := Color(1.0 + glows.r * _glow, 1.0 + glows.g * _glow, 1.0 + glows.b * _glow)
 	if self_modulate != shown:
 		self_modulate = shown
 	var woken: float = body.came(_limb.wakes) if _limb != null else 1.0
@@ -72,13 +78,11 @@ func turned_by(_body: BodyPose) -> float:
 	return clampf(-_limb.turning * nods * 0.01, -NOD_MOST, NOD_MOST) if _limb != null else 0.0
 
 
-func _take_charge(body: BodyPose) -> void:
+func _take_charge(body: BodyPose, delta: float) -> void:
 	if _limb != null:
 		_charge = _limb.charge
 		_wound = _limb.wound
 		return
-	var delta: float = maxf(body.time - _clock, 0.0) if _clock >= 0.0 else 0.0
-	_clock = body.time
 	_charge = move_toward(_charge, 1.0 if body.acting != null else 0.0, LeanPart.CHARGE_RATE * delta)
 	_wound = body.acted if body.acting != null and body.struck <= 0.0 else 0.0
 

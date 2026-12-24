@@ -110,7 +110,7 @@ swish = 5.0
 sway = 2.5
 sway_rate = 0.5
 slump_turn = -16.799999999999997
-fling = 1.8
+goes_along = true
 carries_face = true
 
 [node name="Face" type="Node2D" parent="."]

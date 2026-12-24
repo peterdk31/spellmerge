@@ -1,8 +1,9 @@
 extends "res://gameplay/feel/spawn_motions/spawn_motion.gd"
 ## The motion `spring` (the Bound Three coming apart, content/bosses/bound_three/): a piece of a body that
 ## bursts is there at once, where that body stood (`Actor.called_from`), and leaps to its own place in an
-## arc (`SpawnStyle.leaps`), turning over (`turns`), lands on its feet, gives under itself (`pressed`) and stands. With nobody it was called by it
-## hops on the spot. Its mark on the floor says where it comes down. A continuous motion (`continuous`).
+## arc (`SpawnStyle.leaps`), turning over (`turns`), lands on its feet, gives under itself (`pressed`) and
+## stands. Called by nobody, it hops on the spot. Its mark on the floor says where it comes down. A
+## continuous motion (`continuous`).
 ##
 ## Only the drawing of the body's direct drawn children is moved, as `rise`'s is (`shift_parts`): its root
 ## stays where it lands. Drawn from the share alone. View only.
@@ -23,8 +24,8 @@ func cue_share(_style: SpawnStyle) -> float:
 	return LANDS
 
 
-## How it is drawn at `share` of its spawn as `style` says, from its feet's place: called from `from` (px from its place),
-## turning about `middle`. The identity once it stands.
+## How it is drawn at `share` of its spawn as `style` says, from its feet's place: called from `from` (px from
+## its place), turning about `middle`. The identity once it stands.
 static func leap(style: SpawnStyle, share: float, from: Vector2, middle: Vector2) -> Transform2D:
 	if share >= 1.0:
 		return Transform2D.IDENTITY

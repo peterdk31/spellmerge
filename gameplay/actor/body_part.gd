@@ -247,6 +247,8 @@ func last_picture() -> Sprite2D:
 	copy.hframes = hframes
 	copy.vframes = vframes
 	copy.frame = last_frame if last_frame >= 0 else frame
+	copy.region_enabled = region_enabled
+	copy.region_rect = region_rect
 	copy.offset = offset
 	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return copy

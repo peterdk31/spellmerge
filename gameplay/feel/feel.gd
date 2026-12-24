@@ -1391,6 +1391,7 @@ func _ready() -> void:
 	_isles.bind(events)
 	_puzzles = PuzzleLooksScript.new()
 	_puzzles.name = "PuzzleLooks"
+	_puzzles.view_boxes = _spectacle.view_boxes()
 	add_child(_puzzles)
 	_puzzles.bind(events)
 	_runes = RuneLooksScript.new()

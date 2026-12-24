@@ -152,6 +152,18 @@ func test_each_player_is_paid_by_how_many_rounds_they_had_right() -> void:
 	check_equal(due.size(), 1, "paid once")
 
 
+## A wizard gone for a moment (the Glimmer Cape) has not left: what it had right stays.
+func test_a_vanish_keeps_the_rounds_already_right() -> void:
+	_begin(1)
+	_play(PackedInt32Array([0]))
+	check_equal(int(flow.tricks.rights_of(0)[0]), 1, "one right")
+	var move := FadeMove.new()
+	check(_wizard(0).fade.start(move), "it vanishes")
+	_ticks(ceili(move.out_seconds / DT) + 2)
+	check(_wizard(0).is_gone(), "and is gone")
+	check_equal(int(flow.tricks.rights_of(0)[0]), 1, "with its round still right")
+
+
 ## Who stood before a hat but stepped off before the hats lift did not play, so gets no coin.
 func test_stepping_off_before_the_end_is_no_pick() -> void:
 	_begin(2)

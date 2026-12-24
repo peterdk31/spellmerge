@@ -57,9 +57,8 @@ class WebBudgetTest(unittest.TestCase):
         self.assertEqual(web_budget.played(frames, [0] * 100, 4200, 5.0), Played(Cost(10.0, 30.0, 5.0, 42.0), 0.0))
 
     def test_the_bots_thinking_is_taken_out_of_the_frame_it_was_in(self) -> None:
-        # The late frames are the bots': without them every frame is the game's 10 ms.
-        frames = [30.0] * 10 + [10.0] * 90
-        self.assertEqual(web_budget.played(frames, [20000] * 10 + [0] * 90, 4200, 5.0), Played(Cost(10.0, 10.0, 5.0, 42.0), 2.0))
+        # The late frames are the bots': without them every frame is the game's 10 ms. Taken a frame off, half would be 30.
+        self.assertEqual(web_budget.played([30.0, 10.0] * 50, [20000, 0] * 50, 4200, 5.0), Played(Cost(10.0, 10.0, 5.0, 42.0), 10.0))
 
     def test_the_runs_median_is_each_figures_own(self) -> None:
         runs = [Cost(10.0, 30.0, 6.0, 40.0), Cost(12.0, 20.0, 5.0, 44.0), Cost(50.0, 25.0, 4.0, 42.0)]

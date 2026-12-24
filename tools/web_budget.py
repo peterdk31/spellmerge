@@ -10,8 +10,8 @@ Plays the five rows of BUDGETS (of the shipped benchmark's web rows, bench/READM
 the common fight (12 foes) and four players apart, each in a fight. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
-  (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the simulation runs on a thread of its own beside it, and is in it only as far
-  as the frame waits for it);
+  (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
+  simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.
@@ -57,8 +57,8 @@ READY: str = "main menu ready"
 SETTLE_SECONDS: float = 2.0
 START_KEYS: tuple[str, ...] = ("Down", "Down", "Down", "Enter")
 ## The benchmark's own lines: a row's measuring begins and ends (heard in the page as they are written,
-## `PROBE`), its bots' thinking in each of its frames, its
-## ticks' parts with their whole, a split that was not one, all is done.
+## `PROBE`), its bots' thinking in each of its frames, its ticks' parts with their whole, a split that was
+## not one, all is done.
 MEASURING: str = " measuring"
 MEASURED: str = " frame:"
 BOTS: re.Pattern[str] = re.compile(r" bots thinking \(us by drawn frame\): ([\d ]*)$")

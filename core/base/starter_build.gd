@@ -24,6 +24,8 @@ extends Resource
 const FOLDER: StringName = &"starter_builds"
 ## The hands a build fills (the wizard's: RB, RT, LB, LT).
 const HANDS: int = 4
+## The frames of an `emblem`.
+const EMBLEM_FRAMES: int = 8
 ## The bag its cards go in (`ItemKinds.bag_of(ItemKinds.CARD)`).
 const CARD_BAG: StringName = &"cards"
 
@@ -33,6 +35,9 @@ const CARD_BAG: StringName = &"cards"
 @export var display_name: String = ""
 ## One word for its play, shown under its name ("melee").
 @export var play_word: String = ""
+## A little scene of how it plays, standing beside its stand: a strip of EMBLEM_FRAMES frames that loops
+## from its first (its look at rest). For the view only; null: none.
+@export var emblem: Texture2D = null
 ## A line on how it plays, for the hint and the docs.
 @export_multiline var description: String = ""
 ## Where its stand comes in the Armory's row, and which build is the set's first (the default: the

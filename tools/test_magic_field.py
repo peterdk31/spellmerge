@@ -2,12 +2,12 @@
 "The magic field: motes and the places' runes"; hub awakening HA4).
 
 The hub's field as drawn from its shape (and so as committed: tools/test_ground_shape.py holds every
-room's files to what is drawn): written the same each time; about 31,000 motes, on the bare floor
-only, none touching another or a rune; about 1,800 runes in four rings round each place, painted into
+room's files to what is drawn): written the same each time; about 31,000 motes, on the free floor
+only, none touching another or a rune; about 500 runes in a ring round each place, painted into
 the floor at their dim colour (a step under the family's shadow) exactly where the mask says; each rune pixel's offset leads to its
 anchor; every mask pixel's kind, family and phase in range; each rune and mote in the family of the
 coast's band in its direction; both details agree (the 1x field the 2x one thinned); each mask under
-1 MB. On a small island: a place moved in the shape moves its rings.
+1 MB; what lies on the floor and its light are tools/ground_dressing.py's (tools/test_ground_dressing.py). On a small island: a place moved in the shape moves its rings.
 
     python3 -m unittest discover -s tools
 """
@@ -66,7 +66,9 @@ class HubFieldTest(unittest.TestCase):
         for pixels, d in ((self.fine, 2), (self.coarse, 1)):
             for (x, y), (grey, alpha) in pixels.items():
                 kind, family, spare = grey & 3, grey >> 2 & 7, grey >> 5
-                self.assertIn(kind, (mf.KIND_MOTE, mf.KIND_RUNE), f"{x},{y} at {d}x: a mote or a rune's stroke")
+                self.assertIn(kind, (mf.KIND_MOTE, mf.KIND_RUNE, mf.KIND_FREE), f"{x},{y} at {d}x: a mote, a rune's stroke or free floor")
+                if kind == mf.KIND_FREE:
+                    self.assertEqual((family, alpha), (0, mf.FREE_ALPHA), f"{x},{y}: free floor and nothing else")
                 self.assertLess(family, len(self.field.families), f"{x},{y}: a family of the coast")
                 self.assertEqual(spare, 0, f"{x},{y}: the spare bits clear")
                 if kind == mf.KIND_RUNE:
@@ -77,21 +79,24 @@ class HubFieldTest(unittest.TestCase):
         for mask in (self.field.mask, self.field.fine_mask):
             self.assertFalse(any(mask[i] and not mask[i + 1] for i in range(0, len(mask), 2)), "a kind with no alpha")
 
-    def test_about_31000_motes_on_the_bare_floor_none_touching(self) -> None:
+    def test_about_31000_motes_on_the_free_floor_none_touching(self) -> None:
         motes = [(x, y) for (x, y), (grey, _) in self.fine.items() if grey & 3 == mf.KIND_MOTE]
         self.assertEqual(len(motes), len(self.field.motes))
         self.assertTrue(26000 <= len(motes) <= 38000, f"about 31,000 motes: {len(motes)}")
         phases = [a for (grey, a) in self.fine.values() if grey & 3 == mf.KIND_MOTE]
         self.assertTrue(all(1 <= a <= 255 for a in phases), "phases 1 to 255")
         self.assertGreater(len(set(phases)), 200, "phases spread over the range")
-        floor, w = self.field.fine_floor, self.field.fw
+        free, w = self.field.free[2], self.field.fw
+        land, reach = self.drawing.fine.ground.land, mf.EDGE * 2
         for x, y in motes:
-            i = (y * w + x) * 4
-            self.assertEqual(tuple(floor[i:i + 3]), self.field.bare, f"mote {x},{y} on the bare floor")
+            self.assertTrue(free[y * w + x], f"mote {x},{y} on the free floor")
+            # Told from the drawing itself, not from what the field was placed by: well inside the coast.
+            for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
+                self.assertTrue(land[(y + dy) * w + x + dx], f"mote {x},{y} at the coast")
             for nx in range(x - 1, x + 2):
                 for ny in range(y - 1, y + 2):
-                    if (nx, ny) != (x, y):
-                        self.assertNotIn((nx, ny), self.fine, f"mote {x},{y} touches nothing")
+                    if (nx, ny) != (x, y) and self.fine.get((nx, ny), (mf.KIND_FREE, 0))[0] & 3 != mf.KIND_FREE:
+                        self.fail(f"mote {x},{y} touches something at {nx},{ny}")
         # Never a grid: neither the columns nor the rows of the motes repeat by the cell.
         cell = int(self.shape["field"]["mote_every"])
         self.assertGreater(len({x % cell for x, _ in motes}), cell - 1)
@@ -105,9 +110,9 @@ class HubFieldTest(unittest.TestCase):
                 found.setdefault((x - dx, y - dy), []).append((dx, dy, grey >> 2 & 7))
         return found
 
-    def test_about_1800_runes_in_four_rings_round_each_place(self) -> None:
+    def test_about_500_runes_in_a_ring_round_each_place(self) -> None:
         runes = self.field.runes
-        self.assertTrue(1500 <= len(runes) <= 2200, f"about 1,800 runes: {len(runes)}")
+        self.assertTrue(400 <= len(runes) <= 700, f"about 500 runes: {len(runes)}")
         rings = int(self.shape["field"]["rings"])
         for k, place in enumerate(self.shape["places"]):
             px, py = place["at"]
@@ -132,23 +137,23 @@ class HubFieldTest(unittest.TestCase):
     def test_the_runes_are_painted_into_the_floor_at_dim_where_the_mask_says(self) -> None:
         for d, mask, floor, drawn, w in ((1, self.field.mask, self.field.floor, self.drawing.floor, self.field.w),
                                          (2, self.field.fine_mask, self.field.fine_floor, self.drawing.fine.floor, self.field.fw)):
+            free = self.field.free[d]
             for p in range(len(mask) // 2):
                 rune = mask[p * 2 + 1] and mask[p * 2] & 3 == mf.KIND_RUNE
                 if rune:
                     family = mask[p * 2] >> 2 & 7
                     self.assertEqual(tuple(floor[p * 4:p * 4 + 3]), self.field.dims[family], f"{p % w},{p // w} at {d}x: its family's dim colour")
-                    self.assertEqual(tuple(drawn[p * 4:p * 4 + 4]), self.field.bare + (255,), f"{p % w},{p // w} at {d}x: on the bare floor")
-                elif floor[p * 4:p * 4 + 4] != drawn[p * 4:p * 4 + 4]:
-                    self.fail(f"{p % w},{p // w} at {d}x: the floor changed where no rune is")
+                    self.assertTrue(free[p], f"{p % w},{p // w} at {d}x: on the free floor")
+                elif floor[p * 4 + 3] != drawn[p * 4 + 3]:
+                    self.fail(f"{p % w},{p // w} at {d}x: the floor's shape changed")
         mats = gs.materials()
         self.assertEqual(self.field.shadows, [tuple(mats[name][0]) for name in ("fire", "spark", "arc", "ice", "void")], "the seam's five, their shadows")
-        # A step fainter than the shadow (the owner, 2026-12-03), still off the black.
+        # A step nearer the floor than the shadow (the owner, 2026-12-03).
         percent = int(self.shape["field"]["dim_toward_floor"])
         self.assertTrue(30 <= percent <= 70, f"{percent}% of the way to the floor")
         for shadow, dim in zip(self.field.shadows, self.field.dims):
             self.assertEqual(dim, mf.dim_colour(shadow, self.field.bare, percent))
-            self.assertLess(sum(dim), sum(shadow), "fainter than the shadow")
-            self.assertGreater(max(abs(a - b) for a, b in zip(dim, self.field.bare)), 24, f"{dim} still reads on the black")
+            self.assertGreater(max(abs(a - b) for a, b in zip(dim, self.field.bare)), 10, f"{dim} still told from the moss")
 
     def test_each_family_is_the_coasts_band_in_its_direction(self) -> None:
         # Where a ray from the centre meets the coast, the seam's band there (the drawing's own band
@@ -157,7 +162,7 @@ class HubFieldTest(unittest.TestCase):
         d = self.drawing
         rim = d.rims[0]
         checked = 0
-        for _, _, x, y, family, _, _ in self.field.runes[::25]:
+        for _, _, x, y, family, _, _ in self.field.runes[::8]:
             a = math.atan2(y - cy, x - cx)
             rx, ry = min(rim, key=lambda q: abs(math.remainder(math.atan2(q[1] - cy, q[0] - cx) - a, math.tau)))
             self.assertEqual(family, d.band[int(ry) * d.w + int(rx)], f"the rune at {x:.0f},{y:.0f}: its coast's band")

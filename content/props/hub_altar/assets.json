@@ -1,39 +1,21 @@
 {
 	"assets": [
 		{
-			"path": "content/props/hub_altar/altar@2x.png",
+			"path": "content/props/hub_altar/rug@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27; redrawn for smoother motion, 2026-12-17)",
-			"prompt": "The party altar: a broad eight-sided slab, its rim lit on the left and back, its front's thickness in shadow, carved lines joining five set ice-stones; at its back a short plinth (its crystal is a layer of its own) (96x96 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "The hub's altar where a party forms: a round fringed rug seen from above, a tray in its middle and four cushions, each with a saucer for its seat's lamp (96x96). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
-			"path": "content/props/hub_altar/altar_crystal@2x.png",
+			"path": "content/props/hub_altar/teapot@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; prop animation pass, 2026-12-17)",
-			"prompt": "The party altar's crystal of Ice floating over its plinth, alone in the altar's 96x96 frame so it can bob in the game. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-			"tier": "good"
-		},
-		{
-			"path": "content/props/hub_altar/altar_glow@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; prop animation pass, 2026-12-17)",
-			"prompt": "The party altar's five set stones alight, small Ice lights in the altar's 96x96 frame; the layer breathes in the game. Light, not a thing: flat palette colours laid over the prop's own art, with no outline of its own, drawn at 2x detail (two art pixels a world unit). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-			"tier": "good"
-		},
-		{
-			"path": "content/props/hub_altar/altar_motes@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; prop animation pass, 2026-12-17)",
-			"prompt": "The motes of light round the party altar's crystal: small crosses of Ice and a gold one, in the altar's 96x96 frame; they drift and twinkle in the game. Light, not a thing: flat palette colours laid over the prop's own art, with no outline of its own, drawn at 2x detail (two art pixels a world unit). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "A spotted teapot, hovering over the tray (36x32). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		}
 	]

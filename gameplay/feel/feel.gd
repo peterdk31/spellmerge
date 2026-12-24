@@ -740,7 +740,7 @@ var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
 ## The open room's code over the hub's altar (`altar_code.gd`).
 var _altar_code: AltarCodeScript = null
-## The seats' crystals on the hub's altar (`altar_seats.gd`, hub awakening HA6).
+## The seats' lamps on the hub's altar (`altar_seats.gd`, hub awakening HA6).
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
@@ -1796,6 +1796,7 @@ func step(real_delta: float) -> void:
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_spectacle.lift_bodies(_actor_table(), real_delta)
+	_armory.actor_table = _actor_table()
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:

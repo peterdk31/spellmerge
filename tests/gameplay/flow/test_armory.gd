@@ -148,7 +148,9 @@ func test_the_stands_hold_the_builds_in_order_and_say_who_is_at_one() -> void:
 	for at in builds.size():
 		check_equal((stands[1] as Array)[at], builds[at].id, "stand %d holds the %s" % [at, builds[at].id])
 		if at > 0:
-			check((stands[0] as PackedVector2Array)[at].x > (stands[0] as PackedVector2Array)[at - 1].x, "left to right")
+			var here: Vector2 = (stands[0] as PackedVector2Array)[at]
+			var before: Vector2 = (stands[0] as PackedVector2Array)[at - 1]
+			check(here.x > before.x or (here.x == before.x and here.y > before.y), "left to right, a tie top to bottom")
 	near.clear()
 	_to_stand(0, &"marksman")
 	check_equal(_near_of(0), &"marksman", "the seat at a stand is told its build")

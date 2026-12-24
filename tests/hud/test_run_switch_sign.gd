@@ -30,7 +30,7 @@ func test_it_says_the_run_and_what_a_hit_gives() -> void:
 	_frames(5)
 	check(not _sign.visible, "none with no switch")
 	_bus.run_switch_changed.emit(true, AT, &"crypt", &"other_run")
-	check_equal(_sign.words(), "Next run: The Crypt\nHit the stone for Other Run", "by their names")
+	check_equal(_sign.words(), "Next run: The Crypt\nHit the gong for Other Run", "by their names")
 	_frames(1)
 	check(_sign.visible and _sign.shown() < 1.0, "fading in, never popping")
 	_frames(30)
@@ -45,7 +45,7 @@ func test_a_change_crosses_over() -> void:
 	_frames(2)
 	check(_sign.drawn_words().begins_with("Next run: The Crypt"), "the old words fade out first")
 	_frames(30)
-	check_equal(_sign.drawn_words(), "Next run: Other Run\nHit the stone for The Crypt", "then the new")
+	check_equal(_sign.drawn_words(), "Next run: Other Run\nHit the gong for The Crypt", "then the new")
 	check(is_equal_approx(_sign.shown(), 1.0), "the sign itself stays")
 
 

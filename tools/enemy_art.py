@@ -64,18 +64,6 @@ def shooting_dummy() -> list[Part]:
     ]
 
 
-def training_dummy() -> list[Part]:
-    """The training dummy: a post with a crossbar and a painted target, a stone foot."""
-    return [
-        *_pedestal(),
-        rod((16.5, 5.8), (16.5, 27.0), 2.0, material="Wood", surface="grain", seed=11),
-        box(8.4, 8.4, 24.6, 11.0, corner=0.8, material="Wood", surface="board", seed=17),
-        ball((16.5, 16.0), 5.4, 4.8, lean=0.5, material="Bone", surface="pores"),
-        ring((16.5, 16.0), 3.6, 2.4, material="Fire"),
-        ball((16.5, 16.0), 1.4, 1.3, material="Spark", glint=True),
-    ]
-
-
 # --- the Bound Three ---------------------------------------------------------------------------
 
 BOUND = ROOT / "content/bosses/bound_three"
@@ -373,7 +361,6 @@ def mourner_portrait() -> Canvas:
 
 SPRITES: dict[str, Callable[[], list[Part]]] = {
     "shooting_dummy": shooting_dummy,
-    "training_dummy": training_dummy,
 }
 
 

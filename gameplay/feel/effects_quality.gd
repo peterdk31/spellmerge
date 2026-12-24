@@ -5,7 +5,7 @@ extends RefCounted
 ## core/settings: Low, Medium and High a row each, Auto a row chosen by the frames' times,
 ## `effects_auto.gd`; the owner's choice of 2026-11-21). The spectacle reads it
 ## (`Spectacle.set_effects_quality`) and hands each number to the effect it names; whether an effect
-## is drawn at all stays its own setting ("Dynamic lighting", "Shadows", "Fog", "Ambient particles").
+## is drawn at all stays its own setting ("Dynamic lighting", "Shadows", "Fog", "Dust in the air").
 ## View only.
 
 enum Level { LOW, MEDIUM, HIGH }

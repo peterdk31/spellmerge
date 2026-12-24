@@ -124,17 +124,17 @@ const PASTE_WAIT: float = 0.3
 ## What the online box says in each phase of `online_changed`, as the host and as the joining
 ## player (a phase's reason, when it has one, is worded before it: `online_words.gd`).
 const ONLINE_TEXT: Dictionary[StringName, Array] = {
-	EventsScript.ONLINE_OFF: ["", "Type the room's code below (the host opens a room at the altar in their hub), or paste a host's code, then press Connect."],
-	EventsScript.ONLINE_MAKING: ["Making this machine's code...", "Connecting..."],
+	EventsScript.ONLINE_OFF: ["", "Type the room code below, or paste the host's code, then press Connect. The host gets a room code at the altar in their hub."],
+	EventsScript.ONLINE_MAKING: ["Making your code...", "Connecting..."],
 	EventsScript.ONLINE_CODE: [
-		"Copy this machine's code and send it to the other player. Paste the code they send back below, then press Connect.",
-		"Copy this machine's code and send it back to the host. The game starts when the host has given it.",
+		"Copy your code and send it to the other player. Paste the code they send back, then press Connect.",
+		"Copy your code and send it back to the host. The game starts when the host has pasted it.",
 	],
-	EventsScript.ONLINE_LINKING: ["Looking for the other machine...", "Looking for the other machine..."],
+	EventsScript.ONLINE_LINKING: ["Looking for the other player...", "Looking for the other player..."],
 	EventsScript.ONLINE_LINKED: ["Found each other. Starting...", "Found each other. Joining the host..."],
 	EventsScript.ONLINE_PLAYING: ["", ""],
 	EventsScript.ONLINE_ENDED: ["", ""],
-	EventsScript.ONLINE_FAILED: ["Cancel, then press Host to try again.", "Type the room's code or paste the host's code below and press Connect to try again."],
+	EventsScript.ONLINE_FAILED: ["Cancel, then press Host to try again.", "Type the room code or paste the host's code and press Connect to try again."],
 }
 
 ## The event bus. Only tests set this, before adding the node; otherwise the
@@ -623,7 +623,7 @@ func _show_online(phase: StringName, code: String, reason: StringName, facts: Di
 	if note != "":
 		text = note if text == "" else "%s %s" % [note, text]
 	elif phase == EventsScript.ONLINE_FAILED:
-		text = "It did not work. " + text
+		text = "That didn't work. " + text
 	_online_status.text = text
 	if _mine.text != code:
 		_mine.text = code

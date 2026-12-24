@@ -1,6 +1,6 @@
 class_name DarkHallsSetting
 extends RefCounted
-## The "Dim dark halls" setting (docs/milestones/wizards-castle.md, "Your light"): whether a hall that
+## The "Brighter dark halls" setting (docs/milestones/wizards-castle.md, "Your light"): whether a hall that
 ## starts black (`RoomBase.dark_hall`) is drawn black, or dim, so that the whole of it shows faintly. A
 ## choice of each machine's own, for a screen in a bright room or eyes that want it: only the picture
 ## changes, and nothing in the simulation reads it or the dark. Its numbers live in core, so the pause

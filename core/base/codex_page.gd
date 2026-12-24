@@ -63,7 +63,7 @@ func named() -> String:
 ## The row the codex's place menu shows: its name and what its milestones pay; always open to read.
 func view(_meta: RunMeta) -> RowView:
 	var made: RowView = RowView.make(id, named())
-	made.detail = "Every %d found: %d Runedust; the whole page: %d more" % [every, every_pays, full_pays]
+	made.detail = "%d Runedust for every %d found. %d more for the whole page." % [every_pays, every, full_pays]
 	made.note = READ_TEXT
 	made.enabled = true
 	return made

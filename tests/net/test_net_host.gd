@@ -205,7 +205,7 @@ func test_frames_for_one_tick_are_used_together() -> void:
 
 
 ## The developer menu's commands are the host's seats' only (the owner, 2026-12-09:
-## `InputFrame.HOST_ONLY`), and so is the "Hit stop" switched in a run (2026-12-14: the host's rules
+## `InputFrame.HOST_ONLY`), and so is the "Pause on big hits" switched in a run (2026-12-14: the host's rules
 ## apply to everyone): a guest's are dropped, its other commands kept.
 func test_a_guests_developer_commands_are_dropped() -> void:
 	_start()

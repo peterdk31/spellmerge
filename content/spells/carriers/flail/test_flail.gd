@@ -35,7 +35,7 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
 	check(card.wind_up > 0.0, "it winds up, so it can be seen coming")
 	check(card.blueprint != null, "it is found by a blueprint")
-	check(card.description.length() <= StoryValidator.MAX_LORE_CHARS, "its builder line fits")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 
 
 func test_its_whirl_gathers_speed_and_ends_round_whole_turns() -> void:

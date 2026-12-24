@@ -16,6 +16,6 @@ at_least = 1
 [resource]
 script = ExtResource("1_deed")
 id = &"every_build_won"
-display_name = "Every wizard their own"
-description = "Win a run with two or more players, each on a different starter build."
+display_name = "All different"
+description = "Win a run with two or more players, each with a different starter build."
 conditions = Array[ExtResource("2_condition")]([SubResource("Resource_won"), SubResource("Resource_builds")])

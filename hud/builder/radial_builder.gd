@@ -685,8 +685,12 @@ func card_info() -> Dictionary:
 		var base: StaffBase = _mirror.base_of(_viewed)
 		var named := PackedStringArray([base.shown_name()]) if base != null else PackedStringArray()
 		return {"id": NO_CARD, "name": EMPTY_SLOT_TEXT, "kind": "", "lines": named, "stats": staff_lines(_viewed)}
+	return card_note(id, CardLevels.level_at(levels_of(_viewed), _slot))
+
+
+## What the card info panel shows of card `id` at `level` (`card_info`).
+func card_note(id: StringName, level: int) -> Dictionary:
 	var kind: StringName = _spells.component_kind(id)
-	var level: int = CardLevels.level_at(levels_of(_viewed), _slot)
 	var stats: PackedStringArray = _spells.component_stats(id, level) if kind != &"trigger" else PackedStringArray()
 	var lines: PackedStringArray = _wrap(_spells.component_description(id), _info.size.x)
 	if level > CardLevels.FIRST:
@@ -723,7 +727,7 @@ func hub_lines() -> PackedStringArray:
 
 ## What a staff's sigils make it do (staff-language L4), in words: "By itself when hurt, when close";
 ## empty for a staff with none. The words are each sigil's own (`SigilBase.shown_words`); a sigil that
-## summons (`SigilBase.summons`) says its own whole line instead ("Cast by its souls, never by you").
+## summons (`SigilBase.summons`) says its own whole line instead ("Only its ghosts can cast it").
 func sigil_line(plan: Dictionary) -> String:
 	var ids: Array = plan.get("sigils", [])
 	if ids.is_empty():
@@ -2239,7 +2243,7 @@ func _draw_info() -> void:
 	var box: Rect2 = _info
 	var info: Dictionary = card_info()
 	var body: float = _line(UiText.Role.BODY)
-	var rule_y: float = box.position.y + body + 2.0
+	var rule_y: float = _info_rule_y()
 	if info["id"] == NO_CARD:
 		_text(info["name"], box.position + Vector2(0.0, 1.0), MUTED)
 		HudArt.hairline(self, Vector2(box.position.x, rule_y), box.size.x, HAIRLINE)
@@ -2251,7 +2255,7 @@ func _draw_info() -> void:
 		_text(_fit(info["name"], kind_x - box.position.x - 4.0), box.position + Vector2(0.0, 1.0), TEXT)
 		_text(kind_word, Vector2(kind_x, box.position.y + 1.0 + floorf(body - _line(UiText.Role.LABEL))), color, false, UiText.Role.LABEL)
 		HudArt.accent_bar(self, Vector2(box.position.x, rule_y), box.size.x, Color(color, 0.8))
-	_draw_info_lines(box, rule_y + 3.0, info["lines"], info["stats"])
+	_draw_info_lines(box, info["lines"], info["stats"])
 	if note_text() != "":
 		var note := Rect2(box.position - Vector2(0.0, 1.0), Vector2(box.size.x, body + 4.0))
 		HudArt.flat_tile(self, note, Color(OUTLINE, 0.95))
@@ -2259,13 +2263,30 @@ func _draw_info() -> void:
 		_text(_fit(_note, box.size.x - 4.0), note.position + Vector2(2.0, 2.0), WARN)
 
 
-## The info panel's lines from `first_y` (muted, cut to the room left) and its numbers at its foot,
-## over a hairline; a line each the body role's height at the Text size now.
-func _draw_info_lines(box: Rect2, first_y: float, lines: PackedStringArray, stats: PackedStringArray) -> void:
+## The info panel's hairline, under its name.
+func _info_rule_y() -> float:
+	return _info.position.y + _line(UiText.Role.BODY) + 2.0
+
+
+## The info panel's first line's top, under its hairline.
+func _info_first_y() -> float:
+	return _info_rule_y() + 3.0
+
+
+## How many lines the info panel has room for over `stats` number lines at its foot.
+func info_room(stats: int) -> int:
 	var step_y: float = _line(UiText.Role.BODY) + 1.0
+	var bottom: float = _info.end.y - (stats * step_y + 3.0 if stats > 0 else 0.0)
+	return maxi(floori((bottom - _info_first_y()) / step_y), 0)
+
+
+## The info panel's lines (muted, cut to the room left: `info_room`) and its numbers at its foot,
+## over a hairline; a line each the body role's height at the Text size now.
+func _draw_info_lines(box: Rect2, lines: PackedStringArray, stats: PackedStringArray) -> void:
+	var step_y: float = _line(UiText.Role.BODY) + 1.0
+	var first_y: float = _info_first_y()
 	var stats_y: float = box.end.y - stats.size() * step_y
-	var bottom: float = stats_y - 3.0 if not stats.is_empty() else box.end.y
-	var room: int = maxi(floori((bottom - first_y) / step_y), 0)
+	var room: int = info_room(stats.size())
 	for at in mini(lines.size(), room):
 		var line: String = lines[at]
 		if at == room - 1 and lines.size() > room:

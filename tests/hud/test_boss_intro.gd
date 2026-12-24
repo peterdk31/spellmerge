@@ -182,6 +182,30 @@ func test_with_no_lines_a_and_fight_show_under_the_name() -> void:
 	check(intro.is_line_written(), "nothing to type")
 
 
+## Every boss's story stands between its name and the slash, and "Fight" under it, in two lines at most.
+func test_every_boss_s_story_fits_over_the_slash() -> void:
+	var stories: Array[String] = ["wwwwwww ".repeat(12).left(StoryValidator.MAX_LORE_CHARS - 1) + "."]
+	for folder: StringName in [&"bosses", &"enemies"]:
+		for res: Resource in root.get_node("Registry").call(&"get_all", folder):
+			var foe := res as EnemyBase
+			if foe != null and foe.lore != "":
+				stories.append(foe.lore)
+	check(stories.size() > 1, "the bosses are found")
+	var label := intro.get_node("Stage/Lore") as Label
+	var fight := intro.get_node("Stage/Fight") as Control
+	for story: String in stories:
+		bus.boss_intro_opened.emit(BOSS, IntroBoss.NAME, story, IntroBoss.intro([] as Array[String]), 0, false)
+		intro.step(DT)
+		var end: float = label.position.y + label.get_minimum_size().y
+		if story == stories[0]:
+			check_equal(label.get_line_count(), 2, "the longest story allowed wraps, typed out or not")
+		check(label.get_line_count() <= 2, "%d lines: %s" % [label.get_line_count(), story])
+		check(end <= intro.size.y * BossIntroScript.SLASH_DROP - BossIntroScript.SLASH_HEIGHT * 0.5, "over the slash (%s): %s" % [end, story])
+		check(fight.position.y >= end, "Fight stands under it (%s, %s): %s" % [fight.position.y, end, story])
+		bus.boss_intro_closed.emit(BOSS)
+		intro.step(1.0)
+
+
 func test_a_does_nothing_before_the_reveal_is_over() -> void:
 	_open()
 	_to(BossIntro.REVEAL_AT + 0.1)

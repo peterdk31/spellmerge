@@ -1094,7 +1094,7 @@ func _on_shot_cap_requested(_seat: int, cap: int) -> void:
 	apply_shot_cap(cap)
 
 
-## The command `hit_stop_requested` (a seat flipped "Hit stop" in a run; the owner, 2026-12-14): the
+## The command `hit_stop_requested` (a seat flipped "Pause on big hits" in a run; the owner, 2026-12-14): the
 ## run's hit stop rule from this tick on (1 on, 0 off; HitStop reads it from the sim at each moment).
 ## Any other value does nothing.
 func apply_hit_stop(rule: int) -> void:

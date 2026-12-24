@@ -24,7 +24,7 @@ Hub, unlocks, currency and the codex: meta progression's owner in the simulation
 - **The run's line** (`meta_told`): at `run_ended`, and for a run left before its end (a quit to the main menu: the next run's start renews the facts unended), its Runedust and no deeds.
 - **Events** (`core/events/events.gd` owns the definitions; this list matches it and the table in [gameplay/README.md](../README.md)):
   - Sends: `deed_done`, `meta_told`, `currency_changed` (a change, never a total), `dev_run_marked`, `meta_built`, `islet_raised`, `folk_rescued`, `blueprint_kept`, `place_act_done`, `hub_meta_told`, `pacts_changed`, `pact_turned`, `perks_changed`, `perk_turned`.
-  - Listens to: `run_begun`, `run_ended`, `room_cleared`, `room_fight_begun`, `actor_hurt`, `enemy_died`, `reaction_triggered`, `player_downed`, `dust_taken`, `folk_freed`; the run starts `hub_requested` and `play_requested`; the commands `dev_give_requested`, `dev_spawn_requested`, `all_cards_requested`, `map_teleport_requested`, `place_act_requested`.
+  - Listens to: `run_begun`, `run_ended`, `room_cleared`, `room_fight_begun`, `actor_hurt`, `enemy_died`, `burst_paid`, `reaction_triggered`, `player_downed`, `dust_taken`, `folk_freed`; the run starts `hub_requested` and `play_requested`; the commands `dev_give_requested`, `dev_spawn_requested`, `all_cards_requested`, `map_teleport_requested`, `place_act_requested`.
 - Areas never call each other directly; they talk through events. [gameplay/README.md](../README.md) has the rules every sub-area shares.
 
 ## Adding

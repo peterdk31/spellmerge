@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The candles' flames take notice (gameplay/feel/flame_lean.gd, docs/milestones/crypt-looks.md,
 ## "Small life"): a flame leans the way a body passes and away from a blast, never jumps, stays under
-## its most and stands still again; nothing moves with the "Environment interaction" setting off, nor
+## its most and stands still again; nothing moves with the "Moving plants and props" setting off, nor
 ## in a room out of the views; a room that is gone is let go of. Every candle decal of the crypt has
 ## its flames on its wicks, each standing on its own foot.
 

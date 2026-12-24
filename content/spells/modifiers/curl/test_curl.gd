@@ -26,7 +26,7 @@ func test_the_card() -> void:
 	var card := _check_card(CURL, 1) as ModifierBase
 	check_equal(card.behaviour, ModifierBase.Behaviour.CURL, "it curls")
 	check_equal(card.behaviour_strength, 120.0, "120 degrees a second")
-	check(card.description.length() <= 60, "its description fits the builder")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its description fits the builder")
 
 
 func test_a_bolt_flies_in_a_curve() -> void:

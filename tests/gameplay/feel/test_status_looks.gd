@@ -201,8 +201,9 @@ func test_every_body_is_measured() -> void:
 			check(bodies.tail[at].y > bodies.head[at].y and bodies.widest[at] >= bodies.radius[at] * 0.99, "%s: foot under head, and as wide as it is" % data.id)
 			var eyes: Rect2 = bodies.eyes[at]
 			check(eyes.has_area() or data.id in NO_EYES, "%s: its eyes are found" % data.id)
+			# (As `status_look.gdshaderinc` makes it of the half width it is handed.)
 			var kept: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0) * 2.0
-			check(kept * 2.0 >= eyes.size.x and kept * 0.35 + 2.5 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
+			check(kept * 2.0 >= eyes.size.x and kept * 0.5 + 3.0 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
 
 
 func test_an_outline_is_as_wide_as_the_art() -> void:

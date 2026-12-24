@@ -8,7 +8,7 @@ extends "res://tests/support/screenshot.gd"
 
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const StatusBodiesScript := preload("res://gameplay/feel/status_bodies.gd")
-const BODIES: Dictionary[StringName, StringName] = {&"rime_crook": &"enemies", &"splinter": &"enemies", &"old_broom": &"bosses", &"fishing_rod": &"bosses", &"last_mourner": &"bosses"}
+const BODIES: Dictionary[StringName, StringName] = {&"rime_crook": &"enemies", &"splinter": &"enemies", &"old_broom": &"bosses", &"fishing_rod": &"bosses", &"last_mourner": &"bosses", &"spade": &"bosses"}
 const FRAMES: int = 40
 const VIEW: int = 256
 const STRENGTHS: Dictionary[StringName, float] = {&"burn": 6.0, &"chill": 40.0, &"soak": 50.0, &"static": 60.0, &"gust": 100.0, &"hex": 25.0}
@@ -70,7 +70,8 @@ func _look_at(body: Actor, ids: Array) -> void:
 	var bodies := StatusBodiesScript.new()
 	for frame in ceili(float(FRAMES) / 4.0):
 		bodies.begin_frame()
-		var box: Rect2 = bodies.eyes[bodies.line_of(body)]
+		var at: int = bodies.line_of(body)
+		var box: Rect2 = bodies.eyes[at]
 		if not box.has_area():
 			fail("the eyes of %s are not found" % body.name)
 			return
@@ -82,6 +83,10 @@ func _look_at(body: Actor, ids: Array) -> void:
 			if from != null and from.visible and from.z_index >= 0:
 				var copy := MultiMeshInstance2D.new()
 				var batch: MultiMesh = from.multimesh.duplicate() as MultiMesh
+				# (Its own alone: another's may cross it.)
+				for n in batch.visible_instance_count:
+					if floori(batch.get_instance_color(n).r / 16.0) != bodies.kind[at]:
+						batch.set_instance_transform_2d(n, Transform2D(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO))
 				copy.multimesh = batch
 				copy.material = from.material
 				_view.add_child(copy)

@@ -88,6 +88,7 @@ position = Vector2(0, -108)
 texture = ExtResource("t_blade")
 offset = Vector2(0, -37)
 script = ExtResource("10_part")
+eyes = Rect2(0.17, 0.325, 0.66, 0.25)
 hang = -0.25
 whip = 8.0
 opens = -9.0

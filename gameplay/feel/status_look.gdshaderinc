@@ -97,7 +97,7 @@ Body status_front(vec2 at, vec4 line, vec4 row, vec2 widths) {
 	b.ground = abs(line.y) * 0.5 + drop;
 	float wide = mod(row.x, 16.0) * 2.0;
 	b.eyes = vec2(floor(line.z / 16.0) - 64.0, line.w);
-	b.eye_half = wide > 0.0 ? vec2(wide + 1.5, wide * 0.35 + 3.5) : vec2(0.0);
+	b.eye_half = wide > 0.0 ? vec2(wide + 1.5, wide * 0.5 + 3.0) : vec2(0.0);
 	return b;
 }
 

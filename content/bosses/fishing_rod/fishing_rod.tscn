@@ -199,6 +199,7 @@ goes_along = true
 use_parent_material = true
 texture = ExtResource("t_spool")
 script = ExtResource("15_load")
+eyes = Rect2(0.105, 0.255, 0.78, 0.45)
 spins = 1.0
 goes_along = true
 

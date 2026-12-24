@@ -44,7 +44,7 @@ func _ready() -> void:
 	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_still.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_still)
-	place()
+	fit()
 	if live_wanted:
 		# Asked for once the still has been drawn: the first picture waits for nothing.
 		get_tree().process_frame.connect(_load, CONNECT_ONE_SHOT)
@@ -65,7 +65,7 @@ func _draw() -> void:
 
 
 ## Laid out over the window again (its size has changed), in the picture's own pixels.
-func place() -> void:
+func fit() -> void:
 	var picture: Vector2 = PictureGrid.picture_of(get_viewport())
 	scale = Vector2.ONE / float(PictureGrid.scale_of(picture))
 	position = Vector2.ZERO
@@ -160,7 +160,7 @@ func _take_loaded() -> void:
 			add_child(_live)
 			move_child(_live, 0)
 			_live.call(&"set_calm", not flashes)
-			place()
+			fit()
 		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			push_warning("Main menu: its picture could not be loaded; the still stays.")
 			set_process(false)

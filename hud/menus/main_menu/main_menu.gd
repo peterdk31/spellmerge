@@ -275,7 +275,7 @@ func _enter_tree() -> void:
 ## (core/display/picture_grid.gd): the lines at the window's left edge, as high as the picture's middle.
 func _place() -> void:
 	PictureGrid.fit_control(self)
-	_backdrop.place()
+	_backdrop.fit()
 	_lines.position = Vector2(LEFT, TOP + floorf((size.y - PictureGrid.SIZE.y) * 0.5))
 
 

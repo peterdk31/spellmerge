@@ -77,3 +77,35 @@ func test_with_its_target_in_there_it_fights() -> void:
 	var brain: AIBrain = Fixture.ai(body).brain
 	check(brain.shut_in > 0.0, "it is shut in")
 	check(_runs(brain) != "break_out", "with a foe to fight (%s)" % _runs(brain))
+
+
+## Another bell on itself, or one onto its target from above, strikes no wall.
+func test_a_bell_of_its_own_lets_it_out_of_none() -> void:
+	for cards: Array in [[&"bell"], [&"homing", &"bell"]]:
+		fx.players[0].set_local_place(AT + Vector2(70.0, 0.0))
+		var body: Actor = fx.staffed_enemy([cards], AT)
+		_bell(AT)
+		_walk(body, 30)
+		var brain: AIBrain = Fixture.ai(body).brain
+		check(brain.shut_in > 0.0, "%s: it is shut in" % [cards])
+		check(_runs(brain) != "break_out", "%s: nothing to strike it with (%s)" % [cards, _runs(brain)])
+		fx.free_all()
+		fx = Fixture.new(root)
+		fx.projectiles.set_bounds(Rect2(0.0, 0.0, 800.0, 400.0))
+
+
+## Under fire it covers itself with a bell; with nothing coming it casts none, however near its target is.
+func test_it_covers_itself_with_a_bell_only_under_fire() -> void:
+	for fire: bool in [false, true]:
+		fx.players[0].set_local_place(AT + Vector2(20.0, 0.0))
+		var body: Actor = fx.staffed_enemy([[&"bell"]], AT)
+		var cast: bool = false
+		for n in 120:
+			if fire and n % 20 == 0:
+				fx.projectiles.spawn(fx.players[0].id, body.place() + Vector2(90.0, 0.0), Vector2(-200.0, 0.0), 2.0, 4.0)
+			_walk(body, 1)
+			cast = cast or CarrierBell.of(fx.spells).bell_count() > 0
+		check_equal(cast, fire, "a bell when shots come: %s" % fire)
+		fx.free_all()
+		fx = Fixture.new(root)
+		fx.projectiles.set_bounds(Rect2(0.0, 0.0, 800.0, 400.0))

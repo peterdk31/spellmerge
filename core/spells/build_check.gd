@@ -85,7 +85,8 @@ static func _blasts_within(sense: CastSense) -> bool:
 
 
 ## True when a cast of `group`, made where its caster stands, strikes them: a bolt from the sky on its
-## own spot (`CarrierTraits.SKY`: not one that homes, that a totem casts or that goes out as a ring), or a
+## own spot (`CarrierTraits.SKY`: not one that homes, that a totem casts, that goes out as a ring, or that
+## stays there and hurts nobody by landing, a bell), or a
 ## blast round a ring's middle; also as what a trigger casts from them.
 static func _strikes_caster(group: CompiledGroup) -> bool:
 	if group == null:
@@ -93,7 +94,7 @@ static func _strikes_caster(group: CompiledGroup) -> bool:
 	for spell: CompiledSpell in group.spells:
 		if spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0:
 			continue
-		if spell.has_trait(CarrierTraits.SKY) and spell.homing_range <= 0.0 and spell.nova_ways() <= 1:
+		if spell.has_trait(CarrierTraits.SKY) and not spell.has_trait(CarrierTraits.STAYS) and spell.homing_range <= 0.0 and spell.nova_ways() <= 1:
 			return true
 		if spell.has_trait(CarrierTraits.WAVE) and spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
 			return true

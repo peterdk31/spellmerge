@@ -11,7 +11,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 ## away (`_lc_near`): an attached one stays on its caster, and a wave (a pulse) is round the point it
 ## is cast at, its caster's body when the caster casts it, and over before they could step out of
 ## it (the owner, 2026-12-14: "Arm at once on a pulse"; its bolt may hit a caster standing there).
-const NEAR_ARMED_AT_ONCE: int = CarrierTraits.ATTACHED | CarrierTraits.WAVE
+const NEAR_ARMED_AT_ONCE: int = CarrierTraits.ATTACHED | CarrierTraits.WAVE | CarrierTraits.SHUTS
 
 ## The trigger a totem's row names (`_lc_trigger`; no trigger of its spell): its rhythm, which casts
 ## the whole spell from the totem's body every `Totem.gap` seconds (worked out from the spell each
@@ -64,7 +64,8 @@ func _lc_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, tie
 				# arming distance (`_lc_near`; the owner, 2026-12-14), so a foe near the caster's
 				# hands does not set it off as it is cast. A carrier that stays on its caster
 				# (`CarrierTraits.ATTACHED`: a swing, a dash) is armed from the start: its caster
-				# never leaves it, so it would never fire. So is a pulse (`NEAR_ARMED_AT_ONCE`).
+				# never leaves it, so it would never fire. So is a pulse, and a bell, which shuts its
+				# caster in with it (`NEAR_ARMED_AT_ONCE`).
 				var row: int = rt._lc_count - 1
 				_lc_clock[row] = 0.0
 				_lc_armed[row] = 1 if spell.has_trait(NEAR_ARMED_AT_ONCE) else 0

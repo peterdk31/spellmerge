@@ -125,6 +125,8 @@ func test_a_boss_that_comes_up_in_it_lifts_it_off() -> void:
 	after_each()
 	before_each()
 	var boss: Actor = _foe(spot, true)
+	# Its own mind would come up at the wizard it is under.
+	boss.drive(own(ActorController.new()) as ActorController)
 	_run(0.1)
 	boss.vanisher().go_under(0.0, 1.6, SpellTag.make(boss.caster_number(), 0, 0, 0))
 	_run(0.3)
@@ -189,6 +191,88 @@ func test_who_returns_from_a_fall_is_not_put_in_its_rim() -> void:
 	check_equal(told, [body.place()] as Array[Vector2], "and told where it is")
 
 
+func _ids(cards: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(cards)
+	return out
+
+
+## `cards` cast by the ringer, who goes `walk` pixels a step until a bell stands (`foe` with it, going
+## `run` a step, INF for none): the bells then.
+func _cast_going(cards: Array, walk: Vector2 = Vector2.ZERO, foe: Actor = null, run: Vector2 = Vector2.ZERO) -> CarrierBell:
+	ringer.caster.set_staff(0, _ids(cards))
+	_run(0.05)
+	check(ringer.caster.cast(0), "%s is cast" % [cards])
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	for i in 90:
+		if not bells.bell_stands(0):
+			ringer.set_place(ringer.place() + walk)
+			if foe != null:
+				foe.set_place(foe.place() + run)
+		_run(STEP)
+	return bells
+
+
+func test_it_goes_along_with_whom_it_falls_on_until_it_lands() -> void:
+	var bells: CarrierBell = _cast_going([&"bell"], Vector2(2.0, 0.0))
+	check(ringer.place().x > RINGER.x + 50.0, "the wizard went %.0f px" % (ringer.place().x - RINGER.x))
+	check(bells.bell_at(0).distance_to(ringer.place()) < 6.0, "and is under it: %.1f px off" % bells.bell_at(0).distance_to(ringer.place()))
+	after_each()
+	before_each()
+	var foe: Actor = _foe(RINGER + Vector2(70.0, 0.0))
+	bells = _cast_going([&"homing", &"bell"], Vector2(-1.0, 0.0), foe, Vector2(0.0, 1.5))
+	check(foe.place().y > RINGER.y + 40.0, "the foe went %.0f px" % (foe.place().y - RINGER.y))
+	check(bells.bell_at(0).distance_to(foe.place()) < 6.0, "a homing one goes along with its foe: %.1f px off" % bells.bell_at(0).distance_to(foe.place()))
+
+
+## A foe that dies under it, or a caster downed, is not followed on: it falls where it was.
+func test_it_falls_where_it_was_once_they_are_out_of_play() -> void:
+	ringer.caster.set_staff(0, _ids([&"bell"]))
+	_run(0.05)
+	check(ringer.caster.cast(0), "cast")
+	_run(0.2)
+	ringer._down = true
+	ringer.write_row()
+	ringer.set_place(RINGER + Vector2(60.0, 0.0))
+	_run(0.6)
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	check(bells.bell_stands(0) and bells.bell_at(0).distance_to(RINGER) < 2.0, "it lands where the wizard fell")
+
+
+## A foe's falls on itself, too; from a trigger, a Penta's points or a totem, where that cast it.
+func test_it_falls_on_whoever_casts_it() -> void:
+	var foe: Actor = fx.staffed_enemy([["bell"]], Vector2(400.0, 240.0))
+	check(foe.caster.cast(0), "a foe casts")
+	for i in 60:
+		fx.combat.step(STEP)
+		fx.projectiles.step(STEP)
+		fx.spells.step(STEP)
+	check(CarrierBell.of(fx.spells).bell_at(0).distance_to(foe.place()) < 1.0, "on itself")
+	for cards: Array in [[&"on_cast", &"bolt", &"bell"], [&"penta", &"bell"], [&"on_expire", &"bolt", &"bell"], [&"skyfall", &"bell"]]:
+		after_each()
+		before_each()
+		ringer.caster.set_staff(0, _ids(cards))
+		_run(0.05)
+		check(ringer.caster.cast(0), "%s is cast" % [cards])
+		var bells: CarrierBell = CarrierBell.of(fx.spells)
+		for i in 300:
+			if bells.bell_count() > 0:
+				break
+			_run(STEP)
+		_run(0.05)
+		var off: float = bells.bell_at(0).distance_to(ringer.place()) if bells.bell_count() > 0 else -1.0
+		match cards[0]:
+			&"on_cast":
+				check(off >= 0.0 and off < 1.0, "%s: on the wizard who cast it, %.0f px off" % [cards, off])
+			&"on_expire":
+				check(off > RADIUS, "%s: where the bolt ended, %.0f px off" % [cards, off])
+			&"penta":
+				check_equal(bells.bell_count(), 5, "one at each point")
+				check(off > RADIUS, "and none on the wizard (%.0f px)" % off)
+			_:
+				check(off >= 0.0, "%s falls: %.0f px off" % [cards, off])
+
+
 func test_reel_drags_nobody_through_its_wall() -> void:
 	var spot: Vector2 = _cast_bell()
 	_run(0.6)
@@ -246,3 +330,17 @@ func test_copycat_casts_a_bell() -> void:
 	for i in bells.bell_count():
 		its += 1 if bells._bl_actor[i] == ringer.id else 0
 	check_equal(its, 1, "a bell of the wizard's own falls")
+
+
+## Whatever is cast by who stands in one rings it, though its wall cuts that short of its rim.
+func test_every_weapon_rings_it_from_inside() -> void:
+	for weapon: StringName in [&"hammer", &"whip", &"javelin", &"chakram", &"spray", &"flail", &"claws", &"katana", &"pulse"]:
+		for sized: bool in [false, true]:
+			after_each()
+			before_each()
+			var bells: CarrierBell = _cast_going([&"bigger", &"bell"] if sized else [&"bell"])
+			ringer.caster.set_staff(0, _ids([weapon]))
+			_run(0.05)
+			check(ringer.caster.cast(0), "%s is cast" % weapon)
+			_run(1.2)
+			check(bells.bell_count() == 0 or bells.bell_strength(0) < SpellLimits.BELL_STRENGTH, "%s rings %s from inside" % [weapon, "a bigger one" if sized else "it"])

@@ -39,7 +39,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole, bell (and the Totem's) |
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
-| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim. | thunderbolt |
+| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: it comes down on its caster, or where a card says (`CarrierSky`). | thunderbolt, bell |
 | `SHUTS` | It shuts a place in where it fell, and neither moves nor grows once it stands: orbit and growth do nothing on it. | bell |
 
 Two other things a carrier says are not tags, because no card's need names them:
@@ -143,6 +143,7 @@ passes no chain (which would jump with a ray instead):
   turns itself.
 - **A thunderbolt** (`SKY`) strikes again from the sky on the next foe, the next step, when its
   strike caught one (`CarrierThunderbolt._chain_on`; the owner, 2026-12-20: no special timing).
+- **A bell** (`SKY`) that lands on a foe drops another on the next (`CarrierBell._chain_on`).
 - **Everything else** (swing, slam, claws, whip, flail, scythe, javelin, spray, pulse, pool, field,
   rune, wall, black hole, portal, dash, teleport, leap, burrow): nothing of it flies, so Chain does nothing and
   the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES`, `RAY` or `SKY`). Nor does a blast's
@@ -333,7 +334,7 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
   `blast`, `on expire` and its elements on the floor there (`CarrierKit.land`), as a lob's landing.
   Its card's `end_cue` (`thunderbolt_strike`: flash, light, shake, sparks, scorch, crack) plays there.
   Its row lasts its `lifetime` after: the look's time, and Hold's repeat.
-- **Where:** Homing (`STEERABLE`, `homes_at_once`) strikes the nearest foe within its homing reach
+- **Where** (`CarrierSky`, shared with the Bell): Homing (`STEERABLE`, `homes_at_once`) strikes the nearest foe within its homing reach
   instead (none in reach: its caster's spot); a Nova's eight land on a ring one strike-width out
   (`NOVA_OUT`); Skyfall on the floor under the hole; a Penta's points, a totem, an `on hit` each on its own spot.
   Added shots (+2, +3), a Mirror and spread land on the same spot at once, each with the whole
@@ -366,18 +367,22 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
 
 ## Bell: shuts a place in, and rings when it is struck
 
-The **Bell** card (`content/spells/carriers/bell/`; the owner, 2026-12-24: "Drops a bell over a spot,
-and for 3 seconds nobody and no shot gets in or out. Trap the worst enemy or protect yourself", "When
-hitting the bell, shockwaves comes out of it damaging nearby foes") is its own carrier, `bell`
-(`bell.gd`, `CarrierBell`). Each bell is a still shot of the projectile manager that is a round wall
+The **Bell** card (`content/spells/carriers/bell/`; the owner, 2026-12-24: "for 3 seconds nobody and no
+shot gets in or out. Trap the worst enemy or protect yourself", "When hitting the bell, shockwaves comes
+out of it damaging nearby foes") is its own carrier, `bell` (`bell.gd`, `CarrierBell`). Each bell is a
+still shot of the projectile manager that is a round wall
 (`ProjectileManager.set_round_solid`: a closed ring of cells in the room's grid, so bodies, shots, rays,
 sight and an AI's ways meet it as they meet any wall), and a row of the carrier's own. The Wall card's
 stones hurt what touches them, leave gaps and stand where they are cast; a bell hurts nobody by standing,
 closes all the way round a spot, and is there to be struck.
 
-- **Its fall:** onto the spot `ray_length` ahead (short of a wall of the room, not of a stone or a bell standing there; a reach card drops it farther), for
-  `SpellLimits.BELL_FALL` seconds, its shadow and a closing ring on the floor for everyone to see; an
-  enemy's shows its circle through its wind-up too (`landing_radius`). In the air it blocks nothing.
+- **Where:** on its caster, whatever the aim, but for Homing (the owner, 2026-12-24: "The bell should work
+  like every other carrier. So like thunderbolt, it always just casts on the caster, unless it is using
+  homing"): the Thunderbolt's own rule (`CarrierSky`), and so are Homing's reach, a Nova's ring, a Penta's
+  points, a totem's, Skyfall's hole, a trigger's place and Reach.
+- **Its fall:** for `SpellLimits.BELL_FALL` seconds, its shadow and a closing ring on the floor for everyone to
+  see; an enemy's shows its circle through its wind-up too (`landing_radius`). Until it lands it goes along with
+  the body it falls on, its caster or a homing one's foe (`_follow`). In the air it blocks nothing.
 - **Its landing** hurts nobody. A body under its rim is put in or out, whichever is nearer. A boss's or
   a mini boss's (`Actors.FLAG_BOSS`), or one too big to fit, lifts it off: it rings once and is gone. A bell that
   stood on that spot before lifts off for it, so held or cast again it stands on and never piles up.
@@ -395,11 +400,13 @@ closes all the way round a spot, and is there to be struck.
   inside `BELL_INSIDE_COST` (3), so three strikes let out whoever fights back. Its `lifetime` (3 s) ends
   it otherwise; Hold keeps it standing while held, until it breaks.
 - **Cards:** hit cards, infusions, `on hit` and `on kill` go with each hit of its ring; Bigger makes it
-  and its ring wider; Homing drops it on the nearest foe; added shots drop more, `spread` apart; Zap and
+  and its ring wider; added shots and a Mirror's stack on it: one bell stands, and its ring hits once for
+  each; Chain, when it lands on a foe, drops another on the nearest foe that none stands over; Zap and
   Magnet work round it, Taunt draws foes to it; `blast` and `on expire` go off where it ends.
 - **Wasted:** shield, deflect and `on block` (it stops every shot already, no `GUARD`), orbit and growth
   (`SHUTS`), and what needs a flight or a repeat.
-- **The AI** casts it as it casts a Wall: cover against shots, or onto a foe in reach. Shut in one
+- **The AI** knows it is a cast on itself (`CastSense`): cover against shots coming (`guard`), never an attack;
+  a homing one it casts at a foe in Homing's reach, to trap it. Shut in one
   with its target outside, it beats its way out (gameplay/ai/behaviours/break_out.gd).
 - **Its look** (`gameplay/feel/bell_looks.gd`, from one typed read a frame: `SpellsView.bells`, a
   `BellView`; its art `art/vfx/bell/`, tools/bell_art.py): whole under the bodies and see-through over
@@ -533,6 +540,7 @@ runs it, and the looks read the `pulse_*` getters.
   (`SpellLasting.NEAR_ARMED_AT_ONCE`, `WAVE`; the owner, 2026-12-14: "Arm at once on a pulse"), not
   once its caster has stepped away as elsewhere: a ring round its caster is over before they could.
   Its bolt is cast by its centre, so it may hit its caster standing there, as a timer's does.
+  A bell too (`SHUTS`): it shuts its caster in with it, so they could never step away.
 - **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 

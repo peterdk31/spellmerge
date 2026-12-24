@@ -6,4 +6,4 @@
 script = ExtResource("1_base")
 id = &"crutch_shifts"
 sound = &"crutch_shifts"
-parts = Array[Dictionary]([{"part": &"plume", "kind": &"sweep_dust", "radius": 12.0, "seconds": 0.2}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 8, "radius": 20.0, "spread": 360.0, "up": 0.3}])
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"scuff", "colours": &"surface", "count": 4, "radius": 26.0, "spread": 360.0}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 6, "radius": 20.0, "spread": 360.0, "up": 0.3}])

@@ -105,7 +105,7 @@ func test_each_wind_up_is_told_by_how_the_body_moves() -> void:
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite"), parts)
 		var moving: Array[BodyPart] = parts.filter(func(part: BodyPart) -> bool: return part.texture != null or part is RibbonPart)
-		check(parts.size() <= 11, "%s: and few that come later (%d)" % [data.id, parts.size()])
+		check(parts.size() <= 12, "%s: and few that come later (%d)" % [data.id, parts.size()])
 		check(moving.size() <= 6, "%s: few moving parts (%d)" % [data.id, moving.size()])
 		for part in parts:
 			# Hung from a part that topples, by nothing that stays.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_acts.gd" id="body_acts"]
 [ext_resource type="Script" path="res://gameplay/actor/phased_part.gd" id="phased_part"]
 [ext_resource type="Script" path="res://gameplay/actor/ribbon_part.gd" id="ribbon_part"]
+[ext_resource type="Script" path="res://gameplay/actor/swung_trace.gd" id="swung_trace"]
 
 [sub_resource type="Resource" id="FaceArt"]
 script = ExtResource("face_art")
@@ -108,11 +109,14 @@ script = ExtResource("body_gesture")
 cue = &"crutch_binds"
 back = 0.0
 strike = 0.0
-rock = 7.0
-rocks = 4.0
-gathers = 0.16
-slams = 0.24
-lift = 6.0
+rock = 6.0
+rocks = 3.0
+reaches = 17.0
+reaches_for = 0.52
+holds = 0.16
+gathers = 0.2
+slams = -0.2
+lift = 0.0
 follows = 0.5
 
 [sub_resource type="Resource" id="Act_opening"]
@@ -240,7 +244,7 @@ taken_up = true
 script = ExtResource("phased_part")
 material = SubResource("Shine")
 show_behind_parent = true
-position = Vector2(-6, -92)
+position = Vector2(-26, -58)
 comes_in = Vector2(2.2, 3.3)
 fades_in = true
 breathes = 0.6
@@ -252,7 +256,7 @@ goes_along = true
 script = ExtResource("phased_part")
 material = SubResource("Shine")
 show_behind_parent = true
-position = Vector2(20, -60)
+position = Vector2(28, -66)
 comes_in = Vector2(2.2, 3.3)
 fades_in = true
 breathes = 0.6
@@ -360,6 +364,24 @@ dark = Color(0.698, 0.678, 0.792, 1)
 outline = Color(0.102, 0.071, 0.149, 1)
 goes_along = true
 unrolls = 10.0
+
+[node name="Hook" type="Sprite2D" parent="Sprite/Frame/Pad"]
+script = ExtResource("swung_trace")
+material = SubResource("Shine")
+position = Vector2(0, -14)
+colour = Color(1, 0.34, 0.1, 0.75)
+wide = 13.0
+seconds = 0.2
+goes_along = true
+
+[node name="Flight" type="Sprite2D" parent="Sprite/Frame/Taken"]
+script = ExtResource("swung_trace")
+material = SubResource("Shine")
+position = Vector2(40, 0)
+colour = Color(0.2, 0.58, 1, 0.75)
+wide = 11.0
+seconds = 0.3
+goes_along = true
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("face")

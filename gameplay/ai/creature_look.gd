@@ -179,6 +179,8 @@ var _phase_motes: Node2D = null
 var _change: BodyGesture = null
 var _change_seconds: float = 0.0
 var _change_into: float = 0.0
+## The way what the phase brings comes from (none: nothing is brought).
+var _change_way: Vector2 = Vector2.ZERO
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -446,7 +448,7 @@ func step(delta: float) -> void:
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta
-			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
+			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0), _change_way)
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
@@ -824,13 +826,18 @@ func _show_strip(strip: Texture2D) -> void:
 
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
+	_change_way = Vector2.ZERO
 	_show_phase(phase)
 	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
 		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
 		return
+	_change_way = (seen.partner_fell_at() - actor.global_position).normalized()
+	var comes_for: float = phase.transition * phase.look.brought_by
+	if _face != null:
+		_face.glance(_change_way, comes_for)
 	for part in _parts:
 		if StringName(part.name) == phase.look.brought:
-			part.bring(seen.partner_fell_at(), phase.transition * phase.look.brought_by)
+			part.bring(seen.partner_fell_at(), comes_for)
 
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:

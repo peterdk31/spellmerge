@@ -247,7 +247,9 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	if one != null and share > 0.0:
 		var far: float = 1.0 if one.begins_wound else smoothstep(0.0, 0.7, share)
 		var side: float = clampf(toward.x * 1.6, -1.0, 1.0)
-		tip = -one.back * side * far + one.rock * sin(share * one.rocks * TAU) * far
+		tip = -one.back * side * far + one.rock * sin(minf(share / (1.0 - one.holds), 1.0) * one.rocks * TAU) * far
+		if one.reaches != 0.0 and share < one.reaches_for:
+			tip += one.reaches * side * sin(share / one.reaches_for * PI)
 		if one.points and fresh and not is_zero_approx(aim.x):
 			_point_side = signf(aim.x)
 		if one.points:

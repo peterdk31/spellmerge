@@ -105,11 +105,14 @@ script = ExtResource("body_gesture")
 cue = &"crutch_binds"
 back = 0.0
 strike = 0.0
-rock = 9.0
-rocks = 4.0
-gathers = 0.18
-slams = 0.26
-lift = 5.0
+rock = 7.0
+rocks = 3.0
+reaches = 24.0
+reaches_for = 0.52
+holds = 0.16
+gathers = 0.22
+slams = -0.22
+lift = 0.0
 follows = 0.5
 
 [sub_resource type="Resource" id="Act_opening"]
@@ -230,7 +233,7 @@ script = ExtResource("body_part")
 use_parent_material = true
 position = Vector2(0, 14)
 texture = ExtResource("art_shaft")
-offset = Vector2(0, -52)
+offset = Vector2(0, -53)
 gestures = true
 shudder = 2.0
 topples = 0.0
@@ -240,7 +243,7 @@ taken_up = true
 script = ExtResource("phased_part")
 material = SubResource("Shine")
 show_behind_parent = true
-position = Vector2(14, -60)
+position = Vector2(26, -70)
 comes_in = Vector2(2.2, 3.3)
 fades_in = true
 breathes = 0.6
@@ -252,7 +255,7 @@ goes_along = true
 script = ExtResource("phased_part")
 material = SubResource("Shine")
 show_behind_parent = true
-position = Vector2(0, -96)
+position = Vector2(-18, -72)
 comes_in = Vector2(2.2, 3.3)
 fades_in = true
 breathes = 0.6
@@ -338,9 +341,18 @@ winds_wide = Vector2(26, 12)
 script = ExtResource("swung_trace")
 material = SubResource("Shine")
 position = Vector2(37, -38)
-colour = Color(0.55, 0.86, 1, 0.85)
-wide = 9.0
+colour = Color(0.2, 0.58, 1, 0.75)
+wide = 11.0
 seconds = 0.2
+goes_along = true
+
+[node name="Flight" type="Sprite2D" parent="Sprite/Shaft/Taken"]
+script = ExtResource("swung_trace")
+material = SubResource("Shine")
+position = Vector2(30, 0)
+colour = Color(1, 0.34, 0.1, 0.75)
+wide = 11.0
+seconds = 0.3
 goes_along = true
 
 [node name="Face" type="Node2D" parent="."]

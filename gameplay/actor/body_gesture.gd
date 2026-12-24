@@ -32,6 +32,14 @@ extends Resource
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22
 
+@export_group("Moment")
+## Degrees it reaches out the way it is done, over the first `reaches_for` of the wind-up, and comes back from
+## (a hand held out for something thrown to it).
+@export var reaches: float = 0.0
+@export_range(0.05, 1.0, 0.01) var reaches_for: float = 0.5
+## The last share of the wind-up it holds dead still for, before it strikes.
+@export_range(0.0, 0.9, 0.01) var holds: float = 0.0
+
 @export_group("Twirl")
 ## Whole turns it is spun by meanwhile, round a point `twirl_at` px over its foot (below 0: the other way), and
 ## the shares of the wind-up it spins between. It turns the way it aims, and always comes to rest upright.

@@ -84,6 +84,49 @@ func test_a_stagger_late_in_a_wind_up_strikes_nothing() -> void:
 	check(not body.strikes, "nor once it is over")
 
 
+func test_it_reaches_for_what_comes_and_holds_still_before_it_strikes() -> void:
+	var one := BodyGesture.new()
+	one.reaches = 20.0
+	one.reaches_for = 0.5
+	one.rock = 8.0
+	one.rocks = 3.0
+	one.holds = 0.3
+	var plain := one.duplicate() as BodyGesture
+	plain.reaches = 0.0
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+		var body := BodyPose.new()
+		var other := BodyPose.new()
+		body.aim = -way
+		other.aim = -way
+		var leaned: float = 0.0
+		for i in 180:
+			body.gesture(one, STEP, float(i + 1) / 180.0, way)
+			other.gesture(plain, STEP, float(i + 1) / 180.0, way)
+			if i < 90:
+				leaned = maxf(leaned, (body.tipped - other.tipped) * way.x)
+			if i == 178:
+				check(absf(body.tipped) < 0.5, "still as it ends (%s)" % body.tipped)
+		check(leaned > 10.0, "it leans to where it comes from, not to its aim (%s)" % leaned)
+
+
+func test_no_light_on_what_is_not_there_yet() -> void:
+	var part := PhasedPart.new()
+	_hung(part)
+	var trace := SwungTrace.new()
+	part.add_child(trace)
+	trace.take_rest()
+	var body := BodyPose.new()
+	body.acting = BodyGesture.new()
+	for held: bool in [false, true]:
+		if held:
+			part.texture = ImageTexture.create_from_image(Image.create_empty(8, 8, false, Image.FORMAT_RGBA8))
+		for i in 5:
+			body.time += STEP
+			(part.get_parent() as Node2D).position.x += 12.0
+			trace.show_pose(body)
+		check_equal(trace.is_bright(), held, "light once a phase brought it: %s" % held)
+
+
 func test_a_ribbon_goes_down_with_what_it_hangs_from() -> void:
 	var post := BodyPart.new()
 	post.topples = 0.0

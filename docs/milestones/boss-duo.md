@@ -28,7 +28,7 @@ The first half is a fight against two. Which one you bring down first decides th
 
 Each spell of a last phase is one card list, built the way a player builds one: the Crutch's kind of blow (a blade, a flail, a hammer, a charge) and the Cane's bolts, joined by a trigger. What you see on the floor is what your own staff could do with those cards.
 
-**The merge is a scene** (3.4 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other. The bandage winds round both, turn by turn; the fallen one's eyes open, furious; a warm and a cold glow come up round them, the two spells' colours; one stamp ends it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the Crutch) or 80% (the Cane) of its health, if it has less.
+**The merge is a scene** (3.4 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other, who looks at it, leans out and catches it; its light trails behind it. The bandage winds round both, turn by turn; the fallen one's eyes open, furious; a warm and a cold glow come up round them, the two spells' colours; it crouches and holds dead still, and then they burst out together, warm inside, cold round it, and the first merged attack winds up. The one left heals to 70% (the Crutch) or 80% (the Cane) of its health, if it has less.
 
 ## Two that work together
 
@@ -144,7 +144,8 @@ Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they 
 Asked for by the owner, 2026-12-24: "please build the bosses with a high level of VFX and good animations!" Everything here is drawn only: nothing in the fight waits for it or reads it, and a wind-up ends any of it at once, so no warning is ever hidden.
 
 - **Every attack has a pose of its own,** with the whole body in it, a strike with weight (it squashes, goes past and swings back) and a cue as it lands. The Crutch rocks, leans far back, tips over and kicks; its foot cracks the floor and throws dust. The Cane twirls before Black Ice and After You, and swings its crook in By the Crook.
-- **The Cane's crook draws an arc of light** as it swings, and nothing while it stands.
+- **Warm is the Crutch's, cold is the Cane's,** in every attack: what each swings leaves an arc of light in its colour (nothing while it stands), and so do its sparks and its light on the floor. A last phase has both. Each has a thin rim of its colour down one side, so that it stands off a dark floor.
+- **Dust is crisp** and flies the way of the blow.
 - **Loose bandage** hangs from both as a ribbon: it trails, whips round with a swing, and unrolls a little in a wind-up. Stuffing flies from the Crutch's pad when it is hit, chips of ice from the Cane.
 - **They act as a pair.** They are found leaning on each other: the Crutch stamps, the floor cracks, they come apart, and only then does the first attack begin (1.7 s). One starts when the other is hit. Where they pass close, the Cane vaults over in a twirl and the Crutch ducks. Between attacks each has three small habits.
 - **The end:** both go down in the same dust, still tied together, the glow going out with them.

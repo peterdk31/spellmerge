@@ -15,6 +15,8 @@ extends BodyPart
 
 ## The most places it keeps.
 const PLACES: int = 24
+## How much lighter the middle of the light is than its edge.
+const HEART: float = 0.2
 ## Farther than this in one step it was moved, not swung (px).
 const MOVED: float = 90.0
 
@@ -46,7 +48,7 @@ func show_pose(body: BodyPose) -> void:
 		# Moved there, not swung (a blink): no light across the room.
 		_kept = 0
 		_newest = -1
-	if _newest >= 0 and delta > 0.0 and body.acting != null:
+	if _newest >= 0 and delta > 0.0 and body.acting != null and _is_worn():
 		bright = smoothstep(speeds.x, speeds.y, place.distance_to(_at[_newest]) / delta)
 	_newest = (_newest + 1) % PLACES
 	_kept = mini(_kept + 1, PLACES)
@@ -57,6 +59,12 @@ func show_pose(body: BodyPose) -> void:
 	if shows or _drawn:
 		queue_redraw()
 	_drawn = shows
+
+
+## Whether what it is on is there: one a phase brings has no picture before it.
+func _is_worn() -> bool:
+	var on := get_parent() as BodyPart
+	return on == null or on.has_picture()
 
 
 ## Whether any of its light is still in the air.
@@ -74,6 +82,7 @@ func _draw() -> void:
 	if not _drawn:
 		return
 	draw_set_transform_matrix(global_transform.affine_inverse())
+	var heart: Color = colour.lightened(HEART)
 	for i in _kept - 1:
 		var a: int = posmod(_newest - i, PLACES)
 		var b: int = posmod(_newest - i - 1, PLACES)
@@ -85,7 +94,7 @@ func _draw() -> void:
 		var left: float = 1.0 - old
 		var before: float = 1.0 - maxf(_now - _when[a], 0.0) / seconds
 		_band(a, b, Color(colour, colour.a * _bright[a] * before), Color(colour, colour.a * _bright[b] * left), wide * before, wide * left)
-		_band(a, b, Color(1.0, 1.0, 1.0, 0.7 * _bright[a] * before), Color(1.0, 1.0, 1.0, 0.7 * _bright[b] * left), wide * before * 0.35, wide * left * 0.35)
+		_band(a, b, Color(heart, 0.4 * _bright[a] * before), Color(heart, 0.4 * _bright[b] * left), wide * before * 0.35, wide * left * 0.35)
 
 
 ## The light between the places `a` and `b`, so bright and so wide at each: its sides meet the next one's.

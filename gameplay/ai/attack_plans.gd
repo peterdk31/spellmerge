@@ -27,12 +27,15 @@ static func current(brain: AIBrain) -> AttackPlan:
 static func restart(brain: AIBrain) -> void:
 	brain.attack_due = brain.clock
 	brain.attack_waits.clear()
+	brain.attack_from.clear()
 	brain.attack_next = -1
 	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])
 	if plans.is_empty():
 		return
 	brain.attack_waits.resize(plans.size())
 	brain.attack_waits.fill(1)
+	for plan: AttackPlan in plans:
+		brain.attack_from.append(brain.clock + plan.every * 0.5)
 	for at in plans.size():
 		if plans[at].opens:
 			_take(brain, at)
@@ -42,11 +45,13 @@ static func restart(brain: AIBrain) -> void:
 ## Draws the next attack (the owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted
 ## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
 ## one squared, never the last one again. One that has waited half as long again as there are attacks comes
-## without a roll, so all come round. Only those that can be made now (`serves`); the one there is, if there is one.
+## without a roll, so all come round. One that is `urgent` comes before them all. Only those that can be made now (`serves`); the one there is, if there is one.
 static func draw(brain: AIBrain) -> void:
 	var plans: Array[AttackPlan] = brain.profile.attack_plans
 	@warning_ignore("integer_division")
 	var overdue: int = plans.size() + plans.size() / 2
+	if _took_urgent(brain):
+		return
 	var longest: int = -1
 	var sum: float = 0.0
 	var far: float = far_share(brain)
@@ -72,6 +77,18 @@ static func draw(brain: AIBrain) -> void:
 	_take(brain, chosen)
 
 
+## Takes the first attack that may not wait its turn (`AttackPlan.urgent`) and can be made now, if one can and
+## none such is next already. Whether it did.
+static func _took_urgent(brain: AIBrain) -> bool:
+	var plans: Array[AttackPlan] = brain.profile.attack_plans
+	for at in plans.size():
+		if plans[at].urgent and serves(brain, plans[at]):
+			if at != brain.attack_next:
+				_take(brain, at)
+			return true
+	return false
+
+
 static func _weight(brain: AIBrain, at: int, far: float) -> float:
 	var plan: AttackPlan = brain.profile.attack_plans[at]
 	if not serves(brain, plan):
@@ -81,13 +98,15 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 
 
 ## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
-## alone while none do; its target within its reach, its body's turn among partners, and the charges it asks for.
+## alone while none do; its target within its reach, its body's turn among partners, the charges it asks for and its clock.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
 	if plan.takes_turn and not has_turn(brain):
 		return false
 	var charges: int = brain.actor.sky_call.charges if brain.actor.sky_call != null else 0
+	if plan.every > 0.0 and brain.clock < brain.attack_from[brain.profile.attack_plans.find(plan)]:
+		return false
 	if charges < plan.charge_least or (plan.charge_most >= 0 and charges > plan.charge_most):
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
@@ -164,6 +183,8 @@ static func begin(brain: AIBrain) -> bool:
 	var plan: AttackPlan = current(brain)
 	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
 		return false
+	if _took_urgent(brain):
+		plan = current(brain)
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
@@ -184,6 +205,7 @@ static func begin(brain: AIBrain) -> bool:
 			var other: AIBrain = _brain_of(partner)
 			if other != null:
 				other.went_last = false
+	brain.attack_from[brain.attack_next] = brain.clock + plan.every
 	brain.begin_attack(plan.seconds)
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)

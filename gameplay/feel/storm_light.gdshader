@@ -17,8 +17,9 @@ uniform vec2 at = vec2(0.0);
 // What stands in the light: xy its foot from where it struck, z half its width, w its height.
 uniform vec4 stands[8];
 uniform int standing = 0;
-uniform vec4 edge : source_color = vec4(0.706, 0.910, 0.165, 1.0);
-uniform vec4 pale : source_color = vec4(0.933, 1.0, 0.651, 1.0);
+// Its dim steps are a cold white, its bright ones a pale yellow (Spark's light shade).
+uniform vec4 edge : source_color = vec4(0.62, 0.70, 0.92, 1.0);
+uniform vec4 pale : source_color = vec4(1.0, 0.953, 0.78, 1.0);
 
 float some(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);

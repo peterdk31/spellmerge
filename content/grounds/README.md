@@ -30,6 +30,7 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `grave_turf` | the graveyard's floor | grass by night, a cold slate blue, darker than Stone base; the bodies on it are lifted out of the dark (`RoomBase.body_lift`) |
 | `grave_earth` | the graveyard's worn patches and paths | `earth`, darker and greyer |
 | `earth` | areas (clearings, paths) | trodden earth in Wood's shades, flecked with pebbles |
+| `roof_slates` | the castle's roof | wet slates by night in even rows, cool blue and dark, a lit lip on each |
 | `flagstone` | the crypt's floor | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |
 | `setts` | areas (old or mended paving) | small worn setts, closer jointed and a shade darker than the flagstones |
 | `flagstone_broad` | areas (where a room mattered) | broad slabs, half as wide again as the flagstones, a little paler |

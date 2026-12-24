@@ -56,6 +56,10 @@ extends Resource
 ## number).
 @export_range(0, 8) var charge_least: int = 0
 @export_range(-1, 8) var charge_most: int = -1
+## At least so many seconds from one start of it to the next, and half of them before the first (0: no clock).
+@export_range(0.0, 120.0) var every: float = 0.0
+## Next without a draw as soon as it can be made (its clock, its charges, its reach): what may not wait its turn.
+@export var urgent: bool = false
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -89,6 +93,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("within %s; 0 or more." % within)
 	if charge_most >= 0 and charge_least > charge_most:
 		found.append("charge_least %d is over charge_most %d." % [charge_least, charge_most])
+	if not is_finite(every) or every < 0.0:
+		found.append("every %s; 0 or more." % every)
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:

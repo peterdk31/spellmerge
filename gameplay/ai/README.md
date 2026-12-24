@@ -71,6 +71,8 @@ Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBa
 
 ### Attacks its circle plays
 
+An attack may have a clock (`every`: at least so many seconds between two of it, half of them before the first), may ask for charges the storm gave the body (`charge_least`, `charge_most`; gameplay/actor `SkyCall`), and may be `urgent`: next without a draw as soon as it can be made. The Lightning Rod's call is all three.
+
 A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in its place (`AttackPlan.by_circle`; graveyard GY14): it takes its turns as above, and each add plays its part by `AICircle` (circle.gd), one of the brain's states (`State.CIRCLE`). No boss is named; any enemy with a circle may have them.
 
 - **Data:** `staffs` are places in the adds' own list (`EnemyAdds.staffs`, which the entry must give), not the body's. `beat` is the seconds from one cast of an add to its next (0: held down), `turns` in how many turns the circle casts within a beat, by place: 1 all at once, 2 every second one and then the others.

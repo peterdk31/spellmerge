@@ -97,12 +97,12 @@ static func _square(half: float) -> ArrayMesh:
 	return made
 
 
-## The floor it lights (`inside`, the world), and the size of its slates (zero: none), whose rows start at its
-## corner.
-func lies_on(inside: Rect2, slate: Vector2 = Vector2.ZERO) -> void:
+## The floor it lights (`inside`, the world; no size: all there is), and the size of its slates (zero: none), whose
+## rows start at `slates_from`.
+func lies_on(inside: Rect2, slate: Vector2 = Vector2.ZERO, slates_from: Vector2 = inside.position) -> void:
 	_set_light(&"inside", Vector4(inside.position.x, inside.position.y, inside.size.x, inside.size.y))
 	_set_light(&"slate", slate)
-	_set_light(&"slate_from", inside.position)
+	_set_light(&"slate_from", slates_from)
 
 
 ## Make the bolt of `key` now, so that nothing is made as it strikes: while its caster still winds up. Its shape
@@ -179,6 +179,11 @@ func step(delta: float) -> bool:
 ## What it struck has moved: its top is now `tip` px from its foot, and the bolt stays on it.
 func follow(tip: Vector2) -> void:
 	_bolt.position = tip
+
+
+## The top of what it struck, from its foot.
+func tip() -> Vector2:
+	return _bolt.position
 
 
 ## How bright it lights what is round it now (0 to 1): for its light on the floor, and for whoever lights the

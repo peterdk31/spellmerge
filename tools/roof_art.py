@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The art of the castle's roof, drawn at 2x detail by tools/sprite_rules.py with the metal of
 tools/weathercock_art.py: the small copper rods the Lightning Rod plants (content/props/copper_rod/;
-docs/milestones/boss-lightning-rod.md, "The one idea"), standing, shaken loose, falling, getting up and burnt.
+docs/milestones/boss-lightning-rod.md, "The one idea"), standing, shaken loose, falling, getting up and burnt; a
+chimney (content/props/roof_chimney/); and the storm behind the roof's far wall (art/grounds/castle_roof/sky).
 
     tools/roof_art.py            # writes every file
     tools/roof_art.py --check    # fails when a file differs from what the rules draw
@@ -20,7 +21,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import Part, ball  # noqa: E402
+from sprite_rules import Part, ball, box  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 from weathercock_art import COPPER, IRON, Point, spline, tube, twist  # noqa: E402
 
@@ -69,6 +70,65 @@ RISING = (DOWN, 82.0, DOWN, 80.0, DOWN, 76.0, 70.0, 60.0, 44.0, 26.0, 8.0, -7.0,
 PLANTING = (3.0, 9.0, 16.0, 24.0, 31.0, LONG)
 
 
+CHIMNEY = sr.ROOT / "content/props/roof_chimney"
+CHIMNEY_SIZE = (48, 68)
+
+
+def chimney() -> list[Part]:
+    """A squat stack of old brick with a stone cap and two pots, its base in lead (48x68)."""
+    parts = [ball((24.0, 63.0), 20.0, 3.6, material=IRON), box(9.0, 18.0, 39.0, 63.0, bevel=1.4, material="Wood")]
+    # The courses: joints cut in the ink of the outline, the odd brick lighter.
+    for row in range(8):
+        y = 23.0 + row * 5.2
+        parts.append(box(10.0, y, 38.0, y + 0.55, bevel=0.0, colour="#3d2a2e", seam=False))
+        for n in range(4):
+            x = 10.4 + n * 8.0 + (4.0 if row % 2 else 0.0)
+            if x < 37.0:
+                parts.append(box(x, y - 4.7, x + 0.55, y, bevel=0.0, colour="#3d2a2e", seam=False))
+    parts += [box(6.0, 13.0, 42.0, 20.0, bevel=1.4, corner=1.0, material="Stone")]
+    for x in (13.0, 26.0):
+        parts += [box(x, 3.0, x + 9.0, 14.0, bevel=1.2, corner=0.8, material="Fire"), box(x - 1.0, 2.0, x + 10.0, 5.0, bevel=0.8, corner=0.8, material="Fire"), ball((x + 4.5, 3.2), 3.6, 0.9, colour="#14121f", seam=False)]
+    return parts
+
+
+SKY_SIZE = (832, 66)
+# The storm, from its dark to the thin light at the rim of the clouds: a backdrop, darker than the slates.
+SKY = ("#0b0c18", "#11131f", "#181b2b", "#20253a", "#2a3049")
+BACKDROP = sr.ROOT / "art/grounds/castle_roof/castle_roof_sky@2x.png"
+LIGHTS = ("#7a4a35", "#b27a4a")
+
+
+def _noise(x: float, y: float, seed: int) -> float:
+    """Smooth noise, 0 to 1."""
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+
+    def at(i: int, j: int) -> float:
+        return (sr._hash(ix + i, iy + j, seed) % 997) / 996.0
+
+    top = at(0, 0) + (at(1, 0) - at(0, 0)) * fx
+    low = at(0, 1) + (at(1, 1) - at(0, 1)) * fx
+    return top + (low - top) * fy
+
+
+def sky() -> Canvas:
+    """The storm over the far wall: soft banks of cloud, and the lights of the gardens far below them."""
+    width, height = SKY_SIZE[0] * sr.DETAIL, SKY_SIZE[1] * sr.DETAIL
+    sheet = Canvas(width, height)
+    for y in range(height):
+        down = y / height
+        for x in range(width):
+            wx, wy = x / sr.DETAIL, y / sr.DETAIL
+            cloud = 0.56 * _noise(wx / 90.0, wy / 26.0, 3) + 0.3 * _noise(wx / 38.0, wy / 12.0, 5) + 0.14 * _noise(wx / 15.0, wy / 6.0, 7)
+            level = (cloud - 0.22) * 6.6 + down * 0.9 - 0.4
+            sheet.pixels[y][x] = SKY[max(0, min(len(SKY) - 1, int(level)))]
+    for n in range(90):
+        x, y = sr._hash(n, 1, 11) % (width - 2), int(height * 0.74) + sr._hash(n, 2, 11) % int(height * 0.24)
+        sheet.pixels[y][x] = sheet.pixels[y][x + 1] = LIGHTS[n % 2]
+    return sheet
+
+
 def strip(frames: list[list[Part]]) -> Canvas:
     sheet = Canvas(SIZE[0] * sr.DETAIL * len(frames), SIZE[1] * sr.DETAIL)
     for n, parts in enumerate(frames):
@@ -88,7 +148,10 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "burnt": lambda: sr.draw(burnt(), *SIZE),
         "planting": lambda: strip([rod(0.0, long) for long in PLANTING]),
     }
-    return {COPPER_ROD / f"{name}@2x.png": functools.cache(draw) for name, draw in drawn.items()}
+    found = {COPPER_ROD / f"{name}@2x.png": functools.cache(draw) for name, draw in drawn.items()}
+    found[CHIMNEY / "standing@2x.png"] = functools.cache(lambda: sr.draw(chimney(), *CHIMNEY_SIZE))
+    found[BACKDROP] = functools.cache(sky)
+    return found
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -8,10 +8,12 @@ extends ActorComponent
 ##   within `reach` in one of the states `lying` takes the strike (`target`); with none it lands on the body.
 ##   Where it will land is told to the spell runtime at every step (`Spells.set_strike_place`), so the ring that
 ##   warns of it moves there. From `locks` seconds before the strike on nothing changes it.
-## - **It strikes the body:** one more charge, up to `most`. The strike never costs the body health.
+## - **It strikes the body:** one more charge, up to `most`.
 ## - **It strikes a prop:** that goes into the state `struck`, every charge is gone, and the body is dazed for
 ##   `daze_seconds`, each hit taking `daze_takes` times its damage.
 ## - **A cast that lets it all go** (a staff that winds up `spend_cue`) takes every charge as it leaves.
+##
+## Wherever it lands, a call never costs the body health (its strike hurts whoever cast it: `SHELTER`).
 ##
 ## Which attacks a charge brings is its profile's (`AttackPlan.charge_least`, `charge_most`), what a phase starts
 ## with is the phase's (`EnemyPhase.charges`), and how it shows is its body's (`BodyPose.charges`).
@@ -37,6 +39,9 @@ const DERIVED: Array[StringName] = [&"_ids"]
 @export_range(1, 8) var most: int = 3
 @export var daze_seconds: float = 3.0
 @export_range(1.0, 10.0) var daze_takes: float = 1.0
+
+## The node of its scene a strike on it comes down on (read by its look only).
+@export var crown: NodePath = ^""
 
 ## How many charges it holds.
 var charges: int = 0
@@ -101,6 +106,11 @@ func strikes_at() -> Vector2:
 	return prop.place() if prop != null else actor.place()
 
 
+## For its look: the node of its `crown`, null without one.
+func crown_node() -> Node2D:
+	return actor.get_node_or_null(crown) as Node2D if actor != null and not crown.is_empty() else null
+
+
 func _on_cast_left(caster: int, staff: int) -> void:
 	if caster != actor.id or actor.caster == null:
 		return
@@ -111,7 +121,7 @@ func _on_cast_left(caster: int, staff: int) -> void:
 		charges = 0
 	elif base.wind_cue == call_cue:
 		_strikes = true
-		if _prop(target) == null and actor.health != null:
+		if actor.health != null:
 			actor.health.protect(SHELTER)
 
 
@@ -136,10 +146,10 @@ func _end_call() -> void:
 		actor.spells.set_strike_place(actor.id, Vector2.INF)
 
 
+## Its own feet too, when it takes the strike itself: a tall body's casts leave from far above them.
 func _tell_place() -> void:
 	if actor.spells != null:
-		var prop: Actor = _prop(target)
-		actor.spells.set_strike_place(actor.id, prop.place() if prop != null else Vector2.INF)
+		actor.spells.set_strike_place(actor.id, strikes_at())
 
 
 ## The staff that winds up `cue` now, -1 for none.

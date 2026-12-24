@@ -1,140 +1,134 @@
 extends "res://tests/support/suite.gd"
-## The Lightning Rod's body (docs/milestones/boss-lightning-rod.md, LR0), before it has a fight: its parts, its
-## face, its moments, and that a real actor's look plays them.
+## The Lightning Rod's fight (docs/milestones/boss-lightning-rod.md, LR1): its data is sound and found by the
+## registry; every staff casts, wastes no card, winds up long enough to read and has its cue; on the real
+## autoloads, on its roof: it calls the storm by its clock, each strike that lands on it is a charge and costs
+## it no health, at three it lets it all go; a rod that lies there takes the strike and it is dazed; and its
+## last phase begins with two charges.
 ##
-## This test is the Lightning Rod's own: deleting its folder deletes it (decision 28).
-const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
-const MOMENTS: BodyMoments = preload("res://content/bosses/lightning_rod/moments.tres")
+## This test is the boss's own: deleting its folder deletes it. Its body: test_vane_body.gd.
+# unit-test-heavy
+
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const ROD: EnemyBase = preload("res://content/bosses/lightning_rod/lightning_rod.tres")
+const TRIAL: StringName = &"roof_trial"
+const DT: float = 1.0 / 60.0
+## Its call's wind-up (seconds): the crow, seen and heard long before the strike.
+const CROW: float = 2.0
+
+var flow: FlowScript
+var _in_run: bool = false
+## What spells have cost the Rod. Not a player's charge that leaps back at it (a reaction): the game's own rule.
+var _wounds: float = 0.0
 
 
-static func _data(cue: StringName) -> EnemyBase:
-	var data: EnemyBase = Fixture.staffed([["bolt"]])
-	data.scene = MOMENTS.body
-	data.max_health = 1000.0
-	data.staffs[0].staff.wind_cue = cue
-	data.staffs[0].staff.wind_up = 0.8
-	return data
+func after_each() -> void:
+	if not _in_run:
+		return
+	_in_run = false
+	if EventBus.of(root).actor_hurt.is_connected(_on_hurt):
+		EventBus.of(root).actor_hurt.disconnect(_on_hurt)
+	flow.stop_run()
+	flow.world_parent = null
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	root.get_node("PlayerInput").call("leave", 0)
+	await commands_applied()
+	(root.get_node("Tick") as TickScript).begin_run()
 
 
-func _pose(body: Actor) -> BodyPose:
-	return (body.get_node(^"CreatureLook") as CreatureLook).body()
+func test_it_is_sound() -> void:
+	var registry: Node = root.get_node("Registry")
+	check_equal(ROD.problems(), PackedStringArray(), "its data")
+	check(registry.call("get_resource", &"bosses", ROD.id) == ROD, "found in its folder")
+	check(ROD.boss and ROD.biomes.is_empty(), "a boss, in no run yet: its trial run only")
+	check_equal(StoryValidator.check_lore(ROD.resource_path, ROD.lore, true).size(), 0, "its line is within the story's rules")
+	for entry: StaffCards in ROD.staffs:
+		var name: String = entry.staff.display_name
+		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
+		var view: Dictionary = root.get_node("Spells").call("staff_view", entry.cards, entry.staff)
+		check(not bool(view.get("empty", true)), "%s casts" % name)
+		check_equal(view.get("wasted"), {}, "%s wastes no card" % name)
+		check(entry.staff.wind_up >= 0.45, "%s winds up long enough to read" % name)
+		check(registry.call("get_resource", &"cues", entry.staff.wind_cue) is CueBase, "%s: its wind-up cue" % name)
+	var call: StaffBase = ROD.staffs[2].staff
+	check(call.wind_cue == &"rod_call" and call.wind_up >= CROW, "the crow comes %s s before the strike" % call.wind_up)
+	check(registry.call("get_sound", &"rod_crow") != null, "and is heard")
 
 
-func _part(body: Node, named: String) -> Node2D:
-	return body.find_child(named, true, false) as Node2D
+func test_the_storm_charges_it_and_a_fallen_rod_dazes_it() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	_wounds = 0.0
+	EventBus.of(root).actor_hurt.connect(_on_hurt)
+	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls the storm")
+	var ring: Vector3 = boss.spells.carrier_landing(boss.spells._job_casts.winding_tag(boss.id * SpellLimits.STAFFS + 2), boss.id)
+	check(ring.z > 0.0 and Vector2(ring.x, ring.y).distance_to(boss.place()) < 1.0, "the ring lies round its foot, not up its shaft (%s, it stands at %s)" % [ring, boss.place()])
+	for charge: int in [1, 2, 3] as Array[int]:
+		check(await _until(func() -> bool: return boss.sky_call.charges == charge, 40.0), "the storm charges it: %d" % charge)
+	check_equal(_wounds, 0.0, "and has cost it no health")
+	check(await _until(func() -> bool: return boss.sky_call.charges == 0, 12.0), "at three it lets it all go")
+	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls again")
+	var rod: Actor = _rods()[0]
+	rod.state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return rod.state_triggers.state_id() == &"burnt", 4.0), "the rod that lies there takes the strike")
+	check((root.get_node("Combat").call("dazed_left", boss.id) as float) > 2.0, "and the Rod is dazed")
+	check_equal(boss.sky_call.charges, 0, "with no charge")
+	check_equal(_wounds, 0.0, "the strike itself has cost it nothing")
 
 
-func test_its_parts_and_moments() -> void:
-	var scene: Node = own(MOMENTS.body.instantiate())
-	check((_part(scene, "Head") as BodyPart).carries_face, "its face is on its head")
-	check_equal((scene.get_node(^"Face") as Face).art.dazed_row, 3, "its daze has its own eyes")
-	for id: StringName in [&"idle", &"turning", &"charges", &"fork", &"clap", &"call", &"staggered", &"hurt"]:
-		check(MOMENTS.moment(id) != null, "it has '%s'" % id)
+func test_its_last_phase_begins_charged() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	boss.health.health = boss.health.max_health * 0.2
+	check(await _until(func() -> bool: return boss.phases.current == 1, 4.0), "its last phase")
+	check(boss.sky_call.charges >= 2, "begins with two charges")
 
 
-func test_its_call_opens_its_beak_and_lights_its_throat() -> void:
-	var fx := Fixture.new(root)
-	fx.players[0].set_local_place(Vector2(150.0, 0.0))
-	var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_call"))
-	var jaw: Node2D = _part(body, "Jaw")
-	var throat: Node2D = _part(body, "Throat")
-	var widest: float = 0.0
-	var brightest: float = 0.0
-	var steepest: float = 0.0
-	var head: Node2D = _part(body, "Head")
-	var stretched: float = 0.0
-	for tick in 150:
-		fx.run(body, 1)
-		stretched = maxf(stretched, absf((body.get_node(^"Sprite") as Node2D).scale.x - 1.0))
-		# Its beak lies along its head's own -x.
-		var beak: Vector2 = head.global_transform.basis_xform(Vector2.LEFT)
-		steepest = maxf(steepest, rad_to_deg(atan2(-beak.y, absf(beak.x))))
-		widest = maxf(widest, absf(jaw.rotation_degrees))
-		brightest = maxf(brightest, throat.modulate.a * throat.self_modulate.a if throat.visible else 0.0)
-	check(widest > 25.0, "its beak is wide (%.0f degrees)" % widest)
-	check(steepest > 40.0, "it crows at the sky (%.0f degrees)" % steepest)
-	check(stretched < 0.01, "it keeps its shape: copper does not stretch (%.2f)" % stretched)
-	check(brightest > 0.7, "and its throat is lit (%.2f)" % brightest)
-	fx.free_all()
+## The Rod on its roof, a player who cannot die beside it; null when the trial run did not start.
+func _on_the_roof() -> Actor:
+	flow = root.get_node("Flow") as FlowScript
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	root.get_node("PlayerInput").call("add_virtual_device", 0)
+	_in_run = true
+	EventBus.of(root).hub_requested.emit(0)
+	flow.step(DT)
+	EventBus.of(root).apply_command(&"dev_run_requested", [0, TRIAL])
+	await _until(func() -> bool: return flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and _boss() != null, 15.0)
+	var boss: Actor = _boss()
+	check(boss != null and _rods().size() == 4, "the roof, the Rod and its four small rods")
+	if boss != null:
+		(flow.get_wizard(0) as Actor).health.invincible = true
+	return boss
 
 
-func test_a_charge_lifts_its_own_feather() -> void:
-	var fx := Fixture.new(root)
-	fx.players[0].set_local_place(Vector2(600.0, 0.0))
-	var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_fork"))
-	fx.run(body, 60)
-	var feathers: Array[VanePart] = []
-	for node: Node in body.find_children("*", "", true, false):
-		if node is VanePart and (node as VanePart).charge > 0:
-			feathers.append(node as VanePart)
-	check_equal(feathers.size(), 3, "a feather a charge")
-	var before: Array[float] = []
-	for one in feathers:
-		before.append(one.rotation_degrees)
-	_pose(body).charges = 1
-	fx.run(body, 90)
-	for i in 3:
-		var moved: float = absf(feathers[i].rotation_degrees - before[i])
-		check(moved > 25.0 if feathers[i].charge == 1 else moved < 20.0, "feather %d moved %.0f degrees" % [feathers[i].charge, moved])
-	fx.free_all()
+func _on_hurt(actor: int, amount: float, _at: Vector2, _tag: int, kind: StringName) -> void:
+	var boss: Actor = _boss()
+	if boss != null and actor == boss.id and kind != &"reaction":
+		_wounds += amount
 
 
-## However many charges it has, a raised feather rests in the one place.
-func test_a_raised_feather_stays_where_it_is() -> void:
-	var fx := Fixture.new(root)
-	fx.players[0].set_local_place(Vector2(600.0, 0.0))
-	var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_fork"))
-	var vane := _part(body, "Shaft") as VaneBody
-	for charges in [1, 2, 3]:
-		_pose(body).charges = charges
-		fx.run(body, 150)
-		for at in range(1, charges + 1):
-			check(absf(vane.charged(at) - 1.0) < 0.03, "with %d charges, feather %d is at %.2f" % [charges, at, vane.charged(at)])
-	fx.free_all()
+func _until(holds: Callable, seconds: float) -> bool:
+	for i in ceili(seconds / DT):
+		if holds.call():
+			return true
+		flow.step(DT)
+		await physics_frame
+	return bool(holds.call())
 
 
-## Mirrored, it does the same: its parts turn as much one way as the other.
-func test_it_moves_the_same_to_both_sides() -> void:
-	var seen: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
-	for i in 2:
-		var fx := Fixture.new(root)
-		fx.players[0].set_local_place(Vector2(-150.0 if i == 0 else 150.0, 0.0))
-		var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_call"))
-		fx.run(body, 30)
-		for tick in 90:
-			fx.run(body, 1)
-			for named: String in ["Neck", "Jaw", "Tail"]:
-				seen[i].append(_part(body, named).rotation_degrees)
-		fx.free_all()
-	var most: float = 0.0
-	for i in seen[0].size():
-		most = maxf(most, absf(seen[0][i] - seen[1][i]))
-	check(most < 2.0, "facing right a part turns %.1f degrees otherwise than facing left" % most)
+func _boss() -> Actor:
+	for body: Node in flow.contents.bodies:
+		if body is Actor and (body as Actor).sky_call != null:
+			return body as Actor
+	return null
 
 
-## At 60 frames a second, through every moment: no part turns far in one frame, and its turn from one side to the
-## other goes through edge on.
-func test_nothing_of_it_jumps() -> void:
-	var player := own(MomentsPlayer.of(MOMENTS)) as MomentsPlayer
-	root.add_child(player)
-	for moment: BodyMoment in MOMENTS.moments:
-		player.play(moment.id)
-		var vane := player.parts[0] as VaneBody
-		var turns: Array[float] = []
-		for part in player.parts:
-			turns.append(part.rotation_degrees)
-		var wide: float = vane.facing()
-		var most: float = 0.0
-		var most_wide: float = 0.0
-		var which: String = ""
-		while player.step(1.0 / 60.0):
-			for i in player.parts.size():
-				var by: float = absf(player.parts[i].rotation_degrees - turns[i])
-				if by > most:
-					most = by
-					which = player.parts[i].name
-				turns[i] = player.parts[i].rotation_degrees
-			most_wide = maxf(most_wide, absf(vane.facing() - wide))
-			wide = vane.facing()
-		check(most < 15.0, "%s: %s turns %.1f degrees in a frame" % [moment.id, which, most])
-		check(most_wide < 0.25, "%s: its width changes %.2f in a frame" % [moment.id, most_wide])
+func _rods() -> Array[Actor]:
+	var found: Array[Actor] = []
+	for body: Node in flow.contents.bodies:
+		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"copper_rod":
+			found.append(body as Actor)
+	return found

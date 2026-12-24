@@ -15,6 +15,10 @@
 [ext_resource type="Resource" path="res://content/props/palm/palm.tres" id="palm"]
 [ext_resource type="Resource" path="res://content/props/sandcastle/sandcastle.tres" id="sandcastle"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/damp@2x.png" id="lying_damp"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/damp_b@2x.png" id="lying_damp_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/puddle@2x.png" id="lying_puddle"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/puddle_b@2x.png" id="lying_puddle_b"]
 
 [node name="ShoreSpit" type="Node2D"]
 
@@ -66,6 +70,60 @@ texture_filter = 1
 position = Vector2(356, 196)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_palm_shade")
+
+[node name="Damp1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(170, 334)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_damp")
+
+[node name="DampB1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(400, 336)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_damp_b")
+
+[node name="Damp2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(690, 334)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_damp")
+
+[node name="DampB2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(200, 104)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_damp_b")
+
+[node name="Damp3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(720, 100)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_damp")
+
+[node name="Puddle1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(290, 336)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_puddle")
+
+[node name="PuddleB1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(560, 334)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_puddle_b")
+
+[node name="Puddle2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(620, 100)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_puddle")
+
+[node name="PuddleB2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(300, 98)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_puddle_b")
 
 [node name="Props" type="Node2D" parent="."]
 

@@ -92,6 +92,8 @@ uniform sampler2D cells : filter_nearest;
 // Each cell's distance from its puddle's edge (red, cells at its middle; -0.5 not drawn) and its
 // puddle's most (green), worked out by cover_flat.gd as what is drawn changes.
 uniform sampler2D depths : filter_nearest;
+// Where water stands (a texel a cell; held while a sea draws back): how open it is round a place.
+uniform sampler2D open_water : filter_linear, repeat_disable;
 uniform vec4 fills[STATES];
 uniform vec4 edges[STATES];
 uniform vec4 glints[STATES];
@@ -432,10 +434,22 @@ float swells(ivec2 px, int d) {
 	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
 }
 
+// How open the water is round art pixel `px`: the share of it within three cells (1: all of it).
+float openness(ivec2 px, int d) {
+	vec2 cells_across = vec2(textureSize(open_water, 0));
+	vec2 at = (vec2(px) + 0.5) / (CELL * float(d));
+	float sum = 0.0;
+	for (int k = 0; k < 9; k++) {
+		sum += textureLod(open_water, (at + 2.0 * vec2(float(k % 3 - 1), float(k / 3 - 1))) / cells_across, 0.0).r;
+	}
+	return sum / 9.0;
+}
+
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
 // and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
 // catches the light; ripples shimmer on it. Away from its banks slow swells of light and shade pass over
-// it, as wide as several cells, so a sea is no flat sheet and a small puddle keeps its one colour.
+// it, as wide as several cells, so a sea is no flat sheet and a small puddle keeps its one colour: each narrows
+// toward a shore and ends in a point of its own before it (`open_water`).
 vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
 	if (dist <= d) {
 		return low ? light : shadow;
@@ -443,15 +457,19 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int
 	if (ripple(px, t, d)) {
 		return light;
 	}
-	float in_from = clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0);
-	if (in_from <= 0.0) {
+	if (dist <= 3 * d) {
 		return base;
 	}
 	float swell = swells(px, d);
-	if (swell > 1.75 - in_from) {
-		return mix(base, light, swell > 2.0 - in_from ? 0.3 : 0.16);
+	if (abs(swell) < 0.7) {
+		return base;
 	}
-	return swell < in_from - 1.7 ? mix(base, shadow, 0.3) : base;
+	// Where the sheet breaks up (`front`) too, so they leave before the water does.
+	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, openness(px, d)), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
+	if (swell > 0.75 + shut) {
+		return mix(base, light, swell > 0.92 + shut ? 0.3 : 0.16);
+	}
+	return swell < -0.7 - shut ? mix(base, shadow, 0.3) : base;
 }
 
 // Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px

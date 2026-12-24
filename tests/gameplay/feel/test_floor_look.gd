@@ -286,6 +286,25 @@ func test_a_puddle_going_in_the_same_moment_as_the_sea_keeps_an_edge_of_its_own(
 	check_equal(flat.depth_of(middle), Vector2(0.5, 0.5), "a puddle of one cell, not the middle of the sea's")
 
 
+## The light and shade on a sea keep clear of its shores by where its water stands; while it draws back that
+## holds, so nothing on it jumps, and the first water after the last is gone begins anew.
+func test_where_water_stands_holds_until_the_last_is_gone() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var near: int = laid.columns + 1
+	var far: int = laid.columns + 2
+	check(not flat.is_open_water(near), "a floor at rest: no water")
+	flat.show_cell(near, laid.columns, _state(&"wet"), 1.0)
+	flat.show_cell(far, laid.columns, _state(&"wet"), 1.0)
+	flat.show_cell(far, laid.columns, _state(&"drying"), 2.0)
+	flat.hand(2.0)
+	check(flat.is_open_water(near) and flat.is_open_water(far), "a row gone: held while the rest stands")
+	flat.show_cell(near, laid.columns, _state(&"drying"), 3.0)
+	check(flat.is_open_water(far), "held while the last goes")
+	flat.show_cell(near, laid.columns, _state(&"wet"), 9.0)
+	check(flat.is_open_water(near) and not flat.is_open_water(far), "new water: only where it stands")
+
+
 func test_the_freezing_ice_creeps_in_from_the_edge() -> void:
 	check_equal(FLOOR.states[_state(&"freezing")].flat_motion, CoverState.FlatMotion.GROW_IN, "freezing: ice from the shore in")
 	check_equal(FLOOR.states[_state(&"drying")].flat_motion, CoverState.FlatMotion.SHRINK, "drying: shrinks from its edge")

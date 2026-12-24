@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What lies on the beach's sand (docs/milestones/third-place.md, BJ4): ripples, tracks, the tide's old lines, a
-wreck's ribs, a buried crate and the palms' shade, in content/rooms/shore/lying/ at 2x detail.
+wreck's ribs, a buried crate, the palms' shade, puddles, and the tufts and roots the jungle's edge breaks up in, in content/rooms/shore/lying/ at 2x detail.
 
     python3 tools/shore_lying_art.py            # writes every file
     python3 tools/shore_lying_art.py --check    # fails when a file differs from what the rules draw
@@ -33,6 +33,12 @@ SHADE: RGBA = (58, 40, 52, 64)
 SHADE_RIM: RGBA = (58, 40, 52, 32)
 WOOD = ((94, 66, 44), (128, 92, 60), (160, 120, 80))
 WEED = ((58, 92, 52), (84, 122, 62))
+# The wet sand's (content/grounds/wet_sand/ground.json): its light, a deeper hollow; and the sky a puddle mirrors.
+WET_PALE, WET_DEEP = (184, 154, 112), (108, 80, 50)
+SKY = ((92, 158, 170), (134, 196, 198), (226, 244, 236))
+# The jungle floor's (content/grounds/jungle_moss/ground.json), dark to light, and its roots.
+MOSS = ((38, 54, 29), (53, 73, 42), (74, 102, 54), (101, 134, 70))
+ROOT = ((70, 48, 34), (104, 74, 50), (138, 102, 68))
 
 
 class Sheet:
@@ -232,6 +238,105 @@ def palm_shade() -> Sheet:
     return sheet
 
 
+def damp(seed: int) -> Sheet:
+    """Ripples the sea left in the wet sand: short, close and flat, light over dark, in a patch thin at its rim."""
+    dice, sheet = random.Random(seed), Sheet(128, 48)
+    for line in range(9):
+        y0, turn = 10 + line * 9.4, dice.uniform(0, math.tau)
+        for x in range(sheet.w):
+            body = 1.0 - math.hypot((x - 128) / 122, (y0 - 48) / 48) ** 2
+            broken = math.sin(x * 0.052 + turn) + 0.6 * math.sin(x * 0.13 + turn * 3)
+            if body <= 0.08 or broken < 0.55 - 0.7 * body:
+                continue
+            y = y0 + 2.2 * math.sin(x * 0.06 + line * 0.5 + seed) + 1.0 * math.sin(x * 0.15 + turn)
+            sheet.put(x, y, WET_PALE, 235 if body > 0.4 else 150)
+            sheet.put(x, y + 1, WET_DEEP, 235 if body > 0.4 else 150)
+            if body > 0.5:
+                sheet.put(x, y + 2, WET_DEEP, 120)
+    return sheet
+
+
+def puddle(seed: int, w: int, h: int) -> Sheet:
+    """A little of the sea left in a hollow: the sky lies in it, its upper left bank in shade."""
+    dice, sheet = random.Random(seed), Sheet(w, h)
+    turns = [dice.uniform(0, math.tau) for _ in range(3)]
+
+    def deep(x: float, y: float) -> float:
+        u, v = (x - sheet.w / 2) / (sheet.w / 2 - 3), (y - sheet.h / 2) / (sheet.h / 2 - 3)
+        around = math.atan2(v, u)
+        edge = 0.8 + 0.12 * math.sin(2 * around + turns[0]) + 0.07 * math.sin(3 * around + turns[1]) + 0.03 * math.sin(7 * around + turns[2])
+        return edge - math.hypot(u, v)
+
+    for y in range(sheet.h):
+        for x in range(sheet.w):
+            if deep(x, y) <= 0:
+                if deep(x - 2, y - 2) > 0:
+                    sheet.put(x, y, WET_PALE, 230)
+                continue
+            if deep(x - 2, y - 2) <= 0:
+                sheet.put(x, y, WET_DEEP)
+            elif deep(x - 4, y - 4) <= 0:
+                sheet.put(x, y, SKY[0])
+            else:
+                # A bright bar or two of cloud, slanted.
+                cloud = math.sin((x + y * 1.6) * 0.075 + turns[0])
+                sheet.put(x, y, SKY[2] if cloud > 0.93 else (SKY[1] if cloud > 0.25 else SKY[0]))
+    return sheet
+
+
+def tuft(seed: int, w: int) -> Sheet:
+    """Where the jungle's floor breaks up: a clump of grass seen from above, its blades out to every side, so it
+    sits on an edge whichever way that runs."""
+    dice, sheet = random.Random(seed), Sheet(w, w * 3 // 4)
+    cx, cy = sheet.w / 2, sheet.h / 2
+    squash = sheet.h / sheet.w
+
+    def blade(turn: float, start: float, long: float, bend: float, dark: int) -> None:
+        for step in range(int(long) + 1):
+            t = step / long
+            along = start + step
+            x = cx + math.cos(turn + bend * t) * along
+            y = cy + math.sin(turn + bend * t) * along * squash
+            wide = 3 if t < 0.35 else (2 if t < 0.75 else 1)
+            for i in range(wide):
+                sheet.put(x + i, y, MOSS[dark + 1 if i == 0 and t > 0.3 else dark])
+                sheet.put(x + i, y + 1, MOSS[dark])
+
+    # Its shade first, then the blades from the outer ones in, the inner lighter.
+    reach = sheet.w / 2 - 4
+    count = 17 + w // 4
+    for ring, (dark, far) in enumerate(((0, 1.0), (1, 0.82), (2, 0.55))):
+        for i in range(count - ring * 4):
+            turn = math.tau * (i + dice.uniform(-0.35, 0.35)) / (count - ring * 4)
+            blade(turn, 0, reach * far * dice.uniform(0.55, 1.0), dice.uniform(-0.5, 0.5), dark)
+    return sheet
+
+
+def root(seed: int) -> Sheet:
+    """A root that found its way out onto the sand: it winds, forks once and goes under at both ends."""
+    dice, sheet = random.Random(seed), Sheet(64, 56)
+
+    def run(x: float, y: float, turn: float, long: float, wide: float) -> None:
+        sway = dice.uniform(0, math.tau)
+        for step in range(int(long)):
+            t = step / long
+            turn += 0.05 * math.sin(step * 0.11 + sway)
+            x, y = x + math.cos(turn), y + math.sin(turn)
+            half = wide * (1.0 - t) * min(1.0, step / 8 + 0.3) + 0.6
+            if t > 0.45 and math.sin(step * 0.13 + sway) > 0.94:
+                continue
+            for j in range(-math.ceil(half) - 2, math.ceil(half) + 3):
+                if abs(j) <= half:
+                    sheet.put(x, y + j, ROOT[2 if j < -half * 0.3 else (0 if j > half * 0.4 else 1)], 245)
+                elif 0 < j <= half + 2:
+                    sheet.put(x, y + j, DARK, 110)
+            if step == int(long * 0.45) and wide > 2:
+                run(x, y, turn - 0.8, long * 0.45, wide * 0.55)
+
+    run(8, 14 + dice.uniform(0, 12), 0.55, 116, 4.4)
+    return sheet
+
+
 def looks() -> dict[Path, Callable[[], Sheet]]:
     """Every file drawn here."""
     return {
@@ -242,6 +347,16 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         HERE / "tide_line@2x.png": lambda: tide_line(1),
         HERE / "tide_line_b@2x.png": lambda: tide_line(4),
         HERE / "tide_line_down@2x.png": lambda: tide_line(6).turned(),
+        HERE / "damp@2x.png": lambda: damp(1),
+        HERE / "damp_b@2x.png": lambda: damp(2),
+        HERE / "damp_down@2x.png": lambda: damp(3).turned(),
+        HERE / "puddle@2x.png": lambda: puddle(1, 40, 18),
+        HERE / "puddle_b@2x.png": lambda: puddle(5, 26, 13),
+        HERE / "tuft@2x.png": lambda: tuft(1, 36),
+        HERE / "tuft_b@2x.png": lambda: tuft(2, 28),
+        HERE / "tuft_c@2x.png": lambda: tuft(3, 20),
+        HERE / "root@2x.png": lambda: root(1),
+        HERE / "root_b@2x.png": lambda: root(4),
         HERE / "ribs@2x.png": ribs,
         HERE / "crate@2x.png": crate,
         HERE / "palm_shade@2x.png": palm_shade,

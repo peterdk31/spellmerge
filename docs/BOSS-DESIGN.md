@@ -57,7 +57,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 | **The Rake** | The crown of tines is a good start. The rest is a pole, its face is the size of a small enemy's, and nothing says that it lies in wait. | Weak |
 | **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak |
 | **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | Weakest |
-| **The Snuffer** | It has never been drawn: there is only its fight and "two pink eyes". | To be designed |
+| **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". No look is picked yet. | To be designed |
 
 ## The new designs
 
@@ -74,7 +74,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
-| **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 8 |
+| **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 10 |
 
 **Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
 
@@ -101,10 +101,10 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 | `spade.stoop` | 0, 6 | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -114, 6, 0; neck -16, -138, 42, -114; blade 20, -129, 72, -69 |
 | `rod.bend` | 0, 10 | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
 | `favourite.king` | 0, 0 | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -41, -199, 59, -103 |
-| `rake.crown` | 0, 4 | -16, -33 | -6, -75 | 9, -148 | face -3, -90 | shaft -21, -75, 5, 0; head -27, -110, 21, -70; tines -30, -148, 39, -102 |
-| `shears.leaf` | 0, 3 | 8, -39 | 11, -78 | 17, -147 | face 12, -88 | shaft -8, -78, 19, 0; face -7, -103, 31, -73; blade_left -6, -146, 20, -98; blade_right 10, -145, 36, -96 |
-| `shears.half.left` | 0, 3 | -5, -39 | 2, -76 | -7, -147 | face -9, -86 | shaft -12, -76, 7, 0; face -22, -100, 5, -73; blade_left -22, -146, 0, -92 |
-| `shears.half.right` | 0, 3 | 5, -39 | 2, -76 | 10, -147 | face 12, -86 | shaft -5, -76, 12, 0; face -1, -100, 26, -73; blade_right 4, -146, 25, -92 |
+| `rake.crown` | 0, 4 | -16, -33 | -6, -75 | 9, -148 | face -3, -90 | shaft -21, -75, 5, 0; head -29, -112, 23, -66; tines -37, -157, 46, -97 |
+| `shears.leaf` | 0, 3 | 8, -39 | 11, -78 | 17, -147 | face 12, -88 | shaft -8, -78, 19, 0; face -8, -104, 32, -72; blade_left -2, -150, 17, -90; blade_right 11, -149, 33, -89 |
+| `shears.half.left` | 0, 3 | -5, -39 | 2, -76 | -7, -147 | face -9, -86 | shaft -12, -76, 7, 0; face -22, -100, 5, -73; blade_left -21, -149, 2, -86 |
+| `shears.half.right` | 0, 3 | 5, -39 | 2, -76 | 10, -147 | face 12, -86 | shaft -5, -76, 12, 0; face -1, -100, 26, -73; blade_right 2, -149, 25, -86 |
 
 - **The hit boxes are a suggestion**: plain boxes laid round the shaft and the head by eye, and tried in no fight. The Long Bend's upper arc and the King's cloak are left out on purpose, as thin or loose things that should not be hit.
 - **The Long Bend's `line` and `hook`** are pieces of the still pose only. Thrown or stuck, the fight's own line runs from `tip` to the hook (`rod.hook.still`).

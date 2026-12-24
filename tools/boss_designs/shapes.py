@@ -265,3 +265,10 @@ def spot(p: Point, by: float, to: Point, k: float = 1.0) -> Point:
 
 def around(p: Point, wide: float, high: float) -> Box:
     return p[0] - wide / 2, p[1] - high / 2, p[0] + wide / 2, p[1] + high / 2
+
+
+def turned_box(box: Box, by: float, to: Point, k: float = 1.0) -> Box:
+    """The upright box round `box` of a head drawn about (0, 0), turned, scaled and put as `spot` does."""
+    left, top, right, bottom = box
+    corners = [spot(p, by, to, k) for p in ((left, top), (right, top), (right, bottom), (left, bottom))]
+    return min(x for x, _ in corners), min(y for _, y in corners), max(x for x, _ in corners), max(y for _, y in corners)

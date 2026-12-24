@@ -63,14 +63,12 @@ def crown(pose: str = "still") -> Staff:
         "smack": ([(56.0, 174.0), (40.0, 138.0), (46.0, 98.0), (78.0, 76.0), (104.0, 92.0)], (106.0, 96.0), 2.34, 0.0),
         "open": ([(84.0, 174.0), (78.0, 144.0), (90.0, 114.0), (82.0, 88.0)], (82.0, 84.0), 0.0, 0.09),
     }.get(pose, ([(92.0, 174.0), (76.0, 146.0), (72.0, 116.0), (84.0, 86.0)], (85.0, 82.0), 0.2, 0.0))
-    k = 0.78 if lying else 1.0
     head = _crown((0.2, -0.7) if lying else (0.5, 0.4), pose == "open", shake)
-    pieces = _shaft(line) | {name: turned(piece, (0, 0), turn, at, k) for name, piece in head.items()}
+    pieces = _shaft(line) | {name: turned(piece, (0, 0), turn, at) for name, piece in head.items()}
     # Only the lying one has grass over it.
-    pieces["grass"] = tuft((30, 154), 10, -0.2, 3) + tuft((78, 156), 12, 0.0, 4) + tuft((122, 172), 9, 0.2, 3) if lying else []
+    pieces["grass"] = tuft((30, 154), 10, -0.2, 3) + tuft((78, 156), 12, 0.0, 4) + tuft((112, 184), 9, 0.2, 3) if lying else []
     x, y = line[0]
-    points = {"foot": (x, y), "ground": (x, y + 5), "grip": along(line, 0.52)[0], "neck": at, "tip": spot((0, -90), turn, at, k), "face": spot((0, -18), turn, at, k)}
+    points = {"foot": (x, y), "ground": (x, y + 5), "grip": along(line, 0.52)[0], "neck": at, "tip": spot((0, -90), turn, at), "face": spot((0, -18), turn, at)}
     xs, ys = [p[0] for p in line], [p[1] for p in line]
-    hits = {"shaft": (min(xs) - 6, min(ys) - 6 if lying else at[1], max(xs) + 6, max(ys) + 6 if lying else y), "head": around(points["face"], 58 * k, 48 * k), "tines": around(spot((0, -62), turn, at, k), 84 * k, 56 * k)}
-    staff = Staff(pieces, points, hits)
-    return staff if lying else staff.grown(0.82)
+    hits = {"shaft": (min(xs) - 6, min(ys) - 6 if lying else at[1], max(xs) + 6, max(ys) + 6 if lying else y), "head": turned_box((-28, -40, 28, 6), turn, at), "tines": turned_box((-46, -92, 46, -36), turn, at)}
+    return Staff(pieces, points, hits).grown(0.82)

@@ -473,6 +473,41 @@ func test_a_body_at_rest_is_asked_once() -> void:
 	check_equal(looked.call(), 4, "a laying: every body in play asked again")
 
 
+## What a body at rest was found in is dropped by anything that changes where it is found: a move while
+## it was not still (back at the same spot after, it is asked), and the grid's places laid again.
+func test_a_body_back_where_it_rested_is_found_again() -> void:
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var life: RoomLife = flow.life
+	var bounds: Rect2 = projectiles.call(&"bounds")
+	var body: Actor = null
+	var ids := PackedInt32Array()
+	for n in actors.open_ids(ids):
+		var one := actors.node_of(ids[n]) as Actor
+		if one != null and one.is_still() and one.room >= 0:
+			body = one
+	check(body != null, "a still body in a room")
+	if body == null:
+		return
+	life.wake(actors, projectiles)
+	var stood: Vector2 = body.place()
+	var room: int = body.room
+	actors.still[body.id] = 0
+	body.set_place(bounds.position - Vector2(64.0, 64.0))
+	life.wake(actors, projectiles)
+	check_equal(body.room, RoomGrid.NO_PLACE, "moved out of every place")
+	actors.still[body.id] = 1
+	body.set_place(stood)
+	life.wake(actors, projectiles)
+	check_equal(body.room, room, "back where it rested, in its room again")
+	body.room = 55
+	life.wake(actors, projectiles)
+	check_equal(body.room, 55, "at rest: not asked")
+	_grid().places_laid += 1
+	life.wake(actors, projectiles)
+	check_equal(body.room, room, "the places laid again: asked")
+
+
 ## What `wake` finds passing over the bodies at rest is what it finds asking every one: a biome's bodies,
 ## a few of them moved, stilled or stirred each round, the laying's counts up here and there.
 func test_waking_past_the_bodies_at_rest_finds_the_same() -> void:

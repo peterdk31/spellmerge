@@ -278,16 +278,18 @@ func _ask_moved(table: ActorsScript, grid: RoomGrid, count: int, counts: PackedI
 
 ## Where the first `asked` of `_asked` were found is kept for the ticks they rest there: the still ones,
 ## and none while a node came or went in the steps (its place is not found by the tree yet) or where
-## the place is GDScript's to find.
+## the place is GDScript's to find. What was kept of any other asked is dropped: it was found elsewhere
+## since, so standing where it once stood says nothing of its `room` now.
 func _keep_found(table: ActorsScript, asked: int) -> void:
-	if not TreeLater.settled():
-		return
+	var settled: bool = TreeLater.settled()
 	for n in asked:
 		var id: int = _asked[n]
-		if table.still[id] != 0 and _asked_places[n] != RoomGrid.ASK_GDSCRIPT:
+		if settled and table.still[id] != 0 and _asked_places[n] != RoomGrid.ASK_GDSCRIPT:
 			_found[id] = _asked_places[n]
 			_found_at[id] = table.places[id]
 			_found_node[id] = table.nodes()[id]
+		else:
+			_found_node[id] = NOT_FOUND
 
 
 ## `wake`'s second pass for its `n`th body asked (`_asked_places[n]` its place from the first): a body in a

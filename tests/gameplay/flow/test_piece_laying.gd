@@ -863,9 +863,15 @@ func test_a_party_standing_still_counts_as_one_looked_for_again() -> void:
 		if tick % 300 >= 150:
 			at.x = minf(at.x + 40.0, 14600.0)
 		if tick % 400 == 100:
-			held[2] = 1 - held[2]
+			# The first beside the party while it stands (tick 100), the rest far off.
+			held[1] = 1 - held[1]
 			kept.hold(held)
 			again.hold(held)
+		if tick == 40:
+			# Its boxes set again, the first far off now.
+			rects[0] = Rect2(-9000.0, 0.0, 1200.0, 800.0)
+			kept.rebuild(rects)
+			again.rebuild(rects)
 		if tick % 250 == 60:
 			var far := PackedVector2Array([Vector2(13000.0, 400.0)])
 			kept.want_near(far)

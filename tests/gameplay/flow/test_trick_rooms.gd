@@ -151,6 +151,16 @@ func test_each_player_is_paid_by_how_many_rounds_they_had_right() -> void:
 	check_equal(due.size(), 1, "paid once")
 
 
+## Who stood before a hat but stepped off before the hats lift did not play, so gets no coin.
+func test_stepping_off_before_the_end_is_no_pick() -> void:
+	_begin(2)
+	check(_until(Phase.PICK, 20.0), "the pick comes")
+	_put(1, TrickLook.pick_spot(0))
+	_ticks(10)
+	_play(PackedInt32Array([0, TrickLook.NONE]))
+	check_equal(flow.tricks.played_of(0), PackedByteArray([1, 0, 0, 0]), "one played")
+
+
 func test_nobody_picking_ends_the_trick() -> void:
 	_begin(1)
 	_play(PackedInt32Array([TrickLook.NONE]))

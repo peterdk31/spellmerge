@@ -17,7 +17,7 @@ const MOST_SWAPS: int = 16
 @export_group("Its times (seconds)")
 ## The drum roll. It waits for nobody: who comes later plays the rounds left.
 @export var roll_seconds: float = 4.0
-## The star shown and put under its hat; the most a pick takes; how long everybody stands at a hat for
+## The star shown and put under its hat; the most a pick takes; how long everybody stands before a hat for
 ## it to be over at once; the hats lifted.
 @export var hide_seconds: float = 2.4
 @export var pick_seconds: float = 6.0

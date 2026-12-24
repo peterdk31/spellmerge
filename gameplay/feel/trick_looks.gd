@@ -64,7 +64,7 @@ func show_of(room: int) -> TrickShowScript:
 	return _shows.get(room)
 
 
-func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray) -> void:
+func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray, played: PackedByteArray) -> void:
 	if room < 0:
 		for old: TrickShowScript in _shows.values():
 			old.queue_free()
@@ -84,7 +84,7 @@ func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, 
 		_shows[room] = on
 		on.visible = not _unlaid.has(room)
 		_make_motes()
-	on.tell(phase, seconds, round_number, star, moves, picks, right)
+	on.tell(phase, seconds, round_number, star, moves, picks, right, played)
 
 
 func _on_room_entered(_room_id: StringName, room: int) -> void:

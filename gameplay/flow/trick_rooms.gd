@@ -12,7 +12,7 @@ extends RefCounted
 ##   may share one.
 ## - **Nobody waits for anybody:** only standing bodies near the hats count (`_standing`), so one who
 ##   walks off is out; every phase ends on a clock, and a round nobody picks in ends the trick. A pick is over at once when every standing
-##   player near has been at a hat for `settle_seconds` (`pick_least` into it at the earliest).
+##   player near has been before a hat for `settle_seconds` (`pick_least` into it at the earliest).
 ## - **At its end** Flow clears the room and pays each seat by how many it had right (`right`).
 ##
 ## **State** (Flow's, hashed and snapshotted): by trick, in the rooms' order. Its places are read from the map (`lay`),
@@ -30,7 +30,7 @@ const SEATS: int = 4
 
 var events: EventsScript = null
 ## By trick: its phase (`TrickLook.Phase`), the seconds in it, its round, the place the star went under,
-## how many moves of the shuffle were told, and how long everybody has stood at a hat (or somebody on
+## how many moves of the shuffle were told, and how long everybody has stood before a hat (or somebody on
 ## the star).
 var phases: PackedByteArray = PackedByteArray()
 var seconds: PackedFloat32Array = PackedFloat32Array()
@@ -81,7 +81,7 @@ func _read(world: BiomeWorld, rooms: PackedInt32Array, rules: Array[HatsTrickBas
 	_rules.clear()
 	_middles.resize(0)
 	if had and events != null:
-		events.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray())
+		events.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray(), PackedByteArray())
 	if world == null or world.map == null:
 		return
 	for at in rooms.size():
@@ -196,11 +196,12 @@ func moves_of(trick: int) -> PackedByteArray:
 	return moves.slice(first, first + move_counts[trick])
 
 
-## By seat: whether it picked in any of trick `trick`'s rounds (1), and how many it had right.
+## By seat: whether it picked in any of trick `trick`'s rounds (1).
 func played_of(trick: int) -> PackedByteArray:
 	return played.slice(trick * SEATS, trick * SEATS + SEATS)
 
 
+## By seat: how many of trick `trick`'s rounds it had right.
 func rights_of(trick: int) -> PackedByteArray:
 	return right.slice(trick * SEATS, trick * SEATS + SEATS)
 
@@ -358,4 +359,4 @@ func tell_all() -> void:
 
 func _tell(trick: int) -> void:
 	if events != null:
-		events.trick_shown.emit(_rooms[trick], _rules[trick].id, _middles[trick], phases[trick], seconds[trick], rounds[trick], stars[trick], moves_of(trick), picks.slice(trick * SEATS, trick * SEATS + SEATS), rights_of(trick))
+		events.trick_shown.emit(_rooms[trick], _rules[trick].id, _middles[trick], phases[trick], seconds[trick], rounds[trick], stars[trick], moves_of(trick), picks.slice(trick * SEATS, trick * SEATS + SEATS), rights_of(trick), played_of(trick))

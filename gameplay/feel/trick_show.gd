@@ -137,6 +137,7 @@ const COINS_AT: float = 0.6
 const COIN_GAP: float = 0.3
 const COIN_SECONDS: float = 0.6
 const COIN_FADE: float = 0.35
+const COIN_GROWS: float = 0.1
 const EAR: Vector2 = Vector2(7.0, -45.0)
 const TOSS: Vector2 = Vector2(25.0, -46.0)
 const COIN_COLOUR: StringName = &"spark"
@@ -158,6 +159,10 @@ var _star: int = TrickLook.MIDDLE
 var _moves: PackedByteArray = PackedByteArray()
 var _picks: PackedInt32Array = PackedInt32Array()
 var _right: PackedByteArray = PackedByteArray()
+## By seat: 1 for who gets the coin at the end (it played, and had nothing right), set as the end
+## begins; and where each coin left his glove.
+var _consoled: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+var _tossed: PackedVector2Array = PackedVector2Array([FRONT + TOSS, FRONT + TOSS, FRONT + TOSS, FRONT + TOSS])
 var _told: bool = false
 ## The seconds in the phase as drawn, and as the last step left them (a moment passed sounds once).
 var _time: float = 0.0
@@ -267,7 +272,7 @@ func setup(rules: HatsTrickBase, room: int, middle: Vector2) -> void:
 
 ## The trick as the simulation has it now. The first time told it is drawn as it stands: one over
 ## with its curtain closed.
-func tell(phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray) -> void:
+func tell(phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray, played: PackedByteArray) -> void:
 	var fresh: bool = not _told
 	var changed: bool = fresh or phase != _phase or round_number != _round
 	_told = true
@@ -287,7 +292,11 @@ func tell(phase: int, seconds: float, round_number: int, star: int, moves: Packe
 		_before = seconds
 		_star_from = _star_at
 		_held_move = -1
+		if phase == TrickLook.Phase.FINALE:
+			for seat in SEATS:
+				_consoled[seat] = 1 if played[seat] != 0 and right[seat] == 0 else 0
 		if fresh:
+			_light_won(played)
 			_open = 1.0 if phase != TrickLook.Phase.WAITING and phase != TrickLook.Phase.OVER else 0.0
 			_open_goal = _open
 			_him = FRONT if _open > 0.0 else BEHIND
@@ -299,6 +308,20 @@ func tell(phase: int, seconds: float, round_number: int, star: int, moves: Packe
 		_time = maxf(seconds, _time if _time < seconds + _rules.move_seconds(_round) else 0.0)
 	if phase != TrickLook.Phase.WAITING and not _is_ending():
 		_open_goal = 1.0
+
+
+## A show that begins in the middle has the lamps won before lit, with no jump; this round's, while it is
+## still to come, is not.
+func _light_won(played: PackedByteArray) -> void:
+	var rounds: int = _rules.rounds()
+	var coming: bool = _phase == TrickLook.Phase.REVEAL and _time <= 0.5
+	for seat in SEATS:
+		if played[seat] != 0:
+			_playing[seat] = 1.0
+			_marks[seat] = TrickLook.PLACES[TrickLook.MIDDLE] + Vector2((seat - 1.5) * 10.0, 6.0)
+		var won: int = _right[seat] - (1 if coming and _picks[seat] == _place_now(_star) else 0)
+		for lamp in won:
+			_scores[seat * rounds + lamp] = 1.0
 
 
 func _begin_phase() -> void:
@@ -576,10 +599,11 @@ func _finale(near: bool) -> void:
 		if count > 0 and near and confetti.is_valid():
 			for side: float in [-1.0, 1.0]:
 				confetti.call(position + Vector2(CANNON.x * side, CANNON.y), Vector2(-side * 0.5, 0.9), count, 1.0)
-	var coins: int = _consoled()
+	var coins: int = _coins()
 	for number in coins:
 		if _passes(_toss_at(number)):
-			_sound(SOUND_TAP, FRONT + TOSS, -4.0, 1.9)
+			_tossed[number] = _hands[1]
+			_sound(SOUND_TAP, _hands[1], -4.0, 1.9)
 	for clap in 5:
 		var at: float = _claps_from() + 0.02 + clap * CLAP_SECONDS
 		if at < BOW_AT - 0.3 and _passes(at):
@@ -929,14 +953,14 @@ func _draw_score(on: Node2D) -> void:
 			continue
 		var shades: PackedColorArray = _seat_shades(seat)
 		for lamp in rounds:
-			var at: Vector2 = _lamp_at(seat, lamp)
+			var at: Vector2 = lamp_at(seat, lamp)
 			var size: float = _lamp_size(seat, lamp)
 			on.draw_circle(at, size, Color(Palette.OUTLINE, _playing[seat]))
 			on.draw_circle(at, size * 0.68, Color(shades[0].lerp(shades[2], _scores[seat * rounds + lamp]), _playing[seat]))
 
 
 ## Where lamp `lamp` of seat `seat`'s score is drawn and how big: it jumps as it is won.
-func _lamp_at(seat: int, lamp: int) -> Vector2:
+func lamp_at(seat: int, lamp: int) -> Vector2:
 	var rounds: int = _rules.rounds()
 	return SCORE_AT + Vector2(seat * SCORE_GAP + (lamp - (rounds - 1) * 0.5) * SCORE_PITCH, -sin(_jumps[seat * rounds + lamp] * PI) * JUMP)
 
@@ -974,21 +998,14 @@ func _draw_words() -> void:
 		FolkSpeech.draw(_words_art, _line, WORDS_AT, fade, FONT_SIZE)
 
 
-## True when seat `seat` gets the coin from behind his ear: it played, and had nothing right.
-func _is_consoled(seat: int) -> bool:
-	return _playing[seat] > 0.0 and (seat >= _right.size() or _right[seat] == 0)
-
-
-func _consoled() -> int:
-	var count: int = 0
-	for seat in SEATS:
-		count += 1 if _is_consoled(seat) else 0
-	return count
+## How many coins he throws at the end.
+func _coins() -> int:
+	return _consoled.count(1)
 
 
 ## When the coins are thrown and he claps, in the ending's seconds.
 func _claps_from() -> float:
-	return _rules.finale_seconds + COINS_AT + _consoled() * COIN_GAP
+	return _rules.finale_seconds + COINS_AT + _coins() * COIN_GAP
 
 
 ## When the `number`th coin leaves his glove, in the ending's seconds.
@@ -1003,17 +1020,18 @@ func _draw_coins(on: Node2D) -> void:
 	var shades: PackedColorArray = _coin_shades
 	var number: int = 0
 	for seat in SEATS:
-		if not _is_consoled(seat):
+		if _consoled[seat] == 0:
 			continue
 		var since: float = _time - _toss_at(number)
+		var from: Vector2 = _tossed[number]
 		number += 1
 		if since < 0.0 or since > COIN_SECONDS + COIN_FADE:
 			continue
 		var along: float = minf(since / COIN_SECONDS, 1.0)
 		var to: Vector2 = _marks[seat] + Vector2(0.0, 24.0)
-		var at: Vector2 = (FRONT + TOSS).lerp(to, along) - Vector2(0.0, sin(along * PI) * 30.0)
+		var at: Vector2 = from.lerp(to, along) - Vector2(0.0, sin(along * PI) * 30.0)
 		var alpha: float = 1.0 - clampf((since - COIN_SECONDS) / COIN_FADE, 0.0, 1.0)
-		on.draw_set_transform(at, 0.0, Vector2(maxf(absf(cos(since * 14.0)), 0.2), 1.0))
+		on.draw_set_transform(at, 0.0, Vector2(maxf(absf(cos(since * 14.0)), 0.2), 1.0) * clampf(since / COIN_GROWS, 0.0, 1.0))
 		on.draw_circle(Vector2.ZERO, 4.5, Color(Palette.OUTLINE, alpha))
 		on.draw_circle(Vector2.ZERO, 3.5, Color(shades[1], alpha))
 		on.draw_circle(Vector2(-0.5, -0.5), 2.0, Color(shades[2], alpha))
@@ -1127,7 +1145,7 @@ func _draw_light() -> void:
 		for lamp in rounds:
 			var lit: float = _scores[seat * rounds + lamp] * _open
 			if lit > 0.0:
-				_glow(on, _lamp_at(seat, lamp), _lamp_size(seat, lamp) * 5.0, light, lit * 0.8)
+				_glow(on, lamp_at(seat, lamp), _lamp_size(seat, lamp) * 5.0, light, lit * 0.8)
 
 
 ## A limelight: its soft beam from where it hangs, and its pool on the floor.

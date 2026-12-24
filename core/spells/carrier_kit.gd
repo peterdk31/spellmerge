@@ -97,6 +97,21 @@ func caster_place(actor: int, origin: Vector2) -> Vector2:
 	return _rt.projectiles.get_position_of(shot) if shot >= 0 else origin
 
 
+## Where the body of `actor` stands (its feet); its anchor for one with no row in the body table, INF
+## for none.
+func feet_of(actor: int) -> Vector2:
+	var table: SpellRuntime.ActorsScript = _rt.projectiles.actor_table()
+	if table != null and actor >= 0 and actor < SpellRuntime.ActorsScript.ACTORS and table.body_flags[actor] & SpellRuntime.ActorsScript.FLAG_BODY != 0:
+		return table.places[actor]
+	return _rt.projectiles.get_anchor(actor)
+
+
+## True when the launch being fired is `actor`'s own cast (no trigger's, no other carrier's) and its
+## player aims at nothing (`SpellRuntime.is_unaimed`).
+func is_unaimed(actor: int) -> bool:
+	return caster() == SpellRuntime.CASTER_BODY and _rt.is_unaimed(actor)
+
+
 ## What a carrier does from here to the matching `cast_done` is cast by `caster` (a value as
 ## `caster()`, with `seq`, the shot's birth, for a slot): a row's later step hits as the launch that
 ## made it (a held beam, a swing, a slam, a dash's pass), so its pull, swap or payload reads the

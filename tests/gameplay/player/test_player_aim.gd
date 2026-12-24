@@ -118,6 +118,35 @@ func _stick_let_go(steps: int) -> Actor:
 	return wizard
 
 
+func test_the_intent_says_when_nobody_aims() -> void:
+	var wizard: Actor = _wizards(1)
+	_run(1)
+	check(wizard.intent.unaimed, "both sticks at rest: unaimed")
+	_input.send_virtual(0, &"move_left", 1.0)
+	_run(1)
+	check(wizard.intent.unaimed and _near(wizard.aim, Vector2.LEFT), "walking, it turns the way it walks and is unaimed still")
+	_input.send_virtual_aim(0, Vector2.UP)
+	_run(1)
+	check(not wizard.intent.unaimed, "the right stick aims")
+	_input.send_virtual_aim(0, Vector2.ZERO)
+	_run(int(LocalInput.AIM_HOLD_TIME / STEP) - 2)
+	check(not wizard.intent.unaimed, "and its flick holds")
+	_run(4)
+	check(wizard.intent.unaimed, "until its hold is over")
+
+
+func test_the_mouse_always_aims_but_on_the_body() -> void:
+	var wizard: Actor = _wizards(1, true)
+	_run(1)
+	check(not wizard.intent.unaimed, "a keyboard alone aims by its walk")
+	_input.call("_input", _mouse_move(20.0))
+	check(_input.is_mouse_aiming(0), "the mouse aims")
+	for case: Array in [[Vector2(100.0, 0.0), false], [Vector2(LocalInput.MOUSE_ON_BODY + 1.0, 0.0), false], [Vector2(6.0, 0.0), true], [Vector2.ZERO, true]]:
+		_world.frames.mouse_world_override = wizard.aim_pivot() + case[0]
+		_run(1)
+		check_equal(wizard.intent.unaimed, case[1], "the pointer %s from the hand" % case[0])
+
+
 func test_the_stick_aim_holds_after_the_stick_is_let_go() -> void:
 	var wizard: Actor = _stick_let_go(int(LocalInput.AIM_HOLD_TIME / STEP) - 2)
 	check(_near(wizard.aim, Vector2.RIGHT), "the aim holds after the stick is let go: %s" % wizard.aim)

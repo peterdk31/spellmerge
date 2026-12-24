@@ -9,6 +9,16 @@ const STEP: float = 1.0 / 60.0
 const RINGER := Vector2(100.0, 240.0)
 const RADIUS: float = 26.0
 
+## Drives a wizard as a player whose sticks say this.
+class Hands:
+	extends ActorController
+	var unaimed: bool = true
+
+	func think(actor: Actor, _delta: float) -> void:
+		actor.intent.clear()
+		actor.intent.unaimed = unaimed
+
+
 var fx: Fixture
 var ringer: Actor
 ## Where each move's card was told its body came up or down.
@@ -187,6 +197,86 @@ func test_who_returns_from_a_fall_is_not_put_in_its_rim() -> void:
 	body._land()
 	_check_clear(body, spot, "back from its fall")
 	check_equal(told, [body.place()] as Array[Vector2], "and told where it is")
+
+
+func _hands(unaimed: bool) -> void:
+	var hands := own(Hands.new()) as Hands
+	hands.unaimed = unaimed
+	ringer.drive(hands)
+
+
+func _ids(cards: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(cards)
+	return out
+
+
+func _bell_at() -> Vector2:
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	return bells.bell_at(0) if bells.bell_count() > 0 else Vector2.INF
+
+
+## `cards` cast by a wizard that stands, unaimed: where the first bell stands a second later.
+func _unaimed_cast(cards: Array, unaimed: bool = true) -> Vector2:
+	after_each()
+	before_each()
+	ringer.caster.set_staff(0, _ids(cards))
+	_hands(unaimed)
+	_run(0.05)
+	check(ringer.caster.cast(0), "%s is cast" % [cards])
+	_run(1.0)
+	return _bell_at()
+
+
+## The owner, 2026-12-24: "With no aim, it lands on you as a quick shield."
+func test_unaimed_it_lands_on_its_caster() -> void:
+	check(_unaimed_cast([&"bell"]).distance_to(RINGER) < 1.0, "on the wizard's feet")
+	check(CarrierBell.of(fx.spells).bell_stands(0), "and stands")
+	check(ringer.place().distance_to(RINGER) < 1.0, "who is not moved")
+	check(_unaimed_cast([&"bell"], false).distance_to(RINGER) > 40.0, "aimed it falls ahead")
+	check(_unaimed_cast([&"plus_two", &"bell"]).distance_to(RINGER) < 1.0, "the first of three on the wizard")
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	check_equal(bells.bell_count(), 3, "all three fell")
+	check(bells.bell_at(1).distance_to(RINGER) > RADIUS and bells.bell_at(2).distance_to(RINGER) > RADIUS, "the others beside them")
+	check(_unaimed_cast([&"nova", &"bell"]).distance_to(RINGER) > RADIUS, "a Nova's all round, as ever")
+
+
+func test_it_goes_along_with_a_wizard_who_walks_until_it_lands() -> void:
+	_hands(true)
+	_run(0.05)
+	check(ringer.caster.cast(0), "cast as it walks")
+	for i in 60:
+		ringer.set_place(ringer.place() + (Vector2(2.0, 0.0) if not CarrierBell.of(fx.spells).bell_stands(0) else Vector2.ZERO))
+		_run(STEP)
+	check(ringer.place().x > RINGER.x + 50.0, "the wizard went %.0f px" % (ringer.place().x - RINGER.x))
+	check(_bell_at().distance_to(ringer.place()) < 6.0, "and is under it: %.1f px off" % _bell_at().distance_to(ringer.place()))
+
+
+## From another carrier, and for one nobody ever told of an aim (a foe, a bot), it falls as ever.
+func test_a_payloads_bell_and_a_foes_fall_as_ever() -> void:
+	for cards: Array in [[&"bolt", &"on_expire", &"bell"], [&"dash", &"on_expire", &"bell"]]:
+		var at: Vector2 = _unaimed_cast(cards)
+		var spoke: Vector2 = _unaimed_cast(cards, false)
+		check_equal(at, spoke, "%s: the same aimed or not" % [cards])
+	after_each()
+	before_each()
+	var foe: Actor = fx.staffed_enemy([["bell"]], Vector2(400.0, 240.0))
+	check(foe.caster.cast(0), "a foe casts")
+	for i in 60:
+		fx.combat.step(STEP)
+		fx.projectiles.step(STEP)
+		fx.spells.step(STEP)
+	check(_bell_at().distance_to(foe.place()) > 30.0, "ahead of it")
+
+
+func test_the_ring_round_the_wizard_says_so() -> void:
+	ringer.intent.unaimed = true
+	check_equal(ringer.seen.drop_ring, RADIUS, "unaimed: as wide as the bell")
+	ringer.intent.unaimed = false
+	check_equal(ringer.seen.drop_ring, 0.0, "aimed: none")
+	ringer.intent.unaimed = true
+	ringer.caster.set_staff(0, _ids([&"bolt"]))
+	check_equal(ringer.seen.drop_ring, 0.0, "no bell on any staff: none")
 
 
 func test_reel_drags_nobody_through_its_wall() -> void:

@@ -547,6 +547,8 @@ var _ray_guard_points: PackedVector2Array = PackedVector2Array()
 var _aim_origin: PackedVector2Array = PackedVector2Array()
 var _aim_dir: PackedVector2Array = PackedVector2Array()
 var _aim_seen: PackedByteArray = PackedByteArray()
+## actor -> 1 while its player aims at nothing (`set_unaimed`).
+var _unaimed: PackedByteArray = PackedByteArray()
 ## actor -> the wizard's hand (`set_aim`'s `pivot`; INF when not given): what a swing turns round.
 var _aim_pivot: PackedVector2Array = PackedVector2Array()
 ## caster * STAFFS + staff -> the last generation that staff used, so a build after an empty
@@ -655,6 +657,7 @@ func _init() -> void:
 	_aim_dir.resize(ACTORS)
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.resize(ACTORS)
+	_unaimed.resize(ACTORS)
 	_aim_pivot.resize(ACTORS)
 	_aim_pivot.fill(Vector2.INF)
 	_ring.resize(ACTORS * SpellLimits.STAFFS)
@@ -1170,6 +1173,9 @@ func carrier_landing(tag: int, actor: int) -> Vector3:
 		return Vector3.ZERO
 	if carrier.lands_on_target(spell):
 		return Vector3(from.x, from.y, wide)
+	if is_unaimed(actor) and carrier.drops_on_caster(spell):
+		var feet: Vector2 = _kit.feet_of(actor)
+		return Vector3(feet.x, feet.y, wide)
 	var way: Vector2 = DMath.rotated(aim, _wind_walk[actor * SpellLimits.STAFFS + staff])
 	var at: Vector2 = projectiles.grid().clip_to_walls(from, from + way * carrier.pass_length(spell))
 	return Vector3(at.x, at.y, wide)
@@ -1628,6 +1634,24 @@ func set_aim(actor: int, origin: Vector2, direction: Vector2, pivot: Vector2 = V
 	_aim_pivot[actor] = pivot if pivot.is_finite() else Vector2.INF
 
 
+## Whether `actor`'s player aims at nothing now (`InputFrame.unaimed`): its own cast of a carrier that
+## asks for it lands on it (`Carrier.drops_on_caster`).
+func set_unaimed(actor: int, on: bool) -> void:
+	if actor >= 0 and actor < ACTORS:
+		_unaimed[actor] = 1 if on else 0
+
+
+func is_unaimed(actor: int) -> bool:
+	return actor >= 0 and actor < ACTORS and _unaimed[actor] != 0
+
+
+## How wide the next cast of `actor`'s staff `staff` lands round `actor` itself when nobody aims it
+## (`Carrier.drops_on_caster`); 0 for one that goes along the aim.
+func drop_radius(actor: int, staff: int) -> float:
+	var spell: CompiledSpell = _job_casts._next_carrier(actor, staff)
+	return spell.radius if spell != null and _job_launches._carrier_of(spell).drops_on_caster(spell) else 0.0
+
+
 ## `actor`'s wizard holds nothing any more (down, or gone): its beams end.
 func clear_aim(actor: int) -> void:
 	if actor < 0 or actor >= ACTORS:
@@ -1870,6 +1894,7 @@ func clear() -> void:
 	_aim_origin.fill(Vector2.INF)
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.fill(0)
+	_unaimed.fill(0)
 	for launch in _pending:
 		_job_fires._release_launch(launch)
 	_pending.clear()

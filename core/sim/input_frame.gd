@@ -7,6 +7,8 @@ extends RefCounted
 ## - `move`: the walk, a signed byte per axis (-127 to 127; `set_move`, `move_vector`).
 ## - `aim`: an angle in 1/65,536 of a turn (0 is +x, a quarter turn is +y), or AIM_KEEP: keep the
 ##   aim the actor has (`set_aim`, `aim_vector`).
+## - `unaimed`: its player aims at nothing now (`LocalInput`), whatever `aim` says (the walk's way, or
+##   the last): a cast that asks for it lands on its caster (Bell). Never a bot's.
 ## - `held_bits`, `pressed_bits`: bit `staff` (0-3) while that staff's button is down, and when it
 ##   went down since the last frame (a fresh press; the press buffer is the simulation's).
 ## - `captured`: an overlay of this seat is open (its builder): the walk stops and nothing casts.
@@ -54,8 +56,9 @@ extends RefCounted
 ## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
 ## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21; 25:
 ## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md; 26:
-## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md).
-const VERSION: int = 26
+## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md; 27: the flag `unaimed` added, the Bell dropped on
+## its caster, the owner's of 2026-12-24).
+const VERSION: int = 27
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -67,7 +70,8 @@ const AIM_KEEP: int = -1
 ## The flags byte.
 const FLAG_CAPTURED: int = 1
 const FLAG_AIM_KEEP: int = 2
-const FLAGS_KNOWN: int = FLAG_CAPTURED | FLAG_AIM_KEEP
+const FLAG_UNAIMED: int = 4
+const FLAGS_KNOWN: int = FLAG_CAPTURED | FLAG_AIM_KEEP | FLAG_UNAIMED
 ## The fixed part: version, seat, flags, buttons, move x, move y, aim (2), command count.
 const HEAD_BYTES: int = 9
 ## Limits the decoder holds a frame to.
@@ -160,6 +164,7 @@ var aim: int = AIM_KEEP
 var held_bits: int = 0
 var pressed_bits: int = 0
 var captured: bool = false
+var unaimed: bool = false
 ## This tick's commands, each `[name, args...]` (see the class doc).
 var commands: Array[Array] = []
 
@@ -171,6 +176,7 @@ func clear() -> void:
 	held_bits = 0
 	pressed_bits = 0
 	captured = false
+	unaimed = false
 	if not commands.is_empty():
 		commands.clear()
 
@@ -296,6 +302,7 @@ func copy_from(other: InputFrame) -> void:
 	held_bits = other.held_bits
 	pressed_bits = other.pressed_bits
 	captured = other.captured
+	unaimed = other.unaimed
 	commands.clear()
 	for command in other.commands:
 		commands.append(command.duplicate(true))
@@ -314,7 +321,7 @@ func to_bytes() -> PackedByteArray:
 func encode_into(out: PackedByteArray) -> void:
 	var at: int = out.size()
 	out.resize(at + HEAD_BYTES)
-	var flags: int = (FLAG_CAPTURED if captured else 0) | (FLAG_AIM_KEEP if aim == AIM_KEEP else 0)
+	var flags: int = (FLAG_CAPTURED if captured else 0) | (FLAG_AIM_KEEP if aim == AIM_KEEP else 0) | (FLAG_UNAIMED if unaimed else 0)
 	out[at] = VERSION
 	out[at + 1] = seat
 	out[at + 2] = flags
@@ -394,6 +401,7 @@ func _decode(bytes: PackedByteArray) -> String:
 		return "%d commands" % count
 	seat = bytes[1]
 	captured = flags & FLAG_CAPTURED != 0
+	unaimed = flags & FLAG_UNAIMED != 0
 	held_bits = bytes[3] & 0x0f
 	pressed_bits = bytes[3] >> 4
 	move = Vector2i(x, y)

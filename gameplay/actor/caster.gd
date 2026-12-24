@@ -256,6 +256,8 @@ var _due_builds: Dictionary[int, CompiledStaff] = {}
 var _placed_feet: Vector2 = Vector2.INF
 var _placed_aim: Vector2 = Vector2.INF
 var _placed_current: int = -1
+## Whether Spells was told last that nobody aims the body (`Spells.set_unaimed`).
+var _told_unaimed: bool = false
 var _placed_anchor: Vector2 = Vector2.INF
 var _placed_tip: Vector2 = Vector2.INF
 ## The hand when the place was last sent (what a swing turns round).
@@ -389,6 +391,9 @@ func step(delta: float) -> void:
 	if actor.spells == null:
 		return
 	var intent: ActorIntent = actor.intent
+	if intent.unaimed != _told_unaimed:
+		_told_unaimed = intent.unaimed
+		actor.spells.set_unaimed(number, _told_unaimed)
 	if _wait_count > 0:
 		_drop_let_go(intent)
 		if not actor.is_airborne():
@@ -996,6 +1001,7 @@ func _push_place_again() -> void:
 		actor.projectiles.set_anchor(number, _placed_anchor)
 	if actor.spells != null:
 		actor.spells.set_aim(number, _placed_tip, _placed_aim, _placed_pivot)
+		actor.spells.set_unaimed(number, _told_unaimed)
 
 
 ## Where a cast leaves: the staff tip, or where a wall cuts the staff (the manager takes no pool
@@ -1461,6 +1467,20 @@ func next_cast_mana(at: int = 0) -> float:
 ## How far the next cast reaches along the aim (0 for one that is not aimed, or no build).
 func next_cast_reach(at: int = 0) -> float:
 	return actor.spells.next_cast_reach(number, at, free_mana(at)) if has_staff(at) else 0.0
+
+
+## How wide a cast of one of its staffs would land round the body itself, as nobody aims it now
+## (`Spells.drop_radius`): the ring its player is shown. The staff on show first; 0 for none.
+func drop_ring() -> float:
+	if not actor.intent.unaimed or actor.spells == null:
+		return 0.0
+	var wide: float = actor.spells.drop_radius(number, current) if has_staff(current) else 0.0
+	for at in staff_count:
+		if wide > 0.0:
+			break
+		if has_staff(at):
+			wide = actor.spells.drop_radius(number, at)
+	return wide
 
 
 ## What the next cast of staff `at` does (`Spells.next_cast_sense`, a `CastSense`), or null with

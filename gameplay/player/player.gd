@@ -573,6 +573,7 @@ func think(actor: Actor, delta: float) -> void:
 		actor.mover.stop()
 	intent.move = frame.move_vector()
 	intent.aim = frame.aim_vector()
+	intent.unaimed = frame.unaimed
 	# A press is the frame's (counted in front of it, so a tap released again before this tick is
 	# not lost). While an overlay is open (captured) no button holds and the buffer forgets.
 	for at in STAFF_COUNT:

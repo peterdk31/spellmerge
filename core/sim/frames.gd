@@ -726,6 +726,7 @@ func _build_seat(seat: int, frame: InputFrame, delta: float) -> void:
 		if input != null and input.is_captured(seat):
 			frame.move = Vector2i.ZERO
 			frame.aim = InputFrame.AIM_KEEP
+			frame.unaimed = false
 			frame.held_bits = 0
 			frame.pressed_bits = 0
 			frame.captured = true

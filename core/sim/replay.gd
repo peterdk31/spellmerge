@@ -74,9 +74,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## staff moving whole, the owner's of 2026-12-21; 32: a rolled staff's numbers on the ground
 ## (`GroundLoadout`), so a rolled staff left lying is laid again as rolled; 33: the rule `run`, the
 ## run's kind, chamber runs CH1c, docs/milestones/chamber-runs.md; 34: the frames' commands with
-## `dev_run_requested`, `InputFrame.VERSION` 25, BJ1, docs/milestones/third-place.md).
+## `dev_run_requested`, `InputFrame.VERSION` 25, BJ1, docs/milestones/third-place.md; 35: the frames' flag `unaimed`,
+## `InputFrame.VERSION` 27, the owner's of 2026-12-24).
 ## A replay of another format is refused.
-const FORMAT: int = 34
+const FORMAT: int = 35
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

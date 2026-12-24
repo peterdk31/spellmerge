@@ -177,6 +177,7 @@ func fill_seat(seat: int, frame: InputFrame, tick: int) -> void:
 	frame.aim = last_used.aim
 	frame.held_bits = last_used.held_bits
 	frame.captured = last_used.captured
+	frame.unaimed = last_used.unaimed
 	frame.pressed_bits = _presses[seat]
 	_presses[seat] = 0
 	if _pass_commands(seat, frame):

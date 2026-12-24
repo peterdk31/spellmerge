@@ -150,6 +150,13 @@ const KNOT: float = 3.0
 const HEAD_AT: float = 0.85
 ## The reticle: its distance from the hand and its size, in pixels.
 const RETICLE_DISTANCE: float = 38.0
+## The ring of a spell that lands on the body unaimed: its dashes, its strength, the seconds it comes and
+## goes over, the share of its width it starts at, and how fast it widens for another spell (px/s).
+const DROP_DASHES: int = 16
+const DROP_ALPHA: float = 0.7
+const DROP_EASE: float = 0.15
+const DROP_FROM: float = 0.8
+const DROP_WIDENS: float = 200.0
 const RETICLE_SIZE: float = 4.0
 ## The reticle at the art's detail (ART4): a chevron RETICLE_SIZE deep, its arms RETICLE_ARM art
 ## pixels thick, drawn pointing the nearest of RETICLE_WAYS to the aim, in the ramp with the Outline.
@@ -282,6 +289,10 @@ var _held: float = 0.0
 var _took_until: float = 0.0
 var _lids: float = 1.0
 var _guarded: float = 0.0
+## How much of the ring round the body shows (0 to 1), and how wide it is: where a spell nobody aims
+## would land (`BodyView.drop_ring`).
+var _drop_shown: float = 0.0
+var _drop_wide: float = 0.0
 ## The form last shown, falling back into the staff when its animation is broken off (1 to 0), and how the staff was drawn
 ## then.
 var _form_left: float = 0.0
@@ -383,6 +394,7 @@ func step(delta: float) -> void:
 		_marks.sparks(seen.place_seen(), _head_at())
 	if _marks.playing:
 		_marks.step(delta, seen.place_seen())
+	_step_drop_ring(delta, down)
 	var under: bool = seen.is_under()
 	if under or under != _drawn_under or not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
 		_drawn_under = under
@@ -417,6 +429,7 @@ func _stands() -> bool:
 		and not seen.is_empty()
 		and not seen.is_under()
 		and not _is_weak()
+		and _drop_shown == (1.0 if seen.drop_ring > 0.0 else 0.0)
 		and pose_dir() == Vector2.ZERO
 	)
 
@@ -1166,6 +1179,32 @@ func _draw() -> void:
 	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
 		return
 	_draw_reticle((1.0 - fallen) * (seen.fade_shown() if seen.is_under() else 1.0))
+	if _drop_shown > 0.0:
+		_draw_drop_ring(1.0 - fallen)
+
+
+## The ring round the body comes and goes with the aim, widening to its place as it comes.
+func _step_drop_ring(delta: float, down: bool) -> void:
+	var wide: float = seen.drop_ring if not down else 0.0
+	if wide <= 0.0 and _drop_shown <= 0.0:
+		return
+	if wide > 0.0:
+		_drop_wide = wide if _drop_shown <= 0.0 else move_toward(_drop_wide, wide, DROP_WIDENS * delta)
+	var goal: float = 1.0 if wide > 0.0 else 0.0
+	if _drop_shown != goal or (wide > 0.0 and _drop_wide != wide):
+		queue_redraw()
+	_drop_shown = move_toward(_drop_shown, goal, delta / DROP_EASE)
+
+
+## Where a spell nobody aims would land: a dashed ring round the feet in the ramp's light, as wide as
+## it is there.
+func _draw_drop_ring(shown: float) -> void:
+	var radius: float = _drop_wide * lerpf(DROP_FROM, 1.0, smoothstep(0.0, 1.0, _drop_shown))
+	var dash: float = TAU / DROP_DASHES
+	for n in DROP_DASHES:
+		var from: float = dash * float(n)
+		draw_arc(Vector2.ZERO, radius, from, from + dash * 0.55, 5, Color(OUTLINE_COLOR, DROP_ALPHA * shown * _drop_shown), 2.0)
+		draw_arc(Vector2.ZERO, radius, from, from + dash * 0.55, 5, Color(light_color(), DROP_ALPHA * shown * _drop_shown), 1.0)
 
 
 ## The aim reticle: a chevron at the art's detail (`reticle_shape`) with its tip on the line of the

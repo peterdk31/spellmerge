@@ -13,6 +13,7 @@ func _full() -> InputFrame:
 	frame.hold(0, true)
 	frame.hold(3, true)
 	frame.captured = true
+	frame.unaimed = true
 	check(frame.add_command(&"staff_change_requested", [1, 4, &"fire", 9, 1]), "a staff change is a command")
 	check(frame.add_command(&"staff_cards_requested", [2, [&"plus_two", &"", &"nova"] as Array[StringName], 9, PackedInt32Array()]), "a whole staff is a command")
 	check(frame.add_command(&"door_vote_requested", [-2]), "a door vote is a command")
@@ -63,6 +64,7 @@ func test_a_frame_comes_back_from_its_bytes() -> void:
 	check_equal(back.aim, frame.aim, "the aim")
 	check(back.is_pressed(0) and back.is_held(0) and back.is_held(3) and not back.is_held(1), "the buttons")
 	check(back.captured, "captured")
+	check(back.unaimed, "unaimed, beside an aim")
 	check_equal(back.commands.size(), 4, "every command")
 	check_equal(back.commands[0], [&"staff_change_requested", 1, 4, &"fire", 9, 1], "a staff change with its arguments")
 	check_equal(back.commands[2], [&"door_vote_requested", -2], "a negative int survives")

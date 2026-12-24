@@ -11,6 +11,10 @@ extends Carrier
 ## put in or out, whichever is nearer. A boss (`Actors.FLAG_BOSS`), or a body too big for it, lifts it
 ## off: it rings once and is gone.
 ##
+## Cast by its caster's own hand with nobody aiming (`SpellRuntime.is_unaimed`; the owner, 2026-12-24:
+## "With no aim, it lands on you as a quick shield"), the first of its bells falls onto the caster and
+## goes along with them until it lands. A trigger's, another carrier's, a bot's and a foe's never do.
+##
 ## Struck by anyone's shot, ray, swing or blast, from outside or inside, it rings: a ring of sound
 ## runs out from it (`BELL_RING` times its radius) and hits each foe of the bell's caster it reaches
 ## once, with the spell's hit, where no wall is between (one that heals or gives a barrier reaches
@@ -61,6 +65,9 @@ var _bl_way: PackedVector2Array = PackedVector2Array()
 var _bl_wave: PackedFloat32Array = PackedFloat32Array()
 var _bl_wave_in: PackedByteArray = PackedByteArray()
 var _bl_wave_hit: Array[Array] = []
+
+## 1 while it falls onto its caster and goes where they go (`_on_caster`).
+var _bl_follows: PackedByteArray = PackedByteArray()
 
 var _near: Array[Node2D] = []
 var _near_centres: PackedVector2Array = PackedVector2Array()
@@ -132,6 +139,11 @@ func landing_radius(spell: CompiledSpell) -> float:
 	return 0.0 if spell.homing_range > 0.0 or spell.nova_ways() > 1 else spell.radius
 
 
+## Not one that homes, falls through a hole (Skyfall) or goes all round (Nova): none of them is aimed.
+func drops_on_caster(spell: CompiledSpell) -> bool:
+	return spell.homing_range <= 0.0 and spell.nova_ways() <= 1 and spell.behaviour(ModifierBase.Behaviour.SKYFALL) <= 0.0
+
+
 func pass_length(spell: CompiledSpell) -> float:
 	return place_reach(spell)
 
@@ -172,17 +184,37 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bl_wave.append(NONE)
 	_bl_wave_in.append(0)
 	_bl_wave_hit.append([])
+	_bl_follows.append(1 if _on_caster(spell, actor, n) else 0)
 	return made
 
 
 ## The bell's shot over its spot, in the air until it lands: it hits nothing, and is its wall from its
 ## first step on the ground.
-func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, lifetime: float) -> int:
-	var slot: int = kit.projectiles.spawn(actor, _spot(spell, actor, origin, heading), Vector2.ZERO, lifetime, spell.radius, 0, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, n: int, _count: int, lifetime: float) -> int:
+	var spot: Vector2 = kit.feet_of(actor) if _on_caster(spell, actor, n) else _spot(spell, actor, origin, heading)
+	var slot: int = kit.projectiles.spawn(actor, spot, Vector2.ZERO, lifetime, spell.radius, 0, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	if slot >= 0:
 		kit.projectiles.freeze_shot(slot, SpellLimits.BELL_FALL)
 		kit.projectiles.set_round_solid(slot, SpellLimits.BELL_RIM)
 	return slot
+
+
+## Whether bell `n` of a cast falls onto its caster (the class doc): the first of an unaimed one.
+func _on_caster(spell: CompiledSpell, actor: int, n: int) -> bool:
+	return n == 0 and kit.is_unaimed(actor) and drops_on_caster(spell) and kit.feet_of(actor).is_finite()
+
+
+## Bell `i`, falling onto its caster, goes where they stand now; it falls where it was once they are
+## out of play, or something walls them off from it.
+func _follow(i: int, slot: int) -> void:
+	var table: SpellRuntime.ActorsScript = kit.projectiles.actor_table()
+	if table != null and table.out_of_play(_bl_actor[i]):
+		_bl_follows[i] = 0
+		return
+	var feet: Vector2 = kit.feet_of(_bl_actor[i])
+	if feet.is_finite() and feet != _bl_at[i]:
+		kit.projectiles.move_shot(slot, feet - _bl_at[i], 0.0)
+		_bl_at[i] = kit.projectiles.get_position_of(slot)
 
 
 ## Where a bell cast from `origin` along `heading` falls (the class doc): from above, so only the room's
@@ -225,6 +257,8 @@ func _step_bell(i: int, delta: float) -> bool:
 		_bl_fell[i] += delta
 		if kit.projectiles.is_laid(slot):
 			_land(i, slot)
+		elif _bl_follows[i] != 0:
+			_follow(i, slot)
 	else:
 		_bl_age[i] += delta
 		_bl_radius[i] = kit.projectiles.get_radius_of(slot)
@@ -433,6 +467,7 @@ func _drop(i: int) -> void:
 	_bl_way.remove_at(i)
 	_bl_wave.remove_at(i)
 	_bl_wave_in.remove_at(i)
+	_bl_follows.remove_at(i)
 
 
 ## The rings of `tag` stop quietly (a revoked build); their bells end with the manager's shots.
@@ -473,6 +508,7 @@ func clear() -> void:
 	_bl_way.clear()
 	_bl_wave.clear()
 	_bl_wave_in.clear()
+	_bl_follows.clear()
 	_bl_wave_hit.clear()
 
 

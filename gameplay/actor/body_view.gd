@@ -46,6 +46,7 @@ var _body: Actor = null
 var _of: ActorsView = null
 
 var _aim: Vector2 = Vector2.DOWN
+var _drop_ring: float = 0.0
 var _velocity: Vector2 = Vector2.ZERO
 var _intent_move: Vector2 = Vector2.ZERO
 var _size: float = 1.0
@@ -159,6 +160,10 @@ var pending_due: bool = false
 var aim: Vector2:
 	get:
 		return _aim if _of != null and _of.detached else _body.aim
+## How wide a spell of its staffs would land round it, unaimed as it is (`Caster.drop_ring`; 0: none).
+var drop_ring: float:
+	get:
+		return _drop_ring if _of != null and _of.detached else (_body.caster.drop_ring() if _body.caster != null else 0.0)
 ## Its velocity (`Actor.velocity`).
 var velocity: Vector2:
 	get:
@@ -727,6 +732,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		var pools: PackedFloat32Array = caster._mana
 		var at: int = caster.current
 		_mana = pools[at] if at >= 0 and at < pools.size() else 0.0
+		_drop_ring = caster.drop_ring()
 	else:
 		_mana = 0.0
 	var driver: ActorController = body.controller

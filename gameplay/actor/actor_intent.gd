@@ -6,6 +6,7 @@ extends RefCounted
 ##
 ## - `move`: the walk direction, length 0 to 1 (a stick's tilt walks slower).
 ## - `aim`: where to aim (any length; ZERO keeps the aim the actor has).
+## - `unaimed`: its player aims at nothing (`InputFrame.unaimed`); false for every other controller.
 ## - per staff 0-3, `pressed` (a new press this step) and `held` (the button is down).
 ##
 ## Made once per actor and never replaced: nothing here allocates. `pressed` lasts one step (the
@@ -19,6 +20,7 @@ const STAFFS: int = 4
 
 var move: Vector2 = Vector2.ZERO
 var aim: Vector2 = Vector2.ZERO
+var unaimed: bool = false
 ## Read only: bit `staff` is set while that staff is pressed this step / held (`press`, `hold`).
 var pressed_bits: int = 0
 var held_bits: int = 0
@@ -56,6 +58,7 @@ func begin_step() -> void:
 func copy_from(other: ActorIntent) -> void:
 	move = other.move
 	aim = other.aim
+	unaimed = other.unaimed
 	pressed_bits = other.pressed_bits
 	held_bits = other.held_bits
 
@@ -64,5 +67,6 @@ func copy_from(other: ActorIntent) -> void:
 func clear() -> void:
 	move = Vector2.ZERO
 	aim = Vector2.ZERO
+	unaimed = false
 	pressed_bits = 0
 	held_bits = 0

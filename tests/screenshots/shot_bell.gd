@@ -4,6 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `bell_lands`: it falls onto a foe, its shadow and its ring on the floor first, and stands over it;
 ## - `bell_struck`: struck three times by the wizard's shots: it rocks, rings and hurts the foes near;
 ## - `bell_guard`: over the wizard while an enemy's shots hit it, and its lifting off at the end;
+## - `bell_unaimed`: played with the sticks: aimed, then the aim let go (the ring round the wizard), then
+##   cast walking: it falls onto the wizard and goes along until it lands;
 ## - `bell_elements`: rung with Fire, Frost, Lightning and Void, and a Bigger one (each its own colour).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
@@ -19,6 +21,7 @@ const LANDS: Array[int] = [8, 18, 26, 32, 36, 38, 42, 60]
 const STRUCK_AT: Array[int] = [60, 85, 110]
 const STRUCK: Array[int] = [66, 70, 74, 79, 92, 97, 117, 122]
 const GUARD: Array[int] = [30, 60, 76, 90, 112, 215, 224, 230]
+const UNAIMED: Array[int] = [2, 50, 62, 76, 86, 94, 100, 130]
 const ELEMENTS: Array[Array] = [[&"fire", &"bell"], [&"frost", &"bell"], [&"lightning", &"bell"], [&"void", &"bell"], [&"bigger", &"bell"]]
 const SPOT_APART: float = 110.0
 const OPEN: float = 56.0
@@ -69,6 +72,7 @@ func take() -> void:
 		_actors.call("set_asleep", body.id, true)
 	_foe = _others[0]
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
+	await _unaimed(input)
 	await _lands()
 	await _struck()
 	await _guard()
@@ -111,6 +115,21 @@ func _strip(shown: Array[int], name: String, at_step: Dictionary = {}) -> void:
 		else:
 			await physics_frame
 	_save_strip(cells, name)
+
+
+func _unaimed(input: Node) -> void:
+	await _set_up()
+	_wizard.caster.set_staff(0, [&"bell"] as Array[StringName])
+	await settle(5)
+	var plays: Dictionary = {
+		4: func() -> void: input.call("send_virtual_aim", 0, Vector2.ZERO),
+		60: func() -> void: input.call("send_virtual", 0, &"move_right", 0.6),
+		63: func() -> void: input.call("send_virtual", 0, &"staff_1", 1.0),
+		66: func() -> void: input.call("send_virtual", 0, &"staff_1", 0.0),
+		104: func() -> void: input.call("send_virtual", 0, &"move_right", 0.0),
+	}
+	await _strip(UNAIMED, "bell_unaimed", plays)
+	input.call("send_virtual_aim", 0, Vector2.RIGHT)
 
 
 func _lands() -> void:

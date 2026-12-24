@@ -11,6 +11,9 @@ extends RefCounted
 ##   still shoots where it pointed; else the keyboard player's mouse (once it has moved; the J key
 ##   switches back), turned into a direction from the hand (`aim_at`); else, with no aim input,
 ##   the walk's direction; else keep the aim the actor has.
+## - **Unaimed** (`InputFrame.unaimed`; the owner, 2026-12-24): a gamepad's right stick at rest, its
+##   hold over, walking or not; the mouse, which else always aims, with its pointer on the body
+##   (MOUSE_ON_BODY from the hand). A keyboard with no mouse aims by its walk: never unaimed.
 ## - **The staff buttons** `staff_1` to `staff_4` (staffs 0-3: RB, RT, LB, LT): held while down,
 ##   and a press is counted (`get_press_count`), so a tap released again before the tick looked is
 ##   not lost. Remembering a press until the staff is ready is the simulation's (the press buffer,
@@ -28,6 +31,8 @@ const CAST_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"s
 const AIM_HOLD_TIME: float = 0.6
 ## A point closer than this (pixels) to the hand gives no direction (`aim_at`).
 const MOUSE_MIN_DISTANCE: float = 4.0
+## The mouse within this (pixels) of the hand is on the body: it aims at nothing (`InputFrame.unaimed`).
+const MOUSE_ON_BODY: float = 16.0
 
 var _aim_hold_left: float = 0.0
 ## Per staff: the button's press count last seen.
@@ -43,6 +48,7 @@ func fill(frame: InputFrame, input: InputManagerScript, seat: int, delta: float,
 	frame.held_bits = 0
 	frame.pressed_bits = 0
 	frame.captured = input.is_captured(seat)
+	frame.unaimed = false
 	for at in CAST_ACTIONS.size():
 		var presses: int = input.get_press_count(seat, CAST_ACTIONS[at])
 		var fresh: bool = presses != _seen_presses[at]
@@ -58,6 +64,7 @@ func fill(frame: InputFrame, input: InputManagerScript, seat: int, delta: float,
 	var move: Vector2 = input.get_move(seat)
 	frame.set_move(move)
 	frame.set_aim(_aim(input, seat, move, delta, hand, mouse))
+	frame.unaimed = _is_unaimed(input, seat, hand, mouse)
 
 
 ## The aim for this tick: the right stick, else the mouse (keyboard player), else the held stick
@@ -74,6 +81,15 @@ func _aim(input: InputManagerScript, seat: int, move: Vector2, delta: float, han
 	if _aim_hold_left <= 0.0 and move != Vector2.ZERO:
 		return move.normalized()
 	return Vector2.ZERO
+
+
+## Whether `seat` aims at nothing this tick (the class doc), after `_aim` counted its hold.
+func _is_unaimed(input: InputManagerScript, seat: int, hand: Vector2, mouse: Vector2) -> bool:
+	if input.get_aim(seat) != Vector2.ZERO:
+		return false
+	if input.is_mouse_aiming(seat):
+		return hand != Vector2.INF and mouse != Vector2.INF and hand.distance_to(mouse) < MOUSE_ON_BODY
+	return _aim_hold_left <= 0.0 and input.device_of(seat) != InputManagerScript.KEYBOARD
 
 
 ## The aim (unit length) for a shot from `hand` that flies through `point` (world positions);

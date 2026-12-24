@@ -672,6 +672,11 @@ func lands_on_target(spell: CompiledSpell) -> bool:
 	return spell.homing_range > 0.0 and homes_at_once() and has(CarrierTraits.MOVEMENT)
 
 
+## True when a cast of `spell` that nobody aims (`SpellRuntime.is_unaimed`) lands on its caster (a Bell).
+func drops_on_caster(_spell: CompiledSpell) -> bool:
+	return false
+
+
 ## How far round where a cast of `spell` sets its caster down it strikes, for a move that jumps its
 ## whole way and strikes only there (a leap, a teleport); 0 for the others (a dash strikes along its
 ## pass). What an AI judges such a cast by (`CastSense.lands`): its landing must be within this of a

@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_last_infused", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -30,7 +30,6 @@ var _wind_origin: PackedVector2Array
 var _wind_dir: PackedVector2Array
 var _lc_tag: PackedInt64Array
 var _lc_at: PackedVector2Array
-var _last_infused: Array[CompiledSpell]
 var _cast_count: PackedInt32Array
 var _pour_until: PackedFloat64Array
 var _cast_turn: PackedFloat32Array
@@ -178,7 +177,7 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	var staff: int = index % SpellLimits.STAFFS
 	if rt.events != null:
 		# Before its shots start (props W6): a caster that becomes something else as its cast leaves
-		# (a barrel's fuse burns out into rubble) is that when they meet it. Before the scatter is
+		# (a barrel's fuse burns out into rubble) is that when they meet it. Before the spread is
 		# seeded, so a cast a listener makes now does not take this one's.
 		# A listener may make a cast of its own as this one leaves (a prop's `cast` trigger): the
 		# outer cast is the leaving one again once it is told.
@@ -210,11 +209,6 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	_cast_count[index] += 1
 	_pour_until[index] = _clock + cast.delay + Runtime.POUR_GRACE if _pours(compiled, cast) else -1.0
 	_after_cast(index, compiled, cast)
-	_last_infused[actor] = null
-	for carrier in cast.group.spells:
-		if not carrier.element_ids.is_empty():
-			_last_infused[actor] = carrier
-			break
 	var first: CompiledSpell = cast.group.spells[0]
 	_last_carrier_card[index] = first.carrier_card_id
 	return true
@@ -700,7 +694,6 @@ func _reset_caster(caster: int) -> void:
 	_aim_seen[caster] = 0
 	_aim_pivot[caster] = Vector2.INF
 	rt._poses.reset_actor(caster)
-	_last_infused[caster] = null
 
 
 ## A caster's staff: any actor id and staff 0-3 (a caster never opened casts from a clean row).

@@ -57,6 +57,8 @@ func test_a_blast_bolt_carries_the_radius() -> void:
 	var staff: CompiledStaff = arena.install_cards(0, 0, ["blast", "bolt"])
 	var spell: CompiledSpell = staff.casts[0].group.spells[0]
 	check_equal(spell.behaviour(ModifierBase.Behaviour.BLAST), _card().behaviour_strength, "the card's radius")
+	var plain: CompiledStaff = arena.install_cards(0, 1, ["bolt"])
+	check(is_equal_approx(staff.casts[0].mana, plain.casts[0].mana * 1.5), "for half more of its carrier's mana (the owner, 2026-12-23)")
 	arena.free_all()
 
 

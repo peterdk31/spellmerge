@@ -69,6 +69,8 @@ var wall_dir: Vector2 = Vector2.RIGHT
 var progress: float = 0.0
 ## A living staff's whole-body motion, which its loose parts follow (`StaffPart`; null: it has none).
 var motion: StaffMotion = null
+## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
+var hurting: bool = false
 ## The way it aims (for a body whose eyes follow it).
 var aim: Vector2 = Vector2.DOWN
 ## How dazed it is, eased (0 to 1: a full stagger meter's daze, gameplay/combat/README.md), and
@@ -85,11 +87,25 @@ var passage: GroundPassage = null
 var into: float = 0.0
 ## The floor's line under it (the world's y), for what comes up out of the ground.
 var floor_y: float = 0.0
+## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
+var tipped: float = 0.0
+var lifted: float = 0.0
+var quivers: float = 0.0
+## How fast a gesture is taken up and let go of (its spring: how hard it pulls, how much it is damped).
+const GESTURE: Vector2 = Vector2(210.0, 15.0)
+## Seconds a cast's follow-through lasts.
+const FOLLOWS: float = 0.22
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
 const FLINCH: float = 0.25
 
+var _tip_speed: float = 0.0
+var _lift_speed: float = 0.0
+## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
+var _through: BodyGesture = null
+var _through_side: float = 0.0
+var _through_left: float = 0.0
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
 ## it, and the step's length (a wall is found by comparing them with where the move left it).
@@ -164,6 +180,35 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_last_dashing = dashing
 	_last_delta = delta
 	_has_last = true
+
+
+## `delta` on with the gesture `one` of the cast it winds up (null: it winds up none that has one): taken up
+## as the wind-up goes, thrown over as the cast leaves and let go of, all on a spring, so it never jumps.
+func gesture(one: BodyGesture, delta: float) -> void:
+	var tip: float = 0.0
+	var lift: float = 0.0
+	var quiver: float = 0.0
+	if one != null and progress > 0.0:
+		var far: float = smoothstep(0.0, 0.7, progress)
+		var side: float = clampf(aim.x * 1.6, -1.0, 1.0)
+		tip = -one.back * side * far + one.rock * sin(progress * one.rocks * TAU) * far
+		lift = one.lift * far
+		quiver = one.quiver * smoothstep(0.35, 1.0, progress)
+		_through = one
+		_through_side = side
+		_through_left = FOLLOWS
+	elif _through_left > 0.0 and _through != null:
+		_through_left -= delta
+		tip = _through.strike * _through_side
+	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
+	var left: float = delta
+	while left > 0.0:
+		var dt: float = minf(left, 1.0 / 120.0)
+		_tip_speed += ((tip - tipped) * GESTURE.x - _tip_speed * GESTURE.y) * dt
+		tipped += _tip_speed * dt
+		_lift_speed += ((lift - lifted) * GESTURE.x - _lift_speed * GESTURE.y) * dt
+		lifted += _lift_speed * dt
+		left -= dt
 
 
 ## The drive's spring toward `target`, stepped in parts no longer than 1/60 s, so a long frame does not

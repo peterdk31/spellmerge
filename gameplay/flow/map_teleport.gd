@@ -45,6 +45,8 @@ const WHY_NONE: StringName = &""
 const WHY_FIGHT: StringName = &"fight"
 const WHY_DOWN: StringName = &"down"
 const WHY_DRIVING: StringName = &"driving"
+## In a chamber run the party moves on by its doors and nobody teleports (`tell_none`).
+const WHY_DOORS: StringName = &"doors"
 
 var events: EventBus = null
 ## By seat: the room a pick waits to teleport to until it is laid (NONE: none).
@@ -172,6 +174,16 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 		for room: int in rooms:
 			middles.append(biome.room_rect(room).get_center())
 		events.teleport_rooms_shown.emit(seat, rooms, middles)
+
+
+## Tell each seat that it may teleport nowhere, and `why`, where it was not told so yet.
+func tell_none(why: StringName) -> void:
+	for seat in SEATS:
+		if _told_why[seat] == why:
+			continue
+		_told_why[seat] = why
+		if events != null:
+			events.teleport_reason_shown.emit(seat, why)
 
 
 ## Teleport seat `seat`'s `wizard` to `room` if it may (see the class doc): put at `at` (clear

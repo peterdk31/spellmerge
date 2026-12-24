@@ -34,9 +34,10 @@ const PUZZLE_ZONES: Array[StringName] = [PuzzleRooms.ZONE_BEAM, PuzzleRooms.ZONE
 ## The zone the players' reward items lie in (the owner's ask of 2026-11-19: a reward lies as an item
 ## in the room's middle), and where each seat's lies from it (or from the room's middle), by seat: a
 ## row under the middle, its middle column left free, so none is opened from inside the portal home
-## (48 px square on the middle) nor lies on a key's first spots.
+## (48 px square on the middle) nor lies on a key's first spots, and two side by side 30 px apart, so
+## their chests (28 px wide) never overlap.
 const REWARD_ZONE: StringName = &"reward"
-const REWARD_SPOTS: Array[Vector2] = [Vector2(-60.0, 48.0), Vector2(-36.0, 48.0), Vector2(36.0, 48.0), Vector2(60.0, 48.0)]
+const REWARD_SPOTS: Array[Vector2] = [Vector2(-62.0, 48.0), Vector2(-32.0, 48.0), Vector2(32.0, 48.0), Vector2(62.0, 48.0)]
 ## The zone a secret rune lies in (the hidden rune of a room, or the one leading back in its secret
 ## room; every crypt template marks one, tests/content/rooms/test_rune_zones.gd), and with none, or
 ## for a second rune of one room, the spots round the room's middle it tries in order for the first

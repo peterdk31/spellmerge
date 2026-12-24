@@ -37,6 +37,54 @@ func test_every_enemy_is_sound() -> void:
 				check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: its phase's staff is valid" % data.id)
 
 
+## Every staff of every enemy, a phase's and its adds' too, can pay for each of its casts from a full pool: a
+## card's new price (Slow's half more mana; the owner, 2026-12-23) would else leave an enemy that never casts.
+func test_every_enemy_can_pay_for_its_casts() -> void:
+	var world := Fixture.new(root)
+	for data in _enemies():
+		var entries: Array[StaffCards] = data.staffs.duplicate()
+		for phase: EnemyPhase in data.phases:
+			entries.append_array(phase.staffs)
+			for adds: EnemyAdds in phase.adds:
+				entries.append_array(adds.staffs)
+		for entry: StaffCards in entries:
+			for cast: CompiledCast in world.spells.compile_staff(entry.cards, entry.staff).casts:
+				check(cast.mana <= entry.staff.max_mana, "%s, %s: a cast costs %.2f of its %.2f mana" % [data.id, entry.staff.display_name, cast.mana, entry.staff.max_mana])
+	world.free_all()
+
+
+## The enemies whose spells got dearer or slower on 2026-12-23 (Slow's mana, Lumber's wind-down) keep the pace
+## they had: the seconds their mana takes to pay for the next cast, and the Old Broom's from one Sweep to the next.
+func test_the_new_card_prices_left_every_enemys_pace_as_it_was() -> void:
+	var world := Fixture.new(root)
+	var by_id: Dictionary[StringName, EnemyBase] = {}
+	for data in _enemies():
+		by_id[data.id] = data
+	var waits: Dictionary[StringName, float] = {&"fallen_fire": 2.0, &"fallen_frost": 2.0, &"fallen_storm": 2.0, &"shooting_dummy": 2.5, &"tomb_cudgel": 47.5 / 8.0}
+	for id: StringName in waits:
+		var entry: StaffCards = by_id[id].staffs[0]
+		var cast: CompiledCast = world.spells.compile_staff(entry.cards, entry.staff).casts[0]
+		check(is_equal_approx(cast.mana / entry.staff.mana_regen, waits[id]), "%s: %.3f s of mana a cast, as before (%.3f)" % [id, cast.mana / entry.staff.mana_regen, waits[id]])
+	# The Old Broom's Sweeps, by name: the wait after a cast, wind-down and cooldown, in seconds.
+	var broom: EnemyBase = by_id[&"old_broom"]
+	var after: Dictionary[String, Array] = {"Sweep": [2.82], "Big Sweep": [20.42, 3.42], "Sweep, and back": [0.92], "Burning Sweep": [0.92]}
+	var sweeps: Array[StaffCards] = broom.staffs.duplicate()
+	for phase: EnemyPhase in broom.phases:
+		sweeps.append_array(phase.staffs)
+	var seen: int = 0
+	for entry: StaffCards in sweeps:
+		if not entry.cards.has(&"lumber"):
+			continue
+		seen += 1
+		var delay: float = world.spells.compile_staff(entry.cards, entry.staff).casts[0].delay
+		var kept: bool = false
+		for was: float in after.get(entry.staff.display_name, []):
+			kept = kept or absf(delay - was) < 0.01
+		check(kept, "%s: %.3f s after a cast, as before" % [entry.staff.display_name, delay])
+	check(seen >= 5, "each of its Sweeps was looked at (%d)" % seen)
+	world.free_all()
+
+
 ## No enemy hurts by touch (the owner, 2026-12-14): every enemy and boss in the registry, its parts
 ## (the Bound Three's staffs) and adds included, has no contact damage; it hurts only by its telegraphed staffs.
 func test_no_enemy_or_boss_hurts_by_touch() -> void:

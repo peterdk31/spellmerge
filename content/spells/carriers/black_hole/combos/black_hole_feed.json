@@ -1,7 +1,7 @@
 {
 	"id": "black_hole_feed",
 	"name": "Feed the hole",
-	"does": "Fire bolts into your own black hole. Each one it swallows makes its final explosion bigger.",
+	"does": "Shoot bolts into your own black hole. Each one it swallows makes its final explosion bigger.",
 	"casts": [
 		{
 			"staff": 0,

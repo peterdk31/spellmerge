@@ -193,8 +193,9 @@ func test_the_name_is_drawn_over_its_story() -> void:
 	var letter: int = server.font_get_glyph_index(file, cell.x, "T".unicode_at(0), 0)
 	for font_size: int in BossIntroScript.NAME_SIZES:
 		var scaled: float = float(font_size) / float(cell.x)
-		var top: float = intro.letter_baseline(font_size) + server.font_get_glyph_offset(file, cell, letter).y * scaled
-		check_equal(top, 0.0, "size %d: a letter is drawn from its cell's top" % font_size)
+		var box := Vector2(font.get_char_size("T".unicode_at(0), font_size).x, font.get_height(font_size))
+		var origin: Vector2 = intro.letter_origin(box * 0.5, box, font_size)
+		check_equal(origin.y + server.font_get_glyph_offset(file, cell, letter).y * scaled, 0.0, "size %d: a letter is drawn from its cell's top" % font_size)
 	var name_view := intro.get_node("Stage/Name") as Control
 	check(name_view.position.y + name_view.size.y <= (intro.get_node("Stage/Lore") as Control).position.y, "the story starts under the name")
 

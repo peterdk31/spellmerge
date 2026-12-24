@@ -1,7 +1,7 @@
 {
 	"id": "rocket_wall_burst",
 	"name": "Round the corner",
-	"does": "Fire at a wall, and the explosion hits an enemy standing beside it.",
+	"does": "Shoot a wall, and the explosion hurts an enemy standing beside it.",
 	"casts": [{"staff": 0, "cards": ["rocket"]}],
 	"imps": [[140, 34]],
 	"walls": [[160, -80, 16, 160]],

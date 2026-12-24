@@ -1,7 +1,7 @@
 {
 	"id": "thunderbolt_homing_strike",
 	"name": "Call it down",
-	"does": "Lightning strikes the nearest enemy instead of the spot where you stand.",
+	"does": "Lightning hits the nearest enemy instead of the spot where you stand.",
 	"needs": "homing",
 	"casts": [{"staff": 0, "cards": ["homing", "thunderbolt"]}],
 	"imps": [[70, -40], [-150, 80]],

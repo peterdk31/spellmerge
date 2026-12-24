@@ -1,7 +1,7 @@
 {
 	"id": "barrier_blast_self",
 	"name": "Barrier burst",
-	"does": "Fire at a wall close to you. The explosion hurts you, but gives you a barrier for 4 seconds.",
+	"does": "Shoot a wall close to you. The explosion hurts you, but gives you a barrier for 4 seconds.",
 	"needs": "barrier",
 	"casts": [{"staff": 0, "cards": ["barrier", "blast", "bolt"]}],
 	"imps": [],

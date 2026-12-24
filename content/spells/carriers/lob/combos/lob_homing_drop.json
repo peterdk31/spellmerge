@@ -1,7 +1,7 @@
 {
 	"id": "lob_homing_drop",
 	"name": "Drop on it",
-	"does": "Throws a shot high that comes down on a nearby enemy, even when you aim to the side.",
+	"does": "Throws a shot high up. It comes down on a nearby enemy, even when you aim to the side.",
 	"needs": "homing",
 	"casts": [{"staff": 0, "cards": ["homing", "lob"]}],
 	"imps": [[60, -70]],

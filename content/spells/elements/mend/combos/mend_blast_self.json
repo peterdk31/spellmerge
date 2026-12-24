@@ -1,7 +1,7 @@
 {
 	"id": "mend_blast_self",
 	"name": "Self-heal burst",
-	"does": "Fire at a wall close to you. The explosion heals you.",
+	"does": "Shoot a wall close to you. The explosion heals you.",
 	"needs": "mend",
 	"casts": [{"staff": 0, "cards": ["mend", "blast", "bolt"]}],
 	"imps": [],

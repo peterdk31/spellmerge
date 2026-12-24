@@ -142,6 +142,8 @@ var _fight_glyph: ActionGlyphScript = null
 var _material: ShaderMaterial = null
 var _slash_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _font: Font = null
+## Its baseline under a letter's top, as a share of the letter's size (`_baseline_of`).
+var _baseline_share: float = 0.0
 ## The name's letters, one string each (made once an open, never while drawing).
 var _letters: PackedStringArray = PackedStringArray()
 
@@ -199,6 +201,7 @@ func _ready() -> void:
 	if frames == null:
 		frames = get_node_or_null("/root/Frames")
 	_font = get_theme_font(&"font", &"TitleLabel")
+	_baseline_share = _baseline_of(_font)
 
 
 func bind(events: EventsScript) -> void:
@@ -563,9 +566,8 @@ func _draw_name() -> void:
 		if font_size > 0:
 			var cell := Vector2(_font.get_char_size(code, font_size).x, _font.get_height(font_size))
 			var middle := Vector2(x + advance * 0.5, height * 0.5)
-			var top: Vector2 = (middle - cell * 0.5).round()
-			top.y += roundf(fall * FALL * (1.0 + 0.25 * float(i % 3)))
-			var baseline: Vector2 = top + Vector2(0.0, letter_baseline(font_size))
+			var baseline: Vector2 = letter_origin(middle, cell, font_size)
+			baseline.y += roundf(fall * FALL * (1.0 + 0.25 * float(i % 3)))
 			var alpha: float = 1.0 - _closing_share()
 			var shadow: Color = _accent[0]
 			shadow.a = alpha
@@ -589,17 +591,22 @@ func box_rect() -> Rect2:
 	return _box()
 
 
-## How far under the top of a letter's cell its baseline is, at `font_size`, so that the cell is drawn
-## where the name is laid out. Not the ascent: the title type is a picture, and its import sets every
-## cell half its height over the baseline.
-func letter_baseline(font_size: int) -> float:
+## Where a letter of `font_size` is drawn from (its baseline), so that it fills the `cell` laid out
+## round `middle`.
+func letter_origin(middle: Vector2, cell: Vector2, font_size: int) -> Vector2:
+	return (middle - cell * 0.5).round() + Vector2(0.0, _baseline_share * float(font_size))
+
+
+## How far under the top of a letter's cell its baseline is, as a share of its size. Not the ascent: the
+## title type is a picture, and its import sets every cell half its height over the baseline.
+static func _baseline_of(font: Font) -> float:
 	var server: TextServer = TextServerManager.get_primary_interface()
-	var file: RID = _font.get_rids()[0]
-	var drawn: int = server.font_get_fixed_size(file)
+	var files: Array[RID] = font.get_rids()
+	var drawn: int = server.font_get_fixed_size(files[0]) if not files.is_empty() else 0
 	if drawn <= 0:
-		return _font.get_ascent(font_size)
-	var glyph: int = server.font_get_glyph_index(file, drawn, "A".unicode_at(0), 0)
-	return -server.font_get_glyph_offset(file, Vector2i(drawn, 0), glyph).y * float(font_size) / float(drawn)
+		return font.get_ascent(NAME_SIZES[0]) / float(NAME_SIZES[0])
+	var glyph: int = server.font_get_glyph_index(files[0], drawn, "A".unicode_at(0), 0)
+	return -server.font_get_glyph_offset(files[0], Vector2i(drawn, 0), glyph).y / float(drawn)
 
 
 func _name_height() -> float:

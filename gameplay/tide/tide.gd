@@ -6,7 +6,7 @@ extends Node
 ## - **Rest:** the room's tide counts to its next wave while its place is awake. One addition a tick a
 ##   room with a tide; a world with none costs an empty loop.
 ## - **Foam:** each lane's reach is laid (a slow bend rolled for this wave, up to the first wall) and
-##   told once (`tide_told`): the view draws the whole wave from it. An AI that looks at the floor
+##   told once (`tide_told`): the view draws the wave from it and its time (`tide_moved`). An AI that looks at the floor
 ##   (`cover_danger_looked`) sees the lanes marked from now until the wave has passed.
 ## - **The wave**, `warn` seconds later: each tick, whoever stands in it is carried inland
 ##   (`body_washed`; Combat pushes), unless the push would carry them into a hole; the flying shots in
@@ -214,8 +214,11 @@ func step(delta: float) -> void:
 		if run.phase == TideRun.Phase.REST:
 			if run.clock >= run.wait:
 				_begin(run, shore, grid)
-		elif run.is_breaking(shore.tide):
+			continue
+		if run.is_breaking(shore.tide):
 			_break(run, shore, grid, delta)
+		if run.phase == TideRun.Phase.COMING and events != null:
+			events.tide_moved.emit(run.room, run.clock)
 
 
 ## The sea at rest until the next wave.

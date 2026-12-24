@@ -121,7 +121,7 @@ What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The
 ### What it borrows at first
 
 - **The special rooms** (shop, Spellmerger, fountain, treasure, puzzles, secrets, walkways) from the crypt, through `MapRules.borrows`, as the Graveyard did. On the beach they read as caves in the cliff.
-- **The Bound Three** in its lair, by listing the place. **Music and ambience** from the Graveyard, until it has its own.
+- **The Fishing Rod** in its lair and halfway in a chamber run ([mini-bosses.md](mini-bosses.md)). **Music and ambience** from the Graveyard, until it has its own.
 - **The level's id,** `lower_vaults`, stays, so nothing that names it has to change. Only its rules and its shown name do.
 
 ### New engine work
@@ -152,7 +152,7 @@ A session each.
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
 | Later | Coconut Club, the mini boss Fishing Rod, special rooms of its own | BJ4 |
 
-Steps that need nothing can run side by side. 
+Steps that need nothing can run side by side.
 
 ## The castle gardens (a sketch)
 

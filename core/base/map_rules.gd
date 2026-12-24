@@ -111,7 +111,7 @@ const SECRET_WAYS: int = 3
 ## and an outline. From this depth on (bridges from the start room; -1: never) a fight room is an
 ## elite room by `elite_chance`, and then the first of its enemies is an elite; a challenge room's
 ## (`RoomKind.FILL_ELITES`) are all elites.
-@export_range(-1, 32) var elite_depth: int = -1
+@export_range(-1, 64) var elite_depth: int = -1
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into

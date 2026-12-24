@@ -20,8 +20,8 @@ extends ActorLook
 
 const EventsScript := preload("res://core/events/events.gd")
 
-## How far above the top of the actor's hurt shape a number starts, in pixels (above its body
-## when it has no hurt shape), so it fits any size of body.
+## How far above the top of the actor a number starts, in pixels: the higher of its hurt shape's and
+## its drawn one (above its body when it has no hurt shape), so it fits any size of body.
 @export var lift: float = 4.0
 ## How far a number rises while it shows, in pixels, and for how many seconds.
 @export var rise: float = 16.0
@@ -39,14 +39,15 @@ func setup(owner_actor: Actor) -> void:
 	ViewLater.hear_at(actor.healed, _on_healed, _healed_moment)
 
 
-## Where this actor's numbers start now, in world pixels: `lift` above the top of its hurt shape,
-## over its centre (its body point when it has no hurt shape).
+## Where this actor's numbers start now, in world pixels: `lift` above the higher of its hurt
+## shape's top and its drawn one (`BodyView.drawn_tall`, which no step writes), over its hurt shape's
+## centre (its body point when it has no hurt shape).
 func start_position() -> Vector2:
 	var hurtbox: Hurtbox = actor.hurtbox
 	if hurtbox == null:
 		return Actor.place_of(actor) + actor.body_offset + Vector2(0.0, -lift)
 	var top: float = hurtbox.offset.y - hurtbox.half().y - hurtbox.round_radius()
-	return Actor.place_of(actor) + Vector2(hurtbox.offset.x, top - lift)
+	return Actor.place_of(actor) + Vector2(hurtbox.offset.x, minf(top, -actor.seen.drawn_tall * actor.size) - lift)
 
 
 ## The moment of the actor's `damaged` (`ViewLater.hear_at`, read as the hit lands: the actor

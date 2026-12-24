@@ -170,7 +170,10 @@ func test_its_gathering_ring_stays_on_the_staff_tip_as_the_aim_turns() -> void:
 	var tip: Vector2 = fx.spells.call("aim_origin_of", imp.id)
 	ring = feel.call("flash_info", &"ring_in")
 	check(not tip.is_equal_approx(pressed), "the staff tip moved as the aim turned: %s to %s" % [pressed, tip])
-	check(not ring.is_empty() and (ring["at"] as Vector2).distance_to(tip) <= 1.0, "the ring is on the tip as it is now: %s, the tip %s" % [ring.get("at"), tip])
+	# (Drawn at the head of a staff as tall as an imp's: gameplay/ai/creature_look.gd, `cast_rise`.)
+	var drawn: Vector2 = tip + imp.seen.cast_rise()
+	check(drawn.y < tip.y - 10.0, "drawn well over the hand: %s, the tip %s" % [drawn, tip])
+	check(not ring.is_empty() and (ring["at"] as Vector2).distance_to(drawn) <= 1.0, "the ring is where the tip is drawn now: %s, the tip %s" % [ring.get("at"), drawn])
 
 
 func test_telegraph_grows_brighter_and_bigger() -> void:

@@ -123,6 +123,9 @@ var _glow_buffer: PackedFloat32Array = PackedFloat32Array()
 ## The spell runtime (`Spells`, or a view of it), asked whether a staff winds, what it has left and
 ## where its tip is.
 var spells: Object = null
+## Where the staff tip `tip` of `caster` is drawn: (caster, tip) -> Vector2 (`FeelCasts.drawn_tip`; not set:
+## where it is).
+var drawn_tip: Callable = Callable()
 ## Whether a card's own look shows on a wind-up now: (caster, staff, seconds run) -> bool
 ## (`WindLooks.shows_at`); none: never.
 var quiet: Callable = Callable()
@@ -242,7 +245,7 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 			_quiet[s] = 1 if quiet.is_valid() and bool(quiet.call(_caster[s], _staff[s], run)) else 0
 			var tip: Vector2 = seen.call(&"aim_origin_of", _caster[s])
 			if tip.is_finite():
-				_tip[s] = tip
+				_tip[s] = drawn_tip.call(_caster[s], tip) if drawn_tip.is_valid() else tip
 	# The motes a tip may show, the frame's share over the wind-ups winding.
 	var most: int = 0
 	if pool != null and winding > 0:
@@ -422,6 +425,12 @@ func _slot_of(caster: int, staff: int) -> int:
 				return s
 			fading = s
 	return fading
+
+
+## Where the wind-up of `caster`'s staff `staff` gathers now (INF: none).
+func tip_of(caster: int, staff: int) -> Vector2:
+	var slot: int = _slot_of(caster, staff)
+	return _tip[slot] if slot >= 0 else Vector2.INF
 
 
 ## The glow of the wind-up of `caster`'s staff `staff` as last drawn: Vector3(glow, flash, fade);

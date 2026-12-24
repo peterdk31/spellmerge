@@ -93,15 +93,15 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 
 ### The bots' fights
 
-Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=pair --read --players=N --seed=11` to `15`, 2026-12-23):
+Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=pair --read --players=N --seed=11` to `15`, 2026-12-24):
 
 | Players | Won | Seconds, whole fight | Downs, all five fights | First to fall |
 | --- | --- | --- | --- | --- |
-| 1 | 5 of 5 | 59 to 87 | 0 | The heavy one, 5 times |
-| 2 | 5 of 5 | 101 to 128 | 5 | The heavy one, 5 times |
-| 4 | 5 of 5 | 89 to 130 | 3 | The heavy one 3 times, the quick one twice |
+| 1 | 4 of 5 | 50 to 71 | 1 | the heavy one, 5 times |
+| 2 | 5 of 5 | 87 to 142 | 7 | the heavy one 3 times, the quick one twice |
+| 4 | 5 of 5 | 83 to 115 | 6 | the heavy one 3 times, the quick one twice |
 
-Two big attacks were never under way at once, and nothing big or covering was made for 7 s at most. The bots go for the nearest foe, which is the heavy one most often; a person may choose. A bot alone lost 36 to 100 of its health: whether it is too easy or too hard is for people to say.
+Two big attacks were never under way at once. A bot alone lost 34 to 101 of its health; whether it is too easy or too hard is for people to say.
 
 ## Where they stand
 

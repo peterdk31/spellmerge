@@ -38,6 +38,8 @@ const RINGS: int = SIDE / 2 - 1
 ## An arc's key in the pairing is its older end x KEY + its younger, so sorted keys are sorted arcs.
 const KEY: int = 1 << 20
 const NO_KEY: int = 0x7FFFFFFFFFFFFFFF
+## Every layer a body may be on.
+const ANY_LAYER: int = ~0
 
 ## Not state: scratch, filled anew by each use (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_near", &"_gaps", &"_at", &"_reach", &"_from", &"_foe", &"_ghost", &"_posts_of", &"_head", &"_next_in", &"_keys", &"_key_count", &"_pick", &"_pick_far", &"_new_a", &"_new_a_seq", &"_new_b", &"_new_b_seq", &"_new_born", &"_new_beat", &"_new_turn", &"_new_spare"]
@@ -391,14 +393,20 @@ func _strike() -> void:
 		var actor: int = projectiles.get_actor_of(slot)
 		var from: Vector2 = projectiles.get_position_of(_a[n])
 		var to: Vector2 = projectiles.get_position_of(_b[n])
+		var spared: Node = null
+		if _spare[n] != 0:
+			# Whoever stands in it, not only whom this end's shots hit: its turn says nothing of the other.
+			projectiles.targets_in(from, SpellLimits.FENCE_HALF_WIDTH, ANY_LAYER, _near, to)
+			spared = _spared(n, 1, _a[n])
+			var other: Node = _spared(n, 2, _b[n])
+			if spared == null:
+				spared = other
+			elif other != null and other != spared:
+				continue
 		var found: int = projectiles.targets_in(from, SpellLimits.FENCE_HALF_WIDTH, projectiles.hits_of(actor), _near, to)
-		var spared: Node = _spared(n, 1, _a[n]) if _spare[n] != 0 else null
-		var other: Node = _spared(n, 2, _b[n]) if _spare[n] != 0 else null
-		if spared == null:
-			spared = other
-		elif other != null and other != spared:
-			continue
-		if found > (0 if spared == null else 1):
+		if spared != null and _near.has(spared):
+			found -= 1
+		if found > 0:
 			_beat[n] = now + SpellLimits.FENCE_BEAT
 			_turn[n] = 1 - _turn[n]
 			_strike_along(slot, actor, from, to, spared)

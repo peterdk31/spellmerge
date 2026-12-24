@@ -21,10 +21,12 @@ const SPOT: float = 16.0
 ## What sorts after every arc, past the count of a list.
 const LAST: int = 0x7FFFFFFFFFFFFFFF
 
-const DERIVED: Array[StringName] = [&"_set_of", &"_kept", &"_kept_count", &"_waiting"]
+const DERIVED: Array[StringName] = [&"_set_of", &"_walled", &"_kept", &"_kept_count", &"_waiting"]
 
 ## By post, the thing it is joined to (itself: the head of its set); the last is every wall.
 var _set_of: PackedInt32Array = PackedInt32Array()
+## By post, 1 for one within WAY of a wall.
+var _walled: PackedByteArray = PackedByteArray()
 ## The arcs kept so far, and those to be tried, shortest first (their squared length in whole
 ## pixels over their key's place in the list).
 var _kept: PackedInt64Array = PackedInt64Array()
@@ -41,10 +43,12 @@ func sift(keys: PackedInt64Array, count: int, key: int, at: PackedVector2Array, 
 	var wall: int = posts
 	if _set_of.size() <= posts:
 		_set_of.resize(posts + 1)
+		_walled.resize(posts + 1)
 	for i in posts + 1:
 		_set_of[i] = i
 	for i in posts:
-		if projectiles.circle_blocked(at[i], WAY, true):
+		_walled[i] = 1 if projectiles.circle_blocked(at[i], WAY, true) else 0
+		if _walled[i] != 0:
 			_join(i, wall)
 		for j in i:
 			if at[i].distance_squared_to(at[j]) < WAY * WAY:
@@ -104,8 +108,8 @@ func _leaves_way(arc: int, key: int, posts: int, at: PackedVector2Array, project
 			return false
 	# A wall beside it, past where a post of it stands by one already.
 	var length: float = from.distance_to(to)
-	var a_walled: bool = _head_of(a) == _head_of(posts)
-	var b_walled: bool = _head_of(b) == _head_of(posts)
+	var a_walled: bool = _walled[a] != 0
+	var b_walled: bool = _walled[b] != 0
 	var along: float = SPOT
 	while along < length:
 		if projectiles.circle_blocked(from.lerp(to, along / length), WAY, true):

@@ -352,4 +352,5 @@ func test_its_look_grows_and_draws_back() -> void:
 	check(looks.calm() > 0.0 and looks.calm() < 0.1, "many at once start to calm")
 	looks.step(view, ramp_of, 0.9, LooksScript.CALM_SECONDS, 1.0)
 	check_equal(looks.calm(), 1.0, "and are calm")
+	check_equal((looks.material as ShaderMaterial).get_shader_parameter(&"calm"), 1.0, "as the shader is told")
 	looks.free()

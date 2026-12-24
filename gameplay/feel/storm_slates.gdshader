@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 // The slates a bolt throws up (`StormStrike`): one mesh made once, moved here by `age`. UV: which way each flies
 // (px a second over the floor). COLOR: how fast it goes up, how it turns, its shade and when it goes.
 
@@ -27,8 +28,10 @@ void vertex() {
 	float there = t > 0.0 && t < lasts ? 1.0 : 0.0;
 	VERTEX = (corner + UV * (t + 0.09) - vec2(0.0, up * t - 0.5 * FALLS * t * t)) * there;
 	shade = mix(dark.rgb, lip.rgb, clamp(COLOR.b * 0.4 + lit * 0.3, 0.0, 1.0));
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 void fragment() {
 	COLOR = vec4(shade, 1.0);
+	COLOR *= tops_shown();
 }

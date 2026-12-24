@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 // A bolt from the sky (`StormStrike`): ribbons whose cross-section is drawn here, so one mesh and one draw call
 // hold the channel, its branches, its glow and its after-image, and only two numbers change over its life.
 // UV: x its kind (0 the channel, 1 a branch, 2 the soft glow, 3 an arc along the floor), y how far across (world
@@ -12,6 +13,8 @@ const float LAST = 0.7;
 const float DYING = 0.07;
 
 uniform float age = 0.0;
+// The ground it strikes (the world's y): it passes behind a tall prop nearer than that.
+uniform float line = 0.0;
 // How much of a flash there may be (the "Flashes" setting): 1 whole, 0 it only glows, slowly.
 uniform float flash = 1.0;
 // How much brighter the floor's arcs are drawn, for the room's dark over them.
@@ -30,6 +33,7 @@ void vertex() {
 	comes = COLOR.g * LAST;
 	goes = COLOR.b * LAST;
 	thick = COLOR.r * (kind > 1.5 && kind < 2.5 ? WIDEST : FINEST);
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, line);
 }
 
 // The channel's strength at `t`: whole, a dip, one return stroke, gone.
@@ -71,10 +75,11 @@ void fragment() {
 		if (drawn.a < 0.5 && kind < 0.5) {
 			// What the eye keeps of it.
 			float kept = smoothstep(0.16, 0.3, age) * (1.0 - smoothstep(0.35, 0.85, age));
-			float line = step(across, 0.4 + 0.14 * thick) * kept * 0.55;
-			drawn = vec4(after.rgb * line, line);
+			float seen = step(across, 0.4 + 0.14 * thick) * kept * 0.55;
+			drawn = vec4(after.rgb * seen, seen);
 		}
 	}
 	// The floor is drawn under the room's dark; what lies on it and shines makes up for it.
 	COLOR = vec4(drawn.rgb * (kind > 2.5 ? on_floor : 1.0), drawn.a);
+	COLOR *= tops_shown();
 }

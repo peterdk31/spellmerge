@@ -201,6 +201,8 @@ func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array 
 	_tell(_bolt, &"flash", 1.0 if flashes else 0.0)
 	_tell(_floor, &"flash", 1.0 if flashes else 0.0)
 	_tell(_halo, &"turned", float(key % 63) * 0.1)
+	_tell(_bolt, &"line", foot.y)
+	_tell(_floor, &"line", foot.y)
 	age = 0.0
 	step(0.0)
 

@@ -32,8 +32,9 @@ const CELLS: int = 128
 const PER_CELL: int = 4
 ## The columns there are: 0 is none, and a cell says one in a byte.
 const MOST: int = 256
-## The art's side at first, and how tall it may grow (texels).
-const ART_SIZE: int = 1024
+## How wide the art is, how tall at first and how tall it may grow (texels).
+const ART_SIZE: int = 2048
+const ART_FIRST: int = 512
 const ART_MOST: int = 4096
 ## A thing is hidden from halfway between these over a prop's hit box (prop_tops.gdshaderinc's, which fades it).
 const HIDDEN: float = 6.0
@@ -55,7 +56,7 @@ var writes: int = 0
 ## Sprites a cell had no room for, the last time the cells were written, and pictures the art had none for (tests).
 var left_out: int = 0
 var not_packed: int = 0
-var _art: Image = Image.create_empty(ART_SIZE, ART_SIZE, false, Image.FORMAT_R8)
+var _art: Image = Image.create_empty(ART_SIZE, ART_FIRST, false, Image.FORMAT_R8)
 var _rows: Image = Image.create_empty(MOST, 2, false, Image.FORMAT_RGBAF)
 var _cells: Image = Image.create_empty(CELLS, CELLS, false, Image.FORMAT_RGBA8)
 var _art_upload: TextureUpload = TextureUpload.new()
@@ -208,8 +209,31 @@ func _write_frame(at: int) -> void:
 		return
 	var sprite: Sprite2D = _sprites[at]
 	var size: Vector2i = _frame_size(sprite)
-	var lies: Vector2i = _places[_key_of(sprite.texture)] + sprite.frame_coords * size
+	var lies: Vector2i = _places[_key_of(sprite.texture)] + _laid(sprite) * size
 	_rows.set_pixel(_columns[at], 1, Color(lies.x, lies.y, size.x, size.y))
+
+
+## Where the frame `sprite` shows lies among its picture's, in frames: as in the picture, but for a strip too
+## wide for the art, whose frames are laid in as many rows as they take.
+static func _laid(sprite: Sprite2D) -> Vector2i:
+	if sprite.texture.get_width() <= ART_SIZE:
+		return sprite.frame_coords
+	var a_row: int = maxi(ART_SIZE / _frame_size(sprite).x, 1)
+	return Vector2i(sprite.frame % a_row, sprite.frame / a_row)
+
+
+## `picture` as the art holds it: a strip too wide for it in rows (`_laid`).
+static func _in_rows(picture: Image, sprite: Sprite2D) -> Image:
+	if picture.get_width() <= ART_SIZE or sprite.vframes > 1:
+		return picture
+	var frame := Vector2i(picture.get_width() / sprite.hframes, picture.get_height())
+	var a_row: int = ART_SIZE / frame.x
+	if a_row < 1:
+		return picture
+	var rows: Image = Image.create_empty(a_row * frame.x, ceili(float(sprite.hframes) / a_row) * frame.y, false, picture.get_format())
+	for i in sprite.hframes:
+		rows.blit_rect(picture, Rect2i(Vector2i(i * frame.x, 0), frame), Vector2i(i % a_row, i / a_row) * frame)
+	return rows
 
 
 static func _frame_size(sprite: Sprite2D) -> Vector2i:
@@ -244,8 +268,9 @@ func _place_of(sprite: Sprite2D) -> Vector2i:
 		return _places[key]
 	var found := Vector2i(-1, -1)
 	var picture: Image = ArtPixels.image_of(texture)
-	if picture != null and picture.get_width() <= ART_SIZE:
-		var size: Vector2i = picture.get_size()
+	var laid: Image = _in_rows(picture, sprite) if picture != null else null
+	if laid != null and laid.get_width() <= ART_SIZE:
+		var size: Vector2i = laid.get_size()
 		if _next.x + size.x > ART_SIZE:
 			_next = Vector2i(0, _next.y + _shelf)
 			_shelf = 0
@@ -255,7 +280,7 @@ func _place_of(sprite: Sprite2D) -> Vector2i:
 			found = _next
 			var drawn: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_R8)
 			drawn.fill(Color.WHITE)
-			_art.blit_rect_mask(drawn, picture, Rect2i(Vector2i.ZERO, size), found)
+			_art.blit_rect_mask(drawn, laid, Rect2i(Vector2i.ZERO, size), found)
 			_next.x += size.x
 			_shelf = maxi(_shelf, size.y)
 	_places[key] = found

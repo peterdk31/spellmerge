@@ -115,6 +115,20 @@ func test_an_arc_that_forms_on_its_caster_waits_until_they_leave() -> void:
 		arena.free_all()
 
 
+## With Broadside the arcs go along as a moving front: what stands in the gaps of the row is struck too.
+func test_a_broadside_is_a_moving_fence() -> void:
+	var lost: Array[float] = []
+	for cards: Array in [["fence", "broadside", "broadside", "plus_two", "plus_two", "bolt"], ["broadside", "broadside", "plus_two", "plus_two", "bolt"]]:
+		var arena := ArenaScript.new(root)
+		var gap: Node2D = arena.add_imp(Vector2(150.0, 18.0), 5000.0)
+		arena.install_cards(0, 0, cards)
+		arena.cast(0, 0)
+		arena.run(2.0)
+		lost.append(arena.lost(gap))
+		arena.free_all()
+	check(lost[0] > 0.0 and lost[1] == 0.0, "a body in a gap: %.1f with the fence, %.1f without" % [lost[0], lost[1]])
+
+
 ## What a cast deals for its mana to a body that stands in it all along: about what three Pools side by
 ## side do, and never more than a Beam.
 func test_it_is_worth_its_mana_as_a_pool_and_a_beam_are() -> void:

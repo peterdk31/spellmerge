@@ -147,9 +147,9 @@ The builds (combos in the card's folder, pictured by `tests/screenshots/shot_fen
 - `fence_net`: `fence · linger · +2 · +2 · bolt`: five bolts stop far ahead and hold a line of lightning there for two seconds.
 - `fence_ring`: `fence · nova · rune`: eight joined runes round the caster.
 - `fence_orbit`: `fence · hold · nova · orbit · rune`: the ring goes along and turns.
+- `fence_front`: `fence · broadside · broadside · pierce · +2 · +2 · bolt`: five bolts abreast, a wall of lightning some 150 px wide that sweeps the room and hits what stands in the row's gaps. Its strength is its width: to one body it deals less for its mana than a net that stands.
 - Also good: `on expire · lob · fence · nova · rune` (a lob lands as a ring), `fence · rune` laid while walking, and two walls with lightning between.
 - **Not good:** a stream of `fence · bolt` (the arcs lie along the bolts' own way), orbiting bolts (the first body spends them), and pools side by side (the arcs lie inside the pools).
-- **Not tried yet:** a row of shots that moves as one (Broadside), which is not in main.
 
 ### Grip (carrier)
 

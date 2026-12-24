@@ -20,6 +20,7 @@ const STRIPS: Array = [
 	["laid", [&"fence", &"rune"], [30, 70, 110, 150], Vector2(60, 0), [], 0, 1.0],
 	["pools", [&"fence", &"plus_two", &"pool"], [10, 30, 60, 110], Vector2(60, 0), [Vector2(60, 0)], 0, 0.0],
 	["stream", [&"fence", &"bolt"], [30, 60, 90, 120], Vector2(70, 0), [Vector2(80, 0)], 0, 0.0],
+	["front", [&"fence", &"broadside", &"broadside", &"pierce", &"plus_two", &"plus_two", &"bolt"], [8, 16, 24, 34], Vector2(110, 0), [Vector2(140, 14)], 0, 0.0],
 	["many", [&"fence", &"nova", &"rune"], [10, 20, 40, 60], Vector2.ZERO, [], 0, 0.0],
 	["enemy_ring", [&"fence", &"nova", &"rune"], [6, 14, 40, 90], Vector2.ZERO, [], ENEMY, 0.0],
 ]

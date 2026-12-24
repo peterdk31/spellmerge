@@ -46,7 +46,7 @@ const CARDS: Array[Array] = [
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],
 	[[&"spray"]],
 	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap", &"leap"]],
-	[[&"water", &"spray"], [&"bigger", &"hammer"]],
+	[[&"water", &"spray"], [&"overcharge", &"hammer"]],
 	[[&"faster", &"sniper", &"bolt"]],
 	[[&"on_expire", &"homing", &"water", &"lob", &"skyfall", &"plus_two", &"slow", &"water", &"bolt"]],
 ]

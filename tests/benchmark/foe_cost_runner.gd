@@ -1,6 +1,6 @@
 extends Node
 ## EACH foes of a set (the beach's three, then the crypt's three of the same cost) that never die, against
-## a wizard that never falls, in the beach's trial room with no tide: the same places, TICKS ticks, each
+## a wizard that never falls, in a crypt room with no foes of its own: the same places, TICKS ticks, each
 ## run by hand and timed, as is Feel's step after it. Both sets are played twice, in turn, so a machine
 ## that slows down shows. Prints `BENCH: foes` lines (the tick, the drawing, shots in the air), then `FOE
 ## COST OK` and quits 0, or `FOE COST FAILED` and 1. Started by `foe_cost.gd`.
@@ -10,7 +10,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
-const ROOM: RoomBase = preload("res://content/rooms/shore/shore_trial/shore_trial.tres")
+const ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const BEACH: Array[EnemyBase] = [
 	preload("res://content/enemies/paddle/paddle.tres"),
 	preload("res://content/enemies/blowpipe/blowpipe.tres"),
@@ -47,10 +47,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var room := ROOM.duplicate() as RoomBase
-	room.id = &"foe_cost"
-	room.tide = null
-	_flow.run_id_to_play = PinnedRun.pin(get_tree().root.get_node("Registry"), room, &"", RoomKind.FILL_NONE)
+	_flow.run_id_to_play = PinnedRun.pin(get_tree().root.get_node("Registry"), ROOM, &"", RoomKind.FILL_NONE)
 	for turn in 4:
 		seed(9009)
 		if not _flow.start_run(0):
@@ -63,7 +60,7 @@ func _run() -> void:
 				_finish("no wizard came")
 				return
 			await get_tree().physics_frame
-		await _stand(BEACH if turn % 2 == 0 else CRYPT)
+		_stand(BEACH if turn % 2 == 0 else CRYPT)
 		_tick.set_physics_process(false)
 		_feel.set_process(false)
 		_measure("the beach's" if turn % 2 == 0 else "the crypt's")
@@ -78,14 +75,9 @@ func _stand(kinds: Array[EnemyBase]) -> void:
 	var wizard := _flow.get_wizard(0) as Actor
 	wizard.health.max_health = FOREVER
 	wizard.health.health = FOREVER
-	wizard.set_place(Vector2(320.0, 300.0))
-	# The room's own foes and dummies out, so each set stands alone.
-	for body: Variant in (_flow.get("_enemies") as Array).duplicate() + (_flow.call("dummies") as Array):
-		if is_instance_valid(body):
-			(body as Node).queue_free()
-	await get_tree().physics_frame
+	var middle: Vector2 = wizard.place()
 	for i in EACH:
-		var foe: Actor = _flow._stand_enemy(_flow.world, kinds[i % kinds.size()], Vector2(200.0 + 60.0 * (i % 6), 180.0 + 70.0 * (i / 6)))
+		var foe: Actor = _flow._stand_enemy(_flow.world, kinds[i % kinds.size()], wizard.projectiles.grid().nearest_ground(middle + Vector2.from_angle(TAU * i / EACH) * (90.0 + 50.0 * (i % 3)), 12.0))
 		foe.health.max_health = FOREVER
 		foe.health.health = FOREVER
 

@@ -29,7 +29,7 @@ id = &"paddle"
 display_name = "Paddle's blade"
 slots = 2
 draw = 1
-wind_up = 0.6
+wind_up = 0.9
 cooldown = 5.0
 spread = 0.0
 max_mana = 10.0
@@ -38,13 +38,13 @@ mana_regen = 5.0
 [sub_resource type="Resource" id="entry_swat"]
 script = ExtResource("4_entry")
 staff = SubResource("staff_swat")
-cards = Array[StringName]([&"bigger", &"hammer"])
+cards = Array[StringName]([&"overcharge", &"hammer"])
 
 [resource]
 script = ExtResource("1_base")
 id = &"paddle"
 display_name = "Paddle"
-max_health = 14.0
+max_health = 12.0
 move_speed = 42.0
 contact_damage = 0
 scene = ExtResource("2_scene")

@@ -17,6 +17,9 @@ const KINDS: Array[EnemyBase] = [
 	preload("res://content/enemies/storm_fork/storm_fork.tres"),
 	preload("res://content/enemies/rime_crook/rime_crook.tres"),
 	preload("res://content/enemies/bone_scepter/bone_scepter.tres"),
+	preload("res://content/enemies/splinter/splinter.tres"),
+	preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres"),
+	preload("res://content/enemies/pallbearer/pallbearer.tres"),
 ]
 const FOES: int = 3
 const SEEDS: int = 12

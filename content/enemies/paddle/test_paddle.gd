@@ -31,21 +31,23 @@ func test_it_is_the_beachs_alone_and_sound() -> void:
 		check(entry.staff.wind_up >= 0.6, "%s is told long enough to read (%.2f s)" % [entry.staff.display_name, entry.staff.wind_up])
 
 
-func test_it_splashes_from_its_reach_and_swats_who_is_close() -> void:
-	_world.players[0].health.max_health = 10000.0
-	_world.players[0].health.health = 10000.0
-	_world.players[0].set_local_place(Vector2(30.0, 0.0))
-	var body: Actor = _foe()
-	var casts: Array[int] = [0, 0]
-	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _way: Vector2) -> void: casts[at] += 1)
-	_world.run_all(240)
-	check(casts[0] >= 5 and casts[1] >= 2, "close by, it splashes and swats (%s)" % [casts])
-	body.mover.speed = 0.0
-	_world.players[0].set_place(body.place() + Vector2(70.0, 0.0))
-	_world.run_all(30)
-	casts.fill(0)
-	_world.run_all(160)
-	check(casts[0] > 0 and casts[1] == 0, "from further off it only splashes (%s)" % [casts])
+## A hammer strikes only under its head: its landing has to reach whoever stands right against it, too.
+func test_its_swat_hits_whoever_is_close_and_its_splash_the_rest() -> void:
+	for gap: float in [18.0, 28.0, 40.0, 52.0]:
+		_world.free_all()
+		_world = AiFixture.new(root)
+		_world.players[0].health.max_health = 10000.0
+		_world.players[0].health.health = 10000.0
+		_world.players[0].set_local_place(Vector2(gap, 0.0))
+		_foe().mover.speed = 0.0
+		var swats: Array[float] = []
+		var splashes: Array[float] = []
+		_world.bus.hit_landed.connect(func(_by: int, _to: Node, amount: float, _at: Vector2, _kind: StringName, _tag: int, _card: StringName) -> void: (swats if amount > 5.0 else splashes).append(amount))
+		for i in 240:
+			_world.players[0].set_place(Vector2(gap, 0.0))
+			_world.run_all(1)
+		check(splashes.size() >= 5, "%.0f px off it splashes (%d)" % [gap, splashes.size()])
+		check(swats.size() >= 2 if gap < 50.0 else swats.is_empty(), "%.0f px off, swats that hit: %d" % [gap, swats.size()])
 
 
 func test_who_stands_in_its_splash_is_soaked() -> void:

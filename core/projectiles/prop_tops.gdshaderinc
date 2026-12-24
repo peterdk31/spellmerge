@@ -26,9 +26,11 @@ const float TOPS_LINE_UP = 12.0;
 const float TOPS_HIDDEN = 6.0;
 const float TOPS_SEEN = 3.0;
 
-// The pixel's place in the world (xy) and the line its thing flies on (z, the world's y).
-varying vec3 tops_at;
-#define TOPS_PLACE(at, line) tops_at = vec3(at, line)
+// The pixel's place in the world (xy) and the line its thing flies on (z, the world's y). The fourth is not
+// the tops': a shot look keeps its ground's glare there (`ground_glares`, shot_look.gdshaderinc), since the
+// Vulkan renderer gives every varying a slot of its own, a GPU has 32, and the largest looks use them all.
+varying vec4 tops_at;
+#define TOPS_PLACE(at, line) tops_at.xyz = vec3(at, line)
 
 // How much of a thing on `line` the sprite of column `code` (0: none) hides at `at`.
 float tops_hides(vec2 at, float line, float code) {

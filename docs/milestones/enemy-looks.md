@@ -35,11 +35,12 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 ## The shared pieces
 
-- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `rickety` (loose bones: slow to settle), `scuttling` (low and quick). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
+- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `springing` (wide and jumpy), `winding` (draws itself down a long way, and throws itself back), `rickety` (loose bones: slow to settle), `scuttling` (low and quick). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
-- **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`).
+- **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`). What the cast throws is thrown as the wind-up ends, not at its press.
+- **`FlamePart`** (flame_part.gd): a `StaffPart` that is a flame. It licks by itself (`lick`), flares with the wind-up (`swells`), sinks in a daze, keeps its red in the glow, and goes out where it burnt as its body dies (flame_leaving.gd).
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
-- **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor by its whole height (gameplay/feel/spawn_motions/).
+- **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor, or is lit row by row, by its whole height (gameplay/feel/spawn_motions/).
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
@@ -56,6 +57,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | --- | --- |
 | how an ordinary enemy's whole body stands, walks, winds up, casts and is hurt | `StaffManner` on its `CreatureLook` |
 | a part that swings, opens or grows on such a body | `StaffPart` |
+| a flame on such a body | `FlamePart` |
 | one kind of a boss's cast told from another by how it winds up | `BodyGesture` (`CreatureLook.gestures`), on a layered body with no manner |
 | strands: a broom, a mop, a mane | `BrushBody` |
 | a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
@@ -75,7 +77,7 @@ How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 
 1. Describe its parts in `tools/enemy_parts/<id>.py`, in world units on its 32×32 cell, each with the point it turns about. The file is found by itself. Take its old function out of `tools/enemy_art.py`.
 2. `python3 tools/enemy_art.py <id>` writes `content/enemies/<id>/<part>@2x.png`, each cut to what it draws, and `places.json`, the place of each.
-3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in.
+3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in. A part hung from another is placed in that part's art pixels, twice the world's (`under` in the parts file works it out).
    A part with `carries_face` takes the face with it. A steady stream of motes is a `MoteSource` on a node under the `Sprite`, with `mote_follow` (the Bone Husk's crumbs): keep it to one or two a second.
 4. List each picture in `assets.json`; delete the old picture.
 5. Look at it: `tests/screenshots/shot_enemy_looks.gd -- --enemies=<id>`.
@@ -92,20 +94,15 @@ Rules:
 
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
+- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
+- **Storm Fork** (`storm_fork`, `springing`): two prongs like raised arms on a burl. They spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
+- **Spitter** (`spitter`, `winding`): a pitcher plant with a beak. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, its ruff shaking.
+- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul with a gravestone for a head, yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
 - **Bone Husk** (`rickety`): a great skull loose on a thin spine. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib at its shoulder is its katana: lowered wide of its pale skull as it winds up, whipped up through with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
 - **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The upper of its three knuckles turns loose, and wisps of void rise off it.
 - **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, legs braced and its bone splint out wide, and springs. Three parts, for it comes in crowds.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
-
-Set 1, the wooden strays:
-
-- **Cinder Rod** (`ember_imp`): its crown is a brazier. The flames in it stir, lean behind it as it walks, flare with the wind-up and go out as it dies, with embers rising off it.
-- **Storm Fork** (`storm_fork`): its prongs spring apart and an arc runs between them, closer together as the cast comes. It comes in by `materialize`, whose lit rows are read off the `Sprite`'s own picture (gameplay/feel/spawn_motions/materialize.gd): teach that the parts first.
-- **Spitter** (`spitter`): its head swells and its cheeks fill as it winds up; its beak opens and it spits itself back.
-- **Tomb Cudgel** (`tomb_cudgel`): its slab head is a weight. It drags as it leans, lifts slowly off its collar and slams down with the cast; stone chips fly.
-
-Set 2, the bones: done (above).
 
 Set 3, the graveyard (the Fallen Staffs and the Grave Lantern drawn by `tools/graveyard_art.py`; the props that look like the Fallen Staffs must stay their very picture):
 

@@ -5,10 +5,11 @@ extends "res://tests/support/suite.gd"
 ## each a copy of its own art (so the same pixels on screen), every enemy of its kind from the same
 ## page; set up again it stays on that page; its poses' strips go on the page too. A boss (phases,
 ## layered body, a face of its own) keeps its art. Guards the win: every enemy kind of the game
-## that has one body sprite and the shared face is drawn from one page.
+## that has one body sprite, or loose parts, and the shared face is drawn from one page.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
+const BODY_ART: Texture2D = preload("res://content/enemies/training_dummy/idle@2x.svg")
 const MaterializeScript := preload("res://gameplay/feel/spawn_motions/materialize.gd")
 
 var _world: AiFixture
@@ -45,14 +46,14 @@ func _pixels(texture: Texture2D) -> PackedByteArray:
 
 
 func test_an_imp_s_body_and_face_are_one_page_of_their_own_pixels() -> void:
-	var imp: Actor = _world.imp()
-	var other: Actor = _world.imp(Vector2(64.0, 0.0))
+	var scene: PackedScene = AiFixture.one_sprite(BODY_ART)
+	var imp: Actor = _world.enemy(scene, ImpData, Vector2.ZERO)
+	var other: Actor = _world.enemy(scene, ImpData, Vector2(64.0, 0.0))
 	var drawn: Array[Texture2D] = _drawn(imp)
 	check_equal(drawn.size(), 3, "a body and two face layers")
 	var page: Texture2D = (drawn[0] as AtlasTexture).atlas if drawn[0] is AtlasTexture else null
 	check(page != null, "the body is a region of a page")
-	var fresh: Node = own(ImpData.scene.instantiate())
-	var sources: Array[Texture2D] = [(fresh.get_node(^"Sprite") as Sprite2D).texture, Face.EYES_SHEET, Face.BROWS_SHEET]
+	var sources: Array[Texture2D] = [BODY_ART, Face.EYES_SHEET, Face.BROWS_SHEET]
 	for i in drawn.size():
 		var region := drawn[i] as AtlasTexture
 		check(region != null and region.atlas == page, "layer %d on the body's page" % i)
@@ -68,7 +69,7 @@ func test_an_imp_s_body_and_face_are_one_page_of_their_own_pixels() -> void:
 
 
 func test_its_poses_go_on_the_page_too() -> void:
-	var body: Actor = ImpData.scene.instantiate() as Actor
+	var body: Actor = AiFixture.one_sprite(BODY_ART).instantiate() as Actor
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	var strip := ImageTexture.create_from_image(Image.create(64, 32, false, Image.FORMAT_RGBA8))
 	look.windup_texture = strip
@@ -83,7 +84,7 @@ func test_its_poses_go_on_the_page_too() -> void:
 	check(look.hurt_texture == null, "no hurt pose: none")
 
 
-func test_every_enemy_kind_of_one_body_and_the_shared_face_is_one_page() -> void:
+func test_every_enemy_kind_of_one_body_or_parts_and_the_shared_face_is_one_page() -> void:
 	var checked: int = 0
 	for item: Resource in _registry().get_all(&"enemies"):
 		var data := item as EnemyBase
@@ -92,9 +93,13 @@ func test_every_enemy_kind_of_one_body_and_the_shared_face_is_one_page() -> void
 		var body: Actor = _world.enemy(data.scene, data, Vector2(-400.0 - 64.0 * checked, 0.0))
 		var face := body.get_node_or_null(^"Face") as Face
 		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
-		if face == null or look == null or face.art != null or body.phases != null or not look.parts().is_empty():
+		if face == null or look == null or face.art != null or body.phases != null or (look.manner == null and not look.parts().is_empty()):
 			continue
 		var drawn: Array[Texture2D] = _drawn(body)
+		if not look.parts().is_empty():
+			drawn.remove_at(0)
+			for part in look.parts():
+				drawn.append(part.texture)
 		var page: Texture2D = (drawn[0] as AtlasTexture).atlas if drawn[0] is AtlasTexture else null
 		check(page != null and drawn.all(func(t: Texture2D) -> bool: return t is AtlasTexture and (t as AtlasTexture).atlas == page), "%s: its body and face on one page" % data.id)
 		checked += 1

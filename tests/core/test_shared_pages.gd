@@ -281,7 +281,7 @@ func test_a_laid_piece_knows_its_place() -> void:
 func test_foes_of_two_kinds_draw_from_one_page() -> void:
 	var imp: Actor = _world.imp()
 	var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2(64.0, 0.0))
-	var page: Texture2D = _page_of((imp.get_node(^"Sprite") as Sprite2D).texture)
+	var page: Texture2D = _page_of(AiFixture.art_of(imp))
 	check(page != null and TexturePage.shared_pages.has(page), "the imp's body is on the shared page")
 	for part in (husk.get_node(^"CreatureLook") as CreatureLook).parts():
 		check(_page_of(part.texture) == page, "the husk's %s on the same page" % part.name)
@@ -321,7 +321,7 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	layer.dress(sprite)
 	check(sprite.texture == layer.texture, "dressed with its own art")
 	var imp: Actor = _world.imp()
-	var body: Texture2D = (imp.get_node(^"Sprite") as Sprite2D).texture
+	var body: Texture2D = AiFixture.art_of(imp)
 	check(body is AtlasTexture and not TexturePage.shared_pages.has(_page_of(body)), "a kind's own page, as before")
 
 
@@ -339,7 +339,7 @@ func test_a_foe_s_eyes_are_its_tinted_copy_with_a_white_modulate() -> void:
 		if child is Sprite2D and (child as Sprite2D).texture == eyes:
 			sprite = child as Sprite2D
 	check(sprite != null and sprite.modulate == Color.WHITE, "with a white modulate")
-	check(_page_of(eyes) == _page_of((imp.get_node(^"Sprite") as Sprite2D).texture), "on the body's page")
+	check(_page_of(eyes) == _page_of(AiFixture.art_of(imp)), "on the body's page")
 	var want: PackedByteArray = _rgba(Face.EYES_SHEET)
 	for i in want.size():
 		want[i] = clampi(roundi(float(want[i]) * [face.glow.r, face.glow.g, face.glow.b, face.glow.a][i % 4]), 0, 255)

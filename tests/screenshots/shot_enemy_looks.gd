@@ -9,7 +9,9 @@ extends "res://tests/support/screenshot.gd"
 ## `-- --enemies=splinter,rime_crook` takes those alone (default: DONE, the ones done to the full),
 ## `--no-crowd` leaves the crowds out, `--tag=old` puts a tag on each name (old beside new).
 
-const DONE: PackedStringArray = ["splinter", "rime_crook", "bone_husk", "bone_scepter", "crypt_mite"]
+const DONE: PackedStringArray = ["splinter", "rime_crook", "ember_imp", "storm_fork", "spitter", "tomb_cudgel", "bone_husk", "bone_scepter", "crypt_mite"]
+## How high a leaping body is seen from as it comes down (px).
+const LEAP_SEEN: float = 70.0
 const DAZE_LEFT: int = 60
 const COLUMNS: int = 10
 const HALF: Vector2i = Vector2i(24, 24)
@@ -114,6 +116,9 @@ func _sheet_of(id: String, wizard: Actor) -> void:
 	body = _foe(data, side)
 	if await wait_for(func() -> bool: return body.seen.is_telegraphing(), 900):
 		rows.append(await _windup(body))
+		if data.move_speed <= 0.0:
+			# What gets about by leaping: its way up and down, the picture going with it.
+			rows.append(await _leap(body))
 	else:
 		print("SHOT: %s wound nothing up" % id)
 	rows.append_array([hurt, dazed, dying])
@@ -162,6 +167,23 @@ func _windup(body: Actor) -> Array[Image]:
 	await wait_for(func() -> bool: return not body.seen.is_telegraphing(), 90)
 	for i in 4:
 		frames.append(crop_round(await grab(), on_screen(body.global_position + Vector2(0.0, -14.0)), HALF))
+		await settle(3)
+	return frames
+
+
+## The next leap `body` makes: three frames up, and seven down onto the floor (its top is over the screen).
+func _leap(body: Actor) -> Array[Image]:
+	var frames: Array[Image] = []
+	await wait_for(func() -> bool: return not body.seen.is_airborne(), 240)
+	await wait_for(func() -> bool: return body.seen.is_airborne(), 900)
+	for i in COLUMNS:
+		if i == 3:
+			var last: Array[float] = [body.seen.air_height()]
+			await wait_for(func() -> bool:
+				var was: float = last[0]
+				last[0] = body.seen.air_height()
+				return last[0] < was and last[0] < LEAP_SEEN, 240)
+		frames.append(crop_round(await grab(), on_screen(body.global_position + Vector2(0.0, -14.0 - body.seen.air_height())), HALF))
 		await settle(3)
 	return frames
 

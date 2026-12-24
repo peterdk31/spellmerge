@@ -23,7 +23,7 @@ made 227 draw calls a frame after four other rows, 313 alone).
 
 **The drawing itself is left out** (`PROBE`): a machine without a GPU draws WebGL in software, on the
 very cores the game runs on, so the draws are counted and not made, and neither are the clears and copies.
-What is left is the processor's side, which such a machine can tell; a screen's fill is told by
+The one draw made is a texture's as it is read back (the game reads its art's pixels so). What is left is the processor's side, which such a machine can tell; a screen's fill is told by
 `--census` (bench/README.md), not here.
 
 The draw calls are the same on every machine. The times are this kind of machine's (BUDGETS): compare
@@ -79,15 +79,17 @@ class Cost:
     draws: float
 
 
-## By row: what a frame may cost. Set 2026-12-24 on a 4-core cloud machine: about 15% over the frame times
-## of the slower of two sets of three runs (the sets differed by as much), 25% over a tick's of one set, and
-## 10% over the draw calls. Lowered as a change makes a row cheaper; raised only with the reason.
+## By row: what a frame may cost. Set 2026-12-24 on a 4-core cloud machine: about 15% over the slowest set
+## of three runs seen that night for one build, and 10% over the draw calls. That machine's speed drifts:
+## one build's hub took 6.8 ms in one set and 9.3 in another. So a time over its budget is a large slip, and
+## a small one is told only by playing two builds in turn. Lowered as a change makes a row cheaper; raised
+## only with the reason.
 BUDGETS: dict[str, Cost] = {
-    "1p hub web": Cost(9.0, 11.5, 2.4, 84),
-    "1p start web": Cost(13.0, 19.5, 3.7, 82),
-    "1p near web": Cost(17.0, 24.5, 4.8, 53),
-    "1p far web": Cost(24.0, 36.0, 9.0, 99),
-    "4p apart equal web": Cost(58.5, 77.0, 26.5, 394),
+    "1p hub web": Cost(10.7, 13.5, 3.1, 84),
+    "1p start web": Cost(13.5, 20.0, 3.7, 82),
+    "1p near web": Cost(17.6, 27.0, 5.5, 53),
+    "1p far web": Cost(25.0, 39.0, 9.2, 99),
+    "4p apart equal web": Cost(63.0, 95.0, 29.0, 394),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls
@@ -110,8 +112,25 @@ PROBE: str = """
     if (probe.on) probe.frames.push(performance.now() - began);
   });
   const gl = WebGL2RenderingContext.prototype;
+  // A texture read back is drawn first and its pixels read after: that one draw is made, or the game's
+  // art reads as empty and it plays another game (no colours for its motes, empty texture pages).
+  let skipped = null, vertices = null;
+  const bindVertexArray = gl.bindVertexArray, readPixels = gl.readPixels;
+  gl.bindVertexArray = function (array) { vertices = array; bindVertexArray.call(this, array); };
+  gl.readPixels = function (...args) {
+    if (skipped) {
+      bindVertexArray.call(this, skipped.vertices);
+      skipped.draw.apply(this, skipped.args);
+      bindVertexArray.call(this, vertices);
+      skipped = null;
+    }
+    readPixels.apply(this, args);
+  };
   for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'])
-    gl[name] = () => { if (probe.on) probe.draws += 1; };
+    {
+      const draw = gl[name];
+      gl[name] = function (...args) { if (probe.on) probe.draws += 1; skipped = { draw, args, vertices }; };
+    }
   for (const name of ['clear', 'blitFramebuffer', 'copyTexSubImage2D', 'generateMipmap'])
     gl[name] = () => {};
 })();

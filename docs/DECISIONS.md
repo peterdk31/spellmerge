@@ -6,7 +6,7 @@ Why things were decided, so they aren't reversed by accident. Newest first.
 
 - **The owner:** "Yes, build it", of the one card of docs/milestones/new-cards.md (parked 2026-11-25) taken up again. The builds are the point: the page lists the good ones and those that are not.
 - **Decided in the build:** an arc takes its shots' elements, its ends striking in turn; a portal and a field are no posts (they have no hit); one shot alone is not marked a waste, as the next cast's shots or a friend's join it; an enemy's arcs never close a ring (`FenceGaps`); 32 posts a caster, for the tick's sake; a body standing in an arc is struck every 0.3 s, which puts a net held in the air between three Pools and a Beam for its mana (at a beam's 0.15 s it was above both); past 16 arcs at once they are drawn calmer.
-- **Measured** (`tests/benchmark/fence_cost.gd`, headless, the web's shot cap, a crowd of 100; milliseconds a step the card adds): BENCH_HERE The pairing and the strikes are GDScript: no native kernel was needed.
+- **Measured** (`tests/benchmark/fence_cost.gd`, headless, the web's shot cap, a crowd of 100; milliseconds a step the card adds): one wizard's net 0.03 and rune ring 0.10; four wizards' rune rings 0.54 (52 arcs); the worst case, four wizards with 338 shots in the air, 0.96 (162 arcs; the slowest step 4.3 in all) and 0.5 a frame to draw; eight enemies with 669 shots 1.2 (slowest 5.9). No objects made. The pairing and the strikes are GDScript: no native kernel was needed.
 
 ## 2026-12-11: still water and the water gate removed (owner decision)
 

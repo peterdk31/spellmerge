@@ -43,7 +43,7 @@ const RIM_RATE: float = 18.0
 const UNKNOWN: String = "???"
 const UNKNOWN_LINE: String = "Not yet found"
 const NEXT_TEXT: String = "Next at %d found:"
-const ALL_TEXT: String = "Every one found"
+const ALL_TEXT: String = "All found"
 ## An unknown entry's silhouette, and a look's tile.
 const SILHOUETTE: Color = Color(0.0, 0.0, 0.0, 0.9)
 

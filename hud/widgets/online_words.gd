@@ -8,39 +8,39 @@ extends RefCounted
 ## A name with no words here still says something (`UNKNOWN`), and a fact that is missing or of
 ## another kind is worded as nothing: what comes over the bus is never trusted to be whole.
 
-const UNKNOWN: String = "It did not work."
+const UNKNOWN: String = "That didn't work."
 
 ## A sentence for each of `OnlineWhy.ALL`; `%d` and `%s` take the fact named in `FACT_OF`.
 const WORDS: Dictionary[StringName, String] = {
-	OnlineWhy.CANNOT_LINK: "This build cannot link two machines.",
-	OnlineWhy.NOT_NOW: "That cannot be done right now.",
-	OnlineWhy.SETUP_FAILED: "This machine could not start a link.",
-	OnlineWhy.NO_ADDRESS: "This machine found no network address to be reached at.",
-	OnlineWhy.BAD_CODE: "That is not a code of this game.",
-	OnlineWhy.HOSTS_CODE: "That is a host's code; the host needs the code the joining player got back.",
-	OnlineWhy.JOINERS_CODE: "That is a joining player's code; Join needs the host's.",
-	OnlineWhy.BAD_ROOM_CODE: "A room's code is %d letters and digits.",
-	OnlineWhy.NO_SERVER: "The room server could not be reached.",
-	OnlineWhy.SERVER_FAILED: "The room server closed the connection.",
-	OnlineWhy.NO_ROOM: "No room has the code %s.",
-	OnlineWhy.ROOM_FULL: "The room %s is full.",
+	OnlineWhy.CANNOT_LINK: "This version of the game can't be played online.",
+	OnlineWhy.NOT_NOW: "You can't do that right now.",
+	OnlineWhy.SETUP_FAILED: "Could not start the connection. Restart the game.",
+	OnlineWhy.NO_ADDRESS: "No network found. Check your internet connection.",
+	OnlineWhy.BAD_CODE: "That code doesn't work. Copy the whole code and paste it again.",
+	OnlineWhy.HOSTS_CODE: "That is a host's code. Paste the code the other player sent back to you.",
+	OnlineWhy.JOINERS_CODE: "That code is from a player who wants to join. Ask the host for their code.",
+	OnlineWhy.BAD_ROOM_CODE: "A room code has %d letters and numbers.",
+	OnlineWhy.NO_SERVER: "Could not reach the game's server. Check your internet connection.",
+	OnlineWhy.SERVER_FAILED: "The game's server closed the connection.",
+	OnlineWhy.NO_ROOM: "There is no room with the code %s. Check it with the host.",
+	OnlineWhy.ROOM_FULL: "Room %s is full.",
 	OnlineWhy.ROOM_CLOSED: "The room is closed.",
-	OnlineWhy.HOST_CODE_REFUSED: "The host's machine sent a code this game cannot use (is it the same build?).",
-	OnlineWhy.HOST_NOT_FOUND: "The host's machine was not found in time.",
-	OnlineWhy.NO_LINK: "The two machines could not reach each other.",
-	OnlineWhy.LINK_REFUSED: "The link was closed: the other machine sent something this game does not take.",
-	OnlineWhy.SILENT: "Nothing was heard from the other machine for %d seconds.",
-	OnlineWhy.OTHER_BUILD: "The host plays another build of the game.",
-	OnlineWhy.FELL_BEHIND: "A machine fell too far behind and was let go; it may join again.",
-	OnlineWhy.NOT_READY: "The other machine was not ready within %d seconds.",
+	OnlineWhy.HOST_CODE_REFUSED: "Could not join the host. Check that you both have the same version of the game.",
+	OnlineWhy.HOST_NOT_FOUND: "Could not find the host. Check that their game is still open.",
+	OnlineWhy.NO_LINK: "Could not connect to the other player.",
+	OnlineWhy.LINK_REFUSED: "The connection was closed because the other game sent something this one can't read.",
+	OnlineWhy.SILENT: "The connection was lost. The other player was silent for %d seconds.",
+	OnlineWhy.OTHER_BUILD: "The host has a different version of the game. You both need the same one.",
+	OnlineWhy.FELL_BEHIND: "A player's game was too slow to keep up and was disconnected. They can join again.",
+	OnlineWhy.NOT_READY: "The other player's game was not ready after %d seconds.",
 	OnlineWhy.LEFT: "The other player left.",
-	OnlineWhy.TURNED_AWAY: "The host left, or its party cannot be joined right now (a party is joined in its hub only).",
-	OnlineWhy.OUT_OF_HUB: "A machine came while the party was out of the hub; joining is in the hub only.",
-	OnlineWhy.SEAT_HELD: "Seat %d is held by a device of this machine.",
-	OnlineWhy.GUEST_LEFT: "The other player left; the run plays on here.",
-	OnlineWhy.HOST_LEFT: "The host left; the run plays on here, alone.",
-	OnlineWhy.PARTY_LEFT_OPEN: "The other machines left; the room is still open.",
-	OnlineWhy.PARTY_LEFT_CLOSED: "The other machines left, and the room is closed; the party plays on here.",
+	OnlineWhy.TURNED_AWAY: "You can't join right now. The host has left, or is in a run. You can only join in the hub.",
+	OnlineWhy.OUT_OF_HUB: "Someone tried to join during your run. They can join when you are back in the hub.",
+	OnlineWhy.SEAT_HELD: "Player %d is already playing on this computer.",
+	OnlineWhy.GUEST_LEFT: "The other player left. You can keep playing.",
+	OnlineWhy.HOST_LEFT: "The host left. You can keep playing on your own.",
+	OnlineWhy.PARTY_LEFT_OPEN: "The other players left. The room is still open.",
+	OnlineWhy.PARTY_LEFT_CLOSED: "The other players left and the room is closed. You can keep playing.",
 }
 ## The fact a name's sentence takes, and its kind.
 const FACT_OF: Dictionary[StringName, StringName] = {
@@ -52,17 +52,19 @@ const FACT_OF: Dictionary[StringName, StringName] = {
 	OnlineWhy.SEAT_HELD: OnlineWhy.SEAT,
 }
 ## NO_LINK: how it failed, and why as far as the two machines' codes told (`OnlineWhy.CAUSES`).
-const NO_LINK_TRIED: String = "The two machines could not reach each other"
-const NO_LINK_IN_TIME: String = "The two machines did not find each other in time"
+const NO_LINK_TRIED: String = "Could not connect to the other player"
+const NO_LINK_IN_TIME: String = "Connecting to the other player took too long"
 const CAUSES: Dictionary[StringName, String] = {
-	OnlineWhy.CAUSE_RELAY: "not even through the relay (a firewall may block it, or the relay is down)",
-	OnlineWhy.CAUSE_HIDDEN_HERE: "this machine never learnt its address as seen from outside, so only a machine on its own network can reach it (a firewall may be in the way)",
-	OnlineWhy.CAUSE_HIDDEN_THERE: "the other machine never learnt its address as seen from outside, so only a machine on its own network can reach it (a firewall there may be in the way)",
-	OnlineWhy.CAUSE_ONE_NETWORK: "both seem to be on one network, where these two do not see each other; use the same browser on both, or the desktop build",
-	OnlineWhy.CAUSE_TWO_NETWORKS: "they are on two networks with no direct way between them; only a relay gets through that",
+	OnlineWhy.CAUSE_RELAY: "A firewall may be blocking the game. Try another network, or wait a while.",
+	OnlineWhy.CAUSE_HIDDEN_HERE: "A firewall on your side may be blocking the game. Try another network.",
+	OnlineWhy.CAUSE_HIDDEN_THERE: "A firewall on the other player's side may be blocking the game. They can try another network.",
+	OnlineWhy.CAUSE_ONE_NETWORK: "You seem to be on the same network. Use the same browser on both computers, or the downloaded game.",
+	OnlineWhy.CAUSE_TWO_NETWORKS: "Your networks can't connect directly. One of you can try another, such as a phone hotspot.",
 }
 ## NO_LINK, when this machine's code was made before its address from outside had come.
-const LATE: String = "This machine's address as seen from outside came too late for its code, or never; trying again may do."
+const LATE: String = "Your code was made before the game was ready. Make a new code."
+## The addresses each side's code held, last of all: nothing for a player, everything for a bug report.
+const ADDRESSES: String = " (For a bug report: addresses here %d own, %d outside, %d relay; there %d own, %d outside, %d relay.)"
 
 
 ## The sentence for `reason` with its `facts`; "" for no reason.
@@ -94,15 +96,15 @@ static func line(facts: Dictionary, counters: String) -> String:
 	var room: String = _room(facts.get(OnlineWhy.LINE_ROOM))
 	if room != "":
 		if facts.has(OnlineWhy.LINE_JOINED):
-			parts.append("Room %s, %d machine(s) joined." % [room, _number(facts.get(OnlineWhy.LINE_JOINED))])
+			parts.append("Room %s, %d joined." % [room, _number(facts.get(OnlineWhy.LINE_JOINED))])
 		else:
-			parts.append("Online room %s: the code other machines join by." % room)
+			parts.append("Room code %s. Others can join with it." % room)
 	if facts.get(OnlineWhy.LINE_CATCHING_UP) is bool and facts[OnlineWhy.LINE_CATCHING_UP]:
 		parts.append("Catching up with the host.")
 	if facts.has(OnlineWhy.LINE_PARTED_TICK):
 		var areas: Variant = facts.get(OnlineWhy.LINE_PARTED_AREAS)
 		var where: String = " (%s)" % ", ".join(areas as PackedStringArray) if areas is PackedStringArray and not (areas as PackedStringArray).is_empty() else ""
-		parts.append("PARTED at tick %d%s." % [_number(facts.get(OnlineWhy.LINE_PARTED_TICK)), where])
+		parts.append("The games fell out of step at tick %d%s." % [_number(facts.get(OnlineWhy.LINE_PARTED_TICK)), where])
 	if counters != "":
 		parts.append(counters)
 	return " ".join(parts)
@@ -112,17 +114,17 @@ static func _no_link(facts: Dictionary) -> String:
 	var in_time: bool = facts.get(OnlineWhy.IN_TIME) is bool and facts[OnlineWhy.IN_TIME]
 	var words: String = NO_LINK_IN_TIME if in_time else NO_LINK_TRIED
 	var cause: Variant = facts.get(OnlineWhy.CAUSE)
-	if cause is StringName and CAUSES.has(cause):
-		words += ": " + CAUSES[cause]
-	if facts.has(OnlineWhy.MINE_OWN):
-		words += " (addresses: this machine %d own, %d outside, %d relay; the other %d own, %d outside, %d relay)" % [
-			_number(facts.get(OnlineWhy.MINE_OWN)), _number(facts.get(OnlineWhy.MINE_OUTSIDE)), _number(facts.get(OnlineWhy.MINE_RELAY)),
-			_number(facts.get(OnlineWhy.THEIRS_OWN)), _number(facts.get(OnlineWhy.THEIRS_OUTSIDE)), _number(facts.get(OnlineWhy.THEIRS_RELAY)),
-		]
 	words += "."
+	if cause is StringName and CAUSES.has(cause):
+		words += " " + CAUSES[cause]
 	# Only where no address from outside is in this machine's code: one that came in time is.
 	if facts.get(OnlineWhy.LATE) is bool and facts[OnlineWhy.LATE] and _number(facts.get(OnlineWhy.MINE_OUTSIDE)) == 0:
 		words += " " + LATE
+	if facts.has(OnlineWhy.MINE_OWN):
+		words += ADDRESSES % [
+			_number(facts.get(OnlineWhy.MINE_OWN)), _number(facts.get(OnlineWhy.MINE_OUTSIDE)), _number(facts.get(OnlineWhy.MINE_RELAY)),
+			_number(facts.get(OnlineWhy.THEIRS_OWN)), _number(facts.get(OnlineWhy.THEIRS_OUTSIDE)), _number(facts.get(OnlineWhy.THEIRS_RELAY)),
+		]
 	return words
 
 

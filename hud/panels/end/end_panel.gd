@@ -56,7 +56,7 @@ const SEPARATOR: String = " · "
 const STAT_KEYS: Array[StringName] = [&"foes", &"dealt", &"taken", &"coins_gathered", &"coins_spent", &"cards", &"merges", &"rooms", &"downed"]
 ## Each stat's words, by its key.
 const STAT_WORDS: Dictionary = {
-	&"foes": "Foes downed",
+	&"foes": "Enemies killed",
 	&"dealt": "Damage dealt",
 	&"taken": "Damage taken",
 	&"coins_gathered": "Coins gathered",

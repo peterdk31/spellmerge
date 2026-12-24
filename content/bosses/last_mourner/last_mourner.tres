@@ -185,7 +185,7 @@ leaves_style = &"grave"
 [sub_resource type="Resource" id="Resource_intro"]
 script = ExtResource("7_intro")
 portrait = ExtResource("8_portrait")
-lines = Array[String](["You fell a long way. You must be tired.", "I have dug you a good one. It faces the light.", "Please. Lie down."])
+lines = Array[String](["You poor thing, that was a long fall.", "I measured you while you were getting up.", "Your grave is dug already. Come and lie down."])
 accent = &"ice"
 dark_cue = &"mourner_intro_dark"
 reveal_cue = &"mourner_intro_reveal"
@@ -1027,7 +1027,7 @@ move_speed = 30.0
 contact_damage = 0
 scene = ExtResource("2_scene")
 boss = true
-lore = "Nobody buried it. It has a grave ready for you."
+lore = "It waited years to be buried, and took up digging meanwhile."
 boss_intro = SubResource("Resource_intro")
 entrance = SubResource("Resource_entrance")
 burial = SubResource("Resource_burial")

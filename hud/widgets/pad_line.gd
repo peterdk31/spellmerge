@@ -22,7 +22,7 @@ const FONT_SIZE: int = 8
 const OUTLINE: int = 3
 ## A line for each waiting seat, then what to do.
 const SEAT_TEXT: String = "P%d: controller disconnected"
-const WAIT_TEXT: String = "The game waits: plug it back in, or press"
+const WAIT_TEXT: String = "The game is paused. Plug it back in, or press"
 ## The glyph row's words: after the pad's `join` glyph, and after the keyboard's.
 const ANOTHER_TEXT: String = "on another controller,"
 const KEYBOARD_TEXT: String = "for P1"

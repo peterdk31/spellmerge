@@ -266,7 +266,7 @@ func test_every_deed_of_the_content_asks_facts_the_run_counts() -> void:
 		problems.append_array(RunFacts.problems_of(deed))
 		check(problems.is_empty(), "%s: %s" % [deed.id, "; ".join(problems)])
 	var broom: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, &"old_broom_downed") as DeedRule
-	check(broom != null and broom.shown_name() == "Down the Old Broom", "Down the Old Broom is one")
+	check(broom != null and broom.shown_name() == "Beat the Old Broom", "Beat the Old Broom is one")
 	var bad := _deed(&"bad", [_condition(&"distinct_hats", &"", 1, -1), _condition(RunFacts.ROOMS, &"crypt", 1, -1)])
 	check_equal(RunFacts.problems_of(bad).size(), 2, "a fact that is not one and an id on a fact not counted by id are named")
 

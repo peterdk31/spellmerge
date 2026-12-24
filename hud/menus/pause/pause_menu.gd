@@ -218,9 +218,9 @@ const RING_TEXT: String = "Ring: %s"
 const RING_WORDS: Array[String] = ["Every card", "One kind", "Zoom", "Kinds: hold", "Kinds: depth"]
 const PUT_TEXT: String = "Full slot: %s"
 const RELOAD_TEXT: String = "Reload: %s"
-const LEAVE_WAITING_TEXT: String = "Leave game: P%d (no controller)"
+const LEAVE_WAITING_TEXT: String = "Leave game: P%d (controller off)"
 const FULLSCREEN_TEXT: String = "Fullscreen: %s"
-const EFFECT_SLOTS_TEXT: String = "Effect slots: %d"
+const EFFECT_SLOTS_TEXT: String = "Max effects: %d"
 const SHAKE_TEXT: String = "Screen shake: %s"
 ## The saved setting that holds the choice.
 const SHAKE_SETTING: StringName = &"screen_shake"
@@ -239,13 +239,13 @@ const MOTE_DENSITY_TEXT: String = "Particle amount: %s"
 const MOTE_DENSITY_SETTING: StringName = &"mote_density"
 const MARKS_TEXT: String = "Floor marks: %s"
 const MARKS_SETTING: StringName = &"floor_marks"
-const ENEMY_LANES_TEXT: String = "Enemy telegraphs: %s"
+const ENEMY_LANES_TEXT: String = "Enemy attack warnings: %s"
 const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
-const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
+const BOSS_LANES_TEXT: String = "Boss attack warnings: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
-const DIM_HALLS_TEXT: String = "Dim dark halls: %s"
+const DIM_HALLS_TEXT: String = "Darkness in dark halls: %s"
 const DIM_HALLS_SETTING: StringName = &"dark_halls_dim"
-const HIT_STOP_TEXT: String = "Hit stop: %s"
+const HIT_STOP_TEXT: String = "Pause on big hits: %s"
 const SIM_RATE_TEXT: String = "30 ticks a second (experimental): %s"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
@@ -254,9 +254,9 @@ const SHADOWS_TEXT: String = "Shadows: %s"
 const SHADOWS_SETTING: StringName = &"shadows"
 const FOG_TEXT: String = "Fog: %s"
 const FOG_SETTING: StringName = &"fog"
-const AIR_TEXT: String = "Ambient particles: %s"
+const AIR_TEXT: String = "Dust in the air: %s"
 const AIR_SETTING: StringName = &"ambient_particles"
-const STIRS_TEXT: String = "Environment interaction: %s"
+const STIRS_TEXT: String = "Moving plants and props: %s"
 const STIRS_SETTING: StringName = &"environment_interaction"
 ## The Audio tab's volume sliders, top to bottom (see the top): each row's node name, words and
 ## saved key (`AudioVolumes`); its event is `_volume_event`'s.
@@ -264,7 +264,7 @@ enum Volume { MUSIC, SOUND, AMBIENCE, UI }
 const VOLUME_ROWS: Array[String] = ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"]
 const VOLUME_TEXTS: Array[String] = ["Music volume: %s", "Sound volume: %s", "Ambience volume: %s", "UI volume: %s"]
 const VOLUME_KEYS: Array[StringName] = [AudioVolumes.MUSIC_KEY, AudioVolumes.SOUND_KEY, AudioVolumes.AMBIENCE_KEY, AudioVolumes.UI_KEY]
-const TAILLESS_TEXT: String = "Tailless motes: %s"
+const TAILLESS_TEXT: String = "Particles without tails: %s"
 const TAILLESS_SETTING: StringName = &"tailless_motes"
 const SIM_THREAD_TEXT: String = "Simulation thread (experimental): %s"
 ## After the switch's word while the saved choice is not the game's (it takes hold at the next start;

@@ -636,6 +636,36 @@ func test_the_card_info_shows_the_marked_card() -> void:
 	check((radial.card_info()["stats"] as PackedStringArray).is_empty(), "shows no numbers")
 
 
+## Every card's text is shown whole in the info panel, at both text sizes, at every level, alone and in
+## split screen (docs/STORY.md, "What a card says"; `StoryValidator.MAX_DESCRIPTION_CHARS`).
+func test_every_card_s_text_fits_the_card_info() -> void:
+	_start(1)
+	_check_card_notes_fit("alone")
+	for player in 3:
+		_input.add_virtual_device(player + 1)
+		_bus.player_joined.emit(player + 1)
+	_check_card_notes_fit("in split screen")
+
+
+func _check_card_notes_fit(where: String) -> void:
+	var kept: int = UiText.text_size
+	for size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(size)
+		var radial: RadialScript = _open(0)
+		var checked: int = 0
+		for id: StringName in _registry.get_ids(&"spells"):
+			for level in range(CardLevels.FIRST, CardLevels.TOP + 1):
+				var note: Dictionary = radial.card_note(id, level)
+				var lines: int = (note["lines"] as PackedStringArray).size()
+				var room: int = radial.info_room((note["stats"] as PackedStringArray).size())
+				check(lines <= room, "%s, level %d, %s, text size %d: %d lines in a room of %d" % [id, level, where, size, lines, room])
+				checked += 1
+		check(checked > 0, "the cards are found")
+		_tap(0, &"back")
+		_frame()
+	UiText.apply(kept)
+
+
 ## Regression for rolled staffs (run loop RL5a): an empty slot shows the viewed staff's own numbers and
 ## name as its view holds them, a rolled staff's its roll's.
 func test_an_empty_slot_shows_a_rolled_staff_s_numbers() -> void:

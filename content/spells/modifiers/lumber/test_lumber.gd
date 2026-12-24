@@ -35,7 +35,7 @@ func test_the_card_is_a_valid_modifier() -> void:
 	check(card.mana_mult >= 2.5, "it costs dear (%s)" % card.mana_mult)
 	# The price a weapon that costs no mana pays too (the owner, 2026-12-23).
 	check(is_equal_approx(card.wind_down_mult, 2.0), "and its carrier takes twice as long to wind down")
-	check(card.description != "" and card.description.length() <= 60, "its builder line")
+	check(card.description != "" and card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
 

@@ -58,9 +58,9 @@ const SELL_ACTION: StringName = &"sell"
 const ALTAR_KIND: StringName = &"altar"
 ## The words of an altar's other actions.
 const REROLL_VERB: String = "Reroll"
-const REROLLS_LEFT: String = "%d reward rerolls held"
+const REROLLS_LEFT: String = "%d reward rerolls left"
 const SELL_VERB: String = "Sell"
-const SELL_LINE: String = "Coins for a card you hold"
+const SELL_LINE: String = "Sell one of your cards for coins"
 
 var _hints: Array[ItemHintScript] = []
 ## Fades the hints a teammate's open map covers (`panels.gd`'s; null: none are).

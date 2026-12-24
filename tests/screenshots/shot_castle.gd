@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `castle_menu`: the developer menu on its Trial runs; `castle_enter`: the hall as the party comes in;
 ## - `castle_carried`: a wizard in a corner no candle lights, by its own small light alone;
 ## - `castle_black`, `castle_half`, `castle_lit`: a fight with no candle lit but the first, with half of
-##   them, with all; `castle_dim`: the first of these with "Dim dark halls" on;
+##   them, with all; `castle_dim`: the first of these with "Darkness in dark halls" on;
 ## - `castle_players_2`, `castle_players_4`: two and four players in the fight, each in a view of their own.
 
 const TRIAL: StringName = &"castle_trial"

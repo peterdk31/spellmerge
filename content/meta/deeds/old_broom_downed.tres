@@ -12,6 +12,6 @@ at_least = 1
 [resource]
 script = ExtResource("1_deed")
 id = &"old_broom_downed"
-display_name = "Down the Old Broom"
-description = "Down the Old Broom in a run."
+display_name = "Beat the Old Broom"
+description = "Beat the Old Broom in a run."
 conditions = Array[ExtResource("2_condition")]([SubResource("Resource_boss")])

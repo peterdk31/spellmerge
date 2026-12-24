@@ -166,7 +166,7 @@ func test_the_captions_run_in_order() -> void:
 		if line != "" and (seen.is_empty() or seen[seen.size() - 1] != line):
 			seen.append(line)
 		at += STEP
-	var wanted: PackedStringArray = ["New staff day.", "\"Oops.\"", "\"Oh well.\"", "THUD.", "Thrown out? No. Dropped. By accident. Obviously.", "Home is up there."]
+	var wanted: PackedStringArray = ["New staff day.", "\"Oops.\"", "\"Oh well.\"", "THUD.", "An accident. The wizard even said oops.", "Home is at the top."]
 	var from: int = 0
 	for line in wanted:
 		var found: int = seen.find(line, from)
@@ -204,7 +204,7 @@ func test_it_ends_in_the_dark_with_only_the_eyes_and_the_rune() -> void:
 	own(shown)
 	shown.setup([0, 1, 2, 3] as Array[int], null)
 	check_equal(shown.dark_rows_at(IntroScript.DARK_START - STEP), 0.0, "lit before the dark starts")
-	check_equal(shown.caption_at(IntroScript.DARK_START - STEP), "Merge spells. Find your way home.", "the closing lines are said in the light")
+	check_equal(shown.caption_at(IntroScript.DARK_START - STEP), "Merge spells and climb back up.", "the closing lines are said in the light")
 	var stages: Dictionary = {}
 	var last: float = 0.0
 	var at: float = IntroScript.DARK_START
@@ -270,4 +270,4 @@ func test_every_caption_passes_the_story_validator() -> void:
 			for problem: Dictionary in StoryValidator.check_line("gameplay/flow/intro.gd", "caption", line):
 				check(false, StoryValidator.format(problem))
 		at += STEP
-	check(seen.has("Merge spells. Find your way home."), "the last line is read")
+	check(seen.has("Merge spells and climb back up."), "the last line is read")

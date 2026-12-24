@@ -1189,6 +1189,18 @@ class Solid:
 	var at: Vector2 = Vector2.INF
 	var radius: float = 0.0
 	var cells: PackedInt32Array = PackedInt32Array()
+	## A round one (`set_round_solid`: the Bell): half the thickness of its wall, a closed ring as wide
+	## as its shot's radius (0: a row of stones). What struck it since its carrier last asked
+	## (`STRUCK_*`, `take_struck`), and where it was struck first.
+	var rim: float = 0.0
+	var struck: int = 0
+	var struck_at: Vector2 = Vector2.INF
+	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
+	var heaved_at: Vector2 = Vector2.INF
+
+## What struck a round solid shot (`Solid.struck`): something from outside it, something from inside.
+const STRUCK_OUTSIDE: int = 1
+const STRUCK_INSIDE: int = 2
 
 ## The colour of each shot's core (white for a plain shot), see `set_core`.
 var _core: PackedColorArray = PackedColorArray()
@@ -2181,6 +2193,64 @@ func get_facing_of(slot: int) -> Vector2:
 func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 	_hazard_moved(slot)
 	return _job_walls.set_solid(slot, across, stones, gap)
+
+
+## See `ProjectileWalls.set_round_solid`.
+func set_round_solid(slot: int, rim: float) -> bool:
+	return _job_walls.set_round_solid(slot, rim)
+
+
+## See `ProjectileWalls.take_struck`.
+func take_struck(slot: int) -> int:
+	return _job_walls.take_struck(slot)
+
+
+## Where the round solid shot in `slot` was first struck, as `take_struck` last read it.
+func struck_at_of(slot: int) -> Vector2:
+	return (_solids[slot] as Solid).struck_at if _any_solid and _solids.has(slot) else Vector2.INF
+
+
+## True once the solid shot in `slot` lies in the wall grid (one held in the air does not yet).
+func is_laid(slot: int) -> bool:
+	return _any_solid and _solids.has(slot) and (_solids[slot] as Solid).at.is_finite()
+
+
+## See `ProjectileWalls.strike_ring`.
+func strike_ring(centre: Vector2, from: float, to: float) -> void:
+	if _any_solid:
+		_job_walls.strike_ring(centre, from, to)
+
+
+## The point of the target `node` a wall must not stand between a hit and (`ProjectileTargets.sight_point`:
+## its feet, for a body drawn over a wall); INF for one not registered.
+func sight_point_of(node: Object) -> Vector2:
+	var row: int = _target_row(node)
+	return _job_targets.sight_point(row) if row >= 0 else Vector2.INF
+
+
+## See `ProjectileWalls.stand_clear`.
+func stand_clear(point: Vector2, size: float, heaves: bool = false) -> Vector2:
+	return _job_walls.stand_clear(point, size, heaves) if _any_solid else point
+
+
+## Where a body the round solid shot in `slot` cannot hold came up or down in it (INF for none).
+func heaved_at_of(slot: int) -> Vector2:
+	return (_solids[slot] as Solid).heaved_at if _any_solid and _solids.has(slot) else Vector2.INF
+
+
+## See `ProjectileWalls.clear_of_rim`.
+func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
+	return _job_walls.clear_of_rim(at, radius, rim, point, size)
+
+
+## See `ProjectileWalls.shut_in`.
+func shut_in(point: Vector2) -> float:
+	return _job_walls.shut_in(point) if _any_solid else 0.0
+
+
+## See `ProjectileWalls.clear_past_solid`.
+func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
+	return _job_walls.clear_past_solid(slot, from, to)
 
 
 ## See `ProjectileWalls.shots_clear`.
@@ -4127,8 +4197,14 @@ func touches_near(origin: Vector2, reach: float) -> bool:
 	return _job_rays.touches_near(origin, reach)
 
 
-## See `ProjectileRays.sweep`.
-func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0) -> int:
+## See `ProjectileRays.sweep`. A swing, a slam, a lash or a blast also strikes the round solid shots it
+## reaches (a bell, `ProjectileWalls.strike_solids`); without `strikes` it only finds bodies: what
+## touches by rolling or flying by (a saw disc, a wisp: their native steps sweep only near a body), a
+## pulse, whose walls are its segments' (`strike_ring`), and
+## a beam's zap, whose line strikes for it.
+func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0, strikes: bool = true) -> int:
+	if strikes and _any_solid:
+		_job_walls.strike_solids(origin, direction, side, from_angle, to_angle, reach, walls, inner)
 	return _job_rays.sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner)
 
 

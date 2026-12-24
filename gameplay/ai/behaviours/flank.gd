@@ -1,7 +1,8 @@
 extends AIBehaviour
 ## A staff's aimed cast reaches the target but a wall stands in the line (a room's or a Wall
 ## card's, or a prop's body, a pillar's: `AISight.fire_clear`): walk to where the shot is clear
-## (`AISight.flank`, else round it, `AISight.detour`) rather than shoot the wall.
+## (`AISight.flank`, else round it, `AISight.detour`) rather than shoot the wall. Not shut in
+## (a bell): there is no way round.
 
 
 func name() -> String:
@@ -9,7 +10,7 @@ func name() -> String:
 
 
 func want(brain: AIBrain) -> float:
-	if brain.target == null or brain.line_clear:
+	if brain.target == null or brain.line_clear or brain.shut_in > 0.0:
 		return 0.0
 	for at in brain.staff_count:
 		var sense: CastSense = brain.offered(at, StaffUses.FIGHT_BIT)

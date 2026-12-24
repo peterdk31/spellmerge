@@ -428,9 +428,13 @@ func _kept_viewport(size: Vector2i) -> SubViewport:
 
 
 ## `viewport`, let go and out of the tree, kept for a later bake (its copies freed: one not yet shown
-## still holds them), the oldest kept freed past POOL_BYTES.
+## still holds them), the oldest kept freed past POOL_BYTES. One larger than that alone is freed at once,
+## and puts none of the others out.
 func _keep(viewport: SubViewport) -> void:
 	FloorTilesScript.empty(viewport)
+	if FloorTilesScript.bytes_of(viewport) > POOL_BYTES:
+		viewport.queue_free()
+		return
 	_pool.append(viewport)
 	while kept_bytes() > POOL_BYTES:
 		var oldest: SubViewport = _pool.pop_front()

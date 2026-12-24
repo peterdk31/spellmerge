@@ -203,6 +203,8 @@ func test_a_bare_floor_sends_a_tile_s_part_a_frame() -> void:
 	for at in tiles.rects.size():
 		bake.step(10 + at)
 		check_equal(tiles.laid, at + 1, "one tile a frame")
+		var clip := tiles.viewport.get_child(0) as Control
+		check(clip.clip_contents and Rect2i(clip.get_rect()) == tiles.rects[at], "tile %d where it lies in the bake, clipped to it" % at)
 		var sent: int = 0
 		for k in 2:
 			var copy := tiles.viewport.get_child(0).get_child(1 + k) as Sprite2D
@@ -444,6 +446,32 @@ func test_the_last_viewports_let_go_are_kept_for_a_floor_of_their_size() -> void
 	check_equal(bake.kept_count(), 0, "forgotten")
 	for layout in layouts:
 		layout.get_parent().remove_child(layout)
+
+
+## The pool's own rules, by targets of any size: the oldest goes first, the newest of a size is taken, a
+## floor of another size makes its own, and one too large to keep puts none of the others out.
+func test_the_pool_keeps_the_newest_and_no_giant() -> void:
+	var bake: BakeScript = _bake()
+	var third := Vector2i(1024, 768)
+	check(third.x * third.y * TilesScript.TARGET_BYTES * 3 > BakeScript.POOL_BYTES, "two of three fit")
+	var made: Array[SubViewport] = []
+	for size: Vector2i in [third, Vector2i(256, 128), third]:
+		made.append(bake._kept_viewport(size))
+	for viewport in made:
+		bake._keep(viewport)
+	check_equal(bake.kept_viewports(), made, "all three kept")
+	var giant: SubViewport = bake._kept_viewport(Vector2i(2048, 2048))
+	check(not made.has(giant) and bake.kept_count() == 3, "another size: its own")
+	bake._keep(giant)
+	check(giant.is_queued_for_deletion(), "too large to keep")
+	check_equal(bake.kept_viewports(), made, "and the others still kept")
+	check(bake._kept_viewport(third) == made[2], "the newest of its size taken")
+	bake._keep(made[2])
+	var more: SubViewport = bake._kept_viewport(Vector2i(1024, 512))
+	bake._keep(more)
+	check_equal(bake.kept_viewports(), [made[1], made[2], more] as Array[SubViewport], "past the size the oldest goes")
+	check(made[0].is_queued_for_deletion(), "freed")
+	bake.forget_kept()
 
 
 func test_a_hidden_layer_stays_hidden_when_a_bake_is_let_go() -> void:

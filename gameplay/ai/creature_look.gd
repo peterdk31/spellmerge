@@ -95,11 +95,18 @@ const GLOW_FADE: float = 12.0
 ## How brightly a wind-up starts and ends: at its dimmest as bright as the flash of a look with no manner.
 const GLOW_FROM: float = 0.9
 const GLOW_TO: float = 1.2
+## A wind-up that would have come this far by now let its cast go as it ended; one that ends sooner was
+## broken.
+const LEFT_FROM: float = 0.98
+## A cast pressed longer than this before it is seen (s) left while the body was off the screen.
+const LONG_AGO: float = 0.1
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
 ## are the rest).
 const POSE_STRETCH: float = 0.5
+## Whether it is frozen or dazed is asked every so many steps.
+const ASKS_EVERY: int = 4
 ## Where a face's middle is from its anchor, for how it goes with its body (px).
 const FACE_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
@@ -167,6 +174,18 @@ var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
 var _stretched: Vector2 = Vector2.ONE
+## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
+var _pressed: bool = false
+var _wound: float = -1.0
+## How much further the wind-up comes a second, as last seen.
+var _wind_pace: float = 0.0
+## Whether what it does may be stepped every other step while its motion is slow.
+var _waits: bool = false
+## Steps until it asks again whether it is dazed (ASKS_EVERY), what it was told, and the seconds a slow
+## body has not been stepped for yet.
+var _ask_in: int = 0
+var _dazed: bool = false
+var _owed: float = 0.0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -265,6 +284,14 @@ func _put_parts_on_page() -> void:
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
+	delta += _owed
+	if _waits and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
+		# Slow enough that every other step shows the same (`StaffMotion.slow`).
+		_owed = delta
+		if _face != null:
+			_face.waits = true
+		return
+	_owed = 0.0
 	# Its controller's telegraph, from the body's view row (`BodyView`, perf plan T4-10d): only an AI
 	# winds up (`ActorController.is_telegraphing`: the base never does).
 	var telegraphing: bool = seen.is_telegraphing()
@@ -273,10 +300,15 @@ func step(delta: float) -> void:
 	if _face != null:
 		# The face, stepped next, shows it too: told, not asked again.
 		_face.winding_told = 1 if telegraphing else 0
+	# The staff animation's aim, read once for the step (each read walks its table).
+	var dir: Vector2 = Vector2.ZERO
 	if _motion != null:
+		dir = pose_dir()
+		# A staff animation's strike is fast; its wind-up is not. (A plain `BodyPart` follows the body tick by tick.)
+		_waits = (_loose or not _layered) and (telegraphing or dir.is_zero_approx())
 		_showing = telegraphing
-		_step_motion(delta, progress if telegraphing else -1.0)
 		_glow_up(delta, progress if telegraphing else -1.0)
+		_step_motion(delta, progress if telegraphing else -1.0)
 	elif telegraphing != _showing:
 		_show_telegraph(telegraphing, progress)
 	elif telegraphing:
@@ -289,8 +321,8 @@ func step(delta: float) -> void:
 	elif _pose != Pose.IDLE or _showing:
 		# Idle with nothing showing changes nothing either.
 		_update_sprite(progress)
-	# The staff animation's aim, read once for the step (each read walks its table).
-	var dir: Vector2 = pose_dir()
+	if _motion == null:
+		dir = pose_dir()
 	if _loose:
 		_body.aim = seen.aim
 		for part in _parts:
@@ -341,6 +373,9 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
+	_pressed = false
+	_wound = -1.0
+	_ask_in = 0
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
@@ -432,12 +467,35 @@ func _step_motion(delta: float, progress: float) -> void:
 	if _arriving and not arriving:
 		_motion.land()
 	_arriving = arriving
+	_let_go(delta, progress)
 	if _motion.time == 0.0:
 		# Each body's clock apart from the others', by its id, so a crowd does not sway as one.
 		_motion.time = 1.0 + fmod(float(maxi(actor.id, 0)) * 0.618, 8.0)
-	# A frozen body is held as it stands.
-	_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
-	_motion.step(delta, seen.velocity, seen.aim, progress, BodyPose.is_dazed(actor), hops, planted, arriving)
+	_ask_in -= 1
+	if _ask_in <= 0:
+		_ask_in = ASKS_EVERY
+		_dazed = BodyPose.is_dazed(actor)
+		# A frozen body is held as it stands.
+		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
+	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
+
+
+## A cast pressed leaves as its wind-up ends (at once with none, or none that is told): its body whips
+## into its aim then. A wind-up that was broken lets nothing go; one that starts over lets the last go.
+func _let_go(delta: float, progress: float) -> void:
+	var left: bool = _wound + _wind_pace * delta >= LEFT_FROM
+	if progress >= 0.0:
+		if _pressed and progress < _wound and left:
+			_motion.release(seen.aim)
+			_wound = -1.0
+		_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
+		_wound = progress
+		return
+	# It is seen to end up to a step after it did.
+	if _pressed and delta < LONG_AGO and (_wound < 0.0 or left):
+		_motion.release(seen.aim)
+	_pressed = false
+	_wound = -1.0
 
 
 ## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
@@ -457,9 +515,10 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.slide * _motion.awake + _motion.trembling()
 	var turn: float = _motion.turn_drawn(planted)
 	var skewed: float = _motion.bend_drawn(planted)
-	# It stands on its tip, straight under its sprite at the body's feet.
+	# It stands on its tip, straight under its sprite at the body's feet (`StaffMotion.place`).
 	var tip := Vector2(_sprite_position.x, 0.0)
-	var place: Vector2 = tip + StaffMotion.place(_sprite_position - tip, turn, skewed, stretch) + at
+	var about_tip := Transform2D(turn, stretch, skewed, tip + at)
+	var place: Vector2 = about_tip * (_sprite_position - tip)
 	if sprite.position != place:
 		sprite.position = place
 	if sprite.rotation != turn:
@@ -468,7 +527,10 @@ func _carry(dir: Vector2) -> void:
 		sprite.skew = skewed
 	if stretch != _stretched or stretch != Vector2.ONE:
 		_stretched = stretch
-		var drawn: Vector2 = stretch * ArtDetail.draw_scale(sprite.texture)
+		if sprite.texture != _detail_of:
+			_detail_of = sprite.texture
+			_detail = float(ArtDetail.of(_detail_of))
+		var drawn: Vector2 = stretch / _detail
 		if sprite.scale != drawn:
 			sprite.scale = drawn
 	if _face == null:
@@ -477,7 +539,7 @@ func _carry(dir: Vector2) -> void:
 		_ride_part()
 	else:
 		var middle: Vector2 = _face.position + _face.anchor + FACE_MIDDLE - tip
-		_face.body_offset = StaffMotion.place(middle, turn, skewed, stretch) - middle + at
+		_face.body_offset = about_tip * middle - tip - middle
 
 
 ## Its wind-up on its art (see the class doc): brighter as the cast comes, in its face's glow, eased in
@@ -633,9 +695,11 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 	_hurt_left = HURT_TIME
 	_update_sprite()
 	if _motion != null:
+		# (Asked at once whether the hit froze it.)
+		_ask_in = 0
 		_motion.struck(way)
 
 
-## A cast left one of its staffs: its body whips into its aim and is knocked back.
-func _on_cast_done(_at: int, _origin: Vector2, direction: Vector2) -> void:
-	_motion.release(direction.normalized())
+## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).
+func _on_cast_done(_at: int, _origin: Vector2, _direction: Vector2) -> void:
+	_pressed = true

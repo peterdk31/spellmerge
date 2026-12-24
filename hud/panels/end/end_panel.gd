@@ -1,6 +1,6 @@
 extends Control
 ## A seat's end panel back in the hub (docs/milestones/run-loop.md, RL9, "The run's end"): how the
-## run went for that player, over their own view: VICTORY or DEFEAT, the run's time, the player's
+## run went for that player, over their own view: VICTORY or DEFEAT, which run and its time, the player's
 ## stats (`STAT_KEYS`: foes downed, damage dealt and taken, coins gathered and spent, cards picked
 ## up, merges, rooms cleared, times downed) and, while several played, the party's best of each beside
 ## them ("best: you" where the player holds it, else the best and whose; words, never colour alone).
@@ -137,6 +137,7 @@ func _measure() -> void:
 	_own_right = ceilf(EDGE + words + COLUMN_GAP + number)
 	_best_left = _own_right + COLUMN_GAP
 	_width = maxf(MIN_WIDTH, ceilf(_best_left + best + EDGE))
+	_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(time_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
 	var meta: String = meta_words()
 	_meta_height = 0.0
 	if meta != "":
@@ -264,6 +265,15 @@ func meta_words() -> String:
 	return SEPARATOR.join(parts)
 
 
+## The words under its title: the run played (its row's `run_name`, `panels.gd`'s; none: left out) and its
+## time.
+func time_words() -> String:
+	var seconds: int = int(float(int(_row.get("ticks", 0))) * TickScript.DT)
+	var time: String = TIME_TEXT % [seconds / 60, seconds % 60]
+	var run_name: String = String(_row.get("run_name", ""))
+	return time if run_name == "" else run_name + SEPARATOR + time
+
+
 func _best_words(key: StringName) -> String:
 	if int(_row.get("players", 1)) <= 1:
 		return ""
@@ -315,8 +325,7 @@ func _draw() -> void:
 	var title_x: float = floorf((_width - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x) * 0.5)
 	_words(font, Vector2(title_x, EDGE + font.get_ascent(title_size)), title, title_size, GOLD if won else RED)
 	y = EDGE + _title_height
-	var seconds: int = int(float(int(_row.get("ticks", 0))) * TickScript.DT)
-	var time: String = TIME_TEXT % [seconds / 60, seconds % 60]
+	var time: String = time_words()
 	var time_x: float = floorf((_width - font.get_string_size(time, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
 	_words(font, Vector2(time_x, y + font.get_ascent(body)), time, body, QUIET)
 	y += _line + RULE_GAP

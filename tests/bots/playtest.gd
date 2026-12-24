@@ -34,6 +34,10 @@ extends "res://tests/support/screenshot.gd"
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
+## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
+## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
+## seconds went, by level, and how many of them were fights.
+##
 ## **The long bench** (meta progression MP15; docs/milestones/meta-progression.md, "Balance: a first
 ## sketch"): `--runs=N` plays N runs one after another from a new save (a slot of its own,
 ## BENCH_PREFIX), the game going back to the hub after each as it does for players. In each hub before
@@ -93,6 +97,11 @@ var _direct: bool = false
 var _pocket: bool = false
 var _pocket_used: bool = false
 var _pocket_opened_at: int = -1
+## `--run=<id>`: the run definition played (empty: the game's own).
+var _run_id: StringName = &""
+## By level of a chamber run: ticks in a fight under way, and ticks in all.
+var _fight_ticks: PackedInt32Array = PackedInt32Array([0, 0])
+var _level_ticks: PackedInt32Array = PackedInt32Array([0, 0])
 var _build: bool = false
 var _plain: bool = false
 ## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
@@ -119,6 +128,8 @@ var _cleared: int = 0
 var _boss_cleared: bool = false
 var _fights: int = 0
 var _downs: int = 0
+## By seat: the offers it picked from (a chest, a shrine; `reward_taken`).
+var _picked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## True once the run from the stone entered its start room, and the tick it did.
 var _run_started: bool = false
 var _run_tick: int = 0
@@ -191,6 +202,8 @@ func take() -> void:
 				_picks.append(StringName(id))
 		elif arg == "--split=equal":
 			_split = SplitScreenSetting.EQUAL
+		elif arg.begins_with("--run="):
+			_run_id = StringName(arg.trim_prefix("--run="))
 		elif arg.begins_with("--runs="):
 			_bench = true
 			_runs = maxi(arg.trim_prefix("--runs=").to_int(), 1)
@@ -199,6 +212,8 @@ func take() -> void:
 		elif arg == "--farm":
 			_farm = true
 	_flow = root.get_node("Flow")
+	if _run_id != &"":
+		_flow.set(&"run_id_to_play", _run_id)
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var feel: Node = root.get_node_or_null("Feel")
@@ -225,6 +240,7 @@ func take() -> void:
 	_events.connect("player_revived", func(p: int, r: int) -> void: _say("revived P%d by P%d" % [p + 1, r + 1]))
 	_events.connect("run_ended", func(victory: bool) -> void: _say("run ended, victory %s, at %.0f game s" % [victory, float(_ticks - _run_tick) / 60.0]); _ended = 1 if victory else 0)
 	_events.connect("rewards_waiting_changed", _on_rewards)
+	_events.connect("reward_taken", func(seat: int, _offer: int, _choice: int, _view: Dictionary) -> void: _picked[seat] += 1)
 	_events.connect("pocket_opened", func(source: int, _at: Vector2) -> void: _pocket_opened_at = _ticks; _say("pocket opened (source %d)" % source); _queue_shot("pocket_opened"))
 	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
@@ -477,6 +493,9 @@ func _say_result() -> void:
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
 	_say_builds("at the end")
+	for level in _level_ticks.size():
+		if _level_ticks[level] > 0:
+			print("PLAYTEST chambers: level %d, %.0f s, %.0f of them fighting" % [level + 1, float(_level_ticks[level]) / 60.0, float(_fight_ticks[level]) / 60.0])
 	if _ended < 0 and map != null and _flow.get("mode") == _flow.get("MODE_RUN"):
 		var life: RoomLife = _flow.get("life") as RoomLife
 		for room in map.rooms():
@@ -513,7 +532,7 @@ func _say_builds(when: String) -> void:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
-		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
+		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
 
 
 ## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it
@@ -591,7 +610,10 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
-		if joins == null or joins.joins() == 0:
+		if map is ChamberMap:
+			# A chamber run ends through its last boss's portal home (`run_ended`).
+			_boss_cleared = (map as ChamberMap).is_end(room)
+		elif joins == null or joins.joins() == 0:
 			_boss_cleared = true
 			# The bench plays on to the run's end (`run_ended`): what the boss dropped is gathered and
 			# the run's line told.
@@ -617,6 +639,11 @@ func _watch() -> void:
 	var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
 	if map == null:
 		return
+	if map is ChamberMap:
+		var here: int = (_flow.get("chamber_doors") as ChamberDoors).room
+		var level: int = map.biome_of(here)
+		_level_ticks[level] += 1
+		_fight_ticks[level] += 1 if life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED) else 0
 	for room: int in _started_at:
 		if room < life.rooms() and life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and not _long_said.has(room):
 			if float(_ticks - int(_started_at[room])) / 60.0 > LONG_FIGHT:

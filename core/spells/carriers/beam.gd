@@ -82,8 +82,8 @@ var _bm_ring_centre: PackedVector2Array = PackedVector2Array()
 var _bm_ring: PackedVector4Array = PackedVector4Array()
 var _bm_chain: PackedInt32Array = PackedInt32Array()
 var _bm_prev: PackedInt64Array = PackedInt64Array()
-## What live beam `at` hits with when not its spell's own `hit` (null): an echo's half, and what
-## `relay` took on while it is on (`_relay`).
+## What live beam `at` hits with when not its spell's own `hit` (null): an echo's half, or what
+## a portal's infusions made of it (`_take_portals`).
 var _bm_hit: Array[HitProfile] = []
 ## 1 for an echo's beam (and its legs): its hits are the echo's half.
 var _bm_echoed: PackedByteArray = PackedByteArray()
@@ -130,7 +130,7 @@ var _bm_steer: Array[CompiledSpell] = []
 ## The gates a portal leads to (scratch, refilled before every use).
 var _gate_outs: PackedInt32Array = PackedInt32Array()
 ## A live beam's `zap` (rules as a shot's, `Spells._step_zaps`): what its zaps hit with when not
-## its spell's `zap_hit` (null: an echo's, or its relay's), how many random numbers it has drawn
+## its spell's `zap_hit` (null: an echo's, or a portal's), how many random numbers it has drawn
 ## (`SpellRuntime.zap_hash` of its birth and that count), the bodies it has rolled for and when
 ## each was zapped or lost its roll (`SpellRuntime.ZAP_MEMORY` a row, `_bm_zapped_count` of them) and the won zaps it keeps waiting
 ## (`SpellRuntime.ZAP_DUE` a row, `_bm_due_count` of them: the body and the moment it is zapped).
@@ -1070,7 +1070,9 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 		if bounces > 0:
 			_beam_keep_path(at)
 		return
-	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], _bm_hit[at], -1)
+	# Kept: a hit handler may end this beam or reuse its row.
+	var with: HitProfile = _bm_hit[at]
+	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], with, -1)
 	kit.projectiles.ray_gates = true
 	kit.projectiles.ray_wells = true
 	kit.projectiles.ray_air = _air(at)
@@ -1088,20 +1090,14 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 	var tip: Vector2 = kit.projectiles.ray_end
 	var tip_dir: Vector2 = kit.projectiles.ray_end_heading
 	var turned: bool = bounces > 0 and kit.projectiles.ray_path_count > 0
-	# What relay took on stays for its later hits.
-	var took: HitProfile = ray.hit
 	kit.ray_end()
 	# A tick that ended at a core feeds its hole (H5, H6), with what it hit with.
 	if well >= 0 and ticks:
-		var fed_by: HitProfile = took if took != null else kit.shot_hit(tag, -1)
+		var fed_by: HitProfile = with if with != null else kit.shot_hit(tag, -1)
 		if fed_by != null:
 			kit.projectiles.feed_well(well, fed_by.damage * SpellLimits.HOLE_BEAM_FEED)
 	# A hit handler may have ended this beam (a rebuild) or reused its row.
 	if _bm_on[at] != 0 and _bm_spell[at] == spell and _bm_tag[at] == tag:
-		# Its zaps take on what relay took on, too (a shot's do, `Spells._relay`).
-		if took != _bm_hit[at] and took != null and spell.zap_hit != null:
-			_bm_zap_hit[at] = StaffCompiler.zap_hit(took)
-		_bm_hit[at] = took
 		_bm_reach[at] = got
 		_bm_tip[at] = tip
 		_bm_tip_dir[at] = tip_dir
@@ -1462,8 +1458,7 @@ func changes_infusions() -> bool:
 
 
 ## Its place, age, way, path, targets and next hit stay as they are: only its infusions change, and with
-## them what it hits with, its colour and its sound. What a relay on it took on is let go, to be taken
-## on again as it meets it.
+## them what it hits with, its colour and its sound.
 func change_tag(from: int, to: int, spell: CompiledSpell) -> int:
 	# The walks before it are of the beams as they were.
 	_flush_walks()

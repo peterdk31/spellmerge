@@ -205,6 +205,8 @@ const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const MapFullScript := preload("res://hud/panels/map_full.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+## The registry folder of the run definitions (content/runs).
+const RUN_FOLDER: StringName = &"runs"
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
@@ -1709,7 +1711,10 @@ func _on_cast_fizzled(caster: int, staff: int) -> void:
 ## The run's summary (`run_summary_told`, before the restart to the hub): kept until the hub stands.
 func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	_end_rows = rows.duplicate(true)
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	for row: Dictionary in _end_rows:
+		var played: RunDefinition = registry.get_resource(RUN_FOLDER, StringName(row.get("run", &""))) as RunDefinition if registry != null else null
+		row["run_name"] = played.display_name if played != null else ""
 		row["meta"] = _end_meta.duplicate(true)
 	_end_meta = {}
 	_end_due = not _end_rows.is_empty()

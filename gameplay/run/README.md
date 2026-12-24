@@ -39,17 +39,17 @@ The other kind of run, tried beside the world run: rooms in rows, joined by door
 - **`ChamberMap extends BiomeMap`** (`chamber_map.gd`): a biome's map with no bridge, and two rows of its own: its doors (`door_ends`: a room, its socket, the room led to) and each room's entrance (`room_entrances`). API: `doors_from`, `door_at`, `door_to`, `door_socket`, `door_room`, `leads_to`, `entrance_of`, `row_of`, `is_end`, `add_chamber`, `add_door`. Doors are joins both ways for whoever reads who joins whom (`neighbours`, `joins_of`), so a room's depth is its row counted from the run's start. Its levels are read as a world's biomes are (`biome_of`, `first_room`).
 - **`ChamberGenerator.generate(definition, content, shapes, sim, players)`** (`chamber_generator.gd`): a pure function; its steps, rolls and rules are its class doc. `rule_problems(map, ...)` names each rule a map breaks (the tests: none over many seeds).
 - **Run's branch** (`run.gd`): the map made by the definition's kind (`_made_world`); each room filled by its own level's `MapRules` (`_fill_chambers`) and told with a loot scale of 0, so its foes drop no cards (the owner's answer 1; gameplay/rewards, `Loot`); `world_steps` left empty, as the rows already deepen. The run's `world` names only the unlock both bosses earn.
-- **Where the rooms stand:** `ROOM_GAP` (2144 px) apart, past `PieceLaying`'s reach, so only the party's room is laid and no rule of its own says which. Measured by `tests/benchmark/chamber_start.gd` (headless, 2026-12-23; the crypt's world run beside it):
+- **Where the rooms stand:** in columns, each as wide as its widest room, `ROOM_GAP` (672 px) apart: past half the picture at the camera's farthest zoom, as a room not laid still reads as walls. Only the party's room is laid, and from the dark of a move the next: Flow holds every other (`ChamberDoors.held_pieces`, CH4), whatever the distance. Measured by `tests/benchmark/chamber_start.gd` (headless, 2026-12-23, seeds 0 and 1; the crypt's world run beside it):
 
-| | Rooms | Map made | Run start | Memory | Room grid | World |
-| --- | --- | --- | --- | --- | --- | --- |
-| Chambers, spaced (kept), seeds 0 to 3 | 46.5 | 22 ms | 3.09 s | 588 MB | 5.35 M cells | 343 Mpx² |
-| Crypt, 2 biomes, seeds 0 to 3 | 59 | 291 ms | 3.05 s | 456 MB | 0.93 M cells | 60 Mpx² |
-| Crypt, 3 biomes, seeds 0 and 1 | 85.5 | | 3.77 s | 545 MB | 1.00 M cells | |
-| Chambers, spaced, seeds 0 and 1 | | | 2.68 s | 606 MB | 5.18 M cells | |
-| Chambers, packed 64 px apart, seeds 0 and 1 | | | 2.48 s | 364 MB | 0.50 M cells | 32 Mpx² |
+| | Memory | Room grid | World |
+| --- | --- | --- | --- |
+| Chambers, 672 px apart (kept) | 585 MB | 1.19 M cells | 77 Mpx² |
+| Chambers, 2144 px apart (before CH4) | 658 MB | 5.13 M cells | 328 Mpx² |
+| Crypt, 2 biomes, measured with the first | 526 MB | 0.84 M cells | 54 Mpx² |
+| Crypt, 2 biomes, measured with the second | 522 MB | 0.90 M cells | |
 
-  The start costs what the world run's does; the room grid's cells cost about 240 MB over packed rooms. The mist's and the floor marks' masks are a room's each, so they do not grow with the world. Should memory matter (the web), rooms can be packed with one constant (`ROOM_GAP`) once Flow holds every piece but the party's room and the next unlaid (`PieceLaying.hold`).
+  The rest over the world run is not the grid's: the cells are nearly as few. The mist's and the floor marks' masks are a room's each, so they do not grow with the world.
+- **The folk's cage** (CH4): in a boss's room, the Wright's in the first level's, every other folk's in the last's (`FolkCages.chamber_for`; the kinds are the level's own `ChamberRules.cage_kinds`, not the folk's).
 - **Moving a party** (CH1d's doors; the tests by hand): only once the room is laid (`Flow._ready_to_move`), as every far move. A wizard put into a room not laid yet has its first foe stood on the nearest ground there is, a room away.
 - Tests: `test_chamber_map.gd`, `test_chamber_generator.gd`, `tests/gameplay/flow/test_chamber_run.gd`, on `tests/support/chamber_maps.gd`. `tests/screenshots/shot_chamber_map.gd` draws made maps as data.
 

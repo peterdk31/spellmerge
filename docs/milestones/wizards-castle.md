@@ -279,17 +279,17 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 
 **The wizard's room** (picture 05): a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle's own rooms, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
 
-**The wizard never fights, never turns round and never notices.** Nothing you cast touches wizard, desk or bed. A shot near the desk may turn a page.
+**Until your first win, the wizard never fights, never turns round and never notices** (question 2 below). Nothing you cast touches wizard, desk or bed. A shot near the desk may turn a page.
 
 **The ending, as [STORY.md](../STORY.md) has it:**
 
-1. The Favourite drops to the floor. Three seconds later the wizard, still writing, feels for it with one hand, and finds **the player who stands nearest the desk**.
+1. The Favourite drops to the floor. Three seconds later the wizard, still writing, feels for it with one hand, and finds **the player who did the most damage in the run** (the owner, 2026-12-24; equal counts go to the lower seat).
 2. The wizard looks at you. "Huh. Still works."
 3. The wizard drops the Favourite down the hole.
 4. The credits roll over it falling. The next run starts at the bottom of the same hole.
 
 - **No vote, and nobody waits.** With a tie, the lowest seat. The others stand round the desk as the picture closes.
-- **If all are down** when the Favourite falls, the run is still won, and the wizard picks up whoever lies nearest the desk.
+- **If all are down** when the Favourite falls, the run is still won, and the wizard still picks up whoever did the most damage.
 
 ## Look, light and sound
 
@@ -331,10 +331,10 @@ CS1 can start now, and CS7 beside it once PR #1598 is merged. They are the two i
 | # | Question | I would |
 | --- | --- | --- |
 | 1 | You said the bosses are thrown-out staffs. The Favourite is the one that was **never dropped**. May it be the exception? | **Yes.** It is thrown out too, in the last second of the game, because you beat it. That makes it the end of your rule and not a break of it. If no: see below |
-| 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Never fought.** A wizard who does not even notice is funnier, and the ending needs a wizard who holds no grudge |
+| 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Answered, 2026-12-24: "After the first win".** Your first win ends as written here, and he notices nothing. In a run after that, he can be fought as the very last boss, after the Favourite. His fight is still to be designed with the owner; it comes after CS9, and the ending above is made so that it can go on into it |
 | 3 | How dark is a dark hall: **black,** with only eyes, shots and warnings, or **dim**? | **Black,** as in picture 01, with dim as a setting for those who want it |
 | 4 | Warning lanes of small foes are **off** today unless a player turns them on. In a black hall, always show them? | **Yes, in the dark only.** Without them you would be hit by something you had no way to see |
-| 5 | In the ending the wizard picks up **whoever stands nearest the desk.** Is that right, or should it be the one who did the most? | **Nearest.** No vote, no score between friends, and you can race for it |
+| 5 | In the ending the wizard picks up **whoever stands nearest the desk.** Is that right, or should it be the one who did the most? | **Answered, 2026-12-24: "Whoever did the most damage".** |
 | 6 | Do we see the **whole wizard** from behind, or only a hat over the desk? | **The whole wizard,** never turning until the end. A hand must hold out the new cards and pick you up |
 
 **If the answer to 1 is no,** the last boss becomes **the Former Favourite:** *It was the favourite. For nine days.* It was thrown out last week, and fights in the wizard's room to prove it was a mistake. The fight stays nearly the same:

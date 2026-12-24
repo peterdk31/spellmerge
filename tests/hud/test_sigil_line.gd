@@ -21,5 +21,5 @@ func test_sigils_that_cast_by_themselves_share_one_line() -> void:
 
 
 func test_a_summoning_sigil_says_its_own_line() -> void:
-	check_equal(_line([&"staff_souls"] as Array[StringName]), "Cast by its souls, never by you", "its own words")
-	check_equal(_line([&"staff_souls", &"cast_when_hurt"] as Array[StringName]), "Cast by its souls, never by you; By itself when hurt", "beside another's")
+	check_equal(_line([&"staff_souls"] as Array[StringName]), "Only its ghosts can cast it", "its own words")
+	check_equal(_line([&"staff_souls", &"cast_when_hurt"] as Array[StringName]), "Only its ghosts can cast it; By itself when hurt", "beside another's")

@@ -34,7 +34,7 @@ extends RefCounted
 ## - `hit_stop` (the owner, 2026-12-14): 1, the default: the hit stop holds bodies and shots on
 ##   hits and stops the whole game for a downed wizard or a boss's death (`HitStop`, Combat's);
 ##   0: it holds and stops nothing (Feel's flash, shake and sound still play). The pause menu's
-##   "Hit stop" (`HitStopSetting` in core/settings), heard by the frames service
+##   "Pause on big hits" (`HitStopSetting` in core/settings), heard by the frames service
 ##   (`hit_stop_changed`): the next run takes it, and the run playing by the command
 ##   `hit_stop_requested`, applied at the next tick (the host's alone online). A rule, not a setting of the machine, because the
 ##   holds are the game's state: a replay recorded with it on would not play back the same with it off.
@@ -136,7 +136,7 @@ static func defaults() -> SessionRules:
 
 ## This machine's rules, which a run takes when no replay deals any: its defaults, changed by its
 ## settings (the frames service hears the "Max shots" setting, `projectile_cap_changed`, and the
-## "Hit stop" setting, `hit_stop_changed`) and by
+## "Pause on big hits" setting, `hit_stop_changed`) and by
 ## benchmarks.
 static func machine() -> SessionRules:
 	if _machine == null:
@@ -145,7 +145,7 @@ static func machine() -> SessionRules:
 
 
 ## This machine's rules take the saved settings that are rules (`settings`, the machine's settings
-## file), those saved alone: "Max shots" (`ShotCap.KEY`), "Hit stop" (`HitStopSetting.KEY`) and the tick
+## file), those saved alone: "Max shots" (`ShotCap.KEY`), "Pause on big hits" (`HitStopSetting.KEY`) and the tick
 ## rate (`SimRateSetting`: its argument, else its saved switch). The frames service calls
 ## it as the game starts, so a run that starts before the pause menu is bound plays by them too.
 static func take_saved(settings: SettingsFile) -> void:

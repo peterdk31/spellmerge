@@ -56,7 +56,7 @@ const SCALE: int = 2
 const PORTRAIT_RIGHT: float = 24.0
 ## The name's left edge, and its top as a share of the view's height.
 const NAME_LEFT: float = 48.0
-const NAME_DROP: float = 1.0 / 3.0
+const NAME_DROP: float = 0.95 / 3.0
 ## The name's sizes as a letter slams in (4×, 3×, its 2×; the title type is 16 px a cell), and the
 ## seconds each holds.
 const NAME_SIZES: PackedInt32Array = [64, 48, 32]
@@ -68,7 +68,7 @@ const GLINT_REACH: float = 1.5
 const SMALL_SIZE: int = 8
 const LINE_SIZE: int = 12
 ## The gap under the name (its letters' feet reach under its line) and the one under the lore line.
-const NAME_GAP: float = 16.0
+const NAME_GAP: float = 14.0
 const GAP: float = 6.0
 ## The dialog box: its size (narrower on a narrow view, never under the portrait), its left edge, and how far it reaches over the bottom bar's top edge.
 const BOX_SIZE: Vector2 = Vector2(352.0, 56.0)
@@ -172,6 +172,8 @@ func _init() -> void:
 	_name_view.draw.connect(_draw_name)
 	_stage.add_child(_name_view)
 	_lore_label = _label("Lore", SMALL_SIZE)
+	# Wrapped as a whole from the start: no word jumps a line as it types out, and its height is known.
+	_lore_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_stage.add_child(_lore_label)
 	_line = _label("Line", LINE_SIZE)
 	_stage.add_child(_line)
@@ -475,7 +477,7 @@ func _apply() -> void:
 	_glyph.position = (box.end - _glyph.get_combined_minimum_size() - Vector2(BOX_PAD, BOX_PAD * 0.5)).round()
 	_fight.visible = lines_shown and not _has_lines()
 	_fight_glyph.visible = lit or _closing >= 0.0
-	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (_lore_label.get_combined_minimum_size().y + GAP if _lore != "" else 0.0) + GAP)
+	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (_lore_height() + GAP if _lore != "" else 0.0) + GAP)
 	_fight.modulate.a = fade
 	_portrait.queue_redraw()
 	_eyes.queue_redraw()
@@ -608,6 +610,11 @@ func _typed() -> int:
 	return clampi(int((_time - _line_from) * BossIntro.TYPE_RATE), 0, _line.text.length())
 
 
+## The height of the whole lore line, wrapped to its width (all its lines, typed out or not).
+func _lore_height() -> float:
+	return _lore_label.get_minimum_size().y
+
+
 func _typed_lore() -> int:
 	return clampi(int((_time - name_done_at()) * BossIntro.TYPE_RATE), 0, _lore.length())
 
@@ -656,7 +663,5 @@ static func _label(node_name: String, font_size: int) -> Label:
 	label.name = node_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# A word is laid where it will stand, not on the line above until it is typed out.
-	label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	label.add_theme_font_size_override(&"font_size", font_size)
 	return label

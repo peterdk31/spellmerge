@@ -375,7 +375,7 @@ func validate_story() -> Array[Dictionary]:
 				if enemy.boss_intro != null:
 					problems.append_array(StoryValidator.check_speech(enemy.resource_path, enemy.boss_intro.lines))
 					if enemy.boss_intro.title != "":
-						problems.append_array(StoryValidator.check_line(enemy.resource_path, "boss_intro.title", enemy.boss_intro.title))
+						problems.append_array(StoryValidator.check_line(enemy.resource_path, "boss_intro.title", enemy.boss_intro.title, StoryValidator.MAX_SPEECH_CHARS))
 	# What a guide says (hub awakening HA-N): a prop of the role `guide`, or any naming lines.
 	for res: Resource in get_all(&"props"):
 		var prop := res as PropBase

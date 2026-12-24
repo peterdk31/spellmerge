@@ -30,7 +30,7 @@ func test_the_card_is_a_valid_carrier() -> void:
 	var problems: Array[Dictionary] = SpellValidator._check_carrier(card)
 	check(problems.is_empty(), "valid: %s" % [problems])
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
-	check(card.description.length() <= StoryValidator.MAX_LORE_CHARS, "its builder line fits")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 	check(card.blueprint != null, "it is found as a blueprint, not in the core set")
 
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the hit stop costs (the owner, 2026-12-14: "How much does the Feel hit stop impact
 ## performance?"): fighter bots play the run's first fight (seed 11, as the room balance probe's),
-## the run's "Hit stop" rule on and off in turn (`SessionRules.hit_stop`), and it prints `BENCH: hit
+## the run's "Pause on big hits" rule on and off in turn (`SessionRules.hit_stop`), and it prints `BENCH: hit
 ## stop` lines: HitStop's own CPU time (Combat's hit stop swapped for a timed one), Combat's step and
 ## the whole simulation's a tick, and how often bodies are held and the whole game stops. The rounds
 ## alternate on and off so a busy machine weighs on both alike. Not a unit test; run it under the

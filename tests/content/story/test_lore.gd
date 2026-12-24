@@ -43,7 +43,7 @@ func test_the_components_that_ship_have_a_description() -> void:
 	spells.set(&"registry", registry)
 	for id in registry.get_ids(&"spells"):
 		var text: String = spells.call(&"component_description", id)
-		check(text.length() <= StoryValidator.MAX_LORE_CHARS, "%s fits the limit" % id)
+		check(text.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "%s fits the limit" % id)
 	for id: StringName in [&"bolt", &"fire", &"chain", &"beam", &"pierce", &"bigger"]:
 		check(String(spells.call(&"component_description", id)) != "", "%s has a description" % id)
 	check_equal(String(spells.call(&"component_description", &"nothing_like_it")), "", "an unknown id has none")
@@ -60,11 +60,14 @@ func test_a_missing_description_is_named() -> void:
 
 
 func test_the_text_limits() -> void:
-	check_equal(StoryValidator.check_line(FILE, "description", "x".repeat(StoryValidator.MAX_LORE_CHARS)).size(), 0, "exactly the limit passes")
-	check_equal(_rules(StoryValidator.check_line(FILE, "description", "x".repeat(StoryValidator.MAX_LORE_CHARS + 1))), ["text-too-long"] as Array[String], "one over fails")
-	check_equal(_rules(StoryValidator.check_line(FILE, "description", "   ")), ["empty-text"] as Array[String], "blank fails")
-	check_equal(_rules(StoryValidator.check_line(FILE, "description", "Two\nlines.")), ["text-not-a-line"] as Array[String], "a break fails")
-	check_equal(_rules(StoryValidator.check_line(FILE, "description", " padded")), ["text-not-a-line"] as Array[String], "padding fails")
+	check_equal(StoryValidator.check_line(FILE, "description", "x".repeat(StoryValidator.MAX_DESCRIPTION_CHARS), StoryValidator.MAX_DESCRIPTION_CHARS).size(), 0, "exactly the limit passes")
+	check_equal(_rules(StoryValidator.check_line(FILE, "description", "x".repeat(StoryValidator.MAX_DESCRIPTION_CHARS + 1), StoryValidator.MAX_DESCRIPTION_CHARS)), ["text-too-long"] as Array[String], "one over fails")
+	var most: int = StoryValidator.MAX_DESCRIPTION_CHARS
+	check_equal(SpellValidator.check_descriptions([_card("x".repeat(most))] as Array[SpellComponent]).size(), 0, "a card's line has a longer limit")
+	check_equal(_rules(SpellValidator.check_descriptions([_card("x".repeat(most + 1))] as Array[SpellComponent])), ["text-too-long"] as Array[String], "and one over that fails")
+	check_equal(_rules(StoryValidator.check_line(FILE, "description", "   ", StoryValidator.MAX_DESCRIPTION_CHARS)), ["empty-text"] as Array[String], "blank fails")
+	check_equal(_rules(StoryValidator.check_line(FILE, "description", "Two\nlines.", StoryValidator.MAX_DESCRIPTION_CHARS)), ["text-not-a-line"] as Array[String], "a break fails")
+	check_equal(_rules(StoryValidator.check_line(FILE, "description", " padded", StoryValidator.MAX_DESCRIPTION_CHARS)), ["text-not-a-line"] as Array[String], "padding fails")
 
 
 func test_an_enemys_lore() -> void:
@@ -73,7 +76,7 @@ func test_an_enemys_lore() -> void:
 	check_equal(StoryValidator.check_lore(ENEMY, "", false).size(), 0, "a stray without lore is fine")
 	check_equal(_rules(StoryValidator.check_lore(ENEMY, "", true)), ["missing-lore"] as Array[String], "a boss without lore only warns")
 	check_equal(StoryValidator.check_lore(ENEMY, "Swept up, and sour about it.", true).size(), 0, "a short line passes")
-	var long: Array[Dictionary] = StoryValidator.check_lore(ENEMY, "x".repeat(StoryValidator.MAX_STORY_CHARS + 1), false)
+	var long: Array[Dictionary] = StoryValidator.check_lore(ENEMY, "x".repeat(StoryValidator.MAX_LORE_CHARS + 1), false)
 	check_equal(_rules(long), ["text-too-long"] as Array[String], "a stray's lore keeps the limit too")
 	check(long.size() == 1 and str(long[0]["field"]) == "lore" and str(long[0]["file"]) == ENEMY, "named by its file and field")
 
@@ -89,7 +92,7 @@ func test_the_story_check_reads_every_enemys_lore() -> void:
 			if enemy == null:
 				continue
 			var kept: String = enemy.lore
-			enemy.lore = "x".repeat(StoryValidator.MAX_STORY_CHARS + 1)
+			enemy.lore = "x".repeat(StoryValidator.MAX_LORE_CHARS + 1)
 			var named: bool = false
 			for problem: Dictionary in registry.validate_story():
 				if problem["rule"] == "text-too-long" and problem["file"] == enemy.resource_path and problem["field"] == "lore":
@@ -101,7 +104,8 @@ func test_the_story_check_reads_every_enemys_lore() -> void:
 
 
 func test_the_limits_agree_with_the_story_canon() -> void:
-	check_equal(StoryValidator.MAX_LORE_CHARS, 60, "a description is at most 60 characters")
+	check_equal(StoryValidator.MAX_DESCRIPTION_CHARS, 90, "a card's description is at most 90 characters")
+	check_equal(StoryValidator.MAX_LORE_CHARS, 90, "a boss's one-line story is at most 90")
 	check_equal(StoryValidator.MAX_SPEECH_CHARS, 60, "a line of speech is at most 60")
 
 

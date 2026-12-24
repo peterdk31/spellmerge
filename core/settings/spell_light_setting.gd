@@ -5,7 +5,7 @@ extends RefCounted
 ## and event, `spell_light_changed`, so a saved choice carries over): whether shots and the room's
 ## lights light the floor, walls and bodies round them, the room's dark and tint and the wizards'
 ## carried lights (Feel's light buffer and the rect that applies it; atmosphere A). On or off; off
-## makes no light nodes at all, and with it go "Shadows", "Fog" and "Ambient particles", which need
+## makes no light nodes at all, and with it go "Shadows", "Fog" and "Dust in the air", which need
 ## the light (`ShadowsSetting`, `FogSetting`, `AmbientParticles`). Its numbers live in core, so the
 ## pause menu that sets it (hud) and feel that uses it (gameplay) read the same ones and neither
 ## reads the other.

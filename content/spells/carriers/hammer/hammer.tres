@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"hammer"
 display_name = "Hammer"
-description = "No mana: the hammer squashes whatever is under its head."
+description = "Slams the floor ahead and hits what is under the hammer."
 complexity = 2
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")

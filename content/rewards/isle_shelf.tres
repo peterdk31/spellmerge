@@ -44,7 +44,7 @@ level = 3
 
 [sub_resource type="Resource" id="Altar"]
 script = ExtResource("3_altar")
-title = "Peddler's oddments"
+title = "The Peddler's goods"
 spots = 3
 first_kind = &"curio"
 

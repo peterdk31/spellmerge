@@ -272,7 +272,7 @@ func test_an_islet_not_ready_is_not_raised() -> void:
 	events.call("apply_command", &"place_act_requested", [0, WRIGHT.row_place(), IsletBase.RAISE, 0])
 	_tick()
 	check(raised.is_empty(), "nothing raised")
-	check_equal(done.back(), [0, "Nobody has come for it yet"], "why not")
+	check_equal(done.back(), [0, "Rescue its owner in a run first"], "why not")
 	check(_laid(WRIGHT.id) == null, "nothing laid")
 
 

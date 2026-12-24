@@ -52,4 +52,4 @@ func test_pierce_makes_a_beam_reach_further_down_the_line() -> void:
 func test_its_description_promises_one_foe_passed() -> void:
 	# It promised "a couple of foes", but one card at its first level is one pierce.
 	check_equal(_modifier(&"pierce").extra_pierce, 1, "the card adds one pierce")
-	check(_card(&"pierce").description.contains("a foe to hit the next one"), "and its description says so: %s" % _card(&"pierce").description)
+	check(_card(&"pierce").description.contains("the first enemy it hits and on to the next"), "and its description says so: %s" % _card(&"pierce").description)

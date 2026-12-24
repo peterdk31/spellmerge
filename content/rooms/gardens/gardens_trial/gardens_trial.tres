@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_trial/gardens_trial.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/gardens/gardens_trial/gardens_trial.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
 
 [sub_resource type="Resource" id="wind"]
 script = ExtResource("layer")
@@ -23,11 +24,11 @@ biome = &"gardens"
 kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
-ambient = 0.75
+ambient = 1.0
 soft_light = 1.0
-body_lift = 1.1
 kind_tint = 0.0
-shade = Color(1, 0.92, 0.88, 1)
+shade = Color(1, 0.96, 0.88, 1)
 ambience = SubResource("ambience")
-floor_mark_colors = PackedColorArray(0.184314, 0.250980, 0.133333, 1, 0.239216, 0.164706, 0.180392, 1, 0.290196, 0.274510, 0.388235, 1)
-debris_colors = PackedColorArray(0.184314, 0.250980, 0.133333, 1, 0.239216, 0.164706, 0.180392, 1, 0.290196, 0.274510, 0.388235, 1)
+air = ExtResource("air")
+floor_mark_colors = PackedColorArray(0.721569, 0.611765, 0.462745, 1, 0.576471, 0.470588, 0.352941, 1, 0.298039, 0.415686, 0.188235, 1)
+debris_colors = PackedColorArray(0.721569, 0.611765, 0.462745, 1, 0.576471, 0.470588, 0.352941, 1, 0.298039, 0.415686, 0.188235, 1)

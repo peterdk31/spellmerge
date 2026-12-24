@@ -1,0 +1,23 @@
+{
+	"about": "The castle gardens' lawn at golden hour (docs/milestones/castle-gardens.md): short, even grass, its darker stripe; the mower's other stripe is lawn_light.",
+	"base": "#4c6a30",
+	"speckle": [
+		[
+			"#7d9a48",
+			0.008
+		],
+		[
+			"#3b5426",
+			0.012
+		]
+	],
+	"fine": {
+		"grains": [
+			[
+				"#64843c",
+				"#3b5426",
+				0.03
+			]
+		]
+	}
+}

@@ -17,8 +17,8 @@ script = ExtResource("motes")
 kind = &"ember"
 rate = 8.0
 from = 2
-at = Vector2(0, -8)
-size = Vector2(40, 16)
+at = Vector2(0, -16)
+size = Vector2(44, 44)
 colours = Array[StringName]([&"fire", &"spark"])
 
 [sub_resource type="Resource" id="tall_body"]
@@ -32,11 +32,13 @@ texture = ExtResource("low")
 [sub_resource type="Resource" id="clips"]
 script = ExtResource("layer")
 texture = ExtResource("clippings")
+offset = Vector2(0, 8)
 drawn = 2
 
 [sub_resource type="Resource" id="clips_burning"]
 script = ExtResource("layer")
 texture = ExtResource("clippings_burning")
+offset = Vector2(0, 8)
 drawn = 2
 frames = 4
 fps = 8.0
@@ -93,8 +95,8 @@ display_name = "Hedge"
 scene = ExtResource("scene")
 max_health = 50.0
 weak_to = &"fire"
-size = Vector2(32, 40)
-offset = Vector2(0, -20)
+size = Vector2(32, 46)
+offset = Vector2(0, -23)
 footprint_size = Vector2(32, 32)
 footprint_offset = Vector2(0, -16)
 states = ExtResource("states")

@@ -209,7 +209,7 @@ func _hedges() -> void:
 	await _skip(100)
 	var hedges: Array[Actor] = []
 	for body: Variant in _flow.get("contents").bodies:
-		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"hedge" and Actor.place_of(body as Actor).x < 500.0:
+		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and (body as Actor).prop.id.begins_with("hedge") and Actor.place_of(body as Actor).x < 500.0:
 			hedges.append(body as Actor)
 	var images: Array[Image] = [crop_round(await grab(), on_screen(at), Vector2i(70, 90))]
 	for step: Array in [[&"cut", 40], [&"burning", 40], [&"low", 60], [&"growing", 16], [&"", 60]]:

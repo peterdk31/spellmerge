@@ -233,6 +233,6 @@ display_name = "Spike bed, the rim"
 fill_density = 0.0
 clump_size = 0
 sheet = ExtResource("5_sheet")
-frame_size = Vector2i(32, 48)
+frame_size = Vector2i(48, 48)
 tufts_per_cell = 1
 states = Array[ExtResource("2_state")]([SubResource("closed"), SubResource("opening"), SubResource("open"), SubResource("closing"), SubResource("burning"), SubResource("burnt"), SubResource("budding"), SubResource("freezing"), SubResource("frozen"), SubResource("thawing")])

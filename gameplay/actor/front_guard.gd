@@ -45,6 +45,9 @@ const STEPS_AHEAD: float = 10.0
 @export var stops_beams: bool = false
 ## What falls from above (Skyfall) lands past it.
 @export var lands_past: bool = false
+## Up, it stops its body's own shots too: those that come home to it (Return) from any side, as a parasol its
+## thrown ribs, and any other from its front.
+@export var catches_own: bool = false
 ## The wind-up cues of the staffs whose casts put it down (none: every cast does).
 @export var shut_by: Array[StringName] = []
 ## It is down while its body is dazed.
@@ -172,8 +175,12 @@ func _stop_shots(delta: float) -> void:
 		return
 	var middle: Vector2 = actor.place() + actor.body_offset
 	# Most steps no shot is near: the threat to a body is asked of a grid, the wedge of every shot.
-	if actor.projectiles.threat(middle, reach, actor.team(), actor.id, delta * STEPS_AHEAD) < 0.0:
+	# With `catches_own` no shot is left out of the question, its body's own neither.
+	var team: int = ActorsScript.NONE if catches_own else actor.team()
+	if actor.projectiles.threat(middle, reach, team, ActorsScript.NONE if catches_own else actor.id, delta * STEPS_AHEAD) < 0.0:
 		return
+	if catches_own:
+		_catch_own(middle, delta)
 	var arc: float = deg_to_rad(half_arc)
 	for i in actor.projectiles.shots_in_wedge(actor.id, middle, actor.aim, 1, -arc, arc, reach, delta):
 		var slot: int = actor.projectiles.guard_slots[i]
@@ -182,6 +189,18 @@ func _stop_shots(delta: float) -> void:
 		var at: Vector2 = actor.projectiles.get_position_of(slot)
 		if not _comes_from_front(at - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
 			continue
+		if actor.projectiles.block_shot(slot, actor.id, 0):
+			_show_stop(at, middle)
+
+
+func _catch_own(middle: Vector2, delta: float) -> void:
+	for i in actor.projectiles.shots_coming_back(actor.id, middle, reach, delta):
+		var slot: int = actor.projectiles.guard_slots[i]
+		if lands_past and is_finite(actor.projectiles.get_floor_of(slot)):
+			continue
+		if not actor.projectiles.is_coming_home(slot) and not _comes_from_front(actor.projectiles.get_position_of(slot) - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
+			continue
+		var at: Vector2 = actor.projectiles.get_position_of(slot)
 		if actor.projectiles.block_shot(slot, actor.id, 0):
 			_show_stop(at, middle)
 

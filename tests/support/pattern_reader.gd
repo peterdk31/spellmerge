@@ -25,8 +25,13 @@ const LANE_LASTS: int = 60
 ## The row a strike's lane is kept in, and how long before it goes it is stepped out of (seconds).
 const THRUST_ROW: int = -2
 const THRUST_SEEN: float = 0.6
+## What standing at the back of a body that stops shots from its front is worth (pixels of clearance).
+const OFF_FRONT: float = 30.0
 var _lane := PackedFloat32Array()
 var _lane_left: int = 0
+## Which way a body with something before it faces, and where it stands (ZERO: nothing up before it).
+var _faces := Vector2.ZERO
+var _stands := Vector2.ZERO
 var _shots_last: Dictionary[int, Vector3] = {}
 var _beams_last: Dictionary[int, PackedFloat32Array] = {}
 
@@ -50,8 +55,12 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					var from: Vector2 = carrier._bm_points[row * carrier._bm_stride]
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
+	_faces = Vector2.ZERO
 	if mover != null:
 		_look_lane(mover, spells)
+		if mover.front_guard != null and mover.front_guard.is_guarding():
+			_faces = mover.aim
+			_stands = mover.place()
 
 
 func _look_lane(mover: Actor, spells: Node) -> void:
@@ -104,7 +113,7 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 				spoilt += 1.0 / ticks
 		var end: Vector2 = feet + going * 36.0
 		var far: float = end.distance_to(heart)
-		var worth: float = clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
+		var worth: float = _off_front(end) + clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
 		if not floor_box.has_point(end):
 			worth -= 30.0
 		if way == WAYS:
@@ -113,6 +122,14 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 			best_worth = worth
 			best = feet + going * 12.0
 	return best
+
+
+## What standing at `end` is worth for being round the front a body carries before it (`FrontGuard`), where shots
+## reach it: up to OFF_FRONT at its back.
+func _off_front(end: Vector2) -> float:
+	if _faces == Vector2.ZERO or end == _stands:
+		return 0.0
+	return OFF_FRONT * absf(_faces.angle_to(end - _stands)) / PI
 
 
 ## Pixels from `at` to the edge of the nearest shot or beam `ticks` on, as they move now.

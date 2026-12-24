@@ -25,6 +25,7 @@ written from its prop's own list of glowing points, the parts the 2x drawing lig
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import sys
 from pathlib import Path
@@ -926,6 +927,7 @@ def _keeper_talk(frame: int) -> list[Part]:
     return keeper(3, ember, openness=openness, lift=lift)
 
 
+@functools.cache
 def keeper_frame(state: str, frame: int) -> list[list[str | None]]:
     """Frame `frame` of the look of `state` (or "talk", its talking frames), drawn (its pixels), for
     the tests."""
@@ -998,7 +1000,13 @@ LIGHTS = {PROPS / "rune_circle" / name for name in (
     "run_switch/world@2x.svg", "run_switch/other@2x.svg")}
 
 
+@functools.cache
 def files() -> dict[Path, Callable[[], Canvas]]:
+    """Every file and what draws it, each drawn once, however often it is asked for."""
+    return {path: functools.cache(draw) for path, draw in _files().items()}
+
+
+def _files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
         p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),

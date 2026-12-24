@@ -23,7 +23,7 @@ from staff_art import Canvas
 ROOM = 8
 
 
-@dataclass
+@dataclass(eq=False)
 class LoosePart:
     """`shapes` (back to front), turning about `pivot` (whole art pixels: halves); hung from the part named `under` (none: the body);
     `room`: how far past the cell it may reach."""
@@ -54,10 +54,20 @@ class Cut:
     offset: tuple[float, float]
 
 
+# The parts drawn so far: each is drawn once, however often its picture and its place are asked for.
+_cuts: dict[LoosePart, Cut] = {}
+
+
 def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
     """The part drawn and cut to its picture, with its node's `position` (from the part it hangs from, in
     that part's art pixels, or from the body's sprite, in world units) and its picture's `offset`."""
     part = parts[name]
+    if part not in _cuts:
+        _cuts[part] = _cut(part, parts)
+    return _cuts[part]
+
+
+def _cut(part: LoosePart, parts: dict[str, LoosePart]) -> Cut:
     room = part.room
     whole = sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room)
     rows = [y for y, row in enumerate(whole.pixels) if any(row)]

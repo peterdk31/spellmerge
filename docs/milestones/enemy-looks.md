@@ -46,7 +46,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one.
 
-**What it costs:** the looks of 48 strays and 4 wizards take about 1.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine, quiet; compare two trees run in turn, as that machine's speed drifts). What keeps it there, and what new art keeps to:
+**What it costs:** the looks of 48 strays and 4 wizards take about 0.3 ms a frame more than before, with every enemy in parts: 2.26 ms against 1.97 ms (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine, quiet; compare two trees run in turn, as that machine's speed drifts). What keeps it there, and what new art keeps to:
 
 - **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
 - **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.

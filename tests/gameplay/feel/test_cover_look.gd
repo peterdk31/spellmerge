@@ -231,8 +231,8 @@ func test_the_tufts_are_the_layouts_and_the_editors() -> void:
 	check(_rows(elsewhere, &"test_grass") != editor, "another room's tufts are its own")
 
 
-## A planted kind (`CoverKind.in_rows`, the gardens' beds) stands in dead straight rows: each tuft in
-## the middle of its cell, on its bottom edge, for Feel and the editor alike.
+## A planted kind (`CoverKind.in_rows`, the gardens' beds) stands in rows: each tuft in the middle
+## of its cell, on its bottom edge, never mirrored, for Feel and the editor alike.
 func test_a_planted_kind_stands_in_rows() -> void:
 	var cover: CoverScript = _cover()
 	var grass := _grass(&"test_meadow", 0.1)
@@ -247,7 +247,10 @@ func test_a_planted_kind_stands_in_rows() -> void:
 	for foot in feet:
 		var cell: Rect2 = laid.cell_rect(laid.cell_of(foot - Vector2(0.0, 0.5)))
 		check_equal(foot, cell.position + Vector2(CoverLayout.CELL / 2.0, CoverLayout.CELL), "in the middle of its cell, on its bottom edge")
-	check_equal(_rows(cover, &"test_grass"), CoverSketch.tufts(laid), "and the editor's are the same")
+	var drawn: PackedFloat32Array = _rows(cover, &"test_grass")
+	for at in range(0, drawn.size(), CoverSketch.TUFT_STRIDE):
+		check_equal(drawn[at + 4], 1.0, "not mirrored")
+	check_equal(drawn, CoverSketch.tufts(laid), "and the editor's are the same")
 
 
 ## Feel hears a room built (`room_built`) and lays its cover from the registry's room; a new room lays

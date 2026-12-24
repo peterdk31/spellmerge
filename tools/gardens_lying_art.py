@@ -162,11 +162,14 @@ def leaves(seed: int) -> Sheet:
 # --- the beds --------------------------------------------------------------------------------------
 
 KERB = 5
+# How wide a bed's clipped border is, inside the kerb.
+BORDER = 10
 SOIL = ("#4a3128", "#5e4032", "#382420")
 
 
 def bed(w: int, h: int, seed: int) -> Sheet:
-    """A flower bed `w` x `h` units across, the kerb of dressed stone outside that: warm brown soil dug in rows."""
+    """A flower bed `w` x `h` units across, the kerb of dressed stone outside that: warm brown soil dug in rows,
+    in a low clipped border."""
     dice, sheet = random.Random(seed), Sheet(w + KERB * 2, h + KERB * 2)
     stone, k = [_rgb(c) for c in PALETTE["Stone"]], KERB * 2
     for y in range(sheet.h):
@@ -187,6 +190,19 @@ def bed(w: int, h: int, seed: int) -> Sheet:
                 if dice.random() < 0.02:
                     colour = _rgb(dice.choice(SOIL + (PALETTE["Wood"][1],)))
             sheet.put(x, y, colour)
+    # A low clipped border inside the kerb, BORDER wide: lit along its outer top edges, dark where it meets the soil.
+    leaf = [_rgb(c) for c in PALETTE["Leaf"]]
+    for y in range(k, sheet.h - k):
+        for x in range(k, sheet.w - k):
+            inside = min(x - k, y - k, sheet.w - k - 1 - x, sheet.h - k - 1 - y)
+            if inside < 2 or inside >= BORDER * 2 + dice.randrange(2):
+                if inside < BORDER * 2 + 4 and inside > 2:
+                    sheet.put(x, y, _rgb(SOIL[2]))
+                continue
+            sun = inside in (2, 3) and inside == min(x - k, y - k) or inside == BORDER * 2 - 4 and inside not in (x - k, y - k)
+            shade = inside >= BORDER * 2 - 3 or inside in (2, 3) and not sun
+            grain = dice.random()
+            sheet.put(x, y, leaf[0] if shade else leaf[2 if grain < 0.7 else 1] if sun else leaf[1 if grain < 0.62 else 0 if grain < 0.93 else 2])
     return sheet
 
 

@@ -27,6 +27,7 @@ extends ActorLook
 ## - **its flare** (`PropStateLook.flare`): a strip played once over the look each time a hit lands
 ##   on the body (`Actor.damaged`), again from its first frame on each hit, hidden on its last; the
 ##   body sprite says so (`OWN_HIT`), so Feel's hit flash and squash leave it alone.
+## - **its hit cue** (`PropStateLook.hit_cue`): played at the body's top on each hit (a pillar's dust).
 ## - **its talking frames** (`PropStateLook.talk`, hub awakening HA-N): while the speech box is
 ##   open on the body (`speech_changed` naming it), the body's layer loops the look's talking strip
 ##   instead, from its first frame each time it starts (the body's layer starting again from its own
@@ -56,6 +57,8 @@ const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## How high up the body's picture a hit's cue plays (`PropStateLook.hit_cue`; 1: its frame's top).
+const HIT_CUE_AT: float = 0.85
 ## The share of its spawn from which a prop's light comes up (it stands lit).
 const LIGHTS_FROM: float = 0.4
 ## How far past a view a prop's layers are still moved (world px): past the widest prop's art and a
@@ -65,6 +68,9 @@ const SEEN_MARGIN: float = 256.0
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
 var _parts: Array[Node] = []
+## Where the prop stood as this look was set up: which of its drawings it shows, in every state
+## (`PropLayer.drawing_at`), wherever it is pushed.
+var _drawn_for: Vector2 = Vector2.ZERO
 ## The layers' sprites, one a layer (the body's first; null for an empty layer), and how long the
 ## look has shown (s, its animations' clock).
 var _sprites: Array[Sprite2D] = []
@@ -118,6 +124,7 @@ func setup(owner_actor: Actor) -> void:
 	# stands hundreds of props at its start (over a second of a 3-biome start, 2026-12-23).
 	if actor.events != null and actor.prop != null and actor.prop.talks():
 		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
+	_drawn_for = seen.place_seen()
 	sync()
 
 
@@ -316,6 +323,7 @@ func _sprite_for(i: int) -> Sprite2D:
 ## offset (whole pixels), drawn among the bodies or over them, or hidden.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
 	layer.dress(sprite, _place)
+	layer.redraw(sprite, _drawn_for, _place)
 
 
 ## A node giving off `source` from the feet, its mask (if any) `sprite`'s art.
@@ -511,9 +519,15 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 	layer.lean(sprite, motion)
 
 
-## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).
+## A hit landed on the body: the look's hit cue plays at its top, and its flare over it from its first
+## frame (none: nothing).
 func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
-	if shown == null or shown.flare == null or actor == null:
+	if shown == null or actor == null:
+		return
+	if shown.hit_cue != &"" and actor.events != null and not shown.layers.is_empty() and shown.layers[0] != null:
+		var size: Vector2i = shown.layers[0].frame_size()
+		actor.events.cue_shown.emit(actor.id, shown.hit_cue, seen.place_seen() + Vector2(0.0, -float(size.y) * HIT_CUE_AT), Vector2.DOWN, float(size.x) * 0.5, Color.WHITE, 0)
+	if shown.flare == null:
 		return
 	if _flare == null:
 		_flare = Sprite2D.new()
@@ -597,7 +611,7 @@ func _dress_body() -> void:
 	if _talking():
 		shown.talk.dress(_sprites[0], _place)
 	elif not shown.layers.is_empty() and shown.layers[0] != null:
-		shown.layers[0].dress(_sprites[0], _place)
+		_draw_layer(_sprites[0], shown.layers[0])
 
 
 func _on_entered(state_id: StringName) -> void:

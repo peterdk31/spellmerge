@@ -38,7 +38,7 @@ func test_every_fight_room_is_of_the_crypt_s_style() -> void:
 		var candles: int = 0
 		var beams: int = 0
 		for node: Node in layout.find_children("*", "Node2D", true, false):
-			if node.scene_file_path.ends_with("decals/candles.tscn"):
+			if node.scene_file_path.begins_with("res://content/rooms/crypt/decals/candles"):
 				candles += 1
 			elif node.scene_file_path.ends_with("decor/beam.tscn"):
 				beams += 1

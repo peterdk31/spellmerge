@@ -24,6 +24,10 @@ extends Resource
 ## The picture (`.svg` or `.png`, palette colours; `tools/prop_art.py` draws the props' at 2x, and
 ## `tools/pixel_grid.py` writes one from a grid, such as a mote mask).
 @export var texture: Texture2D = null
+## The same strip in other drawings, each as big as `texture` with as many frames: a prop shows one of
+## them all its life, picked by where it stands (`drawing_at`), so two of a kind side by side seldom
+## look alike. Every state's layer lists its drawings in the same order. Empty: `texture` alone.
+@export var others: Array[Texture2D] = []
 ## Where its bottom middle stands from the prop's feet, in pixels.
 @export var offset: Vector2 = Vector2.ZERO
 ## Its frames side by side in `texture`, and how many a second play (0: the first only).
@@ -200,6 +204,29 @@ func lean(sprite: Sprite2D, motion: Vector3) -> void:
 	sprite.position = offset + (rest - offset).rotated(motion.x) + Vector2(0.0, -motion.y)
 
 
+## How far apart two props must stand to be drawn unalike: a share of a round a pixel along x and along y.
+## Two places half a round apart always differ, whatever the room's own place in the world; these numbers
+## come nearest to that between the neighbours of the rooms' pillars and jars (docs/milestones/crypt-looks.md).
+const DRAWING_ALONG: Vector2 = Vector2(0.161, 0.122)
+
+
+## The drawing a prop standing at `place` shows: `texture`, or one of its `others`.
+func drawing_at(place: Vector2) -> Texture2D:
+	if others.is_empty():
+		return texture
+	var count: int = others.size() + 1
+	var pick: int = mini(floori(fposmod(place.dot(DRAWING_ALONG), 1.0) * float(count)), count - 1)
+	return others[pick - 1] if pick > 0 else texture
+
+
+## `sprite`, dressed as `dress` does, showing the drawing of a prop standing at `stands` instead of the first,
+## from the shared page of `page`.
+func redraw(sprite: Sprite2D, stands: Vector2, page: StringName = TexturePage.ANYWHERE) -> void:
+	if not others.is_empty():
+		var drawing: Texture2D = drawing_at(stands)
+		sprite.texture = TexturePage.shared_of(drawing, page) if sprite.material == null and not sprite.use_parent_material else drawing
+
+
 ## The z its picture is drawn at, from its `drawn` (hidden: as among the bodies); one that `smoulders` is
 ## light itself, over the room's dark.
 func z_index() -> int:
@@ -223,6 +250,9 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: its %d px are not %d frames of a width." % [owner, texture.get_width(), frames])
 	elif ArtDetail.of(texture) > 1 and (frame_px().x % ArtDetail.of(texture) != 0 or frame_px().y % ArtDetail.of(texture) != 0):
 		found.append("%s: its %s px frames at %dx detail are not whole world units." % [owner, frame_px(), ArtDetail.of(texture)])
+	for other in others:
+		if other == null or texture == null or other.get_size() != texture.get_size() or ArtDetail.of(other) != ArtDetail.of(texture):
+			found.append("%s: each of its others is a picture as big as its texture." % owner)
 	if frames < 1:
 		found.append("%s: frames is %d; at least 1." % [owner, frames])
 	if fps < 0.0:

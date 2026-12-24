@@ -145,7 +145,10 @@ func test_floor_decoration_lies_clear_of_walls() -> void:
 	for room in templates:
 		var layout: Node = _layout(room)
 		var walls: Array[Rect2] = RoomScan.wall_rects(layout)
-		for child in layout.get_node("Decor").get_children():
+		var laid: Array[Node] = layout.get_node("Decor").get_children()
+		# The crypt's small things stand beside `Decor` (docs/milestones/crypt-looks.md).
+		laid.append_array(layout.find_children("Look*", "Sprite2D", false, false))
+		for child in laid:
 			var named: String = String(child.name)
 			if named.ends_with("Door") or named.begins_with("Torch"):
 				continue

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/arena_03_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
@@ -14,6 +14,18 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_side@2x.png" id="cl_skull_side"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_flag@2x.png" id="cl_rubble_flag"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_carved@2x.png" id="cl_rubble_carved"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_long@2x.png" id="cl_bone_pile_long"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/drain@2x.png" id="cl_drain"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_heap@2x.png" id="cl_staff_heap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_128x32"]
 size = Vector2(128, 32)
@@ -110,6 +122,43 @@ position = Vector2(400, 256)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("12_pillar")
 
+[node name="Look1" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(264, 364)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_papers")
+centered = false
+
+[node name="Look2" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(352, 368)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_drain")
+centered = false
+
+[node name="Look3" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(344, 40)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_staff_heap")
+centered = false
+
+[node name="Look4" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(140, 56)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_bone_pile_ribs")
+centered = false
+
+[node name="Look5" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(164, 46)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_skull_sunk")
+centered = false
+
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
@@ -119,21 +168,21 @@ position = Vector2(320, 228)
 texture_filter = 1
 position = Vector2(172, 162)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("6_bones")
+texture = ExtResource("cl_bone_pile_long")
 centered = false
 
 [node name="Bones2" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(436, 162)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("6_bones")
+texture = ExtResource("cl_bone_pile_long")
 centered = false
 
 [node name="Bones3" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(172, 322)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("6_bones")
+texture = ExtResource("cl_bone_pile_ribs")
 centered = false
 
 [node name="Bones4" type="Sprite2D" parent="Decor"]
@@ -154,7 +203,7 @@ centered = false
 texture_filter = 1
 position = Vector2(440, 112)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("6_bones")
+texture = ExtResource("cl_bone_pile_ribs")
 centered = false
 
 [node name="Rubble1" type="Sprite2D" parent="Decor"]
@@ -175,21 +224,21 @@ centered = false
 texture_filter = 1
 position = Vector2(112, 360)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("7_rubble")
+texture = ExtResource("cl_rubble_carved")
 centered = false
 
 [node name="Rubble4" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(496, 52)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("7_rubble")
+texture = ExtResource("cl_rubble_flag")
 centered = false
 
 [node name="Skull1" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(288, 236)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("8_skull")
+texture = ExtResource("cl_skull_side")
 centered = false
 
 [node name="Skull2" type="Sprite2D" parent="Decor"]
@@ -203,10 +252,10 @@ centered = false
 texture_filter = 1
 position = Vector2(104, 152)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("8_skull")
+texture = ExtResource("cl_skull_sunk")
 centered = false
 
-[node name="Candles1" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_stubs")]
 position = Vector2(124, 130)
 
 [node name="Core" parent="Decor/Candles1" index="1"]
@@ -217,7 +266,7 @@ frame = 5
 speed_scale = 1.1
 frame = 2
 
-[node name="Candles2" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles2" parent="Decor" instance=ExtResource("cl_candles_skull")]
 position = Vector2(484, 130)
 
 [node name="Core" parent="Decor/Candles2" index="1"]
@@ -228,7 +277,7 @@ frame = 2
 speed_scale = 0.9
 frame = 5
 
-[node name="Candles3" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stand")]
 position = Vector2(60, 290)
 
 [node name="Core" parent="Decor/Candles3" index="1"]
@@ -239,7 +288,7 @@ frame = 4
 speed_scale = 1.2
 frame = 1
 
-[node name="Candles4" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stand")]
 position = Vector2(548, 290)
 
 [node name="Core" parent="Decor/Candles4" index="1"]

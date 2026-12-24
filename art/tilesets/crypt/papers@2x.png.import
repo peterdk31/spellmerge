@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ia82i5map707"
-path="res://.godot/imported/candle_flame@2x.svg-e17c549fa9862f1983c118e7628a41d2.ctex"
+uid="uid://cdapq33tnh66j"
+path="res://.godot/imported/papers@2x.png-83729eb6902aa7c8afbde55dd396d828.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/tilesets/crypt/candle_flame@2x.svg"
-dest_files=["res://.godot/imported/candle_flame@2x.svg-e17c549fa9862f1983c118e7628a41d2.ctex"]
+source_file="res://art/tilesets/crypt/papers@2x.png"
+dest_files=["res://.godot/imported/papers@2x.png-83729eb6902aa7c8afbde55dd396d828.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

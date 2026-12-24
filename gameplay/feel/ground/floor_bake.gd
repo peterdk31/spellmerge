@@ -7,7 +7,7 @@ extends RefCounted
 ## sprite show it and the four layers are hidden, their textures let go.
 ##
 ## **In tiles, one a frame** (#1582, the short hitches of a walk; `floor_tiles.gd`): the target is cut in
-## tiles of TILE pixels a side at most, each a viewport of its own, and `step` lays TILES_A_FRAME of
+## tiles (`FloorTiles.TILE` at most), each a viewport of its own, and `step` lays TILES_A_FRAME of
 ## them a frame, the nearest floor to the picture first; the bake shows once all are drawn. A layer whose
 ## art is not on the graphics card yet is handed over as its picture (`bake`'s `pictures`) and sent a
 ## tile's part at a time. Until its bake shows such a floor is bare, so as the picture reaches it
@@ -30,8 +30,8 @@ extends RefCounted
 ## their size in the world (their textures marked at that detail, `ArtDetail`), and the floor draws nothing more: its own
 ## transform is never touched, since its children are the room's (holes, mote lines, wall art). The
 ## art itself is sampled nearest, so its pixels are the same.
-## Memory: RGBA8 targets of the floor's size times `picture_scale` squared a piece, up to an eighth of a
-## tile more a side, each with its depth buffer as big again (a 704x448 crypt room about 10 MB at 2,
+## Memory: RGBA8 targets of the floor's size times `picture_scale` squared a piece, each side of a
+## tile rounded up to one of `FloorTiles.SIDES`, each with its depth buffer as big again (a 704x448 crypt room about 10 MB at 2,
 ## the shipped picture), in place of the floor's, the rock face's and the glow's art (a layer's art put
 ## on for the bake, `LET_GO_META`, is let go too; the floor's own 1x art from a file is kept). So a bake
 ## is kept only while its piece is near a view: far off, `release` lets it go and the floor is as it was
@@ -266,12 +266,14 @@ static func unshow(root: Node) -> bool:
 ## A layer whose art came from a file has it back; one drawn at run time (a mirrored piece's) or put on
 ## for the bake (`LET_GO_META`, an unmirrored piece's) was let go when the bake showed, so it draws
 ## nothing until it is drawn or put on again (off the picture: `GroundLayout.keep_near`). True when the floor has its art back, so a `bake` alone shows it
-## again; false when it must be drawn again first; and false with nothing to let go.
+## again; false when it must be drawn or put on again first (one let go before its bake showed too, its layers
+## still bare); and false with nothing to let go.
 func release(root: Node) -> bool:
 	var tiles := root.get_node_or_null(NodePath(BAKE)) as FloorTilesScript if root != null else null
 	if tiles == null:
 		return false
 	_pending.erase(tiles)
+	var bare: bool = tiles.is_bare()
 	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D
 	# The sprites showing it go first (`_restore`), then the viewports out of the tree, kept.
 	if ground != null:
@@ -283,7 +285,7 @@ func release(root: Node) -> bool:
 	if ground == null:
 		return false
 	released += 1
-	return ground.texture != null
+	return ground.texture != null and not bare
 
 
 ## True when `root`'s floor keeps its own art while its bake shows (loaded from a file, or

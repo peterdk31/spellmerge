@@ -9,6 +9,7 @@ const ArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 
 ## Two crypt rooms laid unmirrored.
 const ROOM: StringName = &"arena_03"
@@ -164,6 +165,36 @@ func test_a_laid_piece_wears_its_art_and_lets_it_go_once_baked() -> void:
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture == null, "%s's art let go once the bake shows" % at)
 	check((layout.get_node("Floor") as Sprite2D).has_meta(BakeScript.KEPT_META), "the 1x floor kept for a release")
+
+
+## In the game a piece is baked before the picture reaches it: its 2x floor and rock face are sent a
+## tile's part at a time, never whole (#1582), an unmirrored piece's (of its art) and a mirrored one's
+## (of its drawing) alike; and one the picture reaches first wears them whole, so no floor shows bare.
+func test_a_piece_out_of_the_picture_is_baked_bare_and_dressed_as_the_picture_reaches_it() -> void:
+	for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)]:
+		var layout: Node = _layout()
+		if mirror != Vector2i.ZERO:
+			layout.set_meta(ShapeScript.MIRROR_META, mirror)
+		var ground_layout := LayoutScript.new()
+		ground_layout.registry = _registry()
+		var bake := BakeScript.new()
+		bake.enabled = true
+		bake.picture_scale = 2
+		ground_layout.bake = bake
+		own(ground_layout)
+		root.add_child(layout)
+		ground_layout.keep_near(Rect2(-9000.0, -9000.0, 640.0, 360.0))
+		ground_layout._on_piece_laid(ROOM, 1, layout)
+		check_equal(ground_layout.drawn, 0 if mirror == Vector2i.ZERO else 1, "%s: drawn only when mirrored" % mirror)
+		check_equal(bake.pending_count(), 1, "%s: its bake begun" % mirror)
+		var ground := layout.get_node("Floor") as Sprite2D
+		var big: Array[Sprite2D] = [ground.get_node(NodePath(BakeScript.DETAIL)) as Sprite2D, ground.find_child("Underside", true, false) as Sprite2D]
+		for layer in big:
+			check(layer.texture == null, "%s: %s is sent in parts, not whole" % [mirror, layer.name])
+		ground_layout.keep_near(ground.get_global_transform() * ground.get_rect())
+		for layer in big:
+			check(layer.texture != null, "%s: %s worn as the picture reaches it" % [mirror, layer.name])
+		root.remove_child(layout)
 
 
 ## A piece far from every view lets its art go, the walls' (drawn live, never baked) among it, and the

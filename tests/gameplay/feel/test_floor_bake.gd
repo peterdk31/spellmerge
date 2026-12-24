@@ -21,7 +21,7 @@ const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 ## Tiles enough a frame for any floor here.
 const ALL: int = 1000
 
-## A crypt room with a floor, a rock face, a glow and shades (640 x 448: two tiles at 1, six at 2).
+## A crypt room with a floor, a rock face, a glow and shades (640 x 448: one tile at 1, four at 2).
 const ROOM: StringName = &"arena_03"
 
 
@@ -89,7 +89,7 @@ func test_a_tile_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
 	check(tiles != null and tiles.get_parent() == layout, "a bake on the layout")
 	if tiles == null:
 		return
-	check_equal(tiles.rects, [Rect2i(0, 0, 512, 448), Rect2i(512, 0, 128, 448)] as Array[Rect2i], "cut to cover the floor's size")
+	check_equal(tiles.rects, [Rect2i(0, 0, 640, 448)] as Array[Rect2i], "cut to cover the floor's size")
 	check_equal(tiles.get_child_count(), 0, "nothing made yet")
 	root.add_child(layout)
 	bake.step(10)
@@ -119,8 +119,8 @@ func test_a_tile_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
 	root.remove_child(layout)
 
 
-## The cuts and the targets: a floor of any size is covered once, in targets of nine sizes, none over
-## 2 MB with its depth buffer.
+## The cuts and the targets: a floor of any size is covered once, in targets of twelve sizes, none
+## over 3 MB with its depth buffer.
 func test_a_floor_is_cut_in_tiles_of_a_few_sizes() -> void:
 	var sizes: Dictionary = {}
 	for size: Vector2i in [Vector2i(1, 1), Vector2i(128, 129), Vector2i(512, 513), Vector2i(1280, 896), Vector2i(3200, 2176), Vector2i(1920, 1024), Vector2i(704, 300)]:
@@ -133,13 +133,13 @@ func test_a_floor_is_cut_in_tiles_of_a_few_sizes() -> void:
 			area += rect.get_area()
 			sizes[target] = true
 			check(target.x >= rect.size.x and target.y >= rect.size.y, "%s: its target holds it (%s)" % [rect, target])
-			check(target.x * target.y * TilesScript.TARGET_BYTES <= 2 * 1024 * 1024, "%s: 2 MB at most" % target)
+			check(target.x * target.y * TilesScript.TARGET_BYTES <= 3 * 1024 * 1024, "%s: 3 MB at most" % target)
 			check(Rect2i(Vector2i.ZERO, size).encloses(rect), "inside the floor")
 			for other in at:
 				check(not rect.intersects(tiles.rects[other]), "no two over each other")
 		check_equal(area, size.x * size.y, "%s covered" % size)
 	for size: Vector2i in sizes:
-		check(size.x in [128, 256, 512] and size.y in [128, 256, 512], "one of nine sizes (%s)" % size)
+		check(size.x in [128, 256, 512, 768] and size.y in [128, 256, 512], "one of twelve sizes (%s)" % size)
 
 
 ## A layer whose art is not on the graphics card yet (#1582: a whole floor's art and a whole floor's
@@ -163,7 +163,7 @@ func test_a_bare_floor_sends_a_tile_s_part_a_frame() -> void:
 	var tiles: TilesScript = bake.bake(layout, pictures)
 	root.add_child(layout)
 	check(tiles.is_bare() and bare[0].texture == null, "off the picture: nothing sent")
-	check_equal(tiles.rects.size(), 6, "six tiles at the picture's scale")
+	check_equal(tiles.rects.size(), 4, "four tiles at the picture's scale")
 	for at in tiles.rects.size():
 		bake.step(10 + at)
 		check_equal(tiles.laid, at + 1, "one tile a frame")
@@ -183,7 +183,7 @@ func test_a_bare_floor_sends_a_tile_s_part_a_frame() -> void:
 				if part.get_pixelv(here) != whole.get_pixelv(there):
 					wrong += 1
 			check_equal(wrong, 0, "tile %d, %s: the picture's own pixels" % [at, bare[k].name])
-		check(sent <= 2 * 514 * 514 * 4, "a tile's part of each and a pixel round (%d bytes)" % sent)
+		check(sent <= 2 * 770 * 514 * 4, "a tile's part of each and a pixel round (%d bytes)" % sent)
 	check(not BakeScript.is_baked(layout), "not shown before the last tile was drawn")
 	bake.step(20)
 	check(BakeScript.is_baked(layout), "then shown")
@@ -219,7 +219,7 @@ func test_a_bare_floor_the_picture_reaches_wears_its_art() -> void:
 			check(detail.texture == null, "bare off the picture")
 			bake.see(here)
 		check(detail.texture != null and ArtDetail.of(detail.texture) == 2 and not tiles.is_bare(), "%s: dressed" % how)
-		for at in 6:
+		for at in 4:
 			bake.step(11 + at)
 		bake.step(20)
 		check(BakeScript.is_baked(layout) and detail.texture == null, "%s: baked all the same, and its art let go" % how)
@@ -230,6 +230,7 @@ func test_the_floor_nearest_the_picture_is_laid_first() -> void:
 	var bake: BakeScript = _bake()
 	bake.tiles_a_frame = 1
 	bake.see(Rect2(5000.0, 0.0, 640.0, 360.0))
+	bake.picture_scale = 2
 	var laid: Array[TilesScript] = []
 	for x: float in [0.0, 4000.0]:
 		var layout := own(_built(_room())) as Node2D
@@ -238,8 +239,8 @@ func test_the_floor_nearest_the_picture_is_laid_first() -> void:
 		root.add_child(layout)
 	bake.step(10)
 	check(laid[1].laid == 1 and laid[0].laid == 0, "the near one first")
-	bake.step(11)
-	bake.step(12)
+	for at in 4:
+		bake.step(11 + at)
 	check(laid[1].is_all_laid() and laid[0].laid == 1, "then the far one")
 	check_equal(bake.pending_count(), 1, "the near one shown")
 	for tiles in laid:
@@ -301,7 +302,7 @@ func test_the_bake_is_drawn_at_the_picture_s_scale_and_stands_where_the_floor_st
 
 func test_drawn_the_floor_shows_the_bake_alone() -> void:
 	var layout: Node = own(_built(_room()))
-	var bake: BakeScript = _bake()
+	var bake: BakeScript = _bake(2)
 	var tiles: TilesScript = bake.bake(layout)
 	bake.step(10)
 	bake.step(11)
@@ -316,7 +317,7 @@ func test_drawn_the_floor_shows_the_bake_alone() -> void:
 	var ground := layout.get_node("Floor") as Sprite2D
 	check(ground.texture == null, "the floor draws nothing more")
 	var parts: Array[Node] = ground.get_node(NodePath(BakeScript.SHOWN)).get_children()
-	check_equal(parts.size(), 2, "a sprite a tile")
+	check(parts.size() > 1 and parts.size() == tiles.rects.size(), "a sprite a tile")
 	for at in parts.size():
 		var part := parts[at] as Sprite2D
 		check(part.texture == tiles.viewports[at].get_texture() and part.material == BakeScript.shown_material(), "tile %d, premultiplied" % at)
@@ -339,7 +340,7 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	glow.texture = ImageTexture.create_from_image(glow.texture.get_image())
 	var floor_art: Texture2D = ground.texture
 	var before: int = _stack_shown(layout)
-	var bake: BakeScript = _bake()
+	var bake: BakeScript = _bake(2)
 	var tiles: TilesScript = bake.bake(layout)
 	root.add_child(layout)
 	bake.step(10)
@@ -361,11 +362,29 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	glow.texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
 	tiles = bake.bake(layout)
 	bake.step(12)
-	check(tiles.viewports.size() == 2 and viewports.has(tiles.viewports[0]) and viewports.has(tiles.viewports[1]), "baked again in the viewports kept")
-	check_equal(bake.reused, 2, "counted")
+	check(tiles.viewports.size() > 1 and tiles.viewports.all(func(viewport: SubViewport) -> bool: return viewports.has(viewport)), "baked again in the viewports kept")
+	check_equal(bake.reused, viewports.size(), "counted")
 	bake.step(13)
 	check(BakeScript.is_baked(layout), "and shown")
 	layout.get_parent().remove_child(layout)
+
+
+## A bake let go before it showed, its big layers still bare: a bake alone would not show them again.
+func test_a_bare_bake_let_go_says_its_floor_wants_its_art() -> void:
+	var layout: Node = own(_built(_room()))
+	var detail := layout.get_node("Floor").get_node(NodePath(BakeScript.DETAIL)) as Sprite2D
+	var pictures: Dictionary = {layout.get_path_to(detail): detail.texture.get_image()}
+	detail.texture = null
+	var bake: BakeScript = _bake(2)
+	bake.tiles_a_frame = 1
+	bake.see(Rect2(-9000.0, 0.0, 640.0, 360.0))
+	bake.bake(layout, pictures)
+	root.add_child(layout)
+	bake.step(10)
+	check(not bake.release(layout), "it must be put on again first")
+	check(not layout.has_node(NodePath(BakeScript.BAKE)) and bake.pending_count() == 0 and bake.kept_count() == 1, "gone, the tile laid kept")
+	bake.step(11)
+	root.remove_child(layout)
 
 
 ## The owner, 2026-12-14: "pool 2 bake render targets"; since the bakes are in tiles, the last ones let
@@ -517,7 +536,7 @@ func test_a_piece_off_the_picture_is_baked_bare_and_one_in_it_is_dressed() -> vo
 				return
 			for layer: Sprite2D in [floor_art.get_node(NodePath(BakeScript.DETAIL)), floor_art.find_child("Underside", true, false)] as Array[Sprite2D]:
 				check_equal(layer.texture != null, in_picture, "%s: %s dressed only where it is seen" % [told, layer.name])
-			for at in 6:
+			for at in 4:
 				part.bake.step(10 + at)
 				check_equal(tiles.laid, at + 1, "%s: a tile a frame" % told)
 			part.bake.step(20)

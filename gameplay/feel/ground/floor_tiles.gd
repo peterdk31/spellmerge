@@ -2,11 +2,12 @@ extends Node
 ## One laid floor's bake, cut into tiles (`FloorBake`'s; a child of the layout root, named
 ## `FloorBake.BAKE`): each tile a SubViewport of one of a few sizes, laid a few a frame, so no frame
 ## makes a render target of a whole floor or sends a whole floor's art to the graphics card (up to
-## 32 MB and 20 MB at once before; the short hitches of a walk, #1582).
+## 28 MB and 17 MB at once before; the short hitches of a walk, #1582).
 ##
-## - **The cuts** (`cuts`): TILE bake pixels a side, the last of a row or a column the smallest of
-##   SMALLEST, twice that and so on that holds what is left. So every target is one of nine sizes and
-##   one let go fits a later tile of nearly any floor (`FloorBake`'s pool).
+## - **The cuts** (`cuts`): TILE bake pixels, the last of a row or a column what is left, each in a
+##   target of the smallest SIDES that hold it. So every target is one of twelve sizes, and one let go
+##   fits a later tile of nearly any floor (`FloorBake`'s pool). TILE was chosen on a walk through four
+##   crypts (2026-12-24): smaller tiles are more draw calls a view, larger ones more memory unused.
 ## - **What it draws** (`add`): the ground's layers and shades, in the order drawn, each with its place
 ##   in the bake. A layer that wears its texture is drawn from it; one that wears none is handed over
 ##   with its picture (an Image, off the graphics card), of which each tile sends the part it shows
@@ -17,9 +18,9 @@ extends Node
 ##
 ## View only, and it decides nothing: when a tile is laid and shown is `FloorBake`'s.
 
-## A tile's side in bake pixels, and its last ones' smallest.
-const TILE: int = 512
-const SMALLEST: int = 128
+## A tile's size in bake pixels, and the sides a target may have.
+const TILE := Vector2i(768, 512)
+const SIDES: Array[int] = [128, 256, 512, 768]
 ## The bytes a pixel of a render target takes: its colour and its depth buffer.
 const TARGET_BYTES: int = 8
 ## The pixels a part is cut wider than its tile on each side.
@@ -45,22 +46,22 @@ var _materials: Array[Material] = []
 var _pictures: Array[Image] = []
 
 
-## The lengths a floor `length` bake pixels long is cut in.
-static func cuts(length: int) -> PackedInt32Array:
+## The lengths a floor `length` bake pixels long is cut in, `most` each.
+static func cuts(length: int, most: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var left: int = length
 	while left > 0:
-		out.append(mini(left, TILE))
-		left -= TILE
+		out.append(mini(left, most))
+		left -= most
 	return out
 
 
-## The side of the target that holds `length` bake pixels (TILE at most).
+## The side of the target that holds `length` bake pixels (a tile's at most).
 static func target_side(length: int) -> int:
-	var side: int = SMALLEST
-	while side < length:
-		side *= 2
-	return side
+	for side in SIDES:
+		if side >= length:
+			return side
+	return SIDES[-1]
 
 
 ## The size of the target that holds a tile of `tile` bake pixels.
@@ -77,9 +78,9 @@ static func bytes_of(viewport: SubViewport) -> int:
 func cut(floor_size: Vector2i, scale: int) -> void:
 	by = scale
 	var y: int = 0
-	for high: int in cuts(floor_size.y):
+	for high: int in cuts(floor_size.y, TILE.y):
 		var x: int = 0
-		for wide: int in cuts(floor_size.x):
+		for wide: int in cuts(floor_size.x, TILE.x):
 			rects.append(Rect2i(x, y, wide, high))
 			viewports.append(null)
 			x += wide

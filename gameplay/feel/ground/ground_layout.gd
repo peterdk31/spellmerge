@@ -14,8 +14,8 @@ extends Node
 ## a third of a biome's pieces: 1.95 s of its ground became 1.20 s on the web, one seed).
 ##
 ## No load stall: the native module draws a crypt room in a few tens of milliseconds on the module's
-## threads (`GroundKernel.draw`); `last_usec` holds how long the last room took, drawing and
-## textures together (tests/gameplay/feel/test_ground_layout.gd reports it). And a biome's pieces are
+## threads (`GroundKernel.draw`); `last_usec` holds how long the last `lay` took, drawing and
+## textures together (a test's, tests/gameplay/feel/test_ground_layout.gd reports it). And a biome's pieces are
 ## not all drawn as they are laid (open world OW10, "No hitch"): a piece's drawing is handed to
 ## `later` (`laid_looks.gd`), which draws the pieces in or near the picture before the frame is shown
 ## and the others nearest first over the frames after (a run's start: 4.2 s at 20 to 28 rooms, the
@@ -53,7 +53,7 @@ const FLOOR: StringName = &"Floor"
 ## pieces within `LaidLooks.LAY_REACH` (1472) of a wizard, so a margin near that would let nothing go.
 ## 512 px is over five seconds of a wizard's walk (90 px/s) and half a second of a dash (about
 ## `LaidLooks.AHEAD` a second), against a few hundred ms at most for a piece's drawing on a worker
-## thread and a frame a tile for its bake (four on the middle, fifteen the largest piece); a floor the
+## thread and a frame a tile for its bake (three on the middle, twelve the largest piece); a floor the
 ## picture reaches sooner shows its layers (`FloorBake.see`).
 const RETURN_MARGIN: float = 512.0
 const RELEASE_MARGIN: float = 768.0
@@ -67,7 +67,7 @@ var events: EventsScript = null
 var registry: RegistryScript = null
 ## Whether the native module draws when it is loaded (off: the GDScript, for tests).
 var native: bool = true
-## How many rooms' grounds were drawn, and how long the last took (drawing and textures), in µs.
+## How many rooms' grounds were drawn, and how long the last `lay` took (drawing and textures), in µs.
 var drawn: int = 0
 var last_usec: int = 0
 ## Each laid floor baked into one texture once drawn (`floor_bake.gd`).

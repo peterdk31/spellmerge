@@ -80,6 +80,15 @@
       "tool": "Claude (drawn by tools/magician_art.py from shape and light rules of its own, on tools/sprite_rules.py; the Magician, 2026-12-24)",
       "prompt": "The left half of the stage's dark red curtain in 12 frames, from hanging closed to gathered at the side and tied with a gold cord (94x63 units a frame). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside; every pixel fully clear or fully opaque.",
       "tier": "good"
+    },
+    {
+      "path": "art/magician/knots@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/magician_art.py from shape and light rules of its own, on tools/sprite_rules.py; the Magician, 2026-12-24)",
+      "prompt": "The four knots of the Magician's endless scarf, one a colour of its silk (gold, violet, ice, bone): a small bow, its two ends out to the sides, 14x11 units a frame. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of its material, a one-pixel dark outline round the outside; every pixel fully clear or fully opaque.",
+      "tier": "good"
     }
   ]
 }

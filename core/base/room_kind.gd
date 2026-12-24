@@ -43,7 +43,7 @@ const FILL_MINI_BOSS: StringName = &"mini_boss"
 ## `PuzzleRooms`). No foes, never sealed; it is cleared when its puzzle is solved (`END_SOLVED`), and
 ## its clear rolls each player's reward from the kind's `rewards`.
 const FILL_PUZZLE: StringName = &"puzzle"
-## How a room of the kind is filled: the Magician's stage and one of his tricks, the kind's `trick`
+## How a room of the kind is filled: the Magician's stage and one of his tricks, of the kind's `tricks`
 ## (docs/milestones/magician.md; Flow's `TrickRooms`). No enemies, never sealed; it is cleared when the
 ## trick is over (`END_TRICK`), which pays each player by how they did (`trick_rewards_due`).
 const FILL_TRICK: StringName = &"trick"
@@ -125,8 +125,9 @@ const LAYOUT_META: StringName = &"room_kind"
 ## A puzzle room's difficulty (`FILL_PUZZLE`; open-world OW6): how its puzzles are rolled. Read for no
 ## other fill.
 @export var puzzle: PuzzleRules = null
-## The trick played in it (`FILL_TRICK`): a `TrickBase` id (content/tricks). Read for no other fill.
-@export var trick: StringName = &""
+## The tricks played in it (`FILL_TRICK`), `TrickBase` ids (content/tricks): a run's first such room has one of
+## them by the run's seed, a further one the next. Read for no other fill.
+@export var tricks: Array[StringName] = []
 ## In what share of the runs whose levels list the kind one of them keeps its line, picked by the run's
 ## seed (`RunDefinition.for_sim`); it stands there if the map has a place for it. The Magician, met now
 ## and then. Only for a kind every map can do without. 0: every level's own rules say.
@@ -274,8 +275,8 @@ func problems() -> PackedStringArray:
 		else:
 			for problem in puzzle.problems():
 				found.append("%s's puzzle: %s" % [id, problem])
-	if (fill == FILL_TRICK) != (ends == END_TRICK) or (fill == FILL_TRICK) != (trick != &""):
-		found.append("%s: a trick room, and only one, ends with its trick and names one (fill '%s', ends '%s', trick '%s')." % [id, fill, ends, trick])
+	if (fill == FILL_TRICK) != (ends == END_TRICK) or (fill == FILL_TRICK) == tricks.is_empty():
+		found.append("%s: a trick room, and only one, ends with its trick and names one at least (fill '%s', ends '%s', tricks %s)." % [id, fill, ends, tricks])
 	if fill == FILL_TRICK and rewards != &"":
 		found.append("%s: a trick pays what it gives (`TrickBase.rewards`); its room has no rewards of its own." % id)
 	if light != &"" and (not Palette.has(light) or Palette.OWNED.has(light)):

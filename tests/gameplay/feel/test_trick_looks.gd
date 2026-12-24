@@ -1,10 +1,11 @@
 extends "res://tests/support/suite.gd"
-## The Magician as the view draws him (gameplay/feel/trick_looks.gd, trick_show.gd): the curtain opens as
+## The Magician as the view draws him (gameplay/feel/trick_looks.gd, trick_show.gd, hats_show.gd, scarf_show.gd): the curtain opens as
 ## somebody comes in and falls at the end, a hat's way through a shuffle never jumps and ends where the
 ## simulation has it, he says his lines, and once it is over nothing moves.
 
 const LooksScript := preload("res://gameplay/feel/trick_looks.gd")
-const ShowScript := preload("res://gameplay/feel/trick_show.gd")
+const ShowScript := preload("res://gameplay/feel/hats_show.gd")
+const ScarfShowScript := preload("res://gameplay/feel/scarf_show.gd")
 const Phase := TrickLook.Phase
 const ROOM: int = 4
 const DT: float = 1.0 / 60.0
@@ -40,7 +41,7 @@ func _run(seconds: float) -> void:
 
 func test_the_curtain_opens_as_somebody_comes_in_and_he_greets_them() -> void:
 	_tell(Phase.WAITING)
-	var on: ShowScript = looks.show_of(ROOM)
+	var on: ShowScript = looks.show_of(ROOM) as ShowScript
 	check(not on.is_open(), "closed until then")
 	bus.room_entered.emit(&"crypt_magician", ROOM)
 	ViewLater.run()
@@ -56,7 +57,7 @@ func test_a_hat_never_jumps_and_ends_where_the_trick_has_it() -> void:
 	for number in rules.rounds():
 		var moves := PackedByteArray([0, 2, 1, TrickLook.RING_ON, TrickLook.RING_BACK])
 		_tell(Phase.SHUFFLE, 0.0, number, moves)
-		var on: ShowScript = looks.show_of(ROOM)
+		var on: ShowScript = looks.show_of(ROOM) as ShowScript
 		var was: Array[Vector3] = [on.hat_at(0), on.hat_at(1), on.hat_at(2)]
 		var each: float = rules.move_seconds(number)
 		for at in moves.size():
@@ -76,7 +77,7 @@ func test_a_hat_never_jumps_and_ends_where_the_trick_has_it() -> void:
 func test_the_view_waits_at_a_moves_end_for_the_trick() -> void:
 	_tell(Phase.SHUFFLE, 0.0, 0, PackedByteArray([0, 1]))
 	_run(5.0)
-	var at: Vector3 = looks.show_of(ROOM).hat_at(2)
+	var at: Vector3 = (looks.show_of(ROOM) as ShowScript).hat_at(2)
 	check(Vector2(at.x, at.y).distance_to(TrickLook.PLACES[2]) < 0.01, "the second move is not shown before it is told")
 
 
@@ -84,7 +85,7 @@ func test_a_wrong_round_has_its_line_and_the_end_goes_still() -> void:
 	var picks := PackedInt32Array([0, -1, -1, -1])
 	_tell(Phase.PICK, 0.0, 0, PackedByteArray(), picks)
 	_tell(Phase.REVEAL, 0.0, 0, PackedByteArray(), picks)
-	var on: ShowScript = looks.show_of(ROOM)
+	var on: ShowScript = looks.show_of(ROOM) as ShowScript
 	_run(1.0)
 	check_equal(on.line(), rules.wrong[0], "not that one")
 	check(sounds.has(ShowScript.SOUND_MISS), "with its sound")
@@ -154,7 +155,7 @@ func test_a_lamp_jumps_once() -> void:
 	var picks := PackedInt32Array([1, -1, -1, -1])
 	var played := PackedByteArray([1, 0, 0, 0])
 	_tell(Phase.REVEAL, 0.0, 1, PackedByteArray(), picks, PackedByteArray([2, 0, 0, 0]), played)
-	var on: ShowScript = looks.show_of(ROOM)
+	var on: ShowScript = looks.show_of(ROOM) as ShowScript
 	var least: Array[float] = [on.lamp_at(0, 0).y, on.lamp_at(0, 1).y]
 	var floor_: float = least[0]
 	for _i in 90:
@@ -172,6 +173,89 @@ func test_a_trick_over_is_laid_closed_and_minus_one_forgets_it() -> void:
 	bus.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray(), PackedByteArray())
 	ViewLater.run()
 	check(looks.show_of(ROOM) == null, "forgotten")
+
+
+## The scarf told: its phase, and `out` of nine knots out, the first `open` of them open by seat 1.
+func _tell_scarf(phase: int, seconds: float, out: int, open: int) -> ScarfShowScript:
+	var none := PackedInt32Array([-1, -1, -1, -1])
+	bus.trick_shown.emit(ROOM, &"scarf", Vector2(300, 200), phase, seconds, ceili(out / 3.0), 1, PackedByteArray(), none, PackedByteArray([0, open, 0, 0]), PackedByteArray([0, mini(open, 1), 0, 0]))
+	if out > 0:
+		var scarf := looks.registry.get_resource(TrickBase.FOLDER, &"scarf") as ScarfTrickBase
+		var places := PackedVector2Array()
+		var knots := PackedByteArray()
+		var openers := PackedInt32Array()
+		for at in 9:
+			places.append(Vector2(300, 200) + scarf.path[at])
+			knots.append(TrickLook.Knot.OPEN if at < open else (TrickLook.Knot.TIED if at < out else TrickLook.Knot.TO_COME))
+			openers.append(1 if at < open else -1)
+		bus.scarf_shown.emit(ROOM, places, knots, openers)
+	ViewLater.run()
+	return looks.show_of(ROOM) as ScarfShowScript
+
+
+func test_the_cloth_runs_out_by_the_time_its_knots_stand_and_never_jumps() -> void:
+	var on: ScarfShowScript = _tell_scarf(Phase.ROLL, 0.0, 0, 0)
+	_run(4.0)
+	_tell_scarf(Phase.SCARF, 0.0, 3, 0)
+	var scarf := looks.registry.get_resource(TrickBase.FOLDER, &"scarf") as ScarfTrickBase
+	var was: float = on.cloth_out()
+	check_equal(was, 0.0, "none of it yet")
+	for _i in ceili(scarf.slide_seconds / DT):
+		looks.advance(DT)
+		check(on.cloth_out() - was < 20.0, "it runs, never jumps: %s" % (on.cloth_out() - was))
+		was = on.cloth_out()
+	check(on.is_reached(2), "out to the third knot as it can be hit")
+	check(not on.is_reached(3), "and not to the next pull's")
+
+
+func test_a_knot_opened_sounds_and_the_end_pulls_it_all_back() -> void:
+	_tell_scarf(Phase.ROLL, 0.0, 0, 0)
+	_tell_scarf(Phase.SCARF, 0.0, 3, 0)
+	_run(1.0)
+	sounds.clear()
+	var on: ScarfShowScript = _tell_scarf(Phase.SCARF, 1.0, 3, 1)
+	check_equal(sounds.count(ScarfShowScript.SOUND_TAP), 1, "a tap")
+	_tell_scarf(Phase.FINALE, 0.0, 9, 9)
+	_run(0.2)
+	check(on.cloth_out() > 0.0, "still out: the rabbit is seen first")
+	_run(1.5)
+	_tell_scarf(Phase.OVER, 0.0, 9, 9)
+	_run(0.2)
+	check_equal(on.cloth_out(), 0.0, "all of it back in the hat")
+	check(sounds.has(ScarfShowScript.SOUND_WIN), "and it is won")
+	_run(9.0)
+	check(on.is_still(), "then nothing is drawn again")
+
+
+func test_a_scarf_restored_is_out_as_it_was() -> void:
+	var on: ScarfShowScript = _tell_scarf(Phase.SCARF, 12.0, 6, 4)
+	check(on.is_reached(5), "out to its last pull at once")
+	check(sounds.is_empty(), "with no sound of the knots opened before")
+	_tell_scarf(Phase.OVER, 0.0, 9, 9)
+
+
+## Restored with its first knots standing, they are there at once; and at its end, too little open, the coin
+## is still thrown.
+func test_a_scarf_restored_early_or_at_its_end() -> void:
+	var on: ScarfShowScript = _tell_scarf(Phase.SCARF, 2.0, 3, 0)
+	check(on.is_reached(2), "the first pull's knots are there")
+	bus.trick_shown.emit(-1, &"", Vector2.ZERO, 0, 0.0, 0, 0, PackedByteArray(), PackedInt32Array(), PackedByteArray(), PackedByteArray())
+	ViewLater.run()
+	_tell_scarf(Phase.FINALE, 0.0, 9, 2)
+	_run(3.0)
+	check_equal(sounds.count(ScarfShowScript.SOUND_TAP), 1, "a coin for who opened two of nine")
+
+
+## A knot opened while the next pull's cloth runs out does not hold it up: its knots can be hit on time.
+func test_a_knot_opened_does_not_slow_the_cloth() -> void:
+	var scarf := looks.registry.get_resource(TrickBase.FOLDER, &"scarf") as ScarfTrickBase
+	_tell_scarf(Phase.SCARF, 0.0, 3, 0)
+	_run(4.0)
+	var on: ScarfShowScript = _tell_scarf(Phase.SCARF, 4.0, 6, 0)
+	_run(scarf.slide_seconds * 0.5)
+	_tell_scarf(Phase.SCARF, 4.3, 6, 1)
+	_run(scarf.slide_seconds * 0.5 + DT)
+	check(on.is_reached(5), "out in time")
 
 
 func test_his_lines_are_short() -> void:

@@ -56,6 +56,7 @@ func _start(players: int) -> void:
 		input.add_virtual_device(seat)
 	check(flow.start_biome(0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome starts")
 	_ticks(1)
+	flow.tricks.begin(flow.biome, (root.get_node("Projectiles").call(&"grid") as RoomGrid), PackedInt32Array([ROOM]), [rules] as Array[TrickBase])
 	check_equal(flow.tricks.tricks(), 1, "one trick")
 	check_equal(flow.tricks.room_of(0), ROOM, "in his room")
 	for seat in players:
@@ -99,7 +100,7 @@ func _begin(players: int) -> void:
 ## Plays a round: each seat to the star's place plus its entry of `off` (NONE: it stands off every hat).
 func _play(off: PackedInt32Array) -> void:
 	check(_until(Phase.PICK, 20.0), "the pick comes")
-	var star: int = flow.tricks.star_place(0)
+	var star: int = flow.tricks.hats.star_place(0)
 	for seat in off.size():
 		_put(seat, _aside(seat) if off[seat] == TrickLook.NONE else TrickLook.pick_spot((star + off[seat]) % TrickLook.HATS))
 	check(_until(Phase.REVEAL, rules.pick_seconds + 0.1), "and is over in time")

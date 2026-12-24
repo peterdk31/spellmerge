@@ -173,6 +173,7 @@ const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
+const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
@@ -657,6 +658,8 @@ var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
 var _hub_dark: HubDarkScript = null
+## What shows over the dark of a hall that starts black (`dark_halls.gd`).
+var _dark_halls: DarkHallsScript = null
 ## The hub's islets, their rise and their bridges of runes (meta progression MP7, `islet_rise.gd`).
 var _islet_rise: IsletRiseScript = null
 ## The hub's folk at the coast, walking and at their places, and a folk freed rising in its beam (meta
@@ -1259,6 +1262,10 @@ func _ready() -> void:
 	_lanes.z_index = SHOWN_BEAM_Z + 2
 	_lanes.floor_z = MARK_Z
 	add_child(_lanes)
+	_dark_halls = DarkHallsScript.new()
+	_dark_halls.warnings = [_lob_looks, _hover_end_look]
+	add_child(_dark_halls)
+	_lanes.dark_halls = _dark_halls
 	_wind_looks = WindLooksScript.new()
 	_wind_looks.play = _job_casts._play_wind_window
 	_wind_look_of = _job_casts._wind_look_of
@@ -1433,6 +1440,7 @@ func _ready() -> void:
 	if _spectacle != null:
 		_spectacle.kind_air.pieces = _hearing
 		_spectacle.room_lights.pieces = _hearing
+		_dark_halls.pieces = _hearing
 	_mouth_symbols = MouthSymbolsScript.new()
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
@@ -1606,6 +1614,7 @@ func _ready() -> void:
 	ViewLater.hear(events.effects_changed, _job_view.set_effects_mode)
 	ViewLater.hear(events.enemy_telegraphs_changed, set_enemy_telegraphs)
 	ViewLater.hear(events.boss_telegraphs_changed, set_boss_telegraphs)
+	ViewLater.hear(events.dark_halls_dim_changed, _spectacle.set_dark_halls_dim)
 	ViewLater.hear_at(events.projectile_expired, _job_hits._on_projectile_expired, _job_hits._expired_moment)
 	ViewLater.hear_at(events.shot_deflected, _job_hits._on_shot_deflected, _job_hits._deflected_moment)
 	ViewLater.hear_at(events.shot_blocked, _job_hits._on_shot_blocked, _job_hits._blocked_moment)
@@ -1853,6 +1862,7 @@ func step(real_delta: float) -> void:
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)

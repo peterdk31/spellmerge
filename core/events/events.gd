@@ -185,6 +185,8 @@ signal floor_marks_changed(on: bool)
 signal enemy_telegraphs_changed(on: bool)
 ## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
 signal boss_telegraphs_changed(on: bool)
+## Sender: hud. The "Dim dark halls" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether a hall that starts black is drawn dim (`DarkHallsSetting` in core/settings). Heard by feel; the view's only.
+signal dark_halls_dim_changed(on: bool)
 ## Sender: hud. The "Hit stop" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
 signal hit_stop_changed(on: bool)
 ## Sender: hud. `player` flipped the "Hit stop" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.

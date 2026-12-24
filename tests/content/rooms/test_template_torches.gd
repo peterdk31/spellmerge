@@ -15,6 +15,8 @@ var by_room: Dictionary[StringName, Array] = {}
 var torches: Array[Node] = []
 ## How many props that give light and shafts of light each template has besides, by its id.
 var other_lights: Dictionary[StringName, int] = {}
+## The templates that are dark halls, by id.
+var dark_halls: Array[StringName] = []
 ## Each torch's room id, by the torch, so a failure names the room (every room has a Torch1).
 var room_of: Dictionary[Node, StringName] = {}
 
@@ -24,6 +26,7 @@ func before_each() -> void:
 	registry.scan()
 	by_room.clear()
 	other_lights.clear()
+	dark_halls.clear()
 	torches.clear()
 	room_of.clear()
 	for room in RoomScan.templates(registry):
@@ -34,6 +37,8 @@ func before_each() -> void:
 			if String(child.name).begins_with("Torch") or String(child.name).begins_with("Candles"):
 				found.append(child)
 		by_room[room.id] = found
+		if room.dark_hall:
+			dark_halls.append(room.id)
 		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size()
 		for torch in found:
 			room_of[torch] = room.id
@@ -66,6 +71,9 @@ func _lit_props(room: RoomBase) -> int:
 func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
+		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`).
+		if dark_halls.has(id):
+			continue
 		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)
 
 

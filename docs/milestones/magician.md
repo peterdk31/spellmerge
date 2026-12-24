@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-24:** "An ideas for a boss is "The Magician" - a classic black wand with white ends - maybe moved by a hand in white gloves. It needs cool effects like confetti and it shows classical magical tricks." Asked then whether he is a boss or a character, the owner chose a character first and a boss later: "You meet him in a side room with a small stage, where he plays a trick with you for a reward. After you have met him a few times, he wants his grand finale: a boss fight."
 
-**Status: MG1 and MG2 are built (2026-12-24): his room, him, the three hats and the endless scarf. The rest is a plan.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
+**Status: MG1, MG2 and MG3 are built (2026-12-24): his room, him and his three tricks. The rest is a plan.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
 
 The pictures are on the branch `shots/claude/magician`. All but the first are at the size of play. "What the pictures staged", at the end, says what in them is real.
 
@@ -36,7 +36,7 @@ He is glad to see you. He talks like a showman who has not had an audience for y
 | After a trick | You can clap, you know. Knock something together. |
 | He asks for his finale | There's one big trick left, and I've never got to the end. |
 
-The lines follow the owner's new rules for the game's texts of the same day ("How the characters talk", in docs/STORY.md on the branch `claude/plain-texts` until it is merged). He goes into that file with MG1: *talks like a showman without an audience; notices whether you are watching.*
+The lines follow the owner's new rules for the game's texts of the same day ("How the characters talk", in docs/STORY.md). There he is: *a showman who has had no audience for years; notices whether you are watching.*
 
 ## His look
 
@@ -113,8 +113,8 @@ You give one card, and something comes out. The board beside the hat shows six p
 | A card with two dots | your own card, one level up |
 
 - **Is it fair?** It leans to the player. By the shop's own prices, what comes out is worth on average 1.6 times a common card and about 1.3 times the dearest. One time in six you lose the card.
-- **How you play it:** step up to the hat and press A. Your card bag opens, and you pick the card. The board then shows the six results for that very card, and A gives it. B walks away with everything you had. Only cards in the bag can be given, never one on a staff.
-- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once. The trick ends when every standing player in the room has had a turn, or 20 seconds after the last card was given or the trick began. An open card bag holds that clock for 20 seconds more at most.
+- **How you play it:** step up to the hat and press A. A list of the cards in your bag opens, and over it the board with the six results for the very card you are on. A on a card asks once more, and A again gives it. B walks away with everything you had. The painted board on the stage shows the six kinds, and a light runs over it and stops at yours. Only cards in the bag can be given, never one on a staff.
+- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once. The trick ends when every standing player in the room has had a turn, or 20 seconds after the last card was given or the trick began. A player who stands at the hat and has not had a turn holds that clock for 20 seconds more at most.
 - **Edges:** a card at the top level comes back twice in place of a level up. A card of the highest rarity gives another of its own in place of a higher one. Where the save has unlocked no fitting card for a picture, of the same rarity or of a higher one, that picture shows your own card coming back. The board always shows what is true for the card you hold.
 - **The cards come from the run's own pool,** as every drop does, so nothing locked can come out.
 
@@ -187,7 +187,7 @@ These are counts from the design. Measured for MG1 in a shuffle with two players
 | A trick as data: its numbers, its lines, its rewards | `content/tricks/<id>/` | a puzzle's rules, a folk's lines |
 | How he and his gloves are drawn | `gameplay/feel/` | the hub folk |
 | Confetti: a mote kind, and its layer at the floor | `content/motes/confetti.tres`, `gameplay/feel/` | the motes there are |
-| A menu that gives one card and shows six results | `hud/` | the Spellmerger's menu |
+| A menu that gives one card and shows six results | `hud/menus/card_hat/` | the Spellmerger's menu; both extend `hud/menus/list_menu.gd` |
 | His count in the save | a rank under his id | the boons |
 | Never the only door; doors dark while a trick runs | the chamber map maker, `ChamberDoors` | |
 

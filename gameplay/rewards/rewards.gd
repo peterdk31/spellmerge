@@ -185,7 +185,7 @@ const PILE_NAME: String = "%d Runedust"
 const PILE_TEXT: String = "Spend it in the hub. You keep it even if you lose the run. Each pile makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_said_hat", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -203,6 +203,8 @@ var loot: Loot = Loot.new()
 var altars: Altars = Altars.new()
 ## The Spellmergers' stones (`merger.gd`, run loop RL6b).
 var merger: Merger = Merger.new()
+## The Magician's hat, while his card trick is played (`card_hat.gd`).
+var card_hat: CardHat = CardHat.new()
 ## The developer menu's gifts and their rolls (`dev_gifts.gd`; the owner, 2026-12-09).
 var dev_gifts: DevGifts = DevGifts.new()
 ## The piles of Runedust on the floor and those waiting for a lair's clear (dust_piles.gd, meta
@@ -302,6 +304,9 @@ var _said_more: Array[Array] = [[], [], [], []]
 ## By seat: what it may merge at the stone in reach as last said (`_pairs_key`), so it is said again as
 ## that changes. Not state: what was said here.
 var _said_pairs: Array[Array] = [[], [], [], []]
+## By seat: what it may give the Magician as last said (`_hat_key`; empty: not at his hat). Not state: what was
+## said here.
+var _said_hat: Array[Array] = [[], [], [], []]
 ## Scratch: each seat's standing body's place this tick, a bit a seat with one (`_find_takers`).
 var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
@@ -325,6 +330,7 @@ func _ready() -> void:
 		return
 	events.room_rewards_due.connect(_on_room_rewards_due)
 	events.trick_rewards_due.connect(_on_trick_rewards_due)
+	events.card_hat_told.connect(_on_card_hat_told)
 	events.room_dust_due.connect(_on_room_dust_due)
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
@@ -347,6 +353,7 @@ func _ready() -> void:
 	events.listen(&"card_sell_requested", _on_card_sell_requested)
 	events.listen(&"altar_reroll_requested", _on_altar_reroll_requested)
 	events.listen(&"card_merge_requested", _on_card_merge_requested)
+	events.listen(&"card_give_requested", _on_card_give_requested)
 	events.listen(&"dev_give_requested", _on_dev_give_requested)
 
 
@@ -363,6 +370,7 @@ func begin_run() -> void:
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
 		_say_merger_near(seat)
+		_say_hat_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(false)
 
@@ -428,6 +436,7 @@ func step(delta: float) -> void:
 	_look_at_shelves()
 	_look_at_rewards()
 	_look_at_mergers()
+	_look_at_hat()
 	_draw_on_pools(delta)
 	altars.end_tick()
 
@@ -601,6 +610,7 @@ func rebuild_derived() -> void:
 		_say_shelf_near(seat)
 		_say_reward_near(seat)
 		_say_merger_near(seat)
+		_say_hat_near(seat)
 		_say_stats(seat)
 	_say_rewards_left(true)
 
@@ -997,6 +1007,60 @@ func merge_price_for(seat: int, level: int) -> int:
 func _refuse_merge(player: int, reason: StringName) -> void:
 	if events != null:
 		events.card_merge_refused.emit(player, reason)
+
+
+## The Magician's hat takes a card from other seats now (Flow's).
+func _on_card_hat_told(room: int, middle: Vector2, seats: int) -> void:
+	card_hat.open(room, middle, seats)
+
+
+## Seat `player` gives the Magician one copy of card `card` at `level` (a command; docs/milestones/magician.md, "A
+## card in the hat"): the standing body the seat drives, at his hat with its turn still to have, holding it in its
+## card bag. The card goes, one of the six on its board comes out (`CardHat`) into the bag, or at its
+## feet with no room there (`card_given`); else `card_give_refused` with the reason, nothing changed.
+func _on_card_give_requested(player: int, card: StringName, level: int) -> void:
+	if player < 0 or player >= SEATS:
+		return
+	var body: Actor = _body_at_hat(player)
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	if body == null:
+		_refuse_card(player, CardHat.REFUSED_REACH)
+		return
+	if level < CardLevels.FIRST or level > CardLevels.TOP or body.inventory.count_of(bag, card, level) < 1:
+		_refuse_card(player, CardHat.REFUSED_NO_CARD)
+		return
+	var way: int = card_hat.roll(player, _sim())
+	var got: ItemStack = _board_of(player, card, level)[way]
+	card_hat.given += 1
+	card_hat.seats &= ~(1 << player)
+	body.inventory.take(bag, card, 1, level)
+	if got != null:
+		body.inventory.give_or_drop(got)
+	if events != null:
+		events.card_given.emit(player, card_hat.room, card, level, way, got.id if got != null else &"", got.level if got != null else 0, got.count if got != null else 0, body.place())
+
+
+func _refuse_card(player: int, reason: StringName) -> void:
+	if events != null:
+		events.card_give_refused.emit(player, reason)
+
+
+## What may come out for seat `seat`'s card (`CardHat.board_of`), from the run's own pool.
+func _board_of(seat: int, card: StringName, level: int) -> Array[ItemStack]:
+	return card_hat.board_of(seat, card, _card_tier(card), level, _cards(), _sim())
+
+
+## Card `card`'s own rarity, whatever its level.
+func _card_tier(card: StringName) -> int:
+	return LootTier.of_item(ItemKinds.CARD, card, registry, spells)
+
+
+## The standing body seat `seat` drives while it may give the Magician a card (null: it may not).
+func _body_at_hat(seat: int) -> Actor:
+	if card_hat.seats & (1 << seat) == 0:
+		return null
+	var body: Actor = _driven_of(seat)
+	return body if body != null and body.is_present() and body.inventory != null and card_hat.takes_from(seat, body.local_place()) else null
 
 
 func _refuse_sale(player: int, reason: StringName) -> void:
@@ -1888,6 +1952,49 @@ func _pairs_key(seat: int) -> Array:
 	return out
 
 
+## Each seat at the Magician's hat, and what it may give him: said as it changes.
+func _look_at_hat() -> void:
+	for seat in SEATS:
+		var body: Actor = _body_at_hat(seat)
+		if body == null and _said_hat[seat].is_empty():
+			continue
+		if _hat_key(body) != _said_hat[seat]:
+			_say_hat_near(seat)
+
+
+## What `body` (null: nobody) may give the Magician as a flat row, cheap to compare: its room's hat, then each card
+## of its bag and level. Empty for nobody.
+func _hat_key(body: Actor) -> Array:
+	var out: Array = []
+	if body == null:
+		return out
+	out.append(card_hat.room)
+	for stack: ItemStack in body.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
+		out.append_array([stack.id, stack.level, stack.count])
+	return out
+
+
+## Say what seat `seat` may give the Magician, and what may come of each (`card_hat_near_changed`).
+func _say_hat_near(seat: int) -> void:
+	var body: Actor = _body_at_hat(seat)
+	_said_hat[seat] = _hat_key(body)
+	if events == null:
+		return
+	var shown: Array[Dictionary] = []
+	if body == null:
+		events.card_hat_near_changed.emit(seat, false, Vector2.ZERO, shown)
+		return
+	for stack: ItemStack in body.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
+		var view: Dictionary = _view_of(ItemKinds.CARD, stack.id, stack.count, stack.level)
+		var board: Array[Dictionary] = []
+		for out: ItemStack in _board_of(seat, stack.id, stack.level):
+			board.append(_view_of(ItemKinds.CARD, out.id, out.count, out.level) if out != null else {})
+		view["board"] = board
+		view["rarest"] = _card_tier(stack.id) >= LootTier.FABLED
+		shown.append(view)
+	events.card_hat_near_changed.emit(seat, true, card_hat.middle + TrickLook.HAT_AREA.get_center(), shown)
+
+
 ## Each seat's own reward item in reach: the oldest of its lying offers nearest the own feet of the
 ## standing body it drives within REWARD_REACH, said as it changes.
 func _look_at_rewards() -> void:
@@ -2133,6 +2240,8 @@ func _clear_rooms() -> void:
 	if not merger.stone_rooms.is_empty() and events != null:
 		events.merger_shown.emit(-1, Vector2.ZERO, false)
 	merger.clear()
+	card_hat.clear()
+	_look_at_hat()
 	for seat in SEATS:
 		if _merger_near[seat] >= 0:
 			_merger_near[seat] = -1

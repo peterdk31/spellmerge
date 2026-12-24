@@ -440,14 +440,18 @@ func test_a_puzzle_room_in_play_restored_plays_on_the_same() -> void:
 	input.leave(0)
 
 
-## The Magician's tricks through a snapshot (docs/milestones/magician.md): taken in a shuffle, or with the scarf's
-## knots standing, played on, restored and played on again: the same trick and the same state each tick.
+## The Magician's tricks through a snapshot (docs/milestones/magician.md): taken in a shuffle, with the scarf's
+## knots standing or a card given, played on, restored and played on again: the same trick and the same state each tick.
 func test_a_trick_restored_plays_on_the_same() -> void:
 	_check_trick_restored(&"hats", TrickLook.Phase.SHUFFLE)
 
 
 func test_a_scarf_restored_plays_on_the_same() -> void:
 	_check_trick_restored(&"scarf", TrickLook.Phase.SCARF)
+
+
+func test_a_card_trick_restored_plays_on_the_same() -> void:
+	_check_trick_restored(&"card", TrickLook.Phase.CARD)
 
 
 func _check_trick_restored(id: StringName, phase: int) -> void:
@@ -484,6 +488,17 @@ func _check_trick_restored(id: StringName, phase: int) -> void:
 		tick.call(&"run", 1.0 / 60.0)
 		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
 		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, knots and all")
+	if id == &"card":
+		# At the hat with a card given, what came out of it still being shown.
+		var wizard := flow.call(&"get_wizard", 0) as Actor
+		Actor.set_local_place_of(wizard, tricks.middle_of(0) + TrickLook.HAT_AREA.get_center())
+		wizard.inventory.add(ItemStack.card(&"bolt", 2))
+		tick.call(&"run", 1.0 / 60.0)
+		EventBus.of(root).card_give_requested.emit(0, &"bolt", 1)
+		tick.call(&"run", 1.0 / 60.0)
+		check_equal(int(tricks.played[0]), 1, "a card given")
+		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
+		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, the card given")
 	# The areas anew each tick: the scarf's knots come and go.
 	for _i in 900:
 		tick.call(&"run", 1.0 / 60.0)

@@ -577,6 +577,7 @@ func _ready() -> void:
 	events.burst_requested.connect(_on_burst_requested)
 	events.prop_state_changed.connect(_on_prop_state_changed)
 	events.props_raise_requested.connect(_on_props_raise_requested)
+	events.card_given.connect(_on_card_given)
 	events.hit_landed.connect(_on_hit_landed)
 	events.props_set_requested.connect(_on_props_set_requested)
 	events.floor_touched.connect(_on_floor_touched)
@@ -3224,6 +3225,11 @@ func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector
 		return
 	var home: int = actors.home_seat_of(caster)
 	tricks.scarf.hit(tricks, knot.id, home if home != ActorsScript.NONE else actors.seat_of(caster))
+
+
+## A player gave the Magician a card (Rewards'): its turn is had, and he shows what came of it.
+func _on_card_given(player: int, room: int, _card: StringName, _level: int, way: int, _got: StringName, _got_level: int, _count: int, _at: Vector2) -> void:
+	tricks.card.gave(tricks, room, player, way)
 
 
 ## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step

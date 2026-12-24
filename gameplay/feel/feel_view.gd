@@ -305,7 +305,7 @@ func _write_seat_spots() -> void:
 		# A split view's transform has the shake in it (the one picture's, from the camera's place and
 		# zoom alone, has none).
 		var shake: Vector2 = feel.shake_offset if split else Vector2.ZERO
-		spots.set_spot(seat, SeatSpotsScript.unshaken(views.to_screen[view], feet - Vector2(0.0, SeatSpotsScript.OVER_FEET), shake))
+		spots.set_spot(seat, SeatSpotsScript.unshaken(views.to_screen[view], feet - Vector2(0.0, SeatSpotsScript.OVER_FEET), shake), views.to_screen[view].get_scale().x)
 
 
 ## The camera followed now, or null when it is gone (a freed world's).

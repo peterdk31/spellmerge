@@ -28,11 +28,13 @@ The pictures are on the branch `shots/claude/mini-bosses` (not for merging). Wha
 
 ## What a mini boss is
 
+**Halfway** means the middle row of a level. In the chamber run a level is 11 rows with the boss in the last, so it is about the fifth or sixth. That room does not exist yet: the branch `claude/chamber-mini-boss` builds it. Today a mini boss is met only in a hidden lair.
+
 **A short, sharp test of one thing.** One idea, two or three attacks, at most one change, and one clear moment to hit it. About 30 to 45 seconds.
 
 - **It is a staff at a glance:** a long shaft, about half its height or more, with a grip and a tip. The head is what it was used for.
 - **It is smaller than its place's boss.** The new ones are drawn 88 to 104 world units tall, on thin shafts. A player is about 30.
-- **It has no intro.** Its name and its lore line show, and the fight starts.
+- **It has no intro.** Its name and its lore line show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
 - **It brings no helpers.** You only have one thing to read.
 - **What it does to you, it can be made to do to itself.** Each has a mistake you can lead it into, and that is your opening.
 
@@ -52,7 +54,9 @@ The wizard wanted to dig for treasure, once. There was none, and the Spade was t
 - **The heap stops shots,** yours and its own. Stand behind it.
 - **The Spade goes down into one grave and comes up out of another.** The earth over the right one shakes first.
 - **Shoot a heap down, and the earth falls back in.** That door is shut, and your cover is gone.
+- **It is under for 1.5 s.** If the grave it is heading for is shut in that time, it picks another. If only the one it went down is left, it comes up there again.
 - **If every grave is shut while it is under,** it is stuck. It bursts out where it is and lies dazed.
+- **A heap takes about as much as a tombstone** before it falls. The first number is found in play: one player should bring one down in about two seconds, not by accident.
 
 So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
@@ -62,10 +66,11 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 | **Throw** (main) | `plus_three plus_two bolt`, then `plus_two bigger lob` | 0.7 s, it leans back | a fan of six, then three clods whose rings show where they land | a heap stops the fan. The clods go over it: step out of the rings |
 | **Up** | `bigger pulse` | 0.9 s, the earth shakes | it comes up, with a ring round it that shoves | step away from the shaking grave |
 
-- **The room:** open grass with six plots, marked with pegs and string. Two are dug as you come in.
-- **The change, at half health:** it digs every plot that is left, one after another. More doors for it, more cover for you.
+- **The room:** open grass with six plots, marked with pegs and string. One is dug as you come in, and it digs the second as its first move.
+- **The change, at half health:** it digs one plot after another, up to the most it may have open. More doors for it, more cover for you.
 - **Your opening:** it leans on its handle for 1.8 s after each Up. Shutting every grave gives 3 s.
-- **Alone:** at most three graves stand open at once. **With four:** all six, and Throw turns to another player each time.
+- **The most graves open at once:** in the first half two, for any number of players. In the second half three alone, four with two players, five with three, six with four. A shut grave can be dug again.
+- **With more players** Throw turns to another one each time.
 - **Its end:** it climbs into the last grave it dug, pulls the heap in after it, and only the tip of the blade shows. Neatly.
 - **A grave never drops anybody.** You walk round it. The graveyard's plan already ruled a hole out as a second thing to watch.
 
@@ -83,14 +88,14 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Cast** (opens, main) | `reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them in | step off the line, or stand behind driftwood |
+| **Cast** (opens, main) | `reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
 | **Whirl** | `reach bigger flail` | 0.6 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
 
 - **The room:** wet sand, four pieces of driftwood, two palms. The sea is on one side, and the rod stands on the dry side.
-- **The tide helps it.** The wave comes every 15 s and pushes everyone up the beach, towards the rod and away from the driftwood.
-- **The change, at half health: two hooks.** `double reach whip reach whip`, at two players, or either side of one.
+- **The tide helps it.** The wave comes every 20 s or so, as in every beach room, and pushes everyone a few steps up the beach, towards the rod. You may have to find your driftwood again.
+- **The change, at half health: two hooks,** `double reach whip reach whip`, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
 - **Your opening:** a stuck hook holds it for 2.5 s. In the second half, one stuck hook is enough.
-- **Alone:** the second hook comes half a second after the first, so one piece of driftwood can take both. **With four:** the two hooks go for two different players, so two must find cover.
+- **Alone:** both hooks are for you, so stay behind your driftwood until the second has landed. **With two or more:** they go for two different players, so two must find cover.
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
 
@@ -100,7 +105,7 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 Lore line: *The wizard stepped on it. Once.*
 
-It was left in the grass, teeth up, as one does. The wizard's nose healed in a week. The Rake was over the hedge in a minute, and has lain in the grass ever since, hoping for another go.
+It was left in the grass, teeth up, as one does. The wizard's nose healed in a week. The Rake went over the hedge that same minute, thrown, and has lain in the grass ever since, hoping for another go.
 
 **Look** (picture 07). A leaf rake: nine springy brass tines like a crown, one of them broken, with leaves caught in them. An angry wooden neck with the face, and a long shaft with a red wrap.
 
@@ -108,10 +113,10 @@ It was left in the grass, teeth up, as one does. The wizard's nose healed in a w
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Smack** | `bigger heavy katana` | 0.45 s from the step, a creak and its lane on the grass | the handle comes up and knocks you across the lawn | dash on through |
+| **Smack** | `bigger heavy katana` | 0.7 s from the step, a creak and its lane on the grass | the handle comes up along the shaft and knocks you across the lawn | step off to the side of the shaft. Walking is enough |
 | **Comb** (main) | `burst plus_three plus_two slow bolt` | 0.8 s, six lines on the ground | three rows of shots, one behind another, all with the same gaps | stand in a gap, and stay there |
 
-- **Comb goes through the flowers.** It gets up where a bed lies between you, and the rows take the bed's element (the rule of [castle-gardens.md](castle-gardens.md)). Burn or freeze the bed, and they are plain again.
+- **Comb goes through the flowers.** It gets up where a bed lies between you, and the rows take the bed's element (the rule of [castle-gardens.md](castle-gardens.md)). Spoil the bed (freeze a fire bed, burn a frost bed; a bed is never hurt by its own element), and they are plain again.
 - **A round goes:** it lies down, somebody steps on it, it trembles, it combs twice, it lies down elsewhere.
 - **Nobody has to step on it.** After 5 s it gets up by itself and combs. You have only lost your opening.
 - **The change, at half health:** it drags itself through the grass while it lies, slowly, towards the nearest player. The tines always show.
@@ -125,24 +130,26 @@ It was left in the grass, teeth up, as one does. The wizard's nose healed in a w
 
 ## The two we have
 
-- **The Bound Three, in the Vaults: they fit.** Taking turns is one clear idea, and the snapping cord is one change. **But they last too long.** Until the three have fallen, players must do about 630 damage (half of 640, and then 130, 95 and 85), more than twice what the table below aims at. I would start them at 300, and the three pieces at 60, 45 and 40.
-- **The Snuffer, in the castle: it fits as planned.** The round, the candles and the leash are one idea. **Change its health,** from 700 to 300. Its three attacks may stay, since each is about the candles.
+- **The Bound Three, in the Vaults: they fit.** Taking turns is one clear idea, and the snapping cord is one change. **But they last too long.** Until the three have fallen, players must do about 630 damage (half of 640, and then 130, 95 and 85), more than twice what the table below aims at. I would start them at 300, and the three pieces at 60, 45 and 40: about 295 in all.
+- **The Snuffer, in the castle: it fits as planned.** The round, the candles and the leash are one idea. **Change its health,** from 700 to 150, since the castle is deep (below). Its three attacks may stay, since each is about the candles.
 
 The Crutch and the Cane are no halfway bosses. They stand at the castle's front door.
 
 ## Health, and how long it lasts
 
-| | Health to start from | For each extra player |
-| --- | --- | --- |
-| the Spade | 280 | +60% |
-| the Fishing Rod | 280 | +60% |
-| the Rake | 240 (it can be hit only when it is up) | +60% |
-| the Bound Three, the Snuffer | 300 | +60% |
+A foe's health grows with how deep its room is and with the players. Two players do about 15 damage a second (below), so 40 s is about **600** in the room. Working back from that:
 
-Where that comes from, for two players halfway through the first place:
+| | Where it stands | Grows there, for two | Health to start from | In the room, for two |
+| --- | --- | --- | --- | --- |
+| the Bound Three | halfway through the first place | 1.43 | 295 in all | 675, 45 s |
+| **the Spade** | halfway through the second | 2.15 | **180** | 620, 41 s |
+| **the Fishing Rod** | the third place or later | 2.48 | **150** | 595, 40 s |
+| **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
+| the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
-- A foe's health also grows with how deep its room is. The Old Broom at the end of the first place has 1.75 times its own number ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). Halfway I count 1.35. So the Spade has about 280 × 1.6 × 1.35 = **605**.
-- Two bots did about 10 damage a second there. They never use the cards they find, so people should do more. At 15 a second it lasts **40 s**; at the bots' 10 it lasts 60 s.
+- **Each extra player adds 60%,** as for the bosses. It is in the last column.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 21, and 1.1 for a second player. After row 21 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
+- **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 These are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
@@ -183,28 +190,33 @@ Small pieces, each general, none for one boss alone.
 | Piece | For | What is there |
 | --- | --- | --- |
 | **An attack that sets a prop** ("the nearest plot becomes a grave") | the Spade, and the Shears, which cuts hedges | a *phase* can set props (`EnemyPhase.props`); an attack cannot |
-| **A heap and its grave are one:** when one breaks, the other fills | the Spade | props hear a neighbour's change (`PropTrigger`, NEIGHBOUR): data only |
+| **A plot with three states:** pegged, open with its heap, filled in | the Spade | props have states, and a broken one can go to another. The heap and the grave are one prop, so breaking the heap fills the grave: data only, to be tried |
 | **Going under and coming up at a prop** | the Spade | fading away and coming back elsewhere (the Glimmer Cape, `RelicPlan`), but only to open floor |
 | **An attack that can go wrong,** and dazes its caster: a hook in wood, a missed smack, no door left | all three | the daze, and the pause after an attack. What sets it off is new |
-| **Lying still until somebody is near** | the Rake, the Topiary | planned with the gardens (CG4) |
+| **A pull all the way in** | the Fishing Rod | the whip drags a small foe about 70 units, and heavier ones less. Cast reaches some 250. It needs a pull that goes on until you are close |
+| **One attack, two casts, each with its own target,** half a second apart | the Fishing Rod | `double` casts both at once along one aim |
+| **Lying still until somebody is near** | the Rake, the Topiary | planned with the gardens' small foes (CG4) |
+| **Creeping while it lies** | the Rake | nothing |
+| **Getting up where a bed lies between** | the Rake, the Dibber | planned with the Dibber (CG4) |
 
-**To check first for the Rod:** the whip stops at walls today, and strikes the first body on its line. Whether it also stops at a prop like driftwood was read in the code's notes, not tried.
+**To check first for the Rod:** by the code, the whip stops at walls and strikes the first body on its line, and a prop that can be hit is such a body. So driftwood should catch the hook. It was not tried.
 
 ## The steps
 
 | Step | What | Needs |
 | --- | --- | --- |
+| first | The halfway room in the chamber run, with the Bound Three standing in (branch `claude/chamber-mini-boss`) | nothing |
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | your yes to the Spade |
 | **MB2** | The Bound Three's health, measured before and after | nothing |
-| **MB3** | The Fishing Rod | the beach's rooms (BJ4) |
-| **MB4** | The Rake | the beds and the gardens' foes (CG1, CG4) |
-| with the castle | The Snuffer | its plan (CS5) |
+| **MB3** | The Fishing Rod | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
+| **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
+| with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
 docs/STORY.md gets each one with its own PR.
 
 ## What the pictures staged
 
-The running game drew the rooms, the light and the spells, from a throwaway copy of the open PR #1616 (for the flower beds).
+The running game drew the rooms, the light and the spells, from a throwaway copy of PR #1616 before it was merged (for the flower beds).
 
 | Real | Faked |
 | --- | --- |
@@ -222,4 +234,4 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | 1 | **The Spade** for the graveyard, with this idea and this look? | **Yes.** It is the first to be built |
 | 2 | May the mini boss be **the Rake**, and the gardens' small Rake become a **Hoe**? | **Yes.** The joke works once |
 | 3 | The beach's later list has a small fishing rod, **Long Line**. Drop it? | **Yes.** The mini boss is that idea done in full |
-| 4 | May the **Bound Three** be cut to less than half of their health? | **Yes,** if they are to stand halfway in every run |
+| 4 | May the **Bound Three** be cut to less than half of their health (630 to 295)? | **Yes,** if they are to stand halfway in every run |

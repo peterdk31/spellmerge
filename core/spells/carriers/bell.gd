@@ -13,7 +13,8 @@ extends Carrier
 ##
 ## Struck by anyone's shot, ray, swing or blast, from outside or inside, it rings: a ring of sound
 ## runs out from it (`BELL_RING` times its radius) and hits each foe of the bell's caster it reaches
-## once, with the spell's hit, where no wall is between. A strike from outside hits those shut inside
+## once, with the spell's hit, where no wall is between (one that heals or gives a barrier reaches
+## the caster's own side too). A strike from outside hits those shut inside
 ## too; one from inside goes outward only, so fighting its way out never hurts who is shut in. It
 ## rings at most once every `BELL_GAP` seconds, and breaks once its strength is spent
 ## (`BELL_STRENGTH`), sooner from inside (`BELL_INSIDE_COST`). A ring strikes no bell: no bell ever
@@ -80,10 +81,10 @@ static func of(spells: SpellRuntime) -> CarrierBell:
 	return spells.carrier(&"bell") as CarrierBell
 
 
-## It never moves once it is cast, so what rides on a thing that flies or creeps does nothing on it
-## (no OBJECT), and it stops every shot as it is, so a shield or a deflect adds nothing (no GUARD).
+## It stays where it fell and as wide (SHUTS: no orbit, no growth), and it stops every shot as it is,
+## so a shield or a deflect adds nothing (no GUARD).
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.STAYS
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.STAYS | CarrierTraits.SHUTS
 
 
 func numbers() -> int:
@@ -141,6 +142,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	var made: int = kit.land_shot(slot, spell, tag, source, chain, prev)
 	if made <= 0 or not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != seq:
 		return made
+	# It stays where it fell: homing chose its spot, and it creeps nowhere.
 	kit.projectiles.set_homing(slot, 0.0, 0.0)
 	kit.projectiles.set_trail(slot, false)
 	_bl_slot.append(slot)
@@ -336,7 +338,10 @@ func _run_wave(i: int, delta: float) -> void:
 	var was: float = wave_reach(radius, _bl_wave[i])
 	_bl_wave[i] += delta
 	var now: float = wave_reach(radius, _bl_wave[i])
-	var found: int = projectiles.targets_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), kit.team(_bl_actor[i]), _near, _near_centres, _near_radii)
+	# A ring that hurts spares the caster's own side; one that helps (Mend, Barrier) is for them too.
+	var hit: HitProfile = _bl_spell[i].hit
+	var spared: int = SpellRuntime.ActorsScript.NONE if hit != null and (hit.heal > 0 or hit.barrier > 0) else kit.team(_bl_actor[i])
+	var found: int = projectiles.targets_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), spared, _near, _near_centres, _near_radii)
 	_hit_nodes.clear()
 	_hit_points.clear()
 	_hit_heads.clear()

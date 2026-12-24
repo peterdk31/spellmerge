@@ -191,6 +191,29 @@ func test_its_elements_and_triggers_go_with_its_ring() -> void:
 	arena.free_all()
 
 
+func test_a_mend_bell_heals_the_casters_side() -> void:
+	var arena := _arena(["mend", "bell"])
+	var mate: Node2D = arena.add_guard(1, SPOT + Vector2(0.0, 48.0))
+	_dropped(arena)
+	arena.hurt(mate, 30)
+	arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+	arena.run(0.4)
+	check(arena.healed() > 0, "its ring heals a friend beside it")
+	arena.free_all()
+
+
+func test_held_it_stands_until_it_breaks() -> void:
+	var arena := _arena(["hold", "bell"])
+	var bells: CarrierBell = _dropped(arena)
+	arena.run(4.0)
+	check(bells.bell_stands(0), "a held bell stands past its three seconds")
+	for n in SpellLimits.BELL_STRENGTH:
+		arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+		arena.run(SpellLimits.BELL_GAP + 0.05)
+	check(bells.bell_count() == 0 or not bells.bell_stands(0), "and breaks all the same")
+	arena.free_all()
+
+
 func test_homing_drops_it_on_a_foe_and_bigger_makes_it_wider() -> void:
 	var arena := _arena(["homing", "bell"])
 	arena.add_imp(Vector2(30.0, 60.0))

@@ -17,8 +17,9 @@ const AT_ONCE: Array = [&"hammer", &"teleport", &"spray", &"javelin", &"whip", &
 ## shot on (owner, 2026-11-05); a spray's jet meets none; a field only gives its guards to the shots
 ## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30); a
 ## black hole eats what falls in (docs/milestones/black-hole-carrier.md); a lob is in the air while
-## it flies; a saw disc and a wisp turn no shot; a thunderbolt strikes at once and nothing meets it (docs/CARRIERS.md).
-const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps", &"thunderbolt"]
+## it flies; a saw disc and a wisp turn no shot; a thunderbolt strikes at once and nothing meets it; a
+## bell stops every shot as a wall does, with nothing left for a shield to stop (docs/CARRIERS.md).
+const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps", &"thunderbolt", &"bell"]
 
 var _items: Dictionary = {}
 var _compiler: StaffCompiler

@@ -115,6 +115,12 @@ const COURIER_STEP: int = 0
 ## coming into the field (where its reach puts it, or short of a wall) a step before any wall (a shot
 ## that comes in and meets a wall in one step ends there before the field catches it).
 const FIELD_COURIER_AT: Vector2 = Vector2(-40.0, -16.0)
+## A carrier that acts when it is struck (a bell, `STRUCK_CARRIERS`) is struck by a teammate's shots from
+## the side: when they leave (steps after the cast's: once it stands, and again) and how far off.
+const STRUCK_CARRIERS: Array[StringName] = [&"bell"]
+const STRIKER_FAR: float = 90.0
+const STRIKER_STEP: int = 50
+const STRIKER_AGAIN: Array[int] = [100]
 ## How far behind the target on the line the enemy shooter stands.
 const SHOOTER_BEHIND: float = 70.0
 ## The wizard casts when an enemy shot is this much further than its carrier's reach.
@@ -462,6 +468,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			return carrier_card.ray_length + carrier_card.radius * 0.5
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
+			return carrier_card.ray_length
+		&"bell":
+			# Shut in it: it falls `ray_length` ahead.
 			return carrier_card.ray_length
 		&"thunderbolt":
 			# In its circle: it strikes its caster's own spot, as wide as its `radius`.
@@ -1003,6 +1012,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		# it: a teammate sends a plain shot into it, aimed on at the target on the line.
 		var shot: Array[StringName] = [_shot.id]
 		world.add_courier(FIELD_COURIER_AT, shot, FIELD_COURIER_AT.direction_to(Vector2(r, 0.0)), COURIER_STEP)
+	if STRUCK_CARRIERS.has(carrier_card.carrier):
+		var shot: Array[StringName] = [_shot.id]
+		world.add_courier(Vector2(r, STRIKER_FAR), shot, Vector2.UP, STRIKER_STEP, STRIKER_AGAIN)
 	if scene.get("hurt", false):
 		for step in HURT_STEPS:
 			world.hurt_wizard_at(step, 1)

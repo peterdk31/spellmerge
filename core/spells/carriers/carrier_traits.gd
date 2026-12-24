@@ -87,5 +87,9 @@ const FLIES: int = 1 << 19
 ## owner, 2026-12-20).
 const SKY: int = 1 << 20
 
+## It shuts a place in where it fell (a bell): it neither moves nor grows once it stands, or it would
+## run into what is in it and round it, so orbit and growth do nothing on it.
+const SHUTS: int = 1 << 21
+
 ## Every tag.
-const ALL: int = (1 << 21) - 1
+const ALL: int = (1 << 22) - 1

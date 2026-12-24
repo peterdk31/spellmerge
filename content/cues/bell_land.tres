@@ -9,3 +9,4 @@ parts = Array[Dictionary]([{"flash": &"quake", "reach": 0.9}, {"part": &"motes",
 shake = 0.6
 kick = 4.0
 hold = 0.05
+sound = &"bell_land"

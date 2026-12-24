@@ -109,6 +109,7 @@ const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
+const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
@@ -619,6 +620,9 @@ var _lob_looks: LobLooksScript = null
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
 var _thunderbolt_looks: ThunderboltLooksScript = null
+## The bells (`bell_looks.gd`, the Bell card), read each frame through the spell runtime's view
+## (`SpellsView.bells`, a `BellView`).
+var _bell_looks: BellLooksScript = null
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
 ## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
 var _saw_looks: SawLooksScript = null
@@ -1179,6 +1183,8 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
+	_bell_looks = BellLooksScript.new()
+	add_child(_bell_looks)
 	_saw_looks = SawLooksScript.new()
 	add_child(_saw_looks)
 	_wisp_looks = WispLooksScript.new()
@@ -1802,6 +1808,8 @@ func step(real_delta: float) -> void:
 		_profile_mark(2)
 		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
+	if _bell_looks != null:
+		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -2074,6 +2082,11 @@ func stand_ins() -> StandInsScript:
 ## The lobs' look (tests).
 func lob_looks() -> LobLooksScript:
 	return _lob_looks
+
+
+## The bells' look (tests).
+func bell_looks() -> BellLooksScript:
+	return _bell_looks
 
 
 ## The thunderbolts' look (tests).

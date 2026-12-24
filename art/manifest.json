@@ -55,6 +55,33 @@
       "tier": "good"
     },
     {
+      "path": "art/vfx/bell/bell@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/bell_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+      "prompt": "A great bell of dark cast iron, tall and flared, three rims cast round it, a belt of cut runes, a yoke of bent bars and a knob to hang by, lit from the top-left, a one-art-pixel outline. 64x80 world units at 2x detail (128x160 art pixels); palette colours from docs/STYLE.md only."
+    },
+    {
+      "path": "art/vfx/bell/bell_cracks@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/bell_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+      "prompt": "The cracks of the Bell card's bell alone, laid over it as it wears. 64x80 world units at 2x detail (128x160 art pixels); palette colours from docs/STYLE.md only."
+    },
+    {
+      "path": "art/vfx/bell/bell_runes@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/bell_art.py (shape and light rules, tools/sprite_rules.py), written by Claude",
+      "prompt": "The runes of the Bell card's bell alone, in Bone light, laid over it and tinted by the game to its spell's colour; made-up signs. 64x80 world units at 2x detail (128x160 art pixels); palette colours from docs/STYLE.md only."
+    },
+    {
       "path": "art/vfx/bolt.svg",
       "origin": "ai",
       "author": "Claude",

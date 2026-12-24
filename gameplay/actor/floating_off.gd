@@ -27,9 +27,15 @@ const RIDE_RATE: float = 0.55
 const HULL: Vector2 = Vector2(1.5, 0.25)
 ## How much of the way it is seen from above is left then: low on the water, its hull is what is seen.
 const LOW: float = 0.35
-## Half how wide and how high the swell under it is (px), and how far its wake is drawn out.
+## Half how wide and how high the swell under it is (px), its hull's shade on it, how far ahead its bow is, and
+## how far its wake is drawn out; how many rings of foam run out from it, and their flecks and the wake's.
 const SWELL: Vector2 = Vector2(66.0, 15.0)
-const WAKE: float = 46.0
+const HULL_SHADE: Vector2 = Vector2(46.0, 6.0)
+const BOW: float = 48.0
+const WAKE: float = 190.0
+const RINGS: int = 3
+const RING_FLECKS: int = 26
+const WAKE_FLECKS: int = 132
 const ROW: float = 1.0
 
 var _age: float = 0.0
@@ -101,6 +107,7 @@ static func of(canopy: CanopyBody) -> FloatingOff:
 		going._shape = shape if shape is Vector4 else Vector4(1.5, 0.55, 0.42, 0.0)
 		going._sway = sway if sway is Vector4 else Vector4.ZERO
 		going._shade.set_shader_parameter(&"state", Vector4.ZERO)
+		going._shade.set_shader_parameter(&"dents", PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
 	going._put_face_on(canopy)
 	going._foam = Node2D.new()
 	going._foam.draw.connect(going._draw_foam)
@@ -198,29 +205,60 @@ func _swell() -> float:
 	return smoothstep(0.1, OVER * 0.75, _age)
 
 
-## The swell: rows of water, pixel by pixel as wide as its oval there, its wake drawn out behind.
+## The swell that lifts it, in the sea's own colour (so on the sea only its foam is seen, and on sand it
+## brings its water), its hull's shade on it, rings running out while it floats, and its wake as it sails.
 func _draw() -> void:
 	var up: float = _swell()
 	if up <= 0.0:
 		return
 	var middle: Vector2 = Vector2(0.0, _feet - global_position.y)
-	_oval(self, middle, SWELL * up + Vector2(2.0, 2.0), _water[3], 0.0)
-	_oval(self, middle, SWELL * up, _water[1], 0.0)
-	_oval(self, middle + Vector2(0.0, 2.0), SWELL * up * Vector2(0.86, 0.7), _water[0], 0.0)
+	_oval(middle, SWELL * up + Vector2(7.0, 3.0), Color(_water[1], 0.35))
+	_oval(middle, SWELL * up, Color(_water[1], 0.8))
+	_oval(middle + Vector2(0.0, 2.0), HULL_SHADE * up, Color(_water[0], 0.45))
+	var sails: float = clampf(_speed / SAILS, 0.0, 1.0)
+	_draw_rings(middle, up * (1.0 - sails))
+	if sails > 0.0:
+		_draw_wake(middle, sails)
 
 
-func _oval(on: Node2D, middle: Vector2, half: Vector2, colour: Color, hollow: float) -> void:
-	var trails: float = WAKE * clampf(_speed / SAILS, 0.0, 1.0)
+func _oval(middle: Vector2, half: Vector2, colour: Color) -> void:
 	var y: float = -half.y
 	while y <= half.y:
-		var wide: float = half.x * sqrt(maxf(1.0 - (y * y) / (half.y * half.y), 0.0))
-		var ripple: float = sin(y * 1.7 + _age * 5.0) * 2.0
-		var behind: float = trails * maxf(1.0 - absf(y) / half.y, 0.0)
-		var from: float = middle.x - wide - (behind + ripple if _side > 0.0 else 0.0)
-		var to: float = middle.x + wide + (behind + ripple if _side < 0.0 else 0.0)
-		if to - from > 1.0 and absf(y) >= hollow:
-			on.draw_rect(Rect2(Vector2(from, middle.y + y).snappedf(0.5), Vector2(to - from, ROW)), colour)
+		var wide: float = half.x * sqrt(maxf(1.0 - (y * y) / (half.y * half.y), 0.0)) + sin(y * 1.7 + _age * 5.0)
+		if wide > 0.5:
+			draw_rect(Rect2(Vector2(middle.x - wide, middle.y + y).snappedf(0.5), Vector2(wide * 2.0, ROW)), colour)
 		y += ROW
+
+
+## Broken rings of foam that run out from it and thin.
+func _draw_rings(middle: Vector2, shown: float) -> void:
+	for ring in RINGS:
+		var out: float = fposmod(_age * 0.5 + float(ring) / float(RINGS), 1.0)
+		var half: Vector2 = SWELL * (0.62 + 0.62 * out)
+		var seen: float = smoothstep(0.0, 0.15, out) * (1.0 - out) * shown
+		for n in RING_FLECKS:
+			var on: float = (float(n) + _noise(n, ring)) / float(RING_FLECKS) * TAU
+			var flat: float = 1.0 + 4.0 * absf(sin(on)) * _noise(n, ring + 5)
+			draw_rect(Rect2((middle + Vector2(cos(on), sin(on)) * half).snappedf(0.5), Vector2(flat, 1.0)), Color(_water[3], seen * 0.8))
+
+
+## The bow wave, two arms of foam off its bow that spread and thin behind it, and the water churned between.
+func _draw_wake(middle: Vector2, sails: float) -> void:
+	var bow: float = middle.x + _side * BOW
+	for n in WAKE_FLECKS:
+		var gone: float = fposmod(_age * 0.75 + _noise(n, 1), 1.0)
+		var arm: float = float(n % 3) - 1.0
+		var strays: float = _noise(n, 2) - 0.5
+		var at := Vector2(bow - _side * WAKE * gone, middle.y + 3.0)
+		at.y += (3.0 + 17.0 * sqrt(gone)) * arm + strays * (3.0 + 7.0 * gone) * (1.0 if arm != 0.0 else 2.2)
+		var seen: float = (1.0 - gone) * smoothstep(0.0, 0.06, gone) * sails * (1.0 if arm != 0.0 else 0.6)
+		var size: float = lerpf(4.5, 1.5, gone)
+		draw_rect(Rect2(at.snappedf(0.5), Vector2(size * 1.5, size * 0.5).snappedf(0.5)), Color(_water[3 if n % 4 != 0 else 2], seen))
+
+
+## A fixed roll (0 to 1) for its fleck `n` of the kind `of`.
+static func _noise(n: int, of: int) -> float:
+	return fposmod(sin(float(n) * 12.9898 + float(of) * 78.233) * 43758.5453, 1.0)
 
 
 ## The foam where the hull cuts the swell, over the hull.
@@ -230,7 +268,7 @@ func _draw_foam() -> void:
 	var up: float = smoothstep(OVER * 0.7, OVER, _age)
 	var line: float = _waterline() - global_position.y
 	# Its pole's end is under the water.
-	_foam.draw_rect(Rect2(-5.0, line + 2.0, 10.0, 7.0 * up), _water[0])
+	_foam.draw_rect(Rect2(-5.0, line + 2.0, 10.0, 7.0 * up), _water[1])
 	for n in 13:
 		var x: float = (float(n) - 6.0) * 5.6
 		var high: float = (1.5 + 1.5 * sin(_age * 7.0 + n * 1.9)) * up

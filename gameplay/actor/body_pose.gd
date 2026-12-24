@@ -86,6 +86,9 @@ var faded: float = 0.0
 var guard: float = 1.0
 ## How far shut that is (0 to 1; `FrontGuard.shut`).
 var shut: float = 0.0
+## How many shots it has stopped so far, and where the last was (the world; `FrontGuard.stops`).
+var drummed: int = 0
+var drum_at: Vector2 = Vector2.ZERO
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
@@ -115,6 +118,11 @@ const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
 const POINTS_ROUND: float = 120.0
 ## How far a wind-up has come (a share) when its end is its cast.
 const CAST_AT: float = 0.75
+## A stuck strike (`BodyGesture.tugs`): the share of its follow-through it tugs in, how much of its thrust a
+## tug wins back, and how hard it shakes at it (px).
+const STUCK: float = 0.75
+const TUGGED: float = 0.42
+const TUG_QUIVER: float = 1.6
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
@@ -204,6 +212,8 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	faded = 1.0 - seen.fade_shown() if under == 0.0 else 0.0
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
+	drummed = seen.guard_stops()
+	drum_at = seen.guard_stop_at()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
@@ -293,6 +303,11 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
+		if _through.tugs > 0 and struck < STUCK:
+			# Stuck: it heaves back, and is held.
+			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
+			throw *= 1.0 - TUGGED * pull
+			quiver = TUG_QUIVER * pull
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
 	var left: float = delta
 	while left > 0.0:

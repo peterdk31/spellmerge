@@ -159,6 +159,12 @@ var _hurt_left: float = 0.0
 var _pose: Pose = Pose.IDLE
 ## True while the telegraph (and the flash) is up.
 var _showing: bool = false
+## Whether its gesture's strike has been told, and how often its wind-up was (`_throw_up`).
+var _threw: bool = false
+var _worked: int = 0
+## Where its last strike landed, and the cue as it comes free of there.
+var _struck_at: Vector2 = Vector2.ZERO
+var _frees: StringName = &""
 ## The actor's Face (null without one), the sprite's own offset, and the time hopped.
 var _face: Face = null
 var _sprite_offset: Vector2 = Vector2.ZERO
@@ -469,6 +475,7 @@ func step(delta: float) -> void:
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		if _body.strikes:
 			_show_strike(_body.acting)
+		_throw_up()
 		for part in _parts:
 			part.show_pose(_body)
 		if _face != null:
@@ -526,6 +533,26 @@ func _show_hurt(way: Vector2) -> void:
 		return
 	var from: Vector2 = hurt_from.global_position if hurt_from != null else seen.place_seen() + actor.body_offset
 	actor.events.cue_shown.emit(actor.id, hurt_cue, from, way if not way.is_zero_approx() else Vector2.UP, 0.0, Color.WHITE, 0)
+
+
+## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`), at its feet.
+func _throw_up() -> void:
+	var one: BodyGesture = _body.acting
+	var strikes: bool = _body.struck > 0.0
+	if one != null and strikes and not _threw and _body.daze <= 0.0:
+		_struck_at = BodyView.drawn_of(actor) + _body.aim * one.strikes_at
+		_frees = one.free_cue
+		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.aim, one.thrust)
+	if _threw and not strikes:
+		LookCues.ask(_frees, actor.id, _struck_at, -_body.aim, 0.0)
+		_frees = &""
+	_threw = strikes
+	var worked: int = 0
+	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
+		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
+	if worked > _worked:
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+	_worked = worked
 
 
 ## The gesture of the staff that winds up (null: it has none).

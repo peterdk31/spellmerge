@@ -54,7 +54,8 @@ func share(id: StringName, into: float) -> float:
 
 ## How much of what a part names the stage `id` for is there, `into` seconds in.
 func came(id: StringName, into: float) -> float:
-	return share(id, into)
+	var one: EntranceStage = stage(id)
+	return one.came(into) if one != null else 1.0
 
 
 ## How freely what is there by the stage `id` floats.

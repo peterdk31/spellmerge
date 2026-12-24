@@ -170,9 +170,6 @@ func _check_field(failed: Array[String], method: String, shockwave: bool = false
 	mask.grey_alpha = mask_image.get_data()
 	mask.width = mask_image.get_width()
 	mask.height = mask_image.get_height()
-	var floor_image: Image = (load("res://art/grounds/hub/hub_ground_floor@2x.png") as Texture2D).get_image()
-	floor_image.convert(Image.FORMAT_RGBA8)
-	mask.floor_rgba = floor_image.get_data()
 	mask.glow = field.glow.bytes
 	mask.glow_width = field.glow.width
 	mask.glow_height = field.glow.height

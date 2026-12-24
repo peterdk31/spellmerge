@@ -1,15 +1,15 @@
 extends Node2D
-## The seats' crystals on the hub's altar (hub awakening HA6; hub-rework.md's HR5, the owner's answer
-## 5 of 2026-11-16: "in the player colours"): four small crystals on the altar's dais, one a seat,
-## lit in that seat's colour while it is taken, from any machine. A crystal is a seat's marker, as a
+## The seats' lamps on the hub's altar (hub awakening HA6; hub-rework.md's HR5, the owner's answer
+## 5 of 2026-11-16: "in the player colours"): four small lamps of glass on the party's rug, one on each cushion,
+## lit in that seat's colour while it is taken, from any machine. A lamp is a seat's marker, as a
 ## HUD panel's border is, so a player colour on screen still means a player.
 ##
 ## It hears what the bus says and nothing else: `seat_joined` and `seat_left` (every machine hears
 ## them for every seat, a restore too) and the altar's place (`altar_placed`, the top middle of its
-## area; none standing: nothing drawn). A crystal lights and goes out through STAGES (Stone's dim
+## area; none standing: nothing drawn). A lamp lights and goes out through STAGES (Stone's dim
 ## shades, the seat's shadow, its base, its full light), a stage every STAGE_FRAMES frames, by whole
 ## art pixels (docs/STYLE.md, "Smooth"). Drawn on the floor under the bodies and under the room's
-## light, so the hub's dark hides it and its reveal kindles it with the dais (`hub_dark.gd`).
+## light, so the hub's dark hides it and its reveal kindles it with the rug (`hub_dark.gd`).
 ##
 ## A child of Feel, top level (world space). View only: never state, nothing in the game reads it.
 
@@ -20,22 +20,27 @@ const SEATS: int = 4
 const Z: int = RoomBase.FLOOR_Z + 2
 ## One art pixel at 2x detail, in world units.
 const ART_PIXEL: float = 0.5
-## Each crystal's foot from the top middle of the altar's area (world units, whole art pixels):
-## an arc on the dais in front of the altar, seat 1 at the left.
-const PLACES: PackedVector2Array = [Vector2(-27.0, 66.0), Vector2(-9.0, 71.0), Vector2(9.0, 71.0), Vector2(27.0, 66.0)]
-## A crystal, art pixels from its foot's middle up: `L` its light, `B` its base, `S` its shadow
+## Each lamp's foot from the top middle of the altar's area (world units, whole art pixels): in the
+## saucer on a cushion each (tools/hub_art.py's `rug`), seats 1 and 2 above, 3 and 4 below.
+const PLACES: PackedVector2Array = [Vector2(-27.0, 29.0), Vector2(27.0, 29.0), Vector2(-27.0, 73.0), Vector2(27.0, 73.0)]
+## A lamp of coloured glass, art pixels from its foot's middle up: `L` its light, `B` its base, `S` its shadow
 ## (lit from the top-left), with a one-pixel outline round it drawn from the shape.
 const SHAPE: PackedStringArray = [
-	"...L...",
-	"..LLB..",
-	"..LBB..",
-	".LLBBS.",
-	".LBBBS.",
-	".LBBBS.",
-	".LBBSS.",
-	"..BBS..",
-	"..BSS..",
-	"...S...",
+	".....L.....",
+	"....LL.....",
+	"....LLB....",
+	"...LLLB....",
+	"...LLBBB...",
+	"..LLLBBB...",
+	"..LLBBBBS..",
+	".LLLBBBBS..",
+	".LLBBBBBSS.",
+	".LLBBBBSSS.",
+	".LLBBBBSSS.",
+	"..LBBBSSS..",
+	"..LBBBSSS..",
+	"...BBSSS...",
+	"....BSS....",
 ]
 ## The stages from out to lit: 0 Stone's dim shades, 1 the seat's shadow, 2 its base, 3 its light.
 const STAGES: int = 4
@@ -43,13 +48,13 @@ const STAGE_FRAMES: int = 3
 const SEAT_MATERIALS: Array[StringName] = [&"player_1", &"player_2", &"player_3", &"player_4"]
 const DIM: PackedColorArray = [Color("14121f"), Color("2b2840"), Color("4a4663")]
 
-## Each seat taken (a bit each), and each crystal's stage now (0 out to STAGES - 1 lit). Read only.
+## Each seat taken (a bit each), and each lamp's stage now (0 out to STAGES - 1 lit). Read only.
 var seats: int = 0
 var stages: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## The altar: whether one stands, and the top middle of its area.
 var _stands: bool = false
 var _at: Vector2 = Vector2.ZERO
-## Frames since each crystal's last stage.
+## Frames since each lamp's last stage.
 var _waited: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## The outline's pixels round the shape (art pixels from the foot's middle), worked out once.
 var _outline: PackedVector2Array = PackedVector2Array()
@@ -83,7 +88,7 @@ func _on_altar_placed(standing: bool, at: Vector2) -> void:
 	_stands = standing
 	_at = at.snapped(Vector2.ONE * ART_PIXEL)
 	if not standing:
-		# The hub left: the crystals start from where the seats are when an altar stands again.
+		# The hub left: the lamps start from where the seats are when an altar stands again.
 		for seat in SEATS:
 			stages[seat] = STAGES - 1 if seats & (1 << seat) else 0
 	queue_redraw()
@@ -93,7 +98,7 @@ func _process(_delta: float) -> void:
 	step_frame()
 
 
-## One frame: each crystal a stage nearer its seat's (lit while taken), a stage every STAGE_FRAMES.
+## One frame: each lamp a stage nearer its seat's (lit while taken), a stage every STAGE_FRAMES.
 func step_frame() -> void:
 	var changed: bool = false
 	for seat in SEATS:
@@ -110,7 +115,7 @@ func step_frame() -> void:
 		queue_redraw()
 
 
-## The colour of a crystal's `part` ("L", "B" or "S") at `stage` for `seat`.
+## The colour of a lamp's `part` ("L", "B" or "S") at `stage` for `seat`.
 static func colour_of(seat: int, stage: int, part: String) -> Color:
 	var shade: int = 2 if part == "L" else 1 if part == "B" else 0
 	if stage <= 0:
@@ -120,7 +125,7 @@ static func colour_of(seat: int, stage: int, part: String) -> Color:
 	return ramp[mini(shade, stage - 1)]
 
 
-## Seat `seat`'s crystal's foot in the world (for tests and the screenshots).
+## Seat `seat`'s lamp's foot in the world (for tests and the screenshots).
 func foot_of(seat: int) -> Vector2:
 	return _at + PLACES[seat]
 

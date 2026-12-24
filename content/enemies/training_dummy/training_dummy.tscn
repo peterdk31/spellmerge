@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
 [ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" path="res://gameplay/ai/dummy_look.gd" id="4_look"]
-[ext_resource type="Texture2D" path="res://content/enemies/training_dummy/idle@2x.svg" id="5_idle"]
+[ext_resource type="Texture2D" path="res://content/enemies/training_dummy/dummy@2x.png" id="5_idle"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="6_ai"]
 
 [node name="TrainingDummy" type="Node2D"]
@@ -25,8 +25,9 @@ script = ExtResource("6_ai")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -14)
+position = Vector2(0, -28)
 texture = ExtResource("5_idle")
+hframes = 9
 
 [node name="DummyLook" type="Node2D" parent="."]
 script = ExtResource("4_look")

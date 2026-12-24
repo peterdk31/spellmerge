@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The magic field of a room's ground (docs/milestones/hub-awakening.md, "The magic field: motes and
-the places' runes"; hub awakening HA4): a hidden field of single-pixel motes over the bare floor, and
+the places' runes"; hub awakening HA4): a hidden field of single-pixel motes over the floor, and
 round each of the room's places four rings of tiny runes.
 
     python3 tools/magic_field.py content/rooms/hub/hub.shape.json   # draw the room's ground and its field
@@ -15,24 +15,29 @@ no run's pool), so its baked art is what is shown.
 What it writes, beside each floor image (`<room>_ground_floor.png`, `@2x`):
 
 - **the places' runes painted into the floor** at their dim colour (their family's shadow taken
-  `dim_toward_floor` per cent of the way to the bare floor: a step fainter than the shadow): the rest
+  `dim_toward_floor` per cent of the way to the floor material's own colour): the rest
   look once the island is awake, under full light. Each rune is one of the island's twelve
   (`room_art.RUNES`), upright, 5 art pixels a side at 2x and 3 at 1x, never touching another rune;
   a ring's runes are spaced `rune_every` world units round it, the rings `ring_gap` apart from the
-  place's `inner` radius. A rune whose box at 2x would leave the bare floor or touch an earlier one is
+  place's `inner` radius. A rune whose box at 2x would leave the free floor or touch an earlier one is
   left out (the earlier places' rings first: the first place, the great circle, keeps its rings
-  whole); at 1x, where the boxes are closer, a rune is drawn where its box is bare floor and touches
+  whole); at 1x, where the boxes are closer, a rune is drawn where its box is free floor and touches
   no other there, so the 1x rings are the 2x ones thinned (the same places, glyphs and families).
 - **the field's mask** (`<room>_ground_field.png`, `@2x`), a grey-and-alpha PNG the size of its floor:
   grey holds a pixel's kind in its low 2 bits (`KIND_*`: nothing, a mote, a rune's stroke) and its
   family in the next 3 (0 to 4: the coast's seam colours, fire, spark, arc, ice, void); alpha holds,
   for a mote, its phase (1 to 255), and for a rune's stroke its offset from the rune's anchor (the top
-  left of its box: `1 + dx * 5 + dy`, dx and dy 0 to 4); 0 is nothing.
+  left of its box: `1 + dx * 5 + dy`, dx and dy 0 to 4). Every other pixel of the free floor is
+  `KIND_FREE` (alpha 255): an excited mote may light it (its jitter), so the shader needs no look at
+  the floor itself; 0 is nothing, off the free floor, and the shader is done there at once.
+
+**The free floor** is every pixel of the ground further than EDGE world units from its edge (never the
+coast's seam, lip or rock), whatever is drawn on it: the hub's ground has a texture, paths and things
+lying on it (tools/ground_dressing.py), and the magic lies over them all.
 
 The motes: one in about `mote_every` by `mote_every` art pixels at 2x, a seeded point in each cell
-of that grid (jittered, never a grid), kept only on the bare floor (the ground material's own colour:
-never the coast's seam, lip or pebbles) and touching no other mote and no rune (8 neighbours). At 1x a
-mote stands at its 2x pixel halved, kept where that pixel is bare floor and touches no other there, so
+of that grid (jittered, never a grid), kept only on the free floor and touching no other mote and no rune (8 neighbours). At 1x a
+mote stands at its 2x pixel halved, kept where that pixel is free floor and touches no other there, so
 the 1x mask is the 2x one's thinned (the same places, families and phases).
 
 **A mote's or rune's family is the coast's**: the family of the seam's band where a ray from the
@@ -58,6 +63,10 @@ ROOT = Path(__file__).resolve().parent.parent
 KIND_NOTHING = 0
 KIND_MOTE = 1
 KIND_RUNE = 2
+KIND_FREE = 3
+FREE_ALPHA = 255
+# How far in from the ground's edge the free floor begins (world units: past the lip and its stones).
+EDGE = 9
 # A rune's box at each detail (art pixels a side), by art pixels a world pixel.
 GLYPH = {1: 3, 2: 5}
 # The most bytes a mask may be (AGENTS.md, hard rule 3: 1 MB an image).
@@ -94,12 +103,13 @@ def glyph(strokes: list[list[tuple[float, float]]], size: int) -> list[tuple[int
 class Field:
     """The field of one ground: where its motes and runes are, at both details, and what they paint.
 
-    `floor` and `fine_floor` are the floor's RGBA bytes at 1x (`w` by `h`) and 2x; `bare` is the
-    floor material's own colour; `families` the seam's colours, in order (their names); `rim` the
+    `floor` and `fine_floor` are the floor's RGBA bytes at 1x (`w` by `h`) and 2x, `free` and `fine_free`
+    where a mote may lie (a byte a pixel); `bare` is the floor material's own colour; `families` the seam's colours, in order (their names); `rim` the
     coast's points (as the ground traced them) and `rim_bands` the seam's band at each (the drawing's own);
     `shadows` each family's shadow colour (the runes are painted a step under it, `dims`); `unit(*values)` the generator's hash to [0, 1)."""
 
-    def __init__(self, shape: dict, w: int, h: int, floor: bytearray, fine_floor: bytearray, bare: tuple[int, int, int],
+    def __init__(self, shape: dict, w: int, h: int, floor: bytearray, fine_floor: bytearray,
+                 free: bytearray, fine_free: bytearray, bare: tuple[int, int, int],
                  families: list[str], rim: list[tuple[float, float]], rim_bands: list[int],
                  shadows: list[tuple[int, int, int]], unit) -> None:
         self.spec = shape["field"]
@@ -109,6 +119,7 @@ class Field:
         self.fw, self.fh = w * DETAIL, h * DETAIL
         self.floor = bytearray(floor)
         self.fine_floor = bytearray(fine_floor)
+        self.free = {1: free, DETAIL: fine_free}
         self.bare = bare
         self.families = families
         self.shadows = shadows
@@ -122,6 +133,11 @@ class Field:
         self.fine_mask = bytearray(self.fw * self.fh * 2)
         # Every rune's box and a pixel round it, at each detail: no mote stands there.
         self.reserved = {1: bytearray(w * h), 2: bytearray(self.fw * self.fh)}
+        for d, mask in ((1, self.mask), (DETAIL, self.fine_mask)):
+            for p, on in enumerate(self.free[d]):
+                if on:
+                    mask[p * 2] = KIND_FREE
+                    mask[p * 2 + 1] = FREE_ALPHA
         # Runes as (place, ring, x, y, family, glyph index, drawn at 1x too), in the order placed; motes as
         # (x2, y2, family, phase) at 2x.
         self.runes: list[tuple[int, int, float, float, int, int, bool]] = []
@@ -152,27 +168,25 @@ class Field:
 
     # --- what is free ----------------------------------------------------------------------------
 
-    def _bare(self, image: bytearray, width: int, height: int, x: int, y: int) -> bool:
-        if not (0 <= x < width and 0 <= y < height):
-            return False
-        i = (y * width + x) * 4
-        return image[i + 3] == 255 and (image[i], image[i + 1], image[i + 2]) == self.bare
+    def _is_free(self, d: int, x: int, y: int) -> bool:
+        width, height = self.w * d, self.h * d
+        return 0 <= x < width and 0 <= y < height and bool(self.free[d][y * width + x])
 
     def _taken(self, mask: bytearray, width: int, height: int, x: int, y: int) -> bool:
         """Whether a mote or rune lies on (x, y) or any of its 8 neighbours."""
         for ny in range(y - 1, y + 2):
             for nx in range(x - 1, x + 2):
-                if 0 <= nx < width and 0 <= ny < height and mask[(ny * width + nx) * 2 + 1]:
+                if 0 <= nx < width and 0 <= ny < height and mask[(ny * width + nx) * 2] & 3 in (KIND_MOTE, KIND_RUNE):
                     return True
         return False
 
     def _box_free(self, d: int, ox: int, oy: int) -> bool:
-        """Whether a rune's box at detail `d`, its top left (ox, oy), lies on bare floor and touches nothing."""
-        image, mask, width, height = (self.floor, self.mask, self.w, self.h) if d == 1 else (self.fine_floor, self.fine_mask, self.fw, self.fh)
+        """Whether a rune's box at detail `d`, its top left (ox, oy), lies on free floor and touches nothing."""
+        mask, width, height = (self.mask, self.w, self.h) if d == 1 else (self.fine_mask, self.fw, self.fh)
         size = GLYPH[d]
         for y in range(oy, oy + size):
             for x in range(ox, ox + size):
-                if not self._bare(image, width, height, x, y) or self._taken(mask, width, height, x, y):
+                if not self._is_free(d, x, y) or self._taken(mask, width, height, x, y):
                     return False
         return True
 
@@ -231,7 +245,7 @@ class Field:
             for cx in range(self.fw // cell):
                 x = cx * cell + int(self.unit(self.seed, cx, cy, 11) * cell)
                 y = cy * cell + int(self.unit(self.seed, cx, cy, 12) * cell)
-                if self.reserved[2][y * self.fw + x] or not self._bare(self.fine_floor, self.fw, self.fh, x, y) \
+                if self.reserved[2][y * self.fw + x] or not self._is_free(DETAIL, x, y) \
                         or self._taken(self.fine_mask, self.fw, self.fh, x, y):
                     continue
                 family = self.family_at((x + 0.5) / DETAIL, (y + 0.5) / DETAIL)
@@ -242,7 +256,7 @@ class Field:
                 self.motes.append((x, y, family, phase))
         for x, y, family, phase in self.motes:
             hx, hy = x // DETAIL, y // DETAIL
-            if not self.reserved[1][hy * self.w + hx] and self._bare(self.floor, self.w, self.h, hx, hy) \
+            if not self.reserved[1][hy * self.w + hx] and self._is_free(1, hx, hy) \
                     and not self._taken(self.mask, self.w, self.h, hx, hy):
                 p = hy * self.w + hx
                 self.mask[p * 2] = KIND_MOTE | family << 2
@@ -274,8 +288,18 @@ def png_grey_alpha(width: int, height: int, la: bytearray) -> bytes:
     return bytes(out)
 
 
+def inside(drawing, reach: int = EDGE) -> bytearray:
+    """A byte a pixel of the ground `drawing`: 1 where the floor is further than `reach` world units
+    from its edge."""
+    most = reach * drawing.detail
+    far = drawing._edge_distance(most)
+    return bytearray(1 if drawing.solid[p] and drawing.ground.land[p] and far[p] > most else 0 for p in range(drawing.w * drawing.h))
+
+
 def field_of(drawing, shape: dict) -> Field:
-    """The field of a ground drawn by `tools/ground_shape.py` (its `Drawing`) from `shape`."""
+    """The field of a ground drawn by `tools/ground_shape.py` (its `Drawing`) from `shape`, on its
+    floor as it is dressed (`dressing`: tools/ground_dressing.py)."""
+    import ground_dressing
     import ground_shape as gs
 
     style = gs.load_style(shape["edge"])
@@ -287,7 +311,14 @@ def field_of(drawing, shape: dict) -> Field:
     rim = drawing.rims[0]
     # The seam's band the ground drew at each rim point (one banding: the drawing's).
     bands = [drawing.band[int(y) * drawing.w + int(x)] for x, y in rim]
-    return Field(shape, drawing.w, drawing.h, drawing.floor, fine.floor, bare, families, rim, bands,
+    free, fine_free = inside(drawing), inside(fine)
+    floor, fine_floor = bytearray(drawing.floor), bytearray(fine.floor)
+    dims = [dim_colour(tuple(mats[name][0]), bare, int(shape["field"].get("dim_toward_floor", 0))) for name in families]
+    if "dressing" in shape:
+        ground_dressing.dress(shape, drawing.w, floor, fine_floor, free, fine_free)
+        ground_dressing.fewer(floor, dims)
+        ground_dressing.fewer(fine_floor, dims)
+    return Field(shape, drawing.w, drawing.h, floor, fine_floor, free, fine_free, bare, families, rim, bands,
                  [tuple(mats[name][0]) for name in families], gs.unit)
 
 

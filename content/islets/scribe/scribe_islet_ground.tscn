@@ -17,14 +17,14 @@ band_length = 420
 [sub_resource type="Resource" id="MoteSource_drip1"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 1.8
+rate = 1.6
 from = 1
 colours = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="MoteSource_drip2"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 8.6
+rate = 7.8
 from = 1
 colours = Array[StringName]([&"fire"])
 
@@ -78,7 +78,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "68f1b798b5f7fe50"
+metadata/ground_inputs = "37ebfd691272fa53"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -219,10 +219,10 @@ metadata/mote_source = SubResource("MoteSource_rim1")
 
 [node name="Drip1" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(78.5, 205, 74.5, 186, 70.5, 178, 66.5, 176, 62.5, 182, 58.5, 189, 54.5, 178)
+points = PackedVector2Array(76.5, 208, 74.5, 199, 70.5, 190, 66.5, 189, 62.5, 197, 58.5, 207, 54.5, 196)
 metadata/mote_source = SubResource("MoteSource_drip1")
 
 [node name="Drip2" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(245.5, 177, 244.5, 171, 240.5, 157, 236.5, 158, 232.5, 161, 228.5, 165, 224.5, 167, 220.5, 174, 216.5, 187, 212.5, 200, 208.5, 203, 204.5, 192, 200.5, 183, 196.5, 181, 192.5, 184, 188.5, 187, 184.5, 191, 180.5, 194, 176.5, 204, 172.5, 221, 168.5, 224, 164.5, 222, 160.5, 205, 156.5, 198, 152.5, 197, 148.5, 198, 144.5, 199, 140.5, 200, 136.5, 208, 132.5, 224, 128.5, 224, 124.5, 224, 120.5, 224, 116.5, 224, 112.5, 224, 108.5, 224, 104.5, 224, 100.5, 224, 96.5, 224, 92.5, 224, 88.5, 224, 84.5, 224, 80.5, 219)
+points = PackedVector2Array(243.5, 183, 242.5, 178, 238.5, 171, 234.5, 174, 230.5, 177, 226.5, 180, 222.5, 185, 218.5, 196, 214.5, 213, 210.5, 224, 206.5, 215, 202.5, 200, 198.5, 194, 194.5, 195, 190.5, 199, 186.5, 203, 182.5, 205, 178.5, 211, 174.5, 224, 170.5, 224, 166.5, 224, 162.5, 224, 158.5, 214, 154.5, 209, 150.5, 210, 146.5, 212, 142.5, 213, 138.5, 216, 134.5, 224, 130.5, 224, 126.5, 224, 122.5, 224, 118.5, 224, 114.5, 224, 110.5, 224, 106.5, 224, 102.5, 224, 98.5, 224, 94.5, 224, 90.5, 224, 86.5, 224, 82.5, 224, 78.5, 222)
 metadata/mote_source = SubResource("MoteSource_drip2")

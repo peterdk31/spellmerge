@@ -5,8 +5,8 @@
 		224
 	],
 	"seed": 21,
-	"edge": "magic",
-	"ground": "black",
+	"edge": "landing",
+	"ground": "landing_moss",
 	"void": "hole",
 	"outlines": [
 		{
@@ -54,7 +54,7 @@
 		"mote_every": 6,
 		"ring_gap": 7,
 		"rune_every": 4.5,
-		"rings": 3,
+		"rings": 1,
 		"dim_toward_floor": 50
 	},
 	"places": [

@@ -541,57 +541,6 @@ RUNES: list[list[list[Point]]] = [
 ALTAR_GEMS: list[tuple[float, float, float]] = [(48.0, 37.0, 1.8), (17.6, 56.6, 1.8), (78.4, 56.6, 1.8), (48.0, 76.6, 1.8), (48.0, 56.4, 2.6)]
 
 
-def hub_altar() -> list[Part]:
-    """The party altar: a broad eight-sided slab, its rim lit on the left and back, its front's
-    thickness in shadow, carved lines joining five set ice-stones; at its back a short plinth with a
-    crystal floating over it, motes of light round it."""
-    slab = [(24.0, 25.4), (72.0, 25.4), (92.6, 40.0), (92.6, 86.4), (78.0, 92.4), (18.0, 92.4), (3.4, 86.4), (3.4, 40.0)]
-    top = [(25.0, 26.4), (71.0, 26.4), (91.4, 40.6), (91.4, 84.6), (77.4, 86.4), (18.6, 86.4), (4.6, 84.6), (4.6, 40.6)]
-    parts: list[Part] = [
-        pa.tilted(poly(slab, bevel=1.4, surface="worn", seed=291, **STONE), 0.4, 1.6),  # type: ignore[arg-type]
-        pa.tilted(poly(top, bevel=1.6, surface="worn", seed=292, cracks=[[(14.6, 46.0), (17.4, 48.4), (19.4, 48.0)], [(74.4, 74.0), (77.6, 76.4), (80.4, 76.6)]], **STONE), 0.0, -0.25),  # type: ignore[arg-type]
-    ]
-    gems = ALTAR_GEMS
-    # The carved lines: a cross through the middle stone and a lozenge through the four round it.
-    for a, b in ((0, 3), (1, 2)):
-        parts += line([(gems[a][0], gems[a][1]), (gems[b][0], gems[b][1])], S0, 0.5)
-    for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
-        parts += line([(gems[a][0], gems[a][1]), (gems[b][0], gems[b][1])], S0, 0.4)
-    for x, y in ((12.6, 44.0), (83.4, 44.0), (12.6, 78.0), (83.4, 78.0)):
-        parts += line([(x - 0.6, y - 0.6), (x + 0.6, y + 0.6)], S0, 0.26)
-    for x, y, r in gems:
-        parts.append(ball((x, y), r + 1.0, r + 1.0, lean=0.2, material="Stone", colour=OUTLINE, seam=False))
-        parts.append(ball((x, y), r, r, lean=0.9, material="Ice", glint=True))
-    # The plinth at its back; the crystal floating over it is a layer of its own (`hub_altar_crystal`).
-    parts += [
-        box(43.0, 21.0, 53.0, 28.6, bevel=0.9, surface="worn", seed=293, **STONE),  # type: ignore[arg-type]
-        pa.tilted(box(41.6, 17.4, 54.4, 21.4, bevel=0.8, corner=0.4, surface="worn", seed=294, **STONE), 0.0, -0.8),  # type: ignore[arg-type]
-    ]
-    return parts
-
-
-def hub_altar_crystal() -> list[Part]:
-    """The crystal floating over the altar's plinth, a layer of its own so it can bob (`bob`)."""
-    return [
-        poly([(48.4, 2.4), (51.4, 6.6), (49.6, 13.0), (47.0, 13.0), (45.2, 6.6)], bevel=1.2, material="Ice", surface="streak", glint=True),
-        rod((47.2, 4.6), (46.6, 9.6), 0.3, material="Ice", colour=PALETTE["Ice"][2], seam=False),
-    ]
-
-
-def hub_altar_glow() -> list[Part]:
-    """Its five set stones alight, light over them (no outline): the layer breathes (`pulse`)."""
-    return [ball((x, y), r * 0.6, r * 0.6, material="Ice", colour=PALETTE["Ice"][2], seam=False) for x, y, r in ALTAR_GEMS]
-
-
-def hub_altar_motes() -> list[Part]:
-    """The motes of light round the altar's crystal: small crosses of Ice and a gold one, lights with
-    no outline (a layer of their own, drifting with the crystal and twinkling)."""
-    parts: list[Part] = []
-    for x, y, c in ((39.4, 6.0, PALETTE["Ice"][1]), (58.0, 2.6, PALETTE["Spark"][2]), (58.4, 12.0, PALETTE["Ice"][1]), (37.6, 13.4, PALETTE["Ice"][0]), (56.6, 7.4, PALETTE["Ice"][2])):
-        parts += [dot(x, y, c, 0.3), dot(x - 0.55, y, c, 0.25), dot(x + 0.55, y, c, 0.25), dot(x, y - 0.55, c, 0.25), dot(x, y + 0.55, c, 0.25)]
-    return parts
-
-
 # --- the puzzle rooms (open-world OW6) ------------------------------------------------------------
 # A puzzle room's pieces (docs/milestones/open-world.md, "Puzzle rooms"; gameplay/feel/puzzle_looks.gd
 # draws them): the beam board's floor, crystal, mirrors, pillar and targets, the rune grid's runes,
@@ -993,10 +942,6 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "sarcophagus@2x.svg": _one(sarcophagus, 64, 32),
         c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
-        PROPS / "hub_altar/altar@2x.png": _one(hub_altar, 96, 96),
-        PROPS / "hub_altar/altar_crystal@2x.png": _one(hub_altar_crystal, 96, 96),
-        PROPS / "hub_altar/altar_glow@2x.png": _one(hub_altar_glow, 96, 96, False),
-        PROPS / "hub_altar/altar_motes@2x.png": _one(hub_altar_motes, 96, 96, False),
         PUZZLE / "puzzle_tile@2x.svg": _one(puzzle_tile, 32, 32, False),
         PUZZLE / "puzzle_crystal@2x.svg": _one(puzzle_crystal, 32, 48),
         PUZZLE / "puzzle_mirror_base@2x.svg": _one(puzzle_mirror_base, 32, 32),

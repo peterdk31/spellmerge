@@ -11,7 +11,7 @@ extends "res://tests/support/screenshot.gd"
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const HUSK := preload("res://content/enemies/bone_husk/idle@2x.svg")
-const DUMMY := preload("res://content/enemies/training_dummy/idle@2x.svg")
+const DUMMY := preload("res://content/props/crate/idle@2x.svg")
 const FIRE := preload("res://content/spells/elements/fire/fire.tres")
 const FROST := preload("res://content/spells/elements/frost/frost.tres")
 const LIGHTNING := preload("res://content/spells/elements/lightning/lightning.tres")

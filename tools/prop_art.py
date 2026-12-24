@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, _seg, ball, box, poly, ring, rod, unit  # noqa: E402
 from staff_art import Canvas  # noqa: E402
+import hub_art as hub  # noqa: E402
 import rune_circle_art as circle  # noqa: E402
 
 ROOT = sr.ROOT
@@ -1307,15 +1308,14 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
     "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
-    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg", "armory_stand/runes@2x.svg")}
+    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg")}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
-        p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),
-        p / "armory_stand/runes@2x.svg": _light_strip(lambda _frame: stand_runes(), 1, 32, 32),
         **_circle_files(),
+        **hub.files(),
         p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
         p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),
         p / "arc_lodestone/spent@2x.svg": _one(lodestone_spent, 24, 32),
@@ -1344,9 +1344,6 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "exploding_barrel/broken@2x.svg": _strip(barrel_bursting, BURST_FRAMES, 24, 32),
         p / "exploding_barrel/spark@2x.svg": _strip(barrel_spark, SPARK_FRAMES, 24, 32),
         p / "exploding_barrel/idle_motes.svg": _mask(24, 32, BARREL_MASK),
-        p / "fire_pit/unlit@2x.svg": _one(pit_unlit, 24, 24),
-        p / "fire_pit/lit@2x.svg": _one(pit_lit, 24, 24),
-        p / "fire_pit/flames@2x.svg": _strip(_flame, FLAME_FRAMES, 24, 24),
         p / "fountain/still@2x.svg": _one(fountain_still, 32, 32),
         p / "fountain/welling@2x.svg": _one(fountain_welling, 32, 32),
         p / "fountain/spout@2x.svg": _strip(fountain_spout, WATER_FRAMES, 32, 32),

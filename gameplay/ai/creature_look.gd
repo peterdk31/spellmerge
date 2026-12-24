@@ -118,6 +118,11 @@ var _sprite_position: Vector2 = Vector2.ZERO
 ## node giving off the phase's motes (null for none).
 var _part_art: Dictionary = {}
 var _phase_motes: Node2D = null
+## What the body does through the change into its phase (`PhaseLook.change`; null: nothing of its own), how
+## long that lasts and how far into it it is (s).
+var _change: BodyGesture = null
+var _change_seconds: float = 0.0
+var _change_into: float = 0.0
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -218,7 +223,10 @@ func step(delta: float) -> void:
 		_body.progress = progress
 		_body.hurting = is_hurt()
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
-		if not gestures.is_empty():
+		if transition and _change != null:
+			_change_into += delta
+			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
+		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		for part in _parts:
 			part.show_pose(_body)
@@ -230,10 +238,14 @@ func step(delta: float) -> void:
 ## The gesture of the staff that winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	var staff: StaffBase = seen.staff
-	if staff != null:
-		for one: BodyGesture in gestures:
-			if one.cue == staff.wind_cue:
-				return one
+	return _gesture_of(staff.wind_cue) if staff != null else null
+
+
+## Its gesture of the cue `cue` (null: none).
+func _gesture_of(cue: StringName) -> BodyGesture:
+	for one: BodyGesture in gestures:
+		if one.cue == cue:
+			return one
 	return null
 
 
@@ -256,6 +268,7 @@ func parts() -> Array[BodyPart]:
 ## from the scene's on), and forget where the body was.
 func sync() -> void:
 	_body.forget()
+	_change = null
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
@@ -322,7 +335,7 @@ func _hop(delta: float, dir: Vector2) -> void:
 			_face.body_offset = _lift
 	if _face != null and _face_part != null:
 		# The face rides its part (its lift too, through the sprite it hangs from).
-		var anchor: Vector2 = _face.position + _face.anchor
+		var anchor: Vector2 = _face.position + _face.anchor + _face.middle
 		var shown: Vector2 = (_in_actor(_face_part) * (_face_rest * anchor) - anchor).round()
 		if _face.body_offset != shown:
 			_face.body_offset = shown
@@ -416,6 +429,9 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 			sprite.texture = _idle_texture
 	for part in _parts:
 		part.take_phase(look, at_once)
+	_change = _gesture_of(look.change) if look.change != &"" else null
+	_change_seconds = phase.transition
+	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

@@ -1,11 +1,13 @@
 extends "res://tests/support/suite.gd"
-## The Magician as the view draws him (gameplay/feel/trick_looks.gd, trick_show.gd, hats_show.gd, scarf_show.gd): the curtain opens as
+## The Magician as the view draws him (gameplay/feel/trick_looks.gd, trick_show.gd, hats_show.gd, scarf_show.gd,
+## card_show.gd): the curtain opens as
 ## somebody comes in and falls at the end, a hat's way through a shuffle never jumps and ends where the
 ## simulation has it, he says his lines, and once it is over nothing moves.
 
 const LooksScript := preload("res://gameplay/feel/trick_looks.gd")
 const ShowScript := preload("res://gameplay/feel/hats_show.gd")
 const ScarfShowScript := preload("res://gameplay/feel/scarf_show.gd")
+const CardShowScript := preload("res://gameplay/feel/card_show.gd")
 const Phase := TrickLook.Phase
 const ROOM: int = 4
 const DT: float = 1.0 / 60.0
@@ -256,6 +258,63 @@ func test_a_knot_opened_does_not_slow_the_cloth() -> void:
 	_tell_scarf(Phase.SCARF, 4.3, 6, 1)
 	_run(scarf.slide_seconds * 0.5 + DT)
 	check(on.is_reached(5), "out in time")
+
+
+func _tell_card(phase: int, seconds: float, given: int, right: int, played: int) -> CardShowScript:
+	bus.trick_shown.emit(ROOM, &"card", Vector2(300, 200), phase, seconds, given, 1, PackedByteArray(), PackedInt32Array([-1, -1, -1, -1]), PackedByteArray([right & 1, right >> 1 & 1, 0, 0]), PackedByteArray([played & 1, played >> 1 & 1, 0, 0]))
+	ViewLater.run()
+	return looks.show_of(ROOM) as CardShowScript
+
+
+func _give_card(seat: int, way: int) -> void:
+	bus.card_given.emit(seat, ROOM, &"bolt", 1, way, &"" if way == TrickLook.Way.RABBIT else &"bolt", 1, 1, Vector2(350, 240))
+	ViewLater.run()
+
+
+## A light runs over the board and stops at what was rolled, the lamp lights only then, and the next card waits.
+func test_cards_are_shown_one_after_the_other() -> void:
+	var trick := looks.registry.get_resource(TrickBase.FOLDER, &"card") as CardTrickBase
+	_tell_card(Phase.CARD, 0.0, 0, 0, 0)
+	_run(1.0)
+	_give_card(0, TrickLook.Way.TWICE)
+	_give_card(1, TrickLook.Way.RABBIT)
+	var on: CardShowScript = _tell_card(Phase.CARD, 1.0, 2, 1, 3)
+	var lit: Dictionary = {}
+	for _i in roundi(trick.show_seconds * CardShowScript.OUT_AT / DT) - 1:
+		looks.advance(DT)
+		for way in TrickLook.WAYS:
+			if on.picture_lit(way) > 0.9:
+				lit[way] = true
+	check_equal(lit.size(), TrickLook.WAYS, "the light runs over all six")
+	check(on.picture_lit(TrickLook.Way.TWICE) > 0.9, "and stops at the one that came")
+	check_equal(on.showing().seat, 0, "the first first")
+	check_equal(on._trick_won(0, false), 0, "its lamp waits until it is seen")
+	check(not sounds.has(ShowScript.SOUND_WIN), "no sound of it before")
+	_run(trick.show_seconds * 0.5)
+	check(sounds.has(ShowScript.SOUND_WIN), "out it came")
+	check_equal(on._trick_won(0, false), 1, "and its lamp lights")
+	check_equal(on.showing().seat, 1, "then the second")
+	_run(trick.show_seconds * 0.6)
+	check_equal(on.line(), trick.wrong[0], "the rabbit has his line")
+	_run(trick.show_seconds)
+	check(on.showing() == null, "done")
+
+
+## The last card's show is not cut as the end begins, and a trick over goes still.
+func test_the_last_card_is_shown_to_its_end() -> void:
+	var trick := looks.registry.get_resource(TrickBase.FOLDER, &"card") as CardTrickBase
+	_tell_card(Phase.CARD, 0.0, 0, 0, 0)
+	_run(1.0)
+	_give_card(0, TrickLook.Way.RARER)
+	_tell_card(Phase.CARD, 1.0, 1, 1, 1)
+	_run(trick.show_seconds - 0.1)
+	var on: CardShowScript = _tell_card(Phase.FINALE, 0.0, 1, 1, 1)
+	_run(0.2)
+	check(on.showing() == null, "shown to its end")
+	check_equal(on._trick_won(0, false), 1, "its lamp lit")
+	_tell_card(Phase.OVER, 0.0, 1, 1, 1)
+	_run(12.0)
+	check(on.is_still(), "still")
 
 
 func test_his_lines_are_short() -> void:

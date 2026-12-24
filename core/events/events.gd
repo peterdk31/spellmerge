@@ -1035,6 +1035,29 @@ signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray
 ## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
 ## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
 signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
+## Sender: flow (`CardPlay`; docs/milestones/magician.md, "A card in the hat"). The hat of the card trick in room
+## `room`, its zone's middle at `middle` (world pixels; `TrickLook.at_hat`), takes a card from each seat of
+## `seats` (a bit each; 0: shut). Sent as he begins, as a player has had their turn, at the end, and as
+## the trick is laid or restored. Heard by rewards.
+signal card_hat_told(room: int, middle: Vector2, seats: int)
+## Sender: hud (the card trick's menu). `player` gives the Magician one copy of card `card` at `level` from the
+## card bag of the body it drives. A command: heard by rewards at the next tick's start, which answers
+## `card_given` or `card_give_refused`.
+signal card_give_requested(player: int, card: StringName, level: int)
+## Sender: rewards. `player` gave the hat of room `room` the card `card` at `level`, and `way` (`TrickLook.Way`)
+## came of it: `count` copies of card `got` at `got_level`, already in its bag (an empty `got` and 0: nothing);
+## `at` is where its body stands (world pixels).
+## Heard by flow (the player's turn is had), feel (what comes out) and hud (the menu closes).
+signal card_given(player: int, room: int, card: StringName, level: int, way: int, got: StringName, got_level: int, count: int, at: Vector2)
+## Sender: rewards. `player`'s card was refused, nothing changed: `reason` one of the names in
+## gameplay/rewards/card_hat.gd (`reach`, `no_card`). Heard by hud (the menu's title).
+signal card_give_refused(player: int, reason: StringName)
+## Sender: rewards. Seat `player`'s driven standing body is at the Magician's hat, `at` its place to stand (world
+## pixels), with its turn still to have (`near`), and `cards` are those of its card bag it may give: a view
+## each (as a reward choice's), with its `board`, a view of each thing that may come out by `TrickLook.Way` (an
+## empty one: nothing), and whether it is of the highest rarity (`rarest`). Or it is not (`near` false, no cards). Sent when it changes, at a run's start and
+## after a snapshot is restored. Heard by hud (A there opens the menu).
+signal card_hat_near_changed(player: int, near: bool, at: Vector2, cards: Array[Dictionary])
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

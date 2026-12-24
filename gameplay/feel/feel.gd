@@ -1425,6 +1425,7 @@ func _ready() -> void:
 	_tricks.registry = registry
 	_tricks.ramps = _spectacle.ramp_table()
 	_tricks.sound = _play
+	_tricks.icon_of = _card_icon
 	_tricks.particles_on = _spectacle.motes_on
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)

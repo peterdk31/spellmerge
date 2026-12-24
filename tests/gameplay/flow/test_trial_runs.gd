@@ -42,8 +42,8 @@ func _ask(id: StringName) -> void:
 	events.apply_command(&"dev_run_requested", [0, id])
 
 
-func _enter() -> void:
-	_ask(TRIAL)
+func _enter(id: StringName = TRIAL) -> void:
+	_ask(id)
 	for i in 900:
 		if flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING:
 			return
@@ -94,6 +94,16 @@ func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it
 	for i in 5:
 		await physics_frame
 	check(flow.mode == FlowScript.MODE_HUB and flow.get_wizard(0) != null, "and the party in the hub")
+
+
+## A boss on trial (BJ7): its run is its hall alone, the boss in it asleep.
+func test_a_boss_on_trial_waits_in_its_hall() -> void:
+	await _enter(&"castaway_trial")
+	check_equal(flow.mode, FlowScript.MODE_RUN, "in the run")
+	check(flow.biome.map != null and flow.biome.map.room_templates[0] == &"boss_castaway", "in its hall")
+	check_equal(flow.entrances.bodies.size(), 1, "one boss")
+	var boss := flow.entrances.bodies[0] as Actor
+	check(boss.data.id == &"castaway" and boss.is_spawning(), "the Castaway, asleep")
 
 
 ## A snapshot taken with the wave on the sand and foes in it, then played on twice: the same game.

@@ -39,7 +39,7 @@ The shared body kit: one kind of body for players and enemies ([docs/milestones/
 - **A body's view row** (perf plan T4-10d): `Actor.seen` (`BodyView`, `body_view.gd`) is what the drawn frame reads of a body; see "A body's view row" below. `Actor.write_view()` and `Actor.write_views(table, ids, count)` hand it over; `ActorController.telegraph_progress()` and `is_transitioning()` are what a controller tells its body's look through it (an AI's; the base 0 and false).
 - **Services:** `events`, `combat`, `projectiles`, `spells`, `actors` on the actor; tests set them before adding it.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
-  - Sends: `adds_requested`, `adds_dismissed`, `props_set_requested`, `boss_shown`, `boss_health_changed`, `boss_hidden`, `caster_move_finished`, `staff_shown`, `prop_state_changed`, `cue_shown`, and for a summoning sigil's souls (the Caster) `entity_spawn_requested` and `entity_end_requested`.
+  - Sends: `adds_requested`, `adds_dismissed`, `props_set_requested`, `tides_called`, `boss_shown`, `boss_health_changed`, `boss_hidden`, `caster_move_finished`, `staff_shown`, `prop_state_changed`, `cue_shown`, and for a summoning sigil's souls (the Caster) `entity_spawn_requested` and `entity_end_requested`.
   - Listens to: `caster_move_requested`, `target_move_requested`, `mana_refund_requested`, `cast_left`, and, for the sigils' clocks (the Caster), `enemy_died` (its own kill) and `caster_move_finished` (its own move ended). Hits, statuses, reactions and touches come as the actor's own local signals, never from the bus. They are no Node's ("A body's own signals").
 
 ## Rules

@@ -22,6 +22,9 @@ var beams: Dictionary[int, PackedFloat32Array] = {}
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
 const LANE_LASTS: int = 60
+## The row a strike's lane is kept in, and how long before it goes it is stepped out of (seconds).
+const THRUST_ROW: int = -2
+const THRUST_SEEN: float = 0.6
 var _lane := PackedFloat32Array()
 var _lane_left: int = 0
 var _shots_last: Dictionary[int, Vector3] = {}
@@ -55,7 +58,10 @@ func _look_lane(mover: Actor, spells: Node) -> void:
 	_lane_left -= 1
 	for hand in mover.caster.staff_count:
 		var sense: CastSense = mover.caster.next_cast_sense(hand) if mover.caster.is_winding(hand) else null
-		if sense == null or not sense.moves_along:
+		if sense == null:
+			continue
+		if not sense.moves_along:
+			_look_thrust(mover, hand, sense)
 			continue
 		var tag: int = SpellTag.make(mover.id, hand, 0, int(spells.get("_current")[mover.id * SpellLimits.STAFFS + hand]))
 		var wide: float = float(spells.call("carrier_pass", tag, mover.id))
@@ -65,6 +71,15 @@ func _look_lane(mover: Actor, spells: Node) -> void:
 		_lane_left = LANE_LASTS
 	if _lane_left > 0:
 		beams[LANE_ROW] = _lane
+
+
+## The lane an aimed strike that is there at once shows (a Javelin's line), as it is about to go.
+func _look_thrust(mover: Actor, hand: int, sense: CastSense) -> void:
+	if sense.speed > 0.0 or sense.area or sense.reach <= 0.0 or not (sense.damage > 0.0) or mover.caster.wind_left(hand) > THRUST_SEEN:
+		return
+	var from: Vector2 = mover.place() + mover.body_offset
+	var to: Vector2 = from + mover.aim.normalized() * sense.reach
+	beams[THRUST_ROW] = PackedFloat32Array([from.x, from.y, to.x, to.y, sense.radius])
 
 
 ## Where `wizard` walks to: of standing and walking WAYS ways, the one that keeps farthest from all it sees

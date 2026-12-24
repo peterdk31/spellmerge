@@ -66,7 +66,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |
 | `cast_interrupted` | `core/spells` | `feel` |
 | `prop_state_changed` | `actor` (`PropStateTriggers`) | none yet |
-| `enemy_died` | `combat` | `feel`, `flow`, `rewards`, `progression` |
+| `enemy_died` | `combat` | `feel`, `flow`, `rewards`, `progression`, `tide` |
 | `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run`, `progression` |
 | `player_revived` | `player` (Downed) | `combat`, `flow` |
 | `revive_progress` | `coop` | `player` (Downed) |
@@ -82,6 +82,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_room_scaled` | `flow` | `difficulty` |
 | `enemy_standing` | `flow` | `difficulty` |
 | `adds_requested` | `actor` (`Phases`) | `flow` |
+| `tides_called` | `actor` (`Phases`: a phase that calls its room's waves) | `tide` |
 | `props_set_requested` | `actor` (`Phases`: a phase that sets props) | `flow` |
 | `crumble_requested` | `flow` | `combat` |
 | `burst_requested` | `actor` (`Phases`: a phase that bursts) | `flow` |
@@ -191,6 +192,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `relics_changed` | `actor` (an Inventory: its relics' summary, `RelicEffects`) | `combat` (wards, passes), `hud` (the corner panel's icons) |
 | `relics_asked` | `combat` | `actor` (each Inventory) |
 | `cover_danger_looked` | `ai` | `cover`, `tide` |
+| `tide_looked` | `ai` | `tide` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |
 | `item_near_changed`, `item_refused` | `items` | `hud` |

@@ -256,3 +256,38 @@ func test_as_it_falls_every_grave_is_filled_in() -> void:
 	for grave in graves:
 		check_equal(grave.state_triggers.state_id(), &"filling", "filled in")
 		check(not grave.state_triggers.current().blocks, "and in nobody's way")
+	for grave in graves:
+		check(grave.health.spared_by != boss.id, "and no longer spared its shots")
+
+
+func test_another_diggers_grave_is_kept_clear_of() -> void:
+	_begin(1)
+	_until(func() -> bool: return not _open().is_empty(), 20.0)
+	var first: Actor = _open()[0]
+	var dig: PropDig = null
+	for plan in spade.profile_or_fallback().attack_plans:
+		if plan.digs != null:
+			dig = plan.digs
+	# As if somebody else had dug it.
+	boss.digs.ids.clear()
+	boss.digs.keys.clear()
+	boss.digs.fills.clear()
+	# Where its heap would lie on the other's mouth.
+	EventBus.of(root).prop_dig_requested.emit(boss.id, dig, first.place() - first.prop.ground_rect().get_center())
+	check_equal(boss.digs.ids.size(), 1, "it digs one of its own")
+	if boss.digs.ids.is_empty():
+		return
+	var second := boss.actors.node_of(boss.digs.ids[0]) as Actor
+	var claim: Rect2 = Diggings.claim(first.prop, dig)
+	check(not Rect2(first.place() + claim.position, claim.size).grow(dig.ring).intersects(Rect2(second.place() + claim.position, claim.size)), "a way between them and the other's (%s and %s)" % [first.place(), second.place()])
+
+
+func test_killed_half_in_the_ground_it_goes_on_down() -> void:
+	var pose := BodyPose.new()
+	pose.under = 0.6
+	var last: float = 1.0 - pose.under
+	for i in roundi(spade.burial.seconds / STEP):
+		pose.settle(spade.burial, i * STEP, 0.0, STEP)
+		check(pose.came(&"rise") <= last + 0.001, "it never stands up again, %.2f s in" % (i * STEP))
+		last = pose.came(&"rise")
+	check(last < 0.05, "and is all gone at the end (%.2f)" % last)

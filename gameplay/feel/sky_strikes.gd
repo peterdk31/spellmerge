@@ -9,10 +9,14 @@ extends Node2D
 ## light it throws keeps to the room's floor and falls on each slab of that floor by itself, by the floor's own
 ## numbers (content/grounds), and what stands near throws its shadow.
 ##
+## A cue may bring a strike down too, of no carrier and with no hit (`play_part`: the storm's own, as a phase of
+## its caller begins), and a phase of a boss says how far the storm has torn open (`torn`, `PhaseLook.storm_torn`).
+##
 ## View only.
 
 const VIEW_ONLY: bool = true
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
+const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const CROWN: StringName = &"sky_crown"
 ## The part of the caller's look that stands dark before a strike on it, and how dark.
 const SHADE: StringName = &"sky_shade"
@@ -52,6 +56,9 @@ class Caller extends RefCounted:
 var _callers: Dictionary[int, Caller] = {}
 var _ids: PackedInt32Array = PackedInt32Array()
 var _frame: int = 0
+## Whom a cue brings a strike down on at the next `take` (actor ids).
+var _asked: PackedInt32Array = PackedInt32Array()
+var _torn: float = 0.0
 var _brightest: StormStrike = null
 
 
@@ -67,6 +74,11 @@ func take(view: ThunderboltView, table: ActorsView, grid: RoomGrid, delta: float
 	_frame += 1
 	if _frame % LOOK_EVERY == 1:
 		_look(table)
+	for id: int in _asked:
+		var body: Actor = _body(table, id)
+		if body != null:
+			_strike(_caller_of(body), table.place_of(body), table, grid)
+	_asked.clear()
 	if _callers.is_empty():
 		return
 	if view != null:
@@ -97,6 +109,16 @@ func light() -> float:
 	return _brightest.light() if _brightest != null else 0.0
 
 
+## How far the storm has torn open (0 to 1), as the phase of the boss that stands says.
+func torn() -> float:
+	return _torn
+
+
+## The player of a cue's `sky_strike` part (`CueBase.PART_TYPES`): the storm strikes its caster.
+func play_part(_part: Dictionary, cue: CueContextScript) -> void:
+	_asked.append(cue.caster)
+
+
 func lit_at() -> Vector2:
 	return _brightest.global_position if _brightest != null else Vector2.ZERO
 
@@ -107,21 +129,43 @@ func _look(table: ActorsView) -> void:
 		if not _callers[id].stands(_body(table, id)) and _callers[id].strike.age >= StormStrike.SECONDS:
 			_callers[id].strike.queue_free()
 			_callers.erase(id)
+	_torn = 0.0
 	for n in table.open_ids(_ids):
 		var body: Actor = _body(table, _ids[n])
-		if body == null or not body.seen.strikes_at().is_finite():
+		if body == null:
 			continue
-		if not _callers.has(_ids[n]):
-			var made := Caller.new()
-			made.body = body
-			made.crown = _part_of(body, CROWN) as Node2D
-			made.shade = _part_of(body, SHADE)
-			_callers[_ids[n]] = made
-			add_child(made.strike)
-		var caller: Caller = _callers[_ids[n]]
+		if body.seen.has_phases and not body.seen.is_dying():
+			_torn = maxf(_torn, torn_by(body))
+		# Made while it calls, and through a change of phase, which may bring one down (`play_part`).
+		if body.sky_call == null or not (body.seen.strikes_at().is_finite() or body.seen.is_transitioning()):
+			continue
+		var caller: Caller = _caller_of(body)
 		if not caller.ready and caller.stands(body):
 			caller.ready = true
-			caller.strike.prepare(_key(_ids[n], caller))
+			caller.strike.prepare(_key(body.id, caller))
+
+
+## How far `body`'s phases have torn the storm open: the latest that says so.
+static func torn_by(body: Actor) -> float:
+	var phases: Array[EnemyPhase] = body.data.phases if body.data != null else ([] as Array[EnemyPhase])
+	for at in range(mini(body.seen.phase, phases.size() - 1), -1, -1):
+		var look: PhaseLook = phases[at].look if phases[at] != null else null
+		if look != null and look.storm_torn >= 0.0:
+			return look.storm_torn
+	return 0.0
+
+
+## What draws the strikes of `body`, made at its first.
+func _caller_of(body: Actor) -> Caller:
+	var caller: Caller = _callers.get(body.id)
+	if caller == null:
+		caller = Caller.new()
+		caller.body = body
+		caller.crown = _part_of(body, CROWN) as Node2D
+		caller.shade = _part_of(body, SHADE)
+		_callers[body.id] = caller
+		add_child(caller.strike)
+	return caller
 
 
 ## The node of `body`'s look in `group` (null: none).

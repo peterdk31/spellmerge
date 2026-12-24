@@ -17,6 +17,9 @@ uniform vec2 flash_at = vec2(0.0);
 uniform float far_flash = 0.0;
 uniform vec2 far_at = vec2(0.0);
 
+// How far the clouds have torn open (0 to 1): the moon comes through in more and brighter patches.
+uniform float torn = 0.0;
+
 uniform vec4 joint : source_color = vec4(0.071, 0.086, 0.149, 1.0);
 uniform vec4 dark : source_color = vec4(0.137, 0.165, 0.255, 1.0);
 uniform vec4 tone : source_color = vec4(0.196, 0.235, 0.345, 1.0);
@@ -53,8 +56,12 @@ vec3 clouds(vec2 p) {
 	float low = noise(q / 74.0 + vec2(t * 0.055, 0.0));
 	float high = noise(q / 31.0 + vec2(t * 0.13, 3.0 + t * 0.01));
 	float bank = low * 0.68 + high * 0.32;
+	// A tear: a hole with a pale, moonlit rim.
+	float hole = torn * smoothstep(0.52, 0.34, low);
+	bank -= hole * 0.3;
 	float level = floor(clamp((bank - 0.22) * 1.75, 0.0, 0.99) * 6.0) / 5.0;
 	vec3 seen = mix(cloud_dark.rgb, cloud_pale.rgb, level);
+	seen += cold.rgb * 0.3 * step(0.12, hole) * step(hole, 0.45);
 	vec2 house = floor(p / vec2(9.0, 7.0));
 	vec2 in_house = p - house * vec2(9.0, 7.0);
 	if (level < 0.3 && slate_dice(house + 11.0) > 0.93 && in_house.x > 3.0 && in_house.x < 4.6 && in_house.y > 2.0 && in_house.y < 4.6) {
@@ -65,6 +72,14 @@ vec3 clouds(vec2 p) {
 	float far = far_flash * max(1.0 - length((p - far_at) * vec2(1.0, 1.5)) / 230.0, 0.0);
 	float lit = floor(clamp((near + far) * smoothstep(0.3, 0.75, bank) * 1.1, 0.0, 1.0) * 6.0 + 0.4) / 6.0;
 	return seen + cold.rgb * lit * 0.62;
+}
+
+// The moon on the roof, through the gaps the clouds leave as they go over (0 to 1, in steps).
+float moon(vec2 p) {
+	vec2 q = p * vec2(1.0, 1.4) + vec2(p.y * 0.5, 0.0);
+	float gap = noise(q / 105.0 + vec2(t * 0.16, 7.0)) * 0.7 + noise(q / 37.0 + vec2(t * 0.22, 2.0)) * 0.3;
+	float edge = mix(0.60, 0.40, torn);
+	return floor(smoothstep(edge, edge + 0.2, gap) * 4.0 + 0.5) * 0.25 * mix(0.5, 1.0, torn);
 }
 
 vec3 water(vec2 p, float rim) {
@@ -101,6 +116,12 @@ void fragment() {
 		float wet = slate_dice(s.xy + 31.0);
 		float run = step(0.8, wet) * step(abs(s.w - 1.2 * (dice - 0.5)), 0.13) * step(fract(s.z * 0.5 - t * (0.5 + dice) + wet * 9.0), 0.22) * step(s.z, foot - 0.11);
 		seen += shine.rgb * run * 0.3;
+		float moonlit = moon(p);
+		seen = seen * (1.0 + 0.55 * moonlit) + shine.rgb * moonlit * (s.z > foot - 0.11 && s.z <= foot ? 0.22 : 0.07);
+		// A far lightning grazes the wet lips, most on the side it stands.
+		float far = far_flash * max(1.0 - length(p - far_at) / 1150.0, 0.0);
+		far = floor(far * 6.0 + 0.4) / 6.0;
+		seen += cold.rgb * far * (s.z > foot - 0.11 && s.z <= foot ? 0.62 : 0.17);
 		float rim = 1.0;
 		for (int i = 0; i < puddle_count; i++) {
 			vec4 puddle = puddles[i];

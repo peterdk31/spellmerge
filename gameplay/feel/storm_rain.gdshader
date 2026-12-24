@@ -7,12 +7,15 @@ uniform vec4 box = vec4(0.0);
 uniform float t = 0.0;
 // A strike near: the drops flash with it.
 uniform float lit = 0.0;
+// How hard the wind drives it (0 to 1).
+uniform float wind = 0.0;
 uniform vec4 drop : source_color = vec4(0.50, 0.62, 0.84, 1.0);
 uniform vec4 bright : source_color = vec4(0.94, 0.97, 1.0, 1.0);
 
 const float LANDS = 0.86;
 const float FALLS = 200.0;
 const float SLANT = 0.16;
+const float GUST = 0.3;
 
 varying float gone;
 
@@ -29,7 +32,7 @@ void vertex() {
 	vec2 p = VERTEX;
 	if (gone < LANDS) {
 		float up = (1.0 - gone / LANDS) * FALLS;
-		p = vec2(p.x * 0.5 + (p.y * 9.0 + up) * SLANT, p.y * 9.0 - 9.0 - up);
+		p = vec2(p.x * 0.5 + (p.y * 9.0 + up) * (SLANT + GUST * wind), p.y * 9.0 - 9.0 - up);
 	} else {
 		p *= vec2(5.0, 2.5);
 	}

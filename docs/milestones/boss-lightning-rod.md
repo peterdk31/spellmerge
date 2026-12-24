@@ -277,6 +277,12 @@ Then you play it, alone and with others.
 - **The strike costs about a third of a life.** Dazed by a strike on a fallen rod, it takes double damage.
 - **The rain is 700 drops, and the wet slates are a shader** over the whole view, not a part of the floor's picture. The table under "What it costs to draw" is the plan's. Measured as built, with four players and the web's way of drawing, on a 4-core machine with no graphics card: 27.1 ms a frame without the storm and 32.4 ms with it (middle values), one draw call more. On the web build (`tools/web_budget.py`, row `4p roof web`, its last phase, three runs and more each, in turn) the storm's cost to the processor is too small to tell: 29 to 38 ms at the 95th percentile with it, 32 to 38 without. That tool leaves the pixels out, and a real graphics card is not measured.
 
+**LR2 as built, so far** (2026-12-25):
+
+- **The change of phase:** it throws off a daze (two whirls round its shaft), crows, and the clouds tear open: patches of moonlight cross the slates and the rain drives harder. Into the second phase a far lightning answers it. Into the last one the storm strikes it, unasked: it stands black for a moment, and two feathers rise as the strike lands. That strike hurts nobody.
+- **Its feathers' charges are there from the phase's first moment** in the game's own count; only what you see waits for the strike. It stands protected and does nothing meanwhile.
+- **More light:** some moonlight at all times, and each far lightning grazes the slates. With "Flashes" off there is no far lightning.
+
 ## Answered by the owner, 2026-12-24
 
 | Question | Answer |

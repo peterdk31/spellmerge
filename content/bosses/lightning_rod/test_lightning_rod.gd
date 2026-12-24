@@ -99,8 +99,10 @@ func test_its_last_phase_begins_charged() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
+	boss.combat.daze(boss, 3.0, 2.0)
 	boss.health.health = boss.health.max_health * 0.2
 	check(await _until(func() -> bool: return boss.phases.current == 1, 4.0), "its last phase")
+	check_equal(boss.combat.dazed_left(boss), 0.0, "throws off its daze")
 	check(boss.sky_call.charges >= 2, "begins with two charges")
 
 

@@ -47,6 +47,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
+const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 
 const PLAYER_COUNT: int = 4
 ## An altar's actions (`shelf_action`'s `what`): buying the item; the others are Rewards' `more` kinds.
@@ -62,6 +63,8 @@ const SELL_VERB: String = "Sell"
 const SELL_LINE: String = "Coins for a card you hold"
 
 var _hints: Array[ItemHintScript] = []
+## Fades the hints a teammate's open map covers (`panels.gd`'s; null: none are).
+var covers: MapCoversScript = null
 ## What the item cards show (`panels.gd`'s; null: no cards, the tooltip's line as before).
 var card_data: ItemCardDataScript = null
 ## By player: the hand its card compares a staff with (-1: `ItemCardData.default_hand`), what its
@@ -296,6 +299,8 @@ func step(delta: float, menus: Array[bool], to_screen: Transform2D, views: Scree
 				below += 1
 		hint.place_over(place, below)
 		hint.step(delta)
+		if covers != null:
+			hint.modulate.a = covers.seen(hint)
 
 
 func _on_item_near_changed(player: int, item: int, at: Vector2, view: Dictionary) -> void:

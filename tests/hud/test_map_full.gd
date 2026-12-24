@@ -97,6 +97,34 @@ func test_a_tap_opens_the_large_map_and_a_hold_only_peeks() -> void:
 	check(_hud.get_map_full().is_open(0), "a tap within one poll still opens it")
 
 
+## Regression (2026-12-23): prompts stood over an open map. Here an item's hint under the peek, through
+## the panels; a teammate's note: test_boss_join_prompts.gd.
+func test_an_items_hint_fades_under_a_map() -> void:
+	_bus.item_near_changed.emit(0, 3, Vector2(200.0, 200.0), {"kind": &"card", "id": &"bolt", "name": "Bolt"})
+	var hint: Control = _hud.get_item_hints().hint_of(0)
+	for _i in 30:
+		_hud.step_hints(1.0 / 60.0)
+	check(hint.visible and hint.modulate.a == 1.0, "shown")
+	var over := Rect2i(0, 0, 4000, 4000)
+	_bus.map_frame_shown.emit(1, over, true)
+	_hud.step_hints(1.0 / 60.0)
+	check(hint.modulate.a > 0.0 and hint.modulate.a < 1.0, "it fades")
+	for _i in 30:
+		_hud.step_hints(1.0 / 60.0)
+	check_equal(hint.modulate.a, 0.0, "none over the map")
+	check_equal(_hud.get_item_hints().item_of(0), 3, "its A still takes the item")
+	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
+	_hud.step_hints(1.0 / 60.0)
+	_hud.step_hints(1.0 / 60.0)
+	_bus.item_near_changed.emit(0, 4, Vector2(200.0, 200.0), {"kind": &"card", "id": &"bolt", "name": "Bolt"})
+	_hud.step_hints(1.0 / 60.0)
+	check(hint.visible and hint.modulate.a == 0.0, "one that comes under it never flashes")
+	_bus.map_frame_shown.emit(1, Rect2i(), false)
+	for _i in 30:
+		_hud.step_hints(1.0 / 60.0)
+	check_equal(hint.modulate.a, 1.0, "back as the map shuts")
+
+
 func test_the_large_map_holds_the_input_and_gives_it_back() -> void:
 	_open_full()
 	check(_input.is_captured(0), "its seat's input is captured, as a menu's")

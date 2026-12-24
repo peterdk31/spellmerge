@@ -260,6 +260,18 @@ Each is one PR with its tests, merged before the next.
    - Which kinds of room a cage stands in is each level's own (`ChamberRules.cage_kinds`, the boss's).
    - The large map says "No teleport in the chambers".
    - The summary names the run beside its time ("The Chambers · Time 12:34"), for both kinds of run.
+   **The bosses there, measured (2026-12-24;** two bots healed all the way, seeds 11 and 23, `tests/bots/playtest.gd`): the Last Mourner is exactly as strong as in the world run, and a chamber wizard comes to it with about half the cards.
+
+   | | Chambers | World run |
+   | --- | --- | --- |
+   | The Old Broom's health for two (row 10; the first world boss) | 2148 | 2020 |
+   | The Last Mourner's health for two (row 21; the second world boss) | 4207 | 4207 |
+   | Two bots' damage a second, Old Broom | 10.4, 11.7 | 9.3, 10.9 |
+   | Two bots' damage a second, Last Mourner | 7.1 (seed 23; seed 11 fell within 42 s) | 6.6 (seed 11; on seed 23 the pair wandered off and the run was stopped) |
+   | Cards a wizard was given by the Last Mourner | 9 to 12 | 19 to 23 |
+   | Levels on its cards, relics by then | 0 to 1 and 0 to 1 (seed 11), 6 and 2 to 4 (seed 23) | 0 and 0 to 1 |
+
+   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

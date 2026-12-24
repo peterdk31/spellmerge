@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ##   drops), and one left again gives the ids back: the world's state is as it was;
 ## - a prop hit, wet, moved, in another state or awaited by a call keeps its id, and comes back as it was;
 ## - a few take or give an id a tick, all at once where a body is near; a full table leaves the rest out;
-## - a snapshot brings them back, over the same world and over another, and a rejoin in a world
+## - a snapshot brings them back, over the same world and over another, also between two turns, and a rejoin in a world
 ##   of three places plays on as the host does.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -330,9 +330,14 @@ func test_a_snapshot_brings_them_back() -> void:
 	var hashes: Dictionary = SimHash.areas(tick.state_areas(), StateWalk.new())
 	var snapshot := Snapshot.take(tick.state_areas(), root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken midway through a room's props")
+	var snapshot_slots: Array = Array(flow.far_props.slots).filter(func(slot: int) -> bool: return flow.contents.room_of(slot) != room)
 	_settle()
 	var body := flow.contents.bodies[_slots_of(room)[0]] as Actor
 	body.set_local_place(body.local_place() + Vector2(3.0, 0.0))
+	# One kept throughout: its node is not made again over the same world.
+	var kept_slot: int = snapshot_slots[0]
+	var node: Actor = flow.far_props.body_of(kept_slot)
+	check(node != null, "a prop with no id all the while")
 	for time: String in ["over the same world", "over another"]:
 		if time == "over another":
 			flow.stop_run()
@@ -341,11 +346,53 @@ func test_a_snapshot_brings_them_back() -> void:
 		check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "%s: restored" % time)
 		check_equal(SimHash.areas(tick.state_areas(), StateWalk.new()), hashes, "%s: every area hashes as it did" % time)
 		check(flow.far_props.waits, "%s: the rest still wait" % time)
+		check_equal(flow.far_props.body_of(kept_slot) == node, time == "over the same world", "%s: the node kept, or a new one" % time)
 		for slot: int in flow.far_props.slots:
 			var kept: Actor = flow.far_props.body_of(slot)
 			var number: int = slot - flow.contents.starts[flow.contents.room_of(slot)]
 			if kept == null or kept.prop != flow.biome.room_places(flow.contents.room_of(slot)).placed[number]:
 				check(false, "%s: slot %d has its prop" % [time, slot])
+
+
+## A snapshot taken between two turns, props due to give their ids back and others waiting to take one, plays
+## on over another world as the machine that took it: the whole walk after a restore against the lists.
+func test_a_joiner_between_two_turns_plays_on_the_same() -> void:
+	_start(2)
+	var left: int = _far_room()
+	_lay(left, true)
+	var came: int = -1
+	for room in range(left + 1, walk.map.rooms()):
+		if came < 0 and not flow.biome.is_laid(room) and _slots_of(room).size() >= PROPS + 2:
+			came = room
+	check(came >= 0, "another room not laid")
+	if came < 0:
+		return
+	flow.laying.out_ticks[left] = PieceLaying.UNLAY_TICKS
+	_set_laid(came, true)
+	flow._lay_far_props()
+	check(not flow.far_props.due.is_empty() and flow.far_props.waits, "some are due, others wait")
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	var host: Array = _play_on()
+	flow.stop_run()
+	await process_frame
+	_start(1, SEED + 1)
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "the joiner restored")
+	check(not flow.far_props.due.is_empty() and flow.far_props.waits, "in the middle of the turns")
+	var joiner: Array = _play_on()
+	for at in host.size():
+		check_equal(joiner[at], host[at], "tick %d: the host's ids, births and state" % at)
+		if joiner[at] != host[at]:
+			break
+
+
+## Ticks until the turns are over and the far room come to is freed again: each one's ids and state.
+func _play_on() -> Array:
+	var out: Array = []
+	for _at in PieceLaying.UNLAY_TICKS + 60:
+		tick.run(DT)
+		out.append([hash(_ids()), walk.state_hash() if out.size() % 10 == 0 else 0])
+	check(not flow.far_props.is_busy(), "the turns are over")
+	return out
 
 
 ## A machine that joins a world of three places plays on as the host: its props with no id are its own nodes.

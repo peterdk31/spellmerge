@@ -871,8 +871,8 @@ func _hand_views_again(openings: int, before: int) -> void:
 
 ## The views handed over again after layings that made no body and let none go: what a laying may change and
 ## no more (the web, 2026-12-24: every view copied again took 2.4 ms a laying of four players' frame),
-## which is what each area says of itself (`SimArea.hands_laid`: the room grid's answers, and what Combat, the
-## shots and the spells hold by actor, for the props that took an id or gave one back), the rows of the bodies it woke (`_hand_entered`) and the table's. A body it rested is out of play: drawn nowhere.
+## which is what each area says of itself (`SimArea.hands_laid`: the room grid's answers, Combat's rows and
+## where each actor stands and aims (the shots' anchors, the spells' aims), for the props that took an id or gave one back), the rows of the bodies it woke (`_hand_entered`) and the table's. A body it rested is out of play: drawn nowhere.
 ## tests/gameplay/flow/test_laying_views.gd holds every view to the simulation after each laying of a walk
 ## across a run's world.
 func _hand_laid(openings: int, before: int) -> void:

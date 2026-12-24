@@ -2231,7 +2231,8 @@ func hand_views() -> void:
 	view.hand()
 
 
-## After a laying (`SimArea.hands_laid`): where each actor aims alone (`SpellsView.hand_aims`).
+## After a laying (`SimArea.hands_laid`): where each actor aims alone (`SpellsView.hand_aims`); a prop that
+## takes an actor id then has no staff (`FarProps`), so nothing else of the view is its.
 func hand_laid() -> void:
 	view.hand_aims()
 

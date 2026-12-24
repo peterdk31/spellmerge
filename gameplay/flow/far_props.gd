@@ -106,8 +106,8 @@ func give_due(contents: RoomContents, biome: BiomeWorld, combat: CombatScript, a
 	for n in count:
 		var id: int = due[n]
 		var body := actors.node_of(id) as Actor
-		# One back in play since its piece was laid again keeps its id.
-		if body == null or not actors.is_dormant(id) or not may_go.call(body):
+		# One back in play since its piece was laid again keeps its id; so does another body that has it now.
+		if body == null or body.prop == null or not actors.is_dormant(id) or not may_go.call(body):
 			continue
 		var slot: int = _slot_as_placed(body, contents, biome.room_places(body.room))
 		if slot < 0 or not combat.is_untouched(id):
@@ -181,7 +181,7 @@ func rebuild(world: Node2D, contents: RoomContents, biome: BiomeWorld) -> void:
 		var places: RoomPlaces = biome.room_places(room)
 		var number: int = slot - contents.starts[room]
 		var body: Actor = had.get(slot)
-		if body != null and body.rest_parent() == world and _is_as_placed(body, places, number):
+		if body != null and body.rest_parent() == world and _is_same(body, places, number):
 			had.erase(slot)
 		else:
 			body = RoomContents.make_placed(places, number) as Actor
@@ -205,6 +205,12 @@ func clear() -> void:
 ## The prop kept for `slot`, resting out of the tree, or null.
 func body_of(slot: int) -> Actor:
 	return _bodies.get(slot)
+
+
+## Whether `body`, kept with no id (so in no system, and changed by nothing), was made as placement `number` of
+## `places` is.
+static func _is_same(body: Actor, places: RoomPlaces, number: int) -> bool:
+	return body.prop == places.placed[number] and body.local_place() == places.placed_at[number] and (body.state_triggers == null or body.state_triggers.is_as_started(places.starts_in(number)))
 
 
 ## Whether `body` is placement `number` of `places` as it was made: what it is, where it stands and all it

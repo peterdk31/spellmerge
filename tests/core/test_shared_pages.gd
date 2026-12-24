@@ -319,8 +319,10 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	own(sprite)
 	layer.dress(sprite)
 	check(sprite.texture == layer.texture, "dressed with its own art")
-	var imp: Actor = _world.imp()
-	var body: Texture2D = AiFixture.art_of(imp)
+	var part: Texture2D = AiFixture.art_of(_world.imp())
+	check(part != null and not part is AtlasTexture, "a body's loose part draws its own art")
+	var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2(64.0, 0.0))
+	var body: Texture2D = AiFixture.art_of(husk)
 	check(body is AtlasTexture and not TexturePage.shared_pages.has(_page_of(body)), "a kind's own page, as before")
 
 

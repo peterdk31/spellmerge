@@ -16,7 +16,7 @@ _BARK = dict(material="Wood", surface="grain")
 _LINE = [(15.5, 30.0), (12.6, 20.0), (12.4, 9.0), (16.5, -1.0)]
 _LOW, _HIGH = 0.27, 0.74
 _NUT = (18.0, -7.0)
-_ROOM = 20
+_ROOM = 24
 
 
 def _joint(share: float) -> tuple[float, float]:
@@ -50,7 +50,7 @@ def _frond(turn: float, long: float) -> list[Part]:
         dx, dy = x - px, y - py
         size = math.hypot(dx, dy)
         for s in (-1.0, 1.0):
-            out.append(poly([(px, py), (px + dx * 1.35 - dy / size * wide * s, py + dy * 1.35 + dx / size * wide * s), (x, y)], material="Leaf", bevel=0.3, seam=False))
+            out.append(relit(poly([(px, py), (px + dx * 1.35 - dy / size * wide * s, py + dy * 1.35 + dx / size * wide * s), (x, y)], material="Leaf", bevel=0.3, seam=False), 0.2, 1.0))
     out.append(limb(line, [0.7, 0.5], colour=PALETTE["Leaf"][2], seam=False))
     return out
 

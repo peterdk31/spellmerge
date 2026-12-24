@@ -117,6 +117,7 @@ shows_bar = true
 music = ExtResource("20_music")
 music_from = 2
 size = 1.0
+spawn_style = &"spring"
 coins = 0
 stats = SubResource("Resource_stats")
 stagger = &"elite"

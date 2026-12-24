@@ -1,10 +1,11 @@
 class_name HeadPart
 extends BodyPart
-## A head on a neck (`NeckPart`, its parent) of a body with several. It stays level as its neck turns
+## A head on a neck (`NeckPart`, its parent) of a body with several, or on the shaft of a body with one
+## (every cast is its own then). It stays level as its neck turns
 ## (`levels`), nods on after it, and its art shows what it feels, a frame each (`Look`): its own tired look,
 ## fierce in its own cast, asleep until it wakes, dazed with its body, its eyes shut as it is hit and as it
 ## blinks. It glows as it winds up its cast, in place of the flash over the whole body, and gives off its
-## own motes: `rests` all the time, `burns` from its cast's wind-up on.
+## own motes: `rests` all the time, `burns` from its cast's wind-up on and as it wakes.
 ##
 ## Drawn only, as every part.
 
@@ -31,9 +32,15 @@ const PULSES: float = 4.0
 const DEEP: float = 0.35
 const NOD_MOST: float = 16.0
 const AWAKE_FROM: float = 0.35
+## Its own cast shows on it from this much `_charge`.
+const BURNS_FROM: float = 0.3
 
 var _left: bool = false
 var _neck: NeckPart = null
+## How much its own cast is under way (0 to 1, eased) and how hard it winds up: its neck's, or its body's.
+var _charge: float = 0.0
+var _wound: float = 0.0
+var _clock: float = -1.0
 var _motes: Node2D = null
 var _burning: bool = false
 var _awake: bool = false
@@ -50,13 +57,13 @@ func shows_windup() -> bool:
 
 func show_pose(body: BodyPose) -> void:
 	super.show_pose(body)
+	_take_charge(body)
 	if absf(body.aim.x) > LOOKS_FROM:
 		_left = body.aim.x < 0.0
 	var look: Look = look_now(body)
 	if frame != look:
 		frame = look
-	var wound: float = _neck.wound if _neck != null else 0.0
-	var by: float = wound * (1.0 - DEEP * (0.5 + 0.5 * cos(wound * wound * PULSES * TAU)))
+	var by: float = _wound * (1.0 - DEEP * (0.5 + 0.5 * cos(_wound * _wound * PULSES * TAU)))
 	var shown := Color(1.0 + glows.r * by, 1.0 + glows.g * by, 1.0 + glows.b * by)
 	if self_modulate != shown:
 		self_modulate = shown
@@ -69,17 +76,33 @@ func turned_by(_body: BodyPose) -> float:
 	return -_neck.turned * levels + clampf(_neck.turning * nods * 0.01, -NOD_MOST, NOD_MOST)
 
 
+func _take_charge(body: BodyPose) -> void:
+	if _neck != null:
+		_charge = _neck.charge
+		_wound = _neck.wound
+		return
+	var delta: float = maxf(body.time - _clock, 0.0) if _clock >= 0.0 else 0.0
+	_clock = body.time
+	_charge = move_toward(_charge, 1.0 if body.acting != null else 0.0, NeckPart.CHARGE_RATE * delta)
+	_wound = body.acted if body.acting != null and body.struck <= 0.0 else 0.0
+
+
+func forget_phases() -> void:
+	super.forget_phases()
+	_clock = -1.0
+
+
 ## What it shows now.
 func look_now(body: BodyPose) -> Look:
 	if not is_awake(body):
 		return Look.ASLEEP
 	if body.daze > 0.5:
 		return Look.DAZED
+	# In its own cast it does not blink: its eyes are what shows whose turn it is.
+	if _charge > BURNS_FROM or body.pose == BodyPose.Pose.TRANSITION:
+		return Look.FIERCE_LEFT if _left else Look.FIERCE_RIGHT
 	if body.hurting or fmod(body.time + phase * BLINKS_EVERY, BLINKS_EVERY) < BLINK:
 		return Look.ASLEEP
-	var fierce: bool = (_neck != null and _neck.charge > 0.3) or body.pose == BodyPose.Pose.TRANSITION
-	if fierce:
-		return Look.FIERCE_LEFT if _left else Look.FIERCE_RIGHT
 	return Look.LEFT if _left else Look.RIGHT
 
 
@@ -88,8 +111,9 @@ func is_awake(body: BodyPose) -> bool:
 
 
 func _give_off(body: BodyPose) -> void:
-	var burning: bool = _neck != null and _neck.charge > 0.3
 	var awake: bool = is_awake(body)
+	# It flares up as it wakes too.
+	var burning: bool = _charge > BURNS_FROM or (_neck != null and awake and body.came(_neck.wakes) < 1.0)
 	if burning == _burning and awake == _awake:
 		return
 	_burning = burning

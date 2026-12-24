@@ -13,7 +13,8 @@ const MAX_SECONDS: float = 8.0
 @export var stages: Array[EntranceStage] = []
 ## The palette ramp of the light in the ground, and of the wisps drawn out of it (`Palette`).
 @export var accent: StringName = &"ice"
-## How wide the ground breaks round it (px each way).
+## How wide the ground breaks round it (px each way; 0: it does not, and nothing is drawn of it: a body that
+## lies on the floor).
 @export var ground: float = 30.0
 ## The stage the wisps are drawn in over (empty: none), and from how far.
 @export var wisps_in: StringName = &""

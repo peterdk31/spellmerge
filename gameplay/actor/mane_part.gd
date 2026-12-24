@@ -1,6 +1,7 @@
 class_name ManePart
 extends BodyPart
-## A flame blown back from a head (beside a `HeadPart` on its `NeckPart`): its frames are one flicker, it
+## A flame blown back from a head (beside a `HeadPart`, on its `NeckPart` or on the shaft of a body with one
+## head): its frames are one flicker, it
 ## burns low until the head wakes, higher and faster in the head's own cast, and sinks while the body is dazed.
 ##
 ## Drawn only, as every part.
@@ -23,8 +24,9 @@ func show_pose(body: BodyPose) -> void:
 	var delta: float = maxf(body.time - _clock, 0.0) if _clock >= 0.0 else 0.0
 	_clock = body.time
 	var neck := get_parent() as NeckPart
-	var charge: float = neck.charge if neck != null else 0.0
-	var wanted: float = 1.0 + swells * charge * (0.4 + 0.6 * neck.wound if neck != null and neck.wound > 0.0 else 1.0)
+	var wound: float = neck.wound if neck != null else (body.acted if body.acting != null and body.struck <= 0.0 else 0.0)
+	var charge: float = neck.charge if neck != null else (1.0 if body.acting != null else 0.0)
+	var wanted: float = 1.0 + swells * charge * (0.4 + 0.6 * wound if wound > 0.0 else 1.0)
 	wanted *= lerpf(1.0, low, body.daze)
 	if neck != null:
 		wanted = lerpf(low, wanted, body.came(neck.wakes))

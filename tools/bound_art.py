@@ -30,6 +30,8 @@ HEADS = {"flare": ((-33.0, -20.0), 0.84, -0.1, 5.2), "rime": ((32.0, -22.0), 0.8
 # A head's frames, in the order `HeadPart.Look` names them.
 MOODS = ("", "left", "fierce", "fierce_left", "dazed", "asleep")
 FLAMES = 6
+# Where each of the three's own shafts ends, from its foot, once they are apart.
+STAFF_TOPS = {"flare": (0.0, -72.0), "rime": (-7.0, -66.0), "cairn": (0.0, -64.0)}
 # The cord's windings at each stage, low ones then high ones: it loses them as its health goes.
 WINDINGS = ((2, 3), (1, 3), (0, 3), (0, 2), (0, 1))
 
@@ -79,6 +81,23 @@ def ends() -> list[Part]:
     return _grown(bound._ends((0.0, 0.0), 0.0)[:-2])
 
 
+def staff(name: str) -> list[Part]:
+    """One of the three on its own, from its foot: a plain old shaft, a collar of its head's kind, and what is
+    left of the cord on it."""
+    lean = {"flare": -4.0, "rime": 4.0, "cairn": 1.0}[name]
+    axis = [(0.0, 0.0), (lean * 0.4, -26.0), (-lean * 0.6, -50.0), STAFF_TOPS[name]]
+    thick = {"flare": 1.0, "rime": 0.95, "cairn": 1.2}[name]
+    collar = {"flare": "Oil", "rime": "Ice", "cairn": "Stone"}[name]
+    out = [limb(axis, [4.0 * thick, 4.8 * thick, 5.0 * thick, 5.2 * thick], seed=5 + list(HEADS).index(name), **bound.WOOD)]
+    out += [limb([(0.0, -4.0), (0.0, 1.0)], [5.4 * thick, 4.4 * thick], material="Stone"), band(axis, 0.1, 5.4 * thick, 1.6, material="Spark")]
+    out += [band(axis, 0.86, 6.0 * thick, 2.6, material=collar)]
+    out += [relit(band(axis, 0.5 + 0.06 * k, 6.2 * thick, 2.4, 2.0, **bound.CORD), 0.0, 0.42) for k in range(2)]
+    x, y = along(axis, 0.52)[0]
+    side = -1.0 if name == "flare" else 1.0
+    out += [bound._rope([(x + 5 * side, y), (x + 11 * side, y + 6), (x + 9 * side, y + 15)], 1.7)]
+    return _grown(out)
+
+
 def pictures() -> dict[str, tuple[sr.Canvas, tuple[int, int], tuple[float, float]]]:
     out = {
         "shaft": _frame([shaft()], 34, 100, (13.0, 92.0)),
@@ -92,6 +111,8 @@ def pictures() -> dict[str, tuple[sr.Canvas, tuple[int, int], tuple[float, float
     for name in HEADS:
         out[name + "_head"] = _frame([head(name, drawn[name](mood)) for mood in MOODS], *cells[name])
         out[name + "_neck"] = _frame([neck(name)], *necks[name])
+    for name in HEADS:
+        out[f"{name}_staff/staff"] = _frame([staff(name)], 34, 78, (17.0, 70.0))
     return out
 
 
@@ -111,6 +132,7 @@ def main(argv: list[str]) -> int:
         x, y = TOP
         print("necks at", (round(x * GROWN * 2), round(y * GROWN * 2)), "heads at", {n: tuple(round(v * GROWN * 2) for v in h[0]) for n, h in HEADS.items()})
         kx, ky = along(AXIS, 0.94)[0]
+        print("staffs' tops at", {n: tuple(round(v * GROWN * 2) for v in at) for n, at in STAFF_TOPS.items()})
         print("ends at", (round((kx - 4) * GROWN * 2), round(ky * GROWN * 2)))
     return differs
 

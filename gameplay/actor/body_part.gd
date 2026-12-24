@@ -91,7 +91,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## off as the others do).
 @export var topples: float = -1.0
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
-## brought it (`PhaseLook.brought`), from where it stood.
+## brought it (`PhaseLook.brought`), from where it stood. Or, of a body that bursts (`EnemyPhase.bursts`), it
+## goes on as one of its pieces.
 @export var taken_up: bool = false
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false

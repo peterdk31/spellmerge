@@ -1,76 +1,145 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=21 format=3]
 
-[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
-[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
-[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
-[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
-[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
-[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
-[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
-[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="10_footprint"]
-[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_part"]
-[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.svg" id="15_rime"]
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.png" id="art_staff"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_head@2x.png" id="art_rime_head"]
+
+[sub_resource type="Resource" id="Gesture_cast"]
+script = ExtResource("gesture")
+cue = &"bound_flare_wind"
+back = 11.0
+strike = 17.0
+lift = 4.0
+quiver = 0.8
+follows = 0.35
+
+[sub_resource type="Resource" id="Gesture_cast"]
+script = ExtResource("gesture")
+cue = &"bound_rime_wind"
+back = 8.0
+strike = 10.0
+lift = 8.0
+follows = 0.4
+
+[sub_resource type="Resource" id="Gesture_heave"]
+script = ExtResource("gesture")
+cue = &"bound_heave"
+back = 13.0
+strike = 30.0
+lift = 9.0
+quiver = 1.2
+follows = 0.5
+
+[sub_resource type="Resource" id="Motes_rime"]
+script = ExtResource("motes")
+kind = &"glimmer"
+rate = 4.0
+colours = Array[StringName]([&"ice"])
+from = 2
+at = Vector2(0, 4)
+size = Vector2(26, 26)
+way = Vector2(0, 1)
+spread = 60.0
+reach = 6.0
+
+[sub_resource type="Resource" id="Motes_rime_burns"]
+script = ExtResource("motes")
+kind = &"fleck"
+rate = 30.0
+colours = Array[StringName]([&"ice"])
+from = 2
+at = Vector2(0, 4)
+size = Vector2(34, 34)
+way = Vector2(0, 1)
+spread = 200.0
+reach = 14.0
 
 [node name="RimeStaff" type="Node2D"]
-script = ExtResource("1_actor")
-body_offset = Vector2(0, -26)
-hand_offset = Vector2(0, -38)
+script = ExtResource("actor")
+body_offset = Vector2(0, -34)
+hand_offset = Vector2(0, -56)
 
 [node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
+script = ExtResource("health")
 
 [node name="Hurtbox" type="Node" parent="."]
-script = ExtResource("3_hurtbox")
-radius = 11.0
-offset = Vector2(0, -26)
+script = ExtResource("hurtbox")
+radius = 13.0
+offset = Vector2(0, -34)
 
 [node name="Contact" type="Node" parent="."]
-script = ExtResource("4_contact")
+script = ExtResource("contact")
 
 [node name="Mover" type="Node" parent="."]
-script = ExtResource("5_mover")
+script = ExtResource("mover")
 
 [node name="Caster" type="Node" parent="."]
-script = ExtResource("6_caster")
+script = ExtResource("caster")
 
 [node name="Footprint" type="Node" parent="."]
-script = ExtResource("10_footprint")
+script = ExtResource("footprint")
 radius = 9.0
 
 [node name="AIController" type="Node" parent="."]
-script = ExtResource("7_ai")
+script = ExtResource("ai")
 
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
-script = ExtResource("8_look")
+script = ExtResource("look")
 sprite = NodePath("../Sprite")
 full_speed = 160.0
+gestures = Array[ExtResource("gesture")]([SubResource("Gesture_cast")])
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
 [node name="Staff" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-texture = ExtResource("15_rime")
-offset = Vector2(0, -46)
-script = ExtResource("11_part")
-lean = 10.0
-lag = 3.0
-swish = 5.0
-swish_rate = 2.6
-squash = 0.08
-sway = 2.5
-sway_rate = 0.6
-tap = 1.5
-wall_squash = 0.25
+position = Vector2(0, -4)
+texture = ExtResource("art_staff")
+offset = Vector2(0, -62)
+script = ExtResource("part")
+gestures = true
+wall_squash = 0.2
 shudder = 1.6
-fling = 2.0
-carries_face = true
+slump_turn = 14.0
+topples = 0.0
+lean = 9.0
+lag = 4.0
+swish = 4.0
+swish_rate = 1.7
+squash = 0.05
+sway = 3.5
+sway_rate = 0.38
+tap = 1.0
 
-[node name="Face" type="Node2D" parent="."]
-script = ExtResource("9_face")
-style = 4
-resting_mood = 2
-anchor = Vector2(-5, -31)
-glow = Color(0.769, 0.965, 0.949, 1)
+[node name="RimeHead" type="Sprite2D" parent="Sprite/Staff"]
+use_parent_material = true
+position = Vector2(8, -126)
+texture = ExtResource("art_rime_head")
+offset = Vector2(-2, 0)
+hframes = 6
+script = ExtResource("head")
+rests = SubResource("Motes_rime")
+burns = SubResource("Motes_rime_burns")
+levels = 0.0
+shudder = 1.2
+slump = 2.0
+slump_turn = 22.0
+fling = 1.6
+glows = Color(0.25, 0.6, 0.75, 1)
+sway = 5.0
+sway_rate = 0.45
+swish = 7.0
+phase = 0.45

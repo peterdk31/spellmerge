@@ -9,6 +9,7 @@ id = &"rise"
 from = 0.3
 to = 1.9
 shake = 0.25
+cue = &"bound_rises"
 
 [sub_resource type="Resource" id="Stage_cairn"]
 script = ExtResource("entrance_stage")
@@ -16,6 +17,7 @@ id = &"cairn"
 from = 1.7
 to = 2.2
 shake = 0
+cue = &"bound_wakes_cairn"
 
 [sub_resource type="Resource" id="Stage_flare"]
 script = ExtResource("entrance_stage")
@@ -23,6 +25,7 @@ id = &"flare"
 from = 2.0
 to = 2.5
 shake = 0
+cue = &"bound_wakes_flare"
 
 [sub_resource type="Resource" id="Stage_rime"]
 script = ExtResource("entrance_stage")
@@ -30,9 +33,11 @@ id = &"rime"
 from = 2.4
 to = 2.9
 shake = 0
+cue = &"bound_wakes_rime"
 
 [resource]
 script = ExtResource("boss_entrance")
-near = 120.0
+near = 200.0
+ground = 0.0
 seconds = 3.0
 stages = Array[ExtResource("entrance_stage")]([SubResource("Stage_rise"), SubResource("Stage_cairn"), SubResource("Stage_flare"), SubResource("Stage_rime")])

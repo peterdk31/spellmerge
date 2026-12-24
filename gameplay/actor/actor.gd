@@ -361,6 +361,10 @@ var woke_from: PropBase = null
 ## the views draw it (a thread between the two, gameplay/feel/threads.gd). State.
 var tied_to: int = ActorsScript.NONE
 var tied_element: StringName = &""
+## Where the body that called it stood as it did (global; INF: nobody called it), set by Flow as it stands
+## it. Nothing in the game follows from it: the views draw a piece springing out of it (the spawn motion
+## `spring`). State.
+var called_from: Vector2 = Vector2.INF
 ## The body it circles (its actor id; `Actors.NONE`: nobody) and its place on that circle, for an add that
 ## does; how many adds circle this body, and how many of them have not reached their places yet. Set by
 ## Flow's `AddsCircles`; the AI plays by them (`AttackPlan.by_circle`). State.

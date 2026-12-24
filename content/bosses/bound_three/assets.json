@@ -1,67 +1,108 @@
 {
 	"assets": [
 		{
-			"path": "content/bosses/bound_three/binding@2x.png",
+			"path": "content/bosses/bound_three/cairn_head@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Bound Three's binding (18x12 each): three wraps of frayed brown cord and a knot lashing three staffs at the hilt, loose ends hanging; in the second frame straining, its wraps pulled thin and fraying apart. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Cairn head, two heavy stacked stones with eyes in the gap between them and gold studs, in six frames: looking right, looking left, fierce right, fierce left, dazed, asleep. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/cairn_staff/staff@2x.svg",
+			"path": "content/bosses/bound_three/cairn_neck@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Cairn staff (20x48): a heavy capstone of two stacked stones with gold studs over a riveted stone collar, on a long wooden shaft with a worn band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the wooden neck that carries the Cairn head. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/flare_eyes@2x.png",
+			"path": "content/bosses/bound_three/cairn_staff/staff@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Flare staff's eyes when bound (12x6 each): two dark sockets each with a fire-light in it, round, then narrowed as it winds up. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Cairn staff's own shaft once the three are apart: old wood, a stone foot with a gold band, a collar of its head's kind and what is left of the cord. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/flare_staff/staff@2x.svg",
+			"path": "content/bosses/bound_three/cord@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Flare staff (20x48): a charred wooden knot under a crown of fire on a long wooden shaft with a dark worn band and an ember band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the frayed brown cord that lashes the shaft and its knot, in five frames, each with fewer windings. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/foot@2x.svg",
+			"path": "content/bosses/bound_three/ends@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Bound Three's shared foot (20x16): the three staffs' butt ends splaying under the cord, one capped in fire, one in ice, one in stone, meeting at one point. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the cord's two loose ends. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/rime_eyes@2x.png",
+			"path": "content/bosses/bound_three/flare_head@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Rime staff's eyes when bound (12x6 each): two dark sockets each with an ice-light in it, round, then narrowed as it winds up. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Flare head, a charred knot of wood with burning eyes, in six frames: looking right, looking left, fierce right, fierce left, dazed, asleep. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/bosses/bound_three/rime_staff/staff@2x.svg",
+			"path": "content/bosses/bound_three/flare_mane@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Rime staff (20x48): a wooden crook with icicles hanging in its hook, an ice band and an ice shard, on a long wooden shaft with a worn band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the flame blown back from the Flare head, six frames of one flicker. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/flare_neck@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the wooden neck that carries the Flare head. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/flare_staff/staff@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Flare staff's own shaft once the three are apart: old wood, a stone foot with a gold band, a collar of its head's kind and what is left of the cord. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/rime_head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Rime head, a crook of wood round a clump of ice with a cold face and icicles, in six frames: looking right, looking left, fierce right, fierce left, dazed, asleep. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/rime_neck@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the wooden neck that carries the Rime head. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/rime_staff/staff@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the Rime staff's own shaft once the three are apart: old wood, a stone foot with a gold band, a collar of its head's kind and what is left of the cord. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/bound_three/shaft@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/bound_art.py from shape and light rules of its own, on tools/boss_designs/ and tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "A loose part of the Bound Three's body (docs/BOSS-DESIGN.md, the Braid), at 2x detail for a top-down 32x32-unit pixel game: the braided shaft: three old wooden staffs grown into one twisted column on one stone foot with a gold band. Drawn part by part, lit from the top-left in the shades of its material, with a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

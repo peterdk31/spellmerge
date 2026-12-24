@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw7jvtl6j3jna"
-path="res://.godot/imported/staff@2x.svg-5c672d305e6228f18074fa21da0a51eb.ctex"
+uid="uid://cyiksk5we7ej4"
+path="res://.godot/imported/staff@2x.png-618e0197accab30d470edd72103c5ed1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/bound_three/cairn_staff/staff@2x.svg"
-dest_files=["res://.godot/imported/staff@2x.svg-5c672d305e6228f18074fa21da0a51eb.ctex"]
+source_file="res://content/bosses/bound_three/flare_staff/staff@2x.png"
+dest_files=["res://.godot/imported/staff@2x.png-618e0197accab30d470edd72103c5ed1.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

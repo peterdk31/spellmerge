@@ -13,17 +13,22 @@ one-art-pixel outline.
     tools/enemy_art.py           # writes every sprite
     tools/enemy_art.py --check   # fails when a file differs from what the rules draw
     tools/enemy_art.py ember_imp # only these (an enemy's or a boss's folder name)
+
+An enemy drawn in loose parts has a file of its own in tools/enemy_parts/ (its header says how); its
+pictures are written into its folder with a `places.json`, where each part's node stands in its scene.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import enemy_parts  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
@@ -40,207 +45,6 @@ def _pedestal() -> list[Part]:
     """A dummy's stone foot: a low slab, wider at the floor."""
     return [
         poly([(11.6, 26.4), (21.4, 26.4), (24.6, 29.0), (24.6, 30.5), (8.4, 30.5), (8.4, 29.0)], material="Stone", surface="speckle", bevel=0.7),
-    ]
-
-
-# --- the strays ---------------------------------------------------------------------------------
-
-
-def ember_imp() -> list[Part]:
-    """The Cinder Rod: a charred rod, a knot at its top under a crown of fire, an ember band, a
-    bone ferrule."""
-    flames = []
-    for base_x, tip, w, seed in ((12.8, (12.0, 1.4), 1.3, 1), (16.5, (16.5, -0.4), 1.6, 2), (20.2, (21.0, 1.4), 1.3, 3), (14.6, (14.2, 2.6), 1.0, 4), (18.4, (18.9, 2.6), 1.0, 5)):
-        flames.append(poly([(base_x - w, 4.2), (tip[0], tip[1]), (base_x + w, 4.2)], material="Fire", surface="flame", bevel=0.5, seam=False, seed=seed))
-    return [
-        rod((16.5, 9.5), (16.5, 26.0), 2.0, material="Wood", surface="grain", seed=1),
-        ball((16.5, 8.0), 3.4, 2.9, material="Wood", surface="grain", cracks=[[(14.6, 7.0), (15.6, 8.4), (15.2, 9.6)]]),
-        box(12.4, 3.4, 20.6, 6.4, corner=1.0, material="Fire", surface="flame", seam=False),
-        *flames,
-        box(14.4, 19.6, 18.6, 21.4, corner=0.4, material="Fire", glint=True),
-        poly([(14.5, 25.6), (18.5, 25.6), (17.4, 28.2), (16.5, 29.6), (15.6, 28.2)], material="Bone", surface="pores", glint=True),
-    ]
-
-
-def splinter() -> list[Part]:
-    """The Splinter: a split shard of wood, two prongs at its top, two snapped twigs."""
-    return [
-        rod((16.6, 17.6), (16.5, 28.0), 1.9, 1.1, material="Wood", surface="grain", seed=2),
-        rod((15.6, 18.0), (15.3, 14.4), 0.8, 0.35, material="Wood", surface="grain"),
-        rod((17.6, 18.0), (17.7, 13.4), 0.8, 0.35, material="Wood", surface="grain"),
-        rod((15.2, 21.6), (12.9, 22.7), 0.75, 0.35, material="Wood"),
-        rod((18.0, 19.0), (20.0, 19.6), 0.75, 0.35, material="Wood"),
-    ]
-
-
-def storm_fork() -> list[Part]:
-    """The Storm Fork: a trident, its three tines tipped with lightning, a spike of it below."""
-    parts: list[Part] = [
-        rod((16.5, 10.0), (16.5, 25.6), 2.0, material="Wood", surface="grain", seed=3),
-        box(10.4, 8.6, 22.6, 11.0, corner=0.8, material="Wood", surface="board"),
-    ]
-    for x0, x1, top in ((10.5, 13.5, 3.6), (14.5, 18.5, 2.8), (19.5, 22.5, 3.6)):
-        parts.append(box(x0, top, x1, 10.0, corner=0.6, material="Wood", surface="grain"))
-    for cx, top, w in ((11.75, 0.6, 1.4), (16.5, -0.6, 1.7), (21.25, 0.6, 1.4)):
-        parts.append(poly([(cx - w, 4.2), (cx - 0.3, top + 1.6), (cx, top), (cx + 0.4, top + 1.4), (cx + w, 4.2)], material="Arc", surface="streak", glint=True, seam=False))
-    parts.append(poly([(14.4, 25.4), (18.6, 25.4), (17.2, 27.4), (16.5, 29.6), (15.8, 27.4)], material="Arc", surface="streak", glint=True))
-    return parts
-
-
-def rime_crook() -> list[Part]:
-    """The Rime Crook: a shepherd's crook over a wooden block, icicles in its hook, ice bands."""
-    return [
-        box(13.4, 3.4, 18.6, 12.4, corner=1.0, material="Wood", surface="grain", seed=4),
-        box(13.4, 3.4, 25.6, 6.4, corner=1.6, material="Wood", surface="board"),
-        box(21.4, 3.4, 25.6, 10.6, corner=1.0, material="Wood", surface="grain", seed=5),
-        poly([(19.2, 6.2), (21.4, 6.2), (20.4, 8.8)], material="Ice", surface="streak", glint=True),
-        poly([(21.6, 10.2), (25.4, 10.2), (24.0, 12.2), (23.4, 13.0), (22.6, 12.0)], material="Ice", surface="streak", glint=True),
-        box(9.4, 12.4, 22.6, 20.6, corner=0.8, material="Wood", surface="board", seed=6),
-        poly([(9.4, 11.4), (23.6, 11.4), (23.2, 13.2), (22.0, 14.4), (20.8, 13.2), (9.4, 13.2)], material="Ice", surface="streak", glint=True),
-        box(13.4, 20.2, 18.6, 22.0, material="Wood", surface="grain"),
-        box(12.4, 21.6, 19.6, 23.6, corner=0.6, material="Ice", surface="streak", glint=True),
-        box(13.4, 23.4, 18.6, 26.8, corner=1.2, material="Wood", surface="grain", seed=7),
-        poly([(14.4, 26.6), (17.6, 26.6), (16.8, 28.4), (16.0, 29.4), (15.2, 28.4)], material="Ice", surface="streak", glint=True),
-    ]
-
-
-def bone_scepter() -> list[Part]:
-    """The Bone Scepter: a round skull of bone with a window of void, a row of teeth, a shaft with
-    void bands."""
-    parts: list[Part] = [
-        rod((16.5, 17.5), (16.5, 26.8), 2.0, material="Wood", surface="grain", seed=8),
-        ball((16.5, 9.2), 9.0, 7.4, lean=0.6, material="Bone", surface="pores", cracks=[[(21.6, 3.8), (22.4, 5.2)]]),
-        poly([(8.8, 12.0), (24.2, 12.0), (23.0, 15.4), (20.6, 16.8), (12.4, 16.8), (10.0, 15.4)], material="Bone", surface="pores", seam=False),
-        box(9.6, 7.6, 23.4, 13.4, corner=0.8, material="Void", colour=PALETTE["Void"][0]),
-    ]
-    for x in (12.0, 14.0, 16.0, 18.0, 20.0):
-        parts.append(box(x - 0.1, 16.4, x + 1.1, 18.0, corner=0.3, material="Bone"))
-    parts.append(box(13.4, 19.4, 19.6, 21.6, corner=0.6, material="Void", glint=True))
-    parts.append(poly([(14.4, 26.4), (18.6, 26.4), (18.2, 28.2), (16.5, 29.4), (14.8, 28.2)], material="Void", glint=True))
-    return parts
-
-
-def spitter() -> list[Part]:
-    """The Spitter: a hooded leafy head with a pale face and a forked spit, its stalk wound with
-    leaves."""
-    leaf = dict(material="Leaf", surface="vein")
-    return [
-        rod((16.4, 14.0), (16.4, 28.4), 1.6, 1.1, material="Wood", surface="grain", seed=9),
-        rod((14.4, 25.6), (18.6, 26.2), 0.8, material="Wood"),
-        rod((15.0, 27.9), (18.0, 28.5), 0.7, material="Wood"),
-        rod((21.8, 15.4), (10.4, 18.4), 1.3, 0.8, **leaf),  # type: ignore[arg-type]
-        rod((21.6, 21.6), (10.4, 23.8), 1.3, 0.8, **leaf),  # type: ignore[arg-type]
-        rod((14.8, 13.0), (16.6, 15.4), 1.1, material="Skin"),
-        poly([(11.6, 8.6), (20.6, 8.6), (20.6, 10.6), (16.0, 11.4), (15.6, 14.4), (13.0, 14.4), (12.0, 11.4)], material="Skin", bevel=0.7),
-        poly([(9.4, 9.0), (9.6, 5.4), (11.2, 3.6), (14.6, 3.4), (20.8, 3.6), (22.4, 5.0), (23.4, 7.4), (21.4, 8.4), (12.6, 8.6), (11.2, 10.6)], material="Leaf", surface="vein", bevel=0.8),
-        box(12.4, 7.6, 21.6, 8.9, material="Leaf", colour=OUTLINE, seam=False),
-        box(15.6, 7.8, 16.6, 8.8, material="Bone", seam=False),
-        box(19.6, 7.8, 20.6, 8.8, material="Bone", seam=False),
-        rod((21.4, 8.2), (25.0, 8.2), 0.6, material="Fire", glint=True),
-        rod((24.6, 8.0), (25.8, 7.0), 0.4, material="Fire"),
-        rod((24.6, 8.4), (25.8, 9.4), 0.4, material="Fire"),
-    ]
-
-
-def paddle() -> list[Part]:
-    """The Paddle: an oar stood on its grip, its blade up, bleached pale so it stands
-    out on sand, only its short shaft bare wood; a band of sea paint across the blade's tip, a wet rope round its neck."""
-    return [
-        rod((16.0, 15.0), (16.0, 28.0), 1.7, 1.4, material="Wood", surface="grain", seed=21),
-        rod((12.8, 28.4), (19.2, 28.4), 1.3, material="Bone", surface="pores"),
-        poly([(16.0, 1.2), (19.6, 2.0), (21.6, 4.8), (22.0, 10.4), (20.6, 14.8), (17.8, 17.4), (14.2, 17.4), (11.4, 14.8), (10.0, 10.4), (10.4, 4.8), (12.4, 2.0)], material="Bone", surface="grain", bevel=0.9, seed=22),
-        poly([(12.6, 2.4), (16.0, 1.6), (19.4, 2.4), (21.2, 5.0), (10.8, 5.0)], material="Water", bevel=0.6),
-        rod((16.0, 12.8), (16.0, 17.2), 0.5, material="Bone"),
-        box(13.4, 18.0, 18.6, 19.4, corner=0.5, material="Water", glint=True),
-        box(13.6, 20.0, 18.4, 21.2, corner=0.5, material="Water"),
-    ]
-
-
-def blowpipe() -> list[Part]:
-    """The Blowpipe: a green bamboo tube with pale knots, a wide bone mouth at its top, a tuft of
-    red feathers at its side, a wooden sleeve above its foot."""
-    cane = dict(material="Leaf", surface="grain")
-    return [
-        poly([(18.0, 19.6), (24.6, 16.6), (22.8, 20.0), (25.4, 21.2), (21.8, 22.4), (22.8, 24.8), (18.0, 22.6)], material="Fire", surface="vein", bevel=0.5),
-        rod((16.0, 5.0), (16.0, 27.0), 3.0, 2.5, seed=31, **cane),  # type: ignore[arg-type]
-        box(12.6, 10.0, 19.4, 11.6, corner=0.6, material="Bone", surface="pores"),
-        box(12.6, 21.0, 19.4, 24.6, corner=0.6, material="Wood", surface="grain"),
-        box(12.8, 18.8, 19.2, 20.4, corner=0.6, material="Bone", surface="pores"),
-        box(13.0, 25.0, 19.0, 26.4, corner=0.6, material="Bone", surface="pores"),
-        poly([(11.4, 2.0), (20.6, 2.0), (19.4, 6.4), (12.6, 6.4)], material="Bone", surface="pores", bevel=0.8),
-        box(13.2, 2.8, 18.8, 4.2, corner=0.6, colour=OUTLINE, seam=False),
-        poly([(14.4, 26.4), (17.6, 26.4), (16.0, 29.6)], material="Bone", glint=True),
-    ]
-
-
-def rain_stick() -> list[Part]:
-    """The Rain Stick: a fat tube of dark storm-blue wood, plugged with pale caps, ringed with
-    beads, strings of drops hanging from its top, a wooden band above its foot."""
-    beads: list[Part] = []
-    for x, y in ((9.4, 8.6), (9.0, 11.6), (9.6, 14.4), (22.6, 8.6), (23.0, 11.6), (22.4, 14.4)):
-        beads.append(ball((x, y), 1.3, 1.5, material="Ice", glint=True))
-    return [
-        rod((10.8, 5.4), (9.2, 14.0), 0.4, material="Bone", seam=False),
-        rod((21.2, 5.4), (22.8, 14.0), 0.4, material="Bone", seam=False),
-        rod((16.0, 6.0), (16.0, 25.6), 4.6, 4.2, material="Mana", surface="grain", seed=41),
-        box(10.4, 2.4, 21.6, 5.8, corner=1.4, material="Bone", surface="pores"),
-        box(11.4, 17.8, 20.6, 19.4, corner=0.5, material="Ice"),
-        box(11.6, 21.0, 20.4, 22.2, corner=0.5, material="Ice"),
-        box(11.6, 22.6, 20.4, 25.0, corner=0.6, material="Wood", surface="grain"),
-        box(11.2, 25.0, 20.8, 27.8, corner=1.0, material="Bone", surface="pores"),
-        poly([(14.0, 27.6), (18.0, 27.6), (16.0, 30.0)], material="Bone", glint=True),
-        *beads,
-    ]
-
-
-# --- the swarmers -------------------------------------------------------------------------------
-
-
-def crypt_mite() -> list[Part]:
-    """The Crypt Mite: a round wooden beetle, its shell split down the middle, six thin legs and a
-    bone sting."""
-    legs: list[Part] = []
-    for start, end in (((11.8, 18.8), (10.4, 17.4)), ((11.0, 21.4), (8.8, 20.4)), ((11.2, 24.0), (9.0, 23.4))):
-        for a, b in ((start, end), (_mirror([start], 16.0)[0], _mirror([end], 16.0)[0])):
-            legs.append(rod(a, b, 0.3, colour=OUTLINE, seam=False))
-    shell = dict(material="Wood", surface="grain")
-    return [
-        *legs,
-        poly([(13.2, 24.4), (18.8, 24.4), (17.2, 27.6), (14.8, 27.6)], material="Wood", surface="grain", bevel=0.7),
-        ball((16.0, 21.2), 5.6, 4.8, lean=0.7, **shell),  # type: ignore[arg-type]
-        rod((16.0, 17.0), (16.0, 25.6), 0.35, colour=OUTLINE, seam=False),
-        box(14.6, 27.4, 17.4, 28.9, corner=0.5, material="Bone", glint=True),
-    ]
-
-
-def bone_husk() -> list[Part]:
-    """The Bone Husk: a knuckled bone with a dark socket, a wooden band round its neck, a knuckle
-    below, a gold tip."""
-    bone = dict(material="Bone", surface="pores")
-    return [
-        box(14.6, 27.4, 18.4, 29.0, corner=0.5, material="Spark", glint=True),
-        ball((13.8, 25.6), 2.4, 2.2, **bone),  # type: ignore[arg-type]
-        ball((19.2, 25.6), 2.4, 2.2, **bone),  # type: ignore[arg-type]
-        ball((16.5, 25.2), 3.6, 2.4, seam=False, **bone),  # type: ignore[arg-type]
-        rod((16.5, 15.0), (16.5, 24.0), 2.6, cracks=[[(15.6, 22.0), (16.4, 23.0), (16.0, 24.0)], [(16.4, 17.6), (16.0, 18.6)]], **bone),  # type: ignore[arg-type]
-        box(12.4, 18.6, 20.6, 20.6, corner=0.5, material="Wood", surface="board"),
-        ball((12.6, 6.6), 3.6, 2.6, **bone),  # type: ignore[arg-type]
-        ball((20.4, 6.6), 3.6, 2.6, **bone),  # type: ignore[arg-type]
-        poly([(8.6, 7.0), (24.4, 7.0), (24.4, 13.0), (22.0, 15.6), (11.0, 15.6), (8.6, 13.0)], seam=False, **bone),  # type: ignore[arg-type]
-        box(10.6, 8.6, 22.4, 13.6, corner=1.0, material="Bone", colour=OUTLINE, seam=False),
-    ]
-
-
-def tomb_cudgel() -> list[Part]:
-    """The Tomb Cudgel: a fat, squat club, a barrel of a trunk under a heavy stone cap, a riveted
-    stone hoop round its belly, gold studs, a blunt stone foot."""
-    return [
-        poly([(11.4, 24.6), (21.6, 24.6), (21.0, 27.6), (19.2, 29.6), (13.8, 29.6), (12.0, 27.6)], material="Stone", surface="speckle", bevel=0.7),
-        box(9.0, 6.0, 24.0, 25.6, corner=2.6, bevel=1.2, material="Wood", surface="board", seed=12, cracks=[[(20.6, 15.6), (21.4, 17.0), (21.0, 18.4)], [(11.6, 23.0), (12.2, 24.2)]]),
-        box(8.2, 19.4, 24.8, 22.6, corner=0.7, material="Stone", surface="rivets"),
-        box(7.6, 3.2, 25.4, 8.4, corner=1.5, bevel=0.9, material="Stone", surface="speckle", seed=13, cracks=[[(19.4, 3.8), (20.2, 5.2), (19.8, 6.4)]]),
-        ball((10.6, 5.8), 0.9, 0.9, material="Spark", glint=True),
-        ball((22.4, 5.8), 0.9, 0.9, material="Spark", glint=True),
     ]
 
 
@@ -568,25 +372,26 @@ def mourner_portrait() -> Canvas:
 
 
 SPRITES: dict[str, Callable[[], list[Part]]] = {
-    "blowpipe": blowpipe,
-    "bone_husk": bone_husk,
-    "bone_scepter": bone_scepter,
-    "crypt_mite": crypt_mite,
-    "ember_imp": ember_imp,
-    "paddle": paddle,
-    "rain_stick": rain_stick,
-    "rime_crook": rime_crook,
     "shooting_dummy": shooting_dummy,
-    "spitter": spitter,
-    "splinter": splinter,
-    "storm_fork": storm_fork,
-    "tomb_cudgel": tomb_cudgel,
     "training_dummy": training_dummy,
 }
 
 
+def places(name: str) -> str:
+    """Where the loose parts of the enemy `name` stand in its scene: `places.json`'s text."""
+    parts = enemy_parts.enemies()[name]
+    out = {}
+    for part in parts:
+        cut = enemy_parts.cut(part, parts)
+        out[part] = {"position": list(cut.position), "offset": list(cut.offset), "under": parts[part].under}
+    return json.dumps(out, indent="\t") + "\n"
+
+
 def files() -> dict[Path, Callable[[], Canvas]]:
     out: dict[Path, Callable[[], Canvas]] = {}
+    for enemy, loose in enemy_parts.enemies().items():
+        for part in loose:
+            out[ENEMIES / enemy / f"{part}@2x.png"] = lambda p=part, all_parts=loose: enemy_parts.cut(p, all_parts).picture
     for name, parts in SPRITES.items():
         out[ENEMIES / name / "idle@2x.svg"] = lambda p=parts: sr.draw(p(), 32, 32)
     out[BOUND / "binding@2x.png"] = lambda: sr.strip([bound_binding(f) for f in range(2)], 18, 12)
@@ -629,6 +434,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             path.write_bytes(data)
             print(f"wrote {path.relative_to(ROOT)}")
+    for name in enemy_parts.enemies():
+        if args.names and name not in args.names:
+            continue
+        path = ENEMIES / name / "places.json"
+        if not args.check:
+            path.write_text(places(name), encoding="utf-8")
+            print(f"wrote {path.relative_to(ROOT)}")
+        elif not path.exists() or path.read_text(encoding="utf-8") != places(name):
+            print(f"{path.relative_to(ROOT)} differs from what tools/enemy_art.py works out", file=sys.stderr)
+            status = 1
     return status
 
 

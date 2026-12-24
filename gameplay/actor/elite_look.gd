@@ -5,11 +5,14 @@ extends ActorLook
 ## pixel beside an opaque one, so an elite reads at a glance in a crowd. The actor adds one itself
 ## when it is an elite (`Actor.elite_card`, `_apply_data`), as it adds a boss's presence.
 ##
+## **A layered body** (`BodyPart`s under its `Sprite`) has a ring a part, all of them behind the body: what
+## shows is the ring of its whole outline, however its parts turn.
+##
 ## **Smooth** (docs/STYLE.md): it comes in by stages once the body has spawned in, at FPS: the
 ## pixels under the body, then those beside it, then the ring whole (3 frames); while the body is
-## still spawning in, none. The ring follows the sprite's frame, flip and offset (its hop), worked out
-## once a texture frame (`_rings`, shared by every elite) and redrawn only when what it follows
-## changed. View only, as every look; it allocates nothing a step.
+## still spawning in, none. A ring follows its sprite's place, turn, frame, flip and offset (its hop),
+## worked out once a texture frame (`_rings`, shared by every elite) and redrawn only when what it
+## shows changed. View only, as every look; it allocates nothing a step.
 
 ## The ring's colour: the void's light (docs/STYLE.md; no player's or Blight's).
 const COLOUR: Color = Color("e08ad8")
@@ -20,32 +23,44 @@ const STAGES: int = 3
 ## Not state, as every look: the ring of each texture frame, by its key (shared by every elite).
 static var _rings: Dictionary = {}
 
-var _sprite: Sprite2D = null
 var _stage: int = 0
 var _stage_time: float = 0.0
-## What it drew last: the ring's key, the sprite's corner and its flip (to redraw only on a change).
-var _drawn_texture: int = 0
-var _drawn_frame: Rect2 = Rect2()
-## A pixel of the body's art in world units (1, or a half at 2x detail: ArtDetail).
-var _pixel: float = 1.0
-var _drawn_corner: Vector2 = Vector2.INF
-var _drawn_flip: bool = false
-var _drawn_stage: int = -1
-var _ring: PackedVector2Array = PackedVector2Array()
-var _ring_stages: PackedByteArray = PackedByteArray()
-var _size: Vector2 = Vector2.ZERO
+## A ring for the body's sprite, or for each part of a layered body.
+var _worn: Array[Ring] = []
 
 
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
-	_sprite = owner_actor.get_node_or_null(^"Sprite") as Sprite2D
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Behind the body: a part's ring never shows on the part before it.
+	show_behind_parent = true
+	for ring in _worn:
+		ring.queue_free()
+	_worn.clear()
+	var sprite := owner_actor.get_node_or_null(^"Sprite") as Sprite2D
+	if sprite == null:
+		return
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(sprite, parts)
+	if parts.is_empty():
+		_wear(sprite)
+	for part in parts:
+		# Not what it holds out before it: that is drawn in hundreds of frames, each a ring to work out.
+		if not (part is TurnedPart):
+			_wear(part)
+
+
+func _wear(sprite: Sprite2D) -> void:
+	var ring := Ring.new(sprite)
+	_worn.append(ring)
+	add_child(ring)
 
 
 ## After a snapshot: drawn as it stands (whole once the body is in), never played in again.
 func sync() -> void:
 	_stage = STAGES if actor != null and not seen.is_spawning() else 0
-	_drawn_texture = 0
+	for ring in _worn:
+		ring.drawn_texture = 0
 
 
 ## The stage it is drawn at (0 none ... STAGES whole; for tests).
@@ -53,13 +68,21 @@ func stage() -> int:
 	return _stage
 
 
-## How many pixels its ring has whole (for tests).
+## How many pixels its rings have whole (for tests).
 func ring_size() -> int:
-	return _ring.size()
+	var count: int = 0
+	for ring in _worn:
+		count += ring.pixels.size()
+	return count
+
+
+## Its rings, one a sprite (for tests).
+func rings() -> Array[Ring]:
+	return _worn
 
 
 func step(delta: float) -> void:
-	if actor == null or _sprite == null or _sprite.texture == null:
+	if actor == null or _worn.is_empty():
 		return
 	if seen.is_spawning():
 		_stage = 0
@@ -71,60 +94,61 @@ func step(delta: float) -> void:
 			_stage += 1
 		if _stage == 0:
 			_stage = 1
-	var frame: Rect2 = _frame_rect()
-	var texture: int = _sprite.texture.get_instance_id()
-	var changed: bool = texture != _drawn_texture or frame != _drawn_frame
-	if changed:
-		# Only as the frame changes (a key made then, never each step).
-		var found: Array = _ring_of("%d|%s" % [texture, frame], frame)
-		_ring = found[0]
-		_ring_stages = found[1]
-		_size = frame.size
-	# The frame's pixels are its art's (ArtDetail: half a world pixel each at 2x detail).
-	_pixel = 1.0 / float(ArtDetail.of(_sprite.texture))
-	var corner: Vector2 = _sprite.position + (_sprite.offset - (frame.size * 0.5 if _sprite.centered else Vector2.ZERO)) * _pixel
-	corner = ArtDetail.snap(corner, ArtDetail.of(_sprite.texture))
-	if changed or corner != _drawn_corner or _sprite.flip_h != _drawn_flip or _stage != _drawn_stage:
-		_drawn_texture = texture
-		_drawn_frame = frame
-		_drawn_corner = corner
-		_drawn_flip = _sprite.flip_h
-		_drawn_stage = _stage
-		queue_redraw()
+	var to_body: Transform2D = global_transform.affine_inverse()
+	for ring in _worn:
+		_follow(ring, to_body)
 
 
-func _draw() -> void:
-	if _stage <= 0 or _sprite == null or not _sprite.visible:
+## `ring` where its sprite is drawn now (`to_body`: the world to this look), and its pixels when the
+## sprite's frame is another.
+func _follow(ring: Ring, to_body: Transform2D) -> void:
+	var sprite: Sprite2D = ring.sprite
+	var shown: bool = _stage > 0 and sprite.texture != null and sprite.is_visible_in_tree()
+	if ring.visible != shown:
+		ring.visible = shown
+	if sprite.texture == null:
 		return
-	for at in _ring.size():
-		# Coming in: the pixels under the body first (stage 1), then beside it (2), then all (3).
-		if int(_ring_stages[at]) >= _stage:
-			continue
-		var pixel: Vector2 = _ring[at]
-		if _drawn_flip:
-			pixel.x = _size.x - 1.0 - pixel.x
-		draw_rect(Rect2(_drawn_corner + pixel * _pixel, Vector2.ONE * _pixel), COLOUR)
+	var place: Transform2D = to_body * sprite.global_transform
+	if ring.transform != place:
+		ring.transform = place
+	if ring.modulate.a != sprite.self_modulate.a:
+		ring.modulate.a = sprite.self_modulate.a
+	var frame: Rect2 = _frame_rect(sprite)
+	var texture: int = sprite.texture.get_instance_id()
+	if texture != ring.drawn_texture or frame != ring.drawn_frame:
+		# Only as the frame changes (a key made then, never each step).
+		var found: Array = _ring_of("%d|%s" % [texture, frame], sprite.texture, frame)
+		ring.pixels = found[0]
+		ring.stages = found[1]
+		ring.drawn_texture = texture
+		ring.drawn_frame = frame
+		ring.queue_redraw()
+	var corner: Vector2 = sprite.offset - (frame.size * 0.5 if sprite.centered else Vector2.ZERO)
+	if corner != ring.corner or sprite.flip_h != ring.flipped or _stage != ring.stage:
+		ring.corner = corner
+		ring.flipped = sprite.flip_h
+		ring.stage = _stage
+		ring.queue_redraw()
 
 
 ## The sprite's frame now, in its texture's pixels.
-func _frame_rect() -> Rect2:
-	var whole: Rect2 = _sprite.region_rect if _sprite.region_enabled else Rect2(Vector2.ZERO, _sprite.texture.get_size())
-	var cells := Vector2(maxi(_sprite.hframes, 1), maxi(_sprite.vframes, 1))
+static func _frame_rect(sprite: Sprite2D) -> Rect2:
+	var whole: Rect2 = sprite.region_rect if sprite.region_enabled else Rect2(Vector2.ZERO, sprite.texture.get_size())
+	var cells := Vector2(maxi(sprite.hframes, 1), maxi(sprite.vframes, 1))
 	var size: Vector2 = (whole.size / cells).floor()
-	var coords: Vector2i = _sprite.frame_coords
-	return Rect2(whole.position + Vector2(coords) * size, size)
+	return Rect2(whole.position + Vector2(sprite.frame_coords) * size, size)
 
 
 ## The ring of the texture frame `frame` (worked out once, then shared): [each clear pixel beside an
 ## opaque one, in the frame's pixels; the stage before which it is not drawn, by the same index (0
 ## under the body, 1 beside it, 2 above it)].
-func _ring_of(key: String, frame: Rect2) -> Array:
+static func _ring_of(key: String, texture: Texture2D, frame: Rect2) -> Array:
 	if _rings.has(key):
 		return _rings[key]
 	var ring := PackedVector2Array()
 	var stages := PackedByteArray()
 	# Its own art's pixels, not a whole shared page's (core/base/texture_page.gd: the same pixels).
-	var image: Image = TexturePage.source_of(_sprite.texture).get_image()
+	var image: Image = TexturePage.source_of(texture).get_image()
 	if image != null:
 		if image.is_compressed():
 			image.decompress()
@@ -154,3 +178,35 @@ static func _opaque(image: Image, left: int, top: int, w: int, h: int, x: int, y
 	if x < 0 or y < 0 or x >= w or y >= h:
 		return false
 	return image.get_pixel(left + x, top + y).a > 0.5
+
+
+## One sprite's ring, drawn in the sprite's own art pixels at its place.
+class Ring:
+	extends Node2D
+
+	const VIEW_ONLY: bool = true
+
+	## The sprite it goes round.
+	var sprite: Sprite2D = null
+	## What it shows (to redraw only on a change): the clear pixels beside opaque ones, the stage each
+	## waits for, the sprite's frame, the frame's corner, its flip and the stage.
+	var pixels: PackedVector2Array = PackedVector2Array()
+	var stages: PackedByteArray = PackedByteArray()
+	var drawn_texture: int = 0
+	var drawn_frame: Rect2 = Rect2()
+	var corner: Vector2 = Vector2.INF
+	var flipped: bool = false
+	var stage: int = 0
+
+	func _init(of: Sprite2D) -> void:
+		sprite = of
+
+	func _draw() -> void:
+		for at in pixels.size():
+			# Coming in: the pixels under the body first (stage 1), then beside it (2), then all (3).
+			if int(stages[at]) >= stage:
+				continue
+			var pixel: Vector2 = pixels[at]
+			if flipped:
+				pixel.x = drawn_frame.size.x - 1.0 - pixel.x
+			draw_rect(Rect2(corner + pixel, Vector2.ONE), COLOUR)

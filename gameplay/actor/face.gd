@@ -87,6 +87,9 @@ const BLINK_TIME: PackedFloat32Array = [0.12, 0.12, 0.4, 0.1, 0.1, 0.1]
 const GLANCE_EVERY: PackedFloat32Array = [3.0, 1.8, 5.0, 4.0, 0.0, 0.0]
 const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
+## The shared face's middle from its anchor (px).
+const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
+
 @export var style: Style = Style.CHEER
 ## The brows when nothing else holds: a personality's (the Show-off's raised, the Sergeant's
 ## angry) or a stray's (angry).
@@ -94,7 +97,8 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 ## Where the left eye's top-left pixel sits on the body at rest, in the actor's space.
 @export var anchor: Vector2 = Vector2(11.0, -5.0)
 ## The face's middle from its anchor (world px): what rides the part that carries it (`BodyPart.carries_face`),
-## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself.
+## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself, or, for the shared
+## face on a body with a manner, its own middle (`middle_drawn`).
 @export var middle: Vector2 = Vector2.ZERO
 ## The eyes' tint: white for a player, the element colour for a stray.
 @export var glow: Color = Color.WHITE
@@ -105,6 +109,9 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
+## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
+## too and takes both at once next time. It moves with the body meanwhile; only its lag waits.
+var waits: bool = false
 ## Whether the controller winds up a cast (`ActorController.is_telegraphing`), told by the body's
 ## look that asked it this frame, just before this face steps (`CreatureLook`: an AI's); the step
 ## uses it once and forgets it. -1: not told, the step asks (performance, 2026-11-28).
@@ -130,6 +137,7 @@ var _scene_row: int = 0
 var _eye_point: Vector2 = Vector2.ZERO
 var _brow_point: Vector2 = Vector2.ZERO
 var _placed: bool = false
+var _owed: float = 0.0
 ## Under the ground with the part it rides (`go_under`).
 var _under: bool = false
 var _pop_left: float = 0.0
@@ -157,6 +165,11 @@ var _eyes_sheet: Texture2D = null
 ## How far the layers close on the body in one step of `_k_delta` seconds.
 var _k_delta: float = -1.0
 var _k: float = 0.0
+
+
+## The point of the face, from its anchor, that goes with a body with a manner, or with its part.
+func middle_drawn() -> Vector2:
+	return SHARED_MIDDLE if middle == Vector2.ZERO and art == null else middle
 
 
 func setup(owner_actor: Actor) -> void:
@@ -370,6 +383,12 @@ func brow_offset() -> Vector2:
 
 
 func step(delta: float) -> void:
+	if waits:
+		waits = false
+		_owed += delta
+		return
+	delta += _owed
+	_owed = 0.0
 	if not _seeded:
 		_seed()
 	_pop_left = maxf(_pop_left - delta, 0.0)

@@ -1,0 +1,57 @@
+{
+	"roots": {
+		"position": [
+			0.0,
+			13.0
+		],
+		"offset": [
+			-9.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"foot": {
+		"position": [
+			0.0,
+			14.0
+		],
+		"offset": [
+			-1.0,
+			-12.0
+		],
+		"under": ""
+	},
+	"head": {
+		"position": [
+			0.0,
+			4.0
+		],
+		"offset": [
+			11.0,
+			-29.0
+		],
+		"under": ""
+	},
+	"stone": {
+		"position": [
+			12.0,
+			-46.0
+		],
+		"offset": [
+			0.0,
+			-1.0
+		],
+		"under": "head"
+	},
+	"growth": {
+		"position": [
+			18.0,
+			-56.0
+		],
+		"offset": [
+			4.0,
+			4.0
+		],
+		"under": "head"
+	}
+}

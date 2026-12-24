@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -11,10 +11,15 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
 [ext_resource type="Script" path="res://gameplay/actor/front_guard.gd" id="21_guard"]
-[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_part"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="22_part"]
 [ext_resource type="Script" path="res://gameplay/actor/turned_part.gd" id="12_turned"]
-[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/body@2x.png" id="10_body"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/trunk@2x.png" id="p_trunk"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/arm_left@2x.png" id="p_arm_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/arm_right@2x.png" id="p_arm_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/tails@2x.png" id="p_tails"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/hat@2x.png" id="p_hat"]
 [ext_resource type="Texture2D" path="res://content/enemies/pallbearer/slab@2x.png" id="13_slab"]
+[ext_resource type="Resource" path="res://content/enemies/manners/bearer.tres" id="23_manner"]
 
 [node name="Pallbearer" type="Node2D"]
 script = ExtResource("1_actor")
@@ -48,27 +53,88 @@ script = ExtResource("6_caster")
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("7_ai")
 
-[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite", "carried")]
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
-full_speed = 40.0
-hops = false
+carried = NodePath("../Sprite/Trunk")
+manner = ExtResource("23_manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
-[node name="Body" type="Sprite2D" parent="Sprite"]
+[node name="Trunk" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-texture = ExtResource("10_body")
-offset = Vector2(0, -44)
-script = ExtResource("11_part")
-lean = 5.0
-swish = 3.0
-swish_rate = 1.2
-sway = 1.5
-sway_rate = 0.3
-wall_squash = 0.1
-carries_face = true
+texture = ExtResource("p_trunk")
+offset = Vector2(0, -33)
+script = ExtResource("22_part")
+fling = 0.9
+
+[node name="ArmLeft" type="Sprite2D" parent="Sprite/Trunk"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(-5, -39)
+texture = ExtResource("p_arm_left")
+offset = Vector2(-10, 5)
+script = ExtResource("22_part")
+whip = 5.0
+opens = 68.0
+snap = 620.0
+flinch = 260.0
+stiffness = 120.0
+damping = 8.0
+flutter = 1.5
+flutter_rate = 0.3
+fling = 1.4
+
+[node name="ArmRight" type="Sprite2D" parent="Sprite/Trunk"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(5, -39)
+texture = ExtResource("p_arm_right")
+offset = Vector2(10, 5)
+script = ExtResource("22_part")
+whip = 5.0
+opens = -68.0
+snap = -620.0
+flinch = 260.0
+stiffness = 120.0
+damping = 8.0
+flutter = 1.5
+flutter_rate = 0.3
+fling = 1.4
+
+[node name="Tails" type="Sprite2D" parent="Sprite/Trunk"]
+use_parent_material = true
+position = Vector2(6, -31)
+texture = ExtResource("p_tails")
+offset = Vector2(2, 9)
+script = ExtResource("22_part")
+hang = 0.9
+whip = 16.0
+opens = -22.0
+opens_from_aim = true
+flinch = 420.0
+stiffness = 70.0
+damping = 4.0
+flutter = 3.0
+flutter_rate = 0.4
+fling = 1.8
+
+[node name="Hat" type="Sprite2D" parent="Sprite/Trunk"]
+use_parent_material = true
+position = Vector2(0, -66)
+texture = ExtResource("p_hat")
+offset = Vector2(0, -7)
+script = ExtResource("22_part")
+hang = -0.35
+whip = 9.0
+opens = -12.0
+opens_from_aim = true
+snap = -420.0
+flinch = 420.0
+stiffness = 150.0
+damping = 6.0
+fling = 1.6
 
 [node name="Slab" type="Sprite2D" parent="Sprite"]
 use_parent_material = true

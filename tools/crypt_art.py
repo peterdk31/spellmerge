@@ -1098,8 +1098,18 @@ def _closed(drawn: Canvas) -> Canvas:
     return drawn
 
 
+# The files drawn so far.
+_drawn: dict[Path, Canvas] = {}
+
+
 def picture(path: Path) -> Canvas:
-    """The file at `path`, drawn."""
+    """The file at `path`, drawn once, however often it is asked for."""
+    if path not in _drawn:
+        _drawn[path] = _draw(path)
+    return _drawn[path]
+
+
+def _draw(path: Path) -> Canvas:
     draw, w, h, frames, outlined = looks()[path]
     canvas = Canvas(w * sr.DETAIL * frames, h * sr.DETAIL)
     for frame in range(frames):
@@ -1114,9 +1124,12 @@ def names_of(path: Path) -> set[str]:
 
 
 def draw_all(paths: list[Path]) -> dict[Path, Canvas]:
-    """Every one of `paths` drawn, on every core."""
-    with ProcessPoolExecutor() as pool:
-        return dict(zip(paths, pool.map(picture, paths)))
+    """Every one of `paths` drawn, those not drawn yet on every core."""
+    missing = [path for path in paths if path not in _drawn]
+    if missing:
+        with ProcessPoolExecutor() as pool:
+            _drawn.update(zip(missing, pool.map(_draw, missing)))
+    return {path: _drawn[path] for path in paths}
 
 
 def main(argv: list[str] | None = None) -> int:

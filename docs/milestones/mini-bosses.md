@@ -148,7 +148,7 @@ These are sums, not measurements. Each fight is measured with bots as it is buil
 
 ## How a place names its mini boss
 
-**It is there already, and needs no new data.** The mini boss names its place, not the other way round:
+Settled with the session that builds the halfway room (branch `claude/chamber-mini-boss`). The mini boss names its places, not the other way round:
 
 ```
 stagger = &"mini_boss"
@@ -156,15 +156,12 @@ biomes = Array[StringName]([&"graveyard"])
 min_depth = 2
 ```
 
-- `RunContent.mini_boss_pool(biome, depth)` finds every mini boss for a place. A new one is a new folder with that one line, and no list is edited.
-- **Both runs ask the same question.** A room kind with `fill = &"mini_boss"` gets one from the pool: the world run's `lair` does it today, and the chamber run's halfway room should do the same, with no second list.
-- **One place, one mini boss.** The Bound Three name the crypt and the graveyard today. The Spade's PR takes the graveyard away from them.
-- **If a place has none yet,** the generator leaves its lair out today. The halfway row must do the same, or borrow the Vaults'.
-- **`min_depth`** must be no deeper than the halfway row. 2 is safe in both.
+- **The first place it lists is its home.** A new mini boss is a new folder with that one line, and no run's file is touched.
+- **In a chamber run,** the halfway room takes the mini boss whose home is that place. If none has its home there, it takes any that lists the place. So the Bound Three stand in until a place has its own.
+- **In the world run,** the hidden lair draws from every mini boss that lists the place, as today (`RunContent.mini_boss_pool`). So the graveyard's lair may hold the Spade or the Bound Three.
+- **`min_depth`** must be no deeper than the halfway row.
 
-**In the world run,** each place's hidden lair holds its own. A second one in the same place could later share the pool, and then chance picks.
-
-**The room:** each of the three needs its own kind of floor: plots, driftwood, flower beds. So each brings one room, of the kind `lair` and of the halfway kind, used by both runs.
+**The room:** each of the three needs its own kind of floor: plots, driftwood, flower beds. So each brings one room of its own, laid the way the halfway room is.
 
 ## What it costs to draw and to run
 
@@ -197,7 +194,7 @@ Small pieces, each general, none for one boss alone.
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots. The Bound Three leave the graveyard | your yes to the Spade |
+| **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | your yes to the Spade |
 | **MB2** | The Bound Three's health, measured before and after | nothing |
 | **MB3** | The Fishing Rod | the beach's rooms (BJ4) |
 | **MB4** | The Rake | the beds and the gardens' foes (CG1, CG4) |
@@ -226,4 +223,3 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | 2 | May the mini boss be **the Rake**, and the gardens' small Rake become a **Hoe**? | **Yes.** The joke works once |
 | 3 | The beach's later list has a small fishing rod, **Long Line**. Drop it? | **Yes.** The mini boss is that idea done in full |
 | 4 | May the **Bound Three** be cut to less than half of their health? | **Yes,** if they are to stand halfway in every run |
-| 5 | Should a mini boss **come back** in the hidden lair of the same place, when the chamber run and the world run both have one? | **Yes.** They are different runs, so nobody meets it twice in one |

@@ -94,7 +94,7 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
 
-**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. The Rime Crook's whip pulls you too, from much nearer, and it does not live here.
+**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No foe of today pulls you to it (the Rime Crook's Pull drags itself to you).
 
 ## The gardens: the Rake
 

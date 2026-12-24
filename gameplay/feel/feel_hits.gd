@@ -889,7 +889,8 @@ func _leave_pieces(body: Sprite2D, enemy: Node) -> void:
 
 
 ## The sprite a body's art is: its `Sprite`, or, for a layered body (it has `BodyPart`s, whatever
-## its `Sprite` shows; boss plan OB8), its first part with art (null for none).
+## its `Sprite` shows; boss plan OB8), its first part with art (null for none); a staff's, the one its face
+## is on, if one is (a Fallen Staff's head, not the roots behind it).
 func _body_art(body: Sprite2D) -> Sprite2D:
 	if body == null:
 		return null
@@ -897,6 +898,9 @@ func _body_art(body: Sprite2D) -> Sprite2D:
 	BodyPart.parts_of(body, parts)
 	if parts.is_empty():
 		return body
+	for part in parts:
+		if part is StaffPart and part.carries_face and part.texture != null:
+			return part
 	for part in parts:
 		# (Not one that is only there as it winds up.)
 		if part.texture != null and not (part is StaffPart and (part as StaffPart).grows):

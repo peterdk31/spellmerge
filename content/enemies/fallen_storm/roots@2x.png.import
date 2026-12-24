@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjy24mck2pu8s"
-path="res://.godot/imported/idle@2x.png-0e38ef8ee4a6077a289a1988a4745257.ctex"
+uid="uid://bv3503y2nrciq"
+path="res://.godot/imported/roots@2x.png-c89356f02126da552fbcbf1d4aeb7773.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/fallen_storm/idle@2x.png"
-dest_files=["res://.godot/imported/idle@2x.png-0e38ef8ee4a6077a289a1988a4745257.ctex"]
+source_file="res://content/enemies/fallen_storm/roots@2x.png"
+dest_files=["res://.godot/imported/roots@2x.png-c89356f02126da552fbcbf1d4aeb7773.ctex"]
 
 [params]
 

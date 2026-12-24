@@ -44,9 +44,14 @@ func test_a_prop_and_a_body_of_light_stay_as_they_are() -> void:
 	check_equal(_world.table.view.team_of(prop.id), ActorsScript.TEAM_WORLD, "a prop's body")
 	var ghost: Actor = _body(Vector2(200.0, 80.0))
 	ghost.add_child(BodyLamp.new())
+	var lantern: Actor = _body(Vector2(300.0, 80.0))
+	var hook := Node2D.new()
+	lantern.add_child(hook)
+	hook.add_child(BodyLamp.new())
 	_lift.step(_world.table, _lights, FRAME)
 	check_equal(prop.modulate, Color.WHITE, "the prop is the room's")
 	check_equal(ghost.modulate, Color.WHITE, "the ghost has its own light")
+	check_equal(lantern.modulate, Color.WHITE, "and so has one whose light hangs on a part of it")
 
 
 func test_a_change_eases_and_ends_at_nothing_written() -> void:

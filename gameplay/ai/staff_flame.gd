@@ -6,7 +6,7 @@ extends ActorLook
 ## and goes out as the body falls into a hole.
 ##
 ## It draws with two nodes of the scene, either left out: `flame`, a strip of `frames` side by side
-## under the body's `Sprite` (it rides the sprite's hop and bob), and `lamp`, the light it throws
+## under the body's `Sprite` or a loose part of it (a `Sprite2D` it rides), and `lamp`, the light it throws
 ## on the world round it (`BodyLamp`). For a body of one staff: it reads the mana of the staff on show
 ## (`BodyView.mana`), whichever that is on an elite with more.
 ##
@@ -32,6 +32,8 @@ var _body_sprite: Sprite2D = null
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	if flame != null:
+		# On the bodies' shared page, so it breaks no run of them.
+		flame.texture = TexturePage.shared_of(flame.texture)
 		flame.hframes = frames
 		_body_sprite = flame.get_parent() as Sprite2D
 	_show()

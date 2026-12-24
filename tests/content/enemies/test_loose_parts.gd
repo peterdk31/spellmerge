@@ -8,8 +8,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How much wider or narrower than what is hit a body in parts may be drawn (a share).
 const WIDTH_SLACK: float = 0.35
-## The ordinary enemies that stand stiff, and why.
-const STIFF: Array[StringName] = [&"pallbearer"]  # Its slab stops shots where it is drawn (docs/milestones/enemy-looks.md, set 3).
+## Where the middle of a body's cell is, from its feet.
+const CELL_MIDDLE: Vector2 = Vector2(0.0, -14.0)
 
 var _world: Fixture = null
 
@@ -48,12 +48,12 @@ func test_every_ordinary_enemy_has_a_manner() -> void:
 		if look == null or not (body.get_node_or_null(^"Face") is Face):
 			continue
 		seen_any += 1
-		check((look.manner != null) != STIFF.has(data.id), "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
+		check(look.manner != null, "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
 	check(seen_any >= 13, "%d enemies looked at" % seen_any)
 
 
 func test_each_part_is_where_the_tool_drew_it() -> void:
-	check(_in_parts().size() >= 2, "the Splinter and the Rime Crook at least")
+	check(_in_parts().size() >= 7, "the Splinter, the Rime Crook and the graveyard's five at least")
 	for data in _in_parts():
 		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/enemies/%s/places.json" % data.id))
 		var body: Node = own(data.scene.instantiate()) as Node
@@ -61,6 +61,9 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 		BodyPart.parts_of(body.get_node(^"Sprite") as Sprite2D, parts)
 		var shown: Dictionary = {}
 		for part in parts:
+			if part is TurnedPart:
+				# Held out before the body, a sheet of its own (the Pallbearer's slab).
+				continue
 			var art: String = part.texture.resource_path.get_file().trim_suffix("@2x.png")
 			var place: Dictionary = places.get(art, {})
 			check(not place.is_empty(), "%s: %s is one of its drawn parts" % [data.id, part.name])
@@ -70,7 +73,9 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 			check(part.use_parent_material, "%s: %s is flashed with the body (use_parent_material)" % [data.id, part.name])
 			# The first that wears it: another of the same art, or one that grows out of the body, may be anywhere.
 			if not shown.has(art) and not (part is StaffPart and (part as StaffPart).grows and not (part as StaffPart).fades):
-				check_equal(part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
+				# A place is told from the middle of a body's cell, wherever its `Sprite` stands.
+				var from: Vector2 = (part.get_parent() as Node2D).position - CELL_MIDDLE if part.get_parent().name == &"Sprite" else Vector2.ZERO
+				check_equal(from + part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
 			shown[art] = true
 		for art: String in places:
 			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
@@ -113,7 +118,8 @@ func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 		for i in 30:
 			_world.run_all(1)
 			ring.step(1.0 / 60.0)
-		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts()
+		# What it holds out before itself (a `TurnedPart`) wears none.
+		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
 		check_equal(ring.stage(), EliteLook.STAGES, "%s: whole" % data.id)
 		check_equal(ring.rings().size(), parts.size(), "%s: a ring a part" % data.id)
 		check(ring.show_behind_parent, "%s: behind the body" % data.id)
@@ -139,7 +145,8 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 		var used: Rect2i = image.get_used_rect()
 		var hit: float = 2.0 * body.seen.hurt_radius() * float(ArtDetail.DETAIL)
 		check(used.size.x > hit * (1.0 - WIDTH_SLACK) and used.size.y > hit, "%s: of all of it (%s)" % [data.id, used])
-		check(used.end.y * 0.5 - 48.0 < 18.0 and used.end.y * 0.5 - 48.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
+		var tip: float = used.end.y * 0.5 - 48.0 + (body.get_node(^"Sprite") as Node2D).position.y
+		check(tip < 4.0 and tip > -2.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
 		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
 
@@ -176,7 +183,7 @@ func test_a_face_stays_on_the_part_it_rides() -> void:
 			if not part.carries_face:
 				continue
 			seen_any += 1
-			var middle: Vector2 = face.position + face.anchor + CreatureLook.FACE_MIDDLE
+			var middle: Vector2 = face.position + face.anchor + face.middle_drawn()
 			var at_rest: Vector2 = Transform2D(0.0, Vector2.ONE / float(ArtDetail.DETAIL), 0.0, Vector2(0.0, -14.0) + part.rest_position).affine_inverse() * middle
 			var furthest: float = 0.0
 			look.motion().struck(Vector2.LEFT)

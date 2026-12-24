@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://co3cxsxaucdqb"
-path="res://.godot/imported/body@2x.png-f347eb8a6a883bc9d7cda5ef2ea8bd95.ctex"
+uid="uid://cybbwpjctvhcq"
+path="res://.godot/imported/glare@2x.png-511facce06ed5041b561f67a10ffd4bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/pallbearer/body@2x.png"
-dest_files=["res://.godot/imported/body@2x.png-f347eb8a6a883bc9d7cda5ef2ea8bd95.ctex"]
+source_file="res://content/enemies/grave_lantern/glare@2x.png"
+dest_files=["res://.godot/imported/glare@2x.png-511facce06ed5041b561f67a10ffd4bd.ctex"]
 
 [params]
 

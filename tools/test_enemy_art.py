@@ -67,12 +67,15 @@ class EnemyArtTest(unittest.TestCase):
 
     def test_the_base_shade_covers_the_most(self) -> None:
         """docs/STYLE.md, "Light and shading": a material's base covers most of it, its light and
-        shadow the edges (a glowing material, Fire, Arc, Void, and the face's pale sheets aside)."""
+        shadow the edges (a glowing material, Fire, Arc, Void, and the face's pale sheets aside; the Fallen
+        Storm's gold too, tarnished a shade down as its stuck staff's is, or it would read as loot)."""
         for path, draw in enemy_art.files().items():
             if path.name.startswith("eyes"):
                 continue
             colours = [c for row in draw().pixels for c in row if c is not None]
             for material in ("Wood", "Leaf", "Spark", "Stone", "Bone"):
+                if (path.parent.name, material) == ("fallen_storm", "Spark"):
+                    continue
                 counts = [colours.count(c) for c in sr.PALETTE[material]]
                 if sum(counts) > 60:
                     self.assertGreaterEqual(counts[1], max(counts[0], counts[2]), f"{path.name}, {material}: {counts}")

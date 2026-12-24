@@ -16,9 +16,21 @@ const FLOOR_SHORT: float = 0.7
 ## Pixels from the body's middle to its own.
 @export var distance: float = 12.0
 
+## The aim and the guard it was last drawn at (a guard below 0: none yet).
+var _aim: Vector2 = Vector2.ZERO
+var _guard: float = -1.0
+
 
 func show_pose(body: BodyPose) -> void:
-	super.show_pose(body)
+	if body.motion != null:
+		# A staff's (`StaffMotion`): it is held still, and nothing is set that stands.
+		if body.aim == _aim and body.guard == _guard:
+			return
+		_aim = body.aim
+		_guard = body.guard
+		position = rest_position
+	else:
+		super.show_pose(body)
 	var at: Vector2 = Vector2(body.aim.x, body.aim.y * FLOOR_SHORT) * distance
 	position += (at * _parent_detail * float(ArtDetail.of(texture))).round() / float(ArtDetail.of(texture))
 	show_behind_parent = body.aim.y < 0.0
@@ -26,6 +38,11 @@ func show_pose(body: BodyPose) -> void:
 	visible = stage < stages
 	if visible:
 		frame = stage * turns + turn_of(body.aim)
+
+
+func forget_phases() -> void:
+	super.forget_phases()
+	_guard = -1.0
 
 
 ## The frame of its stage in play: `super` shows the one a pose names, a turned part names none.

@@ -25,11 +25,13 @@ ROOM = 8
 
 @dataclass
 class LoosePart:
-    """`shapes` (back to front), turning about `pivot` (whole art pixels: halves); hung from the part named `under` (none: the body)."""
+    """`shapes` (back to front), turning about `pivot` (whole art pixels: halves); hung from the part named `under` (none: the body);
+    `room`: how far past the cell it may reach."""
 
     shapes: list[Part]
     pivot: tuple[float, float]
     under: str = ""
+    room: int = ROOM
 
 
 def upright(points: list[tuple[float, float]], **kw: object) -> Part:
@@ -56,7 +58,8 @@ def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
     """The part drawn and cut to its picture, with its node's `position` (from the part it hangs from, in
     that part's art pixels, or from the body's sprite, in world units) and its picture's `offset`."""
     part = parts[name]
-    whole = sr.draw([sr.moved(shape, ROOM, ROOM) for shape in part.shapes], 32 + 2 * ROOM, 32 + 2 * ROOM)
+    room = part.room
+    whole = sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room)
     rows = [y for y, row in enumerate(whole.pixels) if any(row)]
     columns = [x for x in range(whole.width) if any(row[x] for row in whole.pixels)]
     x0, x1, y0, y1 = columns[0], columns[-1] + 1, rows[0], rows[-1] + 1
@@ -67,7 +70,7 @@ def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
     for y in range(y0, min(y1, whole.height)):
         for x in range(x0, min(x1, whole.width)):
             picture.pixels[y - y0][x - x0] = whole.pixels[y][x]
-    middle = ((x0 + x1) / 2 - ROOM * sr.DETAIL, (y0 + y1) / 2 - ROOM * sr.DETAIL)
+    middle = ((x0 + x1) / 2 - room * sr.DETAIL, (y0 + y1) / 2 - room * sr.DETAIL)
     offset = (middle[0] - part.pivot[0] * sr.DETAIL, middle[1] - part.pivot[1] * sr.DETAIL)
     if part.under:
         above = parts[part.under].pivot
@@ -75,6 +78,21 @@ def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
     else:
         position = (part.pivot[0] - 16.0, part.pivot[1] - 16.0)
     return Cut(picture, position, offset)
+
+
+def composed(parts: dict[str, LoosePart], names: list[str], width: int, height: int) -> Canvas:
+    """The parts `names` (back to front) laid over each other at rest, on a picture of `width` by `height`
+    world units whose foot is the cell's (a tall one reaches further up)."""
+    out = Canvas(width * sr.DETAIL, height * sr.DETAIL)
+    for name in names:
+        one = cut(name, parts)
+        x = round(parts[name].pivot[0] * sr.DETAIL + one.offset[0] - one.picture.width / 2) + (width - 32) // 2 * sr.DETAIL
+        y = round(parts[name].pivot[1] * sr.DETAIL + one.offset[1] - one.picture.height / 2) + (height - 32) * sr.DETAIL
+        for j, row in enumerate(one.picture.pixels):
+            for i, colour in enumerate(row):
+                if colour is not None:
+                    out.pixels[y + j][x + i] = colour
+    return out
 
 
 def enemies() -> dict[str, dict[str, LoosePart]]:

@@ -105,6 +105,8 @@ const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
 ## are the rest).
 const POSE_STRETCH: float = 0.5
+## How much lower a body stands halfway through lifting what it holds before it (a share of its height).
+const STOOP: float = 0.13
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
 
@@ -124,6 +126,10 @@ const ASKS_EVERY: int = 4
 @export var planted: bool = false
 ## How it carries itself (see the class doc; null: stiff).
 @export var manner: StaffManner = null
+## The part of a layered body its manner moves, with all it holds (null: the whole `sprite`); what else
+## hangs from the sprite stays where the body stands (the Pallbearer's slab, which stops shots where it is
+## drawn). It stoops as what the body holds before it goes down or comes up (`FrontGuard`).
+@export var carried: BodyPart = null
 ## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
 ## would hardly show one).
 @export var steady: bool = false
@@ -166,9 +172,11 @@ var _change_into: float = 0.0
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
-## True when its parts are all loose ones of a body with a motion (`StaffPart`): they follow that alone,
+## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before it, `TurnedPart`): they follow that alone,
 ## so no pose is read for them.
 var _loose: bool = false
+## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
+var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
 var _detail: float = 1.0
 ## Its motion (null: no `manner`), how brightly its wind-up shows (eased), and whether it was coming in
@@ -177,6 +185,10 @@ var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
 var _stretched: Vector2 = Vector2.ONE
+## What `_motion` moves, its place at rest in the body's frame, and where the node it hangs from stands there.
+var _moved: Sprite2D = null
+var _moved_rest: Vector2 = Vector2.ZERO
+var _moved_from: Vector2 = Vector2.ZERO
 ## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
 var _pressed: bool = false
 var _wound: float = -1.0
@@ -226,7 +238,11 @@ func setup(owner_actor: Actor) -> void:
 	_put_on_page()
 	if manner != null and sprite != null:
 		_set_motion()
-	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart)
+	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
+	_held.clear()
+	for part in _parts:
+		if part is TurnedPart:
+			_held.append(part as TurnedPart)
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
@@ -243,6 +259,12 @@ func _set_motion() -> void:
 	if _motion == null:
 		_motion = StaffMotion.new(manner)
 		_body.motion = _motion
+		_moved = sprite
+		_moved_rest = _sprite_position
+		if carried != null:
+			_moved = carried
+			_moved_from = _sprite_position
+			_moved_rest = _sprite_position + carried.rest_position
 	if not _layered:
 		sprite.set_meta(BREAKS, manner.pieces)
 
@@ -314,7 +336,8 @@ func _share_face(place: StringName) -> void:
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
 	delta += _owed
-	if _waits and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
+	var moving: bool = _loose and not _held.is_empty() and _hold()
+	if _waits and not moving and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
 		# Slow enough that every other step shows the same (`StaffMotion.slow`).
 		_owed = delta
 		if _face != null:
@@ -355,7 +378,8 @@ func step(delta: float) -> void:
 	if _loose:
 		_body.aim = seen.aim
 		for part in _parts:
-			part.show_pose(_body)
+			if not part is TurnedPart:
+				part.show_pose(_body)
 	elif _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
@@ -372,6 +396,16 @@ func step(delta: float) -> void:
 		if _face != null:
 			_face.dazed_told = _body.daze > 0.5
 	_hop(delta, dir)
+
+
+## What it holds before it where it stands now (what it blocks is never drawn a step late). True while it
+## goes down or comes up.
+func _hold() -> bool:
+	_body.aim = seen.aim
+	_body.guard = seen.guard_up()
+	for part in _held:
+		part.show_pose(_body)
+	return _body.guard > 0.0 and _body.guard < 1.0
 
 
 ## The gesture of the staff that winds up (null: it has none).
@@ -554,24 +588,27 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.slide * _motion.awake + _motion.trembling()
 	var turn: float = _motion.turn_drawn(planted)
 	var skewed: float = _motion.bend_drawn(planted)
+	if carried != null:
+		var stoop: float = STOOP * sin(_body.guard * PI)
+		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
 	# It stands on its tip, straight under its sprite at the body's feet (`StaffMotion.place`).
-	var tip := Vector2(_sprite_position.x, 0.0)
+	var tip := Vector2(_moved_rest.x, 0.0)
 	var about_tip := Transform2D(turn, stretch, skewed, tip + at)
-	var place: Vector2 = about_tip * (_sprite_position - tip)
-	if sprite.position != place:
-		sprite.position = place
-	if sprite.rotation != turn:
-		sprite.rotation = turn
-	if sprite.skew != skewed:
-		sprite.skew = skewed
+	var place: Vector2 = about_tip * (_moved_rest - tip) - _moved_from
+	if _moved.position != place:
+		_moved.position = place
+	if _moved.rotation != turn:
+		_moved.rotation = turn
+	if _moved.skew != skewed:
+		_moved.skew = skewed
 	if stretch != _stretched or stretch != Vector2.ONE:
 		_stretched = stretch
-		if sprite.texture != _detail_of:
-			_detail_of = sprite.texture
+		if _moved.texture != _detail_of:
+			_detail_of = _moved.texture
 			_detail = float(ArtDetail.of(_detail_of))
 		var drawn: Vector2 = stretch / _detail
-		if sprite.scale != drawn:
-			sprite.scale = drawn
+		if _moved.scale != drawn:
+			_moved.scale = drawn
 	if _face == null:
 		return
 	if _face_part != null:

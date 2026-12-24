@@ -25,7 +25,7 @@ extends "res://gameplay/feel/spawn_motions/spawn_motion.gd"
 ## draws the mask, here one rect a band of shown rows (up to the body's height in rows), so it adds no
 ## render pass beyond `rise`'s. The light is two canvas items of the motion's under the body's (its
 ## children, drawn after its parts, so the same mask clips them: the line's row is in the mask): the
-## line, and the lit rows (its body sprite's frame, those rows only, drawn flat in their shade by
+## line, and the lit rows (its body sprite's frame, or a layered body's parts', those rows only, drawn flat in their shade by
 ## `flat.gdshader`, warmed before play), made when the body is first drawn and freed as it is put back.
 ## Its parts are shifted sideways only (the glitch), never down, and the lit rows with them. Nothing in
 ## the simulation reads any of it.
@@ -60,6 +60,8 @@ var _line: Dictionary[int, RID] = {}
 var _lit: Dictionary[int, RID] = {}
 var _drawn: Dictionary[int, Vector4i] = {}
 var _rows_hash: Dictionary[int, int] = {}
+## The sprites each one's lit rows are cut from: its `Sprite`, and a layered body's parts.
+var _art: Dictionary[int, Array] = {}
 ## The light's material: one for the game, made with the first motion and kept.
 static var _flat: ShaderMaterial = null
 
@@ -204,6 +206,7 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 		lit_rows = _light_item(item)
 		_line[key] = line
 		_lit[key] = lit_rows
+		_art[key] = art_of(body)
 	var size: float = maxf(absf(body.seen.size), 0.01)
 	var bottom: float = body_bottom(body)
 	var rows: int = roundi(height_of(body, key) + bottom)
@@ -216,8 +219,6 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 	RenderingServer.canvas_item_clear(line)
 	RenderingServer.canvas_item_clear(lit_rows)
 	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
-	if sprite != null and sprite.texture == null:
-		sprite = null
 	if sprite != null:
 		RenderingServer.canvas_item_set_transform(lit_rows, sprite.get_transform().translated(by))
 	var shade: PackedColorArray = shades.call(style) if shades.is_valid() else PackedColorArray()
@@ -244,15 +245,15 @@ func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 				hashed = (hashed * 31 + row + 1) & 0x7fffffff
 				if run_from < 0:
 					run_from = row
-				var tone: int = row_shade(stride) if in_set else -1
-				if tone >= 0 and sprite != null:
-					_light_row(lit_rows, sprite, row, bottom, size, shade[tone])
 			elif run_from >= 0:
 				_add_rows(item, run_from, row, bottom, size)
 				run_from = -1
 			if row == lit and not in_set:
 				shown += 1
 				hashed = (hashed * 31 + row + 1) & 0x7fffffff
+		for art: Sprite2D in _art[key]:
+			if art.is_visible_in_tree():
+				_light_art(lit_rows, sprite, art, rows, frame, at.x, bottom, size, shade)
 	var width: int = 0
 	if lit >= 0:
 		var full: int = maxi(roundi(body.seen.wall_radius()), 2)
@@ -285,11 +286,45 @@ static func _add_rows(item: RID, from: int, to: int, bottom: float, size: float)
 	RenderingServer.canvas_item_add_rect(item, Rect2(-MASK_HALF_WIDTH, top / size, 2.0 * MASK_HALF_WIDTH, float(to - from) / size), Color.WHITE)
 
 
+## The sprites that draw `body`'s art: its `Sprite` when it has a picture, and the parts under it.
+static func art_of(body: Actor) -> Array[Sprite2D]:
+	var found: Array[Sprite2D] = []
+	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
+	if sprite == null:
+		return found
+	if sprite.texture != null:
+		found.append(sprite)
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(sprite, parts)
+	for part in parts:
+		if part.texture != null:
+			found.append(part)
+	return found
+
+
+## The rows of `art` (the body's `sprite`, or a part under it) that are light at `frame`, into `light`
+## (drawn where the body's sprite is), in the `shade` each is in. A part is taken as upright: a body is
+## held so while it comes in (`StaffMotion.awake`).
+static func _light_art(light: RID, sprite: Sprite2D, art: Sprite2D, rows: int, frame: float, scan_end: float, bottom: float, size: float, shade: PackedColorArray) -> void:
+	var in_sprite := Transform2D.IDENTITY
+	var node: Node2D = art
+	while node != sprite:
+		in_sprite = node.get_transform() * in_sprite
+		node = node.get_parent() as Node2D
+	RenderingServer.canvas_item_add_set_transform(light, in_sprite)
+	var to_body: Transform2D = sprite.get_transform() * in_sprite
+	for row in rows:
+		var stride: int = row_stride(row, rows, frame, scan_end)
+		var tone: int = row_shade(stride) if stride > 0 and row % stride == 0 else -1
+		if tone >= 0:
+			_light_row(light, art, to_body, row, bottom, size, shade[tone])
+
+
 ## Row `row` (0 the lowest of its art, whose line is `bottom` pixels below the feet) of `sprite`'s
-## frame as it is drawn now, in `colour`, flat, into `light` (drawn where the sprite is: its
-## transform), when the sprite has that row.
-static func _light_row(light: RID, sprite: Sprite2D, row: int, bottom: float, size: float, colour: Color) -> void:
-	var place: Rect2 = lit_place(sprite, row, bottom, size)
+## frame as it is drawn now, `to_body` its place in the body, in `colour`, flat, into `light`, when the
+## sprite has that row.
+static func _light_row(light: RID, sprite: Sprite2D, to_body: Transform2D, row: int, bottom: float, size: float, colour: Color) -> void:
+	var place: Rect2 = lit_place(sprite, to_body, row, bottom, size)
 	if place.size.y <= 0.0:
 		return
 	var rect: Rect2 = sprite.get_rect()
@@ -312,15 +347,15 @@ static func on_page(texture: Texture2D, cut: Rect2) -> Rect2:
 	return Rect2(cut.position + region.region.position, cut.size)
 
 
-## Where row `row` of `sprite`'s frame is drawn, in the sprite's own pixels (no height: it has no such
+## Where row `row` of `sprite`'s frame, `to_body` its place in the body, is drawn, in the sprite's own pixels (no height: it has no such
 ## row). A flipped sprite's has a negative width at the same place, as Sprite2D draws one (the
 ## renderer flips the texture).
-static func lit_place(sprite: Sprite2D, row: int, bottom: float, size: float) -> Rect2:
+static func lit_place(sprite: Sprite2D, to_body: Transform2D, row: int, bottom: float, size: float) -> Rect2:
 	var rect: Rect2 = sprite.get_rect()
-	var down: float = sprite.scale.y if sprite.scale.y != 0.0 else 1.0
+	var down: float = to_body.y.y if to_body.y.y != 0.0 else 1.0
 	# The row's top and bottom in the sprite's own pixels.
-	var top: float = ((bottom - float(row) - 1.0) / size - sprite.position.y) / down
-	var foot: float = ((bottom - float(row)) / size - sprite.position.y) / down
+	var top: float = ((bottom - float(row) - 1.0) / size - to_body.origin.y) / down
+	var foot: float = ((bottom - float(row)) / size - to_body.origin.y) / down
 	var from: float = maxf(minf(top, foot), rect.position.y)
 	var to: float = minf(maxf(top, foot), rect.end.y)
 	if to <= from:
@@ -343,6 +378,7 @@ func put_back(key: int, body: Actor) -> void:
 			RenderingServer.free_rid(light)
 	_line.erase(key)
 	_lit.erase(key)
+	_art.erase(key)
 	_drawn.erase(key)
 	_rows_hash.erase(key)
 	forget(key)

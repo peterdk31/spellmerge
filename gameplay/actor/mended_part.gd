@@ -36,6 +36,9 @@ func show_pose(body: BodyPose) -> void:
 		_folds_at = motion.time
 	_step_fold(minf(motion.time - _folds_at, 0.1), 1.0 if motion.awake <= 0.0 else slumps * motion.daze)
 	_folds_at = motion.time
+	if absf(_fold_speed * folded) > SLOW:
+		# Its body is not stepped every other frame while it gets up or slumps.
+		motion.slow = false
 	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake + folded * fold, StaffMotion.TURN_STEP))
 	if rotation != turn:
 		rotation = turn

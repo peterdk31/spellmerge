@@ -44,6 +44,10 @@ RAG, CRACK, THING = range(9131, 9134)
 NORTH_JUTS = (-5, -2, 0, 1, 3, 6)
 RAGGED = 2
 WALL_FROM = 6
+# How far a stone may hang over its own north side: more, and it juts from another side.
+HANG_MOST = 16
+# How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders).
+SWEPT = 8
 
 
 class Stone:
@@ -125,18 +129,31 @@ class Pits:
             self._pit(found)
 
     def _lay(self, pit: bytearray, held: set[tuple[int, int]]) -> None:
-        """Floor laid where the shape's ovals run past the hole cells: a body stands there."""
+        """Floor laid where the shape's ovals run past the hole cells: a body stands there. Not in a cell
+        with no floor of its own: that is the void a gap runs out into."""
         wide = self.w // DETAIL
+        floored: dict[tuple[int, int], bool] = {}
         at = pit.find(1)
         while at >= 0:
             x, y = at % wide, at // wide
-            if (x // CELL, y // CELL) not in held:
-                for p in (y * DETAIL * self.w + x * DETAIL, (y * DETAIL + 1) * self.w + x * DETAIL):
-                    for q in (p, p + 1):
-                        self._put(self.fine, q, self.tones[0])
-                        self.under[q * 4:q * 4 + 4] = b"\0\0\0\0"
-                self._put(self.floor, at, self.tones[0])
+            cell = (x // CELL, y // CELL)
+            if cell not in held and cell not in floored:
+                floored[cell] = any(self.floor[((cell[1] * CELL + j) * wide + cell[0] * CELL + i) * 4 + 3] for j in range(CELL) for i in range(CELL))
+            if floored.get(cell, False):
+                # And the seam beside it, where a side drawn by points rounds to neither floor nor pit.
+                for q in (at, at - 1, at + 1, at - wide, at + wide):
+                    if q == at or (0 <= q < len(pit) and not pit[q] and not self.floor[q * 4 + 3] and (q % wide // CELL, q // wide // CELL) not in held):
+                        self._lay_on(q)
             at = pit.find(1, at + 1)
+
+    def _lay_on(self, at: int) -> None:
+        """Plain floor on a world pixel."""
+        wide = self.w // DETAIL
+        p = at // wide * DETAIL * self.w + at % wide * DETAIL
+        for q in (p, p + 1, p + self.w, p + self.w + 1):
+            self._put(self.fine, q, self.tones[0])
+            self.under[q * 4:q * 4 + 4] = b"\0\0\0\0"
+        self._put(self.floor, at, self.tones[0])
 
     # -- one pit --
 
@@ -156,6 +173,7 @@ class Pits:
         for stone in stones:
             self._jut(stone)
         self._ragged()
+        self._open_out(cells, held)
         self._clear(held)
         for stone in stones:
             self._draw_stone(stone)
@@ -294,6 +312,24 @@ class Pits:
                         y = cy * SIDE + (dy if sy > 0 else -1 - dy)
                         self._mark(x, y, x + 1, y + 1, 0 if count == 1 else 1)
 
+    def _open_out(self, cells: list[tuple[int, int]], held: set[tuple[int, int]]) -> None:
+        """Where the pit runs out of the room, no lip: with no floor beyond a cell's side, the opening
+        goes to that side and no further (`_shaft` hangs no wall there either)."""
+        for way in (NORTH, WEST, EAST, SOUTH):
+            ax, ay = AWAY[way]
+            for c, r in cells:
+                if (c + ax, r + ay) in held:
+                    continue
+                for k in range(SIDE):
+                    # The pixel just inside the cell's side, and out from it.
+                    x = c * SIDE + (k if ax == 0 else SIDE - 1 if ax > 0 else 0)
+                    y = r * SIDE + (k if ay == 0 else SIDE - 1 if ay > 0 else 0)
+                    if self._floor_at(x + ax, y + ay) >= 0:
+                        continue
+                    for i in range(SWEPT):
+                        self._mark(x - i * ax, y - i * ay, x - i * ax + 1, y - i * ay + 1, 1)
+                        self._mark(x + (i + 1) * ax, y + (i + 1) * ay, x + (i + 1) * ax + 1, y + (i + 1) * ay + 1, 0)
+
     def _clear(self, held: set[tuple[int, int]]) -> None:
         """The floor and the rock face cleared over the opening, and floor laid under what juts over it."""
         for y in range(max(0, self.y0), min(self.h, self.y1)):
@@ -428,6 +464,8 @@ class Pits:
         the dark below them. The slab's face follows the broken edge, as thick as it broke; the masonry
         begins level under it, hung from the hole's own sides (`base`)."""
         tops, bases, jointed = [-1] * self.bw, [-1] * self.bw, [False] * self.bw
+        # Whether it opens to the void there: no floor above it, so no slab and no wall under one.
+        bare = [False] * self.bw
         thick = self._profile(self.hash(self.seed, self.x0, self.y0, DEPTH), self.bw, 2)
         blocks: dict[int, int] = {}
         for y in range(self.y0, self.y1):
@@ -443,12 +481,17 @@ class Pits:
                 if not self.open[i - self.bw]:
                     tops[k] = y
                     jointed[k] = self._jointed(x, y - 3)
+                    bare[k] = self._floor_at(x, y - 1) < 0
                     if not self.base[i]:
                         bases[k] = -1
                 d = y - tops[k]
                 t = 3 + thick[k]
                 hang = max(0, tops[k] - bases[k]) if bases[k] >= 0 else 0
-                if d == 0:
+                if hang > HANG_MOST:
+                    hang = 0
+                if bare[k]:
+                    rgb = self.deep
+                elif d == 0:
                     rgb = self.cut[0] if self.hash(self.seed, x // 5, THING) % 4 else self.cut[1]
                 elif d < t:
                     rgb = self.joints[0] if jointed[k] else self.cut[min(d, 4)]
@@ -503,7 +546,7 @@ class Pits:
         -1 left)."""
         k = x - self.x0
         y = next((y for y in range(self.y0, self.y1) if self.base[(y - self.y0) * self.bw + k]), None)
-        if y is None:
+        if y is None or self._floor_at(x, y - SWEPT) < 0:
             return
         key = self.hash(self.seed, x, y, THING)
         {"beam": self._beam, "stair": self._stair, "roots": self._roots, "pillar": self._pillar}[kind](x, y, way, key)

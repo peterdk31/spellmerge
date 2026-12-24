@@ -10,6 +10,7 @@ const DT: float = 1.0 / 60.0
 const NAVE: int = 0
 const ROOM: int = 2
 const Phase := TrickLook.Phase
+const CARDS: StringName = &"cards"
 
 var flow: FlowScript
 var tick: TickScript
@@ -223,6 +224,146 @@ func test_a_seat_left_has_its_turn_anew() -> void:
 	_ticks(3)
 	check_equal(int(flow.tricks.played[1]), 0, "nobody's now")
 	check_equal(hat.seats, 15, "and open to who comes")
+
+
+## The hat rolls `way` for seat `seat`'s next card.
+func _next_is(seat: int, way: int) -> void:
+	var rewards: Node = root.get_node("Rewards")
+	var hat := rewards.get(&"card_hat") as CardHat
+	hat.given = 0
+	while hat.roll(seat, rewards.call(&"_sim") as Sim) != way:
+		hat.given += 1
+
+
+## The cards on the floor, as [id, level, count].
+func _on_floor() -> Array:
+	var out: Array = []
+	for row: GroundItem in root.get_node("Items").call(&"lying"):
+		if row.stack.kind == ItemKinds.CARD:
+			out.append([row.stack.id, row.stack.level, row.stack.count])
+	return out
+
+
+## Seat `seat` at the hat with `bolts` bolts and nothing else in its card bag.
+func _with_bolts(seat: int, bolts: int) -> Inventory:
+	_put(seat, TrickLook.HAT_AREA.get_center() + Vector2(seat * 8.0, 0.0))
+	var bag: Inventory = _wizard(seat).inventory
+	for stack: ItemStack in bag.stacks_in(CARDS):
+		bag.take(CARDS, stack.id, stack.count, stack.level)
+	bag.set_capacity(CARDS, Inventory.UNLIMITED)
+	bag.add(ItemStack.card(&"bolt", bolts))
+	return bag
+
+
+## A full bag: what comes out takes the place of the card given, and a copy past that lies at the feet, to
+## be taken as soon as there is room for it alone.
+func test_with_a_full_bag_nothing_that_comes_out_is_lost() -> void:
+	for way in TrickLook.WAYS:
+		_cards(1)
+		var bag: Inventory = _with_bolts(0, 3)
+		bag.set_capacity(CARDS, 3)
+		_ticks(1)
+		_next_is(0, way)
+		given.clear()
+		events.card_give_requested.emit(0, &"bolt", 1)
+		_ticks(1)
+		check_equal(given, [[0, way]], "picture %d came" % way)
+		check_equal(bag.copies(CARDS), 2 if way == TrickLook.Way.RABBIT else 3, "picture %d: in the bag" % way)
+		check_equal(_on_floor(), [[&"bolt", 1, 1]] if way == TrickLook.Way.TWICE else [], "picture %d: on the floor" % way)
+		if way == TrickLook.Way.TWICE:
+			_check_taken_up(bag)
+		after_each()
+		before_each()
+
+
+## The one card on the floor is in reach of who gave it, and one free place is enough to take it.
+func _check_taken_up(bag: Inventory) -> void:
+	var item: int = root.get_node("Items").call(&"near_of", 0)
+	check(item >= 0, "in reach of the feet")
+	events.item_take_requested.emit(0, item)
+	_ticks(1)
+	check_equal(_on_floor().size(), 1, "no room yet: it stays")
+	bag.take(CARDS, &"bolt", 1, 1)
+	events.item_take_requested.emit(0, item)
+	_ticks(1)
+	check_equal(_on_floor(), [], "taken up")
+	check_equal(bag.count_of(CARDS, &"bolt", 1), 3, "in the bag")
+
+
+## Shrunk below what it holds (nothing fits): both copies lie there, each to be taken by itself.
+func test_with_no_room_at_all_every_copy_lies_by_itself() -> void:
+	_cards(1)
+	var bag: Inventory = _with_bolts(0, 3)
+	bag.set_capacity(CARDS, 1)
+	_ticks(1)
+	_next_is(0, TrickLook.Way.TWICE)
+	events.card_give_requested.emit(0, &"bolt", 1)
+	_ticks(1)
+	check_equal(_on_floor(), [[&"bolt", 1, 1], [&"bolt", 1, 1]], "two on the floor")
+	var spots: Array = root.get_node("Items").call(&"lying").map(func(row: GroundItem) -> Vector2: return row.at)
+	check(spots[0] != spots[1], "not one on the other")
+
+
+## Downed with the menu open, even as the card is given: it closes, the card stays, and the turn with it.
+func test_downed_with_the_menu_open_keeps_the_card_and_the_turn() -> void:
+	_cards(2)
+	var bag: Inventory = _with_bolts(0, 1)
+	_ticks(1)
+	ViewLater.run()
+	var hud: Node = root.get_node("Hud")
+	hud.call(&"_open_card_hat", 0)
+	var menu := hud.call(&"get_card_hat", 0) as Control
+	check(menu.call(&"is_open"), "the menu is open")
+	_wizard(0).set_down(true)
+	events.card_give_requested.emit(0, &"bolt", 1)
+	_ticks(1)
+	ViewLater.run()
+	check(not menu.call(&"is_open"), "it closes")
+	check_equal(refused, [[0, CardHat.REFUSED_REACH]], "nothing is taken from who is down")
+	check_equal(bag.count_of(CARDS, &"bolt", 1), 1, "the card is still theirs")
+	_wizard(0).set_down(false)
+	_ticks(1)
+	_give(0)
+	check_equal(given.size(), 1, "up again: the turn is still to be had")
+
+
+## The card is in his hat only for show: what came out is its owner's from the first, downed or not.
+func test_downed_while_the_card_is_shown_has_what_came_out() -> void:
+	_cards(2)
+	var bag: Inventory = _with_bolts(0, 1)
+	_ticks(1)
+	_next_is(0, TrickLook.Way.LEVEL_UP)
+	events.card_give_requested.emit(0, &"bolt", 1)
+	_ticks(10)
+	_wizard(0).set_down(true)
+	_ticks(ceili(rules.show_seconds / DT))
+	check_equal(bag.count_of(CARDS, &"bolt", 2), 1, "a bolt, level 2")
+	check_equal(bag.copies(CARDS), 1, "and nothing else")
+
+
+## Leaving with the card in the hat, or on the very tick it is asked for: it is among what is kept for their
+## return, as all they held is (`LeftPlayers`). What there was no room for lies on the floor still.
+func test_who_leaves_keeps_what_came_out() -> void:
+	for ticks: int in [0, 10]:
+		_cards(2)
+		var bag: Inventory = _with_bolts(1, 2)
+		bag.set_capacity(CARDS, 2)
+		_ticks(1)
+		_next_is(1, TrickLook.Way.TWICE)
+		given.clear()
+		events.card_give_requested.emit(1, &"bolt", 1)
+		_ticks(ticks)
+		input.leave(1)
+		_ticks(3)
+		check(_wizard(1) == null, "gone")
+		if ticks > 0:
+			check_equal(given.size(), 1, "it was given")
+		var kept: PlayerLoadout = flow.left_players.of(1)
+		check(kept != null, "what they held is kept")
+		check_equal(kept.stack_counts(CARDS)[kept.stack_ids(CARDS).find(&"bolt")], 2, "%d ticks after: both bolts of the bag" % ticks)
+		check_equal(_on_floor().size(), given.size(), "and the one with no room on the floor")
+		after_each()
+		before_each()
 
 
 ## Where one stands to give is floor, whichever way: four side by side.

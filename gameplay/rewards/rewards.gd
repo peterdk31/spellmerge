@@ -1016,8 +1016,8 @@ func _on_card_hat_told(room: int, middle: Vector2, seats: int) -> void:
 
 ## Seat `player` gives the Magician one copy of card `card` at `level` (a command; docs/milestones/magician.md, "A
 ## card in the hat"): the standing body the seat drives, at his hat with its turn still to have, holding it in its
-## card bag. The card goes, one of the six on its board comes out (`CardHat`) into the bag, or at its
-## feet with no room there (`card_given`); else `card_give_refused` with the reason, nothing changed.
+## card bag. The card goes, one of the six on its board comes out (`CardHat`) into the bag, each copy with no
+## room there at its feet (`card_given`); else `card_give_refused` with the reason, nothing changed.
 func _on_card_give_requested(player: int, card: StringName, level: int) -> void:
 	if player < 0 or player >= SEATS:
 		return
@@ -1034,8 +1034,9 @@ func _on_card_give_requested(player: int, card: StringName, level: int) -> void:
 	card_hat.given += 1
 	card_hat.seats &= ~(1 << player)
 	body.inventory.take(bag, card, 1, level)
-	if got != null:
-		body.inventory.give_or_drop(got)
+	# Copy by copy: with room for one of two, that one is in the bag and only the other lies on the floor.
+	for _copy in got.count if got != null else 0:
+		body.inventory.give_or_drop(ItemStack.card(got.id, 1, got.level))
 	if events != null:
 		events.card_given.emit(player, card_hat.room, card, level, way, got.id if got != null else &"", got.level if got != null else 0, got.count if got != null else 0, body.place())
 

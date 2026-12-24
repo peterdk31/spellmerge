@@ -22,7 +22,7 @@ func before_each() -> void:
 	_hubs.clear()
 	_bus = own(EventsScript.new()) as EventsScript
 	_bus.hub_requested.connect(func(player: int) -> void: _hubs.append(player))
-	_menu = MenuScene.instantiate() as Control
+	_menu = own(MenuScene.instantiate()) as Control
 	_menu.set("events", _bus)
 	_menu.set("slots", SaveSlots.new(SLOTS))
 	_backdrop = _menu.get_node("%Backdrop") as BackdropScript
@@ -35,7 +35,7 @@ func after_each() -> void:
 
 func _open(living: bool) -> void:
 	_backdrop.live_wanted = living
-	root.add_child(own(_menu))
+	root.add_child(_menu)
 	await process_frame
 
 

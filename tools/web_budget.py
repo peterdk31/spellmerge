@@ -13,7 +13,7 @@ the common fight (12 foes), four players apart, each in a fight, and four togeth
   (the engine and GDScript; the simulation runs on a thread of its own beside it, and is in it only as far
   as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
-  median never shows;
+  median never shows (only the Spade's row has a budget for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.

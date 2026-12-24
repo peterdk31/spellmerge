@@ -143,7 +143,7 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 
 - **A hedge is a wall.** It stops feet and shots, and makes the long lanes.
 - **Only the Shears cuts one** (the owner, 2026-12-24). Nothing a player or a small foe does changes a hedge: no hit, no fire, no water, no status, no black hole.
-- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone.
+- **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone. The clippings on the floor may still catch fire on their own, which keeps a use for fire in the Shears's last phase; the hedge itself never burns (the session's decision of 2026-12-24, not yet the owner's word; built with the fight, CG8).
 - **Every room can be walked through with all its hedges tall.** A test holds this for every room.
 
 A hedge comes in long pieces, 128x32 across, 32x128 down and a 32x32 corner, each one body and one picture, and the Shears cuts a whole piece at once. It is data of its own (`content/props/hedge/`; every piece on the same states and stats): two states, `tall` and `cut`, and the boss asks for the second. The beach's thickets are another prop, and still burn.
@@ -274,7 +274,7 @@ CG1 and CG6 can start side by side: the Shears is a boss with or without the bed
 | 4 | A **void bed** from the start? | **Later.** Three are enough to learn, and dark flowers are the hardest to see at dusk |
 | 5 | When the Shears is in two: **one health bar**, or one each? | **One.** You can hit whichever is near, and nobody has to count |
 | 6 | May the **front door of the castle** show in the Shears's end, or should the castle stay hidden until you get there? | **Show it.** It is the first time you see where you are going |
-| 7 | With no hedges to grow, is mending burnt beds **enough for the Watering Can**? | **Give it one thing more:** with no burnt bed near, it waters an open one, whose rim then opens for 10 s, one square wider all round (the bed's own rule already). Nothing new to build but which bed it picks. Built as mending only until you say so |
+| 7 | With no hedges to grow, is mending burnt beds **enough for the Watering Can**? | **Give it one thing more:** with no burnt bed near, it waters an open one, whose rim then opens for 10 s, one square wider all round (the bed's own rule already). Nothing new to build but which bed it picks. Going ahead so since 2026-12-24 (the session's decision, not yet the owner's word) |
 
 ## What was checked, and what the pictures staged
 

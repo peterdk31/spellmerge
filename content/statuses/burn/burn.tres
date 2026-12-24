@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusLook" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/status_look.gd" id="1_base"]
+[ext_resource type="Shader" path="res://content/statuses/burn/burn.gdshader" id="2_front"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"burn"
+front = ExtResource("2_front")
+material = &"fire"
+second = &"spark"
+order = 3
+aside = 9.0
+above = 22.0
+below = 6.0
+arrives = 0.3
+leaves = 0.5
+full_at = 6.0
+ebbs = 1.0

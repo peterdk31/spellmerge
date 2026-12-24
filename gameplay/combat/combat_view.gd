@@ -36,6 +36,8 @@ var _combat: CombatScript = null
 var _body: PackedByteArray = PackedByteArray()
 var _node_id: PackedInt64Array = PackedInt64Array()
 var _status_left: PackedFloat32Array = PackedFloat32Array()
+var _status_power: PackedFloat32Array = PackedFloat32Array()
+var _chill_stacks: PackedInt32Array = PackedInt32Array()
 var _health: PackedFloat64Array = PackedFloat64Array()
 var _row_by_node: Dictionary[int, int] = {}
 ## The stagger meters as the last copy held them (`CombatStagger`'s rows, by its names).
@@ -103,6 +105,12 @@ func trade(combat: CombatScript) -> void:
 	var status_left: PackedFloat32Array = _status_left
 	_status_left = b._status_left
 	b._status_left = status_left
+	var status_power: PackedFloat32Array = _status_power
+	_status_power = b._status_power
+	b._status_power = status_power
+	var chill_stacks: PackedInt32Array = _chill_stacks
+	_chill_stacks = b._chill_stacks
+	b._chill_stacks = chill_stacks
 	var health: PackedFloat64Array = _health
 	_health = b._health
 	b._health = health
@@ -149,6 +157,10 @@ func copy_from(combat: CombatScript) -> void:
 	_node_id.append_array(combat._node_id)
 	_status_left.clear()
 	_status_left.append_array(combat._status_left)
+	_status_power.clear()
+	_status_power.append_array(combat._status_power)
+	_chill_stacks.clear()
+	_chill_stacks.append_array(combat._chill_stacks)
 	_health.clear()
 	_health.append_array(combat._health)
 	_row_by_node.clear()
@@ -189,6 +201,35 @@ func status_left(actor: Variant, status_id: StringName) -> float:
 
 func has_status(actor: Variant, status_id: StringName) -> bool:
 	return status_left(actor, status_id) > 0.0
+
+
+## Every status on a body in play, for the looks that draw them (gameplay/feel/status_looks.gd): each
+## as `row * Combat.STATUS_COUNT + its place in Combat.STATUSES`, written into `out` (as many as fit),
+## and how many. Its body is `node_of_row`'s, its numbers `status_row`'s.
+func afflicted(out: PackedInt32Array) -> int:
+	var live: PackedInt32Array = _live if detached else _combat._live
+	var rows: int = live.size() if detached else _combat._in_play
+	var left: PackedFloat32Array = _status_left if detached else _combat._status_left
+	var most: int = out.size()
+	var count: int = 0
+	for i in rows:
+		var at: int = live[i] * CombatScript.STATUS_COUNT
+		for st in CombatScript.STATUS_COUNT:
+			if left[at + st] > 0.0 and count < most:
+				out[count] = at + st
+				count += 1
+	return count
+
+
+## The status `at` (as `afflicted` names it): x its seconds left, y its strength in its own units
+## (`Combat.apply_status`: a burn's damage a second, else a percent; 0 for a freeze), z the times it
+## is stacked (a chill's stacks, 1 for any other).
+func status_row(at: int) -> Vector3:
+	var st: int = at % CombatScript.STATUS_COUNT
+	var left: PackedFloat32Array = _status_left if detached else _combat._status_left
+	var power: PackedFloat32Array = _status_power if detached else _combat._status_power
+	var stacks: PackedInt32Array = _chill_stacks if detached else _combat._chill_stacks
+	return Vector3(left[at], power[at] * CombatScript.STATUS_STRENGTH_PER_POWER[st], float(stacks[floori(float(at) / float(CombatScript.STATUS_COUNT))]) if st == CombatScript.ST_CHILL else 1.0)
 
 
 ## Health left of `actor` (an id or its node), or -1 if it is not registered (`Combat.health_of`).

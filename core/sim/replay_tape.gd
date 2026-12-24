@@ -59,6 +59,13 @@ func next_run_seed() -> int:
 	return _dealer.randi()
 
 
+## The seed `next_run_seed` will deal, not dealt yet.
+func seed_ahead() -> int:
+	var dealer := RandomNumberGenerator.new()
+	dealer.state = _dealer.state
+	return dealer.randi()
+
+
 ## What lies on the ground as the run it starts begins: the header's for its first run (it was
 ## taken as that run began), nothing for any later one (items I6: a run's leftovers never come back
 ## in a later run of the same room).

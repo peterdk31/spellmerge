@@ -60,6 +60,12 @@ extends Node
 ## with `seat_wizard`; items I3): Play and the hub alike one `dash` and one `bolt` (PLAY_BAG,
 ## `play_bag`: each entry a copy; owner, 2026-11-19: the hub no longer hands out every card). The
 ## start cards come with their staffs, beside the bag.
+## The run the party departs for is told, so its world is made while it rises (`run_foreseen`).
+func _foresee_run() -> void:
+	if events != null and not _biome_given:
+		events.run_foreseen.emit(run_id_to_play, _joined_players().size())
+
+
 ## The command `all_cards_requested` (the HUD's cheat code, typed on the keyboard or pressed on a
 ## gamepad; owner, 2026-11-19) fills the card bag of the wizard of the seat that sent it, and no
 ## other, with Inventory.DEV_COPIES of every card, and gives it one of every relic it holds none of
@@ -1354,6 +1360,7 @@ func _on_run_requested(player: int) -> void:
 	if not is_stone_lit() or state != State.RUNNING or get_wizard(player) == null:
 		return
 	if departure.begin(player, Departure.To.RUN):
+		_foresee_run()
 		_tell_departure()
 
 
@@ -1382,6 +1389,7 @@ func _on_dev_run_requested(player: int, id: StringName) -> void:
 		return
 	if departure.begin(player, Departure.To.RUN):
 		run_id_to_play = id
+		_foresee_run()
 		_tell_departure()
 
 

@@ -119,6 +119,19 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 - **One thing it must do:** a shot with a new element needs new hit data. Make each kind once and use it again; the test needed four kinds. Without that, the worst step was 3 to 4 ms at 2,000 shots.
 - **Not measured:** beams, swings and the rest; the flowers being drawn; the web build. CG1 measures the flowers, CG2 the beams and swings, and a playtest build the web.
 
+**Measured as built** (CG1, `tests/benchmark/bed_cost.gd`, a slower machine than the one above; its speed differs by a third from run to run). The trial room, 24 foes; a whole step of the game, the median:
+
+| In the air | No beds | Every flower closed | Open | No beds, every shot with a fire card |
+| --- | --- | --- | --- | --- |
+| about 600 bolts | 8.2 ms | 8.6 ms | 10.0 ms | 10.5 ms |
+| about 2,000 bolts | 12.1 ms | 13.7 ms | 19.2 ms | 19.8 ms |
+| 40 beams | 6.1 ms | 6.3 ms | 6.9 ms | not measured |
+| 40 swings | 5.8 ms | 5.7 ms | 5.9 ms | not measured |
+
+- **An open bed costs about what the elements it gives cost anyway:** shots with an element mark the floor and give their status. Only watching plain shots is new: 0.26 ms at 600, 0.8 ms at 2,000.
+- **In a world without beds** the pass over the shots takes 0.005 ms.
+- **On the web** (`tools/web_budget.py`, rows `1p beds web` and `1p beds off web`: one player, 12 foes): 20.8 ms a frame against 20.2 without, a step 7.8 ms in both. A dense fight of 600 shots is not measured there.
+
 **Build the cheap part first.** Bolts and the other shots that fly are most of the play, and cost the least work. CG1 builds only them. The rest follows in CG2, once the idea has shown it is fun.
 
 ## Hedges

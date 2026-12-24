@@ -478,18 +478,22 @@ func _check_trick_restored(id: StringName, phase: int) -> void:
 		# One knot open as it is taken, the wizard shooting at the next.
 		tricks.scarf.hit(tricks, tricks.scarf.bodies[0], 0)
 		check(tricks.scarf.has_knots(), "knots stand")
-		snapshot = Snapshot.take(areas, root)
 		input.send_virtual_aim(0, Vector2(1.0, -0.4).normalized())
 		input.send_virtual(0, &"staff_1", 1.0)
+		# Held as it is taken: a press after it would be no press the second time.
+		tick.call(&"run", 1.0 / 60.0)
+		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
+		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, knots and all")
+	# The areas anew each tick: the scarf's knots come and go.
 	for _i in 900:
 		tick.call(&"run", 1.0 / 60.0)
-		hashes.append(SimHash.whole(SimHash.areas(areas, walk)))
+		hashes.append(SimHash.whole(SimHash.areas(tick.call(&"state_areas"), walk)))
 	var ended: Array = [tricks.phases[0], tricks.play_of(0).round_of(0), tricks.rights_of(0)]
-	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	check_equal(snapshot.restore(tick.call(&"state_areas"), root), PackedStringArray(), "restored without problems")
 	check_equal(int(tricks.phases[0]), phase, "back in it")
 	for at in 900:
 		tick.call(&"run", 1.0 / 60.0)
-		var now: int = SimHash.whole(SimHash.areas(areas, walk))
+		var now: int = SimHash.whole(SimHash.areas(tick.call(&"state_areas"), walk))
 		if now != hashes[at]:
 			check_equal(now, hashes[at], "tick %d: the same state" % at)
 			break

@@ -110,9 +110,9 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 | Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |
 | --- | --- | --- | --- | --- | --- |
-| 1 (6 fights) | 6 | 67 to 113 s | 0 | 1.8 | 1 of 3 won, 64 to 104 s, about 13 hits a minute with its mites |
-| 2 (4) | 4 | 96 to 163 s | 0.2 | 5 | 2 of 2, 131 to 185 s |
-| 4 (4) | 4 | 85 to 129 s | 0 | 7 | 2 of 2, 71 to 90 s |
+| 1 (6 fights) | 6 | 69 to 112 s | 0 | 1.8 | 1 of 3 won, 64 to 104 s, about 13 hits a minute with its mites |
+| 2 (4) | 4 | 99 to 181 s | 0.2 | 6 | 2 of 2, 131 to 185 s |
+| 4 (4) | 4 | 88 to 130 s | 0 | 8 | 2 of 2, 71 to 90 s |
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 

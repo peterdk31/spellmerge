@@ -82,14 +82,18 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 
 
 func test_a_body_in_parts_is_as_wide_as_it_is_hit() -> void:
-	_world = Fixture.new(root, 1)
 	for data in _in_parts():
+		# Alone: in one heap they push each other about, and lean.
+		if _world != null:
+			_world.free_all()
+		_world = Fixture.new(root, 1)
 		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
 		_world.run_all(30)
 		var look := body.get_node(^"CreatureLook") as CreatureLook
 		var box := Rect2()
 		for part in look.parts():
-			if part.is_visible_in_tree():
+			# (Not the slab one holds before it.)
+			if part.is_visible_in_tree() and not part is TurnedPart:
 				var to_body: Transform2D = body.global_transform.affine_inverse() * part.global_transform
 				var rect: Rect2 = to_body * part.get_rect()
 				box = rect if not box.has_area() else box.merge(rect)

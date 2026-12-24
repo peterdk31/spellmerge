@@ -186,7 +186,8 @@ func test_the_pages_are_packed_tightly_and_nothing_overlaps() -> void:
 					overlaps += 1
 		check_equal(overlaps, 0, "%s: no two pictures overlap" % place)
 		var share: float = filled / page.get_size().x / page.get_size().y
-		check(share > 0.8, "%s: the art fills the page it takes: %.2f of it" % [place, share])
+		# (A page with little on it yet is as tall as its tallest picture, with room left beside that.)
+		check(share > 0.8 or page.get_height() < TexturePage.SHARED_SIDE / 4, "%s: the art fills the page it takes: %.2f of it" % [place, share])
 
 
 ## A foe met in two places is drawn from the page of the one it stands in, its tinted eyes too; art asked
@@ -197,7 +198,7 @@ func test_a_foe_draws_from_the_page_of_the_place_it_stands_in() -> void:
 		layout.set_meta(RoomBase.BIOME_META, place)
 		LaidPlaces.lay(0, null, layout)
 		var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2.ZERO)
-		check_equal(TexturePage.place_of((husk.get_node(^"Sprite") as Sprite2D).texture), place, "its body on the %s's page" % place)
+		check_equal(TexturePage.place_of(AiFixture.art_of(husk)), place, "its body on the %s's page" % place)
 		for layer: Texture2D in (husk.get_node(^"Face") as Face).layer_textures():
 			check_equal(TexturePage.place_of(layer), place, "its face on the %s's page" % place)
 	check(HuskData.biomes.size() > 1, "met in two places")
@@ -223,10 +224,14 @@ func test_a_foe_in_parts_draws_whole_from_its_place_s_page() -> void:
 				continue
 			seen += 1
 			for part: BodyPart in look.parts():
+				if part.texture.get_width() > TexturePage.SHARED_WIDEST or part.texture.get_height() > TexturePage.SHARED_MOST:
+					# Too big to share: the Pallbearer's slab, turned to every side.
+					check(part is TurnedPart, "%s: its %s is too big for a page" % [foe.id, part.name])
+					continue
 				check_equal(TexturePage.place_of(part.texture), place, "%s in the %s: its %s" % [foe.id, place, part.name])
 			for layer: Texture2D in (body.get_node(^"Face") as Face).layer_textures():
 				check_equal(TexturePage.place_of(layer), place, "%s in the %s: its face" % [foe.id, place])
-	check(seen >= 3, "foes in parts, in each of their places (%d)" % seen)
+	check(seen >= 15, "foes in parts, in each of their places (%d)" % seen)
 
 
 ## A boss is big and stands alone: its body's sprites keep their own art, off every page, whatever
@@ -322,7 +327,7 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	check(sprite.texture == layer.texture, "dressed with its own art")
 	var imp: Actor = _world.imp()
 	var body: Texture2D = AiFixture.art_of(imp)
-	check(body is AtlasTexture and not TexturePage.shared_pages.has(_page_of(body)), "a kind's own page, as before")
+	check(body != null and not body is AtlasTexture, "a body in parts too")
 
 
 ## A foe's eyes are drawn from a copy of the eye sheet tinted by its glow, with a white modulate (a

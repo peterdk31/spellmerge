@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Tomb Cudgel: a maul whose head is a gravestone, too heavy for its stump of a haft. The stone looks
+"""The Tomb Cudgel: a maul whose head is a gravestone on a yoke of wood, its haft driven through it. The stone looks
 out from under its carved arch; it tips back off its collar as it winds up, its carving lights, and it slams over."""
 
 from sprite_rules import OUTLINE, PALETTE, box, poly, ring, rod
@@ -23,6 +23,9 @@ PARTS = {
     ),
     "slab": LoosePart(
         [
+            # The haft is driven through the stone and stands out of its top, wedged with bone.
+            upright([(12.6, 1.0), (12.0, -6.4), (13.6, -7.6), (18.4, -7.6), (20.0, -6.4), (19.4, 1.0)], bevel=1.0, seed=15, cracks=[[(17.4, -6.6), (17.0, -4.6), (17.6, -3.2)]], material="Wood", surface="grain"),
+            box(14.6, -8.8, 17.4, -5.4, corner=0.4, material="Bone", glint=True),
             # Grave moss hangs under its foot.
             poly([(6.0, 17.0), (12.4, 17.0), (11.0, 20.0), (9.6, 18.8), (8.2, 21.2), (7.0, 18.8)], material="Leaf", bevel=0.5),
             poly(_SLAB, bevel=0.0, material="Stone", colour=PALETTE["Stone"][2]),
@@ -31,8 +34,9 @@ PARTS = {
             ring((16.0, 1.6), 2.6, 1.3, colour=OUTLINE, seam=False),
             box(15.3, 4.0, 16.7, 8.0, colour=OUTLINE, seam=False),
             box(13.4, 5.0, 18.6, 6.2, colour=OUTLINE, seam=False),
-            box(3.6, 15.4, 28.4, 18.6, corner=0.8, bevel=0.8, seed=14, **_STONE),
-            box(4.4, 15.9, 27.6, 16.6, bevel=0.0, material="Stone", colour=PALETTE["Stone"][2], seam=False),
+            box(3.6, 14.8, 28.4, 18.8, corner=0.9, bevel=1.0, seed=14, material="Wood", surface="grain"),
+            box(6.0, 14.4, 8.6, 19.2, corner=0.3, bevel=0.5, material="Bone"),
+            box(23.4, 14.4, 26.0, 19.2, corner=0.3, bevel=0.5, material="Bone"),
         ],
         (16.0, 18.0),
     ),

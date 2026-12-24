@@ -96,23 +96,6 @@ fling = 2.4
 grows_from = 0.05
 grows_to = 0.3
 
-[node name="ArcMiddle" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
-position = Vector2(0, -9.5)
-scale = Vector2(-1.05, 1.05)
-texture = ExtResource("34_arc")
-offset = Vector2(1, 1)
-script = ExtResource("21_part")
-grows = true
-flutter = 7.0
-stiffness = 600.0
-damping = 14.0
-flutter_rate = 6.0
-fling = 2.4
-grows_from = 0.35
-grows_to = 0.6
-phase = 0.4
-
 [node name="ArcTop" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, -15.5)
@@ -126,8 +109,8 @@ stiffness = 600.0
 damping = 14.0
 flutter_rate = 6.0
 fling = 2.4
-grows_from = 0.65
-grows_to = 0.88
+grows_from = 0.4
+grows_to = 0.7
 phase = 0.7
 
 [node name="Stem" type="Sprite2D" parent="Sprite"]

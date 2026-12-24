@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -12,21 +12,9 @@
 [ext_resource type="Resource" path="res://content/enemies/manners/stray.tres" id="20_manner"]
 [ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
 [ext_resource type="Script" path="res://gameplay/actor/flame_part.gd" id="22_flame"]
-[ext_resource type="Script" path="res://core/base/mote_source.gd" id="23_motes"]
 [ext_resource type="Texture2D" path="res://content/enemies/ember_imp/flame@2x.png" id="31_flame"]
-[ext_resource type="Texture2D" path="res://content/enemies/ember_imp/flare@2x.png" id="32_flare"]
 [ext_resource type="Texture2D" path="res://content/enemies/ember_imp/rod@2x.png" id="33_rod"]
 [ext_resource type="Texture2D" path="res://content/enemies/ember_imp/basket@2x.png" id="34_basket"]
-
-[sub_resource type="Resource" id="MoteSource_embers"]
-script = ExtResource("23_motes")
-kind = &"rim_ember"
-rate = 3.0
-from = 2
-size = Vector2(14, 4)
-spread = 60.0
-start = 1.0
-colours = Array[StringName]([&"fire"])
 
 [node name="EmberImp" type="Node2D"]
 script = ExtResource("1_actor")
@@ -77,21 +65,7 @@ lick_rate = 2.6
 snap = -500.0
 opens_from_aim = true
 opens = -10.0
-swells = 0.15
-
-[node name="Flare" type="Sprite2D" parent="Sprite/Flame"]
-show_behind_parent = true
-use_parent_material = true
-position = Vector2(0, 2)
-texture = ExtResource("32_flare")
-offset = Vector2(0, -18)
-script = ExtResource("22_flame")
-lick = 0.13
-lick_rate = 2.6
-grows = true
-grows_from = 0.1
-grows_to = 0.85
-phase = 0.15
+swells = 0.7
 
 [node name="FlameLeft" type="Sprite2D" parent="Sprite/Flame"]
 use_parent_material = true
@@ -103,7 +77,7 @@ script = ExtResource("22_flame")
 lick = 0.13
 lick_rate = 2.6
 phase = 0.35
-swells = 0.1
+swells = 0.0
 
 [node name="FlameRight" type="Sprite2D" parent="Sprite/Flame"]
 use_parent_material = true
@@ -115,7 +89,7 @@ script = ExtResource("22_flame")
 lick = 0.13
 lick_rate = 2.6
 phase = 0.7
-swells = 0.1
+swells = 0.0
 
 [node name="Rod" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
@@ -131,16 +105,7 @@ position = Vector2(0, 6.5)
 texture = ExtResource("34_basket")
 offset = Vector2(0, -13)
 script = ExtResource("21_part")
-whip = 3.0
-flinch = 110.0
-stiffness = 150.0
-damping = 8.0
 fling = 1.4
-
-[node name="Embers" type="Node2D" parent="Sprite" groups=["mote_source"]]
-position = Vector2(0, -7)
-metadata/mote_source = SubResource("MoteSource_embers")
-metadata/mote_follow = true
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")

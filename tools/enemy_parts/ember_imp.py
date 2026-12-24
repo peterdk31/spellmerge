@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Cinder Rod: a brazier on a charred rod. It looks out of its coal basket; the flames in it lean
-behind it as it goes, a great one flares up out of the coals as it winds up, and they go out as it dies."""
+behind it as it goes, they flare as it winds up, and they go out as it dies."""
 
 from sprite_rules import ball, box, poly, rod
 
@@ -26,11 +26,6 @@ PARTS = {
     "flame": LoosePart(
         [poly(_tongue(16.0, 12.5, 0.6, 3.5, 1.4), bevel=0.8, **_FIRE), poly(_tongue(16.0, 12.5, 5.0, 1.6, 0.6), **_CORE)],
         (16.0, 12.0),
-    ),
-    "flare": LoosePart(
-        [poly(_tongue(16.0, 13.0, -5.0, 5.4, -1.8), bevel=1.1, **_FIRE), poly(_tongue(16.0, 13.0, 0.6, 2.8, -0.8), **_CORE)],
-        (16.0, 13.0),
-        "flame",
     ),
     "rod": LoosePart(
         [

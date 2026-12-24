@@ -46,8 +46,7 @@ func _pose(look: CreatureLook, frames: int, progress: float, dazed: bool = false
 func test_the_cinder_rods_flames_flare_and_sink() -> void:
 	var look: CreatureLook = _look(ROD)
 	var flame := _part(look, "Flame") as FlamePart
-	var flare := _part(look, "Flare") as FlamePart
-	check(flame != null and flare != null, "its flames are FlameParts")
+	check(flame != null, "its flames are FlameParts")
 	var heights := PackedFloat32Array()
 	for i in 90:
 		_pose(look, 1, -1.0)
@@ -57,16 +56,15 @@ func test_the_cinder_rods_flames_flare_and_sink() -> void:
 	check(most - least > 0.1 * flame.rest_scale.y, "it licks (%f to %f)" % [least, most])
 	for i in range(1, heights.size()):
 		check(absf(heights[i] - heights[i - 1]) < 0.06, "smoothly (%f)" % absf(heights[i] - heights[i - 1]))
-	check(not flare.visible, "no flare at rest")
 	# They hang from the great flame, in its art's pixels.
 	for named: String in ["FlameLeft", "FlameRight"]:
 		var off: float = absf(_part(look, named).global_position.x - flame.global_position.x)
 		check(absf(off - 5.0) < 1.0, "%s beside it (%f)" % [named, off])
 	_pose(look, 60, 1.0)
-	check(flare.visible and flare.scale.y > 0.8 * flare.rest_scale.y, "wound up, the great flame stands")
+	check(flame.scale.y > 1.4 * flame.rest_scale.y, "wound up, it flares (%f)" % flame.scale.y)
 	check(flame.self_modulate.g < 0.7, "and the glow leaves them red")
 	_pose(look, 90, -1.0)
-	check(not flare.visible, "it is gone after")
+	check(flame.scale.y < 1.3 * flame.rest_scale.y, "and is itself again after (%f)" % flame.scale.y)
 	check_equal(flame.self_modulate, Color.WHITE, "in their own colours again")
 	_pose(look, 90, -1.0, true)
 	check(flame.scale.y < least, "dazed, it burns low")
@@ -92,16 +90,16 @@ func test_its_flames_go_out_as_it_dies() -> void:
 
 func test_the_storm_forks_arcs_climb_between_its_prongs() -> void:
 	var look: CreatureLook = _look(FORK)
-	var arcs: Array[StaffPart] = [_part(look, "ArcLow"), _part(look, "ArcMiddle"), _part(look, "ArcTop")]
+	var arcs: Array[StaffPart] = [_part(look, "ArcLow"), _part(look, "ArcTop")]
 	_pose(look, 30, -1.0)
 	check(arcs.all(func(arc: StaffPart) -> bool: return not arc.visible), "none at rest")
-	var came: Array[int] = [-1, -1, -1]
+	var came: Array[int] = [-1, -1]
 	for i in 60:
 		_pose(look, 1, float(i) / 60.0)
-		for at in 3:
+		for at in 2:
 			if came[at] < 0 and arcs[at].visible:
 				came[at] = i
-	check(came[0] >= 0 and came[0] < came[1] and came[1] < came[2], "one after another, upward (%s)" % [came])
+	check(came[0] >= 0 and came[0] < came[1], "one after another, upward (%s)" % [came])
 	_pose(look, 60, 1.0)
 	check(_part(look, "ProngLeft").rotation < -0.2 and _part(look, "ProngRight").rotation > 0.2, "its prongs stand apart")
 

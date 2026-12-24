@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -14,7 +14,6 @@
 [ext_resource type="Texture2D" path="res://content/enemies/spitter/ruff@2x.png" id="31_ruff"]
 [ext_resource type="Texture2D" path="res://content/enemies/spitter/stalk@2x.png" id="32_stalk"]
 [ext_resource type="Texture2D" path="res://content/enemies/spitter/jaw@2x.png" id="33_jaw"]
-[ext_resource type="Texture2D" path="res://content/enemies/spitter/tongue@2x.png" id="34_tongue"]
 [ext_resource type="Texture2D" path="res://content/enemies/spitter/throat@2x.png" id="35_throat"]
 [ext_resource type="Texture2D" path="res://content/enemies/spitter/head@2x.png" id="36_head"]
 
@@ -77,7 +76,7 @@ fling = 0.9
 use_parent_material = true
 position = Vector2(-2, -3)
 texture = ExtResource("33_jaw")
-offset = Vector2(11, 2)
+offset = Vector2(14, 1)
 script = ExtResource("21_part")
 whip = 4.0
 flinch = 200.0
@@ -88,21 +87,6 @@ flutter_rate = 0.45
 opens = 26.0
 snap = -520.0
 fling = 1.9
-
-[node name="Tongue" type="Sprite2D" parent="Sprite/Jaw"]
-use_parent_material = true
-position = Vector2(10, -1)
-texture = ExtResource("34_tongue")
-offset = Vector2(10, 0)
-script = ExtResource("21_part")
-hang = 0.4
-whip = 12.0
-flinch = 300.0
-stiffness = 240.0
-damping = 5.0
-flutter = 9.0
-flutter_rate = 1.9
-fling = 2.4
 
 [node name="Throat" type="Sprite2D" parent="Sprite"]
 use_parent_material = true

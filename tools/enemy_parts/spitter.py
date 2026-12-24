@@ -34,18 +34,13 @@ PARTS = {
     ),
     "jaw": LoosePart(
         [
-            poly([(12.4, 13.0), (23.0, 12.6), (26.6, 11.8), (24.0, 14.8), (18.0, 16.2), (13.4, 15.6)], material="Skin", bevel=0.8),
-        ],
-        (14.0, 13.0),
-    ),
-    "tongue": LoosePart(
-        [
+            # Its tongue lies in it.
             rod((19.0, 12.6), (27.4, 12.4), 0.6, material="Fire", glint=True),
             rod((27.2, 12.3), (28.8, 11.0), 0.45, material="Fire"),
             rod((27.2, 12.5), (28.8, 13.8), 0.45, material="Fire"),
+            poly([(12.4, 13.0), (23.0, 12.6), (26.6, 11.8), (24.0, 14.8), (18.0, 16.2), (13.4, 15.6)], material="Skin", bevel=0.8),
         ],
-        (19.0, 12.5),
-        "jaw",
+        (14.0, 13.0),
     ),
     "throat": LoosePart(
         [ball((16.4, 16.6), 5.6, 4.6, lean=0.9, material="Blight", glint=True)],

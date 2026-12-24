@@ -68,10 +68,10 @@ Rules:
 
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
-- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers rise off it, and more as its cast leaves.
+- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
 - **Storm Fork** (`storm_fork`, `springing`): two prongs like raised arms on a burl. They spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
 - **Spitter** (`spitter`, `winding`): a pitcher plant with a beak. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, its ruff shaking.
-- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a gravestone on a stump. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
+- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul with a gravestone for a head, yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
 

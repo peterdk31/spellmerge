@@ -65,7 +65,7 @@ fling = 0.8
 use_parent_material = true
 position = Vector2(0, 2)
 texture = ExtResource("32_slab")
-offset = Vector2(0, -18)
+offset = Vector2(0, -22)
 script = ExtResource("21_part")
 hang = -0.35
 whip = 10.0
@@ -75,6 +75,8 @@ snap = -560.0
 flinch = 90.0
 stiffness = 75.0
 damping = 7.0
+flutter = 5.0
+flutter_rate = 0.28
 carries_face = true
 fling = 1.1
 

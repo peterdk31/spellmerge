@@ -10,17 +10,6 @@
 		],
 		"under": ""
 	},
-	"flare": {
-		"position": [
-			0.0,
-			2.0
-		],
-		"offset": [
-			0.0,
-			-18.0
-		],
-		"under": "flame"
-	},
 	"rod": {
 		"position": [
 			0.0,

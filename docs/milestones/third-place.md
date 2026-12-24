@@ -156,6 +156,8 @@ Picture 09. **Dusk.** Hedges cut dead straight, gravel, stone wizards on plinths
 
 ## The wizard's castle (a sketch)
 
+**The full plan is in [wizards-castle.md](wizards-castle.md) (a proposal); where they differ, that one counts.**
+
 Picture 10. **Night, and candles.** Tall windows, red carpet, suits of armour. The staffs here are polished, in use, and look down on you.
 
 **Its idea: your light.** This is where your idea of dark rooms full of eyes goes. Long halls start black but for eyes, shots and warnings. Fire lights the candles, so does any player who walks up to one, and the castle's own staffs put them out.

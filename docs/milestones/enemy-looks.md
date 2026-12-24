@@ -44,7 +44,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 **Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
 
-**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Parts that move together hang from one that swings (the Cinder Rod's fire), and one not grown yet costs next to nothing too. With set 1 done the same crowd takes about 0.25 ms more, still some 2.8 ms. Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
+**What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Parts that move together hang from one that swings (the Cinder Rod's fire), and one not grown yet costs next to nothing too. Set 1 adds about 0.2 ms for the same crowd (2.42 against 2.22 ms on one machine). Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
 
 ## Loose parts
 

@@ -47,6 +47,9 @@ extends "res://bench/stress_runner.gd"
 ## quite (the motes' births differ by a few between processes: the render thread, 2026-11-22).
 ## `--shots` saves the screen once a scenario, halfway through its measured window, to
 ## `user://biome_frames/<label>.png` (one slow frame, outside the averages' sense).
+## `--place=graveyard` puts the wizards in that place's fight rooms (a biome of the world, `MapRules.biome`;
+## the start biome's by default), and `--mixed` makes the crowd of the foes that fight there in turn
+## (the imp alone by default): the draw calls of a fight as a player sees it there.
 ##
 ## Its fights play from a fixed script (the owner, 2026-11-21): on the fixed clock (fixed_steps.gd,
 ## the stress runner's `fixed_frames`: one tick a drawn frame, the windows counted in ticks), so each
@@ -129,6 +132,14 @@ const SHOTS_DIR: String = "user://biome_frames"
 var summaries: Array[Dictionary] = []
 
 
+## `--place=`: the biome whose fight rooms the wizards stand in (empty: the start biome's), and
+## `--mixed`: the foes that fight there, one after another in the crowd (empty: the imp alone).
+var _place_asked: StringName = &""
+var _mixed: bool = false
+var _crowd: Array[EnemyBase] = []
+var _crowd_turn: int = 0
+
+
 func _init() -> void:
 	rows = scenario_rows()
 	scenarios = []
@@ -141,6 +152,10 @@ func _init() -> void:
 	_gpu_compare = args.has("--gpu-compare")
 	_held_shot = args.has("--held-shot")
 	_census = args.has("--census")
+	_mixed = args.has("--mixed")
+	for arg: String in args:
+		if arg.begins_with("--place="):
+			_place_asked = StringName(arg.trim_prefix("--place="))
 	# The fights from a fixed script (the owner, 2026-11-21): one tick a drawn frame, so each run of
 	# a scenario plays the same (stress_runner.gd's `fixed_frames`); `--real-clock` as the game runs.
 	fixed_frames = not args.has("--real-clock")
@@ -274,10 +289,11 @@ func _map() -> BiomeMap:
 func _fight_rooms(map: BiomeMap, count: int, smallest: bool = false) -> PackedInt32Array:
 	var biome: Object = _flow.get(&"biome")
 	var fights: Array[int] = []
+	var wanted: int = _biome_asked(map)
 	for room in map.rooms():
-		# The start biome's alone (open-world OW11b and OW13: the map is the whole world, its later
+		# One biome's alone, the start's unless `--place` asks (open-world OW11b and OW13: the map is the whole world, its later
 		# biomes behind sealed joins and its pockets out past it, reached only by their portals).
-		if map.room_kinds[room] == FIGHT_KIND and map.biome_of(room) == 0:
+		if map.room_kinds[room] == FIGHT_KIND and map.biome_of(room) == wanted:
 			fights.append(room)
 	fights.sort_custom(func(a: int, b: int) -> bool:
 		var area_a: float = (biome.call(&"room_rect", a) as Rect2).get_area()
@@ -303,6 +319,38 @@ func _fight_rooms(map: BiomeMap, count: int, smallest: bool = false) -> PackedIn
 				best = room
 		out.append(best)
 	return out
+
+
+## The number of the first biome of `map` that is the place asked for (`--place`; the start biome's, 0,
+## with none asked or none such, which is a failure).
+func _biome_asked(map: BiomeMap) -> int:
+	if _place_asked == &"":
+		return 0
+	for room in map.rooms():
+		if map.biome_id_of(room) == _place_asked:
+			return map.biome_of(room)
+	_failures.append("no place '%s' in the world" % _place_asked)
+	return 0
+
+
+## The crowd's next foe: with `--mixed` each foe that fights in the place in turn, with the stress
+## crowd's health, else the imp.
+func _next_enemy_data() -> EnemyBase:
+	if not _mixed:
+		return super()
+	if _crowd.is_empty():
+		var place: StringName = _place_asked if _place_asked != &"" else _map().biome
+		var registry: Node = get_tree().root.get_node_or_null("Registry")
+		var content: RunContent = registry.call(&"run_content") as RunContent
+		for data: EnemyBase in content.enemy_pool(place, MapRules.MOST_ROOMS):
+			var copy: EnemyBase = data.duplicate() as EnemyBase
+			copy.max_health = ENEMY_HEALTH
+			_crowd.append(copy)
+		print("BENCH: biome frames: a crowd of %d kinds of the %s" % [_crowd.size(), place])
+	if _crowd.is_empty():
+		return super()
+	_crowd_turn += 1
+	return _crowd[_crowd_turn % _crowd.size()]
 
 
 ## The room of `map` whose rect holds `at` (0 when none does).

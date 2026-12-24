@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The enemies' bodies in loose parts (docs/milestones/enemy-looks.md): every ordinary enemy carries
 ## itself by a `StaffManner`; one drawn in parts has each part where tools/enemy_art.py drew it
-## (its `places.json`), all of them and its face on one texture page (one draw call), an elite's ring
-## round the whole of it, a height to rise by, and is drawn about as wide as it is hit.
+## (its `places.json`; that they draw from its place's page: tests/core/test_shared_pages.gd), an elite's
+## ring round the whole of it, a height to rise by, and is drawn about as wide as it is hit.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
@@ -76,21 +76,14 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
 
 
-func test_a_body_in_parts_is_one_page_and_as_wide_as_it_is_hit() -> void:
+func test_a_body_in_parts_is_as_wide_as_it_is_hit() -> void:
 	_world = Fixture.new(root, 1)
 	for data in _in_parts():
 		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
 		_world.run_all(30)
 		var look := body.get_node(^"CreatureLook") as CreatureLook
-		var page: Texture2D = null
 		var box := Rect2()
 		for part in look.parts():
-			var region := part.texture as AtlasTexture
-			check(region != null, "%s: %s on a page" % [data.id, part.name])
-			if region == null:
-				continue
-			check(page == null or region.atlas == page, "%s: %s on the others' page" % [data.id, part.name])
-			page = region.atlas
 			if part.is_visible_in_tree():
 				var to_body: Transform2D = body.global_transform.affine_inverse() * part.global_transform
 				var rect: Rect2 = to_body * part.get_rect()
@@ -269,7 +262,32 @@ func test_a_broken_wind_up_does_not_whip() -> void:
 			look._let_go(1.0 / 60.0, ends * float(i) / 30.0)
 		look._let_go(1.0 / 60.0, -1.0)
 		check_equal(look.motion().casts - before, 1 if ends == 1.0 else 0, "wound up to %.1f" % ends)
+	# Its mind steps less often than its look: the last of its wind-up is seen twice.
+	var held: int = look.motion().casts
+	look._pressed = true
+	for i in 10:
+		for twice in 2:
+			look._let_go(1.0 / 60.0, float(i) / 10.0)
+	look._let_go(1.0 / 60.0, -1.0)
+	check_equal(look.motion().casts, held + 1, "seen the same twice, it still lets go")
 	var seen: int = look.motion().casts
 	look._pressed = true
 	look._let_go(0.5, -1.0)
 	check_equal(look.motion().casts, seen, "long gone")
+
+
+## A part worn mirrored is mirrored in the picture, and a body no look has set up yet is laid as it stands.
+func test_a_picture_of_parts_mirrors_a_mirrored_part() -> void:
+	var image := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(0, 0, 8, 16), Color.RED)
+	image.fill_rect(Rect2i(8, 0, 8, 16), Color.BLUE)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := StaffPart.new()
+	part.texture = ImageTexture.create_from_image(image)
+	part.position = Vector2(20.0, 0.0)
+	part.scale = Vector2(-1.0, 1.0)
+	sprite.add_child(part)
+	var picture: Image = PartsPicture.of(sprite).get_image()
+	var at := Vector2i(PartsPicture.SIDE / 2 + 40, PartsPicture.SIDE / 2)
+	check_equal(picture.get_pixelv(at + Vector2i(-6, 0)), Color.BLUE, "its right side is on its left")
+	check_equal(picture.get_pixelv(at + Vector2i(6, 0)), Color.RED, "and its left on its right")

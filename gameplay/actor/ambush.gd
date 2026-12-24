@@ -3,18 +3,19 @@ extends ActorComponent
 ## A body that lies in wait (`AttackPlan.lies`, `LieInWait`). The actor adds it itself for a body whose attacks do
 ## (`AIProfile.lies_any`).
 ##
-##     DOWN    it falls flat along `way`. It can still be hit.
-##     LIES    it lies there: shots pass over it (its hurtbox is off). A foe's foot on it springs it, and a while with
-##             none has it get up.
-##     SPRUNG  its attack's staff winds up (its brain presses it, `AIBrain`), and it can be hit again.
-##     WHIPS   the blow has left: whom it strikes is counted, and after `LieInWait.judged_after` it is dazed if that
-##             was nobody.
-##     UP      nobody came, or a phase called it off: it gets up.
+##     DOWN    it falls flat along `way`, toward the player who has trodden on it least. It can be hit as it stands.
+##     LIES    it lies there: shots fly over it, and what is on the floor reaches it where it lies (`Hurtbox.lie`). Any
+##             weight on it springs it: somebody's foot, whoever's, or a hard push. A while with none has it get up.
+##     SPRUNG  its attack's staff winds up (its brain presses it, `AIBrain`). It still lies.
+##     WHIPS   the blow has left: whom it strikes is counted, and after `LieInWait.judged_after` it laughs, or is dazed
+##             if that was nobody.
+##     LAUGHS  it laughs.
+##     UP      nothing came, or a phase called it off: it gets up.
 ##
 ## Its brain asks `holds` while there is nothing to cast, and `gave_up` for whether to end the attack. How it is drawn is
 ## its body's (`LyingPose`, by `BodyView`).
 
-enum Stage { NONE, DOWN, LIES, SPRUNG, WHIPS, UP }
+enum Stage { NONE, DOWN, LIES, SPRUNG, WHIPS, UP, LAUGHS }
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## The ways it looks for room to lie, from the one it aims at outward (degrees).
@@ -28,9 +29,13 @@ var lie: LieInWait = null
 ## Seconds into its stage, and which way it lies (one unit long).
 var age: float = 0.0
 var way: Vector2 = Vector2.RIGHT
-## Whether its blow struck somebody, and whether it got up with none made.
+## Whether its blow struck somebody, whether it got up with none made, and whether a push springs it.
 var struck: bool = false
 var gave_up: bool = false
+var pressed: bool = false
+## Whom it lies in wait for (an actor id), and how often each actor (by id) sprung it with a foot.
+var after: int = ActorsScript.NONE
+var treads: PackedInt32Array = PackedInt32Array()
 
 var _ids: PackedInt32Array = PackedInt32Array()
 
@@ -49,11 +54,16 @@ func at_rest() -> bool:
 	return stage == Stage.NONE and lie == null
 
 
-## It falls flat by `asked`, along `toward` or the nearest way to that with room for it.
+## It falls flat by `asked`, toward the player who has trodden on it least (`toward`: with none about, that way), or the
+## nearest way to that with room for it.
 func lie_down(asked: LieInWait, toward: Vector2) -> void:
 	lie = asked
 	struck = false
 	gave_up = false
+	pressed = false
+	after = _least_trod()
+	if after != ActorsScript.NONE:
+		toward = actor.actors.places[after] - actor.place()
 	way = _free_way(toward.normalized() if not toward.is_zero_approx() else Vector2.RIGHT)
 	_enter(Stage.DOWN)
 
@@ -88,17 +98,6 @@ func creep() -> Vector2:
 	return way * minf(lie.creeps / maxf(actor.mover.speed, 1.0), 1.0)
 
 
-## It turns to `at` as it creeps.
-func turn_to(at: Vector2, delta: float) -> void:
-	if stage != Stage.LIES or lie.turns <= 0.0 or at.is_equal_approx(actor.place()):
-		return
-	var most: float = deg_to_rad(lie.turns) * delta
-	var to: Vector2 = (at - actor.place()).normalized()
-	# (The sine of the angle to it is enough so near: no angle is asked for.)
-	var off: float = way.cross(to) if way.dot(to) > 0.0 else signf(way.cross(to) + 0.0001)
-	way = DMath.rotated(way, clampf(off, -most, most)).normalized()
-
-
 func step(delta: float) -> void:
 	if stage == Stage.NONE:
 		return
@@ -113,7 +112,8 @@ func step(delta: float) -> void:
 				_enter(Stage.LIES)
 				_tell(lie.flat_cue, way * lie.head_from)
 		Stage.LIES:
-			if _trodden():
+			_turn_after(delta)
+			if pressed or _trodden():
 				_enter(Stage.SPRUNG)
 				_tell(lie.tread_cue, way * lie.head_from)
 			elif age >= lie.most_seconds:
@@ -122,11 +122,13 @@ func step(delta: float) -> void:
 				_tell(lie.up_cue, Vector2.ZERO)
 		Stage.WHIPS:
 			if age >= lie.judged_after:
+				_enter(Stage.LAUGHS if struck else Stage.NONE)
+				if not struck and actor.combat != null:
+					actor.combat.daze(actor, lie.miss_seconds, lie.miss_takes)
+				_tell(lie.laugh_cue if struck else lie.miss_cue, Vector2.ZERO)
+		Stage.LAUGHS:
+			if age >= lie.laugh_seconds:
 				_enter(Stage.NONE)
-				if not struck:
-					if actor.combat != null:
-						actor.combat.daze(actor, lie.miss_seconds, lie.miss_takes)
-					_tell(lie.miss_cue, Vector2.ZERO)
 		Stage.UP:
 			if age >= lie.up_seconds:
 				_enter(Stage.NONE)
@@ -142,24 +144,71 @@ func share() -> float:
 			whole = lie.most_seconds
 		Stage.WHIPS:
 			whole = lie.judged_after
+		Stage.LAUGHS:
+			whole = lie.laugh_seconds
 		Stage.UP:
 			whole = lie.up_seconds
 	return clampf(age / whole, 0.0, 1.0) if whole > 0.0 else 0.0
 
 
-## Whether a foe that stands in play has a foot on it.
+## It turns to whom it is after as it creeps, and is hit where it lies now.
+func _turn_after(delta: float) -> void:
+	if lie.creeps <= 0.0 or lie.turns <= 0.0 or after == ActorsScript.NONE or not actor.actors.is_open(after):
+		return
+	var off: Vector2 = actor.actors.places[after] - actor.place()
+	if off.is_zero_approx():
+		return
+	var to: Vector2 = off.normalized()
+	var most: float = deg_to_rad(lie.turns) * delta
+	# (The sine of the angle to it is enough so near: no angle is asked for.)
+	var turn: float = way.cross(to) if way.dot(to) > 0.0 else signf(way.cross(to) + 0.0001)
+	way = DMath.rotated(way, clampf(turn, -most, most)).normalized()
+	_lay_shape()
+
+
+## Whether anybody that stands in play has a foot on it. A foe's is counted.
 func _trodden() -> bool:
 	if actor.actors == null:
 		return false
-	var mine: int = actor.team()
 	for at in actor.actors.open_ids(_ids):
 		var id: int = _ids[at]
-		if actor.actors.team_of(id) == mine or not lie.holds(actor.actors.places[id] - actor.place(), way):
+		if id == actor.id or not lie.holds(actor.actors.places[id] - actor.place(), way):
 			continue
-		var foe := actor.actors.node_of(id) as Actor
-		if foe != null and foe.prop == null and foe.is_present() and not foe.is_dying() and not foe.is_out_of_reach() and not foe.hovers():
+		var body: Actor = _standing(id)
+		if body != null and not body.hovers():
+			if treads.size() <= id:
+				treads.resize(id + 1)
+			treads[id] += 1
 			return true
 	return false
+
+
+## The player of the other side who has trodden on it least, the nearest of those (NONE: none is about).
+func _least_trod() -> int:
+	if actor.actors == null:
+		return ActorsScript.NONE
+	var best: int = ActorsScript.NONE
+	var fewest: int = 0
+	var nearest: float = 0.0
+	for at in actor.actors.open_ids(_ids):
+		var id: int = _ids[at]
+		if actor.actors.seat_of(id) == ActorsScript.NONE or actor.actors.team_of(id) == actor.team() or _standing(id) == null:
+			continue
+		var count: int = treads[id] if id < treads.size() else 0
+		var far: float = actor.actors.places[id].distance_squared_to(actor.place())
+		if best == ActorsScript.NONE or count < fewest or (count == fewest and far < nearest):
+			best = id
+			fewest = count
+			nearest = far
+	return best
+
+
+## The body of actor `id`, if it stands in play (no prop's).
+func _standing(id: int) -> Actor:
+	var body := actor.actors.node_of(id) as Actor
+	if body == null or body.prop != null or not body.is_present() or body.is_dying() or body.is_down() or body.is_out_of_reach():
+		return null
+	return body
 
 
 ## The first way of TRIES round `toward` with neither a wall, a pit nor a pillar within its reach, else the one with the
@@ -184,15 +233,27 @@ func _free_way(toward: Vector2) -> Vector2:
 
 
 func _on_damage_dealt(caster: int, target: Node, _amount: float, _position: Vector2) -> void:
-	if stage == Stage.WHIPS or stage == Stage.SPRUNG:
-		struck = struck or (caster == actor.id and target is Actor and (target as Actor).prop == null)
+	if stage == Stage.LIES and target == actor:
+		pressed = pressed or actor.combat.push_on(actor) >= lie.sprung_by
+	elif stage == Stage.WHIPS or stage == Stage.SPRUNG:
+		struck = struck or (caster == actor.id and target != actor and target is Actor and (target as Actor).prop == null)
 
 
 func _enter(next: Stage) -> void:
+	var was_flat: bool = is_flat()
 	stage = next
 	age = 0.0
+	if actor.hurtbox == null:
+		return
+	if is_flat():
+		_lay_shape()
+	elif was_flat:
+		actor.hurtbox.stand()
+
+
+func _lay_shape() -> void:
 	if actor.hurtbox != null:
-		actor.hurtbox.set_enabled(next != Stage.LIES)
+		actor.hurtbox.lie(way * lie.hit_at, lie.hit_radius)
 
 
 func _tell(cue: StringName, off: Vector2) -> void:

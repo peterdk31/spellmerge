@@ -1757,6 +1757,11 @@ func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
 
 
+## Whether it lies flat on the floor, where shots pass over it (`Ambush`, `ProjectileManager.LAYER_LOW`).
+func lies_flat() -> bool:
+	return ambush != null and ambush.is_flat()
+
+
 ## It comes back to the floor, out of the ground, the air, a fall or its spawn: never in the wall of a bell that fell there
 ## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
 func stand_clear() -> void:

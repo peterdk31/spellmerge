@@ -38,6 +38,13 @@ const ASIDE: float = 0.22
 ## Whipped over its foot it turns by at least this (degrees, as if it had lain so far from upright): one that lay
 ## straight up the picture would show nothing of it.
 const OVER_LEAST: float = 70.0
+## It laughs: so many times, thrown up so far (px), its head shaking so far (degrees).
+const LAUGHS: float = 5.0
+const LAUGH_LIFT: float = 6.0
+const LAUGH_BEND: float = 22.0
+## How fast its eyes shut as it lies, and fly open (shares a second).
+const SHUTS: float = 3.0
+const OPENS: float = 14.0
 ## This near to upright and this slow it is still.
 const STILL: Vector2 = Vector2(0.15, 1.0)
 
@@ -51,6 +58,9 @@ var long: float = 1.0
 var bent: float = 0.0
 var quiver: float = 0.0
 var flat: float = 0.0
+## How far shut its eyes are (0 to 1), and how far up its laugh throws it (px).
+var shut: float = 0.0
+var lifted: float = 0.0
 ## Its angle to the floor, and how fast that goes (degrees; a second).
 var rise: float = UPRIGHT
 var speed: float = 0.0
@@ -65,7 +75,7 @@ var _tremble: float = 0.0
 
 ## Whether it stands as any staff does: nothing to draw by it.
 func is_still() -> bool:
-	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0
+	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0 and shut == 0.0
 
 
 func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, delta: float) -> void:
@@ -82,6 +92,9 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 		return
 	var bow: float = 0.0
 	quiver = 0.0
+	lifted = 0.0
+	var asleep: bool = stage == Ambush.Stage.LIES
+	shut = move_toward(shut, 1.0 if asleep else 0.0, (SHUTS if asleep else OPENS) * delta)
 	match stage:
 		Ambush.Stage.DOWN:
 			_go(_fallen(share), delta)
@@ -94,6 +107,11 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 			quiver = QUIVERS * smoothstep(0.3, 1.0, pressed)
 		Ambush.Stage.UP:
 			_spring(CALM.x, CALM.y, delta)
+		Ambush.Stage.LAUGHS:
+			_spring(STIFF, DAMP * 2.0, delta)
+			var swell: float = sin(share * PI)
+			lifted = LAUGH_LIFT * swell * absf(sin(share * LAUGHS * PI))
+			bow = -LAUGH_BEND * swell * (0.5 + 0.5 * cos(share * LAUGHS * TAU))
 		_:
 			_spring(STIFF, DAMP, delta)
 	# Its head trails its foot's turn; flat, its middle comes up instead, its head held down.

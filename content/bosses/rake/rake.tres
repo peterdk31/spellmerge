@@ -38,7 +38,7 @@ cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"bigger", &"hammer"]
 [sub_resource type="Resource" id="Lie_1"]
 script = ExtResource("8_lie")
 down_seconds = 0.6
-most_seconds = 5.0
+most_seconds = 3.0
 up_seconds = 0.6
 treads_from = 14.0
 reach = 128.0
@@ -50,13 +50,15 @@ miss_takes = 1.25
 flat_cue = &"rake_lies"
 tread_cue = &"rake_trodden"
 miss_cue = &"rake_trembles"
+laugh_cue = &"rake_laughs"
+up_cue = &"rake_cross"
 
 [sub_resource type="Resource" id="Smack_1"]
 script = ExtResource("7_attack")
 staffs = PackedInt32Array(0)
 once = true
 lies = SubResource("Lie_1")
-seconds = 1.2
+seconds = 1.9
 pause = 0.6
 weight = 3.0
 

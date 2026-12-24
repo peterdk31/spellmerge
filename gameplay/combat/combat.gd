@@ -720,6 +720,18 @@ static func _reach_of(kit: Actor) -> int:
 	return AIR_JUMP if kit.is_airborne() else 0
 
 
+## The body `actor` can be hit elsewhere from now on (`Hurtbox.lie`, `Hurtbox.stand`): `offset` from its feet, a circle of
+## `radius` or a box `half` either way, on the target layer it asks for (`_target_layer_of`). What is on it stays.
+func reshape(actor: Node2D, radius: float, offset: Vector2, half: Vector2) -> void:
+	var row: int = _row_of_node(actor)
+	if row == ActorsScript.NONE:
+		return
+	_hurt_radius[row] = radius
+	_hurt_half[row] = half.max(Vector2.ZERO)
+	_hurt_offset[row] = offset
+	_add_target(row)
+
+
 ## Forget `actor` (an id or its node) without killing it (no event).
 func unregister_actor(actor: Variant) -> void:
 	var row: int = _row_of(actor)
@@ -758,6 +770,12 @@ func health_of(actor: Variant) -> float:
 func knockback_of(actor: Variant) -> Vector2:
 	var row: int = _row_of(actor)
 	return _knock[row] if row != ActorsScript.NONE else Vector2.ZERO
+
+
+## How hard the push on `actor` now was made, whatever it weighs (px a second; 0 when none).
+func push_on(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return _knock[row].length() * _mass(row) if row != ActorsScript.NONE else 0.0
 
 
 ## For whoever moves the body `actor` (its node: the one call a body makes about itself every
@@ -2732,6 +2750,8 @@ func _target_layer_of(row: int) -> int:
 	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).allies_pass:
 		# A totem: its own side's spells pass through it (`ProjectileManager.own_post`).
 		return ProjectileManagerScript.post_layer(_team(row))
+	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).lies_flat():
+		return ProjectileManagerScript.LAYER_LOW
 	if _body[row] != BODY_ACTOR or _team(row) != ActorsScript.TEAM_WIZARDS:
 		return ProjectileManagerScript.LAYER_ENEMY
 	var home: ActorController = (_nodes[row] as Actor).home_controller

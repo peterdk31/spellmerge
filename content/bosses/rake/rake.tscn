@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
 [ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
 [ext_resource type="Script" path="res://gameplay/actor/pupils_part.gd" id="pupils"]
+[ext_resource type="Script" path="res://gameplay/actor/lying_part.gd" id="lying"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_1@2x.png" id="t_shaft_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_2@2x.png" id="t_shaft_2"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_3@2x.png" id="t_shaft_3"]
@@ -27,6 +28,11 @@
 [ext_resource type="Texture2D" path="res://content/bosses/rake/pupils@2x.png" id="t_pupils"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/dazed@2x.png" id="t_dazed"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/brows@2x.png" id="t_brows"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/lids@2x.png" id="t_lids"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/turf_1@2x.png" id="t_turf_1"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/turf_2@2x.png" id="t_turf_2"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/turf_3@2x.png" id="t_turf_3"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/turf_4@2x.png" id="t_turf_4"]
 
 [sub_resource type="Resource" id="Gesture_comb"]
 script = ExtResource("gesture")
@@ -252,6 +258,17 @@ looks = 6.0
 dazed_art = ExtResource("t_dazed")
 goes_along = true
 
+[node name="Lids" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(0, -44)
+texture = ExtResource("t_lids")
+offset = Vector2(0, 12)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+shows = 1
+goes_along = true
+
 [node name="Brows" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
 position = Vector2(0, -30)
@@ -264,4 +281,44 @@ whip = 2.0
 flinch = 30.0
 stiffness = 170.0
 damping = 9.0
+goes_along = true
+
+[node name="Turf1" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(-75, -102)
+texture = ExtResource("t_turf_1")
+offset = Vector2(0, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+goes_along = true
+
+[node name="Turf2" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(-28, -131)
+texture = ExtResource("t_turf_2")
+offset = Vector2(0, -2)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+goes_along = true
+
+[node name="Turf3" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(26, -134)
+texture = ExtResource("t_turf_3")
+offset = Vector2(0, -5)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+goes_along = true
+
+[node name="Turf4" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(77, -98)
+texture = ExtResource("t_turf_4")
+offset = Vector2(0, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
 goes_along = true

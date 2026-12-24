@@ -386,6 +386,7 @@ func show_pose(body: BodyPose) -> void:
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
 		if laid != null:
 			degrees += laid.turn
+			at.y -= laid.lifted
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * laid.quiver
 	if bob != 0.0:
 		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)

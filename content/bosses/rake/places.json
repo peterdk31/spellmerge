@@ -131,6 +131,61 @@
 		],
 		"under": "head"
 	},
+	"lids": {
+		"position": [
+			0.0,
+			-44.0
+		],
+		"offset": [
+			0.0,
+			12.0
+		],
+		"under": "head"
+	},
+	"turf_1": {
+		"position": [
+			-75.0,
+			-102.0
+		],
+		"offset": [
+			0.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"turf_2": {
+		"position": [
+			-28.0,
+			-131.0
+		],
+		"offset": [
+			0.0,
+			-2.0
+		],
+		"under": "head"
+	},
+	"turf_3": {
+		"position": [
+			26.0,
+			-134.0
+		],
+		"offset": [
+			0.0,
+			-5.0
+		],
+		"under": "head"
+	},
+	"turf_4": {
+		"position": [
+			77.0,
+			-98.0
+		],
+		"offset": [
+			0.0,
+			-6.0
+		],
+		"under": "head"
+	},
 	"torn_left": {
 		"position": [
 			-27.0,

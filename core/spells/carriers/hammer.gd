@@ -254,7 +254,7 @@ func _slam_cast(at: int, reach: float) -> void:
 func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	var spell: CompiledSpell = _sl_spell[at]
 	var source: Node = kit.spared(spell, _sl_source[at] if is_instance_valid(_sl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
 	var way: Vector2 = -_sl_dir[at] if spell.flings_over else Vector2.ZERO

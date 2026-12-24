@@ -1871,7 +1871,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		# It goes under the ground first; it aims anew as it is up.
 		_aim_attack()
 		return
-	if plan.lies != null and _lies_there(delta, intent):
+	if plan.lies != null and _lies_there(intent):
 		return
 	_state_left -= delta * _pace()
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
@@ -1898,10 +1898,8 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 
 ## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and lets its blow
 ## go once that has wound up. Returns true while there is nothing to wind up; one nobody trod on is over at once.
-func _lies_there(delta: float, intent: ActorIntent) -> bool:
+func _lies_there(intent: ActorIntent) -> bool:
 	var ambush: Ambush = actor.ambush
-	if target != null:
-		ambush.turn_to(Actor.place_of(target), delta)
 	_locked_aim = ambush.way
 	intent.aim = _locked_aim
 	intent.move = ambush.creep()

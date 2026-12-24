@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 
-from boss_designs.shapes import along, band, clip, curve, eye, lidded, limb, mass, relit, stretch, turned
+from boss_designs.shapes import along, band, clip, curve, eye, lidded, limb, mass, relit, stretch, tuft, turned
 from sprite_rules import Part, Point, ball, ring, rod
 import sprite_rules as sr
 
@@ -120,6 +120,26 @@ def _brows() -> list[Part]:
     return _on_head(parts)
 
 
+def _lids() -> list[Part]:
+    """Its eyes shut to a slit, their lashes of straw."""
+    parts: list[Part] = []
+    for c, rx, ry in _EYES:
+        parts += lidded(c, rx, ry, (0.8, 0.8), "Wood")
+        parts.append(rod((c[0] - rx, c[1] + ry * 0.6), (c[0] + rx, c[1] + ry * 0.6), 1.0, material="Oil"))
+    return _on_head(parts)
+
+
+# Where the tines sink into the turf (about the head), and how big the tuft over each is.
+_SUNK = [((-46, -62), 13.0), ((-17, -80), 11.0), ((16, -82), 12.0), ((47, -60), 13.0)]
+
+
+def _turf(n: int) -> LoosePart:
+    (x, y), size = _SUNK[n]
+    at = _half((_NECK[0] + x * _SIZE, _NECK[1] + y * _SIZE))
+    clods = [ball((at[0] + dx * size, at[1] + dy), size * wide, 2.6, material="Oil", surface="pores", seed=20 + n) for dx, dy, wide in ((-0.45, 0.8, 0.4), (0.4, 1.2, 0.45), (0.0, 1.8, 0.4))]
+    return LoosePart([*clods, *tuft((at[0], at[1] + 2), size, 0.12 * (n - 1.5), 5)], at, "head", room=_TALL)
+
+
 def _root(k: int) -> Point:
     """Where the fan about tine `k` springs from the block."""
     return _half((_NECK[0] + k * 5.4 * _SIZE, _NECK[1] - 34 * _SIZE))
@@ -141,6 +161,8 @@ PARTS = {
     "pupils": LoosePart(_on_head([p for c, rx, ry in _EYES for p in eye(c, rx, ry)[3:]]), _MIDDLE, "head", room=_TALL),
     "dazed": LoosePart(_on_head([p for c, rx, ry in _EYES for p in eye(c, rx, ry, dazed=True)[3:]]), _MIDDLE, "head", room=_TALL),
     "brows": LoosePart(_brows(), _MIDDLE, "head", room=_TALL),
+    "lids": LoosePart(_lids(), _half((_NECK[0], _NECK[1] - 27 * _SIZE)), "head", room=_TALL),
+    **{f"turf_{n + 1}": _turf(n) for n in range(4)},
     "torn_left": LoosePart(_fan(_tine(-4, 0.4), _tine(-3), _tine(-2, 1.0, -0.6)), _root(-3), "head", room=_TALL),
     "torn_right": LoosePart(_fan(_tine(4), _tine(3, 0.28), _tine(2, 0.35)), _root(3), "head", room=_TALL),
     "torn_middle": LoosePart(_fan(_tine(-1), _tine(1, 0.45), _tine(0, 1.0, 0.35)), _root(0), "head", room=_TALL),

@@ -150,6 +150,8 @@ const ACTORS: int = ActorsScript.ACTORS
 const POUR_GRACE: float = 0.1
 ## What every spell hits: every actor's hurtbox (everything hurts everything, actors G3b).
 const HITS: int = ProjectilesScript.ACTOR_LAYERS
+## The same for what strikes along the floor or comes down on it: bodies that lie flat too.
+const LOW_HITS: int = ProjectilesScript.LOW_LAYERS
 ## A wall's pierce (rules R4 F6): a pierce no hit spends, so it stands through every hit.
 const PIERCE_ALL: int = 1 << 30
 ## How a ray this runtime sends itself looks and blocks (a chain jump, a zap: `carrier_shown`,

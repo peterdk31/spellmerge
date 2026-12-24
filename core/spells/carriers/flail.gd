@@ -339,7 +339,7 @@ func _strike_path(at: int, from: float) -> void:
 	var pad: float = DMath.atan2(spell.radius, maxf(_fl_reach[at], 1.0))
 	var base: Vector2 = DMath.rotated(_fl_dir[at], from * float(_fl_side[at]))
 	var source: Node = kit.spared(spell, _fl_source[at] if is_instance_valid(_fl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_fl_actor[at], _fl_origin[at], base, _fl_side[at], -pad, _fl_turned[at] - from + pad, reach, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_fl_actor[at], _fl_origin[at], base, _fl_side[at], -pad, _fl_turned[at] - from + pad, reach, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
 	var struck: Array = _fl_struck[at]

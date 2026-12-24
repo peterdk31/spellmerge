@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -10,8 +10,31 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
 [ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="10_footprint"]
-[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_part"]
 [ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.svg" id="15_rime"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+
+[sub_resource type="Resource" id="Gesture_cast"]
+script = ExtResource("gesture")
+cue = &"bound_rime_wind"
+back = 9.0
+strike = 12.0
+lift = 6.0
+follows = 0.4
+
+[sub_resource type="Resource" id="Motes_rime"]
+script = ExtResource("motes")
+kind = &"fleck"
+rate = 26.0
+from = 2
+at = Vector2(0, -10)
+size = Vector2(36, 24)
+spread = 200.0
+reach = 12.0
+colours = Array[StringName]([&"ice"])
+way = Vector2(0, 1)
 
 [node name="RimeStaff" type="Node2D"]
 script = ExtResource("1_actor")
@@ -45,6 +68,7 @@ script = ExtResource("7_ai")
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
+gestures = Array[ExtResource("gesture")]([SubResource("Gesture_cast")])
 full_speed = 160.0
 
 [node name="Sprite" type="Sprite2D" parent="."]
@@ -53,8 +77,10 @@ texture_filter = 1
 [node name="Staff" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 texture = ExtResource("15_rime")
-offset = Vector2(0, -46)
-script = ExtResource("11_part")
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(0, 32, 40, 64)
+script = ExtResource("part")
 lean = 10.0
 lag = 3.0
 swish = 5.0
@@ -66,11 +92,31 @@ tap = 1.5
 wall_squash = 0.25
 shudder = 1.6
 fling = 2.0
+gestures = true
+slump_turn = 22.0
+topples = 0.0
+
+[node name="RimeHead" type="Sprite2D" parent="Sprite/Staff"]
+use_parent_material = true
+position = Vector2(0, -62)
+texture = ExtResource("15_rime")
+offset = Vector2(0, -15)
+region_enabled = true
+region_rect = Rect2(0, 0, 40, 34)
+script = ExtResource("head")
+burns = SubResource("Motes_rime")
+glows = Color(0.35, 0.7, 0.85, 1)
+swish = 5.0
+sway = 2.5
+sway_rate = 0.5
+slump_turn = 15.399999999999999
+fling = 1.8
 carries_face = true
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
+stares = true
 anchor = Vector2(-5, -31)
 glow = Color(0.769, 0.965, 0.949, 1)

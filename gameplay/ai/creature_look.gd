@@ -579,6 +579,7 @@ func _ride_part() -> void:
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
+	_face.asleep = _face_part.face_sleeps()
 
 
 ## Its motion moves on, by what its row says it does.

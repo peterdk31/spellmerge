@@ -1551,10 +1551,10 @@ func _off_void() -> void:
 	_fall()
 
 
-## True for a body that never falls (a boss, question 10): its walk stops at a lip, and whatever else
+## True for a body that never falls (a boss, question 10, and its partners, `EnemyBase.partners`): its walk stops at a lip, and whatever else
 ## leaves it over a hole puts it on the nearest ground.
 func never_falls() -> bool:
-	return data != null and data.boss
+	return data != null and (data.boss or partners_fallen > 0 or not partners.is_empty())
 
 
 ## True while a wizard drives it (connected biomes CB2, docs/milestones/connected-biomes.md, "Who

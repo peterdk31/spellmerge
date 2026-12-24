@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The pair, in stand-in bodies (docs/milestones/boss-duo.md): the heavy one, heavy and up close, and the quick one,
 ## quick and from range, who fight as one; when one falls the other takes up its staff and joins their
 ## spells. Its data is sound and found by the registry; every staff casts, wastes no card, winds up long
-## enough to read and never hurts its own caster; only one makes a big attack at a time, and each is
+## enough to read and never hurts its own caster in the open; only one makes a big attack at a time, and each is
 ## followed by an opening; on the real autoloads each of the two, left alone, comes to its last form,
 ## holds its last staffs and wears what it took, brought to it from where the other fell.
 ##
@@ -106,6 +106,7 @@ func test_one_big_attack_at_a_time_and_an_opening_after_each() -> void:
 	var covers: Array[AttackPlan] = QUICK.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.covers)
 	check_equal(covers.size(), 1, "the quick one covers the heavy one")
 	check(covers[0].seconds + 0.5 < opening, "and leaves a moment to strike")
+	check(covers[0].seconds + 0.2 < opening * HEAVY.profile.attack_pause_least, "and still fits, badly hurt")
 
 
 func test_the_last_form_is_both_spells_joined() -> void:

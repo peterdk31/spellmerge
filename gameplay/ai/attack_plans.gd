@@ -87,7 +87,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.takes_turn and not has_turn(brain):
 		return false
-	if plan.covers and not _partner_open(brain):
+	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
 
@@ -106,11 +106,11 @@ static func has_turn(brain: AIBrain) -> bool:
 	return true
 
 
-## Whether a partner of `brain`'s body is in the opening after a big attack of its own.
-static func _partner_open(brain: AIBrain) -> bool:
+## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
+static func _partner_open(brain: AIBrain, seconds: float) -> bool:
 	for partner: Actor in brain.actor.partners:
 		var other: AIBrain = _brain_of(partner)
-		if other != null and other.clock < other.opening_until and not _in_big(other):
+		if other != null and other.clock + seconds < other.opening_until and not _in_big(other):
 			return true
 	return false
 
@@ -175,6 +175,8 @@ static func begin(brain: AIBrain) -> bool:
 			_take_up(brain, plan, at)
 	if plan.takes_turn:
 		brain.went_last = true
+		# Should a daze end it before `finish`, its partners' patience counts from here.
+		brain.turn_since = brain.clock + plan.seconds
 		for partner: Actor in brain.actor.partners:
 			var other: AIBrain = _brain_of(partner)
 			if other != null:

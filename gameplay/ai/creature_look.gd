@@ -405,7 +405,8 @@ func _show_strip(strip: Texture2D) -> void:
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
-	if phase.look == null or phase.look.brought == &"":
+	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
+		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
 		return
 	for part in _parts:
 		if StringName(part.name) == phase.look.brought:

@@ -111,6 +111,20 @@ func test_one_whose_partner_cannot_does_not_wait_for_good() -> void:
 	check_equal(begun, 2, "its own, then another once its patience is gone")
 
 
+## A big attack that ends without its finish (a daze) is no way to go twice running.
+func test_an_interrupted_attack_was_still_its_turn() -> void:
+	var heavy: Actor = _enemy(HERE, [_plan(0, 1.0, 0.5, true)] as Array[AttackPlan])
+	var quick: Actor = _enemy(THERE, [_plan(0, 1.0, 0.5, true)] as Array[AttackPlan])
+	_pair(heavy, quick)
+	for tick in roundi(3.0 / STEP):
+		_tick([heavy, quick] as Array[Actor])
+		if _attacks(heavy) or _attacks(quick):
+			break
+	var mind: AIBrain = Fixture.ai(heavy if _attacks(heavy) else quick).brain
+	check(mind.went_last and mind.turn_since > mind.clock, "its partner's time to answer counts from this attack")
+	check(not AIAttackPlans.has_turn(mind), "it has no turn at once again")
+
+
 func test_alone_it_takes_every_turn() -> void:
 	var first: Actor = _enemy(HERE, [_plan(0, 0.5, 0.5, true)] as Array[AttackPlan])
 	var begun: int = 0
@@ -128,12 +142,12 @@ func test_a_cover_comes_only_in_a_partners_opening() -> void:
 	_pair(heavy, quick)
 	var covers: int = 0
 	var was: bool = false
-	for tick in roundi(10.0 / STEP):
+	for tick in roundi(20.0 / STEP):
 		_tick([heavy, quick] as Array[Actor])
 		if _attacks(quick) and not was:
 			covers += 1
 			var mind: AIBrain = Fixture.ai(heavy).brain
-			check(not _attacks(heavy) and mind.clock <= mind.opening_until + STEP * 2.0, "in the opening")
+			check(not _attacks(heavy) and mind.clock + 0.5 <= mind.opening_until + STEP * 2.0, "in the opening, and over before it is")
 		was = _attacks(quick)
 	check(covers >= 2, "%d covers" % covers)
 

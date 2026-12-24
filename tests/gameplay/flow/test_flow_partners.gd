@@ -175,6 +175,50 @@ func test_the_boss_falls_first_and_its_payoff_comes_with_its_partner() -> void:
 	check_equal(cleared, 1, "the room is cleared")
 
 
+## One blast on both: the first struck falls, the other is protected and comes to its last phase.
+func test_one_blast_never_takes_both() -> void:
+	var lead: Actor = _lead()
+	var partner: Actor = _partner()
+	combat.call("hit", -1, partner, 10000.0)
+	combat.call("hit", -1, lead, 10000.0)
+	check_equal(deaths, [true], "one of them fell")
+	check(not lead.is_dying(), "the other stands")
+	lead.phases.step(0.01)
+	check_equal(lead.phases.current, 0, "and comes to its last phase")
+
+
+func test_neither_ever_falls_into_a_pit() -> void:
+	var lead: Actor = _lead()
+	var partner: Actor = _partner()
+	check(partner.never_falls() and lead.never_falls(), "not while both stand")
+	combat.call("hit", -1, lead, 10000.0)
+	check(partner.never_falls(), "nor the one left alone")
+
+
+func test_the_registry_names_a_wrong_partner() -> void:
+	check_equal(registry.call("validate_partners").size(), int((registry.call("get_resource", &"enemies", &"ember_imp") as EnemyBase).coins > 0), "a foe that pays coins is no partner")
+	var was: Array[StringName] = lead_data.partners
+	lead_data.partners = [&"nobody_at_all"] as Array[StringName]
+	check(String(registry.call("validate_partners")[0]).contains("nobody_at_all"), "one there is none of")
+	lead_data.partners = was
+
+
+## A snapshot taken in the middle of the merge goes on from there.
+func test_a_snapshot_in_the_merge_goes_on() -> void:
+	var tick: Node = root.get_node("Tick")
+	combat.call("hit", -1, _partner(), 10000.0)
+	flow.step(0.01)
+	_lead().phases.step(0.01)
+	var left: float = _lead().phases.done_left
+	check(left > 0.0, "its merge goes on")
+	var snapshot: Snapshot = Snapshot.take(tick.call("state_areas"), root)
+	check_equal(snapshot.problems, PackedStringArray(), "the snapshot is whole")
+	_lead().phases.step(0.4)
+	check_equal(snapshot.restore(tick.call("state_areas"), root), PackedStringArray(), "restored without problems")
+	check(is_equal_approx(_lead().phases.done_left, left), "with as much of it left")
+	check(_lead().partners_fallen == 1 and _lead().partners.is_empty() and _lead().phases.current == 0, "alone, in its last phase")
+
+
 func test_a_healthier_one_is_not_hurt_by_its_heal() -> void:
 	var lead: Actor = _lead()
 	combat.call("hit", -1, _partner(), 10000.0)

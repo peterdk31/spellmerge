@@ -37,7 +37,7 @@ Each spell of a last phase is one card list, built the way a player builds one: 
 
 1. **One big attack at a time.** Each attack is marked big or small. A big one starts only while the other is not in a big one, and not in the opening after the other's. Then it is the other's turn; one that cannot take its turn (it is dazed, or you are out of its reach) loses it after 7 s.
 2. **An opening after every big attack** (1.8 to 2.4 s in the first half, 1.6 to 1.9 s in the last phase; down to 0.7 of that as it is hurt). The heavy one stands still in its own attacks, so this is when to strike.
-3. **The quick one covers it.** As the heavy one's opening begins, the quick one sends one short, cold fan at whoever it aims at (1.2 s, its warning counted). It ends before the opening does: sidestep it, then strike.
+3. **The quick one covers it.** As the heavy one's opening begins, the quick one sends one short, cold fan at whoever it aims at (1.2 s, its warning counted). It is made only where it ends before the opening does: sidestep it, then strike.
 4. **They go for different players.** Each takes the nearest player the other is not after, while there is one. With one player left, both go for that one, and rules 1 to 3 keep it fair.
 5. **Their attacks hit each other,** as every enemy's do. The charge fills a stagger meter four times as fast as a plain hit, so a heavy one led through the quick one may daze it. The quick one's shots hurt the heavy one. In a last phase their merged shots may catch the caster itself where one ends right beside it (against a wall, or on a player at its foot), as a player's own spell may: 7 to 60 of its health a fight with the bots.
 6. **Nothing starts from off the screen.** An attack starts only with its target within a set reach (at most 300 px for a charge, whose lane shows; 230 px or less for shots). Farther off, it walks up first.
@@ -89,7 +89,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 - **One player:** both are after you, but only one big attack is ever under way, and an opening follows each. What to learn is which to bring down first.
 - **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first, as the Old Broom's does. The attacks do not change.
 - **Numbers:** 480 health (the heavy one), 340 (the quick one), set by the bots' fights below.
-- **Both down in the same moment:** the fight is won, with no last phase.
+- **One blast that would take both** takes the first it strikes; the other is protected, so the merge always comes.
 
 ### The bots' fights
 

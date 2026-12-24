@@ -32,6 +32,8 @@ const WARNING_Z: int = SpectacleScript.MOTE_Z + 1
 const EYES_Z: int = SpectacleScript.MOTE_Z + 2
 ## Seconds a pair of eyes takes to go behind a pillar and to come out.
 const HIDE_SECONDS: float = 0.12
+## A body's eyes are looked for behind something once in so many frames, the bodies in turn.
+const LOOK_EVERY: int = 4
 ## World units one of the ring's art pixels is (2x detail).
 const ART_PIXEL: float = 0.5
 
@@ -50,9 +52,13 @@ var _laid_places: int = -1
 var _laid_world: int = -1
 var _on: bool = false
 var _ids: PackedInt32Array = PackedInt32Array()
-## Each actor id's lifted face (its instance; 0: none) and how much of its eyes shows.
+## Each actor id's lifted face (its instance; 0: none), how much of its eyes shows and is to show.
 var _face: PackedInt64Array = PackedInt64Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
+var _want: PackedFloat32Array = PackedFloat32Array()
+## The ids with a lifted face, the first `lifted` of them.
+var _up: PackedInt32Array = PackedInt32Array()
+var _turn: int = 0
 ## Each seat's ring: where it is drawn now (INF: none) and its colour.
 var _ring_at: PackedVector2Array = PackedVector2Array()
 var _ring_colour: PackedColorArray = PackedColorArray()
@@ -66,6 +72,8 @@ func _init() -> void:
 	_ids.resize(ActorsScript.ACTORS)
 	_face.resize(ActorsScript.ACTORS)
 	_shown.resize(ActorsScript.ACTORS)
+	_want.resize(ActorsScript.ACTORS)
+	_up.resize(ActorsScript.ACTORS)
 	_ring_at.resize(ActorsScript.SEATS)
 	_ring_at.fill(Vector2.INF)
 	_ring_colour.resize(ActorsScript.SEATS)
@@ -85,14 +93,12 @@ func step(delta: float, grid: RoomGrid, table: ActorsView, seats_here: int, ligh
 	_on = any and light and table != null
 	if not _on and not was:
 		return
-	lifted = 0
 	var up: bool = false
 	if _on:
 		_lift_eyes(delta, table, blockers)
 		up = _lay_rings(table, seats_here)
 	else:
-		for id in ActorsScript.ACTORS:
-			_lower(id)
+		_lower_all()
 		_ring_at.fill(Vector2.INF)
 	_raise_warnings(up)
 	queue_redraw()
@@ -120,6 +126,11 @@ func _lay(grid: RoomGrid) -> void:
 
 
 func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) -> void:
+	# A body gone took its face along, or its id was closed with the body kept (a remnant).
+	for i in range(lifted - 1, -1, -1):
+		if not table.is_open(_up[i]):
+			_lower(i)
+	_turn = (_turn + 1) % LOOK_EVERY
 	var count: int = table.open_ids(_ids)
 	for i in count:
 		var id: int = _ids[i]
@@ -127,21 +138,22 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 		var face: Face = body.face() if body != null and body.is_inside_tree() else null
 		var at: Vector2 = body.seen.place_seen() if face != null else Vector2.INF
 		if not holds(at):
-			_lower(id)
+			if _face[id] != 0:
+				_lower(_up.find(id))
 			continue
 		var held: int = face.get_instance_id()
-		var want: float = 0.0 if _is_behind(face.global_position + face.anchor + face.middle_drawn(), at.y, blockers) else 1.0
-		if _face[id] != held:
-			_lower(id)
+		var is_new: bool = _face[id] != held
+		if is_new or id % LOOK_EVERY == _turn:
+			_want[id] = 0.0 if _is_behind(face.global_position + face.anchor + face.middle_drawn(), at.y, blockers) else 1.0
+		if is_new:
+			if _face[id] != 0:
+				_lower(_up.find(id))
 			_face[id] = held
-			_shown[id] = want
-		_shown[id] = move_toward(_shown[id], want, delta / HIDE_SECONDS)
+			_shown[id] = _want[id]
+			_up[lifted] = id
+			lifted += 1
+		_shown[id] = move_toward(_shown[id], _want[id], delta / HIDE_SECONDS)
 		face.lift_eyes(EYES_Z, Color(face.glow, face.glow.a * _shown[id]))
-		lifted += 1
-	# A body gone took its face along, or its id was closed with the body kept (a remnant).
-	for id in ActorsScript.ACTORS:
-		if _face[id] != 0 and not table.is_open(id):
-			_lower(id)
 
 
 ## Whether something solid stands before the eyes at `eyes` of a body whose feet are at the height `feet`.
@@ -152,13 +164,20 @@ static func _is_behind(eyes: Vector2, feet: float, blockers: LightBlockersScript
 	return box >= 0 and blockers.boxes[box].w > feet
 
 
-func _lower(id: int) -> void:
-	if _face[id] == 0:
-		return
+## The eyes of the id at `i` of `_up` back on its body; the last id takes its place.
+func _lower(i: int) -> void:
+	var id: int = _up[i]
 	var face := instance_from_id(_face[id]) as Face
 	if face != null:
 		face.lower_eyes()
 	_face[id] = 0
+	lifted -= 1
+	_up[i] = _up[lifted]
+
+
+func _lower_all() -> void:
+	while lifted > 0:
+		_lower(lifted - 1)
 
 
 ## Each seat's ring at the feet of the body it drives. True while one of this machine's seats' stands in a

@@ -171,7 +171,7 @@ var _over_dark: PackedByteArray = PackedByteArray()
 ## where a blow will fall, so every lane shows.
 var dark_halls: DarkHallsScript = null
 ## The "Enemy telegraphs" and "Boss telegraphs" settings (`TelegraphLanes`): a kind that is off
-## opens no lane, and the ones it has end as any lane ends (`set_shown`). Drawing only.
+## opens no lane but in a dark hall, and the ones it has end as any lane ends (`set_shown`). Drawing only.
 var show_enemies: bool = TelegraphLanes.DEFAULT_ENEMIES
 var show_bosses: bool = TelegraphLanes.DEFAULT_BOSSES
 

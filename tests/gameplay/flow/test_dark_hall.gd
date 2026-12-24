@@ -11,6 +11,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
+const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"castle_trial"
 
@@ -113,10 +114,62 @@ func test_every_foes_eyes_show_over_the_dark() -> void:
 	for foe in _foes():
 		check(foe.face() != null and foe.face().eyes_lifted(), "%s has eyes, over the dark" % foe.data.id)
 	check((flow.get_wizard(0) as Actor).face().eyes_lifted(), "a wizard's too")
+	var first: Actor = _foes()[0]
+	var pillar := Vector4(-1000.0, 290.0, 5000.0, 310.0)
+	check(DarkHallsScript._is_behind(Vector2(100.0, 280.0), 285.0, _blocker(pillar)), "eyes behind something that stands in front of the body are hidden")
+	check(not DarkHallsScript._is_behind(Vector2(100.0, 280.0), 330.0, _blocker(pillar)), "a body before it hides nothing")
 	feel.call(&"set_spell_light", false)
 	await process_frame
 	await process_frame
+	check(not first.face().eyes_lifted(), "each body's are its own again")
 	check(_halls().lifted == 0 and not _foes()[0].face().eyes_lifted(), "no light drawn, no dark: they lie on the body again")
+
+
+## Blockers of one box, drawn from 100 px above its base.
+func _blocker(box: Vector4) -> LightBlockersScript:
+	var blockers := LightBlockersScript.new()
+	blockers.boxes[0] = box
+	blockers.bodies[0] = Vector4(box.x, box.y - 100.0, box.z, 1.0)
+	blockers.count = 1
+	return blockers
+
+
+func test_the_players_ring_and_the_floors_warnings_come_over_the_dark_and_go_again() -> void:
+	var halls: DarkHallsScript = _halls()
+	var was: Array = halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index)
+	await _enter()
+	await process_frame
+	await process_frame
+	var table: ActorsView = feel.call(&"_actor_view")
+	check(halls._ring_at[0].distance_to(BodyView.drawn_of(flow.get_wizard(0) as Actor)) < 2.0, "a ring at the feet of seat 0's wizard")
+	check_equal(Color(halls._ring_colour[0], 1.0), Color(DarkHallsScript.ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(0))), 1.0), "in its colour")
+	check(not halls._ring_at[1].is_finite(), "none for an empty seat")
+	check(halls.warnings.all(func(look: CanvasItem) -> bool: return look.z_index == DarkHallsScript.WARNING_Z), "the warnings are over the dark")
+	flow.stop_run()
+	events.hub_requested.emit(0)
+	for i in 10:
+		flow.step(DT)
+		await physics_frame
+	check(not halls.any and halls.lifted == 0, "back in the hub nothing is lifted")
+	check_equal(halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index), was, "and the warnings lie where they were")
+
+
+func test_the_dim_setting_lightens_the_hall_step_by_step() -> void:
+	await _enter()
+	var spectacle: Object = feel.get("_spectacle")
+	var dark: float = spectacle.call(&"ambient_now")
+	events.dark_halls_dim_changed.emit(true)
+	await process_frame
+	await process_frame
+	var on_the_way: float = spectacle.call(&"ambient_now")
+	for i in 200:
+		await process_frame
+	var dim: float = spectacle.call(&"ambient_now")
+	check(dark < on_the_way and on_the_way < dim, "it eases from the dark to dim (%.3f, %.3f, %.3f)" % [dark, on_the_way, dim])
+	events.dark_halls_dim_changed.emit(false)
+	for i in 200:
+		await process_frame
+	check_equal(spectacle.call(&"ambient_now"), dark, "and back")
 
 
 func test_a_small_foes_lane_shows_there_with_the_setting_off() -> void:

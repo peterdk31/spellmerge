@@ -134,7 +134,7 @@ func set_dim(share: float) -> bool:
 	if share == dim:
 		return false
 	dim = share
-	if _nearest != null:
+	if _looks.any(func(look: RoomBase) -> bool: return look.dark_hall):
 		_paint()
 	return true
 

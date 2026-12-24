@@ -27,7 +27,7 @@ func _foe(at: Vector2 = Vector2.ZERO) -> Actor:
 
 func test_it_is_the_beachs_alone_told_and_one_a_room() -> void:
 	check_equal(FOE.problems(), PackedStringArray(), "its data is sound")
-	check_equal(FOE.biomes, [&"shore"] as Array[StringName], "it fights on the beach, in no ordinary run")
+	check_equal(FOE.biomes, [&"shore"] as Array[StringName], "it fights on the beach alone")
 	check(FOE.staffs[0].staff.wind_up >= 0.8, "its fire is told long before (%.2f s)" % FOE.staffs[0].staff.wind_up)
 	check(FOE.shows_lanes, "and how far it reaches is always marked")
 	check_equal(FOE.most_in_room, 1, "one a room")

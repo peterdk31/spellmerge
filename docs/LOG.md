@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The Palm Crook and the Torch
+
+Two more foes of the beach, from player cards alone (docs/milestones/third-place.md). The Palm Crook (`on_expire bigger hammer nova slow bolt`; planned as the Coconut Club) slams its coconut a step before it, where it bursts: step in, not back. A Hammer that bursts in a Nova now marks a ring where it lands, not a lane that ends short of it. The Torch (`bigger fire pool`) burns the hedge you stand by, and leaves you a way; `EnemyBase.most_in_room` keeps it to one a fight room. With four of each among the twelve foes, the "4p beach web" scene had a median of 33.2 ms, against 33.9 with the older four kinds (budget 38).
+
 ## 2026-12-24: The beach's sand and sea
 
 What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.

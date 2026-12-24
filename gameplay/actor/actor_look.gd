@@ -67,6 +67,13 @@ func setup(owner_actor: Actor) -> void:
 	seen = owner_actor.seen if owner_actor != null else null
 
 
+## The place its body stands in now (`LaidPlaces`), for the shared texture page its art is drawn from
+## (`TexturePage`). Asked once, as a look is set up: a body that walks on into another place keeps its page.
+func page_place() -> StringName:
+	var grid: RoomGrid = actor.projectiles.grid() if actor != null and actor.projectiles != null else null
+	return LaidPlaces.of_piece(grid.place_at(seen.place_seen()) if grid != null else RoomGrid.NO_PLACE)
+
+
 ## What its body is doing, for a look that keeps it (`BodyPose`; null: none).
 func body() -> BodyPose:
 	return null

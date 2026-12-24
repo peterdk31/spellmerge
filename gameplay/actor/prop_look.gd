@@ -97,11 +97,14 @@ var _motion_clock: float = 0.0
 var _ghosts: Array[Sprite2D] = []
 var _ghost_clock: PackedFloat32Array = PackedFloat32Array()
 var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
+## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
+var _place: StringName = &""
 
 
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	set_process(false)
+	_place = page_place()
 	if actor.state_triggers != null and not ViewLater.hears(actor.state_triggers.entered, _on_entered):
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
 	if not ViewLater.hears(actor.damaged, _on_damaged):
@@ -303,7 +306,7 @@ func _sprite_for(i: int) -> Sprite2D:
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its
 ## offset (whole pixels), drawn among the bodies or over them, or hidden; embers over the dark.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
-	layer.dress(sprite)
+	layer.dress(sprite, _place)
 	if layer.smoulders:
 		# Light itself: over the room's dark, under the shots.
 		sprite.z_as_relative = false
@@ -498,7 +501,7 @@ func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
 		_flare.name = "Flare"
 		add_child(_flare)
 		_parts.append(_flare)
-		shown.flare.dress(_flare)
+		shown.flare.dress(_flare, _place)
 	_flare_clock = 0.0
 	_flare.frame = 0
 	_flare.visible = true
@@ -573,9 +576,9 @@ func _dress_body() -> void:
 	if shown == null or _sprites.is_empty() or _sprites[0] == null:
 		return
 	if _talking():
-		shown.talk.dress(_sprites[0])
+		shown.talk.dress(_sprites[0], _place)
 	elif not shown.layers.is_empty() and shown.layers[0] != null:
-		shown.layers[0].dress(_sprites[0])
+		shown.layers[0].dress(_sprites[0], _place)
 
 
 func _on_entered(state_id: StringName) -> void:

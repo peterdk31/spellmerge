@@ -47,7 +47,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 - **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
 - **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.
-- **Parts draw with the crowd:** every part is on the shared page. In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
+- **Parts draw with the crowd:** every part is on the shared page of the place it stands in (`CreatureLook._share_layers`). In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
 - **The springs in the native module** come later, as a task of their own (`StaffMotion.step`, `StaffPart.show_pose`).
 
 **Which piece is for what** (the Old Broom's pieces beside these, gameplay/actor/README.md):
@@ -61,7 +61,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
 | any other part at a death | it flies off by its `fling` |
 
-**Room for art:** each place gets a texture page of its own, 2048 px square (the shared pages' session, claude/place-pages). A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 3,044 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material.
+**Room for art:** each place has a texture page of its own, 2048 px square (`TexturePage`); art met in two places is on both. `tests/core/test_shared_pages.gd` fails before a page is full. A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 3,044 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material.
 
 | Place | Free for its foes | For each foe, at most |
 | --- | --- | --- |

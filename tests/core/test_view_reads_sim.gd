@@ -118,6 +118,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 	# plan, "For T4-11").
 	"grid_places": {
 		ViewReads.PLACES: {
+			# The place a body's look is set up in, once, for its shared texture page (`page_place`).
+			"res://gameplay/actor/actor_look.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/foe_markers.gd": {ViewReads.ANY: 3},

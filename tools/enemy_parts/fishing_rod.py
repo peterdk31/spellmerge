@@ -50,8 +50,13 @@ def _thick(t: float) -> float:
     return (_THICK[k] + (_THICK[k + 1] - _THICK[k]) * (at - k)) * _SIZE
 
 
+def _brass_ring(t: float, wide: float, thick: float) -> Part:
+    """A thin ring is nearly all edge: lit so its base shade still covers the most of it."""
+    return relit(band(_ARC, t, wide * _SIZE, thick * _SIZE, **_BRASS), 0.32, 0.95)
+
+
 def _ring(t: float) -> Part:
-    return band(_ARC, t, (7.8 - t * 5.0) * _SIZE, 1.9 * _SIZE, **_BRASS)
+    return _brass_ring(t, 7.8 - t * 5.0, 1.9)
 
 
 def _length(n: int) -> list[Part]:
@@ -72,8 +77,7 @@ def _grip() -> list[Part]:
     x, y = _FOOT
     cork = relit(stretch(_ARC, 0.02, 0.13, 8.0 * _SIZE, material="Skin", surface="pores", seed=6), 0.34, 0.86)
     foot = limb([(x, y - 3 * _SIZE), (x, y + 2 * _SIZE)], [8.6 * _SIZE, 8.2 * _SIZE], **_IRON)
-    rings = [band(_ARC, t, r * _SIZE, 2.0 * _SIZE, **_BRASS) for t, r in ((0.025, 8.0), (0.135, 7.6))]
-    return [cork, foot, *(relit(ring_, 0.3, 0.92) for ring_ in rings)]
+    return [cork, foot, _brass_ring(0.025, 8.0, 2.0), _brass_ring(0.135, 7.6, 2.0)]
 
 
 def _on_reel(parts: list[Part]) -> list[Part]:
@@ -146,12 +150,12 @@ PARTS = {
     "rod_5": LoosePart(_length(4), _AT[4], "rod_4", room=_TALL),
     "rod_6": LoosePart([*_length(5), ring((_TIP[0], _TIP[1] + 1), 3.6 * _SIZE, 1.6 * _SIZE, **_BRASS)], _AT[5], "rod_5", room=_TALL),
     "crank": LoosePart(
-        _on_reel([limb([(14, 16), (27, 26)], [3.4, 3.0], **_IRON), limb([(31, 19), (25, 32)], [4.4, 4.8], material="Bone")]),
+        _on_reel([limb([(14, 16), (27, 26)], [3.4, 3.0], **_IRON), relit(limb([(31, 19), (25, 32)], [4.4, 4.8], material="Bone"), 0.36, 0.92)]),
         _REEL,
         "rod_2",
         room=_TALL,
     ),
-    "reel": LoosePart([*_seats(), ball(_REEL, _R, _R, **_BRASS), ball(_REEL, _R - 4.0, _R - 4.0, colour=OUTLINE, seam=False)], _REEL, "rod_2", room=_TALL),
+    "reel": LoosePart([*_seats(), relit(ball(_REEL, _R, _R, **_BRASS), 0.26, 0.93), ball(_REEL, _R - 4.0, _R - 4.0, colour=OUTLINE, seam=False)], _REEL, "rod_2", room=_TALL),
     "spool": LoosePart(_spool(), _REEL, "reel", room=_TALL),
     "pupils": LoosePart(_pupils(), _REEL, "spool", room=_TALL),
     "stunned": LoosePart(_stunned(), _REEL, "spool", room=_TALL),

@@ -28,7 +28,7 @@ const FADE_OUT: float = 0.6
 const DROP: float = 0.22
 ## The same for its lower place, and the box its words take at either (shares of the view).
 const DROP_LOW: float = 0.64
-const WORDS: Rect2 = Rect2(0.3, -0.01, 0.4, 0.13)
+const WORDS: Rect2 = Rect2(0.24, -0.01, 0.52, 0.13)
 ## How fast it fades over to its other place (shares a second), and how much less of its words a boss must cover there.
 const FADES_OVER: float = 6.0
 const CLEARER: float = 0.5

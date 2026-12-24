@@ -88,7 +88,7 @@ func test_its_data_is_sound() -> void:
 	sudden.staff.wind_up = 0.0
 	var told: PackedStringArray = data.profile.attack_plan_problems([sudden, data.staffs[1]] as Array[StaffCards], 4)
 	check(told.size() == 1 and "once" in told[0], "a hook with no wind-up is told (%s)" % [told])
-	check(data.lore.length() <= 60, "its story fits its card")
+	check(StoryValidator.check_lore("fishing_rod.tres", data.lore, true).is_empty(), "its story fits its card")
 
 
 func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:

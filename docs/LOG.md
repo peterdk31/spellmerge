@@ -2,6 +2,18 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: A room lays only the ground cover it has
+
+Every room's cover view made a batch (or a flat look) for every cover kind of the game, also those the room has no cell of; the flower beds' six new kinds made that up to 8 batches a room instead of 2, each empty one still handed the bodies near and gone through every frame. Now `gameplay/feel/cover.gd` lays a kind only where the room has a cell of it, so a new kind costs nothing where it does not grow. The picture is the same.
+
+Four idle players on the web build, in turn on the cloud machine with the GPU's work left out, the mean of eight runs' medians: 27.5 ms a frame before the beds, 28.1 with them, 27.0 with this (faster than without it in all eight rounds, by 1.1 ms on average; measured on 56b39a0e4 with the batches left out, before the flat looks were too).
+
+## 2026-12-24: After a laying the views are handed only what it changes
+
+As a room comes or goes near the party its piece is laid in stages, each at a tick's close, and after each the close handed every view over again whole: the spells, Combat, the shots, every body's row. Now it hands over what a laying changes: the room grid's answers (`SimArea.hands_laid`), the rows of the bodies it woke and the actor table's (`Tick._hand_laid`); everything only when it opened or closed an id. `tests/gameplay/flow/test_laying_views.gd` walks a world with the views detached and holds each to the simulation after every laying.
+
+Four idle players on the web build, in turn on the cloud machine with the GPU's work left out, eight rounds: a frame with a laying 3.2 ms shorter (standard error 0.3, shorter in every round), its hand-overs 3.0 ms to 0.7. The other frames are the same within the noise.
+
 ## 2026-12-24: Every look goes through the same: things about the world, an item each
 
 After the puzzle boards and the islands (the entry below), the other looks were gone through for the same (four views on far rooms of every kind, each look hidden in turn). The Rune Hollows' shrines (29 to 87 calls), the shops' and altars' things (26 to 80), the items on the ground (12 to 36) and the chests (up to 26) are now drawn an item each too, through `gameplay/feel/place_items.gd`, and one far from every view is not drawn again. The dim over unseen rooms cost 170 to 590 calls a frame while a room's lifted, for another reason: its cells went between a plain rectangle and four textures, and each change is a draw call; every stage is now in one picture (8 to 12). A frame in those rooms went from 164 to 740 draw calls to 130 to 187.

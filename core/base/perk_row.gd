@@ -121,11 +121,11 @@ func apply(meta: RunMeta, _arg: int) -> String:
 	if not perk.is_unlocked(meta):
 		paid = price(meta)
 		if not meta.set_rank(perk.id, 1):
-			return "Cannot be bought"
+			return "This can't be bought"
 	for rival: PerkBase in rivals:
 		meta.remove(RunMeta.PERKS_ON, rival.id)
 	if not meta.add(RunMeta.PERKS_ON, perk.id):
-		return "Cannot be chosen"
+		return "This can't be chosen"
 	if paid > 0:
 		meta.set_runedust(meta.runedust - paid)
 	return ""

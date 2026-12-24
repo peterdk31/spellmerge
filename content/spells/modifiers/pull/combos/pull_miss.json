@@ -1,7 +1,7 @@
 {
 	"id": "pull_miss",
 	"name": "Pull miss",
-	"does": "A pull bolt that hits nothing pulls nobody: the bolt flies out and is gone.",
+	"does": "Fires a bolt that pulls you to what it hits. If it misses, you stay where you are.",
 	"casts": [{"staff": 0, "cards": ["pull", "bolt"]}],
 	"imps": [[0, 100]],
 	"seconds": 1.0,

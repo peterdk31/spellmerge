@@ -1,7 +1,7 @@
 {
 	"id": "thunderbolt_homing_strike",
 	"name": "Call it down",
-	"does": "A homing thunderbolt strikes the nearest imp from the sky instead of the caster's own spot: the imp is hurt, the far one is not.",
+	"does": "Lightning hits the nearest enemy instead of the spot where you stand.",
 	"needs": "homing",
 	"casts": [{"staff": 0, "cards": ["homing", "thunderbolt"]}],
 	"imps": [[70, -40], [-150, 80]],

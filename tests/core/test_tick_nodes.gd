@@ -39,8 +39,8 @@ const OFF_TREE: Dictionary[String, Array] = {
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
 	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_join_out_of_tree"],
 	# A prop's body filled from its data as it is made (`PropBody.make`, its one caller), before it
-	# is added anywhere.
-	"res://gameplay/actor/prop_body.gd": ["fill"],
+	# is added anywhere; and the state it starts in, told there too (`RoomContents._stand`, its one caller).
+	"res://gameplay/actor/prop_body.gd": ["fill", "start_in"],
 }
 ## Functions a real game never runs, by script: a body's place read from a node no actor is (a plain
 ## body, tests' stand-ins). tests/core/test_tick_nodes_game.gd checks a game reads none

@@ -30,6 +30,7 @@ const KIND_OF: Dictionary[StringName, int] = {
 	&"challenge": Kind.TROPHY,
 	&"boss": Kind.TROPHY,
 	&"lair": Kind.TROPHY,
+	&"chamber_mini_boss": Kind.TROPHY,
 	&"secret": Kind.STONE,
 	&"puzzle": Kind.STONE,
 	&"pocket": Kind.VOID,

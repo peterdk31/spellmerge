@@ -50,7 +50,13 @@ func take() -> void:
 	inventory.add(ItemStack.of(ItemKinds.RELIC, &"echoing_bell", 1))
 	await settle(20)
 	await shot("relics_builder_both")
+	# B goes from the tree to the ring, and from the ring out.
 	tap(0, &"back")
+	await settle(12)
+	tap(0, &"back")
+	if not await wait_for(func() -> bool: return not _hud.call("get_radial", 0).call("is_open")):
+		fail("the builder did not close")
+		return
 	await settle(12)
 	# In play: a bolt that splits as it ends, cast along +x.
 	inventory.take(RELICS, &"echoing_bell", 1)

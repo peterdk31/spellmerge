@@ -413,7 +413,7 @@ vec4 body_look() {
 		// Lightning flickers.
 		lit *= 0.55 + 0.9 * hash(floor(sim_time * 20.0), 0.0, 21.0);
 	}
-	return vec4(glow * lit * glow_strength, 0.0);
+	return shed_light(glow * lit * glow_strength, 0.0, ground_glares);
 }
 
 void fragment() {

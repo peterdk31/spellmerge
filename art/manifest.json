@@ -1187,6 +1187,60 @@
       "tier": "placeholder",
       "tool": "Claude (tools/chest_art.py, drawn from parts by tools/sprite_rules.py, 2026-12-23)",
       "prompt": "The reward chests: twelve kinds by what they hold (a plain iron-bound oak chest; cards, a staff's curl, a great coin on a strongbox, a jewelled reliquary, a charred box with fire in its cracks, a shield on crossed blades, a gear, four elements' stones, a horned box with a skull, a mossy stone coffer with a rune, one grown over with void glass), each in the four players' ramps (its straps and its lock's jewel) and eight openings of its hinged lid, its inside coming into sight; then five tiers' corner fittings, four seats' pips and every kind's white silhouettes. Light from the top-left, palette colours only, a one-art-pixel outline."
+    },
+    {
+      "path": "art/menu/parts@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the atlas of its moving parts, in pixel art: the four living staffs and their faces, the wizard with hat and arm, the lit room and torn floor of the hole, the staff enemies in their niches, and the loose things that fell along (spell cards, a book, a slipper, a teacup, shards of ice)."
+    },
+    {
+      "path": "art/menu/parts_normals@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the atlas of the way each pixel of parts@2x.png faces, for the menu's own light."
+    },
+    {
+      "path": "art/menu/stones.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the repeating tile of the shaft's stones: ten round by eight courses, their shade and the way they face."
+    },
+    {
+      "path": "art/menu/noise.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the repeating tile of two smooth noises its shaders draw with."
+    },
+    {
+      "path": "art/menu/logo@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is its logo: the name Spellmerge as two words that run into each other, round strokes joined softly, two drips from the l's into the lower word, coloured from gold through fire and void to ice."
+    },
+    {
+      "path": "art/menu/still.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (a capture of the menu's own picture by tests/screenshots/shot_main_menu_still.gd, 2026-12-24)",
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the whole picture standing still, shown behind the menu."
     }
   ]
 }

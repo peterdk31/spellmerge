@@ -1,7 +1,7 @@
 {
 	"id": "claws_three_rakes",
 	"name": "Claws rake three times",
-	"does": "An imp right in front is torn by each of the claws' three rakes: one cast, three hits.",
+	"does": "An enemy right in front of you is hit by all three slashes.",
 	"casts": [
 		{
 			"staff": 0,

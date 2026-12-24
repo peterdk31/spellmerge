@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rod_stuck"
+sound = &"bound_slam"
+kick = 3.0
+hold = 0.05
+parts = Array[Dictionary]([{"flash": &"star", "zoom": 2, "seconds": 0.1}, {"part": &"motes", "kind": &"chip", "count": 14, "radius": 12.0, "spread": 360.0, "up": 1.8, "color": Color(0.831373, 0.815686, 0.878431, 1)}, {"part": &"motes", "kind": &"grit", "count": 16, "radius": 16.0, "spread": 360.0, "up": 1.6, "color": Color(0.831373, 0.729412, 0.509804, 1)}, {"part": &"motes", "kind": &"dust", "count": 10, "radius": 18.0, "spread": 360.0, "up": 0.8, "color": Color(0.831373, 0.729412, 0.509804, 1)}])

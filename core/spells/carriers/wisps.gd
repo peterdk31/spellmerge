@@ -662,6 +662,7 @@ func step(delta: float) -> void:
 	if _wp_near.size() != _wp_on.size():
 		_wp_near.resize(_wp_on.size())
 	_move_all(delta, first_new)
+	var fronts: bool = kit.fronts_up()
 	for at in _wp_on.size():
 		if _wp_on[at] == OFF or _wp_born[at] >= first_new:
 			continue
@@ -676,6 +677,14 @@ func step(delta: float) -> void:
 			var given: CompiledSpell = kit.beds().lent_at(_wp_spell[at], _wp_at[at])
 			_wp_hit[at] = kit.beds().hit_as(_wp_spell[at], given, _wp_hit[at])
 			_wp_spell[at] = given
+		if fronts:
+			var stopped: Vector2 = kit.front_stop(_wp_actor[at], _wp_at[at] - _wp_vel[at] * delta, _wp_at[at], _wp_radius[at])
+			if stopped.is_finite():
+				# A front held up at it (`ShotFronts`) puts it out, as a shield does a shot.
+				_wp_at[at] = stopped
+				_spend(at, false)
+				kit.cast_done()
+				continue
 		_touch(at)
 		if _wp_on[at] == LIVE and _wp_age[at] >= _wp_life[at]:
 			_spend(at, true)

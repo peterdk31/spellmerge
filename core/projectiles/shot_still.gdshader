@@ -70,7 +70,7 @@ vec4 still_look(vec2 uv) {
 		return colour;
 	}
 	// Its glow.
-	return vec4(glow * 0.5 * falloff(length(q), 8.0) * glow_strength, 0.0);
+	return shed_light(glow * 0.5 * falloff(length(q), 8.0) * glow_strength, 0.0, ground_glares);
 }
 
 void fragment() {

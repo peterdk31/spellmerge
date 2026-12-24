@@ -1,7 +1,7 @@
 {
 	"id": "chakram_line",
 	"name": "Chakram cuts a line",
-	"does": "The chakram cuts every imp along its throw, near and far, while an imp beside its way and one past its reach are not touched.",
+	"does": "The ring blade hits every enemy along its path.",
 	"casts": [
 		{
 			"staff": 0,

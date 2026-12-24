@@ -1,7 +1,7 @@
 {
 	"id": "curl_frost_pincer",
 	"name": "Frost pincer",
-	"does": "Mirror's copy curls the other way, so two frost bolts close round like a pair of arms and chill an imp on either side.",
+	"does": "Two frost bolts curve in opposite ways and slow an enemy on each side.",
 	"casts": [{"staff": 0, "cards": ["mirror", "curl", "frost", "bolt"]}],
 	"imps": [[151, 79], [-151, 79]],
 	"seconds": 1.5,

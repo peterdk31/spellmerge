@@ -1,7 +1,7 @@
 {
 	"id": "possess_chain_bolt",
 	"name": "Possess chain",
-	"does": "The bolt possesses the first imp it hits and jumps on to the next, which is taken too: you drive the first, the second copies you.",
+	"does": "You control the first enemy it hits for 3 seconds. The bolt jumps on, and the next ones copy you.",
 	"casts": [{"staff": 0, "cards": ["possess", "chain", "bolt"]}],
 	"imps": [[100, 0], [150, 40]],
 	"seconds": 1.5,

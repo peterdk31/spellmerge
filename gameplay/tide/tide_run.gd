@@ -20,17 +20,38 @@ var waves: int = 0
 ## How far each lane of the wave coming in runs, and the longest of them.
 var reaches: PackedFloat32Array = PackedFloat32Array()
 var most: float = 0.0
+## The tide its next wave, or the one coming in, is of: the room's own, or one it is called by.
+var tide: RoomTide = null
+## Who calls its waves in place of the room's own (`tides_called`; -1: nobody), the tides it calls and how many
+## of them have had their turn.
+var caller: int = -1
+var called: Array[RoomTide] = []
+var turn: int = 0
 ## How many rows of cells the wave has wetted.
 var wetted: int = 0
+## The last wave's tide, its lanes and its rows wetted, which the sea draws back from: seconds since it broke,
+## and how many of the rows are let go.
+var left: RoomTide = null
+var left_reaches: PackedFloat32Array = PackedFloat32Array()
+var left_rows: int = 0
+var since: float = 0.0
+var drained: int = 0
+
+
+## Its waves are the room's own again.
+func let_go() -> void:
+	caller = -1
+	called = []
+	turn = 0
 
 
 ## How far in the wave's front is (below 0 before it breaks), and its back.
-func front(tide: RoomTide) -> float:
+func front() -> float:
 	return (clock - tide.warn) * tide.speed if phase == Phase.COMING else -INF
 
 
 ## True while the wave itself runs, its foam's warning over.
-func is_breaking(tide: RoomTide) -> bool:
+func is_breaking() -> bool:
 	return phase == Phase.COMING and clock >= tide.warn
 
 

@@ -1,7 +1,7 @@
 {
 	"id": "scythe_fire_ring",
 	"name": "Fire scythe ring",
-	"does": "A fire scythe's spin sets alight the imp in front of the caster and the one behind, where a swing's arc never reaches.",
+	"does": "A spin that sets every enemy around you on fire.",
 	"casts": [{"staff": 0, "cards": ["fire", "scythe"]}],
 	"imps": [[20, 0], [-20, 6]],
 	"seconds": 1.0,

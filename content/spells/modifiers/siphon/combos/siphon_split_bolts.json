@@ -1,7 +1,7 @@
 {
 	"id": "siphon_split_bolts",
 	"name": "Siphon split bolts",
-	"does": "A split bolt volley, each bolt paying mana back as it hits: a fan that feeds the next cast. The imps ahead are all hurt.",
+	"does": "Fires three bolts. Every hit gives you some mana back.",
 	"casts": [{"staff": 0, "cards": ["siphon", "plus_two", "bolt"]}],
 	"imps": [[100, -14], [100, 0], [100, 14]],
 	"seconds": 1.0,

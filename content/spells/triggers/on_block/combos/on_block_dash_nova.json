@@ -1,7 +1,7 @@
 {
 	"id": "on_block_dash_nova",
 	"name": "On block dash nova",
-	"does": "A shielded dash puts a barrier on the caster; when it stops an enemy shot, a fire nova bursts at the caster and lights an imp standing close.",
+	"does": "A dash with a short barrier. If the barrier blocks a shot, a ring of fire bolts goes out from you.",
 	"casts": [{"staff": 0, "cards": ["shield", "on_block", "dash", "fire", "nova", "bolt"]}],
 	"imps": [[0, 22]],
 	"guard": true,

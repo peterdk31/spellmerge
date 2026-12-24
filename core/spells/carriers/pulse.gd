@@ -260,6 +260,7 @@ func _pulse_strike(at: int) -> void:
 		kit.projectiles.strike_ring(centre, maxf(band.x, 0.0), band.y)
 	_hit_nodes.clear()
 	_hit_near.clear()
+	var going_out: bool = not (_pu_home[at] > 0.0)
 	for i in found:
 		var node: Node = kit.projectiles.sweep_nodes[i]
 		if _pu_struck[at].has(node):
@@ -284,6 +285,10 @@ func _pulse_strike(at: int) -> void:
 		var node: Node = _hit_nodes[n]
 		var to: Vector2 = kit.projectiles.target_centre(node) - centre
 		if not _segments_take(at, to, _hit_near[n], kit.projectiles.target_half(node), kit.projectiles.target_round(node)):
+			continue
+		if going_out and kit.behind_front(_pu_actor[at], centre, node):
+			# Its segments break on the front that body holds up at them (`ShotFronts`).
+			_pu_struck[at].append(node)
 			continue
 		var far: float = to.length()
 		var way: Vector2 = to / far if far > 0.0 else _pu_dir[at]

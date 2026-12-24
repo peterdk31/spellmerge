@@ -201,6 +201,24 @@ func shots_in_wedge(caster: int, origin: Vector2, direction: Vector2, side: int,
 	return found
 
 
+## The actor `caster`'s own shots that fly at `origin` and will be within `reach` of it a step of `ahead` seconds
+## on: come home (Return), curled round, or sent back from where another ended. Not one that still leaves its
+## body (`ProjectileHits._still_spares`: a nova's, across it). Fills `guard_slots` and returns how many.
+func shots_coming_back(caster: int, origin: Vector2, reach: float, ahead: float = 0.0) -> int:
+	var found: int = 0
+	for slot in pm._high:
+		if _alive[slot] == 0 or _actor[slot] != caster or _layers[slot] == 0:
+			continue
+		var way: Vector2 = _vel[slot] * ahead
+		var out: Vector2 = _pos[slot] - origin
+		if way.dot(out) >= 0.0 or (out + way).length() > reach + _radius[slot]:
+			continue
+		if _skip_on[slot] > 0.0 and _job_hits._still_spares(slot, _pos[slot], way):
+			continue
+		found = _guard_add(found, slot)
+	return found
+
+
 ## The shots of another team than `caster`'s whose circle touches the segment from `a` to `b`
 ## widened by `width` each side: a beam's guard (melee I3). Fills `guard_slots`, after the first
 ## `first` already there, and returns how many there are in all.

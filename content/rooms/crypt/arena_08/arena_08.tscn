@@ -39,12 +39,12 @@ texture = ExtResource("6_ossuary")
 centered = false
 
 [node name="Block2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(464, 192)
+position = Vector2(464, 200)
 shape = SubResource("RectangleShape2D_128x32")
 
 [node name="Bones2" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(400, 176)
+position = Vector2(400, 184)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("6_ossuary")
 centered = false
@@ -57,7 +57,7 @@ polygon = PackedVector2Array(288, 152, 298, 157, 299, 170, 297, 184, 174, 186, 1
 
 [node name="Block2Shade" type="Polygon2D" parent="Shade"]
 color = Color(0.078, 0.071, 0.122, 0.35)
-polygon = PackedVector2Array(528, 184, 538, 189, 539, 202, 537, 216, 414, 218, 404, 208, 528, 208)
+polygon = PackedVector2Array(528, 192, 538, 197, 539, 210, 537, 224, 414, 226, 404, 216, 528, 216)
 
 [node name="Props" type="Node2D" parent="."]
 
@@ -113,7 +113,7 @@ centered = false
 
 [node name="BonePile2" type="Sprite2D" parent="Decor"]
 texture_filter = 1
-position = Vector2(432, 212)
+position = Vector2(432, 220)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_bones")
 centered = false

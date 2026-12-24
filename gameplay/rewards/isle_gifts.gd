@@ -7,7 +7,7 @@ extends RefCounted
 ## - **Chests** (`roll_chest`): one a seat, once a room (`mark`), a tier richer than its room's would be
 ##   (its table's `RewardTable.richer`). Each lies `across` (`RewardOffer.across`) till the bridge is up:
 ##   opened only by a body that crossed to it (`may_open`), an ordinary chest once the bridge rose, and
-##   lost, never waiting, when the party leaves for good without (a chamber run, a pocket world).
+##   lost, never waiting, when the party leaves for good without (a chamber run).
 ## - **Pedestals** (`roll_pedestals`): one relic and one staff, the same for the party, first come.
 ##
 ## Every roll is under purposes of its own, keyed and counted by the seat and the room alone, so an

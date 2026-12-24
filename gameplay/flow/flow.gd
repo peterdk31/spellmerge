@@ -215,9 +215,6 @@ const PORTAL_GROUND: float = 16.0
 ## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
 ## `GatherDoors.PORTAL_SIZE`).
 const LAST_GATE_SPREAD: float = 10.0
-## Where a pocket's portal stands in a room with no portal zone: this far from the spot nearest its
-## middle (open-world OW13, `_pocket_spot`), clear of a chest's rewards laid round the middle.
-const POCKET_PORTAL_RISE: Vector2 = Vector2(0.0, -56.0)
 ## Why a rift shard's use is refused (open-world OW13, `_refuse_pocket`): the shard is laid back down.
 const POCKET_REFUSED: String = "No rift will open here."
 ## The run modes (`mode`): a run in a biome, the hub.
@@ -3116,6 +3113,9 @@ func _lay_pieces() -> void:
 		return
 	# What is laid, and the piece in stages placed or built ahead (`PieceLaying`, open-world OW10c).
 	biome.lay_pieces(laying.laid_set(), false, laying.placed_set(), laying.building(), laying.told())
+	# A bridge raised this tick (`_step_isles`): the grid is told only that much where no piece changed.
+	if projectiles != null:
+		isles.lay_risen(projectiles.grid(), biome.laid_set())
 	_rest_bodies()
 
 
@@ -3422,15 +3422,10 @@ func _step_isles() -> void:
 	var risen: PackedInt32Array = isles.step(_driven_bodies())
 	if risen.is_empty():
 		return
-	TreeLater.lay(_lay_isle_bridges)
+	TreeLater.lay(_lay_pieces)
 	if events != null:
 		for room: int in risen:
 			events.isle_bridged.emit(room)
-
-
-func _lay_isle_bridges() -> void:
-	if projectiles != null and biome.map != null:
-		isles.lay_bridges(projectiles.grid(), biome.laid_set())
 
 
 ## The kinds of thing an island may hold (content/isles).
@@ -3970,14 +3965,14 @@ func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bo
 
 
 ## Where a pocket's portal stands in room `room` (world-local): its zone `ZONE_PORTAL` when its template
-## has one, else POCKET_PORTAL_RISE above its middle (clear of a chest's rewards round the middle), on
-## floor by the room's own shape (a room of a shut pocket is not laid, so never the grid's ground).
+## has one, else `PocketWorlds.portal_spot`, on floor by the room's own shape (a room of a shut pocket is
+## not laid, so never the grid's ground).
 func _pocket_spot(room: int) -> Vector2:
 	var places: RoomPlaces = biome.room_places(room)
 	var zone: Rect2 = places.zone(ZONE_PORTAL) if places != null else Rect2()
 	if zone.has_area():
 		return zone.get_center()
-	return MapTeleport.spot_in(places, biome.room_rect(room)) + POCKET_PORTAL_RISE
+	return PocketWorlds.portal_spot(places, biome.room_rect(room))
 
 
 ## The pockets' tick (Flow's step, open-world OW13): the rift shards used answered (each opens the next

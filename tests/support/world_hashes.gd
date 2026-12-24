@@ -62,6 +62,10 @@ static func pinned_run(run: RunDefinition) -> RunDefinition:
 	var second: MapRules = made.biomes[1]
 	second.biome = made.biomes[0].biome
 	second.borrows = [] as Array[StringName]
+	# No room had an island across a gap then, so a pocket might take any (`MapRules.with_isles`).
+	for rules: MapRules in made.biomes:
+		if rules.pocket_rules != null:
+			rules.pocket_rules.with_isles = true
 	second.pocket_rules = made.biomes[0].pocket_rules
 	return made
 

@@ -148,7 +148,8 @@ func use_events(seat: int, events: EventBus) -> void:
 		return
 	if not events.is_connected(&"merger_shown", _on_merger_shown):
 		events.connect(&"merger_shown", _on_merger_shown)
-		events.connect(&"isle_shown", _on_isle_shown)
+		# Told at the tick's close, as a view hears it: it only keeps boxes for the next think.
+		ViewLater.hear(events.isle_shown, _on_isle_shown)
 		events.connect(&"merger_near_changed", _on_merger_near_changed)
 		events.connect(&"shelf_near_changed", _on_shelf_near_changed)
 		events.connect(&"card_merged", _on_card_merged)

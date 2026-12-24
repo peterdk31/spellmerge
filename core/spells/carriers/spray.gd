@@ -74,6 +74,10 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	if not origin.is_finite() or not heading.is_finite() or heading.is_zero_approx():
 		return 0
 	var end: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + heading * spell.ray_length)
+	# A front a body holds up at it (`ShotFronts`) ends its jet as a wall does, and hides that body.
+	var stopped: Vector2 = kit.front_stop(actor, origin, end, 0.0)
+	if stopped.is_finite():
+		end = stopped
 	var got: float = origin.distance_to(end)
 	if kit.events != null:
 		# Its cue throws its spell's cards' motes (`Spells.cue_tag`).
@@ -92,6 +96,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	var found: int = kit.projectiles.sweep(actor, from, heading, 1, -half, half, from.distance_to(origin) + got, SpellRuntime.HITS, spare)
 	_struck.clear()
 	if found > 0:
+		kit.spare_fronts(actor, origin, found, _struck)
 		kit.strike(spell, tag, actor, found, _struck, from, chain, prev, spell.echo_hit if kit.is_echo(spell) else null)
 	_struck.clear()
 	# It pours on the floor: along its middle, and over its cone's end (wider with Spill; one with a

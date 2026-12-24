@@ -6,9 +6,9 @@ extends ActorComponent
 ##
 ## - **What it stops:** the shots of other teams that come into the wedge `half_arc` degrees either
 ##   side of the body's aim, within `reach` of its middle (`Actor.body_offset`), each as a shield
-##   stops one (`Projectiles.block_shot`), with no charges to spend. A swing, a slam or a pool is none
-##   and passes, as with every shield on a shot. With `stops_beams` a ray (a beam, a zap, a chain's jump)
-##   ends at it too (`ShotFronts`, laid each step it is up); with `lands_past` what falls from above does not.
+##   stops one (`Projectiles.block_shot`), with no charges to spend. A blade, a slam or a pool is none
+##   and passes. With `stops_beams` a ray (a beam, a zap, a chain's jump) and everything else that is shot (a
+##   saw disc, wisps, a chakram, a jet, a pulse) ends at it too (`ShotFronts`, laid each step it is up); with `lands_past` what falls from above does not.
 ## - **It turns the body slowly:** the aim follows what the controller asks at `turn_speed` degrees a
 ##   second (`turned`), whoever drives the body, so walking round it works.
 ## - **It is put down to cast:** from the moment the body winds up a cast until `open_time` seconds

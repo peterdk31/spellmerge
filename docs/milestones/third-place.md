@@ -83,9 +83,9 @@ Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungl
 
 A staff that was made to hold up a beach parasol. It is as tall as a door, its stripes faded, with half the jungle growing on it (picture 08).
 
-**Its grudge.** The wizard took it on holiday, once, and went home without it. It has kept the spot ever since. Lore line: *Taken on holiday once. The wizard packed in a hurry.*
+**Its grudge.** The wizard took it on holiday, once, told it to guard the towel, went to buy ice cream, and took the boat. It guards the towel still. One-line story: *The wizard told it to guard the towel, went for ice cream, and took the boat.*
 
-**Its intro:** "Oh! A ship?" / "No. More of you." / "This is my spot. I put a towel down."
+**Its intro:** "Did the wizard send you? With the ice cream?" / "Then get your feet off my towel!"
 
 **What makes the fight its own: the parasol.** Open, it stops shots and beams from its front; swings and anything that lands from above still hit. It turns slowly, so even alone you can get round it. It must shut to lunge, and while it is shut its stagger fills twice as fast. In phase 3 it is a sail, and stops nothing.
 

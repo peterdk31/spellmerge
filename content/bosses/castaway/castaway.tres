@@ -394,7 +394,7 @@ fade = 1.5
 [sub_resource type="Resource" id="Intro"]
 script = ExtResource("intro")
 portrait = ExtResource("portrait")
-lines = Array[String](["Oh! A ship?", "No. More of you.", "This is my spot. I put a towel down."])
+lines = Array[String](["Did the wizard send you? With the ice cream?", "Then get your feet off my towel!"])
 accent = &"bone"
 dark_cue = &"castaway_intro_dark"
 reveal_cue = &"castaway_intro_reveal"
@@ -403,7 +403,7 @@ reveal_cue = &"castaway_intro_reveal"
 script = ExtResource("base")
 id = &"castaway"
 display_name = "The Castaway"
-lore = "Taken on holiday once. The wizard packed in a hurry."
+lore = "The wizard told it to guard the towel, went for ice cream, and took the boat."
 music = SubResource("Music")
 boss_intro = SubResource("Intro")
 death_sound = &"broom_creak"

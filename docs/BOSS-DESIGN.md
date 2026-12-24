@@ -57,7 +57,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 | **The Rake** | The crown of tines is a good start. The rest is a pole, its face is the size of a small enemy's, and nothing says that it lies in wait. | Weak |
 | **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak |
 | **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | Weakest |
-| **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". It gets its first look below. | To be designed |
+| **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". | Designed below |
 
 ## The new designs
 
@@ -114,7 +114,7 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 - **`bound.apart` and `rod.hook`** are plain drawings with no pieces or points. The three alone are the same three heads (`bound.flare`, `bound.rime`, `bound.cairn`), each on a shaft of its own.
 - **The Crown lying down** is stretched along the floor, so its boxes lie flat too. `grass` is a piece of that pose only (and of the Closed Leaf's `open`).
 - **The Closed Leaf** loses its `wrap` when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
-- **The Dead Lantern throws its bell** (`bell` and `wax`), so its box, its `tip` and the point `bell` (the middle of the rim) go with it. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
+- **The Dead Lantern throws its bell** (`bell` and `wax`): `slam` is the bell in the air, on its way down, and `open` is the bell landed over a candle. Its box, its `tip` and the point `bell` (the middle of the rim) go with it. This is how it does what [wizards-castle.md](milestones/wizards-castle.md) calls lowering its cap: it sets the bell over the candle, and cannot turn until it has it back. The rest of that fight is unchanged. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
 - **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring, a cord or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.

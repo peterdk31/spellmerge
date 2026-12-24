@@ -71,6 +71,15 @@ class BossDesigns(unittest.TestCase):
                     self.assertGreater(sum(left <= x <= right and top <= y <= bottom for x, y in drawn) / len(drawn), 0.7)
                     self.assertAlmostEqual(areas[pose] / areas["still"], 1.0, delta=0.12)
 
+    def test_the_snuffers_bare_head_is_all_in_its_box(self) -> None:
+        # `dark` grows when the bell is off, and that is when it is hit.
+        for pose in POSES["snuffer.lantern"]:
+            staff, size = render.made(f"snuffer.lantern.{pose}")
+            left, top, right, bottom = staff.hits["head"]
+            drawn = [(x / 2, y / 2) for y, row in enumerate(sr.draw(staff.pieces["dark"], *size).pixels) for x, c in enumerate(row) if c]
+            with self.subTest(pose):
+                self.assertGreater(sum(left <= x <= right and top <= y <= bottom for x, y in drawn) / len(drawn), 0.9)
+
     def test_each_half_of_the_shears_is_made_of_the_whole_ones_pieces(self) -> None:
         whole = render.made("shears.leaf.still")[0]
         for side in POSES["shears.half"]:

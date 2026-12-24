@@ -74,5 +74,5 @@ def lantern(pose: str = "still") -> Staff:
     pieces |= {name: turned(piece, (0, 0), lean, rim, k) for name, piece in _cap().items()}
     points = {"foot": line[0], "ground": line[0], "grip": along(line, 0.5)[0], "neck": neck, "tip": spot((0, -76), lean, rim, k), "face": spot((0, -14), turn, neck, k), "bell": rim}
     xs, ys = [p[0] for p in line], [p[1] for p in line]
-    hits = {"shaft": (min(xs) - 6, min(ys), max(xs) + 6, line[0][1]), "head": turned_box((-32, -34, 32, 14), turn, neck, k), "bell": turned_box((-36, -64, 36, 6), lean, rim, k)}
+    hits = {"shaft": (min(xs) - 6, min(ys), max(xs) + 6, line[0][1]), "head": turned_box((-32, -62 if cap else -34, 32, 14), turn, neck, k), "bell": turned_box((-36, -64, 36, 6), lean, rim, k)}
     return Staff(pieces, points, hits).grown(0.86)

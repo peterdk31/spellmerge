@@ -40,6 +40,11 @@ varying flat vec2 s_wide;
 #define STATUS_BODY status_front(s_at, s_line, s_row, s_wide)
 #define STATUS_FLOOR status_floor(s_at, s_line, s_row, s_wide)
 
+// How much bigger than a common staff's the things on a body `tall` and `radius` wide are drawn.
+float scale_of(float tall, float radius) {
+	return clamp(sqrt(max(tall, radius * 2.0) / 34.0), 0.85, 2.6);
+}
+
 struct Body {
 	vec2 p; // this pixel (px, y down)
 	vec2 tail; // the body's line, from its foot to its head
@@ -77,7 +82,7 @@ Body status_body(vec2 tail, vec2 head, vec4 row, vec2 wide) {
 	b.eyes = vec2(0.0);
 	b.eye_half = vec2(0.0);
 	b.ground = 0.0;
-	b.k = clamp(sqrt(max(b.tall, b.radius * 2.0) / 34.0), 0.85, 2.6);
+	b.k = scale_of(b.tall, b.radius);
 	b.seed = floor(row.y / 64.0) / 32.0;
 	b.lean = mod(row.y, 64.0) / 31.5 - 1.0;
 	float phase = floor(row.z / 32.0) / 31.0;

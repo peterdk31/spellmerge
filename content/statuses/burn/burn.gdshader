@@ -6,10 +6,11 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // each rooted on the body, leaning away from where it goes, with embers over them. A bigger body has more
 // of them; a stronger burn bigger ones; they sink as it dies.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 const int TONGUES = 24;
@@ -97,4 +98,5 @@ void fragment() {
 	float flicker = 0.85 + 0.15 * sin(sim_time * 13.0 + b.seed * 40.0);
 	drawn.rgb += shades[1] * 0.2 * flicker * alive * clear * pow(clamp(1.0 - away / (b.radius * 0.5 + 8.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
 	COLOR = eyes_clear(b, drawn);
+	COLOR *= tops_shown();
 }

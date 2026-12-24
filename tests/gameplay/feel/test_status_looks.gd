@@ -191,12 +191,11 @@ func _small_ones() -> int:
 func test_more_statuses_than_there_is_room_for_are_left_out() -> void:
 	for i in 300:
 		_world.combat.apply_status(0, _body(), CombatScript.BURN, 9.0, 2.0)
-	_run(0.3)
+	# (They are asked after some a frame.)
+	_run(1.5)
 	check_equal(_looks.count, StatusLooksScript.MOST, "at most MOST")
 
 
-## Every enemy and boss as its scene has it: its outline is measured from its art, and the box the looks
-## keep clear holds its eyes.
 ## In a crowd a body is measured every other frame, and its rows moved along in between: each row stays
 ## its own body's, as they move and as some are gone from among them.
 func test_a_crowds_looks_stay_on_their_bodies() -> void:
@@ -225,6 +224,8 @@ func test_a_crowds_looks_stay_on_their_bodies() -> void:
 		check_equal(strays, 0, "frame %d: a puddle under every body" % frame)
 
 
+## Every enemy and boss as its scene has it: its outline is measured from its art, and the box the looks
+## keep clear holds its eyes.
 func test_every_body_is_measured() -> void:
 	for folder: StringName in [&"enemies", &"bosses"]:
 		for one: Resource in _world.registry.get_all(folder):

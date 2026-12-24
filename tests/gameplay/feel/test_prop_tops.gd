@@ -21,6 +21,7 @@ const BESIDE: Dictionary[String, Array] = {
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
 		"fountain_pool", "floor_bake", "rune", "pool",
+		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 	],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens"],
 }

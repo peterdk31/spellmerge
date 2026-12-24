@@ -6,10 +6,11 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // time; its loose fibres stand on end at its head; splinters hang in the air round it. Its arcs are
 // thicker the stronger it is.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 const int ARCS = 4;
@@ -110,4 +111,5 @@ void fragment() {
 	}
 	drawn.rgb += shades[1] * bright * 0.5 * off_eyes(b, b.p) * pow(clamp(1.0 - near / (8.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
 	COLOR = eyes_clear(b, drawn);
+	COLOR *= tops_shown();
 }

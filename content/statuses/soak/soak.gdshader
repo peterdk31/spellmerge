@@ -5,10 +5,12 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // Soak: dripping wet. A wet shine lies along its lit edge and slips down it; small drops gather on the body,
 // run down its edge, let go and fall to the puddle (the floor's). A stronger soak drips more.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
+#include "res://content/statuses/soak/wet.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 const int DROPS = 20;
@@ -28,9 +30,9 @@ void fragment() {
 		float deep = edge_at(b, u, off) - abs(off);
 		float slip = noise2(vec2(off * 0.25 + side * 30.0 + b.seed * 50.0, b.p.y * 0.16 - sim_time * 1.6));
 		if (deep > 0.4 && deep < mix(2.6, 1.6, side) && slip > mix(0.36, 0.55, side) + 0.4 * b.small + 0.6 * (1.0 - shown)) {
-			drawn = solid(deep < 1.3 && side < 0.5 ? WHITE_HOT : shades[2], 0.8);
+			drawn = solid(deep < 1.3 && side < 0.5 ? WHITE_HOT : WATER_LIGHT, 0.8);
 		} else if (deep > 0.0 && deep < 4.0 && slip > 0.52 + 0.5 * (1.0 - shown)) {
-			drawn = solid(shades[1], 0.4);
+			drawn = solid(WATER, 0.4);
 		}
 	}
 	float many = mix(4.0, clamp(9.0 * b.k * b.k, 9.0, float(DROPS)), detail) * mix(0.6, 1.0, b.strength) * mix(1.0, 0.4, b.small);
@@ -56,18 +58,19 @@ void fragment() {
 			// Round below, drawn out to a point above; a thin wet trail over one that runs.
 			float up = clamp(-p.y / (r * 2.6 + 0.01), 0.0, 1.0);
 			if (r > 0.3 && -p.y < r * 2.6 && r * (1.0 - up) + 0.2 > length(vec2(p.x, max(p.y, 0.0)))) {
-				drawn = solid(p.x < 0.0 && p.y < 0.2 ? WHITE_HOT : (fall > 0.0 ? shades[2] : shades[1]), 1.0);
+				drawn = solid(p.x < 0.0 && p.y < 0.2 ? WHITE_HOT : (fall > 0.0 ? WATER_LIGHT : WATER), 1.0);
 			} else if (fall <= 0.0 && abs(p.x) < 0.45 && p.y < 0.0 && -p.y < 7.0 * run * shown) {
-				drawn = solid(shades[2], 0.7);
+				drawn = solid(WATER_LIGHT, 0.7);
 			}
 		} else {
 			// It strikes: two flecks up off the floor.
 			float out_to = (life - 0.9) * 40.0;
 			vec2 q = vec2(abs(b.p.x - at.x) - out_to, b.p.y - at.y + sin((life - 0.9) * 31.4) * 2.5);
 			if (max(abs(q.x), abs(q.y)) < 0.5 && shown > 0.3) {
-				drawn = solid(shades[2], 1.0);
+				drawn = solid(WATER_LIGHT, 1.0);
 			}
 		}
 	}
 	COLOR = eyes_clear(b, drawn);
+	COLOR *= tops_shown();
 }

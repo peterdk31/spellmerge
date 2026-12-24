@@ -7,10 +7,11 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // up from the foot; a glint runs over it; it lights up as it is struck, cracks as it runs out and bursts into
 // shards that fall and slide. The body is seen through it, its eyes too.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 const int SHARDS = 14;
@@ -166,4 +167,5 @@ void fragment() {
 		drawn.rgb += shades[2] * max(1.0 - t * 5.0, 0.0) * 0.8 * clamp(1.3 - ring, 0.0, 1.0);
 	}
 	COLOR = drawn;
+	COLOR *= tops_shown();
 }

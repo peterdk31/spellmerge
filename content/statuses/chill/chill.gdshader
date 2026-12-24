@@ -6,10 +6,11 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // the foot to the crown: more of them the stronger the chill is, so a freeze is seen coming. A bigger body
 // has more. And its cold breath.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 const int LEDGES = 9;
@@ -84,4 +85,5 @@ void fragment() {
 		}
 	}
 	COLOR = eyes_clear(b, drawn);
+	COLOR *= tops_shown();
 }

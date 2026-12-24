@@ -6,12 +6,13 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 // hurts more), and a ring of crooked runes draws in round it (every hit pulls it). This is the eye and
 // the runes before the body; those behind it are the floor's.
 
-#include "res://gameplay/feel/status_look.gdshaderinc"
+#include "res://gameplay/feel/status_front.gdshaderinc"
 
 #include "res://content/statuses/hex/ring.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
+	STATUS_BEHIND
 }
 
 void fragment() {
@@ -61,4 +62,5 @@ void fragment() {
 		}
 	}
 	COLOR = eyes_clear(b, drawn);
+	COLOR *= tops_shown();
 }

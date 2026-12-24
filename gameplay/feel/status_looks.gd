@@ -32,6 +32,8 @@ const FOLDER: StringName = &"statuses"
 const FRONT_Z: int = 16
 ## Seconds between two questions of what is on.
 const POLL: float = 0.1
+## The most statuses asked after in a frame.
+const ASKED_A_FRAME: int = 16
 ## The most statuses drawn at once, those that go included.
 const MOST: int = 256
 ## Floats a row holds (a 2D MultiMesh's with colours and custom data), and the rows a batch starts with.
@@ -115,6 +117,9 @@ var _entry: PackedInt32Array = PackedInt32Array()
 var _found: PackedInt32Array = PackedInt32Array()
 var _stamp: PackedInt32Array = PackedInt32Array()
 var _asked: int = 0
+## Those on as it was last asked (`_found`'s), and the next of them to ask after.
+var _told: int = 0
+var _next: int = 0
 var _wait: float = 0.0
 var _detail: float = 1.0
 var _frame: int = 0
@@ -226,6 +231,8 @@ func clear() -> void:
 	count = 0
 	_entry.fill(-1)
 	_wait = 0.0
+	_told = 0
+	_next = 0
 	for node in _nodes:
 		node.visible = false
 
@@ -244,9 +251,7 @@ func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
 	_clock = clock
 	var view: CombatView = combat.get(&"view") as CombatView if combat != null else null
 	_wait -= delta
-	if _wait <= 0.0:
-		_wait = POLL
-		_ask(view)
+	_ask(view)
 	_frame += 1
 	_used.fill(0)
 	_bodies.begin_frame(count)
@@ -272,11 +277,20 @@ func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
 
 
 ## What is on now: a new entry for a status new on its body, its numbers for one drawn, and one no
-## longer on starts to go.
+## longer on starts to go. ASKED_A_FRAME of them a frame, so a crowd's never all fall on one.
 func _ask(view: CombatView) -> void:
-	_asked += 1
-	var found: int = view.afflicted(_found) if view != null else 0
-	for n in found:
+	if view == null:
+		_told = 0
+	if _next >= _told:
+		if _wait > 0.0:
+			return
+		_wait = POLL
+		_asked += 1
+		_told = view.afflicted(_found) if view != null else 0
+		_next = 0
+	var from: int = _next
+	_next = mini(_next + ASKED_A_FRAME, _told)
+	for n in range(from, _next):
 		var at: int = _found[n]
 		var st: int = at % CombatScript.STATUS_COUNT
 		var look: StatusLook = _looks[st]
@@ -290,11 +304,14 @@ func _ask(view: CombatView) -> void:
 		if i >= 0 and _body[i] != node.get_instance_id():
 			_let_go(i)
 			i = -1
+		# (It may have ended since it was told.)
+		var told: Vector3 = view.status_row(at)
+		if told.x <= 0.0:
+			continue
 		if i < 0:
 			if count >= MOST:
 				continue
 			i = _begin(at, st, node)
-		var told: Vector3 = view.status_row(at)
 		_stamp[i] = _asked
 		if told.x > _left[i] + POLL:
 			_whole[i] = told.x
@@ -304,6 +321,8 @@ func _ask(view: CombatView) -> void:
 		if health < _health[i]:
 			_blow[i] = 1.0
 		_health[i] = health
+	if _next < _told:
+		return
 	for i in count:
 		if _at[i] >= 0 and _stamp[i] != _asked:
 			_let_go(i)

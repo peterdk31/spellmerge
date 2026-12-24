@@ -14,7 +14,7 @@ extends RefCounted
 ##   the air a press of each waits for the landing and the timer's payloads with them (a body in the
 ##   air casts nothing until it lands; the owner, 2026-12-01), then they are made and it jumps again.
 ## - `burrow`: that world too: the wizard steers a Burrow with a Timer on it to the right, its button held, and lets go
-##   (BURROW_HOLDS), a bolt's press and the timer's payload waiting till it is up; then it goes under again, never held.
+##   (BURROW_HOLDS), a bolt's press below not heard and the timer's payload waiting till it is up; then it goes under again.
 ## - `uses`: three wizards in a hover for a while (the owner, 2026-12-22): the first's ends over a stone, which
 ##   it comes down off, the second's over a pit, into which it falls, and the third vanishes and steers its glow out over
 ##   the pit, where its hover ends too and it falls. Their walk is the scene's input,
@@ -131,8 +131,9 @@ func step() -> void:
 			if presses.has(_ticks):
 				wizard.caster.cast(presses[_ticks])
 			if name == &"burrow":
-				wizard.intent.move = Vector2.RIGHT
-				wizard.intent.hold(0, _ticks < BURROW_HOLDS)
+				var frame := _root.get_node("Frames").call(&"frame_of", 0) as InputFrame
+				frame.set_move(Vector2.RIGHT)
+				frame.hold(0, _ticks < BURROW_HOLDS)
 			wizard.step(AIFixture.STEP)
 			wizard.move(AIFixture.STEP)
 		_ticks += 1
@@ -231,7 +232,7 @@ func world() -> Node:
 func free_all() -> void:
 	if name == &"uses":
 		for i in USES_WAYS.size():
-			(_root.get_node("Frames").call(&"frame_of", i) as InputFrame).set_move(Vector2.ZERO)
+			(_root.get_node("Frames").call(&"frame_of", i) as InputFrame).clear()
 	if _fight != null:
 		_fight.free_all()
 	if _stage != null:

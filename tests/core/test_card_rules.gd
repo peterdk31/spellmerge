@@ -96,7 +96,7 @@ const BACK_AT: float = 30.0
 ## How far off the line the side target stands, and the second target off the first.
 const SIDE: float = 30.0
 ## The steps a carrier that goes under the ground is steered between, long enough to tell its speed by.
-const UNDER_WALK := Vector2i(20, 28)
+const UNDER_WALK := Vector2i(20, 24)
 ## How long the wizard of a `step_back` scene walks back, from the step after its carrier's
 ## wind-up: at a wizard's walk (90 a second) well past `on near`'s arming distance
 ## (SpellLimits.NEAR_ARM_DISTANCE) from a carrier its reach ahead.

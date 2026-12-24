@@ -74,6 +74,7 @@ B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
 B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
 E.HURT:   {"any": DURATION, "not": AIRBORNE | UNDER},
 E.RECAST: {"any": DURATION, "not": UNDER},
+E.NEAR:   {"any": DURATION, "not": UNDER},
 E.ANY_CAST: {"any": DURATION, "not": AIRBORNE | UNDER},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
 E.WALL:   {"any": PROJECTILE | RAY | TRAVEL, "not_cards": [B.GHOST]},
@@ -622,9 +623,10 @@ below."). A dash can be hurt on its way, a teleport is there at once and a leap 
 - **Up,** it strikes once round it, as wide as its `radius` (`CarrierKit.strike_round`), then its `blast` and `on expire`,
   as a leap's landing. It can be hit from its first step up, and casts once it is whole.
 - **Its wait:** its staff rests at least `SpellLimits.BURROW_REST` once it is up, whatever its cards take off its wait,
-  so nobody lives below.
+  and for as long no other staff's or payload's burrow takes its body under again (`FadeAway.tired`): one asked then
+  strikes where it stands. So nobody lives below.
 - **Several at once** (a mirrored one's two) are one way under, each striking where it comes up.
-- **What does nothing on it,** and is marked: `on hurt`, `on any cast`, `on recast` (its button brings it up), `on block`,
+- **What does nothing on it,** and is marked: `on hurt`, `on any cast`, `on recast` (its button brings it up), `on near`, `on block`,
   a shield and a deflect, Homing (its caster steers it) and what a move never took (Plow, Chain).
 - **An enemy** steers to its target and comes up under it (gameplay/ai/README.md, "A burrow").
 

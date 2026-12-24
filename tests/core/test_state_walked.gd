@@ -45,7 +45,7 @@ func test_a_leap_with_casts_waiting_walks_without_problems() -> void:
 	_check_scene(&"leap", LEAP_STEPS)
 
 
-## Walked while its wizard is under the ground, a press waiting.
+## Walked while its wizard is under the ground.
 func test_a_burrow_walks_without_problems() -> void:
 	_check_scene(&"burrow", BURROW_STEPS)
 

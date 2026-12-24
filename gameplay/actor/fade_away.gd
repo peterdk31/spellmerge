@@ -44,6 +44,8 @@ var gone_seconds: float = 0.0
 var gone_speed: float = 0.0
 ## The Burrow cards it goes under the ground for (null: none yet).
 var tunnel: Tunnel = null
+## Seconds until a card may take it under again (`SpellLimits.BURROW_REST`), whichever of its staffs or payloads asks.
+var tired: float = 0.0
 ## The way whoever drives the body steers its glow this step (its walk, at most 1 long).
 var steer: Vector2 = Vector2.ZERO
 ## The door it went under at and the one it comes up at, by their actor ids (NONE: none yet).
@@ -74,7 +76,7 @@ func start(asked: FadeMove) -> bool:
 
 
 ## A Burrow card asks it under the ground for `seconds` in all, steered at `speed` (`Tunnel`). Under way already, it
-## is one way under for both. Where it cannot go under, or is coming up, it says so at once from where it stands.
+## is one way under for both. Where it cannot go under, or is coming up or just came, it says so at once from where it stands.
 func go_under(speed: float, seconds: float, tag: int) -> void:
 	if tunnel == null:
 		tunnel = Tunnel.new()
@@ -87,9 +89,9 @@ func go_under(speed: float, seconds: float, tag: int) -> void:
 		_begin(Tunnel.MOVE, maxf(seconds - Tunnel.MOVE.out_seconds, Tunnel.LEAST_UNDER), speed)
 
 
-## Whether a card may take it under where it stands: on its feet, on floor that is no prop's ground, pit or void.
+## Whether a card may take it under where it stands: rested since the last one, on its feet, on floor that is no prop's ground, pit or void.
 func _may_go_under() -> bool:
-	if stage != Stage.NONE or not actor.is_present() or actor.is_dying() or actor.is_airborne():
+	if stage != Stage.NONE or tired > 0.0 or not actor.is_present() or actor.is_dying() or actor.is_airborne():
 		return false
 	var grid: RoomGrid = actor.projectiles.grid() if actor.projectiles != null else null
 	var at: Vector2 = actor.place()
@@ -193,6 +195,7 @@ func end_here() -> void:
 		_enter(Stage.IN, move.in_seconds)
 		actor.air_changed()
 		if is_tunnelling():
+			tired = SpellLimits.BURROW_REST
 			tunnel.come_up(actor)
 		elif actor.data != null:
 			actor.show_cue(actor.data.appear_cue)
@@ -205,6 +208,7 @@ func is_fading() -> bool:
 
 ## One step of `delta` seconds: its clocks, and the intent of whoever drives the body while it fades.
 func step(delta: float) -> void:
+	tired = maxf(tired - delta, 0.0)
 	if stage == Stage.NONE:
 		return
 	if stage == Stage.OUT and actor.is_down():

@@ -146,7 +146,8 @@ const HOMING_DRIFT: float = 24.0
 ## wizard's body radius), not on it.
 const LAND_CLEARANCE: float = 6.0
 ## A burrow is under the ground this many seconds at most, digging in included, whatever lengthens it: nothing reaches
-## its caster there (the owner, 2026-12-24: "so it isn't too safe"). Its staff then rests BURROW_REST at least.
+## its caster there (the owner, 2026-12-24: "so it isn't too safe"). Its staff then rests BURROW_REST at least, and
+## no other cast takes its body under again before that (`FadeAway.tired`).
 const BURROW_MOST: float = 2.2
 const BURROW_REST: float = 1.5
 ## Seconds of it that go to digging in (`Tunnel.MOVE`'s `out_seconds`): what an AI takes off its reach.

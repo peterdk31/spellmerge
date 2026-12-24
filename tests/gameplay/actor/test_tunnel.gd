@@ -116,6 +116,7 @@ func test_letting_go_brings_it_up_and_a_tap_does_when_it_was_never_held() -> voi
 	var body: Actor = _wizard()
 	var tunnel_steps: Array[int] = []
 	for held_first: bool in [true, false]:
+		_tick(body, int(SpellLimits.BURROW_REST / STEP))
 		_ask(body)
 		body.fade.tunnel.held = held_first
 		var steps: int = 0
@@ -136,8 +137,11 @@ func test_two_at_once_are_one_way_under() -> void:
 	check_equal(_ups.size(), 2, "both hear")
 	check_equal(_ups[0], _ups[1], "of the same place")
 	_ask(body)
+	check(not body.fade.is_fading() and _ups.size() == 3, "whole again it is not rested yet: it strikes where it stands, whichever staff asks")
+	_tick(body, int(SpellLimits.BURROW_REST / STEP))
+	_ask(body)
 	_tick(body, 30)
-	check(body.is_gone(), "whole again it may go under again")
+	check(body.is_gone(), "rested, it goes under again")
 
 
 func test_one_that_asks_as_it_comes_up_does_not_take_it_down_again() -> void:

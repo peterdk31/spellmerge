@@ -248,8 +248,8 @@ def burrow() -> list[Part]:
     return [
         box(0.8, 11.2, 15.2, 15.2, bevel=0.5, material="Stone", surface="speckle"),
         ball((8.0, 12.4), 4.4, 1.7, colour=OUTLINE),
-        rod((8.0, 1.4), (8.0, 11.6), 1.0, material="Wood", surface="grain"),
-        ball((8.0, 1.6), 1.6, 1.4, material="Spark", glint=True),
+        rod((8.0, 2.6), (8.0, 11.6), 1.0, material="Wood", surface="grain"),
+        ball((8.0, 2.8), 1.7, 1.4, material="Spark", glint=True),
         poly([(2.0, 12.6), (4.2, 9.4), (6.2, 10.6), (7.2, 13.6), (3.4, 14.2)], bevel=0.7, material="Wood"),
         poly([(14.0, 12.6), (11.8, 9.4), (9.8, 10.6), (8.8, 13.6), (12.6, 14.2)], bevel=0.7, material="Wood"),
         ball((3.0, 6.6), 1.2, 1.1, material="Wood"),

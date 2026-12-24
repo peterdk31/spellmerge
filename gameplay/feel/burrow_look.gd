@@ -66,6 +66,10 @@ func use_floor(floor_shades: PackedColorArray, in_slabs: bool) -> void:
 	shades = floor_shades
 	slabs = in_slabs
 	_trails.clear()
+	for stir in _stirs:
+		if stir.earth_is_there():
+			stir.earth.queue_free()
+	_stirs.clear()
 
 
 ## `body`'s ground is stirred as its state says now; `tint`: its spells' light.

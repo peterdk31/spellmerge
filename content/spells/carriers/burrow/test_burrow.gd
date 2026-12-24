@@ -109,6 +109,23 @@ func test_its_staff_rests_once_it_is_up_whatever_its_cards_take_off() -> void:
 	world.free_all()
 
 
+func test_its_timer_fires_from_where_it_comes_up() -> void:
+	var world: World = _world([&"timer", &"burrow", &"bolt"], [Vector2(400.0, 0.0)])
+	world.walk_at(1, 90, Vector2.RIGHT)
+	var first: Array[Vector2] = []
+	var ups: Array[Vector2] = []
+	world.bus.caster_move_finished.connect(func(_c: int, _m: StringName, at: Vector2, _tag: int, _w: bool) -> void: ups.append(at))
+	for step in range(90, 125):
+		world._later(step, func() -> void:
+			for slot in 8:
+				if first.is_empty() and world.projectiles.is_alive(slot):
+					first.append(world.projectiles.get_position_of(slot)))
+	world.run(2.5, 2.5)
+	check(not ups.is_empty() and ups[0].x > 120.0, "it went a way: %s" % [ups])
+	check(not first.is_empty() and not ups.is_empty() and first[0].distance_to(ups[0]) < 60.0, "its bolt starts there: %s, up at %s" % [first, ups])
+	world.free_all()
+
+
 func test_its_timer_fires_as_it_comes_up() -> void:
 	var world: World = _world([&"timer", &"burrow", &"bolt"], [Vector2(120.0, 0.0)])
 	var shots: Array[int] = [0, 0]

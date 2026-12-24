@@ -74,7 +74,10 @@ func _expected(event: int, carrier: StringName) -> bool:
 		E.RECAST:
 			# Nor on a burrow: its button brings it up (`CarrierTraits.UNDER`).
 			return not AT_ONCE.has(carrier) and carrier != &"burrow"
-		E.TIMER, E.NEAR:
+		E.NEAR:
+			# Nor on a burrow: nothing is near what is under the ground.
+			return not AT_ONCE.has(carrier) and carrier != &"burrow"
+		E.TIMER:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
 			# Wherever a shield or deflect runs (a dash has a barrier).

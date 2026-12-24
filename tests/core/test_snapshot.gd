@@ -89,7 +89,7 @@ func test_a_leap_restored_in_the_air_with_casts_waiting_plays_on_the_same() -> v
 	_check_restored(&"leap", LEAP_BEFORE)
 
 
-## A wizard under the ground (the `burrow` scene), its button held and a press waiting: restored it is under there, goes
+## A wizard under the ground (the `burrow` scene), its button held and its timer's payload waiting: restored it is under there, goes
 ## on, and comes up where and when the played one does; and again as it digs in.
 func test_a_burrow_restored_under_the_ground_plays_on_the_same() -> void:
 	var played := SimScenes.new(root, &"burrow")

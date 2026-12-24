@@ -41,9 +41,14 @@ func hit_kind() -> StringName:
 	return &"burst"
 
 
-## A reach card takes it farther in the same time.
+## A reach card takes it farther in the same time (`speed_of`).
 func stretch_reach(spell: CompiledSpell, mult: float) -> void:
-	spell.speed *= mult
+	spell.reach_scale *= mult
+
+
+## How fast it is steered (px/s), its reach cards counted.
+static func speed_of(spell: CompiledSpell) -> float:
+	return spell.speed * spell.reach_scale
 
 
 ## The seconds from the cast until it comes up by itself.
@@ -80,9 +85,9 @@ func landing_strike(spell: CompiledSpell) -> float:
 
 ## Its caster steers it to its target (`CastSense.steers`).
 func steered_reach(spell: CompiledSpell) -> float:
-	return spell.speed * maxf(seconds_of(spell) - SpellLimits.BURROW_DIG, 0.0)
+	return speed_of(spell) * maxf(seconds_of(spell) - SpellLimits.BURROW_DIG, 0.0)
 
 
 ## How far it can go at most.
 func pass_length(spell: CompiledSpell) -> float:
-	return spell.speed * seconds_of(spell)
+	return speed_of(spell) * seconds_of(spell)

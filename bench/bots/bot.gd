@@ -663,7 +663,12 @@ func step(delta: float) -> void:
 	# A revive under way (the brain's `revive` behaviour) goes first: it would walk off its teammate.
 	# Out of a fight a shopping errand comes before the travel on (`shop_way`).
 	var way: Vector2 = Vector2.ZERO
-	if not brain.behaviour is ReviveScript:
+	var far: int = _downed_place(wizard)
+	if far != RoomGrid.NO_PLACE:
+		# Whatever its brain does this step: a boss circling the one downed had it drop the revive and take
+		# it up again in turn, and the bot stood between two goals (found 2026-12-24).
+		way = travel(wizard, far)
+	elif not brain.behaviour is ReviveScript:
 		_delta = delta
 		way = shop_way(wizard)
 		if way == Vector2.INF:
@@ -671,10 +676,6 @@ func step(delta: float) -> void:
 		elif way == Vector2.ZERO:
 			# At its errand's spot: it stands there.
 			intent.move = Vector2.ZERO
-	else:
-		var far: int = _downed_place(wizard)
-		if far != RoomGrid.NO_PLACE:
-			way = travel(wizard, far)
 	if way != Vector2.ZERO:
 		intent.move = way
 	var reach: float = INF
@@ -862,10 +863,10 @@ func send(wanted: ActorIntent) -> void:
 	_wanted.pressed_bits |= wanted.pressed_bits
 
 
-## The place (a room, or a bridge past them, as `Actor.room` says) of the downed teammate its brain
-## goes to, when that is no walk of the brain's: it goes round what is near (`AIBrain.walk_round`), not
-## through a world's rooms, and stood against a wall for minutes (found 2026-12-24). NO_PLACE when the
-## brain's walk does: none is down, it is in this room or on a bridge from here, or a fight holds the
+## The place (a room, or a bridge past them, as `Actor.room` says) of the nearest downed
+## teammate, when going to it is no walk of the brain's: that one goes round what is near
+## (`AIBrain.walk_round`), not through a world's rooms, and stood against a wall for minutes (found
+## 2026-12-24). NO_PLACE when the brain's walk does: none is down, it is in this room or on a bridge from here, or a fight holds the
 ## wizard; and in a chamber run, whose party is in one room.
 func _downed_place(wizard: Actor) -> int:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
@@ -887,8 +888,8 @@ func _downed_place(wizard: Actor) -> int:
 
 
 ## The way to walk to the nearest fight still to come (unit length), or, with `to` a place, to that room
-## (a bridge: to the nearer room it joins); or ZERO: in a fight under way, with no biome, or nothing
-## left to go to (`step`'s, and the travel tests').
+## (a bridge: to the nearer room it joins) if an open way leads there; or ZERO: in a fight under way,
+## with no biome, or nothing left to go to (`step`'s, and the travel tests').
 func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
@@ -915,8 +916,8 @@ func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
 			under_way = true
 			break
-	if to != RoomGrid.NO_PLACE:
-		_fill_hops_to(map, gates, locks, wizard, to)
+	if to != RoomGrid.NO_PLACE and _fill_hops_to(map, gates, locks, wizard, to):
+		pass
 	elif under_way or not _fill_hops(map, life, gates, locks, wizard, true):
 		_fill_hops(map, life, gates, locks, wizard, false)
 	var feet: Vector2 = wizard.global_position
@@ -1105,15 +1106,14 @@ func _held_biomes(map: BiomeMap, life: RoomLife) -> int:
 
 
 ## Fill `_hops` with how far each room is from the place `to` (a room, or the open rooms a bridge joins):
-## as `_fill_hops`, with that its only goal.
+## as `_fill_hops`, with that its only goal. False when it is behind a shut door or no way leads to it.
 func _fill_hops_to(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: Actor, to: int) -> bool:
 	_hops.fill(-1)
 	var tail: int = 0
 	var passed: Gates = _flow.get(&"passed_gates") as Gates
 	for end in (1 if to < map.rooms() else 2):
 		var room: int = to if to < map.rooms() else map.end_room(to - map.rooms(), end)
-		if to >= map.rooms() and not ((gates == null or gates.is_open(room)) and (locks == null or locks.is_open(room)) and not _gate_shut(passed, room)):
-			# No way leads through a shut end to the bridge.
+		if not ((gates == null or gates.is_open(room)) and (locks == null or locks.is_open(room)) and not _gate_shut(passed, room)):
 			continue
 		if _hops[room] < 0:
 			_hops[room] = 0

@@ -472,7 +472,9 @@ func test_a_fighter_revives_a_downed_teammate_before_it_travels() -> void:
 ## Regression (playtests of seed 5, 2026-12-24): a bot whose teammate lay downed rooms away walked straight
 ## at it by the brain's own way, whose search reaches about 2000 px (`AIWays.MOST_WINDOW`), and stood
 ## against walls for up to 16 minutes. It travels there room by room, as to a fight. The rooms between are
-## cleared, so nothing else is worth going to on the way.
+## cleared, so nothing else is worth going to on the way. Its brain does not want the revive till it is
+## there (as with a foe beside the one downed): the way goes on all the same (seed 11: a boss circling the
+## one downed turned the bot round at every step, for minutes).
 func test_a_fighter_travels_to_a_teammate_downed_rooms_away() -> void:
 	var wizard := await _fighters_in_a_run(FAR_SEED) as Actor
 	var mate := _flow.call("get_wizard", 1) as Actor
@@ -495,8 +497,14 @@ func test_a_fighter_travels_to_a_teammate_downed_rooms_away() -> void:
 	check_equal(mate.room, far, "bot 2 is there")
 	mate.set_down(true)
 	check(wizard.global_position.distance_to(mate.global_position) > FAR_OFF, "bot 1 is still far off")
+	var brain: AIBrain = _bots[0].brain
+	var revives: AIProfile = brain.profile
+	brain.profile = revives.duplicate() as AIProfile
+	brain.profile.revives = 0.0
 	for i in FAR_WALK_FRAMES:
 		await physics_frame
+		if wizard.room == far:
+			brain.profile = revives
 		if wizard.global_position.distance_to(mate.global_position) <= ReviveScript.NEAR + 4.0:
 			break
 	check(wizard.global_position.distance_to(mate.global_position) <= ReviveScript.NEAR + 4.0, "bot 1 stands by its teammate in room %d (it is in %d, %.0f px off)" % [far, wizard.room, wizard.global_position.distance_to(mate.global_position)])

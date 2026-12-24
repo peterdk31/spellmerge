@@ -226,6 +226,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			_red[1] += int(red > 0.5)
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
+			if _ticks % ReaderScript.LOOK_EVERY == 0:
+				_reader.look_cover(_flow.call("room_props"))
 		if not is_instance_valid(_boss) or _boss.is_dying():
 			phase = -2
 			continue

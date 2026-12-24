@@ -21,6 +21,9 @@ var shots: Dictionary[int, Vector3] = {}
 var beams: Dictionary[int, PackedFloat32Array] = {}
 ## Where their lobs come down, as their rings on the floor show: x, y, radius, and the ticks until then.
 var marks: Array[Vector4] = []
+## What stands in the way of a shot at the boss (where, and how far round it), for one who walks round it (`look_cover`).
+var cover: Array[Vector3] = []
+const BLOCKED: float = 14.0
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
 const LANE_LASTS: int = 60
@@ -57,6 +60,17 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
 	if mover != null:
 		_look_lane(mover, spells)
+
+
+## `props`: the room's (`Flow.room_props`); those that stand in the way of a shot now are its cover.
+func look_cover(props: Array[Node]) -> void:
+	cover.clear()
+	for node in props:
+		var prop := node as Actor
+		if prop != null and prop.is_inside_tree() and prop.footprint != null and prop.footprint.solid and not prop.prop.invincible:
+			var ground: Rect2 = prop.prop.ground_rect()
+			var middle: Vector2 = prop.place() + ground.get_center()
+			cover.append(Vector3(middle.x, middle.y, maxf(maxf(ground.size.x, ground.size.y) * 0.5, 8.0)))
 
 
 func _look_lane(mover: Actor, spells: Node) -> void:
@@ -100,12 +114,22 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 		var worth: float = clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
 		if not floor_box.has_point(end):
 			worth -= 30.0
+		if not cover.is_empty() and _is_blocked(end, heart):
+			worth -= BLOCKED
 		if way == WAYS:
 			worth += 0.5
 		if worth > best_worth:
 			best_worth = worth
 			best = feet + going * 12.0
 	return best
+
+
+func _is_blocked(from: Vector2, heart: Vector2) -> bool:
+	for thing: Vector3 in cover:
+		var middle := Vector2(thing.x, thing.y)
+		if Geometry2D.get_closest_point_to_segment(middle, from, heart).distance_to(middle) < thing.z:
+			return true
+	return false
 
 
 ## Pixels from `at` to the edge of the nearest shot or beam `ticks` on, as they move now.

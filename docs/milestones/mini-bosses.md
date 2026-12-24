@@ -34,7 +34,7 @@ The pictures are on the branch `shots/claude/mini-bosses` (not for merging). Wha
 
 - **It is a staff at a glance:** a long shaft, about half its height or more, with a grip and a tip. The head is what it was used for.
 - **It is smaller than its place's boss.** The new ones are drawn 88 to 104 world units tall, on thin shafts. A player is about 30.
-- **It has no intro.** Its name and its lore line show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
+- **It has no intro.** Its name and its one-line story show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
 - **It brings no helpers.** You only have one thing to read.
 - **What it does to you, it can be made to do to itself.** Each has a mistake you can lead it into, and that is your opening.
 

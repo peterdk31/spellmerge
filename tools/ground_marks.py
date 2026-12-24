@@ -25,6 +25,9 @@ STEP, DAB = 4, 2
 # The furthest a flagstone reaches from its point: further, and the fill ran out through a joint hidden
 # under dust.
 SLAB_REACH = 90
+# Where a flagstone is looked for, off its point, in turn: a mirrored room's own flagstones lie elsewhere,
+# so its point may be on a joint.
+TRIES = ((0, 0), (20, 0), (0, 20), (-20, 0), (0, -20), (32, 32), (-32, 32), (32, -32), (-32, -32), (60, 0), (0, 60), (-60, 0), (0, -60))
 # An inlay's pieces: lost, or worn, one by one.
 PIECE = (12, 8)
 # What each hash is drawn for (its last number), so no two choices follow each other.
@@ -55,8 +58,8 @@ class Marks:
             elif kind == "stain":
                 self._stain(points[0], int(mark["radii"][0]) * DETAIL, int(mark["radii"][1]) * DETAIL, self.colours[mark["of"]][0], key)
             elif kind in ("sunk", "lifted", "gone"):
-                for at in points:
-                    self._slab(at, kind)
+                for x, y in points:
+                    any(self._slab((x + dx, y + dy), kind) for dx, dy in TRIES)
             elif kind == "inlay":
                 self._inlay(points[0], int(mark["radius"]) * DETAIL, mark["pattern"], key)
             elif kind == "roots":
@@ -157,11 +160,11 @@ class Marks:
                     for i in range(DAB):
                         self._tint(x + i, y + j, to, percent)
 
-    def _slab(self, at: tuple[int, int], kind: str) -> None:
-        """The flagstone at a point, sunk (darker, its upper left in shade), lifted (paler, its foot in
+    def _slab(self, at: tuple[int, int], kind: str) -> bool:
+        """The flagstone at a point (false, and nothing drawn, where there is none to find), sunk (darker, its upper left in shade), lifted (paler, its foot in
         shade) or gone (earth and crumbs in its bed). The light comes from the upper left."""
         if not self._is_stone(*at):
-            return
+            return False
         # Filled row by row from the point: each run of the stone, then the runs that touch it.
         inside: set[tuple[int, int]] = set()
         runs = []
@@ -176,7 +179,7 @@ class Marks:
             while self._is_stone(last + 1, y):
                 last += 1
             if at[0] - first > SLAB_REACH or last - at[0] > SLAB_REACH or abs(y - at[1]) > SLAB_REACH:
-                return
+                return False
             inside.update((i, y) for i in range(first, last + 1))
             runs.append((first, last, y))
             for row in (y - 1, y + 1):
@@ -206,6 +209,7 @@ class Marks:
                     self._tint(x, y, dark, 60)
                 elif lower:
                     self._tint(x, y, light, 55)
+        return True
 
     def _inlay(self, at: tuple[int, int], r: int, pattern: str, key: int) -> None:
         """A pattern let into the floor round a point, `r` pixels out: two stones and the groove round
@@ -260,7 +264,7 @@ class Marks:
 
 def _pattern(name: str, dx: int, dy: int, r: int) -> int:
     """What an inlay is at (dx, dy) from its middle: 0 the floor, 1 dark stone, 2 pale stone, 3 the
-    groove round them. All but the moon are the same in all eight ways round."""
+    groove round them. Every outline but the moon's is the same in all eight ways round."""
     ax, ay = abs(dx), abs(dy)
     along_x = ax >= ay
     if not along_x:

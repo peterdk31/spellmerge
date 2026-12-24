@@ -15,6 +15,13 @@ const DAB: int = 2
 ## The furthest a flagstone reaches from its point: further, and the fill ran out through a joint hidden
 ## under dust.
 const SLAB_REACH: int = 90
+## Where a flagstone is looked for, off its point, in turn: a mirrored room's own flagstones lie
+## elsewhere, so its point may be on a joint.
+const TRIES: Array[Vector2i] = [
+	Vector2i(0, 0), Vector2i(20, 0), Vector2i(0, 20), Vector2i(-20, 0), Vector2i(0, -20),
+	Vector2i(32, 32), Vector2i(-32, 32), Vector2i(32, -32), Vector2i(-32, -32),
+	Vector2i(60, 0), Vector2i(0, 60), Vector2i(-60, 0), Vector2i(0, -60),
+]
 ## An inlay's pieces: lost, or worn, one by one.
 const PIECE := Vector2i(12, 8)
 ## What each hash is drawn for (its last number).
@@ -79,7 +86,9 @@ func _draw(marks: Array, mirror_x: bool, mirror_y: bool) -> void:
 				_stain(points[0], int(mark["radii"][0]) * DETAIL, int(mark["radii"][1]) * DETAIL, _colours[mark["of"]][0], key)
 			"sunk", "lifted", "gone":
 				for at: Vector2i in points:
-					_slab(at, kind)
+					for off: Vector2i in TRIES:
+						if _slab(at + off, kind):
+							break
 			"inlay":
 				_inlay(points[0], int(mark["radius"]) * DETAIL, mark["pattern"], key)
 			"roots":
@@ -281,9 +290,10 @@ func _stain(at: Vector2i, rx: int, ry: int, to: int, key: int) -> void:
 			_dab(x, y, rim if far >= 142 else (middle if far < 80 else between))
 
 
-func _slab(at: Vector2i, kind: String) -> void:
+## The flagstone at a point; false, and nothing drawn, where there is none to find.
+func _slab(at: Vector2i, kind: String) -> bool:
 	if not _is_stone(at.x, at.y):
-		return
+		return false
 	# Filled row by row from the point, each run of the stone, then the runs that touch it: 1 at each of
 	# its pixels in a box round the point, with room for the rim's looks past it.
 	var half: int = SLAB_REACH + 8
@@ -307,7 +317,7 @@ func _slab(at: Vector2i, kind: String) -> void:
 		while last < _w - 1 and _fine[line + (last + 1) * 4] * 8 >= _dark:
 			last += 1
 		if at.x - first > SLAB_REACH or last - at.x > SLAB_REACH or absi(y - at.y) > SLAB_REACH:
-			return
+			return false
 		for i in range(first, last + 1):
 			inside[row + i] = 1
 		runs.append(Vector3i(first, last, y))
@@ -390,6 +400,7 @@ func _slab(at: Vector2i, kind: String) -> void:
 			if (x | y) & 1 == 0:
 				_floor.encode_u32((y / DETAIL * (_w / DETAIL) + x / DETAIL) * 4, word)
 			p += 4
+	return true
 
 
 func _inlay(at: Vector2i, r: int, pattern: String, key: int) -> void:

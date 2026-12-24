@@ -19,6 +19,8 @@ const BRIGHTEST: int = 176
 ## Rooms whose marks are drawn in every mirroring (each kind of mark is in one of them).
 const DRAWN: Array[StringName] = [&"arena_01", &"arena_06", &"crypt_lair"]
 
+const MIRRORS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+
 var _shared: RegistryScript = null
 
 
@@ -32,6 +34,15 @@ func _marked_rooms() -> Array[RoomBase]:
 		if room != null and room.ground_shape != null and (room.ground_shape.data as Dictionary).has("marks"):
 			found.append(room)
 	return found
+
+
+## The native drawing, or null without the module: said, and a failure where it is required.
+func _kernel_or_say() -> Object:
+	if NativeScript.loaded():
+		return NativeScript.ground_kernel()
+	print("MARKS: skipped, no native module on this machine")
+	check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "the native module is there (SPELLMERGE_NATIVE=required)")
+	return null
 
 
 ## A drawn ground with floors of its own: the marks are drawn into them.
@@ -59,13 +70,13 @@ func test_every_rooms_marks_are_sound_and_no_two_rooms_are_alike() -> void:
 
 
 func test_marks_are_quiet_and_leave_the_floor_where_it_is_in_every_mirroring() -> void:
-	if not NativeScript.loaded():
+	var kernel: Object = _kernel_or_say()
+	if kernel == null:
 		return
-	var kernel: Object = NativeScript.ground_kernel()
 	for room: RoomBase in _marked_rooms():
 		if room.id not in DRAWN:
 			continue
-		for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(1, 1)]:
+		for mirror: Vector2i in MIRRORS:
 			var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _shared, mirror)
 			var plain: Dictionary = kernel.call(&"draw", spec)
 			var marked: Dictionary = MarksScript.draw(_own(plain), spec)
@@ -91,21 +102,23 @@ func test_marks_are_quiet_and_leave_the_floor_where_it_is_in_every_mirroring() -
 			check(marked["solid"] == plain["solid"] and marked["fine_under"] == plain["fine_under"], "%s: the rest of the ground is as it was" % what)
 
 
-func test_every_odd_flagstone_is_one() -> void:
-	# A point on a joint, or off the floor, would mark nothing.
-	if not NativeScript.loaded():
+func test_every_odd_flagstone_is_one_in_every_mirroring() -> void:
+	# A point on a joint takes a stone near it: a mirrored room's stones lie elsewhere.
+	var kernel: Object = _kernel_or_say()
+	if kernel == null:
 		return
 	for room: RoomBase in _marked_rooms():
-		var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _shared)
-		var plain: Dictionary = NativeScript.ground_kernel().call(&"draw", spec)
-		for mark: Dictionary in room.ground_shape.data["marks"]:
-			if not String(mark["kind"]) in ["sunk", "lifted", "gone"]:
-				continue
-			for at: Array in mark["at"]:
-				var alone: Dictionary = spec.duplicate()
-				alone["shape"] = (spec["shape"] as Dictionary).duplicate()
-				alone["shape"]["marks"] = [{"kind": mark["kind"], "at": [at]}]
-				check(MarksScript.draw(_own(plain), alone)["fine_floor"] != plain["fine_floor"], "%s: a flagstone at %s is %s" % [room.id, at, mark["kind"]])
+		for mirror: Vector2i in MIRRORS:
+			var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _shared, mirror)
+			var plain: Dictionary = kernel.call(&"draw", spec)
+			for mark: Dictionary in room.ground_shape.data["marks"]:
+				if not String(mark["kind"]) in ["sunk", "lifted", "gone"]:
+					continue
+				for at: Array in mark["at"]:
+					var alone: Dictionary = spec.duplicate()
+					alone["shape"] = (spec["shape"] as Dictionary).duplicate()
+					alone["shape"]["marks"] = [{"kind": mark["kind"], "at": [at]}]
+					check(MarksScript.draw(_own(plain), alone)["fine_floor"] != plain["fine_floor"], "%s %s: a flagstone at %s is %s" % [room.id, mirror, at, mark["kind"]])
 
 
 func test_a_floor_with_no_marks_is_left_as_drawn() -> void:

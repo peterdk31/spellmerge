@@ -39,13 +39,13 @@ How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order
 
 ## Marks
 
-What time and hands left on a room's floor (the owner, 2026-12-23), named in its shape file's `marks`, drawn in order by `tools/ground_marks.py` and in the game by `gameplay/feel/ground/ground_marks.gd`, the same bytes (change one and you change the other), over the finished floor and before its pits. Drawing only. Each has a `kind` and its points `at` (world pixels); they only tint the floor, so its joints show through and it stays quieter than any shot. No two rooms are alike (`tests/gameplay/feel/test_ground_marks.gd`).
+What time and hands left on a room's floor (the owner, 2026-12-23), named in its shape file's `marks`, drawn in order by `tools/ground_marks.py` and in the game by `gameplay/feel/ground/ground_marks.gd`, the same bytes (change one and you change the other), over the finished floor and before its pits. The room's own floor (its `ground`) must have the `marks` colours above, and a paving's stones must be lighter than its joints' limit. Drawing only. Each has a `kind` and its points `at` (world pixels); they only tint the floor, so its joints show through and it stays quieter than any shot. No two rooms are alike (`tests/gameplay/feel/test_ground_marks.gd`).
 
 | `kind` | What it is |
 |---|---|
 | `path` | Where feet went: along the points `at`, `width` across; stones a little paler, joints filled with dust. |
 | `stain` | Something soaked in, round its point: its `radii`, and what it is `of` (`damp`, `soot`, `wine`, `moss`). |
-| `sunk`, `lifted`, `gone` | The flagstone at each point: sunk, lifted, or missing, earth in its bed. A point on a joint marks nothing. Name them before a path, whose dust hides the joints. |
+| `sunk`, `lifted`, `gone` | The flagstone at each point: sunk, lifted, or missing, earth in its bed. A point on a joint takes the nearest stone it finds (a mirrored room's own stones lie elsewhere). Name them before a path, whose dust hides the joints. |
 | `inlay` | A worn pattern let into the floor, `radius` out from its point: `star`, `moon`, `squares`, `cross`, `sun` or `rosette`, where a room has a middle. |
 | `roots` | A root from the first point toward the second, thinning, finer ones off it. |
 

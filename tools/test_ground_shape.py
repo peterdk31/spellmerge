@@ -562,7 +562,15 @@ class MarksTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gs.Drawing({**self.shape, "marks": [mark]}, [], HALL_CLEAR)
 
-    def test_the_inlays_lie_the_same_all_round_but_the_moon(self) -> None:
+    def test_every_paving_reads_as_stone(self) -> None:
+        # A joint is known by its dark: a paving darker than that would be marked as one great joint.
+        for name in ("flagstone", "flagstone_broad", "setts"):
+            area = {"ground": name, "centre": [160, 112], "radii": [200, 160], "seed": 3}
+            floor = gs.Drawing({**self.shape, "areas": [area]}, [], HALL_CLEAR).fine
+            green = [floor.floor[(y * floor.w + x) * 4 + 1] for y in range(160, 280) for x in range(200, 420)]
+            self.assertLess(sum(1 for g in green if g * 8 < 70 * 7), len(green) * 0.25, name)
+
+    def test_the_inlays_outlines_are_the_same_all_round_but_the_moons(self) -> None:
         for name in ("star", "cross", "sun", "rosette"):
             shown = lambda x, y: ground_marks._pattern(name, x, y, 60) > 0  # noqa: E731
             self.assertTrue(all(shown(x, y) == shown(-x, y) == shown(x, -y) == shown(y, x) for x in range(61) for y in range(61)), name)

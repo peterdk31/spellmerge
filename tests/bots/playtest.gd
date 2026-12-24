@@ -82,6 +82,9 @@ const SPEND: Resource = preload("res://bench/bots/bot_spend.tres")
 
 const STUCK_TICKS: int = 600
 const STUCK_MOVE: float = 24.0
+## A bot stuck on is said again each time it stood this many ticks more, so a run that stands still
+## does not look like one that hung (2026-12-24).
+const STUCK_AGAIN: int = 3600
 const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
 ## Game seconds the bots are given in the hub to start the run.
@@ -134,6 +137,8 @@ var _ended: int = -1
 var _last_at: Array[Vector2] = []
 var _last_tick: PackedInt32Array = PackedInt32Array()
 var _stuck_said: Array[Vector2] = []
+## Since which tick each bot has stood where it stands.
+var _still_since: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _started_at: Dictionary = {}
 var _long_said: Dictionary = {}
 var _kinds_shot: Dictionary = {}
@@ -758,7 +763,10 @@ func _watch() -> void:
 		if in_fight or _last_at[index] == Vector2.INF or here.distance_to(_last_at[index]) > STUCK_MOVE:
 			_last_at[index] = here
 			_last_tick[index] = _ticks
+			_still_since[index] = _ticks
 			continue
+		if _ticks - _still_since[index] > 0 and (_ticks - _still_since[index]) % STUCK_AGAIN == 0:
+			_say("P%d still stuck at %s: %d s" % [index + 1, here, (_ticks - _still_since[index]) / 60])
 		if _ticks - _last_tick[index] >= STUCK_TICKS:
 			_last_tick[index] = _ticks
 			var said: bool = false

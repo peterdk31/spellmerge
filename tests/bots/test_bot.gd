@@ -16,6 +16,13 @@ extends "res://tests/support/suite.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const ReviveScript := preload("res://gameplay/ai/behaviours/revive.gd")
+## A teammate farther off than the brain's own way search reaches (px), and the longest a bot may take
+## to it (frames: a minute and a half).
+const FAR_OFF: float = 2200.0
+const FAR_WALK_FRAMES: int = 5400
+const TELEPORT_FRAMES: int = 300
+## The run it is played in.
+const FAR_SEED: int = 7
 
 ## Physics frames a fighter is given to walk (the bots think at each tick's start).
 const WALK_FRAMES: int = 20
@@ -43,6 +50,7 @@ func after_each() -> void:
 	for bot in _bots:
 		bot.leave()
 	_bots.clear()
+	_frames.call("stop_recording")
 	_flow.call("stop_run")
 	for index in 4:
 		_input.call("leave", index)
@@ -324,11 +332,15 @@ func test_leaving_lets_go_of_everything() -> void:
 # --- Fighters in a run -------------------------------------------------------------------------
 
 
-## Two fighters (seats 0 and 1) in a run started by `play_requested`; bot 1's wizard, or null.
-func _fighters_in_a_run() -> Node2D:
+## Two fighters (seats 0 and 1) in a run started by `play_requested`, a recorded one when `run_seed`
+## says which; bot 1's wizard, or null.
+func _fighters_in_a_run(run_seed: int = 0) -> Node2D:
 	_bot(0)
 	_bot(1)
-	_events.emit_signal("play_requested", 0)
+	if run_seed == 0:
+		_events.emit_signal("play_requested", 0)
+	else:
+		_frames.call("record", &"play_requested", 0, run_seed)
 	await process_frame
 	var wizard := _flow.call("get_wizard", 0) as Node2D
 	check(wizard != null, "the run started with a wizard for bot 1")
@@ -453,6 +465,93 @@ func test_a_fighter_revives_a_downed_teammate_before_it_travels() -> void:
 		await physics_frame
 	check(_bots[0].brain.behaviour is ReviveScript, "bot 1 is reviving")
 	check(wizard.global_position.distance_to(mate.global_position) <= ReviveScript.NEAR + 4.0, "bot 1 stands by its downed teammate (%.0f px off)" % wizard.global_position.distance_to(mate.global_position))
+
+
+## Regression (playtests of seed 5, 2026-12-24): a bot whose teammate lay downed rooms away walked straight
+## at it by the brain's own way, whose search reaches about 2000 px (`AIWays.MOST_WINDOW`), and stood
+## against walls for up to 16 minutes. It travels there room by room, as to a fight. The rooms between are
+## cleared, so nothing else is worth going to on the way.
+func test_a_fighter_travels_to_a_teammate_downed_rooms_away() -> void:
+	var wizard := await _fighters_in_a_run(FAR_SEED) as Actor
+	var mate := _flow.call("get_wizard", 1) as Actor
+	if wizard == null or mate == null:
+		return
+	var biome := _flow.get("biome") as BiomeWorld
+	var life := _flow.get("life") as RoomLife
+	var far: int = _farthest_room(biome, wizard.room)
+	var off: float = biome.room_rect(far).get_center().distance_to(wizard.global_position)
+	check(off > FAR_OFF, "a room farther off than the brain's search reaches (%.0f px)" % off)
+	for room in life.rooms():
+		for flag: int in [RoomLife.ENTERED, RoomLife.STARTED, RoomLife.CLEARED]:
+			life.set_flag(room, flag, true)
+	# There by the Y map, which lays the room before it moves anyone.
+	_events.call(&"apply_command", &"map_teleport_requested", [1, far])
+	for i in TELEPORT_FRAMES:
+		await physics_frame
+		if mate.room == far:
+			break
+	check_equal(mate.room, far, "bot 2 is there")
+	mate.set_down(true)
+	check(wizard.global_position.distance_to(mate.global_position) > FAR_OFF, "bot 1 is still far off")
+	for i in FAR_WALK_FRAMES:
+		await physics_frame
+		if wizard.global_position.distance_to(mate.global_position) <= ReviveScript.NEAR + 4.0:
+			break
+	check(wizard.global_position.distance_to(mate.global_position) <= ReviveScript.NEAR + 4.0, "bot 1 stands by its teammate in room %d (it is in %d, %.0f px off)" % [far, wizard.room, wizard.global_position.distance_to(mate.global_position)])
+
+
+## The room farthest in a line from room `from` of those `biome` leads to through open doors.
+func _farthest_room(biome: BiomeWorld, from: int) -> int:
+	var map: BiomeMap = biome.map
+	var gates := _flow.get("gates") as GatherDoors
+	var locks := _flow.get("locks") as LockDoors
+	var joins := _flow.get("world_joins") as WorldJoins
+	var passed := _flow.get("passed_gates") as Gates
+	var start: Vector2 = biome.room_rect(from).get_center()
+	var best: int = from
+	var seen: Dictionary = {from: true}
+	var queue: Array[int] = [from]
+	while not queue.is_empty():
+		var room: int = queue.pop_front()
+		if biome.room_rect(room).get_center().distance_to(start) > biome.room_rect(best).get_center().distance_to(start):
+			best = room
+		for bridge in map.bridges():
+			if joins != null and not joins.passable(bridge):
+				continue
+			for end in 2:
+				var other: int = map.end_room(bridge, 1 - end)
+				if map.end_room(bridge, end) == room and not seen.has(other) and gates.is_open(other) and locks.is_open(other) and not BotScript._gate_shut(passed, other):
+					seen[other] = true
+					queue.append(other)
+	return best
+
+
+## The owner's bots play as a player can: offered to join a boss fight whose gate opened without it
+## (`boss_join_offered`, open-world OW12), a fighter takes it once, for its own seat; an idler does not.
+func test_a_fighter_takes_the_invitation_to_a_boss() -> void:
+	var asked: Array[int] = []
+	var heard: Callable = func(seat: int) -> void: asked.append(seat)
+	_events.boss_join_requested.connect(heard)
+	var fighter: BotScript = _bot(0)
+	var idler: BotScript = _bot(1, BotScript.Mode.IDLER)
+	var frame := InputFrame.new()
+	_events.boss_join_offered.emit(1, 7, 10.0)
+	fighter.fill_frame(frame, 1.0 / 60.0)
+	idler.fill_frame(frame, 1.0 / 60.0)
+	check(asked.is_empty(), "another seat's offer is not a fighter's, and an idler takes none")
+	_events.boss_join_offered.emit(0, 7, 10.0)
+	for i in 3:
+		fighter.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked, [0] as Array[int], "its own offer is taken, once")
+	_events.boss_join_offered.emit(0, 7, 10.0)
+	_events.boss_join_offered.emit(0, -1, 0.0)
+	fighter.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked.size(), 1, "an offer gone again is not taken")
+	fighter.leave()
+	_events.boss_join_offered.emit(0, 7, 10.0)
+	fighter.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked.size(), 1, "gone from its seat it takes nothing")
+	_events.boss_join_requested.disconnect(heard)
 
 
 ## Everything hurts everything: a bot never shoots through a teammate (the sweep's losing seeds of

@@ -9,7 +9,7 @@ extends FrameSource
 ## every enemy plays by (`AIBrain`, gameplay/ai/brain.gd), with the bot's profile
 ## (`bot_profile.tres`: no rest, pressing on, quick to react, dodging). The brain drives the
 ## wizard but writes a spare `ActorIntent`, never the wizard's own, and the bot turns that into its
-## frame (`send`): the walk (each axis full on or off, as the four move keys), the aim, a press for
+## frame (`send`): the walk (as a stick: any way, not only eight), the aim, a press for
 ## each press and the button held while a staff is held. The wizard is on
 ## the players' team, so the brain winds up nothing (enemies telegraph, allies don't: owner,
 ## 2026-11-01) and casts the step a staff is ready. It reads what each staff casts next
@@ -29,7 +29,9 @@ extends FrameSource
 ## shape and mirroring, through its mouths; on to a shut door's bridge to wait there; round the walls
 ## toward the landing where no walk is open), then steps in, and its fight seals it in; in a fight the brain plays as
 ## above, and a revive goes first (its brain's `revive` behaviour running: it stays by the one downed,
-## cleared room or not). In a room whose boss lies asleep it walks up to it (`_to_sleeper`). It reads Flow's map and rooms (`biome`, `life`, `gates`), as a player reads the screen.
+## cleared room or not; to one downed in another room it travels as above, that room its goal). A boss's
+## gate that opened without it invites it in (`boss_join_offered`), and it goes. While a teammate of its
+## biome is in a fight no gather door there opens, so a shut one is no goal and it goes to help. In a room whose boss lies asleep it walks up to it (`_to_sleeper`). It reads Flow's map and rooms (`biome`, `life`, `gates`), as a player reads the screen.
 ## In a chamber run (`ChamberMap`), its room cleared, it stands at a door to vote for it (the one a teammate
 ## stands at first, else one its team's seed picks) and in the last room walks into the portal home.
 ## Rewards: a fighter answers a "pick 1 of N" offer waiting for its seat (gameplay/rewards, as the
@@ -213,6 +215,8 @@ var _menu_ticks: int = 0
 var _intro_open: bool = false
 var _intro_page: int = 0
 var _intro_ticks: int = 0
+## The boss's room its seat is offered to join and has not asked for yet (-1: none).
+var _boss_offer: int = -1
 ## The step's delta, for the shop's clock (seconds it waits and walks).
 var _delta: float = 0.0
 ## The wizard its errand is for (a new one starts it again).
@@ -399,7 +403,7 @@ func _step_hub(wizard: Actor) -> void:
 		if not build.is_empty():
 			send_build()
 		hub.built()
-	_wanted.set_move(_axes(hub.step(player, wizard, build, _starter, _flow)))
+	_wanted.set_move(hub.step(player, wizard, build, _starter, _flow))
 	if hub.tap != &"":
 		tap(hub.tap)
 	if hub.command != &"" and _events != null:
@@ -448,8 +452,10 @@ func leave() -> void:
 		ViewLater.unhear(_events.boss_intro_opened, _on_intro_opened)
 		ViewLater.unhear(_events.boss_intro_paged, _on_intro_paged)
 		ViewLater.unhear(_events.boss_intro_closed, _on_intro_closed)
+		ViewLater.unhear(_events.boss_join_offered, _on_boss_join_offered)
 	_intro_open = false
 	_intro_ticks = 0
+	_boss_offer = -1
 
 
 ## The frames service asks for this tick's frame: the brain thinks for the wizard and the frame
@@ -463,6 +469,7 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	_wanted.pressed_bits = 0
 	if mode == Mode.FIGHTER:
 		pick_reward()
+		_join_boss()
 		_close_menus()
 	_read_intro()
 
@@ -480,6 +487,20 @@ func _read_intro() -> void:
 	if _intro_ticks >= INTRO_PAGE_TICKS:
 		_intro_ticks = 0
 		_events.boss_intro_next_requested.emit(player, _intro_page)
+
+
+## While its seat is offered to join a boss's fight whose gate opened without it (`boss_join_offered`,
+## the HUD's prompt), a fighter takes it, once an offer, as a person's take does (`boss_join_requested`).
+func _join_boss() -> void:
+	if _boss_offer < 0 or _events == null:
+		return
+	_boss_offer = -1
+	_events.boss_join_requested.emit(player)
+
+
+func _on_boss_join_offered(seat: int, room: int, _seconds: float) -> void:
+	if seat == player:
+		_boss_offer = room
 
 
 ## A fighter in play (its hub errand over) never stands in a menu it did not open for an offer
@@ -510,6 +531,7 @@ func use_events(events: EventBus) -> void:
 		ViewLater.hear(events.boss_intro_opened, _on_intro_opened)
 		ViewLater.hear(events.boss_intro_paged, _on_intro_paged)
 		ViewLater.hear(events.boss_intro_closed, _on_intro_closed)
+		ViewLater.hear(events.boss_join_offered, _on_boss_join_offered)
 
 
 func _on_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, page: int, _fresh: bool) -> void:
@@ -649,6 +671,10 @@ func step(delta: float) -> void:
 		elif way == Vector2.ZERO:
 			# At its errand's spot: it stands there.
 			intent.move = Vector2.ZERO
+	else:
+		var far: int = _downed_place(wizard)
+		if far != RoomGrid.NO_PLACE:
+			way = travel(wizard, far)
 	if way != Vector2.ZERO:
 		intent.move = way
 	var reach: float = INF
@@ -811,24 +837,45 @@ static func _offset_of(body: Node2D) -> Vector2:
 	return as_actor.body_offset if as_actor != null else Vector2.ZERO
 
 
-## Want `wanted` in the next frame: the walk (each axis full on or off, as the move keys), the aim
+## Want `wanted` in the next frame: the walk (as a stick's: rounded to the move keys' eight
+## ways it lost every slant under 20 degrees, and a bot stood at a wall's corner for good), the aim
 ## (ZERO keeps it, and the wizard aims where it walks), a press per pressed staff and the button
 ## held per held staff. A press waits for the frame, so none is lost.
 func send(wanted: ActorIntent) -> void:
-	_wanted.set_move(_axes(wanted.move))
+	_wanted.set_move(wanted.move)
 	_wanted.set_aim(wanted.aim)
 	_wanted.held_bits = wanted.held_bits
 	_wanted.pressed_bits |= wanted.pressed_bits
 
 
-## `move` as the four move keys: each axis full on or off.
-static func _axes(move: Vector2) -> Vector2:
-	return Vector2(signi(roundi(move.x * 1.5)), signi(roundi(move.y * 1.5))).limit_length(1.0)
+## The place (a room, or a bridge past them, as `Actor.room` says) of the downed teammate its brain
+## goes to, when that is no walk of the brain's: it goes round what is near (`AIBrain.walk_round`), not
+## through a world's rooms, and stood against a wall for minutes (found 2026-12-24). NO_PLACE when the
+## brain's walk does: none is down, it is in this room, in one end of this bridge or on a bridge from
+## here, or a fight holds the wizard.
+func _downed_place(wizard: Actor) -> int:
+	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
+	var life: RoomLife = _flow.get(&"life") as RoomLife
+	var mate: Actor = brain.downed_mate()
+	if mate == null or biome == null or life == null or biome.map == null:
+		return RoomGrid.NO_PLACE
+	var map: BiomeMap = biome.map
+	var here: int = wizard.room
+	var there: int = mate.room
+	if there == here or there < 0 or there >= map.rooms() + map.bridges() or here < 0:
+		return RoomGrid.NO_PLACE
+	if here < map.rooms() and life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED):
+		return RoomGrid.NO_PLACE
+	var bridge: int = there - map.rooms()
+	if bridge >= 0 and (map.end_room(bridge, 0) == here or map.end_room(bridge, 1) == here):
+		return RoomGrid.NO_PLACE
+	return there
 
 
-## The way to walk to the nearest fight still to come (unit length), or ZERO: in a fight under way,
-## with no biome, or nothing left to go to (`step`'s, and the travel tests').
-func travel(wizard: Actor) -> Vector2:
+## The way to walk to the nearest fight still to come (unit length), or, with `to` a place, to that room
+## (a bridge: to the nearer room it joins); or ZERO: in a fight under way, with no biome, or nothing
+## left to go to (`step`'s, and the travel tests').
+func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
 	var gates: GatherDoors = _flow.get(&"gates") as GatherDoors
@@ -854,7 +901,9 @@ func travel(wizard: Actor) -> Vector2:
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
 			under_way = true
 			break
-	if under_way or not _fill_hops(map, life, gates, locks, wizard, true):
+	if to != RoomGrid.NO_PLACE:
+		_fill_hops_to(map, gates, locks, wizard, to)
+	elif under_way or not _fill_hops(map, life, gates, locks, wizard, true):
 		_fill_hops(map, life, gates, locks, wizard, false)
 	var feet: Vector2 = wizard.global_position
 	if biome.map != _route_map:
@@ -963,7 +1012,6 @@ func _to_sleeper(wizard: Actor, biome: BiomeWorld, here: int) -> Vector2:
 ## from where `wizard` stands (a room, or either end of the bridge it stands on).
 func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDoors, wizard: Actor, shopping: bool) -> bool:
 	_hops.fill(-1)
-	var head: int = 0
 	var tail: int = 0
 	var merge_now: String = ""
 	var coins: int = _coins() if shopping else 0
@@ -990,8 +1038,11 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 	var inside: int = _pocket_to_finish(map, pockets, life, wizard.room)
 	if inside >= 0 and shopping:
 		return false
+	var held: int = _held_biomes(map, life) if gates != null and not shopping else 0
 	for room in map.rooms():
 		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room) or _pocket_shut(map, pockets, room):
+			continue
+		if held & (1 << map.biome_of(room)) != 0 and not gates.is_open(room):
 			continue
 		var goal: bool = false
 		if inside >= 0:
@@ -1023,8 +1074,44 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 		_hops[gates.portal_room] = 0
 		_hops_queue[tail] = gates.portal_room
 		tail += 1
+	return _spread_hops(map, gates, locks, wizard, tail)
+
+
+## The biomes (a bit each) with a teammate in a fight under way: no shut door there opens until it is over
+## (a gather door and the boss's gate wait for every standing wizard of their biome, and the fight seals
+## its own in), so none is a goal, and the bot goes to help instead. Found 2026-12-24: one bot stood at a
+## challenge room's door for the rest of the run, the other alone in a fight it could not end.
+func _held_biomes(map: BiomeMap, life: RoomLife) -> int:
+	var held: int = 0
+	for seat in ActorsScript.SEATS:
+		var mate: Actor = _wizard_of(seat) if seat != player else null
+		if mate != null and mate.room >= 0 and mate.room < map.rooms() and life.has(mate.room, RoomLife.STARTED) and not life.has(mate.room, RoomLife.CLEARED):
+			held |= 1 << map.biome_of(mate.room)
+	return held
+
+
+## Fill `_hops` with how far each room is from the place `to` (a room, or both rooms a bridge joins):
+## as `_fill_hops`, with that its only goal.
+func _fill_hops_to(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: Actor, to: int) -> bool:
+	_hops.fill(-1)
+	var tail: int = 0
+	for end in (1 if to < map.rooms() else 2):
+		var room: int = to if to < map.rooms() else map.end_room(to - map.rooms(), end)
+		if _hops[room] < 0:
+			_hops[room] = 0
+			_hops_queue[tail] = room
+			tail += 1
+	return _spread_hops(map, gates, locks, wizard, tail)
+
+
+## Fill the rest of `_hops` out from the `tail` goals at the head of `_hops_queue`, over open ways only.
+## True when a goal can be reached from where `wizard` stands (`_fill_hops`).
+func _spread_hops(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: Actor, tail: int) -> bool:
 	if tail == 0:
 		return false
+	var head: int = 0
+	var passed: Gates = _flow.get(&"passed_gates") as Gates
+	var pockets: PocketWorlds = _flow.get(&"pockets") as PocketWorlds
 	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
 	while head < tail:
 		var room: int = _hops_queue[head]

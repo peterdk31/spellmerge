@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## to west, straight north to south, and the corners (square, wide and tall), each in all four
 ## mirrorings, walked from either room. The bot's wizard stands in one room, the fight still to come
 ## in the other, and it walks there as the game moves it (the actor fixture), each tick as its frame
-## wants (each axis full on or off).
+## wants.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
@@ -33,6 +33,11 @@ class FlowStandIn:
 	var gates: GatherDoors = null
 	var locks: LockDoors = null
 	var passed_gates: Gates = null
+	## The wizards by seat (a missing one: none).
+	var wizards: Dictionary[int, Actor] = {}
+
+	func get_wizard(seat: int) -> Actor:
+		return wizards.get(seat)
 
 
 var _world: Fixture
@@ -160,7 +165,7 @@ func _walked(map: BiomeMap, from: int, shut: bool, there: Callable, under_way: b
 		intent.clear()
 		intent.move = bot.travel(wizard)
 		bot.send(intent)
-		mind.move = bot.wanted_frame().move
+		mind.move = bot.wanted_frame().move_vector()
 		wizard.tick_step(Fixture.STEP)
 		if there.call(wizard, biome):
 			return true
@@ -263,3 +268,84 @@ func test_a_bot_does_not_go_behind_a_gate_not_passed() -> void:
 		check(not _walked(map, 0, false, left, false, false, true), "it does not walk toward the gated fight")
 		_fresh_world()
 		check(_walked(map, 0, false, _in_the_fight(0)), "with no gate it walks into the fight")
+
+
+## Regression (the standstill of seeds 14 and 5, 2026-12-24): one bot stood at a challenge room's gather
+## door, the nearer goal, while its teammate was sealed in a fight. The door opens only with both at it,
+## so neither ever moved on. With a teammate in a fight a shut door is no goal: the bot goes to help.
+func test_a_bot_leaves_a_shut_door_to_help_a_teammate_in_a_fight() -> void:
+	# Room 0 in the middle, the fight in room 1, the shut door to room 2.
+	var map: BiomeMap = BiomeMaps.split(_world.registry)
+	var biome: BiomeWorld = BiomeMaps.laid(_world.registry, _world.projectiles, _into, map)
+	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]
+	for room: int in [1, 2]:
+		fights[room].enemies = [&"skeleton"] as Array[StringName]
+	var life := RoomLife.new()
+	life.begin(map.rooms(), biome.places(), fights)
+	var gates := GatherDoors.new()
+	gates.begin(map, PackedByteArray([GatherDoors.RULE_NONE, GatherDoors.RULE_NONE, GatherDoors.RULE_GATHER]), PackedByteArray([0, 0, 0]))
+	gates.lay(biome, _world.projectiles.grid())
+	_flow.biome = biome
+	_flow.life = life
+	_flow.gates = gates
+	_flow.locks = null
+	_flow.passed_gates = null
+	var by_door: int = 0 if map.end_room(0, 0) == 2 or map.end_room(0, 1) == 2 else 1
+	var minds: Array[Fixture.Scripted] = []
+	var bodies: Array[Actor] = []
+	for seat in 2:
+		var mind := Fixture.Scripted.new()
+		mind.team = ActorsScript.TEAM_WIZARDS
+		mind.seat = seat
+		var at: Vector2 = biome.bridge_rect(by_door).get_center() if seat == 0 else biome.room_rect(1).get_center()
+		minds.append(mind)
+		bodies.append(_world.actor(_world.projectiles.grid().nearest_ground(at, 6.0), [&"mover"], mind))
+		_flow.wizards[seat] = bodies[seat]
+		bodies[seat].tick_step(Fixture.STEP)
+	check_equal(bodies[0].room, map.rooms() + by_door, "the bot stands on the walkway to the door")
+	check_equal(bodies[1].room, 1, "its teammate in room 1")
+	var bot := BotScript.new()
+	bot.use_flow(_flow)
+	var intent := ActorIntent.new()
+	var walk: Callable = func(ticks: int) -> void:
+		for _i in ticks:
+			intent.clear()
+			intent.move = bot.travel(bodies[0])
+			bot.send(intent)
+			minds[0].move = bot.wanted_frame().move_vector()
+			bodies[0].tick_step(Fixture.STEP)
+			if bodies[0].room == 1:
+				return
+	walk.call(60)
+	check(bodies[0].room == map.rooms() + by_door, "no fight under way: it waits at the door")
+	life.set_flag(1, RoomLife.ENTERED, true)
+	life.set_flag(1, RoomLife.STARTED, true)
+	walk.call(TICKS)
+	check_equal(bodies[0].room, 1, "its teammate in a fight: it goes in to it")
+
+
+## Regression (the standstill of seed 14, 2026-12-24): a bot's walk was rounded to the move keys' eight
+## ways, so a foe a little above straight right was walked to straight right, into the corner of the
+## wall between, for good, and its fight never ended. The walk its frame wants is the way it was given.
+func test_a_bot_walks_past_a_walls_corner_on_a_slant() -> void:
+	var foe := Vector2(624.0, 32.0)
+	_world.projectiles.set_walls([Rect2(216.0, 104.0, 96.0, 112.0)] as Array[Rect2])
+	var mind := Fixture.Scripted.new()
+	mind.team = ActorsScript.TEAM_WIZARDS
+	mind.seat = 0
+	var body: Actor = _world.actor(Vector2(209.0, 105.0), [&"mover"], mind)
+	var bot := BotScript.new()
+	bot.use_flow(_flow)
+	var intent := ActorIntent.new()
+	var off: float = 0.0
+	for _i in 600:
+		intent.clear()
+		intent.move = body.global_position.direction_to(foe)
+		bot.send(intent)
+		mind.move = bot.wanted_frame().move_vector()
+		off = maxf(off, mind.move.distance_to(intent.move))
+		body.tick_step(Fixture.STEP)
+		if body.global_position.distance_to(foe) < 40.0:
+			break
+	check(off < 0.02, "the frame's walk is the one wanted (%.3f off at most)" % off)
+	check(body.global_position.distance_to(foe) < 40.0, "it walks past the corner to the foe (it stands at %s)" % body.global_position)

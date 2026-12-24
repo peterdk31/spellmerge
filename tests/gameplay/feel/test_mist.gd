@@ -94,6 +94,7 @@ func test_the_crypt_has_a_cool_mist_the_boss_hall_a_thicker_one() -> void:
 	check(boss != shared and boss.thickness > shared.thickness, "the boss hall's mist is its own, thicker")
 	check(shared.colour.b > shared.colour.r, "the crypt's mist is cool")
 	check(shared.middle <= 0.25, "thin over the fight's middle (rule 6)")
+	check(shared.pit_share == 0.0, "none gathers over a pit: greyed, a shaft one falls down reads as floor (2026-12-23)")
 	check((registry.get_resource(&"rooms", &"hub") as RoomBase).mist == null, "the hub has none")
 
 

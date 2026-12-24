@@ -79,8 +79,8 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 	var up: int = 0
 	var hovering: int = 0
 	if table != null:
-		var ids: PackedInt32Array = near.ids if near != null else _ids
-		var count: int = near.count if near != null else table.open_ids(_ids)
+		var ids: PackedInt32Array = near.movers if near != null else _ids
+		var count: int = near.mover_count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
 			# The jump as the body's view row has it (`Actor.seen`, perf plan T4-10d).

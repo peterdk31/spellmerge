@@ -41,14 +41,14 @@ var _run_sent: StringName = &""
 
 
 ## The runs to choose from, sorted by id: those with a name for people (`display_name`; one with none is
-## a tool's or a test's, never offered).
+## a tool's or a test's, never offered) and that is on no trial (`RunDefinition.trial`).
 static func choices(registry: RegistryScript) -> Array[StringName]:
 	var found: Array[StringName] = []
 	if registry == null:
 		return found
 	for resource: Resource in registry.get_all(RunKinds.FOLDER):
 		var run: RunDefinition = resource as RunDefinition
-		if run != null and run.display_name != "":
+		if run != null and run.display_name != "" and not run.trial:
 			found.append(run.id)
 	return found
 

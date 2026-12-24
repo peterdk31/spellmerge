@@ -214,6 +214,7 @@ func test_a_guests_developer_commands_are_dropped() -> void:
 		[&"dev_give_requested", &"card", &"bolt", 1],
 		[&"staff_change_requested", 0, 0, &"bolt", 7, 1],
 		[&"dev_spawn_requested", &"old_broom"],
+		[&"dev_run_requested", &"shore_trial"],
 		[&"hit_stop_requested", 0],
 	]))
 	_tick()

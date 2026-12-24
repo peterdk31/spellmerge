@@ -413,6 +413,9 @@ var build_gates: BuildGates = BuildGates.new()
 ## each room of a puzzle kind, rolled as the biome begins; its state is Flow's, its boards laid from the
 ## map. A puzzle solved clears its room (its reward: a sigil or a relic, `room_rewards_due`).
 var puzzles: PuzzleRooms = PuzzleRooms.new()
+## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
+## is cleared, then open to whoever can cross, then bridged for everyone.
+var isles: Isles = Isles.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## The short fade round every far move of a wizard (the owner, 2026-12-13, `MoveFade`): its view dark
@@ -521,6 +524,7 @@ func _ready() -> void:
 	passed_gates.events = events
 	build_gates.events = events
 	puzzles.events = events
+	isles.events = events
 	teleports.events = events
 	fades.events = events
 	boss_joins.events = events
@@ -547,6 +551,7 @@ func _ready() -> void:
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
+	events.listen(&"dev_run_requested", _on_dev_run_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
@@ -676,6 +681,7 @@ func _tell_departure() -> void:
 ## the Armory (the run's end; run loop RL8); with `party`, each seat as it says (a run from the stone
 ## that never started).
 func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
+	_leave_trial()
 	if party == null:
 		party = _with_parked(armory.kept(registry))
 	if frames != null:
@@ -1299,6 +1305,7 @@ func _on_hub_requested(player: int) -> void:
 	# wizard with everything it held.
 	if state == State.RUNNING and mode == MODE_HUB:
 		stop_run()
+		_leave_trial()
 	if state != State.IDLE:
 		_hub_stands()
 		return
@@ -1344,6 +1351,28 @@ func _on_all_cards_requested(player: int) -> void:
 		wizard.inventory.give_cards(Inventory.dev_cards(registry))
 		wizard.inventory.give_relics(Inventory.dev_relics(registry))
 		wizard.inventory.give_staffs(Inventory.dev_staffs(registry))
+
+
+## The command `dev_run_requested` (the developer menu's trial runs; BJ1): the party leaves the hub for
+## the trial run `id` as from the rune circle, which starts the default run again after it
+## (`_leave_trial`). Anywhere but in the hub, for a seat with no wizard or a run on no trial: nothing.
+func _on_dev_run_requested(player: int, id: StringName) -> void:
+	if mode != MODE_HUB or state != State.RUNNING or get_wizard(player) == null or not _is_trial(id):
+		return
+	if departure.begin(player, Departure.To.RUN):
+		run_id_to_play = id
+		_tell_departure()
+
+
+func _is_trial(id: StringName) -> bool:
+	var run: RunDefinition = registry.get_resource(RUN_FOLDER, id) as RunDefinition if registry != null else null
+	return run != null and run.trial
+
+
+## A trial run is over, or never started: the circle's run is the default one again.
+func _leave_trial() -> void:
+	if _is_trial(run_id_to_play):
+		run_id_to_play = DEFAULT_RUN_ID
 
 
 ## The command `dev_spawn_requested` (the developer menu; the owner, 2026-12-09): the enemy or boss
@@ -1396,6 +1425,7 @@ func _start_run_from_stone(seat: int) -> void:
 		# It refused before freeing anything (content missing): the hub stands as it was.
 		push_warning("Flow: the run from the stone did not start, so the party stays in the hub.")
 		mode = MODE_HUB
+		_leave_trial()
 
 
 ## `seat` while its wizard is in the world, else the lowest seat whose wizard is (the one that
@@ -1757,6 +1787,12 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
+	var fallen := enemy as Actor
+	if fallen != null and not fallen.partners.is_empty():
+		# Its partners fight on: they hear of it, and the last of them brings the payoff.
+		finished = []
+		for partner: Actor in fallen.partners:
+			partner.partner_fell(fallen)
 	if not finished.is_empty() and events != null:
 		# The last piece of a burst fell: the payoff its body's death held back is due.
 		var data: EnemyBase = _enemy_data_of(finished[1] as StringName)
@@ -2164,7 +2200,34 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	enemy.enter_play(parent, _actor_services())
 	enemy.find_room()
 	_enemies.append(enemy)
+	if not data.partners.is_empty():
+		_stand_partners(enemy, home)
 	return enemy
+
+
+## The partners of the boss `lead` stand beside it (`EnemyBase.partners`), each a foe of the room as it is
+## (`home`), and all of them know each other. They are its line (`bursts`): the fight's payoff comes as the
+## last of them all falls.
+func _stand_partners(lead: Actor, home: int) -> void:
+	var together: Array[Actor] = [lead]
+	for at in lead.data.partners.size():
+		var data: EnemyBase = _enemy_data_of(lead.data.partners[at])
+		if data == null or data.scene == null or not data.partners.is_empty():
+			push_warning("Flow: '%s' has a partner '%s' that cannot stand beside it." % [lead.name, lead.data.partners[at]])
+			continue
+		var radius: float = _body_radius_of(data)
+		var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
+		var spot: Vector2 = RoomAdds.beside(lead.local_place(), at, radius, slide)
+		if projectiles != null:
+			spot = _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
+		var partner: Actor = _stand_enemy(world, data, spot, false, &"", false, home)
+		if partner != null:
+			together.append(partner)
+			bursts.track(partner, lead.id, lead.data.id)
+	for body in together:
+		for other in together:
+			if other != body:
+				body.partners.append(other)
 
 
 ## The services a body Flow makes in the tick's steps is handed (`Actor.enter_play`): Flow's own.
@@ -2681,6 +2744,7 @@ func _clear_run() -> void:
 	locks.clear()
 	build_gates.lay(null, null, null)
 	puzzles.forget()
+	isles.forget()
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2889,6 +2953,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	var puzzle_rules: Array[PuzzleRules] = []
 	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
+	isles.begin(biome, projectiles.grid() if projectiles != null else null, game, _isle_kinds())
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -3220,6 +3285,7 @@ func _retell_grid() -> void:
 		build_gates.relay(grid)
 		world_joins.lay(biome, grid)
 		puzzles.relay(grid, biome.laid_set())
+		isles.relay(grid, biome.laid_set())
 		return
 	life.tell_seals(grid)
 	life.tell_awake(grid)
@@ -3229,6 +3295,8 @@ func _retell_grid() -> void:
 	world_joins.lay(biome, grid)
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(grid, biome.laid_set())
+	# The islands' wards and bridges, in the rooms laid (docs/milestones/across-the-void.md).
+	isles.relay(grid, biome.laid_set())
 
 
 ## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
@@ -3391,6 +3459,7 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
+	_step_isles()
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
 		_step_chamber_doors(delta)
@@ -3405,6 +3474,59 @@ func _step_biome(delta: float) -> bool:
 		TreeLater.lay(_lay_pieces)
 	_count_laying()
 	return false
+
+
+## The islands' plates (`Isles.step`): a bridge raised is told, and laid at the tick's close.
+func _step_isles() -> void:
+	var risen: PackedInt32Array = isles.step(_driven_bodies())
+	if risen.is_empty():
+		return
+	TreeLater.lay(_lay_isle_bridges)
+	if events != null:
+		for room: int in risen:
+			events.isle_bridged.emit(room)
+
+
+func _lay_isle_bridges() -> void:
+	if projectiles != null and biome.map != null:
+		isles.lay_bridges(projectiles.grid(), biome.laid_set())
+
+
+## The kinds of thing an island may hold (content/isles).
+func _isle_kinds() -> Array[IsleKind]:
+	var found: Array[IsleKind] = []
+	if registry != null:
+		for id: StringName in registry.get_ids(IsleKind.FOLDER):
+			var kind := registry.get_resource(IsleKind.FOLDER, id) as IsleKind
+			if kind != null:
+				found.append(kind)
+	return found
+
+
+## The kind of room `room`'s island, null with none.
+func _isle_kind_of(room: int) -> IsleKind:
+	var isle: int = isles.isle_of(room)
+	return registry.get_resource(IsleKind.FOLDER, isles.kinds[isle]) as IsleKind if isle >= 0 and registry != null and isles.kinds[isle] != &"" else null
+
+
+## Room `room`'s island's shop, if that is what it holds, stocked as the room is first entered: any
+## shop's (`special_room_opened`), its wares in sight from the start.
+func _open_isle_shop(room: int) -> void:
+	var kind: IsleKind = _isle_kind_of(room)
+	if kind == null or kind.holds != IsleKind.HOLDS_SHOP or events == null:
+		return
+	var middle: Vector2 = isles.middle_of(isles.isle_of(room))
+	events.special_room_opened.emit(room, RoomKind.FILL_SHOP, kind.table, Rect2(), kind.spots(middle), IsleKind.sign_spot(middle, isles.plate_of(isles.isle_of(room))))
+
+
+## Room `room`'s island's gifts told to the Rewards area: as the room is first entered (its chests, in
+## sight from the start) and as its ward goes (`open`: a seat come since gets its chest, and the
+## pedestals' items are laid, so no foe ever goes for them).
+func _tell_isle_gifts(room: int, open: bool) -> void:
+	var kind: IsleKind = _isle_kind_of(room)
+	if kind == null or kind.holds == IsleKind.HOLDS_SHOP or events == null:
+		return
+	events.isle_gifts_due.emit(room, kind.holds, kind.table, kind.spots(isles.middle_of(isles.isle_of(room))), open)
 
 
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
@@ -3573,6 +3695,8 @@ func _enter_biome_room(room: int) -> void:
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)
+	_open_isle_shop(room)
+	_tell_isle_gifts(room, false)
 	if puzzles.puzzle_of(room) >= 0:
 		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
 		return
@@ -3714,6 +3838,8 @@ func _clear_biome_room(room: int) -> void:
 		if kind != null and kind.rewards != &"":
 			# Each player's reward (connected biomes CB11): however its foes left it.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
+	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
+		_tell_isle_gifts(room, true)
 	_drop_keys(room)
 	_follow_joins()
 	if world_joins.joins() == 0:
@@ -4195,6 +4321,7 @@ func _rebuild_biome() -> void:
 	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
+	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_retell_grid()

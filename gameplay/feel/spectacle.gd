@@ -66,6 +66,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
+const FlameLeanScript := preload("res://gameplay/feel/flame_lean.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
 const MistPartingGpuScript := preload("res://gameplay/feel/mist_parting_gpu.gd")
 const MistTargetsScript := preload("res://gameplay/feel/mist_targets.gd")
@@ -257,6 +258,8 @@ var near_places: NearPlacesScript = null
 var stirs: StirsScript = StirsScript.new()
 ## The room's lights' duck and lean (atmosphere E), stepped while spell light is on. Read only.
 var spot_stirs: SpotStirsScript = SpotStirsScript.new()
+## The candles' flames, leaning from who passes and what flies by (Feel binds it to the events).
+var flames: FlameLeanScript = FlameLeanScript.new()
 
 ## How far out of every view a room's mist is still stepped (world px): its lip and a frame's camera
 ## move, as UnseenRooms.REACH.
@@ -613,6 +616,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 		void_pool.step(now)
 	if marks != null:
 		marks.step(now)
+	flames.step(table.view if table != null else null, near, stirs, seen, now)
 	if light != null:
 		light.step_cues(now)
 		carried_lights.step(table, now)

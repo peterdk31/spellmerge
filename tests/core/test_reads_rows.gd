@@ -10,7 +10,7 @@ const ViewReads := preload("res://tests/support/view_reads.gd")
 const FOLDERS: Array[String] = [
 	"res://gameplay/ai", "res://gameplay/actor", "res://core/actors", "res://core/projectiles", "res://core/spells",
 	"res://gameplay/items", "res://gameplay/combat", "res://gameplay/flow", "res://gameplay/coop", "res://gameplay/rewards",
-	"res://gameplay/cover", "res://gameplay/player",
+	"res://gameplay/cover", "res://gameplay/tide", "res://gameplay/player",
 ]
 ## What reads a node's place in the world.
 const NODE_READS: Array[String] = ["global_position", "get_global_position", "global_transform", "to_global"]

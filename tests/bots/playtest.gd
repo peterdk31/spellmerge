@@ -31,12 +31,16 @@ extends "res://tests/support/screenshot.gd"
 ## gate (open-world OW12): once every boss is down the bots walk into the start biome's portal home,
 ## the rest brought in, and the run's end (`run_ended`) ends the playtest.
 ##
+## `--biomes=N` makes the run's world of N of its listed biomes (`WorldRules.biomes_held`, for this
+## process alone), as tests/benchmark/biome_start.gd does.
+##
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
-## seconds went, by level, and how many of them were fights.
+## seconds went, by level, and how many of them were fights. In any run each boss's fight is told in
+## numbers, and what each wizard was given before it (boss_tally.gd).
 ##
 ## **The long bench** (meta progression MP15; docs/milestones/meta-progression.md, "Balance: a first
 ## sketch"): `--runs=N` plays N runs one after another from a new save (a slot of its own,
@@ -51,6 +55,11 @@ extends "res://tests/support/screenshot.gd"
 ## pile of Runedust first at a Rune Hollow's shrine (a farming party, answer 32), where they otherwise
 ## take an offer's first choice. Run it under the shared bench lock (tests/bots/README.md).
 ##
+## **The measures** (docs/milestones/chamber-runs.md, "What the trial decides"): `--measure` measures the
+## run (tests/bots/run_measures.gd) to its own end (`run_ended`, so a boss down does not end it), prints
+## it (`PLAYTEST measures`) and saves it in MEASURES_DIR, which tests/bots/run_measures_report.gd puts in
+## a table.
+##
 ## `--fail-on-errors` exits with 1 when an error was logged (`PLAYTEST error` lines) or a font drew a
 ## glyph in play that was not warmed (`PLAYTEST glyphs drawn in play`, core/base/glyph_warmup.gd: a
 ## glyph drawn in play writes the font's atlas as a separate render thread reads it), so a run, even
@@ -58,11 +67,16 @@ extends "res://tests/support/screenshot.gd"
 ## --render-thread separate`) that it logs none.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
+const MeasuresScript := preload("res://tests/bots/run_measures.gd")
+const TallyScript := preload("res://gameplay/run/run_tally.gd")
+## Where a measured run's record is saved (`--measure`).
+const MEASURES_DIR: String = "user://run_measures"
 ## The bench's spending strategy (`--runs`; bench/bots/bot_spend.gd says it).
 const SPEND: Resource = preload("res://bench/bots/bot_spend.tres")
 
@@ -92,6 +106,8 @@ var _limit: float = DEFAULT_LIMIT
 var _shots: bool = false
 var _sturdy: bool = false
 var _direct: bool = false
+## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
+var _biomes: int = 0
 ## `--pocket` (open-world OW13): P1 uses a rift shard in the first calm room of the run past the start,
 ## opening a pocket world; its opening, its rooms and its close are logged with their game times.
 var _pocket: bool = false
@@ -128,6 +144,9 @@ var _cleared: int = 0
 var _boss_cleared: bool = false
 var _fights: int = 0
 var _downs: int = 0
+var _bosses := BossTallyScript.new()
+## The tick the party last entered a boss's room.
+var _boss_from: int = 0
 ## By seat: the offers it picked from (a chest, a shrine; `reward_taken`).
 var _picked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## True once the run from the stone entered its start room, and the tick it did.
@@ -163,6 +182,8 @@ var _spend: SpendScript = null
 var _tally: MetaBenchScript = null
 ## The last act the bench's spending sent, as it came back (`place_act_done`: place, row, why).
 var _act_back: Dictionary = {}
+## `--measure`: the run's measures (null without it).
+var _measures: MeasuresScript = null
 ## When the run's bosses fell, as the run's line says them ("412 s").
 var _boss_times: Array[String] = []
 
@@ -181,6 +202,8 @@ func take() -> void:
 			_seed = arg.trim_prefix("--seed=").to_int()
 		elif arg.begins_with("--limit="):
 			_limit = arg.trim_prefix("--limit=").to_float()
+		elif arg.begins_with("--biomes="):
+			_biomes = arg.trim_prefix("--biomes=").to_int()
 		elif arg == "--shots":
 			_shots = DisplayServer.get_name() != "headless"
 		elif arg.begins_with("--every="):
@@ -211,14 +234,22 @@ func take() -> void:
 			_minutes = arg.trim_prefix("--minutes=").to_float()
 		elif arg == "--farm":
 			_farm = true
+		elif arg == "--measure":
+			_measures = MeasuresScript.new()
 	_flow = root.get_node("Flow")
 	if _run_id != &"":
+		if root.get_node("Registry").call("get_resource", &"runs", _run_id) == null:
+			fail("no run '%s' in content/runs" % _run_id)
+			return
 		_flow.set(&"run_id_to_play", _run_id)
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
 	var feel: Node = root.get_node_or_null("Feel")
 	if feel != null:
 		feel.call("set_split_mode", _split)
+	if _biomes > 0:
+		var crypt := root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
+		crypt.world.biomes_held = _biomes
 	OS.add_logger(_log)
 	_audio = root.get_node_or_null("Audio")
 	for index in _players:
@@ -244,9 +275,12 @@ func take() -> void:
 	_events.connect("pocket_opened", func(source: int, _at: Vector2) -> void: _pocket_opened_at = _ticks; _say("pocket opened (source %d)" % source); _queue_shot("pocket_opened"))
 	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
+	_bosses.hear(_events, root.get_node("Actors") as BossTallyScript.ActorsScript)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
+	if _measures != null:
+		_measures.hear(_events, _seat_playing)
 	if not _plain and not _build and not _bench:
 		_bag_had = BuildsScript.stock(_flow)
 	if _bench and not _new_save():
@@ -269,6 +303,8 @@ func take() -> void:
 		await _play_run()
 		played += 1
 		_say_result()
+		if _measures != null:
+			_say_measures()
 		if not _bench:
 			continue
 		var seconds: float = float(_ticks - _run_tick) / 60.0 if _run_started else 0.0
@@ -455,6 +491,8 @@ func _play_run() -> void:
 			_say("back in the hub")
 			_ended = 1 if _boss_cleared else 0
 			break
+		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
+			_measures.step(_rooms_of_wizards())
 		_watch()
 		_listen()
 		if _pocket and not _pocket_used:
@@ -493,6 +531,9 @@ func _say_result() -> void:
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
 	_say_builds("at the end")
+	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
+	if lost_to != "":
+		_say("not beaten: " + lost_to)
 	for level in _level_ticks.size():
 		if _level_ticks[level] > 0:
 			print("PLAYTEST chambers: level %d, %.0f s, %.0f of them fighting" % [level + 1, float(_level_ticks[level]) / 60.0, float(_fight_ticks[level]) / 60.0])
@@ -500,6 +541,50 @@ func _say_result() -> void:
 		var life: RoomLife = _flow.get("life") as RoomLife
 		for room in map.rooms():
 			print("PLAYTEST left: room %d %s %s flags %d" % [room, map.room_templates[room], map.room_kinds[room], life.flags[room] if room < life.flags.size() else -1])
+
+
+## The seat actor `actor` is played by (its wizard's, or a body it drives), -1 for none.
+func _seat_playing(actor: int) -> int:
+	var actors: ActorsScript = _flow.get("actors") as ActorsScript
+	if actors == null or actor < 0:
+		return -1
+	var home: int = actors.home_seat_of(actor)
+	return home if home >= 0 else actors.seat_of(actor)
+
+
+## By seat, the room (or bridge) its wizard stands or lies in, -1 with no wizard.
+func _rooms_of_wizards() -> PackedInt32Array:
+	var rooms := PackedInt32Array()
+	for index in _bots.size():
+		var wizard := _flow.call("get_wizard", index) as Actor
+		rooms.append(wizard.room if wizard != null else -1)
+	return rooms
+
+
+## The run's measures (`--measure`): said as JSON, checked against the run's tally, and saved.
+func _say_measures() -> void:
+	if not _run_started:
+		fail("no run to measure: it never started")
+		return
+	var tally: TallyScript = root.get_node("Run").get("tally") as TallyScript
+	if _run_id != &"" and tally.run_id != _run_id:
+		fail("the run '%s' was asked for, but '%s' was played" % [_run_id, tally.run_id])
+		return
+	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "")
+	var record: Dictionary = _measures.record(tally, _players, bots)
+	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).
+	record["replay_seed"] = _seed
+	print("PLAYTEST measures: " + JSON.stringify(record))
+	var why: String = _measures.mismatch(tally)
+	if why != "":
+		print("PLAYTEST measures differ from the run's tally: " + why)
+	DirAccess.make_dir_recursive_absolute(MEASURES_DIR)
+	var path: String = "%s/%s_%s_%d_%d.json" % [MEASURES_DIR, record["run"], bots, _players, record["seed"]]
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		fail("the measures could not be saved at %s" % path)
+		return
+	file.store_string(JSON.stringify(record))
 
 
 ## The lines over every run played: the sounds, the downs by bot, a body hit twice, a doubled sound,
@@ -532,7 +617,15 @@ func _say_builds(when: String) -> void:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
-		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
+		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d, healed at %d pools; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, bot.shop.heals, int(grown["levels"]), int(grown["relics"]), coins])
+
+
+## The bots' wizards, by seat.
+func _wizards() -> Array[Actor]:
+	var out: Array[Actor] = []
+	for bot in _bots:
+		out.append(_flow.call("get_wizard", bot.player) as Actor)
+	return out
 
 
 ## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it
@@ -577,6 +670,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room == 0 and not _run_started:
 		_run_started = true
 		_run_tick = _ticks
+		_bosses.begin(_wizards())
 	_say("entered room %d (%s, %s)" % [room, map.room_templates[room], kind])
 	if room == 0 and not _plain and not _built:
 		_built = true
@@ -593,6 +687,9 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 				_say("P%d holds %s%s" % [index + 1, "" if carried else "NOT ", "the default starter build" if pick == &"" else "the %s it picked" % pick])
 	if kind == &"boss" and not _started_at.has(room):
 		_say_builds("at the boss")
+		_boss_from = _ticks
+		for line: String in _bosses.enter(_wizards()):
+			_say(line)
 	_started_at[room] = _ticks
 	if not _kinds_shot.has(kind):
 		_kinds_shot[kind] = true
@@ -609,15 +706,16 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
+		_say(_bosses.down(float(_ticks - int(_started_at.get(room, _ticks))) / 60.0))
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if map is ChamberMap:
 			# A chamber run ends through its last boss's portal home (`run_ended`).
 			_boss_cleared = (map as ChamberMap).is_end(room)
 		elif joins == null or joins.joins() == 0:
 			_boss_cleared = true
-			# The bench plays on to the run's end (`run_ended`): what the boss dropped is gathered and
-			# the run's line told.
-			if not _bench:
+			# The bench and a measured run play on to the run's end (`run_ended`): what the boss dropped
+			# is gathered and the run's line told, and a run may go on past a boss.
+			if not _bench and _measures == null:
 				_ended = 1
 		elif joins.all_bosses_down(life):
 			# A world's run ends through the last gate (open-world OW12): the bots walk into it and

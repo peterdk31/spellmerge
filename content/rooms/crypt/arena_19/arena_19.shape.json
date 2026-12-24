@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 44,
@@ -101,7 +100,7 @@
 					0.05
 				]
 			],
-			"seed": 41
+			"seed": 41, "shaft": [{"kind": "beam", "at": 30}]
 		},
 		{
 			"centre": [
@@ -122,7 +121,7 @@
 					0.05
 				]
 			],
-			"seed": 43
+			"seed": 43, "shaft": [{"kind": "stair", "at": 28}]
 		},
 		{
 			"centre": [
@@ -143,7 +142,7 @@
 					0.05
 				]
 			],
-			"seed": 47
+			"seed": 47, "shaft": [{"kind": "roots", "at": 45}]
 		},
 		{
 			"centre": [
@@ -164,30 +163,16 @@
 					0.05
 				]
 			],
-			"seed": 53
+			"seed": 53, "shaft": [{"kind": "pillar", "at": 66}]
 		}
 	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.02,
-			"width": 5,
-			"length": 40,
-			"seed": 6
-		},
-		{
-			"pit": 2,
-			"angle": 0.52,
-			"width": 5,
-			"length": 40,
-			"seed": 9
-		},
-		{
-			"pit": 3,
-			"angle": 0.8,
-			"width": 4,
-			"length": 30,
-			"seed": 3
-		}
+	"marks": [
+		{"kind": "sunk", "at": [[157, 461], [281, 457]]},
+		{"kind": "lifted", "at": [[530, 149], [254, 157]]},
+		{"kind": "gone", "at": [[667, 189], [196, 175]]},
+		{"kind": "inlay", "pattern": "sun", "at": [[430, 284]], "radius": 46},
+		{"kind": "path", "width": 24, "at": [[32, 288], [110, 240], [200, 215]]},
+		{"kind": "roots", "at": [[730, 520], [640, 440]]},
+		{"kind": "stain", "of": "damp", "at": [[90, 470]], "radii": [40, 24]}
 	]
 }

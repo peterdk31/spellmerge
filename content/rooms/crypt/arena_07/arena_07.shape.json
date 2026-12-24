@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Twin wells (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark two round wells where the floor fell in, west and east of the middle, a pillar between them north and south. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_07_ground.tscn and its art from this.",
+	"about": "The crypt's Twin wells (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark two round wells where the floor fell in, west and east of the middle, a pillar between them north and south. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_07_ground.tscn and its art from this.",
 	"size": [
 		768,
 		512
@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -47,6 +46,18 @@
 				472,
 				416,
 				512
+			],
+			[
+				524,
+				472,
+				768,
+				512
+			],
+			[
+				728,
+				308,
+				768,
+				512
 			]
 		],
 		"bays": [
@@ -56,13 +67,13 @@
 				21
 			],
 			[
-				600,
+				220,
 				476,
 				18
 			],
 			[
-				732,
-				384,
+				36,
+				400,
 				20
 			]
 		],
@@ -96,7 +107,7 @@
 					0.05
 				]
 			],
-			"seed": 17
+			"seed": 17, "shaft": [{"kind": "pillar", "at": 62}]
 		},
 		{
 			"centre": [
@@ -117,23 +128,254 @@
 					0.05
 				]
 			],
-			"seed": 19
-		}
-	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.25,
-			"width": 6,
-			"length": 60,
-			"seed": 3
+			"seed": 19, "shaft": [{"kind": "roots", "at": 70}]
 		},
 		{
-			"pit": 1,
-			"angle": 0.75,
-			"width": 6,
-			"length": 60,
-			"seed": 7
+			"points": [
+				[
+					528.0,
+					480.0
+				],
+				[
+					526.5,
+					470.5
+				],
+				[
+					528.6,
+					461.1
+				],
+				[
+					530.8,
+					451.8
+				],
+				[
+					532.9,
+					442.5
+				],
+				[
+					535.3,
+					433.3
+				],
+				[
+					538.9,
+					424.2
+				],
+				[
+					543.9,
+					415.7
+				],
+				[
+					550.0,
+					407.8
+				],
+				[
+					556.3,
+					400.0
+				],
+				[
+					562.1,
+					392.0
+				],
+				[
+					567.5,
+					383.6
+				],
+				[
+					573.3,
+					375.2
+				],
+				[
+					580.3,
+					367.5
+				],
+				[
+					588.4,
+					360.7
+				],
+				[
+					597.2,
+					354.6
+				],
+				[
+					606.2,
+					348.5
+				],
+				[
+					615.1,
+					342.3
+				],
+				[
+					624.3,
+					336.1
+				],
+				[
+					634.2,
+					330.8
+				],
+				[
+					645.0,
+					327.0
+				],
+				[
+					656.3,
+					324.6
+				],
+				[
+					667.7,
+					322.7
+				],
+				[
+					679.0,
+					320.5
+				],
+				[
+					690.1,
+					317.8
+				],
+				[
+					701.3,
+					315.2
+				],
+				[
+					712.8,
+					313.4
+				],
+				[
+					724.4,
+					313.0
+				],
+				[
+					736.0,
+					312.0
+				],
+				[
+					736.0,
+					368.0
+				],
+				[
+					727.3,
+					365.9
+				],
+				[
+					718.7,
+					365.9
+				],
+				[
+					710.2,
+					367.6
+				],
+				[
+					702.0,
+					370.2
+				],
+				[
+					694.1,
+					372.8
+				],
+				[
+					686.0,
+					374.9
+				],
+				[
+					677.9,
+					376.7
+				],
+				[
+					670.0,
+					379.0
+				],
+				[
+					662.7,
+					382.3
+				],
+				[
+					656.0,
+					386.5
+				],
+				[
+					649.5,
+					390.7
+				],
+				[
+					642.7,
+					394.3
+				],
+				[
+					635.4,
+					397.3
+				],
+				[
+					628.1,
+					400.4
+				],
+				[
+					621.4,
+					404.2
+				],
+				[
+					615.8,
+					409.1
+				],
+				[
+					611.2,
+					414.6
+				],
+				[
+					606.9,
+					420.2
+				],
+				[
+					602.4,
+					425.5
+				],
+				[
+					597.9,
+					430.8
+				],
+				[
+					594.0,
+					436.5
+				],
+				[
+					591.4,
+					442.6
+				],
+				[
+					590.2,
+					449.1
+				],
+				[
+					589.6,
+					455.5
+				],
+				[
+					588.7,
+					461.7
+				],
+				[
+					587.1,
+					467.7
+				],
+				[
+					585.2,
+					473.8
+				],
+				[
+					584.0,
+					480.0
+				]
+			]
 		}
+	],
+	"areas": [
+		{"ground": "setts", "centre": [384, 430], "radii": [90, 50], "rough": [[44, 0.22], [14, 0.08]], "seed": 13}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[648, 85], [408, 333], [319, 339]]},
+		{"kind": "lifted", "at": [[405, 199], [621, 171]]},
+		{"kind": "gone", "at": [[467, 103], [145, 101], [281, 104]]},
+		{"kind": "path", "width": 32, "at": [[384, 32], [330, 140], [350, 250], [384, 480]]},
+		{"kind": "stain", "of": "moss", "at": [[650, 400]], "radii": [60, 34]},
+		{"kind": "roots", "at": [[754, 150], [640, 200]]}
 	]
 }

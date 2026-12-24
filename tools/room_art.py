@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The crypt's set pieces, its tiles, the hub's props and the shaft of light, drawn at 2x
+"""The crypt's tiles, its torch and its ossuary wall, the hub's props and the shaft of light, drawn at 2x
 detail from their own shapes (ART3, part 2; the owner, 2026-11-26: real new detail, by shape and
 light rules of each thing, never an upscale).
 
@@ -14,13 +14,15 @@ outline. On top of that:
   a part that crosses the cell's edge is drawn again from the other side (`tiled`), and a tile
   has no outline. The floor is flat (docs/STYLE.md, "Tiles"): Stone base, its joints and a crack in
   its shadow and light shades, nothing on its outer edge pixels.
-- **Lights** (a torch's flame and glow, a candle's flame) are flat colours with no outline round a
+- **Lights** (a torch's flame and glow) are flat colours with no outline round a
   glow: a glow is one or two flat rings of the light shade (docs/STYLE.md, "Light and shading").
 - **The shaft of light** (decor/beam, beam_pool) is a room's soft light (docs/STYLE.md, "Rooms"):
   one pale colour in a few steps of alpha, whole pixels, drawn as an indexed PNG.
 - **The island's runes** (`RUNES`): the strokes of twelve small runes, kept for the places' rings
   (the hub's stone that carried them went with hub awakening HA3; the great rune circle that
   replaced it is drawn by tools/rune_circle_art.py).
+
+The crypt's other pieces (candles, bones, sarcophagi) are drawn by tools/crypt_art.py.
 
     tools/room_art.py           # writes every file
     tools/room_art.py --check   # fails when a file differs from what the rules draw
@@ -292,49 +294,6 @@ def torch_glow_core(frame: int) -> list[Part]:
     ]
 
 
-# --- the candles --------------------------------------------------------------------------------
-
-CANDLES: list[tuple[float, float, float]] = [(9.5, 15.6, 1.9), (15.5, 18.6, 1.8), (21.5, 21.6, 1.7)]
-
-
-def candles() -> list[Part]:
-    """Three tallow candles on a pewter dish, burnt down to different heights: round and pale, wax
-    run down their sides and pooled at their feet, a black wick in each cupped top."""
-    parts: list[Part] = [
-        box(4.6, 27.6, 27.4, 29.8, bevel=0.6, corner=0.5, surface="worn", seed=161, **STONE),  # type: ignore[arg-type]
-        pa.tilted(box(4.8, 27.4, 27.2, 28.4, bevel=0.3, seam=False, seed=162, **STONE), 0.0, -1.4),  # type: ignore[arg-type]
-    ]
-    bone = dict(material="Bone", surface="pores")
-    for i, (cx, top, r) in enumerate(CANDLES):
-        parts.append(rod((cx, top + 1.0), (cx, 27.4), r, seed=163 + i, **bone))  # type: ignore[arg-type]
-        parts.append(pa.tilted(ball((cx, top + 0.9), r - 0.2, 0.7, lean=0.3, seam=False, seed=166 + i, **bone), 0.0, -0.8))  # type: ignore[arg-type]
-        parts.append(rod((cx + r - 0.4, top + 2.2), (cx + r - 0.2, top + 4.6 + i), 0.5, 0.6, seam=False, **bone))  # type: ignore[arg-type]
-        parts.append(ball((cx, 27.4), r + 0.9, 0.8, lean=0.3, seam=False, **bone))  # type: ignore[arg-type]
-        parts.append(rod((cx, top + 0.6), (cx + 0.2, top - 0.4), 0.3, material="Wood", colour=OUTLINE, seam=False))
-    return parts
-
-
-CANDLE_FLAMES: list[list[tuple[float, float, float]]] = [
-    # Each candle's flame in each look: (height, lean, how far over its wick its foot is).
-    [(3.4, 0.2, 0.0), (2.6, -0.3, 0.0), (3.0, 0.4, 0.0)],
-    [(3.0, -0.3, 0.0), (3.4, 0.3, 0.0), (2.6, 0.0, 0.0)],
-    [(2.6, 0.3, 0.0), (3.0, 0.0, 0.0), (3.4, -0.3, 0.0)],
-    [(3.2, 0.0, 0.0), (2.8, 0.4, 0.0), (3.2, 0.3, 0.0)],
-]
-
-
-def candle_flame(frame: int) -> list[Part]:
-    """One look of the three candles' flames: small tongues of fire over their wicks, gold at the
-    foot, white at the heart, each flickering on its own."""
-    parts: list[Part] = []
-    for (cx, top, _r), (height, lean, _) in zip(CANDLES, CANDLE_FLAMES[frame]):
-        base = top - 0.6
-        parts.append(poly(teardrop(cx, base, 1.8, height, lean, 10), bevel=0.0, material="Fire", colour=PALETTE["Spark"][1], seam=False))
-        parts.append(poly(teardrop(cx, base - 0.2, 1.0, height * 0.55, lean * 0.5, 8), bevel=0.0, material="Fire", colour=PALETTE["Spark"][2], seam=False))
-        parts.append(dot(cx + lean, base - height + 0.2, PALETTE["Fire"][2], 0.3))
-    return parts
-
-
 # --- skulls, rubble and bones -------------------------------------------------------------------
 
 
@@ -354,22 +313,6 @@ def _skull(cx: float, cy: float, scale: float = 1.0, seed: int = 0, material: st
     return parts
 
 
-def skull() -> list[Part]:
-    """A skull lying on the floor."""
-    return _skull(15.8, 14.6, 1.0, 171)
-
-
-def rubble() -> list[Part]:
-    """Broken stone on the floor: three knocked-off lumps and a few chips."""
-    return [
-        pa.chunk(8.4, 20.6, 4.6, 3.6, 0.1, 181),
-        pa.chunk(16.4, 23.6, 5.4, 3.4, -0.05, 182),
-        pa.chunk(23.2, 18.8, 3.6, 2.8, 0.2, 183),
-        pa.chunk(11.6, 25.8, 1.6, 1.3, 0.3, 184),
-        pa.chunk(25.4, 23.0, 1.4, 1.2, -0.2, 185),
-    ]
-
-
 def _long_bone(a: Point, b: Point, r: float, seed: int, material: str = "Bone") -> list[Part]:
     """A long bone: a shaft swelling to a double knuckle at each end."""
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -380,96 +323,6 @@ def _long_bone(a: Point, b: Point, r: float, seed: int, material: str = "Bone") 
     for end in (a, b):
         for side in (-1.0, 1.0):
             parts.append(ball((end[0] + px * side * r * 0.9, end[1] + py * side * r * 0.9), r * 1.05, r * 1.05, lean=0.8, seam=False, seed=seed + 1, **bone))  # type: ignore[arg-type]
-    return parts
-
-
-def bone_pile() -> list[Part]:
-    """A heap of bones: a thigh bone laid across, a rib and a shin under it, a skull on top."""
-    parts: list[Part] = []
-    parts += _long_bone((5.6, 12.2), (14.0, 9.6), 0.75, 191)
-    parts.append(rod((17.4, 12.6), (24.0, 9.4), 0.5, material="Bone", surface="pores", seed=192))
-    parts += _long_bone((3.0, 10.4), (28.6, 10.4), 0.9, 193)
-    parts += _skull(11.6, 5.8, 0.75, 194)
-    parts.append(ball((21.4, 8.8), 1.1, 0.9, lean=0.8, material="Bone", surface="pores", seed=195))
-    return parts
-
-
-# --- the sarcophagus ----------------------------------------------------------------------------
-
-
-def sarcophagus() -> list[Part]:
-    """A stone coffin: its heavy lid carved with a sleeper (a round head, a long robed body studded
-    down its sides, a sword laid along it), a corner of the lid broken off, the panelled front of
-    the chest under the lid's lip."""
-    lid = [(0.6, 0.6), (56.8, 0.6), (58.4, 1.6), (60.6, 1.2), (61.6, 3.0), (63.4, 3.2), (63.4, 21.0), (0.6, 21.0)]
-    parts: list[Part] = [
-        box(0.6, 20.6, 63.4, 31.4, bevel=1.0, corner=0.4, surface="worn", seed=201, **STONE),  # type: ignore[arg-type]
-        pa.tilted(poly(lid, bevel=1.2, surface="worn", seed=202, **STONE), 0.0, -1.0),  # type: ignore[arg-type]
-    ]
-    # The front's panels: dark joints between, a lit sill under them.
-    for x in (12.4, 26.4, 38.4, 52.4):
-        parts += line([(x, 23.0), (x, 28.0)], S0, 0.32)
-    parts += line([(2.6, 22.6), (61.4, 22.6)], S0, 0.3)
-    parts += line([(2.6, 28.6), (61.4, 28.6)], S0, 0.3)
-    parts.append(flat(3.6, 29.2, 60.4, 29.6, S2))
-    # The sleeper in relief.
-    parts += [
-        poly([(14.0, 4.6), (32.0, 4.0), (47.0, 5.4), (56.0, 6.6), (58.2, 9.8), (56.0, 13.4), (47.0, 14.6), (32.0, 16.0), (14.0, 16.4)], bevel=1.0, surface="worn", seed=203, **STONE),  # type: ignore[arg-type]
-        ball((10.6, 10.4), 5.2, 5.6, lean=0.75, surface="worn", seed=204, **STONE),  # type: ignore[arg-type]
-        pa.tilted(ball((9.6, 10.4), 2.8, 3.6, lean=0.6, surface="worn", seed=205, seam=False, **STONE), -0.4, 0.0),  # type: ignore[arg-type]
-    ]
-    # Its face turned up, eyes shut: two lids and a mouth, carved.
-    parts += line([(12.2, 8.6), (13.0, 8.4)], S0, 0.26)
-    parts += line([(12.2, 12.2), (13.0, 12.4)], S0, 0.26)
-    parts += line([(14.6, 9.6), (14.6, 11.2)], S0, 0.24)
-    parts += line([(32.0, 4.6), (32.0, 15.4)], S0, 0.3)
-    parts += line([(47.0, 5.8), (47.0, 14.2)], S0, 0.3)
-    # The sword: a lit blade along its middle, its hilt a cross-guard.
-    parts.append(rod((25.4, 10.2), (49.0, 10.2), 0.55, material="Stone", colour=S2, seam=True))
-    parts.append(rod((24.0, 8.2), (24.0, 12.2), 0.6, **STONE))  # type: ignore[arg-type]
-    parts.append(rod((20.6, 10.2), (23.6, 10.2), 0.6, material="Wood", surface="grain", seed=206))
-    for x in (18.6, 27.4, 35.4, 43.4, 51.4):
-        parts.append(dot(x, 6.8, OUTLINE, 0.36))
-        parts.append(dot(x, 13.8, OUTLINE, 0.36))
-    # A worn rosette at each of the lid's corners.
-    parts.append(dot(3.6, 3.6, S0, 0.5))
-    parts.append(dot(3.6, 17.8, S0, 0.5))
-    parts += line([(58.8, 17.6), (60.0, 16.4), (61.2, 17.6)], S0, 0.28)
-    return parts
-
-
-# --- the fallen column --------------------------------------------------------------------------
-
-
-def _drum(cx: float, cy: float, length: float, r: float, seed: int) -> list[Part]:
-    """A column's drum lying on its side: round along its length, its broken end face to the right,
-    lit, its flutes running along it."""
-    body = sr.moved(pa.column(-r, r, -length / 2.0, length / 2.0, surface="worn", seed=seed, **STONE), cx, cy, 1.0, -math.pi / 2.0)  # type: ignore[arg-type]
-    parts: list[Part] = [body]
-    for k in (-0.5, 0.15):
-        parts += line([(cx - length / 2.0 + 0.8, cy + k * r), (cx + length / 2.0 - 0.8, cy + k * r)], S0, 0.26)
-    parts.append(pa.tilted(ball((cx + length / 2.0, cy), 1.5, r, lean=0.3, surface="worn", seed=seed + 1, cracks=[[(cx + length / 2.0 - 0.6, cy - 1.0), (cx + length / 2.0 + 0.4, cy + 1.2)]], **STONE), -1.2, -0.4))  # type: ignore[arg-type]
-    return parts
-
-
-def fallen_column() -> list[Part]:
-    """A broken column: its stump on its plinth, its top snapped off in jagged teeth, and two of its
-    drums rolled away on the floor, dust and chips round them."""
-    stump = [(6.0, 14.0), (8.4, 12.4), (10.2, 15.0), (12.6, 11.2), (15.0, 15.6), (17.4, 12.4), (19.6, 15.0), (21.6, 14.4), (21.6, 25.6), (6.0, 25.6)]
-    parts: list[Part] = [
-        box(2.0, 25.0, 29.6, 29.8, bevel=0.9, corner=0.5, surface="worn", seed=211, cracks=[[(23.0, 27.6), (29.0, 27.6)]], **STONE),  # type: ignore[arg-type]
-        pa.tilted(box(2.4, 25.2, 29.2, 26.4, bevel=0.3, seam=False, seed=212, **STONE), 0.0, -1.4),  # type: ignore[arg-type]
-        poly(stump, bevel=1.6, surface="worn", seed=213, **STONE),  # type: ignore[arg-type]
-    ]
-    for x in (9.4, 13.4, 17.4):
-        parts += line([(x, 16.6), (x, 24.8)], S0, 0.28)
-    parts += line([(10.2, 17.0), (10.2, 24.6)], S2, 0.22)
-    # The break: dark where the stone snapped.
-    parts += line([(8.4, 13.4), (10.2, 15.6), (12.6, 12.2), (15.0, 16.4), (17.4, 13.4), (19.6, 15.8)], OUTLINE, 0.3)
-    parts += _drum(43.4, 22.0, 18.4, 4.4, 214)
-    parts += _drum(57.2, 26.6, 9.6, 3.6, 216)
-    for i, (x, y) in enumerate(((47.0, 15.4), (62.4, 20.4), (36.6, 28.8), (31.6, 22.2))):
-        parts.append(pa.chunk(x, y, 1.5, 1.2, 0.3 * i, 218 + i))
     return parts
 
 
@@ -909,11 +762,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:
@@ -929,13 +782,6 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "torch_flame@2x.svg": _strip(torch_flame, 4, 32, 32),
         c / "torch_glow@2x.svg": _one(torch_glow, 64, 64, False),
         c / "torch_glow_core@2x.svg": _strip(torch_glow_core, 3, 32, 32, False),
-        c / "candles@2x.svg": _one(candles, 32, 32),
-        c / "candle_flame@2x.svg": _strip(candle_flame, 4, 32, 32, False),
-        c / "skull@2x.svg": _one(skull, 32, 32),
-        c / "rubble@2x.svg": _one(rubble, 32, 32),
-        c / "bone_pile@2x.svg": _one(bone_pile, 32, 16),
-        c / "sarcophagus@2x.svg": _one(sarcophagus, 64, 32),
-        c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
         PUZZLE / "puzzle_tile@2x.svg": _one(puzzle_tile, 32, 32, False),
         PUZZLE / "puzzle_crystal@2x.svg": _one(puzzle_crystal, 32, 48),

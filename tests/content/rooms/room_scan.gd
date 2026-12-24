@@ -4,9 +4,10 @@ extends RefCounted
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
-## A crypt room's light where nothing lights it, and the colour of its dark: cool, so the candles'
-## warm light reads against it (crypt rework rule 6, darker since docs/milestones/atmosphere.md, A).
-const CRYPT_AMBIENT: float = 0.65
+## The most a crypt room's light is where nothing lights it, and the colour of its dark: cool, so the
+## candles' warm light reads against it (crypt rework rule 6; docs/milestones/crypt-looks.md: soft pools
+## of light need a dark round them). No least: how dark a room may be is the owner's.
+const CRYPT_AMBIENT_MOST: float = 0.6
 const CRYPT_SHADE: Color = Color(0.82, 0.88, 1.0, 1.0)
 
 
@@ -128,8 +129,8 @@ static func floating_room_problems(room: RoomBase, root: Node, pillars: int, soc
 		problems.append("its ground draws wall art: a floating room's edge is an invisible wall over the dark")
 	for under: String in drawn_under_floor(root):
 		problems.append("%s is drawn under its slab, over the void" % under)
-	if not is_equal_approx(room.ambient, CRYPT_AMBIENT):
-		problems.append("its ambient is %.2f, not a crypt room's %.2f (rule 6; atmosphere A)" % [room.ambient, CRYPT_AMBIENT])
+	if room.ambient > CRYPT_AMBIENT_MOST:
+		problems.append("its ambient is %.2f, over a crypt room's %.2f (rule 6; docs/milestones/crypt-looks.md)" % [room.ambient, CRYPT_AMBIENT_MOST])
 	if not room.shade.is_equal_approx(CRYPT_SHADE):
 		problems.append("its dark is %s, not a crypt room's cool %s (rule 6; atmosphere A)" % [room.shade, CRYPT_SHADE])
 	if room.floor_mark_colors.is_empty() or room.debris_colors.is_empty():
@@ -145,3 +146,22 @@ static func floating_room_problems(room: RoomBase, root: Node, pillars: int, soc
 	if ids.get(&"crypt_gate", 0) + ids.get(&"room_exit", 0) != 0:
 		problems.append("an exit of the row run stands in it")
 	return problems
+
+
+## Whether one sees down the shaft of the hole `hole` (a rectangle of a room's cells, `RoomPlaces.
+## hole_rects`): the ground scene `ground`'s rock face (`Underside`, its art put on) is drawn over all of
+## it but its edge, which a broken stone or corner may take (content/edges/README.md, "shaft").
+static func shaft_shown(ground: Node, hole: Rect2) -> bool:
+	var under := ground.find_child("Underside", true, false) as Sprite2D
+	if under == null or under.texture == null:
+		return false
+	var image: Image = under.texture.get_image()
+	var detail: float = 1.0 / under.scale.x
+	var inside := Rect2i(hole.position * detail, hole.size * detail)
+	var edge: int = 8
+	for y in range(inside.position.y, inside.end.y):
+		for x in range(inside.position.x, inside.end.x):
+			var out: int = mini(mini(x - inside.position.x, inside.end.x - 1 - x), mini(y - inside.position.y, inside.end.y - 1 - y))
+			if out >= edge and image.get_pixel(x, y).a < 1.0:
+				return false
+	return image.get_pixelv(inside.get_center()).a == 1.0

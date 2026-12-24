@@ -125,6 +125,7 @@ func _ready() -> void:
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.loot_drop_requested.connect(_on_loot_drop_requested)
+	events.item_place_requested.connect(_on_item_place_requested)
 	events.walk_over_drop_requested.connect(_on_walk_over_drop_requested)
 	events.ground_looked.connect(_on_ground_looked)
 	events.actor_take_requested.connect(_on_actor_take_requested)
@@ -383,6 +384,13 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 ## `_room` is the budget's, not where it lies): laid as `_lay_loot` says, taken with A.
 func _on_loot_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> void:
 	_lay_loot(stack, place, false)
+
+
+## `stack` lies right at `place` (`item_place_requested`, the Rewards area's: an island's pedestals,
+## docs/milestones/across-the-void.md), taken with A.
+func _on_item_place_requested(stack: ItemStack, place: Vector2) -> void:
+	if stack != null:
+		lay(stack, place, stack.staff.shown_name() if stack.staff != null else "")
 
 
 ## A dying foe dropped `stack` at `place` to be walked over (`walk_over_drop_requested`, the Rewards

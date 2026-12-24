@@ -6,7 +6,7 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
 
 ## Contract
 
-- A room is a `.tscn` scene plus a `.tres` on `RoomBase`: `id`, `scene`, `biome`, `kinds` (`fight`, `boss`, `start`, `spellmerger`, `shop`, `fountain`, `treasure`, `secret`, `challenge`, `lair`, `puzzle`; content/room_kinds), `stand_up_after`, `ambient`, `shade`, `soft_light` (light falls off with no steps), `body_lift` (bodies drawn brighter than the dark leaves them), `kind_tint` (how much of its kind's `light_tint` its light takes: 1 all, 0 none), `air` (a `MoteSource`), `music` (`MusicTrack`; `held_in_dark` waits while the room is dark), `ambience` (`Ambience`; its `dark` bed plays while the room is dark), `mist` (`RoomMist`), `ground_shape`, `cover_fill`, `falls_free`, `seam`, `walkway`, `floor_mark_colors`, `debris_colors`, `surface_kinds`. A file with no `id` is not a room.
+- A room is a `.tscn` scene plus a `.tres` on `RoomBase`: `id`, `scene`, `biome`, `kinds` (`fight`, `boss`, `start`, `spellmerger`, `shop`, `fountain`, `treasure`, `secret`, `challenge`, `lair`, `puzzle`; content/room_kinds), `stand_up_after`, `ambient`, `shade`, `soft_light` (light falls off with no steps), `body_lift` (bodies drawn brighter than the dark leaves them), `kind_tint` (how much of its kind's `light_tint` its light takes: 1 all, 0 none), `air` (a `MoteSource`), `music` (`MusicTrack`; `held_in_dark` waits while the room is dark), `ambience` (`Ambience`; its `dark` bed plays while the room is dark), `mist` (`RoomMist`), `ground_shape`, `cover_fill`, `falls_free`, `seam`, `walkway`, `floor_mark_colors`, `debris_colors`, `surface_kinds`, `tide` (a `RoomTide`: waves from one side; gameplay/tide/README.md; `shore/shore_trial`). A file with no `id` is not a room.
 - Rooms are discovered by folder through `core/registry`: no list to edit.
 - **The scene is the one place a position is written.** The game builds the layout (`RoomBase.build()`) and reads it (`RoomPlaces.read`), at any depth, in tree order:
   - spawns and doors: `Marker2D`s under `PlayerSpawns` (by seat), `EnemySpawns`, `Doors`, `JoinerSpawns` (by seat);
@@ -47,7 +47,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 `content/rooms/graveyard/` (docs/milestones/graveyard.md, GY8), the run's second level: a rest (`grave_rest`), a boss's hall (`boss_mourner`) and eight fight rooms, each playing another way: `grave_rows` (cover in rows by a path), `grave_plot` (a fenced plot with two gaps), `grave_open` (open ground round three graves), `grave_grove` (trees nothing breaks), `grave_lanes` (three lanes between fences), `grave_corner` (all the cover in one corner), `grave_neck` (two yards and a neck), `grave_ring` (a round clearing). The special rooms of its own, one of each kind, each with the size, sockets and zones of the crypt's room of that kind: `grave_shop`, `grave_spellmerger`, `grave_fountain`, `grave_challenge`; and treasure and secret rooms ("Its chest rooms" below). Every other kind of room is the crypt's, borrowed. It is night (the owner, 2026-12-22: "Darker and moodier"): `ambient` 0.55 with a cold `shade`, `soft_light`, bodies lifted by `body_lift` 1.7, dim moonlit pools (`Moon*` light spots) and the lanterns' deep blue. All share one light, shade, mist, air and ambience; the fight rooms play the calm `graveyard_rooms`, the hall its boss's track.
 
-- **No crosses, no real religion.** An open grave is flat decor: nobody falls in anywhere in the graveyard.
+- **No crosses, no real religion.** An open grave is flat decor: nobody falls in one. The graveyard's one hole is the gap round an island ("An island across a gap").
 - **A piece mirrored up and down keeps its feet's place,** its drawing and footprint still going up from there, so a side fence (`iron_fence_side`, 62 px up from its feet) no longer meets the fences it met: wall a place in with `iron_fence` rows from lip to lip, the lip pinned straight where they end (`grave_challenge`). Nothing tall stands just below what must be read, in any mirroring (`grave_shop`'s altars).
 - **The hall's tombstones rise again** (`RoomBase.regrowth`, core/base/prop_regrowth.gd) 24 s after they break, one at a time, while its fight lasts. The other rooms' stay broken.
 - **Its chest rooms**, with the sizes and doorways of the crypt's they stand for, so a map has the same shapes to lay: treasure (and a pocket's last room) `grave_tomb` (a family's stones, two graves dug open), `grave_sunken` (a plot behind an iron fence), `grave_hollow` (under a bare tree); secret `grave_walled` (an open grave hidden among other graves' stones), `grave_hut` (a gravedigger's hut's floor, the prop `hut_floor`). Nothing stands in front of a chest in any mirroring (they lie in a row under the room's middle or its `reward` zone, the row itself never mirrored: `SpecialPlaces.reward_spots`), and each room's `portal` zone (a rift in a secret room, the way out of a pocket's last one) keeps off them and off its props.
@@ -55,12 +55,41 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 ## A room's ground from a shape
 
-A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `outlines` (or a `frame`, a hall inside walls: `inset`, `corner`, `rough`, `wander`, `pins`, `bays`, `clear`; or polygon `points`), `cracks`, `pits`, `areas`, `edge` (content/edges), `pit_edge`, `ground` (content/grounds), `void`. `python3 tools/ground_shape.py <shape file>` writes `<room>_ground.tscn` (instanced as `Floor`, with its walls, holes, rock face, glow and `MoteSource` lines) and its art in `art/grounds/<room>/`.
+A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `outlines` (or a `frame`, a hall inside walls: `inset`, `corner`, `rough`, `wander`, `pins`, `bays`, `clear`; or polygon `points`), `cracks`, `pits` (each may name what sticks out of its `shaft`: content/edges/README.md), `areas`, `marks` (paths, stains, odd slabs, inlays, roots: content/grounds/README.md), `edge` (content/edges), `pit_edge`, `ground` (content/grounds), `void`. `python3 tools/ground_shape.py <shape file>` writes `<room>_ground.tscn` (instanced as `Floor`, with its walls, holes, rock face, glow and `MoteSource` lines) and its art in `art/grounds/<room>/`.
 
 - **Never edit a ground scene by hand:** edit the shape and draw it again. `python3 -m unittest discover -s tools` fails when a shape, the room's placements, edge style, ground or generator changed since.
 - A room whose `.tres` names `ground_shape` is drawn again by the game as Flow lays it out, mirrored or not (gameplay/feel/README.md, "The ground, drawn as a room is laid out"); a new room drawn from a shape must name it.
 - A floating room (edge style `crypt_edge`, `void` a wall) hangs in the world's void; a biome's room, bridge or seam places no backdrop of its own.
 - **Holes:** a `StaticBody2D` whose `collision_layer` is exactly `RoomBase.HOLE_LAYER` (2), with `RectangleShape2D`s over the cells (`RoomPlaces.hole_rects`); a wall wins over a hole. Outside a room with holes is a hole too. A spawn, door or placement over a hole is a problem. Falls: `Actor` (gameplay/actor/README.md), `HoleRules` (core/base).
+
+## An island across a gap
+
+A fight room may have an island no walk reaches, always extra, with something worth it on it (docs/milestones/across-the-void.md; the owner, 2026-12-23): `arena_07`, `arena_08`, `arena_09`, `arena_17`, `grave_corner`, `grave_neck`. What it holds is rolled from content/isles; Flow's `Isles` wards it till the room is cleared, then opens it, and its plate raises a bridge for everyone. To add one to a room:
+
+- **Four zones** (`RoomZone`; `IsleKind.ZONES`): `isle` (the box round it), `isle_gifts` (the square its things lie round), `isle_plate` and `isle_bridge` (over the gap, from floor to floor, 32 px wide). All four or none.
+- **The gap** is the last of the shape's `pits` (`pit_edge` `crypt_pit`), **56 px** wide (`tests/content/rooms/test_isles_drawn.gd` allows 48 to 64), rough as any edge. Spawns, props, sockets and the `rune` zone stay on the room's side; no door needs the island. Never in a boss's hall.
+- About one room in six of a run has one: count them before adding more.
+
+### Ways across a gap
+
+What carries a wizard over, from its lip (`tests/content/rooms/test_ways_across.gd` plays each with its real card, mover and falls, at 48, 56 and 64 px):
+
+| Way | Reach | Over 56 px |
+| --- | --- | --- |
+| Hover (Trailing Hem always, Thistledown 4 s) | 90 px a second | yes; one that ends over the gap falls |
+| Dash | 81 px | yes (not over 72) |
+| Leap | 96 px | yes |
+| Teleport | 96 px | yes |
+| Swap | its charm flies 150 px | yes, with a foe or a friend across: the two trade places, so it takes nobody else over |
+| Portal | its exit 160 px ahead | yes, opened a step back from the lip (from the lip itself its mouth opens over the gap) |
+| Recoil | 24 px each | three of them do, one or two drop you in |
+| A Heavy hit's shove (a foe's; none is left when an island opens) | about 100 px | yes |
+| Any other hit's shove | 24 px at most, a javelin's 68 | no: it leaves you at the lip or drops you in |
+| Lob | the shot's, not its caster's | no |
+| Possess | the possessed body walks on its own feet, and yours stays | only a body that hovers or has a way of its own |
+| Walking | | no: it stops at the lip |
+
+A fall costs what any fall costs (`HoleRules`): a fifth of the most health, back on the last ground.
 
 ## Allowed files
 

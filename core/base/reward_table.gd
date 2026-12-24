@@ -21,6 +21,12 @@ extends Resource
 ## clear rolled from this table (meta progression MP14: the treasure table's `first_treasure_bonus`,
 ## the perk Lucky Start: one more chest each in the run's first treasure room). Empty: none.
 @export var first_bonus: StringName = &""
+## How many tiers richer than another chest of its room a chest rolled from it is (an island's across a
+## gap, docs/milestones/across-the-void.md: 1). 0: as every chest.
+@export_range(0, 4) var richer: int = 0
+## A shop's table only: the share of the usual price each of its wares costs (an island's peddler, who
+## sells cheap). 1: the usual price.
+@export_range(0.1, 4.0) var price_share: float = 1.0
 
 
 ## The sum of its lines' weights (lines that weigh nothing or less count nothing).
@@ -63,6 +69,10 @@ func problems() -> PackedStringArray:
 		found.append("%s: no lines." % name)
 	if choices < 0:
 		found.append("%s: choices %d is below 0." % [name, choices])
+	if richer < 0:
+		found.append("%s: richer %d is below 0." % [name, richer])
+	if not is_finite(price_share) or price_share <= 0.0:
+		found.append("%s: price_share %s must be above 0." % [name, price_share])
 	if first_bonus != &"" and not RunStats.has(first_bonus):
 		found.append("%s: first_bonus '%s' is no run stat (RunStats.ROWS)." % [name, first_bonus])
 	for entry: RewardEntry in entries:

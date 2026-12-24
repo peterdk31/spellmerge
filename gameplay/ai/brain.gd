@@ -194,6 +194,11 @@ const GROUND_MARGIN: float = 12.0
 ## rune serves from (`place_far`), so a body that keeps its distance steps in to lay it.
 const PLACE_GAP: float = 24.0
 const PLACE_COVER_REACH: float = 240.0
+## `uses` of a staff its attack plans have: no use's bit (`StaffUses`), so no behaviour is offered it, presses
+## it or stands waiting for it.
+const PLANNED: int = 1 << 30
+## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
+const PLANS_REACH: float = 0.85
 const PLACE_STEP_IN: float = 0.85
 ## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
@@ -273,7 +278,8 @@ var ready: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## What each staff is for by its enemy's data (`StaffCards.uses`, a mask of `StaffUses` bits); 0:
 ## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
-## lists none). Behaviours are offered a staff through `offered`.
+## lists none), PLANNED alone for one its attack plans have. Behaviours are offered a staff through
+## `offered`.
 var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## Per staff: since when (`clock`) its next cast has been stuck (`_skip_stuck`), INF while it is not.
 var _stuck_since: PackedFloat64Array = PackedFloat64Array([INF, INF, INF, INF])
@@ -342,6 +348,11 @@ var attack_next: int = -1
 var attack_due: float = 0.0
 ## Draws since each attack was last drawn, by its place in the profile's list.
 var attack_waits: PackedInt32Array = PackedInt32Array()
+## Its big attacks (`AttackPlan.takes_turn`): whether it made the last one among its partners, the time
+## (its clock) until which that one's opening lasts, and since when it waits for a partner to take a turn.
+var went_last: bool = false
+var opening_until: float = -INF
+var turn_since: float = 0.0
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 
@@ -1428,14 +1439,12 @@ func _read_staffs() -> void:
 		senses[at] = sense
 		holding[at] = 1 if sense != null and caster.is_holding(at) else 0
 		var entry: StaffCards = EnemyBase.entry_in(actor.staff_entries(), at, caster.staff_of(at)) if sense != null and actor.data != null else null
-		uses[at] = entry.use_mask() if entry != null else 0
+		uses[at] = PLANNED if sense != null and AIAttackPlans.has(self, at) else (entry.use_mask() if entry != null else 0)
 		# The sense just read is the one `windup_for` would read again.
 		ready[at] = 1 if sense != null and not sense.empty and _may_press(sense.wind_up, at) else 0
 		if sense == null or sense.empty or not sense.harms() or (uses[at] != 0 and uses[at] & fight == 0):
-			# Nothing a fight may press: it gives no range band and is no strike.
-			continue
-		if AIAttackPlans.has(self, at):
-			# An attack's own (`AIAttackPlans`), whatever the distance: no reason to walk nearer or off.
+			# Nothing a fight may press, or an attack's own (`AIAttackPlans`), whatever the distance: it
+			# gives no range band and is no strike.
 			continue
 		if sense.moves_caster:
 			if holding[at] == 0 and (strike_staff < 0 or _strikes_more(at, strike_staff)):
@@ -1464,6 +1473,11 @@ func _read_staffs() -> void:
 			laying = true
 		if blast > 0.0:
 			band_min = minf(maxf(band_min, blast + 12.0), band_max)
+		# It keeps no farther off than its planned attacks reach, or it would never make one.
+		var plans_reach: float = profile.attack_reach() * PLANS_REACH
+		if plans_reach > 0.0 and band_max > plans_reach:
+			band_max = plans_reach
+			band_min = minf(band_min, band_max * 0.75)
 
 
 # --- deciding ---
@@ -2358,7 +2372,23 @@ func _find_target() -> Node2D:
 		if can_target(_turn_to):
 			return _turn_to
 		_turn_to = null
-	return nearest_foe(actor, entities)
+	var found: Node2D = nearest_foe(actor, entities)
+	return _parted(found) if profile.parts_targets and found != null and not actor.partners.is_empty() else found
+
+
+## `found`, or the nearest other foe when a partner is after it (`AIProfile.parts_targets`): both go for one
+## only with no other to go for. What taunts is gone for by all.
+func _parted(found: Node2D) -> Node2D:
+	var body := found as Actor
+	if body != null and body.target_rank == Actor.RANK_TAUNTS:
+		return found
+	for partner: Actor in actor.partners:
+		var mind := partner.controller as AIController
+		if mind == null or mind.brain == null or mind.brain.target != found:
+			continue
+		var other: Node2D = _nearest_in(actor, actor.place() + actor.body_offset, SIGHT, found)
+		return other if other != null and not is_shunned(other) and can_target(other) else found
+	return found
 
 
 ## The nearest standing actor of another team than `from_actor`'s (a totem among them), or null:

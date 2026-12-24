@@ -49,6 +49,7 @@ A wall-time budget is never one reading of `Time.get_ticks_usec` against fixed m
 - `platforms/`: `replay_hashes_runner.gd`, the same state hashes on every platform (`tools/platform_hashes.py`).
 - `net/`: online play tests (`net_pair.gd` links two scripted fights).
 - `sound_room/`: a scene to listen to every sound (`godot --path . res://tests/sound_room/sound_room.tscn`); `test_sound_room.gd`.
+- `body_moments/`: a scene to see everything a layered body does (content/bosses/README.md, "Its moments"), with no run: `godot --path . res://tests/body_moments/body_moments_room.tscn` (left and right: the moments; space: one again and again; G: sand or moss; tab: the next body). `screenshots/shot_body_moments.gd` films a strip a moment (`-- --only=lunge,rain`); `test_body_moments.gd` plays every list.
 - `support/`: `suite.gd`, `screenshot.gd`, `warm_up.gd`, `wall_clock.gd` and shared fixtures (`fresh_game.gd`, `replay_run.gd`, `fake_cards.gd`, `dev_hub.gd`). Nothing here is named `test_*` but the support's own tests. A fixture for one area lives next to its tests.
 - Everything else mirrors the tree (`tests/core/...`, `tests/gameplay/...`).
 

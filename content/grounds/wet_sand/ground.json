@@ -1,0 +1,7 @@
+{
+	"about": "The sand the sea keeps wet (docs/milestones/third-place.md, BJ1), rough: the beach's sand, darker and cooler.",
+	"base": "#5c4c39",
+	"patches": {"colour": "#514435", "scales": [90, 30], "above": 0.5},
+	"speckle": [["#75634a", 0.012], ["#4c4034", 0.02]],
+	"fine": {"grains": [["#75634a", "#4c4034", 0.01]]}
+}

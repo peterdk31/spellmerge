@@ -17,13 +17,12 @@ BLIGHT = set(sr.PALETTE["Blight"])
 
 # Each look's frame in world units (its 1x art's size) and its frames: they never change.
 SIZES = {
-    "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
+    "arc_lodestone": (24, 32, 1), "exploding_barrel": (24, 32, 1),
     "fountain": (32, 32, 1), "fire_pit": (48, 56, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
-    "cracked_pillar": (24, 48, 1), "run_switch": (44, 48, 1), "armory_stand/idle": (44, 48, 1), "training_dummy": (52, 66, 1),
+    "run_switch": (44, 48, 1), "armory_stand/idle": (44, 48, 1), "training_dummy": (52, 66, 1),
 }
-FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
-          "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,
-          "cracked_pillar/cracked": 5, "emblem": 8, "dummy": 9, "washing": 4, "mouse": 6, "lost": 4, "wardrobe": 5, "cracked_pillar/rubble": 7, "puff": 7, "crackle": 6,
+FRAMES = {"flames": 8, "spark": 6, "spout": 8, "ripples": 8, "exploding_barrel/broken": 7,
+          "emblem": 8, "dummy": 9, "washing": 4, "mouse": 6, "lost": 4, "wardrobe": 5, "puff": 7, "crackle": 6,
           "smoulder": 8, "pulse_1": 5, "stirred": 8, "pulse_2": 5, "roused": 8, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
           "flare_dim": 6}
@@ -71,34 +70,6 @@ class PropArtTest(unittest.TestCase):
             if size is not None:
                 w, h = size[:2]
                 self.assertEqual((picture.width // frames, picture.height), (w * sr.DETAIL, h * sr.DETAIL), path.name)
-
-    def test_each_crumble_starts_where_the_stage_before_rests(self) -> None:
-        """docs/STYLE.md, "Smooth": stages hand over, so the crypt pillar falls as one movement."""
-        stages = [[prop_art.crypt_intact()], [prop_art.crypt_cracking(i) for i in range(6)],
-                  [prop_art.crypt_splitting(i) for i in range(7)], [prop_art.crypt_collapsing(i) for i in range(9)]]
-        for before, after in zip(stages, stages[1:]):
-            self.assertEqual(sr.draw(after[0], 48, 64).pixels, sr.draw(before[-1], 48, 64).pixels)
-
-    def test_a_crumble_changes_a_little_each_frame(self) -> None:
-        """No frame of a crumble is the one before it, and none jumps to a new picture."""
-        for name, count in (("cracking", 6), ("splitting", 7), ("collapsing", 9)):
-            frames = [sr.draw(getattr(prop_art, f"crypt_{name}")(i), 48, 64).pixels for i in range(count)]
-            for i in range(1, count - 1):
-                kept = sum(a == b for ra, rb in zip(frames[i - 1], frames[i]) for a, b in zip(ra, rb))
-                self.assertGreater(kept, 0.75 * 96 * 128, f"{name} {i}: most pixels kept")
-
-    def test_the_cracked_pillar_cracks_and_falls_from_where_it_rests(self) -> None:
-        """docs/STYLE.md, "Smooth": its crack starts from the whole pillar and ends cracked; its fall
-        starts cracked and ends as its rubble, a little changed each frame."""
-        cracking = [sr.draw(prop_art.pillar_cracking(i), 24, 48).pixels for i in range(prop_art.CRACK_FRAMES)]
-        falling = [sr.draw(prop_art.pillar_collapsing(i), 24, 48).pixels for i in range(prop_art.COLLAPSE_FRAMES)]
-        self.assertEqual(cracking[0], sr.draw(prop_art.pillar_intact(), 24, 48).pixels)
-        self.assertEqual(cracking[-1], sr.draw(prop_art.pillar_cracked(), 24, 48).pixels)
-        self.assertEqual(falling[0], cracking[-1])
-        self.assertEqual(falling[-1], sr.draw(prop_art.pillar_rubble(), 24, 48).pixels)
-        for strip in (cracking, falling):
-            for a, b in zip(strip, strip[1:]):
-                self.assertNotEqual(a, b, "each frame moves on")
 
     def test_the_dust_heaps_puff_starts_on_the_heap_and_ends_clear(self) -> None:
         first = sr.draw(prop_art.heap_puff(0), prop_art.PUFF_W, prop_art.PUFF_H).pixels

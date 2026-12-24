@@ -68,5 +68,14 @@
 				"Zones"
 			]
 		}
-	}
+	},
+	"areas": [
+		{"ground": "flagstone_broad", "centre": [256, 190], "radii": [110, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 41}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[286, 282], [85, 130]]},
+		{"kind": "lifted", "at": [[393, 187], [127, 100]]},
+		{"kind": "gone", "at": [[290, 111], [152, 306]]},
+		{"kind": "stain", "of": "damp", "at": [[90, 120]], "radii": [30, 20]}
+	]
 }

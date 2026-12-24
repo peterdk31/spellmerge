@@ -167,6 +167,7 @@ const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_look
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
+const IsleLooksScript := preload("res://gameplay/feel/isle_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
@@ -206,6 +207,7 @@ const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
+const TidesScript := preload("res://gameplay/feel/tides.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const WorldSettleScript := preload("res://gameplay/feel/world_settle.gd")
@@ -630,6 +632,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
+var _tides: TidesScript = null
 ## The flat looks' version last handed to the light as readers (`CoverRooms.flats_version`).
 var _floor_readers_version: int = -1
 ## The room's ground, drawn again from its shape as it is laid out (`ground/ground_layout.gd`,
@@ -755,6 +759,8 @@ var _mouths: MouthLooksScript = null
 var _locks: LockLooksScript = null
 ## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
 var _gate_bands: GateBandLooksScript = null
+## The islands across a gap: wards, plates, bridges, keepers (`isle_looks.gd`, docs/milestones/across-the-void.md).
+var _isles: IsleLooksScript = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
 var _puzzles: PuzzleLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
@@ -1152,6 +1158,7 @@ func _ready() -> void:
 	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1191,6 +1198,10 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
+	_tides = TidesScript.new(MARK_Z)
+	_tides.name = "Tides"
+	_tides.events = events
+	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
 	_spectacle.near = _near_bodies
@@ -1370,6 +1381,12 @@ func _ready() -> void:
 	_gate_bands.view_boxes = _spectacle.view_boxes()
 	add_child(_gate_bands)
 	_gate_bands.bind(events)
+	_isles = IsleLooksScript.new()
+	_isles.name = "IsleLooks"
+	_isles.registry = registry
+	_isles.view_boxes = _spectacle.view_boxes()
+	add_child(_isles)
+	_isles.bind(events)
 	_puzzles = PuzzleLooksScript.new()
 	_puzzles.name = "PuzzleLooks"
 	add_child(_puzzles)
@@ -1391,6 +1408,7 @@ func _ready() -> void:
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
 	_decal_pages.bind(events)
+	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
@@ -1800,6 +1818,7 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
+	_tides.step(real_delta)
 	# The floor's look reads the light and lights it (docs/milestones/floor-look.md).
 	if _cover_rooms.flats_version() != _floor_readers_version:
 		_floor_readers_version = _cover_rooms.flats_version()
@@ -2185,6 +2204,11 @@ func room_hearing() -> RoomHearingScript:
 
 func mouth_looks() -> MouthLooksScript:
 	return _mouths
+
+
+## The islands' looks (docs/milestones/across-the-void.md).
+func isle_looks() -> IsleLooksScript:
+	return _isles
 
 
 ## The band gates' looks (open-world OW5b).

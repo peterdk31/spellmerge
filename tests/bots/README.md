@@ -11,8 +11,9 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `bot_route.gd`: the walk over the wall grid between rooms (and in the hub).
 - `staff_fuzzer.gd`: seeded random staffs (`build_random`, the spell fuzz test).
 - `bot_spend.gd` and its strategy `bot_spend.tres` (bench/bots): how the long bench spends the save's Runedust at the hub between runs (below); `meta_bench.gd` (here): the long bench's tally and its `BENCH` lines.
-- `playtest.gd`: a whole crypt world played by 1-4 fighters, with a report; won once every biome's boss is down (open-world OW11b). `--direct` plays the direct way: the bots' goals are the bosses still standing alone (`bot.direct`), the fights on the way fought as walked into; without it they clear every fight they can reach. A join between biomes still sealed or hidden is no way for a bot (`WorldJoins.passable`). `--pocket` (open-world OW13) has P1 use a rift shard in the first calm, cleared room past the start: the bots take an open pocket world's portals as ways (its entrance from its host room, each way out back to it), clear it and come out, and its opening and close are logged with the game time; a pocket not open is neither a goal nor a fight left. `--run=<id>` plays that run definition (`--run=chambers`: to the last boss's portal home, with each level's seconds and how many were fights).
-- Tests: `test_bot.gd`, `test_bot_chambers.gd` (a party votes and plays a chamber run to the portal home), `test_bot_chamber_run.gd` (heavy tier: the whole two-level run of content/runs/chambers.tres, with the cage, the unlock and the summary; the wizards' health held, the foes weakened), `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd`, `test_bot_sleeper.gd`, `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
+- `playtest.gd`: a whole crypt world played by 1-4 fighters, with a report; won once every biome's boss is down (open-world OW11b). `--direct` plays the direct way: the bots' goals are the bosses still standing alone (`bot.direct`), the fights on the way fought as walked into; without it they clear every fight they can reach. `--biomes=N` holds N of the run's listed biomes (`WorldRules.biomes_held`). A join between biomes still sealed or hidden is no way for a bot (`WorldJoins.passable`). `--pocket` (open-world OW13) has P1 use a rift shard in the first calm, cleared room past the start: the bots take an open pocket world's portals as ways (its entrance from its host room, each way out back to it), clear it and come out, and its opening and close are logged with the game time; a pocket not open is neither a goal nor a fight left. `--run=<id>` plays that run definition (`--run=chambers`: to the last boss's portal home, with each level's seconds and how many were fights). Each boss's fight is told in numbers (`boss_tally.gd`: its health, the damage a second) beside what each wizard was given before it.
+- `run_measures.gd` and `run_measures_report.gd`: one run's measures (`playtest.gd --measure`) and the table of many (below).
+- Tests: `test_run_measures.gd` (the measures and their table on a made-up run), `test_bot.gd`, `test_bot_chambers.gd` (a party votes and plays a chamber run to the portal home), `test_bot_chamber_run.gd` (heavy tier: the whole two-level run of content/runs/chambers.tres, with the cage, the unlock and the summary; the wizards' health held, the foes weakened), `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd`, `test_bot_sleeper.gd`, `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
 
 ## Rules
 
@@ -39,6 +40,8 @@ The bots' runs start in the hub, where each bot sets up its build as a player wo
 
 Run loop RL9b (the owner's answer O: bots keep up with the players' builds). Out of a fight a fighter shops (`bot_shop.gd`, `bot.shop`), each decision a pure function of what its seat sees (the static `pick_*`), one errand at a time, in this order:
 
+- **Heal** (`wants_pool`): hurt below `HEAL_BELOW` in a room whose pool has healing left (a fountain's, the rest room's campfire, as `fountain_changed` shows them), it stands in the pool until it is whole or the pool is dry. No detour: both rooms lie on a biome's way. Before 2026-12-23 the bots walked past every pool.
+
 - **Gather** (`pick_pickup`; meta progression MP15): a pile of Runedust or a blueprint lying in its room (as `dust_pile_changed` and `blueprint_changed` show them), the nearest first: it walks over it, as a player does (the first wizard whose feet reach one takes it for the party, so there is no race). Before MP15 the bots walked past the Old Broom's pile and blueprints.
 
 - **Take** (`pick_drop`): a card lying in its room whose fit for its build (`fits_of`: `LootLean.weigh`'s fit over its own cards, no depth floor) is above `TAKE_FIT`, or any card while its bag has room to spare. Never a race: while another wizard stands nearer the drop it leaves it, and takes it only if it still lies there after `BOT_TAKE_WAIT` (5 s) of its waiting.
@@ -64,6 +67,20 @@ Meta progression MP15 (docs/milestones/meta-progression.md, "Balance: a first sk
 
 ```sh
 flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 1700 godot --headless --fixed-fps 60 --path . --script res://tests/bots/playtest.gd -- --players=2 --seed=11 --runs=30
+```
+
+## The measures of a run
+
+Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestones/chamber-runs.md), "What the trial decides"): `playtest.gd --run=<id> --measure` plays one run of that definition (content/runs) to its own end and measures it: the first new card or staff, build changes, the share of time in a fight, fights a level, the way to each boss, downs and losses by depth.
+
+- **The same for every kind of run:** `run_measures.gd` hears events and reads the map only as every `BiomeMap` has it (kind, `biome_of`, depth, foes); the outcome is the run's tally's. What each measure counts is written at its top. A line `PLAYTEST measures differ from the run's tally` is a fault in one of the two.
+- **Game time only,** so runs may be played side by side: a busy machine measures the same.
+- **Two sets:** the bots as they are say how hard a run is; with `--sturdy` (healed every half second) they reach the end, which says how long it is.
+- Each run saves its record in `user://run_measures`; clear that folder before a new set. The report prints the table from it. Four runs at a time:
+
+```sh
+printf '%s\n' {1,2}" "{11..15} | flock -w 1200 /tmp/spellmerge-bench.lock xargs -P 4 -L 1 sh -c 'timeout -k 10 3300 godot --headless --fixed-fps 60 --path . --script res://tests/bots/playtest.gd -- --run=crypt --measure --players=$0 --seed=$1 --limit=3600'
+godot --headless --path . --script res://tests/bots/run_measures_report.gd
 ```
 
 ## Starting builds

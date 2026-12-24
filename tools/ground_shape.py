@@ -41,6 +41,8 @@ laid out, `gameplay/feel/ground/` draws its ground again from its shape, mirrore
 this file's drawing line by line (and `native/src/ground_kernel.cpp` the native twin of that), so
 the two never part: change the drawing here and there in the same PR, and
 tests/gameplay/feel/test_ground_drawing.gd holds the game's drawing of each room to the art baked here.
+The pits' look (an edge style's `shaft`) is a pass of its own after it, `ground_pits.py`, whose twin is
+`gameplay/feel/ground/ground_pits.gd` alone: the native drawing has no part in it.
 
 The scene's root carries the hash of everything it was made from (`metadata/ground_inputs`):
 `--check` fails when a shape file, its edge style, its ground materials or this generator changed
@@ -63,11 +65,13 @@ import zlib
 from pathlib import Path
 
 import ground_materials
+import ground_marks
+import ground_pits
 import ground_walls
 
 ROOT = Path(__file__).resolve().parent.parent
 # Bump when what the generator draws changes, so every room's `--check` asks for a new run.
-VERSION = 6
+VERSION = 7
 # How far round a trimmed ledge cell's middle its floor is cleared (`Drawing._trim_to_reach`).
 TRIM_ROUND = 5
 PALETTE = ROOT / "core/base/palette.gd"
@@ -656,6 +660,27 @@ class Drawing:
         self.glow_w, self.glow_h, self.glow = self._draw_glow()
         self.walls, self.holes = self._grid_rects()
         self.wall_art = self._draw_wall_art()
+        self._draw_marks()
+        self._draw_pits()
+
+    def _draw_marks(self) -> None:
+        """What time and hands left on the floor (the shape's `marks`; ground_marks.py: a pass of its own,
+        which the native drawing knows nothing of)."""
+        marks = self.ground.shape.get("marks", [])
+        if marks:
+            ground_marks.Marks(self.w, self.h, self.floor, self.fine.floor, int(self.ground.shape.get("seed", 0)),
+                               self.grounds[0]["marks"], lambda c: colour(c, self.mats), hash32).draw(marks)
+
+    def _draw_pits(self) -> None:
+        """The pits, where their edge style says how one looks (`shaft`), over the finished floor and rock
+        face (ground_pits.py: a pass of its own, which the native drawing knows nothing of)."""
+        shaft = self.styles[1].get("shaft")
+        if shaft is None or not any(self.ground.pit):
+            return
+        ground_pits.Pits(self.w, self.h, self.floor, self.fine.floor, self.fine.under, int(self.ground.shape.get("seed", 0)),
+                         shaft, lambda c: colour(c, self.mats), hash32).draw(self.ground.pit, [
+                             (int(pit["centre"][0]) // CELL, int(pit["centre"][1]) // CELL, thing["kind"], int(thing["at"]))
+                             for pit in self.ground.shape.get("pits", []) for thing in pit.get("shaft", [])])
 
     @functools.cached_property
     def fine(self) -> "Drawing":
@@ -1393,12 +1418,14 @@ def _box_blur(src: array.array, w: int, h: int, radius: int, along_rows: bool) -
 def inputs_hash(shape_path: Path) -> str:
     """The hash of everything a shape's ground is made from: the shape, where the room's things stand
     (`placements`, `clear_points`), its edge styles, its ground materials, the palette and this
-    generator with its two modules."""
+    generator with its modules."""
     shape = json.loads(shape_path.read_text(encoding="utf-8"))
     digest = hashlib.sha256()
     digest.update(f"ground_shape {VERSION}\n".encode())
     digest.update(Path(__file__).read_bytes())
     digest.update(Path(ground_materials.__file__).read_bytes())
+    digest.update(Path(ground_marks.__file__).read_bytes())
+    digest.update(Path(ground_pits.__file__).read_bytes())
     digest.update(Path(ground_walls.__file__).read_bytes())
     if "field" in shape:
         import magic_field

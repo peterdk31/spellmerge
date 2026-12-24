@@ -486,6 +486,27 @@ func validate_items() -> PackedStringArray:
 								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
 					found.append_array((res as RelicBase).graft_problems(cards))
 	found.append_array(validate_enemy_relics())
+	found.append_array(validate_partners())
+	return found
+
+
+## The problems with the partners bosses name (`EnemyBase.partners`): each is a foe or a body in a boss's
+## folder with a scene, no boss itself, with no partners and no coins of its own (the boss's pay for all).
+func validate_partners() -> PackedStringArray:
+	var found := PackedStringArray()
+	for res: Resource in get_all(&"bosses"):
+		var lead := res as EnemyBase
+		if lead == null:
+			continue
+		for id: StringName in lead.partners:
+			var partner: EnemyBase = null
+			for folder: StringName in EnemyBase.FOLDERS:
+				if partner == null:
+					partner = get_resource(folder, id) as EnemyBase
+			if partner == null or partner.scene == null:
+				found.append("%s: its partner '%s' is no foe with a scene." % [lead.id, id])
+			elif partner.boss or not partner.partners.is_empty() or partner.coins > 0:
+				found.append("%s: its partner '%s' is no boss, with no partners and no coins of its own." % [lead.id, id])
 	return found
 
 

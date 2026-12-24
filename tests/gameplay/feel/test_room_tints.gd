@@ -421,6 +421,28 @@ func test_each_rooms_kind_air_stays_in_its_room() -> void:
 		check(air.air_of(i).look == _hearing().kind_of(air.place_of(i)).air_motes, "its kind's own")
 
 
+## A room out of view is not walked; come into view it owes from the frame before, not from when it was last seen.
+func test_a_kinds_air_out_of_view_is_not_walked_and_owes_nothing() -> void:
+	_start(1)
+	var air: KindAirScript = _kind_air()
+	var motes: MotesScript = _pool()
+	air.give_off(0.0, motes, Rect2())
+	var nave: Rect2 = _grid().place_rect(0)
+	var view := Rect2(nave.get_center() - Vector2(80.0, 45.0), Vector2(160.0, 90.0))
+	for frame in range(1, 61):
+		air.give_off(DT * frame, motes, view)
+	for i in air.rooms():
+		var clock: float = air.air_of(i)._last
+		if air.place_of(i) == 0:
+			check(is_equal_approx(clock, DT * 60.0), "the nave, in view, is walked")
+		else:
+			check(is_zero_approx(clock), "room %d, out of view, is not" % air.place_of(i))
+	air.give_off(DT * 61.0, motes, Rect2())
+	for i in air.rooms():
+		var owed: float = air.air_of(i).look.rate * air.rect_of(i).get_area() / RoomBase.AIR_AREA * DT
+		check(air.place_of(i) == 0 or air.air_of(i)._owed + float(air.air_of(i).given) <= 2.0 * owed + 1.0, "room %d back in view: one frame's motes" % air.place_of(i))
+
+
 func test_a_kinds_air_is_given_off_only_near_the_view_within_its_share() -> void:
 	_start(1)
 	var air: KindAirScript = _kind_air()

@@ -69,6 +69,8 @@ func show_look() -> void:
 			var sprite := Sprite2D.new()
 			sprite.set_meta(&"stand_in_part", true)
 			layer.dress(sprite)
+			# One of its drawings: which one a run shows follows from where its room is laid.
+			layer.redraw(sprite, position)
 			add_child(sprite, false, Node.INTERNAL_MODE_BACK)
 	queue_redraw()
 

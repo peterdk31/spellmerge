@@ -12,6 +12,7 @@ HELD: dict[str, tuple[Point, float]] = {
     "bound.braid": ((80, 129), 178), "bound.sheaf": ((73, 138), 178),
     "spade.gravedigger": ((79, 120), 173), "spade.stoop": ((49, 108), 173),
     "rod.lure": ((63, 122), 183), "rod.bend": ((50, 125), 183),
+    "rake.crown": ((78, 131), 176), "shears.leaf": ((83, 146), 192), "snuffer.hood": ((69, 123), 176),
     "favourite.mirror": ((91, 137), 213), "favourite.king": ((91, 137), 213),
 }
 ROBE = dict(material="Void")

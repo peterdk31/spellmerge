@@ -24,6 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ground_shape as gs  # noqa: E402
 import magic_field as mf  # noqa: E402
+import side_by_side  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 HUB = gs.ROOT / "content/rooms/hub/hub.shape.json"
 
@@ -47,6 +50,8 @@ def _pixels(mask: bytearray, w: int) -> dict[tuple[int, int], tuple[int, int]]:
 
 
 class HubFieldTest(unittest.TestCase):
+    SLOW = 80
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.shape = json.loads(HUB.read_text(encoding="utf-8"))
@@ -184,7 +189,7 @@ class HubFieldTest(unittest.TestCase):
         self.assertGreater(len(shown), len(self.field.runes) * 0.7, "most runes show at 1x too")
 
     def test_the_masks_are_written_beside_the_floors_under_1_mb(self) -> None:
-        files = gs.files_of(self.drawing, HUB)
+        files = mf.written(self.field)
         outs = gs.outputs_of(HUB)
         self.assertEqual(outs["field"].name, "hub_ground_field.png")
         self.assertEqual(outs["fine_field"].name, "hub_ground_field@2x.png")

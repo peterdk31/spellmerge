@@ -23,11 +23,14 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import side_by_side  # noqa: E402
 import sound  # noqa: E402
 import sound_meter  # noqa: E402
 from acoustic import instruments, lines, recipe, score  # noqa: E402
 from sound_schema import SoundError, patches_named  # noqa: E402
 from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 if HAS_NUMPY:
     import numpy as np
@@ -289,6 +292,8 @@ def centre(x: "np.ndarray") -> float:
 
 @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
 class BlockTest(unittest.TestCase):
+    SLOW = 60
+
     """Each building block does what it says: pitch, length, colour, silence."""
 
     def played(self, spec: dict, line: str, seconds: float) -> "np.ndarray":

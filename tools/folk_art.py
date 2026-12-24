@@ -27,6 +27,7 @@ shades a material, a seam where a part lies over another, a one-art-pixel outlin
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import sys
 from pathlib import Path
@@ -364,13 +365,15 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Ca
     return lambda: sr.strip([frame(i) for i in range(count)], w, h)
 
 
+@functools.cache
 def files() -> dict[Path, Callable[[], Canvas]]:
+    """Every file and what draws it, each drawn once, however often it is asked for."""
     out: dict[Path, Callable[[], Canvas]] = {FOLK / name / "look@2x.png": _strip(look, FRAMES, W, H) for name, look in LOOKS.items()}
     out[PEDDLER / "look@2x.png"] = _strip(peddler, FRAMES, W, H)
     out[CAGE / "caged@2x.png"] = _strip(cage_caged, len(RUNE_BREATH), CAGE_W, CAGE_H)
     out[CAGE / "opening@2x.png"] = _strip(cage_opening, OPENING, CAGE_W, CAGE_H)
     out[CAGE / "open@2x.png"] = lambda: sr.draw(cage_open(), CAGE_W, CAGE_H)
-    return out
+    return {path: functools.cache(draw) for path, draw in out.items()}
 
 
 def main(argv: list[str] | None = None) -> int:

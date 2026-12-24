@@ -752,6 +752,7 @@ LIGHTS = {PROPS / "rune_circle" / name for name in (
 
 
 @functools.cache
+@functools.cache
 def files() -> dict[Path, Callable[[], Canvas]]:
     """Every file and what draws it, each drawn once, however often it is asked for."""
     return {path: functools.cache(draw) for path, draw in _files().items()}

@@ -9,8 +9,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pixel_grid  # noqa: E402
 import prop_art  # noqa: E402
+import side_by_side  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from staff_art import OUTLINE, RAMPS  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 BLIGHT = set(sr.PALETTE["Blight"])
@@ -29,6 +32,8 @@ FRAMES = {"flames": 8, "spark": 6, "spout": 8, "ripples": 8, "exploding_barrel/b
 
 
 class PropArtTest(unittest.TestCase):
+    SLOW = 60
+
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(prop_art.main(["--check"]), 0, "run tools/prop_art.py and commit its files")
 

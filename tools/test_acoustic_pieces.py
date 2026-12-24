@@ -17,7 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from acoustic import pieces  # noqa: E402
 import acoustic.recipe  # noqa: E402
 import acoustic.score  # noqa: E402
+import side_by_side  # noqa: E402
 from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 CHECKED = {**{name: (pieces.SOUND, acoustic.recipe.validate(recipe, {})) for name, recipe in SOUNDS.items()},
            "score": (pieces.MUSIC, acoustic.score.validate(SCORE, {}))}
@@ -25,6 +28,8 @@ PATCHED = {"version": 2, "layer": {"source": "bell"}, "notes": "a bell"}
 
 
 class PiecesTest(unittest.TestCase):
+    SLOW = 10
+
     def setUp(self) -> None:
         self.tools = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tools, True)

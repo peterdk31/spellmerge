@@ -21,6 +21,7 @@ pictures are written into its folder with a `places.json`, where each part's nod
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import sys
@@ -374,7 +375,9 @@ def places(name: str) -> str:
     return json.dumps(out, indent="\t") + "\n"
 
 
+@functools.cache
 def files() -> dict[Path, Callable[[], Canvas]]:
+    """Every file and what draws it, each drawn once, however often it is asked for."""
     out: dict[Path, Callable[[], Canvas]] = {}
     for enemy, loose in enemy_parts.enemies().items():
         for part in loose:
@@ -394,7 +397,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[MOURNER / "portrait@2x.png"] = mourner_portrait
     out[BOUND / "flare_eyes@2x.png"] = lambda: bound_eyes("Fire")
     out[BOUND / "rime_eyes@2x.png"] = lambda: bound_eyes("Ice")
-    return out
+    return {path: functools.cache(draw) for path, draw in out.items()}
 
 
 def main(argv: list[str] | None = None) -> int:

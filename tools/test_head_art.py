@@ -9,13 +9,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import head_art  # noqa: E402
 import pixel_grid  # noqa: E402
+import side_by_side  # noqa: E402
 from staff_art import BONE, OUTLINE, RAMPS, SPARK, WOOD  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 SIZE = head_art.FRAME * head_art.DETAIL
 UP = 12
 
 
 class HeadArtTest(unittest.TestCase):
+    SLOW = 10
+
     def test_the_sheets_are_what_the_rules_draw(self) -> None:
         self.assertEqual(head_art.main(["--check"]), 0, "run tools/head_art.py and commit its sheets")
 

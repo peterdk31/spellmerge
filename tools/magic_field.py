@@ -325,9 +325,13 @@ def field_of(drawing, shape: dict) -> Field:
 def files(drawing, shape: dict) -> dict[str, bytes]:
     """The painted floors and the masks of a ground with a field, by what `ground_shape.outputs_of`
     calls them."""
+    return written(field_of(drawing, shape))
+
+
+def written(field: Field) -> dict[str, bytes]:
+    """The files of `field`, by what `ground_shape.outputs_of` calls them."""
     import ground_shape as gs
 
-    field = field_of(drawing, shape)
     found = {
         "floor": gs.png(field.w, field.h, field.floor),
         "fine_floor": gs.png(field.fw, field.fh, field.fine_floor),

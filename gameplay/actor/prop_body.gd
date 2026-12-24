@@ -57,6 +57,15 @@ static func fill(body: Actor, data: PropBase) -> void:
 
 
 ## Its ground: the data's own, else the base of its hurt box, else the scene's.
+## `body`, not in play yet, starts in its state `state_id` (empty, or one it has not: its first).
+static func start_in(body: Actor, state_id: StringName) -> void:
+	if state_id == &"":
+		return
+	for child in body.get_children():
+		if child is PropStateTriggers:
+			(child as PropStateTriggers).start_in(state_id)
+
+
 static func _fill_ground(footprint: Footprint, data: PropBase, hurt_box: Vector2) -> void:
 	if data.has_footprint():
 		footprint.radius = data.footprint_radius

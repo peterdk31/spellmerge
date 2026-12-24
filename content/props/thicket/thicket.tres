@@ -143,6 +143,12 @@ state_id = &"closing"
 layers = Array[ExtResource("layer")]([SubResource("closing_body")])
 fade = 0.2
 
+[sub_resource type="Resource" id="flat_look"]
+script = ExtResource("look")
+state_id = &"flat"
+layers = Array[ExtResource("layer")]([SubResource("cut_body")])
+fade = 0.5
+
 [resource]
 script = ExtResource("base")
 id = &"thicket"
@@ -154,4 +160,4 @@ offset = Vector2(0, -20)
 footprint_size = Vector2(32, 32)
 footprint_offset = Vector2(0, -16)
 states = ExtResource("states")
-looks = Array[ExtResource("look")]([SubResource("thick_look"), SubResource("catching_look"), SubResource("burning_look"), SubResource("burnt_look"), SubResource("cut_look"), SubResource("shoots_look"), SubResource("closing_look")])
+looks = Array[ExtResource("look")]([SubResource("thick_look"), SubResource("catching_look"), SubResource("burning_look"), SubResource("burnt_look"), SubResource("cut_look"), SubResource("shoots_look"), SubResource("closing_look"), SubResource("flat_look")])

@@ -32,6 +32,7 @@ extends ActorComponent
 ##
 ## **A phase that sets props** (`EnemyPhase.props`, `PhaseProps`): as it starts each entry is asked for on the bus
 ## (`props_set_requested`); Flow sets the room's props, in the entry's order and time, while the phase lasts.
+## It may call the room's waves too (`EnemyPhase.tides`, `tides_called`): the tide area runs them.
 ##
 ## **A phase that opens or shuts what the body carries before it** (`EnemyPhase.front`, `FrontGuard.take_phase`).
 ##
@@ -166,6 +167,8 @@ func begin(index: int) -> void:
 	else:
 		_call_adds(index, phase)
 	if actor.events != null:
+		if not phase.tides.is_empty():
+			actor.events.tides_called.emit(actor.id, phase.tides)
 		for k in phase.props.size():
 			if phase.props[k] != null:
 				actor.events.props_set_requested.emit(actor.id, phase.props[k], index)

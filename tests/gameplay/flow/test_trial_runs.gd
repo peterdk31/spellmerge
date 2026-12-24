@@ -104,7 +104,7 @@ func test_a_snapshot_in_the_middle_of_a_wave_plays_on_the_same() -> void:
 	for i in 180:
 		tick.run(DT)
 	var tide: RoomTide = (root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase).tide
-	check(run.is_breaking(tide) and run.wetted > 0, "the wave is on the sand")
+	check(run.is_breaking() and run.wetted > 0, "the wave is on the sand")
 	var snapshot := Snapshot.take(tick.state_areas(), root)
 	check_equal(snapshot.problems, PackedStringArray(), "it is taken whole")
 	var first: Array[int] = _hashes(120)

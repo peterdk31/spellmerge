@@ -319,6 +319,9 @@ func problems() -> PackedStringArray:
 				continue
 			for line: String in phase.adds[k].problems():
 				found.append("%s: phase %d adds %d: %s" % [id, at, k, line])
+		for k in phase.tides.size():
+			for line: String in (phase.tides[k].problems("tide %d" % k) if phase.tides[k] != null else PackedStringArray(["tide %d is empty." % k])):
+				found.append("%s: phase %d: %s" % [id, at, line])
 		for k in phase.props.size():
 			for line: String in (phase.props[k].problems() if phase.props[k] != null else PackedStringArray(["empty."])):
 				found.append("%s: phase %d props %d: %s" % [id, at, k, line])

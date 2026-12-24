@@ -8,7 +8,7 @@ from shapes import *  # noqa: F403
 
 SIZE = (290, 232)
 FLOOR = 222.0
-DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf")
+DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.swan", "snuffer.keeper")
 ROBE = dict(material="Void")
 
 

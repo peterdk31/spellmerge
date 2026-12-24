@@ -2,6 +2,11 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-24: the Lost Shore is the chamber runs' third place; the world run waits
+
+- **The owner** decided on 2026-12-23 that every place is in every run ("All five at once"; docs/milestones/third-place.md, "All five from the first run"). The chamber runs hold three places from now on: the Vaults, the Graveyard and the beach and jungle.
+- **The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.** A body that opens after the last id has none, and a wizard who came back lost their relic's state. The beach joins the world run once props far away hold no id. Until then its unlock stays (`world_lower_vaults`, decision of 2026-12-11, below); a chamber run earns it by all three bosses.
+
 ## 2026-12-11: still water and the water gate removed (owner decision)
 
 - **The owner:** water pools in rooms aren't walkable, which feels wrong. "We already have the water infusion, that soaks the floor. So it is weird that there is two behaviours. So remove the water pools and gates!"

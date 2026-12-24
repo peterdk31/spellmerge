@@ -169,3 +169,7 @@ func test_it_never_closes_on_anybody() -> void:
 	_wait(1.0)
 	check_equal(_state(thicket), &"thick", "clear of it, it closes")
 	check(not _world.projectiles.grid().circle_blocked(walker.place(), walker.wall_radius()), "and the walker walks free")
+
+
+func test_a_hit_rustles_it_and_paints_it_no_flash() -> void:
+	check(THICKET.look_of(&"thick").flare != null, "its leaves turn; Feel's white flash leaves it alone")

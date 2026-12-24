@@ -289,6 +289,7 @@ turns = 0.0
 teamwork = 0.0
 attack_plans = Array[ExtResource("attack")]([SubResource("Attack_lunge"), SubResource("Attack_sunshade"), SubResource("Attack_twirl"), SubResource("Attack_twirl_ribs")])
 attack_pause_least = 0.6
+attack_first = 3.2
 rest_at = Vector2(0.5, 0.47)
 rests = true
 

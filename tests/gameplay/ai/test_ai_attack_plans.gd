@@ -420,3 +420,14 @@ func test_it_rides_the_wave() -> void:
 	check(body.aim.dot(Vector2.LEFT) > 0.99, "the wave's way, not its target's: %s" % body.aim)
 	ride.follows = true
 	check_equal(ride.problems(2, false).size(), 1, "it cannot follow its target too")
+
+
+func test_it_waits_before_its_first_attack_and_only_that() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
+	Fixture.ai(body).brain.profile.attack_first = 2.0
+	AIAttackPlans.restart(Fixture.ai(body).brain)
+	var held: PackedInt32Array = _held(body, roundi(4.5 / STEP))
+	var first: int = held.find(1)
+	check(first >= roundi(1.9 / STEP) and first <= roundi(2.4 / STEP), "its first comes after its wait (%.2f s)" % (first * STEP))
+	var ends: int = held.find(0, first)
+	check(ends > 0 and held.find(1, ends) - ends < roundi(1.0 / STEP), "its next after its pause alone (%.2f s)" % ((held.find(1, ends) - ends) * STEP))

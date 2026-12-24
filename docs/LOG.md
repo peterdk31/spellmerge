@@ -6,7 +6,9 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 Four players' frames had about 24% more draw calls than two days before (seeds 1, 2, 3, 4 and 11). Two looks drew everything of theirs in the world on one canvas item, whose box spans the world, so each view drew all of it, wherever it looked, every frame: the puzzle boards (300 of 615 calls on seed 2, 68 before: more boards were laid at once) and the islands across a gap (65). Each board and each island is now a canvas item of its own, culled by the engine for each view, and a board far from every view is not drawn again for its beam's shimmer. The picture of a state is the same, pixel for pixel; one thing differs in time: an island at rest keeps its own 12 frames a second while another moves, where it was drawn every frame with it.
 
-Rule of thumb: a look that draws places all over the world gives each place its own item (`bench/draw_census.gd`, `--census-calls`, names the ones that do not).
+The other looks were gone through for the same (four views on far rooms of every kind, each look hidden in turn). The Rune Hollows' shrines (29 to 87 calls), the shops' and altars' things (26 to 80), the items on the ground (12 to 36) and the chests (up to 26) are now drawn an item each too, through `gameplay/feel/place_items.gd`, and one far from every view is not drawn again. The dim over unseen rooms cost 170 to 590 calls a frame while a room's lifted, for another reason: its cells went between a plain rectangle and four textures, and each change is a draw call; every stage is now in one picture (8 to 12). A frame in those rooms went from 164 to 740 draw calls to 130 to 187.
+
+`tests/gameplay/feel/test_items_culled.gd` fails for a look that draws things all over the world on one item, but for a few named with their reasons, of a draw call or two a view.
 
 ## 2026-12-24: The tools' tests well inside CI's ten minutes
 

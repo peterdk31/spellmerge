@@ -28,6 +28,8 @@ extends Node2D
 
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const PlaceItemsScript := preload("res://gameplay/feel/place_items.gd")
 const FountainPoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 
@@ -94,6 +96,20 @@ const POST: float = 12.0
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
+## Feel's view boxes, for its passes: what is far from every view is not drawn again.
+var view_boxes: ViewBoxesScript:
+	get:
+		return _shelf_pass.view_boxes
+	set(value):
+		_shelf_pass.view_boxes = value
+		_key_pass.view_boxes = value
+		_stone_pass.view_boxes = value
+		_merge_pass.view_boxes = value
+## An item of its own for each, a pass a kind, the first under the next.
+var _shelf_pass := PlaceItemsScript.new(&"Shelves", _on_draw_item)
+var _key_pass := PlaceItemsScript.new(&"Keys", _on_draw_key)
+var _stone_pass := PlaceItemsScript.new(&"Stones", _on_draw_stone)
+var _merge_pass := PlaceItemsScript.new(&"Merges", _on_draw_merge)
 ## Shelf items by number: [at, choice view, price, frames come in, going].
 var _items: Dictionary = {}
 ## Fountains by room: each its pool's own node (`fountain_pool.gd`).
@@ -112,6 +128,8 @@ var _gone: Array[int] = []
 
 
 func _init() -> void:
+	for drawn: PlaceItemsScript in [_shelf_pass, _key_pass, _stone_pass, _merge_pass]:
+		add_child(drawn)
 	ShaderWarmupScript.want(FountainPoolScript.SHADER, ShaderWarmupScript.RECT)
 
 
@@ -167,7 +185,7 @@ static func merge_stages() -> int:
 func play_merges(frames: float) -> void:
 	for merge: Array in _merges:
 		merge[3] = float(merge[3]) + frames
-	queue_redraw()
+	_redraw()
 
 
 func _on_merger_shown(room: int, at: Vector2, shown: bool) -> void:
@@ -175,7 +193,7 @@ func _on_merger_shown(room: int, at: Vector2, shown: bool) -> void:
 		# Forgotten: those not said again by the next frame go; one said again keeps how far it came in.
 		for kept: int in _stones:
 			(_stones[kept] as Array)[2] = true
-		queue_redraw()
+		_redraw()
 		return
 	if not shown:
 		_stones.erase(room)
@@ -185,13 +203,13 @@ func _on_merger_shown(room: int, at: Vector2, shown: bool) -> void:
 		row[2] = false
 	else:
 		_stones[room] = [at, 0.0, false]
-	queue_redraw()
+	_redraw()
 
 
 func _on_card_merged(_player: int, card: StringName, level: int, _coins: int, at: Vector2) -> void:
 	var icon: Texture2D = icon_of.call(card) as Texture2D if icon_of.is_valid() else null
 	_merges.append([at, icon, level, 0.0])
-	queue_redraw()
+	_redraw()
 
 
 ## Room `room`'s pool as drawn (null: none; for tests and screenshots).
@@ -215,7 +233,7 @@ func _on_shelf_changed(item: int, at: Vector2, choice: Dictionary, price: int, l
 			_items[item] = [at, choice, price, 0.0, false]
 	elif _items.has(item):
 		(_items[item] as Array)[4] = true
-	queue_redraw()
+	_redraw()
 
 
 func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> void:
@@ -241,7 +259,7 @@ func _on_key_shown(key: int, at: Vector2, lying: bool) -> void:
 		# Forgotten: each key goes unless said again (a restore), keeping how far it had come in.
 		for kept: int in _keys:
 			(_keys[kept] as Array)[3] = true
-		queue_redraw()
+		_redraw()
 		return
 	if lying:
 		if _keys.has(key):
@@ -253,7 +271,7 @@ func _on_key_shown(key: int, at: Vector2, lying: bool) -> void:
 			_keys[key] = [at, 0.0, false, false]
 	elif _keys.has(key):
 		(_keys[key] as Array)[2] = true
-	queue_redraw()
+	_redraw()
 
 
 ## Pool `pool` shown unless nobody has seen where it lies yet.
@@ -308,7 +326,7 @@ func _process(delta: float) -> void:
 	for room: int in _gone:
 		(_pools[room] as FountainPoolScript).queue_free()
 		_pools.erase(room)
-	queue_redraw()
+	_redraw()
 
 
 ## Each row of `rows` comes in (its frames at `come`) or, going (`going`), goes; those gone are erased.
@@ -335,30 +353,58 @@ func _bob(seed_of: int) -> float:
 	return roundf(sin((_clock * BOB_RATE + float(seed_of) * 0.37) * PI) * BOB)
 
 
-func _draw() -> void:
+func _redraw() -> void:
+	_shelf_pass.begin()
 	for item: int in _items:
-		_draw_item(item, _items[item])
+		_shelf_pass.say(item, (_items[item] as Array)[0] as Vector2)
+	_shelf_pass.end()
+	_key_pass.begin()
 	for key: int in _keys:
-		_draw_key(key, _keys[key])
+		_key_pass.say(key, (_keys[key] as Array)[0] as Vector2)
+	_key_pass.end()
+	_stone_pass.begin()
 	for room: int in _stones:
-		_draw_stone(_stones[room])
-	for merge: Array in _merges:
-		_draw_merge(merge)
+		_stone_pass.say(room, (_stones[room] as Array)[0] as Vector2)
+	_stone_pass.end()
+	_merge_pass.begin()
+	for at in _merges.size():
+		_merge_pass.say(at, _merges[at][0] as Vector2)
+	_merge_pass.end()
 
 
-func _draw_item(item: int, row: Array) -> void:
+func _on_draw_item(item: int, on: Node2D) -> void:
+	if _items.has(item):
+		_draw_shelf_item(on, item, _items[item])
+
+
+func _on_draw_key(key: int, on: Node2D) -> void:
+	if _keys.has(key):
+		_draw_key(on, key, _keys[key])
+
+
+func _on_draw_stone(room: int, on: Node2D) -> void:
+	if _stones.has(room):
+		_draw_stone(on, _stones[room])
+
+
+func _on_draw_merge(at: int, on: Node2D) -> void:
+	if at < _merges.size():
+		_draw_merge(on, _merges[at])
+
+
+func _draw_shelf_item(on: Node2D, item: int, row: Array) -> void:
 	var at: Vector2 = (row[0] as Vector2).round()
 	if unseen != null and unseen.hides(at):
 		return
 	var share: float = _share(float(row[3]))
 	var choice: Dictionary = row[1]
 	if StringName(str(choice.get("kind", ""))) == EventsScript.SHELF_SIGN:
-		_draw_sign(at, share, int(row[2]))
+		_draw_sign(on, at, share, int(row[2]))
 		return
 	# The plinth.
 	var plinth_h: float = maxf(roundf(PLINTH.y * share), 1.0)
-	draw_rect(Rect2(at + Vector2(-PLINTH.x * 0.5, -plinth_h), Vector2(PLINTH.x, plinth_h)), STONE[1])
-	draw_rect(Rect2(at + Vector2(-PLINTH.x * 0.5, -plinth_h), Vector2(PLINTH.x, 1.0)), STONE[2])
+	on.draw_rect(Rect2(at + Vector2(-PLINTH.x * 0.5, -plinth_h), Vector2(PLINTH.x, plinth_h)), STONE[1])
+	on.draw_rect(Rect2(at + Vector2(-PLINTH.x * 0.5, -plinth_h), Vector2(PLINTH.x, 1.0)), STONE[2])
 	# The item, coming in from a sliver to whole.
 	var size: float = maxf(roundf(ICON * share), 1.0)
 	var middle: Vector2 = at + Vector2(0.0, -ICON_LIFT + _bob(item))
@@ -370,114 +416,114 @@ func _draw_item(item: int, row: Array) -> void:
 		# (the first frame of its sheet), its frame HEAD_SCALE times the icon's, by the same stages.
 		var side: float = size * HEAD_SCALE
 		var box := Rect2((middle - Vector2(side, side) * 0.5).round(), Vector2(side, side))
-		draw_texture_rect_region(head, box, Rect2(Vector2.ZERO, ArtDetail.to_art(head, HEAD_FRAME)))
+		on.draw_texture_rect_region(head, box, Rect2(Vector2.ZERO, ArtDetail.to_art(head, HEAD_FRAME)))
 	elif icon != null:
-		draw_texture_rect(icon, rect, false)
+		on.draw_texture_rect(icon, rect, false)
 	else:
 		var kind: StringName = StringName(str(choice.get("kind", "")))
 		var colour: Color = RED if kind == ItemKinds.POTION else GOLD[1]
 		var arm: float = maxf(roundf(size / 3.0), 1.0)
-		draw_rect(Rect2(rect.position + Vector2(arm, 0.0), Vector2(arm, size)), colour)
-		draw_rect(Rect2(rect.position + Vector2(0.0, arm), Vector2(size, arm)), colour)
+		on.draw_rect(Rect2(rect.position + Vector2(arm, 0.0), Vector2(arm, size)), colour)
+		on.draw_rect(Rect2(rect.position + Vector2(0.0, arm), Vector2(size, arm)), colour)
 	if share < 1.0:
 		return
-	_draw_number(int(row[2]), at + Vector2(0.0, 3.0))
+	_draw_number(on, int(row[2]), at + Vector2(0.0, 3.0))
 
 
 ## A shop's reroll sign standing at `at`, `share` of its height come in, its next price `price`
 ## under it: the post rises first, then the board, by the stages.
-func _draw_sign(at: Vector2, share: float, price: int) -> void:
+func _draw_sign(on: Node2D, at: Vector2, share: float, price: int) -> void:
 	var height: float = maxf(roundf((POST + BOARD.y) * share), 1.0)
 	var post_h: float = minf(height, POST)
-	draw_rect(Rect2(at + Vector2(-2.0, -post_h), Vector2(3.0, post_h)), OUTLINE)
-	draw_rect(Rect2(at + Vector2(-1.0, -post_h), Vector2(1.0, post_h)), WOOD[1])
+	on.draw_rect(Rect2(at + Vector2(-2.0, -post_h), Vector2(3.0, post_h)), OUTLINE)
+	on.draw_rect(Rect2(at + Vector2(-1.0, -post_h), Vector2(1.0, post_h)), WOOD[1])
 	var board_h: float = height - POST
 	if board_h > 0.0:
 		var top: Vector2 = at + Vector2(-BOARD.x * 0.5, -POST - board_h)
-		draw_rect(Rect2(top - Vector2.ONE, Vector2(BOARD.x + 2.0, board_h + 2.0)), OUTLINE)
-		draw_rect(Rect2(top, Vector2(BOARD.x, board_h)), WOOD[1])
-		draw_rect(Rect2(top, Vector2(BOARD.x, 1.0)), WOOD[2])
-		draw_rect(Rect2(top + Vector2(0.0, board_h - 1.0), Vector2(BOARD.x, 1.0)), WOOD[0])
+		on.draw_rect(Rect2(top - Vector2.ONE, Vector2(BOARD.x + 2.0, board_h + 2.0)), OUTLINE)
+		on.draw_rect(Rect2(top, Vector2(BOARD.x, board_h)), WOOD[1])
+		on.draw_rect(Rect2(top, Vector2(BOARD.x, 1.0)), WOOD[2])
+		on.draw_rect(Rect2(top + Vector2(0.0, board_h - 1.0), Vector2(BOARD.x, 1.0)), WOOD[0])
 		if share >= 1.0:
 			# Two arrows chasing round: the top one going right, the bottom one going left.
 			var o: Vector2 = top + Vector2(3.0, 2.0)
-			draw_rect(Rect2(o + Vector2(0.0, 1.0), Vector2(1.0, 2.0)), GOLD[1])
-			draw_rect(Rect2(o + Vector2(0.0, 0.0), Vector2(7.0, 1.0)), GOLD[1])
-			draw_rect(Rect2(o + Vector2(5.0, -1.0), Vector2(1.0, 3.0)), GOLD[2])
-			draw_rect(Rect2(o + Vector2(7.0, 3.0), Vector2(1.0, 2.0)), GOLD[1])
-			draw_rect(Rect2(o + Vector2(1.0, 5.0), Vector2(7.0, 1.0)), GOLD[1])
-			draw_rect(Rect2(o + Vector2(2.0, 4.0), Vector2(1.0, 3.0)), GOLD[2])
+			on.draw_rect(Rect2(o + Vector2(0.0, 1.0), Vector2(1.0, 2.0)), GOLD[1])
+			on.draw_rect(Rect2(o + Vector2(0.0, 0.0), Vector2(7.0, 1.0)), GOLD[1])
+			on.draw_rect(Rect2(o + Vector2(5.0, -1.0), Vector2(1.0, 3.0)), GOLD[2])
+			on.draw_rect(Rect2(o + Vector2(7.0, 3.0), Vector2(1.0, 2.0)), GOLD[1])
+			on.draw_rect(Rect2(o + Vector2(1.0, 5.0), Vector2(7.0, 1.0)), GOLD[1])
+			on.draw_rect(Rect2(o + Vector2(2.0, 4.0), Vector2(1.0, 3.0)), GOLD[2])
 	if share < 1.0:
 		return
-	_draw_number(price, at + Vector2(0.0, 3.0))
+	_draw_number(on, price, at + Vector2(0.0, 3.0))
 
 
 ## `value` in gold digits centred on `at` (its top), with a dark outline.
-func _draw_number(value: int, at: Vector2) -> void:
+func _draw_number(on: Node2D, value: int, at: Vector2) -> void:
 	var text: String = str(maxi(value, 0))
 	var width: int = text.length() * (DIGIT.x + 1) - 1
 	var left := Vector2(at.x - float(width / 2), at.y).round()
-	draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2, DIGIT.y + 2)), OUTLINE)
+	on.draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2, DIGIT.y + 2)), OUTLINE)
 	for i in text.length():
 		var bits: int = DIGITS[text.unicode_at(i) - 48]
 		for y in DIGIT.y:
 			for x in DIGIT.x:
 				if bits & (1 << ((DIGIT.y - 1 - y) * DIGIT.x + (DIGIT.x - 1 - x))) != 0:
-					draw_rect(Rect2(left + Vector2(i * (DIGIT.x + 1) + x, y), Vector2.ONE), GOLD[1])
+					on.draw_rect(Rect2(left + Vector2(i * (DIGIT.x + 1) + x, y), Vector2.ONE), GOLD[1])
 
 
-func _draw_key(key: int, row: Array) -> void:
+func _draw_key(on: Node2D, key: int, row: Array) -> void:
 	var at: Vector2 = (row[0] as Vector2).round()
 	if unseen != null and unseen.hides(at):
 		return
 	var share: float = _share(float(row[1]))
 	var lift: float = 4.0 + _bob(key)
-	draw_rect(Rect2(at + Vector2(-3.0, 0.0), Vector2(7.0, 1.0)), Color(0.05, 0.04, 0.08, 0.35))
+	on.draw_rect(Rect2(at + Vector2(-3.0, 0.0), Vector2(7.0, 1.0)), Color(0.05, 0.04, 0.08, 0.35))
 	var top: Vector2 = at + Vector2(0.0, -lift)
 	var length: float = maxf(roundf(8.0 * share), 1.0)
 	# Its bow (a ring), its shaft and its bit, in brass with a dark edge.
-	draw_rect(Rect2(top + Vector2(-5.0, -2.0), Vector2(4.0, 4.0)), GOLD[0])
-	draw_rect(Rect2(top + Vector2(-4.0, -1.0), Vector2(2.0, 2.0)), OUTLINE)
-	draw_rect(Rect2(top + Vector2(-1.0, 0.0), Vector2(length, 1.0)), GOLD[1])
-	draw_rect(Rect2(top + Vector2(-1.0, -1.0), Vector2(length, 1.0)), GOLD[2])
+	on.draw_rect(Rect2(top + Vector2(-5.0, -2.0), Vector2(4.0, 4.0)), GOLD[0])
+	on.draw_rect(Rect2(top + Vector2(-4.0, -1.0), Vector2(2.0, 2.0)), OUTLINE)
+	on.draw_rect(Rect2(top + Vector2(-1.0, 0.0), Vector2(length, 1.0)), GOLD[1])
+	on.draw_rect(Rect2(top + Vector2(-1.0, -1.0), Vector2(length, 1.0)), GOLD[2])
 	if share >= 1.0:
-		draw_rect(Rect2(top + Vector2(length - 3.0, 1.0), Vector2(1.0, 2.0)), GOLD[0])
-		draw_rect(Rect2(top + Vector2(length - 1.0, 1.0), Vector2(1.0, 2.0)), GOLD[0])
+		on.draw_rect(Rect2(top + Vector2(length - 3.0, 1.0), Vector2(1.0, 2.0)), GOLD[0])
+		on.draw_rect(Rect2(top + Vector2(length - 1.0, 1.0), Vector2(1.0, 2.0)), GOLD[0])
 
 
 ## A Spellmerger's stone (`row`: its place, frames come in), coming in from its foot up by the stages.
-func _draw_stone(row: Array) -> void:
+func _draw_stone(on: Node2D, row: Array) -> void:
 	var at: Vector2 = (row[0] as Vector2).round()
 	if unseen != null and unseen.hides(at):
 		return
 	var share: float = _share(float(row[1]))
 	var shown: float = maxf(roundf(STONE_HEIGHT * share), 1.0)
 	var top: float = at.y - shown
-	draw_rect(Rect2(at + Vector2(-FOOT.x * 0.5 - 1.0, 0.0), Vector2(FOOT.x + 2.0, 1.0)), Color(0.05, 0.04, 0.08, 0.35))
+	on.draw_rect(Rect2(at + Vector2(-FOOT.x * 0.5 - 1.0, 0.0), Vector2(FOOT.x + 2.0, 1.0)), Color(0.05, 0.04, 0.08, 0.35))
 	# Each part clipped to what has come in (from its foot up), outlined.
 	for part: Rect2 in STONE_PARTS:
 		var cut: Rect2 = _below(Rect2(part.position + at, part.size), top)
 		if cut.has_area():
-			draw_rect(cut.grow(1.0), OUTLINE)
+			on.draw_rect(cut.grow(1.0), OUTLINE)
 	for at_part in STONE_PARTS.size():
 		var part: Rect2 = Rect2(STONE_PARTS[at_part].position + at, STONE_PARTS[at_part].size)
 		var cut: Rect2 = _below(part, top)
 		if not cut.has_area():
 			continue
-		draw_rect(cut, STONE[0] if at_part == 0 else STONE[1])
+		on.draw_rect(cut, STONE[0] if at_part == 0 else STONE[1])
 		if cut.position.y == part.position.y:
-			draw_rect(Rect2(cut.position, Vector2(cut.size.x, 1.0)), STONE[2])
+			on.draw_rect(Rect2(cut.position, Vector2(cut.size.x, 1.0)), STONE[2])
 	if share < 1.0:
 		return
 	# The slab's face: a dark band and a mana rune on it, stepping through its shades.
 	var face := Rect2(at + Vector2(-SLAB.x * 0.5 + 3.0, -STONE_HEIGHT + 3.0), Vector2(SLAB.x - 4.0, 2.0))
-	draw_rect(face, STONE[0])
+	on.draw_rect(face, STONE[0])
 	var shade: int = int(_clock * RUNE_RATE * 4.0) % 4
 	var glow: Color = MANA[mini(shade, 2) if shade < 3 else 1]
 	var middle: Vector2 = Vector2(at.x, face.position.y)
-	draw_rect(Rect2(middle + Vector2(-4.0, 0.0), Vector2(3.0, 1.0)), glow)
-	draw_rect(Rect2(middle + Vector2(1.0, 0.0), Vector2(3.0, 1.0)), glow)
-	draw_rect(Rect2(middle + Vector2(-1.0, 1.0), Vector2(2.0, 1.0)), glow)
+	on.draw_rect(Rect2(middle + Vector2(-4.0, 0.0), Vector2(3.0, 1.0)), glow)
+	on.draw_rect(Rect2(middle + Vector2(1.0, 0.0), Vector2(3.0, 1.0)), glow)
+	on.draw_rect(Rect2(middle + Vector2(-1.0, 1.0), Vector2(2.0, 1.0)), glow)
 
 
 ## The part of `rect` at or below `top`.
@@ -489,7 +535,7 @@ static func _below(rect: Rect2, top: float) -> Rect2:
 
 
 ## A merge (`row`: the stone's place, the card's icon, its new level, frames played), by its stage.
-func _draw_merge(row: Array) -> void:
+func _draw_merge(on: Node2D, row: Array) -> void:
 	var at: Vector2 = (row[0] as Vector2).round()
 	if unseen != null and unseen.hides(at):
 		return
@@ -503,49 +549,49 @@ func _draw_merge(row: Array) -> void:
 		# The two copies, from either side, drawn together a step a stage.
 		var offset: float = MERGE_OFFSETS[stage]
 		if offset > 0.0:
-			_draw_card(middle + Vector2(-offset, 0.0), icon, 1.0)
-			_draw_card(middle + Vector2(offset, 0.0), icon, 1.0)
+			_draw_card(on, middle + Vector2(-offset, 0.0), icon, 1.0)
+			_draw_card(on, middle + Vector2(offset, 0.0), icon, 1.0)
 		else:
-			_draw_card(middle, icon, 1.0)
+			_draw_card(on, middle, icon, 1.0)
 		return
 	if stage < burst:
 		var ring: float = BURST_RINGS[stage - drawing_in] + ICON * 0.5
-		_draw_ring(middle, ring)
-		_draw_card(middle, icon, 1.0)
+		_draw_ring(on, middle, ring)
+		_draw_card(on, middle, icon, 1.0)
 		return
 	if stage < held:
-		_draw_card(middle, icon, 1.0)
-		_draw_pips(middle + Vector2(0.0, ICON * 0.5 + 2.0), int(row[2]))
+		_draw_card(on, middle, icon, 1.0)
+		_draw_pips(on, middle + Vector2(0.0, ICON * 0.5 + 2.0), int(row[2]))
 		return
 	# It sinks into the stone, a stage smaller each.
 	var sink: int = clampi(stage - held, 0, STAGES.size() - 1)
 	var share: float = STAGES[STAGES.size() - 1 - sink]
-	_draw_card(middle + Vector2(0.0, float(sink) * 4.0), icon, share)
+	_draw_card(on, middle + Vector2(0.0, float(sink) * 4.0), icon, share)
 
 
 ## One copy at `middle`, `share` of its size: the card's icon, else a plain card in mana's shades.
-func _draw_card(middle: Vector2, icon: Texture2D, share: float) -> void:
+func _draw_card(on: Node2D, middle: Vector2, icon: Texture2D, share: float) -> void:
 	var size: float = maxf(roundf(ICON * share), 1.0)
 	var rect := Rect2((middle - Vector2(size, size) * 0.5).round(), Vector2(size, size))
-	draw_rect(rect.grow(1.0), OUTLINE)
+	on.draw_rect(rect.grow(1.0), OUTLINE)
 	if icon != null:
-		draw_texture_rect(icon, rect, false)
+		on.draw_texture_rect(icon, rect, false)
 	else:
-		draw_rect(rect, MANA[1])
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1.0)), MANA[2])
+		on.draw_rect(rect, MANA[1])
+		on.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1.0)), MANA[2])
 
 
 ## A square ring of gold `radius` round `middle`, a pixel wide.
-func _draw_ring(middle: Vector2, radius: float) -> void:
+func _draw_ring(on: Node2D, middle: Vector2, radius: float) -> void:
 	var box := Rect2((middle - Vector2(radius, radius)).round(), Vector2(radius, radius) * 2.0)
-	draw_rect(box, GOLD[2], false, 1.0)
-	draw_rect(box.grow(-1.0), GOLD[1], false, 1.0)
+	on.draw_rect(box, GOLD[2], false, 1.0)
+	on.draw_rect(box.grow(-1.0), GOLD[1], false, 1.0)
 
 
 ## `level` gold pips centred under `at`, two pixels each a pixel apart.
-func _draw_pips(at: Vector2, level: int) -> void:
+func _draw_pips(on: Node2D, at: Vector2, level: int) -> void:
 	var width: float = float(level) * 3.0 - 1.0
 	var left: Vector2 = Vector2(at.x - floorf(width * 0.5), at.y).round()
-	draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2.0, 4.0)), OUTLINE)
+	on.draw_rect(Rect2(left - Vector2.ONE, Vector2(width + 2.0, 4.0)), OUTLINE)
 	for pip in level:
-		draw_rect(Rect2(left + Vector2(float(pip) * 3.0, 0.0), Vector2(2.0, 2.0)), GOLD[1])
+		on.draw_rect(Rect2(left + Vector2(float(pip) * 3.0, 0.0), Vector2(2.0, 2.0)), GOLD[1])

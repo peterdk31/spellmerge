@@ -15,11 +15,15 @@ extends Node2D
 ## squares on an item needs to go. Can it be an outline on the highlighted item instead?"), by its sprite's
 ## shape in the tier's colour (`LootLooks.draw_silhouette`), stepping in and out over 3 looks.
 ##
+## Each is drawn on an item of its own (`PlaceItems`).
+##
 ## A child of Feel, in world space. View only, on real time: never state, nothing in the game reads
 ## it. It allocates only as items come and go.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const PlaceItemsScript := preload("res://gameplay/feel/place_items.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 
 ## An item of `tier` landed at `at` (world pixels) from its drop: its sound, flash and shake are
@@ -49,6 +53,14 @@ const RING_HALF: Vector2 = Vector2(11.0, 4.0)
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
+## Feel's view boxes, for its pass: what is far from every view is not drawn again.
+var view_boxes: ViewBoxesScript:
+	get:
+		return _drawn.view_boxes
+	set(value):
+		_drawn.view_boxes = value
+## An item of its own for each.
+var _drawn := PlaceItemsScript.new(&"Items", _draw_item)
 ## By item number: [where, the view, its tier, its drop's start on `_clock` (-INF: lies still), landed,
 ## its outline's progress (`LootLooks.outline_progress`)].
 var _items: Dictionary = {}
@@ -60,6 +72,10 @@ var _shadow: PackedVector2Array = PackedVector2Array()
 var _gone_now: Dictionary = {}
 ## Scratch: the items that landed this frame (no allocation a frame).
 var _landed_now: Array[int] = []
+
+
+func _init() -> void:
+	add_child(_drawn)
 
 
 func _ready() -> void:
@@ -139,7 +155,7 @@ func _on_ground_item_changed(item: int, at: Vector2, view: Dictionary) -> void:
 		var still: bool = _items.has(item) or _gone_now.has(item)
 		var shown: float = float((_items[item] as Array)[5]) if _items.has(item) else 0.0
 		_items[item] = [at, view, tier, -INF if still else _clock, still, shown]
-	queue_redraw()
+	_redraw()
 
 
 func _process(delta: float) -> void:
@@ -157,42 +173,50 @@ func _process(delta: float) -> void:
 	for item: int in _landed_now:
 		var row: Array = _items[item]
 		landed.emit(int(row[2]), row[0] as Vector2)
-	queue_redraw()
+	_redraw()
 
 
-func _draw() -> void:
+func _redraw() -> void:
+	_drawn.begin()
 	for item: int in _items:
-		var row: Array = _items[item]
-		var at: Vector2 = row[0]
-		if unseen != null and unseen.hides(at):
-			continue
-		var view: Dictionary = row[1]
-		var tier: int = row[2]
-		var since: float = _clock - float(row[3])
-		var landed_since: float = since - LootLooksScript.land_seconds(tier)
-		# Each one bobs a little out of step with the next, once its drop is over.
-		var lift: float = LIFT + roundf(sin((_clock * BOB_RATE + float(item) * 0.37) * PI) * BOB)
-		lift += LootLooksScript.drop_lift(tier, since)
-		at = at.round()
-		draw_set_transform(at)
-		LootLooksScript.draw_pillar(self, Vector2.ZERO, tier, _clock, LootLooksScript.pillar_share(tier, _pillar_seconds(row, landed_since)), item)
-		LootLooksScript.draw_ring(self, Vector2.ZERO, RING_HALF, tier, _clock)
-		draw_colored_polygon(_shadow, SHADOW)
-		var look: int = LootLooksScript.outline_look(float(row[5]))
-		var head: Texture2D = view.get("head") as Texture2D
-		var icon: Texture2D = view.get("icon") as Texture2D
-		if head != null:
-			var box := Rect2(Vector2(-HEAD_GRIP.x, -HEAD_GRIP.y - lift + 4.0), HEAD_FRAME)
-			var region: Rect2 = head_region(head)
-			LootLooksScript.draw_silhouette(self, head, box, region, tier, _clock, look)
-			draw_texture_rect_region(head, box, region)
-		elif icon != null:
-			var box := Rect2(Vector2(-ICON_SIZE.x * 0.5, -ICON_SIZE.y - lift + 4.0), ICON_SIZE)
-			LootLooksScript.draw_silhouette(self, icon, box, Rect2(), tier, _clock, look)
-			draw_texture_rect(icon, box, false)
-		if float(row[3]) != -INF:
-			LootLooksScript.draw_burst(self, Vector2.ZERO, tier, _clock, landed_since)
-	draw_set_transform(Vector2.ZERO)
+		_drawn.say(item, (_items[item] as Array)[0] as Vector2)
+	_drawn.end()
+
+
+## Item `item`, on `on`.
+func _draw_item(item: int, on: Node2D) -> void:
+	if not _items.has(item):
+		return
+	var row: Array = _items[item]
+	var at: Vector2 = row[0]
+	if unseen != null and unseen.hides(at):
+		return
+	var view: Dictionary = row[1]
+	var tier: int = row[2]
+	var since: float = _clock - float(row[3])
+	var landed_since: float = since - LootLooksScript.land_seconds(tier)
+	# Each one bobs a little out of step with the next, once its drop is over.
+	var lift: float = LIFT + roundf(sin((_clock * BOB_RATE + float(item) * 0.37) * PI) * BOB)
+	lift += LootLooksScript.drop_lift(tier, since)
+	at = at.round()
+	on.draw_set_transform(at)
+	LootLooksScript.draw_pillar(on, Vector2.ZERO, tier, _clock, LootLooksScript.pillar_share(tier, _pillar_seconds(row, landed_since)), item)
+	LootLooksScript.draw_ring(on, Vector2.ZERO, RING_HALF, tier, _clock)
+	on.draw_colored_polygon(_shadow, SHADOW)
+	var look: int = LootLooksScript.outline_look(float(row[5]))
+	var head: Texture2D = view.get("head") as Texture2D
+	var icon: Texture2D = view.get("icon") as Texture2D
+	if head != null:
+		var box := Rect2(Vector2(-HEAD_GRIP.x, -HEAD_GRIP.y - lift + 4.0), HEAD_FRAME)
+		var region: Rect2 = head_region(head)
+		LootLooksScript.draw_silhouette(on, head, box, region, tier, _clock, look)
+		on.draw_texture_rect_region(head, box, region)
+	elif icon != null:
+		var box := Rect2(Vector2(-ICON_SIZE.x * 0.5, -ICON_SIZE.y - lift + 4.0), ICON_SIZE)
+		LootLooksScript.draw_silhouette(on, icon, box, Rect2(), tier, _clock, look)
+		on.draw_texture_rect(icon, box, false)
+	if float(row[3]) != -INF:
+		LootLooksScript.draw_burst(on, Vector2.ZERO, tier, _clock, landed_since)
 
 
 ## Seconds since `row`'s item landed for its pillar: INF for one lying still from the start, below 0

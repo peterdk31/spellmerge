@@ -12,11 +12,15 @@ extends Node2D
 ## its world goes (`GO_SECONDS`). Said again after a restore, it keeps how far it had come and how lit it
 ## was. The art stays crisp; only the light is soft.
 ##
+## Each is drawn on an item of its own (`PlaceItems`).
+##
 ## A child of Feel, in world space. View only, on real time: never state, nothing in the game reads it.
 ## It allocates only as shrines come and go.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const PlaceItemsScript := preload("res://gameplay/feel/place_items.gd")
 const ART: Texture2D = preload("res://content/props/rune_shrine/shrine@2x.svg")
 const LIT_ART: Texture2D = preload("res://content/props/rune_shrine/shrine_lit@2x.svg")
 
@@ -51,12 +55,24 @@ const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.35)
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
 ## everywhere).
 var unseen: UnseenMaskScript = null
+## Feel's view boxes, for its pass: what is far from every view is not drawn again.
+var view_boxes: ViewBoxesScript:
+	get:
+		return _drawn.view_boxes
+	set(value):
+		_drawn.view_boxes = value
+## An item of its own for each.
+var _drawn := PlaceItemsScript.new(&"Shrines", _draw_shrine)
 ## By room: [where, how far it has risen (0 to 1), how lit it is (0 to 1), how lit it goes to, whether
 ## it goes].
 var _shrines: Dictionary = {}
 var _clock: float = 0.0
 ## The shrines gone this frame (reused: no allocation a frame).
 var _gone: Array[int] = []
+
+
+func _init() -> void:
+	add_child(_drawn)
 
 
 func _ready() -> void:
@@ -95,7 +111,7 @@ func _on_rune_shrine_changed(room: int, at: Vector2, waiting: int, shown: bool) 
 	elif _shrines.has(room):
 		# Going: from how far it had risen.
 		(_shrines[room] as Array)[4] = true
-	queue_redraw()
+	_redraw()
 
 
 func _process(delta: float) -> void:
@@ -114,51 +130,60 @@ func _process(delta: float) -> void:
 		row[2] = move_toward(float(row[2]), float(row[3]), delta / LIT_SECONDS)
 	for room: int in _gone:
 		_shrines.erase(room)
-	queue_redraw()
+	_redraw()
 
 
-func _draw() -> void:
-	var size: Vector2 = ART.get_size()
+func _redraw() -> void:
+	_drawn.begin()
 	for room: int in _shrines:
-		var row: Array = _shrines[room]
-		var at: Vector2 = row[0] as Vector2
-		if unseen != null and unseen.hides(at.round()):
-			continue
-		var come: float = float(row[1])
-		var going: bool = bool(row[4])
-		var lit: float = float(row[2])
-		var risen: float = _ease_out(come)
-		var alpha: float = come if going else minf(come * 3.0, 1.0)
-		var breath: float = 0.75 + 0.25 * sin((_clock * GLOW_RATE + float(room) * 0.29) * TAU)
-		# The glow on the floor, under it.
-		draw_set_transform(at + Vector2(0.0, -2.0), 0.0, Vector2(1.0, GLOW_FLAT))
-		for radius: float in GLOW_RADII:
-			draw_circle(Vector2.ZERO, radius, Color(GLOW, GLOW.a * alpha * lit * breath))
-		draw_set_transform(Vector2.ZERO)
-		draw_rect(Rect2(at + Vector2(-14.0, -1.0), Vector2(28.0, 2.0)), Color(SHADOW, SHADOW.a * alpha))
-		# Rising out of the floor (or sinking back): its top `shown` rows stand above the floor, the rest
-		# still under it, clipped by whole art pixels.
-		var shown: float = floorf(size.y * risen)
-		if shown <= 0.0:
-			continue
-		var region := Rect2(0.0, 0.0, size.x, shown)
-		var place := Rect2(Vector2(-FOOT.x, size.y - FOOT.y - shown), Vector2(size.x, shown))
-		draw_set_transform(at, 0.0, Vector2(1.0 / DETAIL, 1.0 / DETAIL))
-		draw_texture_rect_region(ART, place, region, Color(1.0, 1.0, 1.0, alpha))
-		if lit > 0.0:
-			draw_texture_rect_region(LIT_ART, place, region, Color(1.0, 1.0, 1.0, alpha * lit))
-		draw_set_transform(Vector2.ZERO)
-		if lit <= 0.0 or come < 1.0:
-			continue
-		# Its crystal's halo and the sparks rising off it.
-		var crystal: Vector2 = at + (CRYSTAL - FOOT) / DETAIL
-		for radius: float in HALO_RADII:
-			draw_circle(crystal, radius, Color(HALO, HALO.a * lit * breath))
-		for i in SPARKS:
-			var phase: float = fmod(_clock * SPARK_RATE + float(i) / float(SPARKS) + float(room) * 0.17, 1.0)
-			var side: float = sin((phase * 2.0 + float(i) * 0.7) * PI) * 3.0
-			var spark_at: Vector2 = (crystal + Vector2(side, -phase * SPARK_RISE)).round()
-			draw_rect(Rect2(spark_at, Vector2.ONE), Color(SPARK, lit * (1.0 - phase)))
+		_drawn.say(room, (_shrines[room] as Array)[0] as Vector2)
+	_drawn.end()
+
+
+## Room `room`'s shrine, on `on`.
+func _draw_shrine(room: int, on: Node2D) -> void:
+	if not _shrines.has(room):
+		return
+	var size: Vector2 = ART.get_size()
+	var row: Array = _shrines[room]
+	var at: Vector2 = row[0] as Vector2
+	if unseen != null and unseen.hides(at.round()):
+		return
+	var come: float = float(row[1])
+	var going: bool = bool(row[4])
+	var lit: float = float(row[2])
+	var risen: float = _ease_out(come)
+	var alpha: float = come if going else minf(come * 3.0, 1.0)
+	var breath: float = 0.75 + 0.25 * sin((_clock * GLOW_RATE + float(room) * 0.29) * TAU)
+	# The glow on the floor, under it.
+	on.draw_set_transform(at + Vector2(0.0, -2.0), 0.0, Vector2(1.0, GLOW_FLAT))
+	for radius: float in GLOW_RADII:
+		on.draw_circle(Vector2.ZERO, radius, Color(GLOW, GLOW.a * alpha * lit * breath))
+	on.draw_set_transform(Vector2.ZERO)
+	on.draw_rect(Rect2(at + Vector2(-14.0, -1.0), Vector2(28.0, 2.0)), Color(SHADOW, SHADOW.a * alpha))
+	# Rising out of the floor (or sinking back): its top `shown` rows stand above the floor, the rest
+	# still under it, clipped by whole art pixels.
+	var shown: float = floorf(size.y * risen)
+	if shown <= 0.0:
+		return
+	var region := Rect2(0.0, 0.0, size.x, shown)
+	var place := Rect2(Vector2(-FOOT.x, size.y - FOOT.y - shown), Vector2(size.x, shown))
+	on.draw_set_transform(at, 0.0, Vector2(1.0 / DETAIL, 1.0 / DETAIL))
+	on.draw_texture_rect_region(ART, place, region, Color(1.0, 1.0, 1.0, alpha))
+	if lit > 0.0:
+		on.draw_texture_rect_region(LIT_ART, place, region, Color(1.0, 1.0, 1.0, alpha * lit))
+	on.draw_set_transform(Vector2.ZERO)
+	if lit <= 0.0 or come < 1.0:
+		return
+	# Its crystal's halo and the sparks rising off it.
+	var crystal: Vector2 = at + (CRYSTAL - FOOT) / DETAIL
+	for radius: float in HALO_RADII:
+		on.draw_circle(crystal, radius, Color(HALO, HALO.a * lit * breath))
+	for i in SPARKS:
+		var phase: float = fmod(_clock * SPARK_RATE + float(i) / float(SPARKS) + float(room) * 0.17, 1.0)
+		var side: float = sin((phase * 2.0 + float(i) * 0.7) * PI) * 3.0
+		var spark_at: Vector2 = (crystal + Vector2(side, -phase * SPARK_RISE)).round()
+		on.draw_rect(Rect2(spark_at, Vector2.ONE), Color(SPARK, lit * (1.0 - phase)))
 
 
 ## Eased out (0 to 1, ending at 1 with no overshoot: a stone rises, it never bounces).

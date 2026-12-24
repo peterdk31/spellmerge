@@ -7,7 +7,7 @@ extends Carrier
 ## It falls onto a spot `ray_length` ahead (short of a wall; with Homing on the nearest foe) for
 ## `SpellLimits.BELL_FALL` seconds, its shadow on the floor for everyone to see, and stands there for
 ## its `lifetime`: a closed round wall `radius` wide, which bodies, shots, rays and sight meet as a
-## wall (`ProjectileManager.set_round_solid`). It hurts nobody by landing: a body under its rim is
+## wall (`ProjectileManager.set_round_solid`); a bell it falls on lifts off for it. It hurts nobody by landing: a body under its rim is
 ## put in or out, whichever is nearer. A boss (`Actors.FLAG_BOSS`), or a body too big for it, lifts it
 ## off: it rings once and is gone.
 ##
@@ -179,14 +179,15 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 	return slot
 
 
-## Where a bell cast from `origin` along `heading` falls (the class doc).
+## Where a bell cast from `origin` along `heading` falls (the class doc): from above, so only the room's
+## own walls (`RoomGrid.MARKS`) stop it short, never a stone or a bell standing there.
 func _spot(spell: CompiledSpell, actor: int, origin: Vector2, heading: Vector2) -> Vector2:
 	if spell.homing_range > 0.0 and not is_finite(kit.floor_now()):
 		var foe: Node2D = kit.chain_target(actor, origin, null, 0, spell.homing_range)
 		var goal: Vector2 = kit.chain_point() if foe != null else Vector2.INF
 		if goal.is_finite():
 			return goal
-	return kit.on_floor(spell, kit.projectiles.grid().clip_to_walls(origin, origin + heading * place_reach(spell)))
+	return kit.on_floor(spell, kit.projectiles.grid().clip_walk(origin, origin + heading * place_reach(spell), RoomGrid.MARKS))
 
 
 # --- Stepping ----------------------------------------------------------------------------------
@@ -244,10 +245,19 @@ func _land(i: int, slot: int) -> void:
 		kit.events.carrier_shown.emit(_bl_actor[i], spell.carrier_card_id, at, Vector2.DOWN, _bl_radius[i], spell.tint, spell.look)
 		kit.set_cue_tag(0)
 	kit.touch_floor(spell, _bl_actor[i], at, _bl_radius[i], _bl_tag[i], slot)
+	_take_place(i)
 	var lifter: Vector2 = _settle(i)
 	if lifter.is_finite():
 		_ring(i, slot, SpellRuntime.ProjectilesScript.STRUCK_OUTSIDE, lifter)
 		kit.projectiles.end_life(slot)
+
+
+## A bell that stood before under bell `i` (its middle within its rim) lifts off without a ring: the
+## later one takes its place, whoever's they are. Those of one cast land together and stand together.
+func _take_place(i: int) -> void:
+	for n in _bl_slot.size():
+		if n != i and _bl_slot[n] >= 0 and _bl_landed[n] != 0 and _bl_age[n] > 0.0 and _bl_at[n].distance_to(_bl_at[i]) < _bl_radius[i]:
+			kit.projectiles.end_life(_bl_slot[n])
 
 
 ## Puts every body under bell `i`'s rim in it or out of it, whichever is nearer. Where a body stands

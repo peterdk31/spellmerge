@@ -202,6 +202,23 @@ func test_a_mend_bell_heals_the_casters_side() -> void:
 	arena.free_all()
 
 
+func test_cast_again_it_takes_the_old_ones_place() -> void:
+	var arena := _arena()
+	var bells: CarrierBell = _dropped(arena)
+	arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+	arena.run(0.5)
+	arena.cast(0, 0)
+	arena.run(1.2)
+	check_equal(bells.bell_count(), 1, "one stands there, not two")
+	check(bells.bell_at(0).distance_to(SPOT) < 0.01, "on the same spot, not short of the old one")
+	check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH, "the new one, whole")
+	arena.free_all()
+	arena = _arena(["plus_two", "bell"])
+	bells = _dropped(arena)
+	check_equal(bells.bell_count(), 3, "three of one cast stand side by side")
+	arena.free_all()
+
+
 func test_held_it_stands_until_it_breaks() -> void:
 	var arena := _arena(["hold", "bell"])
 	var bells: CarrierBell = _dropped(arena)

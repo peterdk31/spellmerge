@@ -343,11 +343,12 @@ sight and an AI's ways meet it as they meet any wall), and a row of the carrier'
 stones hurt what touches them, leave gaps and stand where they are cast; a bell hurts nobody by standing,
 closes all the way round a spot, and is there to be struck.
 
-- **Its fall:** onto the spot `ray_length` ahead (short of a wall; a reach card drops it farther), for
+- **Its fall:** onto the spot `ray_length` ahead (short of a wall of the room, not of a stone or a bell standing there; a reach card drops it farther), for
   `SpellLimits.BELL_FALL` seconds, its shadow and a closing ring on the floor for everyone to see; an
   enemy's shows its circle through its wind-up too (`landing_radius`). In the air it blocks nothing.
 - **Its landing** hurts nobody. A body under its rim is put in or out, whichever is nearer. A boss's or
-  a mini boss's (`Actors.FLAG_BOSS`), or one too big to fit, lifts it off: it rings once and is gone.
+  a mini boss's (`Actors.FLAG_BOSS`), or one too big to fit, lifts it off: it rings once and is gone. A bell that
+  stood on that spot before lifts off for it, so held or cast again it stands on and never piles up.
 - **Struck** by anyone's shot, ray, swing or blast it rings, at most once every `BELL_GAP` seconds: a
   ring runs from its rim out to `BELL_RING` times its radius in `BELL_RING_TIME` and hits each foe of the
   bell's caster once with the spell's hit, whoever struck it (one that heals or gives a barrier reaches

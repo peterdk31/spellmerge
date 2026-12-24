@@ -49,6 +49,26 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body of strands** (a broom, a brush): a `BrushBody` part whose `material` is a `.gdshader` in the boss's own folder, which draws the strands and hears how they bend, press, shiver and burn by the uniforms of gameplay/actor/brush_body.gd. With a `BodySweep` under it, each of its own moves leaves a brushstroke on the floor and rolls dust before it, scorched while it burns. Its still (what its shadow and its pieces are read from) is drawn by the same rules in the tool that draws its other art. The Old Broom's is the example (`tools/broom_art.py`). `tests/screenshots/shot_brush_bodies.gd` films every state of every such boss.
 
+**A body with a canopy** (a parasol, an umbrella, a mushroom): a `CanopyBody` part at the top of its pole, with the shared `gameplay/actor/canopy.gdshader` as its `material` (its colours are the material's), a `CanopyLook` for how it is at rest and one a phase, and a `CanopyGesture` a wind-up cue. The Castaway's is the example (`tools/castaway_art.py`, `tools/canopy_art.py`).
+
+**Its moments** (optional, `moments.tres`, a `BodyMoments`): everything the body can be seen doing, one plain list by name, with the wind-up cue, phase or state that shows it. The body can so be made and reviewed before its fight: `godot --path . res://tests/body_moments/body_moments_room.tscn` plays the list, `tests/screenshots/shot_body_moments.gd` films a strip of each (tests/README.md). `castaway/` has only its body so far (docs/milestones/third-place.md, BJ5): no `.tres` of its own, so nothing of the game finds it yet. Its fight names the list's cues on its staffs (`StaffBase.wind_cue`), its `looks` on its phases and its `entrance`:
+
+| Moment | What shows it |
+| --- | --- |
+| `idle`, `turning`, `low_tide` | standing, its aim turned |
+| `lunge`, `lunge_down` | cue `castaway_lunge`: shuts, points, stabs |
+| `sunshade` | cue `castaway_plant`: digs its foot in under a dome, then lets go |
+| `twirl` | cue `castaway_twirl`: flat and spinning |
+| `rain` | cue `castaway_rain`: pumps its parasol at the sky |
+| `coconuts` | cue `castaway_coconuts`: inside out, a bowl of them, tossed |
+| `sailing` | cue `castaway_sail`, then its own move in high tide: the parasol is a sail |
+| `spray` | cue `castaway_spray`: torn and spinning, thrown up |
+| `staggered`, `hurt` | the daze, a hit |
+| `the_jungle_comes`, `jungle_idle` | the first of `looks`, its change `castaway_grows` |
+| `high_tide`, `high_tide_idle` | the second of `looks`, its change `castaway_tide` |
+| `intro` | the `entrance`: stages `stir`, `rise`, `opens` |
+| `end` | it dies (`CanopyBody.floats_off`) |
+
 Reviewed in play: `tests/screenshots/shot_boss_looks.gd` films every boss's poses (`boss_<id>_<clip>`, `boss_<id>_sheet`): `ci/build/build.sh --quick --screenshots` with `SHOTS_ONLY=shot_boss_looks`.
 
 ### What is still engine work

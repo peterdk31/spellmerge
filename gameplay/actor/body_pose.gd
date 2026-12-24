@@ -89,10 +89,24 @@ var floor_y: float = 0.0
 var tipped: float = 0.0
 var lifted: float = 0.0
 var quivers: float = 0.0
+## Where it has it thrown from its place, and how deep driven into the floor (px).
+var thrown: Vector2 = Vector2.ZERO
+var dug: float = 0.0
+## The gesture taken up or followed through now (null: none), how far its wind-up is (0 to 1) and how much of
+## its follow-through is left (1 as the cast leaves, 0 while it winds up).
+var acting: BodyGesture = null
+var acted: float = 0.0
+var struck: float = 0.0
 ## How fast a gesture is taken up and let go of (its spring: how hard it pulls, how much it is damped).
 const GESTURE: Vector2 = Vector2(210.0, 15.0)
-## Seconds a cast's follow-through lasts.
-const FOLLOWS: float = 0.22
+## The same for where it throws the body: a stab is quicker than a turn.
+const THROW: Vector2 = Vector2(620.0, 36.0)
+## The shares of a wind-up a body that points turns its head in, and how far round (degrees) it goes on by the
+## side it came by, so an aim about straight down does not flip it from one side to the other.
+const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
+const POINTS_ROUND: float = 120.0
+## How far a wind-up has come (a share) when its end is its cast.
+const CAST_AT: float = 0.75
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
@@ -100,6 +114,8 @@ const FLINCH: float = 0.25
 
 var _tip_speed: float = 0.0
 var _lift_speed: float = 0.0
+var _throw_speed: Vector2 = Vector2.ZERO
+var _point_side: float = 1.0
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
 var _through_side: float = 0.0
@@ -159,20 +175,8 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
-	var full: float = maxf(full_speed, 1.0)
 	var velocity: Vector2 = seen.velocity
-	var speed: float = minf(velocity.length() / full, 1.0)
-	going = move_toward(going, speed, GOING_RATE * delta)
-	swish_time += delta * going
-	var target: Vector2 = (velocity / full).limit_length(1.0)
-	match pose:
-		Pose.WINDUP:
-			target = -seen.aim * REAR
-		Pose.CAST:
-			target = cast_dir.normalized() * LUNGE
-		Pose.TRANSITION:
-			target = Vector2.ZERO
-	_spring(target, delta)
+	move(velocity, full_speed, cast_dir, delta)
 	_last_at = actor.global_position
 	_last_velocity = velocity
 	_last_dashing = dashing
@@ -180,24 +184,60 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_has_last = true
 
 
+## How it moves, `delta` on, going at `velocity` in the pose it has (`step`'s last part; a review that poses a
+## body by hand calls it alone).
+func move(velocity: Vector2, full_speed: float, cast_dir: Vector2, delta: float) -> void:
+	var full: float = maxf(full_speed, 1.0)
+	going = move_toward(going, minf(velocity.length() / full, 1.0), GOING_RATE * delta)
+	swish_time += delta * going
+	var target: Vector2 = (velocity / full).limit_length(1.0)
+	match pose:
+		Pose.WINDUP:
+			target = -aim * REAR
+		Pose.CAST:
+			target = cast_dir.normalized() * LUNGE
+		Pose.TRANSITION:
+			target = Vector2.ZERO
+	_spring(target, delta)
+
+
 ## `delta` on with the gesture `one` of the cast it winds up (null: it winds up none that has one): taken up
-## as the wind-up goes, thrown over as the cast leaves and let go of, all on a spring, so it never jumps.
-func gesture(one: BodyGesture, delta: float) -> void:
+## as the wind-up goes (`share`, 0 to 1), thrown over as the cast leaves and let go of, all on a spring, so it
+## never jumps.
+func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 	var tip: float = 0.0
 	var lift: float = 0.0
 	var quiver: float = 0.0
-	if one != null and progress > 0.0:
-		var far: float = smoothstep(0.0, 0.7, progress)
+	var throw := Vector2.ZERO
+	var dig: float = 0.0
+	var fresh: bool = acting == null
+	acting = null
+	acted = 0.0
+	struck = 0.0
+	if one != null and share > 0.0:
+		var far: float = smoothstep(0.0, 0.7, share)
 		var side: float = clampf(aim.x * 1.6, -1.0, 1.0)
-		tip = -one.back * side * far + one.rock * sin(progress * one.rocks * TAU) * far
+		tip = -one.back * side * far + one.rock * sin(share * one.rocks * TAU) * far
+		if one.points and fresh and not is_zero_approx(aim.x):
+			_point_side = signf(aim.x)
+		if one.points:
+			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
-		quiver = one.quiver * smoothstep(0.35, 1.0, progress)
+		quiver = one.quiver * smoothstep(0.35, 1.0, share)
+		throw = -aim * one.draw * far
+		dig = one.digs * far
 		_through = one
 		_through_side = side
-		_through_left = FOLLOWS
+		# One cut short (a stagger) struck nothing: only a wind-up at its end is followed through.
+		_through_left = one.follows if share >= CAST_AT else 0.0
+		acting = one
+		acted = share
 	elif _through_left > 0.0 and _through != null:
 		_through_left -= delta
-		tip = _through.strike * _through_side
+		tip = _way_to_aim() if _through.points else _through.strike * _through_side
+		throw = aim * _through.thrust
+		acting = _through
+		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
 	var left: float = delta
 	while left > 0.0:
@@ -206,7 +246,21 @@ func gesture(one: BodyGesture, delta: float) -> void:
 		tipped += _tip_speed * dt
 		_lift_speed += ((lift - lifted) * GESTURE.x - _lift_speed * GESTURE.y) * dt
 		lifted += _lift_speed * dt
+		_throw_speed += ((throw - thrown) * THROW.x - _throw_speed * THROW.y) * dt
+		thrown += _throw_speed * dt
 		left -= dt
+	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
+	if dug < 0.05 and dig == 0.0:
+		dug = 0.0
+
+
+## How far it turns to point its head along its aim (degrees, the way round it is already going).
+func _way_to_aim() -> float:
+	var way: float = rad_to_deg(angle_difference(-PI * 0.5, aim.angle()))
+	if absf(way) > POINTS_ROUND and signf(way) != _point_side:
+		return way + 360.0 * _point_side
+	_point_side = -1.0 if way < 0.0 else 1.0
+	return way
 
 
 ## The drive's spring toward `target`, stepped in parts no longer than 1/60 s, so a long frame does not
@@ -249,10 +303,10 @@ func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float)
 
 
 func _read_entrance(actor: Actor, seen: BodyView) -> void:
+	floor_y = BodyView.drawn_of(actor).y
 	passage = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
 	if passage != null:
 		into = seen.spawn_share() * passage.seconds
-		floor_y = BodyView.drawn_of(actor).y
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).

@@ -1,0 +1,244 @@
+class_name FloatingOff
+extends PartLeaving
+## How a body with a canopy goes when it dies (`CanopyBody.floats_off`): a last swell comes up under it, it
+## tips right over, and it floats off out of the picture upside down in its own parasol, its foot for a mast,
+## what sat on its top gone up there to look out, wearing its last face.
+##
+## It holds copies of its body's parts (`BodyPart.goes_along`) as they were drawn. Drawn only; it allocates
+## nothing once made.
+
+## Seconds it stands taken by surprise, until it is right over, and until it is gone; and its last ones, over
+## which it fades wherever it is.
+const STANDS: float = 0.35
+const OVER: float = 1.5
+const SECONDS: float = 8.0
+const FADES: float = 0.7
+## How high it is thrown as it tips, how far its top sinks under the swell, and how fast it sails at last
+## (px a second) and comes to that (a second).
+const THROWN: float = 34.0
+const DRAWS: float = 4.0
+const SAILS: float = 125.0
+const COMES_TO: float = 55.0
+## How it rides the swell: how far up and down, how far over (radians), how often (a second).
+const RIDES: float = 2.5
+const ROCKS: float = 0.09
+const RIDE_RATE: float = 0.55
+## Its canopy, a boat's hull.
+const HULL: Vector2 = Vector2(1.5, 0.25)
+## How much of the way it is seen from above is left then: low on the water, its hull is what is seen.
+const LOW: float = 0.35
+## Half how wide and how high the swell under it is (px), and how far its wake is drawn out.
+const SWELL: Vector2 = Vector2(66.0, 15.0)
+const WAKE: float = 46.0
+const ROW: float = 1.0
+
+var _age: float = 0.0
+var _side: float = 1.0
+var _start: Vector2 = Vector2.ZERO
+var _feet: float = 0.0
+var _long: float = 0.0
+var _sailed: float = 0.0
+var _speed: float = 0.0
+var _boat: Node2D = null
+var _foam: Node2D = null
+var _shade: ShaderMaterial = null
+var _shape: Vector4 = Vector4.ZERO
+var _sway: Vector4 = Vector4.ZERO
+var _tilt: float = 0.0
+var _canopy: Sprite2D = null
+var _lookouts: Array[Sprite2D] = []
+var _lookout_rests: PackedVector2Array = PackedVector2Array()
+var _lookout_turns: PackedFloat32Array = PackedFloat32Array()
+## Its pole, cut at the floor as it was till it is out of it (null: it was whole).
+var _cut: Sprite2D = null
+## What hangs from its pole: it hangs on, whichever way up that is.
+var _hangers: Array[Sprite2D] = []
+var _hanger_turns: PackedFloat32Array = PackedFloat32Array()
+var _face: Node2D = null
+var _face_at: Vector2 = Vector2.ZERO
+var _water: PackedColorArray = PackedColorArray()
+
+
+## The leaving of the whole body `canopy` is a part of.
+static func of(canopy: CanopyBody) -> FloatingOff:
+	var going := FloatingOff.new()
+	going._water = Palette.shades_of(&"water")
+	going._water.append(Palette.WHITE_HOT)
+	going._boat = Node2D.new()
+	going.add_child(going._boat)
+	var pole := canopy.get_parent() as Sprite2D
+	var top: Transform2D = Transform2D(pole.global_rotation, canopy.global_position)
+	going._tilt = pole.global_rotation
+	if pole.texture != null:
+		going._long = (pole.texture.get_height() * 0.5 + pole.offset.y - canopy.position.y) / float(ArtDetail.of(pole.texture))
+	var after: bool = false
+	for part: BodyPart in _along(canopy):
+		var copy: Sprite2D = _copy_of(part)
+		copy.transform = top.affine_inverse() * part.global_transform
+		if part == canopy:
+			going._canopy = copy
+			after = true
+		elif after:
+			# What sat on it: it comes upright, so it hangs from no turned boat.
+			copy.transform = Transform2D(part.global_rotation, part.global_transform.get_scale(), 0.0, part.global_position - canopy.global_position)
+			going._lookouts.append(copy)
+			going._lookout_rests.append(copy.position)
+			going._lookout_turns.append(part.global_rotation)
+			going.add_child(copy)
+			continue
+		elif part != pole:
+			going._hangers.append(copy)
+			going._hanger_turns.append(part.global_rotation)
+		elif part.ground_cut() != null:
+			copy.material = part.ground_cut()
+			going._cut = copy
+		going._boat.add_child(copy)
+	going._shade = going._canopy.material as ShaderMaterial
+	if going._shade != null:
+		going._shape = going._shade.get_shader_parameter(&"shape")
+		going._sway = going._shade.get_shader_parameter(&"sway")
+		going._shade.set_shader_parameter(&"state", Vector4.ZERO)
+	going._put_face_on(canopy)
+	going._foam = Node2D.new()
+	going._foam.draw.connect(going._draw_foam)
+	going.add_child(going._foam)
+	return going
+
+
+## The parts that go along with `canopy`, itself among them, in the order they are drawn.
+static func _along(canopy: CanopyBody) -> Array[BodyPart]:
+	var root: Node = canopy
+	while root.get_parent() is BodyPart:
+		root = root.get_parent()
+	var all: Array[BodyPart] = []
+	BodyPart.parts_of(root.get_parent() if root.get_parent() != null else root, all)
+	return all.filter(func(part: BodyPart) -> bool: return part.texture != null and (part == canopy or part.goes_along))
+
+
+static func _copy_of(part: BodyPart) -> Sprite2D:
+	var copy := Sprite2D.new()
+	copy.texture = part.texture
+	copy.hframes = part.hframes
+	copy.vframes = part.vframes
+	copy.frame = part.last_frame if part.last_frame >= 0 else part.frame
+	copy.offset = part.offset
+	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if part is CanopyBody and part.material != null:
+		copy.material = part.material.duplicate()
+	return copy
+
+
+func _put_face_on(canopy: CanopyBody) -> void:
+	_face_at = canopy.face_at
+	if canopy.last_face == null:
+		return
+	_face = Node2D.new()
+	add_child(_face)
+	var art: FaceArt = canopy.last_face
+	for sheet: Texture2D in [art.eyes, art.brows]:
+		var layer := Sprite2D.new()
+		layer.centered = false
+		layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		Face._draw_sheet(layer, sheet, art.eyes_origin if sheet == art.eyes else art.brows_origin, art.frame)
+		layer.frame_coords = Vector2i(4 if sheet == art.eyes else Face.Mood.RAISED, mini(canopy.last_row, layer.vframes - 1))
+		layer.position = -Vector2(art.frame) * 0.5 / float(ArtDetail.of(sheet))
+		_face.add_child(layer)
+
+
+func step(delta: float) -> bool:
+	if _age == 0.0:
+		_start = global_position
+		_feet = feet if feet < INF else _start.y + _long * cos(_tilt)
+		_side = -1.0 if _tilt < 0.0 else 1.0
+		global_rotation = 0.0
+		global_scale = Vector2.ONE
+	_age += delta
+	if _age >= SECONDS:
+		return false
+	var over: float = smoothstep(STANDS, OVER, _age)
+	over = over * over * (3.0 - 2.0 * over)
+	if _age > OVER:
+		_speed = move_toward(_speed, SAILS, COMES_TO * delta)
+		_sailed += _speed * delta
+	var ride: float = sin(_age * RIDE_RATE * TAU)
+	var rides: float = smoothstep(OVER - 0.3, OVER + 0.6, _age)
+	var turn: float = lerpf(_tilt, PI * _side, over) + ROCKS * rides * sin(_age * RIDE_RATE * TAU + 1.1)
+	var down: float = _feet + DRAWS + RIDES * rides * ride
+	global_position = Vector2(_start.x + _side * _sailed, lerpf(_start.y, down, over) - THROWN * sin(over * PI))
+	_boat.rotation = turn
+	for n in _hangers.size():
+		_hangers[n].rotation = lerp_angle(_hanger_turns[n], 0.0, over) - turn
+	if _cut != null and over > 0.5:
+		_cut.material = null
+		_cut = null
+	if _shade != null:
+		var ribs: Vector2 = Vector2(_shape.x, _shape.y).lerp(HULL, over)
+		_shade.set_shader_parameter(&"shape", Vector4(ribs.x, ribs.y, lerpf(_shape.z, -CanopyBody.HIGH * LOW, over), _shape.w * (1.0 - over)))
+		_shade.set_shader_parameter(&"sway", Vector4(-_side * 0.1 * _speed, 0.0, _sway.z, lerpf(_sway.w, 0.0, over)))
+		_shade.set_shader_parameter(&"floor_y", _waterline() if over > 0.6 else CanopyBody.NO_FLOOR)
+	_canopy.rotation = lerpf(_sway.w, 0.0, over)
+	# Up the pole as it goes over: from its top, over its side, to its foot, which is its top now.
+	var climbs: float = smoothstep(0.2, 0.95, over)
+	for n in _lookouts.size():
+		var foot: Vector2 = Vector2(0.0, _long).rotated(turn)
+		_lookouts[n].rotation = lerp_angle(_lookout_turns[n], 0.0, over)
+		_lookouts[n].position = _lookout_rests[n].lerp(foot, climbs) - Vector2(-_side * 26.0, 14.0) * sin(climbs * PI)
+	if _face != null:
+		_face.position = _face_at.rotated(turn).round()
+	modulate.a = 1.0 - smoothstep(SECONDS - FADES, SECONDS, _age)
+	queue_redraw()
+	_foam.queue_redraw()
+	return true
+
+
+## Where the swell meets its hull (the world's y).
+func _waterline() -> float:
+	return _feet + SWELL.y * 0.35
+
+
+## How far the swell is up (0 to 1).
+func _swell() -> float:
+	return smoothstep(0.1, OVER * 0.75, _age)
+
+
+## The swell: rows of water, pixel by pixel as wide as its oval there, its wake drawn out behind.
+func _draw() -> void:
+	var up: float = _swell()
+	if up <= 0.0:
+		return
+	var middle: Vector2 = Vector2(0.0, _feet - global_position.y)
+	_oval(self, middle, SWELL * up + Vector2(2.0, 2.0), _water[3], 0.0)
+	_oval(self, middle, SWELL * up, _water[1], 0.0)
+	_oval(self, middle + Vector2(0.0, 2.0), SWELL * up * Vector2(0.86, 0.7), _water[0], 0.0)
+
+
+func _oval(on: Node2D, middle: Vector2, half: Vector2, colour: Color, hollow: float) -> void:
+	var trails: float = WAKE * clampf(_speed / SAILS, 0.0, 1.0)
+	var y: float = -half.y
+	while y <= half.y:
+		var wide: float = half.x * sqrt(maxf(1.0 - (y * y) / (half.y * half.y), 0.0))
+		var ripple: float = sin(y * 1.7 + _age * 5.0) * 2.0
+		var behind: float = trails * maxf(1.0 - absf(y) / half.y, 0.0)
+		var from: float = middle.x - wide - (behind + ripple if _side > 0.0 else 0.0)
+		var to: float = middle.x + wide + (behind + ripple if _side < 0.0 else 0.0)
+		if to - from > 1.0 and absf(y) >= hollow:
+			on.draw_rect(Rect2(Vector2(from, middle.y + y).snappedf(0.5), Vector2(to - from, ROW)), colour)
+		y += ROW
+
+
+## The foam where the hull cuts the swell, over the hull.
+func _draw_foam() -> void:
+	if _age < OVER * 0.7:
+		return
+	var up: float = smoothstep(OVER * 0.7, OVER, _age)
+	var line: float = _waterline() - global_position.y
+	# Its pole's end is under the water.
+	_foam.draw_rect(Rect2(-5.0, line + 2.0, 10.0, 7.0 * up), _water[0])
+	for n in 13:
+		var x: float = (float(n) - 6.0) * 5.6
+		var high: float = (1.5 + 1.5 * sin(_age * 7.0 + n * 1.9)) * up
+		draw_foam_at(Vector2(x, line - high + 2.0 * (1.0 - (x * x) / 1300.0)), n)
+
+
+func draw_foam_at(at: Vector2, n: int) -> void:
+	_foam.draw_rect(Rect2(at.snappedf(0.5), Vector2(5.0, 2.0)), _water[3] if n % 3 != 0 else _water[2])

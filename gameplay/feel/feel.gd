@@ -1152,6 +1152,7 @@ func _ready() -> void:
 	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)

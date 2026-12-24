@@ -37,6 +37,8 @@ extends Sprite2D
 ## - `comes`: the stage of its body's entrance it comes in (`BossEntrance`; empty: it is there from the
 ##   start). `buried`: how far under its place it lies until then (px; what is under the floor is not
 ##   drawn, `ground_cut.gdshader`). It neither sways nor bobs until it is up, then more and more.
+## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`), so it
+##   leaves nothing of its own.
 ## - `lights`: the stage it lights up in; until then it is `unlit`.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
 ##   (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION); missing or below 0: frame 0. A few drawn
@@ -83,6 +85,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var topples: float = -1.0
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
+@export var goes_along: bool = false
+## The frame it goes in then (below 0: the one it shows).
+@export var last_frame: int = -1
 @export var carries_face: bool = false
 @export var over_beams: bool = false
 @export_group("Entrance")
@@ -182,7 +187,14 @@ func shows_windup() -> bool:
 ## What this part leaves when its body dies in place of a flying copy of its art (`PartLeaving`; null:
 ## the copy, `gameplay/feel/remnants.gd`). A new node, its caller's to add, step and free.
 func depart() -> PartLeaving:
+	if goes_along:
+		return PartLeaving.new()
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## How far it turns besides what its numbers say (degrees), for a part that moves in a way of its own.
+func turned_by(_body: BodyPose) -> float:
+	return 0.0
 
 
 ## Its body's phase began (`PhaseLook`), or a snapshot shows the phase it is in (`at_once`: what a phase
@@ -205,12 +217,13 @@ func show_pose(body: BodyPose) -> void:
 	var degrees: float = lean * body.drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
 	degrees += sway * loose * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
-	degrees += slump_turn * body.daze
+	degrees += slump_turn * body.daze + turned_by(body)
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if gestures:
 		degrees += body.tipped
-		at.y -= body.lifted
+		at.y += body.dug - body.lifted
+		at += body.thrown
 		if body.quivers > 0.05:
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
 	if bob != 0.0:
@@ -253,7 +266,7 @@ func show_pose(body: BodyPose) -> void:
 func _under_ground(body: BodyPose) -> Vector2:
 	var came: float = body.came(comes)
 	if came >= 1.0:
-		_cut_at_floor(false, body.floor_y)
+		_cut_at_floor(body.dug > 0.0, body.floor_y)
 		return Vector2.ZERO
 	_cut_at_floor(true, body.floor_y)
 	var up: float = came - HEAVE * sin(came * TAU * HEAVES)

@@ -127,6 +127,7 @@ static func _drawn_order_of(node: Node, into: Array[BodyPart]) -> void:
 func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D, tint: Color, coming_apart: ShaderMaterial) -> void:
 	var going: PartLeaving = part.depart()
 	if going != null:
+		going.feet = feet
 		add_child(going)
 		going.modulate = tint
 		going.z_index = maxi(FLY_Z, part.z_index)

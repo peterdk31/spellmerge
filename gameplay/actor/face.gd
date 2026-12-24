@@ -93,6 +93,9 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 @export var resting_mood: Mood = Mood.NEUTRAL
 ## Where the left eye's top-left pixel sits on the body at rest, in the actor's space.
 @export var anchor: Vector2 = Vector2(11.0, -5.0)
+## The face's middle from its anchor (world px): what rides the part that carries it (`BodyPart.carries_face`),
+## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself.
+@export var middle: Vector2 = Vector2.ZERO
 ## The eyes' tint: white for a player, the element colour for a stray.
 @export var glow: Color = Color.WHITE
 ## A face of its own (a boss's): its sheets in place of the shared ones (null: the shared sheets,

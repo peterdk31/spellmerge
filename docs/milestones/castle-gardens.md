@@ -146,7 +146,7 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 - **Cut, it is a low hedge,** with its clippings round it: it stops feet, but shots fly over. It stays low for the rest of the fight, and a hedge is never quite gone.
 - **Every room can be walked through with all its hedges tall.** A test holds this for every room.
 
-It is data of its own (`content/props/hedge/`): two states, `tall` and `cut`, and the boss asks for the second. The beach's thickets are another prop, and still burn.
+A hedge comes in long pieces, 128x32 across, 32x128 down and a 32x32 corner, each one body and one picture, and the Shears cuts a whole piece at once. It is data of its own (`content/props/hedge/`; every piece on the same states and stats): two states, `tall` and `cut`, and the boss asks for the second. The beach's thickets are another prop, and still burn.
 
 ## Enemies
 

@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The gardens' hedge (docs/milestones/castle-gardens.md, "Hedges"): tall it is a wall to feet and shots, and
 ## no spell, element or status of anybody changes it. Only being asked does (`prop_state_requested`, a
-## boss's): cut, feet still stop and shots fly over.
+## boss's): cut, feet still stop and shots fly over. A hedge comes in pieces, a corner, one across and one
+## down, each a prop of its own on the same states and stats, and one body: a cut takes the whole piece.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
@@ -25,13 +26,48 @@ func _hedge() -> Actor:
 	return _world.add(PropBody.make(HEDGE), AT)
 
 
+## Every prop on the hedge's states, whatever its length.
+func _pieces() -> Array[PropBase]:
+	var found: Array[PropBase] = []
+	for prop: PropBase in _world.registry.get_all(&"props"):
+		if prop.states == HEDGE.states:
+			found.append(prop)
+	return found
+
+
 func _state(hedge: Actor) -> StringName:
 	return hedge.state_triggers.state_id()
 
 
 func test_it_is_sound() -> void:
-	check_equal(HEDGE.problems(PropNames.known(_world.registry)), PackedStringArray(), "its data")
-	check_equal(HEDGE.look_problems(), PackedStringArray(), "its looks")
+	check(_pieces().has(HEDGE), "the pieces are found")
+	for piece in _pieces():
+		check_equal(piece.problems(PropNames.known(_world.registry)), PackedStringArray(), "%s: its data" % piece.id)
+		check_equal(piece.look_problems(), PackedStringArray(), "%s: its looks" % piece.id)
+
+
+## The owner, 2026-12-24: "Only the Shears". For every piece there is.
+func test_no_piece_can_be_hurt_or_changed() -> void:
+	for piece in _pieces():
+		check(piece.invincible, "%s: no hit hurts it" % piece.id)
+		check_equal(piece.stats, HEDGE.stats, "%s: no status takes" % piece.id)
+	for state in HEDGE.states.list:
+		check(state.triggers.is_empty(), "%s: nothing changes it by itself" % state.state_id)
+
+
+## A piece four cells down, as long as they come: one body, stopped and cut from end to end.
+func test_a_long_piece_is_cut_whole() -> void:
+	var long := HEDGE.duplicate() as PropBase
+	long.size = Vector2(32.0, 136.0)
+	long.offset = Vector2(0.0, -68.0)
+	long.footprint_size = Vector2(32.0, 128.0)
+	long.footprint_offset = Vector2(0.0, -64.0)
+	var hedge: Actor = _world.add(PropBody.make(long), AT)
+	for up: float in [8.0, 64.0, 120.0]:
+		check(_world.projectiles.grid().circle_blocked(AT - Vector2(0.0, up), 4.0), "feet stop %.0f px up it" % up)
+	check_equal(_world.shoot(hedge, &"").size(), 1, "a shot ends on it")
+	_world.bus.prop_state_requested.emit(hedge.id, &"cut")
+	check_equal(_world.shoot(hedge, &"").size(), 0, "one cut, and shots fly over all of it")
 
 
 func test_tall_it_stops_feet_and_shots_and_cut_only_feet() -> void:

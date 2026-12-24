@@ -116,13 +116,7 @@ static func _along(canopy: CanopyBody) -> Array[BodyPart]:
 
 
 static func _copy_of(part: BodyPart) -> Sprite2D:
-	var copy := Sprite2D.new()
-	copy.texture = part.texture
-	copy.hframes = part.hframes
-	copy.vframes = part.vframes
-	copy.frame = part.last_frame if part.last_frame >= 0 else part.frame
-	copy.offset = part.offset
-	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var copy: Sprite2D = part.last_picture()
 	if part is CanopyBody and part.material != null:
 		copy.material = part.material.duplicate()
 	return copy

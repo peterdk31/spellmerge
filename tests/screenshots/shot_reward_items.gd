@@ -4,7 +4,7 @@ extends "res://tests/support/screenshot.gd"
 ## under the middle of a room, each in its player's colours and a tier (P1's common up to P4's very rare;
 ## RL1), P1 standing at its own with its hint
 ## "Open reward" (reward_items); a shop's shelf of three items with its reroll sign under it, P1 at
-## the sign with its hint "Reroll shelf (3)" (shop_sign), then the sign after two rerolls, its price
+## the sign with its hint "Reroll shop (3)" (shop_sign), then the sign after two rerolls, its price
 ## risen to 8 (shop_sign_risen).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
@@ -52,7 +52,7 @@ func take() -> void:
 	var prices: Array[int] = [8, 6, 14]
 	for at in items.size():
 		events.shelf_changed.emit(200 + at, shelf_at + Vector2(-48 + 48 * at, 0), items[at], prices[at], true)
-	var sign_view: Dictionary = {"kind": EventsScript.SHELF_SIGN, "id": &"", "count": 1, "name": "Reroll shelf", "icon": null, "description": ""}
+	var sign_view: Dictionary = {"kind": EventsScript.SHELF_SIGN, "id": &"", "count": 1, "name": "Reroll shop", "icon": null, "description": ""}
 	events.shelf_changed.emit(203, feet, sign_view, 3, true)
 	var near: Dictionary = sign_view.duplicate()
 	near["price"] = 3

@@ -1,6 +1,6 @@
 class_name TaillessMotes
 extends RefCounted
-## The "Tailless motes" dev setting (docs/milestones/spell-spectacle-2.md, S5, step 4: the owner
+## The "Particles without tails" dev setting (docs/milestones/spell-spectacle-2.md, S5, step 4: the owner
 ## plays "no tails, more motes"): the spark pool the shots' births share while the tails are off
 ## (the projectile manager's `tailless_particle_cap`), and the rows the motes may write a frame to
 ## draw them (`Motes.frame_rows`), so a bigger pool shows more motes instead of being cut by the

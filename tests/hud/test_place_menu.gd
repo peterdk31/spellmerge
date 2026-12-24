@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## answer, `place_act_done`), the answer shows in its title, and a row it cannot pay sends nothing and
 ## says why; B, or leaving the place, closes it. Four seats' menus open at once and nothing pauses.
 
+const RowTileScript := preload("res://hud/menus/place/row_tile.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
@@ -371,3 +372,24 @@ func test_a_row_s_own_word_for_a_shows_on_the_action_row() -> void:
 	_focus.poll()
 	_settle(menu, 60)
 	check_equal(menu.act_word(), "Buy", "a locked pact's row: the menu's own word")
+
+
+## Every row of the hub's menus says what it does on its one line, uncut, at both text sizes.
+func test_every_row_s_line_fits_its_row() -> void:
+	var registry: Node = root.get_node("Registry")
+	var checked: int = 0
+	var kept: int = UiText.text_size
+	for size: int in [TextSize.NORMAL, TextSize.LARGE]:
+		UiText.apply(size)
+		for folder: StringName in [&"meta", &"perks", &"pacts", &"codex", &"islets"]:
+			for res: Resource in registry.call(&"get_all", folder):
+				var perk: PerkBase = res as PerkBase
+				var row: Object = PerkRow.of_perk(perk, &"", [] as Array[PerkBase], 0) if perk != null else res
+				if not row.has_method(&"view"):
+					continue
+				var detail: String = (row.call(&"view", RunMeta.new()) as RowView).detail
+				var width: float = UiText.font().get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(RowTileScript.DETAIL_ROLE)).x
+				check(width <= RowTileScript.WORDS_WIDTH, "%s, text size %d: %d px in %d (%s)" % [res.resource_path.get_file(), size, width, RowTileScript.WORDS_WIDTH, detail])
+				checked += 1
+	UiText.apply(kept)
+	check(checked > 0, "the rows are found")

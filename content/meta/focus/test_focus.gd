@@ -34,7 +34,7 @@ func test_each_rank_adds_10_percent() -> void:
 	if entry == null:
 		check(false, "the registry finds it")
 		return
-	check_equal(entry.description, "+10% mana back a second on every staff a rank, for every wizard.", "the menu says its step")
+	check_equal(entry.description, "Every player's staffs regain mana 10% faster per rank.", "the menu says its step")
 	for rank in [1, 2, 3]:
 		var shares: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank)
 		check_equal(shares, {&"staff_regen": 1000 * rank} as Dictionary[StringName, int], "rank %d: +%d%% staff regen" % [rank, 10 * rank])

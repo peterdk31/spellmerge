@@ -122,6 +122,26 @@ func test_a_tall_part_topples_to_the_side_it_leaned_and_lies() -> void:
 	going.free()
 
 
+func test_what_hangs_from_a_toppling_part_goes_down_with_it() -> void:
+	var post := own(BodyPart.new()) as BodyPart
+	post.texture = _brush.texture
+	post.topples = 0.0
+	var head := BodyPart.new()
+	head.texture = _brush.texture
+	head.last_texture = GradientTexture1D.new()
+	head.goes_along = true
+	head.position = Vector2(3.0, -20.0)
+	var loose := BodyPart.new()
+	loose.texture = _brush.texture
+	post.add_child(head)
+	post.add_child(loose)
+	var going: PartLeaving = own(post.depart()) as PartLeaving
+	check_equal(going.get_child_count(), 1, "only the part that says so")
+	var copy := going.get_child(0) as Sprite2D
+	check_equal(copy.position, head.position, "where it hung")
+	check(copy.texture == head.last_texture, "in the art it goes in")
+
+
 func test_a_gesture_tips_back_strikes_through_and_lets_go() -> void:
 	var flick := BodyGesture.new()
 	flick.back = 12.0

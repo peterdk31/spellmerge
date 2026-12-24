@@ -6,11 +6,11 @@ extends RefCounted
 
 const EventsScript := preload("res://core/events/events.gd")
 
-const NO_ITEM: String = "You do not have that."
-const NO_USE: String = "That cannot be used."
+const NO_ITEM: String = "You don't have that."
+const NO_USE: String = "You can't use that."
 const NOT_WORN: String = "Wear that relic to use it."
 const NO_CHARGE: String = "That is still recharging."
-const NO_NEED: String = "You are already whole."
+const NO_NEED: String = "You are already at full health."
 
 
 ## Why `body` cannot use its item `id` of `bag` now, in words for its player; empty when it can.

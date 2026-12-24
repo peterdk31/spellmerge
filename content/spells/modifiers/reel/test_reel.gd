@@ -84,6 +84,7 @@ func test_never_through_a_wall() -> void:
 	_reel(foe)
 	_run(2.0)
 	check(foe.place().x > START.x + 86.0, "held up by the wall: %.0f px off" % _far(foe))
+	check(_far(foe) < 120.0, "but it came as far as that: %.0f px off" % _far(foe))
 	check(not fx.combat.reels.holds(foe.id), "and let go")
 
 
@@ -92,6 +93,7 @@ func test_let_go_before_a_hole() -> void:
 	var foe: Actor = _foe(START + Vector2(150.0, 0.0))
 	_reel(foe)
 	_run(1.5)
+	check(_far(foe) < 130.0, "it came as far as the hole: %.0f px off" % _far(foe))
 	check(foe.place().x > START.x + 92.0 and not foe.is_down(), "stands before the hole: %.0f px off" % _far(foe))
 
 
@@ -109,9 +111,31 @@ func test_its_caster_leaving_lets_go() -> void:
 	var foe: Actor = _foe(START + Vector2(200.0, 0.0))
 	_reel(foe)
 	_run(0.1)
+	check(fx.combat.reels.holds(foe.id), "on its way")
 	fx.combat.unregister_actor(fx.players[0])
 	_run(0.1)
 	check(not fx.combat.reels.holds(foe.id), "nobody draws it")
+
+
+func test_a_downed_caster_lets_go() -> void:
+	var foe: Actor = _foe(START + Vector2(200.0, 0.0))
+	_reel(foe)
+	_run(0.1)
+	check(fx.combat.reels.holds(foe.id), "on its way")
+	fx.players[0].set_down(true)
+	_run(0.1)
+	check(fx.players[0].is_down(), "down")
+	check(not fx.combat.reels.holds(foe.id), "nobody draws it")
+
+
+func test_with_pull_the_two_meet() -> void:
+	var foe: Actor = _foe(START + Vector2(140.0, 0.0))
+	StaffKit.build(fx.spells, 0, 0, [&"pull", &"reel", &"bolt"] as Array[StringName])
+	_run(0.1)
+	fx.spells.cast_staff(0, 0, START, Vector2.RIGHT, 100.0)
+	_run(1.6)
+	check(fx.players[0].place().x > START.x + 20.0, "the caster went: %.0f px" % (fx.players[0].place().x - START.x))
+	check(_far(foe) < 60.0, "and they meet: %.0f px apart" % _far(foe))
 
 
 func test_the_whole_cast_on_three_carriers() -> void:

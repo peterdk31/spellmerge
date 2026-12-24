@@ -7,7 +7,8 @@ extends RefCounted
 ## - **Weight:** a body no heavier than the cards' strength comes all the way, a heavier one that share of it
 ##   (strength ÷ its mass). A boss does not move, nor does what stands still (a prop).
 ## - **A friend** a spell reaches (a healing one) comes too, at half the pace.
-## - It is let go `LETS_GO` px off, before a hole, or after `LONGEST` seconds (a wall held it up).
+## - It is let go `LETS_GO` px off, before a hole, or after `LONGEST` seconds (a wall held it up). A caster
+##   that goes down or is gone lets go too.
 ##
 ## State (hashed, in snapshots): every member. Allocates nothing after it is made.
 
@@ -49,7 +50,7 @@ func caster_of(row: int) -> int:
 ## `body`, on `row`, is drawn to `caster` (standing at `to`) from now on, by cards of `strength` in all. False
 ## when it does not move for it.
 func take(row: int, body: Actor, caster: int, to: Vector2, strength: float, friend: bool) -> bool:
-	if body.is_still() or (body.data != null and body.data.boss):
+	if body.is_still() or body.is_dying() or body.is_down() or (body.data != null and body.data.boss):
 		return false
 	var mass: float = body.stats.mass if body.stats != null else 1.0
 	var far: float = maxf(body.place().distance_to(to) - LETS_GO, 0.0) * minf(strength / mass, 1.0)

@@ -706,6 +706,7 @@ func reach_changed(actor: Node2D) -> void:
 	if (now != 0) == (was != 0):
 		return
 	if now != 0:
+		_drop_reel(row)
 		if projectiles != null:
 			projectiles.remove_target(actor)
 	else:
@@ -1103,7 +1104,7 @@ func _on_reel_requested(caster: int, target: Node, strength: float, tint: Color,
 	var row: int = _row_of(target)
 	if row == ActorsScript.NONE or _body[row] != BODY_ACTOR or row == caster or _air[row] != 0:
 		return
-	var to: Vector2 = _place_of_row(caster)
+	var to: Vector2 = _reeled_to(caster)
 	var body := _nodes[row] as Actor
 	var caught: bool = reels.holds(row) and reels.caster_of(row) == caster
 	if not to.is_finite() or not reels.take(row, body, caster, to, strength, not ActorsScript.is_foe(_team(caster), _team(row))):
@@ -1117,12 +1118,19 @@ func _on_reel_requested(caster: int, target: Node, strength: float, tint: Color,
 func _reel_in(row: int, delta: float) -> void:
 	var caster: int = reels.caster_of(row)
 	var body := _nodes[row] as Actor
-	tow(caster, body, reels.velocity_of(row, body, _place_of_row(caster), projectiles.grid() if projectiles != null else null, delta))
+	tow(caster, body, reels.velocity_of(row, body, _reeled_to(caster), projectiles.grid() if projectiles != null else null, delta))
 
 
-## Where the body on `row` stands; INF for a row with none.
-func _place_of_row(row: int) -> Vector2:
-	if row < 0 or row >= ACTORS or _body[row] == BODY_NONE or not is_instance_valid(_nodes[row]):
+## The body on `row` is let go and stands still, if it is on its way in.
+func _drop_reel(row: int) -> void:
+	if reels.holds(row):
+		reels.let_go(row)
+		_knock[row] = Vector2.ZERO
+
+
+## Where the caster on `row` draws bodies in to; INF when it is gone or down: it lets them go.
+func _reeled_to(row: int) -> Vector2:
+	if row < 0 or row >= ACTORS or _body[row] == BODY_NONE or not is_instance_valid(_nodes[row]) or _is_down(row):
 		return Vector2.INF
 	return _position_of(_nodes[row])
 
@@ -2758,6 +2766,7 @@ func _follow_dormancy(table: ActorsScript) -> void:
 		if at < _in_play and dormant:
 			_in_play -= 1
 			_swap_live(at, _in_play)
+			_drop_reel(row)
 			if projectiles != null:
 				projectiles.remove_target(_nodes[row])
 			# The row now at `at` is looked at next.
@@ -2803,6 +2812,10 @@ func _free_row(row: int) -> void:
 	_node_id[row] = 0
 	_clear_state(row)
 	stagger.clear(row)
+	# Nobody is drawn on to a body that takes the id next.
+	for other: int in _live:
+		if reels.caster_of(other) == row:
+			_drop_reel(other)
 
 
 ## Statuses, push, barrier, reaction wait, slam and pin off.

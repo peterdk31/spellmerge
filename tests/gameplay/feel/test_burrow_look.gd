@@ -49,6 +49,7 @@ func test_its_earth_goes_with_it_and_settles() -> void:
 	var most: float = 0.0
 	var heaves: int = 0
 	var before: float = 0.0
+	var crest: float = 0.0
 	for i in 110:
 		_tick(body)
 		var goer: Object = _look.burrows.call(&"_goer_of", body)
@@ -57,8 +58,11 @@ func test_its_earth_goes_with_it_and_settles() -> void:
 		var earth: BrokenEarth = goer.get(&"earth")
 		if i > 0:
 			check(absf(earth.amount() - before) < 0.2, "never a jump in how high it stands (step %d: %s, %s)" % [i, before, earth.amount()])
+			check(absf(earth.crest - crest) < 0.2, "nor in how light its crest is (step %d: %s, %s)" % [i, crest, earth.crest])
 		before = earth.amount()
+		crest = earth.crest
 		if body.is_gone():
+			check_equal(earth.crest, 1.0, "its crest is light all its way")
 			check(earth.global_position.distance_to(body.place()) < 1.0, "over where it is (step %d)" % i)
 			most = maxf(most, earth.amount())
 			var trail: TrailScript = goer.get(&"trail")

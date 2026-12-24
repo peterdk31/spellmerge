@@ -18,6 +18,12 @@ const CRUMBS: int = 16
 const HOP: float = 2.0
 const FLAT: float = 0.34
 const THROWN: int = 18
+## A crest's rim is so far on the way to white from the floor's light shade; its dust: the puffs, how high they drift (px).
+const RIM: float = 0.6
+## How much of the rim shows over the room's dark (`draw_crest`).
+const GLINT: float = 0.5
+const DUST: int = 9
+const DRIFT: float = 11.0
 
 ## How wide it is broken each way (px), the floor's shades (light, base, shadow), how far it is broken
 ## (0 to 1), how much the body stirs it (0 to 1).
@@ -27,6 +33,8 @@ var heaped: float = 1.0
 var shades: PackedColorArray = SpawnLook.NO_FLOOR
 var broken: float = 0.0
 var stirred: float = 0.0
+## How far its crest is lit and dusty (0 to 1), so it is found at once on a dark floor: a body steered under it.
+var crest: float = 0.0
 ## How much of it is left once the body stands (1: all); set to go on whenever it is not `held`.
 var left: float = 1.0
 ## Seconds since clods were thrown out of it (under 0: none were).
@@ -65,19 +73,54 @@ func _draw() -> void:
 		return
 	# It grows out from its middle, and settles back to it.
 	var spread: float = lerpf(0.3, 1.0, much)
+	var lit: float = crest * smoothstep(0.0, 1.0, left)
+	var rim: Color = shades[0].lerp(Color.WHITE, RIM * lit)
+	var face: Color = shades[1].lerp(shades[0], 0.6 * lit)
 	var x: float = -floorf(wide * spread)
 	while x < wide * spread:
 		var high: float = _high(x / spread) * much
 		if high >= 0.5:
 			var low: float = high * FLAT
 			draw_rect(Rect2(x, -high, 0.5, high + low), shades[1])
-			draw_rect(Rect2(x, -high, 0.5, 0.5), shades[0])
+			if lit > 0.0:
+				draw_rect(Rect2(x, -high, 0.5, roundf(high) * 0.5), face)
+			draw_rect(Rect2(x, -high, 0.5, 0.5), rim)
+			if lit > 0.0:
+				draw_rect(Rect2(x, -high + 0.5, 0.5, 0.5), shades[1].lerp(rim, lit))
 			draw_rect(Rect2(x, low - 0.5, 0.5, 1.0), shades[2])
 		x += 0.5
 	for n in CRUMBS / 2:
 		_crumb(self, Vector2.ZERO, n * 2, much)
+	if lit > 0.0:
+		_draw_dust(rim, lit * much)
 	if thrown >= 0.0:
 		_draw_thrown()
+
+
+## Its crest's rim again on `on`, over the room's dark, or a dark room hides it.
+func draw_crest(on: CanvasItem) -> void:
+	var much: float = amount()
+	var lit: float = crest * smoothstep(0.0, 1.0, left)
+	if lit <= 0.0 or much <= 0.0:
+		return
+	var rim := Color(shades[0].lerp(Color.WHITE, RIM), GLINT * lit)
+	var spread: float = lerpf(0.3, 1.0, much)
+	var x: float = -floorf(wide * spread)
+	while x < wide * spread:
+		var high: float = _high(x / spread) * much
+		if high >= 0.5:
+			on.draw_rect(Rect2(global_position + Vector2(x, -high), Vector2(0.5, 1.0)), rim)
+		x += 0.5
+
+
+## The dust off its crest: crisp puffs that drift up, grow and go, each over and over at its own pace.
+func _draw_dust(colour: Color, much: float) -> void:
+	for n in DUST:
+		var beat: float = fposmod(_clock * lerpf(1.0, 1.7, EntranceLook.roll(n, 41)) + EntranceLook.roll(n, 42), 1.0)
+		var out: float = (EntranceLook.roll(n, 43) * 2.0 - 1.0) * wide * lerpf(0.7, 1.1, beat)
+		var size: float = roundf(lerpf(1.0, 3.0, beat) * 2.0) * 0.5
+		var at: Vector2 = (Vector2(out, -_high(clampf(out, -wide, wide)) * much - DRIFT * beat) * 2.0).round() * 0.5
+		draw_rect(Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), Color(colour, 0.75 * much * sin(beat * PI)))
 
 
 ## The clods thrown out of it: each flies its arc, lies where it fell and goes as the earth settles.

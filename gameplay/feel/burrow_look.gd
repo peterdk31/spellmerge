@@ -5,7 +5,7 @@ extends RefCounted
 ## earth to settle, and the next door has its own. The hole is the door's own art.
 ##
 ## One a card steers there (`BodyView.tunnels`; the owner, 2026-12-24) is seen all its way: the earth it went in by
-## settles, a heap goes over it as it goes, with sparks of its own colour (a friend sees where it is), a ridge is left
+## settles, a heap with a light, dusty crest goes over it as it goes, with sparks of its own colour (a friend sees where it is), a ridge is left
 ## behind (`burrow_trail.gd`), and it bursts out of the heap. Its holes are drawn here.
 ##
 ## `FadeLook` steps it. View only.
@@ -118,6 +118,7 @@ func _follow_goer(body: Actor, goer: Stir, tint: Color) -> void:
 	goer.earth.stirred = 1.0 if gone else (1.0 - up if not goer.goes else 1.0)
 	goer.hole = 0.0 if gone else (up if goer.goes else 1.0 - up)
 	goer.sparks = 1.0 if gone else (1.0 - up)
+	goer.earth.crest = goer.sparks
 	if not gone and goer.earth.thrown < 0.0:
 		# Clods fly as it digs in, and as it bursts out.
 		goer.earth.thrown = 0.0
@@ -168,11 +169,12 @@ func _draw_ground() -> void:
 			stir.earth.draw_back(ground, stir.hole)
 
 
-## The sparks over the heap of each body on its way, on `on` (over the room's dark).
+## The crest and the sparks of the heap of each body on its way, on `on` (over the room's dark).
 func draw_lights(on: CanvasItem) -> void:
 	for stir in _stirs:
 		if stir.sparks <= 0.0 or not stir.earth_is_there():
 			continue
+		stir.earth.draw_crest(on)
 		for n in SPARKS:
 			var beat: float = fposmod(_clock * lerpf(1.6, 2.4, EntranceLook.roll(n, 21)) + EntranceLook.roll(n, 22), 1.0)
 			var out: float = (EntranceLook.roll(n, 23) * 2.0 - 1.0) * stir.earth.wide * 0.8

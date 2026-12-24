@@ -29,6 +29,11 @@ protected:
 public:
 	// `GroundDrawing.draw(spec)`.
 	Dictionary draw(const Dictionary &spec) const;
+	// `GroundMarks.draw(art, spec)` (src/ground_marks.cpp) and `GroundPits.draw(art, spec)`
+	// (src/ground_pits.cpp): the room's marks, then its pits, drawn over what `draw` drew, into `art`'s own
+	// images; `art` is handed back.
+	Dictionary draw_marks(Dictionary art, const Dictionary &spec) const;
+	Dictionary draw_pits(Dictionary art, const Dictionary &spec) const;
 	// `Cover.gd_walk_bodies` (src/cover_walk.cpp): `count` of `bodies` from `start`, each inside `low` to
 	// `high`, walk the covered cells (`cells`, `columns` by `rows` of `cell` px from `origin`) under each
 	// foot of `footprint`, their time in the image `times` (its first channel) set to `now`, each cell

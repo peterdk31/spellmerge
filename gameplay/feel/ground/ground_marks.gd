@@ -3,8 +3,10 @@ extends RefCounted
 ## What time and hands left on a laid room's floor (content/grounds/README.md, "marks"): worn paths,
 ## stains, sunk, lifted and missing flagstones, inlays, roots. The twin of `tools/ground_marks.py`, line
 ## by line, the same bytes (which says what each looks like and why). A pass of its own over a drawn
-## ground, before its pits (`GroundPits`): neither the native drawing nor `GroundDrawing` knows of it. On
-## any thread: it reads only what it is handed.
+## ground, before its pits (`GroundPits`): `GroundDrawing` knows nothing of it. In the game the native
+## module draws it (`GroundKernel.draw_marks`, native/src/ground_marks.cpp), to the bit; this is its
+## reference and its fallback: change one and change the other (tests/gameplay/feel/test_native_ground_passes.gd).
+## On any thread: it reads only what it is handed.
 
 const N := preload("res://gameplay/feel/ground/ground_noise.gd")
 

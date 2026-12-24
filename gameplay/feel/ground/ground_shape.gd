@@ -67,10 +67,13 @@ static func draw(ground_spec: Dictionary, native: bool = true) -> Dictionary:
 
 
 ## The same, drawn by `kernel` (the native module's `GroundKernel`; null: by the GDScript), then its
-## marks and its pits over it (`GroundMarks`, `GroundPits`, neither's own). On any thread: it reads only `ground_spec`.
+## marks and its pits over it (`GroundMarks`, `GroundPits`; the kernel's `draw_marks`, `draw_pits`). On any
+## thread: it reads only `ground_spec`.
 static func draw_with(kernel: Object, ground_spec: Dictionary) -> Dictionary:
-	var art: Dictionary = kernel.call(&"draw", ground_spec) if kernel != null else DrawingScript.draw(ground_spec)
-	return PitsScript.draw(MarksScript.draw(art, ground_spec), ground_spec)
+	if kernel == null:
+		return PitsScript.draw(MarksScript.draw(DrawingScript.draw(ground_spec), ground_spec), ground_spec)
+	var art: Dictionary = kernel.call(&"draw", ground_spec)
+	return kernel.call(&"draw_pits", kernel.call(&"draw_marks", art, ground_spec), ground_spec)
 
 
 ## Where the template's things stand, as circles a crack keeps clear of (`placements`): every node

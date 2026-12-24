@@ -90,7 +90,7 @@ PARTS = {
             *[shape for x in (11.0, 21.0) for shape in _eye(x)[:2]],
         ],
         (16.0, -26.0),
-        "shaft",
+        "blade",
         room=_TALL,
         outlined=False,
     ),

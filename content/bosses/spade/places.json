@@ -21,6 +21,17 @@
 		],
 		"under": "shaft"
 	},
+	"gleam": {
+		"position": [
+			0.0,
+			0.0
+		],
+		"offset": [
+			0.0,
+			-48.0
+		],
+		"under": "blade"
+	},
 	"lid_left": {
 		"position": [
 			-10.0,

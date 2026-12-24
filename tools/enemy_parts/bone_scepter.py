@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Bone Scepter: two tusks curled up round a drop of the void, which looks out from between them.
-Three knuckles on a thin rod carry them, the upper and the lower turning against each other; as it
+Three knuckles on a thin rod carry them, the upper one turning loose; as it
 winds up the tusks draw apart and the void flares behind its eyes."""
 
 from sprite_rules import ball, box, poly, rod
@@ -35,7 +35,10 @@ PARTS = {
         [
             rod((16.0, 14.0), (16.0, 27.0), 1.1, material="Wood", surface="grain", seed=8),
             poly([(14.4, 26.4), (17.6, 26.4), (17.2, 28.4), (16.0, 30.6), (14.8, 28.4)], material="Void", glint=True),
-            # The one of its knuckles that holds still, between the two that turn.
+            # The two of its knuckles that hold still, under the one that turns.
+            ball((13.9, 25.1), 1.4, 1.1, **_BONE),
+            ball((18.1, 25.1), 1.4, 1.1, **_BONE),
+            ball((16.0, 25.1), 2.0, 0.9, seam=False, **_BONE),
             ball((13.4, 22.4), 1.6, 1.3, **_BONE),
             ball((18.6, 22.4), 1.6, 1.3, **_BONE),
             ball((16.0, 22.4), 2.3, 1.1, seam=False, **_BONE),

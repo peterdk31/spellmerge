@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tu8kmnmq8v0q"
-path="res://.godot/imported/quills@2x.png-be08fd22eb76835ffb44ef05dc848505.ctex"
+uid="uid://hmvvvrq6iwqy"
+path="res://.godot/imported/legs@2x.png-6c465e69171873e32f77233ccf85924f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/crypt_mite/quills@2x.png"
-dest_files=["res://.godot/imported/quills@2x.png-be08fd22eb76835ffb44ef05dc848505.ctex"]
+source_file="res://content/enemies/crypt_mite/legs@2x.png"
+dest_files=["res://.godot/imported/legs@2x.png-6c465e69171873e32f77233ccf85924f.ctex"]
 
 [params]
 

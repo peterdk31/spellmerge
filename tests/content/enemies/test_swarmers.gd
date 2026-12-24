@@ -51,7 +51,7 @@ func test_each_is_a_cheap_body_with_a_stray_face() -> void:
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(sprite, parts)
 		check(sprite != null and (sprite.texture != null or not parts.is_empty()), "%s: a body sprite, or a body of parts" % data.id)
-		check(parts.size() <= 5, "%s: few parts, for it comes in crowds (%d)" % [data.id, parts.size()])
+		check(parts.size() <= 4, "%s: few parts, for it comes in crowds (%d)" % [data.id, parts.size()])
 		var drawn: Vector2 = Vector2(EnemyPicture.of(data.scene).get_image().get_used_rect().size) / float(ArtDetail.DETAIL)
 		var hit: float = 2.0 * (body.get_node(^"Hurtbox") as Hurtbox).radius
 		check(drawn.x <= hit * 1.35 and drawn.y <= hit * 1.7, "%s: a small body, near the size it is hit at (%s, hit %.0f px wide)" % [data.id, drawn, hit])

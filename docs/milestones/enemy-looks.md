@@ -93,8 +93,8 @@ Rules:
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
 - **Bone Husk** (`rickety`): a great skull loose on a thin spine. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib at its shoulder is its katana: lowered wide of its pale skull as it winds up, whipped up through with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
-- **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The upper and the lower of its three knuckles turn against each other, and wisps of void rise off it.
-- **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, quills thrown back and its bone splint out, and springs. Five parts, for it comes in crowds.
+- **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The upper of its three knuckles turns loose, and wisps of void rise off it.
+- **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, legs braced and its bone splint out wide, and springs. Three parts, for it comes in crowds.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
 

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Crypt Mite: a bundle of splints strapped into a beetle: six legs of kindling, a coat of quills
-over one eye, and a splint of bone before it that it cuts with. It bunches up, quills thrown back, and springs."""
+over one eye, and a splint of bone before it that it cuts with. It bunches up, legs braced and the splint out wide, and springs."""
 
 from sprite_rules import OUTLINE, ball, box, poly, rod
 
@@ -22,17 +22,11 @@ def _legs(side: float) -> list:
 
 
 PARTS = {
-    "legs_left": LoosePart(_legs(-1.0), (13.0, 25.0)),
-    "legs_right": LoosePart(_legs(1.0), (19.0, 25.0)),
-    "quills": LoosePart(
+    "legs": LoosePart(_legs(-1.0) + _legs(1.0), (16.0, 25.0)),
+    "body": LoosePart(
         [
             upright([(12.2, 21.8), (9.6, 16.2), (13.0, 18.2), (12.2, 12.4), (14.9, 16.2), (15.8, 10.2), (17.4, 16.0), (20.0, 12.0), (19.2, 17.8), (22.4, 15.8), (20.0, 21.8)], bevel=0.7, seed=3, **_WOOD),
             rod((13.0, 14.6), (14.4, 20.0), 0.4, material="Bone"),
-        ],
-        (16.0, 21.5),
-    ),
-    "bundle": LoosePart(
-        [
             ball((16.0, 23.4), 4.6, 4.5, lean=0.7, seed=5, **_WOOD),
             # The strap that holds it together.
             box(11.2, 25.6, 20.8, 27.4, corner=0.7, material="Skin"),

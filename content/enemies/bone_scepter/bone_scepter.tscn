@@ -81,7 +81,7 @@ offset = Vector2(1, -18)
 script = ExtResource("10_part")
 fling = 0.9
 
-[node name="KnuckleA" type="Sprite2D" parent="Sprite"]
+[node name="Knuckle" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, 4)
 texture = ExtResource("13_knuckle")
@@ -91,23 +91,6 @@ flutter = 9.0
 flutter_rate = 0.35
 opens = 34.0
 snap = 400.0
-flinch = 300.0
-stiffness = 90.0
-damping = 5.0
-fling = 2.2
-
-[node name="KnuckleB" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
-position = Vector2(0, 9)
-scale = Vector2(0.72, 0.72)
-texture = ExtResource("13_knuckle")
-script = ExtResource("10_part")
-whip = 9.0
-flutter = 9.0
-flutter_rate = 0.35
-phase = 0.5
-opens = -34.0
-snap = -400.0
 flinch = 300.0
 stiffness = 90.0
 damping = 5.0

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_rustle/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rustle/castaway_rustle.sound.json",
+			"recipe_hash": "sha256:5bdb21dc2fb2f319c7c9a76c75bb74909e9241bdcfbd953c37c7d242ad4e3ac9",
+			"audio_hash": "sha256:4cb755b23761733e4bfcc96751a18e9f363034944339714c707d63de4cf125cd",
+			"loudness": -24.0,
+			"peak": -10.2
+		},
+		{
+			"path": "audio/sfx/castaway_rustle/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rustle/castaway_rustle.sound.json",
+			"recipe_hash": "sha256:5bdb21dc2fb2f319c7c9a76c75bb74909e9241bdcfbd953c37c7d242ad4e3ac9",
+			"audio_hash": "sha256:5dd719a42a6d28f9e9cb1b6d8a8b76a96bb9dc708304870f1e92b473c91f661f",
+			"loudness": -24.0,
+			"peak": -10.6
+		},
+		{
+			"path": "audio/sfx/castaway_rustle/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rustle/castaway_rustle.sound.json",
+			"recipe_hash": "sha256:5bdb21dc2fb2f319c7c9a76c75bb74909e9241bdcfbd953c37c7d242ad4e3ac9",
+			"audio_hash": "sha256:8b4fabe512cfdef32f57744d675f26fc14264fa4ad942ff3b0535b54e9bd2c9f",
+			"loudness": -24.0,
+			"peak": -10.5
+		}
+	]
+}

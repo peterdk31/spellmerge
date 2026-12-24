@@ -16,14 +16,17 @@ script = ExtResource("entrance_stage")
 id = &"rise"
 cue = &"castaway_rises"
 from = 0.7
-to = 2.1
+to = 2.3
 shake = 0.3
+heaves = 3
 
 [sub_resource type="Resource" id="Stage_opens"]
 script = ExtResource("entrance_stage")
 id = &"opens"
+cue = &"castaway_snaps"
 from = 2.3
 to = 3.0
+shake = 0.45
 
 [resource]
 script = ExtResource("boss_entrance")

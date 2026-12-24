@@ -1,0 +1,83 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 935
+ },
+ "layers": [
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.008,
+   "gain": -3
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.4,
+   "dry": 0.8,
+   "size": 0.7,
+   "gain": 0
+  },
+  {
+   "name": "sand",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3200
+    ],
+    [
+     0.4,
+     1100
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.4
+   },
+   "gain": -2
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     0.01,
+     1
+    ]
+   ],
+   "ring": 0.16,
+   "edge": -3,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "The Lunge lands: a pole driven through sand."
+}

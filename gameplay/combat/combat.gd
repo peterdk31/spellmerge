@@ -1262,6 +1262,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 				element = _warded_element(row, profile, elements)
 	if profile != null and _body[row] == BODY_ACTOR:
 		kept *= _weakness(row, profile)
+	if by >= 0 and _spares(row, by):
+		kept = 0.0
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -1330,6 +1332,14 @@ func _weakness(row: int, profile: HitProfile) -> float:
 	if health == null or health.weak_to == &"":
 		return 1.0
 	return health.weak_takes if profile.element_id == health.weak_to or profile.element_ids.has(health.weak_to) else 1.0
+
+
+## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself).
+func _spares(row: int, by: int) -> bool:
+	if _body[row] != BODY_ACTOR:
+		return false
+	var health: Health = (_nodes[row] as Actor).health
+	return health != null and health.spared_by == by
 
 
 # --- Wards (run loop RL7b) -----------------------------------------------------

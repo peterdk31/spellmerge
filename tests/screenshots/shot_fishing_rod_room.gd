@@ -29,7 +29,7 @@ func take() -> void:
 	var found: Array[Image] = []
 	for n in 10:
 		await settle(13)
-		found.append(crop_round(await grab(), on_screen(at + Vector2(-60.0, -40.0)), Vector2i(190, 100)))
+		found.append(crop_round(await grab(), on_screen(at + Vector2(-60.0, -62.0)), Vector2i(190, 128)))
 	await wait_for(func() -> bool: return not rod.is_spawning(), 300)
 	await settle(500)
 	await shot("fishing_rod_fight")
@@ -39,7 +39,7 @@ func take() -> void:
 	rod.health.health = 0.5
 	root.get_node("Combat").call("hit", _wizard.id, rod.id, 5.0)
 	for n in 10:
-		found.append(crop_round(await grab(), on_screen(at + Vector2(-60.0, -40.0)), Vector2i(190, 100)))
+		found.append(crop_round(await grab(), on_screen(at + Vector2(-60.0, -62.0)), Vector2i(190, 128)))
 		await settle(27)
 	var cell: Vector2i = found[0].get_size() + Vector2i(2, 2)
 	var sheet := Image.create_empty(cell.x * 5, cell.y * 4, false, found[0].get_format())

@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"castaway_intro_dark"
-sound = &"broom_creak"
+sound = &"castaway_rustle"
+parts = Array[Dictionary]([])

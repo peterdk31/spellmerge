@@ -1116,6 +1116,14 @@ def second_look() -> list[Part]:
     ]
 
 
+def broadside() -> list[Part]:
+    """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
+    parts: list[Part] = []
+    for y in (3.0, 8.0, 13.0):
+        parts += [rod((1.4, y), (10.0, y), 0.45, 0.8, material="Bone", seam=False), _shot((12.2, y), 2.1, "Spark")]
+    return parts
+
+
 def curl() -> list[Part]:
     """A shot's way curling in on itself, thin where it began."""
     pts = []
@@ -1387,6 +1395,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "slow": (SPELLS / "modifiers/slow", slow),
     "sniper": (SPELLS / "modifiers/sniper", sniper),
     "spiral": (SPELLS / "modifiers/spiral", spiral),
+    "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),

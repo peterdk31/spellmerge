@@ -39,11 +39,12 @@ const STATUSES: Array[StringName] = [
 ]
 
 ## The strip's frames (tools/hub_art.py, `DUMMY_FRAMES`): 0 at rest, then a hit's, then an eye half open
-## and open; how fast a hit plays, how soon the next one may jolt him again, and when and how long he peeks.
+## and open; how fast a hit plays, and when and how long he peeks.
 const HIT_FROM: int = 1
 const HIT_TO: int = 6
 const HIT_FPS: float = 14.0
-const HIT_AGAIN: float = 0.22
+## Frames of a hit played before the next may begin another: he sways back near rest first, never a snap.
+const HIT_SETTLED: float = 5.0
 const PEEK_HALF: int = 7
 const PEEK_OPEN: int = 8
 const PEEK_EVERY: float = 8.0
@@ -180,7 +181,7 @@ func _take_health() -> void:
 	if taken <= 0.0:
 		return
 	total_damage += taken
-	if _jolt < 0.0 or _jolt > HIT_AGAIN:
+	if _jolt < 0.0 or _jolt * HIT_FPS >= HIT_SETTLED:
 		_jolt = 0.0
 	_buckets[_bucket] += taken
 	if _streak < 0.0:

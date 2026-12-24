@@ -19,7 +19,7 @@ BLIGHT = set(sr.PALETTE["Blight"])
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
     "fountain": (32, 32, 1), "fire_pit": (48, 56, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
-    "cracked_pillar": (24, 48, 1), "run_switch": (44, 48, 1), "training_dummy": (52, 66, 1),
+    "cracked_pillar": (24, 48, 1), "run_switch": (44, 48, 1), "armory_stand/idle": (44, 48, 1), "training_dummy": (52, 66, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
           "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,
@@ -67,8 +67,9 @@ class PropArtTest(unittest.TestCase):
             frames = FRAMES.get(f"{path.parent.name}/{stem}", FRAMES.get(stem, 1))
             self.assertEqual(picture.width % (frames * sr.DETAIL), 0, f"{path.name}: {frames} frames of whole world units")
             self.assertEqual(picture.height % sr.DETAIL, 0, path.name)
-            if path.parent.name in SIZES:
-                w, h = SIZES[path.parent.name][:2]
+            size = SIZES.get(f"{path.parent.name}/{stem}", SIZES.get(path.parent.name))
+            if size is not None:
+                w, h = size[:2]
                 self.assertEqual((picture.width // frames, picture.height), (w * sr.DETAIL, h * sr.DETAIL), path.name)
 
     def test_each_crumble_starts_where_the_stage_before_rests(self) -> None:

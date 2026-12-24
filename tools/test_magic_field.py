@@ -87,8 +87,12 @@ class HubFieldTest(unittest.TestCase):
         self.assertTrue(all(1 <= a <= 255 for a in phases), "phases 1 to 255")
         self.assertGreater(len(set(phases)), 200, "phases spread over the range")
         free, w = self.field.free[2], self.field.fw
+        land, reach = self.drawing.fine.ground.land, mf.EDGE * 2
         for x, y in motes:
             self.assertTrue(free[y * w + x], f"mote {x},{y} on the free floor")
+            # Told from the drawing itself, not from what the field was placed by: well inside the coast.
+            for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
+                self.assertTrue(land[(y + dy) * w + x + dx], f"mote {x},{y} at the coast")
             for nx in range(x - 1, x + 2):
                 for ny in range(y - 1, y + 2):
                     if (nx, ny) != (x, y) and self.fine.get((nx, ny), (mf.KIND_FREE, 0))[0] & 3 != mf.KIND_FREE:

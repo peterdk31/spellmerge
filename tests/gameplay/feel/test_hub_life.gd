@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 
 const HubLifeScript := preload("res://gameplay/feel/hub_life.gd")
 const HUB: PackedScene = preload("res://content/rooms/hub/hub.tscn")
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const DT: float = 1.0 / 60.0
 
 var _life: HubLifeScript = null
@@ -89,3 +90,41 @@ func test_the_washing_leans_and_the_wardrobe_stays_ajar() -> void:
 	check(most > HubLifeScript.LEAN * 0.8 and most <= HubLifeScript.LEAN + 0.001, "a slow lean (%.3f)" % most)
 	check(step < 0.01, "never a jump (%.4f)" % step)
 	check_equal((scenery.get_node("Wardrobe") as Sprite2D).frame, 0, "nobody near: a crack open")
+
+
+## A wizard at `at` in a table of its own, stepped by hand.
+func _wizard(table: ActorSeats.ActorsScript, at: Vector2) -> Node2D:
+	var body := Node2D.new()
+	root.add_child(own(body))
+	body.global_position = at
+	table.set_node(table.actor_of_seat(0), body)
+	return body
+
+
+func test_a_wizard_near_opens_the_wardrobe_blows_the_washing_and_scares_the_mouse() -> void:
+	var scenery: Node2D = _scenery()
+	_life.take(root.get_tree())
+	var table: ActorSeats.ActorsScript = own(ActorSeats.table(1)) as ActorSeats.ActorsScript
+	var wardrobe := scenery.get_node("Wardrobe") as Sprite2D
+	var body: Node2D = _wizard(table, wardrobe.global_position + Vector2(0.0, 20.0))
+	for i in 60:
+		_life.step(DT, table.view)
+	check(wardrobe.frame >= HubLifeScript.DOOR_OPEN, "open for one who comes near")
+	body.global_position += Vector2(0.0, 400.0)
+	for i in 60:
+		_life.step(DT, table.view)
+	check_equal(wardrobe.frame, 0, "and ajar again behind them")
+	var piece := scenery.get_node("WashingLine/Piece1") as Sprite2D
+	body.global_position = piece.global_position + Vector2(-30.0, 40.0)
+	_life.step(DT, table.view)
+	var most: float = 0.0
+	for i in 20:
+		body.global_position.x += 3.0
+		_life.step(DT, table.view)
+		most = maxf(most, absf(piece.skew))
+	check(most > HubLifeScript.LEAN * 1.5, "it blows as one runs past (%.3f)" % most)
+	_life.mouse = HubLifeScript.Mouse.OUT
+	_life.mouse_at = (scenery.get_node("Heap") as Node2D).global_position + Vector2(40.0, 10.0)
+	body.global_position = _life.mouse_at + Vector2(20.0, 0.0)
+	_life.step(DT, table.view)
+	check_equal(_life.mouse, HubLifeScript.Mouse.HOMING, "the mouse runs home")

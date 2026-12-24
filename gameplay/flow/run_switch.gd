@@ -1,7 +1,7 @@
 class_name RunSwitch
 extends RefCounted
 ## The hub's run switch (chamber runs CH1c, docs/milestones/chamber-runs.md, the owner's answer 4): a
-## small rune stone beside the rune circle that any wizard hits to choose the kind of run the circle
+## small gong beside the rune circle that any wizard hits to choose the kind of run the circle
 ## starts. It exists for the trial and goes after it: this file, its prop (`content/props/run_switch`),
 ## its sign (`hud/panels/run_switch_sign.gd`), the event `run_switch_changed` and their tests.
 ##

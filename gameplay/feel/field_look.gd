@@ -55,7 +55,7 @@ const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0),
 
 ## The families (the magic seam's colours, content/edges/magic/edge.json, in order): shadow, base, light.
 const FAMILIES: Array[StringName] = [&"fire", &"spark", &"arc", &"ice", &"void"]
-## The floor material's own colour (content/grounds/landing_moss: `#2f3e40`) and how far a rune's dim goes toward it (per
+## The floor material's own colour (content/grounds/landing_moss: `#39504a`) and how far a rune's dim goes toward it (per
 ## cent; the shape file's `field.dim_toward_floor`, the owner's answer of 2026-12-03 on HA4).
 const FLOOR := Color8(57, 80, 74)
 const DIM_TOWARD_FLOOR: int = 50

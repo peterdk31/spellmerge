@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 
+import prop_shapes as p
 import sprite_rules as sr
 from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, ring, rod
 
@@ -22,13 +23,6 @@ GRAIN = dict(material="Wood", surface="grain")
 # The wizard's robe and hat: old gold-brown, as near his own hat (art/story/wizard_hat) as a thing on the
 # island may be (Blight is the enemies' spells').
 ROBE = "Oil"
-
-
-def prop():
-    """tools/prop_art.py's own shapes (it imports this module, so it is asked for late)."""
-    import prop_art
-
-    return prop_art
 
 
 def flat(material: str, shade: int) -> dict:
@@ -44,7 +38,6 @@ FIRE_FRAMES = 8
 def cauldron(lit: bool) -> list[Part]:
     """The wizard's biggest cauldron, cracked by its fall and so thrown after them: on three stubby
     feet among stones, broken chair legs in it for wood; `lit`: its cracks and its mouth glow."""
-    p = prop()
     parts: list[Part] = []
     for x0, x1 in ((13.0, 10.6), (35.0, 37.4), (24.0, 24.0)):
         parts.append(rod((x0, 45.0), (x1, 52.6), 2.0, 1.6, **STONE))
@@ -101,7 +94,6 @@ STAND_W, STAND_H = 44, 48
 def stand() -> list[Part]:
     """An Armory stand: a heavy chest of drawers from the wizard's bedroom, one foot gone and a book in
     its place, its top drawer hanging out (a sock from it: `sock`), on it the umbrella tub the staffs stand in."""
-    p = prop()
     parts: list[Part] = []
     # The tub's back rim and dark inside (the staffs stand in it, drawn by the game over it).
     parts.append(ball((22.0, 13.6), 12.4, 3.4, lean=0.3, **STONE))
@@ -188,7 +180,7 @@ def emblem_summons(frame: int) -> list[Part]:
         for x in (11.2, 16.8):
             parts.append(ball((x, 15.6 - lift * 0.5), 1.6, 1.6, colour=PALETTE["Spark"][2], seam=True))
             parts.append(ball((x + look, 15.6 - lift * 0.5), 0.6, 0.8, colour=OUTLINE, seam=False))
-    parts.append(prop().drum(14.0, 16.8, 25.6, 9.0, 7.6, material="Wood", surface="strands", seed=33))
+    parts.append(p.drum(14.0, 16.8, 25.6, 9.0, 7.6, material="Wood", surface="strands", seed=33))
     parts.append(ball((14.0, 14.6 - lift), 9.4, 2.6, material="Fire"))
     return parts
 
@@ -215,7 +207,6 @@ def effigy(lean: float = 0.0, hat: float = 0.0, beard: float = 0.0, eyes: str = 
     for a beard, a target sewn on his belly. `lean`: how far his top sways (world units); `hat`: how
     high it hops; `beard`: how far its end swings; `eyes`: each a stitched cross (x), round with fright (o)
     or half open (-)."""
-    p = prop()
     x = 20.0
     robe = dict(material=ROBE)
     straw = dict(material="Spark", surface="strands")
@@ -302,7 +293,6 @@ def teapot() -> list[Part]:
 
 def lantern(turned: bool = False) -> list[Part]:
     """A broken staff stuck in the ground with a lantern hung from its crook (24 x 52)."""
-    p = prop()
     parts: list[Part] = [ball((9.0, 49.0), 4.6, 2.0, surface="pores", seed=40, **STONE)]
     parts.append(p.spine([(8.6, 49.0), (9.4, 36.0), (8.2, 22.0), (8.8, 12.0), (11.6, 6.4), (16.0, 6.6), (17.8, 10.4)], 1.9, 1.1, **GRAIN, seed=41))
     parts += p.line([(17.6, 11.0), (17.6, 14.0)], OUTLINE, 0.5)
@@ -336,7 +326,6 @@ def book(material: str, w: float = 20.0, h: float = 14.0) -> list[Part]:
 def turret() -> list[Part]:
     """The top of a small tower that came down whole, crooked, lived in: a lit window, a door for a
     bridge, its roof half its tiles (104 x 120)."""
-    p = prop()
     parts: list[Part] = []
     parts.append(p.column(24.0, 78.0, 50.0, 112.0, surface="worn", seed=70, **STONE))
     # Courses of stone, broken now and then.
@@ -373,7 +362,6 @@ TOWER_TURN = math.radians(-9.0)
 def fallen_tower() -> list[Part]:
     """The lower half of the wizard's tower, lying as it fell: its roof off its left end, its right end
     broken open and dark, moss on its back and its lamp still burning in a window gone sideways."""
-    p = prop()
     joint = PALETTE["Stone"][0]
     parts: list[Part] = []
     # The roof, tipped forward off its end.
@@ -421,7 +409,6 @@ BOOT_W, BOOT_H = 88, 92
 def giant_boot() -> list[Part]:
     """The other boot (whose, nobody asks): as tall as a house, patched, someone's door in its heel and
     a chimney pipe in its top."""
-    p = prop()
     leather = dict(material="Wood", surface="pores")
     parts: list[Part] = []
     parts.append(rod((26.0, 20.0), (24.0, 4.0), 2.6, **STONE))
@@ -460,7 +447,6 @@ def wardrobe(frame: int) -> list[Part]:
     """The wardrobe that came down shut: 0 its doors a crack open and two eyes in the dark, 1 and 2 the
     doors swinging, 3 wide open: his other robes, all the same, and who lives between them; 4 the
     same, blinking."""
-    p = prop()
     swing = (0.12, 0.45, 0.8, 1.0, 1.0)[frame]
     parts: list[Part] = []
     for x in (17.0, 55.0):
@@ -511,7 +497,6 @@ ARCH_W, ARCH_H = 104, 104
 def arch() -> list[Part]:
     """The Runekeeper's place: the tower's great window, standing where it landed, its glass gone but
     for a few panes, moss at its feet, and the eldest under it."""
-    p = prop()
     parts: list[Part] = []
     # The panes left, high in its point.
     for pts, m in (([(33.0, 40.0), (40.0, 27.0), (50.6, 34.0), (46.0, 45.0)], "Ice"), ([(41.4, 25.6), (51.4, 14.6), (51.4, 32.6)], "Spark"),
@@ -556,7 +541,6 @@ GONG_AT: Point = (22.0, 23.0)
 def gong() -> list[Part]:
     """What chooses the next run: a great dented tray hung in a frame of two broken staffs as a gong,
     a wooden spoon tied to it: hit me."""
-    p = prop()
     parts: list[Part] = []
     for x in (4.6, 39.4):
         parts.append(rod((x, 45.0), (x + (0.8 if x < 20 else -0.8), 6.0), 1.7, 1.4, **GRAIN, seed=281 + int(x)))
@@ -577,7 +561,7 @@ def gong() -> list[Part]:
 
 
 def _shifted_light(points: list[Point], shade: str, half: float) -> list[Part]:
-    return prop().line([(GONG_AT[0] + x, GONG_AT[1] + y) for x, y in points], shade, half)
+    return p.line([(GONG_AT[0] + x, GONG_AT[1] + y) for x, y in points], shade, half)
 
 
 def gong_world() -> list[Part]:
@@ -602,35 +586,34 @@ def gong_other() -> list[Part]:
 
 def files() -> dict:
     """The hub's things, by file: what tools/prop_art.py writes with every prop's."""
-    p = prop()
-    c, art = p.ROOT / "content", p.ROOT / "art/tilesets/hub"
+    c, art = sr.ROOT / "content", sr.ROOT / "art/tilesets/hub"
     emblems = (("brawler", emblem_melee), ("stormcaller", emblem_area), ("marksman", emblem_ranged), ("warden", emblem_summons))
     return {
-        c / "props/fire_pit/unlit@2x.png": p._one(lambda: cauldron(False), FIRE_W, FIRE_H),
-        c / "props/fire_pit/lit@2x.png": p._one(lambda: cauldron(True), FIRE_W, FIRE_H),
-        c / "props/fire_pit/flames@2x.png": p._strip(cauldron_flame, FIRE_FRAMES, FIRE_W, FIRE_H),
-        c / "props/armory_stand/idle@2x.png": p._one(stand, STAND_W, STAND_H),
-        c / "props/armory_stand/sock@2x.png": p._one(sock, 12, 16),
-        c / "props/hub_altar/rug@2x.png": p._one(rug, RUG, RUG),
-        c / "props/hub_altar/teapot@2x.png": p._one(teapot, TEAPOT_W, TEAPOT_H),
-        c / "props/tome/lectern@2x.png": p._one(lectern, 36, 48),
-        c / "props/blueprint_table/table@2x.png": p._one(drawing_table, 72, 52),
-        c / "enemies/training_dummy/dummy@2x.png": p._strip(dummy_frame, len(DUMMY_FRAMES), DUMMY_W, DUMMY_H),
-        **{c / f"starter_builds/{build}/emblem@2x.png": p._strip(draw, EMBLEM_FRAMES, EMBLEM_W, EMBLEM_H) for build, draw in emblems},
-        art / "lantern@2x.png": p._one(lantern, 24, 52),
-        art / "washing_line@2x.png": p._one(line_posts, 112, 48),
-        art / "washing@2x.png": p._strip(garments, 4, 24, 36),
-        art / "heap@2x.png": p._one(heap, HEAP_W, HEAP_H),
-        art / "turret@2x.png": p._one(turret, 104, 120),
-        art / "tower@2x.png": p._one(fallen_tower, TOWER_W, TOWER_H),
-        art / "boot@2x.png": p._one(giant_boot, BOOT_W, BOOT_H),
-        art / "wardrobe@2x.png": p._strip(wardrobe, WARDROBE_FRAMES, WARDROBE_W, WARDROBE_H),
-        art / "arch@2x.png": p._one(arch, ARCH_W, ARCH_H),
-        c / "props/run_switch/gong@2x.png": p._one(gong, GONG_W, GONG_H),
-        c / "props/run_switch/world@2x.png": p._light_strip(lambda _frame: gong_world(), 1, GONG_W, GONG_H),
-        c / "props/run_switch/other@2x.png": p._light_strip(lambda _frame: gong_other(), 1, GONG_W, GONG_H),
-        art / "mouse@2x.png": p._strip(mouse, MOUSE_FRAMES, MOUSE_W, MOUSE_H),
-        art / "lost@2x.png": p._strip(lost, LOST, LOST_W, LOST_H),
+        c / "props/fire_pit/unlit@2x.png": p.one(lambda: cauldron(False), FIRE_W, FIRE_H),
+        c / "props/fire_pit/lit@2x.png": p.one(lambda: cauldron(True), FIRE_W, FIRE_H),
+        c / "props/fire_pit/flames@2x.png": p.strip(cauldron_flame, FIRE_FRAMES, FIRE_W, FIRE_H),
+        c / "props/armory_stand/idle@2x.png": p.one(stand, STAND_W, STAND_H),
+        c / "props/armory_stand/sock@2x.png": p.one(sock, 12, 16),
+        c / "props/hub_altar/rug@2x.png": p.one(rug, RUG, RUG),
+        c / "props/hub_altar/teapot@2x.png": p.one(teapot, TEAPOT_W, TEAPOT_H),
+        c / "props/tome/lectern@2x.png": p.one(lectern, 36, 48),
+        c / "props/blueprint_table/table@2x.png": p.one(drawing_table, 72, 52),
+        c / "enemies/training_dummy/dummy@2x.png": p.strip(dummy_frame, len(DUMMY_FRAMES), DUMMY_W, DUMMY_H),
+        **{c / f"starter_builds/{build}/emblem@2x.png": p.strip(draw, EMBLEM_FRAMES, EMBLEM_W, EMBLEM_H) for build, draw in emblems},
+        art / "lantern@2x.png": p.one(lantern, 24, 52),
+        art / "washing_line@2x.png": p.one(line_posts, 112, 48),
+        art / "washing@2x.png": p.strip(garments, 4, 24, 36),
+        art / "heap@2x.png": p.one(heap, HEAP_W, HEAP_H),
+        art / "turret@2x.png": p.one(turret, 104, 120),
+        art / "tower@2x.png": p.one(fallen_tower, TOWER_W, TOWER_H),
+        art / "boot@2x.png": p.one(giant_boot, BOOT_W, BOOT_H),
+        art / "wardrobe@2x.png": p.strip(wardrobe, WARDROBE_FRAMES, WARDROBE_W, WARDROBE_H),
+        art / "arch@2x.png": p.one(arch, ARCH_W, ARCH_H),
+        c / "props/run_switch/gong@2x.png": p.one(gong, GONG_W, GONG_H),
+        c / "props/run_switch/world@2x.png": p.light_strip(lambda _frame: gong_world(), 1, GONG_W, GONG_H),
+        c / "props/run_switch/other@2x.png": p.light_strip(lambda _frame: gong_other(), 1, GONG_W, GONG_H),
+        art / "mouse@2x.png": p.strip(mouse, MOUSE_FRAMES, MOUSE_W, MOUSE_H),
+        art / "lost@2x.png": p.strip(lost, LOST, LOST_W, LOST_H),
     }
 
 
@@ -653,8 +636,8 @@ def hopscotch() -> list[Part]:
     chalk = PALETTE["Bone"][0]
     parts: list[Part] = []
     for x, y in ((8, 50), (8, 40), (3, 30), (13, 30), (8, 20), (3, 10), (13, 10)):
-        parts += prop().line([(x, y), (x + 10, y), (x + 10, y + 10), (x, y + 10), (x, y)], chalk, 0.4)
-    parts += prop().line([(11, 58), (13, 52.6), (15, 58)], chalk, 0.4)
+        parts += p.line([(x, y), (x + 10, y), (x + 10, y + 10), (x, y + 10), (x, y)], chalk, 0.4)
+    parts += p.line([(11, 58), (13, 52.6), (15, 58)], chalk, 0.4)
     return parts
 
 
@@ -664,9 +647,9 @@ def tally() -> list[Part]:
     for k in range(3):
         x = 2.0 + k * 11.0
         for i in range(4 if k < 2 else 3):
-            parts += prop().line([(x + i * 2.0, 3.0), (x + i * 2.0 + 0.5, 11.0)], PALETTE["Bone"][0], 0.4)
+            parts += p.line([(x + i * 2.0, 3.0), (x + i * 2.0 + 0.5, 11.0)], PALETTE["Bone"][0], 0.4)
         if k < 2:
-            parts += prop().line([(x - 1.2, 9.6), (x + 7.4, 4.2)], PALETTE["Bone"][0], 0.4)
+            parts += p.line([(x - 1.2, 9.6), (x + 7.4, 4.2)], PALETTE["Bone"][0], 0.4)
     return parts
 
 
@@ -681,12 +664,11 @@ def tuft() -> list[Part]:
 def tile_ring() -> list[Part]:
     """A dinner plate, broken in three, set in the ground for a flower (16 x 16)."""
     parts = [ball((8.0, 8.0), 6.6, 6.6, material="Bone"), ball((8.0, 8.0), 4.4, 4.4, **flat("Bone", 1)), ring((8.0, 8.0), 5.6, 0.6, material="Water")]
-    return parts + prop().line([(2.0, 6.0), (7.0, 8.4), (9.0, 14.4)], OUTLINE, 0.5) + prop().line([(7.0, 8.4), (13.6, 4.4)], OUTLINE, 0.5)
+    return parts + p.line([(2.0, 6.0), (7.0, 8.4), (9.0, 14.4)], OUTLINE, 0.5) + p.line([(7.0, 8.4), (13.6, 4.4)], OUTLINE, 0.5)
 
 
 def dais() -> list[Part]:
     """The Runekeeper's dais: two round steps of old stone, runes worn into the upper one (104 x 104)."""
-    p = prop()
     c = (52.0, 52.0)
     parts: list[Part] = []
     for r, seed in ((50.0, 301), (38.0, 302)):
@@ -709,7 +691,6 @@ def dais() -> list[Part]:
 
 def crumbs() -> list[Part]:
     """Rubble, half sunk (22 x 14)."""
-    p = prop()
     return [p.chunk(7.0, 8.0, 7.0, 5.0, 0.3, 311), p.chunk(14.6, 6.4, 5.0, 4.0, -0.4, 312), p.chunk(13.0, 10.6, 4.0, 3.0, 0.8, 313)]
 
 
@@ -717,7 +698,7 @@ def flowers() -> list[Part]:
     """A few pale flowers in the moss (16 x 12)."""
     parts: list[Part] = []
     for x, y, m in ((4.0, 5.0, "Bone"), (8.6, 3.4, "Spark"), (12.0, 7.0, "Bone"), (6.6, 8.8, "Ice")):
-        parts += prop().line([(x, y), (x + 0.4, y + 2.6)], PALETTE["Leaf"][1], 0.4)
+        parts += p.line([(x, y), (x + 0.4, y + 2.6)], PALETTE["Leaf"][1], 0.4)
         parts.append(ball((x, y), 1.3, 1.2, material=m, colour=PALETTE[m][2]))
     return parts
 
@@ -755,7 +736,7 @@ def lectern() -> list[Part]:
     for side in (-1.0, 1.0):
         parts.append(poly([(18.0, 9.6), (18.0 + side * 6.0, 6.0), (18.0 + side * 14.6, 6.8), (18.0 + side * 14.6, 13.6), (18.0 + side * 6.0, 13.0), (18.0, 16.6)], bevel=0.5, material="Bone"))
         for y in (8.4, 10.2, 12.0):
-            parts += prop().line([(18.0 + side * 4.0, y), (18.0 + side * 12.4, y)], PALETTE["Stone"][2], 0.35)
+            parts += p.line([(18.0 + side * 4.0, y), (18.0 + side * 12.4, y)], PALETTE["Stone"][2], 0.35)
     parts.append(rod((21.0, 14.0), (22.4, 24.0), 0.9, material="Fire"))
     return parts
 
@@ -772,7 +753,7 @@ def drawing_table() -> list[Part]:
     parts.append(poly([(17.0, 11.6), (52.0, 10.8), (55.0, 25.6), (15.0, 26.4)], bevel=0.4, material="Mana"))
     chalk = PALETTE["Ice"][2]
     for pts in ([(24, 14.6), (30, 23.4)], [(27.6, 14.6), (33.6, 23.4)], [(22, 19), (38, 18.4)], [(42, 15), (48, 15), (49, 22), (42, 22), (42, 15)]):
-        parts += prop().line(pts, chalk, 0.4)
+        parts += p.line(pts, chalk, 0.4)
     parts.append(rod((60.0, 6.0), (60.0, 15.0), 2.6, material="Wood"))
     parts.append(rod((59.0, 17.0), (52.4, 17.6), 2.6, material="Wood"))
     parts.append(ball((60.0, 4.6), 3.2, 1.3, colour=OUTLINE))
@@ -792,7 +773,7 @@ def mouse(frame: int) -> list[Part]:
     k = math.tau * (frame - 2) / 4.0
     bob = 0.7 * abs(math.sin(k)) if run else 0.0
     y = 8.0 - bob
-    parts: list[Part] = prop().line([(4.4, y + 1.0), (2.4, y + 0.4 - bob), (1.4, y - 1.6)], PALETTE["Skin"][1], 0.5)
+    parts: list[Part] = p.line([(4.4, y + 1.0), (2.4, y + 0.4 - bob), (1.4, y - 1.6)], PALETTE["Skin"][1], 0.5)
     for i, x in enumerate((5.6, 9.2)):
         dx = 1.4 * math.sin(k + i * math.pi) if run else 0.0
         parts.append(rod((x, y + 1.4), (x + dx, 10.6), 0.6, material="Skin"))
@@ -811,7 +792,6 @@ HEAP_W, HEAP_H = 64, 44
 
 def heap() -> list[Part]:
     """What has not been claimed yet: hats, a boot, books, a clock, a birdcage, a wheel, an umbrella."""
-    p = prop()
     parts: list[Part] = [ring((50.0, 25.0), 13.0, 2.0, **GRAIN, seed=110)]
     for k in range(4):
         a = math.pi * k / 4
@@ -871,7 +851,6 @@ def garments(which: int) -> list[Part]:
 def line_posts() -> list[Part]:
     """The washing line: two broken staffs and the cord between them (112 x 48); the washing itself hangs on
     it a piece at a time (`garments`)."""
-    p = prop()
     parts: list[Part] = []
     for x, lean, seed in ((8.0, -2.0, 60), (104.0, 2.4, 61)):
         parts.append(ball((x, 45.4), 4.4, 1.9, surface="pores", seed=seed, **STONE))

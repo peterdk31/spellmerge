@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The magic field of a room's ground (docs/milestones/hub-awakening.md, "The magic field: motes and
 the places' runes"; hub awakening HA4): a hidden field of single-pixel motes over the floor, and
-round each of the room's places four rings of tiny runes.
+round each of the room's places rings of tiny runes (`field.rings`).
 
     python3 tools/magic_field.py content/rooms/hub/hub.shape.json   # draw the room's ground and its field
 

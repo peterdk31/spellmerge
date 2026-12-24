@@ -194,7 +194,7 @@ func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
 
 ## A floor as drawn with the baked one's colours where both have a pixel: what lies on a dressed ground
 ## and its lamps' light are tools/ground_dressing.py's (a pass outside the drawing, never drawn at
-## layout), so only where there is floor is compared.
+## layout), so only where there is floor is compared; the islets, of the same ground and never dressed, hold its colours.
 func _dressed(drawn: PackedByteArray, baked: PackedByteArray) -> PackedByteArray:
 	var worn: PackedByteArray = drawn.duplicate()
 	for p in range(0, mini(drawn.size(), baked.size()), 4):

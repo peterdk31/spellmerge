@@ -536,11 +536,6 @@ RUNES: list[list[list[Point]]] = [
 ]
 
 
-# --- the hub's altar ----------------------------------------------------------------------------
-
-ALTAR_GEMS: list[tuple[float, float, float]] = [(48.0, 37.0, 1.8), (17.6, 56.6, 1.8), (78.4, 56.6, 1.8), (48.0, 76.6, 1.8), (48.0, 56.4, 2.6)]
-
-
 # --- the puzzle rooms (open-world OW6) ------------------------------------------------------------
 # A puzzle room's pieces (docs/milestones/open-world.md, "Puzzle rooms"; gameplay/feel/puzzle_looks.gd
 # draws them): the beam board's floor, crystal, mirrors, pillar and targets, the rune grid's runes,
@@ -914,11 +909,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"altar_glow", "altar_motes", "puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"altar_glow", "altar_motes", "puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:

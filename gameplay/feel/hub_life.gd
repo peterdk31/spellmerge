@@ -339,9 +339,9 @@ func _draw_lost() -> void:
 		var sunk: float = clampf((bounced - BOUNCE_SECONDS - LIE_SECONDS) / SINK_SECONDS, 0.0, 1.0)
 		height = -SINK * sunk
 		alpha = 1.0 - sunk
-	if height > 0.0:
-		var close: float = 1.0 - clampf(height / FALL_HEIGHT, 0.0, 1.0)
-		_over.draw_circle(foot, 3.0 + 5.0 * close, Color(SHADOW, SHADOW.a * close))
+	# Its shadow gathers as it nears, stays under it as it lies and goes with it.
+	var close: float = 1.0 - clampf(height / FALL_HEIGHT, 0.0, 1.0)
+	_over.draw_circle(foot, 3.0 + 5.0 * close, Color(SHADOW, SHADOW.a * close * alpha))
 	_over.draw_set_transform(foot + Vector2(0.0, -height - 9.0), turn)
 	_frame_of(_over, LOST, LOST_KINDS, lost, Vector2(0.0, 12.0), alpha)
 	_over.draw_set_transform(Vector2.ZERO)

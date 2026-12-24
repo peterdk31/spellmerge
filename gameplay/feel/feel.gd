@@ -736,7 +736,7 @@ var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
 ## The open room's code over the hub's altar (`altar_code.gd`).
 var _altar_code: AltarCodeScript = null
-## The seats' crystals on the hub's altar (`altar_seats.gd`, hub awakening HA6).
+## The seats' lamps on the hub's altar (`altar_seats.gd`, hub awakening HA6).
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null

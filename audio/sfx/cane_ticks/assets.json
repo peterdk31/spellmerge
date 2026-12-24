@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/cane_ticks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cane_ticks/cane_ticks.sound.json",
+			"recipe_hash": "sha256:ddeb997ac6c730caa55c54fde060806c2b16c1f0324f97c13f402b4782aa9b05",
+			"audio_hash": "sha256:baa5b1c9e9489b7462e265a4162f623cb8a4023919961fade4c0336fdf5787a1",
+			"loudness": -26.0,
+			"peak": -5.9
+		},
+		{
+			"path": "audio/sfx/cane_ticks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cane_ticks/cane_ticks.sound.json",
+			"recipe_hash": "sha256:ddeb997ac6c730caa55c54fde060806c2b16c1f0324f97c13f402b4782aa9b05",
+			"audio_hash": "sha256:69fdd32051d43b025cb3179586c49b885c8d57a379cab2cbd72712daa8b3b1b2",
+			"loudness": -26.0,
+			"peak": -6.0
+		},
+		{
+			"path": "audio/sfx/cane_ticks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cane_ticks/cane_ticks.sound.json",
+			"recipe_hash": "sha256:ddeb997ac6c730caa55c54fde060806c2b16c1f0324f97c13f402b4782aa9b05",
+			"audio_hash": "sha256:128cd29b24447132557d9d53fb897e08afeeb3811c9f31282f519e487bad6556",
+			"loudness": -26.0,
+			"peak": -6.1
+		}
+	]
+}

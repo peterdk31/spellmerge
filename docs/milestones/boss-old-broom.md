@@ -302,7 +302,7 @@ The plumbing exists: a cue names a `sound` (core/base/cue_base.gd), silent until
 ### HUD: the boss bar and the entrance (OB16)
 
 - When a boss body enters play, the actor sends `boss_shown(actor, name, lore, marks)` on the bus (marks: each phase's health share); its health comes through the health events the HUD already hears, and `enemy_died` ends it.
-- One bar at the top for everyone while a boss lives: its name, its health, a mark at each phase. The entrance banner shows its name and lore line for a few seconds, over play, stopping nothing.
+- One bar at the top for everyone while a boss lives: its name, its health, a mark at each phase. The entrance banner shows its name and lore line for a few seconds, over play, stopping nothing. It stands in the upper middle, and in the lower middle while a boss is drawn where its words would be.
 
 **Built (OB16), and the choices the plan left open (made by the session, for the owner to overrule):**
 

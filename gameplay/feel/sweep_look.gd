@@ -145,6 +145,9 @@ func _follow(sweep: BodySweep) -> void:
 	if gone.length_squared() < 0.04:
 		return
 	var way: Vector2 = gone.normalized()
+	if not sweep.strokes:
+		_roll_dust(track, sweep, body, at, way, gone.length())
+		return
 	if track.stroke == NONE or absf(way.angle_to(track.way)) > TURNED:
 		_end(track)
 		track.stroke = _begin(at - gone, sweep, way)
@@ -157,7 +160,12 @@ func _follow(sweep: BodySweep) -> void:
 		return
 	_to[n] = at
 	_heat[n] = maxf(_heat[n], sweep.heat)
-	track.gone += gone.length()
+	_roll_dust(track, sweep, body, at, way, gone.length())
+
+
+## The dust rolled up before it, each `every` px of its way.
+func _roll_dust(track: Track, sweep: BodySweep, body: Actor, at: Vector2, way: Vector2, gone: float) -> void:
+	track.gone += gone
 	if track.gone >= sweep.every:
 		track.gone = fmod(track.gone, sweep.every)
 		_play(sweep.dust(), body.id, at + way * sweep.ahead, way, sweep.half_width)

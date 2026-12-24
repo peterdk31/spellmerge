@@ -31,6 +31,13 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## The room kinds it can host (`RoomKind` ids: `fight`, `boss`), as a template a run's map picks for
 ## a room of that kind. Empty: it is offered for no run (the hub).
 @export var kinds: Array[StringName] = []
+## How deep in its level it stands (docs/milestones/third-place.md, "Rooms that know how deep they
+## stand"): from and to which share of the way from the level's first room (0) to its deepest, the
+## boss's (1), counted in bridges, or in rows in a chamber run. So a place can change as it is walked: a
+## beach first, a jungle last. The rooms that host a fight must share out the whole way between them
+## (`depth_gap`), and so must every kind a chamber row may hold.
+@export_range(0.0, 1.0, 0.01) var depth_from: float = 0.0
+@export_range(0.0, 1.0, 0.01) var depth_to: float = 1.0
 ## True for a walkway (connected biomes CB2, docs/milestones/connected-biomes.md, decision 2): a
 ## template that spans the dark between two rooms' sockets in a biome (a bridge), its own sockets
 ## (`RoomSocket`) on its edge at its ends. It hosts no room kind and is no room of a run's map.
@@ -180,6 +187,35 @@ func hosts(kind_id: StringName) -> bool:
 	return kinds.has(kind_id)
 
 
+## True when it may stand `depth` bridges (or rows) deep in a level whose deepest room stands `end` deep.
+func stands_at(depth: int, end: int) -> bool:
+	var share: float = float(depth) / float(maxi(end, 1))
+	return share >= depth_from and share <= depth_to
+
+
+## Those of `rooms` that may stand `depth` deep of `end` (`stands_at`), in their order.
+static func standing_at(rooms: Array[RoomBase], depth: int, end: int) -> Array[RoomBase]:
+	return rooms.filter(func(room: RoomBase) -> bool: return room.stands_at(depth, end))
+
+
+## The first share of the way fewer than `least` of `rooms` take (-1: all of it is taken by as many).
+static func depth_gap(rooms: Array[RoomBase], least: int = 1) -> float:
+	# Fewer take it only at the start and just past where one ends.
+	var ends: Array[float] = [0.0]
+	for room: RoomBase in rooms:
+		if room.depth_to < 1.0:
+			ends.append(room.depth_to)
+	ends.sort()
+	for at: float in ends:
+		var taking: int = 0
+		for room: RoomBase in rooms:
+			if room.depth_from <= at and (room.depth_to > at or room.depth_to >= 1.0):
+				taking += 1
+		if taking < least:
+			return at
+	return -1.0
+
+
 ## What is wrong with it as a run's template, one line each (empty when it is fine): kinds with no
 ## biome, a kind twice, a kind not in `known` (the room kinds there are).
 func template_problems(known: Array[StringName]) -> PackedStringArray:
@@ -191,6 +227,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 			found.append("%s: kind '%s' twice." % [id, kinds[at]])
 		elif not known.has(kinds[at]):
 			found.append("%s: kind '%s' is no room kind." % [id, kinds[at]])
+	if depth_from > depth_to:
+		found.append("%s stands from %.2f to %.2f of the way (depth_from, depth_to): the first is the lesser." % [id, depth_from, depth_to])
 	if music != null:
 		found.append_array(music.problems(String(id)))
 	if ambience != null:

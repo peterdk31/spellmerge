@@ -1,0 +1,72 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 945
+ },
+ "layers": [
+  {
+   "name": "sand",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.3,
+     1800
+    ],
+    [
+     0.8,
+     700
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.2,
+    "decay": 0.7
+   },
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 110,
+   "snaps": [
+    [
+     0.25,
+     0.6
+    ],
+    [
+     0.7,
+     0.8
+    ]
+   ],
+   "ring": 0.2,
+   "edge": -3,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "Something under the sand moves."
+}

@@ -106,7 +106,9 @@ Motes (`mote.gd`): single-pixel particles in a ring of `mote_cap` rows, one writ
 
 ### Sweeping bodies
 
-`sweep_look.gd` draws what a body that sweeps the floor (`BodySweep`, gameplay/actor) leaves: a brushstroke behind each of its own moves (one quad a stroke of one batch, `floor_stroke.gdshader`, at most `MOST`), as wide as the body sweeps and worn off strand by strand, with embers that cool to char when it burned; and its dust, cues it plays each `every` px of the way and as the body comes down (`BodySweep.slams`). Loose things feel it: a prop layer that `stirs` hops as it comes down near (anywhere while it pounds through a phase change), and one that `smoulders` shows as far as it burns (`PropLayer`, `BodySweep.stirred_at`, `hottest`). The strokes lie on the floor, under the bodies, the warnings and the shots.
+`sweep_look.gd` draws what a body that sweeps the floor (`BodySweep`, gameplay/actor) leaves: a brushstroke behind each of its own moves (one quad a stroke of one batch, `floor_stroke.gdshader`, at most `MOST`), as wide as the body sweeps and worn off strand by strand, with embers that cool to char when it burned; and its dust, cues it plays each `every` px of the way and as the body comes down (`BodySweep.slams`). Loose things feel it: a prop layer that `stirs` hops as it comes down near (anywhere while it pounds through a phase change), and one that `smoulders` shows as far as it burns (`PropLayer`, `BodySweep.stirred_at`, `hottest`). One with `strokes` off leaves its dust alone. The strokes lie on the floor, under the bodies, the warnings and the shots.
+
+**A wave of the tide** (`tides.gd`) breaks on each body its front meets, once, with the cue `tide_breaks`, as big as the body. Floor that shows as water takes no floor mark (`CoverRooms.water_at`, `Spectacle.water_at`). As it comes over most of a marked layer it washes its marks away (`Marks.wash`, `step_washed`: they fade over `WASHES` seconds).
 
 ### Smoke plumes
 

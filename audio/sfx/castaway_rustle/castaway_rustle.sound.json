@@ -1,0 +1,100 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.5,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 944
+ },
+ "layers": [
+  {
+   "name": "leaves",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3600
+    ],
+    [
+     0.2,
+     4800
+    ],
+    [
+     0.4,
+     3200
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.35
+   },
+   "gain": 0
+  },
+  {
+   "name": "stems",
+   "source": "crackle",
+   "deep": 0.6,
+   "rate": 26,
+   "snaps": [
+    [
+     0.008,
+     0.22
+    ],
+    [
+     0.059,
+     0.23
+    ],
+    [
+     0.091,
+     0.28
+    ],
+    [
+     0.166,
+     0.36
+    ],
+    [
+     0.205,
+     0.24
+    ],
+    [
+     0.241,
+     0.26
+    ],
+    [
+     0.273,
+     0.22
+    ],
+    [
+     0.319,
+     0.39
+    ],
+    [
+     0.385,
+     0.36
+    ]
+   ],
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -9,
+ "notes": "Leaves shaken."
+}

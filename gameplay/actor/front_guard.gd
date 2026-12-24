@@ -25,6 +25,7 @@ extends ActorComponent
 ## Its look is a `TurnedPart` (`BodyView.guard_up`) or a `CanopyBody` (`BodyView.guard_shut` too).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const VIEW: Array[StringName] = [&"stops", &"stop_at"]
 ## Up enough to stop a shot.
 const STOPS_FROM: float = 0.5
 ## Shots further than this many steps from their closest to the body's middle are not looked at. That is
@@ -63,6 +64,9 @@ var open_left: float = 0.0
 ## What its body's phase says of it, and whether a cast that puts it down still works from the hand.
 var mode: EnemyPhase.Front = EnemyPhase.Front.OPEN
 var _by_cast: bool = false
+## Drawn only: how many it stopped so far, and where the last one was (the world).
+var stops: int = 0
+var stop_at: Vector2 = Vector2.ZERO
 
 
 ## The aim after `delta` seconds of turning from `from` toward `wanted` (any length above 0).
@@ -166,6 +170,8 @@ func _stop_beams(guards: bool) -> void:
 
 
 func _show_stop(at: Vector2, middle: Vector2) -> void:
+	stops += 1
+	stop_at = at
 	if actor.events != null:
 		actor.events.cue_shown.emit(actor.id, block_cue, at, (at - middle).normalized(), 0.0, Color.WHITE, 0)
 

@@ -37,7 +37,7 @@ func test_cards_name_their_behaviour() -> void:
 
 func test_every_need_names_known_behaviours_traits_and_fields() -> void:
 	# A typo in a needs row would quietly make a card work or waste everywhere.
-	var fields: Array[String] = ["any", "not", "or_cards", "cards", "not_cards", "infused"]
+	var fields: Array[String] = ["any", "not", "or_cards", "cards", "not_cards", "infused", "fanned"]
 	var all_traits: int = CarrierTraits.ALL
 	var modifier_needs: Dictionary = {}
 	for behaviour: int in ModifierBase.RULES:

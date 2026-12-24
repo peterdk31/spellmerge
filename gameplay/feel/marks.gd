@@ -107,6 +107,13 @@ const TILE: int = 256
 ## How far past a stamp's radius it may draw (px): what a layer near it takes it for.
 const STAMP_PAD: float = 4.0
 
+## Seconds the marks a wave washes away take to go (`wash`), and how much of a layer it must cover.
+const WASHES: float = 0.7
+const WASHED: float = 0.5
+
+## Whether the floor at a world point is under water: (at: Vector2) -> bool (`CoverRooms.water_at`). Water
+## takes no mark: nothing burns or cracks it, and what falls on it sinks.
+var water_at: Callable = Callable()
 ## Renders of the viewport asked for (a frame with stamps, or a clear; for tests).
 var renders: int = 0
 ## Stamps taken since the layer was made (`stamp`; for tests and the benchmarks).
@@ -159,6 +166,8 @@ var _settle_started: bool = false
 ## Settles whose serial is below this are gone (`forget_settles_before`).
 var _settle_forget: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The layers a wave washes now.
+var _washing: Array[Piece] = []
 
 
 ## One tile of a layer: its viewport, sprite and batch, its corner from the layer's and size in world
@@ -196,6 +205,8 @@ class Piece:
 	var shown: bool = true
 	## The box of the stamps drawn into it since its last wipe, in its texels (empty: none).
 	var marked: Rect2i = Rect2i()
+	## How much of its marks a wave has left (1: all of it).
+	var left: float = 1.0
 	## A biome's place whose mask is made with its layer (`enter_places`; -1: none waits), and its
 	## corner's square on the walls' image.
 	var mask_place: int = -1
@@ -584,19 +595,57 @@ func clear() -> void:
 	_pending_count = 0
 	_settle_count.fill(0)
 	_drawn = 0
+	_washing.clear()
 	for piece in _pieces:
-		piece.marked = Rect2i()
-		for tile in piece.tiles:
-			if tile == null or tile.viewport == null:
-				continue
-			tile.marked = Rect2i()
-			tile.batch.multimesh.visible_instance_count = 0
-			_show_marked(piece, tile)
-			tile.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-			tile.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-			tile.asked = true
-			_list_busy(tile)
-			renders += 1
+		_wipe(piece)
+
+
+## `piece`'s marks are gone: its tiles render once more, cleared, with nothing drawn.
+func _wipe(piece: Piece) -> void:
+	piece.marked = Rect2i()
+	piece.left = 1.0
+	_show_left(piece)
+	for tile in piece.tiles:
+		if tile == null or tile.viewport == null:
+			continue
+		tile.marked = Rect2i()
+		tile.batch.multimesh.visible_instance_count = 0
+		_show_marked(piece, tile)
+		tile.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+		tile.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		tile.asked = true
+		_list_busy(tile)
+		renders += 1
+
+
+## A wave goes over `over` (world pixels): each marked layer it covers most of fades over WASHES seconds
+## (`step_washed`), and is wiped.
+func wash(over: Rect2) -> void:
+	for piece in _pieces:
+		if piece.marked.size == Vector2i.ZERO or _washing.has(piece):
+			continue
+		var all: Rect2 = piece.rect()
+		if over.intersection(all).get_area() >= all.get_area() * WASHED:
+			_washing.append(piece)
+
+
+## Once a frame: the layers being washed fade by `delta` seconds.
+func step_washed(delta: float) -> void:
+	for at in range(_washing.size() - 1, -1, -1):
+		var piece: Piece = _washing[at]
+		piece.left -= delta / WASHES
+		if piece.left <= 0.0:
+			_washing.remove_at(at)
+			_wipe(piece)
+		else:
+			_show_left(piece)
+
+
+## Its marks as faded as they are (`Piece.left`).
+static func _show_left(piece: Piece) -> void:
+	for tile in piece.tiles:
+		if tile != null and tile.sprite != null:
+			tile.sprite.modulate.a = piece.left
 
 
 ## Stamp a mark of kind `k` at `at` (world pixels), `radius` pixels round, turned by `turn`
@@ -605,6 +654,8 @@ func clear() -> void:
 ## none) for those coloured from the surface. It is drawn at the next `step`.
 func stamp(k: int, at: Vector2, radius: float, turn: float, source: int, core: Color, surface: int = -1) -> void:
 	if k < 0 or k >= _kinds.size() or not at.is_finite() or radius <= 0.0 or not _entered:
+		return
+	if water_at.is_valid() and bool(water_at.call(at)):
 		return
 	if _pending_count >= PENDING_MAX:
 		left_out += 1

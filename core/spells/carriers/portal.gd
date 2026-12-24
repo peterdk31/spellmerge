@@ -180,7 +180,8 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 		# Fanned as a split fans shots, each facing out along its own way (P1).
 		var angle: float = DMath.angle(way) + kit.fan_angle(n, exits, spell) + kit.staff_spread(tag, spell)
 		var face: Vector2 = DMath.from_angle(angle)
-		var exit_at: Vector2 = _clear_of_walls(origin, origin + face * spell.ray_length, spell.radius)
+		var from: Vector2 = kit.shot_origin(n, exits, spell, origin, way)
+		var exit_at: Vector2 = _clear_of_walls(from, from + face * spell.ray_length, spell.radius)
 		var exit: int = kit.projectiles.open_gate(born, tag, exit_at, face, spell.radius, false)
 		if exit >= 0:
 			_pt_gates[at * _pt_stride + used] = exit

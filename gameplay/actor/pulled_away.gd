@@ -30,9 +30,10 @@ const SKIP_RATE: float = 2.6
 ## Where its line goes under, from its foot (px), and how fast it runs out there (px a second).
 const FAR_OUT: Vector2 = Vector2(560.0, -8.0)
 const RUNS_OUT: float = 2600.0
-## How far its other hook hangs from its tip (px), and how fast it swings there (its share a second).
-const HANGS: float = 22.0
+## How fast its other hook swings to its place under the tip (its share a second), and how fast its reel spins
+## (radians a second).
 const SWINGS: float = 8.0
+const SPINS: float = 16.0
 ## The drops that fly from its foot, and how long each does (s).
 const SPRAY: int = 22
 const SPRAY_LIFE: float = 0.55
@@ -55,11 +56,18 @@ var _by: PackedFloat32Array = PackedFloat32Array()
 var _lifted: Array[Node2D] = []
 var _lift_rests: PackedVector2Array = PackedVector2Array()
 var _lifts: PackedFloat32Array = PackedFloat32Array()
+## How far up each was as its body died.
+var _lifted_by: PackedFloat32Array = PackedFloat32Array()
 var _spun: Array[Node2D] = []
+## What shows as it is startled, and what shows till then.
+var _stunned: Array[Node2D] = []
+var _calm: Array[Node2D] = []
 var _lines: Node2D = null
 var _line_color: Color = Color("fff3a6")
 var _line_shade: Color = Color("4a3520")
 var _points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+## How far a hook hangs from its tip (px).
+var _hangs: float = 22.0
 ## Its look's hooks and marks, taken over (`take_line`): the first hook is bitten and goes out, the other hangs.
 var _hooks: Array[Sprite2D] = []
 var _hook_at: PackedVector2Array = PackedVector2Array()
@@ -91,6 +99,7 @@ func _copy(part: Sprite2D, tip_name: StringName) -> Sprite2D:
 	copy.texture = part.texture
 	copy.offset = part.offset
 	copy.transform = part.transform
+	copy.self_modulate = part.self_modulate
 	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var loaded := part as LoadedPart
 	if loaded != null:
@@ -102,8 +111,11 @@ func _copy(part: Sprite2D, tip_name: StringName) -> Sprite2D:
 			_lifted.append(copy)
 			_lift_rests.append(loaded.rest_position)
 			_lifts.append(loaded.lifts)
+			_lifted_by.append(loaded.rest_position.y - loaded.position.y)
 		if loaded.spins < -0.5 or loaded.spins > 0.5:
 			_spun.append(copy)
+		if loaded.stuns != 0:
+			(_stunned if loaded.stuns > 0 else _calm).append(copy)
 		_bent = maxf(_bent, loaded.pulled)
 	if StringName(part.name) == tip_name:
 		_tip = copy
@@ -152,9 +164,13 @@ func step(delta: float) -> bool:
 		_bends[n].rotation = _rests[n] + _by[n] * _bent
 	var wide: float = smoothstep(BITES, BITES + 0.12, _age)
 	for n in _lifted.size():
-		_lifted[n].position = _lift_rests[n] - Vector2(0.0, _lifts[n] * wide)
+		_lifted[n].position = _lift_rests[n] - Vector2(0.0, lerpf(_lifted_by[n], _lifts[n], wide))
 	for one in _spun:
-		one.rotation -= (34.0 if _age >= BITES else 0.0) * delta
+		one.rotation -= (SPINS if _age >= BITES else 0.0) * delta
+	for one in _stunned:
+		one.self_modulate.a = maxf(one.self_modulate.a, wide)
+	for one in _calm:
+		one.self_modulate.a = minf(one.self_modulate.a, 1.0 - wide)
 	modulate.a = 1.0 - smoothstep(SECONDS - FADES, SECONDS, _age)
 	_step_hooks(delta)
 	if _marks != null:
@@ -163,8 +179,10 @@ func step(delta: float) -> bool:
 	return true
 
 
-## Its look's marks and hooks are its own from here on, the hooks from `places` (the world), the line in `color`, edged with `shade`.
-func take_line(marks: LineMarks, hooks: Array[Sprite2D], places: PackedVector2Array, color: Color, shade: Color) -> void:
+## Its look's marks and hooks are its own from here on, the hooks from `places` (the world), hanging `hangs` px from the
+## tip, the line in `color`, edged with `shade`.
+func take_line(marks: LineMarks, hooks: Array[Sprite2D], places: PackedVector2Array, hangs: float, color: Color, shade: Color) -> void:
+	_hangs = hangs
 	_marks = marks
 	add_child(marks)
 	_hook_at = places.duplicate()
@@ -189,7 +207,7 @@ func _step_hooks(delta: float) -> void:
 				# It is under the water.
 				_hooks[row].visible = false
 		elif row > 0 or _age < BITES:
-			_hook_at[row] = _hook_at[row].lerp(tip + Vector2(0.0, HANGS), 1.0 - exp(-SWINGS * delta))
+			_hook_at[row] = _hook_at[row].lerp(tip + Vector2(0.0, _hangs), 1.0 - exp(-SWINGS * delta))
 		if row < _hooks.size():
 			_hooks[row].position = _hook_at[row]
 			# (They stand in the world, so its tint is not theirs by itself.)

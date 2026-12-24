@@ -148,20 +148,20 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 	return best
 
 
-func _is_blocked(from: Vector2, heart: Vector2) -> bool:
-	for thing: Vector3 in cover:
-		var middle := Vector2(thing.x, thing.y)
-		if Geometry2D.get_closest_point_to_segment(middle, from, heart).distance_to(middle) < thing.z:
-			return true
-	return false
-
-
 ## What standing at `end` is worth for being round the front a body carries before it (`FrontGuard`), where shots
 ## reach it: up to OFF_FRONT at its back.
 func _off_front(end: Vector2) -> float:
 	if _faces == Vector2.ZERO or end == _stands:
 		return 0.0
 	return OFF_FRONT * absf(_faces.angle_to(end - _stands)) / PI
+
+
+func _is_blocked(from: Vector2, heart: Vector2) -> bool:
+	for thing: Vector3 in cover:
+		var middle := Vector2(thing.x, thing.y)
+		if Geometry2D.get_closest_point_to_segment(middle, from, heart).distance_to(middle) < thing.z:
+			return true
+	return false
 
 
 ## Pixels from `at` to the edge of the nearest shot or beam `ticks` on, as they move now.

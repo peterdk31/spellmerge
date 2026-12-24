@@ -204,13 +204,13 @@ static func begin(brain: AIBrain) -> bool:
 			if other != null:
 				other.went_last = false
 	brain.begin_attack(plan.seconds)
+	if brain.actor.hooks != null:
+		brain.actor.hooks.line = plan.hooks
 	if plan.burrows != null:
 		brain.actor.fade.start(plan.burrows)
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
 		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
-	if brain.actor.hooks != null:
-		brain.actor.hooks.line = plan.hooks
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true

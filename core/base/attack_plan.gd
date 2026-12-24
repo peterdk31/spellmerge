@@ -25,14 +25,6 @@ extends Resource
 ## its wind-up is longer than their rise.
 @export_range(0, 16) var raises: int = 0
 
-## The prop it puts into its room as it starts (`PropDig`; null: none). It is drawn only while there may be another.
-## With no staffs its body winds up for `digs_for` seconds, as the prop comes.
-@export var digs: PropDig = null
-@export_range(0.0, 5.0) var digs_for: float = 0.8
-## It goes under the ground at one of the doors its body dug and comes up at another first (`BurrowMove`; null: it
-## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
-## only while there is one.
-@export var burrows: BurrowMove = null
 ## It rides the next wave of its room's tide (`RoomTide`): it begins so many seconds before the wave's front is where
 ## the body stands, aimed the way the wave runs and not at its target (0: it knows no wave). Drawn only while one
 ## is near.
@@ -46,6 +38,14 @@ extends Resource
 ## Each of its staffs casts one time, though its cooldown ends before the attack does (a daze in the middle of one
 ## holds the attack, not the cooldown). One of `each_another` always does.
 @export var once: bool = false
+## The prop it puts into its room as it starts (`PropDig`; null: none). It is drawn only while there may be another.
+## With no staffs its body winds up for `digs_for` seconds, as the prop comes.
+@export var digs: PropDig = null
+@export_range(0.0, 5.0) var digs_for: float = 0.8
+## It goes under the ground at one of the doors its body dug and comes up at another first (`BurrowMove`; null: it
+## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
+## only while there is one.
+@export var burrows: BurrowMove = null
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -93,6 +93,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	if hooks != null:
+		for line: String in hooks.problems():
+			found.append("hooks: %s" % line)
+	if by_circle and (hooks != null or each_another):
+		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
+	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
+		found.append("each_another needs two staffs or more, and a gap.")
 	for part: Array in [["digs", digs], ["burrows", burrows]]:
 		if part[1] != null:
 			for line: String in part[1].problems():
@@ -101,13 +108,6 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("its circle casts it (by_circle), so it digs nothing and goes nowhere.")
 	if burrows != null and (at_rest or takes_turn or covers):
 		found.append("it goes under at a door, so it is not made at a resting place, nor in turn with a partner.")
-	if hooks != null:
-		for line: String in hooks.problems():
-			found.append("hooks: %s" % line)
-	if by_circle and (hooks != null or each_another):
-		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
-	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
-		found.append("each_another needs two staffs or more, and a gap.")
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:

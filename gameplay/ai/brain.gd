@@ -201,6 +201,8 @@ const PLACE_COVER_REACH: float = 240.0
 const PLANNED: int = 1 << 30
 ## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
 const PLANS_REACH: float = 0.85
+## How wide the band is a body keeps that only `stands_off` (px).
+const STANDS_OFF: float = 12.0
 const PLACE_STEP_IN: float = 0.85
 ## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
@@ -1528,6 +1530,9 @@ func _read_staffs() -> void:
 		if plans_reach > 0.0 and band_max > plans_reach:
 			band_max = plans_reach
 			band_min = minf(band_min, band_max * 0.75)
+	elif profile.stands_off > 0.0:
+		band_min = profile.stands_off
+		band_max = band_min + STANDS_OFF
 
 
 # --- deciding ---

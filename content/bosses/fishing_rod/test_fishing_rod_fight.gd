@@ -88,7 +88,7 @@ func test_its_data_is_sound() -> void:
 	sudden.staff.wind_up = 0.0
 	var told: PackedStringArray = data.profile.attack_plan_problems([sudden, data.staffs[1]] as Array[StaffCards], 4)
 	check(told.size() == 1 and "once" in told[0], "a hook with no wind-up is told (%s)" % [told])
-	check(data.lore.length() <= 60, "its story fits its card")
+	check(StoryValidator.check_lore("fishing_rod.tres", data.lore, true).is_empty(), "its story fits its card")
 
 
 func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:
@@ -104,6 +104,18 @@ func test_its_name_can_be_read_before_its_first_warning() -> void:
 	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
 	var first: float = _until(func() -> bool: return [0, 1, 2].any(func(hand: int) -> bool: return boss.caster.is_winding(hand)), 8.0)
 	check(first >= READ, "it winds up %.1f s after it stands" % first)
+
+
+func test_it_never_stands_on_whom_it_fights() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var stood: int = 0
+	var longest: int = 0
+	for i in 60 * 20:
+		tick.run(STEP)
+		# A tow or a wave may carry them past its foot; it steps back.
+		stood = stood + 1 if boss.place().distance_to(_wizard(0).place()) < 24.0 else 0
+		longest = maxi(longest, stood)
+	check(longest < 60, "it steps back off whom it fights (stood on them for %d steps)" % longest)
 
 
 func test_every_cast_is_seen_coming() -> void:
@@ -184,24 +196,113 @@ func test_two_furrows_at_once_never_run_into_each_other() -> void:
 	check(marks.furrow_points() > 40, "and both are there")
 
 
+func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_round() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var far: Callable = func() -> bool:
+		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		return boss.hooks.states.has(Hooks.State.TOWS)
+	var reel: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel") as LoadedPart
+	var squashed: float = 0.0
+	for i in 60 * 16:
+		far.call()
+		await physics_frame
+		if boss.hooks.states.has(Hooks.State.TOWS):
+			break
+		var stretch: Vector2 = (boss.get_node("Sprite") as Node2D).scale
+		squashed = maxf(squashed, absf(stretch.x / stretch.y - 1.0))
+		_check_round(reel, "as it winds up")
+	check(squashed > 0.02 and boss.hooks.states.has(Hooks.State.TOWS), "it crouched (%.3f), and tows" % squashed)
+	var pupils: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Pupils") as LoadedPart
+	var stunned: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Stunned") as LoadedPart
+	check(pupils.self_modulate.a == 1.0 and stunned.self_modulate.a == 0.0, "it looks out of its own eyes")
+	var spool: LoadedPart = reel.get_node("Spool") as LoadedPart
+	var early: float = -1.0
+	var late: float = 0.0
+	var spun: float = 0.0
+	var was: float = spool.rotation
+	for i in 90:
+		if not boss.hooks.states.has(Hooks.State.TOWS):
+			break
+		await physics_frame
+		if i == 14:
+			early = look.bent()
+		late = maxf(late, look.bent())
+		spun += absf(angle_difference(was, spool.rotation))
+		was = spool.rotation
+		_check_round(reel, "as it tows")
+	check(early > 0.0 and late > early + 0.2, "more bent as it has reeled in more (%.2f, then %.2f)" % [early, late])
+	check(spun > PI, "its face spins as it winds in (%.1f)" % spun)
+
+
+func _check_round(reel: LoadedPart, when: String) -> void:
+	var shape: Vector2 = reel.global_transform.get_scale().abs()
+	check(absf(shape.x / shape.y - 1.0) < 0.012 or absf(reel.faces) < 1.0, "its reel is round %s (%s)" % [when, shape])
+
+
+func test_its_foot_stays_where_it_stands_as_it_winds_up() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var foot: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart
+	var most: float = 0.0
+	for i in 60 * 8:
+		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		await physics_frame
+		if boss.caster.is_winding(0):
+			most = maxf(most, absf((foot.global_transform * Vector2(0.0, 18.0)).x - BodyView.drawn_of(boss).x))
+	check(most > 0.0 and most < 9.0, "its foot is over its shadow as it winds up (%.1f px off)" % most)
+
+
+func test_its_reel_runs_wild_in_its_second_half() -> void:
+	var reel := LineReel.new()
+	for i in 30:
+		reel.step(STEP, 0.0, 0.0, 0.0, false, Vector2.ZERO)
+	check(reel.turned == 0.0 and reel.wild == 0.0, "at rest it stands upright")
+	for i in 30:
+		reel.step(STEP, 0.0, 0.0, 0.0, true, Vector2.ZERO)
+	check(reel.wild > 0.4 and reel.wild < 1.0 and reel.shock() > 0.9, "it spins free, and its body is startled")
+	for i in 300:
+		reel.step(STEP, 0.0, 0.0, 0.0, true, Vector2.ZERO)
+	check(reel.wild == 1.0 and reel.shock() == 0.0 and absf(wrapf(reel.turned, -180.0, 180.0)) < 30.0, "then it rocks, upright (%.0f)" % reel.turned)
+	reel.step(STEP, 900.0, 0.0, 1.0, true, Vector2.ZERO)
+	reel.settle(false)
+	check(reel.turned == 0.0 and reel.wild == 0.0, "settled, it is as it began")
+
+
 func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> void:
 	for seat in 1:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
-	var shaft: LoadedPart = boss.get_node("Sprite/Shaft") as LoadedPart
+	var shaft: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart
 	_wizard(0).health.invincible = true
 	for i in 30:
 		await physics_frame
-	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its float")
+	var sprite := boss.get_node("Sprite") as Sprite2D
+	var told: Rect2 = BodyPart.drawn_box(sprite, sprite.global_transform)
+	check(told.end.y < boss.global_position.y + 12.0 and told.size.y > 110.0, "it is told as it will stand (%s)" % told)
+	var hook: Rect2 = look.drawn_box()
+	check(hook.has_area(), "its hook is told with it (%s)" % hook)
+	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its eyes")
 	_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+	var brow: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Brow") as LoadedPart
+	var stunned: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Stunned") as LoadedPart
+	var was: Vector2 = Vector2(brow.position.y, stunned.self_modulate.a)
+	var jump: Vector2 = Vector2.ZERO
+	var widest: float = 0.0
+	var lowest: float = 0.0
 	var highest: float = 0.0
 	for i in 60 * 4:
 		await physics_frame
 		highest = minf(highest, shaft.sunk)
+		var now: Vector2 = Vector2(brow.position.y, stunned.self_modulate.a)
+		jump = jump.max((now - was).abs())
+		was = now
+		lowest = maxf(lowest, brow.position.y - brow.rest_position.y)
+		widest = maxf(widest, now.y)
 		if not boss.is_spawning():
 			break
+	check(lowest > 8.0, "it dozed, its lids down (%.0f)" % lowest)
+	check(widest == 1.0 and jump.x < 6.0 and jump.y < 0.5, "startled out of its doze, but never in one jump (%s)" % jump)
 	check(highest < -10.0, "it hops off the ground (%.0f px)" % -highest)
 	for i in 3:
 		await physics_frame

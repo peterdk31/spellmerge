@@ -94,3 +94,32 @@ func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it
 	for i in 5:
 		await physics_frame
 	check(flow.mode == FlowScript.MODE_HUB and flow.get_wizard(0) != null, "and the party in the hub")
+
+
+## A snapshot taken with the wave on the sand and foes in it, then played on twice: the same game.
+func test_a_snapshot_in_the_middle_of_a_wave_plays_on_the_same() -> void:
+	await _enter()
+	var run := root.get_node("Tide").call("run_of", 0) as TideRun
+	run.clock = run.wait
+	for i in 180:
+		tick.run(DT)
+	var tide: RoomTide = (root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase).tide
+	check(run.is_breaking(tide) and run.wetted > 0, "the wave is on the sand")
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "it is taken whole")
+	var first: Array[int] = _hashes(120)
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "and written back whole")
+	check_equal(_hashes(120), first, "the same game, tick for tick")
+	check(run.waves >= 1 and run.phase == TideRun.Phase.REST, "to the wave's end")
+
+
+## The whole state's hash after each tenth of `ticks` ticks.
+func _hashes(ticks: int) -> Array[int]:
+	var found: Array[int] = []
+	for i in ticks:
+		tick.run(DT)
+		if i % 10 == 9:
+			var walk := StateWalk.new()
+			walk.with_paths = false
+			found.append(SimHash.whole(SimHash.areas(tick.state_areas(), walk)))
+	return found

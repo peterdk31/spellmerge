@@ -134,16 +134,16 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 
 **What it says:**
 
-- **A chamber run is mostly fighting:** about 9 minutes in 10, against 6 in 10 in the world run (healed). The first new card comes as soon in all three.
-- **Six rows are the short run:** the last boss after 13 to 16 minutes, with about 10 cards. **Eleven rows** hold about the world run's fights: the last boss after 20 to 26 minutes, with 16 to 19 cards, as many as each of a world pair has (a wizard alone in the world run picks up far more, about 50), sooner than a world run that clears its rooms.
+- **A chamber run is mostly fighting:** about 9 minutes in 10, against 6 in 10 in the world run (healed). The first new card comes within about 6 seconds of the same time in all three, by the median.
+- **Six rows are the short run:** the last boss after 13 to 16 minutes, with about 10 cards. **Eleven rows** come nearest to the world run's fights (22 before the last boss; about 25 for a world pair, about 30 for a wizard alone, both clearing): the last boss after 20 to 26 minutes, with 16 to 19 cards, as many as each of a world pair has (a wizard alone in the world run picks up far more, about 50), sooner than a world run that clears its rooms.
 - **Every healed chamber run that was lost was lost at the last boss,** at either length. Healing stops as a wizard goes down, so one bot alone loses at its first down: within 4 minutes of meeting the Last Mourner, whichever the run, and often within half a minute.
-- **Coins pile up,** more so with eleven rows, whose two breathers a level are as many as six rows have.
+- **Coins are left over** in all three: fewest with six rows, and with eleven about as many as in the world run. These are the bots' coins: they keep a reserve and buy little, so a person may well leave fewer.
 
-**What it does not say:** how long the last boss takes a person, or whether the extra cards of eleven rows make it easier. A bot never puts a card it is given on its staffs ("The bosses there, measured", CH4), so both lengths were fought with the hub's build, 8.4 to 8.7 minutes where the boss fell. Five runs a column are few.
+**What it does not say:** how long the last boss takes a person, or whether the extra cards of eleven rows make it easier. A bot never puts a card it is given on its staffs ("The bosses there, measured", CH4), so both lengths were fought with the hub's cards on their staffs (relics, sigils and merges did count), 8.4 to 8.7 minutes where the boss fell. Five runs a column are few.
 
 **The run left out:** `chambers`, seed 12, two healed bots. Both stood in the Old Broom's hall to the hour's end, three of its dust heaps between them and the door. A wizard steered by hand from there reached the door's floor, so it is the bots' route, not a shut way. Of the three world pairs still going after an hour, all had bots that stood stuck, on bridges mostly, as in CH0; their minutes and cards count only as far as they came.
 
-**Proposed length: eleven rows,** the owner's to settle after playing both. It is the length at which a chamber run and a world run hold the same amount of fighting, which is what the trial compares, and a build has time to grow. Six is the choice if a run of about 20 minutes is worth more than the cards. If it is eleven, a third breather a level, or dearer shops, should take up the coins; a level is at most 16 rows (`ChamberRules.MOST_ROWS`), all used now.
+**Proposed length: eleven rows,** the owner's to settle after playing both. Of the two it is the nearer to the world run's amount of fighting, which is what the trial compares, and it gives about twice the cards of six. Six is the choice if a run of about 20 minutes is worth more than the cards. Eleven fills the 16 rows a level may have (`ChamberRules.MOST_ROWS`), so a third shop or rest there would take a fight's row or a higher limit.
 
 ## What the players see
 
@@ -317,7 +317,7 @@ Each is one PR with its tests, merged before the next.
    | Cards a wizard was given by the Last Mourner | 9 to 12 | 19 to 23 |
    | Levels on its cards, relics by then | 0 to 1 and 0 to 1 (seed 11), 6 and 2 to 4 (seed 23) | 0 and 0 to 1 |
 
-   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
+   A bot never puts a card it is given on its staffs, so it fights the last boss with the cards it left the hub with (relics and merges do count): the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's. **Built (2026-12-24):** "The chambers' numbers beside it", for six rows of fights a level and for eleven (`chambers_long`, a trial run).
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

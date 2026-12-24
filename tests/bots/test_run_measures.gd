@@ -121,6 +121,38 @@ func test_a_boss_beaten_and_the_next_level() -> void:
 	check_equal(levels[1], {"biome": "second", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": -1.0, "boss_down": -1.0, "boss_health": 0.0, "at_boss": {}}, "the second level's own fight")
 
 
+## A body that stands as a boss's does, with `health` health.
+func _boss_body(health: float, stagger: StringName = &"boss") -> Actor:
+	var body := own(Actor.new()) as Actor
+	body.data = EnemyBase.new()
+	body.data.stagger = stagger
+	body.health = own(Health.new()) as Health
+	body.health.max_health = health
+	return body
+
+
+func test_a_boss_s_health_is_its_bodies_together() -> void:
+	_begin()
+	_events.enemy_standing.emit(_boss_body(50.0))
+	_events.room_fight_begun.emit(2, PackedInt32Array([0, 1]))
+	var gone := _boss_body(300.0)
+	_events.enemy_standing.emit(gone)
+	_events.enemy_standing.emit(_boss_body(200.0))
+	_events.enemy_standing.emit(_boss_body(40.0, &""))
+	_steps(10, [2, 2])
+	check_equal(_measures.boss_health[0], 500.0, "both bosses, no add, none from before the fight")
+	gone.health.free()
+	gone.free()
+	_steps(10, [2, 2])
+	check_equal(_measures.boss_health[0], 500.0, "the most they had, one of them gone")
+	_events.room_cleared.emit(&"arena", 2)
+	_events.enemy_standing.emit(_boss_body(9000.0))
+	_steps(10, [0, 0])
+	check_equal(_measures.boss_health[0], 500.0, "nothing counts to a boss that is down")
+	_begin()
+	check_equal(Array(_measures.boss_health), [0.0, 0.0], "a new run starts from none")
+
+
 func test_a_new_run_starts_from_nothing() -> void:
 	_play()
 	_begin()

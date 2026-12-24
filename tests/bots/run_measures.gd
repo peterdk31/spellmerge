@@ -67,7 +67,7 @@ var _map: BiomeMap = null
 var _fighting: Dictionary[int, bool] = {}
 ## By seat, the last room (never a bridge) its wizard stood in.
 var _last_room: Dictionary[int, int] = {}
-## The boss bodies of the boss's fight last begun, and its level.
+## The boss bodies of the boss's fight under way, and its level (-1: none).
 var _bosses: Array[Actor] = []
 var _boss_level: int = -1
 
@@ -223,6 +223,8 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	var level: int = _map.biome_of(room)
 	if _is_boss(room):
 		boss_down[level] = ticks
+		_boss_level = -1
+		_bosses.clear()
 	elif _map.pocket_of(room) < 0:
 		cleared[level] += 1
 		if boss_begun[level] < 0:

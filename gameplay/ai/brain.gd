@@ -1021,7 +1021,7 @@ func lands_on(sense: CastSense) -> bool:
 	if target == null or sense == null or not sense.lands:
 		return false
 	var from: Vector2 = actor.place()
-	if sense.steers and not _ground_clear_now():
+	if sense.steers and (not _is_rested_under() or not _ground_clear_now()):
 		# Its way under the ground is a walk: not into a wall, a pit or a prop.
 		return false
 	if sense.home_reach > 0.0:
@@ -2284,6 +2284,8 @@ func _ready_mover() -> int:
 ## it is cast, staffs A6a), or, homing, the target's feet when they are nearer, short of the first
 ## wall either way.
 func move_ends_well(at: int, way: Vector2) -> bool:
+	if not _is_rested_under() and _sense_of(at) != null and _sense_of(at).steers:
+		return false
 	if way == Vector2.ZERO:
 		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
@@ -2298,6 +2300,11 @@ func move_ends_well(at: int, way: Vector2) -> bool:
 	if holes and not sense.steers and actor.would_fall_at(end):
 		return false
 	return within_leash(end) and move_clear(sense, from, end)
+
+
+## Whether a burrow would take it under now: one so soon after another only strikes where it stands (`FadeAway.tired`).
+func _is_rested_under() -> bool:
+	return actor.fade == null or actor.fade.tired <= 0.0
 
 
 ## Behaviours ask: where a move of its own of `sense` (`CastSense.moves_caster`) pressed now along

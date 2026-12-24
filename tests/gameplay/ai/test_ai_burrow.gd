@@ -34,6 +34,21 @@ func test_it_comes_up_under_its_target() -> void:
 	check(not casts.has(true), "it cast nothing below")
 
 
+func test_it_waits_for_its_rest_between_two() -> void:
+	fx.players[0].set_local_place(Vector2(120.0, 0.0))
+	var digger: Actor = fx.staffed_enemy([[&"burrow"], [&"burrow"]])
+	# One that never pauses after a cast, as the bots play.
+	Fixture.ai(digger).brain.profile = preload("res://bench/bots/bot_profile.tres")
+	var asked: Array[float] = []
+	fx.bus.caster_move_requested.connect(func(caster: int, mode: StringName, _offset: Vector2, _seconds: float, _tag: int) -> void:
+		if caster == digger.caster_number() and mode == &"burrow":
+			asked.append(digger.fade.tired if digger.fade != null else 0.0))
+	for i in 500:
+		fx.run(digger, 1)
+	check(asked.size() >= 2, "it burrows more than once: %d" % asked.size())
+	check(asked.all(func(tired: float) -> bool: return tired <= 0.0), "never while it rests: %s" % [asked])
+
+
 func test_it_goes_on_after_one_that_burrows() -> void:
 	var prey: Actor = fx.players[0]
 	prey.set_local_place(Vector2(120.0, 0.0))

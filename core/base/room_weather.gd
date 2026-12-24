@@ -8,6 +8,8 @@ extends Resource
 
 ## The most puddles a room has.
 const PUDDLES_MOST: int = 8
+## Two far lightnings are never nearer each other (s).
+const FAR_LEAST: float = 2.0
 
 ## Drops on their way at once, over the whole room and a little round it.
 @export_range(0, 2000) var drops: int = 700
@@ -32,6 +34,8 @@ func problems() -> PackedStringArray:
 	for puddle: Vector4 in puddles:
 		if puddle.z <= 0.0 or puddle.w <= 0.0 or not floor_box.has_point(Vector2(puddle.x, puddle.y)):
 			found.append("weather: the puddle %s lies on the floor and has a size" % puddle)
-	if far_every.x < 0.0 or far_every.y < far_every.x:
-		found.append("weather: far_every is %s; the least, then the most" % far_every)
+	if slate != Vector2.ZERO and (slate.x <= 0.0 or slate.y <= 0.0):
+		found.append("weather: a slate of %s; both over 0, or none" % slate)
+	if far_every != Vector2.ZERO and (far_every.x < FAR_LEAST or far_every.y < far_every.x):
+		found.append("weather: far_every is %s; the least (%.0f s or more), then the most, or zero" % [far_every, FAR_LEAST])
 	return found

@@ -7,7 +7,7 @@ extends Node2D
 ## clouds) and the rain, one batch (`storm_rain.gdshader`). The processor only counts the time and tells both how bright
 ## a strike is (`step`), so a room out of view costs nothing drawn.
 ##
-## With the "Flashes" setting off a strike lights it as slowly as it glows, and no far lightning lights the clouds.
+## With the "Flashes" setting off the sky and the rain never brighten: a strike glows at its own place alone.
 ## View only.
 
 const VIEW_ONLY: bool = true
@@ -26,7 +26,7 @@ const RAINS: float = 60.0
 const FAR_SECONDS: float = 0.7
 const FAR_LIGHT: float = 0.8
 ## The shaders' clock starts again after so long, before its steps grow coarse (s).
-const CLOCK_MOST: float = 1800.0
+const CLOCK_MOST: float = 14400.0
 
 
 ## Lays the storm of each room built that has one, and steps those there are.
@@ -106,6 +106,8 @@ func take(what: RoomWeather) -> void:
 
 
 func step(delta: float, light: float, at: Vector2, flashes: bool) -> void:
+	if not flashes:
+		light = 0.0
 	_clock = fmod(_clock + delta, CLOCK_MOST)
 	_far_age += delta
 	if weather.far_every.y > 0.0 and flashes:

@@ -105,7 +105,11 @@ void fragment() {
 		for (int i = 0; i < puddle_count; i++) {
 			vec4 puddle = puddles[i];
 			vec2 off = (p - puddle.xy) / puddle.zw;
-			rim = min(rim, length(off) - 1.0 + 0.45 * (noise(p / 13.0 + float(i) * 7.0) - 0.5));
+			float away = length(off) - 1.0;
+			// Past this its uneven rim cannot reach.
+			if (away < 0.225) {
+				rim = min(rim, away + 0.45 * (noise(p / 13.0 + float(i) * 7.0) - 0.5));
+			}
 		}
 		// The gutter along the walls, the water in it on its way to a spout.
 		if (in_floor > -9.0) {

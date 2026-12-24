@@ -138,8 +138,8 @@ func _run(delta: float) -> void:
 func _end(n: int) -> void:
 	var id: int = from[n]
 	var one: Actor = actor.actors.node_of(id) as Actor if actor.actors != null and is_instance_valid(actor.actors) else null
-	# What somebody who took the prop over casts is theirs.
-	if one != null and one.spells != null and one.possessed_by == null:
+	# Also one somebody just took over: the fence is held until it is ended, and nothing of theirs is out yet.
+	if one != null and one.spells != null:
 		one.spells.clear_air(id)
 	# Its id's, whoever has it: one handed out again passes nobody.
 	if actor.spells != null and is_instance_valid(actor.spells):

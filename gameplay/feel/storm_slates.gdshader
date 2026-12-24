@@ -19,7 +19,8 @@ void vertex() {
 	float up = COLOR.r * UP_MOST;
 	float lasts = 2.0 * up / FALLS;
 	float turn = (COLOR.g - 0.5) * 26.0 * min(t, lasts);
-	vec2 corner = VERTEX;
+	// It grows as it comes loose and goes to nothing as it lands.
+	vec2 corner = VERTEX * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(lasts - 0.12, lasts, t));
 	// It tumbles: it is seen from its edge and from its face.
 	corner.y *= 0.35 + 0.65 * abs(cos(turn * 1.3));
 	corner = vec2(corner.x * cos(turn) - corner.y * sin(turn), corner.x * sin(turn) + corner.y * cos(turn));

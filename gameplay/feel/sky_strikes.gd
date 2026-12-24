@@ -86,8 +86,8 @@ func take(view: ThunderboltView, table: ActorsView, grid: RoomGrid, delta: float
 		if caller.on_it and caller.stands(_body(table, id)):
 			caller.strike.follow(_crown(caller, caller.strike.tip()))
 		caller.strike.step(delta)
-		if caller.on_it and is_instance_valid(caller.shade):
-			caller.shade.modulate = Color.WHITE.lerp(SHADED, caller.strike.darkens())
+		if is_instance_valid(caller.shade):
+			caller.shade.modulate = Color.WHITE.lerp(SHADED, caller.strike.darkens() if caller.on_it else 0.0)
 		if _brightest == null or caller.strike.light() > _brightest.light():
 			_brightest = caller.strike
 

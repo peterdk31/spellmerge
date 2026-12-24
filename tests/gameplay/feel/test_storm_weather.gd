@@ -39,6 +39,9 @@ func test_far_lightning_only_with_flashes() -> void:
 		for i in roundi(storm.weather.far_every.y * 1.5 / STEP):
 			storm.step(STEP, 0.0, Vector2.ZERO, flashes)
 			most = maxf(most, storm.far_light())
+		storm.step(STEP, 0.8, Vector2.ZERO, flashes)
+		for lit: Variant in [storm._roof.get_shader_parameter(&"flash"), storm._rain.get_shader_parameter(&"lit")]:
+			check_equal(lit, 0.8 if flashes else 0.0, "a strike's light in the sky, flashes %s" % flashes)
 		check(most > 0.5 if flashes else most == 0.0, "flashes %s: %.2f" % [flashes, most])
 
 
@@ -51,3 +54,8 @@ func test_what_is_wrong_with_one_is_said() -> void:
 	check_equal(storm.problems().size(), 1, "a puddle off the floor")
 	storm.walls_box = Rect2(20.0, 0.0, 10.0, 10.0)
 	check_equal(storm.problems().size(), 2, "and walls inside it")
+	storm.walls_box = Rect2(0.0, 0.0, 120.0, 120.0)
+	storm.puddles.clear()
+	storm.slate = Vector2(20.0, 0.0)
+	storm.far_every = Vector2(0.0, 0.2)
+	check_equal(storm.problems().size(), 2, "flat slates, and lightning over lightning")

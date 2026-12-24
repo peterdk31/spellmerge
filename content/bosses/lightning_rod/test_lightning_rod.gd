@@ -15,10 +15,12 @@ const TRIAL: StringName = &"roof_trial"
 const DT: float = 1.0 / 60.0
 ## Its call's wind-up (seconds): the crow, seen and heard long before the strike.
 const CROW: float = 2.0
+## The staff it calls with.
+const CALL: int = 2
 
 var flow: FlowScript
 var _in_run: bool = false
-## What spells have cost the Rod. Not a player's charge that leaps back at it (a reaction): the game's own rule.
+## What its own call has cost the Rod. (Its curling burst may come home to it: everything hurts everything.)
 var _wounds: float = 0.0
 
 
@@ -128,6 +130,22 @@ func test_a_light_hit_leaves_a_warned_fence_be_and_a_possessed_rod_has_none() ->
 	check(await _until(func() -> bool: return CarrierBeam.of(boss.spells).beam_count() == 1, 1.5), "and its fence comes")
 	check(Possession.begin(flow.get_wizard(0) as Actor, rod, 3.0) != null, "a player takes the rod over")
 	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "it is theirs now: no fence")
+	check_equal(CarrierBeam.of(boss.spells).beam_count(), 0, "nor a beam left burning")
+	check(not rod.caster.is_holding(0), "and it holds nothing")
+
+
+## Regression (review): one taken over while its fence was only warned of went on to hold the beam for good.
+func test_a_rod_taken_over_as_it_warns_never_burns() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var fences: RodFences = boss.rod_fences
+	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "a fence is warned of")
+	var rod: Actor = boss.actors.node_of(fences.from[0]) as Actor
+	check(Possession.begin(flow.get_wizard(0) as Actor, rod, 3.0) != null, "a player takes the rod over")
+	check(await _until(func() -> bool: return not rod.caster.is_winding(0), 0.1), "it winds up no more")
+	await _until(func() -> bool: return false, 1.5)
+	check(not rod.caster.is_holding(0), "and holds no beam")
 
 
 func test_no_fence_while_it_calls_and_all_end_as_it_is_dazed() -> void:
@@ -148,6 +166,19 @@ func test_no_fence_while_it_calls_and_all_end_as_it_is_dazed() -> void:
 	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "and they come again after")
 	boss.combat.daze(boss, 2.0)
 	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "they end with it")
+
+
+## Regression (its first filmed fight): a hit's squash is a share of a body's height, so each took the head of a bird
+## this tall 30 px down, out from under its eyes.
+func test_a_hit_leaves_its_head_under_its_eyes() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var hits: Object = (root.get_node("Feel") as Node).get("_job_hits")
+	boss.seen.drawn_tall = maxf(boss.seen.drawn_tall, 150.0)
+	var share: float = hits.call(&"_squash_share", boss)
+	check(share * 0.25 * boss.seen.drawn_tall < 10.0, "%.0f px tall, it goes down %.1f px" % [boss.seen.drawn_tall, share * 0.25 * boss.seen.drawn_tall])
+	check_equal(hits.call(&"_squash_share", flow.get_wizard(0)), 1.0, "a player's staff all the way, as ever")
 
 
 ## Its state is all there is of a fence: taken in the middle of one's warning and restored, the fight goes on as it did.
@@ -185,9 +216,9 @@ func _on_the_roof() -> Actor:
 	return boss
 
 
-func _on_hurt(actor: int, amount: float, _at: Vector2, _tag: int, kind: StringName) -> void:
+func _on_hurt(actor: int, amount: float, _at: Vector2, tag: int, _kind: StringName) -> void:
 	var boss: Actor = _boss()
-	if boss != null and actor == boss.id and kind != &"reaction":
+	if boss != null and actor == boss.id and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) == CALL:
 		_wounds += amount
 
 

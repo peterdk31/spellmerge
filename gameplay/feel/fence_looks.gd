@@ -7,7 +7,8 @@ extends MultiMeshInstance2D
 ## infusions, or its caster's ramp with none (a wizard's hat colour, the enemies' Blight). It grows from
 ## its older shot to its younger as it forms (SpellLimits.FENCE_GROW, before it can strike), follows
 ## them between ticks as they are drawn, and draws back into the older one over GOING seconds when it
-## breaks. As it strikes, the card's cue flashes along it (`fence`, content/cues).
+## breaks. Where many stand at once (past CALM_FROM) all of them calm down over CALM_SECONDS: straighter,
+## with no forks, a fainter glow and slower jags, so a fight of four wizards stays readable. As it strikes, the card's cue flashes along it (`fence`, content/cues).
 ##
 ## One batch, one row an arc. Nothing is allocated once its lists are as long as the most arcs seen.
 
@@ -24,6 +25,12 @@ const MARGIN: float = 12.0
 const ACROSS: float = 56.0
 ## How many times a second an arc's jags are rolled anew: calmer than a zap's 30, as it stays.
 const ROLLS: float = 15.0
+## The same where they are calm; how many arcs stand when they start to calm and when they are; and
+## the seconds it takes from the one look to the other.
+const CALM_ROLLS: float = 6.0
+const CALM_FROM: int = 16
+const CALM_AT: int = 28
+const CALM_SECONDS: float = 0.5
 ## Seconds an arc that broke takes to draw back.
 const GOING: float = 0.12
 
@@ -31,6 +38,9 @@ var _rows: PackedFloat32Array = PackedFloat32Array()
 ## The arcs drawn last frame (the first `_shown`, sorted as the view's are): which they are, their
 ## ends, how far they had grown (0 to 1), colour and core; and this frame's, before they trade places.
 var _shown: int = 0
+## How calm they are (0 to 1), and how many times their jags were rolled.
+var _calm: float = 0.0
+var _roll: float = 0.0
 var _now: Arcs = Arcs.new()
 var _last: Arcs = Arcs.new()
 
@@ -69,7 +79,6 @@ func _init() -> void:
 	var look := ShaderMaterial.new()
 	look.shader = ARC_SHADER
 	look.set_shader_parameter(&"steady", 1.0)
-	look.set_shader_parameter(&"rolls", ROLLS)
 	material = look
 
 
@@ -78,12 +87,20 @@ func shown() -> int:
 	return _shown
 
 
+## How calm the arcs are drawn now, 0 to 1 (tests).
+func calm() -> float:
+	return _calm
+
+
 ## Draws the arcs of `view` (null: none) at `fraction` between the last two ticks, at Feel's `clock`,
 ## `seconds` after the last frame, in the ramp `ramp_of` gives an arc's caster.
 func step(view: FenceView, ramp_of: Callable, clock: float, seconds: float, fraction: float) -> void:
 	var arcs: int = view.arcs if view != null else 0
 	if arcs == 0 and _shown == 0:
+		_calm = 0.0
 		return
+	_calm = move_toward(_calm, clampf(inverse_lerp(CALM_FROM, CALM_AT, arcs), 0.0, 1.0), seconds / CALM_SECONDS)
+	_roll = fposmod(_roll + seconds * lerpf(ROLLS, CALM_ROLLS, _calm), 4096.0)
 	_now.hold(arcs + _shown)
 	var old: int = 0
 	var out: int = 0
@@ -164,5 +181,8 @@ func _write(clock: float) -> void:
 		_rows[i + 15] = 1.0
 	if _shown > 0:
 		multimesh.buffer = _rows
-		(material as ShaderMaterial).set_shader_parameter(&"sim_time", clock)
+		var look := material as ShaderMaterial
+		look.set_shader_parameter(&"sim_time", clock)
+		look.set_shader_parameter(&"steady_roll", _roll)
+		look.set_shader_parameter(&"calm", _calm)
 	multimesh.visible_instance_count = _shown

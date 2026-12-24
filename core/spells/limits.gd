@@ -73,12 +73,14 @@ const ZAP_SPARK_LONGEST: float = 22.0
 ## Electric Fence (core/spells/spell_fences.gd): the shots of one caster that are posts at a time, its
 ## oldest (pacing: a post after them takes its place as they end); the steps between two looks at who
 ## is joined, and between two looks of an arc for what crosses it (both tuned at 60 ticks a second:
-## `Tick.at_rate`); the seconds an arc grows before it can strike; how far either side of its line it
+## `Tick.at_rate`); the seconds an arc grows before it can strike, and between
+## its strikes (twice a beam's: a net held in the air is to cost what it does as three Pools do); how far either side of its line it
 ## touches; and the bodies one strike passes (more than ever stand on an arc).
 const FENCE_POSTS: int = 32
 const FENCE_PAIR: int = 4
 const FENCE_LOOK: int = 2
 const FENCE_GROW: float = 0.12
+const FENCE_BEAT: float = 0.3
 const FENCE_HALF_WIDTH: float = 2.0
 const FENCE_PIERCE: int = 64
 ## Magnet shots that may pull in one physics step; the others take turns.

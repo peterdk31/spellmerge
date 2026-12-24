@@ -3,6 +3,9 @@ extends "res://tests/support/suite.gd"
 ## two nearest others within 96 px, whoever cast them, and zaps whatever crosses it, the caster too, at
 ## half the shot's damage with its infusions, once a beat (core/spells/spell_fences.gd). The arcs
 ## of an enemy's cast never shut anybody in (core/spells/fence_gaps.gd).
+##
+## Good builds are the card's combos (posts that stay, spread about). A stream of plain bolts gains next
+## to nothing, as its arcs lie along the bolts' own way: that is fine as it is, and not said on the card.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const LooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const RUNES: Array = ["fence", "rune"]
@@ -77,7 +80,7 @@ func test_bolts_that_linger_hold_a_net() -> void:
 		arena.run(3.0)
 		lost.append(arena.lost(body))
 		arena.free_all()
-	check(lost[0] >= lost[1] + 30, "far more with the card than without (%s)" % [lost])
+	check(lost[0] >= lost[1] + 12, "far more with the card than without (%s)" % [lost])
 
 
 ## Runes laid on one spot are nothing to each other, and leave each other's arcs alone.
@@ -112,6 +115,31 @@ func test_an_arc_that_forms_on_its_caster_waits_until_they_leave() -> void:
 		arena.free_all()
 
 
+## What a cast deals for its mana to a body that stands in it all along: about what three Pools side by
+## side do, and never more than a Beam.
+func test_it_is_worth_its_mana_as_a_pool_and_a_beam_are() -> void:
+	var pools: float = _worth(["plus_two", "plus_two", "pool"], Vector2(56.0, 0.0))
+	var beam: float = _worth(["beam"], Vector2(60.0, 0.0))
+	for build: Array in [
+		[["fence", "linger", "plus_two", "plus_two", "bolt"], Vector2(198.0, 13.0)],
+		[["fence", "nova", "rune"], Vector2(22.0, 10.0)],
+		[["fence", "hold", "nova", "orbit", "rune"], Vector2(36.0, 0.0)]]:
+		var worth: float = _worth(build[0], build[1])
+		check(worth >= pools * 0.7 and worth <= beam, "%s: %.2f damage a mana (three pools %.2f, a beam %.2f)" % [build[0], worth, pools, beam])
+
+
+## The damage a mana of one cast of `cards` to a body at `at`, four seconds on.
+func _worth(cards: Array, at: Vector2) -> float:
+	var arena := ArenaScript.new(root)
+	var body: Node2D = arena.add_imp(at, 5000.0)
+	var mana: float = arena.install_cards(0, 0, cards).casts[0].mana
+	arena.cast(0, 0)
+	arena.run(4.0)
+	var worth: float = arena.lost(body) / mana
+	arena.free_all()
+	return worth
+
+
 func test_out_of_reach_or_alone_there_is_no_arc() -> void:
 	var arena := _posts([Vector2(-28.0, 0.0), Vector2(72.0, 0.0)] as Array[Vector2])
 	arena.run(0.5)
@@ -135,7 +163,7 @@ func test_a_wall_between_stops_it() -> void:
 	arena.free_all()
 
 
-## Hits come at a beat (SpellLimits.BEAM_TICK), not at every tick.
+## Hits come at a beat (SpellLimits.FENCE_BEAT), not at every tick.
 func test_a_body_in_it_is_hit_at_a_beat() -> void:
 	var arena := _posts([Vector2(-28.0, 0.0), Vector2(52.0, 0.0)] as Array[Vector2])
 	arena.add_imp(Vector2(40.0, 0.0))
@@ -144,7 +172,7 @@ func test_a_body_in_it_is_hit_at_a_beat() -> void:
 		if kind == &"ray":
 			hits[0] += 1)
 	arena.run(1.5)
-	check(hits[0] >= 6 and hits[0] <= 10, "about one each 0.15 s after it grew (%d in 1.5 s)" % hits[0])
+	check(hits[0] >= 4 and hits[0] <= 5, "about one each 0.3 s after it grew (%d in 1.5 s)" % hits[0])
 	arena.free_all()
 
 
@@ -315,4 +343,13 @@ func test_its_look_grows_and_draws_back() -> void:
 	check(looks.shown() == 1 and looks._rows[0] - 2.0 * LooksScript.MARGIN < whole, "then draws back")
 	looks.step(view, ramp_of, 0.3, LooksScript.GOING, 1.0)
 	check_equal(looks.shown(), 0, "until nothing is left")
+	view.hold(40)
+	view.arcs = 40
+	for n in 40:
+		view.a_seq[n] = n + 1
+		view.b_seq[n] = n + 2
+	looks.step(view, ramp_of, 0.4, 0.016, 1.0)
+	check(looks.calm() > 0.0 and looks.calm() < 0.1, "many at once start to calm")
+	looks.step(view, ramp_of, 0.9, LooksScript.CALM_SECONDS, 1.0)
+	check_equal(looks.calm(), 1.0, "and are calm")
 	looks.free()

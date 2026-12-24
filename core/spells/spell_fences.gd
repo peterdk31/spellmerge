@@ -12,7 +12,7 @@ extends RefCounted
 ##   its posts does (Ghost). Who is joined is worked out anew every SpellLimits.FENCE_PAIR steps; an arc
 ##   that stays keeps its beat, and one whose post ends is gone in that step.
 ## - **The hit:** once it has grown (SpellLimits.FENCE_GROW) an arc strikes every body its line
-##   touches, friend and foe, as soon as one does and then once a beat (SpellLimits.BEAM_TICK). It is a hit of the
+##   touches, friend and foe, as soon as one does and then once a beat (SpellLimits.FENCE_BEAT). It is a hit of the
 ##   end whose turn it is, a zap's (`CompiledSpell.zap_hit`): its infusions, `on hit`, its caster. The
 ##   ends take turns, so a fire post and a frost post react on what stands between them.
 ## - **Its casters,** those of both ends, are spared only until they are clear of it, as by any shot
@@ -399,7 +399,7 @@ func _strike() -> void:
 		elif other != null and other != spared:
 			continue
 		if found > (0 if spared == null else 1):
-			_beat[n] = now + SpellLimits.BEAM_TICK
+			_beat[n] = now + SpellLimits.FENCE_BEAT
 			_turn[n] = 1 - _turn[n]
 			_strike_along(slot, actor, from, to, spared)
 

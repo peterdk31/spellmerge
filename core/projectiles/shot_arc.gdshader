@@ -16,9 +16,11 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 
-// 1 for an arc that stays, and how many times a second a bolt is rolled anew.
+// 1 for an arc that stays; its roll now (its bends are rolled anew at each whole number; a zap's are 30
+// times a second); and how calm it is, 0 to 1: straighter, without its forks and with less round it.
 uniform float steady = 0.0;
-uniform float rolls = 30.0;
+uniform float steady_roll = 0.0;
+uniform float calm = 0.0;
 
 const float ARC_MARGIN = 12.0;
 const float ARC_ACROSS = 56.0;
@@ -135,13 +137,13 @@ void vertex() {
 	arc_glares = glare_at((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 	// As `arc` works them out from the same look.
 	float len = L.zoom * 4.0;
-	float jf = floor(sim_time * rolls);
+	float jf = floor(steady > 0.5 ? steady_roll : sim_time * 30.0);
 	if (steady > 0.5) {
 		age = STEADY_AGE;
 	}
 	float fork_age = steady > 0.5 ? 0.0 : age;
 	float n = ceil(len / SEG);
-	float amp = clamp(len * 0.12, 2.0, 9.0);
+	float amp = clamp(len * 0.12, 2.0, 9.0) * (1.0 - 0.5 * calm);
 	forks0 = fork_points(0.0, len, fork_age, jf, n, amp, L.seed);
 	forks1 = fork_points(1.0, len, fork_age, jf, n, amp, L.seed);
 	forks2 = fork_points(2.0, len, fork_age, jf, n, amp, L.seed);
@@ -165,13 +167,13 @@ vec4 arc(vec2 uv) {
 	// The pixel's middle, the bolt from (0, 0) to (len, 0).
 	vec2 p = art_centre(uv * size) - vec2(ARC_MARGIN, size.y * 0.5);
 	float a = age;
-	float jf = floor(sim_time * rolls);
+	float jf = floor(steady > 0.5 ? steady_roll : sim_time * 30.0);
 	float n = ceil(len / SEG);
-	float amp = clamp(len * 0.12, 2.0, 9.0);
+	float amp = clamp(len * 0.12, 2.0, 9.0) * (1.0 - 0.5 * calm);
 	// It strikes bright, then strobes as it fades.
 	float bright = a < 0.12 ? 1.0 : (hash(jf, 0.0, 64.0) < 0.55 ? 1.0 : 0.3) * (1.0 - 0.7 * a);
 	if (steady > 0.5) {
-		bright = hash(jf, 0.0, 64.0) < 0.7 ? 0.9 : 0.6;
+		bright = hash(jf, 0.0, 64.0) < 0.7 ? 0.9 : mix(0.6, 0.8, calm);
 	}
 	bool strong = bright > (steady > 0.5 ? 0.7 : 0.5);
 	// It burns out from the ends inwards as it fades.
@@ -199,7 +201,7 @@ vec4 arc(vec2 uv) {
 	}
 
 	// The forks (the vertex stage's `fork_points`): one far off when it is not drawn.
-	float fork = min(min(fork_dist(p, forks0), fork_dist(p, forks1)), fork_dist(p, forks2));
+	float fork = min(min(fork_dist(p, forks0), fork_dist(p, forks1)), fork_dist(p, forks2)) + 6.0 * calm;
 
 	// Where it lands: a star, and sparks flying off it.
 	vec2 end = vec2(len, 0.0);
@@ -233,7 +235,7 @@ vec4 arc(vec2 uv) {
 	if (kept && fork < 0.75) {
 		return vec4(strong ? hi : mid, 1.0);
 	}
-	if (kept && dist < 2.0 && hash(floor(p.x), jf, 63.0) < 0.7) {
+	if (kept && dist < 2.0 && hash(floor(p.x), jf, 63.0) < 0.7 * (1.0 - calm)) {
 		return vec4(strong ? hi : mid, 1.0);
 	}
 	if (star_corner || spark_tail) {
@@ -245,6 +247,7 @@ vec4 arc(vec2 uv) {
 	// The glow round all of it.
 	float lit = bright * (0.55 * falloff(dist, 3.0) + 0.35 * falloff(dist, 10.0));
 	lit += bright * 0.4 * falloff(fork, 4.0);
+	lit *= 1.0 - 0.5 * calm;
 	lit += flash * (0.9 * falloff(length(to_end), 4.0) + 0.5 * falloff(length(to_end), 11.0));
 	lit += max(1.0 - a / 0.25, 0.0) * 0.5 * falloff(length(p), 4.0);
 	return shed_light(glow * lit * glow_strength, 0.0, arc_glares);

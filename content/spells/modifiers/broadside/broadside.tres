@@ -27,5 +27,6 @@ icon_small = ExtResource("2_icon")
 behaviour_id = &"broadside"
 behaviour_strength = 14.0
 cue = &"broadside"
+look_id = &"double"
 levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])
 blueprint = SubResource("Resource_blueprint")

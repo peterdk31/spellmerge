@@ -92,6 +92,7 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 ## A level's own mini boss stands in it, and another's only while it has none.
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
+	_only_the_stand_in()
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
@@ -102,10 +103,16 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 ## One that fights only deeper than the room stands leaves it to the stand-in; with no mini boss at all a
 ## level names it.
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
+	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
+
+
+## No mini boss is left but the Bound Three, who stands in for a level that has none of its own.
+func _only_the_stand_in() -> void:
+	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss() or foe.id == &"bound_three")
 
 
 ## The mini bosses of `map`, level by level.

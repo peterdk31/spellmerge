@@ -50,11 +50,11 @@ Answered with the question selector.
 
 Daylight at last, after two dark places: the reward for getting out of the ground. It darkens again as you walk in.
 
-- **Beach** (the first rooms): pale sand, dark where it is wet, under a long late sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
+- **Beach** (the first rooms): pale sand, dark and gleaming where it is wet, under a noon sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
 - **Jungle** (the deep rooms): moss, roots and trodden paths in green shade, with shafts of sun. Great trunks with creepers, big leaves, ferns, thickets.
 - **In between,** rooms have both: sand at the bottom, trees at the top.
 
-**Bullets on bright sand** are the risk. Most shots are bright too, and glows show less in the sun. The sand is kept a step darker than a real beach, and BJ1 tests every element on it before any art is made.
+**Bright sand** (the owner, 2026-12-24: "Bright, sunny sand"). The sand is pale and warm under a noon sun, darker and gleaming where the wave went back. Most shots are bright too, and light added to pale sand is not seen, so there shape and colour carry a shot instead of light: a bolt is a solid comet in its element's colours with a thin, hard, dark rim, sparks are small solid pixels (rimmed while they glow), a burst goes from white-hot to a coloured edge, a beam has a dark rim, and a warning lane is filled in its colour between dashed edges. The game works out where by itself, from each room's shape and its grounds' colours (`gameplay/feel/ground/ground_glare.gd`): nothing changes on dark ground, and a room of sand and moss is bright on its sand alone. Checked by `tests/screenshots/shot_ground_contrast.gd` (every element's bolt, beam and slam, measured) and `shot_sand.gd` (a full fight, the boss).
 
 ### Rooms
 

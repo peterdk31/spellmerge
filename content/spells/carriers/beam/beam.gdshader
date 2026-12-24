@@ -296,8 +296,11 @@ void fragment() {
 		// Its pixels where it has them, its light (added) elsewhere: light under them is never seen.
 		float pulse_e = pulse_infusion(me.along, me.len);
 		colour = beam_pixel(u, me, P, pulse_e);
-		if (colour.a < 0.5) {
-			colour = vec4(beam_light(u, me, P, pulse_e) * light_scale(me) * glow_strength, 0.0);
+		float glare = glare_at(P);
+		if (colour.a >= 0.5) {
+			colour.rgb *= u.e > -u.size ? glare_rim(glare) : 1.0;
+		} else {
+			colour = shed_light(beam_light(u, me, P, pulse_e) * light_scale(me) * glow_strength, 0.0, glare);
 		}
 	}
 	COLOR = colour;

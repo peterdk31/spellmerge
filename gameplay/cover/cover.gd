@@ -378,10 +378,10 @@ func _on_floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, element
 
 
 ## What an element left on room `number`'s floor goes (`floor_drained`), at once.
-func _on_floor_drained(number: int, element: StringName, at: PackedVector2Array, since: float) -> void:
+func _on_floor_drained(number: int, element: StringName, at: PackedVector2Array) -> void:
 	if number < 0 or number >= _rooms.size() or not _rooms[number].plays():
 		return
-	_rooms[number].drain_cells(element, at, since)
+	_rooms[number].drain_cells(element, at)
 	_mark_due(number)
 
 

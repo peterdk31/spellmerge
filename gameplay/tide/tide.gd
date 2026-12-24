@@ -471,7 +471,7 @@ func _drain(run: TideRun, delta: float) -> void:
 			if run.left_reaches[lane] >= middle:
 				_drain_at[at] = shore.point_at(lane, middle)
 				at += 1
-		events.floor_drained.emit(run.room, tide.element, _drain_at, tide.stands)
+		events.floor_drained.emit(run.room, tide.element, _drain_at)
 
 
 func _tell(run: TideRun) -> void:

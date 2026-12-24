@@ -33,7 +33,7 @@ Read again against the game as it is now. The design holds; these are the change
 1. **The second level is the Graveyard** ([graveyard.md](graveyard.md)), as it is in the world run since 2026-12-22, not the Deep Vaults of the crypt. Its boss is the Last Mourner, its rest room `grave_rest`, its fights the graveyard's own rooms and foes. Its special rooms come through `MapRules.borrows`: the chamber generator picks templates by `MapRules.rooms_from`, as the biome generator does, and `RoomKind.hosted_as` is resolved inside that rule, so a borrowed or an own room serves alike. Light, shade, air and music follow the room the party stands in already.
 2. **The length to start with:** a level is ten rows and its boss: the start (or rest) room, six rows of fights with a breather after the second and the fourth, and the rest room before the boss. CH0's numbers change it if a world run's biome holds clearly more or fewer fights than that. It is one number a level.
 3. **Doors differ:** two doors of one room never show the same kind while the row's table has another to give, since a choice between two alike is none.
-4. **What the first playable leaves out:** puzzle rooms and the lair join as door kinds once the rest works. Joining a run midway (`JoinGate`, CH1e) comes after the first playable too.
+4. **What the first playable leaves out:** puzzle rooms and the lair join as door kinds once the rest works (since 2026-12-24 every level has a mini boss's room of its own instead: "The mini boss halfway"). Joining a run midway (`JoinGate`, CH1e) comes after the first playable too.
 5. **The world run stays the default.** The run switch in the hub starts on the world run, and a chamber run is there to be tried.
 6. **Settled after a review against the code,** the same day:
    - **A room's doors follow its template:** at most 3, and never more than its sockets less the entrance, so a graveyard fight (3 sockets) has 2 and a crypt arena of 2 sockets has 1.
@@ -145,13 +145,40 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 
 **Proposed length: eleven rows,** the owner's to settle after playing both. Of the two it is the nearer to the world run's amount of fighting, which is what the trial compares, and it gives about twice the cards of six. Six is the choice if a run of about 20 minutes is worth more than the cards. Eleven fills the 16 rows a level may have (`ChamberRules.MOST_ROWS`), so a third shop or rest there would take a fight's row or a higher limit.
 
+### The mini boss halfway (2026-12-24)
+
+> "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
+
+- **Where:** a level's middle row is one room, a mini boss's, so every party meets it (`ChamberRules.mini_boss_row`, beside the breather rows). The rows, each level the same:
+
+| Row | `chambers` | `chambers_long` |
+| --- | --- | --- |
+| Start (or rest) | 0 | 0 |
+| Fights | 1 to 3 | 1 to 5 |
+| Breather | 4 | 6 |
+| **Mini boss** | **5** | **7** |
+| Fights | 6 | 8 to 10 |
+| Breather | 7 | 11 |
+| Fights | 8, 9 | 12, 13 |
+| Rest | 10 | 14 |
+| Boss | 11 | 15 |
+
+- **Why there:** as many fights lie before it as after it, three and three or five and five. The breather comes just before it, so a party reads its sign from a calm room, and can heal and spend for it. The next breather comes one fight after it in the short run, so what it cost is soon mended.
+- **What it takes the place of:** nothing in the short run, which is one row longer a level and keeps its six fights. In the long run it is one of the eleven, since 16 rows are the most a level may have.
+- **Which one:** the level's biome's own, by data: the first biome a mini boss lists is its home, and until a biome has one, another that lists it stands in (content/bosses/README.md, "A mini boss"). The Bound Three stand in the Graveyard until the Spade is there ([mini-bosses.md](mini-bosses.md)).
+- **Its room and door:** one of the lair's rooms (`chamber_mini_boss`, `hosted_as` `lair`), behind no rock. Its sign is a skull with horns in Bone's light: the lair's plain skull has the boss's outline.
+- **Its chest:** a rare or very rare relic or staff. A fight's chest is less, the boss's is more (fabled too).
+- **The world run** keeps its hidden lair as it was, but for the Bound Three's health, which is one number for both.
+
+**Measured:** the runs with two bots, before and after, are still being played; their table comes here.
+
 ## What the players see
 
 - The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
 - A chamber run starts in a small safe start room with two or three **doors**. Each door shows a **symbol** of the room behind it: a fight that gives a card chest, a themed chest (one element, triggers, melee...), coins, a staff or a relic; or a room of its own (a shop, the Spellmerger, a rest room's fountain, a Rune Hollow, a challenge, a mini boss's lair, a puzzle).
 - A wizard walks into a door's mouth to vote for it. A lamp lights there for each wizard, in their hat colour, and a count runs. When it ends, the party fades out and arrives together at the next room's entrance. Nobody walks between rooms; there are no bridges.
 - A fight seals as any fight does. Once it is cleared, each player gets their own chest of the room's kind (pick 1 of 3, each player's own), and the next doors light.
-- Every few rows comes a breather: a shop, the Spellmerger or a rest room. The row before the boss is one rest room. After the first boss come a rest room and the second level's rows, then its boss, then the portal home.
+- Every few rows comes a breather: a shop, the Spellmerger or a rest room. Halfway through each level is a mini boss, behind every door of the breather before it. The row before the boss is one rest room. After the first boss come a rest room and the second level's rows, then its boss, then the portal home.
 - The Y map shows the chambers behind the party, the room it is in and the doors ahead. Nothing can be gone back to.
 
 ## The design

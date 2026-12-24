@@ -28,7 +28,7 @@ max_per_run = 1
 script = ExtResource("3_kind")
 kind = &"chamber_staff"
 first_row = 1
-last_row = 5
+last_row = 6
 weight = 2.0
 max_per_run = 2
 
@@ -43,7 +43,7 @@ weight = 1.2
 script = ExtResource("3_kind")
 kind = &"chamber_elements"
 first_row = 1
-last_row = 5
+last_row = 6
 weight = 1.5
 max_per_run = 2
 
@@ -51,7 +51,7 @@ max_per_run = 2
 script = ExtResource("3_kind")
 kind = &"chamber_melee"
 first_row = 1
-last_row = 5
+last_row = 6
 weight = 1.2
 max_per_run = 1
 
@@ -65,7 +65,7 @@ max_per_run = 1
 [sub_resource type="Resource" id="vaults_triggers"]
 script = ExtResource("3_kind")
 kind = &"chamber_triggers"
-first_row = 4
+first_row = 3
 last_row = -2
 weight = 2.0
 max_per_run = 2
@@ -73,7 +73,7 @@ max_per_run = 2
 [sub_resource type="Resource" id="vaults_relic"]
 script = ExtResource("3_kind")
 kind = &"chamber_relic"
-first_row = 4
+first_row = 3
 last_row = -2
 weight = 1.5
 max_per_run = 1
@@ -81,14 +81,14 @@ max_per_run = 1
 [sub_resource type="Resource" id="vaults_challenge"]
 script = ExtResource("3_kind")
 kind = &"challenge"
-first_row = 5
+first_row = 6
 last_row = -2
 max_per_run = 1
 
 [sub_resource type="Resource" id="vaults_rune_hollow"]
 script = ExtResource("3_kind")
 kind = &"rune_hollow"
-first_row = 5
+first_row = 6
 last_row = -2
 max_per_run = 1
 
@@ -111,14 +111,14 @@ weight = 1.2
 script = ExtResource("3_kind")
 kind = &"chamber_elements"
 first_row = 1
-last_row = 5
+last_row = 6
 max_per_run = 1
 
 [sub_resource type="Resource" id="graveyard_melee"]
 script = ExtResource("3_kind")
 kind = &"chamber_melee"
 first_row = 1
-last_row = 5
+last_row = 6
 max_per_run = 1
 
 [sub_resource type="Resource" id="graveyard_fire"]
@@ -167,12 +167,12 @@ stagger = 0.15
 
 [sub_resource type="Resource" id="first_breather"]
 script = ExtResource("8_breather")
-row = 3
+row = 4
 kinds = Array[StringName]([&"shop", &"spellmerger", &"rest"])
 
 [sub_resource type="Resource" id="second_breather"]
 script = ExtResource("8_breather")
-row = 6
+row = 7
 kinds = Array[StringName]([&"shop", &"spellmerger", &"rest"])
 
 [sub_resource type="Resource" id="before_boss"]
@@ -189,15 +189,16 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("vaults_
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"start"
-scale_depth = 21
-elite_depth = 4
+scale_depth = 23
+elite_depth = 3
 elite_chance = 0.25
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
 
 [sub_resource type="Resource" id="vaults"]
 script = ExtResource("7_chambers")
 rules = SubResource("vaults_rules")
-rows = 11
+rows = 12
+mini_boss_row = 5
 doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
@@ -212,15 +213,16 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("graveya
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 21
-elite_depth = 13
+scale_depth = 23
+elite_depth = 14
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
 
 [sub_resource type="Resource" id="graveyard"]
 script = ExtResource("7_chambers")
 rules = SubResource("graveyard_rules")
-rows = 11
+rows = 12
+mini_boss_row = 5
 doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])

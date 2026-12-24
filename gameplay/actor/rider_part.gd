@@ -20,6 +20,9 @@ const STEPS: float = 5.0
 ## How hard it hops as what it sits on is hit, and as its body strikes (px a second).
 @export var hop: float = 46.0
 @export var strike_hop: float = 120.0
+## The stage of its body's entrance that throws it up (empty: none does), and how hard (px a second).
+@export var thrown_by: StringName = &""
+@export var throw: float = 420.0
 
 var _high: float = 0.0
 var _high_speed: float = 0.0
@@ -27,6 +30,7 @@ var _side: float = 0.0
 var _drummed: int = 0
 var _struck: float = 0.0
 var _last: float = -1.0
+var _thrown: bool = true
 
 
 func show_pose(body: BodyPose) -> void:
@@ -41,6 +45,11 @@ func show_pose(body: BodyPose) -> void:
 	if body.struck > _struck:
 		_high_speed = maxf(_high_speed, strike_hop)
 	_struck = body.struck
+	if thrown_by != &"":
+		var on: bool = body.came(thrown_by) > 0.1
+		if on and not _thrown:
+			_high_speed = throw
+		_thrown = on
 	var calm: float = (1.0 - body.going) * (1.0 - body.daze) * (1.0 if body.pose == BodyPose.Pose.IDLE else 0.0)
 	_side = lerpf(_side, side_at(body.time + phase * WALKS_EVERY) * calm, 1.0 - exp(-delta * 9.0))
 	var left: float = delta

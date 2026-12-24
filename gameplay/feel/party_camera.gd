@@ -49,6 +49,10 @@ const MAX_ZOOM: float = 1.0
 const MIN_ZOOM: float = 0.5
 ## How fast the camera eases to its target, per second (higher is snappier).
 const FOLLOW_SPEED: float = 6.0
+## The picture's top this high is the boss's health bar's (px at PictureGrid.SIZE), and how near a boss is
+## leaned to (px round the party's box).
+const BAR: float = 44.0
+const LEANS_NEAR: float = 260.0
 ## A camera limit this wide or more counts as "no limit" (Godot's default is 10,000,000).
 const LIMIT_UNSET: float = 1000000.0
 
@@ -60,6 +64,9 @@ var target_zoom: float = MAX_ZOOM
 ## The most zoomed-in view Feel lets it fit for now (MAX_ZOOM: none asked): a smaller zoom pulls the
 ## view out to at least it (`hub_dark.gd`'s reveal), eased as the camera eases every zoom. View only.
 var pull_zoom: float = MAX_ZOOM
+## The world y to show under the health bar (a tall boss's top, `tall_bosses.gd`; INF: none): the view
+## leans up to it as far as the party stays in the picture with CAMERA_MARGIN to spare. View only.
+var lean_to: float = INF
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
@@ -102,6 +109,11 @@ func hold(party: Rect2) -> void:
 	if _snap_next and _valid():
 		_snap_next = false
 		snap()
+
+
+## The box round the wizards it holds now (a negative size: none found yet).
+func party() -> Rect2:
+	return _party
 
 
 ## The box round the wizards of `seats` (a bit per seat; 0 for every seat): each seat's own body
@@ -170,7 +182,18 @@ func _aim() -> void:
 	var need: Vector2 = _party.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)
 	var floor_zoom: float = maxf(MIN_ZOOM, _min_zoom())
 	target_zoom = clampf(minf(minf(picture.x / need.x, picture.y / need.y), pull_zoom), floor_zoom, maxf(MAX_ZOOM, floor_zoom))
-	target_position = _clamp_centre(_party.get_center(), target_zoom)
+	target_position = _clamp_centre(_party.get_center() - Vector2(0.0, _lean()), target_zoom)
+
+
+## How far up the view leans to show `lean_to` (px): never so far that the party leaves its margin.
+func _lean() -> float:
+	if lean_to == INF:
+		return 0.0
+	var half: float = _picture().y * 0.5 / target_zoom
+	var middle: float = _party.get_center().y
+	var wanted: float = middle - half + BAR / target_zoom - lean_to
+	var most: float = half - CAMERA_MARGIN / target_zoom - _party.size.y * 0.5
+	return clampf(wanted, 0.0, maxf(most, 0.0))
 
 
 ## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`.

@@ -228,6 +228,26 @@ int mark_rune(vec2 q, float r, float h) {
 	return 0;
 }
 
+// 1 the body, 2 the edge, 0 nothing: a groove along x, thin at its tail and blunt at its head, a lip thrown
+// up round it and clods beyond.
+int mark_gouge(vec2 q, float h) {
+	float x = q.x / k_radius;
+	if (abs(x) > 1.0) {
+		return 0;
+	}
+	float head = max(x - 0.55, 0.0) / 0.45;
+	float wide = k_radius * 0.24 * smoothstep(-1.0, 0.55, x) * sqrt(1.0 - head * head);
+	wide *= 1.0 + k_form.y * (mark_hash(floor(q.x * 0.5), sign(q.y), 11.0) - 0.5);
+	float y = abs(q.y);
+	if (y < wide) {
+		return 1;
+	}
+	if (y < wide + 0.5 + 1.5 * smoothstep(-0.6, 0.5, x)) {
+		return h < 0.85 ? 2 : 0;
+	}
+	return y < wide * 2.2 + 2.0 && h < k_form.z * 0.12 ? 2 : 0;
+}
+
 void vertex() {
 	float radius = MODEL_MATRIX[0].x;
 	float turn = MODEL_MATRIX[0].y;
@@ -274,6 +294,8 @@ void fragment() {
 		part = mark_ring(q, r, h);
 	} else if (k_form.x < 4.5) {
 		part = mark_rune(q, r, h);
+	} else if (k_form.x > 5.5) {
+		part = mark_gouge(q, h);
 	} else {
 		// Its world pixel (the middle is whole), less the art pixel at its lower right.
 		vec2 in_px = art - k_centre * ART_DETAIL;

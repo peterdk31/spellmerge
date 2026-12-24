@@ -35,5 +35,10 @@ extends Resource
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
 @export var strike_cue: StringName = &""
+## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
+@export var strikes_at: float = 0.0
+## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
+@export_range(0, 6) var tugs: int = 0
+@export var free_cue: StringName = &""
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22

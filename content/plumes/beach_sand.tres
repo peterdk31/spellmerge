@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_base")
 id = &"beach_sand"
-colours = PackedColorArray(0.945, 0.843, 0.655, 0.8, 0.831, 0.663, 0.435, 0.55, 0.631, 0.463, 0.29, 0)
-rate = 110.0
-size = Vector2(8, 28)
-life = Vector2(0.6, 1.2)
-eject = 62.0
+colours = PackedColorArray(0.965, 0.871, 0.69, 0.95, 0.898, 0.765, 0.549, 0.8, 0.8, 0.651, 0.44, 0)
+rate = 120.0
+size = Vector2(4, 15)
+life = Vector2(0.35, 0.8)
+eject = 96.0
 drag = 3.2
-rise = 4.0
+rise = 8.0
 drift = 5.0
-spread = 3.0
-billow = 0.7
-fade_in = 0.14
+spread = 2.0
+billow = 1.0
+fade_in = 0.08

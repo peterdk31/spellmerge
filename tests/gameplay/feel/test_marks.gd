@@ -333,6 +333,11 @@ func test_a_cue_stamps_its_mark_as_big_as_its_reach() -> void:
 	check_equal(marks.pending(), 5, "a frost dash lands on frost")
 	check_equal(roundi(marks.pending_row(4)[8] * MarksScript.KIND_CODE), marks.kind_index(&"frost"), "its cards' mark")
 	check_equal(marks.pending_row(4)[0], 6.0, "as big as the part's radius")
+	feel.get("_spectacle").set("water_at", func(at: Vector2) -> bool: return at.x < 250.0)
+	feel.play_cue(&"blast", 0, Vector2(200.0, 150.0), Vector2.RIGHT, 40.0)
+	check_equal(marks.pending(), 5, "over water it leaves none")
+	feel.play_cue(&"blast", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 40.0)
+	check_equal(marks.pending(), 6, "and on the dry floor by it, one")
 
 
 func test_the_other_marks_come_from_their_cues() -> void:

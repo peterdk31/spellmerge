@@ -106,6 +106,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 - **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
 - **High Tide:** a wave about every 10 s from the left and the right in turn, over the whole hall; it lays the thickets flat. Sailing starts just before the wave reaches it.
+- **Its look:** every wind-up throws up sand, leaves or water of its own and ends in a strike with its own cue; the parasol snaps open and shut with a gust, dents where a shot drums on it, and droops with its leaves falling as it is dazed; the crab scuttles, hops and is thrown up as the parasol opens. It heaves itself out of the sand in three pushes. Sounds from code (`audio/sfx/castaway_*`).
 - **Measured,** bots that read the shots and step out of a lunge's line, the Old Broom beside it with the same bots:
 
 | Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |

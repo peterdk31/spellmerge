@@ -114,6 +114,11 @@ const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
 const POINTS_ROUND: float = 120.0
 ## How far a wind-up has come (a share) when its end is its cast.
 const CAST_AT: float = 0.75
+## A stuck strike (`BodyGesture.tugs`): the share of its follow-through it tugs in, how much of its thrust a
+## tug wins back, and how hard it shakes at it (px).
+const STUCK: float = 0.75
+const TUGGED: float = 0.42
+const TUG_QUIVER: float = 1.6
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
@@ -245,9 +250,14 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 	elif _through_left > 0.0 and _through != null:
 		_through_left -= delta
 		tip = _way_to_aim() if _through.points else _through.strike * _through_side
-		throw = aim * _through.thrust
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
+		throw = aim * _through.thrust
+		if _through.tugs > 0 and struck < STUCK:
+			# Stuck: it heaves back, and is held.
+			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
+			throw *= 1.0 - TUGGED * pull
+			quiver = TUG_QUIVER * pull
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
 	var left: float = delta
 	while left > 0.0:

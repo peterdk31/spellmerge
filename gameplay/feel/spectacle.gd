@@ -197,9 +197,12 @@ var _split_downscale: int = SpellLightScript.DOWNSCALE
 var tailless_motes: int = TaillessMotes.DEFAULT
 ## The floor marks (null with the "Floor marks" setting off), and the setting. Read only.
 var marks: MarksScript = null
-## Whether the floor at a world point is under water: (at: Vector2) -> bool (`CoverRooms.water_at`; set by
-## Feel). Water takes no mark: nothing burns or cracks it.
-var water_at: Callable = Callable()
+## Whether the floor at a world point is under water (`Marks.water_at`; set by Feel).
+var water_at: Callable = Callable():
+	set(value):
+		water_at = value
+		if marks != null:
+			marks.water_at = value
 ## `view_boxes`' boxes (kept: nothing is made a frame).
 var _view_boxes: ViewBoxesScript = ViewBoxesScript.new()
 var floor_marks: bool = FloorMarks.default_on()
@@ -1225,7 +1228,7 @@ func end_streams(caster: int, tag: int) -> void:
 ## the cue's way or not at all (`rot`), in the colours
 ## of a spell of its ramp with its tint and of what broke (a dying body's art, else the walls).
 func play_mark_part(part: Dictionary, cue: CueContextScript) -> void:
-	if marks == null or (water_at.is_valid() and bool(water_at.call(cue.at))):
+	if marks == null:
 		return
 	var radius: float = float(part.get("radius", MARK_RADIUS))
 	if part.has("reach") and cue.size > 0.0:
@@ -1470,6 +1473,7 @@ func set_floor_marks(on: bool) -> void:
 					kinds.append(found as MarkKind)
 		marks = MarksScript.new(MARK_Z, kinds)
 		marks.name = "Marks"
+		marks.water_at = water_at
 		marks.set_ramp_table(_ramp_table.texture())
 		add_child(marks)
 		_keep_mist_last()

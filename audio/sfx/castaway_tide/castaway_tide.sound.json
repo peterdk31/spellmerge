@@ -3,7 +3,7 @@
  "kind": "sfx",
  "family": "boss",
  "seconds": 2.0,
- "variants": 1,
+ "variants": 2,
  "vary": {
   "pitch": 0.05,
   "time": 0.05,

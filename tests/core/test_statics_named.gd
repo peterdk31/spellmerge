@@ -41,6 +41,13 @@ const MORE_FOLDERS: Array[String] = ["res://core/sim"]
 
 ## "file:member" to [kind, who writes it and when; for BEFORE also the functions that may write it].
 const STATICS: Dictionary[String, Array] = {
+	# gameplay/actor: what the looks ask Feel for.
+	"res://gameplay/actor/look_cues.gd:_cues": [FRAME, "written by `ask` (a body's look as it is drawn, `show_pose`), read by `play` (Feel's frame), both on the main thread; made once"],
+	"res://gameplay/actor/look_cues.gd:_actors": [FRAME, "as `_cues`"],
+	"res://gameplay/actor/look_cues.gd:_at": [FRAME, "as `_cues`"],
+	"res://gameplay/actor/look_cues.gd:_way": [FRAME, "as `_cues`"],
+	"res://gameplay/actor/look_cues.gd:_size": [FRAME, "as `_cues`"],
+	"res://gameplay/actor/look_cues.gd:_count": [FRAME, "as `_cues`; set to 0 by `play` and `clear`"],
 	# core/sim: the flags and the lists of the steps.
 	"res://core/sim/view_later.gd:holding": [TICK, "the Tick's word: set at the open, lifted by `run` (the close, or `on_main`'s body on the main thread, the tick parked)"],
 	"res://core/sim/view_later.gd:holding_for": [TICK, "set by `Tick.run` around steps handed to the tick's own thread: the main thread's, that thread parked (and `on_main`'s body, the same)"],

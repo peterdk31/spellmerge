@@ -9,4 +9,4 @@ sound = &"castaway_stab"
 shake = 0.16
 kick = 3.0
 kick_way = &"aim"
-parts = Array[Dictionary]([{"part": &"plume", "kind": &"beach_sand", "seconds": 0.22, "radius": 16.0, "way": &"aim"}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.957, 0.831, 0.604, 1), "count": 26, "radius": 120.0, "spread": 34.0, "up": 1.1, "way": &"aim"}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.627, 0.722, 0.325, 1), "count": 5, "radius": 40.0, "spread": 120.0, "up": 3.0, "way": &"back"}])
+parts = Array[Dictionary]([{"part": &"mark", "mark": &"gouge", "radius": 30.0, "rot": &"aim"}, {"part": &"plume", "kind": &"beach_sand", "seconds": 0.16, "radius": 6.0, "way": &"aim"}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.957, 0.831, 0.604, 1), "count": 60, "radius": 130.0, "spread": 46.0, "up": 1.5, "way": &"aim"}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.957, 0.831, 0.604, 1), "count": 26, "radius": 60.0, "spread": 200.0, "up": 1.9, "way": &"aim"}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.627, 0.722, 0.325, 1), "count": 6, "radius": 40.0, "spread": 120.0, "up": 3.0, "way": &"back"}])

@@ -155,6 +155,9 @@ var _showing: bool = false
 ## Whether its gesture's strike has been told, and how often its wind-up was (`_throw_up`).
 var _threw: bool = false
 var _worked: int = 0
+## Where its last strike landed, and the cue as it comes free of there.
+var _struck_at: Vector2 = Vector2.ZERO
+var _frees: StringName = &""
 ## The actor's Face (null without one), the sprite's own offset, and the time hopped.
 var _face: Face = null
 var _sprite_offset: Vector2 = Vector2.ZERO
@@ -464,7 +467,11 @@ func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
 	var strikes: bool = _body.struck > 0.0
 	if one != null and strikes and not _threw:
-		LookCues.ask(one.strike_cue, actor.id, BodyView.drawn_of(actor), _body.aim, one.thrust)
+		_struck_at = BodyView.drawn_of(actor) + _body.aim * one.strikes_at
+		_frees = one.free_cue
+		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.aim, one.thrust)
+	if _threw and not strikes:
+		LookCues.ask(_frees, actor.id, _struck_at, -_body.aim, 0.0)
 	_threw = strikes
 	var worked: int = 0
 	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:

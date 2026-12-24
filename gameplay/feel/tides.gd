@@ -27,6 +27,8 @@ const LEAST: float = 8.0
 var events: EventsScript = null
 ## Plays a cue: (cue: StringName, actor: int, at: Vector2, way: Vector2, size: float). Set by Feel.
 var play_cue: Callable = Callable()
+## Washes the floor's marks away: (over: Rect2, world pixels), once a wave as its front is halfway. Set by Feel.
+var wash: Callable = Callable()
 ## The waves' looks, by room, and how many are showing.
 var _looks: Dictionary[int, Look] = {}
 var _showing: int = 0
@@ -44,6 +46,9 @@ class Look:
 	var tide: RoomTide = null
 	var reaches: PackedFloat32Array = PackedFloat32Array()
 	var inward: Transform2D = Transform2D.IDENTITY
+	## The floor every lane of it comes over (the world), and when its front is halfway over that.
+	var over: Rect2 = Rect2()
+	var halfway: float = 0.0
 	## When the wave is past, and when nothing of it is left.
 	var past: float = 0.0
 	var gone: float = 0.0
@@ -87,6 +92,8 @@ func step(real_delta: float, table: ActorsView = null, near: NearBodiesScript = 
 		look.shading.set_shader_parameter(&"clock", look.clock)
 		if table != null and near != null and look.clock > look.tide.warn and look.clock < look.past:
 			_break_on(look, was, table, near)
+		if was < look.halfway and look.clock >= look.halfway and wash.is_valid():
+			wash.call(look.over)
 		if look.clock >= look.gone:
 			_hide(look)
 
@@ -140,8 +147,10 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 		look = _made()
 		_looks[room] = look
 	var most: float = 0.0
+	var least: float = INF
 	for reach in reaches:
 		most = maxf(most, reach)
+		least = minf(least, reach)
 	# The sprite's own way right is inland and its way down the shore, whichever side the sea is on.
 	look.sprite.transform = Transform2D(inland, along, corner)
 	look.sprite.region_rect = Rect2(0.0, 0.0, most, float(reaches.size() * RoomTide.CELL))
@@ -154,6 +163,8 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	look.inward = look.sprite.transform.affine_inverse()
 	look.past = tide.warn + tide.seconds_past(most)
 	look.gone = look.past + LEAVE
+	look.over = look.sprite.transform * Rect2(0.0, 0.0, least, look.sprite.region_rect.size.y)
+	look.halfway = tide.warn + least * 0.5 / tide.speed
 	look.shading.set_shader_parameter(&"clock", seconds)
 	look.shading.set_shader_parameter(&"warn", tide.warn)
 	look.shading.set_shader_parameter(&"speed", tide.speed)

@@ -96,6 +96,8 @@ const SWAY_GRAIN: Vector4 = Vector4(0.5, 0.5, 0.004, 0.004)
 @export var open_cue: StringName = &""
 @export var shut_cue: StringName = &""
 @export var spin_cue: StringName = &""
+## The cue of its droop as its body is dazed.
+@export var daze_cue: StringName = &""
 @export_group("Its end")
 ## Its body floats away in it as it dies, its parts that say so with it (`goes_along`), and the face it then
 ## wears: its art, the row of it, and where on the pole it is (px from the pole's top).
@@ -122,6 +124,7 @@ var _grown: float = 0.0
 var _torn: float = 0.0
 var _soaked: float = 0.0
 var _load: float = 0.0
+var _dazed: bool = false
 var _hurt: float = 0.0
 var _was_hurt: bool = false
 var _floor: float = NO_FLOOR
@@ -348,6 +351,9 @@ func _throw_up(body: BodyPose, delta: float) -> void:
 		return
 	var open: float = _ribs.x + _ribs.y
 	var hem: Vector2 = global_position + Vector2(0.0, rib_long * 0.45)
+	if body.daze > 0.3 and not _dazed:
+		LookCues.ask(daze_cue, on.id, hem, body.aim, rib_long)
+	_dazed = body.daze > 0.3
 	if _was_open and open < SNAPS.x:
 		_was_open = false
 		LookCues.ask(shut_cue, on.id, hem, body.aim, rib_long)

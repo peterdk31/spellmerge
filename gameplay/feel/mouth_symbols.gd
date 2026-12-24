@@ -43,8 +43,8 @@ const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
-## Over the mouths' looks (1), under the bodies.
-const Z: int = 2
+## Over the mouths' looks (Feel adds it after them), under the bodies.
+const Z: int = 0
 ## Frames a second it rises and sinks at, a row a frame.
 const FPS: float = 12.0
 ## Screen pixels a symbol pixel.

@@ -1436,6 +1436,8 @@ func _ready() -> void:
 	_unseen.pieces = _hearing
 	_unseen.near_places = _near_places
 	add_child(_unseen)
+	# The doors' and mouths' looks lie at one z with what is hidden of a bridge's landing: over it.
+	move_child(_unseen, _gather_doors.get_index())
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places

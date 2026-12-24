@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## gameplay/feel/chamber_door_looks.gd): from the bus alone, every change over frames, never in one jump.
 
 const LooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
 const AREA: Rect2 = Rect2(Vector2(200.0, 40.0), Vector2(40.0, 64.0))
@@ -92,9 +93,61 @@ func test_door_minus_one_forgets_them_all() -> void:
 
 func test_a_frame_stands_on_the_lip() -> void:
 	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		var box: Rect2 = LooksScript.frame_box(AREA, way)
+		var box: Rect2 = FrameScript.box_of(AREA, way)
 		check(box.intersection(AREA).get_area() < AREA.get_area() * 0.4, "it leaves most of the floor to vote on free: %s" % way)
 		check((box.get_center() - AREA.get_center()).dot(way) > 0.0, "on the door's way: %s" % way)
+
+
+## A world as Flow's: its bodies sorted by where they stand.
+func _world() -> Node2D:
+	var world := own(Node2D.new()) as Node2D
+	world.y_sort_enabled = true
+	root.add_child(world)
+	return world
+
+
+## Every body on the floor of a door leading `way`: over its frame (true) or behind it.
+func _over(way: Vector2, at: Vector2) -> bool:
+	return at.y > FrameScript.stand_of(AREA, way).y
+
+
+func test_a_frame_stands_among_the_bodies() -> void:
+	var world: Node2D = _world()
+	_tell(true)
+	_looks.stand_in(world)
+	_looks.stand_in(world)
+	check_equal(world.get_child_count(), 1, "one frame a door, once")
+	var frame := world.get_child(0) as Node2D
+	check_equal([frame.z_index, frame.top_level, frame.y_sort_enabled], [0, false, false], "sorted with them")
+	check_equal(frame.position, FrameScript.stand_of(AREA, EAST), "by where it stands")
+	_bus.chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", false, 0)
+	check(frame.is_queued_for_deletion(), "gone with its door")
+
+
+func test_a_frame_whose_world_went_stands_in_the_next() -> void:
+	var first := Node2D.new()
+	root.add_child(first)
+	_tell(true)
+	_looks.stand_in(first)
+	first.free()
+	_until_still()
+	var world: Node2D = _world()
+	_looks.stand_in(world)
+	check_equal(world.get_child_count(), 1, "it stands again")
+
+
+func test_who_is_over_whom_at_a_frame() -> void:
+	var middle: Vector2 = AREA.get_center()
+	for corner: Vector2 in [AREA.position, AREA.end, middle]:
+		check(_over(Vector2.UP, corner), "a door up: everybody on its floor is before it (%s)" % corner)
+		check(not _over(Vector2.DOWN, corner), "a door down: everybody on its floor is behind it (%s)" % corner)
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+		check(_over(way, middle), "a door at a side: who is in its doorway is over it")
+		check(not _over(way, Vector2(middle.x, AREA.position.y - 8.0)), "who stands farther up than its lintel is behind it")
+
+
+func test_a_door_down_covers_no_more_than_feet() -> void:
+	check(FrameScript.box_of(AREA, Vector2.DOWN).position.y >= AREA.end.y, "its lintel is at the floor's edge")
 
 
 func test_the_leading_door_stands_out_and_the_others_step_back() -> void:

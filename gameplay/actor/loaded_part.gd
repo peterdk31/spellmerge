@@ -44,7 +44,7 @@ var pulled: float = 0.0
 var reeled: float = 0.0
 var startled: float = 0.0
 var gaze: Vector2 = Vector2.ZERO
-var heaved: float = 0.0
+var hauled: float = 0.0
 var sunk: float = 0.0
 var faces: float = 1.0
 ## The side the sea is on (-1 left, 1 right), and the part its line comes from, with where in its art.
@@ -71,7 +71,7 @@ func moves_by_itself() -> bool:
 func move_by(motion: StaffMotion) -> void:
 	super.move_by(motion)
 	if _springs != null and swings():
-		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * heaved
+		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * hauled
 	if stuns != 0:
 		var there: float = maxf(startled, 0.0) if stuns > 0 else 1.0 - maxf(startled, 0.0)
 		if self_modulate.a != there:

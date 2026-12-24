@@ -360,7 +360,7 @@ func step(delta: float) -> void:
 		part.reeled = _reel.turned
 		part.startled = _startled
 		part.gaze = _looks
-		part.heaved = _heaved
+		part.hauled = _heaved
 		part.faces = _faces
 		part.take_shape()
 	for row in Hooks.MOST:

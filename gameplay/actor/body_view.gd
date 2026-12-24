@@ -73,8 +73,13 @@ var _hook_ages: PackedFloat32Array = PackedFloat32Array()
 var _hook_at: PackedVector2Array = PackedVector2Array()
 var _hook_high: PackedFloat32Array = PackedFloat32Array()
 var _hook_who: PackedInt32Array = PackedInt32Array()
+var _under: bool = false
+var _stirs: float = 0.0
+var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
+var _guard_stops: int = 0
+var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -105,8 +110,10 @@ var _bursting: bool = false
 var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
+var _partner: Actor = null
 var _circled: bool = false
 var _tied_element: StringName = &""
+var _called_from: Vector2 = Vector2.INF
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -351,6 +358,21 @@ func hook_who(row: int) -> int:
 	return _body.hooks.who[row] if _body.hooks != null else ActorsScript.NONE
 
 
+## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
+func is_under() -> bool:
+	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
+
+
+## How far the ground is stirred where it comes up out of it (`FadeAway.stirs`; 0 for one that goes no such way).
+func stirs() -> float:
+	return _stirs if _of != null and _of.detached else (_body.fade.stirs() if _body.fade != null else 0.0)
+
+
+## The palette's earth it comes up out of (`BurrowMove.earth`; none: the floor's own).
+func burrow_earth() -> StringName:
+	return _burrow_earth if _of != null and _of.detached else (_body.fade.earth() if _body.fade != null else &"")
+
+
 ## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
 func guard_up() -> float:
 	return _guard_up if _of != null and _of.detached else (_body.front_guard.up if _body.front_guard != null else 1.0)
@@ -359,6 +381,15 @@ func guard_up() -> float:
 ## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
 func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
+## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
+func guard_stops() -> int:
+	return _guard_stops if _of != null and _of.detached else (_body.front_guard.stops if _body.front_guard != null else 0)
+
+
+func guard_stop_at() -> Vector2:
+	return _guard_stop_at if _of != null and _of.detached else (_body.front_guard.stop_at if _body.front_guard != null else Vector2.ZERO)
 
 
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
@@ -456,9 +487,21 @@ func tied_to() -> int:
 	return _tied_to if _of != null and _of.detached else _body.tied_to
 
 
+## The body it fights beside, one that stands (`Actor.partners`; null: none).
+func partner() -> Actor:
+	if _of != null and _of.detached:
+		return _partner
+	return _body.partners[0] if not _body.partners.is_empty() else null
+
+
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
 func partner_fell_at() -> Vector2:
 	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
+
+
+## Where the body that called it stood then (`Actor.called_from`; INF: nobody did).
+func called_from() -> Vector2:
+	return _called_from if _of != null and _of.detached else _body.called_from
 
 
 ## Whether adds circle it, all of them in their places (`Actor.is_circled`).
@@ -638,11 +681,16 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = fade.shown()
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
+		_under = fade.is_under()
+		_stirs = fade.stirs()
+		_burrow_earth = fade.earth()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
+		_guard_stops = body.front_guard.stops
+		_guard_stop_at = body.front_guard.stop_at
 	var life: Health = body.health
 	if life != null:
 		_health = life.health
@@ -745,8 +793,10 @@ func _take_cold(body: Actor) -> void:
 	_burst_sound = body.burst_sound() if body.bursting else &""
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
+	_partner = body.partners[0] if not body.partners.is_empty() else null
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
+	_called_from = body.called_from
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

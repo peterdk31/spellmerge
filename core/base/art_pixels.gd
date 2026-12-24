@@ -37,15 +37,14 @@ static func pixels_of(texture: Texture2D, region: Rect2i = Rect2i(), step: int =
 	return found
 
 
-## The part of its texture `sprite` shows: its region, or its frame of a sheet (empty with no
-## texture).
+## The part of its texture `sprite` shows: its frame of a sheet, of its region when it has one (empty with
+## no texture).
 static func frame_of(sprite: Sprite2D) -> Rect2i:
 	if sprite == null or sprite.texture == null:
 		return Rect2i()
-	if sprite.region_enabled:
-		return Rect2i(sprite.region_rect)
-	var size: Vector2i = Vector2i(sprite.texture.get_size()) / Vector2i(maxi(sprite.hframes, 1), maxi(sprite.vframes, 1))
-	return Rect2i(Vector2i(sprite.frame % maxi(sprite.hframes, 1), sprite.frame / maxi(sprite.hframes, 1)) * size, size)
+	var sheet: Rect2i = Rect2i(sprite.region_rect) if sprite.region_enabled else Rect2i(Vector2i.ZERO, Vector2i(sprite.texture.get_size()))
+	var size: Vector2i = sheet.size / Vector2i(maxi(sprite.hframes, 1), maxi(sprite.vframes, 1))
+	return Rect2i(sheet.position + Vector2i(sprite.frame % maxi(sprite.hframes, 1), sprite.frame / maxi(sprite.hframes, 1)) * size, size)
 
 
 ## Adds the pixels of `texture` that show (of its `region` only, when one is given) to `counts`

@@ -2,11 +2,10 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
-## 2026-12-24: every place is in every run; the third is the Lost Shore (owner decision of 2026-12-23)
+## 2026-12-24: the Lost Shore is the chamber runs' third place; the world run waits
 
-- **The owner,** asked how a player gets from two places to five: "All five at once". So a run holds every place that is built: the Vaults, the Graveyard and, in place of the Lower Vaults, the beach and jungle.
-- **Gone:** the Lower Vaults (the crypt again, deeper) and their unlock (decision of 2026-12-11, below). A save that has the flag `world_lower_vaults` plays the same world as one without it. The level's id stays `lower_vaults`, so nothing that names it changed.
-- docs/milestones/third-place.md, "All five from the first run".
+- **The owner** decided on 2026-12-23 that every place is in every run ("All five at once"; docs/milestones/third-place.md, "All five from the first run"). The chamber runs hold three places from now on: the Vaults, the Graveyard and the beach and jungle.
+- **The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.** A body that opens after the last id has none, and a wizard who came back lost their relic's state. The beach joins the world run once props far away hold no id. Until then its unlock stays (`world_lower_vaults`, decision of 2026-12-11, below); a chamber run earns it by all three bosses.
 
 ## 2026-12-11: still water and the water gate removed (owner decision)
 

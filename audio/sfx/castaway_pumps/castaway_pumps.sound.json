@@ -1,0 +1,113 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 940
+ },
+ "layers": [
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": -14
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 280,
+   "rate": {
+    "from": 4,
+    "to": 5
+   },
+   "over": 0.85,
+   "gain": 1
+  },
+  {
+   "name": "up1",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     700
+    ],
+    [
+     0.12,
+     1900
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.05,
+    "decay": 0.1
+   },
+   "gain": -3
+  },
+  {
+   "name": "up2",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     800
+    ],
+    [
+     0.12,
+     2100
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.05,
+    "decay": 0.1
+   },
+   "gain": -2,
+   "start": 0.3
+  },
+  {
+   "name": "up3",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.12,
+     2400
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.05,
+    "decay": 0.1
+   },
+   "gain": -1,
+   "start": 0.6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "The Rain winds up: the parasol is pumped at the sky three times."
+}

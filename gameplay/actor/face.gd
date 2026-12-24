@@ -112,6 +112,11 @@ const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 @export var art: FaceArt = null
 @export var art_row: int = 0
 
+## It does not blink while its body winds up a cast (a boss whose eyes are part of the warning).
+@export var stares: bool = false
+
+## Whether the part it rides sleeps (`BodyPart.face_sleeps`), told by its body's look.
+var asleep: bool = false
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
 ## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
@@ -374,7 +379,7 @@ func go_under(cut: Material) -> void:
 
 ## True while the eyes are shut (a blink, down, or asleep in the ground).
 func is_shut() -> bool:
-	return _under or _blink_left > 0.0 or seen.is_downed()
+	return _under or asleep or _blink_left > 0.0 or seen.is_downed()
 
 
 ## The frames the layers show (column, row of their sheets), for tests.
@@ -415,7 +420,7 @@ func step(delta: float) -> void:
 	# face and steps it every frame.
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
-	if _blink_left <= 0.0 and not down and not _under:
+	if _blink_left <= 0.0 and not down and not _under and not asleep:
 		if _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:
@@ -506,6 +511,9 @@ func _step_lids(delta: float) -> void:
 func _step_habits(delta: float) -> void:
 	_blink_left = maxf(_blink_left - delta, 0.0)
 	_blink_in -= delta
+	if stares and seen.is_telegraphing():
+		_blink_left = 0.0
+		_blink_in = maxf(_blink_in, BLINK_TIME[style])
 	if _blink_in <= 0.0:
 		_blink_left = BLINK_TIME[style]
 		_blink_in = _wait(BLINK_EVERY)

@@ -384,6 +384,21 @@ func shown_state(cell: int) -> int:
 	return _shown[cell] if cell >= 0 and cell < _shown.size() else 0
 
 
+## Whether its layout covers the world point `at`.
+func lies_at(at: Vector2) -> bool:
+	return layout != null and layout.rect().has_point(at)
+
+
+## Whether the floor at the world point `at` shows as water (a state whose flat surface is WATER).
+func water_at(at: Vector2) -> bool:
+	if not lies_at(at):
+		return false
+	var cell: int = layout.cell_of(at)
+	var kind: CoverKind = layout.kind_at(cell)
+	var state: int = shown_state(cell)
+	return kind != null and state < kind.states.size() and kind.states[state].flat_surface == CoverState.FlatSurface.WATER
+
+
 ## The cell of the layout's grid the shader reads a tuft's walk from, for its foot `foot` (world
 ## pixels) on a grid whose corner is `origin` (`CoverLayout.origin`): the cell it stands in, a foot on
 ## a cell's bottom edge its own (`CoverTufts.foot` puts a foot 1 to `CELL` pixels below its cell's

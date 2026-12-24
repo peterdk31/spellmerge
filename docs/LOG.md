@@ -2,9 +2,9 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
-## 2026-12-24: The Lost Shore joins every run
+## 2026-12-24: The Lost Shore joins the chamber runs
 
-The beach and jungle is the third place of the world run and of both chamber runs, from the first run on (docs/milestones/third-place.md, BJ4). The Castaway ends it; the Fishing Rod stands halfway in a chamber run and in its lair in the world run. The Lower Vaults and their unlock are gone. In a chamber run foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood.
+The beach and jungle is the third place of both chamber runs (docs/milestones/third-place.md, BJ4), the Fishing Rod halfway and the Castaway at its end. Foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.
 
 ## 2026-12-24: A room lays only the ground cover it has
 

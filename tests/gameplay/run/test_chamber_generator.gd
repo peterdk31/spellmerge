@@ -100,6 +100,7 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 ## A level's own mini boss stands in it, and another's only while it has none.
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
+	_only_the_stand_in()
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
@@ -110,10 +111,25 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 ## One that fights only deeper than the room stands leaves it to the stand-in; with no mini boss at all a
 ## level names it.
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
+	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
+
+
+## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
+## has none of its own; and the beach's, which is the only one there.
+func _only_the_stand_in() -> void:
+	var left: Array[EnemyBase] = []
+	for foe: EnemyBase in _content.enemies:
+		if foe.id == &"bound_three":
+			var guest := foe.duplicate() as EnemyBase
+			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
+			left.append(guest)
+		elif not foe.is_mini_boss() or foe.id == &"fishing_rod":
+			left.append(foe)
+	_content.enemies = left
 
 
 ## The mini bosses of `map`, level by level.
@@ -317,7 +333,6 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 		level.rules.elite_cards = [] as Array[StringName]
 		level.breather_rows[0] = BreatherRow.make(4, [&"challenge"] as Array[StringName]))
 	var flagged: RunDefinition = _run.copied()
-	flagged.world = WorldRules.new()
 	flagged.world.bosses_unlock = &"bad flag!"
 	check("\n".join(flagged.biome_problems(_content, _shapes)).contains("is no save flag"), "a flag that is none is named")
 	var both: RunDefinition = _run.copied()

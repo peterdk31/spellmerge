@@ -24,10 +24,13 @@ func _room(id: StringName) -> RoomBase:
 	return _registry.get_resource(&"rooms", id) as RoomBase
 
 
-## The crypt's run with its third level alone, the beach and jungle.
+## The crypt's run with its third level alone, and that in the beach and jungle, as it will join the world.
 func _world_run() -> RunDefinition:
 	var run: RunDefinition = (_registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
-	run.biomes = [run.biomes[2]] as Array[MapRules]
+	var rules: MapRules = run.biomes[2]
+	rules.biome = PLACE
+	rules.borrows = [&"crypt"] as Array[StringName]
+	run.biomes = [rules] as Array[MapRules]
 	run.world = null
 	return run
 

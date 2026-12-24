@@ -1,0 +1,90 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 943
+ },
+ "layers": [
+  {
+   "name": "crack0.62",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.005,
+   "gain": -8,
+   "start": 0.62
+  },
+  {
+   "name": "wind",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     400
+    ],
+    [
+     0.6,
+     1500
+    ],
+    [
+     0.9,
+     700
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.45,
+    "decay": 0.45
+   },
+   "gain": 0
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 200,
+   "rate": {
+    "from": 5,
+    "to": 12
+   },
+   "over": 0.9,
+   "gain": -1
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 120,
+   "snaps": [
+    [
+     0.6,
+     1
+    ]
+   ],
+   "ring": 0.18,
+   "edge": -3,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "The sail fills before the wave: wind, and the cloth cracks taut."
+}

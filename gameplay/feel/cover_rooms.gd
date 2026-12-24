@@ -69,6 +69,8 @@ var later: LaidLooksScript = null
 
 ## Each piece's view, by its number; the first (FIRST_ROOM's) is always there.
 var _views: Array[CoverScript] = []
+## The cover last asked whether it is water somewhere (`water_at`).
+var _asked: CoverScript = null
 ## The z every view draws at (Feel's MARK_Z).
 var _z: int = 0
 ## The spectacle's ramps, which every view's motes cool through (GC8; null until Feel sets them).
@@ -211,6 +213,18 @@ func _lay_waiting(number: int) -> void:
 		return
 	_waiting.erase(number)
 	_views[number].lay(first().laid_at(waits[0], waits[1], waits[2]))
+
+
+## Whether the floor at the world point `at` shows as water, in the room it is in.
+func water_at(at: Vector2) -> bool:
+	# The next mark falls near the last: its room is asked first (settling motes ask hundreds a frame).
+	if is_instance_valid(_asked) and _asked.lies_at(at):
+		return _asked.water_at(at)
+	for view in _views:
+		if view != null and view.lies_at(at):
+			_asked = view
+			return view.water_at(at)
+	return false
 
 
 ## The cover area's changes (`cover_changed`): its room's cells show their new states.

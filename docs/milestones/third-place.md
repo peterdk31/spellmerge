@@ -107,6 +107,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 - **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
 - **High Tide:** a wave about every 10 s from the left and the right in turn, over the whole hall; it lays the thickets flat. Sailing starts just before the wave reaches it.
+- **Its look:** every wind-up throws up sand, leaves or water of its own and ends in a strike with its own cue; the parasol snaps open and shut with a gust, dents where a shot drums on it, and droops with its leaves falling as it is dazed; the crab scuttles, hops and is thrown up as the parasol opens. It heaves itself out of the sand in three pushes. Sounds from code (`audio/sfx/castaway_*`).
 - **Measured,** bots that read the shots and step out of a lunge's line, the Old Broom beside it with the same bots:
 
 | Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |
@@ -142,7 +143,7 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(done 2026-12-24: the third level of `content/runs/crypt.tres`, `chambers.tres` and `chambers_long.tres`, in every run from the first; the Fishing Rod halfway in the chamber runs and in its lair in the world run; the trial run `shore_chambers` is that level alone)* | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the third level of `chambers.tres` and `chambers_long.tres`, the Fishing Rod halfway and the Castaway at its end; the trial run `shore_chambers` is that level alone. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three. It joins once props far away hold no id: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, a pocket of its own, `biomes_held` 0, `bosses_unlock` empty)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
 | **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |

@@ -554,6 +554,10 @@ signal boss_buried(actor: int, at: Vector2)
 ## room of the body `actor` rise again now, dealt round its standing players. Heard by flow (nothing in a
 ## room whose props do not, `RoomBase.regrowth`).
 signal props_raise_requested(actor: int, count: int)
+## Sender: ai (an attack that starts, `AttackPlan.digs`). The body `actor` digs the prop `dig` names, near the
+## place `toward`. Heard by flow, which finds clear ground for it and stands it (nothing with none), and tells the
+## body's `Digs`.
+signal prop_dig_requested(actor: int, dig: PropDig, toward: Vector2)
 ## Sender: actor (a body's `Phases` as its phase `phase` starts, `EnemyPhase.props`). The body `actor` has the
 ## props of its room that `props` names set into a state, in the order and time it says, while that phase lasts.
 ## Heard by flow, which asks each prop in its turn (`prop_state_requested`), never one that would close on a body.
@@ -1301,7 +1305,7 @@ signal rooms_rewards_left(left: PackedByteArray, again: bool)
 signal run_stats_told(player: int, stats: Dictionary)
 ## Sender: run (open-world OW12, decision 18; the owner, 2026-12-11). The save flag `unlock_id` was
 ## earned in this run: every biome's boss of a world of more than one biome is down, win or not
-## (`WorldRules.bosses_unlock`; no run has one today). Once a run, in the tick's steps.
+## (`WorldRules.bosses_unlock`, the crypt's `world_lower_vaults`). Once a run, in the tick's steps.
 ## Heard by the HUD's save keeper, which writes it to the slot in play (never while a replay plays).
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression (meta progression, docs/milestones/meta-progression.md, "One writer: the save

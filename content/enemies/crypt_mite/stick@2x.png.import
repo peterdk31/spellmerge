@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bga8b2no7l18g"
-path="res://.godot/imported/stalk@2x.png-92786e80dd297bdf022f0eef4c7e8851.ctex"
+uid="uid://cifde3ocq33oq"
+path="res://.godot/imported/stick@2x.png-e99adae65d3049998363f60188b2bac9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/spitter/stalk@2x.png"
-dest_files=["res://.godot/imported/stalk@2x.png-92786e80dd297bdf022f0eef4c7e8851.ctex"]
+source_file="res://content/enemies/crypt_mite/stick@2x.png"
+dest_files=["res://.godot/imported/stick@2x.png-e99adae65d3049998363f60188b2bac9.ctex"]
 
 [params]
 

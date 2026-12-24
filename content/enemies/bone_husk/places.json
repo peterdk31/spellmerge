@@ -2,43 +2,43 @@
 	"blade": {
 		"position": [
 			1.0,
-			5.5
+			-5.5
 		],
 		"offset": [
-			13.0,
-			-20.0
+			10.0,
+			15.0
 		],
 		"under": ""
 	},
-	"spine": {
+	"shaft": {
 		"position": [
 			0.0,
 			8.0
 		],
 		"offset": [
-			-4.0,
-			-4.0
+			0.0,
+			-13.0
 		],
 		"under": ""
 	},
 	"skull": {
 		"position": [
 			0.0,
-			0.0
+			-11.0
 		],
 		"offset": [
 			0.0,
-			-16.0
+			-15.0
 		],
 		"under": ""
 	},
 	"jaw": {
 		"position": [
-			-10.0,
+			-9.0,
 			-3.0
 		],
 		"offset": [
-			10.0,
+			9.0,
 			4.0
 		],
 		"under": "skull"

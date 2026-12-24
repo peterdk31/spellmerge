@@ -1,7 +1,7 @@
 """A room's pits, drawn over its ground (content/edges/README.md, "shaft"). Used by
 tools/ground_shape.py once the ground itself is drawn: a pass of its own, so the ground's own drawing
-(and its native twin) knows nothing of it; its game twin is gameplay/feel/ground/ground_pits.gd, line
-by line, the same bytes.
+(and its native twin) knows nothing of it; its game twin is gameplay/feel/ground/ground_pits.gd,
+the same bytes.
 
 A pit is a place where the floor has fallen in. It is drawn from its **hole cells** (the 8 px cells a
 body falls through), not from the shape's oval, so the edge one sees is the edge one falls from, to a
@@ -44,6 +44,15 @@ RAG, CRACK, THING = range(9131, 9134)
 NORTH_JUTS = (-5, -2, 0, 1, 3, 6)
 RAGGED = 2
 WALL_FROM = 6
+# The most a stone may hang over its own north side: the opening starting farther below a side was closed by
+# another side, and no overhang is drawn there.
+HANG_MOST = 16
+# How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders), and
+# how far above its column a thing in the shaft needs floor to hang from: with none it is not drawn.
+SWEPT = 8
+# How much floor of its own (world pixels of 64) a cell beside the pit needs to be laid with floor: a shape
+# round a hole leaves far more, and less is a crumb at the edge of the void.
+FLOORED = 16
 
 
 class Stone:
@@ -125,18 +134,37 @@ class Pits:
             self._pit(found)
 
     def _lay(self, pit: bytearray, held: set[tuple[int, int]]) -> None:
-        """Floor laid where the shape's ovals run past the hole cells: a body stands there."""
+        """Floor laid where the shape's ovals run past the hole cells: a body stands there. Not in a cell
+        with next to no floor of its own (`FLOORED`): that is the void a gap runs out into."""
         wide = self.w // DETAIL
+        # As it was before any was laid.
+        was = bytes(self.floor)
+        floored: dict[tuple[int, int], bool] = {}
         at = pit.find(1)
         while at >= 0:
             x, y = at % wide, at // wide
-            if (x // CELL, y // CELL) not in held:
-                for p in (y * DETAIL * self.w + x * DETAIL, (y * DETAIL + 1) * self.w + x * DETAIL):
-                    for q in (p, p + 1):
-                        self._put(self.fine, q, self.tones[0])
-                        self.under[q * 4:q * 4 + 4] = b"\0\0\0\0"
-                self._put(self.floor, at, self.tones[0])
+            cell = (x // CELL, y // CELL)
+            if cell not in held and cell not in floored:
+                floored[cell] = sum(was[((cell[1] * CELL + j) * wide + cell[0] * CELL + i) * 4 + 3] != 0 for j in range(CELL) for i in range(CELL)) >= FLOORED
+            if floored.get(cell, False):
+                self._lay_on(at)
+                # And the seam between it and the floor, where a side drawn by points rounds to neither.
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    if not (0 <= x + 2 * dx < wide and 0 <= y + 2 * dy < self.h // DETAIL):
+                        continue
+                    q, past = at + dx + dy * wide, at + 2 * (dx + dy * wide)
+                    if not pit[q] and not was[q * 4 + 3] and was[past * 4 + 3] and ((x + dx) // CELL, (y + dy) // CELL) not in held:
+                        self._lay_on(q)
             at = pit.find(1, at + 1)
+
+    def _lay_on(self, at: int) -> None:
+        """Plain floor on a world pixel."""
+        wide = self.w // DETAIL
+        p = at // wide * DETAIL * self.w + at % wide * DETAIL
+        for q in (p, p + 1, p + self.w, p + self.w + 1):
+            self._put(self.fine, q, self.tones[0])
+            self.under[q * 4:q * 4 + 4] = b"\0\0\0\0"
+        self._put(self.floor, at, self.tones[0])
 
     # -- one pit --
 
@@ -156,6 +184,7 @@ class Pits:
         for stone in stones:
             self._jut(stone)
         self._ragged()
+        self._open_out(cells, held)
         self._clear(held)
         for stone in stones:
             self._draw_stone(stone)
@@ -294,6 +323,24 @@ class Pits:
                         y = cy * SIDE + (dy if sy > 0 else -1 - dy)
                         self._mark(x, y, x + 1, y + 1, 0 if count == 1 else 1)
 
+    def _open_out(self, cells: list[tuple[int, int]], held: set[tuple[int, int]]) -> None:
+        """Where the pit runs out of the room, no lip: with no floor beyond a cell's side, the opening
+        goes to that side and no further (`_shaft` hangs no wall there either)."""
+        for way in (NORTH, WEST, EAST, SOUTH):
+            ax, ay = AWAY[way]
+            for c, r in cells:
+                if (c + ax, r + ay) in held:
+                    continue
+                for k in range(SIDE):
+                    # The pixel just inside the cell's side, and out from it.
+                    x = c * SIDE + (k if ax == 0 else SIDE - 1 if ax > 0 else 0)
+                    y = r * SIDE + (k if ay == 0 else SIDE - 1 if ay > 0 else 0)
+                    if self._floor_at(x + ax, y + ay) >= 0:
+                        continue
+                    for i in range(SWEPT):
+                        self._mark(x - i * ax, y - i * ay, x - i * ax + 1, y - i * ay + 1, 1)
+                        self._mark(x + (i + 1) * ax, y + (i + 1) * ay, x + (i + 1) * ax + 1, y + (i + 1) * ay + 1, 0)
+
     def _clear(self, held: set[tuple[int, int]]) -> None:
         """The floor and the rock face cleared over the opening, and floor laid under what juts over it."""
         for y in range(max(0, self.y0), min(self.h, self.y1)):
@@ -428,6 +475,8 @@ class Pits:
         the dark below them. The slab's face follows the broken edge, as thick as it broke; the masonry
         begins level under it, hung from the hole's own sides (`base`)."""
         tops, bases, jointed = [-1] * self.bw, [-1] * self.bw, [False] * self.bw
+        # Whether it opens to the void there: no floor above it, so no slab and no wall under one.
+        bare = [False] * self.bw
         thick = self._profile(self.hash(self.seed, self.x0, self.y0, DEPTH), self.bw, 2)
         blocks: dict[int, int] = {}
         for y in range(self.y0, self.y1):
@@ -443,12 +492,17 @@ class Pits:
                 if not self.open[i - self.bw]:
                     tops[k] = y
                     jointed[k] = self._jointed(x, y - 3)
+                    bare[k] = self._floor_at(x, y - 1) < 0
                     if not self.base[i]:
                         bases[k] = -1
                 d = y - tops[k]
                 t = 3 + thick[k]
                 hang = max(0, tops[k] - bases[k]) if bases[k] >= 0 else 0
-                if d == 0:
+                if hang > HANG_MOST:
+                    hang = 0
+                if bare[k]:
+                    rgb = self.deep
+                elif d == 0:
                     rgb = self.cut[0] if self.hash(self.seed, x // 5, THING) % 4 else self.cut[1]
                 elif d < t:
                     rgb = self.joints[0] if jointed[k] else self.cut[min(d, 4)]
@@ -500,10 +554,10 @@ class Pits:
 
     def _thing(self, kind: str, x: int, way: int) -> None:
         """What a pit names in its shaft (`shaft`), on its far wall at column x, leaning `way` (1 right,
-        -1 left)."""
+        -1 left): nothing where no floor lies over it (`SWEPT`)."""
         k = x - self.x0
         y = next((y for y in range(self.y0, self.y1) if self.base[(y - self.y0) * self.bw + k]), None)
-        if y is None:
+        if y is None or self._floor_at(x, y - SWEPT) < 0:
             return
         key = self.hash(self.seed, x, y, THING)
         {"beam": self._beam, "stair": self._stair, "roots": self._roots, "pillar": self._pillar}[kind](x, y, way, key)

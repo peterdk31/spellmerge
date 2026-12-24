@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -96,7 +95,7 @@
 					0.05
 				]
 			],
-			"seed": 17
+			"seed": 17, "shaft": [{"kind": "pillar", "at": 62}]
 		},
 		{
 			"centre": [
@@ -117,23 +116,7 @@
 					0.05
 				]
 			],
-			"seed": 19
-		}
-	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.25,
-			"width": 6,
-			"length": 60,
-			"seed": 3
-		},
-		{
-			"pit": 1,
-			"angle": 0.75,
-			"width": 6,
-			"length": 60,
-			"seed": 7
+			"seed": 19, "shaft": [{"kind": "roots", "at": 70}]
 		}
 	]
 }

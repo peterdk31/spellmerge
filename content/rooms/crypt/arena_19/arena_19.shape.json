@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 44,
@@ -101,7 +100,7 @@
 					0.05
 				]
 			],
-			"seed": 41
+			"seed": 41, "shaft": [{"kind": "beam", "at": 30}]
 		},
 		{
 			"centre": [
@@ -122,7 +121,7 @@
 					0.05
 				]
 			],
-			"seed": 43
+			"seed": 43, "shaft": [{"kind": "stair", "at": 28}]
 		},
 		{
 			"centre": [
@@ -143,7 +142,7 @@
 					0.05
 				]
 			],
-			"seed": 47
+			"seed": 47, "shaft": [{"kind": "roots", "at": 45}]
 		},
 		{
 			"centre": [
@@ -164,30 +163,7 @@
 					0.05
 				]
 			],
-			"seed": 53
-		}
-	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.02,
-			"width": 5,
-			"length": 40,
-			"seed": 6
-		},
-		{
-			"pit": 2,
-			"angle": 0.52,
-			"width": 5,
-			"length": 40,
-			"seed": 9
-		},
-		{
-			"pit": 3,
-			"angle": 0.8,
-			"width": 4,
-			"length": 30,
-			"seed": 3
+			"seed": 53, "shaft": [{"kind": "pillar", "at": 66}]
 		}
 	]
 }

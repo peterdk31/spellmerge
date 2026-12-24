@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Riddled nave (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the nave's floor fallen in at five places, a quincunx of sinkholes with the widest in its middle under the shaft of light, cracks running out from three of them, so a fight weaves between holes everywhere and every push counts. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_20_ground.tscn and its art from this.",
+	"about": "The crypt's Riddled nave (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones; its landmark the nave's floor fallen in at five places, a quincunx of sinkholes with the widest in its middle under the shaft of light, so a fight weaves between holes everywhere and every push counts. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. tools/ground_shape.py draws arena_20_ground.tscn and its art from this.",
 	"size": [
 		832,
 		512
@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -101,7 +100,7 @@
 					0.05
 				]
 			],
-			"seed": 47
+			"seed": 47, "shaft": [{"kind": "roots", "at": 30}]
 		},
 		{
 			"centre": [
@@ -122,7 +121,7 @@
 					0.05
 				]
 			],
-			"seed": 53
+			"seed": 53, "shaft": [{"kind": "beam", "at": 70}]
 		},
 		{
 			"centre": [
@@ -143,7 +142,7 @@
 					0.05
 				]
 			],
-			"seed": 59
+			"seed": 59, "shaft": [{"kind": "stair", "at": 25}, {"kind": "pillar", "at": 74}]
 		},
 		{
 			"centre": [
@@ -164,7 +163,7 @@
 					0.05
 				]
 			],
-			"seed": 61
+			"seed": 61, "shaft": [{"kind": "pillar", "at": 40}]
 		},
 		{
 			"centre": [
@@ -185,37 +184,7 @@
 					0.05
 				]
 			],
-			"seed": 67
-		}
-	],
-	"cracks": [
-		{
-			"pit": 2,
-			"angle": 0.6,
-			"width": 6,
-			"length": 44,
-			"seed": 11
-		},
-		{
-			"pit": 2,
-			"angle": 0.1,
-			"width": 5,
-			"length": 40,
-			"seed": 4
-		},
-		{
-			"pit": 0,
-			"angle": 0.7,
-			"width": 4,
-			"length": 30,
-			"seed": 13
-		},
-		{
-			"pit": 4,
-			"angle": 0.15,
-			"width": 4,
-			"length": 30,
-			"seed": 17
+			"seed": 67, "shaft": [{"kind": "beam", "at": 28}, {"kind": "roots", "at": 72}]
 		}
 	]
 }

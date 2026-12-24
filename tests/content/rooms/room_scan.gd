@@ -145,3 +145,22 @@ static func floating_room_problems(room: RoomBase, root: Node, pillars: int, soc
 	if ids.get(&"crypt_gate", 0) + ids.get(&"room_exit", 0) != 0:
 		problems.append("an exit of the row run stands in it")
 	return problems
+
+
+## Whether one sees down the shaft of the hole `hole` (a rectangle of a room's cells, `RoomPlaces.
+## hole_rects`): the ground scene `ground`'s rock face (`Underside`, its art put on) is drawn over all of
+## it but its edge, which a broken stone or corner may take (content/edges/README.md, "shaft").
+static func shaft_shown(ground: Node, hole: Rect2) -> bool:
+	var under := ground.find_child("Underside", true, false) as Sprite2D
+	if under == null or under.texture == null:
+		return false
+	var image: Image = under.texture.get_image()
+	var detail: float = 1.0 / under.scale.x
+	var inside := Rect2i(hole.position * detail, hole.size * detail)
+	var edge: int = 8
+	for y in range(inside.position.y, inside.end.y):
+		for x in range(inside.position.x, inside.end.x):
+			var out: int = mini(mini(x - inside.position.x, inside.end.x - 1 - x), mini(y - inside.position.y, inside.end.y - 1 - y))
+			if out >= edge and image.get_pixel(x, y).a < 1.0:
+				return false
+	return image.get_pixelv(inside.get_center()).a == 1.0

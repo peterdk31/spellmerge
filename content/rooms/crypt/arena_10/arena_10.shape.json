@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -95,23 +94,7 @@
 					0.05
 				]
 			],
-			"seed": 23
-		}
-	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.0,
-			"width": 6,
-			"length": 60,
-			"seed": 2
-		},
-		{
-			"pit": 0,
-			"angle": 0.5,
-			"width": 5,
-			"length": 60,
-			"seed": 6
+			"seed": 23, "shaft": [{"kind": "stair", "at": 72}, {"kind": "roots", "at": 25}]
 		}
 	]
 }

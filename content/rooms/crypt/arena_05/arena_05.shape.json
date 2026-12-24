@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Collapsed aisle (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the aisle's floor fallen in at two places south of a colonnade of four pillars, a crack running on from each. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north) by pins. tools/ground_shape.py draws arena_05_ground.tscn and its art from this.",
+	"about": "The crypt's Collapsed aisle (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the aisle's floor fallen in at two places south of a colonnade of four pillars. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north) by pins. tools/ground_shape.py draws arena_05_ground.tscn and its art from this.",
 	"size": [
 		832,
 		448
@@ -9,7 +9,6 @@
 	"pit_edge": "crypt_pit",
 	"ground": "flagstone",
 	"void": "wall",
-	"keep_clear_round": 28,
 	"frame": {
 		"inset": 32,
 		"corner": 40,
@@ -95,7 +94,7 @@
 					0.05
 				]
 			],
-			"seed": 13
+			"seed": 13, "shaft": [{"kind": "stair", "at": 30}]
 		},
 		{
 			"centre": [
@@ -116,23 +115,7 @@
 					0.05
 				]
 			],
-			"seed": 29
-		}
-	],
-	"cracks": [
-		{
-			"pit": 0,
-			"angle": 0.5,
-			"width": 6,
-			"length": 70,
-			"seed": 5
-		},
-		{
-			"pit": 1,
-			"angle": 0.0,
-			"width": 6,
-			"length": 70,
-			"seed": 9
+			"seed": 29, "shaft": [{"kind": "beam", "at": 75}, {"kind": "roots", "at": 30}]
 		}
 	]
 }

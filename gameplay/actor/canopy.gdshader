@@ -67,12 +67,9 @@ const vec3 LIT_FROM = vec3(-0.55, -0.62, 0.56);
 varying vec4 tint;
 varying float at_y;
 varying flat vec4 turned; // the picture's own right and down, in the world
-
-void vertex() {
-	tint = COLOR;
-	at_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
-	turned = vec4(normalize(MODEL_MATRIX[0].xy), normalize(MODEL_MATRIX[1].xy));
-}
+varying flat vec4 eyed; // xy `seen`, zw how it is tipped off its pole (its cosine and sine)
+varying flat vec4 walk; // the first step down a rib and the turn from each to the next (cosine, sine)
+varying flat vec4 hung[5]; // each creeper: xy its root, z how long it is (0: none), w above 0 before the cloth
 
 // A whole-number hash: the same cell on every GPU.
 float hash(vec2 cell) {
@@ -160,16 +157,31 @@ float ring(vec2 p, vec2 at, vec2 eye) {
 	return front * front + p.x * p.x - at.x * at.x;
 }
 
+// Whether `p` may lie within a pixel of the cloth: each ring's oval, let out by a step down the ribs. A walk
+// far cheaper than the cloth's own.
+bool near_cloth(vec2 p) {
+	bool near = false;
+	vec2 way = walk.xy;
+	float wide = span();
+	for (int i = 1; i <= STEPS; i++) {
+		way = vec2(way.x * walk.z - way.y * walk.w, way.y * walk.z + way.x * walk.w);
+		vec2 here = rib_long * vec2(walk.x - way.x, way.y - walk.y) / wide;
+		vec2 off = (p - vec2(0.0, here.y * eyed.y)) / (abs(here.x) * vec2(1.0, abs(eyed.x)) + 7.0);
+		near = near || dot(off, off) < 1.0;
+	}
+	return near;
+}
+
 // The cloth nearest the eye at `p` from the pole's top: x how far along its rib (below 0: none), y its panel
 // coordinate, z its angle round the pole, w above 0 where its outside is seen.
 vec4 cloth(vec2 p) {
 	vec4 best = vec4(-1.0);
 	float near = -1e9;
-	vec2 eye = seen();
+	vec2 eye = eyed.xy;
 	float wide = span();
 	// Each step's angle turned from the last one's: no sine or cosine in the walk.
-	vec2 first = vec2(cos(shape.x), sin(shape.x));
-	vec2 by = vec2(cos(wide * REACH / float(STEPS)), sin(wide * REACH / float(STEPS)));
+	vec2 first = walk.xy;
+	vec2 by = walk.zw;
 	vec2 way = first;
 	vec2 last = vec2(0.0);
 	float f0 = ring(p, last, eye);
@@ -223,6 +235,44 @@ vec4 cloth(vec2 p) {
 	return best;
 }
 
+void vertex() {
+	tint = COLOR;
+	turned = vec4(normalize(MODEL_MATRIX[0].xy), normalize(MODEL_MATRIX[1].xy));
+	vec2 eye = seen();
+	eyed = vec4(eye, cos(sway.w), sin(sway.w));
+	float by = span() * REACH / float(STEPS);
+	walk = vec4(cos(shape.x), sin(shape.x), cos(by), sin(by));
+	// The box its rings, its creepers and what lies in it fill: only that is drawn.
+	vec4 box = vec4(-2.0, -2.0, 2.0, 2.0);
+	for (int i = 1; i <= STEPS; i++) {
+		vec2 at = rib(float(i) * REACH / float(STEPS));
+		vec2 most = vec2(abs(at.x), abs(at.x * eye.x));
+		box = vec4(min(box.xy, vec2(0.0, at.y * eye.y) - most), max(box.zw, vec2(0.0, at.y * eye.y) + most));
+	}
+	vec2 hem = rib(0.92);
+	for (int n = 0; n < CREEPERS; n++) {
+		float grown = CREEPER[n].y * clamp(look.x * 1.7 - 0.3 * hash(vec2(float(n), 5.0)), 0.0, 1.4);
+		float angle = CREEPER[n].x / PANELS * TAU + sway.z + shape.w * 0.92;
+		hung[n] = vec4(hem.x * sin(angle), hem.y * eye.y + hem.x * cos(angle) * eye.x, grown < 2.0 ? 0.0 : grown, cos(angle) * eye.x > -0.05 ? 1.0 : 0.0);
+		if (grown >= 2.0) {
+			// It hangs down in the world, so out to any side of the picture.
+			vec2 down = vec2(turned.y, turned.w) * grown;
+			vec2 aside = vec2(abs(sway.x) + 7.0);
+			box = vec4(min(box.xy, hung[n].xy + min(down, vec2(0.0)) - aside), max(box.zw, hung[n].xy + max(down, vec2(0.0)) + aside));
+		}
+	}
+	if (look.w > 0.0) {
+		for (int n = 0; n < NUTS; n++) {
+			box = vec4(min(box.xy, NUT[n] - 9.0), max(box.zw, NUT[n] + vec2(9.0, 23.0)));
+		}
+	}
+	vec2 corner = UV / TEXTURE_PIXEL_SIZE * 0.5 - top;
+	vec2 moved = clamp(corner, floor(box.xy) - 1.0, ceil(box.zw) + 1.0) - corner;
+	VERTEX += moved * 2.0;
+	UV += moved * 2.0 * TEXTURE_PIXEL_SIZE;
+	at_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
+}
+
 vec3 pick(vec3 low, vec3 mid, vec3 high, int shade) {
 	return shade >= 2 ? high : (shade == 1 ? mid : low);
 }
@@ -230,7 +280,7 @@ vec3 pick(vec3 low, vec3 mid, vec3 high, int shade) {
 vec3 colour(vec4 at) {
 	float s = at.x;
 	float a = at.y;
-	vec2 eye = seen();
+	vec2 eye = eyed.xy;
 	float panel = floor(a);
 	float across = fract(a);
 	bool striped = mod(panel, 2.0) < 0.5;
@@ -293,22 +343,19 @@ vec3 colour(vec4 at) {
 // cloth. It hangs down in the world, however the canopy is tipped.
 vec2 creeper(vec2 p) {
 	vec2 found = vec2(-1.0);
-	vec2 eye = seen();
-	vec2 at = rib(0.92);
 	for (int n = 0; n < CREEPERS; n++) {
-		float grown = CREEPER[n].y * clamp(look.x * 1.7 - 0.3 * hash(vec2(float(n), 5.0)), 0.0, 1.4);
-		if (grown < 2.0) {
+		vec2 off = p - hung[n].xy;
+		float grown = hung[n].z;
+		if (grown <= 0.0 || dot(off, off) > (grown + 22.0) * (grown + 22.0)) {
 			continue;
 		}
-		float angle = CREEPER[n].x / PANELS * TAU + sway.z + shape.w * 0.92;
-		vec2 off = p - vec2(at.x * sin(angle), at.y * eye.y + at.x * cos(angle) * eye.x);
 		off = turned.xy * off.x + turned.zw * off.y;
 		float v = off.y / grown;
 		if (v < 0.0 || v > 1.0) {
 			continue;
 		}
 		float aside = off.x - sway.x * v * v - 1.6 * sin(v * 4.0 + float(n));
-		float before = cos(angle) * eye.x > -0.05 ? 1.0 : 0.0;
+		float before = hung[n].w;
 		float beat = off.y / 4.6 + 0.5 * float(n);
 		float side = mod(floor(beat), 2.0) < 0.5 ? 1.0 : -1.0;
 		if (abs(aside) < 0.55) {
@@ -341,13 +388,13 @@ float load_at(vec2 p) {
 }
 
 bool behind_pole(vec2 p) {
-	vec2 on = vec2(p.x * cos(sway.w) - p.y * sin(sway.w), p.x * sin(sway.w) + p.y * cos(sway.w)) * 2.0 + pole_top;
+	vec2 on = vec2(p.x * eyed.z - p.y * eyed.w, p.x * eyed.w + p.y * eyed.z) * 2.0 + pole_top;
 	vec2 size = vec2(textureSize(pole_art, 0));
 	return on.x > 0.0 && on.y > 0.0 && on.x < size.x && on.y < size.y && texture(pole_art, on / size).a > 0.5;
 }
 
-vec4 drawn(vec2 p) {
-	vec4 found = cloth(p);
+vec4 drawn(vec2 p, bool near) {
+	vec4 found = near ? cloth(p) : vec4(-1.0);
 	vec2 hangs = creeper(p);
 	float nut = load_at(p);
 	vec4 c = vec4(0.0);
@@ -364,20 +411,17 @@ vec4 drawn(vec2 p) {
 	return c;
 }
 
-bool holds(vec2 p) {
-	return cloth(p).x >= 0.0 || creeper(p).x >= 0.0 || load_at(p) >= 0.0;
+bool holds(vec2 p, bool near) {
+	return creeper(p).x >= 0.0 || load_at(p) >= 0.0 || (near && cloth(p).x >= 0.0);
 }
 
 void fragment() {
 	vec2 p = (floor(UV / TEXTURE_PIXEL_SIZE) + 0.5) * 0.5 - top;
-	vec4 c = vec4(0.0);
-	// Farther out than its longest rib and its creepers reach there is nothing to look for.
-	if (abs(p.x) < rib_long * REACH + 6.0) {
-		c = drawn(p);
-		if (c.a <= 0.0 && !behind_pole(p)) {
-			if (holds(p + vec2(0.5, 0.0)) || holds(p - vec2(0.5, 0.0)) || holds(p + vec2(0.0, 0.5)) || holds(p - vec2(0.0, 0.5))) {
-				c = vec4(outline, 1.0);
-			}
+	bool near = near_cloth(p);
+	vec4 c = drawn(p, near);
+	if (c.a <= 0.0 && !behind_pole(p)) {
+		if (holds(p + vec2(0.5, 0.0), near) || holds(p - vec2(0.5, 0.0), near) || holds(p + vec2(0.0, 0.5), near) || holds(p - vec2(0.0, 0.5), near)) {
+			c = vec4(outline, 1.0);
 		}
 	}
 	// Struck: it goes pale.

@@ -73,13 +73,15 @@ func play(id: StringName, at: Vector2 = Vector2.ZERO) -> void:
 	BodyPart.parts_of(_sprite, parts)
 	pose = BodyPose.new()
 	pose.aim = now.aim.normalized()
+	pose.passage = moments.entrance if now.enters else null
+	pose.floor_y = at.y
 	for part in parts:
 		part.take_rest()
 		for at_phase in (now.phase - 1 if now.changes else now.phase):
 			part.take_phase(moments.looks[at_phase], true)
+	_wear_face()
 	for part in parts:
 		part.show_pose(pose)
-	_wear_face()
 	_remnants = RemnantsScript.new() as Node2D
 	_remnants.top_level = true
 	add_child(_remnants)
@@ -137,9 +139,7 @@ func step(delta: float) -> bool:
 	pose.daze = move_toward(pose.daze, 1.0 if now.dazed and into < now.seconds - 0.5 else 0.0, BodyPose.DAZE_RATE * delta)
 	pose.time += delta
 	pose.floor_y = global_position.y
-	if now.enters:
-		pose.passage = moments.entrance
-		pose.into = into
+	pose.into = into
 	pose.move(velocity, FULL_SPEED, Vector2.ZERO, delta)
 	if change != null:
 		pose.gesture(change, delta, clampf(into / moments.change_seconds, 0.001, 1.0))

@@ -698,12 +698,12 @@ func _tell_controllers_entering() -> void:
 			controller_child.entering_play()
 
 
-## Each controller among its children hears it leaves play in the steps (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
-func _tell_controllers_leaving() -> void:
-	for child in get_children():
-		var controller_child := child as ActorController
-		if controller_child != null:
-			controller_child.leaving_play()
+## Its own controller hears it leaves play (`ActorController.leaving_play`). Read from the member, never the
+## tree: this runs on the tick's thread. One that moved on as its body died (`die`, `moving_on`) let go of
+## its body's entities then, so hearing this too does nothing.
+func _tell_controller_leaving() -> void:
+	if home_controller != null and is_instance_valid(home_controller):
+		home_controller.leaving_play()
 
 
 ## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
@@ -725,7 +725,7 @@ func leave_play() -> void:
 	if not TreeLater.held() or not TreeLater.in_play(self):
 		if is_inside_tree():
 			# Before its node leaves, for the reason below.
-			_tell_controllers_leaving()
+			_tell_controller_leaving()
 		TreeLater.remove(self)
 		return
 	if _entered_early:
@@ -739,7 +739,7 @@ func leave_play() -> void:
 	_left_early = true
 	# Now, not as its node leaves the tree: an entity's body leaving has its parent (Entities) busy
 	# then, so what it had out itself (a soul's totem) could not leave.
-	_tell_controllers_leaving()
+	_tell_controller_leaving()
 	_leave()
 	TreeLater.remove(self)
 
@@ -770,8 +770,8 @@ func _exit_tree() -> void:
 ## tree (`_exit_tree`), or as it leaves play in the steps (`leave_play`).
 func _leave() -> void:
 	if _entered_early:
-		# Its node never entered the tree, so its controllers' own exit will not run.
-		_tell_controllers_leaving()
+		# Its node never entered the tree, so its controller's own exit will not run.
+		_tell_controller_leaving()
 	_leaving = true
 	_end_possessions()
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):

@@ -41,8 +41,6 @@ static func fill(body: Actor, data: PropBase) -> void:
 			var health := child as Health
 			health.max_health = data.max_health
 			health.invincible = data.invincible
-			health.weak_to = data.weak_to
-			health.weak_takes = data.weak_takes
 		elif child is Hurtbox:
 			var hurtbox := child as Hurtbox
 			hurtbox.radius = data.radius

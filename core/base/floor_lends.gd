@@ -22,6 +22,32 @@ var open: int = 0
 var bounds: Rect2 = Rect2()
 
 
+## The map of the room `layout` lays with nothing lent yet, for `lent` (the elements, as `cells` numbers
+## them): null when no cell of it is of a kind that lends.
+static func over(layout: CoverLayout, lent: Array[StringName]) -> FloorLends:
+	var lending := PackedByteArray()
+	lending.resize(layout.kinds.size())
+	for k in layout.kinds.size():
+		lending[k] = 1 if layout.kinds[k] != null and layout.kinds[k].lends() else 0
+	var box := Rect2()
+	if lending.has(1):
+		for cell in layout.cells.size():
+			var kind: int = layout.cells[cell] - 1
+			if kind >= 0 and lending[kind] != 0:
+				var rect: Rect2 = layout.cell_rect(cell)
+				box = box.merge(rect) if box.has_area() else rect
+	if not box.has_area():
+		return null
+	var made := FloorLends.new()
+	made.origin = layout.origin
+	made.columns = layout.columns
+	made.rows = layout.rows
+	made.elements = lent
+	made.cells.resize(layout.cells.size())
+	made.bounds = box
+	return made
+
+
 ## Cell `cell` lends `element` (its index in `elements` plus 1; 0 for nothing) from now on.
 func put(cell: int, element: int) -> void:
 	open += (1 if element != 0 else 0) - (1 if cells[cell] != 0 else 0)

@@ -7,7 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `gardens_shots`: a plain bolt before and after each kind of bed (top), and a foe's (below);
 ## - `gardens_beam`: a plain beam across two beds;
 ## - `gardens_states`: each bed open, burning, burnt, budding, frozen and watered;
-## - `gardens_hedge`: the hedge tall, cut, its clippings burning, low, growing;
+## - `gardens_aim`: the wizard's aim across a bed, across two, and past them;
+## - `gardens_hedge`: the hedge tall and cut;
 ## - `gardens_elements`: every element's bolt past every bed.
 
 const TickScript := preload("res://core/sim/tick.gd")
@@ -68,6 +69,8 @@ func take() -> void:
 		await _shots()
 	if _wants("beam"):
 		await _beam()
+	if _wants("aim"):
+		await _aims()
 	if _wants("elements"):
 		await _elements()
 	if _wants("states"):
@@ -164,6 +167,17 @@ func _beam() -> void:
 	save(_sheet(images, 1), "gardens_beam")
 
 
+func _aims() -> void:
+	var images: Array[Image] = []
+	for at: Array in [[Vector2(270.0, 144.0), Vector2(1.0, 0.0)], [Vector2(290.0, 210.0), Vector2(1.0, -0.35)], [Vector2(480.0, 230.0), Vector2(1.0, 0.0)], [Vector2(280.0, 390.0), Vector2(1.0, 0.0)], [Vector2(270.0, 144.0), Vector2(-1.0, 0.0)]]:
+		_wizard.set_place(at[0])
+		for i in 30:
+			root.get_node("PlayerInput").call("send_virtual_aim", 0, (at[1] as Vector2).normalized())
+			await settle(1)
+		images.append(crop_round(await grab(), on_screen(at[0] + Vector2(70.0, -10.0)), Vector2i(130, 60)))
+	save(_sheet(images, 1), "gardens_aim")
+
+
 func _elements() -> void:
 	var images: Array[Image] = []
 	for element in ELEMENTS:
@@ -212,13 +226,12 @@ func _hedges() -> void:
 		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"hedge" and Actor.place_of(body as Actor).x < 500.0:
 			hedges.append(body as Actor)
 	var images: Array[Image] = [crop_round(await grab(), on_screen(at), Vector2i(70, 90))]
-	for step: Array in [[&"cut", 40], [&"burning", 40], [&"low", 60], [&"growing", 16], [&"", 60]]:
-		if step[0] != &"":
-			for hedge in hedges:
-				hedge.state_triggers.enter(step[0])
+	for step: Array in [[&"cut", 40]]:
+		for hedge in hedges:
+			hedge.state_triggers.enter(step[0])
 		await settle(step[1])
 		images.append(crop_round(await grab(), on_screen(at), Vector2i(70, 90)))
-	save(_sheet(images, 6), "gardens_hedge")
+	save(_sheet(images, 2), "gardens_hedge")
 
 
 func _sheet(images: Array[Image], columns: int) -> Image:

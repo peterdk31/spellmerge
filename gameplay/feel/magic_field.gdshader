@@ -10,25 +10,25 @@ render_mode unshaded;
 //
 // A mote's pixel: the highest of the rings' level and its glow texel's, in its colour. A rune's pixel:
 // the same at its rune's anchor (so a glyph is never split), drawn only above dim once the island is
-// awake (the floor already shows its dim). An empty pixel: lit a level dimmer by a neighbouring mote
-// at half or more whose jitter side is this pixel (the highest of them), only where the floor is the
-// bare black (never off the island). At most ten reads, written out (no loop, no return inside one),
+// awake (the floor already shows its dim). An empty pixel of the free floor (KIND_FREE): lit a level dimmer by a
+// neighbouring mote at half or more whose jitter side is this pixel (the highest of them); any other
+// pixel, the edge's and the void's, is nothing and costs its one read. At most nine reads, written out (no loop, no return inside one),
 // every read with texture() on a clamped texture (D1: both renderers).
 //
 // The rune rings are provisional (the owner, 2026-12-03): a rune's path is its own branch (KIND_RUNE).
 
 #define KIND_MOTE 1
 #define KIND_RUNE 2
+#define KIND_FREE 3
 #define REST 0
 #define DIM 1
 #define HALF 2
 #define LIT 3
 #define FLARE 4
 
-// The mask (the sprite's own texture, read through a sampler of its own so a function may), the
-// bare floor at the mask's detail, and the glow field (field_glow.gd: level | colour << 3).
+// The mask (the sprite's own texture, read through a sampler of its own so a function may) and the glow
+// field (field_glow.gd: level | colour << 3).
 uniform sampler2D mask_tex : filter_nearest, repeat_disable;
-uniform sampler2D floor_tex : filter_nearest, repeat_disable;
 uniform sampler2D glow_tex : filter_nearest, repeat_disable;
 // Art pixels a world unit of the mask; the room's first corner (world); the glow field's texels and
 // world units a texel.
@@ -50,7 +50,7 @@ uniform int shimmer_phases = 4;
 uniform float twinkle_seconds = 0.5;
 uniform float jitter_turns = 6.0;
 // The colours: the families' (shadow, base, light, a rune's dim), the spell ramps' (index 1 on: light,
-// base), Bone's light, and the bare floor.
+// base) and Bone's light.
 uniform vec3 family_shadow[5];
 uniform vec3 family_base[5];
 uniform vec3 family_light[5];
@@ -58,7 +58,6 @@ uniform vec3 family_dim[5];
 uniform vec3 spell_light[15];
 uniform vec3 spell_base[15];
 uniform vec3 white_hot = vec3(1.0);
-uniform vec3 bare = vec3(0.0);
 
 int byte_of(float v) {
 	return int(floor(v * 255.0 + 0.5));
@@ -164,7 +163,7 @@ void fragment() {
 		if (lit.x > DIM || reached < 3) {
 			drawn = colour_of(lit.x, true, family, lit.y);
 		}
-	} else {
+	} else if (kind == KIND_FREE) {
 		// The four neighbours, each lighting this pixel from its own side of it: the one on the left
 		// jitters right (side 0), above down (1), on the right left (2), below up (3).
 		ivec3 best = jittered(pixel + vec2(-1.0, 0.0), px, 0);
@@ -175,10 +174,7 @@ void fragment() {
 		next = jittered(pixel + vec2(0.0, 1.0), px, 3);
 		best = next.x > best.x ? next : best;
 		if (best.x > REST) {
-			vec3 under = texture(floor_tex, (pixel + 0.5) * px).rgb;
-			if (all(lessThan(abs(under - bare), vec3(1.5 / 255.0)))) {
-				drawn = colour_of(best.x, false, best.z, best.y);
-			}
+			drawn = colour_of(best.x, false, best.z, best.y);
 		}
 	}
 	COLOR = drawn;

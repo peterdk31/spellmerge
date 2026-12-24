@@ -46,6 +46,7 @@ const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const HubVoidScript := preload("res://gameplay/feel/hub_void.gd")
+const HubLifeScript := preload("res://gameplay/feel/hub_life.gd")
 const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
 
 enum Mode { LIT, DARK, REVEAL }
@@ -149,6 +150,8 @@ var _camera: PartyCameraScript = null
 var _rings: AwakeningRingsScript = null
 var _field: HubFieldScript = null
 var _void: HubVoidScript = null
+## The hub's small life (`hub_life.gd`): the mouse, what falls down the shaft, the washing, the moths.
+var _life: HubLifeScript = null
 var _sound: HubSoundScript = HubSoundScript.new()
 var _over: Layer = null
 var _flash_layer: Layer = null
@@ -210,6 +213,9 @@ func _ready() -> void:
 	_void = HubVoidScript.new()
 	_void.name = "HubVoid"
 	add_child(_void)
+	_life = HubLifeScript.new()
+	_life.name = "HubLife"
+	add_child(_life)
 	_sound.field = _field
 	_over = _layer("Eyes", EYES_Z, _paint_over)
 	_flash_layer = _layer("Flash", FLASH_Z, _paint_flash)
@@ -262,6 +268,11 @@ func deep_void() -> HubVoidScript:
 	return _void
 
 
+## The hub's small life (for tests and the screenshots).
+func life() -> HubLifeScript:
+	return _life
+
+
 ## The hub's sound (HA7; Feel sets it up, and tests).
 func sound() -> HubSoundScript:
 	return _sound
@@ -303,8 +314,10 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	# The hub's void layers are the room's: taken as its guide stands, let go as it is left.
 	if actor == ActorsScript.NONE:
 		_void.clear()
+		_life.clear()
 	elif is_inside_tree():
 		_void.take(get_tree())
+		_life.take(get_tree())
 	if actor == ActorsScript.NONE:
 		# The hub left (or no guide in it): nothing of the dark or its reveal goes with the party.
 		_reveal_due = false
@@ -369,6 +382,7 @@ func step(delta: float, table: ActorsScript, rings: PulseView, bounds: Rect2, fl
 	var low: bool = _spectacle != null and _spectacle.quality.level == EffectsQualityScript.Level.LOW
 	_field.step(delta, view, rings, shots, bounds, low)
 	_void.step_void(delta, enabled and mode == Mode.REVEAL, front, origin, pool)
+	_life.step(delta, view)
 	# Drawn again while there is something to draw, and once after (to clear it).
 	var drawing: bool = is_dark() or flash > 0.0
 	if drawing or _drew:

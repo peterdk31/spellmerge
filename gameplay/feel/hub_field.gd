@@ -25,7 +25,7 @@ extends Node2D
 ## flare texels' motes and runes, at most 600 a frame; the rings are HA5's line alone.
 ##
 ## **The islets** (meta progression MP7, `islet_shown`): each islet up has its own field (its ground's
-## mask and floor, `add_islet`, on a sprite of its own with the same rings: walking and spells stamp
+## mask, `add_islet`, on a sprite of its own with the same rings: walking and spells stamp
 ## only the first island's glow field), moved and faded with its look while it rises (`islet_look`). Ring
 ## 3's front runs on past its staff's reach (`REACH`) to the farthest islet floor up (`islet_reach`: the
 ## reach per islet), so every islet raised wakes with the island.
@@ -87,7 +87,6 @@ var _low: FieldLow = null
 var _guide: int = ActorsScript.NONE
 var _room: Rect2 = Rect2()
 var _mask: Texture2D = null
-var _floor: Texture2D = null
 ## The highest pulse told and not yet ended (0: none), frames since it was told, whether its own ring
 ## was seen, the level of the ring followed and its last radius and speed, the tail's frames left.
 var _pulse: int = 0
@@ -169,10 +168,10 @@ func islet_reach() -> float:
 	return reach
 
 
-## The islet `id`'s own field: its ground's mask `mask` and floor `floor_art` (2x detail) at `origin`
+## The islet `id`'s own field: its ground's mask `mask` (2x detail) at `origin`
 ## (its ground's top left, world), drawn with the first island's rings. Again for the same id: kept.
-func add_islet(id: StringName, mask: Texture2D, floor_art: Texture2D, origin: Vector2) -> void:
-	if _islet_sprites.has(id) or mask == null or floor_art == null:
+func add_islet(id: StringName, mask: Texture2D, origin: Vector2) -> void:
+	if _islet_sprites.has(id) or mask == null:
 		return
 	if _no_glow == null:
 		_no_glow = ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
@@ -187,7 +186,6 @@ func add_islet(id: StringName, mask: Texture2D, floor_art: Texture2D, origin: Ve
 	material.set_shader_parameter(&"detail", float(ArtDetail.of(mask)))
 	material.set_shader_parameter(&"origin", origin)
 	material.set_shader_parameter(&"mask_tex", mask)
-	material.set_shader_parameter(&"floor_tex", floor_art)
 	material.set_shader_parameter(&"glow_tex", _no_glow)
 	material.set_shader_parameter(&"glow_size", Vector2.ONE)
 	sprite.material = material
@@ -346,10 +344,8 @@ func fit_detail(at_detail: int) -> void:
 	detail = at_detail
 	if at_detail == 1:
 		_mask = load("res://art/grounds/hub/hub_ground_field.png")
-		_floor = load("res://art/grounds/hub/hub_ground_floor.png")
 	else:
 		_mask = load("res://art/grounds/hub/hub_ground_field@2x.png")
-		_floor = load("res://art/grounds/hub/hub_ground_floor@2x.png")
 	# The floor is the room's, which its bounds hold with a margin all round: their middle is its.
 	var size: Vector2 = ArtDetail.size_of(_mask)
 	floor_rect = Rect2((_room.get_center() - size * 0.5).round(), size)
@@ -360,7 +356,6 @@ func fit_detail(at_detail: int) -> void:
 	_material.set_shader_parameter(&"detail", float(ArtDetail.of(_mask)))
 	_material.set_shader_parameter(&"origin", floor_rect.position)
 	_material.set_shader_parameter(&"mask_tex", _mask)
-	_material.set_shader_parameter(&"floor_tex", _floor)
 	if _low.has_mask():
 		_low.use_mask(PackedByteArray(), 0, 0, detail, floor_rect.position, glow.width, glow.height)
 
@@ -501,7 +496,6 @@ func _set_colours() -> void:
 	_material.set_shader_parameter(&"spell_light", spell_light)
 	_material.set_shader_parameter(&"spell_base", spell_base)
 	_material.set_shader_parameter(&"white_hot", _rgb(Palette.WHITE_HOT))
-	_material.set_shader_parameter(&"bare", _rgb(FieldLook.FLOOR))
 	_material.set_shader_parameter(&"front", Vector3(FieldLook.FRONT_FLARE, FieldLook.FRONT_LIT, FieldLook.FRONT_HALF))
 	_material.set_shader_parameter(&"shimmer_phases", FieldLook.SHIMMER_PHASES)
 	_material.set_shader_parameter(&"twinkle_seconds", FieldLook.TWINKLE_SECONDS)

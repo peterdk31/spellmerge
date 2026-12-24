@@ -67,6 +67,8 @@ var wall_dir: Vector2 = Vector2.RIGHT
 
 ## How far its wind-up is (0 to 1; 0 while it winds up nothing), told by the look.
 var progress: float = 0.0
+## A living staff's whole-body motion, which its loose parts follow (`StaffPart`; null: it has none).
+var motion: StaffMotion = null
 ## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
 var hurting: bool = false
 ## The way it aims (for a body whose eyes follow it).
@@ -80,6 +82,8 @@ var beaming: bool = false
 var faded: float = 0.0
 ## How far up what it carries before it is (0 to 1; `FrontGuard.up`).
 var guard: float = 1.0
+## How far shut that is (0 to 1; `FrontGuard.shut`).
+var shut: float = 0.0
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
@@ -168,10 +172,11 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		return
 	time += delta
 	aim = seen.aim
-	daze = move_toward(daze, 1.0 if _is_dazed(actor) else 0.0, DAZE_RATE * delta)
+	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
 	faded = 1.0 - seen.fade_shown()
 	guard = seen.guard_up()
+	shut = seen.guard_shut()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
@@ -310,7 +315,7 @@ func _read_entrance(actor: Actor, seen: BodyView) -> void:
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).
-static func _is_dazed(actor: Actor) -> bool:
+static func is_dazed(actor: Actor) -> bool:
 	return actor.combat != null and actor.id != ActorsScript.NONE and actor.combat.view.stagger_row(actor.id).z > 0.0
 
 

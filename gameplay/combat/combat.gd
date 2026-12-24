@@ -818,6 +818,14 @@ func daze(actor: Variant, seconds: float, takes: float = 1.0) -> bool:
 	return true
 
 
+## What fills the stagger meter of `actor` (an id or its node) counts `rate` times from now on (1: as it is; a
+## body whose front is shut, `FrontGuard.shut_stagger`), until it says otherwise or is registered again.
+func set_stagger_rate(actor: Variant, rate: float) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		stagger.set_rate(row, rate)
+
+
 ## `own_dazed` for `actor` given as an id or a node: seconds of its daze left (0: none).
 func dazed_left(actor: Variant) -> float:
 	var row: int = _row_of(actor)

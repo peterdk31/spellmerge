@@ -1,0 +1,57 @@
+{
+	"twig_left": {
+		"position": [
+			-3.5,
+			5.5
+		],
+		"offset": [
+			-5.0,
+			-2.0
+		],
+		"under": ""
+	},
+	"twig_right": {
+		"position": [
+			5.0,
+			6.5
+		],
+		"offset": [
+			4.0,
+			-3.0
+		],
+		"under": ""
+	},
+	"trunk": {
+		"position": [
+			0.5,
+			8.0
+		],
+		"offset": [
+			0.0,
+			-8.0
+		],
+		"under": ""
+	},
+	"jaw_left": {
+		"position": [
+			-3.5,
+			1.5
+		],
+		"offset": [
+			0.0,
+			-13.0
+		],
+		"under": ""
+	},
+	"jaw_right": {
+		"position": [
+			4.5,
+			1.5
+		],
+		"offset": [
+			1.0,
+			-14.0
+		],
+		"under": ""
+	}
+}

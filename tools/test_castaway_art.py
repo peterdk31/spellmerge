@@ -11,14 +11,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import canopy_art  # noqa: E402
 import castaway_art as art  # noqa: E402
 import pixel_grid  # noqa: E402
+import side_by_side  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from staff_art import OUTLINE, RAMPS  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 SHADER = Path(__file__).resolve().parent.parent / "gameplay" / "actor" / "canopy.gdshader"
 
 
 class CastawayArtTest(unittest.TestCase):
+    SLOW = 10
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.drawn = {path: draw() for path, draw in art.files().items()}

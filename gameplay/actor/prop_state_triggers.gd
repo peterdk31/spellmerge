@@ -225,6 +225,14 @@ func enter(state_id: StringName) -> bool:
 	return true
 
 
+## Whether entering `state_id` now would close it on nobody: it is walked through there, or solid already, or no
+## body that walks stands on its ground.
+func closes_on_nobody(state_id: StringName) -> bool:
+	var at: int = states.state_at(state_id) if states != null else -1
+	var now: PropState = current()
+	return at < 0 or now == null or not states.list[at].blocks or now.blocks or _ground_clear()
+
+
 ## `prop_state_requested` (props W8c): this body asked to enter `wanted` from outside its triggers
 ## (the hub's rules lighting the stone). A state it is in, or lacks, changes nothing.
 func _on_state_requested(actor_id: int, wanted: StringName) -> void:

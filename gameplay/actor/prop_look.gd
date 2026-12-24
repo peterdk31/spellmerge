@@ -201,6 +201,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		_fades_in[i] = 1 if entered and i > 0 and look.fade > 0.0 and not runs_on else 0
 		var sprite: Sprite2D = _sprite_for(i)
 		_draw_layer(sprite, layer)
+		if layer.on_body and i > 0 and _sprites[0] != null:
+			_put_on_body(sprite)
 		_sprites.append(sprite)
 		_blends.append(_blend_for(sprite, layer))
 		if i == 0:
@@ -317,6 +319,17 @@ func _sprite_for(i: int) -> Sprite2D:
 	add_child(sprite)
 	_parts.append(sprite)
 	return sprite
+
+
+## `sprite`, drawn where its layer says, made part of the body's own picture (`PropLayer.on_body`): it stays
+## where it is and goes with the body's sprite from here on, its hit's flash and squash too.
+func _put_on_body(sprite: Sprite2D) -> void:
+	# The body's sprite was just drawn at rest (its layer comes first), so no squash is in it.
+	var body: Sprite2D = _sprites[0]
+	var placed: Transform2D = body.transform.affine_inverse() * sprite.transform
+	sprite.reparent(body, false)
+	sprite.transform = placed
+	sprite.use_parent_material = true
 
 
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its

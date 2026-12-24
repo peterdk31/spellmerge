@@ -32,6 +32,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ground_marks  # noqa: E402
 import ground_pits  # noqa: E402
 import ground_shape as gs  # noqa: E402
+import side_by_side  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 ISLAND = {
     "size": [320, 224],
@@ -69,8 +72,9 @@ def _room_problems(path: Path) -> list[str]:
         if why is not None:
             return [why]
         outs = gs.outputs_of(path)
-        return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn"
-                for kind, data in gs.files_of(gs.draw(path), path).items() if outs[kind].read_bytes() != data]
+        drawn = gs.files_of(gs.draw(path), path)
+        return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn" for kind, data in drawn.items() if outs[kind].read_bytes() != data] \
+            + [f"{out.relative_to(gs.ROOT)} is not drawn" for kind, out in outs.items() if kind not in drawn and out.exists()]
     except Exception as error:  # named with its room, and the other rooms are still checked
         return [f"drawing it failed: {error!r}"]
 
@@ -93,6 +97,11 @@ class GroundShapeTest(unittest.TestCase):
         self.assertEqual(gs.read_png(gs.png(4, 3, few)), (4, 3, few), "indexed")
         many = bytearray(i % 256 for i in range(4 * 300))
         self.assertEqual(gs.read_png(gs.png(30, 10, many)), (30, 10, many), "true colour with alpha")
+        for colours, kind in ((256, 3), (257, 6)):
+            image = bytearray(b"".join(bytes((i % 256, i // 256, 7, 255)) for i in range(colours)) + bytes((0, 0, 7, 255)) * (600 - colours))
+            packed = gs.png(30, 20, image)
+            self.assertEqual(packed[25], kind, f"{colours} colours: indexed up to 256")
+            self.assertEqual(gs.read_png(packed), (30, 20, image), f"{colours} colours")
 
     def test_an_outline_runs_clockwise_on_screen(self) -> None:
         points = gs.outline_points(ISLAND["outlines"][0])
@@ -194,6 +203,21 @@ class GroundShapeTest(unittest.TestCase):
         ts = sorted({round(d.t[p], 3) for p in range(d.w * d.h) if d.t[p] < 1.0})
         self.assertGreater(len(ts), 20, "the edge fades over many widths, not in one step")
 
+    def test_what_is_worked_out_at_once_is_what_each_pixel_says(self) -> None:
+        d = self.drawing
+        self.assertEqual(d._edges(), [p for p in range(d.w * d.h) if d._is_edge(p)])
+        begun = gs.hashes_on(gs.hashes_on(gs.row_hashes(50, 7), -31), 4061)
+        self.assertEqual(gs.hashes_end(begun), [gs.hash32(x, 7, -31, 4061) for x in range(50)])
+        self.assertEqual(gs.hashes_end(gs.row_hashes(50, -1)), [gs.hash32(x, -1) for x in range(50)], "the row above the first")
+        # Every material of a drawing's floor, a pixel alone as in its row.
+        for k, spec in enumerate(d.grounds):
+            for detail in (1, 2):
+                made = gs.ground_materials.Material(spec, k, 5, (d.w, d.h), (160.0, 112.0), lambda c: gs.colour(c, d.mats),
+                                                    gs.ground_materials.Noise(gs.unit, gs.noise1, gs.fbm2, gs.row_hashes, gs.hashes_on, gs.hashes_end), detail)
+                for y in (0, 60):
+                    far = [x % 17 for x in range(200)]
+                    self.assertEqual(made.row(y, list(range(200)), far), [made.at(x, y, far[x]) for x in range(200)], f"material {k} at {detail}x, row {y}")
+
     def test_the_same_shape_draws_the_same_files(self) -> None:
         again = gs.Drawing(ISLAND)
         self.assertEqual(again.floor, self.drawing.floor)
@@ -290,14 +314,14 @@ class GroundShapeTest(unittest.TestCase):
         self.assertIn(f"const WALL_CELL: float = {float(gs.CELL)}", grid)
 
     def test_the_hubs_mark_colours_are_its_grounds(self) -> None:
-        # The hub names its floor-mark colours (its art is too large to sample): its black ground's own
-        # colour for the shadow, and two steps up from it that still read on the black.
-        black = gs.load_ground("black")
+        # The hub names its floor-mark colours (its art is too large to sample): its moss's own
+        # colour for the shadow, and two steps up from it that still read on it.
+        moss = gs.load_ground("landing_moss")
         mats = gs.materials()
         tres = (gs.ROOT / "content/rooms/hub/hub.tres").read_text(encoding="utf-8")
         numbers = [float(v) for v in re.search(r"floor_mark_colors = PackedColorArray\(([^)]*)\)", tres).group(1).split(",")]
         shades = [tuple(round(numbers[i + c] * 255) for c in range(3)) for i in (0, 4, 8)]
-        self.assertEqual(shades[2], gs.colour(black["base"], mats), "shadow: the black ground's own colour")
+        self.assertEqual(shades[2], gs.colour(moss["base"], mats), "shadow: the moss's own colour")
         self.assertGreater(sum(shades[1]), sum(shades[2]), "base: a step up from it")
         self.assertGreater(sum(shades[0]), sum(shades[1]), "light: a step up from that")
 
@@ -338,12 +362,18 @@ class GroundShapeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "centre"):
             gs.Ground({"size": [128, 128], "outlines": [corner], "areas": [dict(corner, ground="earth")]})
 
+
+class RoomsTest(unittest.TestCase):
+    """Every room's ground as it is committed: most of the time all the tools' tests take."""
+
+    SLOW = 300
+
     def test_every_rooms_ground_is_up_to_date(self) -> None:
         shapes = gs.shape_files()
         self.assertTrue(shapes, "the hub has a shape file")
         # Every room is drawn again, one a process at a time (they share nothing), the slowest first.
         shapes.sort(key=lambda path: path.stat().st_size, reverse=True)
-        with ProcessPoolExecutor(max_workers=min(len(shapes), os.process_cpu_count() or 1)) as pool:
+        with ProcessPoolExecutor(max_workers=min(len(shapes), side_by_side.cores_here())) as pool:
             found = {path: problems for path, problems in zip(shapes, pool.map(_room_problems, shapes)) if problems}
         self.assertEqual(found, {}, "run python3 tools/ground_shape.py on each of these: "
                          + "; ".join(f"{path.relative_to(gs.ROOT)}: {', '.join(problems)}" for path, problems in found.items()))
@@ -471,7 +501,7 @@ class HallTest(unittest.TestCase):
     def test_the_remembered_slabs_are_the_ones_worked_out(self) -> None:
         # A material keeps the nine slabs round a cell; each is where the jitter puts it, with its tone.
         spec = gs.load_ground("flagstone")
-        noise = gs.ground_materials.Noise(gs.unit, gs.noise1, gs.fbm2)
+        noise = gs.ground_materials.Noise(gs.unit, gs.noise1, gs.fbm2, gs.row_hashes, gs.hashes_on, gs.hashes_end)
         mat = gs.ground_materials.Material(spec, 1, 5, (320, 320), (160.0, 160.0), lambda c: gs.colour(c, self.drawing.mats), noise)
         s, sq = mat.slab_size, mat.slab_squash
         for cx0, cy0 in ((0, 0), (3, -2), (-1, 7)):
@@ -483,7 +513,7 @@ class HallTest(unittest.TestCase):
                 self.assertEqual(px, (cx + shift + 0.5 + (gs.unit(mat.seed, cx, cy, 1) - 0.5) * mat.slab_jitter) * s)
                 self.assertEqual(py, (cy + 0.5 + (gs.unit(mat.seed, cx, cy, 2) - 0.5) * mat.slab_jitter) * s * sq)
                 self.assertEqual(tone, gs.ground_materials._mix(mat.base, mat.slab_tone, gs.unit(mat.seed, cx, cy, 3) * mat.slab_vary))
-        self.assertEqual(gs._corner(9, -4, 11), gs.unit(9, -4, 11), "a remembered corner of the noise is its hash")
+        self.assertEqual(gs._corners(9, -4, 11)[0], gs.unit(9, -4, 11), "a remembered corner of the noise is its hash")
 
     def test_slabs_never_tile(self) -> None:
         d = self.drawing
@@ -499,7 +529,7 @@ class HallTest(unittest.TestCase):
         import ground_materials as gm
         mats = gs.materials()
         spec = {"base": "#433f5b", "strokes": {"colour": "#8a86aa", "spacing": 9, "share": 0.5, "inner": 20}}
-        m = gm.Material(spec, 0, 1, (240, 240), (120.0, 120.0), lambda c: gs.colour(c, mats), gm.Noise(gs.unit, gs.noise1, gs.fbm2))
+        m = gm.Material(spec, 0, 1, (240, 240), (120.0, 120.0), lambda c: gs.colour(c, mats), gm.Noise(gs.unit, gs.noise1, gs.fbm2, gs.row_hashes, gs.hashes_on, gs.hashes_end))
         base = gs.colour("#433f5b", mats)
 
         def on(x: float, y: float) -> bool:

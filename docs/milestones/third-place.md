@@ -127,7 +127,7 @@ A session each.
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
 | **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
-| **BJ6** | The two general pieces for bosses (blocks from the front, sets props) | nothing |
+| **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
@@ -136,6 +136,8 @@ A session each.
 Steps that need nothing can run side by side. Until the Castaway is ready, the Old Broom can list the place.
 
 ## The castle gardens (a sketch)
+
+**The full plan is in [castle-gardens.md](castle-gardens.md) (a proposal); where they differ, that one counts.**
 
 Picture 09. **Dusk.** Hedges cut dead straight, gravel, stone wizards on plinths. The staffs here still have a job, and would like you off the grass.
 

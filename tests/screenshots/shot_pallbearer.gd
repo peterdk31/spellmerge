@@ -11,7 +11,6 @@ extends "res://tests/support/screenshot.gd"
 
 const BEARER := preload("res://content/enemies/pallbearer/pallbearer.tres")
 const POST := preload("res://content/enemies/profiles/post.tres")
-const BODY: Texture2D = preload("res://content/enemies/pallbearer/body@2x.png")
 const SLAB: Texture2D = preload("res://content/enemies/pallbearer/slab@2x.png")
 const ROOM: StringName = &"grave_open"
 const TURNS: int = 48
@@ -19,6 +18,8 @@ const STAGES: int = 5
 const COLUMNS: int = 16
 const WAYS: int = 8
 const FRAME: Vector2i = Vector2i(60, 88)
+## The body in its parts' picture.
+const BODY: Rect2i = Rect2i(66, 8, 60, 88)
 const MOMENT: Vector2i = Vector2i(44, 44)
 ## Frames after its wind-up starts that the hammer is shown at.
 const HAMMER_FRAMES: Array[int] = [2, 10, 18, 40, 56, 62, 72, 110, 134, 150]
@@ -53,7 +54,14 @@ func take() -> void:
 
 
 func _sheet() -> void:
-	var body: Image = BODY.get_image()
+	var foe: Node = BEARER.scene.instantiate()
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(foe.get_node(^"Sprite") as Sprite2D, parts)
+	for part in parts:
+		part.take_rest()
+	# Its parts at rest, laid over each other; its feet are in the picture's middle.
+	var body: Image = PartsPicture.of(foe.get_node(^"Sprite") as Sprite2D).get_image().get_region(BODY)
+	foe.free()
 	var slab: Image = SLAB.get_image()
 	body.convert(Image.FORMAT_RGBA8)
 	slab.convert(Image.FORMAT_RGBA8)

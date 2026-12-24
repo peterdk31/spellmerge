@@ -53,6 +53,22 @@ func test_every_roll_tier_has_sound_rules() -> void:
 			check(ItemKinds.content(ItemKinds.SIGIL, sigil, registry) != null, "%s's sigil %s is a sigil" % [id, sigil])
 
 
+## The one card a rolled staff may come with (chests, shops, altars) works on it by itself, whatever
+## numbers the tier rolls: never a card that needs another, as a lone Totem did (the owner, 2026-12-23,
+## of the elites': "often having unusable card combinations"; `BuildCheck`).
+func test_the_card_a_roll_carries_works_by_itself() -> void:
+	var registry: Node = root.get_node("Registry")
+	var builder := StaffBuilder.new((registry.call(&"run_content") as RunContent).cards, [] as Array[StaffRecipe])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for id: StringName in TIERS:
+		var rules: StaffRollRules = _rules(id)
+		for card: StringName in rules.cards:
+			for _roll in 20:
+				var stack: ItemStack = StaffRoll.roll(rules, _dice(rng))
+				check(builder.works([card] as Array[StringName], stack), "%s: a lone %s works (%s)" % [id, card, BuildCheck.problems(builder.compiled([card] as Array[StringName], stack), stack.numbers())])
+
+
 ## The Staff Souls sigil (the owner, 2026-12-04: "Yes, staffs and elites too") is a rare: a rare, very
 ## rare or fabled roll may carry it, a common or uncommon one never; it is one of the tier's sigils,
 ## picked as the others are.

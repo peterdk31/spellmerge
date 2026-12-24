@@ -56,6 +56,7 @@ import argparse
 import array
 import functools
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -63,6 +64,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from typing import Iterable
 
 import ground_materials
 import ground_marks
@@ -145,6 +147,30 @@ def hash32(*values: int) -> int:
     return x ^ (x >> 15)
 
 
+def hashes_on(begun: list[int], value: int) -> list[int]:
+    """The hashes `begun` (`row_hashes`), each taken on over one more whole number."""
+    value &= 0xFFFFFFFF
+    return [((x ^ value) * 16777619) & 0xFFFFFFFF for x in begun]
+
+
+def hashes_end(begun: list[int]) -> list[int]:
+    """The hashes `begun` mixed: each the `hash32` of every number it was taken over."""
+    mixed = [((x ^ (x >> 13)) * 0x5BD1E995) & 0xFFFFFFFF for x in begun]
+    return [x ^ (x >> 15) for x in mixed]
+
+
+@functools.lru_cache(maxsize=4)
+def _column_hashes(width: int) -> list[int]:
+    return [((2166136261 ^ x) * 16777619) & 0xFFFFFFFF for x in range(width)]
+
+
+@functools.lru_cache(maxsize=4)
+def row_hashes(width: int, y: int) -> list[int]:
+    """The hashes of (x, y) begun, for every x of a row `width` wide: what each pixel's hashes share,
+    so `hashes_end(hashes_on(row_hashes(w, y), seed))[x]` is `hash32(x, y, seed)`."""
+    return hashes_on(_column_hashes(width), y)
+
+
 def unit(*values: int) -> float:
     """A number in [0, 1) from whole numbers."""
     return hash32(*values) / 4294967296.0
@@ -175,21 +201,19 @@ def noise1(s: float, seed: int, period: int = 0) -> float:
 
 
 @functools.lru_cache(maxsize=1 << 18)
-def _corner(seed: int, ix: int, iy: int) -> float:
-    """`unit(seed, ix, iy)`, remembered: neighbouring pixels read the same corners of the noise's
-    cells, so each is worked out once (the same number, only faster)."""
-    return unit(seed, ix, iy)
+def _corners(seed: int, ix: int, iy: int) -> tuple[float, float, float, float]:
+    """`unit(seed, x, y)` at the four corners of a cell of the noise, row by row, remembered:
+    neighbouring pixels lie in the same cell (the same numbers, only faster)."""
+    return unit(seed, ix, iy), unit(seed, ix + 1, iy), unit(seed, ix, iy + 1), unit(seed, ix + 1, iy + 1)
 
 
 def noise2(x: float, y: float, scale: float, seed: int) -> float:
     """Smooth value noise over the plane, cells of `scale` pixels, in [0, 1)."""
     fx, fy = x / scale, y / scale
     ix, iy = math.floor(fx), math.floor(fy)
-    tx, ty = _smooth(fx - ix), _smooth(fy - iy)
-    a = _corner(seed, ix, iy)
-    b = _corner(seed, ix + 1, iy)
-    c = _corner(seed, ix, iy + 1)
-    d = _corner(seed, ix + 1, iy + 1)
+    tx, ty = fx - ix, fy - iy
+    tx, ty = tx * tx * (3.0 - 2.0 * tx), ty * ty * (3.0 - 2.0 * ty)
+    a, b, c, d = _corners(seed, ix, iy)
     return (a * (1.0 - tx) + b * tx) * (1.0 - ty) + (c * (1.0 - tx) + d * tx) * ty
 
 
@@ -210,24 +234,19 @@ def fbm2(x: float, y: float, scales: list[float], seed: int) -> float:
 def png(width: int, height: int, rgba: bytearray) -> bytes:
     """A PNG of `rgba` (4 bytes a pixel, rows top down): indexed when it has at most 256 colours
     (the floor's few shades pack far smaller), else true colour with alpha."""
-    colours: dict[bytes, int] = {}
-    for i in range(0, len(rgba), 4):
-        key = bytes(rgba[i:i + 4])
-        if key not in colours:
-            if len(colours) == 256:
-                colours = {}
-                break
-            colours[key] = len(colours)
+    pixels = memoryview(rgba).cast("I")
+    # Each colour (its four bytes read as one number) by when it is first met.
+    colours = {key: i for i, key in enumerate(dict.fromkeys(pixels))}
     rows = bytearray()
-    if colours:
-        index = {key: i for key, i in colours.items()}
+    if len(colours) <= 256:
+        indexed = bytes(map(colours.__getitem__, pixels))
         for y in range(height):
             rows.append(0)
-            start = y * width * 4
-            rows.extend(index[bytes(rgba[start + x * 4:start + x * 4 + 4])] for x in range(width))
+            rows.extend(indexed[y * width:(y + 1) * width])
         header = struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0)
-        palette = b"".join(key[:3] for key in colours)
-        alpha = bytes(key[3] for key in colours)
+        keys = [struct.pack("=I", key) for key in colours]
+        palette = b"".join(key[:3] for key in keys)
+        alpha = bytes(key[3] for key in keys)
         chunks = [(b"IHDR", header), (b"PLTE", palette), (b"tRNS", alpha)]
     else:
         stride = width * 4
@@ -469,8 +488,15 @@ class Ground:
         cx, cy = w / 2.0, h / 2.0
         hw, hh = w / 2.0 - inset - corner, h / 2.0 - inset - corner
         reach = max(wander_in, wander_out) + 2.0
+        # Deep inside (a hair more, for the rounding): no wander, bay or keep-clear circle can change it.
+        deep = min(0.0, corner - reach) - 1e-6 if reach > 0.0 else -math.inf
+        middle = [x for x in range(CELL, w - CELL) if abs(x + 0.5 - cx) - hw <= deep]
         for y in range(h):
-            for x in range(w):
+            across: Iterable[int] = range(w)
+            if middle and CELL <= y < h - CELL and abs(y + 0.5 - cy) - hh <= deep:
+                self.land[y * w + middle[0]:y * w + middle[-1] + 1] = b"\x01" * len(middle)
+                across = [*range(middle[0]), *range(middle[-1] + 1, w)]
+            for x in across:
                 p = y * w + x
                 if x < CELL or y < CELL or x >= w - CELL or y >= h - CELL:
                     self.land[p] = 0
@@ -479,7 +505,7 @@ class Ground:
                 qx, qy = abs(px - cx) - hw, abs(py - cy) - hh
                 inward = -(length_of(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - corner)
                 if inward >= reach > 0.0:
-                    # Deep inside: no wander, bay or keep-clear circle can change it.
+                    # Deep inside too, by a corner.
                     self.land[p] = 1
                     continue
                 pinned = 1.0
@@ -758,31 +784,49 @@ class Drawing:
     def _drop_slivers(self) -> None:
         """Clear every piece of ground that holds no open cell (no cell whose middle is ground): a
         sliver a crack cut loose would be drawn over the walls and given a rim of its own."""
-        g = self.ground
-        seen = bytearray(self.w * self.h)
-        for p0 in range(self.w * self.h):
-            if not self.solid[p0] or seen[p0]:
-                continue
-            piece = [p0]
-            seen[p0] = 1
-            k = 0
-            open_cell = False
-            while k < len(piece):
-                q = piece[k]
-                k += 1
-                x, y = q % self.w, q // self.w
-                if x % CELL == CELL // 2 and y % CELL == CELL // 2:
-                    open_cell = True
-                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                    if 0 <= nx < self.w and 0 <= ny < self.h:
-                        r = ny * self.w + nx
-                        if self.solid[r] and not seen[r]:
-                            seen[r] = 1
-                            piece.append(r)
-            if not open_cell:
-                for q in piece:
-                    self.solid[q] = 0
-                    g.land[q] = 0
+        w, middle = self.w, CELL // 2
+        # The ground as runs along each row, [start, end) with the piece each is of so far; a piece is
+        # known by one of its runs (`of`), and `holds` says whether it holds an open cell.
+        runs: list[tuple[int, int]] = []
+        of: list[int] = []
+        holds: list[bool] = []
+
+        def piece(i: int) -> int:
+            while of[i] != i:
+                of[i] = of[of[i]]
+                i = of[i]
+            return i
+
+        above: range = range(0)
+        for y in range(self.h):
+            row = self.solid[y * w:(y + 1) * w]
+            first = len(runs)
+            start = row.find(1)
+            k = above.start
+            while start >= 0:
+                end = row.find(0, start)
+                if end < 0:
+                    end = w
+                me = len(runs)
+                runs.append((y * w + start, y * w + end))
+                of.append(me)
+                # The first cell's middle at or after `start`.
+                holds.append(y % CELL == middle and start + (middle - start) % CELL < end)
+                # The runs right above it that touch it are of the same piece.
+                while k < above.stop and runs[k][1] - (y - 1) * w <= start:
+                    k += 1
+                j = k
+                while j < above.stop and runs[j][0] - (y - 1) * w < end:
+                    a, b = piece(j), piece(me)
+                    if a != b:
+                        of[b] = a
+                        holds[a] = holds[a] or holds[b]
+                    j += 1
+                start = row.find(1, end)
+            above = range(first, len(runs))
+        for i, (start, end) in enumerate(runs):
+            if not holds[piece(i)]:
+                self.solid[start:end] = self.ground.land[start:end] = bytes(end - start)
 
     def _trim_to_reach(self) -> None:
         """A hall's floor where no wizard can stand beside it goes (crypt rework CR3): an open cell
@@ -827,20 +871,32 @@ class Drawing:
     def _draw_floor(self) -> None:
         g = self.ground
         seed = int(g.shape.get("seed", 0))
-        noise = ground_materials.Noise(unit, noise1, fbm2)
+        noise = ground_materials.Noise(unit, noise1, fbm2, row_hashes, hashes_on, hashes_end)
         d = self.detail
         centres = [(self.w / 2.0, self.h / 2.0)] + [(a["centre"][0] * d, a["centre"][1] * d) for a in g.shape.get("areas", [])]
         mats = [ground_materials.Material(spec, k, seed, (self.w, self.h), centres[k], lambda c: colour(c, self.mats), noise, d)
                 for k, spec in enumerate(self.grounds)]
         edge_distance = self._edge_distance(max((int(m.edge_reach) for m in mats if m.needs_edge_distance()), default=0))
-        for p in range(self.w * self.h):
-            if not self.solid[p]:
+        w = self.w
+        packed = _Packed()
+        for y in range(self.h):
+            row = y * w
+            line: list[tuple[int, int, int] | None] = [None] * w
+            for x in itertools.compress(range(w), self.solid[row:row + w]):
+                if not g.land[row + x]:
+                    line[x] = self.deeps[self.side[row + x]]
+            # The pixels of each material in this row, drawn together.
+            floor = list(itertools.compress(range(w), g.land[row:row + w]))
+            if not floor and not any(line):
                 continue
-            x, y = p % self.w, p // self.w
-            if not g.land[p]:
-                self._put(self.floor, p, self.deeps[self.side[p]])
-                continue
-            self._put(self.floor, p, mats[g.material[p]].at(x, y, edge_distance[p] if edge_distance else 1e9))
+            made_of = g.material[row:row + w]
+            kinds = set(made_of)
+            far = edge_distance[row:row + w] if edge_distance else None
+            for k in kinds:
+                xs = floor if len(kinds) == 1 else [x for x in floor if made_of[x] == k]
+                for x, rgb in zip(xs, mats[k].row(y, xs, far)):
+                    line[x] = rgb
+            self.floor[row * 4:(row + w) * 4] = b"".join(map(packed.__getitem__, line))
 
     def _edge_distance(self, reach: int) -> list[int]:
         """How far each pixel of land is from open ground, out to `reach` pixels (empty for 0)."""
@@ -848,7 +904,7 @@ class Drawing:
             return []
         g = self.ground
         dist = [reach + 1] * (self.w * self.h)
-        frontier = [p for p in range(self.w * self.h) if self._is_edge(p)]
+        frontier = self._edges()
         for p in frontier:
             dist[p] = 0
         for d in range(1, reach + 1):
@@ -863,6 +919,17 @@ class Drawing:
                             nxt.append(r)
             frontier = nxt
         return dist
+
+    def _edges(self) -> list[int]:
+        """Every pixel that `_is_edge`, in order, found over the whole drawing at once."""
+        w, h = self.w, self.h
+        land = bytes(self.ground.land)
+        left, right = bytearray(b"\0" + land[:-1]), bytearray(land[1:] + b"\0")
+        left[0::w] = right[w - 1::w] = bytes(h)
+        inner = number = int.from_bytes(land, "little")
+        for side in (left, right, bytes(w) + land[:-w], land[w:] + bytes(w)):
+            inner &= int.from_bytes(side, "little")
+        return list(itertools.compress(range(w * h), (number ^ inner).to_bytes(w * h, "little")))
 
     def _is_edge(self, p: int) -> bool:
         """Land with a 4-neighbour that is not land (the void, a crack or the room's border)."""
@@ -1000,7 +1067,7 @@ class Drawing:
         # The distance in from the edge, up to the widest lip, by a walk in from the edges (in this
         # drawing's pixels: the seam is `k` of them, a world pixel).
         dist = bytearray(self.w * self.h)
-        frontier = [p for p in range(self.w * self.h) if self._is_edge(p)]
+        frontier = self._edges()
         for p in frontier:
             dist[p] = 1
         for d in range(2, (lip_most + 1) * k + 1):
@@ -1365,12 +1432,20 @@ def _upsampled(mask, w: int, h: int, d: int):
     out = mask[:0]
     for y in range(h):
         row = mask[y * w:(y + 1) * w]
-        wide = row[:0]
-        for v in row:
-            wide.extend([v] * d) if not isinstance(wide, (bytes, bytearray)) else wide.extend(bytes([v]) * d)
+        wide = row * d
+        for i in range(d):
+            wide[i::d] = row
         for _ in range(d):
             out.extend(wide)
     return out
+
+
+class _Packed(dict):
+    """A colour's bytes as a drawing holds them (opaque; None is clear), each worked out once."""
+
+    def __missing__(self, rgb: tuple[int, int, int] | None) -> bytes:
+        found = self[rgb] = bytes(4) if rgb is None else bytes((*rgb, 255))
+        return found
 
 
 def _bilinear(grid: list[float], cols: int, fx: float, fy: float) -> float:

@@ -130,7 +130,7 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly() -> void:
 	var rules: Dictionary = RunScript.elite_rules(_registry())
 	check_equal(rules.size(), EliteStaffs.TIER_RULES.size(), "every tier's rules are there")
-	var cards: RewardCards = (_registry().call("run_content") as RunContent).cards
+	var builder: StaffBuilder = RunScript.elite_builder(_registry(), (_registry().call("run_content") as RunContent).cards)
 	var elites_seen: int = 0
 	for seed_value: int in [41, 42, 43, 44, 45, 46]:
 		tick.begin_run()
@@ -157,7 +157,8 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 				var pocket: int = map.pocket_of(room)
 				var own: BiomeMap = made.biome_maps[map.biome_of(room)] if pocket < 0 else made.pocket_maps[pocket]
 				var depth: int = own.depths[room - map.first_room(map.biome_of(room))]
-				var want: Array = EliteStaffs.rows_of(rules, cards, tick.sim, room, depth, filled)
+				var style: StringName = EliteStaffs.style_of(_registry().call("get_resource", &"enemies", map.enemies_of(room)[at]) as EnemyBase)
+				var want: Array = EliteStaffs.rows_of(rules, builder, tick.sim, room, depth, filled, style)
 				filled += EliteStaffs.count_at(depth)
 				check_equal(staffs[at], want, "room %d: the elite's staffs by its depth %d, counted on" % [room, depth])
 				check_equal((staffs[at] as Array).size(), EliteStaffs.count_at(depth), "room %d: as many as its depth gives" % room)

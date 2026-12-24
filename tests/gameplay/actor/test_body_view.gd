@@ -217,6 +217,23 @@ func test_detached_a_row_holds_the_last_hand_over() -> void:
 	check_equal(_answers(seen), second, "the hand-over copies every answer of the second state")
 
 
+func test_a_body_its_player_left_is_empty_attached_and_detached() -> void:
+	var held: Actor = _creature(Vector2(100.0, 100.0))
+	var possessor: Actor = _world.actor(Vector2(40.0, 40.0), [&"health"], ActorFixture.Scripted.new())
+	(possessor.home_controller as ActorFixture.Scripted).seat = 0
+	_world.table.detach_view()
+	_hand_over(_world.table)
+	check(not possessor.seen.is_empty() and not held.seen.is_empty(), "each is driven")
+	Possession.begin(possessor, held, 4.0)
+	check(not possessor.seen.is_empty(), "the row holds the last hand-over")
+	_hand_over(_world.table)
+	check(possessor.seen.is_empty(), "nobody drives the body it left")
+	check(not held.seen.is_empty(), "somebody drives the one it took")
+	held.possessed_by.end()
+	_hand_over(_world.table)
+	check(not possessor.seen.is_empty(), "and home again it is not empty")
+
+
 func test_a_rows_stagger_kind_is_its_bodys_attached_and_detached() -> void:
 	# A boss's telegraph lane is told by it (feel_casts.gd `_play_lane`), read from the row.
 	var body: Actor = _creature(Vector2(100.0, 100.0))
@@ -468,13 +485,13 @@ func test_detached_the_revive_ring_and_the_possession_ring_show_the_last_hand_ov
 	look.step(FRAME)
 	ring.step(FRAME)
 	check_equal(body.seen.revive_progress(), 0.0, "a revive with no hand-over: the row holds none")
-	check_equal(look._drawn_progress, 0.0, "and the ring draws none")
+	check_equal(look._drawn_held, 0.0, "and the ring draws none")
 	check_equal(other.seen.possess_ramp(), ActorsScript.RAMP_ENEMY, "the possession with no hand-over: no driver's ramp")
 	_hand_over(table)
 	look.step(FRAME)
 	ring.step(FRAME)
 	check_equal(body.seen.revive_progress(), 0.5, "after the hand-over the row holds the revive")
-	check_equal(look._drawn_progress, 0.5, "and the ring draws it")
+	check_equal(look._drawn_held, 0.5, "and the ring draws it")
 	check_equal(other.seen.possess_ramp(), held.driver_ramp(), "and the ring's colour is its driver's ramp")
 	check_equal(ring._drawn_ramp, held.driver_ramp(), "which the ring draws")
 	check(held.driver_ramp() != ActorsScript.RAMP_ENEMY, "a seat's ramp, not the enemies'")

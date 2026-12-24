@@ -82,7 +82,8 @@ static func _put(decal: Node, place: StringName) -> bool:
 				for k in frames.get_frame_count(animation):
 					textures.append(frames.get_frame_texture(animation, k))
 	var regions: Array[Texture2D] = TexturePage.regions_of(textures, place)
-	if regions.is_empty() or not (regions[0] is AtlasTexture) or regions[0] == textures[0]:
+	# Its first layer may be on the page already (a room's art is put there too) and the others not.
+	if regions.is_empty() or not (regions[0] is AtlasTexture) or regions == textures:
 		return false
 	var by: Dictionary[Texture2D, Texture2D] = {}
 	for i in textures.size():

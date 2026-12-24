@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"second_thoughts"
+idea = "A ring that stops halfway, then turns on whoever is nearest."
+role = &"aimed"
+suits = Array[StringName]([&"far"])
+least_tier = 2
+weight = 0.8
+least_reach = 60.0
+slots = PackedStringArray("nova", "second_look", "any_element", "bolt")

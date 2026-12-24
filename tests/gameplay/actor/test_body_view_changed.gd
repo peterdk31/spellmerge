@@ -139,6 +139,14 @@ func test_a_row_left_as_it_was_shows_each_marked_change_at_the_next_hand_over() 
 	held.end()
 	_shows(body, table, "a possession's end (its clock's end: the row's own copy says it ran)")
 	check(not body.seen.is_possessed(), "the row is free again")
+	# Its own driver leaves it and comes home (`Actor.drive`).
+	_settled(body, table)
+	body.drive(null)
+	_shows(body, table, "a body nobody drives")
+	check(body.seen.is_empty(), "the row is empty")
+	body.drive(body.home_controller)
+	_shows(body, table, "its driver home")
+	check(not body.seen.is_empty(), "the row is driven")
 	# The staff part: the hand on show, then the staff in it, then an empty hand, then its own reach.
 	_settled(body, table)
 	body.caster.current = 1

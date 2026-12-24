@@ -57,6 +57,11 @@ const PAGE_TINT: StringName = &"glow"
 const FRAME: Vector2i = Vector2i(32, 16)
 ## The eye sheet's columns: nine looks ((y + 1) × 3 + x + 1), then the blink.
 const BLINK_COLUMN: int = 9
+## The seconds an eased blink takes to close and to open, the least open eyes are drawn (a slit), and the
+## middle of the eyes under the face's anchor (px), which they close about.
+const LID_TIME: float = 0.05
+const LID_LEAST: float = 0.25
+const LID_MIDDLE: float = 2.5
 ## Where, in a frame, the left eye's top-left pixel (the face's `anchor`) is: eyes and brows.
 const EYES_ORIGIN: Vector2 = Vector2(2.0, 2.0)
 const BROWS_ORIGIN: Vector2 = Vector2(2.0, 10.0)
@@ -87,6 +92,9 @@ const BLINK_TIME: PackedFloat32Array = [0.12, 0.12, 0.4, 0.1, 0.1, 0.1]
 const GLANCE_EVERY: PackedFloat32Array = [3.0, 1.8, 5.0, 4.0, 0.0, 0.0]
 const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
+## The shared face's middle from its anchor (px).
+const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
+
 @export var style: Style = Style.CHEER
 ## The brows when nothing else holds: a personality's (the Show-off's raised, the Sergeant's
 ## angry) or a stray's (angry).
@@ -94,7 +102,8 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 ## Where the left eye's top-left pixel sits on the body at rest, in the actor's space.
 @export var anchor: Vector2 = Vector2(11.0, -5.0)
 ## The face's middle from its anchor (world px): what rides the part that carries it (`BodyPart.carries_face`),
-## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself.
+## so a face on a body that is laid flat stays where it sits. Zero: the anchor itself, or, for the shared
+## face on a body with a manner, its own middle (`middle_drawn`).
 @export var middle: Vector2 = Vector2.ZERO
 ## The eyes' tint: white for a player, the element colour for a stray.
 @export var glow: Color = Color.WHITE
@@ -105,14 +114,25 @@ const RAISE_EVERY: PackedFloat32Array = [7.0, 4.0, 0.0, 0.0, 0.0, 0.0]
 
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
+## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
+## too and takes both at once next time. It moves with the body meanwhile; only its lag waits.
+var waits: bool = false
 ## Whether the controller winds up a cast (`ActorController.is_telegraphing`), told by the body's
 ## look that asked it this frame, just before this face steps (`CreatureLook`: an AI's); the step
 ## uses it once and forgets it. -1: not told, the step asks (performance, 2026-11-28).
 var winding_told: int = -1
+## How wide its body's look has its eyes open (0 nearly shut, 1 as drawn, a little more for a start) and
+## whether its blinks close and open over a few frames (`StaffLook`; a face whose look sets neither is
+## drawn as its sheets are).
+var lids: float = 1.0
+var eased_blinks: bool = false
 ## Whether its body stands dazed, told by the body's look as it changes (`CreatureLook`): a face whose art
 ## has a row for that (`FaceArt.dazed_row`) shows it, its brows worried.
 var dazed_told: bool = false
 
+## How far a blink has the eyes open, eased (`eased_blinks`), and how open they were last drawn.
+var _blink_open: float = 1.0
+var _opened: float = 1.0
 var _eyes: Sprite2D = null
 var _brows: Sprite2D = null
 var _rng: RandomNumberGenerator = null
@@ -130,6 +150,7 @@ var _scene_row: int = 0
 var _eye_point: Vector2 = Vector2.ZERO
 var _brow_point: Vector2 = Vector2.ZERO
 var _placed: bool = false
+var _owed: float = 0.0
 ## Under the ground with the part it rides (`go_under`).
 var _under: bool = false
 var _pop_left: float = 0.0
@@ -157,6 +178,11 @@ var _eyes_sheet: Texture2D = null
 ## How far the layers close on the body in one step of `_k_delta` seconds.
 var _k_delta: float = -1.0
 var _k: float = 0.0
+
+
+## The point of the face, from its anchor, that goes with a body with a manner, or with its part.
+func middle_drawn() -> Vector2:
+	return SHARED_MIDDLE if middle == Vector2.ZERO and art == null else middle
 
 
 func setup(owner_actor: Actor) -> void:
@@ -362,20 +388,28 @@ func brows_frame() -> Vector2i:
 
 ## The eye layer's and the brow layer's offsets from the face at rest (lag and pop), for tests.
 func eye_offset() -> Vector2:
-	return _eyes.position - anchor - body_offset
+	return _eyes.position - Vector2(0.0, LID_MIDDLE * (1.0 - _opened)) - anchor - body_offset
 
 
 func brow_offset() -> Vector2:
-	return _brows.position - _eyes.position
+	return _brows.position - _eyes.position + Vector2(0.0, LID_MIDDLE * (1.0 - _opened))
 
 
 func step(delta: float) -> void:
+	if waits:
+		waits = false
+		_owed += delta
+		return
+	delta += _owed
+	_owed = 0.0
 	if not _seeded:
 		_seed()
 	_pop_left = maxf(_pop_left - delta, 0.0)
 	_shown_left = maxf(_shown_left - delta, 0.0)
 	_call_left = maxf(_call_left - delta, 0.0)
 	_step_habits(delta)
+	if lids != _opened or (eased_blinks and (_blink_left > 0.0 or _blink_in <= LID_TIME or _blink_open < 1.0)):
+		_step_lids(delta)
 	_follow(delta)
 	# `is_shut`, `look` and `mood` written out (one `is_down` for all three): every actor wears a
 	# face and steps it every frame.
@@ -443,12 +477,29 @@ func _follow(delta: float) -> void:
 		eye_lag.y -= POP_EYES
 		brow_lag.y -= POP_BROWS
 	var eyes_at: Vector2 = anchor + body_offset + eye_lag
-	if eyes_at != _eyes_at:
-		_eyes_at = eyes_at
-		_eyes.position = eyes_at
 	if eyes_at + brow_lag != _brows_at:
 		_brows_at = eyes_at + brow_lag
 		_brows.position = _brows_at
+	if _opened != 1.0:
+		# Closed about their middle.
+		eyes_at.y += LID_MIDDLE * (1.0 - _opened)
+	if eyes_at != _eyes_at:
+		_eyes_at = eyes_at
+		_eyes.position = eyes_at
+
+
+## How open the eyes are drawn now: what its look asks (`lids`), and a blink closing and opening
+## (it starts to close LID_TIME before its frame shows).
+func _step_lids(delta: float) -> void:
+	if eased_blinks:
+		var closing: bool = _blink_left > 0.0 or _blink_in <= LID_TIME
+		_blink_open = move_toward(_blink_open, 0.0 if closing else 1.0, delta / LID_TIME)
+	# Shut, the blink's own frame is drawn whole.
+	var open: float = 1.0 if is_shut() else maxf(lids * _blink_open, LID_LEAST)
+	if open == _opened:
+		return
+	_opened = open
+	ArtDetail.fit(_eyes, Vector2(1.0, open))
 
 
 ## Blinks always; glances and raised brows only while idle.
@@ -582,6 +633,8 @@ func wear_art(new_art: FaceArt) -> void:
 	_draw_sheet(_eyes, art.eyes if own else shared[0], art.eyes_origin if own else EYES_ORIGIN, art.frame if own else FRAME)
 	_draw_sheet(_brows, art.brows if own else shared[1], art.brows_origin if own else BROWS_ORIGIN, art.frame if own else FRAME)
 	_own_art = own
+	# Drawn at their full size again: how open they are is put on at the next step.
+	_opened = 1.0
 	_eyes_frame = Vector2i(-1, -1)
 	_brows_frame = Vector2i(-1, -1)
 

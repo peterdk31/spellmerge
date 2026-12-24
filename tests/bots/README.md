@@ -71,7 +71,7 @@ flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 1700 godot --headless --f
 
 ## The measures of a run
 
-Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestones/chamber-runs.md), "What the trial decides"): `playtest.gd --run=<id> --measure` plays one run of that definition (content/runs) to its own end and measures it: the first new card or staff, build changes, the share of time in a fight, fights a level, the way to each boss, downs and losses by depth.
+Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestones/chamber-runs.md), "What the trial decides"): `playtest.gd --run=<id> --measure` plays one run of that definition (content/runs) to its own end and measures it: the first new card or staff, build changes, the share of time in a fight, fights a level, the way to each boss, downs and losses by depth, and at the last boss the cards a wizard got, the coins it had left, its health and the boss's.
 
 - **The same for every kind of run:** `run_measures.gd` hears events and reads the map only as every `BiomeMap` has it (kind, `biome_of`, depth, foes); the outcome is the run's tally's. What each measure counts is written at its top. A line `PLAYTEST measures differ from the run's tally` is a fault in one of the two.
 - **Game time only,** so runs may be played side by side: a busy machine measures the same.

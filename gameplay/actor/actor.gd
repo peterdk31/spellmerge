@@ -1959,6 +1959,8 @@ func drive(guest: ActorController) -> void:
 	if controller != null:
 		controller.driving = self
 		controller.started(self)
+	# Whether anyone is in it is its view row's (`BodyView.is_empty`).
+	view_due = true
 	_tell_driver()
 
 

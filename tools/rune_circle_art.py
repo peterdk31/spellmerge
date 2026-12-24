@@ -17,9 +17,9 @@ The parts, out from the middle (art pixels; the circle is 272 across, 136 world 
 
 Its files (`content/props/rune_circle/`):
 
-- `carving@2x.svg`: asleep, every part cut into the ground: each groove's floor in Stone's shadow
-  shade, its lower-right wall in Stone's base (light from the top-left falls in it), a dark outline
-  round it: a shade lighter than the dark ground.
+- `carving@2x.png`: asleep, one great round slab of Stone (radius 134) with every part cut into it: each
+  groove's floor in Stone's shadow shade, its lower-right wall in Stone's light (light from the top-left
+  falls in it), a dark outline round it.
 - `wake_*@2x.png`: the waking, frames played once (docs/STYLE.md, "Smooth"): a sweep from the
   north (where the Runekeeper's rings come from) round both sides to the south, each glyph, tiny
   rune and stretch of ring lighting in three steps (dim, half, full), the channel darkening under
@@ -66,6 +66,8 @@ RUNES = 24
 RUNE_FROM, RUNE_TO, RUNE_BAR = 86.5, 94.0, 2.6
 HEX_AT = 68.0
 HEART = (13.0, 1.0)
+# The slab they are all cut into (its outline 1.5 past it).
+SLAB = 134.0
 
 # The six glyphs round the circle, clockwise from the north: their colour (a palette material) and
 # their strokes, each a polyline in the glyph's own square (-1 to 1; +y points out of the circle).
@@ -84,7 +86,7 @@ RUNE_RAMP = (PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Bone"][2])
 # The disc's light by level, dark to white-hot (the portal's lens: mana to frost to bone).
 DISC_RAMP = (PALETTE["Mana"][0], PALETTE["Mana"][1], PALETTE["Mana"][2], PALETTE["Ice"][1], PALETTE["Ice"][2], PALETTE["Bone"][2])
 CARVE_FLOOR = PALETTE["Stone"][0]
-CARVE_WALL = PALETTE["Stone"][1]
+CARVE_WALL = PALETTE["Stone"][2]
 
 # The waking (frames), and the loops' frames.
 WAKE_FRAMES = 16
@@ -235,10 +237,34 @@ def _canvas(frames: int = 1, width: int = SIZE, height: int = SIZE) -> Canvas:
 # --- asleep: the carving ---------------------------------------------------------------------------
 
 
+def _slab(x: int, y: int, r: float, angle: float) -> str:
+    """The stone the circle is cut into: one round slab, its rim lit from the top-left, worn, cracked
+    into twelve wedges outside the band ring and pitted all over."""
+    lit = -(x + y + 1 - SIZE) / (2.0 * max(r, 1.0))
+    if r > SLAB - 4.0:
+        return PALETTE["Stone"][2] if lit > 0.25 else PALETTE["Stone"][0] if lit < -0.35 else PALETTE["Stone"][1]
+    if r > BAND[0] + 3.0:
+        wedge = angle / math.tau * 12.0
+        near = abs(wedge - round(wedge)) * math.tau / 12.0 * r
+        if near < 0.8:
+            return PALETTE["Stone"][0]
+        if near < 1.8 and wedge > round(wedge):
+            return PALETTE["Stone"][2]
+    grain = (x * 7919 + y * 104729 + (x * y) % 613 * 31) % 97
+    return PALETTE["Stone"][0] if grain < 3 else PALETTE["Stone"][2] if grain > 94 else PALETTE["Stone"][1]
+
+
 def carving() -> Canvas:
     parts = _parts()
     cut = set(parts)
     canvas = _canvas()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            r, angle = _polar(x, y)
+            if r <= SLAB:
+                canvas.pixels[y][x] = _slab(x, y, r, angle)
+            elif r <= SLAB + 1.5:
+                canvas.pixels[y][x] = OUTLINE
     for x, y in _around(cut):
         canvas.pixels[y][x] = OUTLINE
     for x, y in cut:

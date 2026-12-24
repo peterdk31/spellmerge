@@ -1202,11 +1202,11 @@ func test_a_dead_body_breaks_into_motes_of_its_art() -> void:
 	var bus: EventsScript = made[0]
 	var feel: FeelScript = made[1]
 	var motes: MotesScript = feel.motes()
-	var husk: Texture2D = load("res://content/enemies/bone_husk/idle@2x.svg") as Texture2D
-	var body := _body_of(husk, Vector2(200.0, 150.0), 1.0)
+	var art: Texture2D = load("res://content/enemies/shooting_dummy/idle@2x.svg") as Texture2D
+	var body := _body_of(art, Vector2(200.0, 150.0), 1.0)
 	# Its art's pixels in world pixels' worth (a 2x body's art pixel is a quarter of one: ArtDetail).
-	var pixels: int = roundi(float(ArtPixels.pixels_of(husk).size()) / float(ArtDetail.of(husk) * ArtDetail.of(husk)))
-	check(pixels > 50, "the husk's art has pixels: %d" % pixels)
+	var pixels: int = roundi(float(ArtPixels.pixels_of(art).size()) / float(ArtDetail.of(art) * ArtDetail.of(art)))
+	check(pixels > 50, "the art has pixels: %d" % pixels)
 	var before: int = motes.next_row()
 	feel.spectacle().break_body(body, body.get_global_transform(), feel.preset.death_mote_kind, feel.preset.death_mote_share, feel.preset.death_mote_most, feel.preset.death_mote_speed, feel.preset.death_mote_up)
 	var made_count: int = motes.next_row() - before
@@ -1221,20 +1221,20 @@ func test_a_dead_body_breaks_into_motes_of_its_art() -> void:
 		check(frame.grow(0.5).has_point(Vector2(shown.x, shown.y - shown.z)), "mote %d shown where its pixel was: %s" % [row, shown])
 	body.get_parent().free()
 	motes.step(0.0)
-	var big := _body_of(husk, Vector2(300.0, 150.0), 2.0)
+	var big := _body_of(art, Vector2(300.0, 150.0), 2.0)
 	before = motes.next_row()
 	feel.spectacle().break_body(big, big.get_global_transform(), feel.preset.death_mote_kind, feel.preset.death_mote_share, feel.preset.death_mote_most, feel.preset.death_mote_speed, feel.preset.death_mote_up)
 	check_equal(motes.next_row() - before, mini(roundi(float(pixels) * feel.preset.death_mote_share * 4.0), feel.preset.death_mote_most), "twice as big: four times the motes, up to the most")
 	big.get_parent().free()
 	# Through the event, killed mid-squash: from the rest scale.
 	motes.step(0.0)
-	var squashed := _body_of(husk, Vector2(100.0, 100.0), 1.0)
+	var squashed := _body_of(art, Vector2(100.0, 100.0), 1.0)
 	bus.damage_dealt.emit(0, squashed.get_parent(), 1, Vector2.ZERO)
 	feel.step(0.015625)
-	check(squashed.scale != ArtDetail.draw_scale(husk), "squashed when it is killed")
+	check(squashed.scale != ArtDetail.draw_scale(art), "squashed when it is killed")
 	before = motes.next_row()
 	bus.enemy_died.emit(0, squashed.get_parent(), Vector2(100.0, 100.0), -1)
-	check(feel.spectacle().broken_from() == husk, "the death broke the body's art")
+	check(feel.spectacle().broken_from() == art, "the death broke the body's art")
 	check((feel.spectacle().broken_at() as Vector2).is_equal_approx(Vector2(100.0, 100.0)), "where it stood")
 	check(motes.next_row() - before >= roundi(float(pixels) * feel.preset.death_mote_share), "at its rest scale, not the squashed one's fewer")
 	squashed.get_parent().free()

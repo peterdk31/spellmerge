@@ -24,6 +24,9 @@ static func of(sprite: Sprite2D) -> Texture2D:
 		return null
 	var key: Texture2D = TexturePage.source_of(parts[0].texture)
 	if not _pictures.has(key):
+		# A body no look has set up yet has taken no rest; the picture is kept, so it must not be laid without.
+		for part in parts:
+			part.take_rest()
 		var square := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
 		_lay(sprite, Transform2D(0.0, Vector2.ONE * float(ArtDetail.DETAIL), 0.0, Vector2.ONE * SIDE * 0.5), square)
 		_pictures[key] = ArtDetail.mark(ImageTexture.create_from_image(square), ArtDetail.DETAIL)
@@ -45,9 +48,15 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 			if art.is_compressed():
 				art.decompress()
 			art.convert(Image.FORMAT_RGBA8)
-			var size := Vector2i((Vector2(art.get_size()) * place.get_scale()).round())
+			# Never turned, so its axes are its scale, and one below 0 mirrors it (a part worn on both sides).
+			var stretch := Vector2(place.x.x, place.y.y)
+			var size: Vector2i = Vector2i((Vector2(art.get_size()) * stretch.abs()).round()).maxi(1)
 			if size != art.get_size():
-				art.resize(maxi(size.x, 1), maxi(size.y, 1), Image.INTERPOLATE_NEAREST)
+				art.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+			if stretch.x < 0.0:
+				art.flip_x()
+			if stretch.y < 0.0:
+				art.flip_y()
 			var corner := Vector2i((place * part.offset - Vector2(size) * 0.5).round())
 			square.blend_rect(art, Rect2i(Vector2i.ZERO, size), corner)
 		_lay(part, place, square)

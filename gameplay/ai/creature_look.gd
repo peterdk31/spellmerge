@@ -169,8 +169,8 @@ var _phase_motes: Node2D = null
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
-## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before it, `TurnedPart`): they follow that alone,
-## so no pose is read for them.
+## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before
+## it, `TurnedPart`): they follow that alone, so no pose is read for them.
 var _loose: bool = false
 ## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
 var _held: Array[TurnedPart] = []
@@ -267,17 +267,23 @@ func _set_motion() -> void:
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
-## kind's (`TexturePage`), so the body and the face are one draw call and a crowd of its kind one too
-## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well; a
-## layered body's parts do so too when it has a `manner` (a stray's); a boss keeps its art, and a face of
-## its own does.
+## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
+## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well. A body of
+## several sprites (a stray's loose parts too), or with a face of its own, has no page of its kind's: each
+## of its pictures that is on the shared page of the place is drawn from there. A boss (phases) shares its face's
+## sheets alone, and a face's own art keeps its files.
 func _put_on_page() -> void:
-	if _layered and manner != null and _face != null and _face.art == null and not seen.has_phases:
-		_put_parts_on_page()
+	if sprite == null:
 		return
-	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or seen.has_phases:
+	var place: StringName = page_place()
+	if seen.has_phases:
+		_share_face(place)
 		return
-	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D])
+	_share_layers(place)
+	if sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null:
+		_share_body(place)
+		return
+	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D], place)
 	if paged.size() != 5 or not (paged[0] is AtlasTexture):
 		return
 	if sprite.texture == _idle_texture:
@@ -289,21 +295,39 @@ func _put_on_page() -> void:
 	_face.wear_sheets(paged[3], paged[4])
 
 
-func _put_parts_on_page() -> void:
-	var art: Array[Texture2D] = []
-	# What is held out before the body has a sheet of its own (a `TurnedPart`: too large to share).
-	var shared: Array[BodyPart] = _parts.filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
-	for part in shared:
-		art.append(part.texture)
-	art.append(Face.EYES_SHEET)
-	art.append(Face.BROWS_SHEET)
-	var paged: Array[Texture2D] = TexturePage.regions_of(art)
-	if paged.size() != art.size() or not (paged[art.size() - 1] is AtlasTexture):
-		return
-	for i in shared.size():
-		shared[i].texture = paged[i]
-		_part_art[shared[i]] = paged[i]
-	_face.wear_sheets(paged[art.size() - 2], paged[art.size() - 1])
+## The sprites its body's holds (a flame, a layered body's parts) drawn from the shared page of `place`,
+## those on it: the same pixels. One the scene gives a material, its own or the one it takes from its
+## parent, keeps its art (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
+## reads a region right, on the body and on its parts alike.
+func _share_layers(place: StringName) -> void:
+	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
+		var layer := node as Sprite2D
+		var from: CanvasItem = layer
+		while from.use_parent_material and from.get_parent() is CanvasItem:
+			from = from.get_parent() as CanvasItem
+		if from.material != null or layer.region_enabled:
+			continue
+		layer.texture = TexturePage.shared_of(layer.texture, place)
+		if _part_art.has(layer):
+			_part_art[layer] = layer.texture
+
+
+## The body sprite's own art, its poses' strips and its face from the shared page of `place`, those on it.
+func _share_body(place: StringName) -> void:
+	if sprite.material == null and not sprite.region_enabled:
+		_scene_texture = TexturePage.shared_of(_scene_texture, place)
+		windup_texture = TexturePage.shared_of(windup_texture, place)
+		hurt_texture = TexturePage.shared_of(hurt_texture, place)
+		if sprite.texture == _idle_texture:
+			sprite.texture = _scene_texture
+		_idle_texture = _scene_texture
+	_share_face(place)
+
+
+## The shared face's sheets from the shared page of `place` (a face of its own art keeps it).
+func _share_face(place: StringName) -> void:
+	if _face != null and _face.art == null:
+		_face.wear_sheets(TexturePage.shared_of(Face.EYES_SHEET, place), TexturePage.shared_of(Face.BROWS_SHEET, place))
 
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
@@ -524,7 +548,9 @@ func _let_go(delta: float, progress: float) -> void:
 		if _pressed and progress < _wound and left:
 			_motion.release(seen.aim)
 			_wound = -1.0
-		_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
+		if progress != _wound:
+			# Seen the same twice (its mind steps less often than its look), it still winds up at its pace.
+			_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
 		_wound = progress
 		return
 	# It is seen to end up to a step after it did.

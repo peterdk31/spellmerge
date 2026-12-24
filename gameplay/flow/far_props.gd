@@ -16,7 +16,7 @@ extends RefCounted
 ## - **When:** only at a laying (a tick's close), the same on every machine. A prop rests first, with its
 ##   id, as its piece is freed (`due`: lowest id first), and gives it back in its turn; those of a piece
 ##   laid take theirs in the order of the slots.
-## - **A few a tick** (MOST_A_TICK: each costs about 0.1 to 0.2 ms, and a room holds up to 40): a room is
+## - **A few a tick** (MOST_A_TICK: taking an id costs about 0.2 ms, and a room holds up to 40 props): a room is
 ##   laid a good way before a view can show it (`PieceLaying.EARLY`), so its props come in over the next
 ##   ticks. One a body of the party is near takes the rest at once, and a move to a far place waits for
 ##   them (`waits`).

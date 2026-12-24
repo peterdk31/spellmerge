@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The far props with no actor id (`FarProps`, docs/milestones/prop-ids.md, D), on the real autoloads:
 ## - a world run with three places starts with every plain prop of the rooms not laid without an id, the
 ##   same ids and births on two runs;
-## - a room come to has every prop its layout says, where and as it says, with the birth it had, and one left
-##   again gives the ids back: the world's state is as it was;
+## - a room come to has every prop its layout says, where and as it says, with the birth it had (so what it
+##   drops), and one left again gives the ids back: the world's state is as it was;
 ## - a prop hit, wet, moved, in another state or awaited by a call keeps its id, and comes back as it was;
 ## - a few take or give an id a tick, all at once where a body is near; a full table leaves the rest out;
 ## - a snapshot brings them back, over the same world and over another, and a rejoin in a world
@@ -170,6 +170,28 @@ func test_a_room_come_to_and_left_is_as_it_was() -> void:
 			check_equal(others, before, "every area as it was")
 			before = after
 		check_equal(after, before, "visit %d: every area as after the first" % time)
+
+
+## What a prop drops is rolled by its birth: another id each time a player comes by changes nothing.
+func test_what_a_prop_drops_does_not_hang_on_its_id() -> void:
+	_start()
+	var rewards: Node = root.get_node("Rewards")
+	var room: int = _far_room()
+	var ids: Array = [[], []]
+	var keys: Array = [[], []]
+	for time in 2:
+		if time == 1:
+			for _n in 3:
+				actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+		_lay(room, true)
+		for slot: int in _slots_of(room):
+			var body := flow.contents.bodies[slot] as Actor
+			ids[time].append(body.id)
+			keys[time].append(rewards.call(&"_key_of", body))
+		_lay(room, false)
+	check(ids[0] != ids[1], "other ids the second time")
+	check_equal(keys[1], keys[0], "the same rolls")
+	check(not keys[0].has(0), "each has a key")
 
 
 func test_a_prop_in_any_doubt_keeps_its_id() -> void:

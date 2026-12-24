@@ -144,3 +144,30 @@ func test_a_note_says_what_a_does_where_nothing_in_the_world_does() -> void:
 	_prompts.set_note(1, "Play", "online")
 	_frames(30, [false, true, false, false])
 	check(not _prompts.prompt_of(1).visible, "never under a menu")
+
+
+## A note that comes in at another place, under a teammate's map there, never flashes over the map.
+func test_a_note_moving_under_a_map_never_flashes_over_it() -> void:
+	var covers := MapCoversScript.new()
+	covers.bind(_bus)
+	_prompts.covers = covers
+	var spots := SeatSpots.new()
+	spots.set_spot(0, Vector2(400.0, 300.0), 2.0)
+	var over_map: Array[float] = [0.0]
+	var map := Rect2(200, 360, 500, 300)
+	var frames := func(count: int) -> void:
+		for i in count:
+			covers.step(DT, Transform2D.IDENTITY)
+			_prompts.step(DT, NO_MENUS, null, Transform2D.IDENTITY, PackedVector2Array(), false, spots)
+			var hint: ItemHintScript = _prompts.prompt_of(0)
+			if hint.get_rect().intersects(map):
+				over_map[0] = maxf(over_map[0], hint.modulate.a)
+	_bus.map_frame_shown.emit(1, Rect2i(map), true)
+	_prompts.set_note(0, "Open", "reward")
+	frames.call(30)
+	check_equal(_prompts.prompt_of(0).modulate.a, 1.0, "over its wizard, clear of the map")
+	# A teammate steps in behind: the note goes under its wizard, where the map is.
+	spots.set_spot(1, Vector2(400.0, 230.0), 2.0)
+	frames.call(40)
+	check(_prompts.prompt_of(0).get_rect().intersects(map), "it stands under the map now")
+	check_equal(over_map[0], 0.0, "and was never seen over it")

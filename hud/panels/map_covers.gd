@@ -48,6 +48,11 @@ func seen(prompt: Control) -> float:
 	return now
 
 
+## `prompt` starts anew where it is next shown: hidden at once under a map, never fading out over it.
+func forget(prompt: Control) -> void:
+	_asked.erase(prompt)
+
+
 func _is_covered(at: Rect2) -> bool:
 	for cover: Rect2 in _covers:
 		if cover.has_area() and cover.intersects(at):

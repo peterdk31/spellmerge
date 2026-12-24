@@ -8,6 +8,8 @@ const CoverKit := preload("res://tests/gameplay/cover/cover_kit.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const CoverBedsScript := preload("res://gameplay/feel/cover_beds.gd")
 const FIRE: CoverKind = preload("res://content/cover/fire_bed/fire_bed.tres")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const HEDGE: PropBase = preload("res://content/props/hedge/hedge.tres")
 const FRAME: float = 1.0 / 60.0
 ## Frames a line or an icon takes to come or go, and a few more.
 const FADED: int = 12
@@ -15,6 +17,7 @@ const FADED: int = 12
 var _world: Fixture
 var _aim: BedAimScript
 var _beds: Array[FloorLends] = []
+var _near: NearBodiesScript
 
 
 func before_each() -> void:
@@ -23,6 +26,7 @@ func before_each() -> void:
 	_aim.registry = _world.registry
 	root.add_child(_aim)
 	_beds = []
+	_near = NearBodiesScript.new()
 
 
 func after_each() -> void:
@@ -52,7 +56,8 @@ func _wizard(aim: Vector2) -> Actor:
 
 func _frames(count: int = FADED, grid: RoomGrid = null) -> void:
 	for i in count:
-		_aim.step(FRAME, _world.table.view, _beds, grid)
+		_near.gather(_world.table.view, null)
+		_aim.step(FRAME, _world.table.view, _beds, grid, _near)
 
 
 func test_the_elements_on_the_line_show_nearest_first() -> void:
@@ -101,6 +106,22 @@ func test_a_wall_ends_the_line() -> void:
 	check_equal(_aim.shown_of(0), [] as Array[StringName], "the bed is behind a wall")
 
 
+## The review's, 2026-12-24: a hedge is no wall of the grid's, so the line went through it.
+func test_a_tall_hedge_ends_the_line_and_a_cut_one_does_not() -> void:
+	_wizard(Vector2.RIGHT)
+	_bed(&"fire", Vector2(200.0, 70.0))
+	_frames()
+	check_equal(_aim.shown_of(0).size(), 1, "with none before it, it shows")
+	var hedge: Actor = PropBody.make(HEDGE)
+	hedge.position = Vector2(160.0, 110.0)
+	_world.add(hedge)
+	_frames()
+	check_equal(_aim.shown_of(0), [] as Array[StringName], "the bed is behind the hedge")
+	_world.bus.prop_state_requested.emit(hedge.id, &"cut")
+	_frames()
+	check_equal(_aim.shown_of(0), [&"fire"] as Array[StringName], "shots fly over it cut")
+
+
 func test_a_wizard_down_shows_none_and_the_last_line_fades() -> void:
 	var wizard: Actor = _wizard(Vector2.RIGHT)
 	_bed(&"fire", Vector2(200.0, 70.0))
@@ -134,13 +155,21 @@ func test_the_beds_shown_are_the_beds_that_lend() -> void:
 
 func test_the_line_reaches_the_beds_batch() -> void:
 	var kit := CoverKit.new(root, FIRE)
-	_wizard(Vector2.RIGHT)
+	var wizard: Actor = _wizard(Vector2.RIGHT)
 	_beds = [kit.look.beds.lends] as Array[FloorLends]
 	_frames()
 	kit.look.hand_aim(_aim)
 	var material := kit.look.batch_of(&"fire_bed").material as ShaderMaterial
 	check_equal(material.get_shader_parameter(&"aim_lines"), _aim.lines, "the lines")
 	check_equal(material.get_shader_parameter(&"aim_strengths"), _aim.strengths, "and how strongly")
+	var held: PackedVector4Array = material.get_shader_parameter(&"aim_lines")
+	var before: PackedVector4Array = held.duplicate()
+	wizard.aim = Vector2.RIGHT.rotated(0.1)
+	_frames(1)
+	check(_aim.lines != before, "it aims elsewhere")
+	check_equal(held, before, "what the material holds is not written")
+	kit.look.hand_aim(_aim)
+	check_equal(material.get_shader_parameter(&"aim_lines"), _aim.lines, "until the next is handed over")
 	kit.free_all()
 
 

@@ -1,6 +1,6 @@
 extends Node2D
 ## What a seat's aim says about the flower beds (docs/milestones/castle-gardens.md, "How you see it before
-## you cast"): each seat's aim line, from its hand to the first wall or REACH, along which the open flowers
+## you cast"): each seat's aim line, from its hand to the first wall, the first prop a shot ends on (a hedge, a crate) or REACH, along which the open flowers
 ## lean and glow (`lines`, `strengths`: handed to the covers' shader by `cover_rooms.gd`), and the icon of
 ## each element its shot would take, drawn beyond its aim mark, first met first.
 ##
@@ -10,6 +10,7 @@ extends Node2D
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 ## Over the bodies, as the bars.
 const Z: int = 22
@@ -29,10 +30,18 @@ const ELEMENTS: int = 4
 ## The registry (Feel's), for the elements' icons.
 var registry: RegistryScript = null
 ## By seat: its line (from x, y to z, w; world pixels) and how strongly it shows (0 to 1). `version` counts
-## their changes. Read only.
+## their changes: each is told in the other of two pairs of arrays, so the pair the materials hold is never
+## the one written. Read only.
 var lines: PackedVector4Array = PackedVector4Array()
 var strengths: PackedFloat32Array = PackedFloat32Array()
 var version: int = 0
+
+var _next_lines: PackedVector4Array = PackedVector4Array()
+var _next_strengths: PackedFloat32Array = PackedFloat32Array()
+## The props near that hits can meet, and each one's hurt box from its feet, listed at the gathering `_changes`.
+var _props: Array[Actor] = []
+var _boxes: Array[Rect2] = []
+var _changes: int = -1
 
 ## By seat: where the first icon is, along which way the others follow; and by seat and place, the element
 ## shown there and how much of it.
@@ -54,6 +63,8 @@ var _found_count: int = 0
 func _init() -> void:
 	lines.resize(ActorsScript.SEATS)
 	strengths.resize(ActorsScript.SEATS)
+	_next_lines.resize(ActorsScript.SEATS)
+	_next_strengths.resize(ActorsScript.SEATS)
 	_at.resize(ActorsScript.SEATS)
 	_way.resize(ActorsScript.SEATS)
 	_elements.resize(ActorsScript.SEATS * ELEMENTS)
@@ -70,11 +81,18 @@ func _ready() -> void:
 
 
 ## A frame of `delta` seconds: every seat's line against `beds` (the rooms shown that have some,
-## `CoverRooms.beds`), stopped by `grid`'s walls (null: none).
-func step(delta: float, table: ActorsView, beds: Array[FloorLends], grid: RoomGrid) -> void:
+## `CoverRooms.beds`), stopped by `grid`'s walls and the props among the bodies `near` (null: none).
+func step(delta: float, table: ActorsView, beds: Array[FloorLends], grid: RoomGrid, near: NearBodiesScript) -> void:
 	if beds.is_empty() and not _showing:
 		return
 	_showing = false
+	if near != null and near.changes != _changes:
+		_changes = near.changes
+		_find_props(table, near)
+	# Only now is the pair told before last held by no material drawn: each was handed the later one since.
+	for seat in ActorsScript.SEATS:
+		_next_lines[seat] = lines[seat]
+		_next_strengths[seat] = strengths[seat]
 	var changed: bool = false
 	for seat in ActorsScript.SEATS:
 		var body: Actor = null if beds.is_empty() or table == null else table.node_of(table.actor_of_seat(seat)) as Actor
@@ -85,21 +103,83 @@ func step(delta: float, table: ActorsView, beds: Array[FloorLends], grid: RoomGr
 			var end: Vector2 = hand + body.seen.aim * REACH
 			if grid != null:
 				end = grid.clip_to_walls(hand, end)
+			end = _clip_to_props(hand, end)
 			var line := Vector4(hand.x, hand.y, end.x, end.y)
 			changed = changed or (strengths[seat] > 0.0 and line != lines[seat])
-			lines[seat] = line
+			_next_lines[seat] = line
 			_at[seat] = hand + body.seen.aim * ICONS_AT
 			_way[seat] = body.seen.aim
 			for lends in beds:
 				_meet(lends, hand, end)
 		var strength: float = move_toward(strengths[seat], 1.0 if _found_count > 0 else 0.0, delta / FADE)
 		changed = changed or strength != strengths[seat]
-		strengths[seat] = strength
+		_next_strengths[seat] = strength
 		_fade_icons(seat, delta)
 		_showing = _showing or strength > 0.0
 	if changed:
-		version += 1
+		_tell()
 		queue_redraw()
+
+
+## The lines and strengths written are the ones told now; the pair told before is written at the next step.
+func _tell() -> void:
+	version += 1
+	var told_lines: PackedVector4Array = lines
+	var told_strengths: PackedFloat32Array = strengths
+	lines = _next_lines
+	strengths = _next_strengths
+	_next_lines = told_lines
+	_next_strengths = told_strengths
+
+
+func _find_props(table: ActorsView, near: NearBodiesScript) -> void:
+	_props.clear()
+	_boxes.clear()
+	if table == null:
+		return
+	for at in near.count:
+		var body: Actor = table.node_of(near.ids[at]) as Actor
+		if body != null and body.prop != null and body.seen.hurt_radius() >= 0.0:
+			_props.append(body)
+			_boxes.append(body.prop.hurt_rect())
+
+
+## `end`, or where the way there from `hand` first meets a prop a shot ends on as it stands now (a cut
+## hedge's state is not `hittable`: shots fly over it).
+func _clip_to_props(hand: Vector2, end: Vector2) -> Vector2:
+	var first: float = 1.0
+	for at in _props.size():
+		if not is_instance_valid(_props[at]) or not _props[at].is_inside_tree():
+			continue
+		var seen: BodyView = _props[at].seen
+		var box: Rect2 = _boxes[at]
+		box.position += seen.place_seen()
+		var share: float = _enters(box, hand, end)
+		if share < first and _stops_shots(_props[at].prop, seen.state_id()):
+			first = share
+	return hand.lerp(end, first)
+
+
+static func _stops_shots(prop: PropBase, state_id: StringName) -> bool:
+	var at: int = prop.states.state_at(state_id) if prop.states != null else -1
+	return at < 0 or prop.states.list[at].hittable
+
+
+## The share of the way from `from` to `to` at which it enters `box` (0 inside it; INF: never).
+static func _enters(box: Rect2, from: Vector2, to: Vector2) -> float:
+	var way: Vector2 = to - from
+	var enter: float = 0.0
+	var leave: float = 1.0
+	for axis in 2:
+		if is_zero_approx(way[axis]):
+			if from[axis] < box.position[axis] or from[axis] > box.end[axis]:
+				return INF
+			continue
+		var one: float = (box.position[axis] - from[axis]) / way[axis]
+		var other: float = (box.end[axis] - from[axis]) / way[axis]
+		enter = maxf(enter, minf(one, other))
+		leave = minf(leave, maxf(one, other))
+	return enter if enter <= leave else INF
 
 
 ## The elements of `lends` the way from `hand` to `end` meets, among those found, nearest first, each once.

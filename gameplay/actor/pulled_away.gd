@@ -192,6 +192,8 @@ func _step_hooks(delta: float) -> void:
 			_hook_at[row] = _hook_at[row].lerp(tip + Vector2(0.0, HANGS), 1.0 - exp(-SWINGS * delta))
 		if row < _hooks.size():
 			_hooks[row].position = _hook_at[row]
+			# (They stand in the world, so its tint is not theirs by itself.)
+			_hooks[row].modulate = modulate
 			_hooks[row].rotation = lerp_angle(_hooks[row].rotation, (_hook_at[row] - tip).angle() - PI * 0.5, minf(delta * 25.0, 1.0))
 
 

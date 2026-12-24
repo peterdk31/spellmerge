@@ -83,6 +83,11 @@ func test_its_data_is_sound() -> void:
 	var loose := data.duplicate() as EnemyBase
 	loose.staffs = data.phases[0].staffs
 	check(loose.problems().size() == 1 and "staff 2" in loose.problems()[0], "its second hook held from the start is told (%s)" % [loose.problems()])
+	var sudden := data.staffs[0].duplicate() as StaffCards
+	sudden.staff = sudden.staff.duplicate() as StaffBase
+	sudden.staff.wind_up = 0.0
+	var told: PackedStringArray = data.profile.attack_plan_problems([sudden, data.staffs[1]] as Array[StaffCards], 4)
+	check(told.size() == 1 and "once" in told[0], "a hook with no wind-up is told (%s)" % [told])
 	check(data.lore.length() <= 60, "its story fits its card")
 
 

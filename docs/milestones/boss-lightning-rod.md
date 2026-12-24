@@ -282,6 +282,10 @@ Then you play it, alone and with others.
 - **The change of phase:** it throws off a daze (two whirls round its shaft), crows, and the clouds tear open: patches of moonlight cross the slates and the rain drives harder. Into the second phase a far lightning answers it. Into the last one the storm strikes it, unasked: it stands black for a moment, and two feathers rise as the strike lands. That strike hurts nobody.
 - **Its feathers' charges are there from the phase's first moment** in the game's own count; only what you see waits for the strike. It stands protected and does nothing meanwhile.
 - **More light:** some moonlight at all times, and each far lightning grazes the slates. With "Flashes" off there is no far lightning.
+- **Two skylights** in the slates: a warm room below lights the slates round them, and now and then a hat goes by under the glass. They are flat: you walk over them.
+- **Fork** has the Electric Fence card: `on_expire fence plus_two slow lightning bolt · plus_two bolt`. Lightning runs between its bolts once they are 40 px apart, some 80 to 150 px out, so close to the bird there is no net yet.
+- **Ball lightning,** from the second phase on, about every 10 s: a slow ball that hunts the nearest player, swells as it flies, zaps what comes near and bursts in a ring where it runs out (`on_expire homing slow zap bigger bigger bigger growth lightning bolt · bigger lightning pulse`). A small rod in its way puts it out.
+- **In the last phase three balls come,** joined by lightning (`on_expire fence plus_two homing slow bigger bigger growth lightning bolt · bigger lightning pulse`), in place of the plan's two.
 
 ## Answered by the owner, 2026-12-24
 

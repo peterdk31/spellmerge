@@ -84,6 +84,18 @@ follows = 0.45
 crows = 0.5
 opens = 1.0
 
+[sub_resource type="Resource" id="Gesture_ball"]
+script = ExtResource("vane_gesture")
+cue = &"rod_ball"
+back = 12.0
+strike = 16.0
+lift = 4.0
+quiver = 1.0
+follows = 0.5
+gathers = 0.06
+crows = 0.7
+opens = 0.6
+
 [sub_resource type="Resource" id="Gesture_wakes"]
 script = ExtResource("vane_gesture")
 cue = &"rod_wakes"
@@ -177,7 +189,7 @@ full_speed = 160.0
 hops = false
 steady = true
 stiff = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst"), SubResource("Gesture_wakes"), SubResource("Gesture_struck")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst"), SubResource("Gesture_ball"), SubResource("Gesture_wakes"), SubResource("Gesture_struck")])
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

@@ -44,7 +44,10 @@ func test_it_is_sound() -> void:
 	check(registry.call("get_resource", &"bosses", ROD.id) == ROD, "found in its folder")
 	check(ROD.boss and ROD.biomes.is_empty(), "a boss, in no run yet: its trial run only")
 	check_equal(StoryValidator.check_lore(ROD.resource_path, ROD.lore, true).size(), 0, "its line is within the story's rules")
-	for entry: StaffCards in ROD.staffs:
+	var entries: Array[StaffCards] = ROD.staffs.duplicate()
+	for phase: EnemyPhase in ROD.phases:
+		entries.append_array(phase.staffs)
+	for entry: StaffCards in entries:
 		var name: String = entry.staff.display_name
 		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
 		var view: Dictionary = root.get_node("Spells").call("staff_view", entry.cards, entry.staff)
@@ -104,6 +107,24 @@ func test_its_last_phase_begins_charged() -> void:
 	check(await _until(func() -> bool: return boss.phases.current == 1, 4.0), "its last phase")
 	check_equal(boss.combat.dazed_left(boss), 0.0, "throws off its daze")
 	check(boss.sky_call.charges >= 2, "begins with two charges")
+
+
+## Its ball lightning comes with its second phase, and in its last as three, joined by lightning.
+func test_each_later_phase_has_its_ball() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	for at in ROD.phases.size():
+		boss.phases.begin(at)
+		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
+		check_equal(boss.phases.list[at].staffs.back().cards.has(&"fence"), at == 1, "phase %d: joined" % at)
+
+
+func _winds(boss: Actor, cue: StringName) -> bool:
+	for at in boss.caster.staff_count:
+		if boss.caster.is_winding(at) and boss.caster.staff_of(at).wind_cue == cue:
+			return true
+	return false
 
 
 func test_its_fences_come_and_go_and_end_with_their_rod() -> void:

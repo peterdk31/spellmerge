@@ -341,6 +341,7 @@ func test_a_tide_at_rest_only_counts() -> void:
 
 func test_a_boss_that_stands_up_is_told_where_the_sea_lies() -> void:
 	var boss: Actor = _world.actor(Vector2(200.0, 80.0), [&"health"] as Array[StringName], Fixture.Scripted.new())
+	boss.room = 0
 	_told.clear()
 	_world.bus.boss_shown.emit(boss.id, "", "", PackedFloat32Array(), false)
 	check_equal(_told.size(), 1, "before the first wave")

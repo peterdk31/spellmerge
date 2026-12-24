@@ -23,11 +23,12 @@ func take() -> void:
 	if not await _start(preload("res://content/rooms/shore/shore_trial/shore_trial.tres")):
 		return
 	var rod: Actor = _foe(ROD, OPEN)
-	await settle(420)
+	await settle(150)
 	await _far(rod)
 	_rows.append(await _frames(rod, 7, 9))
 	await _cast(rod, 0)
 	_rows.append(await _windup_of(rod, 0, 3) + await _frames(rod, 5, 4))
+	_wizard.set_place(rod.place() + Vector2(40.0, 6.0))
 	await wait_for(func() -> bool: return rod.caster.is_winding(1), 600)
 	await shot("fishing_rod_pull")
 	_rows.append(await _windup_of(rod, 1, 2) + await _frames(rod, 6, 7))
@@ -49,13 +50,16 @@ func take() -> void:
 
 
 func _far(rod: Actor) -> void:
+	rod.set_place(OPEN)
 	_wizard.set_place(rod.place() + Vector2(118.0, 6.0))
 	await settle(50)
 
 
-## The wizard stands off till it winds up its hand `hand`.
+## The wizard stands off, and it in the open, till it winds up its hand `hand`.
 func _cast(rod: Actor, hand: int) -> void:
 	await wait_for(func() -> bool:
+		if not rod.caster.is_winding(hand):
+			rod.set_place(OPEN)
 		_wizard.set_place(rod.place() + Vector2(118.0, 6.0))
 		return rod.caster.is_winding(hand), 900)
 

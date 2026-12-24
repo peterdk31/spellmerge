@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_tide/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_tide/castaway_tide.sound.json",
+			"recipe_hash": "sha256:9933dddf76b4cf55e94aa767a10416b54fcc12107f47fce8394329ebe2757349",
+			"audio_hash": "sha256:b75ca875a411c8f249eeacc26e893dc173ab1a1e15646e0cc042102ed71e7318",
+			"loudness": -18.0,
+			"peak": -5.4
+		}
+	]
+}

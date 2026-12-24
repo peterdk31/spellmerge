@@ -5,4 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"castaway_floats"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 40, "radius": 60.0, "spread": 360.0, "up": 1.2}])
+sound = &"castaway_floats"
+shake = 0.3
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"sea_spray", "seconds": 1.4, "radius": 46.0}, {"part": &"motes", "kind": &"droplet", "color": Color(0.922, 0.957, 0.965, 1), "count": 70, "radius": 130.0, "spread": 360.0, "up": 2.6}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.627, 0.722, 0.325, 1), "count": 26, "radius": 120.0, "spread": 360.0, "up": 4.0}, {"part": &"light", "radius": 220.0, "strength": 0.7, "seconds": 0.9, "color": Color(0.396, 0.702, 0.769, 1)}])

@@ -16,7 +16,8 @@ extends "res://tests/support/screenshot.gd"
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
-## without the HUD and the banners), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
+## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
+## moves: cut `CLOSE` px round it), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
 ## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
 ## `clip_wakes_<id>_<n>`).
 
@@ -28,6 +29,9 @@ const ALONE: StringName = &"shot_fight_alone"
 ## How long into its fight a boss's still is taken, seconds.
 const STILL_AT: float = 8.0
 const AFTER: float = 5.0
+## Half the world px a close clip shows, and how far over its boss's feet its middle is.
+const CLOSE := Vector2i(130, 125)
+const CLOSE_UP: float = 78.0
 ## A frame slower than this is told (microseconds).
 const SLOW: int = 60000
 
@@ -45,6 +49,8 @@ var _every: int = 3
 var _clip := Vector2(-1.0, -1.0)
 var _sturdy: bool = false
 var _bare: bool = false
+var _close: bool = false
+var _close_at: Vector2 = Vector2.ZERO
 var _fell: float = -1.0
 var _wakes: bool = false
 var _bots: Array[BotScript] = []
@@ -118,6 +124,7 @@ func take() -> void:
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
 			"--bare": _bare = true
+			"--close": _close = true
 			"--fell": _fell = value.to_float()
 			"--wakes": _wakes = true
 			"--read": _reads = true
@@ -302,12 +309,29 @@ func _watch_team() -> void:
 	_both += int(big > 1)
 
 
+## The boss's middle in the middle of the screen, as the next frame is drawn (the camera's own view is back
+## after); where it stood last once it is gone.
+func _look_at_boss() -> void:
+	if is_instance_valid(_boss) and not _boss.is_dying():
+		_close_at = BodyView.drawn_of(_boss) - Vector2(0.0, CLOSE_UP)
+	var view: Transform2D = root.canvas_transform
+	view.origin = (root.get_visible_rect().size * 0.5 - view.basis_xform(_close_at)).round()
+	root.canvas_transform = view
+
+
 func _clip_to(name: String) -> void:
+	if _close and not RenderingServer.frame_pre_draw.is_connected(_look_at_boss):
+		RenderingServer.frame_pre_draw.connect(_look_at_boss)
 	if _bare:
 		for layer: Node in root.find_children("*", "CanvasLayer", true, false):
 			if (layer as CanvasLayer).layer > 0:
 				(layer as CanvasLayer).visible = false
-	save(await grab(), name)
+	var image: Image = await grab()
+	if _close:
+		var scale: int = roundi(root.canvas_transform.get_scale().x * image.get_width() / root.get_visible_rect().size.x)
+		var half: Vector2i = CLOSE * maxi(scale, 1)
+		image = image.get_region(Rect2i(image.get_size() / 2 - half, half * 2))
+	save(image, name)
 
 
 func _say_cost(spent: Array[int]) -> void:

@@ -152,6 +152,9 @@ var _hurt_left: float = 0.0
 var _pose: Pose = Pose.IDLE
 ## True while the telegraph (and the flash) is up.
 var _showing: bool = false
+## Whether its gesture's strike has been told, and how often its wind-up was (`_throw_up`).
+var _threw: bool = false
+var _worked: int = 0
 ## The actor's Face (null without one), the sprite's own offset, and the time hopped.
 var _face: Face = null
 var _sprite_offset: Vector2 = Vector2.ZERO
@@ -438,6 +441,7 @@ func step(delta: float) -> void:
 			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
 		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
+		_throw_up()
 		for part in _parts:
 			part.show_pose(_body)
 		if _face != null:
@@ -453,6 +457,21 @@ func _hold() -> bool:
 	for part in _held:
 		part.show_pose(_body)
 	return _body.guard > 0.0 and _body.guard < 1.0
+
+
+## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`), at its feet.
+func _throw_up() -> void:
+	var one: BodyGesture = _body.acting
+	var strikes: bool = _body.struck > 0.0
+	if one != null and strikes and not _threw:
+		LookCues.ask(one.strike_cue, actor.id, BodyView.drawn_of(actor), _body.aim, one.thrust)
+	_threw = strikes
+	var worked: int = 0
+	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
+		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
+	if worked > _worked:
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+	_worked = worked
 
 
 ## The gesture of the staff that winds up (null: it has none).

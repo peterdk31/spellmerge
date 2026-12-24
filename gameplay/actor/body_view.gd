@@ -69,6 +69,8 @@ var _fade_glow: float = 0.0
 var _gone: bool = false
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
+var _guard_stops: int = 0
+var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -321,6 +323,15 @@ func guard_up() -> float:
 ## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
 func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
+## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
+func guard_stops() -> int:
+	return _guard_stops if _of != null and _of.detached else (_body.front_guard.stops if _body.front_guard != null else 0)
+
+
+func guard_stop_at() -> Vector2:
+	return _guard_stop_at if _of != null and _of.detached else (_body.front_guard.stop_at if _body.front_guard != null else Vector2.ZERO)
 
 
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
@@ -603,6 +614,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
+		_guard_stops = body.front_guard.stops
+		_guard_stop_at = body.front_guard.stop_at
 	var life: Health = body.health
 	if life != null:
 		_health = life.health

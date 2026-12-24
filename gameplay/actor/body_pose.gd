@@ -84,6 +84,9 @@ var faded: float = 0.0
 var guard: float = 1.0
 ## How far shut that is (0 to 1; `FrontGuard.shut`).
 var shut: float = 0.0
+## How many shots it has stopped so far, and where the last was (the world; `FrontGuard.stops`).
+var drummed: int = 0
+var drum_at: Vector2 = Vector2.ZERO
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
@@ -177,6 +180,8 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	faded = 1.0 - seen.fade_shown()
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
+	drummed = seen.guard_stops()
+	drum_at = seen.guard_stop_at()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

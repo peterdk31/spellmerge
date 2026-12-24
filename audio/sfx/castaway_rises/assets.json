@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_rises/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rises/castaway_rises.sound.json",
+			"recipe_hash": "sha256:bc09a80d541873c183083b0b76ef9000c7d0861c03eb1a8a23ebda4a112c037f",
+			"audio_hash": "sha256:7b15806b9d2e548648487460bad4ca365743f73dc59fa2778a35816f12be74a2",
+			"loudness": -18.0,
+			"peak": -5.3
+		}
+	]
+}

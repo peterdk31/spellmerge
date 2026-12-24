@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_floats/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_floats/castaway_floats.sound.json",
+			"recipe_hash": "sha256:3eeacc7115f8841b69e586bfd3979c05c5d8aaac6fd993d776b0444689ffb8b9",
+			"audio_hash": "sha256:c095549b4c172ab499ce2238bc243cb75f16213bba71d0f8e063119035e50612",
+			"loudness": -18.0,
+			"peak": -4.8
+		}
+	]
+}

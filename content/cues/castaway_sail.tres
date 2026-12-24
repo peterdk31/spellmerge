@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"castaway_sail"
-sound = &"mourner_rise"
+sound = &"castaway_sail_fills"
 parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 2, "lasts_size": true}])

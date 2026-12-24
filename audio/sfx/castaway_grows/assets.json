@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_grows/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_grows/castaway_grows.sound.json",
+			"recipe_hash": "sha256:269a7682d26430155c2da5832c29a8c6367dc19df0b5a649ba3bcf64fe419b51",
+			"audio_hash": "sha256:54493865ebdb115f7442d1afb056d93a369da12f295b0564fb0f6cdc5e91d0bc",
+			"loudness": -18.0,
+			"peak": -8.8
+		}
+	]
+}

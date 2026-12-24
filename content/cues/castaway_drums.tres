@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"castaway_drums"
+sound = &"castaway_drum"
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 1, "seconds": 0.16, "bare": true, "way": &"right"}, {"part": &"motes", "kind": &"sand_grain", "color": Color(0.957, 0.831, 0.604, 1), "count": 4, "radius": 26.0, "spread": 150.0, "up": 1.0}, {"part": &"motes", "kind": &"spark", "count": 3, "radius": 18.0, "spread": 150.0, "bare": true}])

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlumeKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/plume_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"beach_sand"
+colours = PackedColorArray(0.945, 0.843, 0.655, 0.8, 0.831, 0.663, 0.435, 0.55, 0.631, 0.463, 0.29, 0)
+rate = 110.0
+size = Vector2(8, 28)
+life = Vector2(0.6, 1.2)
+eject = 62.0
+drag = 3.2
+rise = 4.0
+drift = 5.0
+spread = 3.0
+billow = 0.7
+fade_in = 0.14

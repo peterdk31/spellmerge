@@ -213,6 +213,14 @@ func _lay_waiting(number: int) -> void:
 	_views[number].lay(first().laid_at(waits[0], waits[1], waits[2]))
 
 
+## Whether the floor at the world point `at` shows as water, in any room laid.
+func water_at(at: Vector2) -> bool:
+	for view in _views:
+		if view != null and view.water_at(at):
+			return true
+	return false
+
+
 ## The cover area's changes (`cover_changed`): its room's cells show their new states.
 func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Array) -> void:
 	var view: CoverScript = view_of(room)

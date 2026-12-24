@@ -29,5 +29,11 @@ extends Resource
 ## How deep it is driven into the floor by the wind-up's end (px): what is under the floor is not drawn, of a
 ## part that can be buried (`BodyPart.buried`).
 @export var digs: float = 0.0
+## What it throws up as it does it (cues at its feet, along its aim; `LookCues`): so often in a wind-up (0:
+## never), from this share of it on, and once as the cast leaves.
+@export var works_cue: StringName = &""
+@export var works: int = 0
+@export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
+@export var strike_cue: StringName = &""
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22

@@ -33,7 +33,7 @@ Its intro, three lines:
 2. "You came up by the stairs? Nobody comes up by the stairs."
 3. "Stand back a bit. It always says hello to me first."
 
-**The line is 82 characters, and the game allows 60 today** (`StoryValidator.MAX_LORE_CHARS`). The limit must go up to 90. Picture 07 uses a short version that fits: *Thrown out for humming at night. The storm followed it down.*
+**Its line of lore** (the one at the top, not the intro) **is 82 characters, and the game allows 60 today** (`StoryValidator.MAX_LORE_CHARS`). Cards share that limit, and their lines must fit the reward menu, so a boss's line gets a limit of its own, 90. Picture 07 uses a short version that fits: *Thrown out for humming at night. The storm followed it down.*
 
 ## How it looks
 
@@ -62,7 +62,7 @@ About 140 units tall. A player is about 30, the Old Broom about 100.
 | 5 | The wizard's room: the Favourite |
 
 - **After the last fight room, before the rest room.** So you never meet two big bosses without a rest between them.
-- **It must be beaten** (question 1). The wizard's door then opens when the pair and the Rod are both down.
+- **It must be beaten** (question 1). The wizard's door then opens when the pair and the Rod are both down. On your yes, [wizards-castle.md](wizards-castle.md) is changed to say so: its last gate, its order and its step CS8.
 - **The thrown-out ones each came back their own way:** the pair by the door, the Snuffer by a window, the Rod by the roof.
 - **What the place gives:** the castle's halls are dark and closed. The roof is the one time you stand outside, just before the end.
 - **A skylight** in the roof shows a warm room below, and the shadow of a hat. The wizard does not look up.
@@ -80,8 +80,8 @@ The Rod plants **small copper rods** round the roof. Every 14 s or so it stops, 
 
 1. It plants its foot and cannot move. A thin wide ring shows how far it reaches for a small rod, about 100 units.
 2. A cloud's shadow gathers on the floor **where the strike will land:** under the Rod, or on the fallen rod. Knock one over in time and the shadow moves there.
-3. A small ring round that spot, about 65 units, is what hurts. It locks 0.6 s before the strike. A rod knocked over after that counts for the next one.
-4. The strike.
+3. A small ring round that spot, about 65 units, is what hurts. It locks 0.6 s before the strike. A rod knocked over after that counts for the next one, if it is still down.
+4. The strike. It never costs the Rod health, though the card used hurts whoever casts it today.
 
 **When all three coils are lit,** the next thing it does is let everything go in one burst. It is warned for 1.5 s. Then the coils are out, and it is tired for 1.2 s. So a group that never touches a small rod still gets its chances, only smaller ones.
 
@@ -92,11 +92,12 @@ Any one of these does it:
 | How | For whom |
 | --- | --- |
 | **Three hits,** however small | fast and weak spells, pets, pools |
-| **One heavy hit** (20 or more), or any shove | slow and big spells, melee |
+| **One heavy hit** (20 or more damage), or a big shove, as `heavy` gives. The small push of an ordinary bolt is a plain hit | slow and big spells, melee |
 | **Walk against it** for 0.8 s | everybody, with no spell at all |
 | **The Rod's own shots and strikes** | whoever leads them there |
 
-- A fallen rod stays down until a strike takes it. It is then burnt, and a new one is planted after 6 s, with its place shown first.
+- **A fallen rod gets up again after 10 s,** rocking for the last 2 s. Calls come every 14 s, so you cannot knock them all over once and be done: each call must be answered.
+- **With two fallen, the strike takes the one nearest the Rod.** That one is burnt, and a new one is planted after 6 s, with its place shown first. The other stays as it is.
 - At least two rods always stand or lie within reach of the ring when it calls. If not, it plants first.
 - **A fallen rod also ends its fences.** So there are two reasons to push one.
 
@@ -106,17 +107,19 @@ Lightning jumps between two small rods and stays there.
 
 - **Warned for 1.0 s** by a lane with dotted edges, then live for 1.6 s. Touching it costs about 8 health and pushes you back.
 - **There is always a way through.** Before a fence is even warned, the game walks over the roof on its grid, as if the fence stood there. If any piece of floor is cut off, or a gap is narrower than 48 units, that fence is dropped. Fences never close a ring round anybody.
+- The check counts every fence that is live or warned, and a fence never moves once it is warned.
+- Two rods joined by a fence stand at most 240 units apart, the length of a beam. The fence passes through bodies, so nobody can stand in it to shield the others.
 - That check is the same on every machine, and it is spread over several ticks.
 
 ## The fight
 
-About 105 s for two players. One attack at a time, besides the fences.
+About 110 s for two players. One attack at a time, besides the fences.
 
 | Phase | Health | What is new |
 | --- | --- | --- |
 | **1. A Little Weather** | 100 to 65% | four small rods, one fence at a time, the first calls |
 | **2. It Followed Me** | 65 to 30% | five rods, fences in pairs, ball lightning, water starts to matter |
-| **3. Struck** | 30 to 0% | a strike it did not ask for hits it as the phase begins: it starts with two coils lit. Fences walk round the roof, and strikes come down on the floor. A daze lasts 3.5 s |
+| **3. Struck** | 30 to 0% | a strike it did not ask for hits it as the phase begins: it starts with two coils lit. New fences come one after another round the roof, and strikes come down on the floor. A daze lasts 3.5 s |
 
 Between phases it cannot be hurt for a moment, and the roof is cleared of its shots and fences.
 
@@ -131,7 +134,7 @@ Each spell is made of cards that exist, and the staff compiler took every list w
 | **The call** | `bigger bigger lightning thunderbolt` | above, 2.2 s | leave the small ring | 1 |
 | **Ball lightning** | `timer slow bigger bigger lightning bolt · lightning pulse` | the arrow, 0.8 s, then its ring as it stops | walk away from it, or lead it to a small rod | 2 |
 | **Let it all go** | `nova slow curl lightning bolt`, three times | a glow and a ring, 1.5 s | the bolts bend one way: walk with them | any, at three coils |
-| **Footsteps** | `skyfall lightning thunderbolt`, one after another | a ring each, 1.0 s | keep walking. Each goes for another player | 3 |
+| **Footsteps** | `skyfall lightning thunderbolt`, one after another | a ring each, 1.0 s | keep walking. Each in turn goes for a different player. Alone, all come for you | 3 |
 | **Fences** | `pierce lightning beam` | a lane, 1.0 s | above | 1 |
 
 What each coil adds:
@@ -139,7 +142,7 @@ What each coil adds:
 | Coils | |
 | --- | --- |
 | 0 | the attacks as they are |
-| 1 | the arrow is quicker: warnings are 10% shorter, never under 0.5 s |
+| 1 | Fork and Ball lightning are warned 10% shorter, never under 0.5 s. Strikes, rings and fences never are |
 | 2 | Fork throws two more, Ball lightning comes in twos |
 | 3 | "Let it all go" comes next |
 
@@ -147,27 +150,28 @@ What each coil adds:
 
 Rain fills the roof's gutters and a few low places. They are always in the same spots, and always shown.
 
-- Lightning that touches water runs through all of it: 4 damage every half second, for 0.8 s. That is the game's own rule, unchanged.
-- **It is the same for the Rod.** If it stands in live water, it is hurt and **loses one coil**.
+- Lightning that touches water runs through all of it: 4 damage every half second, for 0.8 s. A soaked player who is hit by lightning also sets off Current, 5 damage to those close by. Then the water is spent for 1.5 s. These are the game's own rules, unchanged.
+- **New:** elsewhere a puddle dries after 12 s. Here the rain keeps these full.
+- **It is the same for the Rod,** when a player's lightning lights the water it stands in: it is hurt and **loses one coil**, at most one in 8 s. Its own lightning and the sky's take no coil.
 - **If a strike is to land on water, all the water joined to it is marked** for as long as the ring. So you see that you must leave the whole puddle, not only the ring.
 
 ## Is it fair?
 
 | | |
 | --- | --- |
-| **Strikes** | the place is always shown first: 2.2 s for the call, 1.0 s for the rest |
+| **Strikes** | the place is always shown first: 2.2 s for the call, 1.0 s for Footsteps, at any charge |
 | **The edge** | a wall runs round the whole roof, and nobody can fall (question 3) |
 | **Every build** | walking knocks a rod over, so no spell is needed |
 | **Alone** | one fallen rod is enough. Fork, clap and fences leave time to walk to one between two calls |
-| **Two to four** | 60% more health for each extra player, as for every boss, one more small rod from three on. Someone pushes, someone hits, someone lights the water, and nobody has to. One player can do all of it |
+| **Two to four** | 70% more health for each extra player, as for the castle's other bosses, one more small rod from three on. Someone pushes, someone hits, someone lights the water, and nobody has to. One player can do all of it |
 | **Far apart** | the arrow and Footsteps go round the players, so not all of it lands on one |
-| **All out of reach** | an attack only starts at a player in view |
+| **Off the screen** | an attack only starts at a player in view |
 
 **If your own spells are lightning:**
 
 - They hurt the Rod like any other spell. **They never charge it.** Only the sky does. So you are never punished for your build.
 - They knock small rods over like any other hit.
-- You can light the water whenever you like, and take a coil from it. That is your bonus here.
+- You can light the water yourself, and take a coil from it when it stands there. That is your bonus here.
 
 ## What moves, and its own effects
 
@@ -222,10 +226,10 @@ So the rain costs less than this test can see. **Not measured:** a real web buil
 | --- | --- |
 | **A charge on an enemy:** a count that changes its staffs and its look | small |
 | **A strike that picks its place:** the Rod or a fallen rod, with the shadow moving | medium |
-| **A beam from one small rod to the next,** ending there | medium |
+| **A beam from one small rod to the next,** ending there, and passing through bodies | medium |
 | **The check for a way through** the fences. Nothing like it exists | medium, the hardest to get right |
 | **Small rods:** standing, tipping, fallen, burnt. Mostly the game's props as they are, plus leaning on one | small |
-| **A coil lost in live water** | small |
+| **Water that the rain keeps full,** and a coil lost in it | small |
 | **A sky that brightens,** and hears "Flashes" | small |
 | **The rain,** as a batch | small |
 | **The roof:** room, floor, chimneys, wall | medium, art |
@@ -236,7 +240,7 @@ No change to the native module is planned.
 
 | What | Aim |
 | --- | --- |
-| **Health** | 400 to start, before the castle's growth (2.48 for two) and 60% for the second player. That is about 1,590, so 105 s if two players do 15 damage a second together, the sum in [mini-bosses.md](mini-bosses.md) |
+| **Health** | 400 to start, before the castle's growth (2.48 for two) and 70% for the second player. That is about 1,690, so 110 s if two players do 15 damage a second together, the sum in [mini-bosses.md](mini-bosses.md) |
 | **Bots,** one to four of them, several seeds each | how long, how many downs, what hit them, how many strikes went into the floor |
 | **Bots that never touch a small rod** | they can still win, but slower |
 | **Knocking over** | a test with every carrier, and one with only walking |
@@ -260,7 +264,7 @@ Then you play it, alone and with others.
 | # | Question | I would |
 | --- | --- | --- |
 | 1 | **Must it be beaten,** or may you walk past it like the Snuffer? | **Must.** It is a full boss, and the roof is too good to miss. It makes a run about two minutes longer |
-| 2 | **Its line:** *It was thrown out for humming at night, and the storm went down the hole after it.* Is this the one? It needs the limit raised from 60 to 90 characters | **Yes, and raise the limit.** The short one in picture 07 loses the hole |
+| 2 | **Its line:** *It was thrown out for humming at night, and the storm went down the hole after it.* Is this the one? It needs a longer limit for bosses' lines, 90 characters where all lines have 60 | **Yes, with the longer limit for bosses only.** The short one in picture 07 loses the hole |
 | 3 | **The roof's edge:** a wall all round, so nobody can fall, or a gap you can be pushed through? | **A wall all round.** Fences, strikes and water are enough to watch. The view gives the height |
 
 ## What was checked, and what the pictures staged

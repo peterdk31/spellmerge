@@ -53,10 +53,16 @@ class SkippedTest(unittest.TestCase):
         pass
     def test_b(self):
         pass
-
+'''
+# Apart from ROUND: a process that dies takes whatever else its pool was still running with it.
+DIES = HEAD + '''
 class DiesTest(unittest.TestCase):
     def test_dies(self):
         os._exit(3)
+
+class OtherTest(unittest.TestCase):
+    def test_other(self):
+        pass
 '''
 SHARED = HEAD + '''
 class SharedTest(unittest.TestCase):
@@ -101,8 +107,12 @@ class SideBySideTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("no set up", told)
         self.assertEqual(told.count("skipped 'all of it'"), 2, "a class skipped whole is each test skipped")
-        self.assertIn("its process gave no answer", told, "a process that dies is an error, never a pass")
-        self.assertNotIn("... ok", told.split("DiesTest")[-1])
+
+    def test_a_process_that_dies_is_an_error(self) -> None:
+        code, told = self.ran(DIES)
+        self.assertEqual(code, 1)
+        self.assertIn("its process gave no answer", told)
+        self.assertRegex(told, r"test_dies \(.*\) \.\.\. ERROR", "never a pass")
 
     def test_a_class_runs_whole_in_one_other_process(self) -> None:
         code, told = self.ran(SHARED)

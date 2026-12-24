@@ -507,7 +507,7 @@ signal shot_deflected(caster: int, position: Vector2, tag: int, shot: int)
 signal reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int)
 ## Sender: core/spells (meta progression MP12b). The staffs of the actor `caster` make the combo `combo` (a `ComboRecipe` id, `Registry.combos`: each of its runs of cards a contiguous run on one of its staffs), told as one of those staffs is built (`Spells.install_staff`), again each time. Heard by the HUD's codex keeper (a seat's: the codex's combos page).
 signal combo_cast(caster: int, combo: StringName)
-## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for each body zapped, next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
+## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for the body zapped (a discharge zaps one, picked at random), next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
 signal discharge_arc(caster: int, from: Vector2, to: Vector2)
 ## Sender: combat. The actor `caster` (or NO_PLAYER) dealt `amount` damage to `target`.
 signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
@@ -977,6 +977,12 @@ signal altar_changed(seats: int)
 signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
+## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
+## the run switch stands (`standing`), `at`, the top middle of its stone in room pixels, the run the
+## circle starts now (`run`, a run definition's id) and the one the next hit on the stone gives
+## (`next`). Sent as it changes; (false, zero, empty, empty) when the hub is left. For the view only.
+## Heard by hud (its sign, `run_switch_sign.gd`).
+signal run_switch_changed(standing: bool, at: Vector2, run: StringName, next: StringName)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the
@@ -1058,7 +1064,7 @@ signal key_needed_shown(player: int, at: Vector2, needed: bool)
 signal teleport_rooms_shown(player: int, rooms: PackedInt32Array, at: PackedVector2Array)
 ## Sender: flow (the orchestrator's call on #1213, 2026-12-08). Why seat `player`'s wizard may not
 ## teleport from the map now (`why`: `MapTeleport.WHY_FIGHT` in a fight or sealed in, `WHY_DOWN` down or
-## leaving, `WHY_DRIVING` driving another body; `WHY_NONE` when nothing stops it, or with no room
+## leaving, `WHY_DRIVING` driving another body, `WHY_DOORS` in a chamber run; `WHY_NONE` when nothing stops it, or with no room
 ## cleared to go to, or out of a biome). Sent as it changes; `WHY_NONE` for every seat as the biome is
 ## left and after a restore. For the view only. Heard by hud (the large map's line).
 signal teleport_reason_shown(player: int, why: StringName)
@@ -1187,13 +1193,17 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
 ## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it; gone with
 ## the tier `GONE_QUIETLY`, it was not picked (lost with its world, or forgotten by a restore), so its
-## look goes with no burst. For the
-## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
-signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
+## look goes with no burst. `table` is the reward table it was rolled from (content/rewards; empty for
+## one forgotten): what kind of chest it stands as. For the
+## view only. Heard by feel (the chest's look by tier and kind, its edge marker and Y map icon).
+signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int, table: StringName)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer
 ## `offer`, lying at `at`, or none (-1). Sent when it changes, at a run's start (-1) and after a
 ## snapshot is restored. Heard by hud (the hint; A opens that offer's reward menu).
 signal reward_near_changed(player: int, offer: int, at: Vector2)
+## Sender: hud (the reward menu). Seat `player`'s reward menu opened (`open`) on its offer `offer`, or
+## closed on it (picked, or left unspent). For the view only. Heard by feel (the chest opens, and shuts).
+signal reward_menu_shown(player: int, offer: int, open: bool)
 ## Sender: rewards. `player` asked to buy shop item `item` and could not: too few coins in their own
 ## coin stack (their wizard's currency bag), or no room for it. Nothing changed. Heard by hud (the hint's red shake).
 signal shelf_refused(player: int, item: int)

@@ -37,7 +37,7 @@ func test_cards_name_their_behaviour() -> void:
 
 func test_every_need_names_known_behaviours_traits_and_fields() -> void:
 	# A typo in a needs row would quietly make a card work or waste everywhere.
-	var fields: Array[String] = ["any", "not", "or_cards", "cards", "or_infused", "not_cards", "infused"]
+	var fields: Array[String] = ["any", "not", "or_cards", "cards", "not_cards", "infused"]
 	var all_traits: int = CarrierTraits.ALL
 	var modifier_needs: Dictionary = {}
 	for behaviour: int in ModifierBase.RULES:
@@ -84,7 +84,7 @@ func test_cards_that_did_nothing_silently_are_listed() -> void:
 
 
 func test_cards_that_work_are_not_listed() -> void:
-	for cards: Array in [["heavy", "bolt"], ["bounce", "beam"], ["shield", "beam"], ["mirror", "katana"], ["mirror", "dash"], ["mirror", "teleport"], ["growth", "swap"], ["growth", "rune"], ["magnet", "rune"], ["zap", "wall"], ["shield", "dash"], ["hold", "katana"], ["ghost", "beam"], ["magnet", "beam"], ["spiral", "beam"], ["growth", "beam"], ["chain", "chakram"], ["chain", "lob"], ["chain", "saw"], ["chain", "wisps"], ["chain", "rocket"], ["chain", "beam"], ["relay", "katana"], ["mirror", "swap"], ["pull", "bolt"], ["pull", "katana"], ["pull", "beam"], ["mirror", "wall"], ["mirror", "portal"], ["sniper", "rune"], ["heavy", "dash"], ["deflect", "dash"], ["nova", "dash"], ["nova", "teleport"], ["nova", "katana"], ["nova", "wall"], ["nova", "portal"], ["skyfall", "bolt"], ["skyfall", "beam"], ["skyfall", "rune"], ["skyfall", "wall"], ["skyfall", "portal"]]:
+	for cards: Array in [["heavy", "bolt"], ["bounce", "beam"], ["shield", "beam"], ["mirror", "katana"], ["mirror", "dash"], ["mirror", "teleport"], ["growth", "swap"], ["growth", "rune"], ["magnet", "rune"], ["zap", "wall"], ["shield", "dash"], ["hold", "katana"], ["ghost", "beam"], ["magnet", "beam"], ["spiral", "beam"], ["growth", "beam"], ["chain", "chakram"], ["chain", "lob"], ["chain", "saw"], ["chain", "wisps"], ["chain", "rocket"], ["chain", "beam"], ["mirror", "swap"], ["pull", "bolt"], ["pull", "katana"], ["pull", "beam"], ["mirror", "wall"], ["mirror", "portal"], ["sniper", "rune"], ["heavy", "dash"], ["deflect", "dash"], ["nova", "dash"], ["nova", "teleport"], ["nova", "katana"], ["nova", "wall"], ["nova", "portal"], ["skyfall", "bolt"], ["skyfall", "beam"], ["skyfall", "rune"], ["skyfall", "wall"], ["skyfall", "portal"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(not staff.wasted.has(0), "%s counts: %s" % [cards, staff.wasted])
 
@@ -118,7 +118,7 @@ func test_hit_cards_count_on_a_field_with_a_blast() -> void:
 	# What the blast strikes is the field's hit (rules R4 F2): every hit card rides on it.
 	var staff: CompiledStaff = _staff(["heavy", "blast", "field"])
 	check(not staff.wasted.has(0), "heavy counts with a blast: %s" % staff.wasted)
-	for card: String in ["siphon", "possess", "relay"]:
+	for card: String in ["siphon", "possess"]:
 		check(not _staff([card, "blast", "field"]).wasted.has(0), "%s counts with a blast too" % card)
 	check(_staff(["siphon", "field"]).wasted.has(0), "and not without one")
 

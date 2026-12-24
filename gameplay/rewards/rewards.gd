@@ -581,7 +581,7 @@ func rebuild_derived() -> void:
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
 			_said_rewards.erase(number)
-			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY)
+			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY, &"")
 	for offer: RewardOffer in _offers:
 		if offer.lying:
 			_say_reward_item(offer, true)
@@ -2346,7 +2346,7 @@ func _say_reward_item(offer: RewardOffer, lying: bool, quietly: bool = false) ->
 		_said_rewards.erase(offer.number)
 	if events != null:
 		var tier: int = EventsScript.GONE_QUIETLY if quietly and not lying else offer.tier(registry, spells)
-		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier)
+		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier, offer.table)
 
 
 func _say_reward_near(seat: int) -> void:

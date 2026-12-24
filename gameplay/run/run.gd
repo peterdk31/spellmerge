@@ -232,7 +232,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		_fill_chambers(made, played, content, sim)
 	else:
 		_fill_rooms(world, played, content, sim)
-	_cage_folk(made, sim)
+	_cage_folk(made, played, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
 
@@ -257,15 +257,15 @@ func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary,
 	return world
 
 
-## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`
-## (`FolkCages`), told to Flow (`run_prop_placed`). None when every folk is rescued or no room fits,
+## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`, the
+## map of `played` (`FolkCages`), told to Flow (`run_prop_placed`). None when every folk is rescued or no room fits,
 ## and none with a meta that unlocks everything whatever its sets say (`RunMeta.all_unlocked`: tests,
 ## bots, benchmarks, a game with no save chosen, where nothing could keep a rescue).
-func _cage_folk(made: BiomeMap, sim: Sim) -> void:
+func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 	if sim.meta == null or sim.meta.all_unlocked:
 		return
 	var folk: FolkBase = FolkBase.next_caged(FolkBase.all_of(registry), sim.meta)
-	var room: int = FolkCages.room_for(folk, made, sim)
+	var room: int = FolkCages.chamber_for(folk, made as ChamberMap, played.chambers, sim) if played.is_chambers() else FolkCages.room_for(folk, made, sim)
 	if room == FolkCages.NONE:
 		return
 	cage_room = room

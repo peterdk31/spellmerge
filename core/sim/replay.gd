@@ -72,9 +72,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## frames' commands with `staff_equip_moving_requested`, `InputFrame.VERSION` 24, Equipment's "Equip +
 ## move cards", the owner's of 2026-12-21; 31: a staff's sigils on the ground (`GroundLoadout`), a
 ## staff moving whole, the owner's of 2026-12-21; 32: a rolled staff's numbers on the ground
-## (`GroundLoadout`), so a rolled staff left lying is laid again as rolled).
+## (`GroundLoadout`), so a rolled staff left lying is laid again as rolled; 33: the rule `run`, the
+## run's kind, chamber runs CH1c, docs/milestones/chamber-runs.md).
 ## A replay of another format is refused.
-const FORMAT: int = 32
+const FORMAT: int = 33
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

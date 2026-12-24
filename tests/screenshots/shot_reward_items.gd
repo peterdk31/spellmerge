@@ -32,12 +32,12 @@ func take() -> void:
 	# Four reward items in a row, as Flow lays their spots; P1's under its feet.
 	var row: Array[Vector2] = [Vector2(-36, 32), Vector2(-12, 32), Vector2(12, 32), Vector2(36, 32)]
 	for seat in 4:
-		events.reward_item_changed.emit(seat, 100 + seat, feet + row[seat] - row[0] + Vector2(0, 2), true, seat)
+		events.reward_item_changed.emit(seat, 100 + seat, feet + row[seat] - row[0] + Vector2(0, 2), true, seat, &"")
 	events.reward_near_changed.emit(0, 100, feet + Vector2(0, 2))
 	await settle(30)
 	await shot("reward_items")
 	for seat in 4:
-		events.reward_item_changed.emit(seat, 100 + seat, Vector2.ZERO, false, seat)
+		events.reward_item_changed.emit(seat, 100 + seat, Vector2.ZERO, false, seat, &"")
 	events.reward_near_changed.emit(0, -1, Vector2.ZERO)
 	await settle(20)
 	# A shop's shelf of three and its sign under it, P1 at the sign.

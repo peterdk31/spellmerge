@@ -281,7 +281,9 @@ func fires_with(event: int, has: Dictionary, infused: bool) -> bool:
 	if not _meets(need) and not _has_one(has, need.get("or_cards", [])):
 		return false
 	var cards: Array = need.get("cards", [])
-	if not cards.is_empty() and not _has_one(has, cards) and not (infused and bool(need.get("or_infused", false))):
+	if not cards.is_empty() and not _has_one(has, cards):
+		return false
+	if bool(need.get("infused", false)) and not infused:
 		return false
 	for behaviour: int in need.get("not_cards", []):
 		if has.has(behaviour) and works(behaviour):

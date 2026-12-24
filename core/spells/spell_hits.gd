@@ -2,7 +2,7 @@ class_name SpellHits
 extends Object
 ## What the runtime does when its shots meet something (core/spells/spells.gd): the event handlers
 ## (`_on_hit`, `_on_expired`, `_on_wall_met`, blocks, kills, reactions, `_on_hurt`, an entity's
-## end), a hit's cards (`_on_hit_effects`: chain jumps, possess, siphon, relay and infusion).
+## end), a hit's cards (`_on_hit_effects`: chain jumps, possess, siphon and infusion).
 ## Methods working on the runtime (`rt`), whose members hold all of it (core/README.md, "The spell
 ## runtime").
 
@@ -10,7 +10,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_lasting", &"_job_launches", &"_job_strikes", &"_profiles", &"_rec_chain", &"_rec_prev", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_rec_relay", &"_rec_zap", &"_last_infused", &"_hurt_firing"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_lasting", &"_job_launches", &"_job_strikes", &"_profiles", &"_rec_chain", &"_rec_prev", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_rec_own_hit", &"_rec_zap", &"_hurt_firing"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -23,9 +23,8 @@ var _rec_prev: PackedInt64Array
 var _lc_tag: PackedInt64Array
 var _lc_kind: PackedInt32Array
 var _lc_ref: PackedInt32Array
-var _rec_relay: Array[HitProfile]
+var _rec_own_hit: Array[HitProfile]
 var _rec_zap: Array[HitProfile]
-var _last_infused: Array[CompiledSpell]
 var _hurt_firing: PackedInt64Array
 
 
@@ -48,9 +47,6 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 	# A shot never hits a body it carries again (Plow: it catches up with it at a wall).
 	if shot >= 0 and rt._plow.carried_count() > 0 and rt._plow.rides_on(projectiles.target_owner_of(target), shot):
 		return
-	# `relay` takes on what the actor hit last cast, before Combat reads this hit's profile (Spells
-	# hears `projectile_hit` first: its autoload comes before Combat's).
-	_relay(spell, target, tag, shot)
 	var slot: int = shot
 	var chain: int = spell.chain_jumps
 	var prev: int = 0
@@ -74,13 +70,13 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 		# (Only a payload on hit goes the way the shot went: performance, 2026-11-02.)
 		if spell.fires_on(TriggerBase.Event.HIT):
 			heading = _job_launches._heading(spell, slot, position, actor)
-	# A ray's chain goes on hitting as the hit it jumps from did (an echo's half, a relay's merge); a
+	# A ray's chain goes on hitting as the hit it jumps from did (an echo's half, an infusion's merge); a
 	# zap's jumps as its shot does. (Read before the hit's effects and payloads, which may spawn
 	# into its slot.)
 	var carried: HitProfile = null
 	if chain > 0 and by_ray:
 		var from: int = rt._ray.zap_slot
-		carried = _rec_relay[from] if from >= 0 and rt._same(from) else rt._ray.hit
+		carried = _rec_own_hit[from] if from >= 0 and rt._same(from) else rt._ray.hit
 	# The chain's last body, by its key (N5): what the next jump must not go back to (looked up only
 	# for a chain: the lookup walks the targets).
 	var struck: int = projectiles.key_of(target) if chain > 0 else 0
@@ -293,53 +289,8 @@ func _on_hurt(actor: int, _amount: float, position: Vector2, _tag: int, _kind: S
 		_hurt_firing.resize(_hurt_firing.size() - 1)
 
 
-## `relay` (owner, 2026-10-28): a shot with it that hits any actor (a wizard, an enemy, a
-## teammate, whoever) takes on the infusions of that actor's last cast that had one
-## (`_last_infused`): their elements, each with its status, join this hit and its later ones,
-## its zaps and its chain jumps. The rest of the hit stays as it was (heal, slam, damage, kind).
-## An actor that never cast an infused carrier gives nothing. A ray with it (a beam or a
-## jump of one; rules R4f) keeps what it took on in `_ray.hit` for its later hits, a live beam
-## for as long as it is on (`_bm_hit`). Allocates two profiles per such hit, never per frame.
-func _relay(spell: CompiledSpell, target: Node, tag: int, shot: int) -> void:
-	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	if spell.behaviour(ModifierBase.Behaviour.RELAY) <= 0.0 or not is_instance_valid(target):
-		return
-	var donor_actor: int = projectiles.target_owner_of(target)
-	if donor_actor < 0 or donor_actor >= Runtime.ACTORS:
-		return
-	var slot: int = shot
-	if slot < 0 and tag == rt._ray.tag:
-		slot = rt._ray.zap_slot
-	var by_ray: bool = slot < 0 and tag == rt._ray.tag
-	var donor: CompiledSpell = _last_infused[donor_actor]
-	if donor == null or (not by_ray and (slot < 0 or not rt._same(slot) or projectiles.get_tag_of(slot) != tag)):
-		return
-	var base: HitProfile = rt._ray.hit if by_ray else _rec_relay[slot]
-	if base == null:
-		base = spell.hit
-	var merged: HitProfile = null
-	for n in donor.hit.element_ids.size():
-		var id: StringName = donor.hit.element_ids[n]
-		if base.element_ids.has(id) or (merged != null and merged.element_ids.has(id)):
-			continue
-		if merged == null:
-			merged = base.copy()
-		Runtime._add_element(merged, donor.hit, n)
-	if merged == null:
-		return
-	if by_ray:
-		rt._ray.hit = merged
-		return
-	if base.element_id == &"":
-		projectiles.set_core(slot, donor.tint)
-	rt._set_relay(slot, merged)
-	_rec_zap[slot] = StaffCompiler.zap_hit(merged) if spell.zap_hit != null else null
-	if slot == rt._ray.zap_slot:
-		rt._ray.hit = _rec_zap[slot]
-
-
 ## The shot in `slot` takes on the infusions of `donor` (a portal's hit) for its later hits, its
-## zaps and its jumps, as a relay shot does; its core takes `tint` when it had no infusion.
+## zaps and its jumps; its core takes `tint` when it had no infusion.
 func _infuse_shot(slot: int, donor: HitProfile, tint: Color) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	if donor == null or donor.element_ids.is_empty() or not rt._knows(slot):
@@ -347,13 +298,13 @@ func _infuse_shot(slot: int, donor: HitProfile, tint: Color) -> void:
 	var spell: CompiledSpell = _profiles.get(projectiles.get_tag_of(slot))
 	if spell == null:
 		return
-	var base: HitProfile = _rec_relay[slot] if _rec_relay[slot] != null else spell.hit
+	var base: HitProfile = _rec_own_hit[slot] if _rec_own_hit[slot] != null else spell.hit
 	var merged: HitProfile = Runtime.merge_hit(base, donor)
 	if merged == null:
 		return
 	if base.element_id == &"":
 		projectiles.set_core(slot, tint)
-	rt._set_relay(slot, merged)
+	rt._set_own_hit(slot, merged)
 	# Now of an element: it touches the floor as it passes.
 	projectiles.set_trail(slot, true)
 	_rec_zap[slot] = StaffCompiler.zap_hit(merged) if spell.zap_hit != null else null

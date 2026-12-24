@@ -291,9 +291,7 @@ func _pulse_strike(at: int) -> void:
 		count += 1
 	if count == 0:
 		return
-	var took: HitProfile = kit.strike_bodies(spell, tag, _pu_actor[at], _hit_nodes, _hit_points, _hit_heads, count, _pu_struck[at], centre, _pu_chain[at], _pu_prev[at], _pu_hit[at])
-	if _pu_on[at] != 0 and _pu_spell[at] == spell and _pu_tag[at] == tag:
-		_pu_hit[at] = took
+	kit.strike_bodies(spell, tag, _pu_actor[at], _hit_nodes, _hit_points, _hit_heads, count, _pu_struck[at], centre, _pu_chain[at], _pu_prev[at], _pu_hit[at])
 
 
 ## True when a segment of ring `at` still reaches a body of the shape `half`, rounded by

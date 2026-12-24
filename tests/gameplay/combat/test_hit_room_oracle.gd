@@ -196,14 +196,14 @@ func test_a_room_and_a_damage_told_before_an_event_are_asked_again() -> void:
 	for n in shots.size() - 1:
 		ordered = ordered and shots[n] < shots[n + 1]
 	check(ordered, "the pass meets the shots in that order (%s)" % [shots])
-	# G hits with a profile of its own, as Spells gives a relay's (`_set_relay`: it hits alone).
+	# G hits with a profile of its own, as Spells gives an infusion's (`_set_own_hit`: it hits alone).
 	var g: int = shots[6]
 	var own := HitProfile.new()
 	own.damage = 20.0
 	if world.spells._rec_seq.size() <= g:
 		world.spells._grow_records(mgr.get_cap())
 	world.spells._rec_seq[g] = mgr.get_seq_of(g)
-	world.spells._set_relay(g, own)
+	world.spells._set_own_hit(g, own)
 	mgr.step(1.0 / 60.0)
 	check_equal(added.size(), 1, "the wall's handler added Z during the pass")
 	check_equal(asked, ["room X", "damage bolt", "wall", "room X", "damage fire", "room Y", "damage bolt", "room W", "room V", "damage bolt"] as Array[String], "each asked once, again after the wall's event, and G for itself")

@@ -1,8 +1,8 @@
 {
 	"about": "The Landing's floor (the hub's look, docs/milestones/hub-look.md): cool moss on old stone, a night green with blue in it, clearly lighter than the void and quieter than anything that stands or flies on it; soft patches, small tufts, more grey grit toward the edge.",
-	"base": "#2f3e40",
+	"base": "#39504a",
 	"patches": {
-		"colour": "#364845",
+		"colour": "#415b4d",
 		"scales": [
 			70,
 			30,
@@ -12,29 +12,29 @@
 	},
 	"speckle": [
 		[
-			"#42574b",
+			"#516d54",
 			0.008
 		],
 		[
-			"#253133",
+			"#2d4040",
 			0.008
 		],
 		[
-			"#5b7233",
+			"#7a8f45",
 			0.0008
 		]
 	],
 	"fine": {
 		"grains": [
 			[
-				"#47604f",
-				"#28373a",
+				"#58775a",
+				"#304441",
 				0.005
 			]
 		]
 	},
 	"toward_edge": {
-		"colour": "#4a4f5c",
+		"colour": "#555a69",
 		"reach": 34,
 		"most": 0.45,
 		"scales": [

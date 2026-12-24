@@ -17,7 +17,7 @@ drawn = 2
 [sub_resource type="Resource" id="teapot"]
 script = ExtResource("5_layer")
 texture = ExtResource("7_teapot")
-offset = Vector2(0, -3)
+offset = Vector2(0, 5)
 bob = 1.5
 sway = 0.5
 motion_seconds = 3.6

@@ -79,7 +79,7 @@ extends Node
 ##
 ## `hit_profile(tag, shot)` is what `gameplay/combat` asks on `projectile_hit`.
 ##
-## Multicast spread (B2b): a scatter group sends each carrier in a random direction, drawn from
+## The staff's spread (B2b): each carrier a cast makes leaves off its aim by a random angle, drawn from
 ## a generator seeded by the actor, staff and how many casts the staff has made (a replay is
 ## the same). A burst group fires `repeats` times; the later firings, and an `echo` carrier's
 ## second firing, wait in a queue (it grows as needed, nothing is dropped for room) and are
@@ -195,7 +195,7 @@ class PendingLaunch:
 	## For a trigger's fire waiting for room in a step's budget (`_fire`): the shots it makes; 0
 	## for any other launch.
 	var cost: int = 0
-	## The scatter stream's seed for this firing, so it points the same way however late it runs.
+	## The spread stream's seed for this firing, so it points the same way however late it runs.
 	var seed: int = 0
 	## A payload that waited out its wind-up (`_fire`): it fires now as `_fire` would, its wind-up
 	## over.
@@ -233,7 +233,7 @@ const SPARES: Array[StringName] = [&"_pending_free"]
 ## State kept by caster, hashed caster by caster (`actor_part`, "Spells 7" beside the body "actor 7")
 ## and not with the rest of Spells (props W3, core/sim/README.md, "The hash"): the tables that grow
 ## with the casters. A snapshot saves them whole.
-const BY_ACTOR: Array[StringName] = [&"_installed", &"_profiles", &"_node_counts", &"_live", &"_generation_live", &"_last_infused"]
+const BY_ACTOR: Array[StringName] = [&"_installed", &"_profiles", &"_node_counts", &"_live", &"_generation_live"]
 ## The session's settings a new run keeps (`begin_run`): a benchmark's fire budget.
 const RUN_KEEPS: Array[StringName] = [&"fire_shots_per_step"]
 
@@ -404,12 +404,10 @@ var _magnet_count: int = 0
 var _magnet_from: int = 0
 var _rec_magnet: PackedByteArray = PackedByteArray()
 ## What a shot hits with when it is not its spell's own `hit`, by slot (null: `hit`): an echo's
-## `echo_hit`, what a relay shot became after it hit an actor that had cast an infusion, or what
+## `echo_hit`, what a shot became after a portal gave it its infusions (`merge_hit`), or what
 ## the hit a chain jump came from hit with. `_rec_zap` is the same for the shot's zaps (`zap_hit`).
-var _rec_relay: Array[HitProfile] = []
+var _rec_own_hit: Array[HitProfile] = []
 var _rec_zap: Array[HitProfile] = []
-## The carrier of each actor's last cast that had an infusion (for `relay`), or null.
-var _last_infused: Array[CompiledSpell] = []
 
 ## Launches that wait for their time (a burst's later firings, an echo), oldest first.
 var _pending: Array[PendingLaunch] = []
@@ -417,7 +415,7 @@ var _pending: Array[PendingLaunch] = []
 ## and `_release_launch` gives it back.
 var _pending_free: Array[PendingLaunch] = []
 var _clock: float = 0.0
-## actor * STAFFS + staff -> casts made, which names the next cast's scatter and staff spread.
+## actor * STAFFS + staff -> casts made, which names the next cast's staff spread.
 var _cast_count: PackedInt32Array = PackedInt32Array()
 ## actor * STAFFS + staff -> until when (`_clock`) its last cast pours on: set as a cast of a carrier
 ## that pours on when held (`Carrier.pours_held`: a spray) leaves, to when the staff is ready again
@@ -430,7 +428,7 @@ var _cast_turn: PackedFloat32Array = PackedFloat32Array()
 ## actor * STAFFS + staff -> 1 when the circling spells of its latest cast go round the other way
 ## (`Orbit.turns_back`).
 var _cast_back: PackedByteArray = PackedByteArray()
-## The scatter and spread rolls of the cast or later firing being launched: its key (the cast's
+## The spread rolls of the cast or later firing being launched: its key (the cast's
 ## actor, staff and count; a later firing's from it) and the rolls made by it so far (`_scatter_roll`).
 var _scatter_key: int = 0
 var _scatter_rolls: int = 0
@@ -564,11 +562,11 @@ var _carriers: Dictionary = {}
 var _posing: Array[Carrier] = []
 ## The carrier that runs nothing (id &""), for a spell whose carrier id no carrier has.
 var _no_carrier: Carrier = Carrier.new()
-## The shot in `slot` hits with `profile` of its own (a relay's, an infusion's, a flying jump's): its
+## The shot in `slot` hits with `profile` of its own (an infusion's, a flying jump's): its
 ## hits are never merged with its spell's other shots' (`ProjectileManager.set_hits_alone`), whose
 ## profile is the tag's.
-func _set_relay(slot: int, profile: HitProfile) -> void:
-	_rec_relay[slot] = profile
+func _set_own_hit(slot: int, profile: HitProfile) -> void:
+	_rec_own_hit[slot] = profile
 	if profile != null and projectiles != null:
 		projectiles.set_hits_alone(slot)
 
@@ -638,8 +636,6 @@ func _init() -> void:
 	for i in ACTORS * SpellLimits.STAFFS:
 		_hold_tags.append(PackedInt64Array())
 		_last_carrier_card.append(&"")
-	for i in ACTORS:
-		_last_infused.append(null)
 	_aim_origin.resize(ACTORS)
 	_aim_origin.fill(Vector2.INF)
 	_walk_turn.resize(ACTORS)
@@ -1409,13 +1405,13 @@ func _ray_end() -> void:
 
 
 ## `SpellStrikes._strike` (_job_strikes), for the kit and the tests.
-func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
-	return _job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
+func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> void:
+	_job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
 
 
 ## `SpellStrikes._strike_bodies_at` (_job_strikes), for the kit and the tests.
-func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
-	return _job_strikes._strike_bodies_at(spell, tag, actor, nodes, points, heads, count, struck, centre, chain, prev, hit)
+func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> void:
+	_job_strikes._strike_bodies_at(spell, tag, actor, nodes, points, heads, count, struck, centre, chain, prev, hit)
 
 
 ## `SpellHits._next_link` (_job_hits), for the kit.
@@ -1712,8 +1708,7 @@ func recast_staff(actor: int, staff: int) -> int:
 	return _job_casts.recast_staff(actor, staff)
 
 
-## `base` with every element of `donor` it does not have yet (each with its status), as relay
-## merges them; null when `donor` adds nothing. What a portal's infusion gives what goes through
+## `base` with every element of `donor` it does not have yet (each with its status); null when `donor` adds nothing. What a portal's infusion gives what goes through
 ## it (docs/milestones/portal.md).
 static func merge_hit(base: HitProfile, donor: HitProfile) -> HitProfile:
 	if base == null or donor == null:
@@ -1855,10 +1850,9 @@ func clear() -> void:
 	_rec_zapper.fill(0)
 	_rec_due_count.fill(0)
 	_rec_due_body.fill(null)
-	_rec_relay.fill(null)
+	_rec_own_hit.fill(null)
 	_rec_zap.fill(null)
 	_jq_hit.fill(null)
-	_last_infused.fill(null)
 	fires_made = 0
 	fires_waited = 0
 	_current.fill(-1)
@@ -1887,9 +1881,8 @@ func actor_parts() -> int:
 ## Caster `actor`'s share of the BY_ACTOR tables, for the state hash (walked as "Spells 7", in the
 ## spread hash's part with the body "actor 7"; core/sim/README.md, "The hash"), empty for an id with
 ## none (a caster gone, its shots ended):
-## - `[builds, infused]`: its builds as installed, staff by staff (FROZEN: one leaf each), and the
-##   carrier of its last infused cast;
-## - only while something of its builds is alive (`_caster_live`), a third entry: each generation it
+## - `[builds]`: its builds as installed, staff by staff (FROZEN: one leaf each);
+## - only while something of its builds is alive (`_caster_live`), a second entry: each generation it
 ##   holds by name ("s0g3": staff 0, generation 3), with its node count, what is alive of it, its
 ##   live shots by node and, for a build no longer current, its spells; a report names the field.
 ## A resting caster needs no more: its only generations are its staffs' current ones, whose spells
@@ -1897,14 +1890,14 @@ func actor_parts() -> int:
 ## key, never by sorting a table.
 func actor_part(actor: int) -> Array:
 	var base: int = actor * SpellLimits.STAFFS
-	var any: bool = _caster_live[actor] > 0 or _last_infused[actor] != null
+	var any: bool = _caster_live[actor] > 0
 	for staff in SpellLimits.STAFFS:
 		any = any or _installed[base + staff] != null
 	if not any:
 		return []
 	var builds: Array = _installed.slice(base, base + SpellLimits.STAFFS)
 	if _caster_live[actor] == 0:
-		return [builds, _last_infused[actor]]
+		return [builds]
 	var generations: Dictionary = {}
 	for staff in SpellLimits.STAFFS:
 		var current: int = _current[base + staff]
@@ -1921,7 +1914,7 @@ func actor_part(actor: int) -> Array:
 				if generation != current:
 					spells.append(_profiles.get(tag))
 			generations["s%dg%d" % [staff, generation]] = {"nodes": nodes, "alive": _generation_live.get(key, 0), "live": live, "spells": spells}
-	return [builds, _last_infused[actor], generations]
+	return [builds, generations]
 
 
 ## What `actor_part` stands on, checked (an empty list when it holds): each caster's live count is
@@ -1939,7 +1932,7 @@ func actor_part_problems() -> PackedStringArray:
 	for actor in ACTORS:
 		if sums[actor] != _caster_live[actor]:
 			out.append("caster %d: live count %d, its generations' %d" % [actor, _caster_live[actor], sums[actor]])
-		if actor >= _caster_rows and (sums[actor] > 0 or _last_infused[actor] != null):
+		if actor >= _caster_rows and sums[actor] > 0:
 			out.append("caster %d: has state at or past actor_parts() (%d)" % [actor, _caster_rows])
 	for key: int in _node_counts:
 		var actor: int = SpellTag.caster_of(key)

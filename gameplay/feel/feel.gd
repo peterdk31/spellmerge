@@ -126,6 +126,7 @@ const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
 const ThreadsScript := preload("res://gameplay/feel/threads.gd")
+const SweepLookScript := preload("res://gameplay/feel/sweep_look.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -692,6 +693,8 @@ var _swallowed: SwallowedPropsScript = null
 var _woken: WokenPropsScript = null
 ## The threads between a body and those that lend it an element or hold it (`threads.gd`).
 var _threads: ThreadsScript = null
+## The brushstrokes and the dust of bodies that sweep (`sweep_look.gd`).
+var _sweeps: SweepLookScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -1231,6 +1234,10 @@ func _ready() -> void:
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
 	add_child(_hover_end_look)
+	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
+	_sweeps = SweepLookScript.new(MARK_Z)
+	_sweeps.play_cue = _play_sweep_cue
+	add_child(_sweeps)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
 	# Over the shots and every flash, so a shot's telegraph is never hidden.
@@ -1842,6 +1849,8 @@ func step(real_delta: float) -> void:
 		_threads.registry = registry
 		var threads_table: ActorsScript = _actor_table()
 		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
+	if _sweeps != null:
+		_sweeps.step(real_delta)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -2565,6 +2574,11 @@ func _place_seen(body: Node2D) -> Vector2:
 ## Void material's light.
 func _throw_void_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 12.0, VoidTilesScript.BODY, count)
+
+
+## A sweeping body's dust (`SweepLook.play_cue`).
+func _play_sweep_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
+	_job_cues.play_cue(cue, actor, at, way, size)
 
 
 func _throw_rise_motes(at: Vector2, count: int) -> void:

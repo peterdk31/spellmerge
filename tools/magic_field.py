@@ -316,8 +316,8 @@ def field_of(drawing, shape: dict) -> Field:
     dims = [dim_colour(tuple(mats[name][0]), bare, int(shape["field"].get("dim_toward_floor", 0))) for name in families]
     if "dressing" in shape:
         ground_dressing.dress(shape, drawing.w, floor, fine_floor, free, fine_free)
-        ground_dressing.fewer(floor, dims)
-        ground_dressing.fewer(fine_floor, dims)
+        ground_dressing.fewer(floor, drawing.w, dims)
+        ground_dressing.fewer(fine_floor, fine.w, dims)
     return Field(shape, drawing.w, drawing.h, floor, fine_floor, free, fine_free, bare, families, rim, bands,
                  [tuple(mats[name][0]) for name in families], gs.unit)
 

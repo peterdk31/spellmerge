@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/void_stars@2x.png" id="1_stars"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/void_ring@2x.png" id="2_ring"]
@@ -16,6 +16,10 @@
 [ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper.tres" id="15_keeper"]
 [ext_resource type="Resource" path="res://content/props/fire_pit/fire_pit.tres" id="16_fire_pit"]
 [ext_resource type="Script" path="res://core/base/coast_socket.gd" id="17_coast"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/tower@2x.png" id="4_tower"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/boot@2x.png" id="4_boot"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/wardrobe@2x.png" id="4_wardrobe"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/arch@2x.png" id="4_arch"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/lantern@2x.png" id="30_lantern"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/washing_line@2x.png" id="31_line"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/washing@2x.png" id="32_washing"]
@@ -579,14 +583,14 @@ y_sort_enabled = true
 
 [node name="Lantern1" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
 texture_filter = 1
-position = Vector2(702, 484)
+position = Vector2(724, 456)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(6, -50)
 
 [node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
 texture_filter = 1
-position = Vector2(898, 484)
+position = Vector2(876, 456)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
@@ -606,6 +610,35 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
 flip_h = true
+
+[node name="Arch" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(800, 424)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_arch")
+offset = Vector2(0, -98)
+
+[node name="Tower" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(686, 298)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_tower")
+offset = Vector2(0, -104)
+
+[node name="Boot" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(890, 304)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_boot")
+offset = Vector2(0, -84)
+
+[node name="Wardrobe" type="Sprite2D" parent="Scenery" groups=["hub_wardrobe"]]
+texture_filter = 1
+position = Vector2(972, 324)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_wardrobe")
+offset = Vector2(0, -78)
+hframes = 5
 
 [node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap"]]
 texture_filter = 1

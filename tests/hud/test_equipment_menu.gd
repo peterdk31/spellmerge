@@ -196,7 +196,7 @@ func test_the_cursor_moves_in_2d_over_the_slots_and_the_bag() -> void:
 
 func test_the_bag_scrolls_with_the_cursor_and_the_wheel() -> void:
 	_start()
-	for id: StringName in [&"fire", &"frost", &"bolt", &"bounce", &"homing", &"chain", &"pierce", &"bigger", &"orbit", &"lightning", &"beam", &"dash", &"lob", &"oil", &"water", &"storm", &"void", &"mend", &"blast", &"echo", &"heavy", &"ghost", &"growth", &"pull", &"reach", &"return", &"shield", &"siphon", &"skyfall", &"relay", &"recoil", &"plow", &"nova", &"mirror", &"magnet", &"linger", &"jolt", &"hold", &"faster", &"deflect", &"charge", &"barrier", &"atom", &"wall", &"whip", &"spray", &"saw", &"rune", &"rocket"]:
+	for id: StringName in [&"fire", &"frost", &"bolt", &"bounce", &"homing", &"chain", &"pierce", &"bigger", &"orbit", &"lightning", &"beam", &"dash", &"lob", &"oil", &"water", &"storm", &"void", &"mend", &"blast", &"echo", &"heavy", &"ghost", &"growth", &"pull", &"reach", &"return", &"shield", &"siphon", &"skyfall", &"slow", &"recoil", &"plow", &"nova", &"mirror", &"magnet", &"linger", &"jolt", &"hold", &"faster", &"deflect", &"charge", &"barrier", &"atom", &"wall", &"whip", &"spray", &"saw", &"rune", &"rocket"]:
 		_wizard.inventory.add(ItemStack.of(ItemKinds.CARD, id, 1))
 	var panel: EquipmentScript = _open()
 	var shown: int = panel.bag_columns() * panel.bag_rows_shown()

@@ -47,6 +47,7 @@ prop = ExtResource("12_pillar")
 position = Vector2(384, 244)
 
 [node name="FallenColumn1" type="Sprite2D" parent="Decor"]
+z_index = -1
 texture_filter = 1
 position = Vector2(432, 216)
 scale = Vector2(0.5, 0.5)

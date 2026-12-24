@@ -10,6 +10,8 @@ extends Node2D
 ##   above; it lies there a while and sinks into the heap.
 ## - **The washing** (the group `hub_washing`, each piece hung from its top) leans in a slow draught, and
 ##   harder for a moment as a wizard runs past under it.
+## - **The wardrobe** (the group `hub_wardrobe`) stands a crack open; it opens by its frames as a wizard comes
+##   within LOOK_IN, whoever lives in it blinks, and it closes behind them.
 ## - **Moths** go round the lanterns (the group `hub_lantern`).
 ##
 ## Smooth (docs/STYLE.md): all of it eases, nothing comes or goes in one frame. Its cost: one canvas item
@@ -23,6 +25,7 @@ const LOST: Texture2D = preload("res://art/tilesets/hub/lost@2x.png")
 const HEAP_GROUP: StringName = &"hub_heap"
 const WASHING_GROUP: StringName = &"hub_washing"
 const LANTERN_GROUP: StringName = &"hub_lantern"
+const WARDROBE_GROUP: StringName = &"hub_wardrobe"
 
 ## The mouse, on the floor under the bodies; what falls and flies, over them.
 const FLOOR_Z: int = RoomBase.FLOOR_Z + 2
@@ -74,6 +77,13 @@ const MOTH_FPS: float = 20.0
 const MOTH_REACH: float = 11.0
 const LIGHT_AT: Vector2 = Vector2(8.6, -28.0)
 const MOTH: PackedColorArray = [Color("f4f1ea"), Color("d4d0e0")]
+## The wardrobe: how near opens it, its frames a second, its frame wide open and the one after it (a blink),
+## how often it blinks and how long.
+const LOOK_IN: float = 58.0
+const DOOR_FPS: float = 8.0
+const DOOR_OPEN: int = 3
+const BLINK_EVERY: float = 3.1
+const BLINK_SECONDS: float = 0.15
 const DICE_SEED: int = 0x40BE
 
 enum Mouse { IN, GOING, OUT, HOMING }
@@ -94,6 +104,9 @@ var _fall_in: float = FIRST_FALL
 var _washing: PackedInt64Array = PackedInt64Array()
 var _blown: PackedFloat32Array = PackedFloat32Array()
 var _lights: PackedVector2Array = PackedVector2Array()
+## The wardrobe (its instance id; 0: none) and how far it is open (frames).
+var _wardrobe: int = 0
+var _door: float = 0.0
 var _clock: float = 0.0
 var _moth_step: int = -1
 ## Each seat's wizard's place this frame and last (INF: none).
@@ -135,6 +148,9 @@ func take(tree: SceneTree) -> void:
 		var lantern := node as Sprite2D
 		if lantern != null and not lantern.is_queued_for_deletion():
 			_lights.append(lantern.global_position + (Vector2(-LIGHT_AT.x, LIGHT_AT.y) if lantern.flip_h else LIGHT_AT))
+	for node: Node in tree.get_nodes_in_group(WARDROBE_GROUP):
+		if node is Sprite2D and not node.is_queued_for_deletion():
+			_wardrobe = node.get_instance_id()
 	mouse_at = _heap
 	_mouse_wait = _rng.randf_range(MOUSE_IN.x, MOUSE_IN.y)
 
@@ -145,6 +161,8 @@ func clear() -> void:
 	_washing.clear()
 	_blown.clear()
 	_lights.clear()
+	_wardrobe = 0
+	_door = 0.0
 	mouse = Mouse.IN
 	_mouse_shown = 0.0
 	lost = -1
@@ -162,6 +180,7 @@ func step(delta: float, view: ActorsView) -> void:
 	_clock += delta
 	_read_seats(view)
 	_step_washing(delta)
+	_step_wardrobe(delta)
 	if _heap.is_finite():
 		_step_mouse(delta)
 		_step_lost(delta)
@@ -206,6 +225,18 @@ func _step_washing(delta: float) -> void:
 					_blown[i] = move_toward(_blown[i], -signf(ran) * BLOW, delta * 3.0)
 		_blown[i] = lerpf(_blown[i], 0.0, minf(delta * SETTLE, 1.0))
 		piece.skew = sin(_clock * TAU / LEAN_SECONDS + float(i) * 0.9) * LEAN + _blown[i] * (1.0 + 0.3 * sin(_clock * 11.0 + float(i)))
+
+
+func _step_wardrobe(delta: float) -> void:
+	var piece := instance_from_id(_wardrobe) as Sprite2D if _wardrobe != 0 else null
+	if piece == null:
+		return
+	_door = move_toward(_door, float(DOOR_OPEN) if _near(piece.global_position, LOOK_IN) else 0.0, delta * DOOR_FPS)
+	var shown: int = roundi(_door)
+	if shown == DOOR_OPEN and fmod(_clock, BLINK_EVERY) < BLINK_SECONDS:
+		shown = DOOR_OPEN + 1
+	if piece.frame != shown:
+		piece.frame = shown
 
 
 func _step_mouse(delta: float) -> void:

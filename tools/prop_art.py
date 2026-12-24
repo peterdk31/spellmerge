@@ -449,13 +449,38 @@ def mound(cx: float, base: float, rx: float, height: float, peak: float = 1.0, *
     return Part(test, **kw)  # type: ignore[arg-type]
 
 
+HEAP_W, HEAP_H = 40, 26
+
+
 def heap_heap() -> list[Part]:
-    """A pale mound of bone dust, its grit pitted, lit on its upper left, a lump or two in it."""
+    """A high mound of swept-up bone dust, pale at its top, with what was swept up with it: bristles of the
+    broom's sticking out, a bone and a shard. It must be seen from across the hall, for it matters."""
+    straw, wood = PALETTE["Spark"], PALETTE["Wood"]
     return [
-        mound(12.0, 12.6, 10.6, 9.0, 0.35, material="Bone", surface="pores", seed=31),
-        ball((8.4, 10.4), 1.0, 0.7, lean=0.9, material="Bone", surface="pores", seam=False, seed=34),
-        ball((15.4, 9.4), 0.8, 0.6, lean=0.9, material="Bone", surface="pores", seam=False, seed=35),
+        # Behind it, stuck in: bristles, and a long bone.
+        rod((26.4, 12.0), (30.4, 2.6), 0.55, 0.4, material="Wood", colour=wood[2]),
+        rod((24.6, 11.0), (26.2, 1.4), 0.55, 0.4, material="Wood", colour=straw[0]),
+        rod((28.0, 14.0), (34.4, 6.8), 0.5, 0.35, material="Wood", colour=wood[2]),
+        rod((13.4, 12.0), (8.2, 4.6), 1.0, 0.9, material="Bone"),
+        ball((7.4, 4.4), 1.3, 1.1, material="Bone"),
+        ball((8.7, 3.3), 1.2, 1.1, material="Bone"),
+        mound(20.0, 22.6, 17.0, 16.0, 0.45, material="Bone", surface="pores", seed=31),
+        # Its pale top, where the light lies.
+        mound(19.0, 12.6, 6.4, 5.8, 0.6, material="Bone", colour=PALETTE["Bone"][2], seam=False),
+        # Swept up in it.
+        ball((10.6, 19.0), 1.6, 1.1, lean=0.9, material="Bone", surface="pores", seam=False, seed=34),
+        ball((26.6, 17.4), 1.4, 1.0, lean=0.9, material="Bone", surface="pores", seam=False, seed=35),
+        poly([(28.4, 19.2), (31.4, 18.0), (32.6, 20.6), (29.4, 21.4)], bevel=0.6, material="Stone"),
+        rod((14.0, 20.6), (20.6, 18.8), 0.5, 0.4, material="Wood", colour=straw[0]),
     ]
+
+
+def heap_embers() -> list[Part]:
+    """What glows in the heap once the broom burns: specks of ember caught in it, over the heap's own frame."""
+    parts: list[Part] = []
+    for x, y, size, hot in ((14.0, 15.4, 0.8, 1), (17.6, 11.4, 0.6, 1), (22.6, 13.4, 0.9, 2), (25.6, 16.6, 0.6, 1), (11.0, 19.4, 0.7, 1), (18.6, 17.2, 0.9, 2), (22.6, 20.0, 0.6, 1), (29.6, 20.4, 0.6, 1), (15.4, 21.2, 0.6, 2), (26.3, 2.0, 0.5, 2), (30.4, 3.0, 0.5, 2), (34.2, 7.0, 0.5, 1)):
+        parts.append(ball((x, y), size, size * 0.85, material="Fire", colour=PALETTE["Fire"][hot], seam=False))
+    return parts
 
 
 def heap_scattered() -> list[Part]:
@@ -479,30 +504,32 @@ def heap_burnt() -> list[Part]:
 
 
 PUFF_FRAMES = 7
-PUFF_W, PUFF_H = 32, 24
+PUFF_W, PUFF_H = 48, 36
 # Its clouds of dust: which way each is thrown (x, y), how far, how big it swells, its seed.
 PUFF_CLOUDS: list[tuple[float, float, float, float, int]] = [
-    (-1.0, -0.3, 11.0, 3.2, 36), (1.0, -0.25, 11.0, 3.0, 37), (-0.4, -1.0, 8.0, 3.6, 38), (0.5, -1.0, 8.5, 3.4, 39),
-    (0.0, -1.0, 6.0, 4.0, 40), (-1.0, 0.15, 13.0, 2.4, 41), (1.0, 0.2, 13.0, 2.2, 42),
+    (-1.0, -0.3, 16.0, 4.6, 36), (1.0, -0.25, 16.0, 4.4, 37), (-0.4, -1.0, 13.0, 5.2, 38), (0.5, -1.0, 14.0, 4.9, 39),
+    (0.0, -1.0, 9.0, 5.8, 40), (-1.0, 0.15, 18.0, 3.4, 41), (1.0, 0.2, 18.0, 3.2, 42),
 ]
 
 
 def heap_puff(frame: int) -> list[Part]:
     """Seven frames over the scattered look (played once, its last clear): the heap where it stood
     bursts into clouds of dust thrown out and up round it, swelling, then thinning to specks and
-    gone. Its frame is the scattered look's, 8 units taller for the clouds to rise into."""
+    gone. Its frame stands on the scattered look's feet, wider and taller for the clouds."""
     if frame == 0:
-        # The heap as it stood (its look is 24 wide and stands a unit higher than the scattered one).
-        return [shifted(part, 4.0, 7.0) for part in heap_heap()]
+        # The heap as it stood (its look stands a unit higher than the scattered one).
+        return [shifted(part, (PUFF_W - HEAP_W) / 2.0, PUFF_H - HEAP_H - 1.0) for part in heap_heap()]
     if frame == PUFF_FRAMES - 1:
         return []
     t = (0.12, 0.32, 0.54, 0.74, 0.9)[frame - 1]
     parts: list[Part] = []
     for dx, dy, reach, swell, seed in PUFF_CLOUDS:
-        size = swell * (0.7 + 0.7 * t) * (1.0 - t * t)
+        size = swell * (1.15 + 0.5 * t) * (1.0 - t * t)
         if size < 0.45:
             continue
-        x, y = 16.0 + dx * reach * ease_out(t), 17.0 + dy * reach * ease_out(t) - 2.0 * t
+        # From all over the heap, not from its middle.
+        far = 0.45 + 0.55 * ease_out(t)
+        x, y = PUFF_W / 2.0 + dx * reach * far, 28.0 + dy * reach * far - 3.0 * t
         parts.append(ball((x, y), size, size * 0.85, lean=0.6, material="Bone", surface="pores", seam=False, seed=seed))
     return parts
 
@@ -588,60 +615,6 @@ LODESTONE_MASK = [(11, 12), (12, 15), (10, 19), (13, 22)]
 
 
 # --- the fire pit -------------------------------------------------------------------------------
-
-PIT_STONES: list[tuple[float, float, float, float]] = [
-    (12.0, 13.0, 2.0, 1.6), (8.2, 13.8, 2.0, 1.5), (15.8, 13.8, 2.0, 1.5), (4.8, 15.6, 2.0, 1.6), (19.2, 15.6, 2.0, 1.6),
-    (3.8, 18.6, 1.8, 1.6), (20.2, 18.6, 1.8, 1.6), (6.4, 20.8, 2.0, 1.5), (17.6, 20.8, 2.0, 1.5), (12.0, 21.4, 2.2, 1.6),
-]
-
-
-def _fire_pit(lit: bool) -> list[Part]:
-    parts: list[Part] = [ball((12.0, 17.4), 7.4, 3.6, lean=0.2, material="Stone", colour=OUTLINE, seam=False)]
-    # The logs, crossed over the dark hollow.
-    parts.append(rod((6.8, 18.0), (12.6, 15.8), 1.0, material="Wood", surface="grain", seed=51))
-    parts.append(rod((17.2, 18.0), (11.4, 15.8), 1.0, material="Wood", surface="grain", seed=52))
-    parts.append(rod((9.2, 18.4), (15.0, 18.6), 0.9, material="Wood", surface="grain", seed=53))
-    if lit:
-        for x, y, shade in ((9.4, 16.8, 1), (12.0, 17.2, 2), (14.6, 16.8, 1), (11.0, 19.4, 0), (13.4, 19.4, 1)):
-            parts.append(ball((x, y), 0.9, 0.6, material="Fire", colour=PALETTE["Fire"][shade], seam=False))
-        parts.append(ball((12.0, 17.0), 0.5, 0.4, material="Spark", colour=PALETTE["Spark"][2], seam=False))
-    for i, (x, y, rx, ry) in enumerate(PIT_STONES):
-        parts.append(ball((x, y), rx, ry, lean=0.8, surface="pores", seed=54 + i, **STONE))  # type: ignore[arg-type]
-    return parts
-
-
-def pit_unlit() -> list[Part]:
-    return _fire_pit(False)
-
-
-def pit_lit() -> list[Part]:
-    return _fire_pit(True)
-
-
-FLAME_FRAMES = 8
-
-
-def _flame(frame: int) -> list[Part]:
-    """One frame of the pit's fire, a loop of eight: tongues of flame round a bright core, licking up
-    in turn (each tongue on its own wave, so the fire never repeats a beat), sparks rising and dying."""
-    phase = 2.0 * math.pi * frame / FLAME_FRAMES
-    tips = (12.0 + 0.6 * math.sin(phase), 3.6 + 0.6 * math.cos(phase * 2.0))
-    left = (8.4 + 0.4 * math.sin(phase + 2.0), 9.0 + 0.6 * math.sin(phase * 2.0 + 1.0))
-    right = (15.4 + 0.4 * math.sin(phase + 4.0), 8.8 + 0.8 * math.cos(phase + 0.5))
-    flame = dict(material="Fire", surface="flame", seam=False)
-    parts: list[Part] = [
-        poly([(7.6, 17.6), (left[0], left[1] + 3.0), left, (9.6, 12.0), tips, (14.4, 11.4), right, (right[0] + 0.6, right[1] + 3.6), (16.4, 17.6)], bevel=0.6, **flame),  # type: ignore[arg-type]
-        poly([(9.4, 17.6), (10.0, 12.4), (tips[0], tips[1] + 4.2), (14.0, 12.8), (14.6, 17.6)], bevel=0.4, material="Spark", surface="flame", seam=False),
-        ball((12.0, 15.8), 1.6, 1.8, material="Spark", colour=PALETTE["Spark"][2], seam=False),
-    ]
-    # Two sparks rising out of step, drifting as they go, gone at the top of their rise.
-    for k, (x0, drift) in enumerate(((9.6, -1.2), (14.2, 1.4))):
-        t = (frame / FLAME_FRAMES + k * 0.5) % 1.0
-        if t > 0.85:
-            continue
-        x, y = x0 + drift * t + 0.4 * math.sin(phase * 2.0 + k), 8.0 - 7.0 * t
-        parts.append(box(x - 0.5, y - 0.5, x + 0.5, y + 0.5, bevel=0.0, material="Fire", colour=PALETTE["Fire"][2], seam=False))
-    return parts
 
 
 # --- the fountain -------------------------------------------------------------------------------
@@ -943,39 +916,13 @@ def crypt_collapsing(frame: int) -> list[Part]:
 # --- the Armory's stand (run loop RL8) -----------------------------------------------------------
 
 
-def stand_idle() -> list[Part]:
-    """The Armory's stand: a low worn stone plinth, its top caught by the light, and at its back a
-    wooden rack of two posts and a crossbar with pegs, where a starter build's staffs are shown."""
-    parts: list[Part] = []
-    # The rack at the back: two posts and the bar, pegs along it.
-    parts.append(rod((5.0, 19.0), (5.0, 3.4), 1.3, material="Wood", surface="grain", seed=41))
-    parts.append(rod((27.0, 19.0), (27.0, 3.4), 1.3, material="Wood", surface="grain", seed=42))
-    parts.append(box(3.0, 3.0, 29.0, 5.6, bevel=0.5, material="Wood", surface="board", seed=43))
-    for x in (10.0, 16.0, 22.0):
-        parts.append(ball((x, 6.4), 0.9, 0.8, material="Wood"))
-    # The plinth: its top tilted to the light, its front in its own shade, a joint across it.
-    top = tilted(box(1.6, 16.0, 30.4, 21.6, bevel=0.6, corner=1.2, **STONE, seed=44), 0.0, -0.9)
-    parts.append(box(1.6, 20.6, 30.4, 30.4, bevel=0.6, corner=1.0, **STONE, seed=45))
-    parts.append(top)
-    parts += line([(2.2, 25.6), (29.8, 25.6)], OUTLINE, 0.34)
-    parts += line([(16.0, 25.8), (16.0, 30.0)], OUTLINE, 0.3)
-    # Three runes carved along its front, dark in the stone: lit by `stand_runes`.
-    for at, glyph in STAND_RUNES:
-        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Stone"][0], 1.2, 0.32)
-    return parts
-
-
 # The runes along the stand's front: where, and which of the island's glyphs.
-STAND_RUNES: list[tuple[Point, int]] = [((8.6, 23.0), 1), ((16.0, 23.0), 4), ((23.4, 23.0), 3)]
 
 
-def stand_runes() -> list[Part]:
-    """Its runes alight, light over their carving (`LIGHTS`): the layer breathes (`pulse`), a slow
-    glow as the island's runes keep."""
-    parts: list[Part] = []
-    for at, glyph in STAND_RUNES:
-        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Ice"][1], 1.2, 0.32)
-    return parts
+# --- the hub's run switch (chamber runs CH1c; for the trial, deleted after it) ------------------
+
+
+# The middle of the stone's rune field.
 
 
 # --- the Runekeeper -----------------------------------------------------------------------------
@@ -1308,7 +1255,8 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
     "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
-    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg")}
+    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg",
+    "run_switch/world@2x.png", "run_switch/other@2x.png")}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:
@@ -1335,7 +1283,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "crypt_pillar/cracking@2x.png": _strip(crypt_cracking, 6, 48, 64),
         p / "crypt_pillar/splitting@2x.png": _strip(crypt_splitting, 7, 48, 64),
         p / "crypt_pillar/collapsing@2x.png": _strip(crypt_collapsing, 9, 48, 64),
-        p / "dust_heap/heap@2x.svg": _one(heap_heap, 24, 16),
+        p / "dust_heap/heap@2x.svg": _one(heap_heap, HEAP_W, HEAP_H),
+        p / "dust_heap/heap_embers@2x.svg": _one(heap_embers, HEAP_W, HEAP_H),
         p / "dust_heap/scattered@2x.svg": _one(heap_scattered, 32, 16),
         p / "dust_heap/burnt@2x.svg": _one(heap_burnt, 32, 16),
         p / "dust_heap/puff@2x.svg": _strip(heap_puff, PUFF_FRAMES, PUFF_W, PUFF_H),

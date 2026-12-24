@@ -18,10 +18,9 @@ here; `tools/test_ground_shape.py`, which draws every room again, does.
 - `paths`: the ways between places as `[width, [x, y], [x, y], ...]` lines; run on a shape file, this
   tool makes them one rough outline and writes it into the shape's area named `paths` (`points`), so
   they share one material's stones and the game's own drawing knows them as ground;
-- `things`: `{"thing": a name of hub_art.FLAT, "at": [x, y], "turn": degrees}`, in order;
-- `lights`: `{"at", "reach", "colour", "strength"}`: the floor under it is taken toward the colour in
-  STEPS steps, each step's edge ragged, so it reads as light on stones and not as rings. A light may be
-  cold (the shaft from above).
+- `things`: `{"thing": a name of hub_art.FLAT, "at": [x, y], "turn": degrees, "worn": WORN}`, in order;
+- `lights`: `{"at", "reach", "colour", "strength"}`: the floor under it is lit in the colour, falling off smoothly
+  (STEPS steps, too fine to see). A light may be cold (the shaft from above).
 
 A thing is drawn at 2x and worn WORN of the way to the floor under it (it lies there for years: it never
 shouts beside what stands on the ground); the 1x floor takes every other pixel of it. Only pixels already floor are
@@ -36,12 +35,14 @@ import sys
 from pathlib import Path
 
 DETAIL = 2
-# How many steps a light falls off in.
-STEPS = 9
+# How many steps a light falls off in: so many that none is seen (the light is smooth, never rings).
+STEPS = 40
 # How far a thing's colours are taken toward the floor under it (per cent).
 WORN = 34
 # The most colours a dressed floor holds, so its picture is an indexed one (`ground_shape.png`: 256).
 COLOURS = 250
+# What is added to a colour before its nearest is found, by the pixel's place in a 2 x 2 square.
+DITHER = (-3, 1, 3, -1)
 # The paths' outline: worked out on a grid of this many pixels, wandering by noise.
 GRID = 4
 
@@ -69,6 +70,7 @@ def _lay(thing: dict, w: int, floor: bytearray, fine_floor: bytearray, free: byt
     x0 = round((float(thing["at"][0]) - side / 2) * DETAIL)
     y0 = round((float(thing["at"][1]) - side / 2) * DETAIL)
     fw = w * DETAIL
+    worn = int(thing.get("worn", WORN))
     for y, row in enumerate(canvas.pixels):
         for x, colour in enumerate(row):
             if colour is None:
@@ -78,7 +80,7 @@ def _lay(thing: dict, w: int, floor: bytearray, fine_floor: bytearray, free: byt
                 continue
             rgb = bytes(int(colour[i:i + 2], 16) for i in (1, 3, 5))
             p = (py * fw + px) * 4
-            rgb = bytes((rgb[c] * (100 - WORN) + fine_floor[p + c] * WORN) // 100 for c in range(3))
+            rgb = bytes((rgb[c] * (100 - worn) + fine_floor[p + c] * worn) // 100 for c in range(3))
             fine_floor[p:p + 3] = rgb
             if px % DETAIL == 0 and py % DETAIL == 0:
                 q = py // DETAIL * w + px // DETAIL
@@ -103,8 +105,7 @@ def _light(lights: list[dict], width: int, d: int, image: bytearray, free: bytea
                 far = math.hypot(x + 0.5 - lx, y + 0.5 - ly) / reach
                 if far >= 1.0:
                     continue
-                ragged = gs.noise2(x, y, 9.0 * d, 701 + k) - 0.5
-                step = math.floor((1.0 - far) ** 1.5 * STEPS + ragged * 0.9)
+                step = math.floor((1.0 - far * far) ** 2 * STEPS + 0.5)
                 if step > 0:
                     levels.setdefault(p, []).append((k, step / STEPS))
     # Each pixel's colour times one plus its lights: light on a thing, never fog over it.
@@ -122,9 +123,10 @@ def _light(lights: list[dict], width: int, d: int, image: bytearray, free: bytea
         image[p * 4:p * 4 + 3] = rgb
 
 
-def fewer(image: bytearray, keep: list[tuple[int, int, int]]) -> None:
+def fewer(image: bytearray, width: int, keep: list[tuple[int, int, int]]) -> None:
     """`image`'s opaque colours brought down to COLOURS: the most used, `keep` among them whatever their
-    use; each other pixel takes the nearest of those."""
+    use; each other pixel takes the nearest of those, dithered (DITHER) so the light's fall-off stays
+    smooth."""
     from collections import Counter
 
     used = Counter(bytes(image[p:p + 3]) for p in range(0, len(image), 4) if image[p + 3] == 255)
@@ -139,10 +141,20 @@ def fewer(image: bytearray, keep: list[tuple[int, int, int]]) -> None:
                 break
             if all(max(abs(c[i] - k[i]) for i in range(3)) >= box for k in kept):
                 kept.append(c)
-    to = {c: min(kept, key=lambda k: ((c[0] - k[0]) ** 2 * 3 + (c[1] - k[1]) ** 2 * 6 + (c[2] - k[2]) ** 2, k)) for c in used}
+    near: dict[tuple[bytes, int], bytes] = {}
+    exact = set(kept)
     for p in range(0, len(image), 4):
-        if image[p + 3] == 255:
-            image[p:p + 3] = to[bytes(image[p:p + 3])]
+        if image[p + 3] != 255:
+            continue
+        c = bytes(image[p:p + 3])
+        if c in exact:
+            continue
+        i = p // 4
+        lift = DITHER[(i // width) % 2 * 2 + i % width % 2]
+        found = near.get((c, lift))
+        if found is None:
+            found = near[(c, lift)] = min(kept, key=lambda k: ((c[0] + lift - k[0]) ** 2 * 3 + (c[1] + lift - k[1]) ** 2 * 6 + (c[2] + lift - k[2]) ** 2, k))
+        image[p:p + 3] = found
 
 
 def path_points(shape: dict) -> list[list[int]]:

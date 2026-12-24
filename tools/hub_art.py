@@ -363,6 +363,243 @@ def turret() -> list[Part]:
     return parts
 
 
+# --- the big wreckage along the north coast ------------------------------------------------------
+
+TOWER_W, TOWER_H = 184, 120
+# How it lies: along the coast there, its broken end up.
+TOWER_TURN = math.radians(-9.0)
+
+
+def fallen_tower() -> list[Part]:
+    """The lower half of the wizard's tower, lying as it fell: its roof off its left end, its right end
+    broken open and dark, moss on its back and its lamp still burning in a window gone sideways."""
+    p = prop()
+    joint = PALETTE["Stone"][0]
+    parts: list[Part] = []
+    # The roof, tipped forward off its end.
+    parts.append(poly([(46.0, 16.0), (52.0, 34.0), (53.0, 58.0), (47.0, 80.0), (26.0, 66.0), (3.0, 55.0), (1.6, 50.0), (22.0, 34.0)], bevel=3.0, material="Wood", surface="grain", seed=201))
+    for x, y0, y1 in ((14.0, 43.0, 59.0), (24.0, 35.0, 65.0), (34.0, 27.0, 71.0), (43.0, 20.0, 77.0)):
+        n = max(2, int((y1 - y0) / 7.0))
+        for i in range(n):
+            y = y0 + (y1 - y0) * (i + 0.5) / n
+            parts += p.line([(x, y - 3.2), (x - 2.0, y), (x, y + 3.2)], PALETTE["Wood"][0], 0.55)
+    # Its body, lit along its back.
+    parts.append(poly([(50.0, 22.0), (90.0, 20.0), (128.0, 19.0), (150.0, 21.0), (157.0, 30.0), (154.0, 38.0), (161.0, 47.0), (155.0, 56.0), (160.0, 66.0), (152.0, 78.0), (100.0, 80.0), (50.0, 78.0), (47.0, 64.0), (46.0, 50.0), (47.0, 34.0)], bevel=8.0, surface="worn", seed=202, **STONE))
+    parts.append(ball((152.0, 50.0), 9.0, 25.0, colour=OUTLINE))
+    for k, x in enumerate(range(60, 142, 10)):
+        parts += p.line([(x, 21.6), (x - 2.2, 36.0), (x - 2.8, 50.0), (x - 2.2, 64.0), (x, 78.4)], joint, 0.5)
+        for i in range(5):
+            y = 27.0 + i * 11.0 + (k % 2) * 5.0
+            if y < 77.0:
+                parts += p.line([(x - 2.6, y), (x + 7.4, y)], joint, 0.45)
+    # The band where the roof sat.
+    parts.append(poly([(47.0, 18.0), (54.0, 17.6), (52.0, 34.0), (51.4, 50.0), (52.0, 66.0), (54.6, 81.6), (47.0, 82.0), (44.4, 66.0), (43.8, 50.0), (44.6, 34.0)], bevel=1.6, surface="worn", seed=203, **STONE))
+    # Moss on its back and the crack it got.
+    for i, (x, y, rx, ry) in enumerate(((74.0, 21.4, 11.0, 3.4), (90.0, 20.4, 8.0, 2.8), (126.0, 20.2, 10.0, 3.0), (60.0, 23.0, 5.0, 2.2))):
+        parts.append(ball((x, y), rx, ry, material="Leaf", colour=PALETTE["Leaf"][0], seam=False))
+        parts.append(ball((x - 1.0, y - 0.9), rx * 0.7, ry * 0.5, **flat("Leaf", 1)))
+    parts += p.line([(130.0, 21.0), (124.0, 32.0), (128.0, 41.0), (120.0, 53.0), (123.0, 62.0)], OUTLINE, 0.8)
+    parts += p.line([(128.0, 41.0), (136.0, 46.0)], OUTLINE, 0.6)
+    # The window, on its side, its lamp hanging the wrong way.
+    parts.append(ball((92.0, 51.0), 12.6, 10.0, surface="worn", seed=204, **STONE))
+    parts.append(ball((92.0, 51.0), 10.4, 7.8, colour=OUTLINE))
+    parts.append(ball((92.0, 51.2), 9.0, 6.4, **flat("Fire", 2)))
+    parts.append(ball((92.0, 52.2), 5.8, 4.4, **flat("Spark", 1)))
+    parts += p.line([(82.0, 51.0), (102.0, 51.0)], OUTLINE, 0.7) + p.line([(92.0, 43.0), (92.0, 59.0)], OUTLINE, 0.7)
+    parts.append(box(79.0, 60.0, 105.0, 63.4, **BOARD, seed=205))
+    for x, m in ((84.0, "Fire"), (92.0, "Spark"), (100.0, "Fire")):
+        parts += p.line([(x, 60.0), (x, 57.0)], PALETTE["Leaf"][1], 0.5)
+        parts.append(ball((x, 56.4), 1.9, 1.7, material=m))
+    for i, (x, y, w, h, t) in enumerate(((60, 80, 13, 9, .2), (78, 83, 15, 9, -.1), (112, 82, 14, 9, .15), (140, 81, 17, 11, -.2), (160, 80, 12, 9, .4), (169, 84, 9, 6, .1), (164, 70, 9, 8, .7), (34, 78, 10, 7, .4))):
+        parts.append(p.chunk(x, y, w, h, t, 206 + i))
+    return [sr.moved(part, 0.0, 28.0, 1.0, TOWER_TURN) for part in parts]
+
+
+BOOT_W, BOOT_H = 88, 92
+
+
+def giant_boot() -> list[Part]:
+    """The other boot (whose, nobody asks): as tall as a house, patched, someone's door in its heel and
+    a chimney pipe in its top."""
+    p = prop()
+    leather = dict(material="Wood", surface="pores")
+    parts: list[Part] = []
+    parts.append(rod((26.0, 20.0), (24.0, 4.0), 2.6, **STONE))
+    parts.append(ball((24.0, 4.0), 4.4, 1.8, **STONE))
+    parts.append(poly([(10.0, 82.0), (10.0, 88.0), (84.0, 88.0), (85.0, 82.0)], bevel=1.6, material="Stone", raised=True, seed=221))
+    parts.append(poly([(8.0, 78.0), (8.0, 90.0), (34.0, 90.0), (34.0, 80.0)], bevel=1.6, material="Stone", raised=True, seed=222))
+    parts.append(poly([(12.0, 16.0), (44.0, 13.0), (48.0, 40.0), (56.0, 52.0), (74.0, 58.0), (84.0, 68.0), (85.0, 82.0), (9.0, 83.0), (10.0, 60.0), (14.0, 40.0)], bevel=6.0, seed=223, **leather))
+    # Its mouth and turned-down top.
+    parts.append(ball((28.4, 15.4), 17.4, 5.0, lean=0.4, colour=OUTLINE))
+    parts.append(p.spine([(10.6, 15.6), (17.0, 20.6), (30.0, 21.4), (41.0, 19.0), (46.0, 14.4)], 2.6, 2.6, material="Skin"))
+    # Laces, loose and long.
+    for i, (x, y) in enumerate(((44.0, 28.0), (45.4, 35.4), (48.4, 42.4), (53.6, 48.6), (61.0, 53.0))):
+        parts += p.line([(x - 9.0, y + 3.6), (x + 0.6, y)], PALETTE["Bone"][1], 1.0)
+        parts.append(ball((x - 9.4, y + 3.8), 1.3, 1.3, material="Spark"))
+    parts += p.line([(44.6, 28.0), (53.0, 24.0), (58.0, 30.0), (55.0, 38.0), (61.0, 44.0)], PALETTE["Bone"][1], 0.9)
+    # The toe's cap and the patch.
+    parts += p.line([(66.0, 55.8), (63.0, 66.0), (65.0, 82.0)], OUTLINE, 0.6)
+    parts.append(poly([(70.0, 66.0), (80.0, 68.0), (79.0, 77.0), (69.0, 76.0)], bevel=0.8, material="Leaf"))
+    for a, b in (((71.0, 64.8), (71.4, 67.4)), ((75.4, 65.8), (75.2, 68.4)), ((81.4, 70.4), (78.6, 70.4)), ((81.0, 74.6), (78.2, 74.2)), ((74.0, 78.2), (74.4, 75.4)), ((67.8, 72.0), (70.6, 72.2))):
+        parts += p.line([a, b], PALETTE["Bone"][1], 0.4)
+    # The door and window of whoever lives there.
+    parts.append(poly([(16.0, 82.0), (16.0, 66.0), (18.4, 61.6), (23.0, 60.0), (27.6, 61.6), (30.0, 66.0), (30.0, 82.0)], bevel=0.8, colour=OUTLINE, material="Wood"))
+    parts.append(poly([(17.4, 82.0), (17.4, 66.4), (19.6, 62.8), (23.0, 61.6), (26.4, 62.8), (28.6, 66.4), (28.6, 82.0)], bevel=0.8, material="Fire", seed=224))
+    parts.append(ball((26.2, 73.0), 1.0, 1.0, material="Spark"))
+    parts.append(ball((29.0, 42.0), 6.4, 6.4, material="Wood"))
+    parts.append(ball((29.0, 42.0), 4.8, 4.8, **flat("Spark", 1)))
+    parts += p.line([(24.0, 42.0), (34.0, 42.0)], OUTLINE, 0.6) + p.line([(29.0, 37.0), (29.0, 47.0)], OUTLINE, 0.6)
+    return parts
+
+
+WARDROBE_W, WARDROBE_H = 72, 84
+WARDROBE_FRAMES = 5
+
+
+def wardrobe(frame: int) -> list[Part]:
+    """The wardrobe that came down shut: 0 its doors a crack open and two eyes in the dark, 1 and 2 the
+    doors swinging, 3 wide open: his other robes, all the same, and who lives between them; 4 the
+    same, blinking."""
+    p = prop()
+    swing = (0.12, 0.45, 0.8, 1.0, 1.0)[frame]
+    parts: list[Part] = []
+    for x in (17.0, 55.0):
+        parts.append(ball((x, 79.0), 3.6, 3.0, material="Wood"))
+    parts.append(box(13.0, 14.0, 59.0, 78.0, bevel=1.6, corner=1.4, **BOARD, seed=241))
+    parts.append(box(17.0, 20.0, 55.0, 73.0, colour=OUTLINE))
+    if frame > 0:
+        parts.append(rod((17.0, 24.0), (55.0, 24.0), 0.8, material="Spark"))
+        for i, x in enumerate((23.0, 32.0, 41.0, 50.0)):
+            hem = 60.0 + (i % 2) * 4.0
+            if abs(x - 36.0) < 6.0 and frame >= 3:
+                x += -2.4 if x < 36.0 else 2.4
+            parts.append(poly([(x - 3.0, 26.0), (x + 3.0, 26.0), (x + 4.8, hem), (x, hem - 1.6), (x - 4.8, hem)], bevel=0.9, material=(ROBE, "Mana", ROBE, "Leaf")[i]))
+        parts.append(poly([(24.0, 72.4), (25.0, 66.0), (31.0, 65.0), (32.0, 69.0), (37.0, 70.0), (37.0, 72.4)], bevel=0.7, material="Skin"))
+    y = 44.0
+    for x in (33.6, 38.6):
+        if frame == 4:
+            parts += p.line([(x - 1.8, y), (x + 1.8, y)], PALETTE["Bone"][1], 0.6)
+        else:
+            parts.append(ball((x, y), 2.3, 2.5, colour=PALETTE["Bone"][2], seam=False))
+            parts.append(ball((x + 0.2, y + 0.5), 1.0, 1.1, colour=OUTLINE, seam=False))
+    # The doors: narrower as they swing, then out past the sides.
+    for side in (-1.0, 1.0):
+        hinge = 36.0 + side * 20.0
+        reach = 19.4 * (1.0 - 1.62 * swing)
+        inner = hinge - side * reach
+        drop = 5.0 * swing
+        if abs(reach) < 2.0:
+            inner = hinge - side * 2.0
+        parts.append(poly([(hinge, 18.6), (inner, 18.6 + drop), (inner, 74.4 + drop), (hinge, 74.4)], bevel=1.0, **BOARD, seed=243))
+        if abs(reach) > 8.0:
+            mid = (hinge + inner) / 2.0
+            half = abs(reach) * 0.28
+            for y0, y1 in ((25.0, 44.0), (50.0, 69.0)):
+                parts += p.line([(mid - half, y0 + drop / 2), (mid + half, y0 + drop / 2), (mid + half, y1 + drop / 2), (mid - half, y1 + drop / 2), (mid - half, y0 + drop / 2)], PALETTE["Wood"][0], 0.5)
+            parts.append(ball((inner + side * 2.0, 47.0 + drop), 1.2, 1.2, material="Spark"))
+    parts.append(poly([(9.0, 15.6), (11.0, 10.6), (26.0, 9.4), (36.0, 4.0), (46.0, 9.4), (61.0, 10.6), (63.0, 15.6)], bevel=1.4, **BOARD, seed=242))
+    parts.append(ball((36.0, 10.0), 2.8, 2.4, material="Spark", glint=True))
+    # What was thrown on its top.
+    parts.append(box(14.0, 4.0, 27.0, 10.6, bevel=0.8, material="Fire"))
+    parts += p.line([(20.5, 4.0), (20.5, 10.4)], PALETTE["Spark"][1], 0.7)
+    return parts
+
+
+ARCH_W, ARCH_H = 104, 104
+
+
+def arch() -> list[Part]:
+    """The Runekeeper's place: the tower's great window, standing where it landed, its glass gone but
+    for a few panes, moss at its feet, and the eldest under it."""
+    p = prop()
+    parts: list[Part] = []
+    # The panes left, high in its point.
+    for pts, m in (([(33.0, 40.0), (40.0, 27.0), (50.6, 34.0), (46.0, 45.0)], "Ice"), ([(41.4, 25.6), (51.4, 14.6), (51.4, 32.6)], "Spark"),
+                   ([(53.4, 15.0), (61.0, 23.6), (53.4, 32.0)], "Fire"), ([(30.6, 45.0), (32.6, 41.6), (45.0, 46.6), (38.0, 57.0), (31.0, 53.0)], "Leaf")):
+        parts.append(poly(pts, bevel=0.6, material=m))
+    # Its tracery, broken off on the right.
+    parts += [rod((52.4, 11.0), (52.4, 44.0), 1.5, **STONE), rod((31.0, 40.0), (52.4, 32.6), 1.2, **STONE), rod((52.4, 32.6), (62.0, 24.0), 1.2, **STONE), rod((52.4, 33.0), (44.0, 50.0), 1.1, **STONE)]
+    # The two sides of its point, in blocks, one missing.
+    left = [(22.0, 58.0), (24.0, 45.0), (29.6, 32.6), (38.0, 21.6), (49.0, 11.0)]
+    right = [(82.0, 58.0), (80.0, 45.0), (74.4, 32.6), (66.0, 21.6), (55.0, 11.0)]
+    for side in (left, right):
+        parts.append(p.spine(side, 6.0, 5.4, surface="worn", seed=261, **STONE))
+        for (x0, y0), (x1, y1) in zip(side, side[1:]):
+            mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+            nx, ny = (y1 - y0), -(x1 - x0)
+            n = math.hypot(nx, ny)
+            parts += p.line([(mx - nx / n * 5.2, my - ny / n * 5.2), (mx + nx / n * 5.2, my + ny / n * 5.2)], PALETTE["Stone"][0], 0.6)
+    parts.append(poly([(46.0, 4.0), (58.0, 4.0), (57.0, 18.0), (47.0, 18.0)], bevel=1.4, surface="worn", seed=262, **STONE))
+    parts += p.line([(52.0, 7.0), (52.0, 14.6)], PALETTE["Spark"][1], 0.7) + p.line([(49.4, 9.8), (52.0, 7.0), (54.6, 9.8)], PALETTE["Spark"][1], 0.7)
+    # Its two posts.
+    for x in (22.0, 82.0):
+        parts.append(p.column(x - 6.4, x + 6.4, 56.0, 96.0, surface="worn", seed=263 + int(x), **STONE))
+        for y in (66.0, 76.0, 86.0):
+            parts += p.line([(x - 6.0, y), (x, y + 1.0), (x + 6.0, y)], PALETTE["Stone"][0], 0.5)
+        parts.append(box(x - 8.4, 53.6, x + 8.4, 58.6, bevel=1.2, corner=1.0, **STONE, seed=265))
+        parts.append(box(x - 9.0, 94.0, x + 9.0, 101.0, bevel=1.4, corner=1.2, **STONE, seed=266))
+        parts.append(ball((x + (5.0 if x < 50 else -5.0), 100.4), 5.0, 2.4, **flat("Leaf", 0)))
+        parts.append(ball((x + (4.4 if x < 50 else -4.4), 99.6), 3.2, 1.4, **flat("Leaf", 1)))
+    # Ivy up the left post.
+    parts += p.line([(16.0, 100.0), (20.0, 88.0), (16.6, 78.0), (21.0, 68.0), (18.0, 58.0)], PALETTE["Leaf"][0], 0.8)
+    for x, y in ((20.0, 88.0), (16.6, 78.0), (21.0, 68.0), (18.0, 58.0), (17.0, 94.0)):
+        parts.append(ball((x, y), 2.2, 1.8, material="Leaf"))
+    return parts
+
+
+# --- the run's gong ------------------------------------------------------------------------------
+
+GONG_W, GONG_H = 44, 48
+GONG_AT: Point = (22.0, 23.0)
+
+
+def gong() -> list[Part]:
+    """What chooses the next run: a great dented tray hung in a frame of two broken staffs as a gong,
+    a wooden spoon tied to it: hit me."""
+    p = prop()
+    parts: list[Part] = []
+    for x in (4.6, 39.4):
+        parts.append(rod((x, 45.0), (x + (0.8 if x < 20 else -0.8), 6.0), 1.7, 1.4, **GRAIN, seed=281 + int(x)))
+        parts.append(rod((x - 3.4, 45.4), (x + 3.4, 45.4), 1.5, material="Wood"))
+    parts.append(p.spine([(2.4, 7.4), (12.0, 5.0), (22.0, 4.4), (32.0, 5.0), (41.6, 7.4)], 1.8, 1.8, **GRAIN, seed=283))
+    parts += p.line([(14.4, 6.0), (15.4, 11.4)], PALETTE["Bone"][1], 0.7) + p.line([(29.6, 6.0), (28.6, 11.4)], PALETTE["Bone"][1], 0.7)
+    parts.append(ball(GONG_AT, 14.4, 14.4, material="Spark", lean=0.4))
+    parts.append(ball(GONG_AT, 11.8, 11.8, material="Spark", colour=PALETTE["Spark"][0], seam=False))
+    parts.append(ball(GONG_AT, 9.4, 9.4, material="Oil", colour=OUTLINE, seam=False))
+    # Its dents and the shine left on it.
+    parts += p.line([(10.6, 18.0), (13.0, 14.0), (16.6, 11.4)], PALETTE["Spark"][2], 0.7)
+    parts.append(ball((33.0, 30.0), 1.4, 1.1, **flat("Spark", 0)))
+    # The spoon, on its string.
+    parts += p.line([(38.6, 12.0), (37.0, 24.0)], PALETTE["Bone"][1], 0.5)
+    parts.append(rod((37.0, 24.0), (35.0, 37.0), 1.2, **GRAIN, seed=284))
+    parts.append(ball((34.6, 39.0), 3.0, 3.6, lean=0.3, material="Wood"))
+    return parts
+
+
+def _shifted_light(points: list[Point], shade: str, half: float) -> list[Part]:
+    return prop().line([(GONG_AT[0] + x, GONG_AT[1] + y) for x, y in points], shade, half)
+
+
+def gong_world() -> list[Part]:
+    """The world run's rune on the gong: one open world, a ring crossed by its ways."""
+    light = PALETTE["Ice"][1]
+    r = 6.4
+    parts = _shifted_light([(r * math.cos(math.tau * i / 20), r * math.sin(math.tau * i / 20)) for i in range(21)], light, 0.7)
+    parts += _shifted_light([(0.0, -r), (0.0, r)], light, 0.6) + _shifted_light([(-r, 0.0), (r, 0.0)], light, 0.6)
+    parts.append(ball(GONG_AT, 2.0, 2.0, material="Ice", colour=PALETTE["Ice"][2], seam=False))
+    return parts
+
+
+def gong_other() -> list[Part]:
+    """Any other run's rune: rooms one after another, three squares up a stair."""
+    light = PALETTE["Spark"][2]
+    parts: list[Part] = []
+    for d in (-4.4, 0.0, 4.4):
+        h = 2.0
+        parts += _shifted_light([(d - h, -d - h), (d + h, -d - h), (d + h, -d + h), (d - h, -d + h), (d - h, -d - h)], light, 0.6)
+    return parts
+
+
 def files() -> dict:
     """The hub's things, by file: what tools/prop_art.py writes with every prop's."""
     p = prop()
@@ -385,6 +622,13 @@ def files() -> dict:
         art / "washing@2x.png": p._strip(garments, 4, 24, 36),
         art / "heap@2x.png": p._one(heap, HEAP_W, HEAP_H),
         art / "turret@2x.png": p._one(turret, 104, 120),
+        art / "tower@2x.png": p._one(fallen_tower, TOWER_W, TOWER_H),
+        art / "boot@2x.png": p._one(giant_boot, BOOT_W, BOOT_H),
+        art / "wardrobe@2x.png": p._strip(wardrobe, WARDROBE_FRAMES, WARDROBE_W, WARDROBE_H),
+        art / "arch@2x.png": p._one(arch, ARCH_W, ARCH_H),
+        c / "props/run_switch/gong@2x.png": p._one(gong, GONG_W, GONG_H),
+        c / "props/run_switch/world@2x.png": p._light_strip(lambda _frame: gong_world(), 1, GONG_W, GONG_H),
+        c / "props/run_switch/other@2x.png": p._light_strip(lambda _frame: gong_other(), 1, GONG_W, GONG_H),
         art / "mouse@2x.png": p._strip(mouse, MOUSE_FRAMES, MOUSE_W, MOUSE_H),
         art / "lost@2x.png": p._strip(lost, LOST, LOST_W, LOST_H),
     }
@@ -440,6 +684,44 @@ def tile_ring() -> list[Part]:
     return parts + prop().line([(2.0, 6.0), (7.0, 8.4), (9.0, 14.4)], OUTLINE, 0.5) + prop().line([(7.0, 8.4), (13.6, 4.4)], OUTLINE, 0.5)
 
 
+def dais() -> list[Part]:
+    """The Runekeeper's dais: two round steps of old stone, runes worn into the upper one (104 x 104)."""
+    p = prop()
+    c = (52.0, 52.0)
+    parts: list[Part] = []
+    for r, seed in ((50.0, 301), (38.0, 302)):
+        parts.append(ball(c, r, r, colour=OUTLINE, material="Stone", seam=False))
+        parts.append(ball(c, r - 1.0, r - 1.0, **flat("Stone", 2)))
+        parts.append(ball((c[0] + 0.7, c[1] + 0.9), r - 1.9, r - 1.9, **flat("Stone", 1)))
+    for i in range(16):
+        a = math.tau * i / 16
+        parts += p.line([(52 + 39.4 * math.cos(a), 52 + 39.4 * math.sin(a)), (52 + 48.6 * math.cos(a), 52 + 48.6 * math.sin(a))], PALETTE["Stone"][0], 0.5)
+    for i in range(12):
+        a = math.tau * (i + 0.5) / 12
+        x, y = 52 + 30.0 * math.cos(a), 52 + 30.0 * math.sin(a)
+        tx, ty = -math.sin(a), math.cos(a)
+        nx, ny = math.cos(a), math.sin(a)
+        rune = ([(-2, -3), (-2, 3), (2, 0), (-2, -3)], [(0, -3), (0, 3)], [(-2, 3), (0, -3), (2, 3)], [(-2, -3), (2, 0), (-2, 3)])[i % 4]
+        parts += p.line([(x + tx * u + nx * v, y + ty * u + ny * v) for u, v in rune], PALETTE["Spark"][0], 0.55)
+    parts += p.line([(52 + 21.0 * math.cos(math.tau * i / 32), 52 + 21.0 * math.sin(math.tau * i / 32)) for i in range(33)], PALETTE["Stone"][0], 0.5)
+    return parts
+
+
+def crumbs() -> list[Part]:
+    """Rubble, half sunk (22 x 14)."""
+    p = prop()
+    return [p.chunk(7.0, 8.0, 7.0, 5.0, 0.3, 311), p.chunk(14.6, 6.4, 5.0, 4.0, -0.4, 312), p.chunk(13.0, 10.6, 4.0, 3.0, 0.8, 313)]
+
+
+def flowers() -> list[Part]:
+    """A few pale flowers in the moss (16 x 12)."""
+    parts: list[Part] = []
+    for x, y, m in ((4.0, 5.0, "Bone"), (8.6, 3.4, "Spark"), (12.0, 7.0, "Bone"), (6.6, 8.8, "Ice")):
+        parts += prop().line([(x, y), (x + 0.4, y + 2.6)], PALETTE["Leaf"][1], 0.4)
+        parts.append(ball((x, y), 1.3, 1.2, material=m, colour=PALETTE[m][2]))
+    return parts
+
+
 # Each flat thing by name: its parts, width and height (world units).
 FLAT = {
     "door": lambda: (door(), 24, 44),
@@ -452,6 +734,9 @@ FLAT = {
     "hopscotch": lambda: (hopscotch(), 26, 62),
     "tally": lambda: (tally(), 34, 14),
     "tuft": lambda: (tuft(), 14, 10),
+    "dais": lambda: (dais(), 104, 104),
+    "crumbs": lambda: (crumbs(), 22, 14),
+    "flowers": lambda: (flowers(), 16, 12),
 }
 
 

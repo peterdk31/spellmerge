@@ -57,7 +57,7 @@ const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0),
 const FAMILIES: Array[StringName] = [&"fire", &"spark", &"arc", &"ice", &"void"]
 ## The floor material's own colour (content/grounds/landing_moss: `#2f3e40`) and how far a rune's dim goes toward it (per
 ## cent; the shape file's `field.dim_toward_floor`, the owner's answer of 2026-12-03 on HA4).
-const FLOOR := Color8(47, 62, 64)
+const FLOOR := Color8(57, 80, 74)
 const DIM_TOWARD_FLOOR: int = 50
 ## The spell ramps a shot's or a ripple's colour is matched to (docs/STYLE.md's palette, but the
 ## players' own: their colours mark a player, never the floor), index 1 on (0: the field's own).

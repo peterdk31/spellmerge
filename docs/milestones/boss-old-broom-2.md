@@ -58,6 +58,18 @@ Its bristles catch fire and its music's second layer comes in. No more mites are
 
 **A heap that bursts** hurts everybody within its blast, the broom above all: `jolt ×2 fire blast pulse`, so it staggers many times over. For one player two bursts are about enough to daze it; with more players its meter is longer.
 
+## How it looks
+
+The owner, 2026-12-23: "The old broom should get new VFX / animations to look much much better!" All of it is drawn only.
+
+- **The body** (`tools/broom_art.py`, `content/bosses/old_broom/bristles.gdshader`): a crooked handle, a worn block with the face in it, a frayed binding, and bristles that are strands on springs: they trail a sweep, whip through at its end, splay when pressed and settle.
+- **The face** is sour at rest, sets itself for an attack, goes round-eyed and loose when he staggers, and is lit when he burns.
+- **Each attack has its own wind-up**: he rears back for a Sweep and farther, quivering, for the Big Sweep; swings up for a flick; rocks for a Brushstroke; stretches tall for Round the edges; shakes himself for Dust everywhere; and turns through a Swat.
+- **Dust is his element**: it rolls before the bristles, puffs as he comes down, and a brushstroke lies where he swept, never wider than the lane.
+- **The dust heaps matter, and look it**: high pale mounds with bristles and a bone sticking out, as wide as they are touched. They hop when he comes down near them, all of them as he pounds the floor before they wake, and embers glow in them once he burns.
+- **Spring cleaning**: the fire takes his bristles strand by strand and lights the hall, his strokes are scorched with cooling embers, and a dust heap he sweeps through goes up in a flash of embers and soot.
+- **His end**: the binding lets go, the straw is thrown up and drifts down glowing, and the handle stands a moment, creaks and topples.
+
 ## The arena
 
 The hall keeps its shape, its size, its doors and its four pillars. Nine dust heaps lie in the drifts round the swept ring in place of today's few. One that has blown or been flattened rises again 20 s later while the fight lasts, never two at the same instant, or at once when a stroke gathers it. The pillars break as they do now, so shelter runs out.
@@ -97,3 +109,4 @@ The dust and its own fire take up to 110 of its 720 health alone. The discs are 
 - **An attack over in mid wind-up sees it out** where its profile locks its aim, so the lane never swings at the last.
 - **Something may lie heaped against a body in the ground** (`GroundPassage.mound`), sinking as the ground breaks.
 - **A buried part that shares its parent's material is cut at the floor too**, and the face it carries is cut with it and sleeps until it is out (`BodyPart.ground_cut`, `Face.go_under`).
+- **Bodies of strands, sweeping bodies, gestures and toppling parts** (`BrushBody`, `BodySweep`, `BodyGesture`, `BodyPart.topples`; gameplay/actor/README.md), and a second cue for a death (`EnemyBase.death_cue`).

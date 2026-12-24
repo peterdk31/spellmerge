@@ -4,7 +4,7 @@ extends "res://tests/support/suite.gd"
 ## every staff of its three phases casts and wastes no card. Its one idea is sweeping: a charge no wider
 ## than its bristles, which its lane shows to the pixel; its shots are what it sweeps up; under 66% health
 ## the dust left standing wakes as mites, under 33% its bristles burn and set the dust off. Its body is
-## layered (boss plan OB8), with a face and drawn poses of its own (OB9), and it has its own sounds (OB15)
+## layered (boss plan OB8), with a face of its own (OB9), and it has its own sounds (OB15)
 ## and intro (BI5). How it plays: test_old_broom_fight.gd.
 ##
 ## This test is the broom's own: deleting its folder deletes it (decision 28).
@@ -141,7 +141,6 @@ func test_the_dust_flick_goes_where_its_lane_shows() -> void:
 	# owner's playtest of 2026-11-18 ("It can fire faster bullets more often"): plain bolts, not slow
 	# ones, about every 1.2 s.
 	var flick: StaffCards = BROOM.staffs[FLICK]
-	check(not flick.cards.has(&"scatter"), "no scatter: it ignored the aim")
 	check(flick.cards.has(&"triple") and flick.cards.count(&"bolt") == 3 and not flick.cards.has(&"slow"), "a Triple of bolts at their full speed")
 	check(flick.staff.cooldown <= 1.2 and flick.staff.wind_up >= 0.5, "often, and still telegraphed (every %s s, a %s s wind-up)" % [flick.staff.cooldown, flick.staff.wind_up])
 	check(BROOM.phases[RUG].staffs.has(flick), "phase 2 keeps the same flick")
@@ -176,8 +175,9 @@ func test_a_sweep_is_no_wider_than_its_bristles() -> void:
 	var fx := Fixture.new(root)
 	fx.players[0].set_local_place(Vector2(200.0, 0.0))
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
-	var head := body.get_node("Sprite/Head") as BodyPart
-	var bristles: float = ArtDetail.size_of(head.texture).x / float(head.hframes) * 0.5
+	# What the shader draws of them on the floor, not its texture's room.
+	var bristles: float = (body.get_node("Sprite/Body/Bristles") as BrushBody).half_width
+	var sweep := body.get_node("Sweep") as BodySweep
 	for phase in range(-1, BROOM.phases.size()):
 		if phase >= 0:
 			_to_phase(fx, body, phase)
@@ -188,6 +188,7 @@ func test_a_sweep_is_no_wider_than_its_bristles() -> void:
 			var tag: int = SpellTag.make(body.id, at, 0, int(fx.spells.get("_current")[body.id * SpellLimits.STAFFS + at]))
 			var wide: float = float(fx.spells.call("carrier_pass", tag, body.id))
 			check(wide > 26.0 and wide <= bristles, "%s strikes its body's width: %.1f px either side, its bristles %.1f" % [name, wide, bristles])
+			check(sweep.half_width <= wide, "%s: its stroke on the floor (%.1f px either side) is no wider than it strikes (%.1f)" % [name, sweep.half_width, wide])
 	fx.free_all()
 
 
@@ -237,6 +238,32 @@ func _check_lane(at: int) -> void:
 	fx.free_all()
 
 
+## Regression (2026-12-23): in a fight it winds its first Sweep up in the very tick it stands, before it is a
+## target, so the moment sent says the least pass there is, and its lane was drawn that wide: 8 px either
+## side of a strike of 39.
+func test_a_lane_sent_before_its_body_is_a_target_is_as_wide_as_it_strikes() -> void:
+	var fx := Fixture.new(root)
+	fx.with_feel()
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
+	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
+	body.aim = Vector2.RIGHT
+	fx.spells.call("ready_staff", body.id, SWEEP)
+	check(body.caster.cast(SWEEP), "it winds up")
+	fx.run(body, 1)
+	var tag: int = SpellTag.make(body.id, SWEEP, 0, int(fx.spells.get("_current")[body.id * SpellLimits.STAFFS + SWEEP]))
+	fx.lanes().call("play", body.id, tag, 0.8, Color.WHITE, 1.0, Vector3.ZERO, SpellLimits.PASS_REACH)
+	fx.run(body, 8)
+	var wide: float = float(fx.spells.call("carrier_pass", tag, body.id))
+	var lane: Sprite2D = fx.lanes().call("sprite_of", body.id) as Sprite2D
+	check(wide > 26.0, "it strikes its body's width (%.1f)" % wide)
+	check(lane != null, "its lane shows")
+	if lane != null:
+		var near: float = float((lane.material as ShaderMaterial).get_shader_parameter(&"telegraph_lane"))
+		check(is_equal_approx(near, wide), "its lane is as wide as it strikes (%.1f for %.1f)" % [near, wide])
+		check(lane.region_rect.size.y >= 2.0 * near, "its sprite tall enough for it")
+	fx.free_all()
+
+
 func test_its_phases() -> void:
 	check_equal(BROOM.phases.size(), 2, "tidying up, then two more")
 	var rug: EnemyPhase = BROOM.phases[RUG]
@@ -246,9 +273,9 @@ func test_its_phases() -> void:
 		check(phase.transition > 0.0 and phase.clears_air, "a transition it stands through, the air cleared")
 		check(phase.profile != null and phase.profile != BROOM.profile, "its own profile")
 		check_equal(phase.look.motes.problems(false), PackedStringArray(), "what comes off it")
-		check_equal(phase.look.motes_on, &"Head", "off its bristles")
-	check_equal(rug.look.parts, {} as Dictionary[StringName, Texture2D], "dusty, not burning yet")
-	check(spring.look.parts.get(&"Head") is Texture2D, "its burning head (boss plan OB8)")
+		check_equal(phase.look.motes_on, &"Bristles", "off its bristles")
+	check(not rug.look.sets_alight, "dusty, not burning yet")
+	check(spring.look.sets_alight, "then its bristles catch fire")
 	# What sleeps under the rug: the heaps still whole, two mites at least.
 	check_equal(rug.adds.size(), 1, "mites wake")
 	check(spring.adds.is_empty(), "no more of them once it burns")
@@ -304,25 +331,35 @@ func test_its_layered_body() -> void:
 	var names: Array[StringName] = []
 	for part in look.parts():
 		names.append(StringName(part.name))
-	check_equal(names, [&"Head", &"Handle", &"Binding"] as Array[StringName], "its parts")
-	var head := body.get_node("Sprite/Head") as BodyPart
-	var binding := body.get_node("Sprite/Head/Binding") as BodyPart
+	check_equal(names, [&"Body", &"Handle", &"Bristles", &"Binding", &"FrayLeft", &"FrayRight"] as Array[StringName], "its parts")
+	var bristles := body.get_node("Sprite/Body/Bristles") as BrushBody
+	var binding := body.get_node("Sprite/Body/Binding") as BodyPart
 	check(binding.carries_face, "the face rides the binding")
-	check(head.fling > 1.0 and binding.fling > 1.0, "the bound head flies off when it dies")
-	var art: Texture2D = head.texture
+	var straw := own(bristles.depart()) as PartLeaving
+	var handle := own((body.get_node("Sprite/Body/Handle") as BodyPart).depart()) as PartLeaving
+	check(straw is BrushLeaving and handle is PartToppling, "dying, its straw comes apart and its handle topples")
+	check(look.steady, "a hit never shakes it out of the pose its warning shows")
+	fx.run(body, 2)
 	_to_phase(fx, body, RUG)
-	check(head.texture == art, "phase 2 leaves its bristles whole")
+	fx.run(body, 60)
+	check_equal(bristles.alight(), 0.0, "phase 2 leaves its bristles whole")
 	_to_phase(fx, body, SPRING)
-	check(head.texture != art and head.texture == BROOM.phases[SPRING].look.parts[&"Head"], "the last phase sets the head on fire")
+	fx.run(body, roundi(BrushBody.CATCH_SECONDS * 0.5 / Fixture.STEP))
+	var half: float = bristles.alight()
+	check(half > 0.3 and half < 0.7, "in the last phase the fire takes them strand by strand (%.2f)" % half)
+	fx.run(body, roundi(BrushBody.CATCH_SECONDS * 0.7 / Fixture.STEP))
+	check_equal(bristles.alight(), 1.0, "until all of them burn")
+	var lamp := body.get_node("Lamp") as BodyLamp
+	check_equal(lamp.level, 1.0, "and light the hall")
+	check_equal((body.get_node("Sweep") as BodySweep).heat, 1.0, "and scorch what it sweeps")
 	var sparks: Node2D = look.phase_motes()
-	check(sparks != null and sparks.get_parent() == head, "its sparks come off the head")
+	check(sparks != null and sparks.get_parent() == bristles, "its sparks come off the straw")
 	check(MoteSource.follows(sparks), "and follow it")
 	fx.free_all()
 
 
-func test_its_own_face_and_drawn_poses() -> void:
-	# Boss plan OB9, decision 14: its own face, not a stray's, and a few drawn frames for the extreme
-	# poses; the numbers are its scene's.
+func test_its_own_face() -> void:
+	# Boss plan OB9, decision 14: its own face, not a stray's; the numbers are its scene's.
 	var fx := Fixture.new(root)
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	var face := body.get_node("Face") as Face
@@ -330,24 +367,11 @@ func test_its_own_face_and_drawn_poses() -> void:
 	check(face.art.eyes.resource_path.begins_with("res://content/bosses/old_broom/"), "drawn in its folder")
 	check_equal(face.art.eyes.get_width(), face.art.frame.x * 10, "ten looks a row (nine and the blink)")
 	check_equal(face.art.brows.get_width(), face.art.frame.x * Face.Mood.size(), "a brow a mood")
-	check_equal(face.art.eyes.get_height(), face.art.frame.y * 2, "its own eyes and phase 2's")
-	check_equal(face.art.brows.get_height(), face.art.frame.y * 2, "its own brows and phase 2's")
+	check_equal(face.art.eyes.get_height(), face.art.frame.y * 4, "its eyes sour, angry, wild and dazed")
+	check_equal(face.art.brows.get_height(), face.art.frame.y * 4, "and its brows")
+	check_equal(face.art.dazed_row, 3, "the last row is for its daze")
 	check_equal(BROOM.phases[RUG].look.face_row, 1, "phase 2 shows the angrier row")
-	var head := body.get_node("Sprite/Head") as BodyPart
-	var burning: Texture2D = BROOM.phases[SPRING].look.parts[&"Head"]
-	check_equal(ArtDetail.size_of(head.texture).x, float(head.hframes * 88), "the head's frames, 88 world px each (176 art px at 2x)")
-	check_equal(burning.get_width(), head.texture.get_width(), "the burning head has the same frames")
-	# A part keeps its scale from its rest (BodyPart): a phase's art is drawn at the same detail.
-	check_equal(ArtDetail.of(burning), ArtDetail.of(head.texture), "the burning head at the same detail")
-	check_equal(burning.get_height(), head.texture.get_height(), "of the same height")
-	var frames: Dictionary = {}
-	for pose in BodyPose.Pose.values():
-		frames[pose] = head.frame_for(pose)
-	check_equal(frames[BodyPose.Pose.IDLE], 0, "at rest: the first frame")
-	check_equal(frames[BodyPose.Pose.MOVE], 0, "sweeping too (the game swishes and squashes it)")
-	var drawn: Array = [frames[BodyPose.Pose.WINDUP], frames[BodyPose.Pose.WALL], frames[BodyPose.Pose.CAST], frames[BodyPose.Pose.TRANSITION]]
-	check_equal(drawn, [1, 2, 3, 4], "drawn frames for the wind-up, the wall hit, the swat and the phase change")
-	check(head.tap > 0.0, "it taps the floor standing")
+	check_equal(BROOM.phases[SPRING].look.face_row, 2, "the last phase the wild one")
 	fx.free_all()
 
 
@@ -360,7 +384,7 @@ func test_its_sounds() -> void:
 	var big: StaffBase = BROOM.staffs[BIG].staff
 	var burning: StaffBase = BROOM.phases[SPRING].staffs[SWEEP].staff
 	var cues: Dictionary = {}
-	for id: StringName in [sweep.wind_cue, big.wind_cue, sweep.move_cue, sweep.wall_cue, swat.cast_cue, BROOM.phases[SPRING].look.cue]:
+	for id: StringName in [sweep.wind_cue, big.wind_cue, sweep.move_cue, sweep.wall_cue, swat.cast_cue, BROOM.death_cue, &"dust_ignite", BROOM.phases[SPRING].look.cue]:
 		var cue: CueBase = registry.get_resource(&"cues", id) as CueBase
 		check(cue != null, "its cue %s exists in content/cues" % id)
 		if cue != null:
@@ -463,8 +487,8 @@ func test_its_2x_parts_carry_the_face_where_it_rests() -> void:
 	# Its idle sway and taps move it a few pixels; measured from a rest taken before the head was
 	# scaled it was (9, 17).
 	check(face.body_offset.length() <= 4.0, "the face rests on the binding (%s)" % face.body_offset)
-	var head := body.get_node(^"Sprite/Head") as Sprite2D
-	check_equal(head.scale, ArtDetail.draw_scale(head.texture), "the head at half its art")
+	var block := body.get_node(^"Sprite/Body/Binding") as Sprite2D
+	check_equal(block.scale, ArtDetail.draw_scale(block.texture), "the block at half its art")
 	fx.free_all()
 
 
@@ -476,7 +500,7 @@ func test_it_sleeps_cut_at_the_floor() -> void:
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)
 	body.wait_to_enter(BROOM.entrance)
 	fx.run(body, 3)
-	var binding := body.get_node(^"Sprite/Head/Binding") as BodyPart
+	var binding := body.get_node(^"Sprite/Body/Binding") as BodyPart
 	var face := body.get_node(^"Face") as Face
 	check(binding.ground_cut() != null and binding.material == binding.ground_cut() and not binding.use_parent_material, "cut at the floor's line")
 	check(face.is_shut(), "its eyes shut")

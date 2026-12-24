@@ -55,12 +55,12 @@ func _on_asked(actor: int, state: StringName) -> void:
 	_asked.append([actor, state])
 
 
-## A crypt run begun on `seed_value` for one player with the run's meta `meta`.
-func _begin(seed_value: int, meta: RunMeta) -> BiomeMap:
+## A run of `run_id` begun on `seed_value` for one player with the run's meta `meta`.
+func _begin(seed_value: int, meta: RunMeta, run_id: StringName = &"crypt") -> BiomeMap:
 	tick.begin_run()
 	tick.sim.run_seed = seed_value
 	tick.sim.meta = meta
-	events.run_begun.emit(&"crypt", 1)
+	events.run_begun.emit(run_id, 1)
 	return run.get(&"map") as BiomeMap
 
 
@@ -112,6 +112,26 @@ func test_a_later_folk_waits_in_a_special_room_rolled_by_the_seed() -> void:
 	check(map.biome_of(room) < map.world_biomes(), "never in a pocket")
 	_begin(41, meta)
 	check_equal(run.get(&"cage_room"), room, "the same seed, the same room")
+
+
+## A chamber run's party passes only some rooms of a level, so the cage stands in a boss's (docs/milestones/
+## chamber-runs.md, CH4), whatever kinds the folk names.
+func test_a_chamber_run_cages_in_the_boss_rooms() -> void:
+	for seed_value: int in [41, 7, 123]:
+		for rescued: Array[StringName] in [[] as Array[StringName], [&"wright"] as Array[StringName], [&"wright", &"scribe", &"binder"] as Array[StringName]]:
+			_placed.clear()
+			var map := _begin(seed_value, _rescued(rescued), &"chambers") as ChamberMap
+			check(map != null, "a chamber run begun on %d" % seed_value)
+			if map == null:
+				return
+			var level: int = 0 if rescued.is_empty() else 1
+			var boss: int = map.first_room(level + 1) - 1
+			check_equal(map.room_kinds[boss], &"boss", "a level's last room is its boss's")
+			check_equal(run.get(&"cage_room"), boss, "%d rescued: caged with level %d's boss" % [rescued.size(), level + 1])
+			check_equal(_placed, [[boss, FolkBase.CAGE_PROP]], "told to Flow once")
+	_placed.clear()
+	_begin(41, _rescued([&"wright", &"scribe", &"binder", &"archivist", &"steward"]), &"chambers")
+	check(_placed.is_empty() and run.get(&"cage_room") == FolkCages.NONE, "every folk rescued: no cage")
 
 
 func test_a_full_save_cages_nobody() -> void:

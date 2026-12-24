@@ -9,7 +9,6 @@ id = &"shop"
 weight = 2.0
 holds = &"shop"
 table = &"isle_shelf"
-in_pockets = false
 look = ExtResource("2_look")
 frames = 4
 fps = 4.0

@@ -242,10 +242,10 @@ border_width = 2.0
 zone_name = &"rune"
 
 [node name="Isle" type="ReferenceRect" parent="Zones"]
-offset_left = 584.0
-offset_top = 32.0
-offset_right = 736.0
-offset_bottom = 144.0
+offset_left = 576.0
+offset_top = 24.0
+offset_right = 744.0
+offset_bottom = 152.0
 mouse_filter = 2
 script = ExtResource("zone")
 border_color = Color(0.61, 0.46, 0.94, 1)

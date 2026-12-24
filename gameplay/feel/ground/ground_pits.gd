@@ -150,12 +150,15 @@ static func draw(art: Dictionary, spec: Dictionary) -> Dictionary:
 static func _things_of(shape: Dictionary, w: int, h: int, mirror_x: bool, mirror_y: bool) -> Array[Array]:
 	var found: Array[Array] = []
 	for pit: Dictionary in shape["pits"]:
+		if not pit.has("shaft"):
+			# A pit drawn as an outline (`points`) needs a `centre`, a place in it, for its things alone.
+			continue
 		var cell := Vector2i(int(pit["centre"][0]) / CELL, int(pit["centre"][1]) / CELL)
 		if mirror_x:
 			cell.x = w / CELL - 1 - cell.x
 		if mirror_y:
 			cell.y = h / CELL - 1 - cell.y
-		for thing: Dictionary in pit.get("shaft", []):
+		for thing: Dictionary in pit["shaft"]:
 			found.append([cell, thing["kind"], 100 - int(thing["at"]) if mirror_x else int(thing["at"])])
 	return found
 
@@ -558,19 +561,26 @@ func _open_out(cells: Array[Vector2i], held: Dictionary) -> void:
 func _clear(held: Dictionary) -> void:
 	for cell: Vector2i in held:
 		for y in range(cell.y * SIDE, (cell.y + 1) * SIDE):
-			var i: int = (y - _y0) * _bw + cell.x * SIDE - _x0
-			var p: int = (y * _w + cell.x * SIDE) * 4
-			for x in SIDE:
-				if _open[i + x] == 0:
-					_fine.encode_u32(p + x * 4, _tones[0])
-					_under.encode_u32(p + x * 4, 0)
-	# Row by row, a run of the opening at a time.
+			var from: int = (y - _y0) * _bw + cell.x * SIDE - _x0
+			var p: int = (y * _w + cell.x * SIDE - from) * 4
+			var shut: int = _open.find(0, from)
+			while shut >= 0 and shut < from + SIDE:
+				_fine.encode_u32(p + shut * 4, _tones[0])
+				_under.encode_u32(p + shut * 4, 0)
+				shut = _open.find(0, shut + 1)
+	# Row by row, a run of the opening at a time, two pixels at once: no floor, and the dark under it
+	# (`_shaft` draws only what stands before it).
+	var dark: int = _deep | _deep << 32
 	var i: int = _open.find(1)
 	while i >= 0:
 		var end: int = _open.find(0, i)
 		var p: int = ((i / _bw + _y0) * _w + i % _bw + _x0) * 4
-		for at in range(p, p + (end - i) * 4, 4):
-			_fine.encode_u32(at, 0)
+		var last: int = p + (end - i - 1) * 4
+		for at in range(p, last, 8):
+			_fine.encode_u64(at, 0)
+			_under.encode_u64(at, dark)
+		_fine.encode_u32(last, 0)
+		_under.encode_u32(last, _deep)
 		i = _open.find(1, end)
 
 
@@ -596,13 +606,17 @@ func _bevel() -> void:
 		dark.append(Vector2i(x - 1, y))
 		lit.append(Vector2i(past, y))
 		mid.append(Vector2i(past + 1, y))
-		for k in range(i, end):
-			if _open[k - _bw] == 0:
-				dark.append(Vector2i(x + k - i, y - 1))
-			if _open[k + _bw] == 0:
-				lit.append(Vector2i(x + k - i, y + 1))
-				mid.append(Vector2i(x + k - i, y + 2))
-				dark.append(Vector2i(x + k - i, y + 3))
+		var over: int = _open.find(0, i - _bw)
+		while over >= 0 and over < end - _bw:
+			dark.append(Vector2i(over % _bw + _x0, y - 1))
+			over = _open.find(0, over + 1)
+		var under: int = _open.find(0, i + _bw)
+		while under >= 0 and under < end + _bw:
+			var at: int = under % _bw + _x0
+			lit.append(Vector2i(at, y + 1))
+			mid.append(Vector2i(at, y + 2))
+			dark.append(Vector2i(at, y + 3))
+			under = _open.find(0, under + 1)
 		i = _open.find(1, end)
 	_put_all(dark, _lip_dark)
 	_put_all(mid, _tones[_tones.size() - 1])
@@ -747,48 +761,40 @@ func _shaft(levels: PackedInt32Array) -> void:
 	for list: PackedInt32Array in [tops, drops, hangs]:
 		list.resize(_bw)
 	jointed.resize(_bw)
-	# The first row of each column with nothing but the dark from there on.
-	var dark_from := PackedInt32Array()
-	dark_from.resize(_bw)
 	# Whether it opens to the void there: no floor above it, so no slab and no wall under one.
 	var bare := PackedByteArray()
 	bare.resize(_bw)
-	var i: int = _open.find(1)
-	while i >= 0:
-		var end: int = _open.find(0, i)
-		var y: int = i / _bw + _y0
-		var first: int = i % _bw
-		var p: int = (y * _w + first + _x0) * 4
-		for k in range(first, first + end - i):
-			var at_open: int = i + k - first
-			if _open[at_open - _bw] == 0:
-				tops[k] = y
-				dark_from[k] = -1
-				bare[k] = 1 if _floor_at(k + _x0, y - 1) < 0 else 0
-				jointed[k] = 1 if _jointed(k + _x0, y - 3) else 0
-				hangs[k] = 0
-				# How far below its own side the masonry is here: less than 0, no side yet.
-				drops[k] = NO_SIDE
-				if _base[at_open] != 0:
-					drops[k] = 0
-					while _base[at_open - (drops[k] + 1) * _bw] != 0:
-						drops[k] += 1
-					hangs[k] = drops[k] if drops[k] <= HANG_MOST else 0
-			elif _base[at_open] != 0 and _base[at_open - _bw] == 0:
-				drops[k] = tops[k] - y
-				dark_from[k] = -1
-			if dark_from[k] < 0:
-				dark_from[k] = _h
-				if bare[k] != 0:
-					dark_from[k] = y
-				elif drops[k] != NO_SIDE:
-					dark_from[k] = tops[k] + maxi(6 + thick[k] + hangs[k], WALL_FROM + walled - drops[k])
-			if y >= dark_from[k]:
-				_under.encode_u32(p, _deep)
-				p += 4
-				continue
+	# Down each column from where it opens, and again from where a side of the pit starts in it, only as
+	# far as its masonry goes: `_clear` laid the dark behind.
+	for start: int in _column_starts():
+		var k: int = start % _bw
+		var y: int = start / _bw + _y0
+		if _open[start - _bw] == 0:
+			tops[k] = y
+			bare[k] = 1 if _floor_at(k + _x0, y - 1) < 0 else 0
+			jointed[k] = 1 if _jointed(k + _x0, y - 3) else 0
+			hangs[k] = 0
+			# How far below its own side the masonry is here: less than 0, no side yet.
+			drops[k] = NO_SIDE
+			if _base[start] != 0:
+				drops[k] = 0
+				while _base[start - (drops[k] + 1) * _bw] != 0:
+					drops[k] += 1
+				hangs[k] = drops[k] if drops[k] <= HANG_MOST else 0
+		else:
+			drops[k] = tops[k] - y
+		if bare[k] != 0:
+			continue
+		var t: int = 3 + thick[k]
+		var sided: bool = drops[k] != NO_SIDE
+		var dark_from: int = tops[k] + maxi(t + 3 + hangs[k], WALL_FROM + walled - drops[k]) if sided else _h
+		# The block the column runs through in the course it is in.
+		var course: int = -1
+		var tone: int = -1
+		var seam: bool = false
+		var at: int = start
+		while y < dark_from and _open[at] != 0 and (at == start or _base[at] == 0 or _base[at - _bw] != 0):
 			var d: int = y - tops[k]
-			var t: int = 3 + thick[k]
 			var word: int = _deep
 			if d == 0:
 				word = _cut[0] if N.hash3(_seed, (k + _x0) / 5, THING) % 4 != 0 else _cut[1]
@@ -797,32 +803,53 @@ func _shaft(levels: PackedInt32Array) -> void:
 			elif d < t + 3 + hangs[k]:
 				word = _cut[5 + mini(d - t, 2)]
 			else:
-				var hung: int = d + drops[k] - WALL_FROM if drops[k] != NO_SIDE else -1
+				var hung: int = d + drops[k] - WALL_FROM if sided else -1
 				var row: int = maxi(0, hung)
 				if row < walled:
-					var course: int = course_of[row]
-					var at: int = k + _x0 + shifts[course]
-					var size: int = sizes[course]
-					var id: int = at / size * 16 + course
-					var tone: int = blocks.get(id, -2)
-					if tone == -2:
-						var key: int = N.hash4(_seed, at / size, course, GONE)
-						tone = -1 if N.hash2(key, GONE) % 100 < _missing[levels[course]] else N.hash2(key, TONE) % _faces[0].size()
-						blocks[id] = tone
+					if course != course_of[row]:
+						course = course_of[row]
+						var along: int = k + _x0 + shifts[course]
+						seam = along % sizes[course] == 0
+						var id: int = along / sizes[course] * 16 + course
+						tone = blocks.get(id, -2)
+						if tone == -2:
+							var key: int = N.hash4(_seed, along / sizes[course], course, GONE)
+							tone = -1 if N.hash2(key, GONE) % 100 < _missing[levels[course]] else N.hash2(key, TONE) % _faces[0].size()
+							blocks[id] = tone
 					if tone >= 0:
 						var level: int = levels[course]
-						var since: int = k - first
+						# How far from the left end of the opening's run.
+						var since: int = at - _open.rfind(0, at) - 1
 						if since < _shade:
 							level = mini(level + (2 if since < _shade / 2 else 1), _faces.size() - 1)
-						if kind_of[row] == JOINT_ROW or at % size == 0:
+						if kind_of[row] == JOINT_ROW or seam:
 							word = _joints[level]
 						elif kind_of[row] == LIT_ROW and hung >= 0:
 							word = _lights[level]
 						else:
 							word = _faces[level][tone]
-			_under.encode_u32(p, word)
-			p += 4
-		i = _open.find(1, end)
+			_under.encode_u32((y * _w + k + _x0) * 4, word)
+			at += _bw
+			y += 1
+
+
+## The opening's pixels a column of the shaft starts from, row by row: those with none open over them,
+## and those where a side of the pit starts under the open.
+func _column_starts() -> PackedInt32Array:
+	var starts := PackedInt32Array()
+	for sides: bool in [false, true]:
+		var mask: PackedByteArray = _base if sides else _open
+		var i: int = mask.find(1)
+		while i >= 0:
+			var end: int = mask.find(0, i)
+			var over: int = mask.find(0, i - _bw)
+			while over >= 0 and over < end - _bw:
+				if not sides or (_open[over] != 0 and _open[over + _bw] != 0):
+					starts.append(over + _bw)
+				over = mask.find(0, over + 1)
+			i = mask.find(1, end)
+	starts.sort()
+	return starts
 
 
 ## Whether the floor's pixel (x, y) is of a joint between its flagstones, or a crack.
@@ -932,7 +959,11 @@ func _below(left: int, top: int, right: int, bottom: int) -> void:
 		var down: int = ((y - cy) * (y - cy) * 100) / (ry * ry)
 		var ragged: int = 0
 		var ragged_at: int = -1
-		for x in range(maxi(_x0, cx - rx), mini(_x1, cx + rx + 1)):
+		# No farther to a side than its light reaches in this row, unragged.
+		var reach: int = 0
+		while reach < rx and ((reach + 1) * (reach + 1) * 100) / (rx * rx) + down < 104:
+			reach += 1
+		for x in range(maxi(_x0, cx - reach), mini(_x1, cx + reach + 1)):
 			# Only where the shaft is dark: `_deepen`'s own question, asked first.
 			if _open[(y - _y0) * _bw + x - _x0] == 0:
 				continue
@@ -976,9 +1007,13 @@ func _deepen(x: int, y: int, word: int) -> void:
 ## The 1x floor as the 2x one is in a box of art pixels: each world pixel its upper left one.
 func _coarse(x0: int, y0: int, x1: int, y1: int) -> void:
 	var wide: int = _w / DETAIL
+	var first: int = maxi(0, x0) / DETAIL
+	var last: int = mini(_w, x1 + 1) / DETAIL
 	for y in range(maxi(0, y0) / DETAIL, mini(_h, y1 + 1) / DETAIL):
-		for x in range(maxi(0, x0) / DETAIL, mini(_w, x1 + 1) / DETAIL):
-			_floor.encode_u32((y * wide + x) * 4, _fine.decode_u32((y * DETAIL * _w + x * DETAIL) * 4))
+		var from: int = (y * DETAIL * _w + first * DETAIL) * 4
+		for p in range((y * wide + first) * 4, (y * wide + last) * 4, 4):
+			_floor.encode_u32(p, _fine.decode_u32(from))
+			from += DETAIL * 4
 
 
 ## Pixel word `a` taken `percent` per cent of the way to `b`, a channel at a time, halves up (`_mix`).

@@ -132,6 +132,12 @@ func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64], "pits": [{}]}, "styles": [{}, {}]}), art), "a style with no shaft")
 
 
+## A pit drawn as an outline has no `centre` of its own: one naming nothing in its shaft needs none.
+func test_an_outlined_pit_with_nothing_in_its_shaft_is_drawn() -> void:
+	var shape: Dictionary = {"size": [64, 64], "pits": [{"points": [[8, 8], [40, 8], [40, 40]]}]}
+	check_equal(PitsScript._things_of(shape, 64, 64, false, false), [] as Array[Array], "nothing in it, and no error")
+
+
 func test_no_two_holes_are_alike() -> void:
 	# Each names what sticks out of its shaft.
 	var kinds: Array[String] = ["beam", "stair", "roots", "pillar"]
@@ -140,7 +146,7 @@ func test_no_two_holes_are_alike() -> void:
 		var here: Dictionary = {}
 		for pit: Dictionary in (room.ground_shape.data as Dictionary)["pits"]:
 			var things: Array = pit.get("shaft", [])
-			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit["centre"]])
+			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit.get("centre", [])])
 			for thing: Dictionary in things:
 				check(String(thing["kind"]) in kinds, "%s: %s is a thing a shaft can have" % [room.id, thing["kind"]])
 				check(int(thing["at"]) > 0 and int(thing["at"]) < 100, "%s: its %s stands inside its pit" % [room.id, thing["kind"]])

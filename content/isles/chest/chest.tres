@@ -8,4 +8,3 @@ id = &"chest"
 weight = 3.0
 holds = &"chest"
 table = &"isle_chest"
-in_pockets = true

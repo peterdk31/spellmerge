@@ -107,7 +107,7 @@
 	],
 	"pits": [
 		{
-			"points": [
+			"centre": [548, 60], "shaft": [{"kind": "roots", "at": 62}, {"kind": "beam", "at": 86}], "points": [
 				[
 					528.0,
 					32.0
@@ -340,7 +340,7 @@
 					584.0,
 					32.0
 				]
-			], "centre": [608, 131], "shaft": [{"kind": "pillar", "at": 52}, {"kind": "beam", "at": 80}]
+			]
 		}
 	]
 }

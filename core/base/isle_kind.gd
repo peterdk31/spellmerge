@@ -43,8 +43,6 @@ const MOST_WARES: int = 3
 @export var holds: StringName = HOLDS_CHEST
 ## The reward table it is rolled from (`RewardTable`, content/rewards; a shop's shelf table).
 @export var table: StringName = &""
-## Whether a pocket world's room may have it (a pocket closes for good: nothing that lasts belongs there).
-@export var in_pockets: bool = true
 ## Its keeper, drawn only (no body: it is not hurt, hurts nobody and stops nobody): a strip of `frames`
 ## frames of `frame_size` art pixels at 2x detail, its feet at each frame's bottom middle; none: no keeper.
 @export var look: Texture2D = null
@@ -94,8 +92,6 @@ func problems() -> PackedStringArray:
 		found.append("%s holds '%s', which is none of %s." % [name, holds, HOLDS])
 	if table == &"":
 		found.append("%s names no reward table." % name)
-	if holds == HOLDS_SHOP and in_pockets:
-		found.append("%s is a shop, which outlasts a pocket world: in_pockets must be false." % name)
 	if look != null and (frame_size.x <= 0 or frame_size.y <= 0 or look.get_width() < frame_size.x * frames or look.get_height() < frame_size.y):
 		found.append("%s's look %s does not hold its %d frames of %s." % [name, look.get_size(), frames, frame_size])
 	return found

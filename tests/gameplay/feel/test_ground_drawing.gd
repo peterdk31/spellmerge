@@ -121,6 +121,7 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 	if (room["shape"] as Dictionary).has("field"):
 		art = _with_field(art, room["shape"])
 	var baked: Node = (room["scene"] as PackedScene).instantiate()
+	var dressed: bool = (room["shape"] as Dictionary).has("dressing")
 	# Its art named by path, put on as a piece laid near a view wears it (ground_art.gd).
 	GroundArtScript.wear_now(baked, _registry())
 	var ground := baked.get_node("Floor") as Sprite2D
@@ -133,6 +134,9 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 		var image := Image.new()
 		image.load_png_from_buffer(FileAccess.get_file_as_bytes(sprite.texture.resource_path))
 		image.convert(Image.FORMAT_RGBA8)
+		if dressed and kind in ["floor", "fine_floor"]:
+			art[kind] = _dressed(drawn, image.get_data())
+			drawn = art[kind]
 		var why: String = _differs(drawn, image.get_data())
 		check(why == "", "%s: the drawn %s is the baked art (%s)" % [room["id"], kind, why])
 	var drawn_ground := ground.duplicate() as Sprite2D
@@ -186,6 +190,18 @@ func _with_field(art: Dictionary, shape: Dictionary) -> Dictionary:
 				rgba[p * 4 + 2] = dim[2]
 		painted[kind] = rgba
 	return painted
+
+
+## A floor as drawn with the baked one's colours where both have a pixel: what lies on a dressed ground
+## and its lamps' light are tools/ground_dressing.py's (a pass outside the drawing, never drawn at
+## layout), so only where there is floor is compared.
+func _dressed(drawn: PackedByteArray, baked: PackedByteArray) -> PackedByteArray:
+	var worn: PackedByteArray = drawn.duplicate()
+	for p in range(0, mini(drawn.size(), baked.size()), 4):
+		if drawn[p + 3] == 255 and baked[p + 3] == 255:
+			for c in 3:
+				worn[p + c] = baked[p + c]
+	return worn
 
 
 ## Where two RGBA images part ("" when every alpha is the same, and every colour that is not clear).

@@ -101,7 +101,7 @@ func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> 
 	_builds = builds
 	_heads.clear()
 	_words.clear()
-	_emblems.clear()
+	var emblems: Array[Texture2D] = []
 	_emblem_on.resize(builds.size())
 	for build_id: StringName in builds:
 		var build: StarterBuild = registry.call(&"get_resource", StarterBuild.FOLDER, build_id) as StarterBuild if registry != null else null
@@ -111,7 +111,10 @@ func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> 
 				heads.append(item.staff.head if item != null and item.staff != null else null)
 		_heads.append(heads)
 		_words.append(build.play_word if build != null else "")
-		_emblems.append(build.emblem if build != null else null)
+		emblems.append(build.emblem if build != null else null)
+	# On one page (core/base/texture_page.gd), so the four are one call; the page keeps the list it hands back,
+	# which is never changed here.
+	_emblems = TexturePage.regions_of(emblems) if not emblems.is_empty() else emblems
 	if not same:
 		_come = 0.0
 		_emblem_on.fill(0.0)
@@ -179,34 +182,52 @@ func _wizard_near(at: Vector2) -> bool:
 	return false
 
 
+## Drawn in passes over every stand (shafts, heads, emblems, words, pips), so each pass reads one
+## texture and batches.
 func _draw() -> void:
 	var share: float = _share(_come)
 	for at in _places.size():
-		var foot: Vector2 = _places[at].round()
-		_draw_staffs(foot, _heads[at] if at < _heads.size() else [], share)
-		if share >= 1.0 and at < _words.size() and _words[at] != "":
-			_draw_word(foot, _words[at])
-		if at < _emblems.size() and _emblems[at] != null:
-			_draw_emblem(foot, _emblems[at], emblem_frame(at), share)
-		_draw_pips(foot, _builds[at] if at < _builds.size() else &"")
+		_draw_shafts(_places[at].round(), _heads[at].size() if at < _heads.size() else 0, share)
+	if share >= 1.0:
+		for at in mini(_places.size(), _heads.size()):
+			_draw_heads(_places[at].round(), _heads[at])
+	for at in mini(_places.size(), _emblems.size()):
+		if _emblems[at] != null:
+			_draw_emblem(_places[at].round(), _emblems[at], emblem_frame(at), share)
+	if share >= 1.0:
+		for outline: bool in [true, false]:
+			for at in mini(_places.size(), _words.size()):
+				if _words[at] != "":
+					_draw_word(_places[at].round(), _words[at], outline)
+	for at in mini(_places.size(), _builds.size()):
+		_draw_pips(_places[at].round(), _builds[at])
 
 
-## The staffs of a stand at `foot`, side by side in its rack, risen `share` of the way in.
-func _draw_staffs(foot: Vector2, heads: Array, share: float) -> void:
-	var count: int = heads.size()
+## Where staff `index` of `count` stands from its stand's middle, whole pixels.
+static func _staff_x(index: int, count: int) -> float:
+	return roundf((float(index) - float(count - 1) * 0.5) * HEAD_GAP)
+
+
+## The shafts of the `count` staffs of a stand at `foot`, side by side in its tub, risen `share` of the
+## way in: a lit side and its shade, outlined.
+func _draw_shafts(foot: Vector2, count: int, share: float) -> void:
 	for index in count:
-		var x: float = roundf((float(index) - float(count - 1) * 0.5) * HEAD_GAP)
+		var x: float = _staff_x(index, count)
 		var top: float = foot.y - roundf(HEAD_LIFT * share)
 		var bottom: float = foot.y - SHAFT_FOOT
 		if top < bottom:
-			# The shaft from the tub up to the head: a lit side and its shade, outlined.
 			draw_rect(Rect2(Vector2(foot.x + x - 2.0, top), Vector2(4.0, bottom - top)), OUTLINE)
 			draw_rect(Rect2(Vector2(foot.x + x - 1.0, top), Vector2(1.0, bottom - top)), WOOD[2])
 			draw_rect(Rect2(Vector2(foot.x + x, top), Vector2(1.0, bottom - top)), WOOD[1])
+
+
+## The heads of a stand's staffs at `foot`, on their shafts' tops.
+func _draw_heads(foot: Vector2, heads: Array) -> void:
+	for index in heads.size():
 		var head := heads[index] as Texture2D
-		if head == null or share < 1.0:
+		if head == null:
 			continue
-		var box := Rect2((Vector2(foot.x + x, top) - HEAD_FRAME * 0.5).round(), HEAD_FRAME)
+		var box := Rect2((Vector2(foot.x + _staff_x(index, heads.size()), foot.y - HEAD_LIFT) - HEAD_FRAME * 0.5).round(), HEAD_FRAME)
 		var art: Vector2 = ArtDetail.to_art(head, HEAD_FRAME)
 		draw_texture_rect_region(head, box, Rect2(Vector2(art.x * float(HEAD_UP), 0.0), art))
 
@@ -221,15 +242,17 @@ func _draw_emblem(foot: Vector2, emblem: Texture2D, frame: int, share: float) ->
 	draw_texture_rect_region(emblem, Rect2(at, Vector2(size.x, size.y * share)), Rect2(Vector2(art.x * float(frame), 0.0), Vector2(art.x, art.y * share)))
 
 
-## The play word under a stand at `foot`, in its outline.
-func _draw_word(foot: Vector2, word: String) -> void:
+## The play word under a stand at `foot`: its `outline`, or the word itself.
+func _draw_word(foot: Vector2, word: String, outline: bool) -> void:
 	var font: Font = ThemeDB.fallback_font
 	if font == null:
 		return
 	var width: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE).x
 	var at: Vector2 = Vector2(roundf(foot.x - width * 0.5), foot.y + WORD_DROP)
-	draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, WORD_OUTLINE, OUTLINE)
-	draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, WORD)
+	if outline:
+		draw_string_outline(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, WORD_OUTLINE, OUTLINE)
+	else:
+		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_SIZE, WORD)
 
 
 ## The pips of the seats whose pick is the build `build`, on the chest of the stand at `foot`.

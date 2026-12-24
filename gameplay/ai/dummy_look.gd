@@ -80,6 +80,8 @@ func setup(owner_actor: Actor) -> void:
 	# CreatureLook fits a creature's.
 	var body := actor.get_node_or_null(^"Sprite") as Sprite2D
 	if body != null:
+		# From the shared pages, so the dummies batch with what stands beside them.
+		body.texture = TexturePage.shared_of(body.texture)
 		ArtDetail.fit(body)
 	_body = body
 	# Each his own time, so the three never look round together.

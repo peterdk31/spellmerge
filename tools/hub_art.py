@@ -66,7 +66,7 @@ def cauldron(lit: bool) -> list[Part]:
     parts += p.line([(21.4, 41.0), (25.6, 42.6), (27.0, 45.6)], glow, 0.5)
     parts += p.line([(20.2, 37.0), (19.4, 38.8), (21.2, 40.8)], hot, 0.34)
     # The stones round its foot.
-    for i, (x, y, rx, ry) in enumerate(((5.6, 51.4, 3.4, 2.5), (42.6, 51.6, 3.4, 2.4), (13.4, 53.4, 3.0, 2.0), (34.4, 53.4, 3.2, 2.1), (24.0, 53.8, 3.6, 2.0))):
+    for i, (x, y, rx, ry) in enumerate(((5.6, 51.4, 3.4, 2.5), (42.6, 51.6, 3.4, 2.4), (13.4, 53.4, 3.0, 2.0), (34.4, 53.4, 3.2, 2.1), (24.0, 53.2, 3.6, 2.0))):
         parts.append(ball((x, y), rx, ry, surface="pores", seed=20 + i, **STONE))
     return parts
 
@@ -169,7 +169,7 @@ def emblem_ranged(frame: int) -> list[Part]:
     parts: list[Part] = [rod((8.0, 24.6), (5.6, 26.4), 1.1, material="Wood"), rod((12.0, 24.6), (14.4, 26.4), 1.1, material="Wood")]
     for r, m, sh in ((9.0, "Bone", 1), (6.8, "Fire", 1), (4.4, "Bone", 2), (2.2, "Fire", 1)):
         parts.append(ball((10.0, 16.0), r * 0.86, r, material=m, colour=PALETTE[m][sh], seam=r > 8.0))
-    out = {0: 0.0, 1: 3.0, 2: 9.0, 3: 6.0, 4: 2.0}.get(frame, 0.0)
+    out = {0: 0.0, 1: 3.0, 2: 6.0, 3: 4.5, 4: 2.0}.get(frame, 0.0)
     shake = {5: 0.8, 6: -0.7, 7: 0.4}.get(frame, 0.0)
     tip = (11.0 + out, 16.0 - out * 0.4)
     tail = (22.0 + out * 0.5, 12.0 - out * 0.4 + shake)
@@ -195,7 +195,7 @@ def emblem_summons(frame: int) -> list[Part]:
 
 # --- the training dummies: the wizard, stuffed ---------------------------------------------------
 
-DUMMY_W, DUMMY_H = 52, 60
+DUMMY_W, DUMMY_H = 52, 66
 # Its frames (gameplay/ai/dummy_look.gd plays them): at rest; hit (a jolt back, his hat hopping, then
 # swaying out to rest); and one eye opened for a look round.
 DUMMY_FRAMES: tuple[tuple[float, float, float, str], ...] = (
@@ -207,7 +207,7 @@ DUMMY_FRAMES: tuple[tuple[float, float, float, str], ...] = (
 
 def dummy_frame(frame: int) -> list[Part]:
     """Frame `frame` of the dummy's strip, his stand's foot in the frame's middle."""
-    return [sr.moved(part, 6.0, 4.0) for part in effigy(*DUMMY_FRAMES[frame])]
+    return [sr.moved(part, 6.0, 10.0) for part in effigy(*DUMMY_FRAMES[frame])]
 
 
 def effigy(lean: float = 0.0, hat: float = 0.0, beard: float = 0.0, eyes: str = "xx") -> list[Part]:
@@ -365,7 +365,7 @@ def turret() -> list[Part]:
 
 # --- the big wreckage along the north coast ------------------------------------------------------
 
-TOWER_W, TOWER_H = 184, 120
+TOWER_W, TOWER_H = 188, 120
 # How it lies: along the coast there, its broken end up.
 TOWER_TURN = math.radians(-9.0)
 
@@ -560,8 +560,8 @@ def gong() -> list[Part]:
     parts: list[Part] = []
     for x in (4.6, 39.4):
         parts.append(rod((x, 45.0), (x + (0.8 if x < 20 else -0.8), 6.0), 1.7, 1.4, **GRAIN, seed=281 + int(x)))
-        parts.append(rod((x - 3.4, 45.4), (x + 3.4, 45.4), 1.5, material="Wood"))
-    parts.append(p.spine([(2.4, 7.4), (12.0, 5.0), (22.0, 4.4), (32.0, 5.0), (41.6, 7.4)], 1.8, 1.8, **GRAIN, seed=283))
+        parts.append(rod((x - 2.2, 45.4), (x + 2.2, 45.4), 1.5, material="Wood"))
+    parts.append(p.spine([(3.0, 7.4), (12.0, 5.0), (22.0, 4.4), (32.0, 5.0), (41.0, 7.4)], 1.8, 1.8, **GRAIN, seed=283))
     parts += p.line([(14.4, 6.0), (15.4, 11.4)], PALETTE["Bone"][1], 0.7) + p.line([(29.6, 6.0), (28.6, 11.4)], PALETTE["Bone"][1], 0.7)
     parts.append(ball(GONG_AT, 14.4, 14.4, material="Spark", lean=0.4))
     parts.append(ball(GONG_AT, 11.8, 11.8, material="Spark", colour=PALETTE["Spark"][0], seam=False))

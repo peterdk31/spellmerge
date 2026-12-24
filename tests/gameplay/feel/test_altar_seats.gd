@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
-## The seats' crystals on the hub's altar (hub awakening HA6; gameplay/feel/altar_seats.gd): four on
-## the altar's dais, one a seat, lit in its player colour while it is taken (from any machine: the
+## The seats' lamps on the hub's altar (hub awakening HA6; gameplay/feel/altar_seats.gd): four on
+## the altar's rug, one a seat, lit in its player colour while it is taken (from any machine: the
 ## bus's `seat_joined` and `seat_left`), out in Stone's dim shades while it is not; each lights and
 ## goes out through its stages a few frames apart (Smooth), never in one frame; nothing drawn with no
 ## altar standing.
@@ -27,7 +27,7 @@ func _frames(count: int) -> void:
 		_seats.step_frame()
 
 
-func test_a_taken_seats_crystal_lights_in_its_colour_through_its_stages() -> void:
+func test_a_taken_seats_lamp_lights_in_its_colour_through_its_stages() -> void:
 	_bus.altar_placed.emit(true, AT)
 	_bus.seat_joined.emit(2)
 	var seen: Array[int] = [_seats.stages[2]]
@@ -61,7 +61,7 @@ func test_never_in_one_frame() -> void:
 	check_equal(_seats.stages[0], 0, "out after its stages")
 
 
-func test_four_crystals_on_the_altar_from_any_machine() -> void:
+func test_four_lamps_on_the_altar_from_any_machine() -> void:
 	_bus.altar_placed.emit(true, AT)
 	for seat in 4:
 		_bus.seat_joined.emit(seat)
@@ -71,9 +71,10 @@ func test_four_crystals_on_the_altar_from_any_machine() -> void:
 	for seat in 4:
 		var foot: Vector2 = _seats.foot_of(seat)
 		feet.append(foot)
-		check(foot.distance_to(AT) < 96.0 and foot.y > AT.y, "seat %d's crystal on the altar's dais, below its top" % (seat + 1))
+		check(foot.distance_to(AT) < 96.0 and foot.y > AT.y, "seat %d's lamp on the altar's rug, below its top" % (seat + 1))
 		check(is_equal_approx(fposmod(foot.x, AltarSeatsScript.ART_PIXEL), 0.0) and is_equal_approx(fposmod(foot.y, AltarSeatsScript.ART_PIXEL), 0.0), "at whole art pixels")
-	check(feet[0].x < feet[1].x and feet[1].x < feet[2].x and feet[2].x < feet[3].x, "seat 1 to 4 from the left")
+	check(feet[0].x < feet[1].x and feet[2].x < feet[3].x and feet[0].x == feet[2].x, "a cushion each: seats 1 and 2, 3 and 4 beside one another")
+	check(feet[0].y == feet[1].y and feet[2].y == feet[3].y and feet[0].y < feet[2].y, "seats 1 and 2 above, 3 and 4 below")
 	check_equal(_seats.z_index, RoomBase.FLOOR_Z + 2, "on the floor under the bodies and the light, so the dark hides them")
 	_bus.seat_left.emit(1)
 	_bus.seat_joined.emit(7)
@@ -81,9 +82,9 @@ func test_four_crystals_on_the_altar_from_any_machine() -> void:
 	check_equal(Array(_seats.stages), [3, 0, 3, 3], "a seat that leaves goes out; no seat past four")
 
 
-func test_the_crystals_wait_for_an_altar() -> void:
+func test_the_lamps_wait_for_an_altar() -> void:
 	_bus.seat_joined.emit(0)
 	_bus.altar_placed.emit(false, Vector2.ZERO)
-	check_equal(_seats.stages[0], AltarSeatsScript.STAGES - 1, "the hub left: a taken seat's crystal waits lit for the next altar")
+	check_equal(_seats.stages[0], AltarSeatsScript.STAGES - 1, "the hub left: a taken seat's lamp waits lit for the next altar")
 	_bus.altar_placed.emit(true, AT)
 	check_equal(_seats.foot_of(0), AT + AltarSeatsScript.PLACES[0], "drawn at the altar where it stands")

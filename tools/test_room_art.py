@@ -22,7 +22,7 @@ SIZES = {
     "torch_glow_core": (32, 32, 3), "candles": (32, 32, 1), "candle_flame": (32, 32, 4), "skull": (32, 32, 1),
     "rubble": (32, 32, 1), "bone_pile": (32, 16, 1), "sarcophagus": (64, 32, 1), "fallen_column": (64, 32, 1),
     "ossuary_wall": (128, 32, 1),
-    "altar": (96, 96, 1), "altar_crystal": (96, 96, 1), "altar_glow": (96, 96, 1), "altar_motes": (96, 96, 1), "beam": (64, 224, 1), "beam_pool": (80, 32, 1),
+    "beam": (64, 224, 1), "beam_pool": (80, 32, 1),
     "puzzle_tile": (32, 32, 1), "puzzle_crystal": (32, 48, 1), "puzzle_mirror_base": (32, 32, 1), "puzzle_mirror": (32, 32, 1),
     "puzzle_mirror_fixed": (32, 32, 1), "puzzle_pillar": (32, 48, 1), "puzzle_target": (32, 32, 1), "puzzle_target_lit": (32, 32, 1),
     "puzzle_rune": (32, 32, 4), "puzzle_rune_lit": (32, 32, 4), "puzzle_tablet": (64, 80, 1), "puzzle_tablet_mark": (8, 8, 1),

@@ -9,7 +9,7 @@ const PLACES: Array[Array] = [
 	["landing", Vector2(800.0, 400.0), Vector2(790.0, 474.0)],
 	["armory", Vector2(610.0, 566.0), Vector2(590.0, 548.0)],
 	["training", Vector2(1010.0, 540.0), Vector2(960.0, 560.0)],
-	["fire", Vector2(790.0, 690.0), Vector2(840.0, 700.0)],
+	["fire", Vector2(720.0, 700.0), Vector2(690.0, 700.0)],
 	["altar", Vector2(930.0, 674.0), Vector2(905.0, 700.0)],
 	["gong", Vector2(730.0, 610.0), Vector2(690.0, 646.0)],
 	["tower", Vector2(700.0, 300.0), Vector2(740.0, 330.0)],

@@ -18,12 +18,12 @@ BLIGHT = set(sr.PALETTE["Blight"])
 # Each look's frame in world units (its 1x art's size) and its frames: they never change.
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
-    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
-    "cracked_pillar": (24, 48, 1), "armory_stand": (32, 32, 1), "run_switch": (24, 32, 1),
+    "fountain": (32, 32, 1), "fire_pit": (48, 56, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
+    "cracked_pillar": (24, 48, 1), "run_switch": (44, 48, 1), "training_dummy": (52, 66, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
           "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,
-          "cracked_pillar/cracked": 5, "armory_stand/runes": 1, "cracked_pillar/rubble": 7, "puff": 7, "crackle": 6,
+          "cracked_pillar/cracked": 5, "emblem": 8, "dummy": 9, "washing": 4, "mouse": 6, "lost": 4, "wardrobe": 5, "cracked_pillar/rubble": 7, "puff": 7, "crackle": 6,
           "smoulder": 8, "pulse_1": 5, "stirred": 8, "pulse_2": 5, "roused": 8, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
           "flare_dim": 6}
@@ -52,7 +52,8 @@ class PropArtTest(unittest.TestCase):
                         for dx in (-1, 0, 1):
                             ny, nx = y + dy, x + dx
                             inside = 0 <= ny < picture.height and 0 <= nx < picture.width
-                            self.assertTrue(inside and p[ny][nx] is not None, f"{path.name}: ({x}, {y}) closed in")
+                            if not inside or p[ny][nx] is None:
+                                self.fail(f"{path.name}: ({x}, {y}) not closed in")
 
     def test_each_look_is_its_1x_size_at_twice_the_pixels(self) -> None:
         for path, draw in prop_art.files().items():

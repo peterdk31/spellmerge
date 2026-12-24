@@ -23,6 +23,8 @@ const ART_PIXEL: float = 0.5
 ## Each lamp's foot from the top middle of the altar's area (world units, whole art pixels): in the
 ## saucer on a cushion each (tools/hub_art.py's `rug`), seats 1 and 2 above, 3 and 4 below.
 const PLACES: PackedVector2Array = [Vector2(-27.0, 29.0), Vector2(27.0, 29.0), Vector2(-27.0, 73.0), Vector2(27.0, 73.0)]
+## The part of a lamp's outline (the shape has none of its own).
+const OUTSIDE: String = "O"
 ## A lamp of coloured glass, art pixels from its foot's middle up: `L` its light, `B` its base, `S` its shadow
 ## (lit from the top-left), with a one-pixel outline round it drawn from the shape.
 const SHAPE: PackedStringArray = [
@@ -56,15 +58,15 @@ var _stands: bool = false
 var _at: Vector2 = Vector2.ZERO
 ## Frames since each lamp's last stage.
 var _waited: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
-## The outline's pixels round the shape (art pixels from the foot's middle), worked out once.
-var _outline: PackedVector2Array = PackedVector2Array()
+## The lamp and its outline as rows of one part each (`_runs_of`), worked out once.
+var _runs: Array[Array] = []
 
 
 func _ready() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = Z
-	_outline = _outline_of(SHAPE)
+	_runs = _runs_of(SHAPE)
 
 
 func bind(events: EventsScript) -> void:
@@ -133,33 +135,39 @@ func foot_of(seat: int) -> Vector2:
 func _draw() -> void:
 	if not _stands:
 		return
-	var px := Vector2.ONE * ART_PIXEL
 	var rows: int = SHAPE.size()
 	for seat in SEATS:
 		var foot: Vector2 = foot_of(seat)
 		var corner: Vector2 = foot - Vector2(float(SHAPE[0].length()) * 0.5, float(rows)) * ART_PIXEL
-		for p: Vector2 in _outline:
-			draw_rect(Rect2(corner + p * ART_PIXEL, px), DIM[0])
-		for y in rows:
-			var row: String = SHAPE[y]
-			for x in row.length():
-				var part: String = row[x]
-				if part != ".":
-					draw_rect(Rect2(corner + Vector2(x, y) * ART_PIXEL, px), colour_of(seat, stages[seat], part))
+		for run: Array in _runs:
+			var part: String = run[1]
+			var box: Rect2 = run[0]
+			draw_rect(Rect2(corner + box.position * ART_PIXEL, box.size * ART_PIXEL), DIM[0] if part == OUTSIDE else colour_of(seat, stages[seat], part))
 
 
-## The pixels just outside `shape` (four ways), art pixels from its corner.
-static func _outline_of(shape: PackedStringArray) -> PackedVector2Array:
-	var found := PackedVector2Array()
-	var height: int = shape.size()
-	var width: int = shape[0].length()
-	for y in range(-1, height + 1):
-		for x in range(-1, width + 1):
-			if _filled(shape, x, y):
+## `shape` and the pixels just outside it (four ways: OUTSIDE) as rows of one part each, `[the row's
+## rect in art pixels from the shape's corner, its part]`: a lamp is a few dozen rects, not a pixel each.
+static func _runs_of(shape: PackedStringArray) -> Array[Array]:
+	var runs: Array[Array] = []
+	for y in range(-1, shape.size() + 1):
+		var from: int = -1
+		var part: String = "."
+		for x in range(-1, shape[0].length() + 2):
+			var here: String = _part_at(shape, x, y)
+			if here == part:
 				continue
-			if _filled(shape, x - 1, y) or _filled(shape, x + 1, y) or _filled(shape, x, y - 1) or _filled(shape, x, y + 1):
-				found.append(Vector2(x, y))
-	return found
+			if part != ".":
+				runs.append([Rect2(from, y, x - from, 1), part])
+			from = x
+			part = here
+	return runs
+
+
+static func _part_at(shape: PackedStringArray, x: int, y: int) -> String:
+	if _filled(shape, x, y):
+		return shape[y][x]
+	var beside: bool = _filled(shape, x - 1, y) or _filled(shape, x + 1, y) or _filled(shape, x, y - 1) or _filled(shape, x, y + 1)
+	return OUTSIDE if beside else "."
 
 
 static func _filled(shape: PackedStringArray, x: int, y: int) -> bool:

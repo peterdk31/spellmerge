@@ -33,12 +33,12 @@ func test_it_is_sound() -> void:
 	check(PIT.staffs.is_empty(), "it casts nothing yet")
 
 
-func test_it_is_walked_over_and_lies_on_the_floor() -> void:
+func test_it_is_walked_past_and_stands_among_the_bodies() -> void:
 	var pit: Actor = _world.add(PropBody.make(PIT), Vector2(200, 200))
 	check(not pit.footprint.solid, "nobody bumps into it")
 	check(pit.hurtbox.is_on(), "but hits land on it")
 	check(pit.health.invincible, "and hurt it not")
-	check_equal((pit.get_node("Sprite") as Sprite2D).z_index, RoomBase.FLOOR_Z, "its ring on the floor")
+	check_equal((pit.get_node("Sprite") as Sprite2D).z_index, 0, "a cauldron, drawn by its foot among the bodies")
 
 
 func test_fire_lights_it_and_frost_puts_it_out() -> void:

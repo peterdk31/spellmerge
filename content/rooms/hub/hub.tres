@@ -17,5 +17,5 @@ ambient = 1.0
 air = ExtResource("9_air")
 ambience = ExtResource("10_ambience")
 music = ExtResource("12_music")
-floor_mark_colors = PackedColorArray(0.1412, 0.1216, 0.2, 1, 0.0902, 0.0784, 0.1216, 1, 0.051, 0.0431, 0.0863, 1)
+floor_mark_colors = PackedColorArray(0.3451, 0.4667, 0.3529, 1, 0.2824, 0.3882, 0.3216, 1, 0.2235, 0.3137, 0.2902, 1)
 debris_colors = PackedColorArray(0.4784, 0.4627, 0.5804, 1, 0.2902, 0.2745, 0.3882, 1, 0.1686, 0.1569, 0.251, 1)

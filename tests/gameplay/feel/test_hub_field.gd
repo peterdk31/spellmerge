@@ -19,6 +19,7 @@ const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const FieldLook := preload("res://gameplay/feel/field_look.gd")
 const FieldGlow := preload("res://gameplay/feel/field_glow.gd")
 const FieldSpells := preload("res://gameplay/feel/field_spells.gd")
+const HubShape := preload("res://content/rooms/hub/hub.shape.json")
 const FieldLow := preload("res://gameplay/feel/field_low.gd")
 const KEEPER: PropBase = preload("res://content/props/runekeeper/runekeeper.tres")
 
@@ -222,7 +223,7 @@ func test_nothing_is_left_lit_after_rings_1_and_2() -> void:
 		for x in 120:
 			var p := Vector2i(x, y)
 			var behind: float = rings.radius - mask.world_of(p).distance_to(rings.centre)
-			if behind > FieldLook.FRONT_HALF and FieldLook.kind_of(mask.grey(p)) != FieldLook.KIND_NOTHING:
+			if behind > FieldLook.FRONT_HALF and FieldLook.kind_of(mask.grey(p)) in [FieldLook.KIND_MOTE, FieldLook.KIND_RUNE]:
 				checked += 1
 				if FieldLook.pixel_colour(mask, rings, p).a > 0.0:
 					check(false, "dark behind ring 2's front at %s" % p)

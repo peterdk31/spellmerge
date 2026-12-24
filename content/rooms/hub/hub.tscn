@@ -620,7 +620,7 @@ offset = Vector2(0, -98)
 
 [node name="Tower" type="Sprite2D" parent="Scenery"]
 texture_filter = 1
-position = Vector2(686, 298)
+position = Vector2(688, 298)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("4_tower")
 offset = Vector2(0, -104)
@@ -642,7 +642,7 @@ hframes = 5
 
 [node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap"]]
 texture_filter = 1
-position = Vector2(672, 698)
+position = Vector2(800, 714)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("33_heap")
 offset = Vector2(0, -42)
@@ -731,7 +731,7 @@ script = ExtResource("10_prop_stand_in")
 prop = ExtResource("15_keeper")
 
 [node name="FirePit" type="Node2D" parent="Props"]
-position = Vector2(800, 712)
+position = Vector2(640, 690)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("16_fire_pit")
 

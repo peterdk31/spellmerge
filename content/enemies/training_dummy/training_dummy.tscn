@@ -25,7 +25,7 @@ script = ExtResource("6_ai")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -28)
+position = Vector2(0, -31)
 texture = ExtResource("5_idle")
 hframes = 9
 

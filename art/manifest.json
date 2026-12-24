@@ -565,7 +565,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; the runes by tools/magic_field.py, hub awakening HA4, 2026-12-03)",
-      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small, bare island (hub awakening HA4): one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small island (hub awakening HA4; the hub's look, 2026-12-24): mossy ground (content/grounds/landing_moss), a flagged square, a hearth and trodden paths to every place, its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; what lies on it (a dais, books, planks, doors, tufts, flowers) and the light of its lamps painted in by tools/ground_dressing.py; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/hub/hub_ground_floor@2x.png",
@@ -574,7 +574,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; drawn at 2x detail for ART3, 2026-11-27; the runes by tools/magic_field.py, hub awakening HA4, 2026-12-03)",
-      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small, bare island (hub awakening HA4): one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The hub's island floor, drawn per pixel by tools/ground_shape.py from content/rooms/hub/hub.shape.json: the small island (hub awakening HA4; the hub's look, 2026-12-24): mossy ground (content/grounds/landing_moss), a flagged square, a hearth and trodden paths to every place, its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; what lies on it (a dais, books, planks, doors, tufts, flowers) and the light of its lamps painted in by tools/ground_dressing.py; the places' rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/hub/hub_ground_under@2x.png",
@@ -583,7 +583,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16; drawn at 2x detail for ART3, 2026-11-27)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/hub/hub_ground_field.png",
@@ -592,7 +592,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/magic_field.py, a procedural generator written for hub awakening HA4, 2026-12-03)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/hub/hub_ground_field@2x.png",
@@ -601,7 +601,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/magic_field.py, a procedural generator written for hub awakening HA4, 2026-12-03)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/hub/hub_ground_glow.png",
@@ -610,7 +610,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_floor.png",
@@ -619,7 +619,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Wright's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/wright/wright_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "An islet of the hub (the Wright's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/wright/wright_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_floor@2x.png",
@@ -628,7 +628,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Wright's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/wright/wright_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "An islet of the hub (the Wright's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/wright/wright_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_under@2x.png",
@@ -637,7 +637,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_field.png",
@@ -646,7 +646,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_field@2x.png",
@@ -655,7 +655,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/wright_islet/wright_islet_ground_glow.png",
@@ -664,7 +664,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_floor.png",
@@ -673,7 +673,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Scribe's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/scribe/scribe_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "An islet of the hub (the Scribe's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/scribe/scribe_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_floor@2x.png",
@@ -682,7 +682,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Scribe's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/scribe/scribe_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "An islet of the hub (the Scribe's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/scribe/scribe_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_under@2x.png",
@@ -691,7 +691,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_field.png",
@@ -700,7 +700,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_field@2x.png",
@@ -709,7 +709,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/scribe_islet/scribe_islet_ground_glow.png",
@@ -718,7 +718,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_floor.png",
@@ -727,7 +727,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Binder's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/binder/binder_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "An islet of the hub (the Binder's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/binder/binder_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_floor@2x.png",
@@ -736,7 +736,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Binder's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/binder/binder_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "An islet of the hub (the Binder's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/binder/binder_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_under@2x.png",
@@ -745,7 +745,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_field.png",
@@ -754,7 +754,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_field@2x.png",
@@ -763,7 +763,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/binder_islet/binder_islet_ground_glow.png",
@@ -772,7 +772,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_floor.png",
@@ -781,7 +781,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Archivist's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/archivist/archivist_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "An islet of the hub (the Archivist's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/archivist/archivist_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_floor@2x.png",
@@ -790,7 +790,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Archivist's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/archivist/archivist_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "An islet of the hub (the Archivist's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/archivist/archivist_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_under@2x.png",
@@ -799,7 +799,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_field.png",
@@ -808,7 +808,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_field@2x.png",
@@ -817,7 +817,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/archivist_islet/archivist_islet_ground_glow.png",
@@ -826,7 +826,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_floor.png",
@@ -835,7 +835,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Steward's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/steward/steward_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
+      "prompt": "An islet of the hub (the Steward's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/steward/steward_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_floor@2x.png",
@@ -844,7 +844,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "An islet of the hub (the Steward's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/steward/steward_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: one flat near-black (content/grounds/black), its coast of bays and points with a seam of the elements' light in long bands, a thin dark stone lip and pebbles inside it (content/edges/magic), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "An islet of the hub (the Steward's, meta progression MP7), drawn as the hub's island floor, drawn per pixel by tools/ground_shape.py from content/islets/steward/steward_islet.shape.json: a small slab of about 200 by 144 units in the void, raised beside the first island: mossy ground (content/grounds/landing_moss; the hub's look, 2026-12-24), its coast of bays and points with a seam of the elements' light in long bands and a mossy stone lip (content/edges/landing), no cracks; its place's rings of tiny runes painted in at their dim colours by tools/magic_field.py (the island's twelve runes, upright, each ring in the family of the coast's band in its direction); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_under@2x.png",
@@ -853,7 +853,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/magic). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
+      "prompt": "The rock face under the hub's island, drawn per pixel by tools/ground_shape.py: banded stone hanging under every edge that faces down, deep by noise along the edge, with Outline strata and Wood roots (content/edges/landing). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) on the same outline as the 1x floor, by the same rules with what finer pixels show: thin joints with a shaded lower lip and a worn lit upper lip, a few pits worn into each slab, finer flecks and grains, a two-step seam and lip, rounded pebbles and stones, a stepped rock face; never the 1x art made bigger, the floor kept quiet behind a fight (docs/STYLE.md, \"Readability\")."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_field.png",
@@ -862,7 +862,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 1x (one world unit a pixel; the 2x one thinned), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_field@2x.png",
@@ -871,7 +871,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the bare floor only, touching nothing; the places' four rings of tiny runes."
+      "prompt": "The mask of the hub's magic field at 2x detail (two art pixels a world unit), written by tools/magic_field.py beside the floor: a grey-and-alpha image the floor's size, never drawn as it is (Feel's magic field shader reads it): grey the pixel's kind (nothing, a mote, a rune's stroke) and its family (the coast's band in its direction), alpha a mote's phase or a rune stroke's offset from its anchor. A mote one in about six by six art pixels at 2x, jittered, on the free floor only, touching nothing; the places' rings of tiny runes; every other pixel of the free floor marked as such."
     },
     {
       "path": "art/grounds/steward_islet/steward_islet_ground_glow.png",
@@ -880,7 +880,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py and tools/magic_field.py, as the hub's own ground; meta progression MP7, 2026-12-16)",
-      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/magic). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
+      "prompt": "The glow of the hub's island edge, drawn by tools/ground_shape.py at half size: every seam pixel's band colour by how wide the edge is there, blurred near and far, added over the room (content/edges/landing). Soft and partly transparent on purpose (the owner, 2026-11-16: the style guide is a starting point for the hub)."
     },
     {
       "path": "art/ui/fonts/text.png",

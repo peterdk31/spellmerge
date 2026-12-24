@@ -58,9 +58,9 @@ const TURNS: float = 0.24
 const WHIRLS: float = 16.0
 ## The aim is this far to a side before it turns to it.
 const SIDE: float = 0.2
-## The load of a hook FAR out (px) and of one reeled all the way in (NEAR, where a tow lets go), stuck and drawn back, and its spring.
+## The load of a hook FAR out (px) and of one reeled all the way in (NEAR: a little before a tow lets go, `HookLine.lets_go`), stuck and drawn back, and its spring.
 const FAR: float = 200.0
-const NEAR: float = 50.0
+const NEAR: float = 60.0
 const HOOKED: float = 0.3
 const TOWING: float = 1.0
 const STUCK: float = 0.75

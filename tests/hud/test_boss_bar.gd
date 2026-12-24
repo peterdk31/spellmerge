@@ -49,6 +49,7 @@ func test_the_banner_keeps_off_the_boss() -> void:
 	for i in 30:
 		banner.step(1.0 / 60.0)
 	check_equal(banner.modulate.a, 1.0, "read there")
+	check(absf(banner.position.y - banner.get_parent_area_size().y * BossBannerScript.DROP_LOW) < 1.0, "its place is truly the lower one (%s)" % banner.position)
 	bus.boss_drawn.emit(7, Rect2(0.45, 0.6, 0.2, 0.3))
 	var low: bool = banner.is_low()
 	for i in 30:

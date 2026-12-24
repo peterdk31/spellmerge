@@ -169,9 +169,11 @@ var _phase_motes: Node2D = null
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
-## True when its parts are all loose ones of a body with a motion (`StaffPart`): they follow that alone,
+## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before it, `TurnedPart`): they follow that alone,
 ## so no pose is read for them.
 var _loose: bool = false
+## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
+var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
 var _detail: float = 1.0
 ## Its motion (null: no `manner`), how brightly its wind-up shows (eased), and whether it was coming in
@@ -233,7 +235,11 @@ func setup(owner_actor: Actor) -> void:
 	_put_on_page()
 	if manner != null and sprite != null:
 		_set_motion()
-	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart)
+	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
+	_held.clear()
+	for part in _parts:
+		if part is TurnedPart:
+			_held.append(part as TurnedPart)
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
@@ -303,7 +309,8 @@ func _put_parts_on_page() -> void:
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
 	delta += _owed
-	if _waits and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
+	var moving: bool = _loose and not _held.is_empty() and _hold()
+	if _waits and not moving and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
 		# Slow enough that every other step shows the same (`StaffMotion.slow`).
 		_owed = delta
 		if _face != null:
@@ -344,7 +351,8 @@ func step(delta: float) -> void:
 	if _loose:
 		_body.aim = seen.aim
 		for part in _parts:
-			part.show_pose(_body)
+			if not part is TurnedPart:
+				part.show_pose(_body)
 	elif _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
@@ -358,6 +366,16 @@ func step(delta: float) -> void:
 		if _face != null:
 			_face.dazed_told = _body.daze > 0.5
 	_hop(delta, dir)
+
+
+## What it holds before it where it stands now (what it blocks is never drawn a step late). True while it
+## goes down or comes up.
+func _hold() -> bool:
+	_body.aim = seen.aim
+	_body.guard = seen.guard_up()
+	for part in _held:
+		part.show_pose(_body)
+	return _body.guard > 0.0 and _body.guard < 1.0
 
 
 ## The gesture of the staff that winds up (null: it has none).

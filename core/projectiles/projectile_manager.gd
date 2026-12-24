@@ -1384,6 +1384,10 @@ var ray_well: int = -1
 ## `wall_met`). Both used up by that ray, like `ray_gates`.
 var ray_recent: RecentHits = null
 var ray_quiet: bool = false
+## How far along its path the ray being sent is at the body it is hitting (pixels): what a hit's
+## listeners may ask while they hear it (a beam that crossed a flower bed hits with more past it,
+## `RayHit.hit_now`).
+var ray_along: float = 0.0
 ## The well the last `well_cut` found (-1 for none). Scratch, read right after the call.
 var well_hit: int = -1
 var ray_gate: int = -1

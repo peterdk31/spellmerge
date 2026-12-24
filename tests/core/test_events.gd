@@ -59,6 +59,7 @@ const EVENTS: Dictionary = {
 	&"floor_marks_changed": [["on", TYPE_BOOL]],
 	&"enemy_telegraphs_changed": [["on", TYPE_BOOL]],
 	&"boss_telegraphs_changed": [["on", TYPE_BOOL]],
+	&"dark_halls_dim_changed": [["on", TYPE_BOOL]],
 	&"hit_stop_changed": [["on", TYPE_BOOL]],
 	&"hit_stop_requested": [["player", TYPE_INT], ["rule", TYPE_INT]],
 	&"world_shown_requested": [["player", TYPE_INT]],
@@ -242,6 +243,7 @@ const EVENTS: Dictionary = {
 	&"floor_shoved": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["pull", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"floor_struck": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"cover_changed": [["room", TYPE_INT], ["cells", TYPE_PACKED_INT32_ARRAY], ["states", TYPE_PACKED_INT32_ARRAY]],
+	&"floor_lends_told": [["room", TYPE_INT], ["lends", TYPE_OBJECT]],
 	&"room_cleared": [["room_id", TYPE_STRING_NAME], ["room", TYPE_INT]],
 	&"room_rewards_due": [["room", TYPE_INT], ["table", TYPE_STRING_NAME], ["spots", TYPE_PACKED_VECTOR2_ARRAY]],
 	&"special_room_opened": [["room", TYPE_INT], ["fill", TYPE_STRING_NAME], ["table", TYPE_STRING_NAME], ["area", TYPE_RECT2], ["spots", TYPE_PACKED_VECTOR2_ARRAY], ["board", TYPE_VECTOR2]],
@@ -358,7 +360,7 @@ const EVENTS: Dictionary = {
 
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
-	&"floor_passed", &"save_slot_chosen",
+	&"floor_passed", &"floor_lends_told", &"save_slot_chosen",
 	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
@@ -367,7 +369,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",
 	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed",
-	&"play_load_requested", &"online_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
+	&"play_load_requested", &"online_changed", &"online_line_changed", &"effect_slots_changed", &"screen_shake_changed", &"screen_flash_changed", &"split_screen_changed", &"text_size_changed", &"frame_cap_changed", &"hud_corners_changed", &"damage_numbers_changed", &"projectile_cap_changed", &"mote_cap_changed", &"mote_density_changed", &"floor_marks_changed", &"enemy_telegraphs_changed", &"boss_telegraphs_changed", &"dark_halls_dim_changed", &"hit_stop_changed", &"sim_rate_changed", &"spell_light_changed", &"shadows_changed", &"ambient_particles_changed", &"fog_changed", &"effects_changed", &"effects_row_changed", &"environment_interaction_changed", &"ambience_volume_changed", &"music_volume_changed", &"sound_volume_changed", &"ui_volume_changed", &"ui_sound_requested", &"tailless_motes_changed", &"difficulty_changed", &"unlock_gained", &"currency_changed", &"deed_done", &"meta_told",
 ]
 
 ## The names of a first argument that is a seat (`player`) or an actor id (the rest).

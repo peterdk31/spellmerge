@@ -459,6 +459,12 @@ func carry_reach(_spell: CompiledSpell, _actor: int, slot: int) -> float:
 	return SpellLimits.PASS_REACH
 
 
+## `spell` as the move of `tag` by `caster` (`CasterMoves.end`) ended at `at`: with the element of the
+## flower bed it landed in (a leap, a teleport) or crossed (a dash). Any other carrier's stays itself.
+func moved_spell(spell: CompiledSpell, _tag: int, _actor: int, _at: Vector2, _caster: int) -> CompiledSpell:
+	return spell
+
+
 ## A move of this carrier ended at `at` (`CasterMoves.end`), before its blast and `on expire`.
 func on_move_end(_spell: CompiledSpell, _tag: int, _actor: int, _at: Vector2, _heading: Vector2) -> void:
 	pass

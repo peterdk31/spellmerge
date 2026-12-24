@@ -216,3 +216,21 @@ func test_a_new_world_has_nothing_of_the_last_one() -> void:
 	_view.on[1] = 0
 	_frame()
 	check_equal(_extra(), [], "nor comes back")
+
+
+## A beam past a flower bed (docs/CARRIERS.md, "Flower beds"): its own look to the bed, the lent one from
+## there on, with no gap, and the same when it ends early.
+func test_a_beam_past_a_flower_bed_is_drawn_in_its_parts() -> void:
+	_light(0, 1)
+	_view.parts[0] = 1
+	_view.part_from[0] = 70.0
+	_view.part_spell[0] = _fire
+	var shown: BeamView = _frame()
+	check_equal(shown.reach[0], 70.0, "its own row stops at the bed")
+	var rows: Array = _extra()
+	check_equal(rows.size(), 1, "one more row")
+	check_equal([rows[0][0], rows[0][2], rows[0][3]], [_fire, 50.0, Vector2(70.0, 0.0)], "the lent look from the bed to its end")
+	_view.on[0] = 0
+	_frame()
+	rows = _extra()
+	check_equal(rows.map(func(row: Array) -> Array: return [row[0], row[2]]), [[_plain, 70.0], [_fire, 50.0]], "ended early: both parts die out where they were")

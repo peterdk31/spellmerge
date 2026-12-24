@@ -6,17 +6,17 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, two bone tusks curled up round a drop of the void, drawn in loose parts: the void flaring out behind it as it winds up. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with bright streaks, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, a slim ivory scepter with two small tusks round a drop of the void at its head, drawn in loose parts: the void flaring out behind its head as it winds up. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/enemies/bone_scepter/core@2x.png",
+			"path": "content/enemies/bone_scepter/shaft@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, two bone tusks curled up round a drop of the void, drawn in loose parts: its thin wooden rod with a tip of void and two knuckles on it, and on top the drop of void its eyes look out of. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the grain running along the wood, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, a slim ivory scepter with two small tusks round a drop of the void at its head, drawn in loose parts: its slim ivory shaft with three rings and a ferrule of void, and on top the drop of void its eyes look out of. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the pores and cracks of bone, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/enemies/bone_scepter/knuckle@2x.png",
@@ -24,8 +24,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, two bone tusks curled up round a drop of the void, drawn in loose parts: the loose knuckle on its rod. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, a slim ivory scepter with two small tusks round a drop of the void at its head, drawn in loose parts: the loose knuckle under its head. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/enemies/bone_scepter/tusk_left@2x.png",
@@ -33,8 +33,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, two bone tusks curled up round a drop of the void, drawn in loose parts: its left tusk with a ring of void round its root. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the pores of bone, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, a slim ivory scepter with two small tusks round a drop of the void at its head, drawn in loose parts: its left tusk. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the pores and cracks of bone, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/enemies/bone_scepter/tusk_right@2x.png",
@@ -42,8 +42,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, two bone tusks curled up round a drop of the void, drawn in loose parts: its right tusk with a ring of void round its root. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the pores of bone, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/bone_scepter.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Bone Scepter, a slim ivory scepter with two small tusks round a drop of the void at its head, drawn in loose parts: its right tusk. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with the pores and cracks of bone, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

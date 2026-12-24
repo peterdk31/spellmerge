@@ -163,6 +163,9 @@ var zap_hit: HitProfile = null
 ## An echoed shot's zap: `zap_hit` at ECHO_DAMAGE. Null without both `zap` and `echo`.
 var echo_zap_hit: HitProfile = null
 
+## The spell its staff compiled, for one that crossed a flower bed and goes on with its element
+## (`SpellBeds.lent`); null for a spell as compiled. Same build, same tag, same cards.
+var unlent: CompiledSpell = null
 ## Every infusion on the shot, in slot order; `element_id` is the first.
 var element_ids: Array[StringName] = []
 ## How each different infusion on it looks, in slot order (a card twice is once): rgb its `tint`,
@@ -211,6 +214,23 @@ var _plain_hit: int = -1
 ## The stacked strength of `behaviour` (a `ModifierBase.Behaviour`) on this spell, 0 for none.
 func behaviour(kind: int) -> float:
 	return behaviours[kind] if kind >= 0 and kind < behaviours.size() else 0.0
+
+
+## This spell as its staff compiled it: `unlent`, or itself.
+func as_compiled() -> CompiledSpell:
+	return unlent if unlent != null else self
+
+
+## A new spell with everything this one has (its arrays, hits and triggers shared: a frozen spell's are
+## never written), for one that goes on changed (`SpellBeds.lent`).
+func copy() -> CompiledSpell:
+	var made: CompiledSpell = CompiledSpell.new()
+	for property: Dictionary in get_property_list():
+		var name: StringName = property["name"]
+		# (`trigger_id` and `payload` are read from the triggers.)
+		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0 and name != &"trigger_id" and name != &"payload":
+			made.set(name, get(name))
+	return made
 
 
 ## The cue `behaviour` (a `ModifierBase.Behaviour`) goes off with on this spell, `&""` for none.

@@ -65,6 +65,14 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
 
 
+## True when a state of it lends an element (`CoverState.lends`): a flower bed.
+func lends() -> bool:
+	for state in states:
+		if state != null and state.lends != &"":
+			return true
+	return false
+
+
 ## True when it fills rooms of `biome` by itself (never a room of no biome).
 func fills(biome: StringName) -> bool:
 	return biome != &"" and biomes.has(biome)
@@ -149,6 +157,8 @@ func problems(known: Dictionary = {}) -> PackedStringArray:
 				found.append("%s gives %s with no time between two (status_every)." % [named, state.status])
 			if not statuses.is_empty() and not statuses.has(String(state.status)):
 				found.append("%s gives '%s', which is no status the game knows." % [named, state.status])
+		if state.lends != &"" and not elements.is_empty() and not elements.has(String(state.lends)):
+			found.append("%s lends '%s', which is no element the game knows." % [named, state.lends])
 		if state.spreads != &"" and state.spread_chance <= 0.0:
 			found.append("%s spreads %s with no chance (spread_chance)." % [named, state.spreads])
 		if state.spreads == &"" and state.spread_chance > 0.0:

@@ -315,6 +315,7 @@ func test_no_shot_of_a_stack_is_drawn() -> void:
 		for count: int in arena.projectiles._batch_counts:
 			drawn += count
 		check_equal(drawn, 0, "none drawn as a shot")
+	arena.free_all()
 
 
 func test_the_extra_bells_of_a_cast_stack() -> void:

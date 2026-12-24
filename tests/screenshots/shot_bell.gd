@@ -147,7 +147,7 @@ func _struck() -> void:
 
 func _guard() -> void:
 	await _set_up()
-	var foe: Vector2 = _at + Vector2(68.0, -26.0)
+	var foe: Vector2 = _at + Vector2(50.0, 16.0)
 	# Its own mind would aim elsewhere.
 	_foe.drive(ActorController.new())
 	Actor.set_place_of(_foe, foe)
@@ -155,6 +155,9 @@ func _guard() -> void:
 	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at, Vector2.RIGHT)
 	var strikes: Dictionary = {}
 	for when: int in [58, 72, 86, 106]:
+		strikes[when - 1] = func() -> void:
+			Actor.set_place_of(_foe, foe)
+			_foe.aim = foe.direction_to(_at)
 		strikes[when] = func() -> void: _cast(_foe.id, SHOT_STAFF, [&"bolt"], foe, foe.direction_to(_at))
 	await _strip(GUARD, "bell_guard", strikes)
 

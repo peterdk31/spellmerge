@@ -267,15 +267,15 @@ weight = 30.0
 script = ExtResource("attack")
 staffs = PackedInt32Array(1)
 seconds = 2.4
-pause = 0.7
+pause = 0.6
 opens = true
 
 [sub_resource type="Resource" id="Attack_curls"]
 script = ExtResource("attack")
 staffs = PackedInt32Array(1, 2)
-seconds = 3.2
-pause = 0.8
-gap = 0.8
+seconds = 2.6
+pause = 0.6
+gap = 0.6
 
 [sub_resource type="Resource" id="Profile_low"]
 script = ExtResource("profile")

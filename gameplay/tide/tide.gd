@@ -192,7 +192,8 @@ func rebuild_derived() -> void:
 		_tell(run)
 
 
-## The body `actor` calls the waves of its room: the first as soon as the sea is still again.
+## The body `actor` calls the waves of its room: the first as soon as the sea is still again. The last
+## body to call has them, and its death ends the calling.
 func _on_tides_called(actor: int, tides: Array[RoomTide]) -> void:
 	var body := actors.node_of(actor) as Actor if actors != null else null
 	var run: TideRun = run_of(body.room) if body != null else null

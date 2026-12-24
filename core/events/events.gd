@@ -526,7 +526,7 @@ signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
 signal status_applied(caster: int, target: Node, status_id: StringName)
 ## Sender: actor (a prop's `PropStateTriggers`, props W6). The prop `actor` entered its state `state` (`PropState.state_id`), by one of its triggers. For other areas: the prop's own look hears its component's `entered` directly, as an actor's parts hear its body. Heard by nobody in the game yet (tests).
 signal prop_state_changed(actor: int, state: StringName)
-## Sender: flow (its hub rules, `HubRules`, props W8c). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
+## Sender: flow (its hub rules, `HubRules`, props W8c; a phase's props, `PropCalls`), and the tide area (a wave that flattens, `RoomTide.flattens`). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
 signal prop_state_requested(actor: int, state: StringName)
 ## Sender: core/spells, and the cover area (ground cover GC5, rule 4: the status of the cover a body
 ## stands in, burning grass's burn, by NO_PLAYER). Something that hits nothing gives `target` a status
@@ -559,7 +559,7 @@ signal props_raise_requested(actor: int, count: int)
 ## Heard by flow, which asks each prop in its turn (`prop_state_requested`), never one that would close on a body.
 signal props_set_requested(actor: int, props: PhaseProps, phase: int)
 ## Sender: actor (a body's `Phases` as a phase starts, `EnemyPhase.tides`). From now on the waves of the body
-## `actor`'s room run by `tides`, one after another in turn, the first at once, until it dies or calls others. Heard
+## `actor`'s room run by `tides`, one after another in turn, the first `RoomTide.LEAVE` seconds after the sea is still, until it dies or others are called. Heard
 ## by the tide area (nothing in a room that has no tide of its own).
 signal tides_called(actor: int, tides: Array[RoomTide])
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`

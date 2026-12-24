@@ -387,6 +387,20 @@ func _ends(brain: AIBrain, most: float) -> bool:
 	return false
 
 
+## A wave already on the body when it comes to begin (BJ7): too late to ride, so it makes another.
+func test_it_lets_a_wave_go_by_that_it_would_miss() -> void:
+	fx.bus.tide_looked.connect(func(_actor: int, _at: Vector2, look: TideLook) -> void: look.note(0.1, Vector2.LEFT))
+	var ride: AttackPlan = _plan([1], 0.6, 0.2)
+	ride.on_wave = 0.5
+	ride.weight = 100.0
+	var body: Actor = _enemy(2, [_plan([0], 0.6, 0.2), ride] as Array[AttackPlan])
+	var held: int = 0
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		held |= body.intent.held_bits
+	check_equal(held, 1, "only the other staff is used")
+
+
 ## An attack that rides a wave (BJ7): held back until the wave is so near, and aimed the way it runs.
 func test_it_rides_the_wave() -> void:
 	var clock: Array[float] = [4.0]

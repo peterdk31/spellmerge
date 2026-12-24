@@ -49,15 +49,20 @@ static func over(layout: CoverLayout, lent: Array[StringName], mend: Array[Strin
 	if not box.has_area():
 		return null
 	var made := FloorLends.new()
-	made.origin = layout.origin
-	made.columns = layout.columns
-	made.rows = layout.rows
+	made.lay(layout.origin, layout.columns, layout.rows)
 	made.elements = lent
 	made.menders = mend
-	made.cells.resize(layout.cells.size())
-	made.mended_by.resize(layout.cells.size())
 	made.bounds = box
 	return made
+
+
+## So many cells from `corner` (world pixels), nothing lent by any and nothing that mends one.
+func lay(corner: Vector2, across: int, down: int) -> void:
+	origin = corner
+	columns = across
+	rows = down
+	cells.resize(across * down)
+	mended_by.resize(across * down)
 
 
 ## What the rooms lend, told of one of them (`Events.floor_lends_told`): room `room`'s map is `lends` (null:

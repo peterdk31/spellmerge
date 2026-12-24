@@ -41,10 +41,7 @@ func _beds(beds: Array) -> FloorLends:
 
 func _lay(beds: Array) -> FloorLends:
 	var lends := FloorLends.new()
-	lends.origin = CORNER
-	lends.columns = SIDE
-	lends.rows = SIDE
-	lends.cells.resize(SIDE * SIDE)
+	lends.lay(CORNER, SIDE, SIDE)
 	for bed: Array in beds:
 		var rect: Rect2 = bed[0]
 		lends.bounds = rect if lends.bounds.size == Vector2.ZERO else lends.bounds.merge(rect)

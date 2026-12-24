@@ -32,13 +32,9 @@ func after_each() -> void:
 ## `burnt` and brought back by water.
 func _bed(at: Vector2, columns: int, rows: int, burnt: bool = false) -> FloorLends:
 	var bed := FloorLends.new()
-	bed.origin = at
-	bed.columns = columns
-	bed.rows = rows
+	bed.lay(at, columns, rows)
 	bed.elements = [&"fire"] as Array[StringName]
 	bed.menders = [&"water"] as Array[StringName]
-	bed.cells.resize(columns * rows)
-	bed.mended_by.resize(columns * rows)
 	bed.bounds = Rect2(at, Vector2(columns, rows) * CELL)
 	for cell in columns * rows:
 		bed.put(cell, 0 if burnt else 1, 1 if burnt else 0)

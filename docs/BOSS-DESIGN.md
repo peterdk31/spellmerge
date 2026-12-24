@@ -57,13 +57,13 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 | **The Rake** | The crown of tines is a good start. The rest is a pole, its face is the size of a small enemy's, and nothing says that it lies in wait. | Weak |
 | **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak |
 | **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | Weakest |
-| **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". No look is picked yet. | To be designed |
+| **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". It gets its first look below. | To be designed |
 
 ## The new designs
 
-**Status, 2026-12-24:** the owner has picked six: the Braid, the Stoop, the Long Bend, the King, the Crown and the Closed Leaf. They are the looks to build, at the sizes they are drawn. The Snuffer has two new proposals; the first two, the Hood and the Dead Lantern, were turned down.
+**Status, 2026-12-24:** the owner has picked all seven: the Braid, the Stoop, the Long Bend, the King, the Crown, the Closed Leaf and the Dead Lantern. They are the looks to build, at the sizes they are drawn.
 
-The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns and the two first Snuffers (the Hood, the Dead Lantern) were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
+The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
 Each fight, joke and place stays as its own page says. Sizes are in world units. The parts are counted, not measured (a pair of eyes, lids or brows as one): every design is meant as one batch and no shader.
 
@@ -75,8 +75,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
 | **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 10 |
-| Snuffer: the Swan Neck (`snuffer.swan`, proposed) | The snuffer out of a church: a long black handle with a neck like a swan, and the silver cone hanging mouth down from it, the night looking out under its rim | 95 x 155 | 9 |
-| Snuffer: the Keeper (`snuffer.keeper`, proposed) | It puts out every candle but one. That one it carries on the other end of its beam | 107 x 158 | 10 |
+| **Snuffer: the Dead Lantern** (`snuffer.lantern`, picked) | A street lamp that puts lights out: under its bell, where the light was, sits the dark | 69 x 166 | 8 |
 
 **Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
 
@@ -94,6 +93,7 @@ Each picked design is a function that takes its pose and gives a `Staff` (`tools
 | `favourite.king` | still, cast, admire, undone | shaft, cloak_left, cloak_right, curl, face, eyes, lids, brows, ruff |
 | `rake.crown` | still, smack, lying, open | shaft, wrap, tines, bar, leaves, block, eyes, lids, brows, grass |
 | `shears.leaf` | still, snip, open; `shears.half.left` and `.right` for each half alone | handle_right, blade_right, socket_right, eye_right, lid_right, brow_right, handle_left, blade_left, socket_left, eye_left, lid_left, brow_left, wrap, leaves, pin, grass |
+| `snuffer.lantern` | still, slam, open | shaft, wrap, dark, eyes, arms, glow, bell, wax |
 
 In world units from the `foot` (the end of the shaft, 0, 0), x to the right and y down, in the still pose. `ground` is what stands on the floor: the drawing reaches a little below the foot. A box is left, top, right, bottom:
 
@@ -107,12 +107,14 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 | `shears.leaf` | 0, 3 | 8, -39 | 11, -78 | 17, -147 | face 12, -88 | shaft -8, -78, 19, 0; face -8, -104, 32, -72; blade_left -2, -150, 17, -90; blade_right 11, -149, 33, -89 |
 | `shears.half.left` | 0, 3 | -5, -39 | 2, -76 | -7, -147 | face -9, -86 | shaft -12, -76, 7, 0; face -22, -100, 5, -73; blade_left -21, -149, 2, -86 |
 | `shears.half.right` | 0, 3 | 5, -39 | 2, -76 | 10, -147 | face 12, -86 | shaft -5, -76, 12, 0; face -1, -100, 26, -73; blade_right 2, -149, 25, -86 |
+| `snuffer.lantern` | 0, 0 | -3, -41 | -2, -84 | -9, -161 | face -3, -95; bell -4, -105 | shaft -10, -84, 7, 0; head -28, -112, 23, -72; bell -35, -155, 23, -98 |
 
 - **The hit boxes are a suggestion**: plain boxes laid round the shaft and the head by eye, and tried in no fight. The Long Bend's upper arc and the King's cloak are left out on purpose, as thin or loose things that should not be hit.
 - **The Long Bend's `line` and `hook`** are pieces of the still pose only. Thrown or stuck, the fight's own line runs from `tip` to the hook (`rod.hook.still`).
 - **`bound.apart` and `rod.hook`** are plain drawings with no pieces or points. The three alone are the same three heads (`bound.flare`, `bound.rime`, `bound.cairn`), each on a shaft of its own.
 - **The Crown lying down** is stretched along the floor, so its boxes lie flat too. `grass` is a piece of that pose only (and of the Closed Leaf's `open`).
 - **The Closed Leaf** loses its `wrap` when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
+- **The Dead Lantern throws its bell** (`bell` and `wax`), so its box, its `tip` and the point `bell` (the middle of the rim) go with it. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
 - **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring, a cord or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.
@@ -127,8 +129,7 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 | The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 | The Crown | It loses tines and its gold bar, and goes after you. Lying flat is a pose of its own (`rake.crown.lying`) | The smack missed: it trembles to its tines |
 | The Closed Leaf | The pin pops out: Left and Right fight on, each half a staff with one eye (`shears.half`); then together again on a loose pin | Point down in the lawn |
-| The Swan Neck | The hinge breaks, and the cone swings wild on it, throwing night about (not drawn) | A flame got in under the cone, and it is dazzled |
-| The Keeper | Its own candle goes out, and it hunts you in the dark for your light (not drawn) | A flame got in under the cone, and it is dazzled |
+| The Dead Lantern | Soot and wax grow on the bell, and at half health it cracks, so that light leaks out when it lands (not drawn) | It has thrown its own bell over a candle, and its head is bare |
 
 ### Those that stay
 

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/spade/sounds/spade_bend/spade_bend.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/spade_bend/spade_bend.sound.json",
+			"recipe_hash": "sha256:aa90440f33db72c9d5ef8312b62784465a59404c55aa89d58479de5915f92a21",
+			"audio_hash": "sha256:5561d3e8d53ecf3ffc7e2379a0c9414576c69621ce14d5d5a2117b6a9de95efe",
+			"loudness": -23.0,
+			"peak": -7.4
+		}
+	]
+}

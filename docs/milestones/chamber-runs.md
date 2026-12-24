@@ -100,6 +100,51 @@ A figure is the median, with the least and the most. Healed runs say how long a 
 
 **The starting length by these numbers: about eleven rows of fights and a boss a level, not six.** A party meets a level's boss after 7 to 14 fights (straight, clearing), so six is fewer than even the straight way; "Revised", point 2 says when to change it. That is Claude's reading, the owner's to settle.
 
+### The chambers' numbers beside it (CH5, 2026-12-24)
+
+Measured on the combined update at 06e8aee83, with CH0's seeds (11 to 15), bots and hour of game time. Three runs: `chambers` as shipped (six rows of fights a level), `chambers_long` (eleven rows; everything else the same, stretched to the length; content/runs/README.md) and the world run `crypt` again, as the game has changed since CH0. In a chamber run the straight way and the clearing way are one: every row is one room. The world run's bots clear all they can reach, so its healed columns stand beside CH0's "clearing, healed"; its straight way was not played again (CH0: 10 fights and 25 or 20 minutes to the Graveyard's boss).
+
+**Healed: how long a run is.** A figure is the median, with the least and the most.
+
+| Measure | World, 1 bot | Six, 1 bot | Eleven, 1 bot | World, 2 bots | Six, 2 bots | Eleven, 2 bots |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs: won, lost, still going after an hour | 0, 4, 1 | 0, 5, 0 | 0, 5, 0 | 0, 2, 3 | 1, 3, 0 (one stuck, left out) | 2, 3, 0 |
+| Seconds to the first new card or staff | 30 (27 to 42) | 36 (31 to 65) | 36 (33 to 100) | 26 (24 to 28) | 32 (20 to 50) | 27 (24 to 90) |
+| Build changes a minute, a wizard | 1.08 (1.03 to 1.40) | 0.95 (0.62 to 1.15) | 1.01 (0.73 to 1.18) | 0.49 (0.36 to 0.89) | 0.81 (0.78 to 0.87) | 1.00 (0.65 to 1.35) |
+| Share of time in a fight, % | 61 (48 to 72) | 88 (87 to 90) | 89 (89 to 90) | 62 (60 to 79) | 89 (88 to 92) | 90 (87 to 91) |
+| Fights before the Vaults' boss | 13 (11 to 19) | 6 | 11 | 13 (9 to 19) | 6 | 11 |
+| Minutes to the Vaults' boss | 13.7 (10.1 to 21.8) | 4.7 (4.3 to 5.1) | 8.3 (8.0 to 8.5) | 10.7 (6.5 to 18.9) | 3.8 (3.8 to 4.1) | 6.8 (6.2 to 7.0) |
+| Fights in the Graveyard before its boss | 17 (14 to 20), 4 of 5 | 6 | 11 | 12 (10 to 20), 3 of 5 | 6 | 11 |
+| Minutes to the Graveyard's boss, from the run's start | 53.7 (36.9 to 56.1), 4 of 5 | 14.5 (14.5 to 15.7) | 25.4 (23.3 to 25.9) | 23.9 (22.9 to 38.0), 3 of 5 | 13.2 (12.9 to 13.5) | 20.6 (20.0 to 21.3) |
+| Minutes, a run won | none | none | none | none | 21.9 (one run) | 29.4 and 29.8 |
+| Cards a wizard picked up or was given before the last boss | 50 (43 to 57), 4 of 5 | 9 (8 to 10) | 19 (9 to 21) | 18 (18 to 30), 3 of 5 | 10 (8 to 10) | 16 (8 to 21) |
+| Coins a wizard had left at the last boss | 370 (151 to 526), 4 of 5 | 240 (136 to 278) | 413 (300 to 599) | 470 (302 to 494), 3 of 5 | 284 (258 to 337) | 512 (358 to 685) |
+| The last boss's health | 2250 | 2250 | 2250 | 4208 | 4208 | 4208 |
+
+**As they are: how hard it is.** Every run was lost, all in the first level.
+
+| Measure | World, 1 bot | Six, 1 bot | Eleven, 1 bot | World, 2 bots | Six, 2 bots | Eleven, 2 bots |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs that met the Vaults' boss | 0 of 5 | 0 of 5 | 0 of 5 | 0 of 5 | 2 of 5 | 1 of 5 |
+| Share of time in a fight, % | 70 (66 to 83) | 80 (76 to 91) | 86 (83 to 87) | 74 (57 to 83) | 81 (78 to 84) | 83 (81 to 86) |
+| Build changes a minute, a wizard | 1.92 (1.07 to 2.49) | 1.68 (0.86 to 2.02) | 1.15 (0.91 to 1.31) | 0.74 (0.70 to 1.99) | 1.52 (1.15 to 1.95) | 1.91 (1.00 to 2.58) |
+| Runs lost, by the depth of the last down | 2: 1, 4: 2, 5: 1, 6: 1 | 2: 1, 4: 1, 5: 1, 7: 2 | 2: 1, 3: 1, 4: 2, 6: 1 | 2: 1, 4: 3, 5: 1 | 5: 1, 7: 1, 8: 1, 10: 2 | 2: 1, 6: 1, 8: 1, 13: 1, 15: 1 |
+
+The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 and 31.
+
+**What it says:**
+
+- **A chamber run is mostly fighting:** about 9 minutes in 10, against 6 in 10 in the world run (healed). The first new card comes as soon in all three.
+- **Six rows are the short run:** the last boss after 13 to 16 minutes, with about 10 cards. **Eleven rows** hold about the world run's fights: the last boss after 20 to 26 minutes, with 16 to 19 cards, as many as each of a world pair has (a wizard alone in the world run picks up far more, about 50), sooner than a world run that clears its rooms.
+- **Every healed chamber run that was lost was lost at the last boss,** at either length. Healing stops as a wizard goes down, so one bot alone loses at its first down: within 4 minutes of meeting the Last Mourner, whichever the run, and often within half a minute.
+- **Coins pile up,** more so with eleven rows, whose two breathers a level are as many as six rows have.
+
+**What it does not say:** how long the last boss takes a person, or whether the extra cards of eleven rows make it easier. A bot never puts a card it is given on its staffs ("The bosses there, measured", CH4), so both lengths were fought with the hub's build, 8.4 to 8.7 minutes where the boss fell. Five runs a column are few.
+
+**The run left out:** `chambers`, seed 12, two healed bots. Both stood in the Old Broom's hall to the hour's end, three of its dust heaps between them and the door. A wizard steered by hand from there reached the door's floor, so it is the bots' route, not a shut way. Of the three world pairs still going after an hour, all had bots that stood stuck, on bridges mostly, as in CH0; their minutes and cards count only as far as they came.
+
+**Proposed length: eleven rows,** the owner's to settle after playing both. It is the length at which a chamber run and a world run hold the same amount of fighting, which is what the trial compares, and a build has time to grow. Six is the choice if a run of about 20 minutes is worth more than the cards. If it is eleven, a third breather a level, or dearer shops, should take up the coins; a level is at most 16 rows (`ChamberRules.MOST_ROWS`), all used now.
+
 ## What the players see
 
 - The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
@@ -273,12 +318,12 @@ Each is one PR with its tests, merged before the next.
    | Levels on its cards, relics by then | 0 to 1 and 0 to 1 (seed 11), 6 and 2 to 4 (seed 23) | 0 and 0 to 1 |
 
    A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
-9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
+9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's. **Built (2026-12-24):** "The chambers' numbers beside it", for six rows of fights a level and for eleven (`chambers_long`, a trial run).
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 
 ## After the trial
 
-- **If the world run is kept,** the removal deletes `RunDefinition.chambers`, `ChamberRules`, `ChamberMap`, `ChamberGenerator`, `RoomKind.hosted_as`, Run's and the registry's chamber branches, Flow's `ChamberDoors` and its portal-home and join rules, the door prop, the run switch, the `chamber_*` kinds and tables, `content/runs/chambers.tres`, the bots' voting and their tests. What stays, because it is useful to both: the run's kind as a run's rule, offers turning waiting, themed card lines.
+- **If the world run is kept,** the removal deletes `RunDefinition.chambers`, `ChamberRules`, `ChamberMap`, `ChamberGenerator`, `RoomKind.hosted_as`, Run's and the registry's chamber branches, Flow's `ChamberDoors` and its portal-home and join rules, the door prop, the run switch, the `chamber_*` kinds and tables, `content/runs/chambers.tres`, `chambers_long.tres`, the bots' voting and their tests. What stays, because it is useful to both: the run's kind as a run's rule, offers turning waiting, themed card lines.
 - **If chamber runs are kept,** a plan of its own decides what of the world run goes (bridges, gates, pocket worlds, world joins, the map's teleport, the Voronoi split across rooms) and what stays, with the DESIGN.md lines above.
 
 ## Not in this plan

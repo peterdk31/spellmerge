@@ -51,7 +51,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 - **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
 - **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.
 - **Parts draw with the crowd:** every part is on the shared page of the place it stands in (`CreatureLook._share_layers`). In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
-- **The springs in the native module** come later, as a task of their own (`StaffMotion.step`, `StaffPart.show_pose`).
+- **The springs run in the native module** (`BodyKernel.staff_step`, `staff_swing`), one call a body and one for all its loose parts, over rows of numbers (`StaffSprings`, gameplay/actor/staff_springs.gd, which has the twins that run without it). A part that does more than swing (grows, burns, gets up) says so (`StaffPart.moves_by_itself`) and does that part in GDScript (`move_by`). A manner's and a part's numbers are read once, as its motion or its row is made: changing them later changes nothing. Measured in turn with the springs in GDScript: on the web 48 strays and 4 wizards 3.01 to 2.67 ms a frame, 12 strays 1.04 to 0.92 ms (medians of nine).
 
 **Which piece is for what** (the Old Broom's pieces beside these, gameplay/actor/README.md):
 

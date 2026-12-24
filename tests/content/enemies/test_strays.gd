@@ -252,7 +252,7 @@ func test_a_stray_plays_its_carriers_staff_animation() -> void:
 		world.run_all(1)
 		glowed = glowed or look.is_glowing(sprite)
 		# With none its scale is its art's (a 2x body at half: ArtDetail) and its own motion's.
-		var rest: Vector2 = look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture)
+		var rest: Vector2 = look.motion().stretch_drawn() * ArtDetail.draw_scale(sprite.texture)
 		stretched = stretched or sprite.scale != rest
 		highest = maxf(highest, look.lift())
 		if look.pose_dir().is_zero_approx() and (look.is_glowing(sprite) or sprite.scale != rest):
@@ -274,7 +274,7 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	var fake := FakeSpells.new()
 	body.spells = fake
 	look.step(AiFixture.STEP)
-	check(not look.is_glowing(sprite) and sprite.scale == look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch but its own")
+	check(not look.is_glowing(sprite) and sprite.scale == look.motion().stretch_drawn() * ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch but its own")
 	# [aim, pose (turn, lift, push), glow, stretch], as the fake's poses read them.
 	fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3(0.0, 3.0, 0.0), 0.8, 0.5]
 	look.step(AiFixture.STEP)
@@ -284,6 +284,6 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	fake.staff_poses.erase(body.id)
 	look.step(AiFixture.STEP)
 	check(not look.is_glowing(sprite) and sprite.material == null, "the glow given back the step it ends")
-	check_equal(sprite.scale, look.motion().stretch_drawn(false) * rest, "and the stretch (back to its art's scale and its own motion's)")
+	check_equal(sprite.scale, look.motion().stretch_drawn() * rest, "and the stretch (back to its art's scale and its own motion's)")
 	body.spells = null
 	fake.free()

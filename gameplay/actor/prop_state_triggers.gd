@@ -310,8 +310,8 @@ func _on_reacted(_by: int, reaction: StringName) -> void:
 	_moment(PropTrigger.When.REACTION, reaction, 0.0)
 
 
-func _on_touched(_by: int) -> void:
-	_moment(PropTrigger.When.TOUCHED, &"", 0.0)
+func _on_touched(by: int) -> void:
+	_moment(PropTrigger.When.TOUCHED, &"", 0.0 if actor.actors.seat_of(by) == ActorsScript.NONE else 1.0)
 
 
 func _on_health_changed(health: float, max_health: float) -> void:

@@ -49,7 +49,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 | `cast` | its staff N's cast leaves | `staff` |
 | `refused` | a trigger's cast of staff N did not go (busy, nothing to cast, or `dry`: no mana) | `staff`, `dry` |
 | `timer` | every `seconds` in its state, on the sim clock (makes the prop **stepped**; chill slows, freeze holds; pools refill) | `seconds` |
-| `touched` | a walking body (a Mover, not down) overlaps its area, every tick | |
+| `touched` | a walking body (a Mover, not down) overlaps its area, every tick | `by_player`: only a body a player drives |
 | `neighbour` | a prop of its kind near it (the same `PropBase.id`) came into the state `neighbour`: fire along a wall of thickets | `neighbour`, `within` (px, middle to middle) |
 
 - **The rule:** every matching trigger of the current state fires, in order; the first that names a `then` sets the next state, once, after all fired. "Only once" is a state change, never a flag. Leaving a state ends the wind-ups it cast.
@@ -92,7 +92,7 @@ awake      (no rows: awake until the next landing)
 
 What it says is its `lines` (`PropBase.lines`, a `GuideLines` file of its own: `content/story/runekeeper.tres`, content/story/README.md): a stir line as pulse 1 and pulse 2 go out, and the intro once it is awake, told to the party in the HUD's one speech box (hud/README.md); its awake look's `talk` frames play while a box is open on it. Talking is the view's only: nothing in the game reads the lines.
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0), `folk_cage` (no triggers: opened from outside).
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `hall_candle` (lit by fire or by a player who walks up, `touched` with `by_player`; put out by frost, water and void), `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0), `folk_cage` (no triggers: opened from outside).
 
 ## Allowed files
 

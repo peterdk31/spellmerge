@@ -60,7 +60,9 @@ extends PanelContainer
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
 ## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
 ##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
-##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), and "Hit
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Dim dark halls:
+##   Off" (docs/milestones/wizards-castle.md: a hall that starts black drawn dim; `DarkHallsSetting`, saved
+##   as `dark_halls_dim`, sent as `dark_halls_dim_changed`, heard by feel), and "Hit
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
 ##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,
 ##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`; asked for in the run
@@ -241,6 +243,8 @@ const ENEMY_LANES_TEXT: String = "Enemy telegraphs: %s"
 const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
 const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
+const DIM_HALLS_TEXT: String = "Dim dark halls: %s"
+const DIM_HALLS_SETTING: StringName = &"dark_halls_dim"
 const HIT_STOP_TEXT: String = "Hit stop: %s"
 const SIM_RATE_TEXT: String = "30 ticks a second (experimental): %s"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
@@ -355,6 +359,8 @@ var floor_marks: bool = FloorMarks.default_on()
 ## The "Enemy telegraphs" and "Boss telegraphs" settings (see the top): `TelegraphLanes`' defaults.
 var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
 var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
+## The "Dim dark halls" setting (see the top): off, so black, by default.
+var dark_halls_dim: bool = DarkHallsSetting.DEFAULT_DIM
 ## The "Hit stop" setting (see the top): on by default.
 var hit_stop: bool = HitStopSetting.DEFAULT
 ## The "30 ticks a second" setting (see the top): off by default.
@@ -437,6 +443,7 @@ var _volume_bars: Array[HSlider] = []
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
 @onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
 @onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
+@onready var _dim_halls: Button = _add_setting(Tab.GAMEPLAY, "DimHalls", DIM_HALLS_TEXT % _word(dark_halls_dim))
 @onready var _hit_stop: Button = _add_setting(Tab.GAMEPLAY, "HitStop", HIT_STOP_TEXT % _word(hit_stop))
 @onready var _sim_rate: Button = _add_setting(Tab.GAMEPLAY, "SimRate", SIM_RATE_TEXT % _word(sim_rate_30))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
@@ -488,6 +495,7 @@ func _make_choices() -> void:
 	_switch(_fps, func() -> bool: return show_fps, _set_fps)
 	_switch(_enemy_lanes, func() -> bool: return enemy_telegraphs, _set_enemy_telegraphs)
 	_switch(_boss_lanes, func() -> bool: return boss_telegraphs, _set_boss_telegraphs)
+	_switch(_dim_halls, func() -> bool: return dark_halls_dim, _set_dark_halls_dim)
 	_switch(_hit_stop, func() -> bool: return hit_stop, _set_hit_stop)
 	_switch(_sim_rate, func() -> bool: return sim_rate_30, _set_sim_rate)
 	_switch(_sim_thread, func() -> bool: return sim_thread, _set_sim_thread)
@@ -550,7 +558,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
-		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT, _hit_stop: HIT_STOP_TEXT,
+		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT, _dim_halls: DIM_HALLS_TEXT, _hit_stop: HIT_STOP_TEXT,
 		_sim_rate: SIM_RATE_TEXT,
 	}
 	for row: Button in switches:
@@ -638,6 +646,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_mote_density()
 	_load_floor_marks()
 	_load_telegraphs()
+	_load_dark_halls()
 	_load_hit_stop()
 	_load_sim_rate()
 	_load_light()
@@ -1646,6 +1655,16 @@ func _set_enemy_telegraphs(on: bool) -> void:
 func _set_boss_telegraphs(on: bool) -> void:
 	boss_telegraphs = on
 	_flip_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, on, _events.boss_telegraphs_changed if _events != null else Signal())
+
+
+## Read the saved "Dim dark halls" choice and show it; feel is told only when it is not the default.
+func _load_dark_halls() -> void:
+	dark_halls_dim = _load_switch(_dim_halls, DIM_HALLS_TEXT, DIM_HALLS_SETTING, DarkHallsSetting.DEFAULT_DIM, _events.dark_halls_dim_changed if _events != null else Signal())
+
+
+func _set_dark_halls_dim(on: bool) -> void:
+	dark_halls_dim = on
+	_flip_switch(_dim_halls, DIM_HALLS_TEXT, DIM_HALLS_SETTING, on, _events.dark_halls_dim_changed if _events != null else Signal())
 
 
 ## Read the saved "Hit stop" choice and show it; the frames service is told only when it is not the

@@ -50,6 +50,7 @@ extends Node2D
 ## whether it still winds up) and keeps nothing the simulation reads. Feel owns one and steps it once
 ## a frame. Allocation-free after its sprites are made.
 
+const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const TELEGRAPH_SHADER: Shader = preload("res://gameplay/feel/telegraph.gdshader")
 const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader")
@@ -163,6 +164,12 @@ var _beat: PackedFloat32Array = PackedFloat32Array()
 var _broken: PackedByteArray = PackedByteArray()
 ## 1 for a lane of a boss's cast (`play`'s `boss`), whose setting is `show_bosses`, not `show_enemies`.
 var _boss: PackedByteArray = PackedByteArray()
+## 1 for a lane whose caster stood in a dark hall as it opened (`dark_halls`): over the dark, not on the
+## floor under it, and shown whatever the settings below say.
+var _over_dark: PackedByteArray = PackedByteArray()
+## The dark halls of the world (gameplay/feel/dark_halls.gd, Feel's; null: none). There nothing else says
+## where a blow will fall, so every lane shows.
+var dark_halls: DarkHallsScript = null
 ## The "Enemy telegraphs" and "Boss telegraphs" settings (`TelegraphLanes`): a kind that is off
 ## opens no lane, and the ones it has end as any lane ends (`set_shown`). Drawing only.
 var show_enemies: bool = TelegraphLanes.DEFAULT_ENEMIES
@@ -195,6 +202,7 @@ func _ready() -> void:
 	_beat.resize(MOST)
 	_broken.resize(MOST)
 	_boss.resize(MOST)
+	_over_dark.resize(MOST)
 	for i in MOST:
 		var sprite := Sprite2D.new()
 		sprite.texture = BEAM_TEXTURE
@@ -216,9 +224,12 @@ func _ready() -> void:
 ## Both are handed by a wind-up's event (`FeelCasts._winding_moment`): a wind-up that ended in the
 ## tick it began has no row in a detached view by the time its lane is played.
 func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0, boss: bool = false) -> void:
-	if spells == null or seconds <= 0.0 or _sprites.is_empty() or not (show_bosses if boss else show_enemies):
+	if spells == null or seconds <= 0.0 or _sprites.is_empty():
 		return
 	_seen = SpellsView.seen_of(spells)
+	var over_dark: bool = dark_halls != null and dark_halls.any and dark_halls.holds(_seen.call(&"aim_origin_of", caster) as Vector2)
+	if not over_dark and not (show_bosses if boss else show_enemies):
+		return
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
 	var wide: float = pass_wide if pass_wide >= 0.0 else float(_seen.call("carrier_pass", tag, caster))
 	var length: float = float(_seen.call("carrier_reach", tag)) * maxf(reach, 0.0)
@@ -236,16 +247,16 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 			_remove(i)
 	var copies: int = int(_seen.call(&"carrier_lanes", tag)) if landing.z <= 0.0 and _seen.has_method(&"carrier_lanes") else 0
 	if copies == 0:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0, maxf(reach, 0.0))
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, over_dark, 0.0, 0.0, maxf(reach, 0.0))
 		return
 	var way: float = float(_seen.call(&"carrier_lane_way", tag))
 	for n in copies:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, over_dark, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
 
 
 ## One lane of `play`, `length` pixels long; `way`, `off` and `longer` as `_round`, `_off` and
 ## `_longer` hold them.
-func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float, longer: float = 1.0) -> void:
+func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, over_dark: bool, way: float, off: float, longer: float = 1.0) -> void:
 	var at: int = 0
 	if count < MOST:
 		at = count
@@ -260,6 +271,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_beat[at] = 0.0
 	_broken[at] = 0
 	_boss[at] = 1 if boss else 0
+	_over_dark[at] = 1 if over_dark else 0
 	_tag[at] = tag
 	_ring[at] = landing.z
 	_ring_at[at] = Vector2(landing.x, landing.y)
@@ -289,8 +301,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 		near = minf(wide, LANE_MOST)
 		far = near
 	# The sprites change places as lanes go (`_remove`), so each lane sets its own.
-	sprite.z_as_relative = wide <= 0.0
-	sprite.z_index = floor_z if wide > 0.0 else 0
+	_set_z(at, wide > 0.0)
 	# Tall enough for its widest end and its glow, its middle kept on the texture's middle row.
 	var high: float = _high_of(far)
 	if way != 0.0:
@@ -311,13 +322,20 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_place(at)
 
 
+## Lane `at` drawn on the floor, under every body (`on_floor`), or at this node's own z: a shot's, and any
+## over a dark hall's dark, which would hide the floor.
+func _set_z(at: int, on_floor: bool) -> void:
+	var low: bool = on_floor and _over_dark[at] == 0
+	_sprites[at].z_as_relative = not low
+	_sprites[at].z_index = floor_z if low else 0
+
+
 ## Lane `at` is a landing ring `_ring[at]` pixels wide, in `tint`: its sprite a square round it, on
 ## the floor under the bodies.
 func _play_ring(at: int, tint: Color) -> void:
 	var sprite: Sprite2D = _sprites[at]
 	var side: float = 2.0 * ceilf(_ring[at] + GLOW)
-	sprite.z_as_relative = false
-	sprite.z_index = floor_z
+	_set_z(at, true)
 	sprite.rotation = 0.0
 	sprite.offset = Vector2(-side * 0.5, -side * 0.5)
 	sprite.region_rect = Rect2(0.0, 0.0, side, side)
@@ -528,7 +546,8 @@ func _grow(i: int, delta: float) -> void:
 
 ## The setting of `boss`'s lanes (bosses' or the others') is now `on`. Off, the lanes of that kind
 ## on screen end as any lane ends (no pop), and one not yet drawn goes. On, the lanes that start
-## from now on show (a wind-up already under way shows none, as it is not drawn half way).
+## from now on show (a wind-up already under way shows none, as it is not drawn half way). One over a
+## dark hall's dark stays: there every lane shows.
 func set_shown(boss: bool, on: bool) -> void:
 	if boss:
 		show_bosses = on
@@ -539,7 +558,7 @@ func set_shown(boss: bool, on: bool) -> void:
 	var want: int = 1 if boss else 0
 	var i: int = count - 1
 	while i >= 0:
-		if _boss[i] == want and not _begin_end(i) and _end[i] <= 0.0:
+		if _boss[i] == want and _over_dark[i] == 0 and not _begin_end(i) and _end[i] <= 0.0:
 			_remove(i)
 		i -= 1
 
@@ -694,5 +713,6 @@ func _remove(i: int) -> void:
 		_end[i] = _end[last]
 		_broken[i] = _broken[last]
 		_boss[i] = _boss[last]
+		_over_dark[i] = _over_dark[last]
 	_broken[last] = 0
 	count = last

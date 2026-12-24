@@ -19,7 +19,10 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **Np apart dynamic / equal**: each wizard in a fight room of its own with a few foes, the
 ##    split screen in each mode;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
-##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run).
+##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
+##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
+##    docs/milestones/wizards-castle.md, CS1). `--hall=lit` lights every candle, `--hall=plain` plays the
+##    same room as one that is no dark hall, `--hall=lit,plain` both.
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -31,6 +34,9 @@ extends "res://bench/biome_frames_runner.gd"
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
 const FOES_A_ROOM: int = 12
+## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
+const HALL: StringName = &"castle_trial"
+const PLAIN_AMBIENT: float = 0.62
 ## `--off=` names that are a Feel setting (not a part of the developer's view), and its setter.
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const PASS_SETTERS: Dictionary[String, StringName] = {"spell-light": &"set_spell_light", "air": &"set_ambient_particles", "fog": &"set_fog"}
@@ -88,6 +94,11 @@ static func play_rows() -> Array[Dictionary]:
 	# The shipped benchmark's split rows at the web's settings (bench/benchmark.gd, `WEB_LABELS`).
 	out.append(_row("2p apart dynamic web", 2, FOES_A_ROOM * 2, false, "apart", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
 	out.append(_row("4p apart equal web", 4, FOES_A_ROOM * 4, false, "apart", SplitScreenSetting.EQUAL, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
+	for on: Array in [["4p hall", cap, MoteCap.DEFAULT_DESKTOP], ["4p hall web", ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB]]:
+		var hall: Dictionary = _row(String(on[0]), 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, int(on[1]), int(on[2]))
+		hall["run"] = HALL
+		hall["room"] = "start"
+		out.append(hall)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -147,6 +158,7 @@ func _start_play(scenario: Dictionary) -> void:
 		var taken: int = int(_feel.call(&"set_mote_cap", int(scenario.get("motes", MoteCap.DEFAULT_DESKTOP))))
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
+	_plain_hall(scenario)
 	if bool(scenario.get("hub", false)):
 		_start_hub(scenario)
 		return
@@ -199,6 +211,7 @@ func _start_hub(scenario: Dictionary) -> void:
 func _scenario_started(scenario: Dictionary) -> void:
 	if not bool(scenario.get("hub", false)):
 		super(scenario)
+		_light_hall(scenario)
 		return
 	_rooms = PackedInt32Array()
 	_room_rects.clear()
@@ -219,6 +232,40 @@ func _hold_biomes(scenario: Dictionary) -> void:
 		if crypt != null and crypt.world != null:
 			crypt.world.biomes_held = maxi(arg.trim_prefix("--biomes=").to_int(), 1)
 			print("BENCH: play frames %s: the world holds %d of %d biomes" % [scenario["label"], crypt.world.held(crypt.biomes.size()), crypt.biomes.size()])
+
+
+## `--hall=`: how a row in the dark hall is played (`play_rows`), the words asked for.
+static func hall_asked(args: PackedStringArray) -> PackedStringArray:
+	for arg in args:
+		if arg.begins_with("--hall="):
+			return arg.trim_prefix("--hall=").split(",", false)
+	return PackedStringArray()
+
+
+## `--hall=plain`: the hall as a room that is no dark hall, on the room as the registry keeps it, for this
+## process alone.
+func _plain_hall(scenario: Dictionary) -> void:
+	if _run_of(scenario) != HALL or not hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("plain"):
+		return
+	var registry: Node = get_tree().root.get_node_or_null("Registry")
+	var room := registry.call(&"get_resource", &"rooms", HALL) as RoomBase if registry != null else null
+	if room != null:
+		room.dark_hall = false
+		room.ambient = PLAIN_AMBIENT
+		print("BENCH: play frames %s: the hall is no dark one" % scenario["label"])
+
+
+## `--hall=lit`: every candle of the hall lit.
+func _light_hall(scenario: Dictionary) -> void:
+	if _run_of(scenario) != HALL or not hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("lit"):
+		return
+	var lit: int = 0
+	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
+		var prop := body as Actor
+		if prop != null and prop.prop != null and prop.prop.id == &"hall_candle":
+			prop.state_triggers.enter(&"lit")
+			lit += 1
+	print("BENCH: play frames %s: %d candles lit" % [scenario["label"], lit])
 
 
 ## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work

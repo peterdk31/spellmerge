@@ -123,3 +123,53 @@ func test_a_dash_the_bots_own_way_turns_over_the_gap_is_held() -> void:
 	check_equal(_bot.held_moves(1 << dash, wanted), 0, "a dash into the gap is held")
 	wanted.move = -toward
 	check_equal(_bot.held_moves(1 << dash, wanted), 1 << dash, "one away from it goes")
+
+
+## The floor never gives way under one who stands or walks at a gap's edge: a wizard set wherever it fits
+## all along the edge of both rooms' gaps, stood still, then walked into the edge, stays on the floor.
+func test_nobody_standing_at_a_gap_or_walking_into_it_falls() -> void:
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0], [&"arena_08", BiomeMaps.MIDDLE, &"arena_07"] as Array[StringName])
+	_bot = BotScript.new()
+	check(_bot.join(0, BotScript.Mode.IDLER, _input, _flow), "seat 0 is driven")
+	check(_flow.start_biome(0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome starts")
+	for _i in 60:
+		_tick.run(DT)
+	var wizard := _flow.get_wizard(0) as Actor
+	var grid := root.get_node("Projectiles").call(&"grid") as RoomGrid
+	var isles: Isles = _flow.isles
+	var stood: int = 0
+	var wanted := ActorIntent.new()
+	for isle in isles.isles():
+		var box: Rect2 = isles.area_of(isle).grow(72.0)
+		# The nearest a body fits to the gap, looked for from each side on every third line of cells.
+		for y in range(int(box.position.y), int(box.end.y), 24):
+			for x in range(int(box.position.x), int(box.end.x), 4):
+				var at := Vector2(float(x), float(y))
+				if grid.circle_blocked(at, wizard.wall_radius(), true):
+					continue
+				var gap: Vector2 = Vector2.ZERO
+				for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+					if gap == Vector2.ZERO and grid.is_hole(at + way * (wizard.wall_radius() + 4.0)):
+						gap = way
+				if gap == Vector2.ZERO:
+					continue
+				stood += 1
+				wizard.set_local_place(at)
+				wizard.velocity = Vector2.ZERO
+				wanted.move = Vector2.ZERO
+				for step in 16:
+					if step == 6:
+						wanted.move = gap
+					_bot.send(wanted)
+					_tick.run(DT)
+				if not _fell.is_empty():
+					check(false, "fell from the floor at %s, walking %s" % [at, gap])
+					return
+	var last: Vector2 = wizard.local_place()
+	wanted.move = -wanted.move
+	for _i in 10:
+		_bot.send(wanted)
+		_tick.run(DT)
+	check(wizard.local_place().distance_to(last) > 5.0, "it does walk as told: %s from %s" % [wizard.local_place(), last])
+	check(stood > 30, "the edges were walked: %d places" % stood)
+	check(not wizard.is_down(), "still standing")

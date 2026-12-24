@@ -20,7 +20,7 @@ const STRIPS: Array = [
 	["laid", [&"fence", &"rune"], [30, 70, 110, 150], Vector2(60, 0), [], 0, 1.0],
 	["pools", [&"fence", &"plus_two", &"pool"], [10, 30, 60, 110], Vector2(60, 0), [Vector2(60, 0)], 0, 0.0],
 	["stream", [&"fence", &"bolt"], [30, 60, 90, 120], Vector2(70, 0), [Vector2(80, 0)], 0, 0.0],
-	["many", [&"fence", &"linger", &"nova", &"nova", &"slow", &"bolt"], [20, 40, 60, 90], Vector2.ZERO, [], 0, 0.0],
+	["many", [&"fence", &"nova", &"rune"], [10, 20, 40, 60], Vector2.ZERO, [], 0, 0.0],
 	["enemy_ring", [&"fence", &"nova", &"rune"], [6, 14, 40, 90], Vector2.ZERO, [], ENEMY, 0.0],
 ]
 
@@ -88,8 +88,14 @@ func _take(strip: Array) -> void:
 		var place: Vector2 = PLACE + Vector2(float(strip[6]) * tick, 0.0)
 		if strip[6] > 0.0:
 			_wizard.set_place(place)
-		if tick == 0 or (strip[0] == "stream" and tick % 8 == 0) or (strip[0] == "many" and tick in [20, 40]) or (strip[6] > 0.0 and tick % 50 == 0):
+		if tick == 0 or (strip[0] == "stream" and tick % 8 == 0) or (strip[6] > 0.0 and tick % 50 == 0):
 			_spells.call("cast_staff", by, 3, place, Vector2.RIGHT, 100.0)
+		if tick == 0 and strip[0] == "many":
+			# Three more rings, as three more wizards lay them.
+			for off: Vector2 in [Vector2(-50.0, -10.0), Vector2(50.0, -10.0), Vector2(0.0, -50.0)]:
+				ready.fill(0.0)
+				_spells.set(&"_cooldown", ready)
+				_spells.call("cast_staff", by, 3, place + off, Vector2.RIGHT, 100.0)
 		await physics_frame
 		if times.has(tick):
 			pictures.append(crop_round(await grab(), on_screen(PLACE + (strip[3] as Vector2)), HALF))

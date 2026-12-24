@@ -735,12 +735,12 @@ func _is_winding() -> bool:
 func _step_tassel(delta: float) -> void:
 	if _tassel == null:
 		return
-	var share: float = 1.0
+	var share: float = 1.0 - _motion.down_share
 	if _drawn_form.x > 0.0 or _form_left > 0.0:
-		share = 1.0 - clampf(maxf(_drawn_form.x, _form_left), 0.0, 1.0)
+		share *= 1.0 - clampf(maxf(_drawn_form.x, _form_left), 0.0, 1.0)
 	if _guarded > 0.0:
 		share *= _sprite.modulate.a
-	_tassel.step(delta, _sprite.position - _way * KNOT, seen.velocity if not _dash_look else _dash_way * DASH_PACE, _motion.down_share, share)
+	_tassel.step(delta, _sprite.position - _way * KNOT, seen.velocity if not _dash_look else _dash_way * DASH_PACE, share)
 
 
 ## The head's middle as the staff was last drawn, from the feet.

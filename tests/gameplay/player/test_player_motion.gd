@@ -292,21 +292,21 @@ func test_the_wraps_ends_trail_and_rest() -> void:
 	var tassel := StaffTassel.new()
 	root.add_child(tassel)
 	var knot := Vector2(0.0, -10.0)
-	tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 1.0)
+	tassel.step(FRAME, knot, Vector2.ZERO, 1.0)
 	check(tassel.is_asleep(), "still it hangs, and costs nothing")
 	var length: float = StaffTassel.UPPER + StaffTassel.LOWER
 	for i in 40:
-		tassel.step(FRAME, knot, Vector2(90.0, 0.0), 0.0, 1.0)
+		tassel.step(FRAME, knot, Vector2(90.0, 0.0), 1.0)
 		check(tassel.end_offset().length() <= length + 0.01, "it never stretches")
 	check(tassel.end_offset().x < -3.0, "going right it trails left: %s" % tassel.end_offset())
 	var swung: float = -100.0
 	for i in 240:
-		tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 1.0)
+		tassel.step(FRAME, knot, Vector2.ZERO, 1.0)
 		swung = maxf(swung, tassel.end_offset().x)
 	check(swung > 0.5, "as it stops it swings on: %.1f px" % swung)
 	check(tassel.is_asleep(), "and rests")
 	check(tassel.end_offset().is_equal_approx(Vector2(0.0, length)), "hanging")
-	tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 0.0)
+	tassel.step(FRAME, knot, Vector2.ZERO, 0.0)
 	check(not tassel.visible, "and a staff in a form has none")
 	tassel.free()
 

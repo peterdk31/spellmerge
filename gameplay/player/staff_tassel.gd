@@ -23,8 +23,6 @@ const HANGS: float = 60.0
 const UPPER_SPRING: Vector2 = Vector2(170.0, 11.0)
 const LOWER_SPRING: Vector2 = Vector2(90.0, 6.5)
 const LONGEST: float = 1.0 / 50.0
-## Lying on the floor it lies along it (radians from hanging).
-const LAID: float = 1.35
 ## Slower and nearer than this it is at rest.
 const REST: float = 0.004
 ## docs/STYLE.md: Outline, Spark base and shadow.
@@ -48,18 +46,18 @@ func _init() -> void:
 	add_child(_lower)
 
 
-## `delta` seconds on, tied at `knot` (from the feet) of a staff that goes at `velocity`, lying by `fallen` (0 to 1); it
-## shows by `share` (0 to 1: a staff in a form has none).
-func step(delta: float, knot: Vector2, velocity: Vector2, fallen: float, share: float) -> void:
-	if modulate.a != share:
-		modulate.a = share
+## `delta` seconds on, tied at `knot` (from the feet) of a staff that goes at `velocity`; it
+## shows by `share` (0 to 1: a staff in a form or on the floor has none).
+func step(delta: float, knot: Vector2, velocity: Vector2, share: float) -> void:
+	var size: float = maxf(share, 0.01)
+	if scale.x != size:
+		# Drawn into its knot, never faded: a modulate of its own would be a draw call of its own.
+		scale = Vector2(size, size)
 		visible = share > 0.0
 	if position != knot:
 		position = knot
 	var target: float = 0.0
-	if fallen > 0.5:
-		target = LAID
-	elif velocity != Vector2.ZERO:
+	if velocity != Vector2.ZERO:
 		# Behind the way it goes, and down.
 		target = atan2(velocity.x, maxf(HANGS - velocity.y, 1.0))
 	elif _asleep:

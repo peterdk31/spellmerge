@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+import side_by_side  # noqa: E402
 
 HEAD = "import multiprocessing\nimport os\nimport unittest\nimport side_by_side\nload_tests = side_by_side.load_tests\n\n"
 MIXED = HEAD + '''
@@ -34,6 +36,11 @@ class MixedTest(unittest.TestCase):
         for i in range(3):
             with self.subTest(i=i):
                 self.assertNotEqual(i, 1, "one part")
+    def test_h_skips_one_part(self):
+        for i in range(2):
+            with self.subTest(i=i):
+                if i:
+                    self.skipTest("the other part")
 '''
 ROUND = HEAD + '''
 class NoSetUpTest(unittest.TestCase):
@@ -52,6 +59,11 @@ class SkippedTest(unittest.TestCase):
     def test_a(self):
         pass
     def test_b(self):
+        pass
+'''
+DIES = HEAD + '''
+class OtherTest(unittest.TestCase):
+    def test_other(self):
         pass
 
 class DiesTest(unittest.TestCase):
@@ -74,7 +86,7 @@ class OtherTest(unittest.TestCase):
 '''
 
 
-@unittest.skipIf((os.process_cpu_count() or 1) < 2, "one core: nothing runs side by side")
+@unittest.skipIf(side_by_side.cores_here() < 2, "one core: nothing runs side by side")
 class SideBySideTest(unittest.TestCase):
     def ran(self, text: str, *more: str) -> tuple[int, str]:
         """The exit code and what is told of a folder holding one test file of `text`."""
@@ -90,19 +102,23 @@ class SideBySideTest(unittest.TestCase):
         self.assertEqual(code, 1)
         for name, end in (("test_a_passes", "ok"), ("test_b_fails", "FAIL"), ("test_c_breaks", "ERROR"), ("test_d_skipped", "skipped 'not today'"),
                           ("test_e_fails_as_expected", "expected failure"), ("test_f_passes_unexpected", "unexpected success"),
-                          ("test_g_fails_in_one_part", "FAIL"), ("test_other", "ok")):
+                          ("test_g_fails_in_one_part", "FAIL"), ("test_h_skips_one_part", "skipped 'the other part'"), ("test_other", "ok")):
             self.assertRegex(told, rf"{name} \(.*\) \.\.\. {end}")
-        for said in ("one is not two", "broke there", "one part", "(i=1)", "printed there", "Ran 8 tests"):
+        for said in ("one is not two", "broke there", "one part", "(i=1)", "printed there", "Ran 9 tests"):
             self.assertIn(said, told)
-        self.assertRegex(told, r"FAILED \(failures=2, errors=1, skipped=1, expected failures=1, unexpected successes=1\)")
+        self.assertRegex(told, r"FAILED \(failures=2, errors=1, skipped=2, expected failures=1, unexpected successes=1\)")
 
     def test_what_goes_wrong_round_the_tests_is_told(self) -> None:
         code, told = self.ran(ROUND)
         self.assertEqual(code, 1)
         self.assertIn("no set up", told)
         self.assertEqual(told.count("skipped 'all of it'"), 2, "a class skipped whole is each test skipped")
-        self.assertIn("its process gave no answer", told, "a process that dies is an error, never a pass")
-        self.assertNotIn("... ok", told.split("DiesTest")[-1])
+
+    def test_a_process_that_dies_is_an_error(self) -> None:
+        code, told = self.ran(DIES)
+        self.assertEqual(code, 1)
+        self.assertIn("its process gave no answer", told)
+        self.assertRegex(told, r"test_dies \(.*\) \.\.\. ERROR")
 
     def test_a_class_runs_whole_in_one_other_process(self) -> None:
         code, told = self.ran(SHARED)

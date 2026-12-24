@@ -40,10 +40,12 @@ func test_its_aiming_line_always_shows() -> void:
 		if AiFixture.ai(body).is_telegraphing():
 			break
 	check(AiFixture.ai(body).is_telegraphing(), "it takes aim")
-	_world.run_all(10)
+	# With Feel stepped, so the line runs out along the floor as in play.
+	_world.run(body, 8)
 	var line: Sprite2D = _world.lanes().call("sprite_of", body.id) as Sprite2D
 	check(line != null and line.visible, "its line is on the floor")
 	if line != null:
+		check(line.region_rect.size.x > 140.0, "and runs past its mark (%.0f px)" % line.region_rect.size.x)
 		check(absf(angle_difference(line.global_rotation, (_world.players[0].global_position - body.global_position).angle())) < 0.2, "along its aim (%.2f)" % line.global_rotation)
 
 

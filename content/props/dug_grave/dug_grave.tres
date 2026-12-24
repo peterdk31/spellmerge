@@ -79,7 +79,6 @@ cue = &"spade_filled"
 script = ExtResource("5")
 id = &"dug_grave"
 display_name = "Dug grave"
-role = &"dug"
 scene = ExtResource("1")
 max_health = 24.0
 size = Vector2(38, 26)

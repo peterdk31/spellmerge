@@ -23,7 +23,7 @@ def _edge(a: tuple[float, float], b: tuple[float, float], r: float):
 def _eye(x: float) -> list:
     y = -47.0
     return [
-        ball((x, y), 4.0, 4.0, material="Bone", colour="#f4f1ea"),
+        ball((x, y), 4.0, 4.0, material="Bone", colour="#d4d0e0"),
         ball((x + 0.8, y + 1.4), 1.7, 2.0, material="Bone", colour=OUTLINE, seam=False),
         # The bag under it.
         poly([(x - 4.2, y + 3.0), (x + 4.2, y + 3.0), (x + 4.0, y + 4.8), (x - 4.0, y + 4.8)], material="Stone", bevel=0.5),

@@ -18,6 +18,7 @@ const HEAPED: float = 2.6
 class Stir:
 	extends RefCounted
 	var body: int = 0
+	var at := Vector2.ZERO
 	var earth: BrokenEarth = null
 
 
@@ -36,6 +37,7 @@ func follow(body: Actor) -> void:
 	if stir == null:
 		stir = Stir.new()
 		stir.body = body.get_instance_id()
+		stir.at = at
 		stir.earth = BrokenEarth.new()
 		stir.earth.wide = body.seen.wall_radius() + WIDER
 		stir.earth.heaped = HEAPED
@@ -74,6 +76,6 @@ func earth_of(body: Actor) -> BrokenEarth:
 
 func _stir_of(body: Actor, at: Vector2) -> Stir:
 	for stir in _stirs:
-		if stir.body == body.get_instance_id() and is_instance_valid(stir.earth) and stir.earth.global_position.distance_squared_to(at) < 4.0:
+		if stir.body == body.get_instance_id() and is_instance_valid(stir.earth) and stir.at.distance_squared_to(at) < 4.0:
 			return stir
 	return null

@@ -79,6 +79,8 @@ damping = 3.2
 flutter = 7.0
 flutter_rate = 0.5
 fling = 2.4
+comes = &"rise"
+buried = 1.0
 
 [node name="Blade" type="Sprite2D" parent="Sprite/Shaft"]
 use_parent_material = true
@@ -97,6 +99,8 @@ damping = 7.0
 flutter = 2.0
 flutter_rate = 0.2
 fling = 1.2
+comes = &"rise"
+buried = 1.0
 
 [node name="LidLeft" type="Sprite2D" parent="Sprite/Shaft/Blade"]
 use_parent_material = true
@@ -110,6 +114,8 @@ flinch = 60.0
 stiffness = 150.0
 damping = 9.0
 fling = 1.8
+comes = &"rise"
+buried = 1.0
 
 [node name="LidRight" type="Sprite2D" parent="Sprite/Shaft/Blade"]
 use_parent_material = true
@@ -123,6 +129,8 @@ flinch = 60.0
 stiffness = 150.0
 damping = 9.0
 fling = 1.8
+comes = &"rise"
+buried = 1.0
 
 [node name="Mud" type="Sprite2D" parent="Sprite/Shaft/Blade"]
 use_parent_material = true
@@ -135,3 +143,5 @@ flinch = 70.0
 stiffness = 90.0
 damping = 5.0
 fling = 1.6
+comes = &"rise"
+buried = 1.0

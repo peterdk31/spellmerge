@@ -859,7 +859,8 @@ def _heap(share: float) -> list[Part]:
     outline = [(3.0, 0.0), (6.0, 0.32), (11.0, 0.52), (15.0, 0.80), (20.0, 0.94), (25.0, 1.0), (30.0, 0.88), (35.0, 0.62), (40.0, 0.44), (44.0, 0.20), (45.0, 0.0)]
     parts: list[Part] = [dull(poly([(x, foot - tall * up) for x, up in outline], bevel=2.2, seed=171, **EARTH))]  # type: ignore[arg-type]
     for i, (x, up, r) in enumerate(((13.0, 0.30, 2.6), (22.0, 0.62, 2.2), (31.0, 0.50, 2.8), (37.0, 0.18, 2.2), (25.0, 0.22, 3.0))):
-        y = foot - tall * up
+        # (Low, its clods lie on the grass, not under it.)
+        y = min(foot - tall * up, foot - r * 0.8)
         parts.append(pebble(x, y, 1.7) if i in (1, 3) else dull(ball((x, y), r, r * 0.8, seed=172 + i, **EARTH)))  # type: ignore[arg-type]
     parts.append(rod((30.0, foot - tall * 0.74), (35.6, foot - tall * 0.80), 1.0, material="Bone"))
     parts += tuft(24.0, foot - tall * 0.97, 5.0 * share, 0.6, 178)
@@ -876,7 +877,7 @@ def heap_rising(frame: int) -> list[Part]:
 def heap_falling(frame: int) -> list[Part]:
     """It slumps and runs back into its grave."""
     share = (0.86, 0.62, 0.38, 0.2, 0.08, 0.0)[frame]
-    return [sr.moved(part, -2.2 * frame, 0.0) for part in _heap(share)] if share > 0.0 else _heap(0.0)
+    return [sr.moved(part, -0.5 * frame, 0.0) for part in _heap(share)] if share > 0.0 else _heap(0.0)
 
 
 HUT_W, HUT_H = 160, 80

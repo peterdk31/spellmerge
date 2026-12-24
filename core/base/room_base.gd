@@ -129,6 +129,8 @@ const HOLE_LAYER: int = 2
 ## The z of a layout's `Floor` sprite: under Feel's floor marks (one above it) and under the
 ## bodies (0), so a mark lies on the floor and never over anyone.
 const FLOOR_Z: int = -2
+## The z of what gives light itself (a body of light, a fire, embers): over the room's dark, under the shots.
+const LIT_Z: int = 15
 ## A biome template's void frame: the dark border round its slab inside its rectangle, in pixels
 ## (the crypt's rooms: 32; a room's sockets stand on the slab's lip, the frame's inner edge). The
 ## rooms stand almost wall to wall (the owner, 2026-12-08), so what goes by how far apart two rooms

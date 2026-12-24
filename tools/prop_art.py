@@ -448,14 +448,14 @@ def mound(cx: float, base: float, rx: float, height: float, peak: float = 1.0, *
     return Part(test, **kw)  # type: ignore[arg-type]
 
 
-HEAP_W, HEAP_H = 40, 26
+HEAP_W, HEAP_H = 40, 28
 
 
 def heap_heap() -> list[Part]:
     """A high mound of swept-up bone dust, pale at its top, with what was swept up with it: bristles of the
     broom's sticking out, a bone and a shard. It must be seen from across the hall, for it matters."""
     straw, wood = PALETTE["Spark"], PALETTE["Wood"]
-    return [
+    return [shifted(part, 0.0, 2.0) for part in [
         # Behind it, stuck in: bristles, and a long bone.
         rod((26.4, 12.0), (30.4, 2.6), 0.55, 0.4, material="Wood", colour=wood[2]),
         rod((24.6, 11.0), (26.2, 1.4), 0.55, 0.4, material="Wood", colour=straw[0]),
@@ -471,14 +471,14 @@ def heap_heap() -> list[Part]:
         ball((26.6, 17.4), 1.4, 1.0, lean=0.9, material="Bone", surface="pores", seam=False, seed=35),
         poly([(28.4, 19.2), (31.4, 18.0), (32.6, 20.6), (29.4, 21.4)], bevel=0.6, material="Stone"),
         rod((14.0, 20.6), (20.6, 18.8), 0.5, 0.4, material="Wood", colour=straw[0]),
-    ]
+    ]]
 
 
 def heap_embers() -> list[Part]:
     """What glows in the heap once the broom burns: specks of ember caught in it, over the heap's own frame."""
     parts: list[Part] = []
     for x, y, size, hot in ((14.0, 15.4, 0.8, 1), (17.6, 11.4, 0.6, 1), (22.6, 13.4, 0.9, 2), (25.6, 16.6, 0.6, 1), (11.0, 19.4, 0.7, 1), (18.6, 17.2, 0.9, 2), (22.6, 20.0, 0.6, 1), (29.6, 20.4, 0.6, 1), (15.4, 21.2, 0.6, 2), (26.3, 2.0, 0.5, 2), (30.4, 3.0, 0.5, 2), (34.2, 7.0, 0.5, 1)):
-        parts.append(ball((x, y), size, size * 0.85, material="Fire", colour=PALETTE["Fire"][hot], seam=False))
+        parts.append(ball((x, y + 2.0), size, size * 0.85, material="Fire", colour=PALETTE["Fire"][hot], seam=False))
     return parts
 
 

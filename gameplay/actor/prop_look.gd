@@ -301,13 +301,9 @@ func _sprite_for(i: int) -> Sprite2D:
 
 
 ## `sprite` as `layer` says: its picture's first frame, its bottom middle on the feet moved by its
-## offset (whole pixels), drawn among the bodies or over them, or hidden; embers over the dark.
+## offset (whole pixels), drawn among the bodies or over them, or hidden.
 func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
 	layer.dress(sprite)
-	if layer.smoulders:
-		# Light itself: over the room's dark, under the shots.
-		sprite.z_as_relative = false
-		sprite.z_index = SpiritBody.LIT_Z
 
 
 ## A node giving off `source` from the feet, its mask (if any) `sprite`'s art.

@@ -55,3 +55,14 @@ func test_one_first_told_bridged_is_drawn_as_it_stands_and_all_are_forgotten() -
 	bus.isle_shown.emit(-1, -1, &"", 0, Rect2(), Vector2.ZERO, Vector2.ZERO, Rect2())
 	ViewLater.run()
 	check_equal(looks.count(), 0, "forgotten")
+
+
+## Every view drew every island near any of them: in one item for all, whose box spans the world.
+func test_each_island_is_an_item_of_its_own() -> void:
+	_tell(Isles.Stage.WARDED)
+	_tell(Isles.Stage.WARDED, 1)
+	_tell(Isles.Stage.OPEN, 1)
+	check_equal(looks.get_child_count(), 2, "an item an island, however often told")
+	check(looks.look_of(0).art != looks.look_of(1).art, "each its own")
+	_tell(Isles.Stage.WARDED, -1)
+	check_equal(looks.get_child_count(), 0, "forgotten, their items too")

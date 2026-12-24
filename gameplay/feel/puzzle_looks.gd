@@ -22,10 +22,17 @@ extends Node2D
 ## lights. The puzzle rooms have one light, Ice's: the beam, lit targets, lit runes (their glyph's
 ## light, added again so it burns through the room's dim), the tablet's gems and the altar.
 ##
+## **Each board is a canvas item of its own** (its light its child), so a view that does not see it draws
+## none of it: in one item for all, whose box spans the world, every view drew every board of the biome.
+## A board far from every view is not drawn again for its shimmer alone (`view_boxes`).
+##
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z); first told (a
 ## biome laid, a restore) a board is drawn as it stands; a board whose room is freed (`piece_unlaid`,
 ## open-world OW10a) is not drawn until it is laid again (`piece_laid`). View only, on real time. Allocates nothing a
 ## frame once warm.
+
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the floor (RoomBase.FLOOR_Z) and the water (-1's band), under the bodies (0).
 const Z: int = -1
@@ -98,7 +105,11 @@ const ALTAR_AT: Vector2 = Vector2(-32.0, -40.0)
 ## `tablet_socket`).
 const TABLET_FIRST: Vector2 = Vector2(16.0, 26.0)
 const TABLET_PITCH: float = 8.0
+## How far past its cells and its spots anything of a board reaches (its glows, its altar), in pixels.
+const REACH: float = 96.0
 
+## Feel's view boxes, updated by Feel each frame before this node steps (null: every board near).
+var view_boxes: ViewBoxesScript = null
 var ice: PackedColorArray = Palette.shades_of(&"ice")
 
 ## By puzzle number (empty rows for none told): its type, board, columns, cells' looks, beam way, goal,
@@ -131,18 +142,18 @@ var _glows: PackedFloat32Array = PackedFloat32Array()
 var _time: float = 0.0
 ## The clock the beam's pulses and twinkles run on (real time, wrapping at CLOCK_WRAP).
 var _clock: float = 0.0
-## The light drawn added over the art (the beam, the glows).
+## By puzzle number: the item its board is drawn on, and that item's child, the light drawn added over
+## the art (the beam, the glows).
+var _arts: Array[Node2D] = []
+var _lamps: Array[Node2D] = []
+var _added: CanvasItemMaterial = CanvasItemMaterial.new()
+## The board's items being drawn on (one of `_arts`, one of `_lamps`), set as each draws.
+var _art: Node2D = null
 var _light: Node2D = null
 
 
 func _init() -> void:
-	_light = Node2D.new()
-	_light.name = "Light"
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_light.material = add
-	add_child(_light)
-	_light.draw.connect(_draw_light)
+	_added.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 
 func _ready() -> void:
@@ -162,16 +173,25 @@ func bind(events: EventBus) -> void:
 func _on_piece_unlaid(room: int) -> void:
 	if not _unlaid.has(room):
 		_unlaid.append(room)
-	queue_redraw()
-	_light.queue_redraw()
+	_redraw_room(room)
 
 
 func _on_piece_laid(_room_id: StringName, room: int, _layout_root: Node) -> void:
 	var at: int = _unlaid.find(room)
 	if at >= 0:
 		_unlaid.remove_at(at)
-	queue_redraw()
-	_light.queue_redraw()
+	_redraw_room(room)
+
+
+func _redraw_room(room: int) -> void:
+	for puzzle in _rooms.size():
+		if _rooms[puzzle] == room:
+			_redraw(puzzle)
+
+
+func _redraw(puzzle: int) -> void:
+	_arts[puzzle].queue_redraw()
+	_lamps[puzzle].queue_redraw()
 
 
 ## True while puzzle `puzzle`'s room is laid (drawn).
@@ -221,13 +241,19 @@ func _has(puzzle: int) -> bool:
 ## True while some look still moves toward its state.
 func is_moving() -> bool:
 	for puzzle in _types.size():
-		if not _has(puzzle):
-			continue
-		if _routed[puzzle] < 1.0 or _ripple_age[puzzle] >= 0.0 or _glows[puzzle] != (1.0 if _solved[puzzle] != 0 else 0.0):
+		if _moves(puzzle):
 			return true
-		for cell in _looks[puzzle].size():
-			if _angles[puzzle][cell] != _aims[puzzle][cell] or _lights[puzzle][cell] != _light_wanted(puzzle, cell) or _flashes[puzzle][cell] > 0.0:
-				return true
+	return false
+
+
+func _moves(puzzle: int) -> bool:
+	if not _has(puzzle):
+		return false
+	if _routed[puzzle] < 1.0 or _ripple_age[puzzle] >= 0.0 or _glows[puzzle] != (1.0 if _solved[puzzle] != 0 else 0.0):
+		return true
+	for cell in _looks[puzzle].size():
+		if _angles[puzzle][cell] != _aims[puzzle][cell] or _lights[puzzle][cell] != _light_wanted(puzzle, cell) or _flashes[puzzle][cell] > 0.0:
+			return true
 	return false
 
 
@@ -238,6 +264,9 @@ func advance(seconds: float) -> void:
 	for puzzle in _types.size():
 		if not _has(puzzle):
 			continue
+		# Drawn again while something moves and as it comes to rest, and always under a beam's shimmer.
+		if _moves(puzzle) or _shimmers(puzzle):
+			_redraw(puzzle)
 		_routed[puzzle] = move_toward(_routed[puzzle], 1.0, seconds / BEAM_SECONDS)
 		_glows[puzzle] = move_toward(_glows[puzzle], 1.0 if _solved[puzzle] != 0 else 0.0, seconds / GLOW_SECONDS)
 		if _ripple_age[puzzle] >= 0.0:
@@ -248,18 +277,23 @@ func advance(seconds: float) -> void:
 			_angles[puzzle][cell] = move_toward(_angles[puzzle][cell], _aims[puzzle][cell], seconds / TURN_SECONDS * PI * 0.5)
 			_lights[puzzle][cell] = move_toward(_lights[puzzle][cell], _light_wanted(puzzle, cell), seconds / LIGHT_SECONDS)
 			_flashes[puzzle][cell] = move_toward(_flashes[puzzle][cell], 0.0, seconds / LIGHT_SECONDS)
-	# Redrawn while something moves, and always under a beam's shimmer.
-	if is_moving() or _shimmers():
-		queue_redraw()
-		_light.queue_redraw()
 
 
-## True while a beam board is shown (its beam shimmers and its light runs, solved or not).
-func _shimmers() -> bool:
-	for puzzle in _types.size():
-		if _types[puzzle] == PuzzleLook.BEAM and is_shown(puzzle):
-			return true
-	return false
+## True while puzzle `puzzle` is a beam board shown near a view (its beam shimmers and its light runs,
+## solved or not).
+func _shimmers(puzzle: int) -> bool:
+	return _types[puzzle] == PuzzleLook.BEAM and is_shown(puzzle) and is_near(puzzle)
+
+
+## Whether anything of puzzle `puzzle`'s board may be near a view.
+func is_near(puzzle: int) -> bool:
+	if view_boxes == null or view_boxes.is_empty():
+		return true
+	var area: Rect2 = _boards[puzzle]
+	for spot: Vector2 in _spots[puzzle]:
+		if spot != Vector2.INF:
+			area = area.expand(spot)
+	return view_boxes.intersects(area.grow(REACH), NearPlacesScript.MARGIN)
 
 
 func _process(delta: float) -> void:
@@ -297,8 +331,10 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 		_ripple_age.resize(0)
 		_ripple_long.resize(0)
 		_glows.resize(0)
-		queue_redraw()
-		_light.queue_redraw()
+		for art: Node2D in _arts:
+			art.free()
+		_arts.clear()
+		_lamps.clear()
 		return
 	while _types.size() <= puzzle:
 		_grow()
@@ -353,8 +389,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 			else:
 				_ripple_at[puzzle] = _cell_middle(puzzle, cause)
 				_ripple_long[puzzle] = RIPPLE_SECONDS
-	queue_redraw()
-	_light.queue_redraw()
+	_redraw(puzzle)
 
 
 func _grow() -> void:
@@ -377,6 +412,18 @@ func _grow() -> void:
 	_ripple_age.append(-1.0)
 	_ripple_long.append(RIPPLE_SECONDS)
 	_glows.append(0.0)
+	var puzzle: int = _arts.size()
+	var art := Node2D.new()
+	art.name = "Board%d" % puzzle
+	var lamp := Node2D.new()
+	lamp.name = "Light"
+	lamp.material = _added
+	art.add_child(lamp)
+	art.draw.connect(_draw_board.bind(puzzle, art))
+	lamp.draw.connect(_draw_light.bind(puzzle, lamp))
+	_arts.append(art)
+	_lamps.append(lamp)
+	add_child(art)
 
 
 func _cell_middle(puzzle: int, cell: int) -> Vector2:
@@ -388,48 +435,49 @@ func _spot(puzzle: int, at: int) -> Vector2:
 	return _spots[puzzle][at] if at < _spots[puzzle].size() else Vector2.INF
 
 
-func _draw() -> void:
-	for puzzle in _types.size():
-		if not is_shown(puzzle):
-			continue
-		var altar: Vector2 = _spot(puzzle, 2)
-		if altar != Vector2.INF:
-			draw_texture_rect(ALTAR, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false)
-			if _glows[puzzle] > 0.0:
-				draw_texture_rect(ALTAR_LIT, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false, Color(1.0, 1.0, 1.0, _glows[puzzle]))
-		if _types[puzzle] == PuzzleLook.BEAM:
-			_draw_beam_board(puzzle)
-		else:
-			_draw_rune_grid(puzzle)
+## Puzzle `puzzle`'s altar and board, on `art`, its item (as that draws).
+func _draw_board(puzzle: int, art: Node2D) -> void:
+	if not is_shown(puzzle):
+		return
+	_art = art
+	var altar: Vector2 = _spot(puzzle, 2)
+	if altar != Vector2.INF:
+		_art.draw_texture_rect(ALTAR, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false)
+		if _glows[puzzle] > 0.0:
+			_art.draw_texture_rect(ALTAR_LIT, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false, Color(1.0, 1.0, 1.0, _glows[puzzle]))
+	if _types[puzzle] == PuzzleLook.BEAM:
+		_draw_beam_board(puzzle)
+	else:
+		_draw_rune_grid(puzzle)
 
 
 func _draw_beam_board(puzzle: int) -> void:
 	var looks: PackedByteArray = _looks[puzzle]
 	var half := Vector2(CELL, CELL) * 0.5
 	for cell in looks.size():
-		draw_texture_rect(TILE, Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL)), false)
+		_art.draw_texture_rect(TILE, Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL)), false)
 	# Row by row, so a piece's top lies over the one behind it.
 	for cell in looks.size():
 		var middle: Vector2 = _cell_middle(puzzle, cell)
 		match PuzzleLook.piece_of(looks[cell]):
 			PuzzleLook.CRYSTAL:
-				draw_texture_rect(CRYSTAL, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
+				_art.draw_texture_rect(CRYSTAL, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
 			PuzzleLook.PILLAR:
-				draw_texture_rect(PILLAR, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
+				_art.draw_texture_rect(PILLAR, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
 			PuzzleLook.TARGET:
-				draw_texture_rect(TARGET, Rect2(middle - half, Vector2(CELL, CELL)), false)
+				_art.draw_texture_rect(TARGET, Rect2(middle - half, Vector2(CELL, CELL)), false)
 				var lit: float = _lights[puzzle][cell]
 				if lit > 0.0:
-					draw_texture_rect(TARGET_LIT, Rect2(middle - half, Vector2(CELL, CELL)), false, Color(1.0, 1.0, 1.0, lit))
+					_art.draw_texture_rect(TARGET_LIT, Rect2(middle - half, Vector2(CELL, CELL)), false, Color(1.0, 1.0, 1.0, lit))
 			PuzzleLook.MIRROR:
-				draw_texture_rect(MIRROR_BASE, Rect2(middle - half, Vector2(CELL, CELL)), false)
-				draw_set_transform(middle, _angles[puzzle][cell], Vector2.ONE)
-				draw_texture_rect(MIRROR, Rect2(-half, Vector2(CELL, CELL)), false)
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				_art.draw_texture_rect(MIRROR_BASE, Rect2(middle - half, Vector2(CELL, CELL)), false)
+				_art.draw_set_transform(middle, _angles[puzzle][cell], Vector2.ONE)
+				_art.draw_texture_rect(MIRROR, Rect2(-half, Vector2(CELL, CELL)), false)
+				_art.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			PuzzleLook.FIXED:
-				draw_set_transform(middle, _angle_of_look(looks[cell]), Vector2.ONE)
-				draw_texture_rect(MIRROR_FIXED, Rect2(-half, Vector2(CELL, CELL)), false)
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				_art.draw_set_transform(middle, _angle_of_look(looks[cell]), Vector2.ONE)
+				_art.draw_texture_rect(MIRROR_FIXED, Rect2(-half, Vector2(CELL, CELL)), false)
+				_art.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_rune_grid(puzzle: int) -> void:
@@ -439,13 +487,13 @@ func _draw_rune_grid(puzzle: int) -> void:
 	for cell in looks.size():
 		var rect := Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL))
 		var source := Rect2(Vector2(_glyph_of(cell, maxi(_cols[puzzle], 1)), 0.0) * frame, frame)
-		draw_texture_rect_region(RUNE, rect, source)
+		_art.draw_texture_rect_region(RUNE, rect, source)
 		var lit: float = _lights[puzzle][cell]
 		if lit > 0.0:
-			draw_texture_rect_region(RUNE_LIT, rect, source, Color(1.0, 1.0, 1.0, lit))
+			_art.draw_texture_rect_region(RUNE_LIT, rect, source, Color(1.0, 1.0, 1.0, lit))
 	var tablet: Vector2 = _spot(puzzle, 0)
 	if tablet != Vector2.INF:
-		draw_texture_rect(TABLET, Rect2(tablet + TABLET_AT, Vector2(64.0, 80.0)), false)
+		_art.draw_texture_rect(TABLET, Rect2(tablet + TABLET_AT, Vector2(64.0, 80.0)), false)
 		var goal: PackedByteArray = _goals[puzzle]
 		var cols: int = maxi(_cols[puzzle], 1)
 		for cell in goal.size():
@@ -453,10 +501,10 @@ func _draw_rune_grid(puzzle: int) -> void:
 			var row: int = cell / cols
 			if goal[cell] != 0 and col < TABLET_SIDE and row < TABLET_SIDE:
 				var socket: Vector2 = tablet + TABLET_AT + TABLET_FIRST + Vector2(col, row) * TABLET_PITCH
-				draw_texture_rect(TABLET_MARK, Rect2(socket - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), false)
+				_art.draw_texture_rect(TABLET_MARK, Rect2(socket - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), false)
 	var reset: Vector2 = _spot(puzzle, 1)
 	if reset != Vector2.INF:
-		draw_texture_rect(RESET, Rect2(reset - half, Vector2(CELL, CELL)), false)
+		_art.draw_texture_rect(RESET, Rect2(reset - half, Vector2(CELL, CELL)), false)
 
 
 ## Which of the four glyphs rune `cell` of a grid `cols` wide carries: mixed so no row or column
@@ -467,23 +515,23 @@ static func _glyph_of(cell: int, cols: int) -> int:
 	return (x * 3 + y * 2 + (x * y) % 3) % RUNE_FRAMES
 
 
-## The added light: the beam and the glows of the crystal, lit targets, flipped runes, ripples and a
-## solved room.
-func _draw_light() -> void:
-	for puzzle in _types.size():
-		if not is_shown(puzzle):
-			continue
-		if _types[puzzle] == PuzzleLook.BEAM:
-			_light_beam(puzzle)
-		else:
-			_light_runes(puzzle)
-		var glow: float = _glows[puzzle]
-		if glow > 0.0:
-			var board: Rect2 = _boards[puzzle].grow(CELL)
-			_glow_at(board.get_center(), maxf(board.size.x, board.size.y) * 1.2, ice[1], 0.22 * glow)
-			var altar: Vector2 = _spot(puzzle, 2)
-			if altar != Vector2.INF:
-				_glow_at(altar + Vector2(0.0, -20.0), 80.0, ice[2], 0.35 * glow)
+## The light added over puzzle `puzzle`'s board, on `lamp`, its item (as that draws): the beam and the
+## glows of the crystal, lit targets, flipped runes, ripples and a solved room.
+func _draw_light(puzzle: int, lamp: Node2D) -> void:
+	if not is_shown(puzzle):
+		return
+	_light = lamp
+	if _types[puzzle] == PuzzleLook.BEAM:
+		_light_beam(puzzle)
+	else:
+		_light_runes(puzzle)
+	var glow: float = _glows[puzzle]
+	if glow > 0.0:
+		var board: Rect2 = _boards[puzzle].grow(CELL)
+		_glow_at(board.get_center(), maxf(board.size.x, board.size.y) * 1.2, ice[1], 0.22 * glow)
+		var altar: Vector2 = _spot(puzzle, 2)
+		if altar != Vector2.INF:
+			_glow_at(altar + Vector2(0.0, -20.0), 80.0, ice[2], 0.35 * glow)
 
 
 func _light_beam(puzzle: int) -> void:

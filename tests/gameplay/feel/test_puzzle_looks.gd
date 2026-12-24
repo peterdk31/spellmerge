@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## -1 forgets every board. On a bus of its own.
 
 const LooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const BOARD: Rect2 = Rect2(0, 0, 96, 32)
 
 var bus: EventBus
@@ -73,3 +74,37 @@ func test_a_rune_flips_with_light_and_a_reset_ripples() -> void:
 	check(looks.is_moving(), "and its ripple runs")
 	looks.advance(LooksScript.RESET_RIPPLE_SECONDS)
 	check(not looks.is_moving(), "at rest again")
+
+
+## Every view drew every board of the biome, wherever it looked (300 draw calls a frame of 615 with four
+## views): in one item for all, whose box spans the world, none is ever culled.
+func test_each_board_is_an_item_of_its_own_drawn_again_only_near_a_view() -> void:
+	var path := PackedVector2Array([Vector2(16, 16), Vector2(96, 16)])
+	var cells := PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR, PuzzleLook.TARGET])
+	for puzzle in 2:
+		var at := Vector2(9000.0 * puzzle, 0.0)
+		bus.puzzle_shown.emit(puzzle, PuzzleLook.BEAM, 3 + puzzle, Rect2(at, BOARD.size), 3, cells, path, 0, PackedByteArray(), PackedVector2Array([Vector2.INF, Vector2.INF, at + Vector2(140, 16)]), false, PuzzleLook.CAUSE_NONE)
+	ViewLater.run()
+	check_equal(looks.get_child_count(), 2, "an item a board")
+	var drawn: Array[int] = [0, 0]
+	for puzzle in 2:
+		(looks.get_child(puzzle) as Node2D).draw.connect(func() -> void: drawn[puzzle] += 1)
+	var seen := ViewBoxesScript.new()
+	seen.set_one(Rect2(-100, -100, 640, 360))
+	looks.view_boxes = seen
+	root.add_child(looks)
+	check(looks.is_near(0) and not looks.is_near(1), "one board near the view, one far")
+	await _frames(2)
+	drawn.fill(0)
+	await _frames(3)
+	check(drawn[0] >= 2, "the near board's beam shimmers: %d" % drawn[0])
+	check_equal(drawn[1], 0, "the far one is not drawn again")
+	bus.puzzle_shown.emit(-1, &"", -1, Rect2(), 0, PackedByteArray(), PackedVector2Array(), 0, PackedByteArray(), PackedVector2Array(), false, 0)
+	ViewLater.run()
+	check_equal(looks.get_child_count(), 0, "forgotten, its items too")
+	root.remove_child(looks)
+
+
+func _frames(count: int) -> void:
+	for _i in count:
+		await process_frame

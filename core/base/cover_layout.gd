@@ -241,10 +241,12 @@ func rect() -> Rect2:
 
 ## How many cells hold the kind `kind_id` (any kind: &"").
 func count(kind_id: StringName = &"") -> int:
+	if kind_id == &"":
+		return cells.size() - cells.count(0)
 	var found: int = 0
-	for cell in cells.size():
-		if cells[cell] != 0 and (kind_id == &"" or kinds[cells[cell] - 1].id == kind_id):
-			found += 1
+	for kind in kinds.size():
+		if kinds[kind].id == kind_id:
+			found += cells.count(kind + 1)
 	return found
 
 

@@ -569,7 +569,8 @@ func _count_harming() -> void:
 	var harms_table: PackedByteArray = _moves.harms_table
 	var danger_table: PackedByteArray = _moves.danger_table
 	var width: int = _moves.width
-	for cell in _state.size():
+	# At rest (every room as its world is laid) most rooms hold nothing that gives or is danger: no cell read.
+	for cell in _state.size() if _any_harms() else 0:
 		if cells[cell] == 0:
 			continue
 		var row: int = (cells[cell] - 1) * width + _state[cell]
@@ -593,13 +594,25 @@ func _count_harming() -> void:
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
 
 
+## Whether a cell may be in a state that gives something or is danger: any while one is not at rest, else
+## by the kinds that have a cell here.
+func _any_harms() -> bool:
+	if _state.count(0) != _state.size():
+		return true
+	for kind in layout.kinds.size():
+		var row: int = kind * _moves.width
+		if (_moves.harms_table[row] != 0 or _moves.danger_table[row] != 0) and layout.cells.has(kind + 1):
+			return true
+	return false
+
+
 ## The room's `lends`, laid out for its layout with nothing lent yet (`_count_harming` fills it): none
 ## when no cell of it is of a kind that lends.
 func _lay_lends() -> void:
 	var had: bool = lends != null
 	lends = null
 	var box := Rect2()
-	if _moves.kind_lends.has(1):
+	if _any_lends():
 		for cell in layout.cells.size():
 			var kind: int = layout.cells[cell] - 1
 			if kind >= 0 and _moves.kind_lends[kind] != 0:
@@ -614,6 +627,14 @@ func _lay_lends() -> void:
 		lends.cells.resize(layout.cells.size())
 		lends.bounds = box
 	_lends_due = had or lends != null
+
+
+## Whether a kind that lends has a cell here.
+func _any_lends() -> bool:
+	for kind in _moves.kind_lends.size():
+		if _moves.kind_lends[kind] != 0 and layout.cells.has(kind + 1):
+			return true
+	return false
 
 
 ## Bit `at` of `bits` (BITS a word) set when `on`, else cleared.
@@ -635,6 +656,8 @@ func _tell(cell: int, state: int) -> void:
 ## Every cell whose state the view was told otherwise (all at rest for a room with no cover).
 func tell_all() -> void:
 	if layout == null or _said.size() != layout.cells.size():
+		return
+	if _state == _said:
 		return
 	if _state.size() == _said.size():
 		# `_tell` of every cell, its test made here (a room's cells are thousands, and most are told

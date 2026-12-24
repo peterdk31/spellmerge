@@ -439,8 +439,10 @@ func bridge_shape(bridge: int, shapes: Dictionary) -> PieceShape:
 
 
 ## What breaks the rules (the class doc), one line each; empty for a sound map. `shapes`: template id
-## to its unmirrored `PieceShape` (`PieceShape.of_room`).
-func problems(shapes: Dictionary) -> PackedStringArray:
+## to its unmirrored `PieceShape` (`PieceShape.of_room`). `templates`: the templates' own rules too
+## (`PieceShape.problems`, a flood of each one's floor); a run's start leaves them out, since every template
+## there is keeps them in all four mirrorings by a test (tests/content/rooms/test_room_sockets.gd).
+func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 	var found := PackedStringArray()
 	if rooms() == 0:
 		found.append("the map has no rooms.")
@@ -479,7 +481,8 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 		if shape.walkway:
 			found.append("%s is a walkway: a room's template is a room." % what)
 		found.append_array(_place_problems(what, room_places[room]))
-		found.append_array(_shape_problems(shape, shape_problems))
+		if templates:
+			found.append_array(_shape_problems(shape, shape_problems))
 	for a in rooms():
 		for b in range(a + 1, rooms()):
 			if room_rects[a].intersects(room_rects[b]):
@@ -495,7 +498,8 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 		if not shape.walkway:
 			found.append("%s is no walkway: a bridge's template is one (RoomBase.walkway)." % what)
 		found.append_array(_place_problems(what, bridge_places[bridge]))
-		found.append_array(_shape_problems(shape, shape_problems))
+		if templates:
+			found.append_array(_shape_problems(shape, shape_problems))
 		if shape.sockets() != 2:
 			found.append("%s has %d sockets: a bridge has two, one at each end." % [what, shape.sockets()])
 			continue

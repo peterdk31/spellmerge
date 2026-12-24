@@ -1,7 +1,7 @@
 {
 	"id": "whip_frost_crack",
 	"name": "Frost whip",
-	"does": "A frost whip cracks an imp far out on its line and chills it, while an imp past its reach is not touched.",
+	"does": "A long whip that slows the first enemy it hits and pulls it toward you.",
 	"casts": [{"staff": 0, "cards": ["frost", "whip"]}],
 	"imps": [[70, 0], [130, 0]],
 	"seconds": 1.0,

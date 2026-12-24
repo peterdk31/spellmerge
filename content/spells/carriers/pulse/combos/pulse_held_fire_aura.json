@@ -1,7 +1,7 @@
 {
 	"id": "pulse_held_fire_aura",
 	"name": "Fire aura",
-	"does": "Held, a fire Pulse rings out from the caster again and again until cast again, so an imp standing close keeps burning.",
+	"does": "A ring of fire goes out from you again and again, until you cast that staff again.",
 	"needs": "pulse",
 	"casts": [{"staff": 0, "cards": ["hold", "fire", "pulse"]}],
 	"imps": [[20, 0]],

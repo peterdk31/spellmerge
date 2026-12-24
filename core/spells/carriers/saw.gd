@@ -525,6 +525,12 @@ func _rolled(at: int, spell: CompiledSpell, from: Vector2, stage: int) -> void:
 		if _sd_on[at] == 0 or _sd_spell[at] != spell:
 			return
 	if stage <= HAND_GRIND:
+		var stopped: Vector2 = kit.front_stop(_sd_actor[at], from, _sd_at[at], spell.radius)
+		if stopped.is_finite():
+			# A front held up at it (`ShotFronts`) breaks it, as a shield does a shot.
+			_sd_at[at] = stopped
+			_end(at, false)
+			return
 		_grind(at)
 	if _sd_on[at] != 0 and _sd_spell[at] == spell and _sd_age[at] >= _sd_life[at]:
 		_end(at, true)
@@ -627,8 +633,9 @@ func tip_of(at: int, born: int) -> Vector2:
 func step(delta: float) -> void:
 	var first_new: int = _sd_next_born
 	var end: int = _sd_on.size()
-	# With flower beds in the world each disc is stepped here, to take what one lends (`_rolled`).
-	var kernel: Object = _steps_kernel() if not kit.beds().live else null
+	# With flower beds in the world each disc is stepped here, to take what one lends (`_rolled`); and with a
+	# front held up, to meet it.
+	var kernel: Object = _steps_kernel() if not kit.beds().live and not kit.fronts_up() else null
 	if kernel != null:
 		_forget_masks()
 	var at: int = 0

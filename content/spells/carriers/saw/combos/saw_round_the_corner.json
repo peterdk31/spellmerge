@@ -1,7 +1,7 @@
 {
 	"id": "saw_round_the_corner",
 	"name": "Round the corner",
-	"does": "The disc meets the wall head-on, rolls along it and round both its far corners, grinding the imp below the wall and the one hiding behind it, where no straight shot reaches.",
+	"does": "The disc rolls along walls and around corners, and hits enemies hiding behind them.",
 	"casts": [{"staff": 0, "cards": ["saw"]}],
 	"imps": [[140, 0], [100, 60]],
 	"walls": [[80, -40, 40, 80]],

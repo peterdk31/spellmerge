@@ -1,7 +1,7 @@
 {
 	"id": "static_ring",
 	"name": "Static ring",
-	"does": "A big lightning ring charges every imp round the caster.",
+	"does": "A ring of big lightning bolts that charges the enemies around you.",
 	"casts": [{"staff": 0, "cards": ["lightning", "bigger", "nova", "bolt"]}],
 	"imps": [[36, 0], [0, 36], [-36, 0]],
 	"seconds": 1.0,

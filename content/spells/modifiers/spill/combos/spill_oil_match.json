@@ -1,7 +1,7 @@
 {
 	"id": "spill_oil_match",
 	"name": "Spilt oil",
-	"does": "A Spill oil bolt splashes a wide slick where it hits one imp; a fire bolt into the same imp lights it, and the imp beside it in the slick burns.",
+	"does": "The first bolt leaves a wide patch of oil. The second sets it on fire, and everyone standing in it burns.",
 	"floor": true,
 	"casts": [
 		{"staff": 0, "cards": ["oil", "spill", "bolt"]},

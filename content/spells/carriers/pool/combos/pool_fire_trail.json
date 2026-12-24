@@ -1,7 +1,7 @@
 {
 	"id": "pool_fire_trail",
 	"name": "Fire trail",
-	"does": "A slow bolt spills a fire pool ahead of it every half second, leaving a burning trail that catches an imp standing beside its path, which the bolt itself never touches.",
+	"does": "A slow bolt leaves fire pools behind it, so its whole path burns.",
 	"needs": "pool",
 	"casts": [{"staff": 0, "cards": ["slow", "timer", "bolt", "fire", "pool"]}],
 	"imps": [[120, 22]],

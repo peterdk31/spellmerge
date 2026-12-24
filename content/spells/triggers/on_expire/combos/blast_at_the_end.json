@@ -1,7 +1,7 @@
 {
 	"id": "blast_at_the_end",
 	"name": "Blast at the end",
-	"does": "A fire blast where the bolt ends, with nothing in its way.",
+	"does": "A bolt that ends in a fire explosion if it hits nobody.",
 	"casts": [{"staff": 0, "cards": ["on_expire", "bolt", "fire", "blast", "pulse"]}],
 	"imps": [[264, 25], [264, -25]],
 	"seconds": 2.0,

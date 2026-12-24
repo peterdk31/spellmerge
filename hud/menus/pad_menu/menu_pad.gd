@@ -29,6 +29,9 @@ const ROW_MARGIN: float = 10.0
 ## The directions Godot's own focus would move by, which an open pad takes over.
 const DIRECTIONS: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
+## Layout pixels from the left edge to the prompt row (a menu laid out at the left); below 0: in the middle.
+var row_left: float = -1.0
+
 var _rows: Array[Array] = []
 var _open: bool = false
 var _stepper: MenuStepperScript = MenuStepperScript.new()
@@ -198,4 +201,5 @@ static func _find(rows: Array[Array], control: Control) -> Vector2i:
 
 
 func _place_row() -> void:
-	_row.position = Vector2(floorf((size.x - _row.width_now()) * 0.5), size.y - ActionRowScript.height() - ROW_MARGIN)
+	var left: float = row_left if row_left >= 0.0 else floorf((size.x - _row.width_now()) * 0.5)
+	_row.position = Vector2(left, size.y - ActionRowScript.height() - ROW_MARGIN)

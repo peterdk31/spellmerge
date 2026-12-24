@@ -1,7 +1,7 @@
 {
 	"id": "skyfall_frost_row",
 	"name": "Frost row",
-	"does": "A split frost bolt falls from a hole over the caster as three, fanning out on the way down and landing side by side: the imps crowding the caster are chilled at once, the one behind too.",
+	"does": "Three frost bolts fall from the sky side by side where you stand and slow the enemies close to you.",
 	"needs": "skyfall",
 	"casts": [{"staff": 0, "cards": ["skyfall", "plus_two", "frost", "bolt"]}],
 	"imps": [[-15, 0], [0, 0], [15, 0]],

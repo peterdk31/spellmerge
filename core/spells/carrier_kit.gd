@@ -488,7 +488,7 @@ func gate_spell(gate: int) -> CompiledSpell:
 
 ## True when `spell` is still the spell of `tag`, as compiled or lent an element since.
 func is_spell_of(spell: CompiledSpell, tag: int) -> bool:
-	return spell != null and (spell.unlent if spell.unlent != null else spell) == spell_of(tag)
+	return spell != null and spell.as_compiled() == spell_of(tag)
 
 
 ## Fires the payload of every trigger of `spell` on `event` (a `TriggerBase.Event`) from `at`

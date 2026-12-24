@@ -5,7 +5,7 @@
 [node name="Bed" type="Node2D"]
 
 [node name="Soil" type="Sprite2D" parent="."]
-z_index = -1
+z_index = -2
 texture_filter = 1
 position = Vector2(80, 48)
 scale = Vector2(0.5, 0.5)

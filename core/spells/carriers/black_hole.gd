@@ -403,6 +403,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 	_add_row(copy, seq, actor, tag, way, _bh_open[row], -1)
 	var n: int = _bh_slot.size() - 1
 	_bh_kin[n] = _bh_seq[row]
+	_bh_given[n] = _bh_given[row]
 	_bh_clock[n] = _bh_clock[row]
 	_bh_grown[n] = _bh_grown[row]
 	_bh_age[n] = _bh_age[row]

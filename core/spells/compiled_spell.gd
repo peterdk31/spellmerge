@@ -216,6 +216,11 @@ func behaviour(kind: int) -> float:
 	return behaviours[kind] if kind >= 0 and kind < behaviours.size() else 0.0
 
 
+## This spell as its staff compiled it: `unlent`, or itself.
+func as_compiled() -> CompiledSpell:
+	return unlent if unlent != null else self
+
+
 ## A new spell with everything this one has (its arrays, hits and triggers shared: a frozen spell's are
 ## never written), for one that goes on changed (`SpellBeds.lent`).
 func copy() -> CompiledSpell:

@@ -46,6 +46,7 @@ func _lent(cell: int) -> StringName:
 
 func test_their_data_is_sound() -> void:
 	for kind: CoverKind in BEDS + RIMS:
+		check_equal(kind.frame_size.y, kind.sheet.get_height(), "%s: a frame is as tall as its sheet, in the sheet's own pixels" % kind.id)
 		_bed(kind)
 		check_equal(_kit.problems(), PackedStringArray(), "%s: its data" % kind.id)
 		check(kind.biomes.is_empty(), "%s: only a room's fields place it" % kind.id)

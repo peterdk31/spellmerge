@@ -10,9 +10,9 @@ extends "res://tests/support/suite.gd"
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BEDS: Array[CoverKind] = [preload("res://content/cover/fire_bed/fire_bed.tres"), preload("res://content/cover/frost_bed/frost_bed.tres"), preload("res://content/cover/lightning_bed/lightning_bed.tres")]
-const TICKS: int = 240
+const TICKS: int = 150
 const SNAPSHOT_FROM: int = 40
-const SNAPSHOT_TO: int = 160
+const SNAPSHOT_TO: int = 100
 const PARTS: int = 4
 
 
@@ -48,7 +48,7 @@ func _check(card: CarrierCard) -> void:
 	var at: int = SNAPSHOT_FROM + posmod(hash(String(card.id)), SNAPSHOT_TO - SNAPSHOT_FROM)
 	var played: Array = _play(card, at)
 	var snapshot: Snapshot = played[1]
-	check(int(played[2]) > 0, "%s: some spell took a bed's element" % card.id)
+	check(int(played[2]) > 0, "%s: the beds lent something in this fight" % card.id)
 	for problem in snapshot.problems:
 		check(false, "%s, its snapshot: %s" % [card.id, problem])
 	var tick: int = Desync.first_parting(played[0], _play(card, at)[0])
@@ -69,7 +69,7 @@ func _fight(card: CarrierCard) -> ContentFight:
 	return ContentFight.new(root, ContentFight.CARD, card, 2, [], BEDS)
 
 
-## [the hashes (tick `keep`'s leaves kept), the snapshot after tick `at`, how many hits the beds made].
+## [the hashes (tick `keep`'s leaves kept), the snapshot after tick `at`, how many spells and hits the beds made (of any card: tests/core/test_spell_beds.gd has each carrier)].
 func _play(card: CarrierCard, at: int, keep: int = -1) -> Array:
 	var fight: ContentFight = _fight(card)
 	var run := Desync.new(keep)

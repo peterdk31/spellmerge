@@ -157,13 +157,14 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## element or none: a puzzle room's mirror turns). A spell that shoves (`shoves`) is sent once more as a shove there, of any
 ## element or none (`floor_shoved`, open-world OW5b: a heavy block slides).
 ## With `slot` (a shot's; it may have just ended) its elements are those the shot hits with: its spell's,
-## and what a portal, a field or a flower bed gave it on the way.
+## and what was given it on the way. Only with flower beds in the world: elsewhere an infusion on the way
+## does not reach the floor.
 func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int, slot: int = -1) -> void:
 	if rt.events == null or spell == null or not at.is_finite():
 		return
 	var wide: float = maxf(radius, 0.0) + spell.behaviour(ModifierBase.Behaviour.SPILL)
 	rt.events.floor_struck.emit(actor, at, wide, tag)
-	var own: HitProfile = rt._rec_own_hit[slot] if slot >= 0 and rt._same(slot) and rt.projectiles.get_tag_of(slot) == tag else null
+	var own: HitProfile = rt._rec_own_hit[slot] if rt._beds.live and slot >= 0 and rt._same(slot) and rt.projectiles.get_tag_of(slot) == tag else null
 	for element: StringName in own.element_ids if own != null else spell.element_ids:
 		rt.events.floor_touched.emit(actor, element, at, wide, tag)
 	if shoves(spell):

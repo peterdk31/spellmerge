@@ -157,6 +157,10 @@ func hit_as(was: CompiledSpell, now: CompiledSpell, hit: HitProfile) -> HitProfi
 		return hit
 	if hit == was.echo_hit:
 		return now.echo_hit
+	if hit == was.zap_hit:
+		return now.zap_hit
+	if hit == was.echo_zap_hit:
+		return now.echo_zap_hit
 	for element: StringName in now.element_ids:
 		if not was.element_ids.has(element):
 			hit = lent_hit(hit, element)
@@ -191,6 +195,13 @@ func lend_shot(slot: int, tag: int, element: StringName) -> void:
 	rt._set_own_hit(slot, hit)
 	if spell.zap_hit != null:
 		rt._rec_zap[slot] = StaffCompiler.zap_hit(hit)
+
+
+## The shot in `slot`, of `tag`, is a copy of `carried`'s (a portal's second exit): it has what that one
+## carries besides its spell's own.
+func lend_copy(slot: int, tag: int, carried: HitProfile) -> void:
+	for element: StringName in carried.element_ids:
+		lend_shot(slot, tag, element)
 
 
 # --- Making them ------------------------------------------------------------------------
@@ -231,7 +242,7 @@ func _make(spell: CompiledSpell, element: StringName) -> CompiledSpell:
 	if card == null or hit == spell.hit:
 		return spell
 	var made: CompiledSpell = spell.copy()
-	made.unlent = spell.unlent if spell.unlent != null else spell
+	made.unlent = spell.as_compiled()
 	made.hit = hit
 	made.echo_hit = lent_hit(spell.echo_hit, element)
 	made.blast_hit = lent_hit(spell.blast_hit, element)

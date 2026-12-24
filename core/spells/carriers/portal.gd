@@ -304,6 +304,8 @@ func _pass_shots() -> void:
 		var life: float = kit.projectiles.get_life_of(slot)
 		var spell: CompiledSpell = kit.spell_of(tag)
 		var portal: CompiledSpell = spell_of_gate(gate)
+		# With flower beds about, a copy goes on with what they gave the shot.
+		var carried: HitProfile = kit.shot_hit(tag, slot) if kit.beds().live else null
 		var into: Vector2 = kit.projectiles.get_position_of(slot)
 		_shown(gate, into, velocity)
 		var first: int = _outs[0]
@@ -325,6 +327,8 @@ func _pass_shots() -> void:
 					moved = slot
 			elif carrier != null and life > 0.0:
 				moved = carrier.copy_through_gate(slot, spell, tag, actor, out_at, way, radius, life)
+				if moved >= 0 and carried != null:
+					kit.beds().lend_copy(moved, tag, carried)
 			if moved < 0:
 				continue
 			if portal != null:

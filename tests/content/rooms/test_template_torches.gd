@@ -34,7 +34,7 @@ func before_each() -> void:
 			if String(child.name).begins_with("Torch") or String(child.name).begins_with("Candles"):
 				found.append(child)
 		by_room[room.id] = found
-		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size()
+		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
 		for torch in found:
 			room_of[torch] = room.id
 		torches.append_array(found)
@@ -51,6 +51,15 @@ func _flame(torch: Node) -> AnimatedSprite2D:
 
 func _core(torch: Node) -> AnimatedSprite2D:
 	return torch.get_node("Core") as AnimatedSprite2D
+
+
+## The pieces of `decor` besides `torches` that hold a light spot (a flower bed's sign).
+func _other_spots(decor: Node, torches: Array[Node]) -> int:
+	var lit: int = 0
+	for child in decor.get_children():
+		if not torches.has(child) and child.get_children().any(func(part: Node) -> bool: return part.is_in_group(LightSpot.GROUP)):
+			lit += 1
+	return lit
 
 
 ## The props of `room` that give light as they are first stood.

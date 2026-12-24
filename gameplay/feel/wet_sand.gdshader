@@ -63,25 +63,30 @@ void fragment() {
 	// channels it drains by. All of it is bright only where the sky lies in it. Every edge is a pixel's.
 	float going = clamp((clock - past) / dry, 0.0, 1.0);
 	float back = smoothstep(0.4, 1.0, going);
-	float lobes = noise(vec2(p.y * 0.024, 5.0)) * 0.7 + noise(vec2(p.y * 0.075, 8.0)) * 0.3;
-	float tongue = end * (1.0 - back) - 90.0 * (1.0 - lobes) * sin(3.14159 * sqrt(back)) - 6.0 * noise(vec2(p.y * 0.3, 2.0)) * back;
+	float tongue = end;
+	if (back > 0.0) {
+		float lobes = noise(vec2(p.y * 0.024, 5.0)) * 0.7 + noise(vec2(p.y * 0.075, 8.0)) * 0.3;
+		tongue = end * (1.0 - back) - 90.0 * (1.0 - lobes) * sin(3.14159 * sqrt(back)) - 6.0 * noise(vec2(p.y * 0.3, 2.0)) * back;
+	}
 	float off = p.x - tongue;
 	vec4 sand = WET;
 	if (off < 0.0) {
 		// The sheet: broad slow patches of sky in it, and a band of it along its edge.
 		float sky = noise(vec2(p.x * 0.035 + clock * 0.5, p.y * 0.05)) * 0.7 + noise(p * 0.13 + vec2(clock * 0.3, 0.0)) * 0.3;
-		float band = off + 16.0 * noise(vec2(p.y * 0.06, clock * 0.25));
-		sand = mix(WET, GLEAM, sky > 0.6 ? 0.34 : (sky > 0.52 || band > 0.0 ? 0.2 : 0.0));
+		bool band = off > -16.0 && off + 16.0 * noise(vec2(p.y * 0.06, clock * 0.25)) > 0.0;
+		sand = mix(WET, GLEAM, sky > 0.6 ? 0.34 : (sky > 0.52 || band ? 0.2 : 0.0));
 	} else {
 		// The channels: the lines where a noise crosses its middle, long down the slope, joining as they go,
 		// each narrowing to its end.
-		float bent = p.y + 9.0 * (noise(vec2(p.x * 0.035, p.y * 0.02)) - 0.5);
-		float across = abs(noise(vec2(p.x * 0.014 + 20.0, bent * 0.085)) - 0.5);
 		float near = 1.0 - smoothstep(20.0, 150.0, off);
-		sand = across < 0.045 * near ? mix(WET, GLEAM, across < 0.02 * near ? 0.75 : 0.45) : WET;
-		// Foam where a channel runs into the sheet.
-		if (across < 0.075 && off < 6.0 + 9.0 * noise(vec2(p.y * 0.4, 6.0)) && noise(p * 0.5 + vec2(clock, 0.0)) > 0.36) {
-			sand = FOAM;
+		if (near > 0.0) {
+			float bent = p.y + 9.0 * (noise(vec2(p.x * 0.035, p.y * 0.02)) - 0.5);
+			float across = abs(noise(vec2(p.x * 0.014 + 20.0, bent * 0.085)) - 0.5);
+			sand = across < 0.045 * near ? mix(WET, GLEAM, across < 0.02 * near ? 0.75 : 0.45) : WET;
+			// Foam where a channel runs into the sheet.
+			if (across < 0.075 && off < 6.0 + 9.0 * noise(vec2(p.y * 0.4, 6.0)) && noise(p * 0.5 + vec2(clock, 0.0)) > 0.36) {
+				sand = FOAM;
+			}
 		}
 	}
 	// The tongues' own thin line of foam, broken here and there.

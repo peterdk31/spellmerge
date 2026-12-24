@@ -78,7 +78,7 @@ func _take(strip: Array) -> void:
 		crate.texture = CRATE
 		crate.scale = Vector2.ONE * 0.5
 		_wizard.get_parent().add_child(crate)
-		crate.global_position = PLACE + off
+		Actor.set_place_of(crate, PLACE + off)
 		_shots.call("add_target", crate, 10.0, 1)
 		crates.append(crate)
 	await settle(20)

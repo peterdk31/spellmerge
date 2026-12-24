@@ -258,10 +258,6 @@ func free_all() -> void:
 ## The Cinder Rod's body at rest as one picture, laid from its loose parts.
 func _imp_art() -> Texture2D:
 	var body: Node = IMP.instantiate()
-	var parts: Array[BodyPart] = []
-	BodyPart.parts_of(body.get_node(^"Sprite"), parts)
-	for part in parts:
-		part.take_rest()
 	var art: Texture2D = PartsPicture.of(body.get_node(^"Sprite") as Sprite2D)
 	body.free()
 	return art

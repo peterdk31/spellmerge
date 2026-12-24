@@ -193,6 +193,14 @@ func test_a_mirrored_part_is_whole_in_a_copy_s_picture() -> void:
 	check(left.get_data() == picture.get_region(Rect2i(96, 0, 96, 192)).get_data(), "one the other's mirror picture")
 
 
+## Regression (2026-12-24): asked of a body no look had set up, the picture was laid at the wrong size, and kept.
+func test_the_picture_of_a_body_not_set_up_is_its_size() -> void:
+	PartsPicture._pictures.clear()
+	var body: Node = own(CUDGEL.scene.instantiate())
+	var used: Rect2i = PartsPicture.of(body.get_node(^"Sprite") as Sprite2D).get_image().get_used_rect()
+	check(used.size.x < 72 and used.size.y < 96, "two art pixels a unit (%s)" % used)
+
+
 ## A flame leaves in the colour it burnt in.
 func test_a_flame_that_goes_out_keeps_its_colour() -> void:
 	var look: CreatureLook = _look(ROD)

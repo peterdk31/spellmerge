@@ -2226,6 +2226,11 @@ func sight_point_of(node: Object) -> Vector2:
 	return _job_targets.sight_point(row) if row >= 0 else Vector2.INF
 
 
+## See `ProjectileWalls.shut_in`.
+func shut_in(point: Vector2) -> float:
+	return _job_walls.shut_in(point) if _any_solid else 0.0
+
+
 ## See `ProjectileWalls.clear_past_solid`.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
 	return _job_walls.clear_past_solid(slot, from, to)

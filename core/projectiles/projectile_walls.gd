@@ -208,6 +208,19 @@ func _way_to_rim(solid: Manager.Solid, origin: Vector2, direction: Vector2, turn
 	return Vector2.INF
 
 
+## How far off the wall of a round solid shot round `point` is at most, whichever way one strikes: of
+## the nearest such round it; 0 when none shuts it in.
+func shut_in(point: Vector2) -> float:
+	var nearest: float = INF
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim > 0.0 and solid.at.is_finite():
+			var off: float = point.distance_to(solid.at)
+			if off < solid.radius:
+				nearest = minf(nearest, solid.radius + off)
+	return nearest if is_finite(nearest) else 0.0
+
+
 ## True when no wall but the solid shot in `slot` itself is between `from` and `to` (its cells lifted
 ## while it looks): what its ring reaches, what may strike it.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:

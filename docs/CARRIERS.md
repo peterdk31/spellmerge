@@ -364,7 +364,8 @@ closes all the way round a spot, and is there to be struck.
   Magnet work round it, Taunt draws foes to it; `blast` and `on expire` go off where it ends.
 - **Wasted:** shield, deflect and `on block` (it stops every shot already, no `GUARD`), orbit and growth
   (`SHUTS`), and what needs a flight or a repeat.
-- **The AI** casts it as it casts a Wall: cover against shots, or onto a foe in reach.
+- **The AI** casts it as it casts a Wall: cover against shots, or onto a foe in reach. Shut in one
+  with its target outside, it beats its way out (gameplay/ai/behaviours/break_out.gd).
 - **Its look** (`gameplay/feel/bell_looks.gd`, from one typed read a frame: `SpellsView.bells`, a
   `BellView`; its art `art/vfx/bell/`, tools/bell_art.py): whole under the bodies and see-through over
   them, so who is in it is seen; it rocks as it is struck, its runes flare in its element's colour, its

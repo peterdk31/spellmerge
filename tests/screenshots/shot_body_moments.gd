@@ -3,7 +3,7 @@ extends SceneTree
 ## (`moment_<body>_<id>`), CELLS frames of it side by side, on sand above and in moss green below, with
 ## no run, so it is quick.
 ##
-## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_body_moments.gd [-- --only=idle,lunge] [--body=castaway]
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_body_moments.gd [-- --body=castaway --only=idle,lunge]
 
 const CELLS: int = 8
 const CELL: Vector2i = Vector2i(200, 226)
@@ -20,12 +20,12 @@ func _initialize() -> void:
 
 func _take() -> void:
 	var only: PackedStringArray = PackedStringArray()
-	var wanted: String = ""
+	var one_body: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
-		elif arg.begins_with("--body="):
-			wanted = arg.trim_prefix("--body=")
+		if arg.begins_with("--body="):
+			one_body = arg.trim_prefix("--body=")
 	for layer: Node in root.get_children():
 		if layer is CanvasLayer:
 			(layer as CanvasLayer).visible = false
@@ -42,7 +42,7 @@ func _take() -> void:
 	view.add_child(ground)
 	var all: Dictionary[StringName, BodyMoments] = BodyMomentsList.found()
 	for body: StringName in all:
-		if not wanted.is_empty() and body != StringName(wanted):
+		if one_body != "" and one_body != String(body):
 			continue
 		var player := MomentsPlayer.of(all[body])
 		view.add_child(player)

@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_rises/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rises/castaway_rises.sound.json",
+			"recipe_hash": "sha256:79518a52e5d11f4a2997b607b8470134a320f875096e9d2596398e5361e837a3",
+			"audio_hash": "sha256:7b15806b9d2e548648487460bad4ca365743f73dc59fa2778a35816f12be74a2",
+			"loudness": -18.0,
+			"peak": -5.3
+		},
+		{
+			"path": "audio/sfx/castaway_rises/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_rises/castaway_rises.sound.json",
+			"recipe_hash": "sha256:79518a52e5d11f4a2997b607b8470134a320f875096e9d2596398e5361e837a3",
+			"audio_hash": "sha256:72a7ed9d3d5feef89ff436cbfcccf6d193406d5cc0b8e81e27545cdefe2bb472",
+			"loudness": -18.0,
+			"peak": -5.3
+		}
+	]
+}

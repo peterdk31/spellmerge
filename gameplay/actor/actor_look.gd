@@ -90,6 +90,12 @@ func cast_rise() -> Vector2:
 	return Vector2.ZERO
 
 
+## What it draws of its body outside its `Sprite`, in the world (empty: nothing): a hook on a line. What asks where the
+## body is drawn counts it (`gameplay/feel/drawn_bosses.gd`).
+func drawn_box() -> Rect2:
+	return Rect2()
+
+
 ## Show the actor as it is now, after a snapshot gave it its state back: what the look follows from
 ## moments it was told of (a prop's state) is read again, and no moment plays. The base has none.
 func sync() -> void:

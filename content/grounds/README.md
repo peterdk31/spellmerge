@@ -38,7 +38,8 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `swept` | areas (the broom's ring) | flagstones swept clean, the strokes of a broom round the area's middle |
 | `causeway` | the crypt's west-east walkways (connected biomes CB12) | narrow dressed stones laid across the walkway in courses, smaller and more even than the flagstones, each lit along its upper joint, grit toward its sides |
 | `causeway_ns` | the crypt's north-south walkways and a corner walkway's north arm (connected biomes CB13) | the causeway laid the other way: the same stones, each wider than tall, so the courses still run across the walkway; the light still from the upper left |
-| `sand`, `wet_sand`, `shallows` | the beach's trial room (docs/milestones/third-place.md) | bright noon sand, the darker sand the sea has just left, and the sea's edge. A ground as pale as these (`GroundGlare.GLARE_FROM`) makes the shots over it lay their light down dark, so they show: check a new pale ground with `tests/screenshots/shot_ground_contrast.gd` |
+| `sand`, `wet_sand`, `shallows` | the beach's rooms (docs/milestones/third-place.md) | bright noon sand, the darker sand the sea has just left, and the sea's edge. A ground as pale as these (`GroundGlare.GLARE_FROM`) makes the shots over it lay their light down dark, so they show: check a new pale ground with `tests/screenshots/shot_ground_contrast.gd` |
+| `jungle_moss`, `jungle_path` | the jungle's rooms (docs/milestones/third-place.md, BJ2) | deep moss in green shade, quieter than the leaves on it, and the damp earth feet have worn through it |
 
 How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
 

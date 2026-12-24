@@ -230,6 +230,37 @@ func test_the_binding_snaps_at_half_health() -> void:
 	check(total <= BOUND.max_health * 0.5 + 1.0, "together no more than its other half")
 
 
+## Its movement is drawing alone: no cue of its body stops the game (`CueBase`: only a boss's death does).
+func test_its_snap_does_not_stop_the_game() -> void:
+	var registry: Node = root.get_node("Registry")
+	for id: StringName in [BOUND.phases[0].look.cue, BOUND.phases[0].adds[0].called_cue, &"bound_lands_flare", &"bound_lands_rime", &"bound_lands_cairn"]:
+		var cue := registry.call("get_resource", &"cues", id) as CueBase
+		check(cue != null and cue.stop_game == 0.0 and cue.hold == 0.0, "%s holds nothing" % id)
+
+
+## It lies toppled, its heads asleep, until a player is near (`EnemyBase.entrance`); then it stands with all awake.
+func test_it_lies_asleep_until_it_enters() -> void:
+	var scene: Node = own(BOUND.scene.instantiate())
+	var sprite := scene.get_node("Sprite") as Sprite2D
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(sprite, parts)
+	var pose := BodyPose.new()
+	pose.passage = BOUND.entrance
+	for part: BodyPart in parts:
+		part.take_rest()
+	for ends: Array in [[0.0, true], [1.0, false]]:
+		pose.into = BOUND.entrance.seconds * float(ends[0])
+		for tick in 60:
+			pose.time += 1.0 / 60.0
+			for part: BodyPart in parts:
+				part.show_pose(pose)
+		var foot := sprite.get_node("Foot") as BodyPart
+		check((absf(foot.rotation) > 1.0) == ends[1], "it lies: %s (%.2f)" % [ends[1], foot.rotation])
+		for part: BodyPart in parts:
+			if part is HeadPart:
+				check_equal(part.face_sleeps(), ends[1], "%s sleeps" % part.name)
+
+
 func test_its_music_goes_on_through_the_snap() -> void:
 	var registry: Node = root.get_node("Registry")
 	check(BOUND.music != null and BOUND.music.problems("bound_three").is_empty(), "a track of its own")
@@ -248,8 +279,8 @@ func test_its_layered_body_reads_as_three_staffs() -> void:
 	for part: BodyPart in parts:
 		names.append(part.name)
 		check(part.texture != null and part.texture.resource_path.contains("@2x"), "%s is drawn at 2x detail" % part.name)
-		check(part.fling > 0.0, "%s flies apart on its death" % part.name)
-	check_equal(names, [&"Foot", &"StaffLeft", &"FlareEyes", &"StaffRight", &"RimeEyes", &"StaffMiddle", &"Binding"] as Array[StringName], "its parts")
+		check(part.fling > 0.0 or part.taken_up, "%s flies apart on its death" % part.name)
+	check_equal(names, [&"Foot", &"StaffLeft", &"FlareHead", &"FlareEyes", &"StaffRight", &"RimeHead", &"RimeEyes", &"StaffMiddle", &"CairnHead", &"Binding", &"BindingMiddle", &"BindingLow"] as Array[StringName], "its parts")
 	check_equal(parts.filter(func(part: BodyPart) -> bool: return part.carries_face).size(), 1, "one head carries the live face")
 	body.free()
 	# Each free staff its own art: its head and a shaft, the very staff it was in the binding.
@@ -258,6 +289,63 @@ func test_its_layered_body_reads_as_three_staffs() -> void:
 		var staff := free.get_node("Sprite/Staff") as BodyPart
 		check(staff != null and staff.texture.resource_path.begins_with("res://content/bosses/bound_three/%s/" % data.id), "%s: its own staff art" % data.id)
 		free.free()
+
+
+## The owner, 2026-12-24: the three staffs and their tie "stay exactly as drawn". Its staffs and its cord are
+## cut out of their pictures to move: at rest every cut lies where the whole picture did, and none is left out.
+func test_at_rest_its_cut_pictures_lie_whole() -> void:
+	var body: Node = BOUND.scene.instantiate()
+	var foot: Node = body.get_node("Sprite/Foot")
+	for limb: String in ["StaffLeft", "StaffRight", "StaffMiddle"]:
+		var shaft := foot.get_node(limb) as BodyPart
+		var head := shaft.get_children().filter(func(child: Node) -> bool: return child is HeadPart)[0] as BodyPart
+		_check_whole(limb, [shaft, head] as Array[BodyPart], [Vector2.ZERO, head.position] as Array[Vector2], Vector2(0.0, -46.0))
+	var cord: Array[BodyPart] = []
+	var none: Array[Vector2] = []
+	for winding: String in ["Binding", "BindingMiddle", "BindingLow"]:
+		cord.append(foot.get_node(winding) as BodyPart)
+		none.append(Vector2.ZERO)
+	_check_whole("the cord", cord, none, Vector2.ZERO)
+	body.free()
+
+
+## Drawn whole, the picture's middle was at `middle`: each cut of it, hung at its `at`, has it there too, and
+## together they show every row.
+func _check_whole(what: String, cuts: Array[BodyPart], at: Array[Vector2], middle: Vector2) -> void:
+	var size: Vector2 = cuts[0].texture.get_size()
+	var rows: Dictionary[int, bool] = {}
+	for i in cuts.size():
+		var cut: Rect2 = cuts[i].region_rect
+		check(cuts[i].texture == cuts[0].texture and cut.size.x == size.x and at[i].x == 0.0, "%s: cut across one picture" % what)
+		check_equal(at[i].y + cuts[i].offset.y - cut.size.y * 0.5 - cut.position.y, middle.y - size.y * 0.5, "%s: %s lies where it was drawn" % [what, cuts[i].name])
+		for row in range(int(cut.position.y), int(cut.end.y)):
+			rows[row] = true
+	check_equal(rows.size(), int(size.y), "%s: every row of it is shown" % what)
+
+
+## The wind-up's ring and glow are drawn at the head that casts (`ActorLook.cast_rise`), wherever it leans.
+func test_its_wind_up_is_drawn_at_the_head_that_casts() -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-640.0, -360.0, 1280.0, 720.0))
+	var bound: Actor = fx.enemy(BOUND.scene, BOUND, Vector2.ZERO)
+	fx.players[0].set_local_place(Vector2(110.0, 10.0))
+	var seen: Dictionary[StringName, bool] = {}
+	var farthest: float = 0.0
+	for i in 60 * 14:
+		fx.run(bound, 1)
+		var casting: Array[Node] = bound.find_children("*Head", "Sprite2D", true, false).filter(func(node: Node) -> bool: return (node as HeadPart).casting() > 0.0)
+		var rise: Vector2 = bound.seen.cast_rise()
+		if casting.is_empty():
+			check_equal(rise, Vector2.ZERO, "none casts: at its hand")
+			continue
+		casting.sort_custom(func(a: Node, b: Node) -> bool: return (a as HeadPart).casting() > (b as HeadPart).casting())
+		var head := casting[0] as HeadPart
+		seen[head.name] = true
+		var off: float = (bound.global_position + bound.hand_offset + rise).distance_to(head.to_global(head.middle()))
+		farthest = maxf(farthest, off)
+	check(farthest < 0.1, "on the head's middle (%s px off)" % farthest)
+	check(seen.size() >= 2, "more than one head cast: %s" % [seen.keys()])
+	fx.free_all()
 
 
 ## On the real autoloads: it alone in a lair of its own; under half health it strains, protected,
@@ -298,6 +386,7 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		check_equal(bound.phases.current, 0, "under half health the binding strains")
 		check(bound.health.is_protected(), "protected while it strains")
 		check_equal(flow.enemies_left(), 1, "nothing yet")
+		var burst_at: Vector2 = Actor.place_of(bound)
 		for i in 100:
 			if not is_instance_valid(bound) or bound.is_dying():
 				break
@@ -313,6 +402,7 @@ func test_it_snaps_into_three_and_the_room_ends_when_all_fall() -> void:
 		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 		check_equal(ids, [&"cairn_staff", &"flare_staff", &"rime_staff"] as Array[StringName], "its three staffs, one of each")
 		check(free.all(func(body: Actor) -> bool: return body.is_spawning()), "each rising: nothing hits it while it comes")
+		check(free.all(func(body: Actor) -> bool: return body.called_from.is_equal_approx(burst_at)), "each leaps out of where it stood")
 		Spawning.land(flow)
 		flow.step(0.01)
 		check_equal(flow.enemies_left(), 3, "they fight on as the room's own")

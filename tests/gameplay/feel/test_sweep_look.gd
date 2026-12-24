@@ -82,3 +82,11 @@ func test_a_slam_puffs_once_and_a_new_room_has_none() -> void:
 	_dash(12)
 	_look.clear()
 	check(_look.lying() == 0, "a new room's floor is clean")
+
+
+func test_one_that_strokes_none_leaves_its_dust_alone() -> void:
+	_sweep.strokes = false
+	_look.step(STEP)
+	_dash(24)
+	check(_look.lying() == 0, "no stroke lies behind it")
+	check(_cues.count(&"cold") >= 3, "its dust rolls all the same (%d)" % _cues.count(&"cold"))

@@ -6,14 +6,16 @@ extends ActorLook
 ## - **At rest** a hook hangs from the end of its `tip` on a short line, swinging late after it.
 ## - **Winding up a lash** the tip is drawn back and the hook behind it; as the lash leaves, the hook flies out to
 ##   where it struck, the reel paying out.
-## - **Towing**: the line is taut and trembles (it sings), light runs in along it, the tip bends to it, the body heaves
-##   back, the reel winds in and sparks; whoever comes in ploughs a furrow.
+## - **Towing**: the line is taut and trembles (it sings), light runs in along it, the body bends to it the more the
+##   nearer the hook is, and heaves back, the reel winds in and sparks; whoever comes in ploughs a furrow.
 ## - **Stuck**: the tip is bent double; it hauls harder and harder, jerks, and starts again, and what holds it hops with
 ##   each jerk. Loose, the tip whips back and rings.
+## - **Run wild** (`second_from`'s phase): the reel spins free, loops of line spill out of it and hang there, and it never
+##   quite rests again.
 ## - **Whirling** (a flail's cast): the hook goes round on its line where the strike is.
 ## - **Coming back**: it is wound in, in a low arc, dripping if it fell in the water.
-## - **Coming in** (`comes`, a stage of its body's `BossEntrance`): it lies in the sand up to its float, bobbing; the
-##   stage shoves it up a little, and then it pops out as a float does, a hop off the ground.
+## - **Coming in** (`comes`, a stage of its body's `BossEntrance`): it lies in the sand up to its eyes, dozing; the
+##   stage shoves it up a little, and then it pops out, a hop off the ground.
 ##
 ## What its line does to the ground and the air is `LineMarks`'s. Its line is drawn behind its body, so it never crosses
 ## its face; the hooks that are out, over everybody.
@@ -30,8 +32,9 @@ extends ActorLook
 ## Where in the hook's picture the line is tied, from its middle (art pixels).
 @export var tied: Vector2 = Vector2.ZERO
 @export var hangs: float = 22.0
-## Where the line leaves the reel, in the part `reel`.
+## The reel the line runs from, and how far its rim is from its middle (px).
 @export var reel: BodyPart = null
+@export var reel_radius: float = 6.0
 ## The part whose top is its head's: what floats over its head goes by it, not by its tip (null: by the tip).
 @export var crown: BodyPart = null
 ## The stage of its entrance it comes in (empty: none), and how far under the ground it lies till then (px).
@@ -51,9 +54,14 @@ const Z: int = BodyPart.OVER_BEAMS_Z
 ## Seconds a hook flies out, and turns about in.
 const FLIES: float = 0.09
 const TURNS: float = 0.24
+## Whirling, its hook draws its arc once it is this near its round (px).
+const WHIRLS: float = 16.0
 ## The aim is this far to a side before it turns to it.
 const SIDE: float = 0.2
-## The load as it tows, is stuck and is drawn back, and its spring.
+## The load of a hook FAR out (px) and of one reeled all the way in (NEAR: a little before a tow lets go, `HookLine.lets_go`), stuck and drawn back, and its spring.
+const FAR: float = 200.0
+const NEAR: float = 60.0
+const HOOKED: float = 0.3
 const TOWING: float = 1.0
 const STUCK: float = 0.75
 const DRAWN: float = -0.55
@@ -63,6 +71,8 @@ const DAMP: float = 11.0
 ## hopping so high (px) and turning so far (radians), over this long (s).
 const JERK_EVERY: float = 0.5
 const JERK: float = 0.3
+const QUIVERS: float = 0.035
+const STRAINS: float = 30.0
 const HOPS: float = 6.0
 const HOP_TURN: float = 0.09
 const HOP_SECONDS: float = 0.26
@@ -82,13 +92,23 @@ const BOB_RATE: float = 0.5
 const LIES: float = 9.0
 ## How fast the reel turns as the line runs out, comes in, and comes in empty (degrees a second), and winding up.
 const RUNS_OUT: float = 2600.0
-const WINDS_IN: float = 1500.0
-const COMES_BACK: float = 900.0
-const CLICKS: float = 200.0
+const WINDS_IN: float = 900.0
+const COMES_BACK: float = 540.0
+const CLICKS: float = 60.0
+## How fast it is startled, and out of its doze (shares a second), and how fast its eyes turn (their whole way a second).
+const STARTLES: float = 7.0
+const WAKES: float = 16.0
+const LOOKS: float = 9.0
+## How far its lids sink as it dozes in the sand (a share of how far they rise startled).
+const DOZES: float = 1.5
+## The hollow round what of it is over the sand: each part's middle from its foot, half as wide, half as high (px).
+const HOLLOWS: PackedVector3Array = [Vector3(20.0, 30.0, 7.0), Vector3(-13.0, 12.0, 4.0)]
+const HOLLOW: Color = Color(0.16, 0.1, 0.06, 0.42)
+const HOLLOW_RIM: Color = Color(1.0, 0.93, 0.75, 0.3)
 ## The hook's own spring at rest, and how far behind it is drawn as a lash winds up (px).
 const HOOK_STIFF: float = 60.0
 const HOOK_DAMP: float = 3.2
-const BEHIND: Vector2 = Vector2(32.0, 14.0)
+const BEHIND: Vector2 = Vector2(40.0, 14.0)
 ## How fast light runs in along a taut line (its lengths a second), and how long each glint is (a share of it).
 const GLINTS: float = 2.6
 const GLINT: float = 0.1
@@ -96,10 +116,6 @@ const GLINT: float = 0.1
 const SINGS: float = 1.1
 const SING_RATE: float = 34.0
 const POINTS: int = 13
-## The reel's sparks: how many, how long each lasts (s) and how fast it flies (px a second).
-const SPARKS: int = 16
-const SPARK_LIFE: float = 0.22
-const SPARK_SPEED: float = 90.0
 ## The longest step its springs take at once.
 const LONGEST: float = 1.0 / 28.0
 
@@ -116,12 +132,13 @@ var _was: PackedByteArray = PackedByteArray()
 var _taut: PackedFloat32Array = PackedFloat32Array()
 var _load: float = 0.0
 var _load_speed: float = 0.0
-var _reeled: float = 0.0
 var _startled: float = 0.0
+## Which way its eyes are turned now.
+var _looks: Vector2 = Vector2.ZERO
 var _faces: float = 1.0
 var _wants_side: float = 1.0
 var _clock: float = 0.0
-var _winding_in: float = 0.0
+var _reel: LineReel = LineReel.new()
 var _points: PackedVector2Array = PackedVector2Array()
 var _marks: LineMarks = null
 ## What is drawn over everybody (the reel's sparks).
@@ -210,11 +227,23 @@ func cast_rise() -> Vector2:
 	return _end() - BodyView.drawn_of(actor) - actor.hand_offset
 
 
+## Its hooks, but those thrown out.
+func drawn_box() -> Rect2:
+	var box := Rect2()
+	for row in _hooks.size():
+		if _hooks[row].visible and _was[row] == Hooks.State.NONE:
+			var one: Rect2 = _hooks[row].global_transform * _hooks[row].get_rect()
+			box = box.merge(one) if box.has_area() else one
+	return box
+
+
 ## Its hooks hang still from its tip.
 func sync() -> void:
 	_load = 0.0
 	_load_speed = 0.0
 	_rings = 0.0
+	_reel.settle(_runs_wild())
+	_looks = _gaze()
 	_hop(null, 0.0)
 	_place_all()
 
@@ -262,9 +291,10 @@ func step(delta: float) -> void:
 	var turning: float = 0.0
 	var startled: float = 0.0
 	var heaved: float = 0.0
+	var strains: float = 0.0
 	var holds: PropLook = null
 	var hop: float = 0.0
-	_winding_in = move_toward(_winding_in, 0.0, delta * 8.0)
+	var winds_in: float = 0.0
 	var winds: float = seen.telegraph_progress() if seen.is_telegraphing() else -1.0
 	var whirled: Vector2 = _whirled()
 	if winds >= 0.0:
@@ -279,20 +309,22 @@ func step(delta: float) -> void:
 		match state:
 			Hooks.State.TOWS:
 				var flown: bool = seen.hook_age(row) > FLIES
-				wanted = maxf(wanted, TOWING if flown else 0.0)
+				var way: float = seen.hook_at(row).distance_to(BodyView.drawn_of(actor))
+				var share: float = clampf(inverse_lerp(FAR, NEAR, way), 0.0, 1.0)
+				wanted = maxf(wanted, lerpf(HOOKED, TOWING, share) if flown else 0.0)
 				turning = WINDS_IN if flown else -RUNS_OUT
-				_winding_in = 1.0 if flown else 0.0
-				heaved = maxf(heaved, 0.6 if flown else 0.0)
+				winds_in = 1.0 if flown else 0.0
+				heaved = maxf(heaved, lerpf(0.4, 0.9, share) if flown else 0.0)
 				if flown:
 					var at: Vector2 = seen.hook_at(row)
 					_marks.drag(row, at + Vector2(0.0, seen.hook_high(row)), (BodyView.drawn_of(actor) - at).normalized())
 			Hooks.State.STUCK:
 				var age: float = seen.hook_age(row)
 				var haul: float = fmod(age, JERK_EVERY) / JERK_EVERY
-				wanted = STUCK + JERK * haul * haul
+				wanted = STUCK + JERK * haul * haul + QUIVERS * sin(_clock * 75.0)
 				heaved = lerpf(0.5, 1.25, haul * haul)
-				turning = WINDS_IN * 0.5 * haul - CLICKS
-				_winding_in = maxf(_winding_in, haul)
+				strains = STRAINS * haul * haul
+				winds_in = maxf(winds_in, haul)
 				holds = _look_of(seen.hook_who(row))
 				if age > JERK_EVERY:
 					hop = maxf(1.0 - fmod(age, JERK_EVERY) / HOP_SECONDS, 0.0)
@@ -307,23 +339,33 @@ func step(delta: float) -> void:
 	if seen.is_dying():
 		wanted = STUCK
 		startled = 1.0
+	if _came < SHOVED:
+		startled = -DOZES
 	_hop(holds, hop)
+	if reel != null:
+		_reel.step(delta, turning, strains, winds_in, _runs_wild(), _reel_at())
+		if _reel.shock() > 0.0:
+			startled = maxf(startled, _reel.shock())
 	_heaved = lerpf(_heaved, heaved, minf(delta * 14.0, 1.0))
 	_rings = maxf(_rings - delta, 0.0)
 	_rise()
 	_spring(delta, wanted)
-	_reeled = fmod(_reeled + turning * delta, 360.0)
-	_startled = move_toward(_startled, startled, delta * 7.0)
+	_looks = _looks.move_toward(_gaze(), delta * LOOKS)
+	if _came > SHOVED and _came < 1.0:
+		startled = 1.0
+	_startled = move_toward(_startled, startled, delta * (WAKES if _startled < 0.0 or _came < 1.0 else STARTLES))
 	_turn(delta)
 	for part in _loaded:
 		part.pulled = _load
-		part.reeled = _reeled
+		part.reeled = _reel.turned
 		part.startled = _startled
-		part.heaved = _heaved
+		part.gaze = _looks
+		part.hauled = _heaved
 		part.faces = _faces
+		part.take_shape()
 	for row in Hooks.MOST:
 		_move(row, delta, winds, whirled)
-	if whirled != Vector2.INF:
+	if whirled != Vector2.INF and _hook_at[0].distance_squared_to(whirled) < WHIRLS * WHIRLS:
 		_marks.whirl(_hook_at[0], BodyView.drawn_of(actor) + actor.hand_offset, -actor.hand_offset.y)
 	_drip(delta)
 	_marks.step(delta)
@@ -379,7 +421,7 @@ func leave_to(going: PulledAway) -> void:
 	remove_child(_marks)
 	for row in Hooks.MOST:
 		remove_child(_hooks[row])
-	going.take_line(_marks, _hooks, _hook_at, line_color.lerp(spark, 0.5), line_shade)
+	going.take_line(_marks, _hooks, _hook_at, hangs, line_color.lerp(spark, 0.5), line_shade)
 	_hooks.clear()
 	queue_redraw()
 
@@ -413,8 +455,6 @@ func _rise() -> void:
 		_load_speed = -WHIPS
 		_rings = RINGS
 		_marks.land(BodyView.drawn_of(actor), 1.6)
-	if _came > SHOVED and _came < 1.0:
-		_startled = 1.0
 	for part in _loaded:
 		if part.turns_about:
 			part.sunk = _sunk(_came)
@@ -442,6 +482,24 @@ func _spring(delta: float, wanted: float) -> void:
 		_load_speed += ((wanted - _load) * STIFF - _load_speed * (RING_DAMP if _rings > 0.0 else DAMP)) * by
 		_load += _load_speed * by
 		left -= by
+
+
+## Where its reel is, in the world.
+func _reel_at() -> Vector2:
+	return reel.global_position
+
+
+func _runs_wild() -> bool:
+	return second_from >= 0 and seen.phase >= second_from
+
+
+## Which way it looks (at most 1 long): after its hook, or where it aims.
+func _gaze() -> Vector2:
+	if reel != null:
+		for row in Hooks.MOST:
+			if _was[row] == Hooks.State.TOWS or _was[row] == Hooks.State.STUCK:
+				return ((_hook_at[row] - _reel_at()) / 60.0).limit_length(1.0)
+	return seen.aim.limit_length(1.0)
 
 
 ## It turns to the side it aims at, but never while something hangs on its line.
@@ -525,6 +583,9 @@ func _draw() -> void:
 	if _left:
 		return
 	var end: Vector2 = to_local(_end())
+	_draw_hollow()
+	if reel != null:
+		_reel.draw_line(self, _reel_place(), end, clampf(_load, -1.0, 1.0), line_color, line_shade)
 	for row in Hooks.MOST:
 		if _there[row] > 0.0:
 			_draw_line(row, end, to_local(_hook_at[row]))
@@ -534,15 +595,16 @@ func _draw() -> void:
 func _draw_line(row: int, from: Vector2, to: Vector2) -> void:
 	var way: Vector2 = to - from
 	var across: Vector2 = way.orthogonal().normalized()
-	var slack: float = (1.0 - _taut[row]) * minf(way.length() * 0.12, 7.0)
+	var slack: float = (1.0 - _taut[row]) * minf(way.length() * 0.16, 13.0)
+	# (Its middle comes after its end.)
+	var late: Vector2 = (_hook_speed[row] * -0.05).limit_length(8.0) * (1.0 - _taut[row])
 	var sings: float = _taut[row] * SINGS * clampf(absf(_load) + 0.2, 0.0, 1.5)
 	for n in POINTS:
 		var along: float = float(n) / (POINTS - 1)
 		var belly: float = sin(along * PI)
-		_points[n] = from + way * along + Vector2(0.0, slack * belly) + across * sings * belly * sin(_clock * SING_RATE)
+		_points[n] = from + way * along + (Vector2(0.0, slack) + late) * belly + across * sings * belly * sin(_clock * SING_RATE)
 	var alpha: float = _there[row]
-	draw_polyline(_points, Color(line_shade, alpha * 0.8), 3.0)
-	draw_polyline(_points, Color(line_color.lerp(spark, 0.5 * _taut[row]), alpha), 1.0)
+	LineReel.stroke(self, _points, line_color.lerp(spark, 0.5 * _taut[row]), line_shade, alpha)
 	if _taut[row] <= 0.5 or way.length_squared() < 400.0:
 		return
 	for n in 2:
@@ -552,19 +614,24 @@ func _draw_line(row: int, from: Vector2, to: Vector2) -> void:
 		draw_line(head, from + way * minf(glint + GLINT * 0.4, 1.0), Color(Color.WHITE, alpha), 3.0)
 
 
-func _draw_sparks() -> void:
-	if reel == null or _winding_in <= 0.0:
+## What of it is over the sand lies in a hollow there, gone as it pops out.
+func _draw_hollow() -> void:
+	var there: float = 1.0 - smoothstep(SHOVED, SHOVED + 0.08, _came)
+	if there <= 0.0:
 		return
-	var at: Vector2 = to_local(reel.global_position)
-	_over.draw_circle(at, 9.0 + 2.0 * sin(_clock * 40.0), Color(spark, 0.18 * _winding_in))
-	# (The streaks of a spinning reel.)
-	for n in 3:
-		_over.draw_arc(at, 6.0, _clock * 25.0 + n * TAU / 3.0, _clock * 25.0 + n * TAU / 3.0 + 1.2, 8, Color(spark, 0.8 * _winding_in), 1.0)
-	for n in SPARKS:
-		var age: float = fmod(_clock + n * SPARK_LIFE / SPARKS, SPARK_LIFE)
-		var born: float = floorf((_clock + n * SPARK_LIFE / SPARKS) / SPARK_LIFE)
-		var turn: float = fmod((born * 7.0 + n) * 2.399, TAU)
-		var way: Vector2 = Vector2.from_angle(turn)
-		var place: Vector2 = at + way * (5.0 + SPARK_SPEED * age) + Vector2(0.0, 160.0 * age * age)
-		var side: float = lerpf(2.0, 0.5, age / SPARK_LIFE)
-		_over.draw_rect(Rect2((place - Vector2(side, side) * 0.5).snappedf(0.5), Vector2(side, side)), Color(spark, _winding_in * (1.0 - age / SPARK_LIFE)))
+	var foot: Vector2 = to_local(BodyView.drawn_of(actor))
+	for one in HOLLOWS:
+		draw_set_transform(foot + Vector2(one.x * _faces, 1.0), 0.0, Vector2(1.0, one.z / one.y))
+		draw_circle(Vector2.ZERO, one.y, Color(HOLLOW, HOLLOW.a * there))
+		draw_arc(Vector2.ZERO, one.y + 2.0, 0.1, PI - 0.1, 20, Color(HOLLOW_RIM, HOLLOW_RIM.a * there), 3.0)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Its reel, as big as it is and facing as it does, for `LineReel` to draw at.
+func _reel_place() -> Transform2D:
+	return Transform2D(Vector2(reel_radius * _faces, 0.0), Vector2(0.0, reel_radius), to_local(_reel_at()))
+
+
+func _draw_sparks() -> void:
+	if reel != null:
+		_reel.draw_sparks(_over, _reel_place(), spark)

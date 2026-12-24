@@ -23,11 +23,19 @@ const WET_SHADER: Shader = preload("res://gameplay/feel/wet_sand.gdshader")
 const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
 const LEAVE: float = RoomTide.LEAVE
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+## The cue of a wave that breaks on a body, and how big the smallest is taken to be (px).
+const BREAKS: StringName = &"tide_breaks"
+const LEAST: float = 8.0
 ## Seconds the wet sand takes to dry once the wave is past (its shader's `dry`).
 const DRY: float = 12.0
 
 ## The bus (Feel's).
 var events: EventsScript = null
+## Plays a cue: (cue: StringName, actor: int, at: Vector2, way: Vector2, size: float). Set by Feel.
+var play_cue: Callable = Callable()
+## Washes the floor's marks away: (over: Rect2, world pixels), once a wave as its front is halfway. Set by Feel.
+var wash: Callable = Callable()
 ## The waves' looks, by room, and how many are showing.
 var _looks: Dictionary[int, Look] = {}
 var _showing: int = 0
@@ -44,6 +52,13 @@ class Look:
 	var shading: ShaderMaterial = null
 	var clock: float = 0.0
 	var told: float = 0.0
+	## The wave, and how far in it comes a lane: where it breaks on what stands in it.
+	var tide: RoomTide = null
+	var reaches: PackedFloat32Array = PackedFloat32Array()
+	var inward: Transform2D = Transform2D.IDENTITY
+	## The floor its lanes come over on the whole (the world), and when its front is halfway over that.
+	var over: Rect2 = Rect2()
+	var halfway: float = 0.0
 	## When the wave is past, and when nothing of it is left.
 	var past: float = 0.0
 	var gone: float = 0.0
@@ -87,7 +102,7 @@ func look_of(room: int) -> Look:
 	return _looks.get(room)
 
 
-func step(real_delta: float) -> void:
+func step(real_delta: float, table: ActorsView = null, near: NearBodiesScript = null) -> void:
 	if _showing == 0 and _wet_showing == 0:
 		return
 	for room: int in _looks:
@@ -95,12 +110,34 @@ func step(real_delta: float) -> void:
 		_step_wet(look, real_delta)
 		if not look.sprite.visible:
 			continue
+		var was: float = look.clock
 		look.clock = maxf(look.clock + real_delta, look.told)
 		if look.told + TICK < look.past:
 			look.clock = minf(look.clock, look.told + TICK)
 		look.shading.set_shader_parameter(&"clock", look.clock)
+		if table != null and near != null and look.clock > look.tide.warn and look.clock < look.past:
+			_break_on(look, was, table, near)
+		if was < look.halfway and look.clock >= look.halfway and wash.is_valid():
+			wash.call(look.over)
 		if look.clock >= look.gone:
 			_hide(look)
+
+
+## The wave of `look` came on since `was`: it breaks on each body its front met meanwhile (BREAKS), as big as
+## that body is.
+func _break_on(look: Look, was: float, table: ActorsView, near: NearBodiesScript) -> void:
+	var from: float = look.tide.speed * (was - look.tide.warn)
+	var to: float = look.tide.speed * (look.clock - look.tide.warn)
+	for n in near.mover_count:
+		var id: int = near.movers[n]
+		var at: Vector2 = table.places[id]
+		var inland: Vector2 = look.inward * at
+		if inland.x <= from or inland.x > to or inland.y < 0.0:
+			continue
+		var lane: int = int(inland.y / float(RoomTide.CELL))
+		if lane < look.reaches.size() and inland.x <= look.reaches[lane]:
+			var body := table.node_of(id) as Actor
+			play_cue.call(BREAKS, id, at, look.sprite.transform.x, maxf(body.seen.hurt_radius(), LEAST) if body != null else LEAST)
 
 
 ## The wet sand's frame: with the wave while there is one, on its own time once it is past.
@@ -154,8 +191,10 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 		look = _made()
 		_looks[room] = look
 	var most: float = 0.0
+	var all: float = 0.0
 	for reach in reaches:
 		most = maxf(most, reach)
+		all += reach
 	# The sprite's own way right is inland and its way down the shore, whichever side the sea is on.
 	look.sprite.transform = Transform2D(inland, along, corner)
 	look.sprite.region_rect = Rect2(0.0, 0.0, most, float(reaches.size() * RoomTide.CELL))
@@ -163,8 +202,15 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	look.sprite.texture = ImageTexture.create_from_image(Image.create_from_data(reaches.size(), 1, false, Image.FORMAT_RF, reaches.to_byte_array()))
 	look.clock = seconds
 	look.told = seconds
+	look.tide = tide
+	look.reaches = reaches
+	look.inward = look.sprite.transform.affine_inverse()
 	look.past = tide.warn + tide.seconds_past(most)
 	look.gone = look.past + LEAVE
+	# A lane before a wall is short: as far as they come on the whole.
+	var far: float = all / float(reaches.size())
+	look.over = look.sprite.transform * Rect2(0.0, 0.0, far, look.sprite.region_rect.size.y)
+	look.halfway = tide.warn + far * 0.5 / tide.speed
 	look.shading.set_shader_parameter(&"clock", seconds)
 	look.shading.set_shader_parameter(&"warn", tide.warn)
 	look.shading.set_shader_parameter(&"speed", tide.speed)

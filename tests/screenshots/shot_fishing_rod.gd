@@ -7,9 +7,9 @@ extends "res://tests/screenshots/shot_flyers.gd"
 
 const ROD: EnemyBase = preload("res://content/bosses/fishing_rod/fishing_rod.tres")
 const DRIFT: PropBase = preload("res://content/props/driftwood/driftwood.tres")
-const OPEN: Vector2 = Vector2(420.0, 330.0)
-const WIDE: Vector2i = Vector2i(124, 100)
-const OVER: Vector2 = Vector2(52.0, -44.0)
+const OPEN: Vector2 = Vector2(420.0, 430.0)
+const WIDE: Vector2i = Vector2i(172, 184)
+const OVER: Vector2 = Vector2(46.0, -74.0)
 
 var _rows: Array = []
 

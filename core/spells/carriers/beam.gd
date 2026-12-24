@@ -37,7 +37,7 @@ const SWEEP_MOST: int = 64
 ## What `beam_elements` gives for a beam with no spell.
 const NO_ELEMENTS: Array[StringName] = []
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_own_rows", &"_steer_call", &"_zap_near", &"_gate_outs", &"_near_along", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
+const DERIVED: Array[StringName] = [&"_own_rows", &"_held", &"_launched_from", &"_steer_call", &"_zap_near", &"_gate_outs", &"_near_along", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_bm_source", &"_bm_due_body"]
 
@@ -98,6 +98,13 @@ var _bm_dir: PackedVector2Array = PackedVector2Array()
 ## (`CarrierKit.orbit_sweep`, kept from its start: asked at every step), negative for a cast that turns
 ## back (`CarrierKit.orbit_way`); 0 for one that does not. Such a beam's `_bm_turn` is its angle.
 var _bm_sweep: PackedFloat32Array = PackedFloat32Array()
+## Side by side (Broadside): how far beside its way live beam `at` lies (0 for one that does not; below 0
+## on its left): it starts that far beside what holds it (`_beam_follow`).
+var _bm_side: PackedFloat32Array = PackedFloat32Array()
+## Whether the last `_held_way` put its beam's start where its caster is (scratch).
+var _held: bool = false
+## Where the launch being made leaves from, before a row spreads its beams out (`launch`; scratch).
+var _launched_from: Vector2 = Vector2.ZERO
 ## The bodies a live beam that turns hit a moment ago (`_turns`), which it spares a while; any other
 ## beam's is empty.
 var _bm_recent: Array[RecentHits] = []
@@ -244,7 +251,7 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep, _bm_curl, _bm_parts]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep, _bm_side, _bm_curl, _bm_parts]:
 		column.resize(rows)
 	_bm_part_from.resize(rows * RayHit.PARTS_MOST)
 	_bm_part_spell.resize(rows * RayHit.PARTS_MOST)
@@ -521,8 +528,9 @@ func hits_per_target(lifetime: float) -> int:
 ## circles hits what it sweeps over, at every step: the class doc).
 ## Its `blast` and `on expire` payload happen where it ends when its life is over. Returns false
 ## when it could not start (no direction). `caster` and `caster_seq` are who casts it (`Spells._caster`:
-## the wizard, a point or a shot), `echoed` whether it is an echo's firing (half damage).
-func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: Vector2, chain: int, prev: int, source: Node, lifetime: float, caster: int, caster_seq: int, echoed: bool) -> bool:
+## the wizard, a point or a shot), `echoed` whether it is an echo's firing (half damage), `side` how
+## far beside its caster's way it lies (Broadside; `origin` is there already).
+func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: Vector2, chain: int, prev: int, source: Node, lifetime: float, caster: int, caster_seq: int, echoed: bool, side: float = 0.0) -> bool:
 	if not heading.is_finite() or heading.is_zero_approx() or not origin.is_finite():
 		return false
 	# A free row, or new rows when every one is on: no beam ends another.
@@ -551,6 +559,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	_bm_origin[at] = origin
 	_bm_dir[at] = heading.normalized()
+	_bm_side[at] = side
 	_bm_reach[at] = 0.0
 	_bm_hit_at[at] = kit.clock()
 	_bm_length[at] = minf(spell.ray_length, kit.ray_most(actor))
@@ -849,6 +858,8 @@ func _beam_follow(at: int, delta: float) -> void:
 		_bm_dir[at] = DMath.from_angle(_bm_turn[at])
 	elif way.is_finite():
 		_bm_dir[at] = DMath.rotated(way, _bm_turn[at])
+	if _held and _bm_side[at] != 0.0:
+		_bm_origin[at] = Broadside.place(kit, _bm_spell[at], _bm_origin[at], _bm_dir[at], _bm_side[at])
 
 
 ## Puts the start of live beam `at` where its caster holds it now: a body (the wizard's, or one that
@@ -858,14 +869,17 @@ func _beam_follow(at: int, delta: float) -> void:
 func _held_way(at: int) -> Vector2:
 	var caster: int = _bm_caster[at]
 	var holder: int = SpellRuntime.body_of(caster, _bm_actor[at])
+	_held = false
 	if holder >= 0:
 		if kit.aim_origin(holder).is_finite():
+			_held = true
 			_bm_origin[at] = kit.aim_origin(holder)
 			return kit.aim_dir(holder)
 		if kit.aim_seen(holder):
 			_end_beam(at, false)
 	elif caster >= 0:
 		if kit.live_caster_shot(caster, _bm_caster_seq[at]) >= 0:
+			_held = true
 			_bm_origin[at] = kit.projectiles.get_position_of(caster)
 			var way: Vector2 = kit.projectiles.get_velocity_of(caster)
 			if not way.is_zero_approx():
@@ -877,6 +891,7 @@ func _held_way(at: int) -> Vector2:
 		var ring: Vector4 = _bm_ring[at]
 		var centre: Vector2 = _bm_ring_centre[at]
 		var angle: float = ring.y + ring.w * (kit.clock() - ring.z)
+		_held = true
 		_bm_origin[at] = kit.ring_point(centre, ring.x, angle)
 		if not _bm_origin[at].is_equal_approx(centre):
 			return _bm_origin[at].direction_to(centre)
@@ -1275,6 +1290,7 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 	_bm_caster_seq[at] = 0
 	_bm_turn[at] = 0.0
 	_bm_sweep[at] = _bm_sweep[parent]
+	_bm_side[at] = 0.0
 	_bm_curl[at] = _bm_curl[parent]
 	_bm_reach[at] = 0.0
 	_bm_hit_at[at] = kit.clock()
@@ -1480,6 +1496,7 @@ func _grow_beams() -> void:
 	_bm_ring_centre.resize(size)
 	_bm_ring.resize(size)
 	_bm_sweep.resize(size)
+	_bm_side.resize(size)
 	_fit_recent(size)
 	_bm_count.resize(size)
 	_bm_chain.resize(size)
@@ -1742,9 +1759,19 @@ func beam_count() -> int:
 	return _bm_on.count(1)
 
 
+func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	# A beam that hits as it starts may launch others: this launch's own place comes back after.
+	var before: Vector2 = _launched_from
+	_launched_from = origin
+	var made: int = super(spell, tag, actor, origin, direction, source, lifetime, chain, prev)
+	_launched_from = before
+	return made
+
+
 ## A beam of its own along `heading`, cast by whoever casts this launch (`Spells._caster`).
-func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
-	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, lifetime, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, heading: Vector2, _n: int, _count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	var side: float = Broadside.side_of(origin, _launched_from, direction) if spell.abreast > 0.0 else 0.0
+	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, lifetime, kit.caster(), kit.caster_seq(), kit.is_echo(spell), side) else 0
 
 
 func reach_of(spell: CompiledSpell) -> float:

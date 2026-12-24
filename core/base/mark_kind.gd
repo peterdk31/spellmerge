@@ -35,6 +35,9 @@ extends Resource
 ##   in and out of it in the edge colour (`fill` how many); its middle is untouched.
 ## - `rune`: a circle one pixel wide at its rim and one inside it, `lines` strokes between them
 ##   (each a tick with a hook), in the body colour; the inner circle's specks in the edge colour.
+## - `gouge`: a groove along its way, thin where it began and deep and blunt where what cut it stopped
+##   (`rough` how ragged), in the body colour; the lip thrown up round it and the clods beyond (`fill` how
+##   many) in the edge colour.
 ## - `speck`: one pixel at its middle in the body colour, whatever its radius (a settled mote).
 
 ## Unique name, also its file name.
@@ -53,7 +56,7 @@ var look_layers: PackedInt32Array:
 	set(value):
 		look_ids = LookNames.names_of(value)
 ## How the shader draws it (see above).
-@export_enum("blot", "crack", "rime", "ring", "rune", "speck") var form: String = "blot"
+@export_enum("blot", "crack", "rime", "ring", "rune", "speck", "gouge") var form: String = "blot"
 ## How ragged its rim is (or how jagged its lines), 0 a clean circle.
 @export_range(0.0, 1.0, 0.05) var rough: float = 0.4
 ## How thick the speckles of its rim (blot) or its crystals (rime) are.
@@ -70,7 +73,7 @@ var look_layers: PackedInt32Array:
 @export_enum("base", "shadow", "light") var edge_shade: String = "shadow"
 
 ## The forms, sources and shades as the shader is told them (their index).
-const FORMS: Array[String] = ["blot", "crack", "rime", "ring", "rune", "speck"]
+const FORMS: Array[String] = ["blot", "crack", "rime", "ring", "rune", "speck", "gouge"]
 const SOURCES: Array[String] = ["floor", "spell", "surface"]
 const SHADES: Array[String] = ["base", "shadow", "light"]
 
@@ -91,8 +94,8 @@ func problems() -> PackedStringArray:
 			found.append("%s: a colour comes from one of %s, not '%s'" % [id, SOURCES, from])
 	if not SHADES.has(body_shade) or body_shade == "light":
 		found.append("%s: a mark's body is in its base or shadow (STYLE.md), not '%s'" % [id, body_shade])
-	if not SHADES.has(edge_shade) or (edge_shade == "light" and form != "crack"):
-		found.append("%s: a mark's edge is in its base or shadow, or light for a crack's lip (STYLE.md), not '%s'" % [id, edge_shade])
+	if not SHADES.has(edge_shade) or (edge_shade == "light" and form != "crack" and form != "gouge"):
+		found.append("%s: a mark's edge is in its base or shadow, or light for a crack's or a gouge's lip (STYLE.md), not '%s'" % [id, edge_shade])
 	for look in look_ids:
 		if not LookNames.known(look):
 			found.append("%s: %s is not a look (%s)" % [id, look, ", ".join(LookNames.NAMES)])

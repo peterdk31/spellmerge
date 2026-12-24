@@ -100,6 +100,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/state_walk.gd:_enters": [TICK, "a walk's"],
 	"res://core/sim/dmath.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads; a test's switch", ["use_native"]],
 	"res://core/actors/drawn_places.gd:between": [FRAME, "bodies drawn between ticks or at their last: written by the performance overlay's F4, the fixed clock (bench/fixed_steps.gd) and tests, read by `follow` in the Tick's frame (`_process`); no step reads it"],
+	"res://gameplay/actor/parts_picture.gd:_pictures": [FRAME, "a kind's picture, laid as a copy's look is dressed (`CopyLook._copy_look`, heard after the steps through `ViewLater`)"],
 	"res://core/sim/session_rules.gd:_machine": [FRAME, "this machine's settings: the menus', and copied by Frames at a run's start, on the main thread (`Tick.begin_run`)"],
 	# core/
 	"res://core/actors/actors.gd:doors_watched": [TICK, "as `Sim.doors_watched`"],

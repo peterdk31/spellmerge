@@ -629,10 +629,10 @@ func _cast_done_moment(args: Array) -> Array:
 	return [actor.caster.is_winding(args[0] as int)]
 
 
-## A cast left a staff (any caster's): its own, waited for, whips its body into its aim. A broken
+## A cast left a staff (any caster's, by its actor's id): its own, waited for, whips its body into its aim. A broken
 ## wind-up's never comes.
 func _on_cast_left(caster: int, staff: int) -> void:
-	if caster != actor.caster_number() or _awaited & (1 << staff) == 0:
+	if caster != actor.id or _awaited & (1 << staff) == 0:
 		return
 	_await_casts(_awaited & ~(1 << staff))
 	_motion.release(seen.aim)

@@ -49,6 +49,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# `start_position`, the moments' helper (the hurt shape's top as the hit lands: the body's
 		# `hurtbox`, and four questions asked of it), and the health as it was hit.
 		"res://gameplay/actor/damage_numbers.gd": {"start_position": 5, "_damaged_moment": 2},
+		# Whether the cast pressed winds up (its Caster's), so its look waits for it to leave.
+		"res://gameplay/ai/creature_look.gd": {"_cast_done_moment": 1},
 	},
 	ViewReads.SETUP: {
 		# It hears its Caster's `cast_done` through `ViewLater` (a signal's hook, no value read), and

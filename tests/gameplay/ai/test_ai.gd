@@ -69,10 +69,10 @@ func test_the_imp_scene_has_every_actor_component() -> void:
 		check(imp.get_node_or_null(kind) != null, "the scene has its %s" % kind)
 
 
-func test_the_imp_scene_shows_a_sprite() -> void:
+func test_the_imp_scene_shows_a_body() -> void:
 	var imp: Actor = _scene_imp()
 	var sprite: Sprite2D = imp.get_node_or_null("Sprite") as Sprite2D
-	check(sprite != null and sprite.texture != null, "the scene shows the part 4 sprite")
+	check(sprite != null and Fixture.art_of(imp) != null, "the scene shows the imp's art")
 
 
 func test_the_imp_scene_has_no_telegraph_node() -> void:

@@ -135,7 +135,7 @@ func _alive(card: StringName) -> int:
 		&"beam":
 			return CarrierBeam.of(_spells).beam_count()
 		&"katana":
-			return int(_spells.carrier(&"swing").call(&"swing_count"))
+			return CarrierSwing.of(_spells).swing_count()
 	return (get_tree().root.get_node("Projectiles") as SpellRuntime.ProjectilesScript).get_count()
 
 

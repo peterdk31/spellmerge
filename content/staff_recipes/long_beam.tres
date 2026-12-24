@@ -9,6 +9,6 @@ idea = "A line that burns while it is held."
 role = &"aimed"
 suits = Array[StringName]([&"far"])
 least_tier = 1
-weight = 1.0
+weight = 0.5
 least_reach = 90.0
 slots = PackedStringArray("any_element", "any_modifier", "beam")

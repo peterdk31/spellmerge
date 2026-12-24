@@ -9,6 +9,6 @@ idea = "Two rings that bend against each other and cross."
 role = &"pattern"
 suits = Array[StringName]([&"far"])
 least_tier = 2
-weight = 1.2
+weight = 0.8
 least_reach = 0.0
 slots = PackedStringArray("nova", "mirror", "curl", "any_element", "bolt")

@@ -9,6 +9,6 @@ idea = "Lobs that burst where they land."
 role = &"ground"
 suits = Array[StringName]([&"far"])
 least_tier = 1
-weight = 1.0
+weight = 0.6
 least_reach = 0.0
 slots = PackedStringArray("any_element", "any_modifier", "lob")

@@ -9,6 +9,6 @@ idea = "A ring that stops halfway, then turns on whoever is nearest."
 role = &"aimed"
 suits = Array[StringName]([&"far"])
 least_tier = 2
-weight = 1.2
+weight = 0.8
 least_reach = 60.0
 slots = PackedStringArray("nova", "second_look", "any_element", "bolt")

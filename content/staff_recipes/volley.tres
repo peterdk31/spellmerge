@@ -9,6 +9,6 @@ idea = "Three shots side by side."
 role = &"aimed"
 suits = Array[StringName]([&"far"])
 least_tier = 1
-weight = 1.0
+weight = 0.6
 least_reach = 90.0
 slots = PackedStringArray("plus_two", "any_element", "bolt")

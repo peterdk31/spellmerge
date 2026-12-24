@@ -32,7 +32,7 @@ const HARSH: StringName = &"harsh"
 const MOST_WAIT: float = 4.0
 ## The most one hit of it, and all the hits of one cast that may land on one body (`_lands`), take of a
 ## wizard's 100 health.
-const MOST_HIT: float = 18.0
+const MOST_HIT: float = 16.0
 const MOST_CAST: float = 20.0
 ## How far clear of its own blast an AI wants a foe before it casts (`AIBrain.BLAST_MARGIN`).
 const BLAST_CLEAR: float = 8.0

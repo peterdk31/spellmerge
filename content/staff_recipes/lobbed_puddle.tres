@@ -9,6 +9,6 @@ idea = "Lobbed over whatever stands between, it leaves a pool."
 role = &"ground"
 suits = Array[StringName]([&"far"])
 least_tier = 2
-weight = 1.0
+weight = 0.7
 least_reach = 0.0
 slots = PackedStringArray("on_expire", "any_modifier", "lob", "any_element", "pool")

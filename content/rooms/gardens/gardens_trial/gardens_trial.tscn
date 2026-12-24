@@ -27,11 +27,13 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="lying_leaves"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_long@2x.png" id="lying_shade_hedge_long"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge@2x.png" id="lying_shade_hedge"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide@2x.png" id="lying_shade_hedge_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
+[ext_resource type="Resource" path="res://content/props/hedge/hedge.tres" id="hedge"]
 [ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
 [ext_resource type="Resource" path="res://content/props/garden_statue/garden_statue.tres" id="garden_statue"]
 [ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
@@ -297,7 +299,7 @@ texture = ExtResource("lying_bed_wide")
 
 [node name="PetalsFire1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(270, 170)
+position = Vector2(436, 226)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_petals_fire")
 
@@ -351,9 +353,15 @@ texture = ExtResource("lying_lamp_light")
 
 [node name="ShadeHedgeLong1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(496, 528)
+position = Vector2(250, 236)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_hedge_long")
+
+[node name="ShadeHedge1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(640, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_hedge")
 
 [node name="ShadeHedgeWide1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -497,9 +505,14 @@ script = ExtResource("preview")
 [node name="Props" type="Node2D" parent="."]
 
 [node name="HedgeLong1" type="Node2D" parent="Props"]
-position = Vector2(496, 528)
+position = Vector2(250, 236)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
+
+[node name="Hedge1" type="Node2D" parent="Props"]
+position = Vector2(640, 440)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
 
 [node name="HedgeWide1" type="Node2D" parent="Props"]
 position = Vector2(800, 240)

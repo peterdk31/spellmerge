@@ -225,10 +225,9 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         TILES / "bed_tall@2x.png": lambda: bed(96, 160, 11),
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
-        TILES / "bed_low@2x.png": lambda: bed(160, 64, 14),
         TILES / "label@2x.png": label,
     }
-    for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_long": (32, 128), "hedge_long_2": (32, 256)}.items():
+    for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_wide_5": (640, 32), "hedge_long": (32, 128), "hedge_long_2": (32, 256)}.items():
         found[LYING / f"shade_{name}@2x.png"] = lambda wide=wide, deep=deep: shade(wide, deep, TALL)
     return found
 

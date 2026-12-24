@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="lying_leaves"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves_b@2x.png" id="lying_leaves_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide_5@2x.png" id="lying_shade_hedge_wide_5"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide_2@2x.png" id="lying_shade_hedge_wide_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
@@ -184,35 +185,29 @@ texture = ExtResource("lying_lamp_light")
 
 [node name="LampLight5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(80, 172)
+position = Vector2(96, 172)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
 [node name="LampLight6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(688, 172)
+position = Vector2(672, 172)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="ShadeHedgeWide21" type="Sprite2D" parent="Lying"]
+[node name="ShadeHedgeWide51" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(212, 104)
+position = Vector2(384, 104)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_hedge_wide_2")
+texture = ExtResource("lying_shade_hedge_wide_5")
 
-[node name="ShadeHedgeWide22" type="Sprite2D" parent="Lying"]
+[node name="ShadeHedgeWide21" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(212, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_hedge_wide_2")
 
-[node name="ShadeHedgeWide23" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(556, 104)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_hedge_wide_2")
-
-[node name="ShadeHedgeWide24" type="Sprite2D" parent="Lying"]
+[node name="ShadeHedgeWide22" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(556, 384)
 scale = Vector2(0.5, 0.5)
@@ -220,7 +215,7 @@ texture = ExtResource("lying_shade_hedge_wide_2")
 
 [node name="ShadeStatue1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(384, 162)
+position = Vector2(384, 144)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_statue")
 
@@ -250,25 +245,25 @@ texture = ExtResource("lying_shade_lamp")
 
 [node name="ShadeLamp5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(80, 172)
+position = Vector2(96, 172)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
 [node name="ShadeLamp6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(688, 172)
+position = Vector2(672, 172)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
 [node name="ShadeBushCone1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(346, 130)
+position = Vector2(334, 126)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
 [node name="ShadeBushCone2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(422, 130)
+position = Vector2(434, 126)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
@@ -324,46 +319,51 @@ script = ExtResource("preview")
 [node name="Props" type="Node2D" parent="."]
 
 [node name="GardenStatue1" type="Node2D" parent="Props"]
-position = Vector2(384, 162)
+position = Vector2(384, 144)
 script = ExtResource("prop")
 prop = ExtResource("garden_statue")
 
 [node name="HedgeWide1" type="Node2D" parent="Props"]
-position = Vector2(148, 104)
+position = Vector2(128, 104)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide2" type="Node2D" parent="Props"]
-position = Vector2(276, 104)
+position = Vector2(256, 104)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide3" type="Node2D" parent="Props"]
-position = Vector2(492, 104)
+position = Vector2(384, 104)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide4" type="Node2D" parent="Props"]
-position = Vector2(620, 104)
+position = Vector2(512, 104)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide5" type="Node2D" parent="Props"]
-position = Vector2(148, 384)
+position = Vector2(640, 104)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide6" type="Node2D" parent="Props"]
-position = Vector2(276, 384)
+position = Vector2(148, 384)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide7" type="Node2D" parent="Props"]
-position = Vector2(492, 384)
+position = Vector2(276, 384)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide8" type="Node2D" parent="Props"]
+position = Vector2(492, 384)
+script = ExtResource("prop")
+prop = ExtResource("hedge_wide")
+
+[node name="HedgeWide9" type="Node2D" parent="Props"]
 position = Vector2(620, 384)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
@@ -389,22 +389,22 @@ script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp5" type="Node2D" parent="Props"]
-position = Vector2(80, 172)
+position = Vector2(96, 172)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp6" type="Node2D" parent="Props"]
-position = Vector2(688, 172)
+position = Vector2(672, 172)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="BushCone1" type="Node2D" parent="Props"]
-position = Vector2(346, 130)
+position = Vector2(334, 126)
 script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 
 [node name="BushCone2" type="Node2D" parent="Props"]
-position = Vector2(422, 130)
+position = Vector2(434, 126)
 script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 

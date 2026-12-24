@@ -204,7 +204,7 @@ func _states() -> void:
 
 
 func _hedges() -> void:
-	var at: Vector2 = Vector2(496.0, 464.0)
+	var at: Vector2 = Vector2(250.0, 176.0)
 	_wizard.set_place(at + Vector2(-90.0, 30.0))
 	await _skip(100)
 	var hedges: Array[Actor] = []

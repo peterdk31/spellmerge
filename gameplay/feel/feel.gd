@@ -145,6 +145,7 @@ const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
+const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
 const LootLandingsScript := preload("res://gameplay/feel/loot_landings.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
@@ -829,6 +830,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
+var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
 var mote_cap: int:
 	get:
@@ -1510,6 +1513,8 @@ func _ready() -> void:
 	_away_bars = AwayBarsScript.new()
 	_away_bars.name = "AwayBars"
 	add_child(_away_bars)
+	if events != null:
+		_drawn_bosses.bind(events)
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
@@ -1775,6 +1780,8 @@ func step(real_delta: float) -> void:
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
 		_chamber_signs.step(real_delta, views_now, SeatPanels.on(get_tree().root), _view_fades.darkness)
 	_job_view._write_seat_spots()
+	if _drawn_bosses.count() > 0:
+		_drawn_bosses.step(_actor_view(), _views_shown())
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
 	if _stagger_bars != null:

@@ -184,6 +184,40 @@ static func reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> floa
 	return way * reach
 
 
+## The part of each picture that shows (its opaque pixels' box, as `Sprite2D.get_rect` counts), read once.
+static var _opaque: Dictionary[Texture2D, Rect2] = {}
+
+
+## The box `sprite`'s art shows in, its clear margins left out (a strip of frames: its frame's whole box).
+static func opaque_rect(sprite: Sprite2D) -> Rect2:
+	var whole: Rect2 = sprite.get_rect()
+	if sprite.hframes > 1 or sprite.vframes > 1 or sprite.region_enabled:
+		return whole
+	if not _opaque.has(sprite.texture):
+		var image: Image = sprite.texture.get_image()
+		if image != null and image.is_compressed():
+			image.decompress()
+		_opaque[sprite.texture] = Rect2(image.get_used_rect()) if image != null and not image.is_empty() else Rect2(Vector2.ZERO, whole.size)
+	var used: Rect2 = _opaque[sprite.texture]
+	return Rect2(whole.position + used.position, used.size)
+
+
+## The box `sprite`'s art and its shown parts' are drawn in now, `place` being where it stands (empty: none is).
+static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
+	var box := Rect2()
+	if not sprite.visible:
+		return box
+	if sprite.texture != null:
+		box = place * opaque_rect(sprite)
+	for i in sprite.get_child_count():
+		var part := sprite.get_child(i) as BodyPart
+		if part != null:
+			var one: Rect2 = drawn_box(part, place * part.get_transform())
+			if one.has_area():
+				box = box.merge(one) if box.has_area() else one
+	return box
+
+
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,
 ## added to `into`.
 static func parts_of(root: Node, into: Array[BodyPart]) -> void:

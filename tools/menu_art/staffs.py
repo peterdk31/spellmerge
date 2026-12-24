@@ -27,7 +27,7 @@ class Staff(NamedTuple):
 
 
 STAFFS = {
-    "far": Staff("curl", 0, 2.6, "round"),
+    "far": Staff("curl", 0, 3.7, "round"),
     "back": Staff("star", 3, 4.1, "narrow"),
     "mid": Staff("moon", 2, 5.6, "heavy"),
     "near": Staff("crystal", 1, 8.2, "wide"),

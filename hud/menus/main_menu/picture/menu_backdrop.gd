@@ -130,6 +130,9 @@ func _on_live_dropped() -> void:
 	dropped.emit()
 
 
+## Loads the living picture on a thread. A menu closed before it is there leaves the load uncollected, which
+## does no harm: waiting for it would hold up the hub, and the engine keeps what was loaded under its path,
+## one copy however often that happens, which the next menu's request takes up at once.
 func _load() -> void:
 	_loading = ResourceLoader.load_threaded_request("res://hud/menus/main_menu/picture/menu_picture.gd") == OK
 	if not _loading:

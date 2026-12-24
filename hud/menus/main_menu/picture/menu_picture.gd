@@ -23,8 +23,8 @@ const FRAME: Vector2 = Vector2(1280.0, 720.0)
 const WHOLE: Rect2 = Rect2(-200.0, -120.0, 1680.0, 960.0)
 const HOLE: Vector2 = Vector2(896.0, 174.0)
 const HOLE_RADIUS: float = 132.0
-const SPELL: Vector2 = Vector2(850.0, 500.0)
-const SPELL_SIZE: float = 560.0
+const SPELL: Vector2 = Vector2(850.0, 532.0)
+const SPELL_SIZE: float = 500.0
 ## The wall's courses from the hole down to where a point is one hole's radius out (the shader's COURSES).
 const COURSES: float = 13.0
 ## Courses fallen past a second at rest, and as they drop.
@@ -44,37 +44,43 @@ const DUST_MOTES: int = 150
 ## The four, far to near: where, which way (from upright), how much and how fast they turn, how far they
 ## drift, their look at rest, their lids and brows, and where their face is along the staff.
 const STAFFS: Array[Dictionary] = [
-	{tag = "far", at = Vector2(1022, 404), turn = 2.75, swing = 0.4, pace = 0.9, drift = 5.0, look = Vector2(-0.2, -1.0), lids = 0.0, slope = -0.1, lift = 1.5},
-	{tag = "back", at = Vector2(1140, 330), turn = 0.7, swing = 0.2, pace = 0.63, drift = 8.0, look = Vector2(-0.8, -0.6), lids = 0.34, slope = -0.55, lift = -0.7},
-	{tag = "mid", at = Vector2(664, 556), turn = -0.72, swing = 0.16, pace = 0.41, drift = 11.0, look = Vector2(0.1, 0.6), lids = 0.56, slope = 0.0, lift = 0.0},
-	{tag = "near", at = Vector2(1004, 632), turn = 1.0, swing = 0.09, pace = 0.52, drift = 13.0, look = Vector2(-0.35, -0.95), lids = 0.0, slope = 0.38, lift = 0.9},
+	{tag = "far", at = Vector2(634, 322), turn = 1.25, swing = 0.22, pace = 0.9, drift = 5.0, look = Vector2(0.5, 0.8), lids = 0.0, slope = -0.1, lift = 1.5},
+	{tag = "back", at = Vector2(1134, 308), turn = 0.72, swing = 0.12, pace = 0.63, drift = 7.0, look = Vector2(-0.8, -0.6), lids = 0.34, slope = -0.55, lift = -0.7},
+	{tag = "mid", at = Vector2(606, 648), turn = 0.4, swing = 0.12, pace = 0.41, drift = 8.0, look = Vector2(0.6, 0.3), lids = 0.56, slope = 0.0, lift = 0.0},
+	{tag = "near", at = Vector2(1066, 646), turn = 0.66, swing = 0.07, pace = 0.52, drift = 8.0, look = Vector2(-0.75, -0.65), lids = 0.0, slope = 0.38, lift = 0.9},
 ]
 ## What fell with them: which part, where, its size, its turn and how fast it turns (radians a second).
 const LOOSE: Array[Dictionary] = [
-	{part = "card_0", at = Vector2(706, 350), size = 0.8, turn = -0.5, spin = 0.34},
-	{part = "card_1", at = Vector2(1146, 462), size = 1.0, turn = 0.4, spin = -0.27},
-	{part = "card_2", at = Vector2(770, 672), size = 1.4, turn = 0.3, spin = 0.22},
-	{part = "card_3", at = Vector2(690, 262), size = 0.55, turn = 0.35, spin = -0.4},
-	{part = "card_4", at = Vector2(584, 652), size = 1.1, turn = -0.6, spin = 0.3},
-	{part = "book", at = Vector2(1112, 172), size = 0.6, turn = 0.35, spin = 0.16},
-	{part = "slipper", at = Vector2(672, 140), size = 0.9, turn = -0.55, spin = -0.24},
-	{part = "cup", at = Vector2(884, 688), size = 0.85, turn = 0.7, spin = 0.45},
+	{part = "card_0", at = Vector2(562, 452), size = 0.8, turn = -0.5, spin = 0.34},
+	{part = "card_1", at = Vector2(1022, 470), size = 0.8, turn = 0.4, spin = -0.27},
+	{part = "card_2", at = Vector2(740, 668), size = 1.3, turn = 0.3, spin = 0.22},
+	{part = "card_3", at = Vector2(772, 338), size = 0.55, turn = 0.35, spin = -0.4},
+	{part = "card_4", at = Vector2(934, 690), size = 1.1, turn = -0.6, spin = 0.3},
+	{part = "book", at = Vector2(1090, 196), size = 0.6, turn = 0.35, spin = 0.16},
+	{part = "slipper", at = Vector2(566, 224), size = 0.7, turn = -0.55, spin = -0.24},
+	{part = "cup", at = Vector2(1236, 646), size = 0.85, turn = 0.7, spin = 0.45},
 ]
 ## Those in the wall: which, how far round (radians, 0 right, down positive), how far up at first
 ## (courses), their eyes' colour and how many, and how they lean out.
 const WATCHERS: Array[Dictionary] = [
-	{part = "foe_bone_husk", round = -0.27, up = 4.9, gap = 12.0, eyes = 2, colour = Color("c4f6f2"), eye = Vector2(0, -76), lean = -0.35},
-	{part = "foe_storm_fork", round = 2.68, up = 3.75, gap = 9.0, eyes = 2, colour = Color("b4e82a"), eye = Vector2(0, -44), lean = 0.25},
-	{part = "foe_spitter", round = 2.98, up = 5.0, gap = 0.0, eyes = 1, colour = Color("fff3a6"), eye = Vector2(-10, -82), lean = 0.3},
-	{part = "foe_ember_imp", round = -2.84, up = 4.1, gap = 9.0, eyes = 2, colour = Color("ffa23c"), eye = Vector2(0, -44), lean = 0.35},
-	{part = "foe_bone_scepter", round = 0.42, up = 3.6, gap = 9.0, eyes = 2, colour = Color("e08ad8"), eye = Vector2(0, -62), lean = -0.3},
-	{part = "foe_crypt_mite", round = 0.62, up = 7.6, gap = 0.0, eyes = 1, colour = Color("fff3a6"), eye = Vector2(0, 0), lean = -0.2},
-	{part = "foe_splinter", round = 2.62, up = 8.3, gap = 0.0, eyes = 1, colour = Color("ffa23c"), eye = Vector2(0, -42), lean = 0.2},
-	{part = "foe_tomb_cudgel", round = 2.33, up = 2.85, gap = 9.0, eyes = 2, colour = Color("fff3a6"), eye = Vector2(0, -54), lean = -0.2},
+	{part = "foe_bone_husk", round = -0.42, up = 5.2, gap = 12.0, eyes = 2, colour = Color("c4f6f2"), eye = Vector2(0, -76), lean = -0.35},
+	{part = "foe_storm_fork", round = -2.5, up = 9.1, gap = 9.0, eyes = 2, colour = Color("b4e82a"), eye = Vector2(0, -44), lean = 0.25},
+	{part = "foe_spitter", round = -2.95, up = 5.6, gap = 0.0, eyes = 1, colour = Color("fff3a6"), eye = Vector2(-10, -82), lean = 0.3},
+	{part = "foe_ember_imp", round = -2.5, up = 4.6, gap = 9.0, eyes = 2, colour = Color("ffa23c"), eye = Vector2(0, -44), lean = 0.35},
+	{part = "foe_bone_scepter", round = -0.42, up = 8.2, gap = 9.0, eyes = 2, colour = Color("e08ad8"), eye = Vector2(0, -62), lean = -0.3},
+	{part = "foe_crypt_mite", round = -0.42, up = 11.0, gap = 0.0, eyes = 1, colour = Color("fff3a6"), eye = Vector2(0, 0), lean = -0.2},
+	{part = "foe_splinter", round = -2.95, up = 8.6, gap = 0.0, eyes = 1, colour = Color("ffa23c"), eye = Vector2(0, -42), lean = 0.2},
+	{part = "foe_tomb_cudgel", round = -2.95, up = 2.6, gap = 9.0, eyes = 2, colour = Color("fff3a6"), eye = Vector2(0, -54), lean = -0.2},
 ]
+## A step darker than the four: the eye finds the players first.
+const WATCHER_SHADE: Color = Color(0.6, 0.6, 0.76)
 ## The courses a watcher goes through before it is back at the bottom, from UP_FIRST.
 const UP_FIRST: float = 2.0
 const UP_SPAN: float = 9.0
+## How wide the menu's strip at the window's left is, and over how much beside it a watcher goes dark: no
+## face looks out from behind a button.
+const MENU_STRIP: float = 500.0
+const MENU_FADE: float = 80.0
 ## The distance from the hole at which a watcher is as big as it is drawn.
 const WATCH_SIZE_AT: float = 370.0
 
@@ -189,6 +195,16 @@ func looks_at() -> Vector2:
 	return _glance_at if _glance > 0.0 else Vector2.INF
 
 
+## Where the four staffs' sprites lie now, in the picture's pixels: a polygon each (tests).
+func staff_outlines() -> Array[PackedVector2Array]:
+	var outlines: Array[PackedVector2Array] = []
+	for i in _bodies.size():
+		var box: Rect2 = _bodies[i].get_rect()
+		var corners := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+		outlines.append(_staffs[i].transform * _bodies[i].transform * corners)
+	return outlines
+
+
 ## The wall's material (tests).
 func wall_material() -> ShaderMaterial:
 	return _wall.material as ShaderMaterial
@@ -265,7 +281,7 @@ func _make_watchers() -> void:
 		var watcher: Node2D = Node2D.new()
 		watcher.add_child(_parts.sprite("niche_%d" % (i % 2)))
 		var body: Sprite2D = _parts.sprite(one.part)
-		body.modulate = Color(0.86, 0.86, 1.0)
+		body.modulate = WATCHER_SHADE
 		# Its head is in the hole's middle.
 		body.position = Vector2(0.0, 34.0) if one.part != "foe_crypt_mite" else Vector2(0.0, 8.0)
 		watcher.add_child(body)
@@ -300,7 +316,7 @@ func _step_watchers(delta: float, gone: float) -> void:
 		var far: float = COURSES * HOLE_RADIUS * wobble / up * (1.0 - gone)
 		watcher.position = HOLE + Vector2.from_angle(round_way) * far
 		watcher.scale = Vector2.ONE * far / WATCH_SIZE_AT
-		watcher.modulate.a = smoothstep(UP_FIRST, UP_FIRST + 0.4, up) * smoothstep(UP_FIRST + UP_SPAN, UP_FIRST + UP_SPAN - 2.5, up)
+		watcher.modulate.a = smoothstep(UP_FIRST, UP_FIRST + 0.4, up) * smoothstep(UP_FIRST + UP_SPAN, UP_FIRST + UP_SPAN - 2.5, up) * smoothstep(0.0, MENU_FADE, watcher.position.x - 45.0 * watcher.scale.x - _wall.position.x - MENU_STRIP)
 		var to: Vector2 = _glance_at if _glance > 0.0 else SPELL
 		var way: Vector2 = (to - watcher.position).normalized().rotated(-float(one.lean))
 		var shut: bool = fposmod(_time * 0.31 + i * 0.37, 1.0) > 0.965

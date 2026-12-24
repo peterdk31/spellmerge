@@ -17,7 +17,7 @@ const EMPTY_SPEED: float = 4.0
 const BAR_HEIGHT: float = 3.0
 const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
 ## The card's size in layout pixels.
-const SIZE: Vector2 = Vector2(236, 40)
+const SIZE: Vector2 = Vector2(216, 40)
 ## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
 const UNLOCKED_TAG: String = "Unlocked"
 ## The month names a played date is worded with.

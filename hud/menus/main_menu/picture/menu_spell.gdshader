@@ -25,7 +25,7 @@ void fragment() {
 	float which = mod(floor(arm), 4.0);
 	float across = abs(fract(arm) - 0.5) * 2.0;
 	// How hot it is here: the arms' middles reach out, their edges and the gaps between fall away.
-	float reach = 1.04 - r * (1.28 + 0.22 * sin(TIME * 2.1 + which * 1.7));
+	float reach = min(1.04 - r * (1.28 + 0.22 * sin(TIME * 2.1 + which * 1.7)), 0.56);
 	float heat = reach + (fine - 0.5) * 0.62 + (rough - 0.5) * 0.35 - across * across * mix(0.05, 0.75, smoothstep(0.05, 0.45, r));
 	int first = int(which) * 3;
 	vec4 drawn = vec4(0.0);
@@ -35,15 +35,15 @@ void fragment() {
 	if (heat > 0.25) {
 		drawn = vec4(SHADES[first + 1], 1.0);
 	}
-	if (heat > 0.45) {
+	if (heat > 0.5) {
 		drawn = vec4(SHADES[first + 2], 1.0);
 	}
-	// The heart: where the four are one.
-	float heart = 1.0 - r * 4.6 + (fine - 0.5) * 0.9 + 0.08 * sin(TIME * 7.0);
-	if (heart > -0.02) {
+	// The heart: where the four are one, small and hard.
+	float heart = 1.0 - r * 9.0 + (fine - 0.5) * 0.25 + 0.05 * sin(TIME * 7.0);
+	if (heart > 0.0) {
 		drawn = vec4(1.0, 0.953, 0.651, 1.0);
 	}
-	if (heart > 0.2) {
+	if (heart > 0.18) {
 		drawn = vec4(1.0, 1.0, 0.96, 1.0);
 	}
 	// Its light over what is behind it.

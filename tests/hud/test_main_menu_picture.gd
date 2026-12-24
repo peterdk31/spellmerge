@@ -106,7 +106,7 @@ func test_with_no_hub_the_menu_comes_back() -> void:
 	await _open(false)
 	_choose_a_slot()
 	var lines: Control = _menu.get_node("%Lines") as Control
-	check(not lines.visible, "gone while the hub is on its way")
+	check(not lines.visible and not (_menu.get_node("%Version") as Label).visible, "gone while the hub is on its way")
 	_menu.call("_come_back")
 	check(lines.visible and (_menu.get_node("%Play") as Button).has_focus(), "no hub came: something to press")
 
@@ -118,6 +118,32 @@ func test_with_flashes_off_the_spells_light_is_steady() -> void:
 	var picture: PictureScript = await _open_living()
 	settings.set_setting(&"screen_flash", was)
 	check_equal(picture.wall_material().get_shader_parameter(&"flickers"), 0.0, "the setting reaches the light")
+
+
+func test_the_four_staffs_keep_clear_of_the_menu_and_of_each_other() -> void:
+	var picture: PictureScript = own(PictureScript.new()) as PictureScript
+	root.add_child(picture)
+	picture.set_process(false)
+	var worst: String = ""
+	for i in 240:
+		picture.step(0.25)
+		var outlines: Array[PackedVector2Array] = picture.staff_outlines()
+		for a in outlines.size():
+			for corner: Vector2 in outlines[a]:
+				if corner.x < PictureScript.MENU_STRIP and corner.y < PictureScript.FRAME.y:
+					worst = "staff %d at %s, in the menu's strip" % [a, corner]
+			for b in a:
+				if not Geometry2D.intersect_polygons(outlines[a], outlines[b]).is_empty():
+					worst = "staffs %d and %d touch after %.1f s" % [b, a, i * 0.25]
+	check_equal(worst, "", "a minute of falling")
+
+
+func test_a_menu_closed_while_its_picture_loads_leaves_it_to_the_next() -> void:
+	await _open(true)
+	await process_frame
+	root.remove_child(_menu)
+	before_each()
+	await _open_living()
 
 
 func test_a_press_hurries_the_fall() -> void:

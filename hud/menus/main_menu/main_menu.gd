@@ -509,6 +509,7 @@ func _on_slot_picked(_slot: int) -> void:
 		_open_online()
 		events.online_host_requested.emit(MENU_PLAYER)
 	else:
+		_version.visible = false
 		_backdrop.drop()
 
 
@@ -531,6 +532,7 @@ func _come_back() -> void:
 ## The menu's lines in the picker's place again.
 func _show_lines() -> void:
 	_lines.visible = true
+	_version.visible = true
 	_pad.visible = true
 	_pad.open(_menu_rows())
 

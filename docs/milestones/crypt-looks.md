@@ -47,7 +47,7 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 | Start | the staffs put away: a heap, a row with tags, the keeper's books |
 | Fight | its pillars and its shaft of light; small scenes at the edge, a medallion under the shaft in four of them |
 | Treasure | the medallion, and staffs laid out with tags |
-| Shop | the worn runners up to the counter |
+| Shop | the worn runners under the goods |
 | Challenge | the ring carved in the floor |
 | Lair | the nest, with claw marks round it |
 | Fountain | the drains |
@@ -63,7 +63,7 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 
 ## Texture pages
 
-The new art takes about 187 rows of 2048 on the shared page (350 allowed). With the one page of today that is more than fits, so part of it goes to a second page. With a page a place (branch `claude/place-pages`) the crypt's page is 772 of 2048 rows and all is on one again.
+The new art takes about 187 rows of 2048 on the shared page (350 allowed). With the one page of today that is more than fits, so part of it goes to a second page. With a page a place (#1574) the crypt's page is 796 of 2048 rows and all is on one again.
 
 ## Measured
 

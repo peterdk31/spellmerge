@@ -159,8 +159,12 @@ func step(delta: float, way: Vector2, velocity: Vector2, easy: float, carried: b
 		walk = (velocity / FULL_WALK).limit_length(1.0)
 	if delta > 0.0 and (walk != _walk or _carry != walk):
 		_change_walk(delta, walk, way, carried)
-	if not _asleep:
-		_step_springs(delta, (way.x * walk.y - way.y * walk.x) * LEAN + walk.x * absf(way.x) * PITCH)
+	var target: float = 0.0
+	if walk != Vector2.ZERO:
+		target = (way.x * walk.y - way.y * walk.x) * LEAN + walk.x * absf(way.x) * PITCH
+	if not _asleep or target != 0.0:
+		_asleep = false
+		_step_springs(delta, target)
 	_bob = move_toward(_bob, BOB_IDLE if walk == Vector2.ZERO else BOB, 2.0 * delta)
 	_compose(delta, way, easy, phase)
 
@@ -272,6 +276,17 @@ func settle(down: bool) -> void:
 	roll = 0.0
 	spin = 0.0
 	cheer_left = 0.0
+	cough_left = 0.0
+	weak = 0.0
+	empty = 0.0
+	_tilt = 0.0
+	_tilt_speed = 0.0
+	_shift = Vector2.ZERO
+	_shift_speed = Vector2.ZERO
+	_long = 0.0
+	_long_speed = 0.0
+	_thrown = false
+	_carry = Vector2.ZERO
 
 
 ## True while it lies or is on its way down.

@@ -82,6 +82,8 @@ const DASH_DUCK: Vector2 = Vector2(0.8, 1.2)
 const DASH_ON: float = 0.034
 const DASH_OUT: float = 0.07
 const DASH_SHUT: float = 0.14
+## The fastest its stretch changes (a second).
+const DASH_RATE: float = 14.0
 const DASH_OFF: float = 0.14
 const DASH_SETTLE: float = 0.25
 const DASH_TRAIL: float = 3.0
@@ -251,6 +253,8 @@ var _easy: float = 1.0
 var _dash_share: float = 0.0
 var _dash_way: Vector2 = Vector2.RIGHT
 var _dash_age: float = 0.0
+## The dash's stretch as it is drawn: it follows `_dash_scale`, so one dash runs on into the next.
+var _dash_shape: Vector2 = Vector2.ONE
 ## The way the column it shows points, and how freely its animation lets its motion show (1: it plays none).
 var _way: Vector2 = Vector2.RIGHT
 var _true: float = 1.0
@@ -339,7 +343,7 @@ func step(delta: float) -> void:
 		_resting = false
 	var down: bool = seen.is_downed()
 	var moving: bool = not down and seen.is_moving()
-	if moving and not _dash_look:
+	if moving and not _dash_look and _dash_share <= 0.0:
 		# The ghosts start on the staff and grow out behind as the move goes on.
 		_trail.fill(actor.global_position)
 		_trail_timer = GHOST_INTERVAL
@@ -357,6 +361,7 @@ func step(delta: float) -> void:
 	if moving or _dash_share > 0.0:
 		_dash_age += delta
 		_dash_share = move_toward(_dash_share, 1.0 if moving else 0.0, delta / (DASH_ON if moving else DASH_OFF))
+		_dash_shape = _dash_shape.move_toward(_dash_scale(), DASH_RATE * delta)
 	_place_shape(dir)
 	_pose_ghosts()
 	_place_form(delta, dir)
@@ -390,7 +395,7 @@ func _is_settled() -> bool:
 func _stands() -> bool:
 	return (
 		seen.velocity == Vector2.ZERO
-		and seen.aim == _drawn_aim
+		and seen.aim.is_equal_approx(_drawn_aim)
 		and seen.staff_current == _shown
 		and seen.staff == _shown_base
 		and actor.ramp == _drawn_ramp
@@ -581,6 +586,8 @@ func _step_motion(delta: float, down: bool, moving: bool, dir: Vector2) -> void:
 	if down != _was_down:
 		_was_down = down
 		if down:
+			# What was left of the way home (a strike broken off just before) goes on in the fall.
+			turn -= _home_turn * _home_share() * _true if _home_left > 0.0 else 0.0
 			_home_left = 0.0
 			_fell_from = _sprite.position if _sprite != null else actor.hand_offset
 			_marks.light_out(seen.place_seen(), _head_at())
@@ -654,7 +661,7 @@ func _place_shape(dir: Vector2) -> void:
 	var turn: float = _motion.roll + _motion.spin
 	if dashed > 0.0:
 		# (In a dash its look is the dash's alone.)
-		stretch = stretch.lerp(_dash_scale(), dashed)
+		stretch = stretch.lerp(_dash_shape, dashed)
 		tilt *= 1.0 - dashed
 		turn += _dash_lean() * dashed
 	if stretch != _stretch:
@@ -775,6 +782,16 @@ func _settle() -> void:
 	_home_left = 0.0
 	_relit_left = 0.0
 	_held = 0.0
+	_form_left = 0.0
+	_dash_look = false
+	_dash_share = 0.0
+	_was_airborne = seen.is_airborne()
+	_guarded = 1.0 if seen.is_protected() and not _was_down else 0.0
+	_lids = 1.0
+	_lit = true
+	_easy = 1.0
+	if _marks != null:
+		_marks.clear()
 
 
 ## The moment of a blow: the way it pushed, from the body that dealt it (zero for none, or its own).
@@ -1038,7 +1055,10 @@ func _apply_dash_look(dashing: bool) -> void:
 		_motion.bumped(DASH_SETTLE * (2.0 * along * along - 1.0))
 		_marks.ring(seen.place_seen())
 	elif dashing and not _dash_look:
-		_dash_age = 0.0
+		# One dash right after another goes on from the stretch it has: no second duck.
+		_dash_age = 0.0 if _dash_share <= 0.0 else DASH_ON + DASH_OUT
+		if _dash_share <= 0.0:
+			_dash_shape = Vector2.ONE
 	_dash_look = dashing
 
 
@@ -1069,8 +1089,8 @@ func _pose_ghosts() -> void:
 		ghost.rotation = _sprite.rotation
 		var material_of := ghost.material as ShaderMaterial
 		material_of.set_shader_parameter(&"dissolve_color", light)
-		# The dash over, what is left of it falls apart.
-		material_of.set_shader_parameter(&"dissolve", GHOST_DISSOLVE[i] if _dash_look else lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
+		# They come together as it starts, and fall apart once it is over.
+		material_of.set_shader_parameter(&"dissolve", lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
 
 
 ## The ghost sprites, drawn under the staff's own sprite.

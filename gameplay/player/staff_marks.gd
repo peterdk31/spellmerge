@@ -131,6 +131,15 @@ func throw(origin: Vector2, at: Vector2, go: Vector2, spread: float, count: int,
 		_put(origin + at + way.normalized() * (1.0 + 5.0 * _turn), way * (0.45 + 0.9 * _turn), kind, colour, seconds * (0.65 + 0.35 * _turn), size * (1.15 - 0.5 * _turn), origin.y)
 
 
+## Nothing plays any more (a snapshot put its body elsewhere).
+func clear() -> void:
+	_left.fill(0.0)
+	_blow_left = 0.0
+	_light_left = 0.0
+	playing = false
+	queue_redraw()
+
+
 func step(delta: float, origin: Vector2) -> void:
 	_origin = origin
 	_blow_left = maxf(_blow_left - delta, 0.0)

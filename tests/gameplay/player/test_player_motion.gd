@@ -55,11 +55,14 @@ func _smooth_frames(body: Actor, count: int, what: String) -> void:
 		var at: Vector2 = _sprite(body).position
 		var way: float = _points(body)
 		var light: Color = _sprite(body).modulate
+		var size: Vector2 = _sprite(body).scale
 		_frames(1)
 		var went: float = _sprite(body).position.distance_to(at)
 		var turned: float = absf(angle_difference(way, _points(body)))
 		check(went <= STEP_MOST, "%s, frame %d: it goes on, never jumps (%.2f px)" % [what, i, went])
 		check(turned <= TURN_MOST, "%s, frame %d: it turns, never jumps (%.2f rad)" % [what, i, turned])
+		var grew: Vector2 = (_sprite(body).scale / size - Vector2.ONE).abs()
+		check(maxf(grew.x, grew.y) < 0.35, "%s, frame %d: it stretches, never snaps (%s)" % [what, i, grew])
 		var now: Color = _sprite(body).modulate
 		check(absf(now.a - light.a) < 0.35 and absf(now.r - light.r) < 0.12, "%s, frame %d: it fades, never pops (%s, %s)" % [what, i, light, now])
 
@@ -392,18 +395,29 @@ func test_a_staff_at_rest_only_hovers_and_anything_wakes_it() -> void:
 	_frames(60)
 	check(look._resting, "it rests")
 	var sprite: Sprite2D = _sprite(body)
+	var face: Face = body.get_node(^"Face") as Face
+	var shown := func() -> Array:
+		return [sprite.position, sprite.rotation, sprite.scale, sprite.skew, sprite.modulate, sprite.frame_coords, face.body_offset, face.modulate, face.lids, look._tassel.position, look._tassel.rotation, look._tassel.visible]
 	for i in 30:
 		_frames(1)
-		var at: Vector2 = sprite.position
-		look._place_body()
-		check(sprite.position.is_equal_approx(at), "frame %d: as the whole step draws it" % i)
-		check(look._resting, "and rests on")
+		check(look._resting, "it rests on")
+		var hovered: Array = shown.call()
+		# The whole step at the same moment.
+		look._resting = false
+		look.step(0.0)
+		var whole: Array = shown.call()
+		for at in whole.size():
+			var same: bool = hovered[at].is_equal_approx(whole[at]) if hovered[at] is Vector2 or hovered[at] is Color else hovered[at] == whole[at]
+			check(same, "frame %d, %d: as the whole step draws it (%s, %s)" % [i, at, hovered[at], whole[at]])
 	var wakes: Dictionary[String, Callable] = {
 		"a blow": func() -> void: body.damaged.emit(foe.id, 12.0, &""),
 		"a cough": func() -> void: _world.bus.cast_fizzled.emit(body.id, 0),
 		"a thing taken": func() -> void: _world.bus.item_picked_up.emit(body.id, &"relic", &"x", Vector2.ZERO),
 		"a win": func() -> void: _world.bus.run_ended.emit(true),
 		"a turn": func() -> void: _world.input.send_virtual_aim(0, Vector2.UP),
+		"a guard": func() -> void: body.health.protect(0.3),
+		"low health": func() -> void: body.health.health = body.health.max_health * 0.2,
+		"another staff": func() -> void: body.caster._show(1),
 		"a step": func() -> void: _world.hold(0, &"move_right"),
 	}
 	for what in wakes:
@@ -411,5 +425,49 @@ func test_a_staff_at_rest_only_hovers_and_anything_wakes_it() -> void:
 		_frames(2)
 		check(not look._resting, "%s wakes it" % what)
 		_world.release(0, &"move_right")
+		body.health.health = body.health.max_health
 		_frames(240)
 		check(look._resting, "and after %s it rests again" % what)
+
+
+## One dash a frame or two after another, the same way and others: its stretch runs on from the first one's.
+func test_a_dash_right_after_another_is_smooth() -> void:
+	var body: Actor = _staff()
+	_frames(5)
+	for way: Vector2 in [Vector2(55.0, 0.0), Vector2(55.0, 0.0), Vector2(0.0, 55.0), Vector2(-55.0, 0.0)]:
+		_world.bus.caster_move_requested.emit(body.caster_number(), &"dash", way, 0.2, SpellTag.make(body.id, 0, 0, 0))
+		_smooth_frames(body, 14, "a dash %s" % way)
+	_smooth_frames(body, 40, "the last one's end")
+
+
+## A strike broken off, and downed on its way home: the turn it had left goes on in the fall.
+func test_a_down_on_the_way_home_is_smooth() -> void:
+	var body: Actor = _staff()
+	_world.wizard(1, Vector2(300.0, 100.0))
+	_frames(5)
+	_world.fake.staff_poses[body.id] = [Vector2.UP, Vector3(0.0, 3.0, 0.0)]
+	_frames(10)
+	_world.fake.staff_poses.erase(body.id)
+	_frames(1)
+	var way: float = _points(body)
+	_world.hurt(body, body.health.max_health)
+	_frames(1)
+	check(absf(angle_difference(way, _points(body))) < 0.5, "it does not snap: %.2f rad" % angle_difference(way, _points(body)))
+
+
+## A snapshot from the middle of a dash and a blow: it stands, with nothing of them left to play out.
+func test_a_restored_body_plays_nothing_out() -> void:
+	var body: Actor = _staff()
+	var foe: Actor = _world.wizard(1, Vector2(60.0, 100.0))
+	var look: StaffLook = WizardFixture.look(body)
+	_frames(5)
+	_world.bus.caster_move_requested.emit(body.caster_number(), &"dash", Vector2(55.0, 0.0), 0.25, SpellTag.make(body.id, 0, 0, 0))
+	_frames(5)
+	body.damaged.emit(foe.id, 30.0, &"")
+	_frames(1)
+	check(look._marks.playing and look.is_dash_look(), "in the middle of both")
+	body.mover.stop()
+	look.sync()
+	_frames(1)
+	check(not look._marks.playing, "no ring, no bow")
+	check(not look.is_dash_look() and look._motion.long == 0.0 and look._motion.tilt == 0.0, "and it stands")

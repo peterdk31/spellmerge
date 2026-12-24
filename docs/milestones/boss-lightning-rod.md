@@ -40,9 +40,9 @@ Its intro, three lines:
 
 ## How it looks
 
-*It is a lightning rod with a weathercock, but it looks like a proud cockerel, because its shaft bends up into its chest and neck.* The bar it must pass is `docs/BOSS-DESIGN.md`.
+*It is a wizard's staff with a weathercock for a head: a long, whole, twisted shaft, about half of its whole length, and the proud copper cockerel on top.* In black it must still read as a staff that a wizard could hold (the owner, 2026-12-24). The bar it must pass is `docs/BOSS-DESIGN.md`.
 
-About 140 units tall when it is calm. A player is about 30, the Old Broom about 100. Its head must stay clear of the boss bar.
+About 190 units tall when it is calm, more than `docs/BOSS-DESIGN.md` allows, since the roof is its own room. A player is about 30, the Old Broom about 100. Its head must stay clear of the boss bar.
 
 | Part | What it does | What it tells you |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ About 140 units tall when it is calm. A player is about 30, the Old Broom about 
 | **Beak, brows, eyes** | the beak opens wide and its throat lights up | the crow: it calls the storm |
 | **Comb of spikes** | small arcs jump between the points, always | where the lightning lands |
 | **Wing** | folded; thrown open when it crows or claps | the Thunderclap is coming |
-| **Twisted copper shaft, a leather grip, an iron point** | bends as it leans | it is a staff |
+| **Twisted copper shaft, a leather grip, an iron point** | stays whole and nearly straight, and leans | it is a staff |
 | **Iron clamps and a snapped earth wire** | the wire drags behind it | it was torn off the roof, and its charge has no way to the ground |
 
 - **Dazed:** the tail droops, the head hangs, and the bird spins loosely round its shaft.

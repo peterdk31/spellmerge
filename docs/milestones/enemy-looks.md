@@ -86,7 +86,7 @@ How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 
 Rules:
 
-- **An enemy is a staff first** (the owner, 2026-12-24): a long slim shaft, at least about half of its height, with a grip and a tip (its ferrule) it stands on, and at its top the head it was made for, about as wide as it is hit. It may be taller than its cell. No arms, legs or animal bodies: what would be one is part of the head, or a side branch of the shaft. That it was thrown away is told by its shape alone: no worn grip cloth, price tag, mending or dirt added to say so.
+- **An enemy is a staff first** (the owner, 2026-12-24): a long slim shaft, at least about half of its height, with a place to grip it (a band, a pair of rings, bare wood) and a tip (its ferrule) it stands on, and at its top the head it was made for, about as wide as it is hit. It may be taller than its cell. No arms, legs or animal bodies: what would be one is part of the head, or a side branch of the shaft. That it was thrown away is told by its shape alone: no worn grip cloth, price tag, mending or dirt added to say so.
 - **Its outline tells it at a glance**, still and in motion, and it is drawn about as wide as it is hit (`tests/content/enemies/test_loose_parts.gd`).
 - **What grows as it winds up stays close to the body:** it hides no shot, lane or wizard.
 - **Parts, not frames:** three to nine parts, all on one page with the face; frames only for what no part can do, within the room above.

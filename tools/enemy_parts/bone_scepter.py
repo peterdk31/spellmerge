@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Bone Scepter: a slim ivory shaft with rings of void, and at its head two small tusks round a drop of
-the void, which looks out from between them. Its upper knuckle turns loose; as it winds up the tusks draw apart
+the void, which looks out from between them. The knuckle under its head turns loose; as it winds up the tusks draw apart
 and the void flares behind its eyes."""
 
 from sprite_rules import ball, box, poly, rod

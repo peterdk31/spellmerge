@@ -71,7 +71,7 @@ cards = Array[StringName]([&"reach", &"bigger", &"whip"])
 script = ExtResource("8_hook")
 bite = 0.18
 tow_speed = 300.0
-lets_go = 34.0
+lets_go = 56.0
 longest = 1.4
 stuck_seconds = 2.5
 stuck_takes = 1.25
@@ -122,6 +122,7 @@ weight = 4.0
 [sub_resource type="Resource" id="Profile_1"]
 script = ExtResource("5_profile")
 name = "fishing rod: one hook"
+stands_off = 44.0
 aggression = 0.6
 caution = 0.2
 lead = 0.0
@@ -136,6 +137,7 @@ attack_plans = Array[ExtResource("7_attack")]([SubResource("Cast_1"), SubResourc
 [sub_resource type="Resource" id="Profile_2"]
 script = ExtResource("5_profile")
 name = "fishing rod: two hooks"
+stands_off = 44.0
 aggression = 0.6
 caution = 0.2
 lead = 0.0

@@ -58,8 +58,9 @@ const TURNS: float = 0.24
 const WHIRLS: float = 16.0
 ## The aim is this far to a side before it turns to it.
 const SIDE: float = 0.2
-## The load of a hook so far out (px) and of one reeled all the way in, stuck and drawn back, and its spring.
+## The load of a hook FAR out (px) and of one reeled all the way in (NEAR, where a tow lets go), stuck and drawn back, and its spring.
 const FAR: float = 200.0
+const NEAR: float = 50.0
 const HOOKED: float = 0.3
 const TOWING: float = 1.0
 const STUCK: float = 0.75
@@ -226,6 +227,16 @@ func cast_rise() -> Vector2:
 	return _end() - BodyView.drawn_of(actor) - actor.hand_offset
 
 
+## Its hooks, but those thrown out.
+func drawn_box() -> Rect2:
+	var box := Rect2()
+	for row in _hooks.size():
+		if _hooks[row].visible and _was[row] == Hooks.State.NONE:
+			var one: Rect2 = _hooks[row].global_transform * _hooks[row].get_rect()
+			box = box.merge(one) if box.has_area() else one
+	return box
+
+
 ## Its hooks hang still from its tip.
 func sync() -> void:
 	_load = 0.0
@@ -299,7 +310,7 @@ func step(delta: float) -> void:
 			Hooks.State.TOWS:
 				var flown: bool = seen.hook_age(row) > FLIES
 				var way: float = seen.hook_at(row).distance_to(BodyView.drawn_of(actor))
-				var share: float = 1.0 - minf(way / FAR, 1.0)
+				var share: float = clampf(inverse_lerp(FAR, NEAR, way), 0.0, 1.0)
 				wanted = maxf(wanted, lerpf(HOOKED, TOWING, share) if flown else 0.0)
 				turning = WINDS_IN if flown else -RUNS_OUT
 				winds_in = 1.0 if flown else 0.0

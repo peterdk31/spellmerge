@@ -202,6 +202,11 @@ static func opaque_rect(sprite: Sprite2D) -> Rect2:
 	return Rect2(whole.position + used.position, used.size)
 
 
+## Its place on its parent for `drawn_box`: where it is drawn, or will be once it is out of the ground.
+func stands_at() -> Transform2D:
+	return get_transform()
+
+
 ## The box `sprite`'s art and its shown parts' are drawn in now, `place` being where it stands (empty: none is).
 static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
 	var box := Rect2()
@@ -212,7 +217,7 @@ static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
 	for i in sprite.get_child_count():
 		var part := sprite.get_child(i) as BodyPart
 		if part != null:
-			var one: Rect2 = drawn_box(part, place * part.get_transform())
+			var one: Rect2 = drawn_box(part, place * part.stands_at())
 			if one.has_area():
 				box = box.merge(one) if box.has_area() else one
 	return box

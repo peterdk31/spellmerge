@@ -76,6 +76,9 @@ extends Resource
 ## Seconds before the first of these attacks as this profile comes into force (0: at once): a boss that stands up
 ## into its fight leaves its name time to be read.
 @export_range(0.0, 10.0) var attack_first: float = 0.0
+## How near its target it goes when only its attacks cast its staffs, px (0: into it): those give it no range band, so
+## without this a big body stands on whom it fights. Keep it under its attacks' `within`.
+@export_range(0.0, 400.0) var stands_off: float = 0.0
 
 ## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
 @export var parts_targets: bool = false

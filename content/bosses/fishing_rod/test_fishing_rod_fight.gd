@@ -106,6 +106,18 @@ func test_its_name_can_be_read_before_its_first_warning() -> void:
 	check(first >= READ, "it winds up %.1f s after it stands" % first)
 
 
+func test_it_never_stands_on_whom_it_fights() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var stood: int = 0
+	var longest: int = 0
+	for i in 60 * 20:
+		tick.run(STEP)
+		# A tow or a wave may carry them past its foot; it steps back.
+		stood = stood + 1 if boss.place().distance_to(_wizard(0).place()) < 24.0 else 0
+		longest = maxi(longest, stood)
+	check(longest < 60, "it steps back off whom it fights (stood on them for %d steps)" % longest)
+
+
 func test_every_cast_is_seen_coming() -> void:
 	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
 	boss.health.health = boss.health.max_health * 0.45
@@ -265,6 +277,11 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 	_wizard(0).health.invincible = true
 	for i in 30:
 		await physics_frame
+	var sprite := boss.get_node("Sprite") as Sprite2D
+	var told: Rect2 = BodyPart.drawn_box(sprite, sprite.global_transform)
+	check(told.end.y < boss.global_position.y + 12.0 and told.size.y > 110.0, "it is told as it will stand (%s)" % told)
+	var hook: Rect2 = look.drawn_box()
+	check(hook.has_area(), "its hook is told with it (%s)" % hook)
 	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its eyes")
 	_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
 	var brow: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Brow") as LoadedPart

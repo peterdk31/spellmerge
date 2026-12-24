@@ -84,6 +84,10 @@ func move_by(motion: StaffMotion) -> void:
 			position = up
 
 
+func stands_at() -> Transform2D:
+	return get_transform().translated(Vector2(0.0, -sunk))
+
+
 ## The shape of a part that `turns_about`: as wide as it is turned, with what its body is squashed taken back out of it
 ## (`stiff`). Its look calls this once its body stands as it is drawn.
 func take_shape() -> void:

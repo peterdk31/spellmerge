@@ -169,6 +169,16 @@ func test_every_sprite_of_a_foe_of_several_is_drawn_from_the_page() -> void:
 	check(looked_at > 2, "sprites looked at (%d)" % looked_at)
 
 
+## What a boss's attacks dig is on the pages of the places it fights in, and on no other's (the Spade's grave).
+func test_what_is_dug_is_on_the_page_of_the_place_it_is_dug_in() -> void:
+	var registry: Node = root.get_node(^"/root/Registry")
+	var grave := registry.call(&"get_resource", &"props", &"dug_grave") as PropBase
+	var spade := registry.call(&"get_resource", &"bosses", &"spade") as EnemyBase
+	var content: PlaceContent = PlaceContent.of(registry)
+	for place: StringName in content.places():
+		check_equal(content.of_place[place].has(grave), spade.biomes.has(place), "the grave in %s" % place)
+
+
 ## The packing wastes little, whatever order the art comes in (graveyard GY5: short pictures on tall
 ## shelves took half a page), and lays no picture over another.
 func test_the_pages_are_packed_tightly_and_nothing_overlaps() -> void:

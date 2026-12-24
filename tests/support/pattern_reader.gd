@@ -19,6 +19,11 @@ const RANGE := Vector2(120.0, 170.0)
 ## This tick's shots of the wizards' foes (x, y, radius) by slot, and the live beams' (from, to, width) by row.
 var shots: Dictionary[int, Vector3] = {}
 var beams: Dictionary[int, PackedFloat32Array] = {}
+## Where their lobs come down, as their rings on the floor show: x, y, radius, and the ticks until then.
+var marks: Array[Vector4] = []
+## What stands in the way of a shot at the boss (where, and how far round it), for one who walks round it (`look_cover`).
+var cover: Array[Vector3] = []
+const BLOCKED: float = 14.0
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
 const LANE_LASTS: int = 60
@@ -42,6 +47,7 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	_beams_last = beams
 	shots = {}
 	beams = {}
+	marks.clear()
 	var team: PackedInt32Array = PackedInt32Array(projectiles.get("_team"))
 	var radius: PackedFloat32Array = projectiles.get("_radius")
 	for slot in int(projectiles.get("_high")):
@@ -56,11 +62,27 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
 	_faces = Vector2.ZERO
+		if &"_lb_on" in carrier:
+			for at in carrier._lb_on.size():
+				if carrier._lb_on[at] != 0 and projectiles.get_node(^"/root/Actors").team_of(carrier._lb_actor[at]) != ActorsScript.TEAM_WIZARDS:
+					var to: Vector2 = carrier.lob_landing(at)
+					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
 	if mover != null:
 		_look_lane(mover, spells)
 		if mover.front_guard != null and mover.front_guard.is_guarding():
 			_faces = mover.aim
 			_stands = mover.place()
+
+
+## `props`: the room's (`Flow.room_props`); those that stand in the way of a shot now are its cover.
+func look_cover(props: Array[Node]) -> void:
+	cover.clear()
+	for node in props:
+		var prop := node as Actor
+		if prop != null and prop.is_inside_tree() and prop.footprint != null and prop.footprint.solid and not prop.prop.invincible:
+			var ground: Rect2 = prop.prop.ground_rect()
+			var middle: Vector2 = prop.place() + ground.get_center()
+			cover.append(Vector3(middle.x, middle.y, maxf(maxf(ground.size.x, ground.size.y) * 0.5, 8.0)))
 
 
 func _look_lane(mover: Actor, spells: Node) -> void:
@@ -116,6 +138,8 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 		var worth: float = _off_front(end) + clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
 		if not floor_box.has_point(end):
 			worth -= 30.0
+		if not cover.is_empty() and _is_blocked(end, heart):
+			worth -= BLOCKED
 		if way == WAYS:
 			worth += 0.5
 		if worth > best_worth:
@@ -132,6 +156,14 @@ func _off_front(end: Vector2) -> float:
 	return OFF_FRONT * absf(_faces.angle_to(end - _stands)) / PI
 
 
+func _is_blocked(from: Vector2, heart: Vector2) -> bool:
+	for thing: Vector3 in cover:
+		var middle := Vector2(thing.x, thing.y)
+		if Geometry2D.get_closest_point_to_segment(middle, from, heart).distance_to(middle) < thing.z:
+			return true
+	return false
+
+
 ## Pixels from `at` to the edge of the nearest shot or beam `ticks` on, as they move now.
 func _gap_at(at: Vector2, ticks: float) -> float:
 	var gap: float = 99.0
@@ -140,6 +172,10 @@ func _gap_at(at: Vector2, ticks: float) -> float:
 		var last: Vector3 = _shots_last.get(slot, now)
 		var there := Vector2(now.x + (now.x - last.x) * ticks, now.y + (now.y - last.y) * ticks)
 		gap = minf(gap, there.distance_to(at) - now.z)
+	for mark: Vector4 in marks:
+		# It hurts as it lands, and nowhere before.
+		if absf(clampf(mark.w, STEP, AHEAD * STEP) - ticks) <= STEP:
+			gap = minf(gap, Vector2(mark.x, mark.y).distance_to(at) - mark.z)
 	for row: int in beams:
 		var beam: PackedFloat32Array = beams[row]
 		var last: PackedFloat32Array = _beams_last.get(row, beam)

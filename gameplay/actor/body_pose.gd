@@ -87,6 +87,8 @@ var shut: float = 0.0
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
+## How far under the ground it is of itself (0 to 1; `BurrowMove`).
+var under: float = 0.0
 ## The floor's line under it (the world's y), for what comes up out of the ground.
 var floor_y: float = 0.0
 ## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
@@ -174,7 +176,8 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	aim = seen.aim
 	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
-	faded = 1.0 - seen.fade_shown()
+	under = 1.0 - seen.fade_shown() if seen.is_under() else 0.0
+	faded = 1.0 - seen.fade_shown() if under == 0.0 else 0.0
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
 	wall_left = maxf(wall_left - delta, 0.0)
@@ -281,7 +284,7 @@ func _spring(target: Vector2, delta: float) -> void:
 
 ## How much of what comes or goes in the stage `stage` is there (0 to 1; 1 for a body that stands).
 func came(stage: StringName) -> float:
-	return passage.came(stage, into) if passage != null else 1.0
+	return minf(passage.came(stage, into), 1.0 - under) if passage != null else 1.0 - under
 
 
 ## How freely what comes or goes in the stage `stage` floats by now (`GroundPassage.loosened`; 1 for a
@@ -295,6 +298,7 @@ func loosened(stage: StringName) -> float:
 func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float) -> void:
 	passage = burial
 	into = seconds
+	# (`under` stays: one that fell half in the ground goes on down from there.)
 	floor_y = floor_line
 	pose = Pose.HURT if seconds < FLINCH else Pose.IDLE
 	progress = 0.0

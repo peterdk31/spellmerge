@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: the owner said yes to the three new ones on 2026-12-24. Nothing is built yet; the Spade is next.** What was decided, and the one open question, are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. The Spade is built (MB1, "The Spade, as built"); the other two wait for their places.** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -34,7 +34,7 @@ The pictures are on the branch `shots/claude/mini-bosses` (not for merging). Wha
 
 - **It is a staff at a glance:** a long shaft, about half its height or more, with a grip and a tip. The head is what it was used for.
 - **It is smaller than its place's boss.** The new ones are drawn 88 to 104 world units tall, on thin shafts. A player is about 30.
-- **It has no intro.** Its name and its lore line show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
+- **It has no intro.** Its name and its one-line story show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
 - **It brings no helpers.** You only have one thing to read.
 - **What it does to you, it can be made to do to itself.** Each has a mistake you can lead it into, and that is your opening.
 
@@ -42,7 +42,7 @@ In the card lists, modifiers stand before what they change. Every list below was
 
 ## The graveyard: the Spade
 
-Lore line: *The Mourner gets the thanks. It did the digging.*
+One-line story: *After forty holes and no treasure, the wizard threw it down the last one.*
 
 The wizard wanted to dig for treasure, once. After forty holes and no treasure, the Spade was thrown down the last one. At the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
 
@@ -228,6 +228,31 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | the wave in 05 | the hook and its line, drawn by a script. Nobody is really pulled |
 | the Last Mourner and the Castaway | the Shears, cut out of the gardens' plan's picture |
 | | all three bodies: one still, rough picture each. The rooms are fight and trial rooms, not their own |
+
+## The Spade, as built
+
+`content/bosses/spade/`, its grave `content/props/dug_grave/`, its room `content/rooms/graveyard/grave_dug/`. All of the fight is data. Attacks that dig a prop and that go under the ground from one to another are general (gameplay/ai/README.md, `digs`, `burrows`). It has the graveyard to itself: the Bound Three keep the crypt.
+
+**What differs from the plan above:**
+
+- **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
+- **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
+- **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
+- **At its end** it sinks where it stands, and every grave is filled in.
+- **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
+
+**Measured with bots** that walk clear of what they see and carry cards drawn at random, at the health it has halfway through the second place, ten fights each:
+
+| Players | Median | Shortest and longest | Bots downed |
+| --- | --- | --- | --- |
+| one | 37 s | 29, 60 s | 0 |
+| two fighters | 30 s | 25, 39 s | 0 |
+| a fighter and a healer | 58 s | 46, 84 s | 0 |
+| four (one of them a healer) | 34 s | 22, 46 s | 0 |
+
+Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
+
+In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The attacks have not changed since.
 
 ## Decided, and still open
 

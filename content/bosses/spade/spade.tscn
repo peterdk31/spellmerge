@@ -1,0 +1,147 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="9_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_plain"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="12_manner"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/shaft@2x.png" id="t_shaft"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/rag@2x.png" id="t_rag"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/blade@2x.png" id="t_blade"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/lid_left@2x.png" id="t_lid_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/lid_right@2x.png" id="t_lid_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/spade/mud@2x.png" id="t_mud"]
+
+[node name="Spade" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+size = Vector2(26, 62)
+offset = Vector2(0, -42)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("9_footprint")
+radius = 9.0
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("12_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 12)
+texture = ExtResource("t_shaft")
+offset = Vector2(0, -59)
+script = ExtResource("11_plain")
+fling = 0.6
+comes = &"rise"
+buried = 100.0
+
+[node name="Rag" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(6, -50)
+texture = ExtResource("t_rag")
+offset = Vector2(7, 6)
+script = ExtResource("10_part")
+hang = 0.9
+whip = 16.0
+flinch = 380.0
+stiffness = 55.0
+damping = 3.2
+flutter = 7.0
+flutter_rate = 0.5
+fling = 2.4
+comes = &"rise"
+buried = 1.0
+
+[node name="Blade" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(0, -108)
+texture = ExtResource("t_blade")
+offset = Vector2(0, -37)
+script = ExtResource("10_part")
+hang = -0.25
+whip = 8.0
+opens = -9.0
+opens_from_aim = true
+snap = -420.0
+flinch = 90.0
+stiffness = 85.0
+damping = 7.0
+flutter = 2.0
+flutter_rate = 0.2
+fling = 1.2
+comes = &"rise"
+buried = 1.0
+
+[node name="LidLeft" type="Sprite2D" parent="Sprite/Shaft/Blade"]
+use_parent_material = true
+position = Vector2(-10, -52)
+texture = ExtResource("t_lid_left")
+offset = Vector2(0, 2)
+script = ExtResource("10_part")
+opens = -10.0
+whip = 2.0
+flinch = 60.0
+stiffness = 150.0
+damping = 9.0
+fling = 1.8
+comes = &"rise"
+buried = 1.0
+
+[node name="LidRight" type="Sprite2D" parent="Sprite/Shaft/Blade"]
+use_parent_material = true
+position = Vector2(10, -52)
+texture = ExtResource("t_lid_right")
+offset = Vector2(0, 2)
+script = ExtResource("10_part")
+opens = 10.0
+whip = 2.0
+flinch = 60.0
+stiffness = 150.0
+damping = 9.0
+fling = 1.8
+comes = &"rise"
+buried = 1.0
+
+[node name="Mud" type="Sprite2D" parent="Sprite/Shaft/Blade"]
+use_parent_material = true
+position = Vector2(0, -26)
+texture = ExtResource("t_mud")
+offset = Vector2(2, 1)
+script = ExtResource("10_part")
+whip = 4.0
+flinch = 70.0
+stiffness = 90.0
+damping = 5.0
+fling = 1.6
+comes = &"rise"
+buried = 1.0

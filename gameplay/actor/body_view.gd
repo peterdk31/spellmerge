@@ -73,6 +73,9 @@ var _hook_ages: PackedFloat32Array = PackedFloat32Array()
 var _hook_at: PackedVector2Array = PackedVector2Array()
 var _hook_high: PackedFloat32Array = PackedFloat32Array()
 var _hook_who: PackedInt32Array = PackedInt32Array()
+var _under: bool = false
+var _stirs: float = 0.0
+var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _moving: bool = false
@@ -349,6 +352,21 @@ func hook_who(row: int) -> int:
 	if _of != null and _of.detached:
 		return _hook_who[row] if row < _hook_who.size() else ActorsScript.NONE
 	return _body.hooks.who[row] if _body.hooks != null else ActorsScript.NONE
+
+
+## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
+func is_under() -> bool:
+	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
+
+
+## How far the ground is stirred where it comes up out of it (`FadeAway.stirs`; 0 for one that goes no such way).
+func stirs() -> float:
+	return _stirs if _of != null and _of.detached else (_body.fade.stirs() if _body.fade != null else 0.0)
+
+
+## The palette's earth it comes up out of (`BurrowMove.earth`; none: the floor's own).
+func burrow_earth() -> StringName:
+	return _burrow_earth if _of != null and _of.detached else (_body.fade.earth() if _body.fade != null else &"")
 
 
 ## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
@@ -640,6 +658,9 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_gone = fade.is_gone()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
+		_under = fade.is_under()
+		_stirs = fade.stirs()
+		_burrow_earth = fade.earth()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

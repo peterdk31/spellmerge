@@ -149,6 +149,15 @@ func hooks_any() -> bool:
 	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)
 
 
+## Whether an attack of it digs (`AttackPlan.digs`), and whether one goes under the ground (`AttackPlan.burrows`).
+func digs_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.digs != null)
+
+
+func burrows_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.burrows != null)
+
+
 ## True when it has a resting place.
 func has_rest() -> bool:
 	return rest_at.x >= 0.0 and rest_at.y >= 0.0

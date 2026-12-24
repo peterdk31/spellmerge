@@ -59,6 +59,10 @@ var protecting: bool = false
 ## stays as it was, so it is never depleted by a hit.
 var invincible: bool = false
 
+## The actor whose hits take nothing from it (-1: nobody's), though they land: what digs a prop does not shoot its own
+## down (Combat's `_hit` reads it).
+var spared_by: int = -1
+
 ## True while something holds the body unhurt, for as long as it says (`hold`; a boss its adds hold).
 var held: bool = false
 
@@ -191,4 +195,4 @@ func is_depleted() -> bool:
 ## Full and not protected (props W2: what the actor's `rest_leaf` adds is the health itself and
 ## `invincible`).
 func at_rest() -> bool:
-	return health == max_health and _protect_left == 0.0 and not protecting and not held
+	return health == max_health and _protect_left == 0.0 and not protecting and not held and spared_by == -1

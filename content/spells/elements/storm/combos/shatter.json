@@ -1,7 +1,7 @@
 {
 	"id": "shatter",
 	"name": "Shatter",
-	"does": "A frost bolt chills the imp, then a storm bolt on it sets off Shatter.",
+	"does": "Slow an enemy with frost, then hit it with storm. This sets off Shatter, which does extra damage.",
 	"casts": [
 		{"staff": 0, "cards": ["frost", "bolt"]},
 		{"staff": 1, "cards": ["storm", "bolt"], "at": 0.3}

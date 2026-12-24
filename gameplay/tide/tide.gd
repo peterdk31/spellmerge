@@ -45,7 +45,7 @@ const WAY_OUT: float = 40.0
 
 ## Not state: the services, where each tide runs (from `room_built`) and scratch.
 const DERIVED: Array[StringName] = [
-	&"events", &"actors", &"registry", &"projectiles", &"sim", &"_shores", &"_called_shores", &"_left_shores",
+	&"events", &"actors", &"registry", &"projectiles", &"sim", &"_shores", &"_called_shores",
 	&"_ids", &"_wet_casters", &"_wet_tags", &"_wet_elements", &"_wet_at", &"_drain_at",
 ]
 
@@ -61,8 +61,6 @@ var sim: Sim = null
 var _shores: Dictionary[int, TideShore] = {}
 ## Where the called tide of a room last ran, by the room's number: laid once a wave (`_shore`).
 var _called_shores: Dictionary[int, TideShore] = {}
-## As `_called_shores`, of the last wave's tide, whose water is yet to go.
-var _left_shores: Dictionary[int, TideShore] = {}
 ## The tides in play, in the order their rooms were laid.
 var _runs: Array[TideRun] = []
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -92,6 +90,7 @@ func _ready() -> void:
 	events.room_built.connect(_on_room_built)
 	events.piece_laid.connect(_on_piece_laid)
 	events.room_entered.connect(_on_room_entered)
+	events.boss_shown.connect(_on_boss_shown)
 	# After the cover area's own (an earlier autoload), whose answer begins the sight again.
 	events.cover_danger_looked.connect(_on_cover_danger_looked)
 	events.tides_called.connect(_on_tides_called)
@@ -121,18 +120,13 @@ func shore_of(number: int) -> TideShore:
 
 ## Where `run`'s wave runs, the next one or the one coming in: its room's shore, or that of the tide it is called by.
 func _shore(run: TideRun) -> TideShore:
-	return _shore_with(run.room, run.tide, _called_shores)
-
-
-## Room `number`'s shore with `tide` on it, one other than its own kept in `kept`.
-func _shore_with(number: int, tide: RoomTide, kept: Dictionary[int, TideShore]) -> TideShore:
-	var own: TideShore = shore_of(number)
-	if own == null or tide == null or tide == own.tide:
+	var own: TideShore = shore_of(run.room)
+	if own == null or run.tide == null or run.tide == own.tide:
 		return own
-	var other: TideShore = kept.get(number)
-	if other == null or other.tide != tide or other.area != own.area or other.mirror != own.mirror:
-		other = own.with(tide)
-		kept[number] = other
+	var other: TideShore = _called_shores.get(run.room)
+	if other == null or other.tide != run.tide or other.area != own.area or other.mirror != own.mirror:
+		other = own.with(run.tide)
+		_called_shores[run.room] = other
 	return other
 
 
@@ -149,7 +143,6 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 	if number == EventsScript.FIRST_ROOM:
 		_shores.clear()
 		_called_shores.clear()
-		_left_shores.clear()
 	_lay(room_id, number, layout_root)
 
 
@@ -247,6 +240,15 @@ func _on_tide_looked(_actor: int, at: Vector2, look: TideLook) -> void:
 			look.note((run.wait if run.phase == TideRun.Phase.REST else 0.0) + shore.tide.warn + maxf(far, 0.0) / shore.tide.speed - run.clock, shore.inland)
 
 
+## A boss stands up: the sea of its room is told, though no wave came yet, so its look knows water from sand.
+## Not while the last wave still thins away: that would take it off the picture.
+func _on_boss_shown(actor: int, _name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool) -> void:
+	var body := actors.node_of(actor) as Actor if actors != null else null
+	var run: TideRun = run_of(body.room) if body != null else null
+	if run != null and (run.phase != TideRun.Phase.REST or run.waves == 0 or run.clock > RoomTide.LEAVE):
+		_tell(run)
+
+
 ## An actor looks at the floor round it: the cells a wave on its way will come over are danger until it
 ## has, but those that lead out (`WAY_OUT`).
 func _on_cover_danger_looked(_actor: int, at: Vector2, reach: float, sight: CoverSight) -> void:
@@ -298,11 +300,12 @@ func step(delta: float) -> void:
 			events.tide_moved.emit(run.room, run.clock)
 
 
-## The sea at rest until the next wave, which is of the next tide it is called by, or its room's `own`.
-## What the last one left on the floor is yet to go.
+## The sea at rest until the next wave, which is of the next tide it is called by, or its room's `own`; what the
+## wave now past left on the floor is yet to go. At rest already (its waves are called, or let go), it only waits
+## anew: the last wave's water goes on going.
 func _rest(run: TideRun, own: TideShore) -> void:
 	if run.phase == TideRun.Phase.COMING:
-		run.left_tide = run.tide
+		run.left = run.tide
 		run.left_reaches = run.reaches.duplicate()
 		run.left_rows = run.wetted
 		run.since = maxf(run.clock - run.tide.warn, 0.0)
@@ -445,15 +448,20 @@ func _wet(run: TideRun, shore: TideShore, front: float) -> void:
 
 
 ## The sea draws back at rest: each row of cells lets go what the wave left on it, `stands` seconds
-## after its front came over, the rows by the sea first as they were wetted.
+## after its front came over, the rows by the sea first as they were wetted. The side it draws back to is that
+## wave's own, not the next one's.
 func _drain(run: TideRun, delta: float) -> void:
-	if run.drained >= run.left_rows:
+	if run.drained >= run.left_rows or run.left == null:
 		return
 	run.since += delta
-	var tide: RoomTide = run.left_tide
+	var tide: RoomTide = run.left
 	if tide.stands <= 0.0 or tide.element == &"" or events == null:
 		return
-	var shore: TideShore = _shore_with(run.room, tide, _left_shores)
+	var shore: TideShore = shore_of(run.room)
+	if shore == null:
+		return
+	if shore.tide != tide and run.since >= (float(run.drained) + 0.5) * TideShore.CELL / tide.speed + tide.stands:
+		shore = shore.with(tide)
 	while run.drained < run.left_rows:
 		var middle: float = (float(run.drained) + 0.5) * TideShore.CELL
 		if run.since < middle / tide.speed + tide.stands:

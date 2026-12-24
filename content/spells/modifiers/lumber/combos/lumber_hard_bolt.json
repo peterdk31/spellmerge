@@ -1,7 +1,7 @@
 {
 	"id": "lumber_hard_bolt",
 	"name": "Lumber hard bolt",
-	"does": "A lumbering bolt hits for 15, three times a plain bolt's 5.",
+	"does": "A bolt with 3 times the reach and damage, but a much longer delay.",
 	"needs": "lumber",
 	"casts": [{"staff": 0, "cards": ["lumber", "bolt"]}],
 	"imps": [[100, 0]],

@@ -137,6 +137,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd:_due_seconds": [FRAME, "as `_due_ids`"],
 	"res://gameplay/actor/actor.gd:_stops_ticked": [TICK, "counted by a step that meets a local stop not yet shown (`step`), taken at the tick's end (`_hand_stops`, the main thread, the tick parked) and by a marked body's id closing (`_close_id`, `_unmark_stop`: the close's, or a step's)"],
 	"res://gameplay/actor/actor.gd:_stop_ids": [FRAME, "filled at a tick's end by the main thread (`_hand_stops`, with `show_places`), emptied by the looks pass (`_play_stops`)"],
+	"res://gameplay/actor/body_part.gd:_opaque": [FRAME, "a look's cache by texture, filled as Feel asks where a boss is drawn (`DrawnBosses.step`, in the frame)"],
 	"res://gameplay/actor/body_sweep.gd:sweeping": [FRAME, "the sweeping bodies drawn: one enters and leaves it with its body's place in the tree, on the main thread (at the tick's close, the tick parked, or outside the steps); read by Feel's strokes (`SweepLook`) and the props' looks (`PropLook`) as they are drawn, by no step"],
 	"res://gameplay/actor/body_lamp.gd:lit": [TICK, "a lamp enters and leaves it with its body's place in the tree: at the tick's close on the main thread, the tick parked, as `_joins`, or outside the steps; the frame reads it"],
 	"res://gameplay/actor/actor.gd:_joins": [TICK, "counted as a body joins its parent (`_enter_tree`): at the tick's close on the main thread, the tick parked (a body added in the steps joins there, `TreeLater.add`), or between ticks"],

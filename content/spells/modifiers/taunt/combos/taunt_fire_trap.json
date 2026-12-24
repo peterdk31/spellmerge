@@ -1,7 +1,7 @@
 {
 	"id": "taunt_fire_trap",
 	"name": "Bait trap",
-	"does": "A fire rune that draws the foes to it, a lure standing on it, and bursts into a ring of fire when it ends: the imps near it burn.",
+	"does": "A rune that enemies attack instead of you. If none of them steps on it, it ends in a ring of fire bolts.",
 	"needs": "taunt",
 	"casts": [{"staff": 0, "cards": ["taunt", "fire", "on_expire", "rune", "fire", "nova", "bolt"]}],
 	"imps": [[68, 0], [28, 40], [-12, 0]],

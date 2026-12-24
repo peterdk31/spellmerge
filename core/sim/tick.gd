@@ -191,12 +191,12 @@ var _body_names: PackedStringArray = PackedStringArray()
 var step_profile: PackedInt64Array = PackedInt64Array()
 ## The close's hand-overs by part, under the same profile (perf plan T4-11i, gate 1: where the
 ## hand-overs' time goes): each handing area's `hands_views` in `_handing`'s order, then the bodies'
-## rows (`Actor.write_views`) and the actor table's (`Actors.hand_view`), summed over `_hand_views`
-## and `_hand_views_again`; named by `hand_names()`. Empty with no profile.
+## rows (`Actor.write_views`) and the actor table's (`Actors.hand_view`), summed over `_hand_views`,
+## `_hand_views_again` and `_hand_laid`; named by `hand_names()`. Empty with no profile.
 var hand_profile: PackedInt64Array = PackedInt64Array()
 var profile_clock: Callable = Callable()
-## The close's hand-overs' time in the close being timed (microseconds; `_hand_views` and
-## `_hand_views_again`), for `step_profile`'s CLOSE_PARTS.
+## The close's hand-overs' time in the close being timed (microseconds; `_hand_views`,
+## `_hand_views_again` and `_hand_laid`), for `step_profile`'s CLOSE_PARTS.
 var _close_handing: int = 0
 ## Under the same profile, summed since `profile_steps` (microseconds): the opens' time (the main
 ## thread's, `open`) and, in the threaded mode, the main thread's waits for the steps beside it
@@ -260,8 +260,10 @@ var frames_beside: int = 0
 var opened: int = 0
 ## Whether every view reads copies of its own (`detach_views`): a test's mode of the game.
 var views_detached: bool = false
-## The ids opened in a close's tree changes (`_hand_views_again`; reused).
-var _born_ids: PackedInt32Array = PackedInt32Array()
+## The ids in play before a close's tree changes or its layings, and those that came into play in them
+## (`_find_entered`; reused).
+var _before_ids: PackedInt32Array = PackedInt32Array()
+var _entered_ids: PackedInt32Array = PackedInt32Array()
 ## The bodies' nodes found moved past the body table (their node set, not their row) as their
 ## places are shown after the ticks' steps (`Actor.show_places`), summed since the game began: 0
 ## while every move goes through the table (perf plan C6, C6f). Tests read it; the game never does.
@@ -754,14 +756,21 @@ func close() -> void:
 		_turn_drawn()
 	# The layings the tick asked (a biome's pieces laid and freed round the players, open-world OW10a,
 	# `TreeLater.lay`): at its boundary, the steps done and their views and tree changes made, then
-	# what the views read handed over again (the grid's places, the bodies' rows).
+	# what the views read handed over again, no more than a laying changes (`_hand_laid`).
 	TreeLater.ticking = false
 	var layings: int = 0
 	if TreeLater.layings_waiting():
+		var births: int = actors.births() if actors != null else 0
+		var goings: int = actors.goings if actors != null else 0
+		var before: int = actors.open_ids(_before_ids) if actors != null else 0
 		var laid_from: int = _profile_now()
 		TreeLater.run_layings()
 		layings = _profile_now() - laid_from
-		_hand_views()
+		if actors != null and (actors.births() != births or actors.goings != goings):
+			# A body made or gone in the laying: its set-up wrote the areas.
+			_hand_views_again(births, before)
+		else:
+			_hand_laid(births, before)
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
 	# The play parents' transforms the tick's thread reads in its next steps (`Actor.parent_xform_now`),
@@ -782,16 +791,16 @@ func _show_steps() -> void:
 	_hand_views()
 	_turn_drawn()
 	var births: int = actors.births() if actors != null else 0
-	var open: int = actors.open_ids(_ids) if actors != null else 0
+	var before: int = actors.open_ids(_before_ids) if actors != null else 0
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()
 	# The tree's changes the steps asked for (perf plan change 4, core/sim/tree_later.gd).
 	TreeLater.run()
-	if views_detached and actors != null and (actors.births() != births or actors.open_ids(_ids) != open):
+	if views_detached and actors != null and (actors.births() != births or actors.open_ids(_ids) != before):
 		# A body entered or left play there (its `_ready`, its freeing): its set-up wrote the areas and
 		# the table after the hand-over, so the views are handed them again (perf plan T4-11h).
-		_hand_views_again(births)
+		_hand_views_again(births, before)
 	if actors != null:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
@@ -843,30 +852,66 @@ func _hand_views() -> void:
 	_close_handing += _profile_now() - since
 
 
-## The views handed over again after the close's tree changes opened or closed an id (`births`: the
-## ids opened before them): each area's, the rows of the bodies whose ids opened there (a body's row
-## is written as its id opens, before the rest of its set-up), and the table's.
-func _hand_views_again(births: int) -> void:
+## The views handed over again after the close's tree changes or its layings opened or closed an id:
+## each area's, the rows of the bodies that came into play there (`_hand_entered`), and the table's.
+func _hand_views_again(births: int, before: int) -> void:
 	var since: int = _profile_now()
 	var at: int = since
 	# Every area's again, whole (the shots' view copied a second time): only in a close whose tree
-	# changes opened or closed an id.
+	# changes or layings opened or closed an id.
 	for i in _handing.size():
 		var area: SimArea = _handing[i]
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
 		at = _hand_part(i, at)
-	var n: int = actors.open_ids(_ids)
-	_born_ids.resize(0)
-	for i in n:
-		if actors.birth_of(_ids[i]) > births:
-			_born_ids.append(_ids[i])
-	if actors.view != null and actors.view.detached and not _born_ids.is_empty():
-		Actor.write_views(actors, _born_ids, _born_ids.size())
+	_hand_entered(births, before, at)
+	_close_handing += _profile_now() - since
+
+
+## The views handed over again after layings that opened and closed no id: what a laying may change and
+## no more (the web, 2026-12-24: every view copied again took 2.4 ms a laying of four players' frame),
+## which is what each area says of itself (`SimArea.hands_laid`: the room grid's answers), the rows of
+## the bodies it woke (`_hand_entered`) and the table's. A body it rested is out of play: drawn nowhere.
+## tests/gameplay/flow/test_laying_views.gd holds every view to the simulation after each laying of a walk
+## across a run's world.
+func _hand_laid(births: int, before: int) -> void:
+	var since: int = _profile_now()
+	var at: int = since
+	for i in _handing.size():
+		var area: SimArea = _handing[i]
+		if area.hand_laid.is_valid() and area.node != null and is_instance_valid(area.node):
+			area.hand_laid.call()
+		at = _hand_part(i, at)
+	if actors != null:
+		_hand_entered(births, before, at)
+	_close_handing += _profile_now() - since
+
+
+## The rows of the bodies that came into play since there were `births` ids opened and `before` in play
+## (a body's row is written as its id opens, before the rest of its set-up), then the table's;
+## `at` is the profile's clock at its start (`_hand_part`).
+func _hand_entered(births: int, before: int, at: int) -> void:
+	if actors.view != null and actors.view.detached:
+		_find_entered(births, before)
+		if not _entered_ids.is_empty():
+			Actor.write_views(actors, _entered_ids, _entered_ids.size())
 	at = _hand_part(_handing.size(), at)
 	actors.hand_view()
 	_hand_part(_handing.size() + 1, at)
-	_close_handing += _profile_now() - since
+
+
+## The ids in play now that were not (`before` of them in `_before_ids`, lowest first, as `open_ids`
+## hands them out) or are another body's since (opened after `births`), into `_entered_ids`.
+func _find_entered(births: int, before: int) -> void:
+	_entered_ids.resize(0)
+	var count: int = actors.open_ids(_ids)
+	var at: int = 0
+	for i in count:
+		var id: int = _ids[i]
+		while at < before and _before_ids[at] < id:
+			at += 1
+		if at >= before or _before_ids[at] != id or actors.birth_of(id) > births:
+			_entered_ids.append(id)
 
 
 ## `hand_profile`'s part `part` takes the time since `at` (the profile's clock), which it returns as
@@ -1094,7 +1139,7 @@ func _on_shot_cap_requested(_seat: int, cap: int) -> void:
 	apply_shot_cap(cap)
 
 
-## The command `hit_stop_requested` (a seat flipped "Hit stop" in a run; the owner, 2026-12-14): the
+## The command `hit_stop_requested` (a seat flipped "Pause on big hits" in a run; the owner, 2026-12-14): the
 ## run's hit stop rule from this tick on (1 on, 0 off; HitStop reads it from the sim at each moment).
 ## Any other value does nothing.
 func apply_hit_stop(rule: int) -> void:

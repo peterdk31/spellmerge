@@ -65,7 +65,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.002) var ambient: float = 1.0
 ## A hall so dark that only what is in light shows (docs/milestones/wizards-castle.md, "Your light"), its
 ## `ambient` near 0: eyes, the players' rings and warnings are drawn over its dark, small foes' lanes show
-## whatever the "Enemy telegraphs" setting (gameplay/feel/dark_halls.gd, lanes.gd), and "Dim dark halls"
+## whatever the "Enemy attack warnings" setting (gameplay/feel/dark_halls.gd, lanes.gd), and "Brighter dark halls"
 ## lightens it (`DarkHallsSetting`). Drawn only: no rule reads it, so nothing in such a room may do harm
 ## without a warning (no pits). Light falls twice as strong there (`light_fall`), as the dark adds nothing
 ## to it: a lit candle's floor is as light as another room's. Off (the default): a room as any other.

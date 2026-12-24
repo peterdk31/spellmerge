@@ -1,7 +1,7 @@
 {
 	"id": "flail_round",
 	"name": "Flail all round",
-	"does": "The flail's head whirls all the way round its caster, striking the imps in front, behind and to both sides, while the imp past its chain is not touched.",
+	"does": "The spiked ball hits enemies in front of you, behind you and on both sides.",
 	"casts": [{"staff": 0, "cards": ["flail"]}],
 	"imps": [[34, 0], [-34, 0], [0, 34], [0, -34], [110, 0]],
 	"seconds": 1.8,

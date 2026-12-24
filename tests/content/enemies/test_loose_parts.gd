@@ -81,6 +81,12 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
 
 
+## Whether it flies lying down: then its shaft trails out of what is hit of it, where its head is
+## (tests/gameplay/actor/test_staff_flight.gd), and shut or with its wings up it is slim.
+func _flies(body: Actor) -> bool:
+	return (body.get_node(^"CreatureLook") as CreatureLook).motion().flight != null
+
+
 func test_a_body_in_parts_is_as_wide_as_it_is_hit() -> void:
 	for data in _in_parts():
 		# Alone: in one heap they push each other about, and lean.
@@ -89,6 +95,8 @@ func test_a_body_in_parts_is_as_wide_as_it_is_hit() -> void:
 		_world = Fixture.new(root, 1)
 		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
 		_world.run_all(30)
+		if _flies(body):
+			continue
 		var look := body.get_node(^"CreatureLook") as CreatureLook
 		var box := Rect2()
 		for part in look.parts():
@@ -154,14 +162,12 @@ func test_a_tall_staff_winds_up_at_its_head() -> void:
 		check(look.motion() != null and most < 16.0, "%s: it goes with its head (%.1f px from its eyes at most)" % [data.id, most])
 		# Knocked over, its head goes over with it, and so does its wind-up.
 		look.motion().struck(Vector2.RIGHT)
-		var least: float = INF
-		var farthest: float = -INF
+		var from: Vector2 = body.seen.cast_rise()
+		var farthest: float = 0.0
 		for i in 20:
 			_world.run_all(1)
-			var over: float = body.seen.cast_rise().x
-			least = minf(least, over)
-			farthest = maxf(farthest, over)
-		check(look.planted or farthest - least > 3.0, "%s: its wind-up goes over with it (%.1f px)" % [data.id, farthest - least])
+			farthest = maxf(farthest, body.seen.cast_rise().distance_to(from))
+		check(look.planted or farthest > 3.0, "%s: its wind-up goes over with it (%.1f px)" % [data.id, farthest])
 	check(tall > 5, "most staffs are tall: %d" % tall)
 
 
@@ -201,7 +207,7 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 		var image: Image = copy.sprite.texture.get_image()
 		var used: Rect2i = image.get_used_rect()
 		var hit: float = 2.0 * body.seen.hurt_radius() * float(ArtDetail.DETAIL)
-		check(used.size.x > hit * (1.0 - WIDTH_SLACK) and used.size.y > hit, "%s: of all of it (%s)" % [data.id, used])
+		check((_flies(body) or used.size.x > hit * (1.0 - WIDTH_SLACK)) and used.size.y > hit, "%s: of all of it (%s)" % [data.id, used])
 		var tip: float = used.end.y * 0.5 - 48.0 + (body.get_node(^"Sprite") as Node2D).position.y
 		check(tip < 4.0 and tip > -2.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)

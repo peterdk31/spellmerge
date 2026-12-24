@@ -3,7 +3,7 @@ extends Node
 ## spell-spectacle-2.md, S1): the motes (`mote.gd`), the floor marks (`marks.gd`), spell light
 ## (`spell_light.gd`) and the ramp table the motes and marks share (`ramp_table.gd`). A child of
 ## Feel, made once; it owns their settings ("Particles", "Particle amount", "Floor marks", "Dynamic
-## lighting", "Shadows", "Ambient particles", "Fog" and "Environment interaction", each through its
+## lighting", "Shadows", "Dust in the air", "Fog" and "Moving plants and props", each through its
 ## event; docs/milestones/atmosphere.md, "Settings") and the room they are in (`room_entered`: the walls' colours and
 ## the mark layer's fit), and plays a cue's `motes`, `mark`, `light`, `stream` and `plume` parts (`cue_parts`,
 ## which Feel adds to its table of part players).
@@ -193,7 +193,7 @@ var split_share: float = 1.0
 ## how much smaller their buffers past the first are.
 var _split_views: Array[Viewport] = []
 var _split_downscale: int = SpellLightScript.DOWNSCALE
-## The "Tailless motes" dev setting (`TaillessMotes`): the motes' rows a frame follow its pool.
+## The "Particles without tails" dev setting (`TaillessMotes`): the motes' rows a frame follow its pool.
 var tailless_motes: int = TaillessMotes.DEFAULT
 ## The floor marks (null with the "Floor marks" setting off), and the setting. Read only.
 var marks: MarksScript = null
@@ -231,7 +231,7 @@ var billows_shown: float = 3.0
 ## The first room's light where nothing lights it (`RoomBase.ambient`, from `room_entered`; P3b), kept
 ## for a light made later. Read only.
 var ambient: float = 1.0
-## Whether dark halls are drawn dim (the "Dim dark halls" setting, `set_dark_halls_dim`): `ambient` is then
+## Whether dark halls are drawn dim (the "Brighter dark halls" setting, `set_dark_halls_dim`): `ambient` is then
 ## the first room's own light still, and `ambient_now` what is drawn. Read only.
 var dark_halls_dim: bool = DarkHallsSetting.DEFAULT_DIM
 var _room: RoomBase = null
@@ -373,7 +373,7 @@ var _ramp_table: RampTableScript = RampTableScript.new()
 var source_motes: SourceMotesScript = SourceMotesScript.new(_ramp_table)
 ## What drifts in the room's air (`air_motes.gd`, `RoomBase.air`; atmosphere B), given off while
 ## motes are thrown, spell light is on (its dust is lit only: with no light it would be unseen) and
-## "Ambient particles" is on.
+## "Dust in the air" is on.
 var air: AirMotesScript = AirMotesScript.new(_ramp_table)
 ## What drifts in each room kind's air, over its own rooms alone (`kind_air.gd`, `RoomKind.air_motes`;
 ## connected biomes CB12b), given off as the room's air is, laid from the grid first each frame (Feel
@@ -389,7 +389,7 @@ var body_lift: BodyLiftScript = BodyLiftScript.new()
 ## some motes emitted"): `VOID_AIR`'s sparse motes (not lit only: the void has no light), given off
 ## over the view outside every place of the grid and over the dark of the unvisited rooms (an unseen
 ## room is the void, the owner, 2026-11-21: `void_covers`), into `void_pool`, within VOID_SHARE of
-## the motes' ring, under the motes' and the "Ambient particles" switches (the light need not be on); nothing outside a biome.
+## the motes' ring, under the motes' and the "Dust in the air" switches (the light need not be on); nothing outside a biome.
 var void_air: AirMotesScript = AirMotesScript.new(_ramp_table)
 ## Where a laid piece shows the void inside its own rectangle, off its slab (void_edges.gd; the
 ## owner, 2026-11-23): the void's motes are given off there too. Each piece is told as it is laid
@@ -1450,7 +1450,7 @@ func set_split(views: Array[Viewport], share: float = 1.0, extra_downscale: int 
 		mist_targets.use_views(views)
 
 
-## The "Tailless motes" dev setting: the motes may write `TaillessMotes.frame_rows_of(births)`
+## The "Particles without tails" dev setting: the motes may write `TaillessMotes.frame_rows_of(births)`
 ## rows a frame, so the bigger births' pool the projectile manager takes with the tails off is
 ## drawn. Returns the rows a frame.
 func set_tailless_motes(births: int) -> int:
@@ -1850,7 +1850,7 @@ func _free_mist() -> void:
 	_mist_share = 0.0
 
 
-## The "Dim dark halls" setting: the halls ease there with the other layers (`_fade_layers`).
+## The "Brighter dark halls" setting: the halls ease there with the other layers (`_fade_layers`).
 func set_dark_halls_dim(on: bool) -> void:
 	dark_halls_dim = on
 
@@ -1906,14 +1906,14 @@ func set_void_blank(rect: Rect2, view: Viewport = null) -> void:
 	_void_viewport = view
 
 
-## The "Ambient particles" setting (atmosphere B): whether the room's air gives off its dust (while
+## The "Dust in the air" setting (atmosphere B): whether the room's air gives off its dust (while
 ## spell light is on; the dust in the air lives out its short life). Returns the setting.
 func set_ambient_particles(on: bool) -> bool:
 	ambient_particles = on
 	return ambient_particles
 
 
-## The "Environment interaction" setting (atmosphere E): off, the world's stirs read no shot and
+## The "Moving plants and props" setting (atmosphere E): off, the world's stirs read no shot and
 ## start no blast, so the lights, the cover, the dust and the mist ease back to rest and are then
 ## handed a still field. Returns the setting.
 func set_environment_interaction(on: bool) -> bool:

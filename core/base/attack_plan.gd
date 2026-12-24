@@ -29,6 +29,16 @@ extends Resource
 ## the body stands, aimed the way the wave runs and not at its target (0: it knows no wave). Drawn only while one
 ## is near.
 @export_range(0.0, 5.0) var on_wave: float = 0.0
+## Its staffs' lashes hook what they strike first (`HookLine`; null: they do not).
+@export var hooks: HookLine = null
+## Each staff after the first aims, as it starts, at the next player it has not aimed at in this attack, the
+## nearest first; with none left (one plays alone) at the same one again. Give the staffs a `gap` as long as a
+## wind-up, so each is seen to aim.
+@export var each_another: bool = false
+## Each of its staffs casts one time, though its cooldown ends before the attack does (a daze in the middle of one
+## holds the attack, not the cooldown). One of `each_another` always does.
+@export var once: bool = false
+
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
 ## the adds' own list (`EnemyAdds.staffs`). Each casts straight out from the body, or at a player who
@@ -75,6 +85,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	if hooks != null:
+		for line: String in hooks.problems():
+			found.append("hooks: %s" % line)
+	if by_circle and (hooks != null or each_another):
+		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
+	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
+		found.append("each_another needs two staffs or more, and a gap.")
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:
@@ -98,3 +115,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if not (weight > 0.0) or not is_finite(weight) or not (absf(far_lean) <= 1.0):
 		found.append("weight %s (above 0), far_lean %s (-1 to 1)." % [weight, far_lean])
 	return found
+
+
+## Whether each of its staffs casts one time at most.
+func casts_once() -> bool:
+	return once or each_another

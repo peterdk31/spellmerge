@@ -344,13 +344,13 @@ edge = 48.0
 reach = 864.0
 wobble = 0.0
 every = 5.0
+stands = 0.0
 spread = 0.0
 warn = 2.0
 speed = 320.0
 depth = 56.0
 push = 190.0
 flattens = &"flat"
-stands = 0.0
 
 [sub_resource type="Resource" id="Tide_right"]
 script = ExtResource("tide")
@@ -359,13 +359,13 @@ edge = 48.0
 reach = 864.0
 wobble = 0.0
 every = 5.0
+stands = 0.0
 spread = 0.0
 warn = 2.0
 speed = 320.0
 depth = 56.0
 push = 190.0
 flattens = &"flat"
-stands = 0.0
 
 [sub_resource type="Resource" id="Phase_jungle"]
 script = ExtResource("phase")

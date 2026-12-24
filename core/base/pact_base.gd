@@ -155,10 +155,10 @@ func apply(meta: RunMeta, _arg: int) -> String:
 		if meta.has(RunMeta.PACTS_ON, id):
 			meta.remove(RunMeta.PACTS_ON, id)
 		elif not meta.add(RunMeta.PACTS_ON, id):
-			return "Cannot be chosen"
+			return "This can't be chosen"
 		return ""
 	if not meta.set_rank(id, 1) or not meta.add(RunMeta.PACTS_ON, id):
-		return "Cannot be bought"
+		return "This can't be bought"
 	# Bought is on (MP13b, the owner's "Buying turns it on"); a second press turns it off.
 	meta.set_runedust(meta.runedust - cost)
 	return ""

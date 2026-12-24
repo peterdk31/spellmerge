@@ -56,7 +56,7 @@ func test_the_card_is_an_infusion_of_the_floor() -> void:
 	check_equal(card.look_id, &"slick", "its own look: drips that hang and fall, the sheen catching the light")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 	check(card.tint.is_equal_approx(Palette.shades_of(&"oil")[1]), "its tint is the Oil material's base")
-	check(card.description.length() <= 60, "its builder line fits")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 	var rows: int = 0
 	for state: CoverState in FLOOR.states:
 		if state.on_element(&"oil") != &"":

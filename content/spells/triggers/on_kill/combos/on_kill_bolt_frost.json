@@ -1,7 +1,7 @@
 {
 	"id": "on_kill_bolt_frost",
 	"name": "On kill bolt frost",
-	"does": "A bolt kills the weak imp at the front of a crowd and a frost blast goes off there, chilling the sturdy imps behind it.",
+	"does": "When the bolt kills an enemy, a frost explosion slows the ones around it.",
 	"casts": [{"staff": 0, "cards": ["on_kill", "bolt", "frost", "blast", "pulse"]}],
 	"imps": [[40, 0, 3], [55, -20], [30, 20]],
 	"seconds": 1.5,

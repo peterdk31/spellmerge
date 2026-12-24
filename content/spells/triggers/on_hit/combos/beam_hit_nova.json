@@ -1,7 +1,7 @@
 {
 	"id": "beam_hit_nova",
 	"name": "Beam hit nova",
-	"does": "Every imp the beam strikes sets off a frost nova, so an imp standing beside the line is chilled too.",
+	"does": "Every enemy the beam hits sends out a ring of frost bolts.",
 	"needs": "on_hit",
 	"casts": [{"staff": 0, "cards": ["on_hit", "beam", "frost", "nova", "bolt"]}],
 	"imps": [[100, 0], [100, 24]],

@@ -52,6 +52,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `barrier_changed` | `combat` | `feel` |
 | `actor_dazed` | `combat` | `feel` |
 | `stagger_changed` | `combat` | `hud` |
+| `boss_drawn` | `feel` | `hud` |
 | `shield_blocked`, `kill_landed`, `actor_hurt`, `reaction_landed` | `combat` | `core/spells` |
 | `hit_landed` | `combat` | `feel` |
 | `heal_dealt` | `combat` | `feel` |
@@ -86,7 +87,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `props_set_requested` | `actor` (`Phases`: a phase that sets props) | `flow` |
 | `crumble_requested` | `flow` | `combat` |
 | `burst_requested` | `actor` (`Phases`: a phase that bursts) | `flow` |
-| `burst_paid` | `flow` | `rewards`, `combat`, `feel` |
+| `burst_paid` | `flow` | `rewards`, `combat`, `feel`, `progression` |
 | `gather_door_shown` | `flow` | `feel` |
 | `chamber_door_shown`, `chamber_vote_shown` (view only) | `flow` | `feel` |
 | `room_left` | `flow` | `core/spells` |

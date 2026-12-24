@@ -53,7 +53,7 @@ extends Node
 ## (core/projectiles: `shot_flash.gdshader` for the flash kinds it draws from their curves (and
 ## the cracks on the floor), `shot_blast.gdshader` for an explosion's parts, `shot_arc.gdshader` for
 ## lightning, `shot_status.gdshader` for KIND_STATUS), one MultiMesh each,
-## sharing `effect_slots` (a setting: Settings, "Effect slots", through `effect_slots_changed`),
+## sharing `effect_slots` (a setting: Settings, "Max effects", through `effect_slots_changed`),
 ## each with the core colour and look of the shot it comes from (`impact_core`, `impact_look` of
 ## the projectile manager), so a frost bolt lands in frost flecks and a lightning one in sparks,
 ## all glowing. A new flash takes the oldest slot when they are all busy. **Each flash is a kind
@@ -145,6 +145,7 @@ const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
+const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
 const LootLandingsScript := preload("res://gameplay/feel/loot_landings.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
@@ -170,6 +171,7 @@ const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const IsleLooksScript := preload("res://gameplay/feel/isle_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
+const TrickLooksScript := preload("res://gameplay/feel/trick_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
@@ -469,6 +471,8 @@ var registry: RegistryScript = null:
 			_locks.registry = value
 		if _chamber_doors != null:
 			_chamber_doors.registry = value
+		if _tricks != null:
+			_tricks.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -767,6 +771,8 @@ var _gate_bands: GateBandLooksScript = null
 var _isles: IsleLooksScript = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
 var _puzzles: PuzzleLooksScript = null
+## The Magician's rooms (`trick_looks.gd`, docs/milestones/magician.md).
+var _tricks: TrickLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
 var _runes: RuneLooksScript = null
 var _unseen: UnseenDarkScript = null
@@ -829,6 +835,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
+var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
 var mote_cap: int:
 	get:
@@ -1408,6 +1416,16 @@ func _ready() -> void:
 	_puzzles.view_boxes = _spectacle.view_boxes()
 	add_child(_puzzles)
 	_puzzles.bind(events)
+	_tricks = TrickLooksScript.new()
+	_tricks.name = "TrickLooks"
+	_tricks.view_boxes = _spectacle.view_boxes()
+	_tricks.registry = registry
+	_tricks.ramps = _spectacle.ramp_table()
+	_tricks.sound = _play
+	_tricks.particles_on = _spectacle.motes_on
+	_tricks.density = func() -> float: return _spectacle.mote_density
+	add_child(_tricks)
+	_tricks.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -1515,6 +1533,8 @@ func _ready() -> void:
 	_away_bars = AwayBarsScript.new()
 	_away_bars.name = "AwayBars"
 	add_child(_away_bars)
+	if events != null:
+		_drawn_bosses.bind(events)
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
@@ -1736,6 +1756,7 @@ func step(real_delta: float) -> void:
 		_job_view._apply_camera()
 	party_camera.follow(_job_view._live_camera())
 	var seats_here: int = _job_view._seats_here()
+	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
@@ -1781,6 +1802,8 @@ func step(real_delta: float) -> void:
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
 		_chamber_signs.step(real_delta, views_now, SeatPanels.on(get_tree().root), _view_fades.darkness)
 	_job_view._write_seat_spots()
+	if _drawn_bosses.count() > 0:
+		_drawn_bosses.step(_actor_view(), _views_shown())
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
 	if _stagger_bars != null:
@@ -2255,6 +2278,11 @@ func puzzle_looks() -> PuzzleLooksScript:
 	return _puzzles
 
 
+## The Magician's rooms' looks (tests, screenshots).
+func trick_looks() -> TrickLooksScript:
+	return _tricks
+
+
 func lock_looks() -> LockLooksScript:
 	return _locks
 
@@ -2448,7 +2476,7 @@ func set_mote_density(density: float) -> float:
 	return _spectacle.set_mote_density(density)
 
 
-## The "Enemy telegraphs" and "Boss telegraphs" settings (`Lanes.set_shown`): whether those lanes show.
+## The "Enemy attack warnings" and "Boss attack warnings" settings (`Lanes.set_shown`): whether those lanes show.
 func set_enemy_telegraphs(on: bool) -> void:
 	if _lanes != null:
 		_lanes.set_shown(TelegraphLanes.Kind.ENEMY, on)
@@ -2491,7 +2519,7 @@ func set_spell_light(on: bool) -> bool:
 
 
 ## The atmosphere's switches (docs/milestones/atmosphere.md, "Settings"; the spectacle hears their
-## events itself): "Shadows", "Ambient particles", "Fog" and "Environment interaction". Each returns
+## events itself): "Shadows", "Dust in the air", "Fog" and "Moving plants and props". Each returns
 ## the setting.
 func set_shadows(on: bool) -> bool:
 	return _spectacle.set_shadows(on)

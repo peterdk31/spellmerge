@@ -142,6 +142,8 @@ var _fight_glyph: ActionGlyphScript = null
 var _material: ShaderMaterial = null
 var _slash_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _font: Font = null
+## Its baseline under a letter's top, as a share of the letter's size (`_baseline_of`).
+var _baseline_share: float = 0.0
 ## The name's letters, one string each (made once an open, never while drawing).
 var _letters: PackedStringArray = PackedStringArray()
 
@@ -171,6 +173,8 @@ func _init() -> void:
 	_name_view.draw.connect(_draw_name)
 	_stage.add_child(_name_view)
 	_lore_label = _label("Lore", SMALL_SIZE)
+	# Wrapped as a whole from the start: no word jumps a line as it types out, and its height is known.
+	_lore_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_stage.add_child(_lore_label)
 	_line = _label("Line", LINE_SIZE)
 	_stage.add_child(_line)
@@ -197,6 +201,7 @@ func _ready() -> void:
 	if frames == null:
 		frames = get_node_or_null("/root/Frames")
 	_font = get_theme_font(&"font", &"TitleLabel")
+	_baseline_share = _baseline_of(_font)
 
 
 func bind(events: EventsScript) -> void:
@@ -474,7 +479,7 @@ func _apply() -> void:
 	_glyph.position = (box.end - _glyph.get_combined_minimum_size() - Vector2(BOX_PAD, BOX_PAD * 0.5)).round()
 	_fight.visible = lines_shown and not _has_lines()
 	_fight_glyph.visible = lit or _closing >= 0.0
-	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (SMALL_SIZE + GAP if _lore != "" else 0.0) + GAP)
+	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (_lore_height() + GAP if _lore != "" else 0.0) + GAP)
 	_fight.modulate.a = fade
 	_portrait.queue_redraw()
 	_eyes.queue_redraw()
@@ -561,9 +566,8 @@ func _draw_name() -> void:
 		if font_size > 0:
 			var cell := Vector2(_font.get_char_size(code, font_size).x, _font.get_height(font_size))
 			var middle := Vector2(x + advance * 0.5, height * 0.5)
-			var top: Vector2 = (middle - cell * 0.5).round()
-			top.y += roundf(fall * FALL * (1.0 + 0.25 * float(i % 3)))
-			var baseline: Vector2 = top + Vector2(0.0, _font.get_ascent(font_size))
+			var baseline: Vector2 = letter_origin(middle, cell, font_size)
+			baseline.y += roundf(fall * FALL * (1.0 + 0.25 * float(i % 3)))
 			var alpha: float = 1.0 - _closing_share()
 			var shadow: Color = _accent[0]
 			shadow.a = alpha
@@ -587,6 +591,24 @@ func box_rect() -> Rect2:
 	return _box()
 
 
+## Where a letter of `font_size` is drawn from (its baseline), so that it fills the `cell` laid out
+## round `middle`.
+func letter_origin(middle: Vector2, cell: Vector2, font_size: int) -> Vector2:
+	return (middle - cell * 0.5).round() + Vector2(0.0, _baseline_share * float(font_size))
+
+
+## How far under the top of a letter's cell its baseline is, as a share of its size. Not the ascent: the
+## title type is a picture, and its import sets every cell half its height over the baseline.
+static func _baseline_of(font: Font) -> float:
+	var server: TextServer = TextServerManager.get_primary_interface()
+	var files: Array[RID] = font.get_rids()
+	var drawn: int = server.font_get_fixed_size(files[0]) if not files.is_empty() else 0
+	if drawn <= 0:
+		return font.get_ascent(NAME_SIZES[0]) / float(NAME_SIZES[0])
+	var glyph: int = server.font_get_glyph_index(files[0], drawn, "A".unicode_at(0), 0)
+	return -server.font_get_glyph_offset(files[0], Vector2i(drawn, 0), glyph).y / float(drawn)
+
+
 func _name_height() -> float:
 	return _font.get_height(NAME_SIZES[NAME_SIZES.size() - 1]) if _font != null else 32.0
 
@@ -605,6 +627,11 @@ func _typed() -> int:
 	if _line_done:
 		return _line.text.length()
 	return clampi(int((_time - _line_from) * BossIntro.TYPE_RATE), 0, _line.text.length())
+
+
+## The height of the whole lore line, wrapped to its width (all its lines, typed out or not).
+func _lore_height() -> float:
+	return _lore_label.get_minimum_size().y
 
 
 func _typed_lore() -> int:

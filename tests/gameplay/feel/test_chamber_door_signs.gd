@@ -261,7 +261,7 @@ func test_a_folding_sign_stays_where_it_stood() -> void:
 ## Told apart by shape alone, whatever the colours: of any two kinds a chamber run's doors can show, the
 ## silhouettes share at most four pixels in five, laid over each other a pixel any way.
 func test_the_door_symbols_differ_in_shape() -> void:
-	var kinds: Array[StringName] = [&"chamber_cards", &"chamber_coins", &"chamber_elements", &"chamber_fire", &"chamber_melee", &"chamber_relic", &"chamber_staff", &"chamber_triggers", &"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
+	var kinds: Array[StringName] = [&"chamber_cards", &"chamber_coins", &"chamber_elements", &"chamber_fire", &"chamber_melee", &"chamber_relic", &"chamber_staff", &"chamber_triggers", &"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"chamber_mini_boss", &"boss"]
 	for n in kinds.size():
 		for other in n:
 			var share: float = _shared(_symbol(kinds[n]), _symbol(kinds[other]))

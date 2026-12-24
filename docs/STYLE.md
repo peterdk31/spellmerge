@@ -127,6 +127,8 @@ Every character is a body and a face (`gameplay/actor/face.gd`):
 - **A stray's body** is one 32×32 frame with no player colour; its eyes are drawn white and tinted in its element's light shade, with slit pupils, and its brows rest angry and turn furious while it winds up. Strays hop; players float.
 - **Silhouettes:** each head is its own shape family (spiral, spikes, solid curve, arrowhead), so four players read apart in black.
 
+**Bosses and mini bosses** have a bar of their own, on top of this page: [BOSS-DESIGN.md](BOSS-DESIGN.md).
+
 ## Animation frame counts
 
 One animation is one horizontal strip: frame 1 at the left, each frame 32 px wide (64 at 2x detail), so a 6-frame animation is 192×32 (384×64 at 2x). File names end with the animation: `idle.png`, `walk.png`. Playback speed is set in the scene, not in the art. A held pose needs no more frames, but a change of look is never a single frame, unless it is eased in code ("Smooth").

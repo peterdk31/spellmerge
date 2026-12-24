@@ -1,7 +1,7 @@
 {
 	"id": "lob_homing_drop",
 	"name": "Drop on it",
-	"does": "A homing lob comes down on an imp in reach off its aim and bursts on it.",
+	"does": "Throws a shot high up. It comes down on a nearby enemy, even when you aim to the side.",
 	"needs": "homing",
 	"casts": [{"staff": 0, "cards": ["homing", "lob"]}],
 	"imps": [[60, -70]],

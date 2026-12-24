@@ -10,7 +10,7 @@ bosses_first = true
 [resource]
 script = ExtResource("1_page")
 id = &"foes"
-shown_name = "Foes"
+shown_name = "Enemies"
 order = 1
 source = SubResource("Resource_source")
 every = 5

@@ -1,7 +1,7 @@
 {
 	"id": "swap_trade",
 	"name": "Swap trade",
-	"does": "The swap card throws a charm that hurts the imp it hits and trades places with it: the caster goes to the imp.",
+	"does": "Damages an enemy and trades places with it.",
 	"needs": "swap",
 	"casts": [{"staff": 0, "cards": ["swap"]}],
 	"imps": [[100, 0]],

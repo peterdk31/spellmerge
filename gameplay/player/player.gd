@@ -119,20 +119,20 @@ const INPUT_BUFFER: float = 0.15
 ## The four staff buttons (0 RB, 1 RT, 2 LB, 3 LT; owner, 2026-10-26).
 const STAFF_COUNT: int = 4
 ## Why a builder's request is refused (`build_refused`), by `Inventory.Refusal`.
-const NO_STAFF: String = "You have no such staff."
-const NO_SLOT: String = "There is no such slot."
-const NO_CARD: String = "You do not have that card."
-const NO_HAND: String = "There is no such staff slot."
+const NO_STAFF: String = "You don't have that staff."
+const NO_SLOT: String = "That slot doesn't exist."
+const NO_CARD: String = "You don't have that card."
+const NO_HAND: String = "That staff slot doesn't exist."
 const NO_ROOM: String = "That bag is full."
 const NO_ITEM: String = ItemUses.NO_ITEM
 ## Why a sigil is not put on a staff (staff-language L4).
-const SIGILS_FULL: String = "That staff holds three sigils already."
-const SIGIL_TWICE: String = "That staff has that sigil already."
+const SIGILS_FULL: String = "That staff already has three sigils."
+const SIGIL_TWICE: String = "That staff already has that sigil."
 ## Why the inventory's use of a thing is refused (`bag_use_requested`): it is no potion, or a potion
 ## that only heals while the body is whole.
 const NO_USE: String = ItemUses.NO_USE
 ## Why a drop of a kind that is never dropped (none today: everything is, the owner, 2026-11-19) is refused.
-const NO_DROP: String = "That cannot be dropped."
+const NO_DROP: String = "You can't drop that."
 const NO_NEED: String = ItemUses.NO_NEED
 const NO_CHARGE: String = ItemUses.NO_CHARGE
 ## Why a relic is not worn (the owner's relic slots of 2026-12-07): every slot wears one, or an active
@@ -141,10 +141,10 @@ const SLOTS_FULL: String = "Your relic slots are full."
 const NOT_WORN: String = ItemUses.NOT_WORN
 ## Why every request of the builder's and the inventory's is refused while the home body is down
 ## (items I7b): the HUD closes both menus then, but a command can still arrive (a late frame online).
-const NO_DOWN: String = "You cannot do that while down."
+const NO_DOWN: String = "You can't do that while downed."
 ## Why a request of the builder's or the inventory's is refused when it names a body the seat no
 ## longer shows (items I8: one sent just before a possession began or ended, a late frame online).
-const NO_BODY: String = "That is no longer the body you play."
+const NO_BODY: String = "You no longer control that body."
 const REFUSALS: Dictionary = {
 	Inventory.Refusal.NO_STAFF: NO_STAFF, Inventory.Refusal.NO_SLOT: NO_SLOT,
 	Inventory.Refusal.NO_CARD: NO_CARD, Inventory.Refusal.NO_HAND: NO_HAND,

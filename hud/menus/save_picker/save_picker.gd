@@ -23,10 +23,11 @@ extends Control
 ## the stick, the d-pad and the arrow keys, a held push repeating, a fresh push wrapping round and a
 ## held repeat stopping at the end; the owner, 2026-12-16); A / Enter chooses, B / Esc is Back. A row of
 ## prompts along the bottom says so in the glyphs of the pad in use (A Choose, B Back, hold X Delete; on
-## the keyboard in words). Drawing only, on real time (a menu, outside the simulation).
+## the keyboard in words). It stands at the left, over the main menu's picture (LEFT). Drawing only, on real time (a menu, outside the simulation).
 
 const EventsScript := preload("res://core/events/events.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const PICTURE_THEME: Theme = preload("res://hud/theme/picture_theme.tres")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
 
 ## Seconds a hold deletes a slot in, and the most one frame adds to it (a hitch never deletes a slot
@@ -36,6 +37,8 @@ const MAX_FRAME: float = 0.1
 ## The keyboard key and the gamepad button that hold to delete.
 const DELETE_KEY: Key = KEY_DELETE
 const DELETE_BUTTON: JoyButton = JOY_BUTTON_X
+## Layout pixels from the left edge to the cards, as the main menu's own lines (its picture goes on at their right).
+const LEFT: float = 24.0
 ## Seconds the overwrite question takes to fade in.
 const ASK_FADE: float = 0.2
 
@@ -72,18 +75,22 @@ var _pad: PadScript = PadScript.new()
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = PICTURE_THEME
+	var side: MarginContainer = MarginContainer.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_theme_constant_override(&"margin_left", int(LEFT))
+	add_child(side)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.name = "Lines"
 	lines.add_theme_constant_override(&"separation", 6)
-	center.add_child(lines)
+	_stand_at_the_side(lines)
+	side.add_child(lines)
 	_lines = lines
 	_title = Label.new()
 	_title.name = "Title"
 	_title.text = "Choose a save"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(_title)
 	for slot in SaveSlots.COUNT:
 		var card: Button = CardScript.new()
@@ -95,10 +102,12 @@ func _init() -> void:
 	_back = Button.new()
 	_back.name = "Back"
 	_back.text = "Back"
+	_back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_back.pressed.connect(_on_back_pressed)
 	lines.add_child(_back)
-	_make_ask(center)
+	_make_ask(side)
 	_pad.name = "Pad"
+	_pad.row_left = LEFT
 	_pad.kind_changed.connect(_show_prompts)
 	add_child(_pad)
 	for card: Button in _cards:
@@ -118,21 +127,26 @@ func _exit_tree() -> void:
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 
 
+## `lines` as narrow as they need to be at the left, in the middle of the height.
+static func _stand_at_the_side(lines: Control) -> void:
+	lines.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
 ## The overwrite question, hidden: its words, then Overwrite and Keep it side by side.
-func _make_ask(center: CenterContainer) -> void:
+func _make_ask(side: MarginContainer) -> void:
 	_ask = VBoxContainer.new()
 	_ask.name = "Ask"
 	_ask.add_theme_constant_override(&"separation", 6)
 	_ask.visible = false
-	center.add_child(_ask)
+	_stand_at_the_side(_ask)
+	side.add_child(_ask)
 	_ask_words = Label.new()
 	_ask_words.name = "Words"
-	_ask_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ask.add_child(_ask_words)
 	var answers: HBoxContainer = HBoxContainer.new()
 	answers.name = "Answers"
 	answers.add_theme_constant_override(&"separation", 8)
-	answers.alignment = BoxContainer.ALIGNMENT_CENTER
 	_ask.add_child(answers)
 	_overwrite = Button.new()
 	_overwrite.name = "Overwrite"

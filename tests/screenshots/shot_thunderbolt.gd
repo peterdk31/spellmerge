@@ -207,7 +207,7 @@ func _telegraph(foes: Array[Actor]) -> void:
 	Actor.set_place_of(foe, spot)
 	Actor.set_place_of(_wizard, _at + Vector2(-40.0, 0.0))
 	_spells.call("install_staff", foe.id, SLOT, _spells.call("compile_staff", [&"thunderbolt"] as Array[StringName], STAFF))
-	# The "Enemy telegraphs" setting is off by default (the owner, 2026-12-07).
+	# The "Enemy attack warnings" setting is off by default (the owner, 2026-12-07).
 	EventBus.of(root).emit_signal("enemy_telegraphs_changed", true)
 	await settle(40)
 	Actor.set_place_of(foe, spot)

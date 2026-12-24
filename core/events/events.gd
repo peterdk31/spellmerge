@@ -152,7 +152,7 @@ signal map_frame_shown(player: int, frame: Rect2i, open: bool)
 signal map_pick_shown(player: int, box: Rect2i)
 ## A player voted for door number `door`. Heard by flow.
 signal door_vote_requested(player: int, door: int)
-## Sender: hud. The "Effect slots" slider in the pause menu (Settings) moved: how many effects
+## Sender: hud. The "Max effects" slider in the pause menu (Settings) moved: how many effects
 ## (the glowing flares of casts, impacts, rings and dashes) may show at once. Heard by feel.
 signal effect_slots_changed(slots: int)
 ## Sender: hud. The "Screen shake" switch in the pause menu (Settings) flipped, or the saved choice was loaded when the menu was bound. Heard by feel, which sets `shake_enabled`.
@@ -181,15 +181,15 @@ signal mote_cap_changed(cap: int)
 signal mote_density_changed(density: float)
 ## Sender: hud. The "Floor marks" switch in the pause menu (Settings) flipped, or a saved choice was loaded when the menu was bound: whether the room keeps its floor marks (`FloorMarks` in core/settings). Heard by feel, which makes or frees its mark layer (the marks so far go).
 signal floor_marks_changed(on: bool)
-## Sender: hud. The "Enemy telegraphs" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
+## Sender: hud. The "Enemy attack warnings" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
 signal enemy_telegraphs_changed(on: bool)
-## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
+## Sender: hud. The "Boss attack warnings" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
 signal boss_telegraphs_changed(on: bool)
-## Sender: hud. The "Dim dark halls" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether a hall that starts black is drawn dim (`DarkHallsSetting` in core/settings). Heard by feel; the view's only.
+## Sender: hud. The "Brighter dark halls" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether a hall that starts black is drawn dim (`DarkHallsSetting` in core/settings). Heard by feel; the view's only.
 signal dark_halls_dim_changed(on: bool)
-## Sender: hud. The "Hit stop" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
+## Sender: hud. The "Pause on big hits" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
 signal hit_stop_changed(on: bool)
-## Sender: hud. `player` flipped the "Hit stop" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
+## Sender: hud. `player` flipped the "Pause on big hits" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
 signal hit_stop_requested(player: int, rule: int)
 ## Sender: hud (the loading screen). This machine has drawn the new world behind its loading screen
 ## (Feel's `view_settling_changed` false): one command for each seat it plays (`Frames.seats_here`),
@@ -263,7 +263,7 @@ signal sim_rate_changed(on_30: bool)
 signal spell_light_changed(on: bool)
 ## Sender: hud. The "Shadows" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether walls and pillars block the light and bodies cast shadows (`ShadowsSetting` in core/settings; atmosphere C; only while the light is on). Heard by feel, which makes or frees its shadow batch and hands the light its blockers or none.
 signal shadows_changed(on: bool)
-## Sender: hud. The "Ambient particles" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's air gives off its dust (`AmbientParticles` in core/settings; atmosphere B; only while the light is on). Heard by feel.
+## Sender: hud. The "Dust in the air" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's air gives off its dust (`AmbientParticles` in core/settings; atmosphere B; only while the light is on). Heard by feel.
 signal ambient_particles_changed(on: bool)
 ## Sender: hud. The "Fog" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's floor mist is drawn (`FogSetting` in core/settings; atmosphere F; only while the light is on). Heard by feel, which makes or frees its mist.
 signal fog_changed(on: bool)
@@ -271,7 +271,7 @@ signal fog_changed(on: bool)
 signal effects_changed(mode: int)
 ## Sender: feel. The row of the screen's effects drawn changed, or was set again by an "Effects" mode (`effects_changed`): `row` is `EffectsSetting.LOW`, MEDIUM or HIGH. Heard by hud, whose pause menu shows Auto's row ("Effects: Auto (Medium)"; the owner, 2026-11-22). The view's only.
 signal effects_row_changed(row: int)
-## Sender: hud. The "Environment interaction" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether the room's lights, cover, dust and mist take notice of the shots and blasts (`EnvironmentInteraction` in core/settings; atmosphere E). Heard by feel, which turns its stirs on or off (off: what was stirred eases back to rest).
+## Sender: hud. The "Moving plants and props" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether the room's lights, cover, dust and mist take notice of the shots and blasts (`EnvironmentInteraction` in core/settings; atmosphere E). Heard by feel, which turns its stirs on or off (off: what was stirred eases back to rest).
 signal environment_interaction_changed(on: bool)
 ## Sender: hud. The "Ambience volume" slider in the pause menu (Settings, Audio) moved, or a saved choice was loaded when the menu was bound: how loud the room's sound is, in percent (`AmbienceVolume`, `AudioVolumes` in core/settings; atmosphere D). Heard by core/audio, which eases its `Ambience` bus to it.
 signal ambience_volume_changed(percent: int)
@@ -283,7 +283,7 @@ signal sound_volume_changed(percent: int)
 signal ui_volume_changed(percent: int)
 ## Sender: hud (sound plan AU8; the ids are `UiSounds`', hud/widgets/ui_sounds.gd). A menu wants its sound `id` heard (a move, a choice, back, a refusal, a card placed or removed): the HUD never plays a sound itself. Heard by core/audio, which plays it on its UI voices, at most once an id a frame.
 signal ui_sound_requested(id: StringName)
-## Sender: hud. The "Tailless motes" dev slider in the pause menu (Settings) moved, or a saved choice was loaded when the menu was bound: the spark pool the shots' births share while the tails are off (`TaillessMotes` in core/settings; S5 step 4). Heard by core/projectiles (`tailless_particle_cap`) and feel (`Motes.frame_rows`, `TaillessMotes.frame_rows_of`).
+## Sender: hud. The "Particles without tails" dev slider in the pause menu (Settings) moved, or a saved choice was loaded when the menu was bound: the spark pool the shots' births share while the tails are off (`TaillessMotes` in core/settings; S5 step 4). Heard by core/projectiles (`tailless_particle_cap`) and feel (`Motes.frame_rows`, `TaillessMotes.frame_rows_of`).
 signal tailless_motes_changed(pool: int)
 ## Sender: hud. The main menu's Play was pressed: everyone goes to the hub, the island where players
 ## join and start a run from the teleporter stone (docs/milestones/online-lobby.md, L1). Heard by
@@ -579,7 +579,9 @@ signal burst_requested(actor: int, phase: int)
 ## Sender: flow. The last of the pieces the body `actor` burst into has fallen (`killer` its killer,
 ## at `position`): the burst's line is finished, and the payoff the body's death held back is due,
 ## as its data `data` says (its coins, kept by rewards as it burst; its death's stop, combat's; its
-## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst. Heard by rewards, combat and feel.
+## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst.
+## A boss with partners is paid the same way, as the last of them falls (`EnemyBase.partners`). Heard by rewards,
+## combat, feel and progression (the boss counts as downed from here).
 signal burst_paid(actor: int, data: EnemyBase, killer: int, position: Vector2)
 ## Sender: rewards (connected biomes CB11: a fountain's draw) and player (a potion drunk from the
 ## inventory, `bag_use_requested`; the owner, 2026-11-19). The actor `actor`
@@ -596,8 +598,8 @@ signal health_gift_requested(actor: int, heal: float, more_most: float)
 ## heard by the HUD (the boss bar and the entrance banner) and feel (the `boss_intro` cue).
 signal boss_shown(actor: int, boss_name: String, lore: String, marks: PackedFloat32Array, has_intro: bool)
 ## Sender: flow (`BossIntroHold`, docs/milestones/boss-intro.md, rule 2). The boss `actor`'s intro is
-## open: the game stands stopped on the room's tick until its last page is turned. `boss_name` and
-## `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
+## open: the game stands stopped on the room's tick until its last page is turned. `boss_name`
+## its title (`BossIntro.title_or`), `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
 ## HUD plays the timeline from the start), false when a snapshot restored it open (the HUD shows that
 ## page already revealed). View only; heard by the HUD and feel.
 signal boss_intro_opened(actor: int, boss_name: String, lore: String, intro: BossIntro, page: int, fresh: bool)
@@ -622,6 +624,11 @@ signal boss_hidden(actor: int)
 ## banner and no entrance cue. Its health follows on `boss_health_changed` and it goes with
 ## `boss_hidden`, as a boss's. View only; heard by the HUD's bars.
 signal bar_shown(actor: int, bar_name: String, marks: PackedFloat32Array)
+## Sender: feel (`drawn_bosses.gd`). The body `actor`, which has a bar (`boss_shown`, `bar_shown`), is drawn
+## in `box` of this machine's screen now: its corner and size as shares of the screen (0 to 1), empty when
+## none of it is in the picture. Sent as it moves. View only; heard by the HUD's bars, which go see-through
+## over it.
+signal boss_drawn(actor: int, box: Rect2)
 ## Sender: combat. `enemy` died; the actor `killer` landed the last hit (or NO_PLAYER). `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal enemy_died(killer: int, enemy: Node, position: Vector2, shot: int)
 ## Sender: actor (hub rework HR-H2, docs/milestones/hub-rework.md, "Holes" 4). The actor `actor` (its
@@ -665,6 +672,8 @@ signal well_engulfed(caster: int, position: Vector2, reach: float, tag: int, sho
 signal prop_swallowed(caster: int, prop: Node, position: Vector2, health: float, tag: int, shot: int)
 ## Sender: core/spells. A carrier of the actor `caster` with `possess` hit the actor `target` (an actor id): the caster's controller is to possess it for `seconds`; the card has `tag`. One per hit. Heard by actor (the Possession rule).
 signal possess_requested(caster: int, target: int, seconds: float, tag: int)
+## Sender: core/spells (the whip). The lash of the actor `caster` cracked at `at` and has struck `struck`, the first body on its line (null: none, or a wall). One per lash, after its hits. Heard by actor (the caster's `Hooks`).
+signal lash_struck(caster: int, struck: Node, at: Vector2)
 ## Sender: core/spells (Plow, boss plan OB11). The body `target`, which a carrier of the actor `caster`'s card `tag` carried, is no longer carried: `pinned` against a wall (it takes the pin its hit armed, and `carrier`, the actor id of the body that carried it, or -1 for a shot, ends its dash there), or let go with a shove along `way` (zero: none, it slipped off or was dropped). One per carry. Heard by combat (the pin and the shove) and actor (the carrier's Mover, for its own id).
 signal carry_ended(caster: int, target: Node, carrier: int, way: Vector2, pinned: bool, tag: int)
 ## Sender: actor. A controller now possesses the actor `actor` (it drives it, or a puppet copies it); `caster` is that controller's home body (the body that cast `possess` when it has none). Heard by feel (a ring in the caster's ramp and the sound `possess`).
@@ -903,7 +912,8 @@ signal tide_looked(actor: int, at: Vector2, look: TideLook)
 ## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are
 ## counted along `along` from `corner`, and each runs `reaches[lane]` pixels along `inland`; the wave
 ## itself follows at the tide's `warn`, at its `speed` (`tide_moved` has its time). Heard
-## by feel (`tides.gd`).
+## by feel (`tides.gd`) and a line's look (`LineLook`). A sea at rest is told with no lanes, after a restore and as
+## a boss stands up in its room.
 signal tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, along: Vector2, reaches: PackedFloat32Array, seconds: float)
 ## Sender: the tide area, each tick of a wave coming in: it is `seconds` old now, by the game's own
 ## time (which a hit stop holds), so what is drawn is where it pushes. Heard by feel (`tides.gd`).
@@ -1001,6 +1011,24 @@ signal gate_passed(room: int, gate: StringName)
 ## `CAUSE_NONE` as it is laid or restored). Puzzle -1 (the rest empty): every puzzle forgotten. For
 ## the view only. Heard by feel (`puzzle_looks.gd`).
 signal puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int)
+## Sender: flow (the Magician, docs/milestones/magician.md; `TrickRooms`). The trick `trick` of room
+## `room` as it stands: its zone's `middle` (world pixels; `TrickLook` says where the stage and the
+## hats stand from it), its `phase` (`TrickLook.Phase`) and the `seconds` in it, its `round_number`, the
+## place the `star` went under as the round began, the round's `moves`, by seat the place it stands at
+## (`picks`, `TrickLook.NONE` for none), how many rounds it had `right` (or knots it opened) and whether it
+## `played` (1). Of the scarf the round is the pulls made (`scarf_shown` has its knots). Sent as it is laid,
+## restored, and as its phase or anything in it changes; room -1 (the rest empty): every trick forgotten. For the
+## view only. Heard by feel (`trick_looks.gd`).
+signal trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray, played: PackedByteArray)
+## Sender: flow (`TrickRooms`, `ScarfPlay`). The endless scarf of room `room` as it is now, after its
+## `trick_shown`: each knot's place (`places`, world pixels) in the order they come along the cloth, what it is
+## (`knots`, `TrickLook.Knot`) and the seat that opened it (`openers`; -1: nobody). Told as it is laid with its
+## trick begun, and as a pull is made or a knot opened. For the view only. Heard by feel (`trick_looks.gd`).
+signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray, openers: PackedInt32Array)
+## Sender: flow (`TrickRooms`). Room `room`'s trick is over, its room just cleared: each seat of `seats`
+## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
+## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
+signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

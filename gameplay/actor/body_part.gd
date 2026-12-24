@@ -37,7 +37,7 @@ extends Sprite2D
 ## - `comes`: the stage of its body's entrance it comes in (`BossEntrance`; empty: it is there from the
 ##   start). `buried`: how far under its place it lies until then (px; what is under the floor is not
 ##   drawn, `ground_cut.gdshader`). It neither sways nor bobs until it is up, then more and more.
-## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`), so it
+## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`, `PartToppling`), so it
 ##   leaves nothing of its own.
 ## - `lights`: the stage it lights up in; until then it is `unlit`.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
@@ -91,6 +91,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var goes_along: bool = false
 ## The frame it goes in then (below 0: the one it shows).
 @export var last_frame: int = -1
+## The art it goes in then, as big as its own (null: the one it shows): its eyes shut, say, once its face is gone.
+@export var last_texture: Texture2D = null
 @export var carries_face: bool = false
 @export var over_beams: bool = false
 @export_group("Entrance")
@@ -121,6 +123,8 @@ const TAP_TIME: float = 0.14
 var rest_position: Vector2 = Vector2.ZERO
 var rest_rotation: float = 0.0
 var rest_scale: Vector2 = Vector2.ONE
+## The scene gives it no art: what it shows is given it later, by a phase's look (a fallen partner's body).
+var made_bare: bool = false
 ## Art pixels a world unit of the part it hangs from (its `position` and moves are in them):
 ## ArtDetail of the parent's texture, 1 under a plain node.
 var _parent_detail: float = 1.0
@@ -144,6 +148,7 @@ func take_rest() -> void:
 	if _rested:
 		return
 	_rested = true
+	made_bare = texture == null
 	rest_position = position
 	rest_rotation = rotation
 	# A part drawn at 2x detail (ArtDetail) is drawn at half its size: its node's scale is its
@@ -182,6 +187,40 @@ static func reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> floa
 		if part != null:
 			reach = maxf(reach, way * reach_of(part, to_feet * part.get_transform(), way))
 	return way * reach
+
+
+## The part of each picture that shows (its opaque pixels' box, as `Sprite2D.get_rect` counts), read once.
+static var _opaque: Dictionary[Texture2D, Rect2] = {}
+
+
+## The box `sprite`'s art shows in, its clear margins left out (a strip of frames: its frame's whole box).
+static func opaque_rect(sprite: Sprite2D) -> Rect2:
+	var whole: Rect2 = sprite.get_rect()
+	if sprite.hframes > 1 or sprite.vframes > 1 or sprite.region_enabled:
+		return whole
+	if not _opaque.has(sprite.texture):
+		var image: Image = sprite.texture.get_image()
+		if image != null and image.is_compressed():
+			image.decompress()
+		_opaque[sprite.texture] = Rect2(image.get_used_rect()) if image != null and not image.is_empty() else Rect2(Vector2.ZERO, whole.size)
+	var used: Rect2 = _opaque[sprite.texture]
+	return Rect2(whole.position + used.position, used.size)
+
+
+## The box `sprite`'s art and its shown parts' are drawn in now, `place` being where it stands (empty: none is).
+static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
+	var box := Rect2()
+	if not sprite.visible:
+		return box
+	if sprite.texture != null:
+		box = place * opaque_rect(sprite)
+	for i in sprite.get_child_count():
+		var part := sprite.get_child(i) as BodyPart
+		if part != null:
+			var one: Rect2 = drawn_box(part, place * part.get_transform())
+			if one.has_area():
+				box = box.merge(one) if box.has_area() else one
+	return box
 
 
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,
@@ -224,6 +263,18 @@ func depart() -> PartLeaving:
 	if goes_along:
 		return PartLeaving.new()
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## A copy of it as it goes when its body dies, for what takes its body away. A new node, its caller's to add.
+func last_picture() -> Sprite2D:
+	var copy := Sprite2D.new()
+	copy.texture = last_texture if last_texture != null else texture
+	copy.hframes = hframes
+	copy.vframes = vframes
+	copy.frame = last_frame if last_frame >= 0 else frame
+	copy.offset = offset
+	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return copy
 
 
 ## How far it turns besides what its numbers say (degrees), for a part that moves in a way of its own.
@@ -378,6 +429,12 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 		_own_shared = use_parent_material
 		use_parent_material = false
 	_cut.set_shader_parameter(&"floor_y", floor_line + FLOOR_UNDER)
+
+
+## Hold it back at the floor's line `floor_line` (the world's y) while `on`, for a look that brings its body up out of
+## the ground itself (`LineLook`).
+func hold_at_floor(on: bool, floor_line: float) -> void:
+	_cut_at_floor(on, floor_line)
 
 
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).

@@ -223,6 +223,31 @@ func test_an_area_hands_the_views_their_copy_after_the_steps_and_before_they_hea
 	ViewLater.unhear(told, hear)
 
 
+## A laying at the close (`TreeLater.lay`) has the areas hand over again only what a laying changes
+## (`SimArea.hands_laid`), after it; all of them, whole, only when it opened or closed an id.
+func test_after_a_laying_only_what_it_changes_is_handed_over_again() -> void:
+	var gone: Body = _body("a")
+	_tick.area(&"Projectiles").hands_views(func() -> void: calls.append(["handed", 0.0])).hands_laid(func() -> void: calls.append(["handed laid", 0.0]))
+	_tick.area(&"Spells").hands_views(func() -> void: calls.append(["handed too", 0.0]))
+	var work: Array[Callable] = [Callable()]
+	_tick.add_area(&"Cover", _stand_in("Cover")).steps(&"Cover", func(_delta: float) -> void: TreeLater.lay(work[0])).fresh_because("a stand-in")
+	work[0] = func() -> void: calls.append(["laid", 0.0])
+	_tick.run(TickScript.DT)
+	check_equal(_names().slice(-4), ["handed", "handed too", "laid", "handed laid"], "every area at the steps' end; after the laying only what it changes")
+	work[0] = func() -> void:
+		calls.append(["laid", 0.0])
+		_body("b")
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check_equal(_names().slice(-3), ["laid", "handed", "handed too"], "a body made in the laying: every area again, whole")
+	work[0] = func() -> void:
+		calls.append(["laid", 0.0])
+		_actors.close(gone.id)
+	calls.clear()
+	_tick.run(TickScript.DT)
+	check_equal(_names().slice(-3), ["laid", "handed", "handed too"], "and for an id closed in it")
+
+
 ## `ticked` (netcode spike S4): once after every tick, when everything of it has stepped and the
 ## clock has moved on, held and stopped ticks too (a session follows every tick).
 func test_ticked_is_sent_after_every_tick_has_stepped() -> void:
@@ -492,7 +517,7 @@ func test_a_cap_request_changes_the_runs_cap() -> void:
 	check(calls.is_empty() and _tick.sim.rules.shot_cap == 500, "the same cap or one out of range: nothing")
 
 
-## A seat's "Hit stop" in a run (`hit_stop_requested`, applied at the next tick by the frames; the
+## A seat's "Pause on big hits" in a run (`hit_stop_requested`, applied at the next tick by the frames; the
 ## owner, 2026-12-14): the run's rule from then on; this machine's is the setting's, not the
 ## command's. A value but 0 or 1 does nothing.
 func test_a_hit_stop_request_changes_the_runs_rule() -> void:

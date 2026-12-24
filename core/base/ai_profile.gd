@@ -144,6 +144,11 @@ func leads_circle() -> bool:
 	return _leads == 1
 
 
+## Whether an attack of it hooks (`AttackPlan.hooks`).
+func hooks_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)
+
+
 ## True when it has a resting place.
 func has_rest() -> bool:
 	return rest_at.x >= 0.0 and rest_at.y >= 0.0
@@ -187,6 +192,8 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)
 			continue
+		if attack_plans[at].casts_once() and Array(attack_plans[at].staffs).any(func(n: int) -> bool: return n < staffs.size() and staffs[n] != null and staffs[n].staff != null and staffs[n].staff.wind_up <= 0.0):
+			found.append("attack plan %d casts each staff once, told by its wind-up: each needs one." % at)
 		if attack_plans[at].by_circle:
 			for line: String in attack_plans[at].problems(circle, has_rest()):
 				found.append("attack plan %d, its circle's: %s" % [at, line])

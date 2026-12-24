@@ -318,6 +318,8 @@ func test_a_bot_leaves_a_shut_door_to_help_a_teammate_in_a_fight() -> void:
 				return
 	walk.call(60)
 	check(bodies[0].room == map.rooms() + by_door, "no fight under way: it waits at the door")
+	check_equal(bot.travel(bodies[0], 2), Vector2.ZERO, "sent to the room behind the shut door: no open way")
+	check(bot.travel(bodies[0], 1) != Vector2.ZERO, "sent to the open room: a way")
 	life.set_flag(1, RoomLife.ENTERED, true)
 	life.set_flag(1, RoomLife.STARTED, true)
 	walk.call(TICKS)

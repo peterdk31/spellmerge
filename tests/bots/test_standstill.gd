@@ -18,15 +18,18 @@ func after_each() -> void:
 
 
 ## The ticks at which it told of two wizards over `ticks` ticks, the first moved each tick by `move`
-## (its place from the tick's number).
-func _told(ticks: int, move: Callable, down: bool = false) -> Array[int]:
+## (its place from the tick's number); with `down` the second is downed and crawls away, and with
+## `all_down` the first is downed too.
+func _told(ticks: int, move: Callable, down: bool = false, all_down: bool = false) -> Array[int]:
 	var wizards: Array[Actor] = [_world.actor(Vector2.ZERO, [&"health"]), _world.actor(Vector2(500.0, 0.0), [&"health"])]
-	if down:
-		wizards[1].set_down(true)
+	wizards[1].set_down(down)
+	wizards[0].set_down(all_down)
 	var watch := StandstillScript.new()
 	var out: Array[int] = []
 	for tick in ticks:
 		wizards[0].set_local_place(move.call(tick))
+		if down:
+			wizards[1].set_local_place(Vector2(500.0 + tick, 0.0))
 		var lines: PackedStringArray = watch.lines(wizards, func(seat: int) -> String: return "wants %d" % seat, tick)
 		if not lines.is_empty():
 			out.append(tick)
@@ -49,3 +52,7 @@ func test_a_bot_getting_somewhere_is_no_standstill() -> void:
 
 func test_a_downed_teammate_is_part_of_a_standstill() -> void:
 	check_equal(_told(4000, func(_tick: int) -> Vector2: return Vector2.ZERO, true), [3600] as Array[int], "told")
+
+
+func test_a_party_all_down_is_no_standstill() -> void:
+	check_equal(_told(4000, func(_tick: int) -> Vector2: return Vector2.ZERO, true, true), [] as Array[int], "not told")

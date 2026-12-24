@@ -867,7 +867,8 @@ func send(wanted: ActorIntent) -> void:
 ## teammate, when going to it is no walk of the brain's: that one goes round what is near
 ## (`AIBrain.walk_round`), not through a world's rooms, and stood against a wall for minutes (found
 ## 2026-12-24). NO_PLACE when the brain's walk does: none is down, it is in this room or on a bridge from here, or a fight holds the
-## wizard; and in a chamber run, whose party is in one room.
+## wizard; in a chamber run, whose party is in one room; and when no open way leads there (it goes on with
+## its own errands and fights meanwhile).
 func _downed_place(wizard: Actor) -> int:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
@@ -884,12 +885,15 @@ func _downed_place(wizard: Actor) -> int:
 	var bridge: int = there - map.rooms()
 	if bridge >= 0 and (map.end_room(bridge, 0) == here or map.end_room(bridge, 1) == here):
 		return RoomGrid.NO_PLACE
+	_size_hops(map)
+	if not _fill_hops_to(map, _flow.get(&"gates") as GatherDoors, _flow.get(&"locks") as LockDoors, wizard, there):
+		return RoomGrid.NO_PLACE
 	return there
 
 
 ## The way to walk to the nearest fight still to come (unit length), or, with `to` a place, to that room
-## (a bridge: to the nearer room it joins) if an open way leads there; or ZERO: in a fight under way,
-## with no biome, or nothing left to go to (`step`'s, and the travel tests').
+## (a bridge: to the nearer room it joins); or ZERO: in a fight under way, with no biome,
+## no open way to `to`, or nothing left to go to (`step`'s, and the travel tests').
 func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
@@ -904,10 +908,7 @@ func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	if map is ChamberMap:
 		return _to_chamber_door(wizard, biome, gates, here)
 	# The bridges from each room, and how far each room is from the nearest fight still to come.
-	# The members themselves (a packed array copied to a local and resized would be a new one each step).
-	if _hops.size() != map.rooms():
-		_hops.resize(map.rooms())
-		_hops_queue.resize(map.rooms())
+	_size_hops(map)
 	# While no fight is under way, a shop not visited and a Spellmerger where it could merge come first
 	# (`bot_shop.gd`, `wants_visit`), each behind an open door only; with none, or none it can reach from
 	# where it stands, the fights still to come.
@@ -916,8 +917,9 @@ func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies():
 			under_way = true
 			break
-	if to != RoomGrid.NO_PLACE and _fill_hops_to(map, gates, locks, wizard, to):
-		pass
+	if to != RoomGrid.NO_PLACE:
+		if not _fill_hops_to(map, gates, locks, wizard, to):
+			return Vector2.ZERO
 	elif under_way or not _fill_hops(map, life, gates, locks, wizard, true):
 		_fill_hops(map, life, gates, locks, wizard, false)
 	var feet: Vector2 = wizard.global_position
@@ -1112,6 +1114,14 @@ func _held_biomes(map: BiomeMap, life: RoomLife) -> int:
 		if mate != null and mate.room >= 0 and mate.room < map.rooms() and life.has(mate.room, RoomLife.STARTED) and not life.has(mate.room, RoomLife.CLEARED):
 			held |= 1 << map.biome_of(mate.room)
 	return held
+
+
+## `_hops` and its queue as long as `map` has rooms. The members themselves (a packed array copied to a
+## local and resized would be a new one each step).
+func _size_hops(map: BiomeMap) -> void:
+	if _hops.size() != map.rooms():
+		_hops.resize(map.rooms())
+		_hops_queue.resize(map.rooms())
 
 
 ## Fill `_hops` with how far each room is from the place `to` (a room, or the open rooms a bridge joins):

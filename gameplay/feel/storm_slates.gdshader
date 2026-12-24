@@ -33,5 +33,5 @@ void vertex() {
 
 void fragment() {
 	COLOR = vec4(shade, 1.0);
-	COLOR *= tops_shown();
+	COLOR.a *= tops_shown();
 }

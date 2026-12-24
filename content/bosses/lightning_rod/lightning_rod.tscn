@@ -118,7 +118,7 @@ spend_cue = &"rod_burst"
 takes = &"copper_rod"
 lying = Array[StringName]([&"fallen", &"rocking", &"rising"])
 struck = &"burnt"
-reach = 144.0
+reach = 200.0
 daze_takes = 2.0
 
 [node name="RodFences" type="Node" parent="."]

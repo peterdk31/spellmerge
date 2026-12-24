@@ -84,14 +84,14 @@ func test_the_storm_charges_it_and_a_fallen_rod_dazes_it() -> void:
 
 
 ## Regression (review): the upper rods stood 129.6 px from where it calls, with a reach of 130, so one that fell
-## was at times left out: it stops some px off that place.
-func test_every_rod_lies_within_its_call_wherever_it_stops() -> void:
+## was at times left out: it stops some px off that place, or `BESIDE` it where a pool lies there.
+func test_every_rod_lies_within_its_call_where_it_may_stop() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
 	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls the storm")
 	for rod in _rods():
-		var far: float = rod.place().distance_to(boss.place()) + 2.0 * AIStation.THERE
+		var far: float = rod.place().distance_to(boss.place()) + AIStation.THERE + AIStation.BESIDE
 		check(far < boss.sky_call.reach, "a rod %.1f px off is within its reach of %.0f" % [far, boss.sky_call.reach])
 
 

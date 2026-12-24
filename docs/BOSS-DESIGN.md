@@ -20,14 +20,14 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 | 4 | **Does one idea turn the object into a character?** | The sentence above. Take the eyes away: it should still look like somebody |
 | 5 | **Three or four main colours, and real light and dark?** | One colour covers the most, one is the accent. The big shape has a lit side and a side in shadow, seen at real size |
 | 6 | **Is its power seen while it stands still?** | A still picture should tell a new player what to be afraid of |
-| 7 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is 90 to 125 units at its longest and at least 60 the other way; a boss 100 to 190, and at least 70; the last boss about 200. An enemy is 30 to 50 |
+| 7 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 90 to 130 units at its longest and at least 60 the other way; a boss 100 to 190, and at least 70; the last boss about 200. An enemy is 30 to 50 |
 | 8 | **Does its body do its fight?** | The part that hits you is the biggest or the brightest part of it. Nothing appears from nowhere |
 | 9 | **Does a phase change its outline?** | Not only its colour. Told apart in black |
 | 10 | **Do you see when it can be hit?** | Its opening is a pose of its own: the big shape falls, opens or gets stuck, and the soft part shows |
 | 11 | **Is it still a staff that was thrown out?** | You can find the shaft, the grip and the tip, and one sign of the day it was thrown out. (The Favourite is the one exception: it never was) |
-| 12 | **Can it be drawn cheaply?** | At most about 10 loose parts on its place's shared picture page, one batch, and a shader only when the big shape really needs one |
+| 12 | **Can it be drawn cheaply?** | At most about 12 loose parts on its place's shared picture page, one batch, and a shader only when the big shape really needs one |
 
-The face: eyes at least 8 units across, sitting *in* the shape (under a brow, a brim or a lid that belongs to the object), never floating on it. No mouth is drawn, but a part of the object may do a mouth's work.
+The face: the main head's eyes at least 8 units across, sitting *in* the shape (under a brow, a brim or a lid that belongs to the object), never floating on it. No mouth is drawn, but a part of the object may do a mouth's work.
 
 ## Every boss today, judged
 
@@ -57,7 +57,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | Boss | The idea | Size | Parts | Hit shape |
 | --- | --- | --- | --- | --- |
 | **Bound Three A, the Huddle** (my pick) | The cord has grown into a body: three staffs in one big scarf, holding on to each other | 112 x 117 | 8 | circle, 14 to about 24 |
-| Bound Three B, the Wheel | They take turns, so they turn: the head that rolls to the top casts next | 98 x 123 | 7 | circle, 14 to about 22 |
+| Bound Three B, the Wheel | They take turns, so they turn: the head that rolls to the top casts next | 99 x 128 | 7 | circle, 14 to about 22 |
 | Spade A, the Undertaker | Turned over: the blade is a long face, the treads a hat's brim, the broken shaft the hat. It measures you with one eye | 84 x 120 | 8 | circle, about 20 |
 | **Spade B, the Walking Grave** (my pick) | The blade is a headstone with a tally on it, and the heap goes where it goes | 126 x 110 | 9 | wide and low, the heap: about 50 x 24 |
 | Fishing Rod A, the Catch | Bent double under everything it ever caught, the wizard's hat on top | 131 x 115 | 12 | the reel: about 50 x 50 |
@@ -67,6 +67,8 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | **Snuffer, the Night Bell** | A sooty brass bell with all the dark it ever made living under it | 80 x 117 | 7 | circle, about 26 |
 | **Favourite A, the Mirror** (my pick) | A hand mirror in a gold sun, still in its gift bow. It likes what it sees | 125 x 196 | 10 | the shaft and bow: about 60 x 90 |
 | Favourite B, the King | The players' own curl staff, as it would dream of itself: seven times as tall, all gold, in ermine | 152 x 200 | 12 | the cloak: about 90 x 60 |
+
+**Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units with a long shaft about half its height, smaller than its place's boss. These proposals are wider and heavier, and in the Walking Grave and the Angler the shaft is a side piece. The Walking Grave is also wider than the Last Mourner is tall. If the owner picks them, "What a mini boss is" there changes with them; until then it stands.
 
 ### What changes, and when it can be hit
 

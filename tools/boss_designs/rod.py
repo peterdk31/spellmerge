@@ -133,11 +133,9 @@ def catch(pose: str = "still") -> list[Part]:
 
 # --- the Angler: its basket has learned to open by itself ------------------------------------------------
 
-def _weave(shape: list[Point], cx: float, seed: int, smooth: bool = True) -> list[Part]:
+def _weave(shape: list[Point], cx: float) -> list[Part]:
     """Wicker: thin willow plaited over and under upright stakes, its shade the whole basket's."""
-    held = inside(shape, smooth)
-    ys = [y for _, y in shape]
-    body = relit(mass(shape, rim=7, lean=0.95, smooth=smooth, material="Oil"), 0.1, 0.62)
+    body = relit(mass(shape, rim=7, lean=0.95, material="Oil"), 0.1, 0.62)
     base = body.test
 
     def test(x: float, y: float) -> Hit | None:
@@ -185,7 +183,7 @@ def angler(pose: str = "still") -> list[Part]:
     if not dz:
         out += [ball((50, 84), 2.2, 1.9, colour="#d4d0e0", seam=False), ball((58, 83), 2.2, 1.9, colour="#d4d0e0", seam=False), ball((50.7, 84.2), 0.9, 1.2, colour=OUTLINE, seam=False), ball((58.7, 83.2), 0.9, 1.2, colour=OUTLINE, seam=False)]
         out += [mass([(72, 98), (74, 84), (82, 82), (85, 90), (94, 92), (94, 99)], rim=3, material="Wood", surface="pores"), limb([(97, 96), (102, 84)], [1.6, 1.6], material="Bone"), ball((102.6, 82), 2.4, 2.1, material="Bone")]
-    out += _weave(jaw, 72, 3)
+    out += _weave(jaw, 72)
     # Teeth: hooks along its rim, points up.
     for x, y in ((38, 93), (52, 94), (67, 94.6), (82, 93), (97, 90), (111, 87)):
         out += turned([limb([(0, 3), (0, -3), (-1.6, -8)], [1.8, 1.8, 0.5], material="Bone")], (0, 0), 0.1, (x, y), 1.1)
@@ -193,7 +191,7 @@ def angler(pose: str = "still") -> list[Part]:
     out += [limb([(66, 100), (67, 134)], [3.4, 3.2], material="Oil"), box(62.6, 106, 71.4, 114, corner=1.4, bevel=1.2, **BRASS), box(65, 108, 69, 112, colour=OUTLINE, seam=False)]
     # The lid: its brow, with two floats for eyes.
     lid_shape = [(24, 80), (26, 68), (40, 56), (68, 49), (98, 48), (116, 56), (121, 67), (112, 71), (76, 75), (42, 82), (30, 86)]
-    lid = _weave(lid_shape, 72, 5)
+    lid = _weave(lid_shape, 72)
     for x, y in ((44, 81), (58, 78), (73, 75.4), (88, 73.6), (103, 71.6)):
         lid += turned([limb([(0, -1), (0, 3), (1.6, 7.4)], [1.8, 1.8, 0.5], material="Bone")], (0, 0), 0.05, (x, y), 1.1)
     lid.append(relit(limb([(27, 84), (48, 80), (76, 75), (102, 71), (120, 66)], [3.4, 3.6, 3.6, 3.6, 3.2], material="Skin", surface="twist"), 0.36, 0.8))

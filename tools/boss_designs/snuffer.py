@@ -54,7 +54,7 @@ def _cap(x: float, y: float) -> list[Part]:
 
 
 def _rim(x: float, y: float) -> list[Part]:
-    front = clip(limb([(x - 41, y), (x - 34, y + 11), (x, y + 17), (x + 34, y + 11), (x + 41, y)], [4.2, 5.0, 5.4, 5.0, 4.2], material="Spark", surface="streak"), lambda px, py: True)
+    front = limb([(x - 41, y), (x - 34, y + 11), (x, y + 17), (x + 34, y + 11), (x + 41, y)], [4.2, 5.0, 5.4, 5.0, 4.2], material="Spark", surface="streak")
     drips = [limb([(x + dx, y + 13), (x + dx, y + 13 + long)], [3.4, r], material="Bone") for dx, long, r in ((-25, 12, 3.4), (-17, 7, 2.6), (22, 9, 3.0))]
     return [front] + drips
 

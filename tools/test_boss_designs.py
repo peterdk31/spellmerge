@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The boss designs (tools/boss_designs/): every pose draws, whole, in the palette's colours."""
+import importlib
+import inspect
 import sys
 import unittest
 from concurrent.futures import ProcessPoolExecutor
@@ -29,6 +31,15 @@ def look(name: str) -> tuple[str, bool, bool, list[str]]:
 
 
 class BossDesigns(unittest.TestCase):
+    def test_every_design_is_listed(self) -> None:
+        folder = Path(render.__file__).parent
+        found = set()
+        for module in (p.stem for p in folder.glob("*.py") if p.stem not in ("render", "shapes")):
+            for name, made in inspect.getmembers(importlib.import_module(module), inspect.isfunction):
+                if made.__module__ == module and "pose" in inspect.signature(made).parameters:
+                    found.add(f"{module}.{name}")
+        self.assertEqual(found, set(POSES), "POSES lists every design")
+
     def test_every_pose_is_whole_and_in_the_palette(self) -> None:
         with ProcessPoolExecutor() as pool:
             for name, drawn, cut, strange in pool.map(look, [f"{design}.{pose}" for design, poses in POSES.items() for pose in poses]):

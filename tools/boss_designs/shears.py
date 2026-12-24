@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Shears: a long-legged bird. The blades are a beak, the handles are stilts, and every half has one eye."""
 from __future__ import annotations
-import math
 from shapes import *  # noqa: F403
 
 SIZE = (200, 180)

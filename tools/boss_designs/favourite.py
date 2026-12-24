@@ -221,4 +221,4 @@ def king(pose: str = "still") -> list[Part]:
 
 
 SIZE = (240, 236)
-SIZES = {"king": (240, 236), "mirror": (220, 224)}
+SIZES = {"mirror": (220, 224)}

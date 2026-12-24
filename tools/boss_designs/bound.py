@@ -92,7 +92,7 @@ def _body(cx: float, cy: float, wide: float, high: float) -> list[Part]:
         r = high / turns * 1.22
         line = [(cx - w, y + r * 0.7), (cx - w * 0.4, y + r * 0.45), (cx + w * 0.35, y - r * 0.2), (cx + w, y - r * 0.9)]
         coil = relit(limb(line, [r, r * 1.06, r], seed=k, **CORD), 0.05 + 0.09 * k, 0.46 + 0.09 * k)
-        out.append(tone(coil, lambda x, y, k=k, w=w: (x - cx) / wide + (k - 1.5) * 0.14 > 0.44 + 0.05 * math.sin(y), 1))
+        out.append(tone(coil, lambda x, y, k=k: (x - cx) / wide + (k - 1.5) * 0.14 > 0.44 + 0.05 * math.sin(y), 1))
     # One turn the other way, over the rest, and the knot it is tied in.
     out.append(_rope([(cx - wide * 0.52, cy - high * 0.86), (cx - wide * 0.2, cy - high * 0.3), (cx + wide * 0.1, cy + high * 0.3), (cx + wide * 0.42, cy + high * 0.9)], high * 0.19))
     return out + _knot(cx - wide * 0.24, cy - high * 0.3, high / 27)
@@ -148,11 +148,10 @@ def _fallen() -> list[Part]:
 
 
 def wheel(pose: str = "still") -> list[Part]:
-    dz = "dazed" if pose == "open" else ""
     if pose == "open":
         return _fallen()
     cx, cy = 74.0, 78.0
-    order, first = ["flare", "rime", "cairn"], {"still": -1.25, "open": -0.72}.get(pose, 0.55)
+    order, first = ["flare", "rime", "cairn"], -1.25 if pose == "still" else 0.55
     if pose == "slam":
         order = ["cairn", "flare", "rime"]
     arms: list[Part] = []
@@ -168,11 +167,11 @@ def wheel(pose: str = "still") -> list[Part]:
         for r, late in ((25, 0.98), (29.4, 0.8)):
             p, q = at(r - 6.4, late + 0.24), at(r + 6.4, late - 0.18)
             arms.append(_rope([p, q], 2.7))
-        heads += put(name, at(out_to, 0.0), 1.36 if lively else 0.86, (0.3 if pose == "slam" and lively else 0.0) + (0.5 if dz else 0.0), dz)
+        heads += put(name, at(out_to, 0.0), 1.36 if lively else 0.86, (0.3 if pose == "slam" and lively else 0.0))
     # The hub: the cord coiled flat like a snail, its loose end flying behind the turn.
     hub: list[Part] = []
     coil = [(cx + math.cos(t) * (21 - t * 1.18), cy + math.sin(t) * (21 - t * 1.18)) for t in [n * 0.32 for n in range(52)]]
-    tail = [(cx + 21, cy), (cx + 25, cy + 14), (cx + 17, cy + 28), (cx + 21, cy + 38)] if pose != "open" else [(cx + 21, cy), (cx + 26, cy + 14), (cx + 25, cy + 26), (cx + 26, cy + 38)]
+    tail = [(cx + 21, cy), (cx + 25, cy + 14), (cx + 17, cy + 28), (cx + 21, cy + 38)]
     for lean in (-4.0, -1.2, 1.6, 4.4):
         hub.append(rod((tail[-1][0], tail[-1][1] - 2), (tail[-1][0] + lean + 1, tail[-1][1] + 7), 1.1, 0.5, material="Oil", seam=False))
     hub.append(_rope(tail, 3.4))

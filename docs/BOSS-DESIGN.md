@@ -29,7 +29,7 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 | 5 | **Has it a temper?** | Take the eyes away: the way it stands should still say something. Not every boss may have the same tired eyes |
 | 6 | **Three or four main colours, and real light and dark?** | One colour covers the most, one is the accent. Head and shaft have a lit side and a side in shadow, seen at real size |
 | 7 | **Is its power seen while it stands still?** | A still picture should tell a new player what to be afraid of |
-| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24. The Bound Three keep their size of today too) An enemy is 30 to 50 |
+| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24. The Bound Three, the Crutch and the Cane keep their sizes of today too) An enemy is 30 to 50 |
 | 9 | **Does its body do its fight?** | The part that hits you is the biggest or the brightest part of it. Nothing appears from nowhere |
 | 10 | **Does a phase change its outline?** | Not only its colour. Told apart in black |
 | 11 | **Do you see when it can be hit?** | Its opening is a pose of its own: the shaft bends or falls, or the head gets stuck |
@@ -61,11 +61,11 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 | Boss | Judgement | Verdict |
 | --- | --- | --- |
-| **The Castaway** | The parasol is one huge shape, tilted, with three colours and a whole story on it, and the grumpy burl under it is somebody. Its foot is thin, but that makes the top look heavier. | Strong: I would leave it (open again) |
+| **The Castaway** | The parasol is one huge shape, tilted, with three colours and a whole story on it, and the grumpy burl under it is somebody. Its foot is thin, but that makes the top look heavier. | Strong: leave it |
 | **The Last Mourner** | One closed shape, one light, one sad face, and nothing else: it is read in a blink. In black it is only a soft bell, so its power is in its light, and that is fine for a ghost. | Strong: leave it |
 | **The Old Broom** | The block is a brow and the bristles are a robe, so it is a person at once, and the part that sweeps you is the biggest part. Its handle is a stiff pole straight up, the only weak line in it. | Strong: leave it |
-| **The Crutch** | A good face, a wide pad for a head and an outline nobody else has. Under the pad it is all thin sticks, so half of it disappears in a dark hall. | Middling: make it heavier |
-| **The Cane** | The crook as a nightcap and the one eyeglass are a real character. Its shaft is only a little thicker than a player's, and the pale crook is the only thing you see from afar. | Middling: make it heavier |
+| **The Crutch** | A good face, a wide pad for a head and an outline nobody else has. Under the pad it is all thin sticks, so half of it disappears in a dark hall. | Middling. The owner keeps the body: new movement and effects |
+| **The Cane** | The crook as a nightcap and the one eyeglass are a real character. Its shaft is only a little thicker than a player's, and the pale crook is the only thing you see from afar. | Middling. The owner keeps the body: new movement and effects |
 | **The Shears** | The best outline of the weaker ones: an X nobody else has, big and sharp. But the head is a plain ball with eyes pasted on it, both sides are the same, and in black it is a rabbit. | Half good: keep the X's sharpness, find the character |
 | **The Favourite** | It is tall, gold and clean, which is right, but it is a spear with a tiny face half way up. The last boss of the game has the smallest face of all, and no part of it is vain. | Weak |
 | **The Fishing Rod** | The float is a good face, and the hook tells you what it does. But it is a pole with a ball on it, and the bend, the one thing a fishing rod has, is a small ornament at the top. | Weak |
@@ -78,9 +78,10 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 **Status, 2026-12-24:**
 
-- **Picked, the looks to build** at the sizes they are drawn: the King, the Crown, the Closed Leaf and the Dead Lantern.
-- **Open again:** the Stoop, the Long Bend, the Castaway, and the Crutch and the Cane. The owner wants the old body and the new one side by side first. Until then nobody builds the new ones. This page has no new body for the Castaway: what is compared is today's and whatever is proposed beside it.
-- **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, "with better movement". The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
+- **Picked, the looks to build** at the sizes they are drawn: the Long Bend, the King, the Crown, the Closed Leaf and the Dead Lantern.
+- **Still open:** the Stoop. The owner wants the old Spade and the new one side by side first. Until then nobody builds the new one.
+- **The Castaway, the Crutch and the Cane keep today's bodies,** with new movement and effects.
+- **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, with the new movement of the branch `claude/bound-three-moves`. The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
 
 The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
@@ -89,7 +90,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | Boss | The staff | Size | Parts |
 | --- | --- | --- | --- |
 | **Spade: the Stoop** (`spade.stoop`, waits for the comparison) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
-| **Fishing Rod: the Long Bend** (`rod.bend`, waits for the comparison) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
+| **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
 | **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 10 |
@@ -131,6 +132,7 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 - **The Crown lying down** is stretched along the floor, so its boxes lie flat too. `grass` is a piece of that pose only (and of the Closed Leaf's `open`).
 - **The Closed Leaf** loses its `wrap` when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
 - **The Dead Lantern throws its bell** (`bell` and `wax`): `slam` is the bell in the air, on its way down, and `open` is the bell landed over a candle. Its box, its `tip` and the point `bell` (the middle of the rim) go with it. This is how it does what [wizards-castle.md](milestones/wizards-castle.md) calls lowering its cap: it sets the bell over the candle, and cannot turn until it has it back. The rest of that fight is unchanged. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
+- **The Dead Lantern's bell stays brass, with its brim.** The owner saw it in silver without one too, and heard why: a yellow pointed hat over a black face with glowing eyes recalls the black mages of a known game series. So when its body is made, keep everything else as far from that look as the picked drawing allows, and never give it a robe or a coat.
 - **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.
@@ -149,6 +151,5 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 ### Those that stay
 
 - **The Bound Three:** today's body, livelier.
-- **The Castaway:** waits for the comparison.
+- **The Castaway, the Crutch and the Cane:** today's bodies, with new movement and effects.
 - **The Last Mourner and the Old Broom:** nothing. They keep their designs and their sizes, and the Broom its straight handle.
-- **The Crutch and the Cane:** wait for the comparison. Proposed: the same parts, heavier (`12_crutch_and_cane_heavier.png`, `tools/boss_designs/pair.py`): posts and shaft about twice as thick, a wider sagging pad, a thicker crook, an old bent back. 105 x 120 and 75 x 128.

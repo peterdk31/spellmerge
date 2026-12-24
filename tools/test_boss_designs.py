@@ -19,7 +19,7 @@ POSES = {
     "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
     "snuffer.lantern": ("still", "slam", "open"),
-    "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    "favourite.king": ("still", "cast", "admire", "undone"),
     **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.DESIGNS},
 }
 

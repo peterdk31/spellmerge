@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Shears: closed, its two handles are one long shaft and its blades one great leaf. Every half has one eye."""
 from __future__ import annotations
+import math
 from shapes import *  # noqa: F403
 
 SIZE = (180, 200)
@@ -92,3 +93,55 @@ def half(pose: str = "left") -> list[Part]:
     side = -1 if pose == "left" else 1
     line = [(84.0, 190.0), (84.0 + side * 7, 160.0), (84.0 + side * 2, 130.0), (86.0, 106.0)]
     return grown(_half(line, side, 0.12, False, (0.3, 0.6)) + _pin(line[-1]), 0.9, line[0])
+
+
+# --- the Horns: two curved blades like a ram's ----------------------------------------
+
+def _horn(side: int) -> list[Part]:
+    """One curved blade from its root at (0, 0), up and out; the ground edge is inside."""
+    outer = [(side * 2, 6), (side * 17, -2), (side * 35, -22), (side * 43, -48), (side * 36, -74), (side * 20, -92)]
+    inner = [(side * 20, -92), (side * 25, -70), (side * 26, -48), (side * 17, -26), (side * 2, -14), (-side * 4, -6)]
+    shape = outer + inner[1:]
+    held = inside([(x + side * 3.4, y) for x, y in shape])
+    return [relit(mass(shape, rim=5, lean=0.9, material="Bone", cracks=[[(side * 34, -54), (side * 40, -58)]]), 0.25 if side < 0 else 0.45, 0.6 if side < 0 else 0.86),
+            clip(mass(shape, rim=1, colour="#f4f1ea", seam=False), lambda x, y: not held(x, y) and y < -12),
+            limb([(side * 21, -14), (side * 33, -36), (side * 36, -58)], [1.6, 1.5, 0.7], colour="#a39fb8", seam=False)] + [ball((side * a, b), r, r, material="Wood", seam=False) for a, b, r in ((29, -22, 1.6), (36, -44, 1.2))]
+
+
+def horns(pose: str = "still") -> Staff:
+    """Its two handles have wound round each other over the years: a staff with a pair of horns, that clap shut."""
+    line, turn, gape = {
+        "snip": ([(58.0, 190.0), (52.0, 154.0), (66.0, 122.0), (92.0, 102.0)], 0.95, -0.42),
+        "open": ([(66.0, 190.0), (58.0, 156.0), (64.0, 124.0), (90.0, 108.0)], 2.5, 0.1),
+    }.get(pose, ([(94.0, 190.0), (84.0, 158.0), (92.0, 126.0), (86.0, 98.0)], -0.06, 0.0))
+    dazed = pose == "open"
+    neck = line[-1]
+    # The handles, wound round each other: the one behind, then the one before, stretch by stretch.
+    wound: list[tuple[int, Part]] = []
+    steps = 7
+    for side in (-1, 1):
+        for n in range(steps):
+            pts = []
+            for j in range(5):
+                t = (n + j / 4) / steps
+                (x, y), (dx, dy) = along(line, t)
+                off = side * math.cos(t * steps * math.pi) * 5.0
+                pts.append((x - dy * off, y + dx * off))
+            wound.append((int((n % 2 == 0) == (side < 0)), limb(pts, [4.9, 4.9], material="Wood", surface="grain", seed=5 + side)))
+    x, y = line[0]
+    head: dict[str, list[Part]] = {"horns": [], "sockets": [], "eyes": [], "lids": []}
+    for side in (-1, 1):
+        head["horns"] += turned(_horn(side), (0, 0), side * gape, (side * 7, -14))
+        c = (side * 12.0, -12.0)
+        head["sockets"].append(relit(ball(c, 14.5, 14, material="Wood", surface="grain", seed=6), 0.2, 0.74))
+        head["eyes"] += eye(c, 9.6, 9.4, (-side * 0.2, 0.5), dazed=dazed)
+        if not dazed:
+            head["lids"] += lidded(c, 9.6, 9.4, (0.02, 0.4) if side < 0 else (0.4, 0.02), "Wood")
+    head["ivy"] = [p for a, b, t, k in ((-16, 2, 2.6, 0.9), (15, 3, 0.5, 0.9), (-7, 7, 2.0, 0.8), (7, 7, 1.1, 0.8)) for p in _sprig(a, b, t, k)] + _pin((0, -2))
+    pieces = {"handles": [part for _, part in sorted(wound, key=lambda w: w[0])] + [ball((x - 5, y - 3), 6.6, 5.6, material="Wood", surface="grain", seed=5), ball((x + 5, y - 3), 6.6, 5.6, material="Wood", surface="grain", seed=7)],
+              "wrap": [stretch(line, 0.42, 0.58, 10.0, material="Fire", surface="wrap"), band(line, 0.41, 10.4, 1.8, material="Spark"), band(line, 0.59, 10.4, 1.8, material="Spark")]}
+    pieces |= {name: turned(piece, (0, 0), turn, neck, 0.88) for name, piece in head.items()}
+    # Ivy, all the way up, since it stood still for so long.
+    pieces["leaves"] = [p for t, s in ((0.14, 1), (0.28, -1), (0.72, 1), (0.84, -1)) for p in _sprig(along(line, t)[0][0] + s * 6, along(line, t)[0][1], 0.5 if s > 0 else 2.7, 0.7)]
+    points = {"foot": line[0], "ground": line[0], "grip": along(line, 0.5)[0], "neck": neck, "tip": spot((-20, -106), turn, neck, 0.88), "face": spot((0, -12), turn, neck, 0.88)}
+    return Staff(pieces, points, {"head": around(points["face"], 48, 40)}).grown(0.8)

@@ -18,8 +18,9 @@ POSES = {
     "bound.braid": ("still", "slam", "open"), "bound.apart": ("still",),
     "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
     "spade.stoop": ("still", "throw", "open"),
-    "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
-    "snuffer.hood": ("still", "slam", "open"), "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    "rake.crown": ("still", "smack", "lying", "open"), "rake.comb": ("still", "smack", "lying", "open"), "shears.horns": ("still", "snip", "open"),
+    "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
+    "snuffer.hood": ("still", "slam", "open"), "snuffer.lantern": ("still", "slam", "open"), "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
     **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.DESIGNS},
 }
 

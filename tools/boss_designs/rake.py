@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from shapes import *  # noqa: F403
 
-SIZE = (190, 190)
+SIZE = (200, 190)
 FLOOR = 176.0
 WOOD = dict(material="Wood", surface="grain")
 
@@ -59,3 +59,46 @@ def crown(pose: str = "still") -> list[Part]:
         "open": ([(84.0, 174.0), (78.0, 144.0), (90.0, 114.0), (82.0, 88.0)], (82.0, 84.0), 0.0, 0.09),
     }.get(pose, ([(92.0, 174.0), (76.0, 146.0), (72.0, 116.0), (84.0, 86.0)], (85.0, 82.0), 0.2, 0.0))
     return grown(_shaft(line) + turned(_crown((0.5, 0.4), pose == "open", shake), (0, 0), turn, at), 0.82, line[0])
+
+
+# --- the Iron Comb: the heavy kind, its two bows for eye sockets -----------------------------------------
+
+def _comb(dazed: bool, look: Point, shake: float = 0.0) -> dict[str, list[Part]]:
+    """The head about (0, 0), where the shaft goes in: two iron bows that carry a bar, and short teeth on the bar."""
+    iron = dict(material="Stone", surface="speckle")
+    out: dict[str, list[Part]] = {"teeth": [], "eyes": [], "lids": [], "brows": []}
+    for k in range(-5, 6):
+        if k == 3:  # The gap, from the day it was thrown out.
+            continue
+        x = k * 9.4
+        y = -57 + abs(k) * 0.9
+        lean = k * 0.6 + shake * (4 if k % 2 else -4)
+        out["teeth"].append(relit(limb([(x, y), (x + lean, y - 14), (x + lean * 1.6 + 2.5, y - 27 + abs(k) * 0.8)], [4.0, 3.4, 1.0], material="Bone"), 0.4, 0.86))
+    out["bar"] = [relit(limb([(-53, -50), (-26, -56), (0, -57), (26, -56), (53, -50)], [5.4, 6.4, 6.8, 6.4, 5.4], **iron), 0.1, 0.6)]
+    out["dark"] = [mass([(side * 2, -8), (side * 17, -12), (side * 31, -28), (side * 33, -46), (side * 3, -50)], rim=1, lean=0, colour=OUTLINE, seam=False) for side in (-1, 1)]
+    for side in (-1, 1):
+        c = (side * 15.5, -30.0)
+        out["eyes"] += eye(c, 11.6, 11.2, look, white="#fff3a6", shade="#f2c230", dazed=dazed)
+        if not dazed:
+            out["lids"] += lidded(c, 11.6, 11.2, (0.1, 0.42) if side < 0 else (0.42, 0.1), "Stone")
+        a, b = ((side * 3, -36), (side * 31, -47)) if not dazed else ((side * 4, -47), (side * 29, -44))
+        out["brows"].append(limb([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1), b], [3.4, 4.0, 2.4], material="Leaf"))
+    out["bows"] = [relit(limb([(side * 1, 4), (side * 20, -8), (side * 34, -26), (side * 35, -52)], [5.4, 5.0, 4.8, 4.6], **iron), 0.1, 0.6) for side in (-1, 1)]
+    out["bows"] += [limb([(0, 2), (0, -20), (0, -54)], [4.4, 3.8, 3.8], **iron), limb([(-7, 5), (0, 7), (7, 5)], [4.6, 5.0, 4.6], material="Spark")]
+    # Grass, and one flower, torn out of a lawn.
+    out["grass"] = tuft((-30, -61), 11, -0.5, 4) + _leaf((36, -58), 0.5, 1.0) + [ball((-37 + dx, -60 + dy), 2.6, 2.6, material="Bone") for dx, dy in ((-3, 0), (3, 0), (0, -3), (0, 3))] + [ball((-37, -60), 2.0, 2.0, material="Spark")]
+    return {name: out[name] for name in ("teeth", "bar", "dark", "eyes", "lids", "brows", "bows", "grass")}
+
+
+def comb(pose: str = "still") -> Staff:
+    """An iron rake: slow, heavy, and it never once lay down teeth first."""
+    line, turn, shake = {
+        "smack": ([(50.0, 178.0), (36.0, 142.0), (42.0, 104.0), (72.0, 84.0), (98.0, 100.0)], 2.3, 0.0),
+        "open": ([(90.0, 178.0), (84.0, 146.0), (96.0, 114.0), (90.0, 88.0)], 0.0, 1.0),
+        "lying": ([(10.0, 142.0), (40.0, 144.0), (68.0, 141.0), (96.0, 142.0)], math.pi / 2 - 0.06, 0.0),
+    }.get(pose, ([(98.0, 178.0), (84.0, 146.0), (80.0, 114.0), (92.0, 86.0)], 0.14, 0.0))
+    k = 0.72 if pose == "lying" else 0.9
+    neck = line[-1]
+    pieces = {"shaft": _shaft(line)} | {name: turned(piece, (0, 0), turn, neck, k) for name, piece in _comb(pose == "open", (0.3, 0.35), shake).items()}
+    points = {"foot": line[0], "ground": line[0], "grip": along(line, 0.52)[0], "neck": neck, "tip": spot((0, -84), turn, neck, k), "face": spot((0, -30), turn, neck, k)}
+    return Staff(pieces, points, {"head": around(points["face"], 84, 64)}).grown(0.9)

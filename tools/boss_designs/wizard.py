@@ -8,7 +8,7 @@ from shapes import *  # noqa: F403
 
 SIZE = (290, 232)
 FLOOR = 222.0
-DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.hood")
+DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.hood", "rake.comb", "shears.horns", "snuffer.lantern")
 # The place for the hand, in its own coordinates, of a design that is not a `Staff` with a grip yet.
 HELD: dict[str, Point] = {"rake.crown": (78, 131), "shears.leaf": (83, 146), "snuffer.hood": (69, 123)}
 ROBE = dict(material="Void")

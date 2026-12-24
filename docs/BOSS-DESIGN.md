@@ -61,7 +61,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 ## The new designs
 
-**Status, 2026-12-24:** the owner has picked the first four. They are the looks to build. The Rake, the Shears and the Snuffer are still proposals: two directions each are to be shown.
+**Status, 2026-12-24:** the owner has picked the first four. They are the looks to build. The Rake, the Shears and the Snuffer are still proposals, two directions each. I would take the Iron Comb, the Closed Leaf and the Hood.
 
 The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the second ones, the Sheaf, the Gravedigger, the Lure and the Mirror were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
@@ -73,9 +73,12 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | **Spade: the Stoop** (`spade.stoop`, picked) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
 | **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
-| Rake: the Crown (`rake.crown`, proposed) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 9 |
-| Shears: the Closed Leaf (`shears.leaf`, proposed) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 8 |
-| Snuffer: the Hood (`snuffer.hood`, proposed) | A long iron staff with a brass bell for a hood, and the night looks out of it | 97 x 153 | 7 |
+| Rake A: the Crown (`rake.crown`, proposed) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 9 |
+| Rake B: the Iron Comb (`rake.comb`, proposed) | An iron rake: its two bows are the sockets of its eyes, and it wears its teeth for a crown | 95 x 157 | 9 |
+| Shears A: the Closed Leaf (`shears.leaf`, proposed) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 8 |
+| Shears B: the Horns (`shears.horns`, proposed) | Its handles have wound round each other, and its blades have curled like a ram's horns | 71 x 155 | 8 |
+| Snuffer A: the Hood (`snuffer.hood`, proposed) | A long iron staff with a brass bell for a hood, and the night looks out of it | 97 x 153 | 7 |
+| Snuffer B: the Dead Lantern (`snuffer.lantern`, proposed) | A street lamp that puts lights out: under its hood, where the light was, sits the dark | 69 x 166 | 7 |
 
 **Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
 
@@ -117,8 +120,11 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 | The Long Bend | The reel runs wild, line spills out, and a second hook swings from the tip | The hook is stuck, and the rod is bent double |
 | The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 | The Crown | It loses tines and its gold bar, and goes after you. Lying flat is a pose of its own (`rake.crown.lying`) | The smack missed: it trembles to its tines |
+| The Iron Comb | The bar bends and teeth fall out, and it drags itself after you | The smack missed: it rattles to its teeth |
 | The Closed Leaf | The pin pops out: Left and Right fight on, each half a staff with one eye (`shears.half`); then together again on a loose pin | Point down in the lawn |
+| The Horns | The handles unwind and the pin pops out: Left and Right fight on, a crooked staff with one horn each (not drawn) | Both horns are stuck in the lawn |
 | The Hood | Soot and wax grow on it with every candle it closes. In the dark only the eyes and the edge of the bell show | Stuck over a candle, the light leaking out under the rim |
+| The Dead Lantern | Soot and wax grow on the bell, and at half health it cracks, so that light leaks out when it lands | It has thrown its own bell over a candle, and its head is bare |
 
 ### Those that stay
 

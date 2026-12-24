@@ -36,7 +36,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
-## seconds went, by level, and how many of them were fights.
+## seconds went, by level, and how many of them were fights. In any run each boss's fight is told in
+## numbers, and what each wizard was given before it (boss_tally.gd).
 ##
 ## **The long bench** (meta progression MP15; docs/milestones/meta-progression.md, "Balance: a first
 ## sketch"): `--runs=N` plays N runs one after another from a new save (a slot of its own,
@@ -58,6 +59,7 @@ extends "res://tests/support/screenshot.gd"
 ## --render-thread separate`) that it logs none.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -128,6 +130,9 @@ var _cleared: int = 0
 var _boss_cleared: bool = false
 var _fights: int = 0
 var _downs: int = 0
+var _bosses := BossTallyScript.new()
+## The tick the party last entered a boss's room.
+var _boss_from: int = 0
 ## By seat: the offers it picked from (a chest, a shrine; `reward_taken`).
 var _picked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## True once the run from the stone entered its start room, and the tick it did.
@@ -244,6 +249,7 @@ func take() -> void:
 	_events.connect("pocket_opened", func(source: int, _at: Vector2) -> void: _pocket_opened_at = _ticks; _say("pocket opened (source %d)" % source); _queue_shot("pocket_opened"))
 	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
+	_bosses.hear(_events)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
@@ -493,6 +499,9 @@ func _say_result() -> void:
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
 	_say_builds("at the end")
+	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
+	if lost_to != "":
+		_say("not beaten: " + lost_to)
 	for level in _level_ticks.size():
 		if _level_ticks[level] > 0:
 			print("PLAYTEST chambers: level %d, %.0f s, %.0f of them fighting" % [level + 1, float(_level_ticks[level]) / 60.0, float(_fight_ticks[level]) / 60.0])
@@ -533,6 +542,14 @@ func _say_builds(when: String) -> void:
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
 		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
+
+
+## The bots' wizards, by seat.
+func _wizards() -> Array[Actor]:
+	var out: Array[Actor] = []
+	for bot in _bots:
+		out.append(_flow.call("get_wizard", bot.player) as Actor)
+	return out
 
 
 ## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it
@@ -577,6 +594,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room == 0 and not _run_started:
 		_run_started = true
 		_run_tick = _ticks
+		_bosses.begin(_wizards())
 	_say("entered room %d (%s, %s)" % [room, map.room_templates[room], kind])
 	if room == 0 and not _plain and not _built:
 		_built = true
@@ -593,6 +611,9 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 				_say("P%d holds %s%s" % [index + 1, "" if carried else "NOT ", "the default starter build" if pick == &"" else "the %s it picked" % pick])
 	if kind == &"boss" and not _started_at.has(room):
 		_say_builds("at the boss")
+		_boss_from = _ticks
+		for line: String in _bosses.enter(_wizards()):
+			_say(line)
 	_started_at[room] = _ticks
 	if not _kinds_shot.has(kind):
 		_kinds_shot[kind] = true
@@ -609,6 +630,7 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
+		_say(_bosses.down(float(_ticks - int(_started_at.get(room, _ticks))) / 60.0))
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if map is ChamberMap:
 			# A chamber run ends through its last boss's portal home (`run_ended`).

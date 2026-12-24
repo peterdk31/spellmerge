@@ -516,6 +516,11 @@ func _saw_step(at: int, delta: float) -> void:
 ## Disc `at`'s step on from `stage` (a `HAND_*` past HAND_HOME) once it has rolled from `from`.
 func _rolled(at: int, spell: CompiledSpell, from: Vector2, stage: int) -> void:
 	if stage <= HAND_FLOOR:
+		if kit.beds().live:
+			var given: CompiledSpell = kit.beds().lent_along(spell, from, _sd_at[at])
+			_sd_hit[at] = kit.beds().hit_as(spell, given, _sd_hit[at])
+			_sd_spell[at] = given
+			spell = given
 		kit.pass_floor(spell, _sd_tag[at], _sd_actor[at], from, _sd_at[at])
 		if _sd_on[at] == 0 or _sd_spell[at] != spell:
 			return
@@ -622,7 +627,8 @@ func tip_of(at: int, born: int) -> Vector2:
 func step(delta: float) -> void:
 	var first_new: int = _sd_next_born
 	var end: int = _sd_on.size()
-	var kernel: Object = _steps_kernel()
+	# With flower beds in the world each disc is stepped here, to take what one lends (`_rolled`).
+	var kernel: Object = _steps_kernel() if not kit.beds().live else null
 	if kernel != null:
 		_forget_masks()
 	var at: int = 0

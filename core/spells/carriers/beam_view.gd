@@ -37,6 +37,11 @@ var hit_at: PackedFloat32Array = PackedFloat32Array()
 var life: PackedFloat32Array = PackedFloat32Array()
 var span: PackedFloat32Array = PackedFloat32Array()
 var spell: Array[CompiledSpell] = []
+## By row, the flower beds it crossed (`CarrierBeam._bm_parts`): how many parts it has past its first, and
+## for each, `RayHit.PARTS_MOST` a row, how far along its path it begins and its spell from there on.
+var parts: PackedInt32Array = PackedInt32Array()
+var part_from: PackedFloat32Array = PackedFloat32Array()
+var part_spell: Array[CompiledSpell] = []
 
 
 ## The columns are this view's own from now on (new arrays, empty): before a copy is filled into
@@ -53,6 +58,9 @@ func hold_own() -> void:
 	life = PackedFloat32Array()
 	span = PackedFloat32Array()
 	spell = []
+	parts = PackedInt32Array()
+	part_from = PackedFloat32Array()
+	part_spell = []
 
 
 ## Every column and number of `other`, its columns themselves (nothing copied: never written here).
@@ -73,6 +81,9 @@ func share(other: BeamView) -> void:
 	life = other.life
 	span = other.span
 	spell = other.spell
+	parts = other.parts
+	part_from = other.part_from
+	part_spell = other.part_spell
 
 
 ## `other` as it is now, its columns copied into this view's own (after `hold_own`), each cleared and
@@ -104,6 +115,11 @@ func copy(other: BeamView) -> void:
 	span.clear()
 	span.append_array(other.span)
 	spell.assign(other.spell)
+	parts.clear()
+	parts.append_array(other.parts)
+	part_from.clear()
+	part_from.append_array(other.part_from)
+	part_spell.assign(other.part_spell)
 
 
 ## Room for `wanted` rows of `points_each` points in this view's own columns (a test's, after
@@ -122,6 +138,9 @@ func hold(wanted: int, points_each: int) -> void:
 	life.resize(wanted)
 	span.resize(wanted)
 	spell.resize(wanted)
+	parts.resize(wanted)
+	part_from.resize(wanted * RayHit.PARTS_MOST)
+	part_spell.resize(wanted * RayHit.PARTS_MOST)
 
 
 ## Seconds since beam `at` last hit (`CarrierBeam.beam_since_hit`).

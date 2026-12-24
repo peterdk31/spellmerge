@@ -732,9 +732,9 @@ static func lit_steps() -> Vector4:
 
 ## The room's light where nothing lights it (`RoomBase.ambient`; 1.0 the room as it is), and the
 ## colour of its dark (`RoomBase.shade`; white an even dark), and how softly light falls off in it
-## (`RoomBase.soft_light`; 0 in the light's steps).
+## (`RoomBase.light_fall`; 0 in the light's steps, past 1 so much stronger too).
 func set_ambient(to: float, dark: Color = Color.WHITE, soft: float = 0.0) -> void:
-	soft_light = clampf(soft, 0.0, 1.0)
+	soft_light = clampf(soft, 0.0, 2.0)
 	_set_apply(&"soft_light", soft_light)
 	ambient = clampf(to, 0.0, 1.0)
 	shade = Color(clampf(dark.r, 0.0, 1.0), clampf(dark.g, 0.0, 1.0), clampf(dark.b, 0.0, 1.0))

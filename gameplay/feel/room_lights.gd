@@ -27,7 +27,7 @@ const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
 ## The pieces (Feel's room hearing: each place's template).
 var pieces: RoomHearingScript = null
-## Each part of the world's dark (its room's `ambient` times its `shade`; alpha: its `soft_light`), over `map_rect` of the world;
+## Each part of the world's dark (its room's `ambient` times its `shade`; alpha: its `light_fall`), over `map_rect` of the world;
 ## null: one light everywhere. Read only.
 var map: ImageTexture = null
 var map_rect: Rect2 = Rect2()
@@ -37,10 +37,14 @@ var one_lift: float = 1.0
 ## Each air of the world, where its rooms name more than one (none: one air everywhere). Read only.
 var airs: Array[RoomAirScript] = []
 
+## How far the dark halls are drawn dim (0 black, 1 dim; `DarkHallsSetting`), set by `set_dim`. Read only.
+var dim: float = 0.0
+
 var _table: RampTableScript = null
 ## Where the rooms' looks differ: each part's look and each look's lift (null: `one_lift` everywhere).
 var _nearest: NearestRoomsScript = null
 var _lifts: PackedFloat32Array = PackedFloat32Array()
+var _looks: Array[RoomBase] = []
 var _laid_places: int = -1
 var _laid_world: int = -1
 
@@ -64,6 +68,7 @@ func lay(grid: RoomGrid) -> bool:
 	airs.clear()
 	_nearest = null
 	_lifts.clear()
+	_looks.clear()
 	if pieces != null:
 		_read(grid, places)
 	return true
@@ -111,26 +116,46 @@ func _read(grid: RoomGrid, places: int) -> void:
 		return
 	var nearest := NearestRoomsScript.new(rects, number_of)
 	_nearest = nearest
-	var darks := PackedColorArray()
 	var sources: Array[MoteSource] = []
 	for look: RoomBase in looks:
 		_lifts.append(look.body_lift)
-		darks.append(Color(look.shade.r * look.ambient, look.shade.g * look.ambient, look.shade.b * look.ambient, look.soft_light))
 		if not sources.has(look.air):
 			sources.append(look.air)
-	if darks.count(darks[0]) < darks.size():
-		map = ImageTexture.create_from_image(nearest.softened(darks))
-		map_rect = nearest.covers()
+	_looks = looks
+	_paint()
 	if sources.size() > 1:
 		for source: MoteSource in sources:
 			if source != null:
 				airs.append(_air_of(source, looks, nearest))
 
 
+## The dark halls drawn `share` of the way to dim. True when that changed.
+func set_dim(share: float) -> bool:
+	if share == dim:
+		return false
+	dim = share
+	if _looks.any(func(look: RoomBase) -> bool: return look.dark_hall):
+		_paint()
+	return true
+
+
+## The map of the looks' darks, where they differ.
+func _paint() -> void:
+	var darks := PackedColorArray()
+	for look: RoomBase in _looks:
+		var ambient: float = DarkHallsSetting.ambient_of(look, dim)
+		darks.append(Color(look.shade.r * ambient, look.shade.g * ambient, look.shade.b * ambient, look.light_fall()))
+	map = null
+	map_rect = Rect2()
+	if darks.count(darks[0]) < darks.size():
+		map = ImageTexture.create_from_image(_nearest.softened(darks))
+		map_rect = _nearest.covers()
+
+
 ## The first of `looks` with `room`'s light, its softness, its lift and air (how many there are: none).
 static func _number_in(looks: Array[RoomBase], room: RoomBase) -> int:
 	for i in looks.size():
-		if looks[i].ambient == room.ambient and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].air == room.air:
+		if looks[i].ambient == room.ambient and looks[i].dark_hall == room.dark_hall and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].air == room.air:
 			return i
 	return looks.size()
 

@@ -301,6 +301,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_layouts.clear()
 		for other in range(1, _rooms.size()):
 			_rooms[other].unbind()
+			_rooms[other].flush(events, other)
 		_buckets_due = true
 	_lay_piece(room_id, number, layout_root)
 
@@ -390,6 +391,7 @@ func rebuild_derived() -> void:
 		if laid == null:
 			# A piece this world does not lay (a restore into another world): it plays nothing.
 			room.unbind()
+			room.flush(events, number)
 			continue
 		if room.layout != laid:
 			room.bind(laid)

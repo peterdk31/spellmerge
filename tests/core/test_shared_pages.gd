@@ -96,7 +96,8 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 			if (foe as EnemyBase).biomes.has(place):
 				standing.append(foe)
 		check(rooms > 0, "%s: rooms to look at" % place)
-		check(place == &"hub" or standing.size() > rooms, "%s: foes to look at" % place)
+		# The castle has a room to try the dark in alone; its foes come with CS3 (docs/milestones/wizards-castle.md).
+		check(place == &"hub" or place == &"castle" or standing.size() > rooms, "%s: foes to look at" % place)
 		for run: RunDefinition in registry.call(&"get_all", &"runs"):
 			for rules: MapRules in run.every_rules():
 				if rules.biome != place:

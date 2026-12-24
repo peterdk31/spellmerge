@@ -416,7 +416,7 @@ func strike(caster: int, target: Node, point: Vector2, heading: Vector2, tag: in
 
 ## The beam along the first `segments` pieces of `_path` (see `ray` and `ray_curve`). One that falls
 ## `from_above` lands behind any front (`ShotFronts`); every other ends at the first it meets.
-func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, width: float, exclude: Node, hit: bool, bounces: int = 0, steer: Callable = Callable(), ghost: bool = false, from_above: bool = false) -> float:
+func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, width: float, exclude: Node, hit: bool, bounces: int = 0, steer: Callable = Callable(), ghost: bool = false, from_above: bool = false, lead: float = 0.0) -> float:
 	var events: Manager.EventsScript = pm.events
 	var air: float = pm.ray_air
 	if air > 0.0:
@@ -426,7 +426,7 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		if left == 0:
 			_no_ray()
 			return air
-		return air + _ray_path(caster, left, pierce, layers, tag, width, exclude, hit, bounces, steer, ghost, true)
+		return air + _ray_path(caster, left, pierce, layers, tag, width, exclude, hit, bounces, steer, ghost, true, air)
 	pm.ray_end = Vector2.INF
 	pm.ray_end_heading = Vector2.ZERO
 	pm.ray_path_count = 0
@@ -703,7 +703,10 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 			# One hit, whatever merged hit's handler fired the ray (`impact_count`).
 			var outer_count: int = pm.impact_count
 			pm.impact_count = 1
+			var outer_along: float = pm.ray_along
+			pm.ray_along = lead + alongs[i]
 			pm._send_hit_row(row)
+			pm.ray_along = outer_along
 			pm.impact_count = outer_count
 		nodes[i] = null
 	if quiet:

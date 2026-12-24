@@ -68,6 +68,15 @@ func step(delta: float, stand: Callable) -> bool:
 	return ended
 
 
+## Whether an add still to come may wake a prop of the role `role` in `room` (its caller's room).
+func may_wake(role: StringName, room: int) -> bool:
+	for i in callers.size():
+		var caller := callers[i] as Actor if is_instance_valid(callers[i]) else null
+		if caller != null and caller.room == room and entries[i].prop_roles.has(role):
+			return true
+	return false
+
+
 ## The calls of `caller`'s entry `key` end: none of their adds still to come does.
 func drop(caller: Node, key: int) -> bool:
 	var before: int = callers.size()

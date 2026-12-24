@@ -158,6 +158,11 @@ func clear(row: int) -> void:
 	_told_at[row * 2] = -1.0
 
 
+## Whether the row's meter holds nothing (or it has none).
+func is_empty(row: int) -> bool:
+	return _fill[row] <= 0.0 and _toward[row] <= 0.0 and _dazed_left[row] <= 0.0
+
+
 ## The row's meter empties and any daze ends, its kind kept (its body went down, or Combat cleared
 ## its state).
 func empty(row: int) -> void:

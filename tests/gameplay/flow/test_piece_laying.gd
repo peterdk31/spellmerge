@@ -191,6 +191,9 @@ func test_every_kind_of_room_laid_freed_and_laid_again_leaves_the_state() -> voi
 			check_equal(flow.biome.is_laid(room), not was, "seed %d: room %d (%s) laid or freed" % [seed_value, room, map.room_kinds[room]])
 			check_equal(flow.biome.room_layout(room) != null, not was, "seed %d: its layout with it" % seed_value)
 			_counts(counts)
+			# The far props the laying gave ids to have given them back, or took them (`FarProps`).
+			while flow.far_props.is_busy():
+				flow._lay_far_props()
 			check_equal(flow.biome.is_laid(room), was, "seed %d: room %d back as it was" % [seed_value, room])
 			check_equal(_hash(), before, "seed %d: room %d (%s) laid, freed and laid again: the world's state as it was" % [seed_value, room, map.room_kinds[room]])
 		check_equal(int(root.get_node("Actors").call(&"open_count")), bodies, "seed %d: nothing stood twice" % seed_value)

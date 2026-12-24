@@ -28,6 +28,11 @@ func broke(room: int, actor: int, seconds: float) -> void:
 	called.append(0)
 
 
+## Whether the prop `actor` is to rise again.
+func names(actor: int) -> bool:
+	return actors.has(actor)
+
+
 func remove(row: int) -> void:
 	rooms.remove_at(row)
 	actors.remove_at(row)

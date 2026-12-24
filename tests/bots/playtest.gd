@@ -8,7 +8,8 @@ extends "res://tests/support/screenshot.gd"
 ## Lines (`PLAYTEST <game seconds>: ...`): each room entered and fight cleared, each down and revive,
 ## `stuck` (a standing bot out of a fight that moved under STUCK_MOVE pixels in STUCK_TICKS ticks),
 ## `STANDSTILL` (no bot got anywhere for a minute, in a fight or not: where and what each wants,
-## tests/bots/standstill.gd), `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the world's sounds started
+## tests/bots/standstill.gd), `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the actor ids the run held
+## (`actor ids`), the world's sounds started
 ## (`sounds`, and `doubled sound`: one id started twice at one place in one frame), `one body hit
 ## twice in a frame by one caster's card`, and every error logged; `PLAYTEST downs` the downs by
 ## bot. The arguments are in tests/README.md (`bots/`). The bots start in the hub (the owner,
@@ -159,6 +160,10 @@ var _boss_from: int = 0
 var _picked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## True once the run from the stone entered its start room, and the tick it did.
 var _run_started: bool = false
+## The actor ids open as the run began (-1: not yet), and the most open and in play since (`_count_ids`).
+var _ids_start: int = -1
+var _ids_most: int = 0
+var _ids_play_most: int = 0
 var _run_tick: int = 0
 var _downs_by: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _shot_queue: Array[String] = []
@@ -389,6 +394,9 @@ func _new_save() -> bool:
 func _begin_run() -> void:
 	_ended = -1
 	_run_started = false
+	_ids_start = -1
+	_ids_most = 0
+	_ids_play_most = 0
 	_run_tick = _ticks
 	_cleared = 0
 	_fights = 0
@@ -502,6 +510,7 @@ func _play_run() -> void:
 			break
 		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
+		_count_ids()
 		_watch()
 		_listen()
 		if _pocket and not _pocket_used:
@@ -519,6 +528,17 @@ func _play_run() -> void:
 		if _shots and _every > 0 and _ticks % _every == 0:
 			_queue_shot("t%04d" % (_ticks / 60))
 		await _take_shots()
+
+
+## The actor ids open and in play now, for the result's `PLAYTEST actor ids` line.
+func _count_ids() -> void:
+	var actors: ActorsScript = _flow.get("actors") as ActorsScript
+	if actors == null:
+		return
+	if _ids_start < 0:
+		_ids_start = actors.open_count()
+	_ids_most = maxi(_ids_most, actors.open_count())
+	_ids_play_most = maxi(_ids_play_most, actors.open_count() - actors.dormant_count())
 
 
 ## The screenshots queued (`--shots`), saved.
@@ -539,6 +559,7 @@ func _say_result() -> void:
 	var map: BiomeMap = world.map if world != null else null
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
+	print("PLAYTEST actor ids: %d open at the run's start, %d at the most, %d in play at the most, of %d" % [_ids_start, _ids_most, _ids_play_most, ActorsScript.ACTORS])
 	_say_builds("at the end")
 	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
 	if lost_to != "":

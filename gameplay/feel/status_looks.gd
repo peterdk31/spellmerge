@@ -55,8 +55,9 @@ const SMALL_SECONDS: float = 0.3
 ## How far past a view's edge a body is still drawn (px).
 const MARGIN: float = 48.0
 
-## The Combat whose view it reads (Feel's `combat`).
+## The Combat whose view it reads (Feel's `combat`), and the events (`room_built`: a new world).
 var combat: Node = null
+var events: EventBus = null
 
 ## Statuses drawn (coming, on or going), one row each of the arrays below.
 var count: int = 0
@@ -94,6 +95,9 @@ var _eyes: Array[Rect2] = []
 ## How far it is in its smallest form (0 to 1), and whether it goes there.
 var _small: PackedFloat32Array = PackedFloat32Array()
 var _lesser: PackedByteArray = PackedByteArray()
+## How many are on each row of Combat's, and the strongest one's weight (`_rank`'s scratch).
+var _on_it: PackedInt32Array = PackedInt32Array()
+var _most: PackedFloat64Array = PackedFloat64Array()
 ## The entry of each status of each row of Combat's (-1: none), the ones told this time, and which
 ## asking each entry was last found in.
 var _entry: PackedInt32Array = PackedInt32Array()
@@ -116,6 +120,8 @@ func _init() -> void:
 		each.resize(MOST)
 	_body.resize(MOST)
 	_lesser.resize(MOST)
+	_on_it.resize(ActorsScript.ACTORS)
+	_most.resize(ActorsScript.ACTORS)
 	_eyes.resize(MOST)
 	_found.resize(MOST)
 	_entry.resize(ActorsScript.ACTORS * CombatScript.STATUS_COUNT)
@@ -124,6 +130,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	top_level = true
+	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
+		ViewLater.hear(events.room_built, _on_room_built)
+
+
+func _on_room_built(_kind: StringName, _index: int, _room: Node) -> void:
+	leave_world()
 
 
 ## The looks of the registry (`content/statuses`), a batch a shader, in their order.
@@ -206,6 +218,13 @@ func clear() -> void:
 		node.visible = false
 
 
+## What was going stays behind with the world it was in (a new room); what is on a body goes with it.
+func leave_world() -> void:
+	for i in range(count - 1, -1, -1):
+		if _at[i] < 0:
+			_drop(i)
+
+
 ## Once a frame, `delta` seconds on, at Feel's `clock`, seen through `views`.
 func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
 	if _looks.is_empty():
@@ -273,17 +292,22 @@ func _ask(view: CombatView) -> void:
 ## holds it still first, then by strength, then by their order).
 func _rank() -> void:
 	for i in count:
-		_lesser[i] = 0
-		if _at[i] < 0:
-			continue
-		var on_it: int = 0
-		var beaten: bool = false
-		for j in count:
-			if _at[j] < 0 or _body[j] != _body[i]:
-				continue
-			on_it += 1
-			beaten = beaten or _weight(j) > _weight(i)
-		_lesser[i] = 1 if beaten and on_it >= CROWDED else 0
+		if _at[i] >= 0:
+			var row: int = _row_at(i)
+			_on_it[row] = 0
+			_most[row] = 0.0
+	for i in count:
+		if _at[i] >= 0:
+			var row: int = _row_at(i)
+			_on_it[row] += 1
+			_most[row] = maxf(_most[row], _weight(i))
+	for i in count:
+		_lesser[i] = 1 if _at[i] >= 0 and _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
+
+
+## The row of Combat's that entry `i` is on.
+func _row_at(i: int) -> int:
+	return floori(float(_at[i]) / float(CombatScript.STATUS_COUNT))
 
 
 func _weight(i: int) -> float:

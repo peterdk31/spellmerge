@@ -73,6 +73,7 @@ material = SubResource("ShaderMaterial_shroud")
 position = Vector2(0, -46)
 texture = ExtResource("14_shroud")
 script = ExtResource("11_spirit")
+eyes = Rect2(0.442, 0.242, 0.116, 0.062)
 lets_through = 0.35
 lamp = NodePath("../../Lamp")
 bob = 2.0

@@ -1541,6 +1541,7 @@ func _ready() -> void:
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
 	_status_looks = StatusLooksScript.new()
+	_status_looks.events = events
 	add_child(_status_looks)
 	_status_looks.take_looks(registry)
 	_hub_dark = HubDarkScript.new()
@@ -1977,12 +1978,6 @@ func _status_card(id: StringName) -> Array:
 	return _job_statuses._status_card(id)
 
 
-## The colour status `id` glows in and its motes cool from: its card's tint, `status_deep_white` of
-## the way to white for a deep one (freeze); white for a status with no card.
-func status_color(id: StringName) -> Color:
-	return _job_statuses.status_color(id)
-
-
 ## The status shown on `enemy` (empty for none), for tests.
 func status_shown(enemy: Node) -> StringName:
 	return _job_statuses.status_shown(enemy)
@@ -2408,11 +2403,12 @@ func away_bars() -> AwayBarsScript:
 	return _away_bars
 
 
-## The stagger meters' bars and dazes (for tests and screenshots).
+## The statuses drawn on their bodies (for tests and screenshots).
 func status_looks() -> StatusLooksScript:
 	return _status_looks
 
 
+## The stagger meters' bars and dazes (for tests and screenshots).
 func stagger_bars() -> StaggerBarsScript:
 	return _stagger_bars
 
@@ -2621,11 +2617,6 @@ func flash_dress(id: StringName) -> Array:
 ## look, seconds and room light, or an empty dictionary when none shows.
 func flash_info(id: StringName) -> Dictionary:
 	return _job_flashes.flash_info(id)
-
-
-## The newest status glow shown (for tests), as `flash_info`.
-func status_info() -> Dictionary:
-	return _job_flashes.status_info()
 
 
 ## The actor id of a hit body (a kit Actor's `id`), or Actors.NONE for anything else.

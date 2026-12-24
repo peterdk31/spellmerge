@@ -1,0 +1,195 @@
+extends "res://tests/support/suite.gd"
+## The statuses as things on bodies (gameplay/feel/status_looks.gd, content/statuses/): every status has
+## a look, what Combat's view says is on a body is drawn on it, comes and goes in motion and is let go with
+## it; the weaker ones shrink on a crowded body; and nothing but a see-through look may draw over a body's
+## eyes, whose box is measured for every enemy and boss. (That no pixel does is drawn and counted by
+## tests/smoke/status_eyes.gd, which needs a display.)
+
+const ActorFixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const CombatScript := preload("res://gameplay/combat/combat.gd")
+const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
+const StatusBodiesScript := preload("res://gameplay/feel/status_bodies.gd")
+const BodyOutlinesScript := preload("res://gameplay/feel/body_outlines.gd")
+const STEP: float = 0.05
+## The bodies with no eyes: posts of straw.
+const NO_EYES: Array[StringName] = [&"training_dummy", &"shooting_dummy"]
+
+var _world: ActorFixture
+var _looks: StatusLooksScript
+
+
+func before_each() -> void:
+	_world = ActorFixture.new(root)
+	_looks = own(StatusLooksScript.new()) as StatusLooksScript
+	root.add_child(_looks)
+	_looks.take_looks(_world.registry)
+	_looks.combat = _world.combat
+
+
+func after_each() -> void:
+	_world.free_all()
+
+
+func _body(health: float = 100.0) -> Node2D:
+	var body := own(Node2D.new()) as Node2D
+	root.add_child(body)
+	_world.combat.register_actor(body, health, 10.0)
+	return body
+
+
+## The looks' frames over `seconds`, Combat standing still.
+func _run(seconds: float) -> void:
+	for i in ceili(seconds / STEP):
+		_looks.step(STEP, float(i) * STEP, null)
+
+
+func test_every_status_has_a_look() -> void:
+	var found: Dictionary[StringName, StatusLook] = {}
+	for one: Resource in _world.registry.get_all(StatusLooksScript.FOLDER):
+		found[(one as StatusLook).id] = one as StatusLook
+	for id in CombatScript.STATUSES:
+		check(found.has(id), "%s has a look in content/statuses/%s/" % [id, id])
+	for id: StringName in found:
+		check(CombatScript.STATUS_AT.has(id), "%s is a status" % id)
+		check(found[id].resource_path == "res://content/statuses/%s/%s.tres" % [id, id], "%s in its own folder" % id)
+		check(found[id].problems().is_empty(), "%s: %s" % [id, found[id].problems()])
+
+
+func test_a_look_that_may_hide_the_eyes_is_a_problem() -> void:
+	var look := StatusLook.new()
+	look.id = &"test"
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(1.0); }"
+	look.front = shader
+	check(not look.problems().is_empty(), "a front that never keeps the eyes clear")
+	look.see_through = true
+	check(look.problems().is_empty(), "but one seen through may")
+
+
+func test_a_status_put_on_shows_on_its_body_and_goes_with_it() -> void:
+	var body: Node2D = _body()
+	_world.combat.apply_status(0, body, CombatScript.BURN, 3.0, 2.0)
+	_run(0.2)
+	check(_looks.shows(body, CombatScript.BURN), "it burns")
+	check(not _looks.shows(body, CombatScript.SOAK), "and only that")
+	_world.combat._status_left.fill(0.0)
+	_run(0.15)
+	check(not _looks.shows(body, CombatScript.BURN), "run out: it shows no more")
+	check_equal(_looks.count, 1, "but dies down in motion")
+	_run(1.0)
+	check_equal(_looks.count, 0, "and is gone")
+
+
+func test_every_status_at_once_is_drawn() -> void:
+	var body: Node2D = _body()
+	for id: StringName in [CombatScript.CHILL, CombatScript.GUST, CombatScript.HEX]:
+		_world.combat.apply_status(0, body, id, 3.0, 25.0)
+	_run(0.3)
+	for id: StringName in [CombatScript.CHILL, CombatScript.GUST, CombatScript.HEX]:
+		check(_looks.shows(body, id), "%s shows" % id)
+
+
+func test_a_look_comes_and_never_jumps() -> void:
+	var body: Node2D = _body()
+	_world.combat.apply_status(0, body, CombatScript.BURN, 3.0, 2.0)
+	var was: float = 0.0
+	for i in 20:
+		_looks.step(1.0 / 60.0, 0.0, null)
+		check(_looks._shown[0] - was <= 1.0 / 60.0 / 0.05 + 0.001, "a frame's step of its coming at most")
+		was = _looks._shown[0]
+	check(was > 0.9, "and there it is")
+
+
+func test_a_body_freed_lets_its_looks_go() -> void:
+	var body: Node2D = _body()
+	_world.combat.apply_status(0, body, CombatScript.BURN, 9.0, 2.0)
+	_run(0.3)
+	_world.combat.unregister_actor(body)
+	body.free()
+	_run(1.5)
+	check_equal(_looks.count, 0, "nothing is left of a freed body's")
+
+
+func test_a_new_room_leaves_what_was_going() -> void:
+	var stays: Node2D = _body()
+	var goes: Node2D = _body()
+	_world.combat.apply_status(0, stays, CombatScript.HEX, 9.0, 25.0)
+	_world.combat.apply_status(0, goes, CombatScript.HEX, 9.0, 25.0)
+	_run(0.3)
+	_world.combat.unregister_actor(goes)
+	_run(0.15)
+	check_equal(_looks.count, 2, "one on, one going")
+	_looks.leave_world()
+	check_equal(_looks.count, 1, "the one going stays behind")
+	check(_looks.shows(stays, CombatScript.HEX), "and the other goes with its body")
+
+
+func test_with_three_on_a_body_only_the_strongest_is_full() -> void:
+	var crowded: Node2D = _body()
+	var plain: Node2D = _body()
+	_world.combat.apply_status(0, crowded, CombatScript.HEX, 9.0, 25.0)
+	_world.combat.apply_status(0, plain, CombatScript.HEX, 9.0, 25.0)
+	_world.combat.apply_status(0, crowded, CombatScript.STATIC, 9.0, 60.0)
+	_run(0.5)
+	check_equal(_small_ones(), 0, "two on one body: both in full")
+	_world.combat.apply_status(0, crowded, CombatScript.GUST, 9.0, 40.0)
+	_run(0.6)
+	check_equal(_small_ones(), 2, "three: two in their smallest form")
+	for i in _looks.count:
+		if _looks._body[i] == plain.get_instance_id():
+			check_equal(_looks._small[i], 0.0, "another body's is as it was")
+
+
+func _small_ones() -> int:
+	var small: int = 0
+	for i in _looks.count:
+		small += 1 if _looks._small[i] >= 1.0 else 0
+	return small
+
+
+func test_more_statuses_than_there_is_room_for_are_left_out() -> void:
+	for i in 300:
+		_world.combat.apply_status(0, _body(), CombatScript.BURN, 9.0, 2.0)
+	_run(0.3)
+	check_equal(_looks.count, StatusLooksScript.MOST, "at most MOST")
+
+
+## Every enemy and boss as its scene has it: its outline is measured from its art, and the box the looks
+## keep clear holds its eyes.
+func test_every_body_is_measured() -> void:
+	for folder: StringName in [&"enemies", &"bosses"]:
+		for one: Resource in _world.registry.get_all(folder):
+			var data := one as EnemyBase
+			if data == null or data.scene == null:
+				continue
+			var body := data.scene.instantiate() as Actor
+			body.data = data
+			own(body)
+			root.add_child(body)
+			var bodies := StatusBodiesScript.new()
+			bodies.begin_frame()
+			var at: int = bodies.line_of(body)
+			check(bodies.kind[at] > 0, "%s: measured from its art, no plain staff" % data.id)
+			check(bodies.tail[at].y > bodies.head[at].y and bodies.widest[at] >= bodies.radius[at] * 0.99, "%s: foot under head, and as wide as it is" % data.id)
+			var eyes: Rect2 = bodies.eyes[at]
+			check(eyes.has_area() or data.id in NO_EYES, "%s: its eyes are found" % data.id)
+			var kept: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0) * 2.0
+			check(kept * 2.0 >= eyes.size.x and kept * 0.35 + 2.5 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
+
+
+func test_an_outline_is_as_wide_as_the_art() -> void:
+	var image := Image.create_empty(20, 40, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(8, 0, 4, 20), Color.WHITE)
+	image.fill_rect(Rect2i(0, 20, 20, 20), Color.WHITE)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	sprite.texture = ImageTexture.create_from_image(image)
+	var outlines := BodyOutlinesScript.new()
+	check_equal(outlines.row_of(7), -1, "not known yet")
+	var row: int = outlines.measure(7, sprite)
+	check_equal(outlines.row_of(7), row, "known from then on")
+	check(absf(outlines.tail[row].y - outlines.head[row].y - 39.0) <= 1.0, "as tall as it")
+	var data: Image = outlines._image
+	var foot: Color = data.get_pixel(1, row)
+	var top: Color = data.get_pixel(BodyOutlinesScript.BANDS - 2, row)
+	check(foot.r > 0.2 and foot.g > 0.2, "broad at its foot, to both sides")
+	check(top.r < 0.08 and top.g < 0.08, "thin at its top")

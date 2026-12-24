@@ -11,6 +11,7 @@ front = ExtResource("2_front")
 floor = ExtResource("3_floor")
 material = &"ice"
 second = &"bone"
+see_through = true
 order = 6
 aside = 26.0
 above = 28.0

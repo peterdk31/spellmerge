@@ -111,6 +111,7 @@ position = Vector2(0, -118)
 texture = ExtResource("t_head")
 offset = Vector2(0, -25)
 script = ExtResource("15_load")
+eyes = Rect2(0.07, 0.17, 0.82, 0.42)
 whip = 5.0
 opens = -5.0
 snap = -260.0

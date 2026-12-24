@@ -18,6 +18,9 @@ extends Resource
 ## The two palette materials its shaders draw in (`Palette`; their shades: the shader's `shades`).
 @export var material: StringName = &"bone"
 @export var second: StringName = &"bone"
+## The body is seen through it (a block of ice): it may be drawn over the body's eyes. Any other `front`
+## keeps them clear, its last word `eyes_clear` (the shader include).
+@export var see_through: bool = false
 ## Where it is drawn among the others on one body, the lowest first.
 @export var order: int = 0
 
@@ -54,6 +57,8 @@ func problems() -> PackedStringArray:
 		found.append("a status look needs an id")
 	if front == null and floor == null:
 		found.append("%s: it draws nothing (no front, no floor)" % id)
+	if front != null and not see_through and not front.code.contains("eyes_clear("):
+		found.append("%s: its front hides the body's eyes (end it with `eyes_clear`, or say `see_through`)" % id)
 	for name: StringName in [material, second]:
 		if not Palette.has(name) or Palette.OWNED.has(name):
 			found.append("%s: %s is no material a status may wear" % [id, name])

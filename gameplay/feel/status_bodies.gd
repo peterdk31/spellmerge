@@ -25,9 +25,9 @@ var speed: PackedVector2Array = PackedVector2Array()
 ## The box its eyes are drawn in (empty: it has none).
 var eyes: Array[Rect2] = []
 var outlines: BodyOutlinesScript = BodyOutlinesScript.new()
-## The row of each body this frame, by its node's id, and each body's face.
+## The row of each body this frame, by its node's id, and what shows each body's eyes.
 var _row: Dictionary[int, int] = {}
-var _faces: Dictionary[int, Face] = {}
+var _faces: Dictionary[int, Node2D] = {}
 ## The kind each body is (`BodyOutlines.row_of`'s key).
 var _kinds: Dictionary[int, int] = {}
 var _count: int = 0
@@ -68,13 +68,39 @@ func line_of(node: Node2D) -> int:
 
 func _find_eyes(at: int, id: int, node: Node2D) -> void:
 	if not _faces.has(id):
-		_faces[id] = null
-		for child in node.get_children():
-			if child is Face:
-				_faces[id] = child as Face
-	var face: Face = _faces[id]
-	var box: Rect2 = face.eyes_box() if face != null and is_instance_valid(face) else Rect2()
-	eyes[at] = Rect2(feet[at] + (face.position + box.position) * node.scale.y, box.size * node.scale.y) if box.has_area() else Rect2()
+		_faces[id] = _face_of(node)
+	eyes[at] = Rect2()
+	var bearer: Node2D = _faces[id]
+	if bearer == null or not is_instance_valid(bearer):
+		return
+	var box: Rect2 = Rect2()
+	if bearer is Face:
+		box = (bearer as Face).eyes_box()
+		box.position += bearer.position
+	else:
+		var part := bearer as BodyPart
+		var picture: Rect2 = part.get_rect()
+		box = Rect2(picture.position + part.eyes.position * picture.size, part.eyes.size * picture.size)
+		var up: Node2D = part
+		while up != null and up != node:
+			box = up.transform * box
+			up = up.get_parent() as Node2D
+		box.position.y -= (node as Actor).seen.air_height() if node is Actor else 0.0
+	if box.has_area():
+		eyes[at] = Rect2(feet[at] + box.position * node.scale.y, box.size * node.scale.y)
+
+
+## What shows `node`'s eyes: its face, or the part they are drawn on; null for none.
+func _face_of(node: Node2D) -> Node2D:
+	for child in node.get_children():
+		if child is Face:
+			return child as Face
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(node.get_node_or_null(^"Sprite"), parts)
+	for part in parts:
+		if part.eyes.has_area():
+			return part
+	return null
 
 
 func _measure(at: int, id: int, node: Node2D) -> void:

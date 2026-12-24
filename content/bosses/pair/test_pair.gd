@@ -1,26 +1,26 @@
 extends "res://tests/support/suite.gd"
-## The Door Staff (docs/milestones/boss-duo.md): the Crossbar, heavy and up close, and the Weathervane,
+## The pair, in stand-in bodies (docs/milestones/boss-duo.md): the heavy one, heavy and up close, and the quick one,
 ## quick and from range, who fight as one; when one falls the other takes up its staff and joins their
 ## spells. Its data is sound and found by the registry; every staff casts, wastes no card, winds up long
 ## enough to read and never hurts its own caster; only one makes a big attack at a time, and each is
 ## followed by an opening; on the real autoloads each of the two, left alone, comes to its last form,
 ## holds its last staffs and wears what it took, brought to it from where the other fell.
 ##
-## This test is the Door Staff's own: deleting its folder deletes it.
+## This test is the pair's own: deleting its folder deletes it.
 const SpellsScript := preload("res://core/spells/spells.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
-const BAR: EnemyBase = preload("res://content/bosses/door_staff/door_staff.tres")
-const VANE: EnemyBase = preload("res://content/bosses/door_staff/weathervane/weathervane.tres")
+const HEAVY: EnemyBase = preload("res://content/bosses/pair/pair.tres")
+const QUICK: EnemyBase = preload("res://content/bosses/pair/pair_quick/pair_quick.tres")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
-const COPY_ID: StringName = &"test_door_staff_copy"
-const LAIR: StringName = &"test_door_staff_lair"
+const COPY_ID: StringName = &"test_pair_copy"
+const LAIR: StringName = &"test_pair_lair"
 
 
 func _both() -> Array[EnemyBase]:
-	return [BAR, VANE] as Array[EnemyBase]
+	return [HEAVY, QUICK] as Array[EnemyBase]
 
 
 func _all_staffs() -> Array[StaffCards]:
@@ -40,9 +40,9 @@ func test_it_is_sound() -> void:
 		check(registry.call("get_sound", data.death_sound) != null, "%s: its death sound is made" % data.id)
 		check(data.lore != "", "%s has its line of lore" % data.id)
 		check_equal(StoryValidator.check_lore(data.resource_path, data.lore, data.boss).size(), 0, "%s: within the story's rules" % data.id)
-	check(BAR.boss and BAR.partners == ([VANE.id] as Array[StringName]), "the Crossbar leads, the Weathervane is its partner")
-	check(not VANE.boss and VANE.partners.is_empty() and VANE.shows_bar, "the partner is no boss of its own, and shows a bar")
-	check_equal(VANE.coins, 0, "the fight's coins are the Crossbar's, paid as the last falls")
+	check(HEAVY.boss and HEAVY.partners == ([QUICK.id] as Array[StringName]), "the heavy one leads, the quick one is its partner")
+	check(not QUICK.boss and QUICK.partners.is_empty() and QUICK.shows_bar, "the partner is no boss of its own, and shows a bar")
+	check_equal(QUICK.coins, 0, "the fight's coins are the heavy one's, paid as the last falls")
 
 
 func test_every_staff_casts_is_telegraphed_and_wastes_no_card() -> void:
@@ -101,9 +101,9 @@ func test_one_big_attack_at_a_time_and_an_opening_after_each() -> void:
 		for plan: AttackPlan in data.phases[0].profile.attack_plans:
 			check(plan.pause >= 1.6 and plan.within > 0.0 and plan.within <= 300.0, "%s, alone: an opening, and within reach" % data.id)
 	var opening: float = INF
-	for plan: AttackPlan in BAR.profile.attack_plans:
+	for plan: AttackPlan in HEAVY.profile.attack_plans:
 		opening = minf(opening, plan.pause)
-	var covers: Array[AttackPlan] = VANE.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.covers)
+	var covers: Array[AttackPlan] = QUICK.profile.attack_plans.filter(func(plan: AttackPlan) -> bool: return plan.covers)
 	check_equal(covers.size(), 1, "the quick one covers the heavy one")
 	check(covers[0].seconds + 0.5 < opening, "and leaves a moment to strike")
 
@@ -129,7 +129,7 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		var combat: Node = root.get_node("Combat")
 		var registry: Node = root.get_node("Registry")
 		if registry.call("get_resource", &"bosses", COPY_ID) == null:
-			var copy: EnemyBase = BAR.duplicate() as EnemyBase
+			var copy: EnemyBase = HEAVY.duplicate() as EnemyBase
 			copy.id = COPY_ID
 			copy.biomes = [LAIR] as Array[StringName]
 			registry.call("add", &"bosses", copy)
@@ -158,7 +158,7 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		await physics_frame
 		await physics_frame
 		check(taken.is_brought() and taken.texture != null, "it takes the other's staff")
-		check(taken.global_position.distance_to(fell) < 24.0, "from where it fell: %s, %s" % [taken.global_position, fell])
+		check(absf(taken.global_position.x - fell.x) < 2.0 and taken.global_position.y < fell.y, "from where it stood: %s, %s" % [taken.global_position, fell])
 		for i in 60 * 3:
 			await physics_frame
 		check(not taken.is_brought(), "and wears it")

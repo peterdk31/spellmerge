@@ -4,22 +4,22 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
 [ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
-[ext_resource type="Texture2D" path="res://content/bosses/door_staff/taken_arrow@2x.png" id="taken"]
+[ext_resource type="Texture2D" path="res://content/bosses/pair/held_quick@2x.png" id="taken"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
-[ext_resource type="PackedScene" path="res://content/bosses/door_staff/door_staff.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://content/bosses/pair/pair.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
 
 [sub_resource type="Resource" id="Staff_swat"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Door swat"
+id = &"pair"
+display_name = "Swat"
 slots = 3
 draw = 1
 wind_up = 0.5
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 2.6
 damage_mult = 0.7
 spread = 0.0
@@ -33,13 +33,13 @@ cards = Array[StringName]([&"heavy", &"bigger", &"claws"])
 
 [sub_resource type="Resource" id="Staff_bar"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Bar the way"
+id = &"pair"
+display_name = "Round swing"
 slots = 4
 draw = 1
 wind_up = 0.9
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 0.5
 damage_mult = 1.0
 spread = 0.0
@@ -53,13 +53,13 @@ cards = Array[StringName]([&"reach", &"bigger", &"heavy", &"scythe"])
 
 [sub_resource type="Resource" id="Staff_slam"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Slam shut"
+id = &"pair"
+display_name = "Charge"
 slots = 6
 draw = 1
 wind_up = 0.8
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 0.7
 damage_mult = 0.9
 spread = 0.0
@@ -73,13 +73,13 @@ cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"dash", &"bigger", &
 
 [sub_resource type="Resource" id="Staff_bolt"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Shoot the bolt"
+id = &"pair"
+display_name = "Thrust"
 slots = 3
 draw = 1
 wind_up = 0.7
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 0.5
 damage_mult = 0.8
 spread = 0.0
@@ -93,13 +93,13 @@ cards = Array[StringName]([&"reach", &"bigger", &"javelin"])
 
 [sub_resource type="Resource" id="Staff_swat_2"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Door swat"
+id = &"pair"
+display_name = "Swat"
 slots = 3
 draw = 1
 wind_up = 0.5
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 2.4
 damage_mult = 0.7
 spread = 0.0
@@ -113,13 +113,13 @@ cards = Array[StringName]([&"heavy", &"bigger", &"claws"])
 
 [sub_resource type="Resource" id="Staff_m_bar"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Bar the wind"
+id = &"pair"
+display_name = "Cold swing"
 slots = 9
 draw = 1
 wind_up = 0.9
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 0.6
 damage_mult = 1.0
 spread = 0.0
@@ -133,13 +133,13 @@ cards = Array[StringName]([&"on_cast", &"reach", &"bigger", &"heavy", &"scythe",
 
 [sub_resource type="Resource" id="Staff_m_slam"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Slam in a storm"
+id = &"pair"
+display_name = "Cold charge"
 slots = 9
 draw = 1
 wind_up = 0.8
-wind_cue = &"door_heave"
-cast_cue = &"door_slam"
+wind_cue = &"pair_heave"
+cast_cue = &"pair_slam"
 cooldown = 0.8
 damage_mult = 0.9
 spread = 0.0
@@ -153,12 +153,12 @@ cards = Array[StringName]([&"on_expire", &"plow", &"jolt", &"dash", &"nova", &"c
 
 [sub_resource type="Resource" id="Staff_m_chain"]
 script = ExtResource("staff")
-id = &"door_staff"
-display_name = "Swing on the wind"
+id = &"pair"
+display_name = "Cold flail"
 slots = 8
 draw = 1
 wind_up = 0.9
-wind_cue = &"door_heave"
+wind_cue = &"pair_heave"
 cooldown = 0.6
 damage_mult = 0.8
 spread = 0.0
@@ -201,7 +201,7 @@ within = 130.0
 
 [sub_resource type="Resource" id="Profile_first"]
 script = ExtResource("profile")
-name = "crossbar: bars the way"
+name = "heavy: first half"
 aggression = 0.9
 caution = 0.1
 lead = 0.15
@@ -241,7 +241,7 @@ within = 200.0
 
 [sub_resource type="Resource" id="Profile_last"]
 script = ExtResource("profile")
-name = "crossbar: with the vane's wind"
+name = "heavy: holding the quick one"
 aggression = 1.0
 caution = 0.05
 lead = 0.2
@@ -258,7 +258,7 @@ attack_pause_least = 0.7
 script = ExtResource("look")
 glow = Color(0.769, 0.965, 0.949, 1)
 parts = Dictionary[StringName, Texture2D]({&"Taken": ExtResource("taken")})
-cue = &"door_takes"
+cue = &"pair_takes"
 brought = &"Taken"
 
 [sub_resource type="Resource" id="Stats_first"]
@@ -274,7 +274,7 @@ script = ExtResource("phase")
 partner_falls = true
 clears_air = true
 heals_to = 0.7
-done_cue = &"door_joined"
+done_cue = &"pair_joined"
 staffs = Array[ExtResource("cards")]([SubResource("Cards_swat_2"), SubResource("Cards_m_bar"), SubResource("Cards_m_slam"), SubResource("Cards_m_chain")])
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
@@ -283,11 +283,11 @@ transition = 2.6
 
 [resource]
 script = ExtResource("base")
-id = &"door_staff"
-display_name = "The Crossbar"
-lore = "It has held the door for years. Nobody ever tried it."
-partners = Array[StringName]([&"weathervane"])
-death_sound = &"door_fall"
+id = &"pair"
+display_name = "The Heavy One"
+lore = "Thrown out together. It holds what it can."
+partners = Array[StringName]([&"pair_quick"])
+death_sound = &"pair_fall"
 max_health = 480.0
 health_per_player = 0.7
 move_speed = 62.0

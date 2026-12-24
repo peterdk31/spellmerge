@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Door Staff (content/bosses/door_staff/; docs/milestones/boss-duo.md), drawn at 2x detail from
-their own shapes by tools/sprite_rules.py. Rough art: the fight's first playable, before the owner has
-picked a look.
+"""Stand-in bodies for a boss fight against two (content/bosses/pair/; docs/milestones/boss-duo.md),
+drawn at 2x detail by tools/sprite_rules.py: two plain staffs, a thick one with a square head and a thin
+one with a round head, and each lying across, as the one left holds it. They say which is which and how
+big it is, and nothing about who they are: the owner picks that first.
 
-- **The Crossbar:** the beam that bars the castle's front door, stood on end: dark wood in iron bands,
-  with a hasp at its top.
-- **The Weathervane:** the gilt vane off the porch's roof: a thin pole, a ball its face is on, the four
-  points of the wind, and an arrow on top.
-- **What each takes off the other as it falls:** the arrow, lashed to the Crossbar's top; the beam,
-  slung across the Weathervane as a turnstile's arm.
-
-    tools/door_staff_art.py            # writes every file
-    tools/door_staff_art.py --check    # fails when a file differs from what the rules draw
+    tools/pair_art.py            # writes every file
+    tools/pair_art.py --check    # fails when a file differs from what the rules draw
 """
 
 from __future__ import annotations
@@ -24,88 +18,53 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import Part, ball, box, moved, poly, rod  # noqa: E402
+from sprite_rules import Part, ball, box, rod  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "content/bosses/door_staff"
-
-WOOD = dict(material="Wood", surface="grain")
-GILT = dict(material="Spark")
+FOLDER = ROOT / "content/bosses/pair"
 
 
-def iron(x0: float, y0: float, x1: float, y1: float) -> list[Part]:
-    """An iron band with a rivet at each end."""
-    middle = (y0 + y1) / 2.0
+def heavy() -> list[Part]:
+    """The heavy one (36x84, its foot at the bottom in the middle)."""
     return [
-        box(x0, y0, x1, y1, bevel=0.8, corner=0.6, material="Stone"),
-        ball((x0 + 2.2, middle), 1.1, 1.1, material="Bone"),
-        ball((x1 - 2.2, middle), 1.1, 1.1, material="Bone"),
+        rod((18.0, 28.0), (18.0, 78.0), 5.0, 4.6, material="Wood", surface="grain", seed=21),
+        box(12.4, 75.0, 23.6, 82.6, bevel=1.0, corner=1.0, material="Stone"),
+        box(5.0, 4.0, 31.0, 32.0, bevel=1.4, corner=3.0, material="Stone"),
     ]
 
 
-def beam() -> list[Part]:
-    """The Crossbar's body (36x84, its foot at the bottom in the middle)."""
+def quick() -> list[Part]:
+    """The quick one (24x84)."""
     return [
-        box(10.0, 77.0, 26.0, 82.6, bevel=1.0, corner=1.0, material="Stone"),
-        box(9.0, 9.0, 27.0, 78.0, bevel=1.6, corner=1.0, seed=21, **WOOD),  # type: ignore[arg-type]
-        *iron(7.4, 14.0, 28.6, 20.0),
-        *iron(7.4, 44.0, 28.6, 50.0),
-        *iron(7.4, 66.0, 28.6, 72.0),
-        poly([(10.0, 10.0), (12.0, 3.0), (24.0, 3.0), (26.0, 10.0)], bevel=1.2, material="Stone"),
+        rod((12.0, 24.0), (12.0, 79.0), 2.0, 1.8, material="Wood", surface="grain", seed=31),
+        box(9.0, 77.6, 15.0, 82.6, bevel=0.8, corner=0.8, material="Bone"),
+        ball((12.0, 17.0), 8.6, 8.6, material="Bone"),
     ]
 
 
-def arrow(x: float, y: float) -> list[Part]:
-    """The vane's arrow, pointing right, its middle at (x, y) (44 wide)."""
+def held_quick() -> list[Part]:
+    """The quick one as the heavy one holds it, across (76x18)."""
     return [
-        rod((x - 16.0, y), (x + 14.0, y), 1.4, seed=3, **GILT),  # type: ignore[arg-type]
-        poly([(x + 11.0, y - 5.4), (x + 21.0, y), (x + 11.0, y + 5.4), (x + 13.4, y)], bevel=0.9, **GILT),  # type: ignore[arg-type]
-        poly([(x - 20.0, y - 7.0), (x - 9.0, y - 7.0), (x - 5.6, y), (x - 9.0, y + 7.0), (x - 20.0, y + 7.0), (x - 15.6, y)], bevel=0.9, **GILT),  # type: ignore[arg-type]
-        ball((x, y), 2.6, 2.6, glint=True, **GILT),  # type: ignore[arg-type]
+        rod((5.0, 9.0), (62.0, 9.0), 1.8, 2.0, material="Wood", surface="grain", seed=31),
+        ball((67.0, 9.0), 7.4, 7.4, material="Bone"),
+        box(33.0, 5.0, 43.0, 13.0, bevel=0.8, corner=0.8, material="Oil", surface="wrap"),
     ]
 
 
-def pole() -> list[Part]:
-    """The Weathervane's body without its arrow (44x72)."""
+def held_heavy() -> list[Part]:
+    """The heavy one as the quick one holds it, across (76x20)."""
     return [
-        rod((22.0, 14.0), (22.0, 68.0), 2.2, 2.0, seed=31, **WOOD),  # type: ignore[arg-type]
-        box(17.4, 65.6, 26.6, 70.6, bevel=0.8, corner=0.8, **GILT),  # type: ignore[arg-type]
-        rod((8.0, 18.0), (36.0, 18.0), 1.1, **GILT),  # type: ignore[arg-type]
-        ball((7.0, 18.0), 2.6, 2.6, **GILT),  # type: ignore[arg-type]
-        ball((37.0, 18.0), 2.6, 2.6, **GILT),  # type: ignore[arg-type]
-        rod((22.0, 2.0), (22.0, 14.0), 1.3, **GILT),  # type: ignore[arg-type]
-        ball((22.0, 32.0), 8.4, 8.0, glint=True, **GILT),  # type: ignore[arg-type]
-        box(18.6, 41.0, 25.4, 44.0, bevel=0.6, corner=0.6, **GILT),  # type: ignore[arg-type]
-    ]
-
-
-def lashed_arrow() -> list[Part]:
-    """The arrow as the Crossbar wears it: larger, a cord round its foot (56x24)."""
-    return [
-        rod((28.0, 12.0), (28.0, 23.0), 1.8, seed=5, **WOOD),  # type: ignore[arg-type]
-        box(24.4, 17.0, 31.6, 22.6, bevel=0.8, corner=0.8, material="Oil"),
-        *(moved(part, 28.0, 10.0, 1.15) for part in arrow(0.0, 0.0)),
-    ]
-
-
-def slung_beam() -> list[Part]:
-    """The beam as the Weathervane bears it: across, a turnstile's arm (76x18)."""
-    return [
-        box(3.0, 3.6, 73.0, 14.4, bevel=1.4, corner=1.0, seed=22, **WOOD),  # type: ignore[arg-type]
-        box(9.0, 2.2, 15.0, 15.8, bevel=0.8, corner=0.6, material="Stone"),
-        box(61.0, 2.2, 67.0, 15.8, bevel=0.8, corner=0.6, material="Stone"),
-        ball((12.0, 9.0), 1.2, 1.2, material="Bone"),
-        ball((64.0, 9.0), 1.2, 1.2, material="Bone"),
-        box(33.4, 1.6, 42.6, 16.4, bevel=0.8, corner=0.8, material="Oil"),
+        rod((6.0, 10.0), (58.0, 10.0), 3.4, 3.6, material="Wood", surface="grain", seed=21),
+        box(56.0, 1.6, 74.0, 18.4, bevel=1.0, corner=2.0, material="Stone"),
+        box(33.0, 4.6, 43.0, 15.4, bevel=0.8, corner=0.8, material="Oil", surface="wrap"),
     ]
 
 
 FILES = {
-    FOLDER / "beam@2x.png": lambda: sr.draw(beam(), 36, 84),
-    FOLDER / "taken_arrow@2x.png": lambda: sr.draw(lashed_arrow(), 56, 24),
-    FOLDER / "weathervane/pole@2x.png": lambda: sr.draw(pole(), 44, 72),
-    FOLDER / "weathervane/arrow@2x.png": lambda: sr.draw(arrow(24.0, 9.0), 48, 18),
-    FOLDER / "weathervane/taken_beam@2x.png": lambda: sr.draw(slung_beam(), 76, 18),
+    FOLDER / "heavy@2x.png": lambda: sr.draw(heavy(), 36, 84),
+    FOLDER / "held_quick@2x.png": lambda: sr.draw(held_quick(), 76, 18),
+    FOLDER / "pair_quick/quick@2x.png": lambda: sr.draw(quick(), 24, 84),
+    FOLDER / "pair_quick/held_heavy@2x.png": lambda: sr.draw(held_heavy(), 76, 20),
 }
 
 
@@ -121,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             path.write_bytes(data)
             print(f"wrote {path.relative_to(ROOT)}")
         elif not path.exists() or path.read_bytes() != data:
-            print(f"{path.relative_to(ROOT)} differs from what tools/door_staff_art.py draws", file=sys.stderr)
+            print(f"{path.relative_to(ROOT)} differs from what tools/pair_art.py draws", file=sys.stderr)
             status = 1
     return status
 

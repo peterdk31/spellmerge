@@ -43,11 +43,11 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 
 ### Partners
 
-A fight against several at once (the owner, 2026-12-23: "a dual boss"; docs/milestones/boss-duo.md). The example is **the Door Staff** (`door_staff/`: the Crossbar, heavy and up close, and in its folder the Weathervane, quick and from range).
+A fight against several at once (the owner, 2026-12-23: "a dual boss"; docs/milestones/boss-duo.md). The example is `pair/` (a first playable in stand-in bodies: a heavy one, up close, and in its folder `pair_quick/`, a quick one, from range).
 
 - **Who:** `EnemyBase.partners` of the boss, the ids of those that stand beside it as its fight starts. Each is a body of its own with its own health, and `shows_bar` for its row under the boss's bar. A partner is no boss, has no partners and no coins of its own; the boss has no entrance and no burial. Its data may live in the boss's folder, as a burst's pieces.
 - **They know each other** (`Actor.partners`), whichever is the boss: their profiles' big attacks take turns, one may cover another's opening, and they part their targets (gameplay/ai/README.md, "Partners").
-- **When one falls,** a phase with `partner_falls` starts in each that is left. For it to be a scene: `heals_to` (healed to that share of its health if it has less), `clears_air`, a `transition` of 2 s or more, `done_cue` (the moment as it ends), and in its `look`, `brought`: a `BodyPart` with no art in the scene, which the look's `parts` gives art; it lies where the partner fell, then flies to its place on the body as the transition ends.
+- **When one falls,** a phase with `partner_falls` starts in each that is left. For it to be a scene: `heals_to` (healed to that share of its health if it has less), `clears_air`, a `transition` of 2 s or more, `done_cue` (the moment as it ends), and in its `look`, `brought`: a `BodyPart` with no art in the scene, which the look's `parts` gives art; it falls over where the partner stood, lies, then flies to its place on the body as the transition ends. Draw it lying across, its top to the right, and mark the partner's own part `taken_up`, so the partner leaves no second one.
 - **The payoff** (the boss's coins, its death's stop and cue) waits for the last of them, whichever that is; the first to fall sounds its own `death_sound`. If all fall in the same moment, the fight is won with no last phase.
 - **Its spells still hit its partner,** as any enemy's do: use it.
 

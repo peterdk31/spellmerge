@@ -11,10 +11,9 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="body_part"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
-[ext_resource type="Texture2D" path="res://content/bosses/door_staff/weathervane/pole@2x.png" id="pole"]
-[ext_resource type="Texture2D" path="res://content/bosses/door_staff/weathervane/arrow@2x.png" id="arrow"]
+[ext_resource type="Texture2D" path="res://content/bosses/pair/pair_quick/quick@2x.png" id="body"]
 
-[node name="Weathervane" type="Node2D"]
+[node name="PairQuick" type="Node2D"]
 script = ExtResource("actor")
 body_offset = Vector2(0, -26)
 hand_offset = Vector2(0, -26)
@@ -51,11 +50,11 @@ full_speed = 110.0
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
-[node name="Pole" type="Sprite2D" parent="Sprite"]
+[node name="Body" type="Sprite2D" parent="Sprite"]
 script = ExtResource("body_part")
 use_parent_material = true
-texture = ExtResource("pole")
-offset = Vector2(0, -70)
+texture = ExtResource("body")
+offset = Vector2(0, -82)
 lean = 12.0
 lag = 3.0
 swish = 5.0
@@ -66,26 +65,16 @@ bob = 1.0
 wall_squash = 0.15
 shudder = 2.0
 slump_turn = 20.0
+topples = 0.0
+taken_up = true
 fling = 1.0
 carries_face = true
 
-[node name="Arrow" type="Sprite2D" parent="Sprite/Pole"]
+[node name="Taken" type="Sprite2D" parent="Sprite/Body"]
 script = ExtResource("body_part")
 use_parent_material = true
-texture = ExtResource("arrow")
-position = Vector2(0, -136)
-lean = 8.0
-sway = 14.0
-sway_rate = 0.45
-swish = 10.0
-swish_rate = 2.0
-shudder = 1.0
-fling = 2.4
-
-[node name="Taken" type="Sprite2D" parent="Sprite/Pole"]
-script = ExtResource("body_part")
-use_parent_material = true
-position = Vector2(0, -50)
+position = Vector2(0, -56)
+rotation = -0.3
 lean = 5.0
 sway = 4.0
 sway_rate = 0.4
@@ -98,5 +87,5 @@ fling = 0.8
 script = ExtResource("face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-5, -43)
+anchor = Vector2(-5, -66)
 glow = Color(0.769, 0.965, 0.949, 1)

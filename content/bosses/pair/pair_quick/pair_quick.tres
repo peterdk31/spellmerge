@@ -4,21 +4,21 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
 [ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
 [ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
-[ext_resource type="Texture2D" path="res://content/bosses/door_staff/weathervane/taken_beam@2x.png" id="taken"]
+[ext_resource type="Texture2D" path="res://content/bosses/pair/pair_quick/held_heavy@2x.png" id="taken"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
-[ext_resource type="PackedScene" path="res://content/bosses/door_staff/weathervane/weathervane.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://content/bosses/pair/pair_quick/pair_quick.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
 
 [sub_resource type="Resource" id="Staff_peck"]
 script = ExtResource("staff")
-id = &"weathervane"
+id = &"pair_quick"
 display_name = "Peck"
 slots = 3
 draw = 1
 wind_up = 0.45
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 2.0
 damage_mult = 0.6
 spread = 10.0
@@ -32,8 +32,8 @@ cards = Array[StringName]([&"double", &"bolt", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_blink"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Turn with the wind"
+id = &"pair_quick"
+display_name = "Blink"
 slots = 1
 draw = 1
 wind_up = 0.0
@@ -51,12 +51,12 @@ uses = Array[StringName]([&"evade", &"dodge"])
 
 [sub_resource type="Resource" id="Staff_winds"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Four winds"
+id = &"pair_quick"
+display_name = "Ring"
 slots = 5
 draw = 1
 wind_up = 0.8
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 0.7
 damage_mult = 0.6
 spread = 0.0
@@ -70,12 +70,12 @@ cards = Array[StringName]([&"nova", &"slow", &"curl", &"frost", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_front"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Weather front"
+id = &"pair_quick"
+display_name = "Hanging fan"
 slots = 5
 draw = 1
 wind_up = 0.7
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 0.7
 damage_mult = 0.6
 spread = 0.0
@@ -89,12 +89,12 @@ cards = Array[StringName]([&"plus_three", &"plus_two", &"linger", &"slow", &"bol
 
 [sub_resource type="Resource" id="Staff_points"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Gilt points"
+id = &"pair_quick"
+display_name = "There and back"
 slots = 4
 draw = 1
 wind_up = 0.8
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 0.8
 damage_mult = 0.8
 spread = 0.0
@@ -108,12 +108,12 @@ cards = Array[StringName]([&"mirror", &"reach", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_draught"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Draught"
+id = &"pair_quick"
+display_name = "Cover shot"
 slots = 3
 draw = 1
 wind_up = 0.45
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 0.5
 damage_mult = 0.5
 spread = 0.0
@@ -127,12 +127,12 @@ cards = Array[StringName]([&"plus_two", &"frost", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_peck_2"]
 script = ExtResource("staff")
-id = &"weathervane"
+id = &"pair_quick"
 display_name = "Peck"
 slots = 3
 draw = 1
 wind_up = 0.45
-wind_cue = &"vane_creak"
+wind_cue = &"pair_creak"
 cooldown = 2.0
 damage_mult = 0.6
 spread = 10.0
@@ -146,8 +146,8 @@ cards = Array[StringName]([&"double", &"bolt", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_blink_2"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Turn with the wind"
+id = &"pair_quick"
+display_name = "Blink"
 slots = 1
 draw = 1
 wind_up = 0.0
@@ -165,12 +165,12 @@ uses = Array[StringName]([&"evade", &"dodge"])
 
 [sub_resource type="Resource" id="Staff_m_rev"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Revolving door"
+id = &"pair_quick"
+display_name = "Spinning shot"
 slots = 6
 draw = 1
 wind_up = 0.9
-wind_cue = &"door_heave"
+wind_cue = &"pair_heave"
 cooldown = 1.0
 damage_mult = 0.8
 spread = 0.0
@@ -184,12 +184,12 @@ cards = Array[StringName]([&"timer", &"slow", &"bigger", &"bolt", &"bigger", &"s
 
 [sub_resource type="Resource" id="Staff_m_every"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Every door at once"
+id = &"pair_quick"
+display_name = "Ring of blades"
 slots = 6
 draw = 1
 wind_up = 1.0
-wind_cue = &"door_heave"
+wind_cue = &"pair_heave"
 cooldown = 1.2
 damage_mult = 0.8
 spread = 0.0
@@ -203,12 +203,12 @@ cards = Array[StringName]([&"nova", &"slow", &"on_expire", &"bolt", &"bigger", &
 
 [sub_resource type="Resource" id="Staff_m_turn"]
 script = ExtResource("staff")
-id = &"weathervane"
-display_name = "Turnstile"
+id = &"pair_quick"
+display_name = "Three blows"
 slots = 7
 draw = 1
 wind_up = 0.8
-wind_cue = &"door_heave"
+wind_cue = &"pair_heave"
 cooldown = 0.9
 damage_mult = 0.7
 spread = 0.0
@@ -260,7 +260,7 @@ within = 230.0
 
 [sub_resource type="Resource" id="Profile_first"]
 script = ExtResource("profile")
-name = "weathervane: covers its partner"
+name = "quick: covers its partner"
 aggression = 0.5
 caution = 0.25
 lead = 0.3
@@ -301,7 +301,7 @@ within = 230.0
 
 [sub_resource type="Resource" id="Profile_last"]
 script = ExtResource("profile")
-name = "weathervane: with the crossbar's weight"
+name = "quick: holding the heavy one"
 aggression = 0.6
 caution = 0.2
 lead = 0.3
@@ -318,7 +318,7 @@ attack_pause_least = 0.7
 script = ExtResource("look")
 glow = Color(1, 0.953, 0.651, 1)
 parts = Dictionary[StringName, Texture2D]({&"Taken": ExtResource("taken")})
-cue = &"door_takes"
+cue = &"pair_takes"
 brought = &"Taken"
 
 [sub_resource type="Resource" id="Stats_first"]
@@ -334,7 +334,7 @@ script = ExtResource("phase")
 partner_falls = true
 clears_air = true
 heals_to = 0.8
-done_cue = &"door_joined"
+done_cue = &"pair_joined"
 staffs = Array[ExtResource("cards")]([SubResource("Cards_peck_2"), SubResource("Cards_blink_2"), SubResource("Cards_m_rev"), SubResource("Cards_m_every"), SubResource("Cards_m_turn")])
 profile = SubResource("Profile_last")
 look = SubResource("Look_last")
@@ -343,10 +343,10 @@ transition = 2.6
 
 [resource]
 script = ExtResource("base")
-id = &"weathervane"
-display_name = "The Weathervane"
-lore = "It knows which way the wind blows."
-death_sound = &"door_fall"
+id = &"pair_quick"
+display_name = "The Quick One"
+lore = "Thrown out together. It goes first."
+death_sound = &"pair_fall"
 max_health = 340.0
 health_per_player = 0.7
 move_speed = 95.0

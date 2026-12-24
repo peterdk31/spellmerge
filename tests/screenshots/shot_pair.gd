@@ -1,12 +1,12 @@
 extends "res://tests/support/screenshot.gd"
-## The Door Staff (docs/milestones/boss-duo.md): the two together with a wizard between them for size,
+## The pair, in stand-in bodies (docs/milestones/boss-duo.md): the two together with a wizard between them for size,
 ## then, for each of the two, the scene as the other falls: what it leaves on the floor, in the air, and
 ## worn. They stand still where they are put (their AI is off).
 ##
-##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_door_staff.gd
+##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_pair.gd
 
 const BotScript := preload("res://bench/bots/bot.gd")
-const PAIR: Array[StringName] = [&"door_staff", &"weathervane"]
+const PAIR: Array[StringName] = [&"pair", &"pair_quick"]
 
 
 func take() -> void:
@@ -32,11 +32,11 @@ func take() -> void:
 			fail("they did not come")
 			return
 		if left == 0:
-			await shot("door_staff_together")
+			await shot("pair_together")
 		root.get_node("Combat").call("hit", -1, pair[1 - left], 100000.0)
-		for step: Array in [["falls", 24], ["lies", 28], ["flies", 58], ["joined", 50], ["stands", 90]]:
+		for step: Array in [["falls", 24], ["lies", 40], ["flies", 40], ["joined", 60], ["stands", 90]]:
 			await settle(step[1] as int)
-			await shot("door_staff_%s_%s" % [PAIR[left], step[0]])
+			await shot("pair_%s_%s" % [PAIR[left], step[0]])
 		root.get_node("Combat").call("hit", -1, pair[left], 100000.0)
 		await settle(120)
 

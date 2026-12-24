@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.5,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 1934
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 7000
+   },
+   "last": 0.009,
+   "gain": -4
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.45,
+   "dry": 0.8,
+   "size": 0.8,
+   "gain": 1
+  },
+  {
+   "name": "falls",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.2,
+     0.5
+    ],
+    [
+     0.52,
+     0.3
+    ]
+   ],
+   "ring": 0.18,
+   "edge": -2,
+   "gain": 0
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 115,
+   "to": 52,
+   "fall": 0.06,
+   "ring": 0.4,
+   "rough": 0.4,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -10,
+    "q": 0.7
+   }
+  ],
+  "drive": 8,
+  "limit": 8
+ },
+ "gain": -4.0,
+ "notes": "One of the pair comes down: a staff dropped flat on flagstones, bouncing twice."
+}

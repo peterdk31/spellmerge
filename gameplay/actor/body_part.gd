@@ -81,6 +81,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
 ## off as the others do).
 @export var topples: float = -1.0
+## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
+## brought it (`PhaseLook.brought`), from where it stood.
+@export var taken_up: bool = false
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
 @export var carries_face: bool = false
@@ -93,12 +96,13 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_group("")
 @export var pose_frames: PackedInt32Array = PackedInt32Array()
 
-## A part that is brought (`bring`) fades in over this share of its time and lies until that one, then flies
-## so high (px) and turns so far (radians; a quarter turn past whole ones, so it lies on its side).
-const BRING_FADE: float = 0.12
-const BRING_LIES: float = 0.35
+## A part that is brought (`bring`; its art lies across, its top to the right) stands where the partner
+## stood, falls over its foot in this share of its time, bounces up by that share of the fall, lies until
+## that one, then flies so high (px) and turns once more on the way.
+const BRING_FALLS: float = 0.2
+const BRING_BOUNCE: float = 0.12
+const BRING_LIES: float = 0.45
 const BRING_ARC: float = 46.0
-const BRING_TURN: float = -TAU * 1.25
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -222,15 +226,14 @@ func wear(art: Texture2D) -> void:
 		rest_scale = _made_scale / float(ArtDetail.of(art))
 
 
-## It lies at `from` (the world) and is brought to its place in `seconds` (`PhaseLook.brought`): it fades
-## in where it lies, then turns through the air in an arc and lands as the time is up.
+## Its partner fell with its foot at `from` (the world), and it is brought to its place in `seconds`
+## (`PhaseLook.brought`): it falls over from there, away from this body, lies, then turns through the air
+## in an arc and lands as the time is up.
 func bring(from: Vector2, seconds: float) -> void:
 	_bring_for = maxf(seconds, 0.0)
 	_brought = 0.0
 	_bring_clock = -1.0
 	_lay_at = from
-	if _bring_for > 0.0:
-		self_modulate.a = 0.0
 
 
 ## True while it is on its way (`bring`).
@@ -242,7 +245,6 @@ func is_brought() -> bool:
 func brought_already() -> void:
 	if _bring_for > 0.0:
 		_bring_for = 0.0
-		self_modulate.a = 1.0
 
 
 ## Draw the part as `body` says the body moves now.
@@ -289,14 +291,17 @@ func show_pose(body: BodyPose) -> void:
 		_brought += maxf(body.time - _bring_clock, 0.0) if _bring_clock >= 0.0 else 0.0
 		_bring_clock = body.time
 		var through: float = minf(_brought / _bring_for, 1.0)
-		var way: float = smoothstep(BRING_LIES, 1.0, through)
-		var over := get_parent() as Node2D
-		var lay: Vector2 = over.global_transform.affine_inverse() * _lay_at if over != null else place
-		place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
-		turn += BRING_TURN * (1.0 - way)
-		self_modulate.a = smoothstep(0.0, BRING_FADE, through)
 		if through >= 1.0:
 			_bring_for = 0.0
+		else:
+			var way: float = smoothstep(BRING_LIES, 1.0, through)
+			var over := get_parent() as Node2D
+			var side: float = -1.0 if over.global_position.x > _lay_at.x else 1.0
+			var lying: float = -PI * 0.5 + side * PI * 0.5 * _fallen(through / BRING_FALLS)
+			var half: float = 0.5 * float(texture.get_width()) / float(ArtDetail.of(texture)) if texture != null else 0.0
+			var lay: Vector2 = over.global_transform.affine_inverse() * (_lay_at + half * Vector2.from_angle(lying))
+			place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
+			turn = lerpf(lying - over.global_rotation, turn + side * TAU, way)
 	if position != place:
 		position = place
 	if rotation != turn:
@@ -306,6 +311,14 @@ func show_pose(body: BodyPose) -> void:
 	var shown: int = frame_for(body.pose)
 	if hframes * vframes > 1 and frame != shown:
 		frame = shown
+
+
+## How far over a part that falls has come (0 upright, 1 flat), `share` of its fall gone by: faster and
+## faster, then one small bounce.
+static func _fallen(share: float) -> float:
+	if share < 0.7:
+		return pow(maxf(share, 0.0) / 0.7, 3.0)
+	return 1.0 - BRING_BOUNCE * sin(clampf((share - 0.7) / 0.3, 0.0, 1.0) * PI)
 
 
 ## How far from its place the ground still holds it, cut at the floor's line while it does.

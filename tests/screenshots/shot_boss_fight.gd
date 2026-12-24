@@ -296,7 +296,8 @@ func _watch_team() -> void:
 		var now: bool = plan != null and mind.brain.state == AIBrain.State.ATTACK
 		big += int(now and plan.takes_turn)
 		if now and not _attacking[at] and _team[at] != _boss:
-			_say("%s: %s, %.0f health" % [_team[at].data.shown_name(), _team[at].staff_entries()[plan.staffs[0]].staff.display_name, _team[at].health.health])
+			var held: StaffBase = _team[at].staff_entries()[plan.staffs[0]].staff
+			_say("%s: %s, %.0f health" % [_team[at].data.shown_name(), held.display_name, _team[at].health.health])
 		_attacking[at] = now
 	_both += int(big > 1)
 

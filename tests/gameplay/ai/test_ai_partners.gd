@@ -151,7 +151,7 @@ func test_one_within_a_reach_waits_for_it() -> void:
 	check(made, "within it")
 
 
-## Regression: the Weathervane kept at the range of its small shots, farther than any of its big attacks
+## Regression: a body kept at the range of its small shots, farther than any of its big attacks
 ## reached, and made none for a minute and a half while its partner waited for its turn.
 func test_it_keeps_no_farther_off_than_its_attacks_reach() -> void:
 	var body: Actor = _enemy(HERE, [_plan(0, 0.5, 0.5, false, false, 120.0)] as Array[AttackPlan])

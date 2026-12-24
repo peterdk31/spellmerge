@@ -81,12 +81,12 @@ The crypt's page is 842 of 2048 rows: about 187 for the first part and 38 more f
 
 **Draw calls.** The first part raised them (41 to 49 standing in arena_19, 88 to 101 in a fight). The flames were why: a flame's frames are cuts of one strip, the shared page took whole pictures only, and so each of the four kinds of candle drew from a small page of its own, breaking the batch at every candle. The page now takes such frames too (`TexturePage.SharedBuild._take`), and `decal_pages.gd` no longer stops at a wax that is on the page already. Any prop or decal whose `SpriteFrames` cut a strip gains by it.
 
-The benchmark (`play_frames.gd`, arena_19, one player, 1280x720, drawn in software on 4 cores), the update this was built on and this change, two runs each:
+The benchmark (`play_frames.gd`, arena_19, one player, 1280x720, drawn in software on 4 cores), the update this was built on (two runs) and this change (three):
 
-| | Draw calls before | after | Frame before (two runs) | after (two runs) |
+| | Draw calls before | after | Frame before (two runs) | after (three runs) |
 |---|---|---|---|---|
-| Standing in the room | 47, 46 | CALLS_NEAR | 54.9, 63.6 ms | 59.1, 61.6 ms |
-| A fight with 12 foes | 93, 94 | CALLS_FAR | 106.0, 85.7 ms | 86.0, 87.9 ms |
+| Standing in the room | 47, 46 | 42, 42, and 42 in the last version | 54.9, 63.6 ms | 59.1, 61.6, 54.6 ms |
+| A fight with 12 foes | 93, 94 | 91, 90, and 87 in the last version | 106.0, 85.7 ms | 86.0, 87.9, 85.4 ms |
 
 The frame times differ by no more than the runs of one version do. Rooms at rest, everything drawn: arena_02 26 calls (27 before any of this work), arena_06 27 (28), arena_19 29 (29), the rim included.
 

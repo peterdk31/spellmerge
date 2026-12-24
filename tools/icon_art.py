@@ -1181,6 +1181,20 @@ def zap() -> list[Part]:
     return [poly(_bolt(0.0, 0.0, 0.92), bevel=0.6, material="Arc", glint=True), box(12.6, 11.4, 14.0, 12.8, bevel=0.2, material="Arc")]
 
 
+def fence() -> list[Part]:
+    """Two shots standing as posts, two jagged arcs of lightning strung between them."""
+
+    def strung(y: float) -> Part:
+        top = [(3.6, y), (6.4, y - 1.5), (8.0, y + 0.6), (10.0, y - 1.3), (12.4, y)]
+        return poly(top + [(x, low + 1.5) for x, low in reversed(top)], bevel=0.4, material="Arc", glint=True)
+
+    return [
+        strung(4.8), strung(9.6),
+        rod((3.0, 2.4), (3.0, 13.8), 1.3, material="Bone", seam=False),
+        rod((13.0, 2.4), (13.0, 13.8), 1.3, material="Bone", seam=False),
+    ]
+
+
 # --- multicasts -----------------------------------------------------------------------------------
 
 
@@ -1380,6 +1394,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "plus_three": (SPELLS / "modifiers/plus_three", plus_three),
     "sticky": (SPELLS / "modifiers/sticky", sticky),
     "zap": (SPELLS / "modifiers/zap", zap),
+    "fence": (SPELLS / "modifiers/fence", fence),
     "burst": (SPELLS / "multicasts/burst", burst),
     "double": (SPELLS / "multicasts/double", double),
     "triple": (SPELLS / "multicasts/triple", triple),

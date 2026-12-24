@@ -1,0 +1,122 @@
+class_name FenceGaps
+extends RefCounted
+## Which arcs of a fence cast against the wizards may be made (`SpellFences`): only those that leave
+## everybody a way out, WAY pixels wide. Walls, pits and every arc, the wizards' own too, count as what
+## shuts somebody in.
+##
+## What bounds the ground is kept as sets of things joined to each other (`_join`): the posts, and all
+## walls and pits as one. An arc between two things of one set would close a ring, so it is not made;
+## the shortest are made first, so what stays open is a ring's widest place. Never too narrow to walk
+## through: such posts are WAY apart at least (`SpellFences._crowded`: one nearer to another is no post), and an
+## arc that would pass another arc, a post or a wall nearer than that is not made either.
+##
+## Nothing here is state: every use fills it anew.
+
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+## The way left open, pixels: a wizard walks through with room to spare.
+const WAY: float = 40.0
+## How far apart the spots along an arc are that are tested for a wall beside it.
+const SPOT: float = 16.0
+
+const DERIVED: Array[StringName] = [&"_set_of", &"_kept", &"_waiting"]
+
+## By post, the thing it is joined to (itself: the head of its set); the last is every wall.
+var _set_of: PackedInt32Array = PackedInt32Array()
+## The arcs kept so far, and those to be tried, shortest first (their squared length in whole
+## pixels over their key's place in the list).
+var _kept: PackedInt64Array = PackedInt64Array()
+var _waiting: PackedInt64Array = PackedInt64Array()
+
+
+## Takes out of `keys` (older post x `key` + younger, sorted; it stays sorted) every arc with a post in
+## `foe` that would leave no way out. `at` is where each post is.
+func sift(keys: PackedInt64Array, key: int, at: PackedVector2Array, foe: PackedByteArray, projectiles: ProjectilesScript) -> void:
+	var posts: int = 0
+	for arc: int in keys:
+		posts = maxi(posts, arc % key + 1)
+	var wall: int = posts
+	if _set_of.size() <= posts:
+		_set_of.resize(posts + 1)
+	for i in posts + 1:
+		_set_of[i] = i
+	for i in posts:
+		if projectiles.circle_blocked(at[i], WAY, true):
+			_join(i, wall)
+		for j in i:
+			if at[i].distance_squared_to(at[j]) < WAY * WAY:
+				_join(i, j)
+	_kept.clear()
+	_waiting.clear()
+	for n in keys.size():
+		@warning_ignore("integer_division")
+		var a: int = keys[n] / key
+		var b: int = keys[n] % key
+		if foe[a] == 0 and foe[b] == 0:
+			_join(a, b)
+			_kept.append(keys[n])
+		else:
+			_waiting.append(roundi(at[a].distance_squared_to(at[b])) * key + n)
+	_waiting.sort()
+	for entry: int in _waiting:
+		var arc: int = keys[entry % key]
+		if _leaves_way(arc, key, posts, at, projectiles):
+			_kept.append(arc)
+	_kept.sort()
+	keys.clear()
+	keys.append_array(_kept)
+
+
+## True when the arc `arc` may be made, and then joins what it touches.
+func _leaves_way(arc: int, key: int, posts: int, at: PackedVector2Array, projectiles: ProjectilesScript) -> bool:
+	@warning_ignore("integer_division")
+	var a: int = arc / key
+	var b: int = arc % key
+	if _head_of(a) == _head_of(b):
+		return false
+	var from: Vector2 = at[a]
+	var to: Vector2 = at[b]
+	for i in posts:
+		if i != a and i != b and Geometry2D.get_closest_point_to_segment(at[i], from, to).distance_squared_to(at[i]) < WAY * WAY:
+			return false
+	for other: int in _kept:
+		@warning_ignore("integer_division")
+		var c: int = other / key
+		var d: int = other % key
+		if c == a or c == b or d == a or d == b:
+			continue
+		if _gap(from, to, at[c], at[d]) < WAY:
+			return false
+	# A wall beside it, past where a post of it stands by one already.
+	var length: float = from.distance_to(to)
+	var a_walled: bool = _head_of(a) == _head_of(posts)
+	var b_walled: bool = _head_of(b) == _head_of(posts)
+	var along: float = SPOT
+	while along < length:
+		if projectiles.circle_blocked(from.lerp(to, along / length), WAY, true):
+			if not (a_walled and along <= WAY) and not (b_walled and length - along <= WAY):
+				return false
+		along += SPOT
+	_join(a, b)
+	return true
+
+
+## The least way between two lines: none where they cross, else from an end of one to the other.
+static func _gap(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+		return 0.0
+	var near: float = Geometry2D.get_closest_point_to_segment(a, c, d).distance_to(a)
+	near = minf(near, Geometry2D.get_closest_point_to_segment(b, c, d).distance_to(b))
+	near = minf(near, Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c))
+	return minf(near, Geometry2D.get_closest_point_to_segment(d, a, b).distance_to(d))
+
+
+func _head_of(thing: int) -> int:
+	var head: int = thing
+	while _set_of[head] != head:
+		_set_of[head] = _set_of[_set_of[head]]
+		head = _set_of[head]
+	return head
+
+
+func _join(one: int, other: int) -> void:
+	_set_of[_head_of(one)] = _head_of(other)

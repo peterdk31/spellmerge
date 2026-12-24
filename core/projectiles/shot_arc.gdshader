@@ -10,14 +10,23 @@ render_mode blend_premul_alpha;
 // it strobes, and burns out from its ends as it ages. Its quad is that long plus ARC_MARGIN each
 // end, ARC_ACROSS across; the age is the code beside the kind.
 
+// With `steady` it is an arc that stays (a fence's, gameplay/feel/fence_looks.gd): the same bolt and
+// forks, never burning out, with no star and no sparks; it grows and goes by its quad's length.
+
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+
+// 1 for an arc that stays, and how many times a second a bolt is rolled anew.
+uniform float steady = 0.0;
+uniform float rolls = 30.0;
 
 const float ARC_MARGIN = 12.0;
 const float ARC_ACROSS = 56.0;
 // Pixels between the bolt's bends (it has three forks at most and six sparks: the vertex stage's
 // `fork_points` and `spark_points`).
 const float SEG = 5.0;
+// The age of an arc that stays: past its star and its sparks.
+const float STEADY_AGE = 0.9;
 
 varying flat float age;
 // What is the same at every pixel of an arc, worked out once a vertex rather than once a pixel
@@ -123,12 +132,16 @@ void vertex() {
 	SET_LOOK(L);
 	// As `arc` works them out from the same look.
 	float len = L.zoom * 4.0;
-	float jf = floor(sim_time * 30.0);
+	float jf = floor(sim_time * rolls);
+	if (steady > 0.5) {
+		age = STEADY_AGE;
+	}
+	float fork_age = steady > 0.5 ? 0.0 : age;
 	float n = ceil(len / SEG);
 	float amp = clamp(len * 0.12, 2.0, 9.0);
-	forks0 = fork_points(0.0, len, age, jf, n, amp, L.seed);
-	forks1 = fork_points(1.0, len, age, jf, n, amp, L.seed);
-	forks2 = fork_points(2.0, len, age, jf, n, amp, L.seed);
+	forks0 = fork_points(0.0, len, fork_age, jf, n, amp, L.seed);
+	forks1 = fork_points(1.0, len, fork_age, jf, n, amp, L.seed);
+	forks2 = fork_points(2.0, len, fork_age, jf, n, amp, L.seed);
 	sparks0 = vec4(spark_points(0.0, len, age, L.seed), spark_points(1.0, len, age, L.seed));
 	sparks1 = vec4(spark_points(2.0, len, age, L.seed), spark_points(3.0, len, age, L.seed));
 	sparks2 = vec4(spark_points(4.0, len, age, L.seed), spark_points(5.0, len, age, L.seed));
@@ -149,14 +162,17 @@ vec4 arc(vec2 uv) {
 	// The pixel's middle, the bolt from (0, 0) to (len, 0).
 	vec2 p = art_centre(uv * size) - vec2(ARC_MARGIN, size.y * 0.5);
 	float a = age;
-	float jf = floor(sim_time * 30.0);
+	float jf = floor(sim_time * rolls);
 	float n = ceil(len / SEG);
 	float amp = clamp(len * 0.12, 2.0, 9.0);
 	// It strikes bright, then strobes as it fades.
 	float bright = a < 0.12 ? 1.0 : (hash(jf, 0.0, 64.0) < 0.55 ? 1.0 : 0.3) * (1.0 - 0.7 * a);
-	bool strong = bright > 0.5;
+	if (steady > 0.5) {
+		bright = hash(jf, 0.0, 64.0) < 0.7 ? 0.9 : 0.6;
+	}
+	bool strong = bright > (steady > 0.5 ? 0.7 : 0.5);
 	// It burns out from the ends inwards as it fades.
-	bool kept = hash(floor(p.x), 0.0, 62.0) > a * 1.3 - 0.3;
+	bool kept = steady > 0.5 || hash(floor(p.x), 0.0, 62.0) > a * 1.3 - 0.3;
 
 	// The bolt: its bends round the pixel, each bend worked out once. A bend is at most
 	// round(1.8 x amp) across (`bend`: sway and jitter each within a half), and nothing of the bolt

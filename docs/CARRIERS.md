@@ -248,7 +248,7 @@ created. If the homing card is used, the swarms wisps should home") is its own c
   `spread`, `pierce` and `reach`.
 - **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): every card a
   `PROJECTILE` takes (bounce, return, ghost, linger, second look, spiral, curl, sticky, plow, `on wall`), every `OBJECT`
-  card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
+  card (orbit, magnet, growth, zap, fence) and every `GUARD` card (shield, deflect, `on block`).
 
 ## Lob: thrown over everything, bursts where it lands
 
@@ -285,7 +285,7 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, second look, spiral, curl, sticky and
   plow do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
-  growth, zap and orbit do nothing).
+  growth, zap, fence and orbit do nothing).
 
 ## Thunderbolt: a bolt from the sky onto its caster
 
@@ -309,7 +309,7 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
   (`REPEATING`) strikes again each time the last bolt is over: a storm. **Echo** strikes again from
   wherever its caster is then.
 - **Wasted** (its tags): bounce, return, ghost, spiral, curl, sticky, linger, second look, plow, pierce, orbit (the owner, 2026-12-21: nothing to circle), the speed cards,
-  growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
+  growth, magnet, zap, fence, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
   `on recast`), `on wall` and `on block`.
 - **Reach** stretches its Homing's reach and its Chain's reach
   (`CompiledSpell.reach_scale`), and is wasted alone: a number field that counts only with one of some
@@ -362,8 +362,8 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
   **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
   `on recast`, `on any cast` fire from where it is.
 - It is no `PROJECTILE` (bounce, return, spiral, curl, sticky, linger, second look, ghost, plow and `on wall` do nothing:
-  it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
-  do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
+  it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth, zap and
+  fence do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
 
 ## Rocket: slow off the tube, then fast, and a big burst
 

@@ -2,6 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-24: Electric Fence is built; the other new cards stay parked (owner decision)
+
+- **The owner:** "Yes, build it", of the one card of docs/milestones/new-cards.md (parked 2026-11-25) taken up again. The builds are the point: the page lists the good ones and those that are not.
+- **Decided in the build:** an arc takes its shots' elements, its ends striking in turn; a portal and a field are no posts (they have no hit); one shot alone is not marked a waste, as the next cast's shots or a friend's join it; an enemy's arcs never close a ring (`FenceGaps`); 32 posts a caster, for the tick's sake.
+- **Measured** (`tests/benchmark/fence_cost.gd`, headless, the web's shot cap, a crowd of 100; milliseconds a step the card adds): BENCH_HERE The pairing and the strikes are GDScript: no native kernel was needed.
+
 ## 2026-12-11: still water and the water gate removed (owner decision)
 
 - **The owner:** water pools in rooms aren't walkable, which feels wrong. "We already have the water infusion, that soaks the floor. So it is weird that there is two behaviours. So remove the water pools and gates!"

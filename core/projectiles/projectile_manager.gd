@@ -2183,6 +2183,11 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 	return _job_walls.set_solid(slot, across, stones, gap)
 
 
+## See `ProjectileWalls.shots_clear`.
+func shots_clear(a: int, b: int) -> bool:
+	return _job_walls.shots_clear(a, b)
+
+
 ## The next ray (`ray`, `ray_points`, `ray_curve`) was cast by the shot in `slot` (a payload's
 ## carrier, as `set_caster_shot` says for a shot): a wall's own ray walks out of it, as its shots
 ## fly out of it. It holds for that one ray.

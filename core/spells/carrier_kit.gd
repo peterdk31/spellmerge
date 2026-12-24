@@ -317,6 +317,13 @@ func zap(spell: CompiledSpell, tag: int, at: Vector2, aim: Vector2, chain: int, 
 	_rt._zap_ray(spell, tag, at, aim, chain, prev, hit, -1)
 
 
+## What a zap of the live shot in `slot`, of `spell`, hits with: the shot's own (an echo's, one a bed
+## or a field changed), else its spell's.
+func shot_zap(slot: int, spell: CompiledSpell) -> HitProfile:
+	var own: HitProfile = _rt._rec_zap[slot]
+	return own if own != null else spell.zap_hit
+
+
 ## True while zaps this step have room under `SpellLimits.MAX_ZAPS_PER_STEP`.
 func zap_room() -> bool:
 	return _rt._zaps_used < SpellLimits.max_zaps_per_step()

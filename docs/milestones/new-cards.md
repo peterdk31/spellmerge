@@ -1,6 +1,6 @@
 # New cards: nine cards for wilder builds
 
-**Status: parked by the owner (2026-11-25), before any of it was built.** The owner: "I'm not sure that these new cards will actually enable builds I really want in the game. I think the fundamental building blocks needs more work." The foundations come first (a floor of materials, field carriers, staff-logic cards); Boulder and Grip may come back with them. What follows is the design as it stood. The owner asked for new cards "to make the game more fun and enable even crazier builds", picked six of fourteen proposals, turned a seventh into Electric Fence ("arcs flying between affected bolts") and asked for more carriers ("to increase the build diversity"), of which two were picked. Each card below has its rule, its starting numbers, what is there today and what is new code, two combos and the engine work. A review against the code (2026-11-25) corrected the first draft; what it could not settle is marked "to check in the build". The open points at the end are the owner's to answer before the build.
+**Status: parked by the owner (2026-11-25), but for Electric Fence, which the owner took up again and is built (2026-12-24: "Yes, build it"; its section says how). The rest stays parked.** The owner: "I'm not sure that these new cards will actually enable builds I really want in the game. I think the fundamental building blocks needs more work." The foundations come first (a floor of materials, field carriers, staff-logic cards); Boulder and Grip may come back with them. What follows is the design as it stood. The owner asked for new cards "to make the game more fun and enable even crazier builds", picked six of fourteen proposals, turned a seventh into Electric Fence ("arcs flying between affected bolts") and asked for more carriers ("to increase the build diversity"), of which two were picked. Each card below has its rule, its starting numbers, what is there today and what is new code, two combos and the engine work. A review against the code (2026-11-25) corrected the first draft; what it could not settle is marked "to check in the build". The open points at the end are the owner's to answer before the build.
 
 | Card | Kind | Builder line (at most 60 characters) | Engine work |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@
 | Last Drop | modifier | "Spends all the staff's mana; hits harder for each point." | medium: Caster, Spells, a factor per cast |
 | Blood Price | modifier | "The next carrier costs health, not mana." | medium: compiler, Caster, Spells, Combat |
 | On Cross | trigger | "Casts its spell where its shot meets another shot." | medium: a new sweep of shots, measured |
-| Electric Fence | modifier | "Arcs join the next shots; what crosses an arc is zapped." | medium to large: behaviour and look |
+| Electric Fence | modifier | "Lightning joins the next shots to each other and zaps all that cross it, you too." | **built** (2026-12-24) |
 | Grip | carrier | "Lifts what you aim at, then throws it where you aim." | medium to large: a carrier, a new kind of carry |
 | Raise | modifier | "What the next shot kills gets up and fights for you, 8 s." | medium to large: `gameplay/actor`, Flow, Rewards |
 | Boulder | carrier | "A heavy stone. Hit it, and it rolls: yours or anyone's." | large: a carrier that is a body |
@@ -125,25 +125,29 @@ Engine work: the event, and an any-team sweep of shots against shots in the proj
 
 ### Electric Fence (modifier)
 
-`content/spells/modifiers/fence/`, behaviour `fence`, strength 2 (arcs a post), `behaviour_reach` 96 px, `mana_mult` 1.5, needs `STAYS`.
+**Built** (the owner, 2026-12-24: "Yes, build it"). `content/spells/modifiers/fence/`, behaviour `fence`, strength 2 (arcs a post), `behaviour_reach` 96 px (120 and 144 at levels 2 and 3), `mana_mult` 1.5. The rules run in `core/spells/spell_fences.gd`, the way out of an enemy's in `core/spells/fence_gaps.gd`, the look in `gameplay/feel/fence_looks.gd`.
 
 **Rule:** every live shot with the card is a post, whoever cast it (the owner, 2026-11-25: anyone's). A post arcs to its two nearest posts in reach, and whatever crosses an arc is zapped.
 
-- **What can be a post:** a shot that stays in the world: a bolt, an atom, a rune, a pool, a wall's pieces, a swap's charm, a portal's gate. Not a beam.
-- **Which posts:** the nearest in reach; of two as near, the older shot. Two posts share one arc between them.
-- **Walls:** an arc never passes a wall. Ghost on a post takes its arcs through.
-- **The hit:** every `SpellLimits.BEAM_TICK` an arc hits each body its line crosses, at `SpellLimits.ZAP_DAMAGE` of a post's damage with that post's infusions. The two ends take turns, so an arc between a fire post and a frost post sets off Thaw on what stands in it.
-- **It hits every body,** as a beam's line does, its caster too. (The Zap card picks only its caster's foes; a fence picks nobody, it is crossed.) A fence is not walked through; a ring of orbiting posts round the caster passes them by.
+- **What can be a post:** a thing in the world that hits: a bolt, an atom, a rune, a pool, a wall, a swap, a rocket, a black hole. Not a beam, a swing, a wave or a lob in the air (what a lob leaves is), and not a portal or a field, which have no hit for an arc to strike with. A falling shot (Skyfall) is one once it is down.
+- **One shot alone is a post with nobody to join.** The builder does not call it a waste: the next cast's shot, or a friend's, joins it, and a line of runes is laid that way.
+- **Which posts:** the nearest in reach; of two as near, the older shot. Two posts share one arc between them. Who is joined is looked at again every `SpellLimits.FENCE_PAIR` steps, among each caster's oldest `FENCE_POSTS` (32) shots.
+- **Walls:** an arc never passes a wall. Ghost on a post takes its arcs through. A Wall card's wall is a post, and its own stones are not in its arcs' way (`ProjectileManager.shots_clear`).
+- **The hit:** an arc strikes as soon as a body touches it, and then once every `SpellLimits.BEAM_TICK` while one does: all that stand on its line, at `SpellLimits.ZAP_DAMAGE` of a post's damage with that post's infusions. The two ends take turns, so an arc between a fire post and a frost post sets off Thaw on what stands in it. So **the arc takes its shots' elements**, and is drawn in them.
+- **It hits every body,** as a beam's line does, its caster too, who is spared only until they are clear of an arc that formed on them. It does not hold anybody back: it is crossed at a price.
 - An arc's hit sets off `on hit` and chains, as a zap's does.
 - More cards add arcs a post (two cards: four).
-- **Its look:** each arc is spark motes along a jagged line between its posts, in the tint of the end whose turn it is. It grows from one post to the other when it forms and draws back when it breaks (docs/STYLE.md, "Smooth").
+- **An enemy's fence never shuts anybody in** (`FenceGaps`): an arc with an end an enemy cast is made only where it closes no ring with the other arcs and the walls, and passes nothing nearer than 40 px, so there is always a way out wide enough to walk. Wizards' own arcs have no such rule.
+- **Its look:** Zap's own arc shader, held: a crackling line in its posts' infusions, the enemies' colour when either end is theirs. It grows from post to post (`FENCE_GROW`, 0.12 s; it strikes once grown) and draws back when it breaks. Its sound is the zap's crack.
 - **Nearest card:** Zap, which hits foes near one shot, by chance. A fence hits what is between two shots, always.
 
-Combos:
-- `fence_net`: `fence · split · bolt` is a net of three bolts that zaps what passes between them.
-- `fence_ring`: `fence · nova · slow · bolt` is a ring of eight posts that widens, zapping what its arcs sweep over.
-
-Engine work: the posts kept by the projectile manager, the pairing every few steps, the arcs' hits (`ProjectileManager.ray`, the line query a beam uses) and the look in `gameplay/feel`. Medium to large.
+The builds (combos in the card's folder, pictured by `tests/screenshots/shot_fence.gd`):
+- `fence_net`: `fence · linger · +2 · +2 · bolt`: five bolts stop far ahead and hold a line of lightning there for two seconds.
+- `fence_ring`: `fence · nova · rune`: eight joined runes round the caster.
+- `fence_orbit`: `fence · hold · nova · orbit · rune`: the ring goes along and turns.
+- Also good: `on expire · lob · fence · nova · rune` (a lob lands as a ring), `fence · rune` laid while walking, and two walls with lightning between.
+- **Not good:** a stream of `fence · bolt` (the arcs lie along the bolts' own way), orbiting bolts (the first body spends them), and pools side by side (the arcs lie inside the pools).
+- **Not tried yet:** a row of shots that moves as one (Broadside), which is not in main.
 
 ### Grip (carrier)
 

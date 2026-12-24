@@ -12,8 +12,6 @@ const FILLS: int = 24
 const PLAYS: int = 1
 ## The fastest a pattern's shot may be (pixels a second).
 const FASTEST: float = 500.0
-## No recipe names these: they are leaving the game (docs/milestones/card-audit.md).
-const LEAVING: Array[StringName] = [&"scatter", &"relay"]
 
 var _builder: StaffBuilder
 var _fx: Fixture = null
@@ -50,9 +48,6 @@ func test_every_recipe_is_sound_and_named_as_its_file() -> void:
 			continue
 		check(recipe.problems(_builder.cards.ids).is_empty(), "%s" % [recipe.problems(_builder.cards.ids)])
 		check(recipe.least_cards() <= EliteStaffs.BUILD_CARDS[recipe.least_tier], "%s: its tier's staffs hold its cards" % id)
-		for at in recipe.slots.size():
-			for card: StringName in LEAVING:
-				check(not recipe.words(at).has(card), "%s names %s, which is leaving" % [id, card])
 
 
 ## For either way to fight there is a recipe of each role its staffs are planned by, from the first tier an

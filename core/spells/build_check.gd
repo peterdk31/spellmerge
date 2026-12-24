@@ -21,7 +21,7 @@ const PRICE: StringName = &"price"
 const SLOW: StringName = &"slow"
 ## One of its casts hurts nobody, so an AI never presses it and the staff stands still there.
 const HARMLESS: StringName = &"harmless"
-## A cast of it hurts its own caster every time, wherever the foe stands.
+## A cast of it hurts its own caster every time, wherever a foe it reaches stands.
 const SELF: StringName = &"self"
 ## It heals or shields the foe it hits.
 const HELPS: StringName = &"helps"
@@ -34,6 +34,8 @@ const MOST_WAIT: float = 4.0
 ## wizard's 100 health.
 const MOST_HIT: float = 18.0
 const MOST_CAST: float = 20.0
+## How far clear of its own blast an AI wants a foe before it casts (`AIBrain.BLAST_MARGIN`).
+const BLAST_CLEAR: float = 8.0
 ## How many of a cast's shots land on one body at the most, of those that leave it apart (a fan, a ring);
 ## all of them do of those that home, one of those that circle the caster. A totem casts again and again:
 ## counted this often.
@@ -60,7 +62,7 @@ static func problems(compiled: CompiledStaff, numbers: StaffNumbers) -> Array[St
 			_add(out, PRICE)
 		if not cast.sense.harms():
 			_add(out, HARMLESS)
-		if cast.sense.blast_on_caster or _strikes_caster(cast.group):
+		if cast.sense.blast_on_caster or _strikes_caster(cast.group) or _blasts_within(cast.sense):
 			_add(out, SELF)
 		if _lands(cast.group) > MOST_CAST:
 			_add(out, HARSH)
@@ -74,6 +76,12 @@ static func problems(compiled: CompiledStaff, numbers: StaffNumbers) -> Array[St
 		if spell.hit.damage > MOST_HIT and spell.has_trait(CarrierTraits.HIT):
 			_add(out, HARSH)
 	return out
+
+
+## True when no foe `sense` reaches stands clear of its blast (Blast on a short blade), so an AI never presses it.
+static func _blasts_within(sense: CastSense) -> bool:
+	var far: float = maxf(sense.reach, sense.close_reach)
+	return sense.blast > 0.0 and not sense.moves_caster and far > 0.0 and far < sense.blast + BLAST_CLEAR
 
 
 ## True when a cast of `group`, made where its caster stands, strikes them: a bolt from the sky on its

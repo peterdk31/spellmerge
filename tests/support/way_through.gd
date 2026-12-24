@@ -44,9 +44,10 @@ var _high: int = int(HALF.y * 2.0 / CELL) + 1
 var _here: PackedInt64Array = PackedInt64Array()
 var _shut: PackedByteArray = PackedByteArray()
 var _live: int = 0
+var _flying: int = 0
 var _last: Dictionary[int, Vector2] = {}
 const FAR_OFF: float = 60.0
-## By step: what `_here` was after it, and the most shots alive (with `keep`).
+## By step: what `_here` was after it, and the shots in mid-flight round the caster (with `keep`).
 var _kept: Array[PackedInt64Array] = []
 var shots_at: PackedInt32Array = PackedInt32Array()
 
@@ -92,7 +93,7 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 			_shut.fill(0)
 			if keep:
 				_kept.append(_here)
-				shots_at.append(_live)
+				shots_at.append(_flying)
 			if each_step.is_valid():
 				each_step.call(float(tick) * DT)
 
@@ -145,12 +146,14 @@ func path_from(start: int) -> PackedVector2Array:
 ## Shuts the cells anything touches this tick.
 func _mark() -> void:
 	_live = 0
+	_flying = 0
 	for slot in int(projectiles.get(&"_high")):
 		if not projectiles.is_alive(slot):
 			_last.erase(slot)
 			continue
 		_live += 1
 		var at: Vector2 = projectiles.get_position_of(slot)
+		_flying += int(at.length() > FAR_OFF and at.length() < HALF.y)
 		if _last.has(slot) and at.length() > FAR_OFF and at.distance_to(_last[slot]) < 40.0:
 			fastest = maxf(fastest, at.distance_to(_last[slot]) / DT)
 		_last[slot] = at

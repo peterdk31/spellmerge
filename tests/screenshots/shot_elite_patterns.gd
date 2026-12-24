@@ -184,6 +184,7 @@ func _played(recipe: StaffRecipe, elite: Actor, wait: float, way: PackedVector2A
 	for tick in (best + 1) * WayThrough.STEP:
 		# Its own step, which would say where it casts from, does not run.
 		elite.projectiles.call("set_anchor", elite.id, middle)
+		spells.set_aim(elite.id, middle, Vector2.RIGHT)
 		if since >= wait and spells.cast_staff(elite.id, HAND, middle, Vector2.RIGHT, 1000.0) != SpellsScript.REFUSED:
 			since = 0.0
 		Actor.set_place_of(wizard, feet + way[mini(tick / WayThrough.STEP, way.size() - 1)])

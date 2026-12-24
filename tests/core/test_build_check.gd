@@ -20,8 +20,11 @@ func _problems(cards: Array[StringName], numbers: StaffNumbers = _numbers()) -> 
 
 
 func test_a_build_that_works_has_no_problem() -> void:
-	for cards: Array[StringName] in [[&"bolt"], [&"nova", &"fire", &"bolt"], [&"on_hit", &"bolt", &"pulse"], [&"fire", &"katana"], [&"totem", &"bolt"]] as Array[Array]:
-		check_equal(_problems(cards), NONE, "%s" % [cards])
+	for build: String in ["bolt", "nova fire bolt", "on_hit bolt pulse", "fire katana", "totem bolt", "blast bolt"]:
+		var cards: Array[StringName] = []
+		for id: String in build.split(" "):
+			cards.append(StringName(id))
+		check_equal(_problems(cards), NONE, build)
 
 
 func test_a_build_with_nothing_to_cast_is_empty() -> void:
@@ -47,6 +50,12 @@ func test_a_cast_that_hurts_nobody_is_harmless() -> void:
 func test_a_cast_on_its_own_caster_is_none_for_an_enemy() -> void:
 	check(_problems([&"thunderbolt"]).has(BuildCheck.SELF), "the sky strikes where it stands")
 	check(not _problems([&"on_hit", &"bolt", &"thunderbolt"]).has(BuildCheck.SELF), "where a shot hits it does not")
+
+
+## An AI keeps clear of its own blast, so it never pressed a flail that blasts wider than it reaches.
+func test_a_blast_wider_than_its_weapon_reaches_is_none_for_an_enemy() -> void:
+	check(_problems([&"blast", &"flail"]).has(BuildCheck.SELF), "a blast on a flail")
+	check_equal(BuildCheck.BLAST_CLEAR, AIBrain.BLAST_MARGIN, "as clear as the brain wants it")
 
 
 func test_a_build_that_heals_the_foe_helps_it() -> void:

@@ -210,6 +210,7 @@ const EVENTS: Dictionary = {
 	&"prop_swallowed": [["caster", TYPE_INT], ["prop", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["health", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"hub_dark_shown": [["shown", TYPE_BOOL]],
 	&"possess_requested": [["caster", TYPE_INT], ["target", TYPE_INT], ["seconds", TYPE_FLOAT], ["tag", TYPE_INT]],
+	&"reel_requested": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["strength", TYPE_FLOAT], ["tint", TYPE_COLOR], ["look", TYPE_INT]],
 	&"lash_struck": [["caster", TYPE_INT], ["struck", TYPE_OBJECT], ["at", TYPE_VECTOR2]],
 	&"carry_ended": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["carrier", TYPE_INT], ["way", TYPE_VECTOR2], ["pinned", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"possess_started": [["caster", TYPE_INT], ["actor", TYPE_INT]],
@@ -343,6 +344,11 @@ const EVENTS: Dictionary = {
 	&"altar_reroll_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
 	&"card_sold": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["coins", TYPE_INT]],
 	&"card_merge_requested": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["level", TYPE_INT]],
+	&"card_hat_told": [["room", TYPE_INT], ["middle", TYPE_VECTOR2], ["seats", TYPE_INT]],
+	&"card_give_requested": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["level", TYPE_INT]],
+	&"card_given": [["player", TYPE_INT], ["room", TYPE_INT], ["card", TYPE_STRING_NAME], ["level", TYPE_INT], ["way", TYPE_INT], ["got", TYPE_STRING_NAME], ["got_level", TYPE_INT], ["count", TYPE_INT], ["at", TYPE_VECTOR2]],
+	&"card_give_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
+	&"card_hat_near_changed": [["player", TYPE_INT], ["near", TYPE_BOOL], ["at", TYPE_VECTOR2], ["cards", TYPE_ARRAY]],
 	&"card_merged": [["player", TYPE_INT], ["card", TYPE_STRING_NAME], ["level", TYPE_INT], ["coins", TYPE_INT], ["at", TYPE_VECTOR2]],
 	&"card_merge_refused": [["player", TYPE_INT], ["reason", TYPE_STRING_NAME]],
 	&"merger_shown": [["room", TYPE_INT], ["at", TYPE_VECTOR2], ["shown", TYPE_BOOL]],
@@ -370,7 +376,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"floor_drained", &"floor_lends_told", &"save_slot_chosen",
-	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"card_hat_told", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
 	&"room_fight_begun", &"loot_drop_requested", &"walk_over_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",

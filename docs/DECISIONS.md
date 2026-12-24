@@ -2,6 +2,19 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-24: Electric Fence is built; the other new cards stay parked (owner decision)
+
+- **The owner:** "Yes, build it", of the one card of docs/milestones/new-cards.md (parked 2026-11-25) taken up again. The builds are the point: the page lists the good ones and those that are not.
+- **Decided in the build:** an arc takes its shots' elements, its ends striking in turn; a portal and a field are no posts (they have no hit); one shot alone is not marked a waste, as the next cast's shots or a friend's join it; an enemy's arcs never close a ring (`FenceGaps`); 32 posts a caster, for the tick's sake; a body standing in an arc is struck every 0.3 s, which puts a net held in the air between three Pools and a Beam for its mana (at a beam's 0.15 s it was above both); past 16 arcs at once they are drawn calmer.
+- **Measured** (`tests/benchmark/fence_cost.gd`, headless, the web's shot cap, a crowd of 100; milliseconds a step the card adds): one wizard's net 0.03 and rune ring 0.10; four wizards' rune rings 0.54 (52 arcs); the worst case, four wizards with 338 shots in the air, 0.96 (162 arcs; the slowest step 4.3 in all) and 0.5 a frame to draw; eight enemies with 669 shots 1.2 (slowest 5.9). No objects made. The pairing and the strikes are GDScript: no native kernel was needed.
+
+## 2026-12-24: Burrow, a carrier that takes its caster under the ground (owner decision)
+
+- **The owner said yes to:** "You go under the ground, steer for up to about a second and a half while nothing can hit you, and come up and hit whatever is there. Enemies see the earth move, and you can't cast below.", with "a long wait between uses, so it isn't too safe" and "The Spade uses it too". It came from the Spade, the graveyard's mini boss.
+- **What follows from it:** it can be hit as it digs in (0.25 s) and as it comes up; its whole way is 1.6 s and never over 2.2 s; its staff rests at least 1.5 s after it, whatever cards it wears; it goes only where its body could walk.
+- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade still goes by its own doors (`BurrowMove`) until it is moved onto the card.
+- docs/CARRIERS.md, "Burrow".
+
 ## 2026-12-24: the Lost Shore is the chamber runs' third place; the world run waits
 
 - **The owner** decided on 2026-12-23 that every place is in every run ("All five at once"; docs/milestones/third-place.md, "All five from the first run"). The chamber runs hold three places from now on: the Vaults, the Graveyard and the beach and jungle.

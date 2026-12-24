@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_launches", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_last_carrier_card", &"_last_cast", &"_hold_mana", &"_profiles", &"_cooldown", &"_wind_due", &"_wind_walk", &"_wind_origin", &"_wind_dir", &"_lc_tag", &"_lc_at", &"_cast_count", &"_pour_until", &"_cast_turn", &"_cast_back", &"_walk_turn", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_aim_pivot", &"_ring", &"_open_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -21,6 +21,7 @@ var _installed: Array[CompiledStaff]
 var _cursor: PackedInt32Array
 var _hold_tags: Array[PackedInt64Array]
 var _last_carrier_card: Array[StringName]
+var _last_cast: Array[CompiledCast]
 var _hold_mana: PackedFloat32Array
 var _profiles: Dictionary
 var _cooldown: PackedFloat32Array
@@ -211,6 +212,9 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	_after_cast(index, compiled, cast)
 	var first: CompiledSpell = cast.group.spells[0]
 	_last_carrier_card[index] = first.carrier_card_id
+	if not compiled.copied:
+		_last_cast[actor] = cast
+		rt._casts_told += 1
 	return true
 
 
@@ -425,7 +429,7 @@ func recast_staff(actor: int, staff: int) -> int:
 			continue
 		var spell: CompiledSpell = _profiles.get(tag)
 		var trigger: CompiledSpell.Trigger = _job_lasting._lc_trigger_of(i, spell)
-		if trigger == null or trigger.event != TriggerBase.Event.RECAST or not _job_lasting._lc_follow(i):
+		if trigger == null or trigger.event != TriggerBase.Event.RECAST or spell.has_trait(CarrierTraits.UNDER) or not _job_lasting._lc_follow(i):
 			continue
 		_job_lasting._lc_fire(i, trigger.payload, _lc_at[i])
 		fired += 1
@@ -445,7 +449,7 @@ func _any_cast(actor: int, heard: int) -> int:
 			continue
 		var spell: CompiledSpell = _profiles.get(tag)
 		var trigger: CompiledSpell.Trigger = _job_lasting._lc_trigger_of(i, spell)
-		if trigger == null or trigger.event != TriggerBase.Event.ANY_CAST or not _job_lasting._lc_follow(i):
+		if trigger == null or trigger.event != TriggerBase.Event.ANY_CAST or spell.has_trait(CarrierTraits.UNDER) or not _job_lasting._lc_follow(i):
 			continue
 		_job_lasting._lc_fire(i, trigger.payload, _lc_at[i])
 		fired += 1
@@ -685,6 +689,7 @@ func _reset_caster(caster: int) -> void:
 		_cast_back[index] = 0
 		_hold_mana[index] = 0.0
 		_last_carrier_card[index] = &""
+	_last_cast[caster] = null
 	rt._moves.reset_actor(caster)
 	rt._plow.reset_actor(caster)
 	for carrier: Carrier in rt._carriers.values():

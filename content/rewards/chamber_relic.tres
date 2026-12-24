@@ -96,65 +96,72 @@ script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_hurt"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_when_close"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_close"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_on_kill"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_on_kill"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_when_still"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_still"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_after_move"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_after_move"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_when_full"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_full"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_when_drained"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_when_drained"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_cast_every_beat"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"cast_every_beat"
 count = 1
-weight = 0.102778
+weight = 0.0925
 
 [sub_resource type="Resource" id="sigil_staff_souls"]
 script = ExtResource("2_entry")
 kind = &"sigil"
 id = &"staff_souls"
 count = 1
-weight = 0.102778
+weight = 0.0925
+
+[sub_resource type="Resource" id="sigil_copycat"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"copycat"
+count = 1
+weight = 0.0925
 
 [resource]
 script = ExtResource("1_table")
 id = &"chamber_relic"
-entries = Array[ExtResource("2_entry")]([SubResource("relic_ember_ward"), SubResource("relic_rime_ward"), SubResource("relic_spark_ward"), SubResource("relic_hollow_mantle"), SubResource("relic_kindred_braid"), SubResource("relic_thistledown"), SubResource("relic_splitting_seed"), SubResource("relic_echoing_bell"), SubResource("relic_glimmer_cape"), SubResource("relic_big_bang"), SubResource("relic_void_step"), SubResource("sigil_cast_when_hurt"), SubResource("sigil_cast_when_close"), SubResource("sigil_cast_on_kill"), SubResource("sigil_cast_when_still"), SubResource("sigil_cast_after_move"), SubResource("sigil_cast_when_full"), SubResource("sigil_cast_when_drained"), SubResource("sigil_cast_every_beat"), SubResource("sigil_staff_souls")])
+entries = Array[ExtResource("2_entry")]([SubResource("relic_ember_ward"), SubResource("relic_rime_ward"), SubResource("relic_spark_ward"), SubResource("relic_hollow_mantle"), SubResource("relic_kindred_braid"), SubResource("relic_thistledown"), SubResource("relic_splitting_seed"), SubResource("relic_echoing_bell"), SubResource("relic_glimmer_cape"), SubResource("relic_big_bang"), SubResource("relic_void_step"), SubResource("sigil_cast_when_hurt"), SubResource("sigil_cast_when_close"), SubResource("sigil_cast_on_kill"), SubResource("sigil_cast_when_still"), SubResource("sigil_cast_after_move"), SubResource("sigil_cast_when_full"), SubResource("sigil_cast_when_drained"), SubResource("sigil_cast_every_beat"), SubResource("sigil_staff_souls"), SubResource("sigil_copycat")])

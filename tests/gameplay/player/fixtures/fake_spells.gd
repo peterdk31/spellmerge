@@ -50,7 +50,7 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, _spell_scale: flo
 	return out
 
 
-func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = []) -> Dictionary:
+func staff_view(cards: Array[StringName], _staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), _relics: Array[RelicBase] = [], _slots: int = -1) -> Dictionary:
 	return {"empty": cards.is_empty(), "cards": cards.duplicate(), "levels": levels.duplicate(), "casts": [], "wasted": {}}
 
 

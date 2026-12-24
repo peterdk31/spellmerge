@@ -62,7 +62,8 @@ const PUSH_BEHAVIOURS: Array[StringName] = [&"blast", &"recoil", &"pull", &"heav
 const PUSH_LEAST: float = 200.0
 ## A carrier with any of these tags crosses holes (`CarrierTraits`): a move of its caster (a dash, a
 ## teleport, a leap: every move but a body's own walk crosses holes, `Mover`) or a way through the
-## world (a portal). No tag of its own: the tags it already has say it.
+## world (a portal). No tag of its own: the tags it already has say it. One that goes under the ground
+## (`CarrierTraits.UNDER`) walks there, and a hole stops it.
 const HOLE_TRAITS: int = CarrierTraits.MOVEMENT | CarrierTraits.GATE
 ## The most a line's weight may be (the editor's range).
 const MOST_WEIGHT: float = 100.0
@@ -126,7 +127,7 @@ static func fixed_need(of_gate: StringName) -> StringName:
 
 ## True when the card `card` meets the need `need`: an element's need by that element's card alone,
 ## the light by any of LIGHT_ELEMENTS', the push by a modifier of PUSH_BEHAVIOURS or a carrier whose
-## knockback is PUSH_LEAST or more, the holes by a carrier with any of HOLE_TRAITS. A key is no card.
+## knockback is PUSH_LEAST or more, the holes by a carrier with any of HOLE_TRAITS that stays above ground. A key is no card.
 static func card_meets(need: StringName, card: SpellComponent) -> bool:
 	if card == null or need == &"" or need == NEED_KEY:
 		return false
@@ -139,7 +140,10 @@ static func card_meets(need: StringName, card: SpellComponent) -> bool:
 			return card is CarrierCard and (card as CarrierCard).knockback >= PUSH_LEAST
 		NEED_HOLES:
 			var carrier := card as CarrierCard
-			return carrier != null and Carriers.exists(carrier.carrier) and (Carriers.of(carrier.carrier).traits() & HOLE_TRAITS) != 0
+			if carrier == null or not Carriers.exists(carrier.carrier):
+				return false
+			var traits: int = Carriers.of(carrier.carrier).traits()
+			return traits & HOLE_TRAITS != 0 and traits & CarrierTraits.UNDER == 0
 	return card is ElementBase and card.id == need
 
 

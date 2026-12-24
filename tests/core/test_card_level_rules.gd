@@ -112,7 +112,7 @@ func _numbers(row: Array[StringName], level: int) -> Array:
 	for spell: CompiledSpell in cast.group.spells:
 		out.append_array([spell.damage, spell.mana_cost, spell.wind_down, spell.wind_up, spell.speed, spell.lifetime, spell.radius,
 			spell.shots, spell.spread_mult, spell.pierce, spell.ray_length, spell.orbit_radius, spell.homing_curve, spell.homing_range,
-			spell.chain_jumps, spell.status_duration, spell.status_strength, spell.zap_chance, Array(spell.behaviours)])
+			spell.chain_jumps, spell.status_duration, spell.status_strength, spell.zap_chance, spell.fence_arcs, spell.fence_reach, Array(spell.behaviours)])
 		if spell.hit != null:
 			out.append_array([spell.hit.damage, spell.hit.heal, spell.hit.stagger])
 	return out

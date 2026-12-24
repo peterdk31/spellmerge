@@ -28,6 +28,15 @@ func begin(target: Object, origin: Vector2, room: Rect2, alpha: float = 1.0) -> 
 	_alpha = alpha
 
 
+## Draw what follows at `alpha` (until the next `begin`): a part of the room fading on its own.
+func set_alpha(alpha: float) -> void:
+	_alpha = alpha
+
+
+func alpha() -> float:
+	return _alpha
+
+
 ## `rect` (the room's coordinates) filled in `color`, cut to the room. Only filled rects are drawn.
 func draw_rect(rect: Rect2, color: Color, filled: bool = true, _width: float = -1.0) -> void:
 	assert(filled, "a ClipPen draws filled rects only")

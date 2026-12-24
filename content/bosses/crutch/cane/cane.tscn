@@ -44,7 +44,7 @@ lift = 15.0
 gathers = -0.12
 slams = 0.22
 follows = 0.22
-strikes_with = &"cane_taps"
+strike_cue = &"cane_taps"
 
 [sub_resource type="Resource" id="Gesture_cane_ice"]
 script = ExtResource("body_gesture")
@@ -57,7 +57,7 @@ twirl_in = Vector2(0.05, 0.85)
 gathers = -0.06
 slams = 0.28
 follows = 0.35
-strikes_with = &"cane_frosts"
+strike_cue = &"cane_frosts"
 
 [sub_resource type="Resource" id="Gesture_cane_point"]
 script = ExtResource("body_gesture")
@@ -70,7 +70,7 @@ quiver = 0.7
 gathers = 0.08
 slams = -0.1
 follows = 0.5
-strikes_with = &"cane_ticks"
+strike_cue = &"cane_ticks"
 strikes_at = 20.0
 
 [sub_resource type="Resource" id="Gesture_cane_crook"]
@@ -84,7 +84,7 @@ lift = 3.0
 gathers = 0.06
 slams = 0.1
 follows = 0.5
-strikes_with = &"cane_hooks"
+strike_cue = &"cane_hooks"
 strikes_at = 24.0
 
 [sub_resource type="Resource" id="Gesture_cane_after"]
@@ -98,7 +98,7 @@ twirl_at = 36.0
 twirl_in = Vector2(0.3, 1.0)
 slams = 0.12
 follows = 0.22
-strikes_with = &"cane_ticks"
+strike_cue = &"cane_ticks"
 
 [sub_resource type="Resource" id="Gesture_crutch_binds"]
 script = ExtResource("body_gesture")
@@ -135,7 +135,7 @@ twirl_at = 36.0
 gathers = -0.05
 slams = 0.16
 follows = 0.2
-strikes_with = &"cane_ticks"
+strike_cue = &"cane_ticks"
 
 [sub_resource type="Resource" id="Act_ticks"]
 script = ExtResource("body_gesture")
@@ -144,7 +144,7 @@ times = 2
 lift = 7.0
 slams = 0.12
 follows = 0.14
-strikes_with = &"cane_ticks"
+strike_cue = &"cane_ticks"
 
 [sub_resource type="Resource" id="Act_bow"]
 script = ExtResource("body_gesture")
@@ -171,7 +171,7 @@ twirls = 1.0
 twirl_at = 36.0
 slams = 0.18
 follows = 0.2
-strikes_with = &"cane_vaults"
+strike_cue = &"cane_vaults"
 
 [sub_resource type="Resource" id="Acts"]
 script = ExtResource("body_acts")

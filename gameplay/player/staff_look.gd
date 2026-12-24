@@ -86,6 +86,8 @@ const DASH_SHUT: float = 0.14
 const DASH_RATE: float = 14.0
 const DASH_OFF: float = 0.14
 const DASH_SETTLE: float = 0.25
+## The share of its way into the ground (`BodyView.is_under`) by which it is upright.
+const UPRIGHT_BY: float = 0.4
 const DASH_TRAIL: float = 3.0
 ## How fast it is taken to go in a dash, for what streams behind it (px/s).
 const DASH_PACE: float = 260.0
@@ -227,6 +229,7 @@ var _invulnerable_look: bool = false
 ## What the last draw showed, to redraw only on a change.
 var _drawn_aim: Vector2 = Vector2.ZERO
 var _drawn_down: bool = false
+var _drawn_under: bool = false
 var _drawn_held: float = 0.0
 var _drawn_share: float = 0.0
 ## How it moves, the loose ends of its wrap and the marks round it.
@@ -380,7 +383,9 @@ func step(delta: float) -> void:
 		_marks.sparks(seen.place_seen(), _head_at())
 	if _marks.playing:
 		_marks.step(delta, seen.place_seen())
-	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
+	var under: bool = seen.is_under()
+	if under or under != _drawn_under or not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
+		_drawn_under = under
 		_drawn_aim = seen.aim
 		_drawn_down = down
 		_drawn_held = _held
@@ -410,6 +415,7 @@ func _stands() -> bool:
 		and not seen.is_airborne()
 		and not seen.is_protected()
 		and not seen.is_empty()
+		and not seen.is_under()
 		and not _is_weak()
 		and pose_dir() == Vector2.ZERO
 	)
@@ -678,11 +684,19 @@ func _place_shape(dir: Vector2) -> void:
 	turn += tilt - bend * upright
 	if _home_left > 0.0:
 		turn += _home_turn * _home_share() * _true
+	if seen.is_under():
+		# It drills into the ground foot first, its head up.
+		turn += angle_difference(_way.angle(), -PI / 2.0) * _dug()
 	if _sprite.rotation != turn:
 		_sprite.rotation = turn
 	bend *= upright * 2.0 - 1.0
 	if _sprite.skew != bend:
 		_sprite.skew = bend
+
+
+## How far upright it stands to go into the ground (0 to 1).
+func _dug() -> float:
+	return smoothstep(0.0, UPRIGHT_BY, 1.0 - seen.fade_shown()) if seen.is_under() else 0.0
 
 
 ## Its light: whole while it stands, going out as it falls, some of it back as a friend's hold goes on,
@@ -1151,7 +1165,7 @@ func _draw() -> void:
 	_draw_invulnerable_ring()
 	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
 		return
-	_draw_reticle(1.0 - fallen)
+	_draw_reticle((1.0 - fallen) * (seen.fade_shown() if seen.is_under() else 1.0))
 
 
 ## The aim reticle: a chevron at the art's detail (`reticle_shape`) with its tip on the line of the

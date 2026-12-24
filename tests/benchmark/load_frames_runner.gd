@@ -12,7 +12,10 @@ extends Node
 ## started up and when it was gone, how long from the ask until it started up and how much of that the
 ## new world's first looks held it (Feel's `view_settling_changed`); `--each` names every
 ## frame over twice the median with what ran in it (the laid looks done and waiting, Feel's step's
-## parts over 1 ms); then `DONE`. Started by the main menu on `--load-frames` (the Web Test export in a
+## parts over 1 ms); then `DONE`. A `BENCH: load stood <label>` line before it: the longest frame of the
+## load, behind the screen, and the memory held. `--seeds=a-b` loads a run of each seed in turn (else
+## one of a random seed), `--biomes=N` a world of N places, `--ahead=0` makes no world ahead
+## (gameplay/run/world_ahead.gd). Started by the main menu on `--load-frames` (the Web Test export in a
 ## browser: tools/web_profile.py build/web-test -- --load-frames), or by tests/benchmark/load_frames.gd.
 
 const SECONDS: float = 5.0
@@ -48,13 +51,23 @@ func _go() -> void:
 	if events.has_signal(&"view_settling_changed"):
 		events.connect(&"view_settling_changed", _on_settling)
 	await _measure("menu to hub", func() -> void: events.hub_requested.emit(0))
-	await _measure("hub to run", func() -> void:
-		_flow.call(&"_settle_tick")
-		(_flow.get(&"departure") as Departure).begin(0, Departure.To.RUN)
-		_flow.call(&"_tell_departure"))
-	await _measure("run to hub", func() -> void:
-		_flow.call(&"_settle_tick")
-		_flow.call(&"_depart_for_hub", false))
+	var span: PackedStringArray = _arg("seeds", "").split("-", false)
+	var seeds: Array = range(int(span[0]), int(span[-1]) + 1) if not span.is_empty() else [-1]
+	var biomes: int = int(_arg("biomes", "0"))
+	if biomes > 0:
+		(root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition).world.biomes_held = biomes
+	for seed_value: int in seeds:
+		await _measure("hub to run" + (" (seed %d)" % seed_value if seed_value >= 0 else ""), func() -> void:
+			_flow.call(&"_settle_tick")
+			if seed_value >= 0:
+				root.get_node("Frames").set(&"_seed_ahead", seed_value)
+			(_flow.get(&"departure") as Departure).begin(0, Departure.To.RUN)
+			if _arg("ahead", "1") == "1":
+				_flow.call(&"_foresee_run")
+			_flow.call(&"_tell_departure"))
+		await _measure("run to hub", func() -> void:
+			_flow.call(&"_settle_tick")
+			_flow.call(&"_depart_for_hub", false))
 	print("DONE")
 	get_tree().quit()
 
@@ -68,15 +81,23 @@ func _measure(label: String, start: Callable) -> void:
 	start.call()
 	var looks: Object = _feel.call(&"laid_looks")
 	var frames: int = 0
+	# The longest frame from the ask until the screen starts up: how long the picture stood still behind it.
+	var stood: int = 0
+	var was: int = asked
 	while not bool(_veil.call(&"is_up")) and frames < MOST:
 		await get_tree().process_frame
+		stood = maxi(stood, Time.get_ticks_usec() - was)
+		was = Time.get_ticks_usec()
 		frames += 1
 	while bool(_veil.call(&"is_up")) and frames < MOST:
 		await get_tree().process_frame
+		stood = maxi(stood, Time.get_ticks_usec() - was)
+		was = Time.get_ticks_usec()
 		frames += 1
 	if frames >= MOST:
 		print("BENCH: load frames %s: the loading screen never came and went" % label)
 		return
+	print("BENCH: load stood %s: %.0f ms, the longest frame of the load; %.1f MB held" % [label, float(stood) / 1000.0, float(OS.get_static_memory_usage()) / 1048576.0])
 	var covered_s: float = float(Time.get_ticks_usec() - asked) / 1000000.0
 	var waiting_up: int = looks.call(&"waiting")
 	var waiting_gone: int = -1
@@ -120,3 +141,10 @@ func _on_settling(settling: bool) -> void:
 		_settle_began = Time.get_ticks_usec()
 	elif _settle_began >= 0:
 		_settle_s = float(Time.get_ticks_usec() - _settle_began) / 1000000.0
+
+
+func _arg(named: String, fallback: String) -> String:
+	for arg: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if arg.begins_with("--%s=" % named):
+			return arg.get_slice("=", 1)
+	return fallback

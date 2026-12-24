@@ -38,8 +38,7 @@ var _sw_life: PackedFloat32Array = PackedFloat32Array()
 var _sw_turned: PackedFloat32Array = PackedFloat32Array()
 var _sw_chain: PackedInt32Array = PackedInt32Array()
 var _sw_prev: PackedInt64Array = PackedInt64Array()
-## What swing `at` hits with when not its spell's own (an echo's, or what relay took on: it keeps
-## it, as a live beam does).
+## What swing `at` hits with when not its spell's own (null): an echo's.
 var _sw_hit: Array[HitProfile] = []
 ## Shield charges swing `at` has left for shots its sweep touches (melee I3, `_swing_guard`).
 var _sw_shield: PackedInt32Array = PackedInt32Array()
@@ -335,10 +334,7 @@ func _swing_cast(at: int, from: float, to: float) -> void:
 	var found: int = kit.projectiles.sweep(_sw_actor[at], _sw_origin[at], _sw_dir[at], _sw_side[at], from, to, spell.ray_length, SpellRuntime.HITS, source)
 	if found == 0:
 		return
-	var took: HitProfile = kit.strike(spell, tag, _sw_actor[at], found, _sw_struck[at], _sw_origin[at], _sw_chain[at], _sw_prev[at], _sw_hit[at])
-	# A hit handler may have ended this swing (a rebuild) or reused its row.
-	if _sw_on[at] != 0 and _sw_spell[at] == spell and _sw_tag[at] == tag:
-		_sw_hit[at] = took
+	kit.strike(spell, tag, _sw_actor[at], found, _sw_struck[at], _sw_origin[at], _sw_chain[at], _sw_prev[at], _sw_hit[at])
 
 
 ## Swing `at` is over. With `finished` (its sweep is done), its `blast` and `on expire` payload

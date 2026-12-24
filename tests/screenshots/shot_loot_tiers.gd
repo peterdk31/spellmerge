@@ -58,10 +58,10 @@ func take() -> void:
 	await settle(10)
 	# P1's chest, very rare: closed, then bursting open.
 	var chest_at: Vector2 = feet + Vector2(0, 80)
-	events.reward_item_changed.emit(0, 920, chest_at, true, LootTier.VERY_RARE)
+	events.reward_item_changed.emit(0, 920, chest_at, true, LootTier.VERY_RARE, &"")
 	await settle(40)
 	await snap(chest_at + Vector2(0, -24), "chest_closed", Vector2i(48, 56), 3)
-	events.reward_item_changed.emit(0, 920, chest_at, false, LootTier.VERY_RARE)
+	events.reward_item_changed.emit(0, 920, chest_at, false, LootTier.VERY_RARE, &"")
 	for frame in 3:
 		await settle(4)
 		await snap(chest_at + Vector2(0, -24), "chest_open_%d" % (frame + 1), Vector2i(48, 56), 3)

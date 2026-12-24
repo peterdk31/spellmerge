@@ -55,7 +55,7 @@ func spell_of(tag: int) -> CompiledSpell:
 	return _rt._profiles.get(tag)
 
 
-## What one hit of the live shot in `slot`, of the spell `tag`, does (a relay shot's own; null for a
+## What one hit of the live shot in `slot`, of the spell `tag`, does (a shot's own; null for a
 ## shot of no spell): `SpellRuntime.hit_profile`.
 func shot_hit(tag: int, slot: int) -> HitProfile:
 	return _rt.hit_profile(tag, slot)
@@ -341,18 +341,17 @@ func cast_jumps() -> void:
 
 ## The one strike (rules R4 F2): `spell` with `tag` hits each of the first `found` bodies of the
 ## last `Projectiles.sweep` round `centre` not in `struck` yet (and adds it), pushing it outward
-## from `centre`. Returns what it hit with at the end (relay may have changed it). See
-## `Spells._strike`.
+## from `centre`. See `Spells._strike`.
 ## `way`: the way its hits go (their `on hit` payloads' way; ZERO: outward from `centre`).
-func strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
-	return _rt._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
+func strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> void:
+	_rt._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
 
 
 ## `strike` of the bodies a carrier picked itself: the first `count` of `nodes`, each struck at its
 ## `points` entry going along its `heads` entry (a Pulse's ring, where its edge met each). See
 ## `Spells._strike_bodies_at`.
-func strike_bodies(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
-	return _rt._strike_bodies_at(spell, tag, actor, nodes, points, heads, count, struck, centre, chain, prev, hit)
+func strike_bodies(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node], points: PackedVector2Array, heads: PackedVector2Array, count: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> void:
+	_rt._strike_bodies_at(spell, tag, actor, nodes, points, heads, count, struck, centre, chain, prev, hit)
 
 
 ## `spell` with `tag` strikes every body within `reach` of `at` at once, with `hit` (null: its own),

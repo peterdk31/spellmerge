@@ -10,7 +10,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_lasting", &"revoked_tags", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_hold_mana", &"_node_counts", &"_profiles", &"_live", &"_generation_live", &"_caster_live", &"_rec_relay", &"_pour_until", &"_ring", &"_open_builds"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_lasting", &"revoked_tags", &"_current", &"_installed", &"_cursor", &"_hold_tags", &"_hold_mana", &"_node_counts", &"_profiles", &"_live", &"_generation_live", &"_caster_live", &"_rec_own_hit", &"_pour_until", &"_ring", &"_open_builds"]
 
 var rt: Runtime = null
 var _job_casts: SpellCasts = null
@@ -27,7 +27,7 @@ var _profiles: Dictionary
 var _live: Dictionary
 var _generation_live: Dictionary
 var _caster_live: PackedInt32Array
-var _rec_relay: Array[HitProfile]
+var _rec_own_hit: Array[HitProfile]
 var _pour_until: PackedFloat64Array
 var _ring: PackedInt32Array
 var _open_builds: PackedInt32Array
@@ -173,10 +173,10 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 	var spell: CompiledSpell = _profiles.get(tag)
 	if spell == null:
 		return null
-	# A relay shot hits with what it took on (the hit names its shot).
+	# A shot with a hit of its own (an echo's, an infusion's) hits with that (the hit names its shot).
 	var slot: int = shot if projectiles != null else -1
-	if slot >= 0 and slot < _rec_relay.size() and _rec_relay[slot] != null and rt._same(slot) and projectiles.get_tag_of(slot) == tag:
-		return _rec_relay[slot]
+	if slot >= 0 and slot < _rec_own_hit.size() and _rec_own_hit[slot] != null and rt._same(slot) and projectiles.get_tag_of(slot) == tag:
+		return _rec_own_hit[slot]
 	# A ray (a beam, a swing, a zap, a jump of any) has no slot: it hits with what the
 	# one being sent carries (an echo's half, a zap's share, a jump's parent hit).
 	if rt._ray.hit != null and tag == rt._ray.tag:

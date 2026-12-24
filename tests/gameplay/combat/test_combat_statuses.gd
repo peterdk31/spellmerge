@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## element resources; time moves by `Combat.step` with a fixed binary-fraction delta.
 ## The players are actors 0-3 of the test's actor table, seated 0-3 (actors G3b: hits name actor
 ## ids). Enemies are plain bodies Combat opens an actor for (the enemies' team); `_foe` makes a
-## body of the wizards' team, for the rules that aim by team (static discharges).
+## body of the wizards' team, for the rules that tell the teams apart.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -343,64 +343,118 @@ func test_a_wizard_a_spell_hits_gets_its_status_too() -> void:
 	check_equal(_damage.size(), 1, "the damage was sent")
 
 
-func test_a_charged_enemy_discharges_to_every_actor_of_another_team_nearby() -> void:
-	var struck := _enemy(Vector2(0.0, 0.0))
-	var left := _foe(Vector2(-50.0, 0.0))
-	var right := _foe(Vector2(60.0, 30.0))
-	var kin := _enemy(Vector2(0.0, 40.0))
-	var far := _foe(Vector2(200.0, 0.0))
+## The bodies of `around` that lost health to one discharge of `struck`, set off by a hit of player 1's.
+func _zapped_of(struck: Node2D, around: Array[Node2D]) -> Array[Node2D]:
+	var before: Array[float] = []
+	for body: Node2D in around:
+		before.append(_combat.health_of(body))
 	_combat.apply_status(0, struck, &"static", 5.0, 60.0)
-	_combat.apply_status(0, kin, &"static", 5.0, 60.0)
 	_hit(1, struck, _tag(1, &""))
-	check_equal(_combat.health_of(struck), 96, "the hit itself did its damage")
-	check(is_equal_approx(_combat.health_of(left), 97.6), "an actor of another team near took 60% of the hit (2.4)")
-	check(is_equal_approx(_combat.health_of(right), 97.6), "so did the other, whichever side it is on, charged or not")
-	check_equal(_combat.health_of(kin), 100, "the struck enemy's own team is left alone, charged or not")
-	check_equal(_combat.health_of(far), 100, "and so is anyone out of reach")
+	var out: Array[Node2D] = []
+	for i in around.size():
+		if _combat.health_of(around[i]) < before[i]:
+			out.append(around[i])
+	return out
+
+
+## The owner, 2026-12-23: "The zap should simply just jump to a random valid target in reach! And that
+## could be anyone!" (It went to every body of another team before: the caster, never the foes beside.)
+func test_a_discharge_zaps_one_random_body_near_whoever_it_is() -> void:
+	var struck := _enemy(Vector2(0.0, 0.0), 1000.0)
+	var wizard := _foe(Vector2(-50.0, 0.0))
+	var kin := _enemy(Vector2(0.0, 40.0))
+	var other := _enemy(Vector2(60.0, 30.0))
+	var far := _foe(Vector2(200.0, 0.0))
+	var near: Array[Node2D] = [wizard, kin, other]
+	var times: Dictionary = {wizard: 0, kin: 0, other: 0}
+	for n in 60:
+		var zapped: Array[Node2D] = _zapped_of(struck, near)
+		check_equal(zapped.size(), 1, "discharge %d zaps one body" % n)
+		for body: Node2D in zapped:
+			times[body] += 1
+	for body: Node2D in near:
+		check(int(times[body]) >= 8, "each is zapped about as often as the others: %s" % [times.values()])
+	check_equal(_combat.health_of(far), 100, "never one out of reach")
+	check(is_equal_approx(_combat.health_of(struck), 1000.0 - 60.0 * 4.0), "nor the charged body: it took its hits alone (%s)" % _combat.health_of(struck))
+
+
+func test_a_discharge_takes_its_share_once_and_spends_the_charge() -> void:
+	var struck := _enemy(Vector2(0.0, 0.0))
+	var kin := _enemy(Vector2(0.0, 40.0))
+	_combat.apply_status(0, kin, &"static", 5.0, 60.0)
+	check_equal(_zapped_of(struck, [kin] as Array[Node2D]).size(), 1, "its own kin is zapped, alone in reach")
+	check(is_equal_approx(_combat.health_of(kin), 97.6), "for 60% of the hit (2.4)")
 	check(not _combat.has_status(struck, &"static"), "the struck enemy spent its charge")
-	check(_combat.has_status(kin, &"static"), "its kin keeps its own")
+	check(_combat.has_status(kin, &"static"), "the zapped one keeps its own")
 
 
-func test_a_discharge_is_announced_at_each_actor_it_zaps_in_the_charged_actors_name() -> void:
+func test_a_discharge_skips_who_cannot_be_hit() -> void:
+	# A body in the air, and one of the world's team (a prop): neither is a target.
+	var struck := _enemy(Vector2(0.0, 0.0), 1000.0)
+	var aloft := _enemy(Vector2(30.0, 0.0))
+	var prop := own(TeamBody.new()) as TeamBody
+	prop.actor_id = _actors.open(ActorSeats.ActorsScript.TEAM_WORLD, 0)
+	prop.position = Vector2(-30.0, 0.0)
+	root.add_child(prop)
+	_combat.register_actor(prop, 100.0, 10.0)
+	_combat._air[_combat.actor_of(aloft)] = 1
+	var near: Array[Node2D] = [aloft, prop]
+	check_equal(_zapped_of(struck, near), [] as Array[Node2D], "nobody valid: nobody zapped")
+	check(not _combat.has_status(struck, &"static"), "the charge is spent all the same")
+	var wizard := _foe(Vector2(0.0, 30.0))
+	near.append(wizard)
+	for n in 12:
+		check_equal(_zapped_of(struck, near), [wizard] as Array[Node2D], "always the one who can be hit")
+
+
+func test_a_discharges_pick_is_the_runs_chance() -> void:
+	# The same rolls again, whatever order the bodies stand in: the pick is the simulation's.
+	var picks: Array = []
+	for turn in 2:
+		if turn > 0:
+			before_each()
+		var struck := _enemy(Vector2(0.0, 0.0), 1000.0)
+		var near: Array[Node2D] = []
+		for i in 4:
+			near.append(_enemy(Vector2(40.0, 0.0).rotated((i if turn == 0 else 3 - i) * TAU / 4.0)))
+		var row: Array[int] = []
+		for n in 12:
+			row.append(near.find(_zapped_of(struck, near)[0]))
+		picks.append(row)
+	check_equal(picks[0], picks[1], "the same bodies, picked by who they are")
+	check(picks[0].min() != picks[0].max(), "and not always the same one: %s" % [picks[0]])
+
+
+func test_a_discharge_is_announced_at_the_actor_it_zaps_in_the_charged_actors_name() -> void:
 	var struck := _enemy(Vector2(0.0, 0.0))
 	var left := _foe(Vector2(-50.0, 0.0))
 	var right := _foe(Vector2(60.0, 0.0))
-	_combat.apply_status(0, struck, &"static", 5.0, 60.0)
 	var seen: Array = []
 	_bus.reaction_triggered.connect(func(player: int, id: StringName, at: Vector2, _shot: int) -> void: seen.append([player, id, at]))
-	_hit(3, struck, _tag(3, &""))
-	check_equal(seen.size(), 2, "one announcement for each actor zapped, none for the struck one")
-	for row: Array in seen:
-		check(row[0] == _combat.actor_of(struck) and row[1] == _combat.DISCHARGE, "it names the discharge and the charged actor")
-	var places: Array = [seen[0][2], seen[1][2]]
-	check(places.has(left.position) and places.has(right.position), "at the zapped actors' places")
+	var zapped: Array[Node2D] = _zapped_of(struck, [left, right] as Array[Node2D])
+	check_equal(seen.size(), 1, "one announcement, none for the struck one")
+	check(seen[0][0] == _combat.actor_of(struck) and seen[0][1] == _combat.DISCHARGE, "it names the discharge and the charged actor")
+	check_equal(seen[0][2], zapped[0].position, "at the zapped actor's place")
 
 
-func test_a_discharge_sends_an_arc_from_the_struck_actor_to_each_one_zapped() -> void:
+func test_a_discharge_sends_an_arc_from_the_struck_actor_to_the_one_zapped() -> void:
 	var struck := _enemy(Vector2(0.0, 0.0))
 	var left := _foe(Vector2(-50.0, 0.0))
 	var right := _foe(Vector2(60.0, 0.0))
-	_combat.apply_status(0, struck, &"static", 5.0, 60.0)
 	var arcs: Array = []
 	_bus.discharge_arc.connect(func(player: int, from: Vector2, to: Vector2) -> void: arcs.append([player, from, to]))
-	_hit(2, struck, _tag(2, &""))
-	check_equal(arcs.size(), 2, "one arc for each actor zapped")
-	var ends: Array = []
-	for arc: Array in arcs:
-		check_equal(arc[0], _combat.actor_of(struck), "it names the charged actor")
-		check_equal(arc[1], struck.position, "it starts at the struck enemy")
-		ends.append(arc[2])
-	check(ends.has(left.position) and ends.has(right.position), "and ends at the zapped ones")
+	var zapped: Array[Node2D] = _zapped_of(struck, [left, right] as Array[Node2D])
+	check_equal(arcs, [[_combat.actor_of(struck), struck.position, zapped[0].position]], "one arc, naming the charged actor, from it to the one zapped")
 
 
-func test_no_arc_when_nobody_of_another_team_is_near() -> void:
+func test_no_arc_when_nobody_is_near() -> void:
 	var struck := _enemy(Vector2(0.0, 0.0))
-	_enemy(Vector2(30.0, 0.0))
+	_enemy(Vector2(200.0, 0.0))
 	_combat.apply_status(0, struck, &"static", 5.0, 60.0)
 	var arcs: Array = []
 	_bus.discharge_arc.connect(func(player: int, from: Vector2, to: Vector2) -> void: arcs.append([player, from, to]))
 	_hit(0, struck, _tag(0, &""))
-	check(arcs.is_empty(), "a charged enemy among its own kind has nothing to arc to")
+	check(arcs.is_empty(), "a charged enemy alone has nothing to arc to")
 
 
 func test_a_discharge_is_one_step_not_a_second_jump() -> void:
@@ -427,19 +481,14 @@ func test_a_discharge_cannot_loop_forever() -> void:
 	var tag: int = _tag(0, &"")
 	var reentered: Array[bool] = [false]
 	_bus.damage_dealt.connect(func(_player: int, target: Node, _amount: int, _at: Vector2) -> void:
-		if not reentered[0] and target == ring[1]:
+		if not reentered[0] and target != ring[0]:
 			reentered[0] = true
-			_bus.projectile_hit.emit(0, ring[2], ring[2].position, tag, -1)
+			_bus.projectile_hit.emit(0, ring[2] if target != ring[2] else ring[3], Vector2.ZERO, tag, -1)
 	)
 	_hit(0, ring[0], tag)
 	check(reentered[0], "the listener did hit from inside the discharge")
 	check(not _combat._discharging, "the discharge finished")
-	check(_damage.size() <= 8 + 1, "one hit, its discharge and the nested hit: at most one event per actor plus one (%d)" % _damage.size())
-	var third: int = 0
-	for row: Array in _damage:
-		if row[1] == ring[3]:
-			third += 1
-	check_equal(third, 1, "an actor not hit directly was zapped once, so the nested hit started no second discharge")
+	check_equal(_damage.size(), 3, "one hit, its discharge and the nested hit, which started no second discharge")
 
 
 func test_discharge_damage_is_the_charged_actors_and_the_hit_the_hitters() -> void:
@@ -503,15 +552,13 @@ func test_a_killing_hit_still_discharges() -> void:
 	check_equal(_combat.health_of(other), 96, "and its charge went to the other")
 
 
-func test_a_charged_wizard_side_body_discharges_into_the_enemies() -> void:
+func test_a_charged_wizard_side_body_discharges_into_its_mates_too() -> void:
 	var struck := _foe(Vector2(0.0, 0.0))
-	var enemy := _enemy(Vector2(40.0, 0.0))
 	var mate := _foe(Vector2(-40.0, 0.0))
 	_combat.apply_status(0, struck, &"static", 5.0, 50.0)
 	var enemy_caster: int = ActorSeats.enemy(_actors)
 	_hit(enemy_caster, struck, _tag(enemy_caster, &""))
-	check_equal(_combat.health_of(enemy), 98, "the enemies near take the charge")
-	check_equal(_combat.health_of(mate), 100, "its teammates do not")
+	check_equal(_combat.health_of(mate), 98, "the one near takes the charge, its own side's or not")
 
 
 func test_static_runs_out_and_registering_again_clears_it() -> void:

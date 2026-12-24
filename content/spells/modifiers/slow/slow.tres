@@ -25,6 +25,7 @@ complexity = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 speed_mult = 0.3
+mana_mult = 1.5
 lifetime_mult = 3.0
 look_id = &"drift"
 levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])

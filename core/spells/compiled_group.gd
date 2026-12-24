@@ -11,8 +11,6 @@ const FROZEN: bool = true
 
 ## The carriers of the group, in slot order.
 var spells: Array[CompiledSpell] = []
-## True when a scatter card sends the carriers in random directions (seeded per cast).
-var scatter: bool = false
 ## How often the group fires (burst cards multiply it), `repeat_interval` seconds apart.
 var repeats: int = 1
 ## The multicast cards read into the group, in slot order (for its name).

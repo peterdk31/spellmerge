@@ -123,7 +123,7 @@ func test_what_they_do_of_their_own_accord_is_whole() -> void:
 		var body: Node = own(data.scene.instantiate())
 		var look := body.get_node(^"CreatureLook") as CreatureLook
 		check(look.acts.opening != null and look.acts.beside_hit != null and look.acts.passing != null and look.acts.idle.size() >= 3, "%s: it opens, minds the other and idles" % data.id)
-		check(look.acts.opening.seconds + look.acts.opening.follows < data.profile.attack_first_wait, "%s: it opens before its first attack" % data.id)
+		check(look.acts.opening.seconds + look.acts.opening.follows < data.profile.attack_first, "%s: it opens before its first attack" % data.id)
 		check(look.hurt_from != null, "%s: a hit has a part to fly from" % data.id)
 		var cues: Array[StringName] = [look.hurt_cue]
 		for one: BodyGesture in look.gestures + look.acts.idle + ([look.acts.opening, look.acts.beside_hit, look.acts.passing] as Array[BodyGesture]):

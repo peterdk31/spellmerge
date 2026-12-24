@@ -130,7 +130,7 @@ What was there already: attacks in turn with pauses (`AttackPlan`), a phase with
 | What a body does **of its own accord**: as its fight opens, while it stands, as its partner is hit, as they pass (`BodyActs`, `ActPlayer`) | any layered body |
 | A gesture may **twirl**, gather and **slam**, and strike with a cue (`BodyGesture`); a hit throws a cue from a part (`CreatureLook.hurt_cue`) | any layered body |
 | A **ribbon** on a chain of points (`RibbonPart`), the **light a swing leaves** (`SwungTrace`), a part a phase brings **a little at a time** (`PhasedPart`) | any layered body |
-| A fight's first attack **waits** (`AIProfile.attack_first_wait`) | every body with planned attacks |
+| A fight's first attack **waits** (`AIProfile.attack_first`) | every body with planned attacks |
 | A part of the body that is **brought** to it from where the partner stood (`PhaseLook.brought`, `BodyPart.taken_up`) | the merge |
 
 All of it is data in the boss's folder; no script knows these two.

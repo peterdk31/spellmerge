@@ -277,7 +277,7 @@ parts_targets = true
 most_below = 110.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Plan_winds"), SubResource("Plan_front"), SubResource("Plan_points"), SubResource("Plan_draught")])
 attack_pause_least = 0.7
-attack_first_wait = 1.7
+attack_first = 1.7
 
 [sub_resource type="Resource" id="Plan_m_rev"]
 script = ExtResource("plan")

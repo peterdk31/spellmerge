@@ -25,7 +25,7 @@ static func current(brain: AIBrain) -> AttackPlan:
 ## Starts its attacks afresh (its profile is new): the one that opens is next, else one is drawn as it
 ## comes to begin.
 static func restart(brain: AIBrain) -> void:
-	brain.attack_due = brain.clock + (brain.profile.attack_first_wait if brain.profile != null else 0.0)
+	brain.attack_due = brain.clock + (brain.profile.attack_first if brain.profile != null else 0.0)
 	brain.attack_waits.clear()
 	brain.attack_next = -1
 	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])

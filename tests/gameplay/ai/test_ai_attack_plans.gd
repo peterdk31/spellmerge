@@ -86,7 +86,7 @@ func test_one_after_another_with_a_pause() -> void:
 func test_the_first_waits_for_its_fight_to_open() -> void:
 	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
 	var brain: AIBrain = Fixture.ai(body).brain
-	brain.profile.attack_first_wait = 1.0
+	brain.profile.attack_first = 1.0
 	AIAttackPlans.restart(brain)
 	var bits: PackedInt32Array = _held(body, roundi(1.4 / STEP))
 	check(not bits.slice(0, roundi(0.95 / STEP)).has(1), "none in its first second")

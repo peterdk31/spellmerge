@@ -257,3 +257,4 @@ Engine work: the carrier script, a body with a mover and no brain, its own speed
 ## Not in this batch
 
 Proposed and not picked (2026-11-25): a card that copies the card beside it, a carrier that casts the next staff, a payload that inherits its parent's cards, damage by distance flown, a pane that gives passing shots its cards, damage by statuses on the target, a random infusion; and the carriers that catch shots, mark a place to return to, follow the aim as a growing chain, and lay the spell where the caster walks.
+- **Bind** (modifier; an idea from the Bound Three, 2026-12-24, not built, not now): the next spell ties two enemies it hits together with a rope for a few seconds, so neither can get far from the other. In a boss's hands it ties two wizards together. Near Stitch, which the owner left out.

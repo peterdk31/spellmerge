@@ -29,12 +29,13 @@ const FOLDER: StringName = &"spawn_styles"
 ## each). `rise`: out of the floor, through the mark (enemy spawning EA2's look); `materialize`: built
 ## up out of light, row by row behind a scan line (spawn styles AS3); `fade`: clear, then eased in as
 ## a continuous fade (the owner, 2026-12-04; a continuous motion is exempt from `MIN_FRAMES`: it must
-## animate and never pop).
-const MOTIONS: Array[StringName] = [&"rise", &"materialize", &"fade"]
+## animate and never pop); `spring`: whole from the first, it leaps out of the body that called it, turns
+## over in the air and lands on its feet (continuous too).
+const MOTIONS: Array[StringName] = [&"rise", &"materialize", &"fade", &"spring"]
 ## The least frames each motion's stage (`mark_end` to the end) must last at `CHECK_FPS` to draw all
 ## its stages in `MIN_FRAMES` frames each (`problems`): the motion's own (`least_frames()` of its code in
 ## gameplay/feel/spawn_motions/; a test holds the two together).
-const MOTION_FRAMES: Dictionary[StringName, int] = {&"rise": 3, &"materialize": 17, &"fade": 1}
+const MOTION_FRAMES: Dictionary[StringName, int] = {&"rise": 3, &"materialize": 17, &"fade": 1, &"spring": 1}
 ## `rise`'s numbers: every field's default, and the style drawn when none is found.
 const DEFAULT: Dictionary[String, Variant] = {
 	"id": &"rise",
@@ -93,6 +94,11 @@ const STRIP_FILES: PackedStringArray = ["png", "svg"]
 ## How far the earth breaks open round the body's foot as it comes up out of it, each way in pixels, in
 ## the room's floor's colours, in place of the mark (0: it does not; for the motion `rise`).
 @export_range(0.0, 48.0, 0.5) var breaks: float = 0.0
+## For the motion `spring`: how high the leap goes (px), how many times it turns over on the way, and how flat
+## it is pressed as it lands (a share of its height).
+@export_range(0.0, 160.0, 1.0) var leaps: float = 64.0
+@export_range(0.0, 3.0, 1.0) var turns: float = 1.0
+@export_range(0.0, 0.5, 0.01) var pressed: float = 0.24
 ## Where the mark's colours come from: `floor` (the room's floor's, today's ring) or a material of
 ## the game's palette by name (`Palette`; never a player's nor Blight, docs/STYLE.md): the mark's
 ## shades (its rim the light one) and `materialize`'s scan line (its light shade).

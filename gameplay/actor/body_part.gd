@@ -39,6 +39,8 @@ extends Sprite2D
 ##   drawn, `ground_cut.gdshader`). It neither sways nor bobs until it is up, then more and more.
 ## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`, `PartToppling`), so it
 ##   leaves nothing of its own.
+## - `lies`: degrees it lies over (toppled about its foot) until the stage it comes in; then it heaves itself
+##   up, twice in vain.
 ## - `lights`: the stage it lights up in; until then it is `unlit`.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
 ##   (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION); missing or below 0: frame 0. A few drawn
@@ -60,6 +62,11 @@ const HEAVES: float = 3.0
 const HEAVE: float = 0.045
 const TREMBLE: float = 0.7
 const FLOOR_UNDER: float = 2.0
+## A toppled part's two tries at getting up: done at these shares of its stage, so far up; and how much too far
+## it swings once it is.
+const HEAVE_TRIES: Vector2 = Vector2(0.26, 0.52)
+const HEAVE_FAR: Vector2 = Vector2(0.16, 0.34)
+const HEAVE_OVER: float = 1.9
 ## How bright it flares as it lights up.
 const FLARE: float = 0.9
 const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
@@ -86,7 +93,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## off as the others do).
 @export var topples: float = -1.0
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
-## brought it (`PhaseLook.brought`), from where it stood.
+## brought it (`PhaseLook.brought`), from where it stood. Or, of a body that bursts (`EnemyPhase.bursts`), it
+## goes on as one of its pieces.
 @export var taken_up: bool = false
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
@@ -100,6 +108,7 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_group("Entrance")
 @export var comes: StringName = &""
 @export var buried: float = 0.0
+@export var lies: float = 0.0
 @export var lights: StringName = &""
 @export var unlit: Color = Color(0.42, 0.42, 0.52)
 @export_group("")
@@ -284,6 +293,8 @@ func last_picture() -> Sprite2D:
 	copy.hframes = hframes
 	copy.vframes = vframes
 	copy.frame = last_frame if last_frame >= 0 else frame
+	copy.region_enabled = region_enabled
+	copy.region_rect = region_rect
 	copy.offset = offset
 	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return copy
@@ -344,6 +355,8 @@ func show_pose(body: BodyPose) -> void:
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
 	degrees += sway * loose * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
 	degrees += slump_turn * body.daze + turned_by(body)
+	if lies != 0.0:
+		degrees += lies * (1.0 - heaved(body.came(comes)))
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if gestures:
@@ -410,6 +423,17 @@ func show_pose(body: BodyPose) -> void:
 		frame = shown
 
 
+## How far up a toppled part has heaved itself, `share` of its stage gone by (0 lying, 1 upright): twice a
+## little way and back down, then up, a little too far, and still.
+static func heaved(share: float) -> float:
+	if share < HEAVE_TRIES.x:
+		return HEAVE_FAR.x * sin(share / HEAVE_TRIES.x * PI)
+	if share < HEAVE_TRIES.y:
+		return HEAVE_FAR.y * sin((share - HEAVE_TRIES.x) / (HEAVE_TRIES.y - HEAVE_TRIES.x) * PI)
+	var left: float = 1.0 - (share - HEAVE_TRIES.y) / (1.0 - HEAVE_TRIES.y)
+	return 1.0 - left * left * ((HEAVE_OVER + 1.0) * left - HEAVE_OVER)
+
+
 ## How far over a part that falls has come (0 upright, 1 flat), `share` of its fall gone by: faster and
 ## faster, then one small bounce.
 static func _fallen(share: float) -> float:
@@ -459,6 +483,11 @@ func hold_at_floor(on: bool, floor_line: float) -> void:
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).
 func ground_cut() -> Material:
 	return _cut
+
+
+## True while the face that rides this part sleeps, its eyes shut (`carries_face`).
+func face_sleeps() -> bool:
+	return false
 
 
 ## Dark until it is lit, flaring as it is.

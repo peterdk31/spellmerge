@@ -213,6 +213,8 @@ var _moved_from: Vector2 = Vector2.ZERO
 ## Its head at rest from the tip it stands on (halfway from its eyes to its top: over the eyes, INF for
 ## a body not TALL), that tip, and how the body stands about it now.
 var _head: Vector2 = Vector2.INF
+## The heads of its parts (`HeadPart`): its wind-up is drawn at the one that casts.
+var _heads: Array[HeadPart] = []
 var _tip: Vector2 = Vector2.ZERO
 var _stands: Transform2D = Transform2D.IDENTITY
 ## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
@@ -272,9 +274,14 @@ func setup(owner_actor: Actor) -> void:
 		_acting = ActPlayer.new(acts)
 	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
 	_held.clear()
+	_heads.clear()
 	for part in _parts:
+		if part is HeadPart:
+			_heads.append(part as HeadPart)
 		if part is TurnedPart:
 			_held.append(part as TurnedPart)
+	if not _heads.is_empty():
+		actor.take_drawn(seen.drawn_tall, self)
 	if _loose and _springs == null:
 		_springs = StaffSprings.new()
 		for part in _parts:
@@ -326,6 +333,12 @@ func _measure() -> void:
 
 ## From its hand to its head as it leans now.
 func cast_rise() -> Vector2:
+	var caster: HeadPart = null
+	for head in _heads:
+		if head.casting() > (caster.casting() if caster != null else 0.0):
+			caster = head
+	if caster != null:
+		return caster.to_global(caster.middle()) - actor.global_position - actor.hand_offset
 	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 
@@ -640,6 +653,7 @@ func _ride_part() -> void:
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
+	_face.asleep = _face_part.face_sleeps()
 
 
 ## Its motion moves on, by what its row says it does.

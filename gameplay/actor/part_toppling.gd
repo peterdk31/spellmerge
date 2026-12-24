@@ -33,6 +33,8 @@ var _placed: bool = false
 static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	var going := PartToppling.new()
 	going.texture = part.last_texture if part.last_texture != null else part.texture
+	going.region_enabled = part.region_enabled
+	going.region_rect = part.region_rect
 	going.offset = part.offset
 	going.centered = part.centered
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

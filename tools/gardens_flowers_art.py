@@ -10,7 +10,7 @@ element, `content/cover/<element>_bed/flowers@2x.png`.
 A sheet is two clumps of 24 frames, 24 x 24 units each, a clump a cell (16 units) of the bed: `STAGES` says what each
 frame shows, and a kind's states (its `.tres`) name them by number. After them come `ALIVE` frames of each open clump, the
 flowers' own life, played round while the bed is open: no sign stands by a bed (the owner, 2026-12-24), so the flowers say
-their element. A tulip is a flame that flickers over a warm glow, a daisy has petals tipped with ice, frost at its feet and
+their element. A tulip is lit like a flame and flickers a little over a warm glow, a daisy has petals tipped with ice, frost at its feet and
 a low mist over them, a spike zigzags from a dark foot to a near white tip and throws an arc to its neighbour now and then.
 Four blooms a clump, of their own sizes and tilts, in rows offset like bricks that go on into the next cells'
 (`CoverKind.in_rows`). The rim's cells at rest are a few leaves and nubs over the border `tools/gardens_lying_art.py` draws.
@@ -61,7 +61,7 @@ ALIVE = 16
 RESTING = 23
 DARK = PALETTE["Oil"][0]
 # What lies between the leaves by the flowers' feet: a warm glow, frost, a shade; its near and its far tone.
-GROUND = {"fire": (FIRE[1], FIRE[0]), "frost": (ICE[2], ICE[1]), "lightning": (PALETTE["Arc"][0], DARK)}
+GROUND = {"fire": (FIRE[0], PALETTE["Oil"][1]), "frost": (ICE[2], ICE[1]), "lightning": (PALETTE["Arc"][0], DARK)}
 
 
 def _put(rows: Rows, x: int, y: int, colour: str) -> None:
@@ -77,21 +77,20 @@ def _bloom(element: str, size: float, tilt: float, beat: float) -> dict[tuple[in
             up, colour = -y, None
             across = x - tilt * up
             if element == "fire":
-                # A flame: a round foot, a tall tongue that sways and a lick at each side.
-                high = (15.5 + 1.5 * math.sin(turn)) * size
-                sway = across - 1.3 * math.sin(turn + up * 0.35) * up / high
-                rise = (up + 3 * size) / (high + 3 * size)
-                half = 6.6 * size * max(0.0, math.sin(math.pi * min(1.0, max(0.0, rise)) ** 0.55)) ** 0.8 if 0 <= rise <= 1 else -1
-                lick = any(abs(sway - s * 5.4 * size - s * up * 0.08) < 1.7 * size * (1 - up / (tall * size)) and 0 <= up < tall * size
-                           for s, tall in ((-1, 10 + 1.5 * math.cos(turn)), (1, 8 - 1.5 * math.cos(turn))))
-                if abs(sway) <= half:
-                    near = abs(sway) / max(half, 0.1)
-                    core = near + max(0.0, rise - 0.25) * 1.5
-                    colour = SPARK[2] if core < 0.42 else SPARK[1] if core < 0.72 else FIRE[2] if near < 0.78 or sway < 0 else FIRE[1]
-                    if up < -1 * size:
-                        colour = FIRE[1]
-                elif lick:
-                    colour = FIRE[2] if sway < 0 else FIRE[1]
+                # A tulip lit like a flame: a round cup of three petals with pointed tips, the middle one before the
+                # others, each in a deeper red edge, a small warm heart low in the cup; its tips sway a little.
+                sway = across - 0.7 * math.sin(turn) * max(up, 0) / (14 * size)
+                for middle, reach, wide in ((-3.4, 13.0, 3.3), (3.4, 12.0, 3.3), (0.0, 11.5, 3.6)):
+                    rise = (up + 2.5 * size) / ((reach + 2.5) * size)
+                    if not 0 <= rise <= 1:
+                        continue
+                    half = wide * size * math.sin(math.pi * rise ** 0.62) ** 0.7
+                    off = sway - middle * size * (0.45 + 0.85 * rise)
+                    if abs(off) <= half:
+                        edge = half - abs(off) < 1.0 or rise < 0.12
+                        colour = FIRE[0] if edge and middle == 0 else FIRE[1] if edge or off > half * 0.3 else FIRE[2]
+                        if middle == 0 and not edge and 0.15 < rise < 0.55 and abs(off) < half * 0.5:
+                            colour = SPARK[1]
             elif element == "frost":
                 # A daisy seen a little from the front: pale petals, their tips ice.
                 ex, ey = across / (7.6 * size), (up - 3 * size) / (6.2 * size)
@@ -114,6 +113,27 @@ def _bloom(element: str, size: float, tilt: float, beat: float) -> dict[tuple[in
                         colour = arc[0] if rise < 0.2 else arc[1] if rise < 0.52 else arc[2] if rise < 0.82 else PALETTE["Bone"][2]
             if colour:
                 found[x, y] = colour
+    return found
+
+
+def _flame(size: float, tilt: float, beat: float) -> dict[tuple[int, int], str]:
+    """A flame's pixels over a burning flower, red outermost: a round foot, a tall tongue that sways, a lick a side."""
+    turn, found = beat * math.tau, {}
+    high = (15.5 + 1.5 * math.sin(turn)) * size
+    for y in range(-30, 9):
+        for x in range(-16, 17):
+            up = -y
+            sway = x - tilt * up - 1.3 * math.sin(turn + up * 0.35) * up / high
+            rise = (up + 3 * size) / (high + 3 * size)
+            half = 6.6 * size * max(0.0, math.sin(math.pi * rise ** 0.55)) ** 0.8 if 0 <= rise <= 1 else -1
+            if abs(sway) <= half:
+                near = abs(sway) / max(half, 0.1)
+                core = near + max(0.0, rise - 0.25) * 1.5
+                found[x, y] = (FIRE[0] if up < -size else SPARK[2] if core < 0.42 else FIRE[2] if core < 0.72
+                               else FIRE[1] if near < 0.78 or sway < 0 else FIRE[0])
+            elif any(abs(sway - s * 5.4 * size - s * up * 0.08) < 1.7 * size * (1 - up / (tall * size)) and 0 <= up < tall * size
+                     for s, tall in ((-1, 10 + 1.5 * math.cos(turn)), (1, 8 - 1.5 * math.cos(turn)))):
+                found[x, y] = FIRE[1] if sway < 0 else FIRE[0]
     return found
 
 
@@ -201,11 +221,10 @@ def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
                 _put(rows, x, H - 1 - i, ICE[2 if i % 3 else 1])
                 _put(rows, x + 1, H - 1 - i, ICE[1])
     if fire:
-        # Each flower burns as a flame of its own, a shade redder than a tulip: a burning bed is not a fire bed.
-        redder = {FIRE[2]: FIRE[1], FIRE[1]: FIRE[0], SPARK[1]: FIRE[2]}
+        # Each flower burns as a flame of its own, redder and wilder than a tulip: a burning bed is not a fire bed.
         for n, (x, up, _stem, size, tilt) in enumerate(FLOWERS[which]):
-            for (dx, dy), colour in _bloom("fire", (0.5 + 0.9 * fire) * size, -tilt, (frame * 0.25 + n * 0.37) % 1.0).items():
-                _put(rows, x + dx, H - 4 - up + dy, redder.get(colour, colour))
+            for (dx, dy), colour in _flame((0.5 + 0.9 * fire) * size, -tilt, (frame * 0.25 + n * 0.37) % 1.0).items():
+                _put(rows, x + dx, H - 4 - up + dy, colour)
     for n in range(drops * 3):
         x, y = (n * 11 + which * 5 + drops * 3) % (W - 2) + 1, 6 + (n * 13 + drops * 9) % 30
         for i in range(3):

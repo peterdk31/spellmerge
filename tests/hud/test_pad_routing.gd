@@ -152,6 +152,57 @@ func test_each_seat_s_note_follows_its_own_wizard() -> void:
 			check(hint.visible and absf(foot.x - want.x) <= 1.0 and foot.y < want.y and foot.y >= want.y - NotePlacesScript.GAP - 1.0, "seat %d's note over its wizard at step %d (%s, wizard %s)" % [seat, step, foot, want])
 
 
+## Regression (2026-12-24): a bottom panel's prompts were put under it too, off the screen: P3 and P4
+## never saw the boss's invitation. Each seat's stands by its own panel, on the screen, never over it.
+func test_every_seat_s_invitation_is_on_screen_by_its_panel() -> void:
+	_four_play()
+	for seat in 4:
+		_bus.boss_join_offered.emit(seat, 7, 10.0)
+	for i in 30:
+		_frame()
+	for seat in 4:
+		var hint: Control = _hud.get_boss_join_prompts().prompt_of(seat)
+		check(hint.visible, "P%d's invitation shows" % (seat + 1))
+		_check_by_panel(seat, hint)
+
+
+## A note with no room by its wizard stands by the seat's panel, through the real HUD's scale.
+func test_a_note_with_no_room_by_its_wizard_stands_by_its_panel() -> void:
+	_four_play()
+	for seat in 4:
+		_spots.clear()
+		_spots.set_spot(seat, Vector2(640, 400), 2.0)
+		# Another's face so near the picture that it fills all round the wizard, but not the corners.
+		_spots.set_spot((seat + 1) % 4, Vector2(640, 360) - Vector2(0.0, (SeatSpots.OVER_FEET + SeatSpots.FACE.get_center().y) * 14.0), 14.0)
+		_away_offer(seat)
+		for i in 60:
+			_frame()
+		var hint: Control = _hud.get_boss_join_prompts().prompt_of(seat)
+		check(hint.visible and hint.modulate.a >= 1.0, "P%d's note shows" % (seat + 1))
+		_check_by_panel(seat, hint)
+		check(not (_hud.transform * hint.get_rect()).intersects(SeatSpots.face_under(_spots.at[(seat + 1) % 4], 14.0)), "off the other's face")
+		_bus.rewards_waiting_changed.emit(seat, [] as Array[Dictionary])
+		for i in 30:
+			_frame()
+
+
+func _four_play() -> void:
+	for seat in [2, 3] as Array[int]:
+		_input.add_virtual_device(seat)
+		_bus.player_joined.emit(seat)
+	for i in 30:
+		_frame()
+
+
+## Seat `seat`'s prompt `hint` is on the screen, beside its panel and not over it.
+func _check_by_panel(seat: int, hint: Control) -> void:
+	var box: Rect2 = _hud.transform * hint.get_rect()
+	var screen := Rect2(Vector2.ZERO, _hud.get_viewport().get_visible_rect().size)
+	check(screen.encloses(box), "P%d's is on the screen (%s of %s)" % [seat + 1, box, screen.size])
+	var panel: Rect2 = _hud.transform * _hud.get_panel(seat).get_rect()
+	check(panel.has_area() and not box.intersects(panel), "P%d's is off its panel (%s, %s)" % [seat + 1, box, panel])
+
+
 ## Regression: an item hint showed "Take" while A joined the boss (or started the run at the lit stone),
 ## so two prompts named one A and the item's lied.
 func test_the_item_hint_hides_while_another_a_comes_first() -> void:

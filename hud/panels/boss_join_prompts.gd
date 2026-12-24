@@ -37,6 +37,8 @@ const NotePlacesScript := preload("res://hud/panels/note_places.gd")
 const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 
 const PLAYER_COUNT: int = 4
+## How far over its point an invitation's lower edge stands, in this layer's pixels.
+const LIFT: float = ItemHintScript.LIFT
 ## The words after the glyph.
 const TO_JOIN: String = "to join the boss"
 ## The item number the prompt is shown as (past any item's and the other hints' kinds, the stone's).
@@ -194,6 +196,9 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 			_spot_zoom[player] = spots.zoom[player]
 			_spot_known |= 1 << player
 		if _showing[player] == NOTE and _spot_known & (1 << player) != 0:
+			# Not seen now: where it comes in next it owes nothing to the map it left, or it would flash over one.
+			if covers != null and _places.seen(player) <= 0.0:
+				covers.forget(hint)
 			_place_by_wizard(delta, hint, player, views if split else null, layer, corners)
 			hint.modulate.a = _shown[player] * _places.seen(player) * (covers.seen(hint) if covers != null else 1.0)
 			continue

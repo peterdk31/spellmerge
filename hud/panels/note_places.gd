@@ -3,7 +3,7 @@ extends RefCounted
 ## no player's face (2026-12-24: four wizards together after a chamber, each note over the eyes of who
 ## stood behind). A note takes the first of these places that covers no drawn wizard's face
 ## (`SeatSpots.face_under`), its own among them, and no lower seat's note: over its wizard, under it,
-## to its right, to its left, under its corner panel. With none free it is not seen (the panel's
+## to its right, to its left, by its corner panel. With none free it is not seen (the panel's
 ## "1 to pick" still says it, and A opens it all the same).
 ##
 ## Each place is kept EDGE inside the seat's view: the screen, or its cell while the screen is split.
@@ -20,8 +20,8 @@ extends RefCounted
 const SEATS: int = 4
 enum Side { OVER, UNDER, RIGHT, LEFT, PANEL, NONE }
 ## How far a note stands from its wizard, and how far inside its view's edge it is kept.
-const GAP: float = 2.0
-const EDGE: float = 4.0
+const GAP: float = 4.0
+const EDGE: float = 8.0
 ## How far under the feet a note under a wizard stands: clear of the staff's head, which hangs there.
 const UNDER_GAP: float = 8.0
 ## How long a note takes to fade fully out or in as it changes place, and how long a better place must
@@ -53,7 +53,7 @@ func begin(spots: SeatSpots, screen: Vector2) -> void:
 
 ## Where the lower middle of seat `seat`'s note of `size` goes this frame: its wizard's spot is `spot`, a world
 ## pixel `zoom` of the screen's; `views` the split screen's (null: one picture); `panel` the lower middle of
-## a note under its corner panel (Vector2.INF: it has none).
+## a note by its corner panel (Vector2.INF: it has none).
 func foot_of(delta: float, seat: int, size: Vector2, spot: Vector2, zoom: float, views: ScreenViews, panel: Vector2) -> Vector2:
 	var view: int = views.view_of_seat(seat) if views != null else -1
 	var best: int = Side.OVER

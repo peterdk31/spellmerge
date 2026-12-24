@@ -17,8 +17,9 @@ extends Control
 ## altar), with no bar, while no invitation is offered to the seat (the invitation's A comes first).
 ## A note stands over the seat's own wizard (the owner, 2026-12-17: "Over the wizard"), following it,
 ## where Feel says it is drawn (`SeatSpots`, core/display: just over its head and staff, the camera's
-## shake left out), kept inside the seat's view (the screen, or its cell while the screen is split;
-## `EDGE` to spare); where the wizard was last drawn while it is not, none before its wizard is first
+## shake left out), or, where it would hide any player's face there, on another side of it
+## (`note_places.gd`), kept inside the seat's view (the screen, or its cell while the screen is
+## split); where the wizard was last drawn while it is not, none before its wizard is first
 ## drawn, and under the seat's corner panel only with no `SeatSpots` at all (no Feel: tests).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time; the bar
 ## shrinks by whole pixels.
@@ -32,9 +33,12 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
+const NotePlacesScript := preload("res://hud/panels/note_places.gd")
 const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 
 const PLAYER_COUNT: int = 4
+## How far over its point an invitation's lower edge stands, in this layer's pixels.
+const LIFT: float = ItemHintScript.LIFT
 ## The words after the glyph.
 const TO_JOIN: String = "to join the boss"
 ## The item number the prompt is shown as (past any item's and the other hints' kinds, the stone's).
@@ -48,10 +52,6 @@ const OVER: float = 28.0
 ## The draining bar: its height and gap under the prompt, in pixels.
 const BAR: float = 2.0
 const BAR_GAP: float = 2.0
-## A note over a wizard: how far its lower edge stands over the wizard's spot, and how far inside its
-## view's edge it is kept, in this layer's pixels.
-const NOTE_GAP: float = 2.0
-const EDGE: float = 4.0
 
 var _input: InputManagerScript = null
 ## Fades the notes a teammate's open map covers (`panels.gd`'s; null: none are). Never an invitation: its
@@ -78,6 +78,10 @@ var _shown_note: PackedStringArray = PackedStringArray(["", "", "", ""])
 ## while its bit is in `_spot_known` (forgotten as the prompt goes).
 var _spot: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _spot_known: int = 0
+## By seat: how many screen pixels a world pixel was there (`SeatSpots.zoom`).
+var _spot_zoom: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+## Which side of its wizard each note stands on.
+var _places: NotePlacesScript = NotePlacesScript.new()
 ## By view (or one for the whole screen): how many prompts are stacked there this frame (scratch).
 var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 ## A prompt's bar was drawn at the last redraw: the next frame with none shown draws once more, to clear it.
@@ -147,6 +151,7 @@ func showing(player: int) -> int:
 func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array(), paused: bool = false, spots: SeatSpots = null) -> void:
 	var split: bool = views != null and views.is_split()
 	_stacked.fill(0)
+	_places.begin(spots, get_viewport_rect().size)
 	var shown: bool = false
 	for player in PLAYER_COUNT:
 		if not paused:
@@ -181,17 +186,21 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 			if _shown[player] <= 0.0:
 				_showing[player] = -1
 				_spot_known &= ~(1 << player)
+				_places.forget(player)
 			continue
 		shown = true
 		# Its row's cross-fade and its card's unrolling run on its own step (a new note's words too).
 		hint.step(delta)
 		if spots != null and spots.has(player):
 			_spot[player] = spots.at[player]
+			_spot_zoom[player] = spots.zoom[player]
 			_spot_known |= 1 << player
 		if _showing[player] == NOTE and _spot_known & (1 << player) != 0:
-			_place_over_wizard(hint, player, views if split else null, layer)
-			if covers != null:
-				hint.modulate.a = _shown[player] * covers.seen(hint)
+			# Not seen now: where it comes in next it owes nothing to the map it left, or it would flash over one.
+			if covers != null and _places.seen(player) <= 0.0:
+				covers.forget(hint)
+			_place_by_wizard(delta, hint, player, views if split else null, layer, corners)
+			hint.modulate.a = _shown[player] * _places.seen(player) * (covers.seen(hint) if covers != null else 1.0)
 			continue
 		var place: Vector2 = corners[player] if player < corners.size() else layer * (get_viewport_rect().size * 0.5) - Vector2(0.0, OVER)
 		var stack: int = 0
@@ -212,26 +221,15 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 	_drew = shown
 
 
-## Seat `player`'s note `hint` with its lower middle NOTE_GAP over its wizard's spot (`_spot`), kept
-## EDGE inside the seat's view: the screen's rect, and its cell while the screen is split (`views`; the
-## hint's middle drawn back toward the view's anchor, as Feel's markers are). Whole pixels.
-func _place_over_wizard(hint: ItemHintScript, player: int, views: ScreenViews, layer: Transform2D) -> void:
-	# The hint's half size and the margins in screen pixels (`layer` takes the screen's into this layer's).
+## Seat `player`'s note `hint` by its wizard, where it hides nobody's face (`NotePlaces`).
+func _place_by_wizard(delta: float, hint: ItemHintScript, player: int, views: ScreenViews, layer: Transform2D, corners: PackedVector2Array) -> void:
+	# The hint's size and place in screen pixels (`layer` takes the screen's into this layer's).
 	var scale: float = layer.x.x if layer.x.x > 0.0 else 1.0
-	var half: Vector2 = hint.size * 0.5 / scale
-	var edge: float = EDGE / scale
-	var middle: Vector2 = _spot[player] - Vector2(0.0, half.y + NOTE_GAP / scale)
-	var screen: Vector2 = get_viewport_rect().size
-	var low: Vector2 = half + Vector2(edge, edge)
-	var high: Vector2 = screen - low
-	middle = Vector2(clampf(middle.x, low.x, maxf(low.x, high.x)), clampf(middle.y, low.y, maxf(low.y, high.y)))
-	if views != null:
-		var view: int = views.view_of_seat(player)
-		if view >= 0:
-			var from: Vector2 = views.anchor[view]
-			middle = from + (middle - from) * views.reach_inside(view, from, middle - from, half.length() + edge)
-	# `place_over` stands a hint ItemHint.LIFT over its point: its lower middle is put on the spot's.
-	hint.place_over(layer * (middle + Vector2(0.0, half.y)) + Vector2(0.0, ItemHintScript.LIFT))
+	var size: Vector2 = hint.size / scale
+	var under_panel: Vector2 = layer.affine_inverse() * (corners[player] - Vector2(0.0, ItemHintScript.LIFT)) if player < corners.size() else Vector2.INF
+	var foot: Vector2 = _places.foot_of(delta, player, size, _spot[player], _spot_zoom[player], views, under_panel)
+	# `place_over` stands a hint ItemHint.LIFT over its point: its lower middle is put on the foot.
+	hint.place_over(layer * foot + Vector2(0.0, ItemHintScript.LIFT))
 
 
 ## How much of seat `player`'s bar is left, 0 to 1 (for tests).

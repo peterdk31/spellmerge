@@ -234,3 +234,5 @@ func test_the_slab_is_drawn_where_it_blocks_whatever_the_body_does() -> void:
 	check(raised > 45.0, "its limbs go up for the hammer: %f degrees" % raised)
 	check(off <= 0.51, "the slab stays before it: %f px off at most (half a pixel's rounding)" % off)
 	check(not bent, "never turned, bent or stretched")
+	# Feel squashes a struck body's `Sprite` about its own place: at the feet, or the slab would leave the floor.
+	check_equal((body.get_node(^"Sprite") as Sprite2D).position, Vector2.ZERO, "squashed about its feet")

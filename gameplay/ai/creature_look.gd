@@ -285,16 +285,18 @@ func _put_on_page() -> void:
 
 func _put_parts_on_page() -> void:
 	var art: Array[Texture2D] = []
-	for part in _parts:
+	# What is held out before the body has a sheet of its own (a `TurnedPart`: too large to share).
+	var shared: Array[BodyPart] = _parts.filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
+	for part in shared:
 		art.append(part.texture)
 	art.append(Face.EYES_SHEET)
 	art.append(Face.BROWS_SHEET)
 	var paged: Array[Texture2D] = TexturePage.regions_of(art)
 	if paged.size() != art.size() or not (paged[art.size() - 1] is AtlasTexture):
 		return
-	for i in _parts.size():
-		_parts[i].texture = paged[i]
-		_part_art[_parts[i]] = paged[i]
+	for i in shared.size():
+		shared[i].texture = paged[i]
+		_part_art[shared[i]] = paged[i]
 	_face.wear_sheets(paged[art.size() - 2], paged[art.size() - 1])
 
 

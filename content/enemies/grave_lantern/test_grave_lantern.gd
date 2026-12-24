@@ -154,11 +154,11 @@ func test_its_light_swings_with_its_lantern() -> void:
 		fx.run(body, 1)
 		swung = maxf(swung, absf(rad_to_deg(lantern.rotation)))
 		moved = maxf(moved, (flame.lamp.global_position - body.global_position).distance_to(rest))
-		# The flame's frame is laid round the lantern's own middle, the lamp a little under it.
-		apart = maxf(apart, flame.lamp.global_position.distance_to(lantern.global_transform * Vector2(0.0, 24.0)))
+		# The middle of the glass, where its glare is laid.
+		apart = maxf(apart, (flame.flame.global_transform * flame.flame.offset).distance_to((lantern.get_node(^"Glare") as StaffPart).global_position))
 	check(swung > 15.0, "it swings: %f degrees" % swung)
 	check(moved > 3.0, "its light sways: %f px" % moved)
-	check(apart < 0.01, "in the glass all the while: %f px" % apart)
+	check(apart < 1.0, "its flame is in the glass all the while: %f px off its middle" % apart)
 
 
 func test_a_bot_ends_a_fight_whose_last_two_foes_are_lanterns() -> void:

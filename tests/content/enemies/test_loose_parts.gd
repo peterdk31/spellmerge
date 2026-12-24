@@ -8,6 +8,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How much wider or narrower than what is hit a body in parts may be drawn (a share).
 const WIDTH_SLACK: float = 0.35
+## Where the middle of a body's cell is, from its feet.
+const CELL_MIDDLE: Vector2 = Vector2(0.0, -14.0)
 
 var _world: Fixture = null
 
@@ -71,7 +73,9 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 			check(part.use_parent_material, "%s: %s is flashed with the body (use_parent_material)" % [data.id, part.name])
 			# The first that wears it: another of the same art, or one that grows out of the body, may be anywhere.
 			if not shown.has(art) and not (part is StaffPart and (part as StaffPart).grows and not (part as StaffPart).fades):
-				check_equal(part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
+				# A place is told from the middle of a body's cell, wherever its `Sprite` stands.
+				var from: Vector2 = (part.get_parent() as Node2D).position - CELL_MIDDLE if part.get_parent().name == &"Sprite" else Vector2.ZERO
+				check_equal(from + part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
 			shown[art] = true
 		for art: String in places:
 			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
@@ -87,6 +91,7 @@ func test_a_body_in_parts_is_one_page_and_as_wide_as_it_is_hit() -> void:
 		var box := Rect2()
 		for part in look.parts():
 			if part is TurnedPart:
+				check(not part.texture is AtlasTexture, "%s: %s on its own sheet, never copied to a page" % [data.id, part.name])
 				continue
 			var region := part.texture as AtlasTexture
 			check(region != null, "%s: %s on a page" % [data.id, part.name])
@@ -149,7 +154,8 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 		var image: Image = copy.sprite.texture.get_image()
 		var used: Rect2i = image.get_used_rect()
 		check(used.size.x > 20 and used.size.y > 40, "%s: of all of it (%s)" % [data.id, used])
-		check(used.end.y * 0.5 - 48.0 < 18.0 and used.end.y * 0.5 - 48.0 > 12.0, "%s: its tip at its feet (%s)" % [data.id, used])
+		var tip: float = used.end.y * 0.5 - 48.0 + (body.get_node(^"Sprite") as Node2D).position.y
+		check(tip < 4.0 and tip > -2.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
 		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
 

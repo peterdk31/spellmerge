@@ -113,9 +113,19 @@ func show_pose(body: BodyPose) -> void:
 	if absf(_swing) > MOST_SWING:
 		_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
 		_speed = 0.0
-	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake, StaffMotion.TURN_STEP))
+	_turn_to(motion)
+
+
+## Turned as its spring has it, and by whatever else turns it (`_turned`).
+func _turn_to(motion: StaffMotion) -> void:
+	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake + _turned(), StaffMotion.TURN_STEP))
 	if rotation != turn:
 		rotation = turn
+
+
+## How far it is turned besides its spring (degrees).
+func _turned() -> float:
+	return 0.0
 
 
 func _show_grown(share: float) -> void:

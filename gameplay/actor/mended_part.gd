@@ -28,9 +28,9 @@ var _folds_at: float = -1.0
 
 
 func show_pose(body: BodyPose) -> void:
-	super.show_pose(body)
 	var motion: StaffMotion = body.motion
 	if motion == null:
+		super.show_pose(body)
 		return
 	if _folds_at < 0.0:
 		_folds_at = motion.time
@@ -39,12 +39,16 @@ func show_pose(body: BodyPose) -> void:
 	if absf(_fold_speed * folded) > SLOW:
 		# Its body is not stepped every other frame while it gets up or slumps.
 		motion.slow = false
-	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake + folded * fold, StaffMotion.TURN_STEP))
-	if rotation != turn:
-		rotation = turn
+	super.show_pose(body)
+	# (Its spring may have waited a step.)
+	_turn_to(motion)
 	var place: Vector2 = rest_position - Vector2(0.0, lifts * motion.charge * _parent_detail)
 	if position != place:
 		position = place
+
+
+func _turned() -> float:
+	return folded * fold
 
 
 func _step_fold(left: float, goal: float) -> void:

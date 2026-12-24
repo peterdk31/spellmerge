@@ -61,11 +61,9 @@ manner = ExtResource("23_manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -14)
 
 [node name="Trunk" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, 14)
 texture = ExtResource("p_trunk")
 offset = Vector2(0, -33)
 script = ExtResource("22_part")
@@ -140,7 +138,6 @@ fling = 1.6
 
 [node name="Slab" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, 14)
 texture = ExtResource("13_slab")
 offset = Vector2(0, -22)
 hframes = 16

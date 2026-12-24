@@ -102,7 +102,7 @@ Five fights each for 2 and 4 bots that read the shots, six for one alone, in the
 
 | Players | Won | Seconds, whole fight | Downs, all of them | First to fall |
 | --- | --- | --- | --- | --- |
-| 1 | 2 of 6 | 64 to 83 | 4 | the Crutch, in all 4 that came so far |
+| 1 | 2 of 6 | 64 to 83 (won) | 4 | the Crutch, in all 4 that came so far |
 | 2 | 5 of 5 | 100 to 138 | 7 | the Crutch, 5 times |
 | 4 | 5 of 5 | 103 to 133 | 9 | the Crutch 4 times, the Cane once |
 

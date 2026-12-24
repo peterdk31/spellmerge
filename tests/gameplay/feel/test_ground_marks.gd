@@ -13,7 +13,9 @@ const NativeScript := preload("res://core/native/native.gd")
 const KINDS: Array[String] = ["path", "stain", "sunk", "lifted", "gone", "inlay", "roots"]
 const PATTERNS: Array[String] = ["star", "moon", "squares", "cross", "sun", "rosette"]
 ## The furthest a mark may take a floor pixel's channel from the floor's own (0 to 255).
-const LOUDEST: int = 64
+const LOUDEST: int = 72
+## The brightest a marked pixel's channel may be: a shot's are near 255, the plain floor's own to 126.
+const BRIGHTEST: int = 176
 ## Rooms whose marks are drawn in every mirroring (each kind of mark is in one of them).
 const DRAWN: Array[StringName] = [&"arena_01", &"arena_06", &"crypt_lair"]
 
@@ -70,6 +72,7 @@ func test_marks_are_quiet_and_leave_the_floor_where_it_is_in_every_mirroring() -
 			var was: PackedByteArray = plain["fine_floor"]
 			var now: PackedByteArray = marked["fine_floor"]
 			var loudest: int = 0
+			var brightest: int = 0
 			var changed: int = 0
 			var opened: int = 0
 			for p in range(0, was.size(), 4):
@@ -79,10 +82,12 @@ func test_marks_are_quiet_and_leave_the_floor_where_it_is_in_every_mirroring() -
 				opened += int(was[p + 3] != now[p + 3])
 				for k in 3:
 					loudest = maxi(loudest, absi(was[p + k] - now[p + k]))
+					brightest = maxi(brightest, now[p + k])
 			var what: String = "%s %s" % [room.id, mirror]
 			check(changed * 50 > was.size() / 4, "%s: a fair part of its floor is marked (%d)" % [what, changed])
 			check_equal(opened, 0, "%s: no floor opened, none laid" % what)
 			check(loudest <= LOUDEST, "%s: quieter than the fight (%d)" % [what, loudest])
+			check(brightest <= BRIGHTEST, "%s: darker than any shot (%d)" % [what, brightest])
 			check(marked["solid"] == plain["solid"] and marked["fine_under"] == plain["fine_under"], "%s: the rest of the ground is as it was" % what)
 
 

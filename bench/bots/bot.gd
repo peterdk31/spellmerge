@@ -1092,6 +1092,15 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 	return _spread_hops(map, gates, locks, wizard, tail)
 
 
+## The rooms its travel last took for its goal (`_fill_hops`), for a playtest's log.
+func goals() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for room in _hops.size():
+		if _hops[room] == 0:
+			out.append(room)
+	return out
+
+
 ## The biomes (a bit each) with a teammate in a fight under way: no shut door there opens until it is over
 ## (a gather door and the boss's gate wait for every standing wizard of their biome, and the fight seals
 ## its own in), so none is a goal, and the bot goes to help instead. Found 2026-12-24: one bot stood at a

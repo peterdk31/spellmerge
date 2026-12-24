@@ -7,7 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## Lines (`PLAYTEST <game seconds>: ...`): each room entered and fight cleared, each down and revive,
 ## `stuck` (a standing bot out of a fight that moved under STUCK_MOVE pixels in STUCK_TICKS ticks),
-## `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the world's sounds started
+## `STANDSTILL` (no bot got anywhere for a minute, in a fight or not: where and what each wants,
+## tests/bots/standstill.gd), `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the world's sounds started
 ## (`sounds`, and `doubled sound`: one id started twice at one place in one frame), `one body hit
 ## twice in a frame by one caster's card`, and every error logged; `PLAYTEST downs` the downs by
 ## bot. The arguments are in tests/README.md (`bots/`). The bots start in the hub (the owner,
@@ -67,6 +68,7 @@ extends "res://tests/support/screenshot.gd"
 ## --render-thread separate`) that it logs none.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+const StandstillScript := preload("res://tests/bots/standstill.gd")
 const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -139,6 +141,7 @@ var _last_tick: PackedInt32Array = PackedInt32Array()
 var _stuck_said: Array[Vector2] = []
 ## Since which tick each bot has stood where it stands.
 var _still_since: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _standstill := StandstillScript.new()
 var _started_at: Dictionary = {}
 var _long_said: Dictionary = {}
 var _kinds_shot: Dictionary = {}
@@ -767,8 +770,13 @@ func _watch() -> void:
 				_long_said[room] = true
 				_say("long fight in room %d (%s): over %d s" % [room, map.room_templates[room], int(LONG_FIGHT)])
 				_queue_shot("long_fight_%d" % room)
+	var wizards: Array[Actor] = []
 	for index in _bots.size():
-		var wizard := _flow.call("get_wizard", index) as Actor
+		wizards.append(_flow.call("get_wizard", index) as Actor)
+	for line in _standstill.lines(wizards, _wants, _ticks):
+		_say(line)
+	for index in _bots.size():
+		var wizard: Actor = wizards[index]
 		if wizard == null or wizard.is_down():
 			_last_at[index] = Vector2.INF
 			continue
@@ -787,11 +795,34 @@ func _watch() -> void:
 			for spot in _stuck_said:
 				if spot.distance_to(here) < 48.0:
 					said = true
-			var where: String = ("room %d %s" % [wizard.room, map.room_templates[wizard.room]]) if wizard.room >= 0 and wizard.room < map.rooms() else ("bridge %d %s" % [wizard.room - map.rooms(), map.bridge_templates[wizard.room - map.rooms()] if wizard.room - map.rooms() < map.bridges() else "?"])
+			var where: String = _place_name(map, wizard.room)
 			if not said:
 				_stuck_said.append(here)
 				_say("stuck P%d at %s in %s" % [index + 1, here, where])
 				_queue_shot("stuck_p%d_%d" % [index + 1, _ticks])
+
+
+## Place `room` of `map` (a room, or a bridge past them) by number and template.
+static func _place_name(map: BiomeMap, room: int) -> String:
+	if room >= 0 and room < map.rooms():
+		return "room %d %s" % [room, map.room_templates[room]]
+	var bridge: int = room - map.rooms()
+	return "bridge %d %s" % [bridge, map.bridge_templates[bridge] if room >= 0 and bridge < map.bridges() else "?"]
+
+
+## Where bot `seat` is and what it is after (`standstill.gd`): its brain's behaviour, the way it walks
+## and the rooms its travel goes to.
+func _wants(seat: int) -> String:
+	var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
+	var gates := _flow.get("gates") as GatherDoors
+	var bot := _bots[seat] as BotScript
+	var goals := PackedStringArray()
+	for room in bot.goals():
+		if room < map.rooms():
+			goals.append(_place_name(map, room) + ("" if gates == null or gates.is_open(room) else " (shut)"))
+	var behaviour: String = bot.brain.behaviour.name() if bot.brain.behaviour != null else "nothing"
+	var wizard := _flow.call("get_wizard", seat) as Actor
+	return "in %s, its brain at \"%s\", walking %s, its goals %s" % [_place_name(map, wizard.room), behaviour, bot.wanted_frame().move_vector(), ", ".join(goals) if not goals.is_empty() else "none"]
 
 
 ## The world's one-shots started this frame (Voices' own members, read by name: a playtest tool):

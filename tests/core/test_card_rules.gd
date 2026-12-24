@@ -142,7 +142,7 @@ var _multicasts: Array[MulticastBase] = []
 ## The plain payload a trigger fires: the straight carrier with the most
 ## shots, so a fire shows wherever it happens.
 var _payload: CarrierCard = null
-## What the enemy shooter and the relay donor cast: the straight carrier of one shot that reaches
+## What the enemy shooter casts: the straight carrier of one shot that reaches
 ## furthest.
 var _shot: CarrierCard = null
 ## What the `on it` column's payload is fired from in the enemy shooter's scene: the straight
@@ -312,7 +312,6 @@ const WALL_TARGET: Dictionary = {"name": "target behind a wall", "wall": 0.4, "b
 ## goes on from the target (a payload's ring where its shot hit it, which the target itself shadows
 ## straight behind) meets the wall.
 const WALL_PAST: Dictionary = {"name": "wall past the target, one behind it off the line", "wall": 1.05, "behind": true, "behind_y": 30.0, "line": true}
-const DONOR: Dictionary = {"name": "infused target", "line": true, "donor": true}
 const SHIELDED: Dictionary = {"name": "enemy shooter, shield", "shooter": true, "with": ModifierBase.Behaviour.SHIELD}
 const WEAK: Dictionary = {"name": "target dies", "line": true, "weak": true}
 ## The weak target's health: any hit takes it, an atom's speck too.
@@ -358,8 +357,6 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [WALL]
 		ModifierBase.Behaviour.GHOST:
 			return [WALL_TARGET, WALL_PAST]
-		ModifierBase.Behaviour.RELAY:
-			return [DONOR]
 		ModifierBase.Behaviour.ORBIT:
 			return [CIRCLING]
 		ModifierBase.Behaviour.TOTEM:
@@ -584,7 +581,7 @@ func test_every_multicast_works_or_is_wasted_on_every_carrier() -> void:
 
 func test_every_multicast_with_one_carrier_works_or_is_wasted_on_every_carrier() -> void:
 	# A multicast that finds no carrier for its extra draws (`double · bolt` alone) adds none: it is
-	# wasted unless it does something else (a burst repeats, a scatter turns the one it has).
+	# wasted unless it does something else (a burst repeats).
 	var cards: Array[SpellComponent] = []
 	cards.assign(_multicasts)
 	_one_carrier = true
@@ -968,20 +965,12 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	world.add_ally(ALLY_AT)
 	# On it is cast where `on hit`'s shot hits: always a target on the line for it.
 	if scene.get("line", false) or _cast_by_a_hit(carrier_card):
-		var donor: Array[StringName] = []
-		if scene.get("donor", false):
-			for element in _elements:
-				if element.status_id != &"":
-					donor = [element.id, _shot.id]
-					break
-			# Its own cast flies off up into a wall.
-			world.add_wall(Rect2(-480.0, -160.0, 960.0, 8.0))
 		# A weak target has 0.01 health: any hit kills it, a speck's too (an atom's 0.3).
-		var target: Node2D = world.add_enemy(&"A", Vector2(r, 0.0), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH, donor, Vector2.UP)
+		var target: Node2D = world.add_enemy(&"A", Vector2(r, 0.0), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH)
 		if _cast_by_a_hit(carrier_card):
 			# On it: the ring where the shot hit spares the target it starts on (as every payload
 			# spares the body it starts touching), so one more stands beside it, in its reach.
-			world.add_enemy(&"N", Vector2(r, 24.0), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH, donor, Vector2.UP)
+			world.add_enemy(&"N", Vector2(r, 24.0), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH)
 		if scene.get("status", false):
 			var row: ReactionRow = _reaction()
 			if row != null:
@@ -1024,9 +1013,6 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	elif scene.get("shooter", false):
 		# A carrier that leans back first (a swing) is cast that much sooner.
 		world.press_when_shot_within(r + SHOT_NEAR + carrier_card.wind_up * _shot.speed)
-	elif scene.get("donor", false):
-		# The donor casts first, so a carrier that hits at once finds what it cast.
-		world.at_step[2] = [world.press]
 	else:
 		world.press(scene.get("repeat", false))
 	for step: int in scene.get("again", []):

@@ -71,7 +71,7 @@ func test_what_works_follows_the_traits() -> void:
 		check_equal(carrier.fires(EVENTS.TIMER), carrier.has(CarrierTraits.DURATION), "a timer ticks on a %s exactly when it lasts" % name)
 		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE) or carrier.has(CarrierTraits.GRANTS), "homing works on a %s exactly when it steers or gives it (a field)" % name)
 		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.ARC) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring), is thrown in an arc (a lob) or gives it (a field)" % name)
-		for behaviour: int in [BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
+		for behaviour: int in [BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
 			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
 		# The thing that hit flies on (the owner, 2026-12-18): what flies, or a beam that bends on; a
 		# strike from the sky strikes again from the sky (the owner, 2026-12-20).
@@ -105,7 +105,7 @@ func test_what_a_trigger_needs_from_its_cards_is_in_its_need() -> void:
 	check(still.fires(EVENTS.KILL), "so it can go off on a field")
 	check(bolt.fires_with(EVENTS.KILL, {}, false), "a bolt hits on its own")
 	check(not bolt.fires_with(EVENTS.REACTION, {}, false), "on a reaction needs an infusion")
-	check(bolt.fires_with(EVENTS.REACTION, {}, true) and bolt.fires_with(EVENTS.REACTION, {BEHAVIOURS.RELAY: true}, false), "or relay")
+	check(bolt.fires_with(EVENTS.REACTION, {}, true), "and fires with one")
 	check(not still.fires_with(EVENTS.REACTION, {}, true) and still.fires_with(EVENTS.REACTION, blast, true), "and a blast where it hits nothing")
 	check(bolt.fires_with(EVENTS.WALL, {}, false) and not bolt.fires_with(EVENTS.WALL, {BEHAVIOURS.GHOST: true}, false), "a ghost never meets a wall")
 	check(not Carriers.of(&"portal").fires_with(EVENTS.BLOCK, shield, false), "a shield on a carrier that meets no shots blocks nothing")

@@ -42,7 +42,7 @@ func before_each() -> void:
 		trigger.event = event as TriggerBase.Event
 		trigger.wind_up = 0.5
 		_put(trigger, StringName("on_" + String(E.keys()[event]).to_lower()))
-	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.RELAY, ModifierBase.Behaviour.ORBIT]:
+	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.ORBIT]:
 		var modifier := ModifierBase.new()
 		modifier.behaviour = behaviour as ModifierBase.Behaviour
 		modifier.behaviour_strength = 1.0
@@ -165,7 +165,6 @@ func test_the_cards_an_event_needs() -> void:
 	# A reaction needs an element on the hit.
 	check(_compile([&"on_reaction", &"atom", &"atom"]).wasted.has(0), "on reaction on a bare bolt is wasted")
 	check(_compile([&"on_reaction", &"fire", &"atom", &"atom"]).wasted.is_empty(), "with fire it fires")
-	check(_compile([&"on_reaction", &"relay", &"atom", &"atom"]).wasted.is_empty(), "relay takes on elements")
 	# A ghost shot flies through walls.
 	check(_compile([&"on_wall", &"ghost", &"atom", &"atom"]).wasted.has(0), "on wall on a ghost bolt is wasted")
 	# So does a ghost beam (rules R4f).

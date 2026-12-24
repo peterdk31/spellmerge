@@ -122,7 +122,7 @@ func test_a_charge_its_holder_put_on_discharges_past_them() -> void:
 		var foe: Node2D = _foe(body.global_position + body.body_offset + Vector2(0.0, 30.0))
 		check(_world.combat.apply_status(body.id, foe, &"static", 4.0, 100.0), "its holder charges the foe")
 		var seen: Dictionary = _watch(body)
-		# Anyone's hit on the charged foe discharges it at the other teams near: its holder too.
+		# Anyone's hit on the charged foe discharges it at one body near, whoever it is: its holder too.
 		_world.bus.floor_strike_requested.emit(-1, foe, &"void", 10.0, 0)
 		if relic == &"":
 			check(not _untouched(seen), "without the mantle the discharge arcs into its holder: %s" % [_landed_on(seen)])

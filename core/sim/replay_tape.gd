@@ -10,7 +10,8 @@ extends RefCounted
 ## - **The runs it starts:** each run's seed is the next of a dealer seeded by the replay's
 ##   `run_seed` (`next_run_seed`), so a recording that starts several runs (a restart) and its
 ##   playing get the same seeds in the same order; each run takes a copy of the replay's rules
-##   (`run_rules`). This is instance state of the tape the frames service holds, never a global.
+##   (`run_rules`), but the run's kind, the header's for its first run alone (`first_run_ahead`:
+##   chamber runs CH1c). This is instance state of the tape the frames service holds, never a global.
 ## - **Live** (`feed`; netcode spike S1, docs/milestones/netcode-spike.md): a replay that grows
 ##   while it plays (the online client's, `Frames.play_live`), fed by a `LiveFeed`. A tick not
 ##   there yet is waited for, not the end; it ends once its feed is closed and it is played out.
@@ -63,6 +64,12 @@ func next_run_seed() -> int:
 ## in a later run of the same room).
 func run_ground() -> GroundLoadout:
 	return replay.ground.copy() if runs <= 1 else GroundLoadout.new()
+
+
+## True until its first run starts: the header's `SessionRules.run` is that run's kind. Every later
+## one's is the game's (what the hub's run switch chose since, the same on every machine that plays it).
+func first_run_ahead() -> bool:
+	return runs == 0
 
 
 ## The rules a run it starts plays by (a copy: a run's change is its own).

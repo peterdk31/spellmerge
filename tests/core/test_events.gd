@@ -257,6 +257,7 @@ const EVENTS: Dictionary = {
 	&"altar_changed": [["seats", TYPE_INT]],
 	&"altar_placed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],
 	&"start_stone_placed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],
+	&"run_switch_changed": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2], ["run", TYPE_STRING_NAME], ["next", TYPE_STRING_NAME]],
 	&"gather_door_shown": [["door", TYPE_INT], ["rule", TYPE_STRING_NAME], ["area", TYPE_RECT2], ["gathered", TYPE_INT], ["standing", TYPE_INT], ["held", TYPE_BOOL], ["open", TYPE_BOOL]],
 	&"key_door_shown": [["door", TYPE_INT], ["area", TYPE_RECT2], ["open", TYPE_BOOL], ["room", TYPE_INT]],
 	&"secret_rock_shown": [["rock", TYPE_INT], ["area", TYPE_RECT2], ["element", TYPE_STRING_NAME], ["broken", TYPE_BOOL], ["room", TYPE_INT]],
@@ -278,8 +279,9 @@ const EVENTS: Dictionary = {
 	&"coin_changed": [["coin", TYPE_INT], ["at", TYPE_VECTOR2], ["lying", TYPE_BOOL]],
 	&"item_picked_up": [["actor", TYPE_INT], ["kind", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["at", TYPE_VECTOR2]],
 	&"shelf_changed": [["item", TYPE_INT], ["at", TYPE_VECTOR2], ["choice", TYPE_DICTIONARY], ["price", TYPE_INT], ["lying", TYPE_BOOL]],
-	&"reward_item_changed": [["player", TYPE_INT], ["offer", TYPE_INT], ["at", TYPE_VECTOR2], ["lying", TYPE_BOOL], ["tier", TYPE_INT]],
+	&"reward_item_changed": [["player", TYPE_INT], ["offer", TYPE_INT], ["at", TYPE_VECTOR2], ["lying", TYPE_BOOL], ["tier", TYPE_INT], ["table", TYPE_STRING_NAME]],
 	&"reward_near_changed": [["player", TYPE_INT], ["offer", TYPE_INT], ["at", TYPE_VECTOR2]],
+	&"reward_menu_shown": [["player", TYPE_INT], ["offer", TYPE_INT], ["open", TYPE_BOOL]],
 	&"shelf_near_changed": [["player", TYPE_INT], ["item", TYPE_INT], ["at", TYPE_VECTOR2], ["view", TYPE_DICTIONARY]],
 	&"shelf_refused": [["player", TYPE_INT], ["item", TYPE_INT]],
 	&"fountain_changed": [["room", TYPE_INT], ["area", TYPE_RECT2], ["left", TYPE_FLOAT], ["most", TYPE_FLOAT]],
@@ -348,7 +350,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"save_slot_chosen",
-	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
 	&"room_fight_begun", &"loot_drop_requested", &"walk_over_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",

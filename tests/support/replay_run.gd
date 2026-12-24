@@ -95,7 +95,7 @@ var snapshot: Snapshot = null
 ## snapshot test plays every run's room template by it (online-ready N12, run generation RG3).
 var room: RoomBase = null
 ## The run Play starts when `room` is null (`Flow.run_id_to_play`; empty: the game's own), set again in
-## every fresh game: a replay's header names no run yet (chamber runs CH1c).
+## every fresh game; a replay plays the run its header names whatever this says (chamber runs CH1c).
 var run_id: StringName = &""
 ## The pace that room's enemies come in at (enemy spawning EA5; null: all at once), pinned with it.
 var spawning: SpawnRules = null

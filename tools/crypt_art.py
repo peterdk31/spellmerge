@@ -37,7 +37,7 @@ import graveyard_art as ga  # noqa: E402
 import prop_art as pa  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from graveyard_art import about, dull, tarnished  # noqa: E402
-from prop_art import chunk, column, lerp, mound, shifted, spine, tilted  # noqa: E402
+from prop_art import chunk, column, lerp, shifted, spine, tilted  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
@@ -788,7 +788,7 @@ def _urn() -> list[Part]:
 def _pot() -> list[Part]:
     """A squat dark pot, mended once with pitch, its lid not quite its own."""
     return [
-        *[ring((x, 10.6), 2.6, 1.2, seed=411, **CLAY) for x in (3.8, 20.2)],  # type: ignore[arg-type]
+        *[ring((x, 10.6), 2.6, 1.2, seed=411, **CLAY) for x in (5.0, 19.0)],  # type: ignore[arg-type]
         ball((12.0, 14.8), 8.8, 8.2, lean=0.95, seed=412, **CLAY),  # type: ignore[arg-type]
         strokes([[(4.6, 11.6), (8.6, 12.8), (15.4, 12.8), (19.4, 11.6)]], B0, 0.36),
         strokes([[(14.6, 14.0), (13.4, 16.4), (15.4, 18.2), (14.4, 20.4)]], OUTLINE, 0.36),

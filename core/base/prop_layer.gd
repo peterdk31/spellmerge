@@ -53,6 +53,12 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
 @export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
 
+## A sweeping body's doing (`BodySweep`, gameplay/actor): how high it hops (pixels) as one comes down hard
+## on the floor near it, or anywhere while it pounds the floor through a change of phase; and whether it is
+## seen only as far as one in the room burns (embers glowing in a dust heap).
+@export_range(0.0, 8.0, 0.25) var stirs: float = 0.0
+@export var smoulders: bool = false
+
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind
 ## it is hidden by it), ON_FLOOR (under every body and the floor's marks, as the room's floor is: a
 ## slab walked on, the hub's teleporter stone), HIDDEN (not drawn: only its motes read it, a mask of
@@ -125,9 +131,10 @@ func blend_at(seconds: float) -> Vector2:
 	return Vector2(float(next), smoothstep(0.0, 1.0, into))
 
 
-## True when it moves on its own (`sway`, `bob` or `pulse`) and is drawn.
+## True when it moves on its own (`sway`, `bob` or `pulse`) or by a sweeping body (`stirs`, `smoulders`), and
+## is drawn.
 func is_moving() -> bool:
-	return drawn != Drawn.HIDDEN and (sway > 0.0 or bob > 0.0 or pulse > 0.0)
+	return drawn != Drawn.HIDDEN and (sway > 0.0 or bob > 0.0 or pulse > 0.0 or stirs > 0.0 or smoulders)
 
 
 ## Its idle motion `seconds` into its look: [lean (radians), rise (pixels, up), see-through share

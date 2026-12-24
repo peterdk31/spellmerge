@@ -196,7 +196,6 @@ func _ground_of(id: StringName) -> Node2D:
 func _put_art_on(id: StringName, ground: Node2D) -> void:
 	if _registry == null:
 		return
-	var floor_art: Texture2D = null
 	var floor_path: String = ""
 	for node: Node in ground.find_children("*", "Sprite2D", true, false):
 		var sprite := node as Sprite2D
@@ -205,12 +204,11 @@ func _put_art_on(id: StringName, ground: Node2D) -> void:
 			continue
 		sprite.texture = _registry.art_take(path)
 		if path.ends_with("_ground_floor@2x.png"):
-			floor_art = sprite.texture
 			floor_path = path
-	if _field != null and floor_art != null:
+	if _field != null and floor_path != "":
 		var mask: Texture2D = _registry.art_take(floor_path.replace("_ground_floor@2x.png", "_ground_field@2x.png"))
 		var parent := ground.get_parent() as Node2D
-		_field.add_islet(id, mask, floor_art, parent.global_position if parent != null else ground.global_position)
+		_field.add_islet(id, mask, parent.global_position if parent != null else ground.global_position)
 
 
 func _draw() -> void:

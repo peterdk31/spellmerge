@@ -1,5 +1,6 @@
-[gd_resource type="Resource" script_class="StarterBuild" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="StarterBuild" load_steps=10 format=3]
 
+[ext_resource type="Texture2D" path="res://content/starter_builds/stormcaller/emblem@2x.png" id="emblem"]
 [ext_resource type="Script" path="res://core/base/starter_build.gd" id="1_build"]
 [ext_resource type="Script" path="res://core/base/staff_item.gd" id="2_item"]
 [ext_resource type="Resource" path="res://content/wizard/staffs/curl/curl.tres" id="3_curl"]
@@ -39,6 +40,7 @@ script = ExtResource("1_build")
 id = &"stormcaller"
 display_name = "Stormcaller"
 play_word = "area"
+emblem = ExtResource("emblem")
 description = "Lays the ground with runes that zap whatever passes near, and dashes clear."
 order = 2
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])

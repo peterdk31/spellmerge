@@ -253,9 +253,10 @@ func test_staff_rolls_and_elites_staffs_take_only_unlocked_items() -> void:
 	check(made > 0, "staffs were rolled")
 	for room in SEEDS:
 		var sim: Sim = _core_sim(room + 1)
-		for row: Variant in EliteStaffs.rows_of(rules, pool.cards(), sim, room, 9, 0, pool):
+		for row: Variant in EliteStaffs.rows_of(rules, RunScript.elite_builder(_world.registry, pool.cards()), sim, room, 9, 0, StaffRecipe.STYLES[room % 2], pool):
 			var stack: ItemStack = StaffRow.stack_of(row as Array, _world.registry)
 			if stack != null:
+				check(stack.cards.any(func(id: StringName) -> bool: return id != &""), "an elite's staff holds a build of a new save's cards")
 				_check_ids(stack.cards + stack.sigils, "an elite's staff")
 
 

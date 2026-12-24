@@ -7,6 +7,11 @@ extends "res://tests/support/suite.gd"
 ## template drawing two plain layers or more draws them from one page once laid.
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
+const CRYPT_CANDLES: Array[PackedScene] = [
+	preload("res://content/rooms/crypt/decals/candles.tscn"), preload("res://content/rooms/crypt/decals/candles_stand.tscn"),
+	preload("res://content/rooms/crypt/decals/candles_skull.tscn"), preload("res://content/rooms/crypt/decals/candles_stubs.tscn"),
+]
 const CANDLES: PackedScene = preload("res://content/rooms/crypt/decals/candles.tscn")
 const TORCH: PackedScene = preload("res://content/rooms/crypt/decals/torch.tscn")
 
@@ -70,6 +75,27 @@ func test_a_candle_s_wax_and_flame_are_one_page_of_their_own_pixels() -> void:
 	var other: Node2D = _laid(CANDLES)
 	DecalPagesScript.put_on_pages(other)
 	check(_one_page(other.get_child(0)) == page and (other.get_child(0).get_node("Flame") as AnimatedSprite2D).sprite_frames == frames, "another candle: the same page and frames")
+
+
+## With the shared pages built, every candle's wax and flames are on the crypt's own page, so candles of
+## four drawings, the props and the decals between them are one draw call: a flame's frames are cuts of a
+## strip, and were on none (each kind of candle drew from a page of its own). Also when its wax was put on
+## the page before (a room's art is).
+func test_every_kind_of_candle_draws_from_the_crypt_s_shared_page() -> void:
+	TexturePage.forget_shared()
+	SharedPageTask.built = false
+	SharedPageTask.build_now(root)
+	var page: Texture2D = TexturePage.pages_of(&"crypt")[0]
+	for scene: PackedScene in CRYPT_CANDLES:
+		for wax_first: bool in [false, true]:
+			var layout: Node2D = _laid(scene)
+			var wax := layout.get_child(0).get_node("Wax") as Sprite2D
+			if wax_first:
+				wax.texture = TexturePage.shared_of(wax.texture, &"crypt")
+			DecalPagesScript.put_on_pages(layout, &"crypt")
+			check(_one_page(layout.get_child(0)) == page, "%s (wax on the page first: %s): all of it on the crypt's page" % [scene.resource_path, wax_first])
+	TexturePage.forget_shared()
+	SharedPageTask.built = false
 
 
 func test_a_playing_flame_plays_on_from_its_frame() -> void:

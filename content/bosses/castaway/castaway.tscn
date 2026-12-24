@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
 [ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
 [ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/front_guard.gd" id="front_guard"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
 [ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="body_part"]
 [ext_resource type="Script" path="res://gameplay/actor/canopy_body.gd" id="canopy_body"]
@@ -176,6 +177,18 @@ script = ExtResource("caster")
 [node name="Footprint" type="Node" parent="."]
 script = ExtResource("footprint")
 radius = 16.0
+
+[node name="FrontGuard" type="Node" parent="."]
+script = ExtResource("front_guard")
+half_arc = 65.0
+reach = 56.0
+turn_speed = 30.0
+open_time = 0.6
+stops_beams = true
+lands_past = true
+shut_by = Array[StringName]([&"castaway_lunge"])
+drops_dazed = true
+shut_stagger = 2.0
 
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("ai")

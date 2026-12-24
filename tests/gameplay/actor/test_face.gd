@@ -377,3 +377,32 @@ func test_a_face_blinks_by_its_bodys_key_the_same_every_run() -> void:
 	check(not (first[0] as Array).is_empty(), "it blinks")
 	check_equal(again, first, "the same bodies blink at the same steps in a world made again")
 	check(first[0] != first[1], "two bodies blink apart")
+
+
+## The players' looks: the eyes narrow about their middle as their look asks, a blink eases where asked,
+## and a face whose look asks for neither is drawn as its sheets are.
+func test_lids_close_the_eyes_about_their_middle_and_blinks_ease() -> void:
+	var body := _wearer(Face.Style.STERN)
+	var face := _face(body)
+	var eyes := face._eyes
+	_world.run(2)
+	var full: float = eyes.scale.y
+	var at: Vector2 = face.eye_offset()
+	_run(4.0)
+	check_equal(eyes.scale.y, full, "asked for nothing it is drawn whole, blinks and all")
+	face.lids = 0.5
+	while face.is_shut():
+		_world.run(1)
+	_world.run(1)
+	check(is_equal_approx(eyes.scale.y, full * 0.5), "half shut")
+	check(face.eye_offset().distance_to(at) < 0.01, "about their middle")
+	face.lids = 0.0
+	_world.run(1)
+	check(eyes.scale.y >= full * Face.LID_LEAST - 0.001, "never thinner than a slit")
+	face.lids = 1.0
+	face.eased_blinks = true
+	var between: bool = false
+	for i in 1200:
+		body.step(1.0 / 60.0)
+		between = between or (eyes.scale.y < full * 0.99)
+	check(between, "a blink closes and opens on the way")

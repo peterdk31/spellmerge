@@ -20,7 +20,7 @@ content/rooms/hub/hub.tscn, farthest first:
 - `void_debris@2x.png`: **far debris**: slabs of rock floating in the void, at several sizes
   (smaller the farther), each its top face of Stone lit from the top-left, a thin rim of one of the
   coast's colours round it and its broken rock face hanging under it into the dark; an atlas the
-  scene's sprites take regions of (`SLABS`, their rects).
+  scene's sprites take regions of (`SLABS`, their rects), and what fell past the island (`DRIFTERS`).
 - `void_motes_mask.png` (never drawn): where the near layer's motes (`content/motes/void_deep.tres`)
   leave from: every `MASK_CELL` world units of the room with no pixel of the island (its baked
   floor and the rock face under it, art/grounds/hub/) within `MASK_MARGIN`, so no mote of the void
@@ -84,11 +84,10 @@ SLABS = (
     (132, 68, 52, "Void"),
     (104, 54, 42, "Arc"),
     (84, 44, 34, "Fire"),
-    (66, 35, 27, "Ice"),
-    (52, 28, 21, "Spark"),
-    (40, 22, 16, "Void"),
-    (28, 16, 11, "Arc"),
 )
+# Then what fell past the island and never landed (tools/hub_art.py's things, by name: a door, a chair, a
+# hat, a book), each a shade darker than on the island, for it is far off.
+DRIFTERS = ("door", "chair", "hat", "book")
 SLAB_SEED = 29
 SLAB_GAP = 2
 
@@ -174,7 +173,23 @@ def slab_rects() -> list[tuple[int, int, int, int]]:
     for width, top, depth, _ in SLABS:
         rects.append((x, 0, width + 2, top + depth + 2))
         x += width + 2 + SLAB_GAP
+    for name in DRIFTERS:
+        thing = _drifter(name)
+        rects.append((x, 0, thing.width, thing.height))
+        x += thing.width + SLAB_GAP
     return rects
+
+
+def _drifter(name: str) -> Canvas:
+    import hub_art
+    import sprite_rules as sr
+
+    parts, w, h = {"door": (hub_art.door(), 24, 44), "chair": (hub_art.lost(2), 24, 24), "hat": (hub_art.lost(0), 24, 24),
+                   "book": (hub_art.book("Leaf"), 24, 18)}[name]
+    darker = {shades[i]: shades[max(0, i - 1)] for shades in PALETTE.values() for i in range(3)}
+    canvas = sr.draw(parts, w, h)
+    canvas.pixels = [[darker.get(c, c) for c in row] for row in canvas.pixels]
+    return canvas
 
 
 def _slab_top(width: int, top: int, rng: random.Random) -> list[list[bool]]:
@@ -248,6 +263,8 @@ def debris() -> Canvas:
                     continue
                 if any(0 <= y + dy < top + depth + 2 and 0 <= x + dx < width + 2 and filled[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     canvas.pixels[oy + y][ox + x] = OUTLINE
+    for (ox, oy, _, _), name in zip(rects[len(SLABS):], DRIFTERS):
+        canvas.blit(_drifter(name), ox, oy)
     return canvas
 
 

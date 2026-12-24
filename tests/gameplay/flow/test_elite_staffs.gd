@@ -70,14 +70,14 @@ func _rules() -> Dictionary:
 	return RunScript.elite_rules(registry)
 
 
-func _cards() -> RewardCards:
-	return (registry.call(&"run_content") as RunContent).cards
+func _builder() -> StaffBuilder:
+	return RunScript.elite_builder(registry, (registry.call(&"run_content") as RunContent).cards)
 
 
 ## One elite's staffs at depth `depth` (rows, as Run tells them), the first the `counter`th of the run,
 ## with the sigil `sigil` added to the first when given.
 func _rows(depth: int, counter: int, sigil: StringName = &"") -> Array:
-	var rows: Array = EliteStaffs.rows_of(_rules(), _cards(), Sim.seeded(5), EAST, depth, counter)
+	var rows: Array = EliteStaffs.rows_of(_rules(), _builder(), Sim.seeded(5), EAST, depth, counter)
 	if sigil != &"" and not rows.is_empty():
 		var row: Array = rows[0]
 		var sigils: PackedStringArray = row[StaffRow.SIGILS]
@@ -134,9 +134,8 @@ func _staffs_lying() -> Array[GroundItem]:
 func test_an_elite_s_staffs_are_full_builds_more_and_richer_by_depth() -> void:
 	var sim := Sim.seeded(9)
 	check_equal([EliteStaffs.count_at(3), EliteStaffs.count_at(EliteStaffs.SECOND_AT), EliteStaffs.count_at(EliteStaffs.THIRD_AT)], [1, 2, 3], "one staff, a second from depth 5, a third from depth 8")
-	var rows: Array = EliteStaffs.rows_of(_rules(), _cards(), sim, 3, DEEP, 2)
+	var rows: Array = EliteStaffs.rows_of(_rules(), _builder(), sim, 3, DEEP, 2)
 	check_equal(rows.size(), 2, "two staffs at depth %d" % DEEP)
-	var cards: RewardCards = _cards()
 	for at in rows.size():
 		var stack: ItemStack = StaffRow.stack_of(rows[at], registry)
 		check(stack != null and stack.rolled != null, "staff %d: a rolled staff, told as plain values" % at)
@@ -144,9 +143,8 @@ func test_an_elite_s_staffs_are_full_builds_more_and_richer_by_depth() -> void:
 		var want: ItemStack = StaffRoll.roll(_rules()[EliteStaffs.TIER_RULES[tier]], StaffRoll.dice_of(sim, EliteStaffs.PURPOSE, 3, 2 + at))
 		check(stack.rolled.same_as(want.rolled), "staff %d: its tier's numbers, staff_roll_elite by room, counted on" % at)
 		var built: Array[StringName] = stack.cards.filter(func(id: StringName) -> bool: return id != &"")
-		check_equal(built.size(), mini(EliteStaffs.BUILD_CARDS[tier], stack.slots()), "staff %d: a build of its tier's cards" % at)
-		check_equal(cards.kind_of(built.back()), EliteStaffs.CARRIER, "staff %d: its last card a carrier, so it casts" % at)
-	var other: Array = EliteStaffs.rows_of(_rules(), _cards(), sim, 4, DEEP, 2)
+		check(not built.is_empty() and built.size() <= mini(EliteStaffs.BUILD_CARDS[tier], stack.slots()), "staff %d: a build of at most its tier's cards (%s)" % [at, built])
+	var other: Array = EliteStaffs.rows_of(_rules(), _builder(), sim, 4, DEEP, 2)
 	check(other[0] != rows[0], "another room: other staffs")
 	# Deeper, richer: the chests' depth shift (RL3b), measured.
 	var shallow: float = 0.0
@@ -156,6 +154,80 @@ func test_an_elite_s_staffs_are_full_builds_more_and_richer_by_depth() -> void:
 		deep += float(LootRules.tier_of(EliteStaffs.tier_weights(9), sim.chance(EliteStaffs.TIER_PURPOSE, 1, n)))
 	check(deep > shallow, "deeper elites roll richer staffs (%s against %s)" % [deep / 400.0, shallow / 400.0])
 	check_equal(EliteStaffs.tier_weights(6), LootRules.tier_weights(0.0, 6, LootRules.CHEST_RICHER), "by the chests' weights at the room's depth")
+
+
+## The owner, 2026-12-23: elites' staffs were "often having unusable card combinations" (more than half of
+## them had a card that did nothing). Read off the compiled staff here, not by `BuildCheck`.
+func test_over_thousands_of_rolls_no_staff_has_a_dud() -> void:
+	var rules: Dictionary = _rules()
+	var builder: StaffBuilder = _builder()
+	var rolled: int = 0
+	var builds: Dictionary[Array, bool] = {}
+	for depth: int in [3, 5, 8, 10]:
+		for style: StringName in StaffRecipe.STYLES:
+			for at in 130:
+				for row: Array in EliteStaffs.rows_of(rules, builder, Sim.seeded(at + 1), at % 40, depth, at * 3, style):
+					var stack: ItemStack = StaffRow.stack_of(row, registry)
+					rolled += 1
+					builds[stack.cards] = true
+					var made: CompiledStaff = builder.compiled(stack.cards, stack)
+					var well: bool = not made.is_empty() and made.wasted.is_empty()
+					for cast: CompiledCast in made.casts:
+						well = well and cast.sense.harms() and cast.mana <= stack.numbers().max_mana
+					for spell: CompiledSpell in made.nodes:
+						well = well and (spell.hit == null or (spell.hit.heal <= 0 and spell.hit.barrier <= 0))
+					check(well, "depth %d, %s, roll %d: every card of %s works" % [depth, style, at, stack.cards])
+	check(rolled > 2000 and builds.size() > 500, "%d staffs, %d builds" % [rolled, builds.size()])
+
+
+## Its staffs go together: a wizard at range holding three has a pattern, an aimed one and one for whoever
+## comes near, unless one was rolled wild.
+func test_an_elite_s_staffs_each_have_a_part() -> void:
+	for style: StringName in EliteStaffs.PLANS:
+		var plans: Array = EliteStaffs.PLANS[style]
+		check_equal(plans.size(), EliteStaffs.count_at(EliteStaffs.THIRD_AT), "%s: a plan for each number of staffs" % style)
+		for count in plans.size():
+			check_equal((plans[count] as Array).size(), count + 1, "%s: a part for each of %d" % [style, count + 1])
+			for roles: Array in plans[count]:
+				for role: StringName in roles:
+					check(StaffRecipe.ROLES.has(role), "%s is a role" % role)
+	check_equal(EliteStaffs.style_of(registry.call(&"get_resource", &"enemies", &"bone_husk") as EnemyBase), StaffRecipe.NEAR, "a husk goes in")
+	check_equal(EliteStaffs.style_of(registry.call(&"get_resource", &"enemies", SPITTER) as EnemyBase), StaffRecipe.FAR, "a spitter keeps its range")
+
+
+## Each staff is filled from a recipe of its own part: with one marked recipe a role, all but the wild ones
+## hold the mark of a role their plan names.
+func test_each_staff_is_filled_for_its_part() -> void:
+	var marks: Dictionary[StringName, StringName] = {StaffRecipe.PATTERN: &"nova", StaffRecipe.AIMED: &"plus_two", StaffRecipe.GROUND: &"curl", StaffRecipe.CLOSE: &"spiral"}
+	var recipes: Array[StaffRecipe] = []
+	for role: StringName in marks:
+		var recipe := StaffRecipe.new()
+		recipe.id = role
+		recipe.role = role
+		recipe.slots = PackedStringArray([marks[role], "bolt"])
+		recipes.append(recipe)
+	var builder := StaffBuilder.new(_builder().cards, recipes)
+	for style: StringName in StaffRecipe.STYLES:
+		var plan: Array = EliteStaffs.PLANS[style][2]
+		var fits: int = 0
+		for at in 40:
+			var rows: Array = EliteStaffs.rows_of(_rules(), builder, Sim.seeded(at + 1), EAST, EliteStaffs.THIRD_AT, 0, style)
+			for staff in rows.size():
+				var held: StringName = StaffRow.stack_of(rows[staff], registry).cards[0]
+				fits += int((plan[staff] as Array).any(func(role: StringName) -> bool: return marks[role] == held))
+		check(fits >= 85, "%s: all but the wild ones fit their part (%d of 120)" % [style, fits])
+
+
+## A build takes its own rolls alone: the same staff numbers whatever is built on them, and the same build again.
+func test_the_same_rolls_give_the_same_staffs_and_the_build_shifts_no_other_roll() -> void:
+	var rules: Dictionary = _rules()
+	var bare := StaffBuilder.new(_builder().cards, [] as Array[StaffRecipe])
+	for at in 20:
+		var rows: Array = EliteStaffs.rows_of(rules, _builder(), Sim.seeded(at + 1), EAST, 8, 0)
+		check_equal(EliteStaffs.rows_of(rules, _builder(), Sim.seeded(at + 1), EAST, 8, 0), rows, "seed %d: the same again" % at)
+		var others: Array = EliteStaffs.rows_of(rules, bare, Sim.seeded(at + 1), EAST, 8, 0)
+		for staff in rows.size():
+			check_equal(others[staff][StaffRow.NUMBERS], rows[staff][StaffRow.NUMBERS], "seed %d: its numbers are the build's to read only" % at)
 
 
 func test_a_staff_row_is_the_stack_again() -> void:

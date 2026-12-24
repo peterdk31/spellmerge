@@ -68,6 +68,8 @@ var _toward: PackedFloat32Array = PackedFloat32Array()
 var _dazed_left: PackedFloat32Array = PackedFloat32Array()
 ## What a hit takes from the row's body while it is dazed, in shares of its damage (`daze`; 1: its own).
 var _dazed_takes: PackedFloat32Array = PackedFloat32Array()
+## What fills the row's meter counts so many times (`set_rate`; 1 but for a body that says more).
+var _rate: PackedFloat32Array = PackedFloat32Array()
 ## How many casts its meter broke, and how many times it dazed, since the row opened (tests, the
 ## sheets; never read by the simulation's rules).
 var _broke: PackedInt32Array = PackedInt32Array()
@@ -93,6 +95,8 @@ func _init() -> void:
 	_dazed_left.resize(ACTORS)
 	_dazed_takes.resize(ACTORS)
 	_dazed_takes.fill(1.0)
+	_rate.resize(ACTORS)
+	_rate.fill(1.0)
 	_broke.resize(ACTORS)
 	_dazes.resize(ACTORS)
 	_told_at.resize(ACTORS * 2)
@@ -145,6 +149,7 @@ func clear(row: int) -> void:
 	_toward[row] = 0.0
 	_dazed_left[row] = 0.0
 	_dazed_takes[row] = 1.0
+	_rate[row] = 1.0
 	_broke[row] = 0
 	_dazes[row] = 0
 	if told and events != null:
@@ -165,14 +170,21 @@ func empty(row: int) -> void:
 	_tell(row)
 
 
+## What fills the row's meter counts `rate` times from now on (1: as it is).
+func set_rate(row: int, rate: float) -> void:
+	_rate[row] = maxf(rate, 0.0)
+
+
 ## The meter of the row's body fills by `amount` points (a hit's damage, a shove, a freeze): its
-## interrupt part breaks what it winds up at the mark, a full meter dazes a body that dazes. Nothing
+## interrupt part breaks what it winds up at the mark, a full meter dazes a body that dazes. Counted at the row's
+## rate (`set_rate`). Nothing
 ## for a row with no meter, an amount of 0 or less, or a body dazed now (its meter is held full).
 func fill(row: int, amount: float) -> void:
 	if amount <= 0.0 or _mark[row] <= 0.0 or _dazed_left[row] > 0.0:
 		return
-	_fill[row] = minf(_fill[row] + amount, _whole[row])
-	_toward[row] = minf(_toward[row] + amount, _mark[row])
+	var points: float = amount * _rate[row]
+	_fill[row] = minf(_fill[row] + points, _whole[row])
+	_toward[row] = minf(_toward[row] + points, _mark[row])
 	if _flags[row] & DAZES != 0 and _fill[row] >= _whole[row]:
 		_daze(row, rules.daze_seconds if rules != null else 0.0)
 	elif _toward[row] >= _mark[row] and _flags[row] & CASTS != 0 and spells != null and spells.interrupt_winds(row) > 0:

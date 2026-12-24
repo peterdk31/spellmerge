@@ -374,7 +374,8 @@ func _dashing_wizard(action: StringName) -> Actor:
 	# with the wizard's own caster number (the Mover acts only on its own cards).
 	var ways: Dictionary = {&"move_right": Vector2.RIGHT, &"move_left": Vector2.LEFT, &"move_up": Vector2.UP, &"move_down": Vector2.DOWN}
 	_world.bus.caster_move_requested.emit(0, &"dash", ways[action] * 55.0, 0.25, SpellTag.make(wizard.id, 0, 0, 0))
-	_run(1)
+	# Its look comes on over a few steps (`StaffLook.DASH_ON`).
+	_run(4)
 	return wizard
 
 
@@ -414,7 +415,10 @@ func test_the_dash_look_goes_off_when_the_dash_ends() -> void:
 
 func test_the_sprite_is_back_to_normal_after_the_dash() -> void:
 	var sprite: Sprite2D = _sprite(_dashed_wizard())
-	check(_stretch(sprite) == Vector2.ONE and sprite.rotation == 0.0, "the sprite is back to normal after the dash: %s, %s" % [_stretch(sprite), sprite.rotation])
+	check(_stretch(sprite) != Vector2.ONE, "it settles after the dash, never at once")
+	_input.send_virtual(0, &"move_right", 0.0)
+	_run(90)
+	check(_stretch(sprite).is_equal_approx(Vector2.ONE) and absf(sprite.rotation) <= PlayerMotion.TILT_MOST, "the sprite is back to normal after the dash, but for its swing: %s, %s" % [_stretch(sprite), sprite.rotation])
 
 
 ## The stretch follows the dash axis and the lean follows its side, also for a sprite that faces
@@ -501,8 +505,11 @@ func test_the_older_dash_ghost_is_the_more_fallen_apart() -> void:
 func test_the_dash_ghosts_hide_when_the_dash_ends() -> void:
 	var wizard: Actor = _dashing_wizard(&"move_right")
 	var ghosts: Array[Sprite2D] = _ghosts(wizard)
-	WizardFixture.look(wizard)._apply_dash_look(false)
-	check(ghosts.size() > 0 and not ghosts[0].visible, "hidden when the dash ends")
+	while wizard.mover.is_moving():
+		_run(1)
+	check(ghosts.size() > 0 and ghosts[0].visible, "they fall apart as the dash ends, never at once")
+	_run(ceili(StaffLook.DASH_OFF / WizardFixture.STEP) + 1)
+	check(not ghosts[0].visible, "and are gone after")
 
 
 ## The sprite's stretch: its scale without its art's detail (a 2x head is drawn at half, ArtDetail).

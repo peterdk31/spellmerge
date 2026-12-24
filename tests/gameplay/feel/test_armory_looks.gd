@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## told, each its build's staffs rising by stages (at least 3 frames a stage), gone when the hub is; a
 ## seat's pip moves to the build it picked, the old one shrinking away before the new grows in.
 
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const LooksScript := preload("res://gameplay/feel/armory_looks.gd")
 
@@ -51,3 +52,34 @@ func test_a_pip_moves_with_the_pick() -> void:
 	for frame in 12:
 		_looks._process(1.0 / 60.0)
 	check_equal(_looks.pip_of(0), &"marksman", "then the new one grows in")
+
+
+## Each build's emblem (a scene of how it plays) is a strip of whole frames; still while nobody is near,
+## and a loop begun runs to its end and stops there.
+func test_the_emblems_stand_still_until_one_comes_near() -> void:
+	for id: StringName in [&"brawler", &"marksman", &"stormcaller", &"warden"]:
+		var build := root.get_node("Registry").call("get_resource", &"starter_builds", id) as StarterBuild
+		check(build.emblem != null, "%s has its emblem" % id)
+		check_equal(build.emblem.get_width() % StarterBuild.EMBLEM_FRAMES, 0, "%s: whole frames" % id)
+	_show()
+	for frame in 60:
+		_looks._process(1.0 / 60.0)
+	check_equal(_looks.emblem_frame(0), 0, "nobody near: at rest")
+	_looks._emblem_on[0] = 1.0
+	var seen: Array[int] = [1]
+	for frame in 90:
+		_looks._process(1.0 / 60.0)
+		if _looks.emblem_frame(0) != seen[-1]:
+			seen.append(_looks.emblem_frame(0))
+	check_equal(seen, [1, 2, 3, 4, 5, 6, 7, 0] as Array[int], "a loop begun plays to its end, frame by frame, and rests")
+	check_equal(_looks.emblem_frame(1), 0, "the other stands still")
+	var table: ActorSeats.ActorsScript = own(ActorSeats.table(1)) as ActorSeats.ActorsScript
+	var body := Node2D.new()
+	root.add_child(own(body))
+	body.global_position = _looks._places[1] + Vector2(10.0, 0.0)
+	table.set_node(table.actor_of_seat(0), body)
+	_looks.actor_table = table
+	for frame in 20:
+		_looks._process(1.0 / 60.0)
+	check(_looks.emblem_frame(1) > 0, "one near the other: it plays")
+	check_equal(_looks.emblem_frame(0), 0, "and the first rests")

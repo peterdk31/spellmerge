@@ -17,7 +17,6 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_side@2x.png" id="cl_skull_side"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_flag@2x.png" id="cl_rubble_flag"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/sarcophagus_open@2x.png" id="cl_sarcophagus_open"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
@@ -26,6 +25,7 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_heap@2x.png" id="cl_staff_heap"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_rack@2x.png" id="cl_staff_rack"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_64x32"]
 size = Vector2(64, 32)
@@ -57,7 +57,7 @@ shape = SubResource("RectangleShape2D_64x32")
 texture_filter = 1
 position = Vector2(384, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_sarcophagus_open")
+texture = ExtResource("cl_staff_rack")
 centered = false
 
 [node name="Shade" type="Node2D" parent="."]

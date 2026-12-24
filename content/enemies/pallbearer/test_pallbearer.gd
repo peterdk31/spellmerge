@@ -197,7 +197,7 @@ func test_the_slab_is_drawn_before_it_from_every_side() -> void:
 		pose.guard = 1.0
 		slab.show_pose(pose)
 		check_equal(slab.frame, turn, "turn %d" % turn)
-		check(slab.visible and slab.position.dot(pose.aim) > 0.0, "turn %d: on the side it faces" % turn)
+		check(slab.visible and (slab.position - slab.rest_position).dot(pose.aim) > 0.0, "turn %d: on the side it faces" % turn)
 		check_equal(slab.show_behind_parent, pose.aim.y < 0.0, "turn %d: behind the body when it faces away" % turn)
 	pose.guard = 0.5
 	slab.show_pose(pose)
@@ -205,3 +205,34 @@ func test_the_slab_is_drawn_before_it_from_every_side() -> void:
 	pose.guard = 0.0
 	slab.show_pose(pose)
 	check(not slab.visible, "down: in the ground")
+
+
+## Its body strains, winds up, is struck and reels; the slab is drawn where it blocks all the while: at its
+## distance along the aim from the body's own place, never turned, bent or stretched.
+func test_the_slab_is_drawn_where_it_blocks_whatever_the_body_does() -> void:
+	var body: Actor = _bearer(Vector2(24.0, 0.0))
+	var slab := body.get_node(^"Sprite/Slab") as TurnedPart
+	var trunk := body.get_node(^"Sprite/Trunk") as StaffPart
+	var turned: float = 0.0
+	var raised: float = 0.0
+	var off: float = 0.0
+	var bent: bool = false
+	for n in 300:
+		if n == 200:
+			_world.combat.hit(_world.players[0].id, body, 4.0, Vector2(-1.0, 0.0), 40.0)
+		if n == 230:
+			_world.combat.daze(body.id, 1.0)
+		_tick(body)
+		turned = maxf(turned, absf(rad_to_deg(trunk.rotation)))
+		raised = maxf(raised, rad_to_deg((body.get_node(^"Sprite/Trunk/ArmLeft") as StaffPart).rotation))
+		var place: Transform2D = body.global_transform.affine_inverse() * slab.global_transform
+		var aim: Vector2 = body.seen.aim
+		var wanted: Vector2 = Vector2(aim.x, aim.y * TurnedPart.FLOOR_SHORT) * slab.distance
+		off = maxf(off, place.origin.distance_to(wanted))
+		bent = bent or not place.x.is_equal_approx(Vector2(0.5, 0.0)) or not place.y.is_equal_approx(Vector2(0.0, 0.5))
+	check(turned > 8.0, "its body leans and strains: %f degrees" % turned)
+	check(raised > 45.0, "its limbs go up for the hammer: %f degrees" % raised)
+	check(off <= 0.51, "the slab stays before it: %f px off at most (half a pixel's rounding)" % off)
+	check(not bent, "never turned, bent or stretched")
+	# Feel squashes a struck body's `Sprite` about its own place: at the feet, or the slab would leave the floor.
+	check_equal((body.get_node(^"Sprite") as Sprite2D).position, Vector2.ZERO, "squashed about its feet")

@@ -2,7 +2,7 @@ extends Control
 ## The run switch's sign (chamber runs CH1c, docs/milestones/chamber-runs.md, the owner's answer 4;
 ## node Root/RunSwitchSign, made by `panels.gd`; for the trial, deleted after it): over the hub's run
 ## switch (`run_switch_changed`), which run the rune circle starts ("Next run: The Crypt") and what a
-## hit on the stone changes it to ("Hit the stone for Chambers"), by their `shown_name`, in a glass
+## hit on the stone changes it to ("Hit the gong for Chambers"), by their `shown_name`, in a glass
 ## plate. None once the party rises or departs.
 ## Smooth (docs/STYLE.md): it fades in and out over FADE_SECONDS on real time and keeps its last words
 ## while fading out; new words cross over through a fade of the words, the plate easing to their width.
@@ -16,7 +16,7 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 const RUNS: StringName = &"runs"
 const LEAD: String = "Next run:"
-const HINT: String = "Hit the stone for %s"
+const HINT: String = "Hit the gong for %s"
 ## How long it takes to fade fully in or out, and its words half of a change, in seconds.
 const FADE_SECONDS: float = 0.25
 const WORDS_SECONDS: float = 0.15
@@ -24,7 +24,7 @@ const WORDS_SECONDS: float = 0.15
 ## stands (layout px).
 const PAD := Vector2(5.0, 3.0)
 const GAP: float = 4.0
-const RISE: float = 5.0
+const RISE: float = 24.0
 const ROLE: UiText.Role = UiText.Role.BODY
 
 ## The registry the runs' names are read from (anything that answers `get_resource(folder, id)`).

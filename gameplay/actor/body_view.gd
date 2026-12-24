@@ -68,6 +68,7 @@ var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
 var _guard_up: float = 1.0
+var _guard_shut: float = 0.0
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -87,6 +88,7 @@ var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _transitioning: bool = false
 var _possessed: bool = false
+var _empty: bool = false
 var _possess_left: float = 0.0
 var _possess_seconds: float = 0.0
 var _possess_bars: bool = false
@@ -310,6 +312,11 @@ func guard_up() -> float:
 	return _guard_up if _of != null and _of.detached else (_body.front_guard.up if _body.front_guard != null else 1.0)
 
 
+## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
+func guard_shut() -> float:
+	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
 func is_on_void() -> bool:
 	return _on_void if _of != null and _of.detached else (_body.mover != null and _body.mover.on_void)
@@ -463,6 +470,16 @@ func is_possessed() -> bool:
 	return _possessed if _of != null and _of.detached else _body.possessed_by != null
 
 
+## True while nobody drives it though it has a driver of its own: a player's body whose player is in
+## another (`Actor.controller`, `home_controller`).
+func is_empty() -> bool:
+	return _empty if _of != null and _of.detached else _empty_now()
+
+
+func _empty_now() -> bool:
+	return _body.controller == null and _body.home_controller != null
+
+
 func possess_left() -> float:
 	return _possess_left if _of != null and _of.detached else (_body.possessed_by.left if _body.possessed_by != null else 0.0)
 
@@ -568,6 +585,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_gone = fade.is_gone()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
+		_guard_shut = body.front_guard.shut()
 	var life: Health = body.health
 	if life != null:
 		_health = life.health
@@ -637,6 +655,7 @@ func _take_cold(body: Actor) -> void:
 		_take_shape()
 	var held: Possession = body.possessed_by
 	_possessed = held != null
+	_empty = _empty_now()
 	if held != null:
 		_possess_left = held.left
 		_possess_seconds = held.seconds

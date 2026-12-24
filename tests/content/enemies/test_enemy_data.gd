@@ -383,7 +383,8 @@ func test_size_scales_the_body() -> void:
 ## Regression (ART1's review): every enemy's body, set up by its look, stands at its art's size in
 ## the world (a body drawn at 2x detail at half: ArtDetail), whatever look it has (a dummy's too).
 ## A body is one 32-unit cell, or a cell wide and half a cell taller (a Fallen Staff stuck in the
-## ground, graveyard GY7): a body drawn at the wrong scale is neither.
+## ground, graveyard GY7): a body drawn at the wrong scale is neither. The hub's stuffed wizard is a prop
+## in all but name, of a size of its own (docs/milestones/hub-look.md).
 func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 	var world := Fixture.new(root, 1)
 	for data: EnemyBase in _enemies():
@@ -393,8 +394,12 @@ func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 		world.run_all(1)
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 		if sprite != null and sprite.texture != null:
-			check_equal(sprite.scale, ArtDetail.draw_scale(sprite.texture), "%s: its body at its art's scale" % data.id)
-			var size: Vector2 = ArtDetail.size_of(sprite.texture)
+			# Give or take its breath (`StaffManner`).
+			check(sprite.scale.distance_to(ArtDetail.draw_scale(sprite.texture)) < 0.03, "%s: its body at its art's scale (%s)" % [data.id, sprite.scale])
+			var size: Vector2 = ArtDetail.size_of(sprite.texture) / Vector2(sprite.hframes, sprite.vframes)
+			if data.id == &"training_dummy":
+				check_equal(size, Vector2(52.0, 66.0), "the training dummy's own size")
+				continue
 			check(size == Vector2(32.0, 32.0) or size == Vector2(32.0, 48.0), "%s: a 32-unit body, or one half a cell taller: %s" % [data.id, size])
 	world.free_all()
 

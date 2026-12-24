@@ -83,7 +83,7 @@ func _rest_transform(sprite: Sprite2D, dead: Node) -> Transform2D:
 		rest = rest / sprite.scale * _react_scale[at]
 	# From as high as it was drawn: a body that hovered (`LeapLook`) breaks where it was seen.
 	var lift: float = feel._leap_look.height_of(dead as Actor) if dead is Actor else 0.0
-	return Transform2D(sprite.global_rotation, rest, 0.0, sprite.global_position - Vector2(0.0, lift))
+	return Transform2D(sprite.global_rotation, rest, sprite.global_skew, sprite.global_position - Vector2(0.0, lift))
 
 
 ## The Sprite2D a body shows as: its `Sprite` child; null for none.
@@ -738,10 +738,12 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
 	elif body != null and keep >= 0:
+		_leave_pieces(body, enemy)
 		var to_world: Transform2D = _rest_transform(body, enemy)
 		if feel._spectacle.note_break(body, to_world, preset.death_mote_share):
 			_keep_break(keep, body, to_world)
 	elif body != null:
+		_leave_pieces(body, enemy)
 		feel._spectacle.break_body(body, _rest_transform(body, enemy), preset.death_mote_kind, preset.death_mote_share, preset.death_mote_most, preset.death_mote_speed, preset.death_mote_up)
 	return feel._spectacle.body_source(art)
 
@@ -862,7 +864,7 @@ func _leave_remnant(body: Sprite2D, enemy: Node) -> void:
 	for part in parts:
 		if part.texture != null and part.is_visible_in_tree():
 			feel._spectacle.break_body(part, unsquash * part.global_transform, preset.death_mote_kind, preset.death_mote_share * FeelScript.REMNANT_MOTE_SHARE, most, preset.death_mote_speed, preset.death_mote_up)
-	var feet: Vector2 = (enemy as Node2D).global_position
+	var feet: Vector2 = _feet_of(enemy)
 	var middle: Vector2 = feet + ((enemy as Actor).body_offset if enemy is Actor else Vector2.ZERO)
 	feel._remnants.leave(body, middle, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null, enemy is Actor and (enemy as Actor).seen.bursting())
 	var actor := enemy as Actor
@@ -870,8 +872,25 @@ func _leave_remnant(body: Sprite2D, enemy: Node) -> void:
 		_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, feet)
 
 
+## The feet of the dead body `enemy`, where it stands.
+static func _feet_of(enemy: Node) -> Vector2:
+	return (enemy as Node2D).global_position
+
+
+## A dead body of one sprite that breaks (its look says into how many pieces: `CreatureLook.BREAKS`):
+## they fly apart besides its motes.
+func _leave_pieces(body: Sprite2D, enemy: Node) -> void:
+	var pieces: int = body.get_meta(CreatureLook.BREAKS, 0)
+	if pieces <= 0 or feel._remnants == null or not (enemy is Actor):
+		return
+	var feet: Vector2 = _feet_of(enemy)
+	var unsquash: Transform2D = _rest_transform(body, enemy) * body.global_transform.affine_inverse()
+	feel._remnants.leave_pieces(body, pieces, feet + (enemy as Actor).body_offset, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null)
+
+
 ## The sprite a body's art is: its `Sprite`, or, for a layered body (it has `BodyPart`s, whatever
-## its `Sprite` shows; boss plan OB8), its first part with art (null for none).
+## its `Sprite` shows; boss plan OB8), its first part with art (null for none); a staff's, the one its face
+## is on, if one is (a Fallen Staff's head, not the roots behind it).
 func _body_art(body: Sprite2D) -> Sprite2D:
 	if body == null:
 		return null
@@ -880,7 +899,11 @@ func _body_art(body: Sprite2D) -> Sprite2D:
 	if parts.is_empty():
 		return body
 	for part in parts:
-		if part.texture != null:
+		if part is StaffPart and part.carries_face and part.texture != null:
+			return part
+	for part in parts:
+		# (Not one that is only there as it winds up.)
+		if part.texture != null and not (part is StaffPart and (part as StaffPart).grows):
 			return part
 	return null
 

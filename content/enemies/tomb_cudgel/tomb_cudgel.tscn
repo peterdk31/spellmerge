@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -10,7 +10,12 @@
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
-[ext_resource type="Texture2D" path="res://content/enemies/tomb_cudgel/idle@2x.svg" id="10_idle"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="20_manner"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/tomb_cudgel/haft@2x.png" id="31_haft"]
+[ext_resource type="Texture2D" path="res://content/enemies/tomb_cudgel/slab@2x.png" id="32_slab"]
+[ext_resource type="Texture2D" path="res://content/enemies/tomb_cudgel/carving@2x.png" id="33_carving"]
+[ext_resource type="Texture2D" path="res://content/enemies/tomb_cudgel/shackle@2x.png" id="34_shackle"]
 
 [node name="TombCudgel" type="Node2D"]
 script = ExtResource("1_actor")
@@ -42,15 +47,69 @@ script = ExtResource("7_ai")
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
-texture = ExtResource("10_idle")
+
+[node name="Haft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("31_haft")
+offset = Vector2(0, -5)
+script = ExtResource("21_part")
+fling = 0.8
+
+[node name="Slab" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 2)
+texture = ExtResource("32_slab")
+offset = Vector2(0, -22)
+script = ExtResource("21_part")
+hang = -0.35
+whip = 10.0
+opens = -17.0
+opens_from_aim = true
+snap = -560.0
+flinch = 90.0
+stiffness = 75.0
+damping = 7.0
+flutter = 5.0
+flutter_rate = 0.28
+carries_face = true
+fling = 1.1
+
+[node name="Carving" type="Sprite2D" parent="Sprite/Slab"]
+use_parent_material = true
+position = Vector2(0, -30)
+texture = ExtResource("33_carving")
+offset = Vector2(0, 1)
+script = ExtResource("21_part")
+grows = true
+fades = true
+grows_from = 0.05
+grows_to = 0.8
+fling = 1.6
+
+[node name="Shackle" type="Sprite2D" parent="Sprite/Slab"]
+use_parent_material = true
+position = Vector2(18, -1)
+texture = ExtResource("34_shackle")
+offset = Vector2(0, 8)
+script = ExtResource("21_part")
+hang = 1.0
+whip = 16.0
+flinch = 420.0
+stiffness = 60.0
+damping = 2.6
+flutter = 2.0
+flutter_rate = 0.4
+fling = 2.4
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-4, -19)
+anchor = Vector2(-5, -20)
 glow = Color(1, 0.953, 0.651, 1)

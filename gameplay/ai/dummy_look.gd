@@ -15,6 +15,9 @@ extends ActorLook
 ##   came for a whole window.
 ## - **Statuses** on it (Combat's `has_status`), and the last **reaction** for REACTION_TIME
 ##   seconds (`reaction_triggered` at its body, `Actor.body_offset`).
+## - **The hit itself**: the wizard stuffed with straw jolts back, his hat hops and he sways out to rest (the
+##   strip's frames HIT_FROM to HIT_TO, HIT_FPS a second; hit again before it is over he starts at the
+##   jolt again). Left alone, every PEEK_EVERY seconds or so one stitched eye opens and has a look round.
 ## The labels change every REFRESH seconds at most; nothing is allocated per step. The actor
 ## steps it (`step`), so tests drive it with fixed deltas through the actor's step.
 
@@ -35,6 +38,19 @@ const STATUSES: Array[StringName] = [
 	CombatScript.HEX, CombatScript.STATIC, CombatScript.SOAK,
 ]
 
+## The strip's frames (tools/hub_art.py, `DUMMY_FRAMES`): 0 at rest, then a hit's, then an eye half open
+## and open; how fast a hit plays, and when and how long he peeks.
+const HIT_FROM: int = 1
+const HIT_TO: int = 6
+const HIT_FPS: float = 14.0
+## Frames of a hit played before the next may begin another: he sways back near rest first, never a snap.
+const HIT_SETTLED: float = 5.0
+const PEEK_HALF: int = 7
+const PEEK_OPEN: int = 8
+const PEEK_EVERY: float = 8.0
+const PEEK_SECONDS: float = 1.4
+const PEEK_BLINK: float = 0.12
+
 ## Damage taken since this dummy stood up.
 var total_damage: float = 0.0
 
@@ -50,6 +66,10 @@ var _quiet: float = 0.0
 var _refresh_left: float = 0.0
 var _reaction: String = ""
 var _reaction_left: float = 0.0
+## Seconds since the jolt he plays (-1: none), and into his wait for a peek.
+var _jolt: float = -1.0
+var _alone: float = 0.0
+var _body: Sprite2D = null
 
 @onready var _dps_label: Label = %Dps
 @onready var _status_label: Label = %Status
@@ -61,7 +81,12 @@ func setup(owner_actor: Actor) -> void:
 	# CreatureLook fits a creature's.
 	var body := actor.get_node_or_null(^"Sprite") as Sprite2D
 	if body != null:
+		# From the hub's shared page, so the dummies batch with what stands beside them.
+		body.texture = TexturePage.shared_of(body.texture, page_place())
 		ArtDetail.fit(body)
+	_body = body
+	# Each his own time, so the three never look round together.
+	_alone = fmod(float(actor.id) * 2.7, PEEK_EVERY)
 	_buckets.resize(DPS_BUCKETS)
 	_buckets.fill(0.0)
 	_bucket_left = DPS_WINDOW / float(DPS_BUCKETS)
@@ -85,11 +110,36 @@ func step(delta: float) -> void:
 		_quiet += delta
 		if _quiet >= DPS_WINDOW:
 			_streak = -1.0
+	_step_body(delta)
 	_reaction_left = maxf(_reaction_left - delta, 0.0)
 	_refresh_left -= delta
 	if _refresh_left <= 0.0:
 		_refresh_left = REFRESH
 		_show()
+
+
+## The frame of his strip shown now: the jolt's, a peek's or his rest.
+func body_frame() -> int:
+	if _jolt >= 0.0:
+		return mini(HIT_FROM + int(_jolt * HIT_FPS), HIT_TO)
+	var peeked: float = _alone - PEEK_EVERY
+	if peeked < 0.0:
+		return 0
+	return PEEK_HALF if peeked < PEEK_BLINK or peeked > PEEK_SECONDS - PEEK_BLINK else PEEK_OPEN
+
+
+func _step_body(delta: float) -> void:
+	if _jolt >= 0.0:
+		_jolt += delta
+		_alone = 0.0
+		if _jolt * HIT_FPS >= float(HIT_TO):
+			_jolt = -1.0
+	else:
+		_alone += delta
+		if _alone > PEEK_EVERY + PEEK_SECONDS:
+			_alone = 0.0
+	if _body != null and _body.frame != body_frame():
+		_body.frame = body_frame()
 
 
 ## Damage per second over the last DPS_WINDOW seconds (see the top).
@@ -131,6 +181,8 @@ func _take_health() -> void:
 	if taken <= 0.0:
 		return
 	total_damage += taken
+	if _jolt < 0.0 or _jolt * HIT_FPS >= HIT_SETTLED:
+		_jolt = 0.0
 	_buckets[_bucket] += taken
 	if _streak < 0.0:
 		_streak = 0.0

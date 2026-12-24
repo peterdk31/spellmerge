@@ -22,7 +22,10 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 
 | Material | Used by | Look |
 |---|---|---|
-| `black` | the hub's floor (hub awakening HA4) | one flat near-black, a step off the void's dark; the magic field lives on it (`tools/magic_field.py`) |
+| `landing_moss` | the hub's floor and its islets' (docs/milestones/hub-look.md) | cool moss on old stone, in soft patches, clearly lighter than the void |
+| `landing_path` | the hub's paths | small worn stones, warmer and paler than the moss |
+| `landing_square` | the hub's square and hearth | big old flagstones, the palest ground of the island |
+| `black` | none now (the hub's floor until its new look) | one flat near-black, a step off the void's dark; the magic field lives on it (`tools/magic_field.py`) |
 | `turf` | none now (the hub's floor until hub awakening HA4) | dark turf, a meadow at night, in soft patches, flecked with Leaf |
 | `grave_turf` | the graveyard's floor | grass by night, a cold slate blue, darker than Stone base; the bodies on it are lifted out of the dark (`RoomBase.body_lift`) |
 | `grave_earth` | the graveyard's worn patches and paths | `earth`, darker and greyer |
@@ -40,7 +43,7 @@ How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order
 
 ## Marks
 
-What time and hands left on a room's floor (the owner, 2026-12-23), named in its shape file's `marks`, drawn in order by `tools/ground_marks.py` and in the game by `gameplay/feel/ground/ground_marks.gd`, the same bytes (change one and you change the other), over the finished floor and before its pits. The room's own floor (its `ground`) must have the `marks` colours above, and a paving's stones must be lighter than its joints' limit. Drawing only. Each has a `kind` and its points `at` (world pixels); they only tint the floor, so its joints show through and it stays quieter than any shot. No two rooms are alike (`tests/gameplay/feel/test_ground_marks.gd`).
+What time and hands left on a room's floor (the owner, 2026-12-23), named in its shape file's `marks`, drawn in order by `tools/ground_marks.py` and in the game by the native module (`native/src/ground_marks.cpp`), whose reference is `gameplay/feel/ground/ground_marks.gd`, the same bytes (change one and you change all three), over the finished floor and before its pits. The room's own floor (its `ground`) must have the `marks` colours above, and a paving's stones must be lighter than its joints' limit. Drawing only. Each has a `kind` and its points `at` (world pixels); they only tint the floor, so its joints show through and it stays quieter than any shot. No two rooms are alike (`tests/gameplay/feel/test_ground_marks.gd`).
 
 | `kind` | What it is |
 |---|---|

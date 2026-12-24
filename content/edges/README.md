@@ -25,7 +25,7 @@ How the edge of a room's ground looks, as data (hub rework, [docs/milestones/hub
 | `drip.kind`, `drip.per_100px` | The mote kind falling off the bottom of the rock face, and how many a second for every 100 px of it. |
 | `shaft` | A pit style's (`pit_edge`): its pits drawn as holes one sees are deep, over the finished ground ("A pit's shaft"). |
 
-**A pit's shaft** (`shaft`; the owner, 2026-12-23: the holes redesigned). Drawn by `tools/ground_pits.py` and in the game by `gameplay/feel/ground/ground_pits.gd`, the same bytes, after the ground's own drawing: change one and you change the other. It is drawn from the hole's own 8 px cells, not from the shape's oval, so **the edge one sees is the edge one falls from**: the broken lip wanders 4 px at most from its cells' sides. A style with a `shaft` leaves out `seam`, `rock` and `glow`, gives its `lip` no `width`, and its rooms' shapes run no cracks from their pits. Lengths are art pixels (2 a world pixel); shares are per cent.
+**A pit's shaft** (`shaft`; the owner, 2026-12-23: the holes redesigned). Drawn by `tools/ground_pits.py` and in the game by the native module (`native/src/ground_pits.cpp`), whose reference is `gameplay/feel/ground/ground_pits.gd`, the same bytes, after the ground's own drawing: change one and you change all three. It is drawn from the hole's own 8 px cells, not from the shape's oval, so **the edge one sees is the edge one falls from**: the broken lip wanders 4 px at most from its cells' sides. A style with a `shaft` leaves out `seam`, `rock` and `glow`, gives its `lip` no `width`, and its rooms' shapes run no cracks from their pits. Lengths are art pixels (2 a world pixel); shares are per cent.
 
 | `shaft.` | What it is |
 |---|---|
@@ -44,7 +44,8 @@ A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb
 
 | Style | Used by | Look |
 |---|---|---|
-| `magic` | the hub | the elements' light in long bands round the coast, a thin dark stone lip with pebbles, a banded stone face with roots, embers rising and drips falling (`rim_ember`, `rim_drip`) |
+| `landing` | the hub and its islets (docs/milestones/hub-look.md) | `magic`'s seam and motes, a broad mossy stone lip with pebbles and rubble, a deep lit rock face |
+| `magic` | none now (the hub until its new look) | the elements' light in long bands round the coast, a thin dark stone lip with pebbles, a banded stone face with roots, embers rising and drips falling (`rim_ember`, `rim_drip`) |
 | `crypt_wall` | the crypt's halls (`edge`) | a ragged masonry edge, its face of stone courses, a rough top falling into the dark, rubble along its foot; no seam, glow, rock face or motes |
 | `crypt_edge` | the crypt's floating rooms (`edge`; the owner's second round, crypt rework CR-G) | a slab of floor hanging in the dark: a broken flagstone lip with stones and grit fallen along it, the slab's rock underside hanging under its south edges with roots, dust falling off its edge (`pit_dust`); no masonry, no top or face, no seam or glow. The shape's `void` stays `"wall"`, so its edge is an invisible wall |
 | `crypt_pit` | the crypt's holes (`pit_edge`) | the floor fallen in: thick flagstones broken off, their south and east lips lit, the shaft's far wall going down in courses into the dark, cold light on the storey far below, a few stones sunk or lifted round it, dust falling in (`pit_dust`); no seam, no glow, no cracks |

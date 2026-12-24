@@ -6,11 +6,15 @@ place under the wizard's tower where worn-out staffs and forgotten things were p
 
 - **The room's own art** (`art/tilesets/crypt/`): candles in four arrangements and the one flame they
   all burn with (`FLAMES`: where each wick is), skulls, bones and rubble in three drawings each,
-  sarcophagi (a sleeper, one opened to put staffs in, one used as a shelf), the fallen column.
+  sarcophagi (a sleeper, one opened to put staffs in, one used as a shelf), the workbench and the staff rack that
+  take a sarcophagus's place, the fallen column.
+- **What is left of its walls** (`RIM`), along a room's rim where nobody walks: broken walls, a niche of
+  old staffs, shelves, stairs to nowhere.
 - **What tells what the place was**: worn-out staffs in a heap and laid out with their tags, books,
   papers, broken pots; and flat things of the floor, quieter than anything that moves over it (a worn
   runner, a carved ring, a drain, a nest, claw marks, a carved medallion).
-- **The props** (`content/props/`): the crypt pillar in two drawings (`Pillar`), the block pillar, the
+- **The props** (`content/props/`): the crypt pillar and three ways its roots come down it (`ROOTS`,
+  a layer of their own), the block pillar and the statue that stands for some of them, the
   burial jar in two drawings and the crate, each with every frame of how it breaks. Each stage
   starts on the last frame of the one before (docs/STYLE.md, "Smooth"), and each keeps its frame, its
   feet and the ground it blocks.
@@ -26,9 +30,10 @@ from __future__ import annotations
 
 import argparse
 import math
+import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
@@ -351,6 +356,13 @@ def _laid(head: str, cx: float, cy: float, turn: float, length: float = 20.0, sc
     return [sr.moved(part, cx, cy, scale, turn) for part in whole]
 
 
+def faded(parts: list[Part]) -> list[Part]:
+    """`parts` with their brightest colours a step down: their magic gone, so nothing in the walls
+    shines like a shot."""
+    down = {ramp[2]: ramp[1] for ramp in PALETTE.values()} | {ramp[1]: ramp[0] for ramp in PALETTE.values()}
+    return [replace(part, colour=down.get(part.colour, part.colour)) if part.colour is not None else tarnished(part) for part in parts]
+
+
 def staff_heap() -> list[Part]:
     """Worn-out staffs put down here in a heap, one new-staff day after another, each with its tag."""
     return [
@@ -488,32 +500,17 @@ def fallen_column() -> list[Part]:
 
 # --- the crypt pillar ---------------------------------------------------------------------------
 #
-# 48 by 64 units, its feet at (24, 63). Both drawings stand on the same base and are as wide and as
-# tall as each other (what it blocks), and break the same way at the same frames.
+# 48 by 64 units, its feet at (24, 63). The tower's roots down it are a layer of their own over it
+# (`roots`), each drawing another way down, so no two rooted pillars need look alike.
 
 PILLAR_W, PILLAR_H = 48, 64
 SHAFT: tuple[float, float] = (13.6, 34.4)
 SHAFT_TOP, SHAFT_FOOT = 13.6, 55.0
 
 
-@dataclass(frozen=True)
-class Pillar:
-    """A drawing of the crypt pillar: carved (a band of staffs round it, the wizard's before this one)
-    or rooted (the tower's roots come down it)."""
-
-    seed: int
-    rooted: bool
-    crack: list[Point]
-    crack_2: list[Point]
-
-
-CARVED = Pillar(200, False,
-                [(31.4, 13.8), (29.8, 17.6), (31.6, 21.6), (29.4, 26.0), (31.2, 30.2), (28.8, 35.4), (30.6, 40.0), (29.2, 44.6), (30.8, 49.4)],
-                [(20.4, 13.8), (21.8, 18.6), (19.6, 23.2), (22.0, 28.4), (20.2, 33.6), (22.4, 39.0), (20.6, 44.4)])
-ROOTED = Pillar(230, True,
-                [(29.6, 13.8), (31.2, 18.2), (28.8, 22.4), (30.8, 27.0), (29.0, 31.2), (31.6, 36.0), (29.8, 40.6), (31.4, 45.2), (29.6, 49.8)],
-                [(22.2, 13.8), (20.2, 18.0), (22.4, 23.6), (20.8, 28.2), (23.0, 33.2), (20.6, 38.4), (22.2, 43.8)])
-PILLARS: dict[str, Pillar] = {"": CARVED, "_rooted": ROOTED}
+PILLAR_SEED = 200
+CRACK: list[Point] = [(31.4, 13.8), (29.8, 17.6), (31.6, 21.6), (29.4, 26.0), (31.2, 30.2), (28.8, 35.4), (30.6, 40.0), (29.2, 44.6), (30.8, 49.4)]
+CRACK_2: list[Point] = [(20.4, 13.8), (21.8, 18.6), (19.6, 23.2), (22.0, 28.4), (20.2, 33.6), (22.4, 39.0), (20.6, 44.4)]
 
 
 def _flutes(x0: float, x1: float, top: float, foot: float) -> list[Part]:
@@ -561,42 +558,80 @@ def _carved_band() -> list[Part]:
     return parts
 
 
-ROOTS: list[tuple[list[Point], float, float]] = [
-    ([(24.0, 3.8), (27.6, 5.4), (29.0, 8.6), (33.2, 11.0), (34.4, 15.4), (33.6, 19.0), (30.4, 22.0), (26.4, 24.0), (22.0, 27.8), (15.6, 32.4), (13.4, 38.0), (16.6, 44.0), (20.4, 50.0), (17.0, 56.4), (10.8, 61.2)], 1.6, 0.7),
-    ([(30.4, 22.0), (33.6, 28.0), (32.0, 35.4), (34.4, 42.0), (31.6, 49.6), (35.8, 57.0)], 1.05, 0.5),
-    ([(15.6, 32.4), (20.4, 36.4), (24.6, 42.4), (23.0, 47.4)], 0.8, 0.4),
-]
+# Each drawing's roots: a way down, how thick it starts and ends. Over the capital they keep to its
+# right half, which stands until the shaft comes down (its left breaks off before: `LEFT_FALL`).
+ROOTS: dict[str, list[tuple[list[Point], float, float]]] = {
+    "a": [
+        ([(24.8, 5.4), (27.6, 6.0), (29.0, 8.6), (33.2, 11.0), (34.4, 15.4), (33.6, 19.0), (30.4, 22.0), (26.4, 24.0), (22.0, 27.8), (15.6, 32.4), (13.4, 38.0), (16.6, 44.0), (20.4, 50.0), (17.0, 56.4), (10.8, 61.2)], 1.6, 0.7),
+        ([(30.4, 22.0), (33.6, 28.0), (32.0, 35.4), (34.4, 42.0), (31.6, 49.6), (35.8, 57.0)], 1.05, 0.5),
+        ([(15.6, 32.4), (20.4, 36.4), (24.6, 42.4), (23.0, 47.4)], 0.8, 0.4),
+    ],
+    # Two close together down the right side, that part at the foot.
+    "b": [
+        ([(36.2, 5.4), (37.4, 8.0), (34.8, 12.6), (35.2, 19.0), (32.4, 26.0), (34.6, 33.4), (31.8, 41.0), (34.8, 48.4), (33.0, 55.0), (38.4, 61.4)], 1.7, 0.8),
+        ([(31.0, 5.2), (30.0, 9.6), (32.0, 15.0), (28.6, 21.0), (29.8, 28.6), (26.6, 36.0), (27.8, 43.6), (24.0, 51.0), (25.0, 59.8)], 1.2, 0.5),
+        ([(26.6, 36.0), (21.6, 40.2), (17.4, 40.8), (14.6, 45.6)], 0.75, 0.35),
+    ],
+    # One wound twice round it, going behind and coming out again.
+    "c": [
+        ([(29.0, 5.4), (27.0, 8.6), (25.4, 13.0), (19.4, 17.0), (13.0, 19.6)], 1.5, 1.35),
+        ([(35.0, 24.6), (29.0, 29.0), (21.0, 32.4), (13.0, 36.4)], 1.35, 1.2),
+        ([(35.0, 41.6), (28.0, 46.4), (22.6, 51.0), (25.6, 56.0), (31.6, 61.2)], 1.15, 0.6),
+        ([(21.0, 32.4), (19.0, 39.0), (20.6, 45.4), (16.8, 52.0), (12.6, 60.4)], 0.8, 0.4),
+    ],
+}
+# What is left of each once the pillar is a heap: a length of it lying over the stones.
+ROOTS_LAID: dict[str, list[Point]] = {
+    "a": [(10.4, 56.4), (15.0, 51.6), (21.0, 53.4), (28.0, 49.8), (33.6, 52.6), (37.6, 58.0)],
+    "b": [(10.6, 60.6), (14.6, 57.4), (19.4, 58.6), (26.0, 53.0), (32.0, 50.6), (37.0, 54.0)],
+    "c": [(14.0, 60.6), (17.0, 54.6), (23.6, 50.6), (29.4, 53.6), (27.0, 58.4), (33.6, 61.0)],
+}
 
 
-def _roots(top: float, foot: float = 64.0) -> list[Part]:
-    """The roots down the shaft, what of them hangs below `top` (a shaft falling takes the rest)."""
-    parts = [dull(spine(points, r0, r1, seed=236 + i, **ROOT_BARK)) for i, (points, r0, r1) in enumerate(ROOTS)]  # type: ignore[arg-type]
-    return [ga.clipped(part, lambda _x, y: top <= y <= foot) for part in parts]
+# Their frame, narrower than the pillar's and on the same feet: a strip of them takes less of the page.
+ROOTS_W, ROOTS_H = 32, 62
 
 
-def _shaft(look: Pillar, top: float, cracks: list[list[Point]], jagged: bool) -> list[Part]:
+def _in_roots_frame(parts: list[Part]) -> list[Part]:
+    return [shifted(part, (ROOTS_W - PILLAR_W) / 2.0, ROOTS_H - PILLAR_H) for part in parts]
+
+
+def roots(way: str, top: float = 0.0) -> list[Part]:
+    """The roots down the pillar by one of the `ROOTS`: what of them hangs below `top`."""
+    parts = [dull(spine(points, r0, r1, seed=236 + i, **ROOT_BARK)) for i, (points, r0, r1) in enumerate(ROOTS[way])]  # type: ignore[arg-type]
+    return [ga.clipped(part, lambda _x, y: y >= top) for part in parts] if top > 0.0 else parts
+
+
+def roots_falling(way: str, frame: int) -> list[Part]:
+    """The roots as the pillar comes down (`pillar_collapsing`'s frames): cut where its shaft is, and
+    last a length of them over the heap."""
+    if frame == 0:
+        return roots(way)
+    top = COLLAPSE_TOPS[frame]
+    if top > 0.0:
+        return roots(way, top + 0.4)
+    drop = max(0.0, 8.0 - frame) * 1.6
+    return [dull(spine([(x, y - drop) for x, y in ROOTS_LAID[way]], 1.3, 0.6, seed=245, **ROOT_BARK))]  # type: ignore[arg-type]
+
+
+def _shaft(top: float, cracks: list[list[Point]], jagged: bool) -> list[Part]:
     """The shaft from `top` down: its drums' joints, their edges chipped, what is carved or grown on
     it, and its cracks over all of it."""
     x0, x1 = SHAFT
-    s = look.seed
+    s = PILLAR_SEED
     parts: list[Part] = [column(x0, x1, SHAFT_TOP, SHAFT_FOOT, seed=s + 3, **STONE), *_flutes(x0, x1, SHAFT_TOP + 0.6, SHAFT_FOOT)]  # type: ignore[arg-type]
-    joints = (24.4, 40.6) if look.rooted else (42.0,)
-    for i, y in enumerate(joints):
-        parts += [
-            strokes([[(x0 + 0.3, y), (x1 - 0.3, y)]], OUTLINE, 0.3), strokes([[(x0 + 0.6, y + 0.7), (x0 + 13.0, y + 0.7)]], S2, 0.24),
-            poly([(x0 + 3.0 + i * 9.0, y), (x0 + 6.4 + i * 9.0, y), (x0 + 5.0 + i * 9.0, y + 1.8)], bevel=0.0, colour=S0, seam=False),
-        ]
-    if not look.rooted:
-        parts += _carved_band()
-    keep = top + 0.4
+    y = 42.0
+    parts += [
+        strokes([[(x0 + 0.3, y), (x1 - 0.3, y)]], OUTLINE, 0.3), strokes([[(x0 + 0.6, y + 0.7), (x0 + 13.0, y + 0.7)]], S2, 0.24),
+        poly([(x0 + 3.0, y), (x0 + 6.4, y), (x0 + 5.0, y + 1.8)], bevel=0.0, colour=S0, seam=False),
+        *_carved_band(),
+    ]
     # The broken top: teeth of stone, dark in the break.
     teeth = [(x0 - 2.0, 70.0), (x0 - 2.0, top + 1.6), (x0 + 2.6, top - 1.0), (x0 + 5.4, top + 2.2), (x0 + 9.0, top + 0.4), (x0 + 12.2, top + 3.0), (x0 + 15.4, top - 0.6), (x0 + 18.4, top + 1.8), (x1 + 2.0, top + 0.4), (x1 + 2.0, 70.0)]
     if jagged:
         inside = ga.remembered(lambda x, y: ga.inside(teeth, x, y))
         parts = [ga.clipped(part, inside) for part in parts]
         parts.append(strokes([[(max(x0 + 0.4, min(x1 - 0.4, x)), y + 0.8) for x, y in teeth[1:-1]]], OUTLINE, 0.4))
-    if look.rooted:
-        parts += _roots(keep if jagged else 0.0)
     for crack in cracks:
         rest = [point for point in crack if point[1] > top + 2.0]
         if len(rest) > 1:
@@ -607,9 +642,9 @@ def _shaft(look: Pillar, top: float, cracks: list[list[Point]], jagged: bool) ->
 CAP_LEFT: list[Point] = [(8.4, 4.6), (9.4, 3.4), (21.6, 3.4), (23.0, 6.0), (21.4, 8.6), (22.8, 11.0), (9.2, 11.0), (8.4, 10.0)]
 
 
-def _cap(look: Pillar, right_chip: bool, left_gone: bool) -> list[Part]:
+def _cap(right_chip: bool, left_gone: bool) -> list[Part]:
     """The capital: a slab over a carved moulding of leaves that narrows into the shaft."""
-    s = look.seed
+    s = PILLAR_SEED
     slab = [(8.4, 4.4), (9.6, 3.4), (38.2, 3.4), (39.6, 4.6), (39.6, 7.8), (38.8, 8.6), (9.0, 8.6), (8.4, 8.0)]
     if right_chip:
         slab = [(8.4, 4.4), (9.6, 3.4), (34.6, 3.4), (35.8, 5.4), (37.6, 5.8), (38.4, 7.6), (38.0, 8.6), (9.0, 8.6), (8.4, 8.0)]
@@ -637,28 +672,26 @@ CHIP_FALL: list[Point | None] = [None, (40.6, 6.4), (41.6, 11.6), (42.2, 22.4), 
 LEFT_FALL: list[tuple[float, float, float] | None] = [None, None, (-0.8, -0.4, -0.10), (-4.0, 1.0, -0.4), (-6.4, 11.0, -0.8), (-7.4, 33.0, -1.1), (-7.0, 52.2, -0.12)]
 
 
-def pillar(look: Pillar, crack: int = 0, crack_2: int = 0, chip: Point | None = None, right_chip: bool = False, left: tuple[float, float, float] | None = None) -> list[Part]:
+def pillar(crack: int = 0, crack_2: int = 0, chip: Point | None = None, right_chip: bool = False, left: tuple[float, float, float] | None = None) -> list[Part]:
     """The pillar: `crack` and `crack_2` points of its cracks run down it, a falling `chip`, the
     capital's right corner gone, its left half moved by `left` (dx, dy, turn)."""
-    cracks = [run[:points] for run, points in ((look.crack, crack), (look.crack_2, crack_2)) if points >= 2]
-    parts = [*_base(24.0, 54.4, 62.6, 14.8, look.seed + 5), *_shaft(look, SHAFT_TOP, cracks, False), *_cap(look, right_chip, left is not None)]
-    if look.rooted and left is None:
-        parts += _roots(0.0, 15.0)
+    cracks = [run[:points] for run, points in ((CRACK, crack), (CRACK_2, crack_2)) if points >= 2]
+    parts = [*_base(24.0, 54.4, 62.6, 14.8, PILLAR_SEED + 5), *_shaft(SHAFT_TOP, cracks, False), *_cap(right_chip, left is not None)]
     if left is not None:
-        parts += [shifted(part, 15.6 + left[0], 7.2 + left[1], left[2]) for part in _stub(look.seed + 7)]
+        parts += [shifted(part, 15.6 + left[0], 7.2 + left[1], left[2]) for part in _stub(PILLAR_SEED + 7)]
     if chip is not None:
-        parts.append(chunk(chip[0], chip[1], 3.0, 2.4, 0.4 + chip[1] * 0.03, look.seed + 8))
+        parts.append(chunk(chip[0], chip[1], 3.0, 2.4, 0.4 + chip[1] * 0.03, PILLAR_SEED + 8))
     return parts
 
 
-def pillar_cracking(look: Pillar, frame: int) -> list[Part]:
+def pillar_cracking(frame: int) -> list[Part]:
     """Six frames: a chip knocked off its capital falls to its foot as a crack runs down its shaft."""
-    return pillar(look, crack=(0, 3, 4, 6, 8, 9)[frame], chip=CHIP_FALL[frame], right_chip=frame > 0)
+    return pillar(crack=(0, 3, 4, 6, 8, 9)[frame], chip=CHIP_FALL[frame], right_chip=frame > 0)
 
 
-def pillar_splitting(look: Pillar, frame: int) -> list[Part]:
+def pillar_splitting(frame: int) -> list[Part]:
     """Seven frames: a second crack splits it, its capital's left half breaks off and lands at its foot."""
-    return pillar(look, crack=9, crack_2=(0, 4, 7, 7, 7, 7, 7)[frame], chip=CHIP_FALL[-1], right_chip=True, left=LEFT_FALL[frame])
+    return pillar(crack=9, crack_2=(0, 4, 7, 7, 7, 7, 7)[frame], chip=CHIP_FALL[-1], right_chip=True, left=LEFT_FALL[frame])
 
 
 HEAP: list[tuple[float, float, float, float, float]] = [
@@ -671,34 +704,30 @@ HEAP_SHARE: list[tuple[int, float]] = [(0, 0.0), (1, 12.0), (3, 11.0), (4, 9.0),
 CAP_FLIGHT: list[tuple[float, float, float]] = [(0.0, 0.0, 0.0), (1.6, 0.4, 0.14), (4.0, 3.0, 0.36), (6.4, 10.0, 0.7), (7.6, 22.0, 1.0), (7.0, 37.0, 1.3), (5.6, 49.6, 1.5), (5.2, 52.2, 1.56), (5.2, 52.4, 1.57)]
 
 
-def pillar_collapsing(look: Pillar, frame: int) -> list[Part]:
+def pillar_collapsing(frame: int) -> list[Part]:
     """Nine frames: what is left of the capital tips off, the shaft comes down drum by drum, and its
     pieces drop into a heap over its foot."""
     if frame == 0:
-        return pillar_splitting(look, 6)
-    parts: list[Part] = [*_base(24.0, 54.4, 62.6, 14.8, look.seed + 5)]
+        return pillar_splitting(6)
+    parts: list[Part] = [*_base(24.0, 54.4, 62.6, 14.8, PILLAR_SEED + 5)]
     top = COLLAPSE_TOPS[frame]
     if top > 0.0:
-        parts += _shaft(look, top, [look.crack, look.crack_2], True)
-    elif look.rooted:
-        parts += _roots(55.0)
+        parts += _shaft(top, [CRACK, CRACK_2], True)
     dx, dy, turn = LEFT_FALL[6] or (0.0, 0.0, 0.0)
-    parts += [shifted(part, 15.6 + dx, 7.2 + dy, turn) for part in _stub(look.seed + 7)]
+    parts += [shifted(part, 15.6 + dx, 7.2 + dy, turn) for part in _stub(PILLAR_SEED + 7)]
     count, above = HEAP_SHARE[frame]
     for i, (x, y, w, h, t) in enumerate(HEAP[:count]):
         high = above * (0.35 + 0.65 * (i / max(1.0, count - 1.0)))
-        parts.append(_block(x, y - high, w, h, t + high * 0.05, look.seed + 10 + i))
+        parts.append(_block(x, y - high, w, h, t + high * 0.05, PILLAR_SEED + 10 + i))
     if frame < 7:
         fx, fy, turned = CAP_FLIGHT[frame]
-        right = [part for part in _cap(look, True, True)]
+        right = [part for part in _cap(True, True)]
         parts += about(right, (30.0, 8.0), fx, fy, turned)
     else:
-        parts.append(_block(37.0, 56.6, 8.0, 5.4, 0.5, look.seed + 20))
+        parts.append(_block(37.0, 56.6, 8.0, 5.4, 0.5, PILLAR_SEED + 20))
     chip = CHIP_FALL[-1]
     assert chip is not None
-    parts.append(chunk(chip[0], chip[1], 3.0, 2.4, 0.4 + chip[1] * 0.03, look.seed + 8))
-    if look.rooted and frame >= 6:
-        parts.append(dull(spine([(8.0, 56.0), (14.0, 51.6), (21.0, 53.4), (28.0, 49.8), (36.0, 53.0), (43.0, 58.4)], 1.3, 0.6, seed=245, **ROOT_BARK)))  # type: ignore[arg-type]
+    parts.append(chunk(chip[0], chip[1], 3.0, 2.4, 0.4 + chip[1] * 0.03, PILLAR_SEED + 8))
     return parts
 
 
@@ -755,6 +784,99 @@ def block_collapsing(frame: int, count: int) -> list[Part]:
         parts += _ashlar(lerp(cx, x, along), lerp(cy, y, down), w * size * lerp(1.0, 0.72, down), h * size, turn * along + math.sin(t * math.pi) * (0.25 if i % 2 else -0.2), 302 + i, 2)
     if t > 0.4:
         parts += [chunk(2.6, 45.6, 3.0, 2.2, 0.3, 311), chunk(21.0, 45.4, 3.2, 2.4, -0.3, 312)]
+    return parts
+
+
+# --- the statue ---------------------------------------------------------------------------------
+#
+# The wizard in stone, as wide and as tall as the block pillar whose place it takes: his hat, his beard,
+# both hands on his staff, and where his face was a clean break.
+
+STATUE_FOOT: list[Point] = [(1.6, 42.4), (22.4, 42.4), (22.8, 46.4), (21.6, 47.2), (1.4, 47.2), (1.2, 46.0)]
+STATUE_CRACK: list[Point] = [(9.0, 17.6), (11.6, 21.0), (9.4, 25.0), (13.0, 29.0), (10.6, 33.0), (13.4, 37.4), (11.8, 41.6)]
+
+
+def _statue_hat() -> list[Part]:
+    """About the middle of its brim."""
+    return [
+        poly([(-6.0, -0.6), (-4.6, -4.8), (-1.6, -8.2), (2.0, -10.2), (5.4, -9.4), (3.6, -7.4), (4.6, -4.0), (6.2, -0.6)], bevel=1.3, seed=321, **STONE),  # type: ignore[arg-type]
+        ball((0.0, 0.0), 9.0, 2.1, lean=0.5, seed=322, **STONE),  # type: ignore[arg-type]
+        strokes([[(-5.2, -2.0), (0.0, -1.2), (5.6, -2.0)]], S0, 0.34),
+    ]
+
+
+def _statue_head() -> list[Part]:
+    """About the middle of the face that is not there: the beard under it."""
+    return [
+        poly([(-4.6, -3.0), (4.6, -3.0), (5.2, 2.4), (3.4, 8.4), (0.4, 12.0), (-2.8, 8.8), (-5.0, 2.4)], bevel=1.4, seed=323, **STONE),  # type: ignore[arg-type]
+        poly([(-3.4, -2.6), (3.0, -2.8), (3.8, 0.6), (1.4, 2.8), (-2.4, 2.2), (-3.8, -0.2)], bevel=0.0, colour=S2, seam=False),
+        strokes([[(-3.4, -2.6), (-3.8, -0.2), (-2.4, 2.2), (1.4, 2.8), (3.8, 0.6), (3.0, -2.8)], [(-1.8, 0.8), (0.4, -1.4), (2.2, 0.4)]], S0, 0.34),
+        strokes([[(-2.4, 4.2), (-1.4, 8.6)], [(0.6, 4.6), (0.4, 10.4)], [(2.9, 4.2), (2.0, 7.8)]], S0, 0.26),
+    ]
+
+
+def _statue_robe() -> list[Part]:
+    """About its middle: the robe's folds, wide at its hem."""
+    return [
+        poly([(-5.6, -12.4), (5.6, -12.4), (8.0, -7.0), (8.0, 4.0), (9.2, 12.6), (-9.2, 12.6), (-8.0, 4.0), (-8.0, -7.0)], bevel=1.7, seed=324, **STONE),  # type: ignore[arg-type]
+        strokes([[(-4.8, 2.0), (-5.8, 12.0)], [(-1.4, 4.0), (-1.8, 12.2)], [(2.0, 3.6), (2.2, 12.2)], [(5.0, 1.0), (6.2, 12.0)]], S0, 0.34),
+        strokes([[(-4.1, 2.4), (-5.1, 11.8)], [(-0.7, 4.4), (-1.1, 12.0)], [(2.7, 4.0), (2.9, 12.0)]], S2, 0.24),
+    ]
+
+
+def _statue_staff() -> list[Part]:
+    """About its middle: the stone staff, his hands one over the other on it."""
+    return [
+        rod((0.0, -12.0), (0.0, 13.0), 0.95, seed=325, **STONE),  # type: ignore[arg-type]
+        ring((0.0, -13.6), 2.5, 1.1, seed=326, **STONE),  # type: ignore[arg-type]
+        ball((-1.0, -2.4), 2.3, 1.5, seed=327, **STONE), ball((0.8, 0.0), 2.3, 1.5, seed=328, **STONE),  # type: ignore[arg-type]
+    ]
+
+
+# Each piece: how it is drawn, where its middle stands, where it lies once it has fallen and how turned.
+STATUE: list[tuple[Callable[[], list[Part]], Point, tuple[float, float, float], float]] = [
+    (_statue_robe, (12.0, 30.6), (11.6, 38.6, 0.06), 0.62),
+    (_statue_head, (11.8, 16.0), (6.6, 40.2, -0.5), 0.8),
+    (_statue_hat, (11.6, 13.2), (16.8, 43.0, 0.34), 0.72),
+    (_statue_staff, (17.6, 28.6), (12.6, 44.0, 1.5), 0.68),
+]
+
+
+def _statue_plinth() -> list[Part]:
+    return [
+        poly(STATUE_FOOT, bevel=0.9, seed=320, **STONE),  # type: ignore[arg-type]
+        strokes([[(4.6, 44.2), (4.6, 45.8)], [(6.8, 44.2), (8.4, 45.8)], [(10.8, 45.0), (13.2, 45.0)], [(16.0, 44.2), (15.2, 45.8)], [(18.8, 44.2), (18.8, 45.8)]], S0, 0.32),
+    ]
+
+
+def statue(crack: int = 0) -> list[Part]:
+    parts = _statue_plinth()
+    for draw, (x, y), _lies, _size in STATUE:
+        parts += [shifted(part, x, y) for part in draw()]
+    if crack >= 2:
+        run = STATUE_CRACK[:crack]
+        parts += [strokes([[(x + 0.6, y) for x, y in run]], S2, 0.24), strokes([run], OUTLINE, 0.42)]
+        if crack >= 5:
+            parts.append(strokes([[(9.4, 25.0), (6.4, 26.6), (4.8, 26.0)], [(13.0, 29.0), (15.2, 32.0), (18.8, 33.0)]], OUTLINE, 0.34))
+    return parts
+
+
+def statue_cracking(frame: int, count: int) -> list[Part]:
+    return statue(round(lerp(0.0, float(len(STATUE_CRACK)), frame / (count - 1.0))))
+
+
+def statue_collapsing(frame: int, count: int) -> list[Part]:
+    """His robe breaks up and what stood on it comes down, his hat last, still a hat."""
+    if frame == 0:
+        return statue(len(STATUE_CRACK))
+    t = frame / (count - 1.0)
+    along, down = pa.ease_out(t), min(1.0, t * 1.15) ** 2
+    parts = _statue_plinth()
+    for draw, (x, y), (to_x, to_y, turn), size in STATUE:
+        small = lerp(1.0, size, down)
+        parts += [sr.moved(part, lerp(x, to_x, along), lerp(y, to_y, down), small, turn * along) for part in draw()]
+    if t > 0.4:
+        parts += [chunk(2.8, 45.6, 3.0, 2.2, 0.3, 331), chunk(21.2, 45.2, 3.2, 2.4, -0.3, 332)]
     return parts
 
 
@@ -1032,6 +1154,175 @@ def nest() -> list[Part]:
     ]
 
 
+# --- the workbench and the staff rack -----------------------------------------------------------
+#
+# 64 by 32 units, as the sarcophagi: the wall under each is the whole of it (`Block`).
+
+
+def workbench() -> list[Part]:
+    """Where staffs were mended until it was easier to make a new one: one lies in the vice still."""
+    parts: list[Part] = [box(2.4, 17.0, 61.6, 30.6, bevel=0.0, colour=S0)]
+    for k, x in enumerate((1.4, 31.0, 56.8)):
+        parts.append(box(x, 16.0, x + 5.6, 31.4, bevel=0.9, corner=0.3, seed=340 + k, **WOOD))  # type: ignore[arg-type]
+    parts += [
+        box(7.4, 26.4, 56.6, 29.6, bevel=0.6, seed=343, **BOARD),  # type: ignore[arg-type]
+        *_book(10.0, 26.4, 9.0, 2.6, "Oil"), *_laid("crook", 45.0, 24.4, -1.5, 18.0, 0.5),
+        box(8.0, 18.0, 29.6, 24.0, bevel=0.7, corner=0.3, seed=344, **BOARD),  # type: ignore[arg-type]
+        ball((18.8, 21.2), 1.3, 1.1, **IRON),  # type: ignore[arg-type]
+        poly([(1.0, 3.4), (62.8, 2.6), (63.4, 15.8), (0.6, 16.4)], bevel=1.0, seed=345, **BOARD),  # type: ignore[arg-type]
+        poly([(0.6, 15.6), (63.4, 15.2), (63.4, 18.2), (0.6, 18.8)], bevel=0.8, seed=346, **WOOD),  # type: ignore[arg-type]
+        strokes([[(2.0, 7.6), (62.0, 7.0)], [(1.6, 11.8), (62.6, 11.2)]], W0, 0.3),
+        # The vice, the staff in it, and the half of another beside it.
+        *_laid("moon", 25.0, 8.2, -1.56, 36.0, 0.72),
+        box(29.4, 4.6, 32.6, 12.6, bevel=0.7, corner=0.4, seed=347, **IRON), box(34.0, 4.6, 37.2, 12.6, bevel=0.7, corner=0.4, seed=348, **IRON),  # type: ignore[arg-type]
+        rod((32.0, 13.6), (32.0, 17.4), 0.7, **IRON), rod((29.6, 17.2), (34.4, 17.2), 0.6, **IRON),  # type: ignore[arg-type]
+        rod((44.6, 12.8), (54.6, 11.6), 1.0, seed=349, **WOOD), strokes([[(54.4, 10.8), (55.8, 11.4), (54.4, 11.8), (55.6, 12.4)]], W2, 0.3),  # type: ignore[arg-type]
+        # A saw, shavings, a candle's end.
+        poly([(42.0, 5.0), (52.6, 4.2), (52.6, 6.6), (42.0, 7.6)], bevel=0.4, **IRON), rod((53.0, 5.2), (55.4, 5.0), 1.1, **WOOD),  # type: ignore[arg-type]
+        *[ring((x, y), 1.0, 0.5, colour=W2, seam=False) for x, y in ((40.4, 13.6), (43.2, 14.4), (47.8, 14.2))],
+        ball((59.2, 12.6), 2.8, 1.0, lean=0.3, **WAX), rod((59.2, 8.6), (59.2, 12.2), 1.3, **WAX), rod((59.2, 7.6), (59.3, 6.6), 0.3, colour=OUTLINE, seam=False),  # type: ignore[arg-type]
+    ]
+    return parts
+
+
+def staff_rack() -> list[Part]:
+    """A rack of worn-out staffs, a gap where somebody still wanted theirs."""
+    parts: list[Part] = [box(2.6, 8.0, 61.4, 30.4, bevel=0.0, colour=S0), box(2.0, 14.6, 62.0, 17.0, bevel=0.6, seed=361, **BOARD)]  # type: ignore[arg-type]
+    for k, (head, x, lean) in enumerate((("ring", 9.6, 0.05), ("claw", 17.4, -0.04), ("leaf", 25.6, 0.07), ("moon", 40.4, -0.06), ("crook", 48.2, 0.05), ("ring", 55.6, -0.05))):
+        parts += faded(_laid(head, x, 20.6 + (k % 2) * 0.8, lean, 24.0, 0.6))
+    parts += [
+        box(1.2, 20.0, 62.8, 23.0, bevel=0.7, seed=362, **BOARD),  # type: ignore[arg-type]
+        box(0.8, 27.0, 63.2, 31.4, bevel=0.9, corner=0.4, seed=363, **BOARD),  # type: ignore[arg-type]
+        box(0.6, 2.4, 4.6, 31.4, bevel=0.9, corner=0.5, seed=364, **WOOD), box(59.4, 2.4, 63.4, 31.4, bevel=0.9, corner=0.5, seed=365, **WOOD),  # type: ignore[arg-type]
+        *[ball((x, y), 0.6, 0.6, **IRON) for x in (2.6, 61.4) for y in (15.8, 21.4, 29.2)],  # type: ignore[arg-type]
+        # The label under the gap: whoever took it wrote it down.
+        box(29.8, 19.6, 36.4, 23.6, bevel=0.4, **WAX), strokes([[(31.0, 21.0), (35.2, 20.8)], [(31.0, 22.4), (34.0, 22.2)]], W0, 0.24),  # type: ignore[arg-type]
+    ]
+    return parts
+
+
+# --- what stands along the rim ------------------------------------------------------------------
+#
+# The crypt's walls, what is left of them: pieces that stand on a room's top lip with the dark behind
+# them, and one that goes down from its bottom lip (gameplay/feel/rim_ruins.gd puts them). Nobody walks
+# there. Drawn a shade down (`far`), so a body in front of one stands out.
+
+COURSE = 7.2
+
+
+def far(parts: list[Part]) -> list[Part]:
+    """`parts`, each a step darker: they stand back from the room's light."""
+    return [dull(part) for part in parts]
+
+
+def _wall(w: float, h: float, top: list[Point], seed: int, hole: Callable[[float, float], bool] | None = None) -> list[Part]:
+    """A wall `w` wide on a foot at `h`, in courses, its broken top along `top` stepping from stone to
+    stone, what `hole` covers left out and dark."""
+    dice = random.Random(seed)
+
+    def height(x: float) -> float:
+        for (x0, y0), (x1, y1) in zip(top, top[1:]):
+            if x0 <= x <= x1:
+                return lerp(y0, y1, (x - x0) / (x1 - x0))
+        return h
+
+    stones: list[tuple[float, float, float, float]] = []
+    row, y1 = 0, h - 1.0
+    while y1 > 2.0:
+        x = 1.0 - (row % 2) * 5.0
+        while x < w - 1.0:
+            wide = dice.uniform(8.6, 13.0)
+            x0, x1 = max(1.0, x), min(w - 1.0, x + wide)
+            if x1 - x0 > 3.0 and height((x0 + x1) / 2.0) < y1 - COURSE * 0.45:
+                stones.append((x0, y1 - COURSE, x1, y1))
+            x += wide
+        y1 -= COURSE
+        row += 1
+    parts: list[Part] = [box(x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2, bevel=0.0, colour=OUTLINE, seam=False) for x0, y0, x1, y1 in stones]
+    for k, (x0, y0, x1, y1) in enumerate(stones):
+        chip = dice.choice((0.3, 0.5, 1.6))
+        parts.append(poly([(x0 + 0.3, y0 + chip), (x0 + 0.3 + chip, y0 + 0.3), (x1 - 0.4, y0 + 0.3), (x1 - 0.3, y1 - 0.5), (x0 + 0.5, y1 - 0.3)], bevel=0.8, seam=False, seed=seed + k, **STONE))  # type: ignore[arg-type]
+    if hole is not None:
+        parts = [*parts, Part(lambda x, y: Hit((0.0, 0.0, 1.0), 0.0, 0.0) if hole(x, y) else None, colour=OUTLINE, seam=False)]
+    return parts
+
+
+def _fallen(w: float, h: float, places: list[tuple[float, float, float]], seed: int) -> list[Part]:
+    """Stones off the wall lying along its foot."""
+    return [_block(x, h - size * 0.42, size, size * 0.7, turn, seed + k) for k, (x, size, turn) in enumerate(places)]
+
+
+def rim_wall() -> list[Part]:
+    """High at its left, stepping down, a crack through it."""
+    return far([*_wall(64.0, 48.0, [(0.0, 9.0), (16.0, 3.0), (26.0, 14.0), (40.0, 18.0), (50.0, 32.0), (64.0, 38.0)], 401),
+                strokes([[(15.0, 6.0), (17.6, 13.0), (14.4, 20.0), (18.8, 28.0), (16.2, 36.0)]], OUTLINE, 0.45), *_fallen(64.0, 48.0, [(56.0, 7.0, 0.3), (45.0, 5.0, -0.4)], 410)])
+
+
+def rim_low() -> list[Part]:
+    """Two courses still standing, and a third in places."""
+    return far([*_wall(64.0, 28.0, [(0.0, 18.0), (10.0, 10.0), (22.0, 8.0), (30.0, 16.0), (46.0, 5.0), (56.0, 12.0), (64.0, 20.0)], 421), *_fallen(64.0, 28.0, [(28.0, 6.0, 0.2), (60.0, 4.6, -0.3)], 430)])
+
+
+def _arched(cx: float, half: float, top: float, foot: float) -> Callable[[float, float], bool]:
+    def test(x: float, y: float) -> bool:
+        if abs(x - cx) > half or y > foot:
+            return False
+        return y >= top + half or math.hypot(x - cx, y - top - half) <= half
+    return test
+
+
+def rim_niche() -> list[Part]:
+    """A niche with three old staffs stood in it, put away and not come back for."""
+    hole = _arched(32.0, 12.4, 12.0, 45.0)
+    held = [part for head, x, lean in (("moon", 26.4, 0.09), ("crook", 38.0, -0.08)) for part in faded(_laid(head, x, 33.8, lean, 28.0, 0.72))]
+    rim = [(32.0 + math.cos(a) * 14.0, 24.4 - math.sin(a) * 14.0) for a in [math.pi * k / 7.0 for k in range(8)]]
+    keystones: list[Part] = []
+    for k, ((x0, y0), (x1, y1)) in enumerate(zip(rim, rim[1:])):
+        keystones.append(_block((x0 + x1) / 2.0, (y0 + y1) / 2.0, 6.0, 4.0, math.atan2(y1 - y0, x1 - x0) + math.pi, 440 + k))
+    return far([*_wall(64.0, 50.0, [(0.0, 26.0), (9.0, 14.0), (18.0, 4.0), (44.0, 2.0), (52.0, 12.0), (64.0, 30.0)], 441, hole), *keystones,
+                *[ga.clipped(part, hole) for part in held], box(17.6, 44.0, 46.4, 47.6, bevel=0.8, corner=0.4, seed=449, **STONE)])  # type: ignore[arg-type]
+
+
+def rim_shelf() -> list[Part]:
+    """Shelves let into the wall: books, a pot, a skull, one board hanging by its last nail."""
+    hole = lambda x, y: 9.0 < x < 55.0 and 13.0 < y < 41.0
+    return far([
+        *_wall(64.0, 48.0, [(0.0, 12.0), (12.0, 5.0), (34.0, 7.0), (46.0, 3.0), (58.0, 10.0), (64.0, 22.0)], 461, hole),
+        box(8.4, 24.6, 40.0, 26.6, bevel=0.5, seed=470, **BOARD), about([box(-8.0, -1.0, 8.0, 1.0, bevel=0.5, seed=471, **BOARD)], (0.0, 0.0), 47.4, 28.6, 0.42)[0],  # type: ignore[arg-type]
+        *_book(11.0, 24.6, 9.0, 2.6, "Wood"), *_book(11.8, 22.0, 7.6, 2.4, "Oil"), ball((26.4, 20.8), 3.6, 3.8, seed=472, **CLAY), box(24.4, 16.2, 28.4, 17.6, bevel=0.4, corner=0.4, **CLAY),  # type: ignore[arg-type]
+        *skull_at(35.6, 21.2, 0.7, 473),
+        *_book(12.0, 41.0, 11.0, 3.0, "Oil"), *faded(_laid("ring", 38.0, 37.6, -1.5, 26.0, 0.62)), box(8.0, 40.6, 56.0, 43.0, bevel=0.6, seed=474, **STONE),  # type: ignore[arg-type]
+    ])
+
+
+def rim_stairs() -> list[Part]:
+    """Stairs up along the wall, to a door that is not there any more."""
+    parts = _wall(56.0, 50.0, [(0.0, 46.0), (6.0, 42.0), (44.0, 11.0), (46.0, 3.0), (52.0, 4.0), (56.0, 18.0)], 481)
+    for k in range(7):
+        x0, y0 = 1.6 + k * 6.2, 41.6 - k * 5.2
+        parts += [box(x0 + 1.0, y0 + 2.0, x0 + 7.4, y0 + 7.4, bevel=0.6, seam=False, seed=482 + k, **STONE), strokes([[(x0 + 1.0, y0 + 3.2), (x0 + 7.4, y0 + 3.2)]], OUTLINE, 0.4),  # type: ignore[arg-type]
+                  box(x0 - 0.4, y0, x0 + 8.0, y0 + 2.8, bevel=0.7, seed=490 + k, **STONE)]  # type: ignore[arg-type]
+    return far([*parts, *_fallen(56.0, 50.0, [(52.0, 5.6, 0.3)], 499)])
+
+
+def rim_steps_down() -> list[Part]:
+    """Steps down off the bottom lip, into nothing: each narrower and darker, the last one loose."""
+    parts: list[Part] = []
+    for k in range(6):
+        y0, half = 1.0 + k * 5.6, 17.0 - k * 1.2
+        lean = 0.0 if k < 5 else 0.18
+        step = [box(-half, 3.0, half, 6.4, bevel=0.0, colour=OUTLINE), box(-half, 0.0, half, 4.0, bevel=0.8, corner=0.3, seed=500 + k, **STONE)]  # type: ignore[arg-type]
+        step = [shifted(part, 20.0 + (0.0 if k < 5 else 2.6), y0 + (0.0 if k < 5 else 2.0), lean) for part in step]
+        parts += [part for part in (step if k < 2 else far(step))]
+    return parts
+
+
+RIM: list[tuple[str, Callable[[], list[Part]], int, int]] = [
+    ("rim_wall", rim_wall, 64, 48), ("rim_low", rim_low, 64, 28), ("rim_niche", rim_niche, 64, 50), ("rim_shelf", rim_shelf, 64, 48),
+    ("rim_stairs", rim_stairs, 56, 50), ("rim_steps_down", rim_steps_down, 40, 40),
+]
+
+
 # --- the files ----------------------------------------------------------------------------------
 
 # Flat things of the floor and flames: no outline round them.
@@ -1058,6 +1349,10 @@ def looks() -> dict[Path, Look]:
     room("bone_pile_long", bone_pile_long, 32, 16)
     room("sarcophagus_open", sarcophagus_open, 64, 32)
     room("sarcophagus_shelf", sarcophagus_shelf, 64, 32)
+    room("workbench", workbench, 64, 32)
+    room("staff_rack", staff_rack, 64, 32)
+    for name, draw, w, h in RIM:
+        room(name, draw, w, h)
     room("staff_heap", staff_heap, 56, 32)
     room("staff_put_away", staff_put_away, 48, 20)
     room("runner", runner, 128, 48, folder=FLOORS)
@@ -1067,16 +1362,21 @@ def looks() -> dict[Path, Look]:
     room("nest", nest, 96, 72, folder=FLOORS)
     table[CRYPT / "flame@2x.png"] = (flame, FLAME_W, FLAME_H, FLAME_FRAMES, False)
 
-    for end, look in PILLARS.items():
-        folder = PROPS / "crypt_pillar"
-        table[folder / f"intact{end}@2x.{'png' if end else 'svg'}"] = (lambda _f, look=look: pillar(look), PILLAR_W, PILLAR_H, 1, True)  # type: ignore[misc]
-        table[folder / f"cracking{end}@2x.png"] = (lambda f, look=look: pillar_cracking(look, f), PILLAR_W, PILLAR_H, 6, True)  # type: ignore[misc]
-        table[folder / f"splitting{end}@2x.png"] = (lambda f, look=look: pillar_splitting(look, f), PILLAR_W, PILLAR_H, 7, True)  # type: ignore[misc]
-        table[folder / f"collapsing{end}@2x.png"] = (lambda f, look=look: pillar_collapsing(look, f), PILLAR_W, PILLAR_H, 9, True)  # type: ignore[misc]
+    folder = PROPS / "crypt_pillar"
+    table[folder / "intact@2x.svg"] = (lambda _f: pillar(), PILLAR_W, PILLAR_H, 1, True)
+    table[folder / "cracking@2x.png"] = (pillar_cracking, PILLAR_W, PILLAR_H, 6, True)
+    table[folder / "splitting@2x.png"] = (pillar_splitting, PILLAR_W, PILLAR_H, 7, True)
+    table[folder / "collapsing@2x.png"] = (pillar_collapsing, PILLAR_W, PILLAR_H, 9, True)
+    for way in ROOTS:
+        table[folder / f"roots_{way}@2x.png"] = (lambda _f, way=way: _in_roots_frame(roots(way)), ROOTS_W, ROOTS_H, 1, True)  # type: ignore[misc]
+        table[folder / f"roots_{way}_falling@2x.png"] = (lambda f, way=way: _in_roots_frame(roots_falling(way, f)), ROOTS_W, ROOTS_H, 9, True)  # type: ignore[misc]
     folder = PROPS / "cracked_pillar"
     table[folder / "intact@2x.svg"] = (lambda _f: block_pillar(), 24, 48, 1, True)
     table[folder / "cracked@2x.svg"] = (lambda f: block_cracking(f, BLOCK_CRACK_FRAMES), 24, 48, BLOCK_CRACK_FRAMES, True)
     table[folder / "rubble@2x.svg"] = (lambda f: block_collapsing(f, BLOCK_FALL_FRAMES), 24, 48, BLOCK_FALL_FRAMES, True)
+    table[folder / "intact_statue@2x.png"] = (lambda _f: statue(), 24, 48, 1, True)
+    table[folder / "cracked_statue@2x.png"] = (lambda f: statue_cracking(f, BLOCK_CRACK_FRAMES), 24, 48, BLOCK_CRACK_FRAMES, True)
+    table[folder / "rubble_statue@2x.png"] = (lambda f: statue_collapsing(f, BLOCK_FALL_FRAMES), 24, 48, BLOCK_FALL_FRAMES, True)
     folder = PROPS / "burial_jar"
     for end, pot, suffix in (("", False, "svg"), ("_pot", True, "png")):
         table[folder / f"idle{end}@2x.{suffix}"] = (lambda _f, pot=pot: jar(pot), 24, 24, 1, True)  # type: ignore[misc]
@@ -1098,8 +1398,18 @@ def _closed(drawn: Canvas) -> Canvas:
     return drawn
 
 
+# The files drawn so far.
+_drawn: dict[Path, Canvas] = {}
+
+
 def picture(path: Path) -> Canvas:
-    """The file at `path`, drawn."""
+    """The file at `path`, drawn once, however often it is asked for."""
+    if path not in _drawn:
+        _drawn[path] = _draw(path)
+    return _drawn[path]
+
+
+def _draw(path: Path) -> Canvas:
     draw, w, h, frames, outlined = looks()[path]
     canvas = Canvas(w * sr.DETAIL * frames, h * sr.DETAIL)
     for frame in range(frames):
@@ -1114,9 +1424,12 @@ def names_of(path: Path) -> set[str]:
 
 
 def draw_all(paths: list[Path]) -> dict[Path, Canvas]:
-    """Every one of `paths` drawn, on every core."""
-    with ProcessPoolExecutor() as pool:
-        return dict(zip(paths, pool.map(picture, paths)))
+    """Every one of `paths` drawn, those not drawn yet on every core."""
+    missing = [path for path in paths if path not in _drawn]
+    if missing:
+        with ProcessPoolExecutor() as pool:
+            _drawn.update(zip(missing, pool.map(_draw, missing)))
+    return {path: _drawn[path] for path in paths}
 
 
 def main(argv: list[str] | None = None) -> int:

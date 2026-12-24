@@ -701,6 +701,9 @@ func tree_refused() -> void:
 func leave_play() -> void:
 	_end_rest()
 	if not TreeLater.held() or not TreeLater.in_play(self):
+		if is_inside_tree():
+			# Before its node leaves, for the reason below.
+			_tell_controllers_leaving()
 		TreeLater.remove(self)
 		return
 	if _entered_early:
@@ -712,8 +715,8 @@ func leave_play() -> void:
 		TreeLater.remove(self)
 		return
 	_left_early = true
-	# Now, not as its node leaves the tree after the steps: an entity's body leaving then has its
-	# parent (Entities) busy, so what it had out itself (a soul's totem) could not leave.
+	# Now, not as its node leaves the tree: an entity's body leaving has its parent (Entities) busy
+	# then, so what it had out itself (a soul's totem) could not leave.
 	_tell_controllers_leaving()
 	_leave()
 	TreeLater.remove(self)

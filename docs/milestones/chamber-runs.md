@@ -241,7 +241,7 @@ Each is one PR with its tests, merged before the next.
    | Two bots' damage a second, Last Mourner | 7.1 (seed 23; seed 11 fell within 42 s) | 6.6 (seed 11) |
    | Cards a wizard was given by the Last Mourner | 9 to 12 | 19 to 23 |
 
-   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: its 7.5 minutes are 4207 health at about 9 a second, in either run. To fell it in 3 minutes two players need 23 a second.
+   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second.
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

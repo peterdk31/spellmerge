@@ -6,10 +6,11 @@ extends RefCounted
 ## given does, beside another run's.
 ##
 ##     tally.begin(wizards)                  # as the run starts
-##     tally.hear(events)
+##     tally.hear(events, actors)
 ##     for line in tally.enter(wizards): ... # the party enters a boss's room
 ##     tally.down(seconds)                   # the line once it is down (or the run ended there)
 
+const ActorsScript := preload("res://core/actors/actors.gd")
 const ShopScript := preload("res://bench/bots/bot_shop.gd")
 
 ## By seat: what it held as the run began.
@@ -19,9 +20,11 @@ var _health: float = 0.0
 var _on_boss: float = 0.0
 var _on_adds: float = 0.0
 var _on: bool = false
+var _actors: ActorsScript = null
 
 
-func hear(events: EventBus) -> void:
+func hear(events: EventBus, actors: ActorsScript) -> void:
+	_actors = actors
 	events.enemy_standing.connect(_on_enemy_standing)
 	events.damage_dealt.connect(_on_damage_dealt)
 
@@ -80,7 +83,11 @@ func _on_enemy_standing(enemy: Node) -> void:
 
 func _on_damage_dealt(caster: int, target: Node, amount: float, _at: Vector2) -> void:
 	var body := target as Actor
-	if not _on or body == null or caster < 0 or body.home_controller == null or body.home_controller.seat >= 0:
+	if not _on or body == null or _actors == null:
+		return
+	# The wizards' side's (a soul's and a totem's too), on a foe.
+	var by := _actors.node_of(caster) as Actor if caster >= 0 else null
+	if by == null or by.own_team() != ActorsScript.TEAM_WIZARDS or body.own_team() == ActorsScript.TEAM_WIZARDS:
 		return
 	if is_instance_valid(_boss) and body == _boss:
 		_health = maxf(_health, body.health.max_health)

@@ -94,6 +94,15 @@ func _souls() -> Array[Actor]:
 ## Regression (2026-12-23): a soul leaving in the steps let go of its own totem only as its node left the
 ## tree, when Entities, the parent of both, was busy: the totem stayed ("Parent node is busy").
 func test_a_soul_leaving_in_the_steps_takes_its_totem_along() -> void:
+	_soul_leaves_with_its_totem(true)
+
+
+## The same as its holder leaves between ticks or at a tick's close.
+func test_a_soul_leaving_outside_the_steps_takes_its_totem_along() -> void:
+	_soul_leaves_with_its_totem(false)
+
+
+func _soul_leaves_with_its_totem(in_steps: bool) -> void:
 	_setup()
 	_run(3.0)
 	var soul: Actor = _souls()[0]
@@ -102,9 +111,9 @@ func test_a_soul_leaving_in_the_steps_takes_its_totem_along() -> void:
 	check(totem != null and totem.is_inside_tree(), "its totem stands")
 	if totem == null:
 		return
-	TreeLater.holding = true
+	TreeLater.holding = in_steps
 	entities.enemy_gone(wizard.id)
-	check(not TreeLater.in_play(soul) and not TreeLater.in_play(totem), "both out of play in the steps")
+	check(not TreeLater.in_play(soul) and not TreeLater.in_play(totem), "both out of play at once")
 	TreeLater.run()
 	check(not soul.is_inside_tree() and not totem.is_inside_tree(), "and out of the tree after them")
 	check_equal(entities.count(), 0, "none left")

@@ -1,9 +1,10 @@
 extends RefCounted
 ## The open maps' cover over the prompts in the world's picture (made by `panels.gd`): a prompt whose
 ## words would stand over any seat's map (the peek or the large one, `map_frame_shown`) fades out, and
-## in again as the map shuts or it moves off. A seat's own prompts hide under its own map as under any
-## menu; these are the other seats', whose picture the map covers. Their A does what it did all the
-## same: nobody waits for another player's map.
+## in again as the map shuts or it moves off; one that first shows there starts hidden. A seat's own
+## prompts are gone under its large map as under any menu; these are the other seats', whose picture the
+## map covers, and its own under its peek. Their A does what it did all the same: nobody waits for
+## another player's map.
 ##
 ##     covers.bind(events)
 ##     covers.step(delta, layer)          # every frame, before the prompts' own steps
@@ -17,8 +18,10 @@ const FADE_SECONDS: float = 0.15
 var _frames: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _covers: Array[Rect2] = [Rect2(), Rect2(), Rect2(), Rect2()]
 var _delta: float = 0.0
-## By prompt: how far it is faded in (none kept: whole).
+## By prompt: how far it is faded in, and the frame (`_frame`) it was last asked about.
 var _seen: Dictionary[Control, float] = {}
+var _asked: Dictionary[Control, int] = {}
+var _frame: int = 0
 
 
 func bind(events: EventBus) -> void:
@@ -29,6 +32,7 @@ func bind(events: EventBus) -> void:
 ## A frame of `delta` real seconds; `layer` turns the screen's pixels into the prompts' layer's.
 func step(delta: float, layer: Transform2D) -> void:
 	_delta = delta
+	_frame += 1
 	for seat in SEATS:
 		_covers[seat] = layer * Rect2(_frames[seat]) if _frames[seat].has_area() else Rect2()
 
@@ -36,11 +40,11 @@ func step(delta: float, layer: Transform2D) -> void:
 ## How far `prompt` is seen this frame, 0 to 1, where it stands now. Asked once a frame for each prompt shown.
 func seen(prompt: Control) -> float:
 	var target: float = 0.0 if _is_covered(prompt.get_rect()) else 1.0
-	var now: float = move_toward(_seen.get(prompt, 1.0), target, _delta / FADE_SECONDS)
-	if now >= 1.0:
-		_seen.erase(prompt)
-	else:
-		_seen[prompt] = now
+	# Not shown the frame before: it starts as it is to be, and never flashes over the map.
+	var shows_on: bool = _asked.get(prompt, -1) >= _frame - 1
+	var now: float = move_toward(_seen[prompt], target, _delta / FADE_SECONDS) if shows_on else target
+	_seen[prompt] = now
+	_asked[prompt] = _frame
 	return now
 
 

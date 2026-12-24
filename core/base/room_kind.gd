@@ -83,6 +83,10 @@ const LAYOUT_META: StringName = &"room_kind"
 @export var display_name: String = ""
 ## How a room of the kind is filled (one of `FILLS`).
 @export var fill: StringName = FILL_ENEMIES
+## A mini boss's room (`FILL_MINI_BOSS`) that takes the biome's own mini boss before one that stands in
+## (`EnemyBase.home_biome`; the owner, 2026-12-24: the room halfway through a chamber run's level).
+## False: any that fights in the biome, by chance (the lair). Read for no other fill.
+@export var home_first: bool = false
 ## What ends a room of the kind (one of `ENDS`).
 @export var ends: StringName = END_ENEMIES_DOWN
 ## How a room of the kind is entered in a biome (one of `DOORS`; connected biomes CB7). A row run

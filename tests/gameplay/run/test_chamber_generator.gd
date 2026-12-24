@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const StandInMiniBoss := preload("res://tests/support/stand_in_mini_boss.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 
 const SEEDS: int = 40
@@ -62,12 +63,69 @@ func test_every_map_keeps_its_rules() -> void:
 			check(map.enemies_of(room).is_empty() != foes, "seed %d: room %d (%s) filled as its kind is" % [seed_value, room, map.room_kinds[room]])
 
 
+## The owner, 2026-12-24: "there should be a mini boss when halfway through each biome". Both lengths,
+## every level: the middle row is the mini boss's one room, every door of the row before leads to it, a
+## breather stands just before it, and there is one a level.
+func test_every_level_has_its_mini_boss_halfway() -> void:
+	for id: StringName in [&"chambers", &"chambers_long"]:
+		var run := _registry.get_resource(&"runs", id) as RunDefinition
+		var shapes: Dictionary = _registry.run_shapes(run)
+		for level: ChamberRules in run.chambers:
+			check_equal(level.mini_boss_row, (level.rows - 1) / 2, "%s: its middle row" % id)
+			check(level.breather_at(level.mini_boss_row - 1) != null, "%s: a breather just before it" % id)
+		for seed_value in SEEDS:
+			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value), 1 + seed_value % 4)
+			check_equal(ChamberGenerator.rule_problems(map, run, _content, shapes), PackedStringArray(), "%s, seed %d: its rules kept" % [id, seed_value])
+			for level in run.chambers.size():
+				var row: int = run.chambers[level].mini_boss_row
+				var rooms: PackedInt32Array = ChamberGenerator.rooms_in(map, level, row)
+				var before: PackedInt32Array = ChamberGenerator.rooms_in(map, level, row - 1)
+				var named: String = "%s, seed %d, level %d" % [id, seed_value, level]
+				check(rooms.size() == 1 and map.room_kinds[rooms[0]] == &"chamber_mini_boss", "%s: one room, the mini boss's" % named)
+				for room: int in before:
+					check_equal(map.leads_to(room), rooms, "%s: room %d's one door leads to it" % [named, room])
+				var foes: Array[StringName] = map.enemies_of(rooms[0])
+				check(foes.size() == 1 and _content.enemies.any(func(foe: EnemyBase) -> bool: return foe.id == foes[0] and foe.is_mini_boss()), "%s: a mini boss stands in it (%s)" % [named, foes])
+			check_equal(map.room_kinds.count(&"chamber_mini_boss"), run.chambers.size(), "%s, seed %d: one a level" % [id, seed_value])
+
+
+## A level's own mini boss stands in it, and another's only while it has none.
+func test_a_level_takes_its_own_mini_boss() -> void:
+	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
+	StandInMiniBoss.added(_content, own_boss)
+	for seed_value in 10:
+		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID] as Array[StringName], "seed %d: the Graveyard's own, and the Vaults keeps its own" % seed_value)
+	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
+
+
+## One that fights only deeper than the room stands leaves it to the stand-in; with no mini boss at all a
+## level names it.
+func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
+	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "too deep for the row: the Bound Three stands in")
+	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
+	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
+
+
+## The mini bosses of `map`, level by level.
+func _minis(map: ChamberMap) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for room in map.rooms():
+		if map.room_kinds[room] == &"chamber_mini_boss":
+			found.append_array(map.enemies_of(room))
+	return found
+
+
 func test_a_party_always_has_a_choice_of_doors() -> void:
 	for seed_value in SEEDS:
 		var map: ChamberMap = _map(seed_value)
 		for level in 2:
 			var rules: ChamberRules = _run.chambers[level]
-			for row in rules.rows - 3:
+			for row in rules.rows - 1:
+				# The mini boss's row, the rest room's and the boss's are one room: no choice before them.
+				if rules.is_one_room(row + 1) or rules.kinds_at(row + 1).size() == 1:
+					continue
 				for room: int in ChamberGenerator.rooms_in(map, level, row):
 					var leads: PackedInt32Array = map.leads_to(room)
 					check(leads.size() >= rules.doors_least and leads.size() <= rules.doors_most, "seed %d: room %d has %d doors" % [seed_value, room, leads.size()])
@@ -110,7 +168,7 @@ func test_the_same_seed_makes_the_same_map() -> void:
 func test_one_level_never_shifts_another() -> void:
 	var before: ChamberMap = _map(5)
 	_run.chambers[1].doors_most = 2
-	_run.chambers[1].rows = 9
+	_run.chambers[1].rows = 10
 	var after: ChamberMap = _map(5)
 	var first: int = before.first_room(1)
 	check_equal(after.first_room(1), first, "as many rooms in the first level")
@@ -175,10 +233,15 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: _only_cards(level).first_row = 2)
 	_named("nothing is sure to fill it", func(level: ChamberRules) -> void: _only_cards(level).max_per_run = 4)
 	_named("is not between", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(0, [&"shop"] as Array[StringName])))
-	_named("a breather row twice", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(3, [&"shop"] as Array[StringName])))
+	_named("a breather row twice", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(4, [&"shop"] as Array[StringName])))
 	_named("no room kind of that id", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [&"nap"] as Array[StringName])))
 	_named("cage_kinds names 'nap'", func(level: ChamberRules) -> void: level.cage_kinds.append(&"nap"))
 	_named("names no kind", func(level: ChamberRules) -> void: level.breather_rows.append(BreatherRow.make(2, [] as Array[StringName])))
+	_named("mini_boss_row 40 is not between", func(level: ChamberRules) -> void: level.mini_boss_row = 40)
+	_named("mini_boss_row -1 is not between", func(level: ChamberRules) -> void: level.mini_boss_row = -1)
+	_named("is the mini boss's and a breather row", func(level: ChamberRules) -> void: level.mini_boss_row = 4)
+	_named("mini_boss_kind names 'nap'", func(level: ChamberRules) -> void: level.mini_boss_kind = &"nap")
+	_named("not a mini boss", func(level: ChamberRules) -> void: level.mini_boss_kind = &"rest")
 	_named("rows; 3 to", func(level: ChamberRules) -> void: level.rows = 2)
 	_named("the least first", func(level: ChamberRules) -> void: level.doors_most = 1)
 	_named("has no rules", func(level: ChamberRules) -> void: level.rules = null)
@@ -191,7 +254,7 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 	_named("elite_cards is empty", func(level: ChamberRules) -> void:
 		level.rules.elite_chance = 0.0
 		level.rules.elite_cards = [] as Array[StringName]
-		level.breather_rows[0] = BreatherRow.make(3, [&"challenge"] as Array[StringName]))
+		level.breather_rows[0] = BreatherRow.make(4, [&"challenge"] as Array[StringName]))
 	var flagged: RunDefinition = _run.copied()
 	flagged.world.bosses_unlock = &"bad flag!"
 	check("\n".join(flagged.biome_problems(_content, _shapes)).contains("is no save flag"), "a flag that is none is named")
@@ -219,10 +282,11 @@ func _named(words: String, harm: Callable) -> void:
 
 func test_a_copy_changes_nothing_of_the_registrys() -> void:
 	var weight: float = _run.chambers[0].rules.kinds[0].weight
+	var rows: int = _run.chambers[0].rows
 	_run.chambers[0].rows = 5
 	_run.chambers[0].rules.kinds[0].weight = 9.0
 	var kept: RunDefinition = ChamberMaps.definition(_registry)
-	check_equal(kept.chambers[0].rows, 11, "the registry's rows")
+	check_equal(kept.chambers[0].rows, rows, "the registry's rows")
 	check_equal(kept.chambers[0].rules.kinds[0].weight, weight, "and its table")
 
 

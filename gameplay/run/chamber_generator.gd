@@ -6,8 +6,8 @@ extends RefCounted
 ## definition, content, shapes, seed and players make the same map on every machine.
 ##
 ## **In order**, level by level:
-## 1. **The rows**: how many rooms each holds and their kinds. The first room's row and the boss's hold
-##    one room; a breather row its kinds, each once; any other `ChamberRules.doors_least` to `doors_most`
+## 1. **The rows**: how many rooms each holds and their kinds. The first room's row, the mini
+##    boss's (`ChamberRules.mini_boss_row`) and the boss's hold one room; a breather row its kinds, each once; any other `ChamberRules.doors_least` to `doors_most`
 ##    rooms of the kind table's lines by weight, each a kind the row does not hold yet while the table
 ##    has another. A row is never wider than the doors the row before it can hold.
 ## 2. **The doors**: how many each room has, and which rooms of the next row they lead to: every room of
@@ -86,7 +86,7 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 		if map.row_of(last) != rules.rows - 1:
 			found.append("level %d has %d rows, not %d." % [level, map.row_of(last) + 1, rules.rows])
 			continue
-		# By kind: the level's rooms the table placed (never the first room's nor a breather's).
+		# By kind: the level's rooms the table placed (never a row of one named room nor a breather's).
 		var counts: Dictionary = {}
 		for row in rules.rows:
 			var rooms: PackedInt32Array = rooms_in(map, level, row)
@@ -95,9 +95,9 @@ static func rule_problems(map: ChamberMap, definition: RunDefinition, content: R
 				kinds.append(map.room_kinds[room])
 				if not rules.kinds_at(row).has(map.room_kinds[room]):
 					found.append("room %d in row %d of level %d is of kind '%s', which does not stand there." % [room, row, level, map.room_kinds[room]])
-				if row > 0 and rules.breather_at(row) == null:
+				if not rules.is_one_room(row) and rules.breather_at(row) == null:
 					counts[map.room_kinds[room]] = int(counts.get(map.room_kinds[room], 0)) + 1
-			if rooms.size() > rules.doors_most or ((row == 0 or row == rules.rows - 1) and rooms.size() != 1):
+			if rooms.size() > rules.doors_most or (rules.is_one_room(row) and rooms.size() != 1):
 				found.append("row %d of level %d holds %d rooms." % [row, level, rooms.size()])
 			if rules.breather_at(row) != null and kinds.any(func(kind: StringName) -> bool: return kinds.count(kind) > 1):
 				found.append("breather row %d of level %d holds a kind twice (%s)." % [row, level, kinds])
@@ -234,7 +234,7 @@ static func _rolled_rows(rules: ChamberRules, level: int, content: RunContent, s
 	var rows: Array = []
 	var counts: Dictionary = {}
 	for row in rules.rows:
-		if row == 0 or row == rules.rows - 1:
+		if rules.is_one_room(row):
 			rows.append(rules.kinds_at(row))
 			continue
 		var dice := MapDice.new(sim, ROWS_PURPOSE, _key(level, row), 1)

@@ -18,6 +18,8 @@ extends RefCounted
 ## - **Depth:** the map's (the fewest joins from the start room) where the wizard went down, a wizard
 ##   on a bridge being as deep as the room it came from. POCKET (and that level): a pocket world. -1: a room no
 ##   join reaches yet.
+## - **At a mini boss** (a chamber run's, content/room_kinds/chamber_mini_boss.tres): when its fight began
+##   and was won, the downs in its room and the most health its first body had (its pieces left out).
 ## - **At a boss,** as its fight begins: the build changes so far, and what `look` says of the party (its
 ##   coins and its health, which the measures cannot hear). `boss_health` is the most health its boss
 ##   bodies had together.
@@ -33,6 +35,8 @@ const TICKS_A_SECOND: float = 60.0
 const POCKET: int = -2
 ## The room kind of a level's boss (content/room_kinds/boss.tres).
 const BOSS_KIND: StringName = &"boss"
+## The room kind of a chamber level's mini boss (content/room_kinds/chamber_mini_boss.tres).
+const MINI_BOSS_KIND: StringName = &"chamber_mini_boss"
 
 ## The seat an actor is played by, or below 0 (`func(actor: int) -> int`): a foe's pickup is no change.
 var seat_of: Callable
@@ -58,6 +62,11 @@ var boss_down: PackedInt32Array = PackedInt32Array()
 ## By level: its boss's health, and what the party had as that fight began (`look`, and `changes`).
 var boss_health: PackedFloat32Array = PackedFloat32Array()
 var at_boss: Array[Dictionary] = []
+## By level: its mini boss's fight in ticks (-1: not), its health, and the downs in its room.
+var mini_begun: PackedInt32Array = PackedInt32Array()
+var mini_down: PackedInt32Array = PackedInt32Array()
+var mini_health: PackedFloat32Array = PackedFloat32Array()
+var mini_downs: PackedInt32Array = PackedInt32Array()
 ## The depth and the level of each down, in order.
 var down_depths: PackedInt32Array = PackedInt32Array()
 var down_levels: PackedInt32Array = PackedInt32Array()
@@ -70,6 +79,9 @@ var _last_room: Dictionary[int, int] = {}
 ## The boss bodies of the boss's fight under way, and its level (-1: none).
 var _bosses: Array[Actor] = []
 var _boss_level: int = -1
+## The mini boss of the fight under way (null: none stood yet), and its level (-1: none).
+var _mini: Actor = null
+var _mini_level: int = -1
 
 
 ## Hear `events` (the `Events` autoload); `seats` maps an actor to its seat (`seat_of`).
@@ -119,6 +131,8 @@ func record(tally: TallyScript, players: int, bots: String) -> Dictionary:
 			"boss_health": snappedf(boss_health[level], 1.0),
 			"at_boss": at_boss[level].duplicate(),
 		})
+		if mini_begun[level] >= 0:
+			levels[level]["mini_boss"] = {"begun": _seconds(mini_begun[level]), "down": _seconds(mini_down[level]), "health": snappedf(mini_health[level], 1.0), "downs": mini_downs[level]}
 	var outcome: String = "timeout"
 	if tally.outcome != TallyScript.OUTCOME_NONE:
 		outcome = "won" if tally.outcome == TallyScript.OUTCOME_VICTORY else "lost"
@@ -171,6 +185,8 @@ func _on_map(map: RefCounted) -> void:
 	_last_room.clear()
 	_bosses.clear()
 	_boss_level = -1
+	_mini = null
+	_mini_level = -1
 	at_boss.clear()
 	if _map == null:
 		return
@@ -185,6 +201,10 @@ func _on_map(map: RefCounted) -> void:
 	boss_down.fill(-1)
 	boss_health.resize(levels)
 	boss_health.fill(0.0)
+	mini_begun = boss_begun.duplicate()
+	mini_down = boss_begun.duplicate()
+	mini_health = boss_health.duplicate()
+	mini_downs = cleared.duplicate()
 	for level in levels:
 		at_boss.append({})
 
@@ -193,6 +213,9 @@ func _on_fight_begun(room: int, _seats: PackedInt32Array) -> void:
 	if not counting:
 		return
 	_fighting[room] = true
+	if _map.room_kinds[room] == MINI_BOSS_KIND:
+		_mini_level = _map.biome_of(room)
+		mini_begun[_mini_level] = ticks
 	if _is_boss(room) and boss_begun[_map.biome_of(room)] < 0:
 		_boss_level = _map.biome_of(room)
 		_bosses.clear()
@@ -205,6 +228,8 @@ func _on_enemy_standing(enemy: Node) -> void:
 	var body := enemy as Actor
 	if counting and _boss_level >= 0 and body != null and body.data != null and body.data.stagger == &"boss":
 		_bosses.append(body)
+	if counting and _mini_level >= 0 and _mini == null and body != null and body.data != null and body.data.is_mini_boss():
+		_mini = body
 
 
 ## The health of the bosses that stand, once each has the run's scale on it.
@@ -213,6 +238,8 @@ func _measure_boss() -> void:
 	for body: Actor in _bosses:
 		if is_instance_valid(body) and body.health != null:
 			health += body.health.max_health
+	if is_instance_valid(_mini) and _mini.health != null:
+		mini_health[_mini_level] = maxf(mini_health[_mini_level], _mini.health.max_health)
 	if _boss_level >= 0:
 		boss_health[_boss_level] = maxf(boss_health[_boss_level], health)
 
@@ -221,6 +248,10 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	if not counting or not _fighting.erase(room):
 		return
 	var level: int = _map.biome_of(room)
+	if _map.room_kinds[room] == MINI_BOSS_KIND:
+		mini_down[level] = ticks
+		_mini_level = -1
+		_mini = null
 	if _is_boss(room):
 		boss_down[level] = ticks
 		_boss_level = -1
@@ -250,6 +281,8 @@ func _on_player_downed(player: int) -> void:
 	if not counting:
 		return
 	var room: int = _last_room.get(player, 0)
+	if _map.room_kinds[room] == MINI_BOSS_KIND:
+		mini_downs[_map.biome_of(room)] += 1
 	var in_pocket: bool = _map.pocket_of(room) >= 0
 	down_depths.append(POCKET if in_pocket else _map.depths[room])
 	down_levels.append(POCKET if in_pocket else _map.biome_of(room))

@@ -2,6 +2,14 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The Lost Shore joins the world run
+
+The beach and jungle is the third place of every world, from the first run on (docs/milestones/third-place.md, BJ4): the Castaway in its hall, the Fishing Rod in the lair, the crypt's special rooms borrowed. The Lower Vaults and their unlock are gone. The last gate opens in the Vaults once all three bosses are down.
+
+A start with three places would have stood still for about 4 s in the benchmark, against 2.9 s with two. The world is now made on a worker thread while the party rises, no room at rest has its ground cover read cell by cell, and a template's own rules, which a test holds, are not checked again at every start.
+
+The bots' own way-finding walked every bridge for every room, each bot, each tick. With three places that took more time than the game. They now keep a list of each room's bridges and make the same choices. `playtest.gd --profile` says where a playtest's time goes.
+
 ## 2026-12-24: The beach's sand and sea
 
 What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.

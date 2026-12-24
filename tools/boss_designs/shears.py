@@ -28,16 +28,14 @@ def _sprig(x: float, y: float, turn: float, size: float) -> list[Part]:
     return turned([leaf, rod((0, 0), (15, 0), 0.55, colour="#2f4022", seam=False)], (0, 0), turn, (x, y), size)
 
 
-def _socket(upper: bool, dazed: bool, look: Point) -> list[Part]:
+def _face(upper: bool, dazed: bool, look: Point) -> dict[str, list[Part]]:
     """The wooden root of a blade with its one eye; the angry brow runs on into the blade."""
     s = 1 if upper else -1
     at = (4.0, -10.0 * s)
-    lid = None if dazed else ((0.08, 0.36) if upper else (0.06, 0.2))
-    out = [relit(ball((3, -9 * s), 15, 14, material="Wood", surface="grain", seed=6), 0.2, 0.74)]
-    out += eye(at, 9.6, 9.2, look, lid, dazed=dazed)
-    if upper:
-        out.append(limb([(-10, -21), (4, -21), (18, -13)], [2.2, 3.8, 3.0], material="Leaf"))
-    return out
+    return {"socket": [relit(ball((3, -9 * s), 15, 14, material="Wood", surface="grain", seed=6), 0.2, 0.74)],
+            "eye": eye(at, 9.6, 9.2, look, dazed=dazed),
+            "lid": [] if dazed else lidded(at, 9.6, 9.2, (0.08, 0.36) if upper else (0.06, 0.2), "Wood"),
+            "brow": [limb([(-10, -21), (4, -21), (18, -13)], [2.2, 3.8, 3.0], material="Leaf")] if upper else []}
 
 
 def _pin(at: Point) -> list[Part]:
@@ -52,11 +50,14 @@ def _handle(line: list[Point], side: int) -> list[Part]:
     return parts + [ball((x + side * 1.5, y - 3), 7.6, 6.0, material="Wood", surface="grain", seed=5)]
 
 
-def _half(line: list[Point], side: int, open_by: float, dazed: bool, look: Point) -> list[Part]:
+def _half(line: list[Point], side: int, open_by: float, dazed: bool, look: Point) -> dict[str, list[Part]]:
     """One handle, and its blade from the pin at its top, pointing up; `side` -1 is Left."""
     upper = side < 0
     turn = -1.5708 + side * open_by
-    return _handle(line, side) + turned(_blade(upper), (0, 0), turn, line[-1], 0.72) + turned(_socket(upper, dazed, look), (0, 0), turn, (line[-1][0], line[-1][1] - 9), 0.98)
+    x, y = line[-1]
+    out = {"handle": _handle(line, side), "blade": turned(_blade(upper), (0, 0), turn, (x, y), 0.72)}
+    out |= {name: turned(piece, (0, 0), turn, (x, y - 9), 0.98) for name, piece in _face(upper, dazed, look).items()}
+    return {f"{name}_{'left' if side < 0 else 'right'}": piece for name, piece in out.items()}
 
 
 def _garland(at: Point) -> list[Part]:
@@ -67,28 +68,47 @@ def _garland(at: Point) -> list[Part]:
     return parts
 
 
-def leaf(pose: str = "still") -> list[Part]:
+def leaf(pose: str = "still") -> Staff:
     """Closed: a staff. The two halves lean on each other all the way down."""
-    dazed = pose == "open"
     if pose == "snip":
-        pin = (78.0, 98.0)
-        left, right = [(62.0, 190.0), (58.0, 160.0), (66.0, 128.0), pin], [(84.0, 190.0), (92.0, 160.0), (88.0, 128.0), pin]
-        halves = _half(right, 1, 0.62, False, (-0.2, 0.6)) + _half(left, -1, 0.62, False, (-0.2, 0.6))
-        return grown(turned(halves + _garland(pin) + _pin(pin), pin, 0.5, (70, 110)), 0.86, (72, 190))
-    line = [(80.0, 190.0), (89.0, 158.0), (79.0, 126.0), (86.0, 98.0)]
+        line = [(72.0, 190.0), (75.0, 160.0), (77.0, 128.0), (78.0, 98.0)]
+        gape, look = 0.62, (-0.2, 0.6)
+        left, right = [(62.0, 190.0), (58.0, 160.0), (66.0, 128.0), line[-1]], [(84.0, 190.0), (92.0, 160.0), (88.0, 128.0), line[-1]]
+    else:
+        line = [(80.0, 190.0), (89.0, 158.0), (79.0, 126.0), (86.0, 98.0)]
+        gape, look = 0.03, (0.3, 0.6)
+        left, right = [[(x + side * 4.6, y) for x, y in line[:-1]] + [line[-1]] for side in (-1, 1)]
     pin = line[-1]
-    left, right = [[(x + side * 4.6, y) for x, y in line[:-1]] + [pin] for side in (-1, 1)]
-    bound = [stretch(line, 0.4, 0.56, 11.0, material="Fire", surface="wrap"), band(line, 0.39, 11.4, 1.8, material="Spark"), band(line, 0.57, 11.4, 1.8, material="Spark")]
-    parts = _half(right, 1, 0.03, dazed, (0.3, 0.6)) + _half(left, -1, 0.03, dazed, (0.3, 0.6)) + bound + _garland(pin) + _pin(pin)
+    # Beak down in the lawn, the shaft stands on its head.
+    about, turn, to, k = {"snip": (pin, 0.5, (70.0, 110.0), 1.0), "open": (pin, 2.7, (96.0, 119.0), 0.92)}.get(pose, (line[0], 0.08, line[0], 1.0))
+    pieces = _half(right, 1, gape, pose == "open", look) | _half(left, -1, gape, pose == "open", look)
+    # The wrap ties the handles together, so it is off while they are apart.
+    pieces["wrap"] = [] if pose == "snip" else [stretch(line, 0.4, 0.56, 11.0, material="Fire", surface="wrap"), band(line, 0.39, 11.4, 1.8, material="Spark"), band(line, 0.57, 11.4, 1.8, material="Spark")]
+    pieces |= {"leaves": _garland(pin), "pin": _pin(pin)}
+    pieces = {name: turned(piece, about, turn, to, k) for name, piece in pieces.items()}
+    pieces["grass"] = []
+    place = lambda p: spot((p[0] - about[0], p[1] - about[1]), turn, to, k)  # noqa: E731
+    points = {"foot": place(line[0]), "grip": place(along(line, 0.48)[0]), "neck": place(pin), "tip": place((pin[0], pin[1] - 80)), "face": place((pin[0], pin[1] - 11))}
+    fx, fy = points["foot"]
+    points["ground"] = (fx, fy + 3)
     if pose == "open":
-        # Beak down in the lawn: the shaft stands on its head.
-        parts = [clip(p, lambda x, y: y < 184) for p in turned(parts, pin, 2.7, (96, 119), 0.92)]
-        return parts + tuft((130, 186), 12, -0.2, 5) + tuft((144, 186), 10, 0.4, 4)
-    return grown(turned(parts, line[0], 0.08, None), 0.86, line[0])
+        pieces = {name: [clip(part, lambda x, y: y < 184) for part in piece] for name, piece in pieces.items()}
+        pieces["grass"] = tuft((130, 186), 12, -0.2, 5) + tuft((144, 186), 10, 0.4, 4)
+        points["ground"] = (points["tip"][0], 184.0)
+    ends = [points["foot"], points["neck"]]
+    left_x, top, right_x, low = min(p[0] for p in ends), min(p[1] for p in ends), max(p[0] for p in ends), max(p[1] for p in ends)
+    hits = {"shaft": (left_x - 9, top, right_x + 9, low), "face": around(points["face"], 44, 34)}
+    for name, side in (("blade_left", -1), ("blade_right", 1)):
+        hits[name] = around(place(spot((side * 8, -50), side * gape, pin)), 30, 56)
+    staff = Staff(pieces, points, hits)
+    return staff if pose == "open" else staff.grown(0.86)
 
 
-def half(pose: str = "left") -> list[Part]:
+def half(pose: str = "left") -> Staff:
     """Phase two: one blade, one eye, one handle: half a staff each. Left hops, and so does Right."""
     side = -1 if pose == "left" else 1
     line = [(84.0, 190.0), (84.0 + side * 7, 160.0), (84.0 + side * 2, 130.0), (86.0, 106.0)]
-    return grown(_half(line, side, 0.12, False, (0.3, 0.6)) + _pin(line[-1]), 0.9, line[0])
+    (x, y), (px, py) = line[0], line[-1]
+    points = {"foot": (x, y), "ground": (x, y + 3), "grip": along(line, 0.48)[0], "neck": (px, py), "tip": spot((0, -80), side * 0.12, (px, py)), "face": spot((side * 10, -13), side * 0.12, (px, py))}
+    hits = {"shaft": (min(p[0] for p in line) - 6, py, max(p[0] for p in line) + 6, y), "face": around(points["face"], 30, 30), f"blade_{pose}": around(spot((side * 8, -50), side * 0.12, (px, py)), 24, 60)}
+    return Staff(_half(line, side, 0.12, False, (0.3, 0.6)) | {"pin": _pin((px, py))}, points, hits).grown(0.9)

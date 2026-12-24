@@ -19,7 +19,7 @@ POSES = {
     "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
     "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
-    "snuffer.hood": ("still", "slam", "open"), "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
     **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.DESIGNS},
 }
 
@@ -43,7 +43,7 @@ class BossDesigns(unittest.TestCase):
         self.assertEqual(found, set(POSES), "POSES lists every design")
 
     def test_the_loose_parts_and_points_stay_the_same_ones_in_every_pose(self) -> None:
-        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king"):
+        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf"):
             still = render.made(f"{design}.still")[0]
             for pose in POSES[design]:
                 with self.subTest(f"{design}.{pose}"):
@@ -54,6 +54,15 @@ class BossDesigns(unittest.TestCase):
                     self.assertEqual(set(staff.hits), set(still.hits))
                     for left, top, right, bottom in staff.hits.values():
                         self.assertTrue(left < right and top < bottom, "a hit box with nothing in it")
+
+    def test_each_half_of_the_shears_is_made_of_the_whole_ones_pieces(self) -> None:
+        whole = render.made("shears.leaf.still")[0]
+        for side in POSES["shears.half"]:
+            half = render.made(f"shears.half.{side}")[0]
+            self.assertLessEqual(set(half.pieces), set(whole.pieces))
+            self.assertTrue(all(name == "pin" or name.endswith(side) for name in half.pieces))
+            self.assertEqual(set(half.points), set(whole.points))
+            self.assertLessEqual(set(half.hits), set(whole.hits))
 
     def test_a_design_is_written_piece_by_piece_with_its_points(self) -> None:
         with tempfile.TemporaryDirectory() as out:

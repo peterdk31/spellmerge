@@ -8,9 +8,7 @@ from shapes import *  # noqa: F403
 
 SIZE = (290, 232)
 FLOOR = 222.0
-DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.hood")
-# The place for the hand, in its own coordinates, of a design that is not a `Staff` with a grip yet.
-HELD: dict[str, Point] = {"rake.crown": (78, 131), "shears.leaf": (83, 146), "snuffer.hood": (69, 123)}
+DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf")
 ROBE = dict(material="Void")
 
 
@@ -33,17 +31,14 @@ def holding(design: str) -> list[Part]:
     module, _, function = design.partition(".")
     made = importlib.import_module(module)
     staff = getattr(made, function)()
-    if isinstance(staff, Staff):
-        (gx, gy), staff = staff.points["grip"], staff.parts()
-    else:
-        gx, gy = HELD[design]
+    gx, gy = staff.points["grip"]
     hand = (160.0, FLOOR - (made.FLOOR - gy))
-    staff = turned(staff, (0, 0), 0.0, (hand[0] - gx, FLOOR - made.FLOOR))
+    parts = turned(staff.parts(), (0, 0), 0.0, (hand[0] - gx, FLOOR - made.FLOOR))
     x, y = 70.0, FLOOR
     arm = [(x + 14, y - 92), ((x + hand[0]) / 2 + 4, max(y - 78, hand[1] + 8)), (hand[0] - 9, hand[1] + 1)]
     sleeve = [relit(limb(arm, [8, 9.6, 11], **ROBE), 0.4, 0.8)]
     fingers = [limb([(hand[0] - 8, hand[1] - 5 + k * 3.7), (hand[0] + 7, hand[1] - 6 + k * 3.7)], [2.6, 2.4], material="Skin") for k in range(4)]
-    return _body(x, y) + staff + [ball((hand[0] - 9, hand[1]), 7, 8, material="Skin")] + sleeve + fingers
+    return _body(x, y) + parts + [ball((hand[0] - 9, hand[1]), 7, 8, material="Skin")] + sleeve + fingers
 
 
 def _pose(design: str) -> Callable[..., list[Part]]:

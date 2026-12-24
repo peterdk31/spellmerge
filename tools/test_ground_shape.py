@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import ground_marks  # noqa: E402
 import ground_pits  # noqa: E402
 import ground_shape as gs  # noqa: E402
 
@@ -532,6 +533,47 @@ class HallTest(unittest.TestCase):
             first = gs.inputs_hash(path)
             path.write_text(json.dumps({**HALL, "pit_edge": "magic"}), encoding="utf-8")
             self.assertNotEqual(gs.inputs_hash(path), first)
+
+
+class MarksTest(unittest.TestCase):
+    """What time and hands left on a floor (`marks`, ground_marks.py)."""
+
+    # Several, since one on a joint marks nothing.
+    ODD = [[72, 66], [100, 52], [130, 60], [90, 110], [170, 100], [200, 130]]
+    MARKS = [{"kind": "path", "width": 24, "at": [[40, 60], [150, 60]]}, {"kind": "stain", "of": "damp", "at": [[60, 100]], "radii": [20, 14]},
+             {"kind": "roots", "at": [[40, 40], [90, 80]]}, {"kind": "inlay", "pattern": "star", "at": [[96, 70]], "radius": 30},
+             {"kind": "gone", "at": ODD}, {"kind": "sunk", "at": ODD}, {"kind": "lifted", "at": ODD}]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.shape = {k: v for k, v in HALL.items() if k not in ("pits", "cracks", "pit_edge", "areas")}
+        cls.plain = gs.Drawing(cls.shape, [], HALL_CLEAR)
+
+    def test_each_mark_is_seen_on_the_floor_and_the_floor_stays_where_it_is(self) -> None:
+        for mark in self.MARKS:
+            d = gs.Drawing({**self.shape, "marks": [mark]}, [], HALL_CLEAR)
+            self.assertGreater(sum(1 for p in range(0, len(d.fine.floor), 4) if d.fine.floor[p:p + 4] != self.plain.fine.floor[p:p + 4]), 150, mark["kind"])
+            self.assertEqual(d.fine.floor[3::4], self.plain.fine.floor[3::4], f"{mark['kind']}: no floor opened, none laid")
+            self.assertNotEqual(d.floor, self.plain.floor, f"{mark['kind']}: on the 1x floor too")
+            self.assertEqual(d.solid, self.plain.solid)
+
+    def test_an_unknown_mark_or_pattern_is_refused(self) -> None:
+        for mark in ({"kind": "puddle", "at": [[60, 60]]}, {"kind": "inlay", "pattern": "nosuch", "at": [[96, 70]], "radius": 30}):
+            with self.assertRaises(ValueError):
+                gs.Drawing({**self.shape, "marks": [mark]}, [], HALL_CLEAR)
+
+    def test_every_paving_reads_as_stone(self) -> None:
+        # A joint is known by its dark: a paving darker than that would be marked as one great joint.
+        for name in ("flagstone", "flagstone_broad", "setts"):
+            area = {"ground": name, "centre": [160, 112], "radii": [200, 160], "seed": 3}
+            floor = gs.Drawing({**self.shape, "areas": [area]}, [], HALL_CLEAR).fine
+            green = [floor.floor[(y * floor.w + x) * 4 + 1] for y in range(160, 280) for x in range(200, 420)]
+            self.assertLess(sum(1 for g in green if g * 8 < 70 * 7), len(green) * 0.25, name)
+
+    def test_the_inlays_outlines_are_the_same_all_round_but_the_moons(self) -> None:
+        for name in ("star", "cross", "sun", "rosette"):
+            shown = lambda x, y: ground_marks._pattern(name, x, y, 60) > 0  # noqa: E731
+            self.assertTrue(all(shown(x, y) == shown(-x, y) == shown(x, -y) == shown(y, x) for x in range(61) for y in range(61)), name)
 
 
 class PitLookTest(unittest.TestCase):

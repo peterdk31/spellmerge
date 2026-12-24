@@ -13,5 +13,17 @@
 		"light_width": 1.0
 	},
 	"toward_edge": {"colour": "#5c5568", "reach": 26, "most": 0.55, "scales": [11, 4]},
-	"speckle": [["stone.shadow", 0.004], ["#57537a", 0.002]]
+	"speckle": [["stone.shadow", 0.004], ["#57537a", 0.002]],
+	"marks": {
+		"stone": ["stone.base"],
+		"worn": ["#6d6789", "#575273"],
+		"edge": ["#6e6a90", "#26233a"],
+		"earth": ["#40383f", "#483f45", "#382f38", "#6b6070"],
+		"inlay": ["#2f2b46", "#837da4", "#26233a"],
+		"root": ["#5a4c52", "#3a3039"],
+		"damp": ["#2f3550"],
+		"soot": ["#282433"],
+		"wine": ["#42303f"],
+		"moss": ["#3c4d4c"]
+	}
 }

@@ -19,5 +19,8 @@
 	"areas": [
 		{"ground": "dust", "centre": [416, 256], "radii": [600, 400], "seed": 3},
 		{"ground": "swept", "centre": [416, 262], "radii": [258, 150], "rough": [[80, 0.06], [26, 0.05], [9, 0.025]], "seed": 6}
+	],
+	"marks": [
+		{"kind": "inlay", "pattern": "star", "at": [[416, 264]], "radius": 58}
 	]
 }

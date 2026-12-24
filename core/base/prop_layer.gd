@@ -200,8 +200,11 @@ func lean(sprite: Sprite2D, motion: Vector3) -> void:
 	sprite.position = offset + (rest - offset).rotated(motion.x) + Vector2(0.0, -motion.y)
 
 
-## The z its picture is drawn at, from its `drawn` (hidden: as among the bodies).
+## The z its picture is drawn at, from its `drawn` (hidden: as among the bodies); one that `smoulders` is
+## light itself, over the room's dark.
 func z_index() -> int:
+	if smoulders:
+		return RoomBase.LIT_Z
 	match drawn:
 		Drawn.OVER_BODIES:
 			return 1

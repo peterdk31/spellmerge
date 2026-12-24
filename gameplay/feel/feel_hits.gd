@@ -737,9 +737,6 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 		return source
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
-		var actor := enemy as Actor
-		if actor != null and actor.data != null and actor.data.death_cue != &"" and not actor.seen.bursting():
-			_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, actor.global_position)
 	elif body != null and keep >= 0:
 		var to_world: Transform2D = _rest_transform(body, enemy)
 		if feel._spectacle.note_break(body, to_world, preset.death_mote_share):
@@ -868,6 +865,9 @@ func _leave_remnant(body: Sprite2D, enemy: Node) -> void:
 	var feet: Vector2 = (enemy as Node2D).global_position
 	var middle: Vector2 = feet + ((enemy as Actor).body_offset if enemy is Actor else Vector2.ZERO)
 	feel._remnants.leave(body, middle, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null)
+	var actor := enemy as Actor
+	if actor != null and actor.data != null and actor.data.death_cue != &"" and not actor.seen.bursting():
+		_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, feet)
 
 
 ## The sprite a body's art is: its `Sprite`, or, for a layered body (it has `BodyPart`s, whatever

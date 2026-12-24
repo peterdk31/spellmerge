@@ -65,11 +65,25 @@ static func stirred_at(at: Vector2) -> Vector2:
 	for one in sweeping:
 		if one.since >= HOP:
 			continue
-		var felt: float = 1.0 if one.pounding else 1.0 - smoothstep(FELT * 0.4, FELT, one.global_position.distance_to(at))
+		var felt: float = 1.0 if one.pounding else 1.0 - smoothstep(FELT * 0.4, FELT, one._drawn_at().distance_to(at))
 		var high: float = felt * sin(one.since / HOP * PI)
 		if high > most.x:
 			most = Vector2(high, felt * TIPS * sin(one.since / HOP * TAU) * (1.0 if fposmod(at.x * 0.37 + at.y * 0.61, 2.0) < 1.0 else -1.0))
 	return most
+
+
+## Where it is drawn: its body's drawn place.
+func _drawn_at() -> Vector2:
+	var on: Actor = body()
+	return BodyView.drawn_of(on if on != null else self)
+
+
+## The body it is under (null: none).
+func body() -> Actor:
+	var above: Node = get_parent()
+	while above != null and not above is Actor:
+		above = above.get_parent()
+	return above as Actor
 
 
 ## How far the one that burns the most does (0 to 1; 0 with none).

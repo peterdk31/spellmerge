@@ -121,6 +121,22 @@ func cut(a: Vector2, b: Vector2, width: float, team: int, starts: bool, spared: 
 	return best
 
 
+## Whether the front of row `row`, not `team`'s own, is between its body and what strikes from `from`: `from` is
+## on its side. `beyond`: only from outside its reach (an explosion on the body itself is past it).
+func covers(row: int, team: int, from: Vector2, beyond: bool) -> bool:
+	if _team[row] == team:
+		return false
+	var out: Vector2 = from - _at[row]
+	if out.is_zero_approx() or (beyond and out.length_squared() < _reach[row] * _reach[row]):
+		return false
+	return absf(DMath.angle_to(_aim[row], out)) <= _half[row]
+
+
+## Where the front of row `row` is met by what strikes from `from`: its reach out, that way.
+func edge(row: int, from: Vector2) -> Vector2:
+	return _at[row] + _at[row].direction_to(from) * _reach[row]
+
+
 ## A ray's hit was stopped on row `row` at `at`.
 func strike(row: int, at: Vector2) -> void:
 	_struck[row] = at

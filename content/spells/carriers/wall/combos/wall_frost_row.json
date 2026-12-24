@@ -1,7 +1,7 @@
 {
 	"id": "wall_frost_row",
 	"name": "Wall frost row",
-	"does": "A frost wall spreads across the aim, so imps standing at both of its ends are chilled where a single frost bolt would pass between them.",
+	"does": "A wall that slows the enemies standing against it.",
 	"needs": "wall",
 	"casts": [{"staff": 0, "cards": ["frost", "wall"]}],
 	"imps": [[28, -18], [28, 18]],

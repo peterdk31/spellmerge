@@ -91,7 +91,7 @@ void fragment() {
 		if (on_arc && age >= 0.0 && age < LIGHT_LIFE) {
 			float k = 1.0 - age / LIGHT_LIFE;
 			float lit = 0.55 * k * k * falloff(abs(r - line_r), 5.0);
-			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
+			colour = shed_light(glow * lit * swing_glow * glow_strength, 0.0, glare_at(world));
 		}
 	} else if (on_arc && age >= 0.0 && age < LINE_LIFE && abs(r - line_r) < 0.5) {
 		// Every fourth pixel along it in the infusion's ramp, the rest in the player's.

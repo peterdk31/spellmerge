@@ -124,7 +124,7 @@ void fragment() {
 		// Its pixels where it has them, its light (added) elsewhere: light under them is never seen.
 		colour = beam_pixel(u, me, P);
 		if (colour.a < 0.5) {
-			colour = vec4(union_glow(u, glow) * beam_light(u, me) * light_scale(me) * glow_strength, 0.0);
+			colour = shed_light(union_glow(u, glow) * beam_light(u, me) * light_scale(me) * glow_strength, 0.0, glare_at(P));
 		}
 	}
 	COLOR = colour;

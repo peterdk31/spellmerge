@@ -99,7 +99,7 @@ void vertex() {
 			q_hi = px + 0.5 + reach;
 			a0 = vec4(px + 0.5, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			k0 = vec4(L.glow, 1.0);
+			k0 = vec4(L.glow, glare_at(head));
 		} else {
 			// The pair round the head, a pixel of circle more a zoom, its trail behind along the
 			// way it flies: the box holds them all, and a twinkle's plus a pixel round a spark.
@@ -144,7 +144,7 @@ void fragment() {
 		// A round light (v0 its middle, the dark it casts and how far; v1 two falloffs).
 		float r = length(c - v0.xy);
 		float lit = v1.x * falloff(r, v1.y) + v1.z * falloff(r, v1.w);
-		colour = vec4(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w));
+		colour = shed_light(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w), c0.a);
 	} else {
 		// The pair (v0: the head, its turn now, the zoom; v1: a trail place's step back and turn
 		// back), as twinkling motes (`twinkle_px`, the ward's look; the owner, 2026-11-09: "use

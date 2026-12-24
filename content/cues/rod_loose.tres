@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rod_loose"
+sound = &"flail_snap"
+kick = 1.5
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"chip", "count": 10, "radius": 10.0, "spread": 360.0, "up": 2.0, "color": Color(0.831373, 0.815686, 0.878431, 1)}, {"part": &"motes", "kind": &"spark", "count": 8, "radius": 8.0, "spread": 360.0, "up": 1.0, "color": Color(1, 0.952941, 0.65098, 1), "life": 0.3}])

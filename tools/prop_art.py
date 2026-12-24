@@ -718,6 +718,33 @@ KEEPER_LOOKS: list[tuple[str, Callable[[int], list[Part]], int]] = [
 KEEPER_TALK_LOOK: tuple[str, Callable[[int], list[Part]], int] = ("talk", _keeper_talk, len(KEEPER_TALK))
 
 
+# --- the driftwood ------------------------------------------------------------------------------
+# A trunk the sea has worn grey and left on the beach (the Fishing Rod's room): it lies across, a stub or two of its
+# branches up. Its middle is the picture's, its foot at the bottom.
+
+DRIFT_W, DRIFT_H = 72, 36
+_DRIFT = dict(material="Bone", surface="grain")
+
+
+def driftwood(kind: int) -> list[Part]:
+    a, b = ((7.5, 27.0), (63.5, 23.0)) if kind == 0 else ((8.5, 23.0), (64.5, 27.0))
+    split = [(22.0, 24.0), (34.0, 24.6), (42.0, 22.6)] if kind == 0 else [(30.0, 23.0), (40.0, 25.4), (52.0, 25.0)]
+    stubs = [
+        [rod((47.0, 21.0), (55.0, 8.0), 3.2, 2.0, seed=3, **_DRIFT), rod((18.0, 22.0), (12.0, 10.0), 2.6, 1.6, seed=4, **_DRIFT)],
+        [rod((24.0, 20.0), (17.0, 7.0), 3.4, 2.0, seed=5, **_DRIFT), rod((21.0, 14.0), (27.0, 8.0), 1.8, 1.2, seed=6, **_DRIFT)],
+    ][kind]
+    end = b if kind == 0 else a
+    return [
+        *stubs,
+        rod(a, b, 6.4, 7.0, seed=11 + kind, cracks=[split], raised=True, **_DRIFT),
+        # Its sawn end, its rings showing.
+        ball(end, 4.6, 6.4, material="Bone", colour=PALETTE["Bone"][1]),
+        ring(end, 3.0, 1.8, material="Bone", colour=PALETTE["Bone"][0], seam=False),
+        # Weed the last tide hung on it.
+        poly([(35.0, 17.6), (42.0, 17.4), (41.4, 25.0), (39.2, 21.4), (37.6, 27.6), (36.0, 21.6)], material="Leaf", bevel=0.6),
+    ]
+
+
 # --- the files ----------------------------------------------------------------------------------
 
 
@@ -770,6 +797,8 @@ def _files() -> dict[Path, Callable[[], Canvas]]:
         p / "arc_lodestone/crackle@2x.svg": light_strip(lodestone_crackle, CRACKLE_FRAMES, 24, 32),
         p / "arc_lodestone/idle_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "arc_lodestone/charged_motes.svg": _mask(24, 32, LODESTONE_MASK),
+        p / "driftwood/still@2x.png": one(lambda: driftwood(0), DRIFT_W, DRIFT_H),
+        p / "driftwood/still_b@2x.png": one(lambda: driftwood(1), DRIFT_W, DRIFT_H),
         p / "dust_heap/heap@2x.svg": one(heap_heap, HEAP_W, HEAP_H),
         p / "dust_heap/heap_embers@2x.svg": one(heap_embers, HEAP_W, HEAP_H),
         p / "dust_heap/scattered@2x.svg": one(heap_scattered, 32, 16),

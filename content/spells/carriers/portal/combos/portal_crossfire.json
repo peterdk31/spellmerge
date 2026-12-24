@@ -1,7 +1,7 @@
 {
 	"id": "portal_crossfire",
 	"name": "Portal crossfire",
-	"does": "A homing split portal fans three exits ahead; a fire beam into its mouth comes out of all three and each leg bends onto an imp off the line, so it burns from three sides.",
+	"does": "Opens a portal with three exits. Fire a beam in, and one comes out of each exit and turns toward an enemy.",
 	"casts": [{"staff": 0, "cards": ["homing", "plus_two", "portal"]}, {"staff": 1, "cards": ["fire", "beam"], "at": 0.2}],
 	"imps": [[230, 40]],
 	"seconds": 1.5,

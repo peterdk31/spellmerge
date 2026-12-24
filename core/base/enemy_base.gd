@@ -98,7 +98,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 # enemy pool is every enemy that names the biome, a boss pool every boss that does (`RunContent`),
 # so an enemy joins runs by its own data and deleting it touches no other file.
 
-## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies).
+## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies). A mini boss's first is its
+## home (`home_biome`).
 @export var biomes: Array[StringName] = []
 ## How it spawns in (spawn styles AS2, docs/milestones/spawn-styles.md): a style's id
 ## (content/spawn_styles), which wins over its room's biome's (`SpawnStyle.pick`). Empty: its room's.
@@ -164,16 +165,23 @@ static func scaled_health(most: float, share: float, players: int, scale: float)
 	return most * scale * (1.0 + share * float(maxi(players, 1) - 1))
 
 
-## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's lair
-## (`RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
+## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's room
+## (a lair, a chamber level's middle room: `RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
 ## room, whatever its `boss`.
 const MINI_BOSS: StringName = &"mini_boss"
 
 
-## True for a mini boss (its `stagger` is MINI_BOSS): a lair's foe, kept out of the enemy and boss
+## True for a mini boss (its `stagger` is MINI_BOSS): a mini boss's room's foe, kept out of the enemy and boss
 ## pools (`RunContent`).
 func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
+
+
+## The biome it belongs to, the first it names (empty: none). In a room that takes the biome's own
+## (`RoomKind.home_first`) a mini boss stands in for a biome it names later only where none of that
+## biome's own fights yet; no two mini bosses share a home.
+func home_biome() -> StringName:
+	return biomes[0] if not biomes.is_empty() else &""
 
 
 ## True when it shows a bar in the HUD: a boss, or a foe that `shows_bar`.
@@ -210,6 +218,15 @@ func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArr
 			found.append("%s may lay the relic '%s' (relic_drops), which it does not wear (relics)." % [id, relic])
 		if not (relic_drops[relic] > 0.0 and relic_drops[relic] <= 1.0):
 			found.append("%s lays the relic '%s' at a chance of %s; above 0, at most 1." % [id, relic, relic_drops[relic]])
+	return found
+
+
+## Every profile it plays by, its own and its phases'.
+func profiles() -> Array[AIProfile]:
+	var found: Array[AIProfile] = []
+	for one: AIProfile in [profile] + phases.map(func(phase: EnemyPhase) -> AIProfile: return phase.profile if phase != null else null):
+		if one != null:
+			found.append(one)
 	return found
 
 
@@ -309,6 +326,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
+			found.append_array(_loose_staffs(at, phase.profile))
 			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(entries_in(at), MAX_STAFFS, phase.circle_staffs()):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
@@ -319,6 +337,9 @@ func problems() -> PackedStringArray:
 				continue
 			for line: String in phase.adds[k].problems():
 				found.append("%s: phase %d adds %d: %s" % [id, at, k, line])
+		for k in phase.tides.size():
+			for line: String in (phase.tides[k].problems("tide %d" % k) if phase.tides[k] != null else PackedStringArray(["tide %d is empty." % k])):
+				found.append("%s: phase %d: %s" % [id, at, line])
 		for k in phase.props.size():
 			for line: String in (phase.props[k].problems() if phase.props[k] != null else PackedStringArray(["empty."])):
 				found.append("%s: phase %d props %d: %s" % [id, at, k, line])
@@ -351,3 +372,17 @@ func problems() -> PackedStringArray:
 ## The most staffs a list may have beside `by`, the profile that plays them.
 static func _most_staffs(by: AIProfile) -> int:
 	return MAX_LISTED if by != null and not by.attack_plans.is_empty() else MAX_STAFFS
+
+
+## The staffs the attacks of phase `at` (its `later` profile) have that its body holds before then with attacks of
+## its own that do not: a behaviour would cast them till then, in no attack. Such a staff comes with its phase.
+func _loose_staffs(at: int, later: AIProfile) -> PackedStringArray:
+	var found := PackedStringArray()
+	if profile == null or profile.attack_plans.is_empty():
+		return found
+	var then: Array[StaffCards] = entries_in(at)
+	for n in staffs.size():
+		var there: int = then.find(staffs[n])
+		if profile.planned_staffs() & (1 << n) == 0 and there >= 0 and later.planned_staffs() & (1 << there) != 0:
+			found.append("%s: staff %d is in the attacks of phase %d but in none before it, so it is cast by itself till then: list it in the phase's staffs only." % [id, n, at])
+	return found

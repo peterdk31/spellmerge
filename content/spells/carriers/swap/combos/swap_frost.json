@@ -1,7 +1,7 @@
 {
 	"id": "swap_frost",
 	"name": "Frost swap",
-	"does": "A chilling swap: the caster takes the imp's place and the imp, chilled, is left where the caster stood.",
+	"does": "Trades places with an enemy and slows it.",
 	"needs": "swap",
 	"casts": [{"staff": 0, "cards": ["frost", "swap"]}],
 	"imps": [[100, 0]],

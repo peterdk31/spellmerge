@@ -1,7 +1,7 @@
 {
 	"id": "bounce_frost_fan",
 	"name": "Bounce frost fan",
-	"does": "A fan of three frost bolts bounces off the wall ahead and chills the imps fanned out behind the caster.",
+	"does": "Three frost bolts bounce off the wall in front of you and slow the enemies behind you.",
 	"casts": [{"staff": 0, "cards": ["bounce", "plus_two", "frost", "bolt"]}],
 	"imps": [[-40, -54], [-40, 0], [-40, 54]],
 	"walls": [[80, -200, 16, 400]],

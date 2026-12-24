@@ -1,7 +1,7 @@
 {
 	"id": "on_near_rune_sentry",
 	"name": "Rune sentry",
-	"does": "A rune lies in front of the caster, who takes a short step back to arm it; an imp below it is within reach of its bolt, so the rune fires the bolt down at the imp, not along the aim.",
+	"does": "A rune that fires a bolt at an enemy that comes near it.",
 	"needs": "on_near",
 	"casts": [{"staff": 0, "cards": ["on_near", "rune", "bolt"]}],
 	"walks": [[0.1, -60, 0]],

@@ -1,7 +1,7 @@
 {
 	"id": "echo_timer_nova",
 	"name": "Echo timer nova",
-	"does": "A timed bolt drops a nova, and its echo flies the same line a moment later and drops a second one, so an imp near the line is rung twice.",
+	"does": "A bolt that sends out rings of bolts as it flies. A moment later a weaker copy follows and does the same.",
 	"needs": "echo",
 	"casts": [{"staff": 0, "cards": ["timer", "echo", "bolt", "nova", "bolt"]}],
 	"imps": [[132, 40]],

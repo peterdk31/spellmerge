@@ -58,6 +58,7 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 ## What holds
 
 - **Drawing only.** Every prop keeps its size, place, health and states; replays and snapshots are the same. Everything laid is a decal: nothing new blocks.
+- **The grounds stay as baked.** A ground's cracks keep clear of whatever stands under another node of its room's scene, so the small things laid here (`Look1`, `Look2`...) are nodes of the room itself, beside `Decor`: put under it, they would move the cracks and the ground would need baking again.
 - **Older decisions changed by the new wish:** a crypt room's `ambient` was exactly 0.65 (crypt-rework.md, rule 6; atmosphere.md, A). It is now 0.55, and the test asks only that it is not brighter than 0.6: no least, since the owner may want rooms that are completely dark.
 - **Not redrawn:** the rooms' grounds (`art/grounds/crypt_*`, so their size is unchanged), the walls of bones in three rooms, the puzzles' pieces, and the old wall, door and torch pieces of `art/tilesets/crypt/`, which no crypt room draws any more (its rooms float in the void, lit by candles). The chamber doors, the chests and the broom's hall are other sessions'.
 

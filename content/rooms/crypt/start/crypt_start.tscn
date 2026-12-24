@@ -17,9 +17,7 @@
 
 [node name="Floor" parent="." instance=ExtResource("2_ground")]
 
-[node name="Decor" type="Node2D" parent="."]
-
-[node name="Look1" type="Sprite2D" parent="Decor"]
+[node name="Look1" type="Sprite2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(246, 206)
@@ -27,26 +25,28 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_papers")
 centered = false
 
-[node name="Look2" type="Sprite2D" parent="Decor"]
+[node name="Look2" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(240, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_staff_heap")
 centered = false
 
-[node name="Look3" type="Sprite2D" parent="Decor"]
+[node name="Look3" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(76, 196)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_staff_put_away")
 centered = false
 
-[node name="Look4" type="Sprite2D" parent="Decor"]
+[node name="Look4" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(272, 176)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_books")
 centered = false
+
+[node name="Decor" type="Node2D" parent="."]
 
 [node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_skull")]
 position = Vector2(88, 88)

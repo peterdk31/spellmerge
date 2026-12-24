@@ -76,9 +76,7 @@ position = Vector2(544, 416)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("12_pillar")
 
-[node name="Decor" type="Node2D" parent="."]
-
-[node name="Look1" type="Sprite2D" parent="Decor"]
+[node name="Look1" type="Sprite2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(84, 40)
@@ -86,7 +84,7 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_drain")
 centered = false
 
-[node name="Look2" type="Sprite2D" parent="Decor"]
+[node name="Look2" type="Sprite2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(72, 146)
@@ -94,33 +92,35 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_papers")
 centered = false
 
-[node name="Look3" type="Sprite2D" parent="Decor"]
+[node name="Look3" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(660, 68)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_bone_pile_ribs")
 centered = false
 
-[node name="Look4" type="Sprite2D" parent="Decor"]
+[node name="Look4" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(684, 58)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_skull_sunk")
 centered = false
 
-[node name="Look5" type="Sprite2D" parent="Decor"]
+[node name="Look5" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(44, 136)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_books")
 centered = false
 
-[node name="Look6" type="Sprite2D" parent="Decor"]
+[node name="Look6" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(44, 380)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_shards")
 centered = false
+
+[node name="Decor" type="Node2D" parent="."]
 
 [node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
 position = Vector2(384, 352)

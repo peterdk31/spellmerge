@@ -60,9 +60,7 @@ position = Vector2(816, 296)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("14_jar")
 
-[node name="Decor" type="Node2D" parent="."]
-
-[node name="Look1" type="Sprite2D" parent="Decor"]
+[node name="Look1" type="Sprite2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(592, 260)
@@ -70,26 +68,28 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_papers")
 centered = false
 
-[node name="Look2" type="Sprite2D" parent="Decor"]
+[node name="Look2" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(120, 40)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_shards")
 centered = false
 
-[node name="Look3" type="Sprite2D" parent="Decor"]
+[node name="Look3" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(808, 48)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_staff_put_away")
 centered = false
 
-[node name="Look4" type="Sprite2D" parent="Decor"]
+[node name="Look4" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(352, 220)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_staff_heap")
 centered = false
+
+[node name="Decor" type="Node2D" parent="."]
 
 [node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
 position = Vector2(464, 120)

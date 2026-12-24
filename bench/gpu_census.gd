@@ -225,12 +225,14 @@ static func kept_bakes(root: Node) -> Array[SubViewport]:
 	return bake.call(&"kept_viewports")
 
 
-## Whose `viewport` is: a floor's bake by its name (one a laid piece), any other by its name and its
+## Whose `viewport` is: a tile of a floor's bake by the bake's name (floor_tiles.gd), one kept for a later tile alike, any other by its name and its
 ## parent's kind (a cached HUD panel's `View` on `cached_view`).
 static func _target_owner(viewport: SubViewport) -> String:
 	var parent: Node = viewport.get_parent()
-	if parent == null or viewport.name == &"FloorBake":
+	if parent == null:
 		return String(viewport.name)
+	if parent.name == &"FloorBake":
+		return String(parent.name)
 	return "%s on %s" % [viewport.name, _kind_of(parent)]
 
 

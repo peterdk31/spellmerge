@@ -327,7 +327,7 @@ func test_the_colours_of_the_levels_and_the_spells() -> void:
 
 func test_a_runes_dim_is_the_floors_painted_one() -> void:
 	var mask: Image = (load("res://art/grounds/hub/hub_ground_field@2x.png") as Texture2D).get_image()
-	var floor_image: Image = (load("res://art/grounds/hub/hub_ground_floor@2x.png") as Texture2D).get_image()
+	var floor_image: Image = load("res://art/grounds/hub/hub_ground_floor@2x.png") as Image
 	floor_image.convert(Image.FORMAT_RGBA8)
 	var data: PackedByteArray = mask.get_data()
 	var seen: Dictionary = {}

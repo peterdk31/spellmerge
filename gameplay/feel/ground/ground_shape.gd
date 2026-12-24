@@ -153,7 +153,9 @@ static func _properties(state: SceneState, node: int) -> Dictionary:
 ## Put the floor's part of the drawn `art` on `ground` (`apply` puts all of it): its 1x floor, its 2x
 ## art (`Detail`), its glow and its rock face. What a floor bake let go and bakes again from
 ## (`floor_bake.gd`, `GroundLayout.keep_near`); its rims, drips and wall art are left as they are.
-static func apply_floor(ground: Sprite2D, art: Dictionary) -> void:
+## `bare`: its two big layers, the 2x art and the rock face, get no texture (a whole floor's art sent to
+## the graphics card at once), only their place: their art is `pictures`, for the bake.
+static func apply_floor(ground: Sprite2D, art: Dictionary, bare: bool = false) -> void:
 	var d: int = art["detail"]
 	ground.texture = _texture_of(art, "floor")
 	var detail := ground.get_node_or_null(NodePath(DETAIL)) as Sprite2D
@@ -164,8 +166,8 @@ static func apply_floor(ground: Sprite2D, art: Dictionary) -> void:
 		detail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ground.add_child(detail)
 		ground.move_child(detail, 0)
-	detail.texture = _texture_of(art, "fine_floor", d)
-	ArtDetail.fit(detail)
+	detail.texture = null if bare else _texture_of(art, "fine_floor", d)
+	detail.scale = Vector2.ONE / float(d)
 	var glow := ground.get_node_or_null(NodePath(GLOW)) as Sprite2D
 	if glow != null:
 		# Filtered (linear), so its clear pixels take their neighbours' colour, as the import does the
@@ -173,8 +175,17 @@ static func apply_floor(ground: Sprite2D, art: Dictionary) -> void:
 		glow.texture = _texture_of(art, "glow")
 	var under := ground.find_child(UNDERSIDE, true, false) as Sprite2D
 	if under != null:
-		under.texture = _texture_of(art, "fine_under", d)
-		ArtDetail.fit(under)
+		under.texture = null if bare else _texture_of(art, "fine_under", d)
+		under.scale = Vector2.ONE / float(d)
+
+
+## The pictures of the layers `apply_floor` leaves bare, by the layer's path from `root` (`FloorBake.bake`).
+static func pictures(root: Node, ground: Sprite2D, art: Dictionary) -> Dictionary:
+	var out: Dictionary = {root.get_path_to(ground.get_node(NodePath(DETAIL))): _image_of(art, "fine_floor")}
+	var under := ground.find_child(UNDERSIDE, true, false)
+	if under != null:
+		out[root.get_path_to(under)] = _image_of(art, "fine_under")
+	return out
 
 
 ## Put the drawn `art` (`draw`'s) on `ground`, a laid-out room's `Floor` (an instanced ground scene):
@@ -183,10 +194,11 @@ static func apply_floor(ground: Sprite2D, art: Dictionary) -> void:
 ## hears `room_built` first), so the motes read the new lines as the room is shown. The floor keeps its
 ## 1x texture (what a room's readers measure and sample) under its `Detail` child, the 2x art drawn
 ## over it at its size (ArtDetail); the rock face and the wall art are the 2x art.
-## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`).
-static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) -> void:
+## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`). `bare` is
+## `apply_floor`'s.
+static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary, bare: bool = false) -> void:
 	var d: int = art["detail"]
-	apply_floor(ground, art)
+	apply_floor(ground, art, bare)
 	var wall_art := ground.find_child(WALL_ART, true, false) as Sprite2D
 	if wall_art != null:
 		var wall: Variant = art["fine_wall"]

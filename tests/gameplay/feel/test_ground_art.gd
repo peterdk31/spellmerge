@@ -83,12 +83,38 @@ func test_art_loads_ahead_is_put_on_and_kept_by_template() -> void:
 	check_equal(registry.art_waited, waited, "put on with no wait on the game's thread")
 	for at: NodePath in paths:
 		var layer := layout.get_node(at) as Sprite2D
-		check(layer.texture != null and layer.texture.resource_path == paths[at], "%s wears its art" % at)
+		check(layer.texture != null and layer.texture.get_size() == _size_of(registry.art_load(paths[at])), "%s wears its art" % at)
 		check(layer.has_meta(BakeScript.LET_GO_META), "%s lets it go once baked" % at)
 	var again: Node = _layout()
 	art.put_on(again, key, paths, BakeScript.LET_GO_META)
 	check_equal(art.reused, 2, "a second piece of the template finds it kept")
 	check(art.kept_bytes() > 0, "its bytes counted")
+	# For a bake: the big layers bare, their pictures handed over (#1582).
+	var bare: Node = _layout()
+	var pictures: Dictionary = art.put_on_bare(bare, key, paths, BakeScript.LET_GO_META)
+	check_equal(pictures.size(), 2, "the 2x floor and the rock face are pictures")
+	for at: NodePath in paths:
+		check((bare.get_node(at) as Sprite2D).texture == null if pictures.has(at) else (bare.get_node(at) as Sprite2D).texture != null, "%s bare only with its picture handed over" % at)
+
+
+func _size_of(art: Resource) -> Vector2:
+	return Vector2((art as Image).get_size()) if art is Image else (art as Texture2D).get_size()
+
+
+## Every ground's 2x floor and rock face is imported as an image (`importer="image"`): as a texture its
+## whole floor would go to the graphics card in the frame it loads (#1582).
+func test_every_ground_s_big_art_is_an_image() -> void:
+	var registry: RegistryScript = _registry()
+	var seen: int = 0
+	for id: StringName in registry.get_ids(&"rooms"):
+		var room := registry.get_resource(&"rooms", id) as RoomBase
+		if room == null or room.scene == null:
+			continue
+		for path: String in ArtScript.paths_of(own(room.scene.instantiate())).values():
+			if path.ends_with("_ground_floor@2x.png") or path.ends_with("_ground_under@2x.png"):
+				seen += 1
+				check(registry.art_load(path) is Image, "%s: set importer=\"image\" in its .import (copy another ground's)" % path)
+	check(seen > 100, "the rooms' grounds looked at (%d)" % seen)
 
 
 func test_the_nearest_loads_first_and_a_few_at_once() -> void:
@@ -130,11 +156,11 @@ func test_a_laid_piece_wears_its_art_and_lets_it_go_once_baked() -> void:
 	var paths: Dictionary = ArtScript.paths_of(layout)
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture != null, "%s put on before the bake" % at)
-	var viewport := layout.get_node_or_null(NodePath(BakeScript.BAKE)) as SubViewport
-	check(viewport != null, "baked")
-	if viewport == null:
-		return
-	bake.show_bake(viewport)
+	check(layout.has_node(NodePath(BakeScript.BAKE)), "baked")
+	bake.tiles_a_frame = 100
+	bake.step(10)
+	bake.step(11)
+	check(BakeScript.is_baked(layout), "shown")
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture == null, "%s's art let go once the bake shows" % at)
 	check((layout.get_node("Floor") as Sprite2D).has_meta(BakeScript.KEPT_META), "the 1x floor kept for a release")

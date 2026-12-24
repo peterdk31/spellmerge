@@ -186,7 +186,7 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 		await process_frame
 		bake.step(DRAWN_FROM + 40 + settle)
 		settle += 1
-		after_done = after_done + 1 if ground.later == null or ground.later.waiting() == 0 else 0
+		after_done = after_done + 1 if (ground.later == null or ground.later.waiting() == 0) and bake.pending_count() == 0 else 0
 	check(after_done >= SETTLE_AFTER_DONE, "the pieces' looks are done within %d frames" % SETTLE_FRAMES_MOST)
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start memory", 1)
 	var held: Dictionary = census[&"targets_held"]
@@ -196,8 +196,8 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 	var picture: Rect2 = _picture()
 	var far: Rect2 = picture.grow(GroundLayoutScript.RELEASE_MARGIN)
 	var held_far: PackedStringArray = PackedStringArray()
-	for viewport: Node in root.find_children(String(FloorBakeScript.BAKE), "SubViewport", true, false):
-		var piece: Node = viewport.get_parent()
+	for tiles: Node in root.find_children(String(FloorBakeScript.BAKE), "", true, false):
+		var piece: Node = tiles.get_parent()
 		if FloorBakeScript.is_baked(piece) and not _box_of(piece).intersects(far):
 			held_far.append(String(piece.name))
 	check(held_far.is_empty(), "no bake is held for a piece past the release margin of the picture %s (%s)" % [str(picture), ", ".join(held_far)])
@@ -216,8 +216,11 @@ func _picture() -> Rect2:
 	return view.get_canvas_transform().affine_inverse() * view.get_visible_rect()
 
 
-## A piece's floor's box in the world: its bake's size at its scale, where the floor stands (a shown
-## bake's floor has no texture of its own to measure).
+## A baked piece's floor's box in the world: its tiles' (a shown bake's floor has no texture of its own to
+## measure).
 func _box_of(piece: Node) -> Rect2:
-	var shown := piece.get_node(NodePath(FloorBakeScript.FLOOR)).get_node(NodePath(FloorBakeScript.SHOWN)) as Sprite2D
-	return shown.get_global_transform() * shown.get_rect()
+	var box := Rect2()
+	for tile: Sprite2D in piece.get_node(NodePath(FloorBakeScript.FLOOR)).get_node(NodePath(FloorBakeScript.SHOWN)).get_children():
+		var lies: Rect2 = tile.get_global_transform() * tile.get_rect()
+		box = lies if not box.has_area() else box.merge(lies)
+	return box

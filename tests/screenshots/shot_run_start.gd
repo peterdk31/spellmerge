@@ -6,8 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## Shots, after the crypt of seed SEED is laid: `run_start_first_frame`, the first frame with no
 ## loading screen over it (its far pieces' looks still waiting), and `run_start_settled`, the same
 ## place once every look is drawn. The script fails when a look the picture reaches waits past the one
-## frame a job handed over by a job waits (a floor's bake, `ground_layout.gd`: its textures are on in the
-## frame it is handed over in, its bake made in the next) in a frame that shows the picture undarkened,
+## frame a job handed over by a job waits (`LaidLooks`) in a frame that shows the picture undarkened,
 ## the frames the world shows through the loading screen going up among them. A picture drawn fully dark
 ## (`LaidLooks.hidden`: a far move's fade) may wait for its looks' workers, and stays dark until done.
 
@@ -47,7 +46,7 @@ func take() -> void:
 		var image: Image = await grab()
 		var picture: Rect2 = root.get_node("Feel").get("party_camera").call("visible_rect")
 		var shown: int = looks.waiting_in(picture)
-		# A bake handed over in a frame waits for the next (its floor's textures are already on).
+		# A job handed over by a job waits for the next frame.
 		if shown > 0 and before > 0 and not looks.hidden:
 			fail("frame %d: %d looks the picture shows still wait as it is drawn, after a frame already" % [frame, shown])
 		before = shown

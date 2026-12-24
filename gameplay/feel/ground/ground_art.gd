@@ -4,10 +4,14 @@ extends RefCounted
 ## in a run). A ground scene names those layers' art by path (`ART_META`, tools/ground_shape.py;
 ## its 1x floor stays its own texture: the room's readers measure and sample it), and an unmirrored
 ## piece (a mirrored one draws its own, `GroundShape`) asks for it here as the look-ahead reaches it
-## (`prepare`, from `LaidLooks.ahead`), puts it on once it is loaded (`is_ready`, a job's readiness;
-## `take`) and bakes its floor the frame after (`ground_layout.gd`). The bake shown, the layers let it
-## go (`FloorBake.show_bake`): it stays here, kept by template, up to KEEP_BYTES (the least used let go
-## first), so a piece walked away from and back to finds it again with no load.
+## (`prepare`, from `LaidLooks.ahead`) and bakes its floor of it once it is loaded (`is_ready`, a job's
+## readiness; `take`; `ground_layout.gd`). It stays here, kept by template, up to KEEP_BYTES (the least
+## used let go first), so a piece walked away from and back to finds it again with no load.
+##
+## **The 2x floors and rock faces are Images** (`importer="image"` in their `.import`; #1582): loaded off
+## the graphics card, handed to the bake as they are (`pictures`), which sends them there a tile's part
+## a frame (`floor_tiles.gd`), not up to 20 MB in the frame they are loaded. The glow, a sixteenth of
+## their size, is a texture.
 ##
 ## **No wait on the game's thread mid-walk:** the loads run on the loader's threads (the registry's
 ## `art_request`), at most `most_loading` at once (one on the web, whose pool the ground's drawing and
@@ -24,8 +28,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The metadata naming a layer's art by path (tools/ground_shape.py's `ART_META`).
 const ART_META: StringName = &"ground_art"
-## The bytes of art kept when no layer shows it (video memory): about a fight room's and its
-## neighbours'. Less on the web.
+## The bytes of art kept when no layer shows it (memory; the glows' video memory): about a fight
+## room's and its neighbours'. Less on the web.
 const KEEP_BYTES: int = 96 * 1024 * 1024
 const KEEP_BYTES_WEB: int = 48 * 1024 * 1024
 ## The loads under way at once.
@@ -43,7 +47,7 @@ var keep_bytes: int = KEEP_BYTES_WEB if OS.has_feature("web") else KEEP_BYTES
 var loaded: int = 0
 var reused: int = 0
 
-## The art kept, by key: {path: Texture2D}, each key's bytes, and when each was last asked for.
+## The art kept, by key: {path: Texture2D or Image}, each key's bytes, and when each was last asked for.
 var _kept: Dictionary = {}
 var _bytes: Dictionary = {}
 var _used: Dictionary = {}
@@ -137,7 +141,7 @@ func is_ready(key: String, paths: Dictionary) -> bool:
 	return false
 
 
-## `key`'s art, {path: Texture2D}: the kept one, or loaded now (a wait the registry counts).
+## `key`'s art, {path: Texture2D or Image}: the kept one, or loaded now (a wait the registry counts).
 func take(key: String, paths: Dictionary) -> Dictionary:
 	if _kept.has(key):
 		reused += 1
@@ -146,7 +150,7 @@ func take(key: String, paths: Dictionary) -> Dictionary:
 	var art: Dictionary = {}
 	if registry != null:
 		for path: String in _distinct(paths):
-			art[path] = registry.art_take(path)
+			art[path] = registry.art_load(path)
 	_waiting.erase(key)
 	_loading.erase(key)
 	_keep(key, art)
@@ -156,13 +160,26 @@ func take(key: String, paths: Dictionary) -> Dictionary:
 ## Puts `key`'s art on `root`'s layers (each named by `ART_META`), each marked as art it lets go once
 ## its floor is baked (`FloorBake.LET_GO_META`). The layers it could not load draw nothing.
 func put_on(root: Node, key: String, paths: Dictionary, let_go_meta: StringName) -> void:
+	var bare: Dictionary = put_on_bare(root, key, paths, let_go_meta)
+	for at: NodePath in bare:
+		(root.get_node(at) as Sprite2D).texture = ArtDetail.mark(ImageTexture.create_from_image(bare[at]), ArtDetail.DETAIL)
+
+
+## `put_on`, but the layers whose art is an Image are left bare: their pictures, by the layer's path from
+## `root`, for the bake to send to the graphics card in parts (`FloorBake.bake`).
+func put_on_bare(root: Node, key: String, paths: Dictionary, let_go_meta: StringName) -> Dictionary:
 	var art: Dictionary = take(key, paths)
+	var pictures: Dictionary = {}
 	for at: NodePath in paths:
 		var layer := root.get_node_or_null(at) as Sprite2D
 		if layer == null:
 			continue
+		var picture := art.get(paths[at], null) as Image
+		if picture != null:
+			pictures[at] = picture
 		layer.texture = art.get(paths[at], null) as Texture2D
 		layer.set_meta(let_go_meta, true)
+	return pictures
 
 
 ## Once a drawn frame: the loads done are kept (a failed one too, as null art: its layers draw
@@ -185,7 +202,7 @@ func step() -> void:
 		_loading.erase(key)
 		var art: Dictionary = {}
 		for path: String in paths:
-			art[path] = registry.art_take(path)
+			art[path] = registry.art_load(path)
 		_keep(key, art)
 		loaded += 1
 	# Where art loads on no threads (the registry's `art_threads`) a request starts nothing: the art
@@ -245,7 +262,9 @@ func _nearest_waiting() -> String:
 func _keep(key: String, art: Dictionary) -> void:
 	var bytes: int = 0
 	for texture: Variant in art.values():
-		if texture is Texture2D:
+		if texture is Image:
+			bytes += (texture as Image).get_data_size()
+		elif texture is Texture2D:
 			bytes += int((texture as Texture2D).get_width() * (texture as Texture2D).get_height() * 4)
 	_kept[key] = art
 	_bytes[key] = bytes

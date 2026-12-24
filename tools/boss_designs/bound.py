@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Bound Three: three long staffs bound into one, two directions, on the same three heads (which are
-also the three staffs once the cord snaps)."""
+"""The Bound Three: three long staffs bound into one, with the three heads that are also
+three staffs once the cord snaps."""
 from __future__ import annotations
 import math
 from shapes import *  # noqa: F403
@@ -116,7 +116,7 @@ def _braid(axis: list[Point], wide: float, r: float, turns: float) -> list[Part]
 
 # --- the Braid: grown into one another ------------------------------------------------------------------
 
-def braid(pose: str = "still") -> list[Part]:
+def braid(pose: str = "still") -> Staff:
     """One thick twisted staff that parts at the top into three, and whoever's turn it is leans out."""
     dz = "dazed" if pose == "open" else ""
     axis: list[Point] = {"slam": [(70, 172), (64, 138), (72, 104), (86, 78)], "open": [(80, 172), (89, 138), (79, 106), (85, 84)]}.get(pose, [(76, 172), (85, 138), (77, 104), (84, 74)])
@@ -128,52 +128,24 @@ def braid(pose: str = "still") -> list[Part]:
         necks = [("flare", (x - 30, y - 6), 0.82, 0.5, 5.2), ("rime", (x + 29, y - 2), 0.8, 0.5, 5.2), ("cairn", (x + 1, y - 36), 0.92, -0.25, 5.8)]
     else:
         necks = [("flare", (x - 33, y - 20), 0.84, -0.1, 5.2), ("rime", (x + 32, y - 22), 0.82, 0.12, 5.2), ("cairn", (x - 1, y - 44), 0.98, 0.04, 6.0)]
-    out: list[Part] = []
-    heads: list[Part] = []
+    pieces: dict[str, list[Part]] = {}
+    foot = axis[0]
+    points = {"foot": foot, "grip": along(axis, 0.45)[0], "neck": top}
     for i, (name, to, size, turn, r) in enumerate(necks):
         side = to[0] - x
         bend = (x + side * 0.72, y - 2 + (to[1] - y) * (0.2 if name != "cairn" else 0.5))
-        out.append(limb([(x + (i - 0.5) * 4 - 2, y + 8), bend, to], [6.0, r, r * 0.92], seed=i + 2, **WOOD))
-        heads += put(name, to, size, turn, dz)
-    out += _braid(axis, 5.2, 4.9, 2.3)
-    foot = axis[0]
-    out += [limb([(foot[0] - 1, foot[1] - 5), (foot[0], foot[1] + 1)], [8.6, 7.0], material="Stone"), band(axis, 0.07, 8.4, 2.0, material="Spark")]
+        pieces[f"neck_{name}"] = [limb([(x + (i - 0.5) * 4 - 2, y + 8), bend, to], [6.0, r, r * 0.92], seed=i + 2, **WOOD)]
+        points[name] = to
+    pieces["shaft"] = _braid(axis, 5.2, 4.9, 2.3) + [limb([(foot[0] - 1, foot[1] - 5), (foot[0], foot[1] + 1)], [8.6, 7.0], material="Stone"), band(axis, 0.07, 8.4, 2.0, material="Spark")]
     # The cord: three windings, the topmost tied.
-    for t, n in ((0.3, 2), (0.9, 3)):
-        out += [relit(band(axis, t + 0.036 * k, 9.8, 2.8, 2.0, **CORD), 0.0, 0.42) for k in range(n)]
+    pieces["cord"] = [relit(band(axis, t + 0.036 * k, 9.8, 2.8, 2.0, **CORD), 0.0, 0.42) for t, n in ((0.3, 2), (0.9, 3)) for k in range(n)]
+    for name, to, size, turn, _ in necks:
+        pieces[f"head_{name}"] = put(name, to, size, turn, dz)
     knot = along(axis, 0.94)[0]
-    return grown(out + heads + _ends((knot[0] - 4, knot[1]), 6 if pose == "slam" else 0), 0.86, foot)
-
-
-# --- the Sheaf: carried off under one arm ----------------------------------------------------------------
-
-def sheaf(pose: str = "still") -> list[Part]:
-    """Three straight old staffs of three lengths, side by side, one cord wound round them all the way down."""
-    dz = "dazed" if pose == "open" else ""
-    lean = {"slam": 0.5, "open": -0.16}.get(pose, 0.17)
-    lifts = {"slam": (0.0, 0.0, -10.0)}.get(pose, (0.0, 0.0, 0.0))
-    foot = 174.0
-    x = 80.0
-    staffs = (("rime", x + 11, 84.0, 0.84, lifts[0], 5.0), ("flare", x - 11, 62.0, 0.88, lifts[1], 5.0), ("cairn", x, 32.0, 1.02, lifts[2], 6.0))
-    out: list[Part] = []
-    heads: list[Part] = []
-    for i, (name, sx, top, size, lift, r) in enumerate(staffs):
-        out.append(limb([(sx * 0.4 + x * 0.6, foot - abs(sx - x) * 0.5), (sx, 130), (sx + (sx - x) * 0.25, top + lift)], [r * 0.9, r, r * 0.95], seed=i * 3 + 2, cracks=[[(sx - 1, 130), (sx + 1, 118)]], **WOOD))
-        away = {"rime": 14, "flare": -10, "cairn": 0}[name]
-        heads += put(name, (sx + away, top + lift - 6), size, {"rime": 0.2, "flare": -0.12, "cairn": 0.0}[name], dz)
-    axis = [(x, foot), (x, 100.0)]
-    out.append(limb([(x, foot - 4), (x, foot + 1)], [8.4, 6.6], material="Stone"))
-    if pose != "open":
-        for k in range(9):
-            y = 148 - k * 5.0
-            w = 13.0 + k * 0.4
-            out.append(_rope([(x - w, y + 3.4), (x, y + 1), (x + w, y - 3.4)], 2.3))
-    else:
-        for k in range(4):
-            y = 146 - k * 5.0
-            out.append(_rope([(x - 12, y + 3), (x, y + 1), (x + 12, y - 3)], 2.3))
-    parts = out + heads + _ends((x - 5, 101 if pose != "open" else 124), 5 if pose == "slam" else 0)
-    return grown(turned(parts, (x, foot), lean, (x - {"slam": 20, "open": -6}.get(pose, 8), foot)), 0.85, (x - {"slam": 20, "open": -6}.get(pose, 8), foot))
+    pieces["ends"] = _ends((knot[0] - 4, knot[1]), 6 if pose == "slam" else 0)
+    points["tip"] = points["cairn"]
+    hits = {"shaft": (min(foot[0], x) - 12, y, max(foot[0], x) + 12, foot[1])} | {name: around(points[name], 34, 34) for name in HEADS}
+    return Staff(pieces, points, hits).grown(0.86)
 
 
 def apart(pose: str = "still") -> list[Part]:

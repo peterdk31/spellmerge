@@ -61,53 +61,65 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 ## The new designs
 
-**Status: proposals. The owner picks; nothing here is built.** The first proposals of 2026-12-24 (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. These are the second ones. They are drawn by `tools/boss_designs/` (`python3 tools/boss_designs/render.py <folder> <module>.<function>.<pose>`) and shown on the branch `shots/claude/boss-design`: a board each (`20_` to `23_` and `25_` to `27_`: 3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening), the first four in a row (`24_`) and every boss in a row (`28_`), in colour and in black, and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
+**Status, 2026-12-24:** the owner has picked the first four. They are the looks to build. The Rake, the Shears and the Snuffer are still proposals: two directions each are to be shown.
 
-Each fight, joke and place stays as its own page says. Sizes are in world units. The hit shape is the shaft and its foot, as for the staffs of today, unless the table says more. The parts are counted, not measured: every design is meant as one batch and no shader.
+The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the second ones, the Sheaf, the Gravedigger, the Lure and the Mirror were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
-| Boss | The staff | Size | Parts | Hit shape |
-| --- | --- | --- | --- | --- |
-| **Bound Three A, the Braid** (`bound.braid`, my pick) | Three staffs tied together so long ago that they have grown into one twisted shaft. Whoever's turn it is leans out of the top | 98 x 152 | 8 | circle at the foot, about 14 as today |
-| Bound Three B, the Sheaf (`bound.sheaf`) | Three straight staffs of three lengths under one long cord | 80 x 155 | 8 | circle at the foot, about 16 |
-| **Spade A, the Gravedigger** (`spade.gravedigger`, my pick) | Blade up, lantern out: it wears the ground as a beard, keeps count on its brow, and stands on its T grip | 72 x 154 | 8 | shaft, and the blade above it |
-| Spade B, the Stoop (`spade.stoop`) | The shaft has bent over like an old back, and the blade hangs from it | 113 x 149 | 7 | shaft, and the hanging blade |
-| Fishing Rod A, the Lure (`rod.lure`) | A carved pike for a head, and its own rod grows from its brow with the bait before its nose | 91 x 155 | 10 | shaft, as today |
-| **Fishing Rod B, the Long Bend** (`rod.bend`, my pick) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 10 | shaft and reel |
-| **Rake, the Crown** (`rake.crown`) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 9 | shaft and head |
-| **Shears, the Closed Leaf** (`shears.leaf`) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 8 | shaft |
-| **Snuffer, the Hood** (`snuffer.hood`) | A long iron staff with a brass bell for a hood, and the night looks out of it | 97 x 153 | 7 | shaft and bell |
-| **Favourite A, the Mirror** (`favourite.mirror`, my pick) | White and gold from top to toe, its gift bow still on, and its head is a mirror. It likes what it sees | 90 x 199 | 9 | shaft |
-| Favourite B, the King (`favourite.king`) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 10 | shaft and cloak |
+Each fight, joke and place stays as its own page says. Sizes are in world units. The parts are counted, not measured (a pair of eyes, lids or brows as one): every design is meant as one batch and no shader.
 
-**Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. These keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner (about 90 each) and the Castaway (about 125) are today: either those bosses grow, or these are drawn smaller. If the owner picks them, "What a mini boss is" there changes with them; until then it stands.
+| Boss | The staff | Size | Parts |
+| --- | --- | --- | --- |
+| **Bound Three: the Braid** (`bound.braid`, picked) | Three staffs tied together so long ago that they have grown into one twisted shaft. Whoever's turn it is leans out of the top | 98 x 152 | 9 |
+| **Spade: the Stoop** (`spade.stoop`, picked) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
+| **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
+| **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
+| Rake: the Crown (`rake.crown`, proposed) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 9 |
+| Shears: the Closed Leaf (`shears.leaf`, proposed) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 8 |
+| Snuffer: the Hood (`snuffer.hood`, proposed) | A long iron staff with a brass bell for a hood, and the night looks out of it | 97 x 153 | 7 |
+
+**Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
+
+### Building one
+
+Each picked design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points`, and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
+
+`python3 tools/boss_designs/render.py --pieces <folder> bound.braid.still spade.stoop.still`
+
+| Design | Poses | Pieces, back to front |
+| --- | --- | --- |
+| `bound.braid` | still, slam, open; `bound.apart.still` for the three alone | neck_flare, neck_rime, neck_cairn, shaft, cord, head_flare, head_rime, head_cairn, ends |
+| `spade.stoop` | still, throw, open | shaft, rag, ferrule, blade, beard, nose, eyes, lids, brows, hat |
+| `rod.bend` | still, pull, open; `rod.hook.still` for the hook alone | line, rod, seat, crank, reel, eyes, lids, brows, hook |
+| `favourite.king` | still, cast, admire, undone | shaft, cloak_left, cloak_right, curl, face, eyes, lids, brows, ruff |
+
+In world units from the foot, x to the right and y down, in the still pose. A box is left, top, right, bottom:
+
+| Design | Grip | Neck | Tip | Others | Hit boxes (to start from) |
+| --- | --- | --- | --- | --- | --- |
+| `bound.braid` | 6, -38 | 7, -84 | 6, -122 | flare -22, -101; rime 34, -103; cairn 6, -122 | shaft -10, -84, 17, 0; flare -36, -116, -7, -87; rime 20, -118, 49, -89; cairn -9, -137, 21, -108 |
+| `spade.stoop` | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -132, 6, 0; blade 20, -129, 72, -69 |
+| `rod.bend` | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
+| `favourite.king` | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -33, -193, 51, -109 |
+
+- **The hit boxes are a suggestion**, drawn from the outline and tried in no fight.
+- **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring, a cord or the rag over each joint.
+- **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
+- **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.
 
 ### What changes, and when it can be hit
 
 | Boss | Phase to phase | Its opening |
 | --- | --- | --- |
 | The Braid | At half health it springs open, and the three fight on alone, each a whole staff (`bound.apart`) | The heads knock together |
-| The Sheaf | The cord loses its windings one by one; with the last one the three fight on alone | The cord has slipped down, and they come apart |
-| The Gravedigger | The mud beard falls off, the edge shows sharp, and the tally fills the blade | It swung too hard and sees stars |
 | The Stoop | The shaft cracks: it stoops lower and digs faster | Its nose is in the ground |
-| The Lure | Its jaw hangs loose, and a second line drops from its brow | The hook is stuck, and it is pulled forward |
 | The Long Bend | The reel runs wild, line spills out, and a second hook swings from the tip | The hook is stuck, and the rod is bent double |
+| The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 | The Crown | It loses tines and its gold bar, and goes after you. Lying flat is a pose of its own (`rake.crown.lying`) | The smack missed: it trembles to its tines |
 | The Closed Leaf | The pin pops out: Left and Right fight on, each half a staff with one eye (`shears.half`); then together again on a loose pin | Point down in the lawn |
 | The Hood | Soot and wax grow on it with every candle it closes. In the dark only the eyes and the edge of the bell show | Stuck over a candle, the light leaking out under the rim |
-| The Mirror | Your cards show in the glass; then it cracks, a loop of the bow falls, and there is plain wood under the paint | It shuts its eyes to be admired |
-| The King | Your cards are pinned on its cloak (not drawn); then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 
 ### Those that stay
 
-- **The Castaway and the Last Mourner:** nothing.
-- **The Old Broom:** lean the handle back a few degrees, so that it has a line of force. No more.
+- **The Castaway:** nothing.
+- **The Last Mourner and the Old Broom** keep their designs. Whether the Mourner grows by a fifth is the owner's to say.
 - **The Crutch and the Cane:** the same parts, heavier (`12_crutch_and_cane_heavier.png`, `tools/boss_designs/pair.py`): posts and shaft about twice as thick, a wider sagging pad, a thicker crook, an old bent back. 105 x 120 and 75 x 128.
-
-### What somebody who saw only the pictures said
-
-One fresh reviewer (Claude, not a person) saw the first four unnamed, in black first, among players, enemies and bosses.
-
-- **Held in one hand:** all eight new ones "barely", because of the big heads; none "no".
-- **A boss?** The King 90% and the Mirror 80%. The mini bosses were called strong enemies: the light, the movement and the health bar must do the rest, or they need more yet.
-- **Of each pair:** the Braid, the Gravedigger, the Lure and the King. I agree on the first two. I would take the Long Bend, since its bend is the staff, and the Lure is nearly a fish; and the Mirror, since the King's cloak hides the shaft.
-- **Watch:** the Mirror and the King share a face and a shaft (only one will be built), and too many have the same half shut eyes.

@@ -8,14 +8,9 @@ from shapes import *  # noqa: F403
 
 SIZE = (290, 232)
 FLOOR = 222.0
-# Each design's place for the hand, in its own coordinates.
-HELD: dict[str, Point] = {
-    "bound.braid": (80, 129), "bound.sheaf": (73, 138),
-    "spade.gravedigger": (79, 120), "spade.stoop": (49, 108),
-    "rod.lure": (63, 122), "rod.bend": (50, 125),
-    "rake.crown": (78, 131), "shears.leaf": (83, 146), "snuffer.hood": (69, 123),
-    "favourite.mirror": (91, 137), "favourite.king": (91, 137),
-}
+DESIGNS = ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.hood")
+# The place for the hand, in its own coordinates, of a design that is not a `Staff` with a grip yet.
+HELD: dict[str, Point] = {"rake.crown": (78, 131), "shears.leaf": (83, 146), "snuffer.hood": (69, 123)}
 ROBE = dict(material="Void")
 
 
@@ -36,11 +31,14 @@ def _body(x: float, y: float) -> list[Part]:
 
 def holding(design: str) -> list[Part]:
     module, _, function = design.partition(".")
-    gx, gy = HELD[design]
     made = importlib.import_module(module)
-    floor = made.FLOOR
-    hand = (160.0, FLOOR - (floor - gy))
-    staff = turned(getattr(made, function)(), (0, 0), 0.0, (hand[0] - gx, FLOOR - floor))
+    staff = getattr(made, function)()
+    if isinstance(staff, Staff):
+        (gx, gy), staff = staff.points["grip"], staff.parts()
+    else:
+        gx, gy = HELD[design]
+    hand = (160.0, FLOOR - (made.FLOOR - gy))
+    staff = turned(staff, (0, 0), 0.0, (hand[0] - gx, FLOOR - made.FLOOR))
     x, y = 70.0, FLOOR
     arm = [(x + 14, y - 92), ((x + hand[0]) / 2 + 4, max(y - 78, hand[1] + 8)), (hand[0] - 9, hand[1] + 1)]
     sleeve = [relit(limb(arm, [8, 9.6, 11], **ROBE), 0.4, 0.8)]
@@ -52,5 +50,5 @@ def _pose(design: str) -> Callable[..., list[Part]]:
     return lambda pose="still": holding(design)
 
 
-for _design in HELD:
+for _design in DESIGNS:
     globals()[_design.replace(".", "_")] = _pose(_design)

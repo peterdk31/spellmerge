@@ -14,13 +14,12 @@ import sprite_rules as sr  # noqa: E402
 import wizard  # noqa: E402
 
 POSES = {
-    "bound.braid": ("still", "slam", "open"), "bound.sheaf": ("still", "slam", "open"), "bound.apart": ("still",),
-    "rod.lure": ("still", "pull", "open"), "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
-    "spade.gravedigger": ("still", "throw", "open"), "spade.stoop": ("still", "throw", "open"),
+    "bound.braid": ("still", "slam", "open"), "bound.apart": ("still",),
+    "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
+    "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
-    "snuffer.hood": ("still", "slam", "open"), "favourite.mirror": ("still", "cast", "admire", "cards", "cracked"),
-    "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
-    **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.HELD},
+    "snuffer.hood": ("still", "slam", "open"), "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.DESIGNS},
 }
 
 
@@ -41,6 +40,18 @@ class BossDesigns(unittest.TestCase):
                 if made.__module__ == module and "pose" in inspect.signature(made).parameters:
                     found.add(f"{module}.{name}")
         self.assertEqual(found, set(POSES), "POSES lists every design")
+
+    def test_the_loose_parts_and_points_stay_the_same_ones_in_every_pose(self) -> None:
+        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king"):
+            still = render.made(f"{design}.still")[0]
+            for pose in POSES[design]:
+                with self.subTest(f"{design}.{pose}"):
+                    staff = render.made(f"{design}.{pose}")[0]
+                    self.assertLessEqual(set(staff.pieces), set(still.pieces))
+                    self.assertEqual(set(staff.points), set(still.points))
+                    self.assertLessEqual({"foot", "grip", "neck", "tip"}, set(staff.points))
+                    for left, top, right, bottom in staff.hits.values():
+                        self.assertTrue(left < right and top < bottom, "a hit box with nothing in it")
 
     def test_every_pose_is_whole_and_in_the_palette(self) -> None:
         with ProcessPoolExecutor() as pool:

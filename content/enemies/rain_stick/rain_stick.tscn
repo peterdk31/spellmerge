@@ -52,13 +52,13 @@ position = Vector2(0, -14)
 use_parent_material = true
 position = Vector2(0, 10)
 texture = ExtResource("31_tube")
-offset = Vector2(0, -21)
+offset = Vector2(0, -33)
 script = ExtResource("21_part")
 fling = 0.8
 
 [node name="Cap" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, -9)
+position = Vector2(0, -21)
 texture = ExtResource("32_cap")
 offset = Vector2(0, -4)
 script = ExtResource("21_part")
@@ -123,5 +123,5 @@ fling = 2.2
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-5, -19)
+anchor = Vector2(-5, -31)
 glow = Color(0.769, 0.965, 0.949, 1)

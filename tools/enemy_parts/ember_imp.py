@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Cinder Rod: a brazier on a charred rod. It looks out of its coal basket; the flames in it lean
-behind it as it goes, they flare as it winds up, and they go out as it dies."""
+"""The Cinder Rod: a torch, a small brazier on a long iron-shod rod. It looks out of its coal bowl; the flames over it
+lean behind it as it goes, they flare as it winds up, and they go out as it dies."""
 
 from sprite_rules import ball, box, poly, rod
 
@@ -11,6 +11,8 @@ _CHAR = dict(material="Oil", surface="grain")
 _WOOD = dict(material="Wood", surface="grain")
 _FIRE = dict(material="Fire", surface="flame")
 _CORE = dict(material="Spark", seam=False, bevel=0.4)
+# How far past the cell it reaches up.
+_ROOM = 18
 
 
 def _tongue(x: float, foot: float, tip: float, w: float, bend: float) -> list[tuple[float, float]]:
@@ -24,35 +26,41 @@ def _tongue(x: float, foot: float, tip: float, w: float, bend: float) -> list[tu
 
 PARTS = {
     "flame": LoosePart(
-        [poly(_tongue(16.0, 12.5, 0.6, 3.5, 1.4), bevel=0.8, **_FIRE), poly(_tongue(16.0, 12.5, 5.0, 1.6, 0.6), **_CORE)],
-        (16.0, 12.0),
+        [poly(_tongue(16.0, -2.6, -16.6, 3.9, 1.5), bevel=0.8, **_FIRE), poly(_tongue(16.0, -2.6, -11.4, 1.8, 0.6), **_CORE)],
+        (16.0, -3.0),
+        room=_ROOM,
     ),
     "rod": LoosePart(
         [
-            rod((16.0, 20.0), (16.0, 27.0), 1.9, 1.6, seed=1, **_WOOD),
-            # The charred claws that hold the basket.
-            rod((15.0, 24.4), (9.8, 20.6), 1.0, 0.8, **_CHAR),
-            rod((17.0, 24.4), (22.2, 20.6), 1.0, 0.8, **_CHAR),
-            box(13.2, 23.6, 18.8, 25.6, corner=0.5, material="Fire", glint=True),
-            poly([(14.0, 26.8), (18.0, 26.8), (17.0, 29.0), (16.0, 30.4), (15.0, 29.0)], material="Bone", surface="pores", glint=True),
+            rod((16.0, 5.0), (16.0, 25.0), 2.2, 2.0, seed=1, **_WOOD),
+            # The iron claws that hold the bowl.
+            rod((15.2, 9.6), (10.8, 5.4), 1.0, 0.8, **_CHAR),
+            rod((16.8, 9.6), (21.2, 5.4), 1.0, 0.8, **_CHAR),
+            box(13.1, 8.8, 18.9, 10.4, corner=0.5, material="Fire", glint=True),
+            # Its grip, rings turned in its own wood, and the iron it is shod with.
+            box(13.2, 15.0, 18.8, 16.3, corner=0.5, material="Wood"),
+            box(13.2, 19.6, 18.8, 20.9, corner=0.5, material="Wood"),
+            box(13.2, 22.4, 18.8, 26.2, corner=0.6, material="Oil", surface="rivets"),
+            poly([(14.0, 26.0), (18.0, 26.0), (17.2, 28.4), (16.0, 30.4), (14.8, 28.4)], material="Bone", surface="pores", glint=True),
         ],
         (16.0, 26.0),
     ),
     "basket": LoosePart(
         [
             # The coals heaped over its rim.
-            ball((11.4, 11.8), 2.3, 1.8, material="Fire"),
-            ball((20.8, 11.6), 2.3, 1.9, material="Fire"),
-            ball((16.2, 11.2), 3.0, 2.0, material="Fire"),
+            ball((12.0, -3.4), 2.0, 1.6, material="Fire"),
+            ball((20.2, -3.6), 2.0, 1.6, material="Fire"),
+            ball((16.1, -3.9), 2.6, 1.8, material="Fire"),
             # Its rim's thorns, and the charred bowl.
-            poly([(6.0, 14.4), (4.6, 8.4), (8.6, 12.2)], bevel=0.7, **_CHAR),
-            poly([(26.0, 14.4), (27.4, 8.4), (23.4, 12.2)], bevel=0.7, **_CHAR),
-            poly([(6.6, 14.4), (25.4, 14.4), (24.4, 18.6), (21.4, 21.8), (16.0, 23.0), (10.6, 21.8), (7.6, 18.6)], bevel=1.3, seed=5, **_CHAR),
+            poly([(8.0, -1.2), (7.0, -5.6), (10.4, -2.8)], bevel=0.7, **_CHAR),
+            poly([(24.0, -1.2), (25.0, -5.6), (21.6, -2.8)], bevel=0.7, **_CHAR),
+            poly([(8.6, -1.2), (23.4, -1.2), (22.6, 3.2), (19.8, 6.2), (16.0, 7.0), (12.2, 6.2), (9.4, 3.2)], bevel=1.1, seed=5, **_CHAR),
             # Embers glow through its cracks.
-            poly([(8.6, 17.0), (9.4, 16.6), (10.2, 19.0), (11.6, 20.6), (10.6, 20.6), (9.2, 19.0)], material="Fire", seam=False),
-            poly([(23.4, 17.0), (22.6, 16.6), (22.0, 18.8), (20.4, 20.8), (21.4, 20.6), (22.8, 19.0)], material="Fire", seam=False),
-            box(5.4, 12.2, 26.6, 14.8, corner=1.0, material="Oil", surface="rivets"),
+            poly([(9.9, 2.2), (10.5, 1.8), (11.2, 3.6), (12.6, 5.2), (11.6, 5.0), (10.4, 3.8)], material="Fire", seam=False),
+            poly([(22.1, 2.2), (21.5, 1.8), (20.8, 3.6), (19.4, 5.2), (20.4, 5.0), (21.6, 3.8)], material="Fire", seam=False),
+            box(7.4, -2.8, 24.6, -0.6, corner=0.9, material="Oil", surface="rivets"),
         ],
-        (16.0, 22.5),
+        (16.0, 6.5),
+        room=_ROOM,
     ),
 }

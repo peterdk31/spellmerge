@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Blueprints' data and the core set's lock (meta progression MP9, docs/milestones/meta-progression.md,
 ## "Blueprints", "The pool filter", "the core set"; the owner's answer 39, "Lock in MP9"): the content
 ## locks every card, relic and sigil but the core set (the starter builds' 8 cards, Ember Ward and
-## Splitting Seed, `staff_souls` and `cast_when_hurt`), 105 items, each by a line in its own file, 4 of
+## Splitting Seed, `staff_souls` and `cast_when_hurt`), 108 items, each by a line in its own file, 4 of
 ## them by the plan's deeds; a new save's pools are the core set; the drops' blueprints (the Old Broom 2,
 ## the Bound Three 1, the crypt's elites 1 at 0.05); the blueprint table's rows (`BlueprintTable`,
 ## `BlueprintRow`): one for each blueprint that drops, priced by tier (6, 8, 12, 20, 30) or its own cost,

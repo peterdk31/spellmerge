@@ -304,6 +304,7 @@ func test_taken_off_the_staff_casts_its_own_cards_again() -> void:
 func test_what_it_holds_is_state() -> void:
 	var foe: Actor = world.staffed_enemy([["atom"], ["fire", "bolt"]], Vector2(100.0, 0.0))
 	_foe_casts(foe, 0)
+	check((world.spells.call("actor_part", foe.id)[0] as Array).has(world.spells.last_cast(foe.id)), "a caster's last cast is in its part of the hash")
 	_run(0.25)
 	var areas: Dictionary = {"caster": body.caster, "spells": world.spells}
 	var snapshot: Snapshot = Snapshot.take(areas)

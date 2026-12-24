@@ -242,7 +242,7 @@ Each is one PR with its tests, merged before the next.
    | Cards a wizard was given by the Last Mourner | 9 to 12 | 19 to 23 |
    | Levels on its cards, relics by then | 0 to 1 and 0 to 1 (seed 11), 6 and 2 to 4 (seed 23) | 0 and 0 to 1 |
 
-   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not.
+   A bot never puts a card it is given on its staffs, so it fights the last boss with the build it left the hub with: the one win of the healed pairs (seed 37, the day before) took 7.5 minutes, 4207 health at about 9 a second, and the pairs above did less, in either run. To fell it in 3 minutes two players need 23 a second. So the bots' time says nothing of what the cards are worth, and one fight of each kind is few: fewer cards is measured, a weaker build is not. (The damage above is all the boss took from any body; the playtest now counts the wizards' side only: 10.7 where the table has 11.7.)
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

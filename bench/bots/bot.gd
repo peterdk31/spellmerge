@@ -865,13 +865,13 @@ func send(wanted: ActorIntent) -> void:
 ## The place (a room, or a bridge past them, as `Actor.room` says) of the downed teammate its brain
 ## goes to, when that is no walk of the brain's: it goes round what is near (`AIBrain.walk_round`), not
 ## through a world's rooms, and stood against a wall for minutes (found 2026-12-24). NO_PLACE when the
-## brain's walk does: none is down, it is in this room, in one end of this bridge or on a bridge from
-## here, or a fight holds the wizard.
+## brain's walk does: none is down, it is in this room or on a bridge from here, or a fight holds the
+## wizard; and in a chamber run, whose party is in one room.
 func _downed_place(wizard: Actor) -> int:
 	var biome: BiomeWorld = _flow.get(&"biome") as BiomeWorld
 	var life: RoomLife = _flow.get(&"life") as RoomLife
 	var mate: Actor = brain.downed_mate()
-	if mate == null or biome == null or life == null or biome.map == null:
+	if mate == null or biome == null or life == null or biome.map == null or biome.map is ChamberMap:
 		return RoomGrid.NO_PLACE
 	var map: BiomeMap = biome.map
 	var here: int = wizard.room
@@ -1104,13 +1104,17 @@ func _held_biomes(map: BiomeMap, life: RoomLife) -> int:
 	return held
 
 
-## Fill `_hops` with how far each room is from the place `to` (a room, or both rooms a bridge joins):
+## Fill `_hops` with how far each room is from the place `to` (a room, or the open rooms a bridge joins):
 ## as `_fill_hops`, with that its only goal.
 func _fill_hops_to(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: Actor, to: int) -> bool:
 	_hops.fill(-1)
 	var tail: int = 0
+	var passed: Gates = _flow.get(&"passed_gates") as Gates
 	for end in (1 if to < map.rooms() else 2):
 		var room: int = to if to < map.rooms() else map.end_room(to - map.rooms(), end)
+		if to >= map.rooms() and not ((gates == null or gates.is_open(room)) and (locks == null or locks.is_open(room)) and not _gate_shut(passed, room)):
+			# No way leads through a shut end to the bridge.
+			continue
 		if _hops[room] < 0:
 			_hops[room] = 0
 			_hops_queue[tail] = room

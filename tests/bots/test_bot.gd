@@ -250,7 +250,7 @@ func test_opening_the_builder_presses_nothing_else() -> void:
 
 
 # --- What the brain wants becomes the frame ----------------------------------------------------
-# As the frame a person's buttons would make: the walk each axis full on or off, the aim, a press,
+# As the frame a person's gamepad would make: the walk any way a stick points, the aim, a press,
 # a hold, a press and hold; a press lasts one frame.
 
 
@@ -289,9 +289,11 @@ func _wanted_frame(again: bool = false) -> InputFrame:
 	return frame
 
 
-func test_the_frame_walks_each_axis_full_on_or_off() -> void:
-	var frame: InputFrame = _wanted_frame()
-	check_equal(frame.move_vector(), Vector2.RIGHT, "it walks the way wanted")
+## Not rounded to the move keys' eight ways: a slight slant is kept, or a bot stands at a wall's corner
+## for good (test_bot_travel.gd, 2026-12-24).
+func test_the_frame_walks_the_way_wanted() -> void:
+	var walk: Vector2 = _wanted_frame().move_vector()
+	check(walk.distance_to(Vector2(1.0, 0.1).normalized()) < 0.01, "it walks the way wanted, the slant kept: %s" % walk)
 
 
 func test_the_frame_aims_where_wanted() -> void:

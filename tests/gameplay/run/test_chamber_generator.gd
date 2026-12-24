@@ -100,10 +100,10 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 ## A level's own mini boss stands in it, and another's only while it has none.
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
-		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID] as Array[StringName], "seed %d: the Graveyard's own, and the Vaults keeps its own" % seed_value)
+		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
 	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
 
 
@@ -111,7 +111,7 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 ## level names it.
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "too deep for the row: the Bound Three stands in")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
 
@@ -128,7 +128,7 @@ func _minis(map: ChamberMap) -> Array[StringName]:
 func test_a_party_always_has_a_choice_of_doors() -> void:
 	for seed_value in SEEDS:
 		var map: ChamberMap = _map(seed_value)
-		for level in 2:
+		for level in _run.chambers.size():
 			var rules: ChamberRules = _run.chambers[level]
 			for row in rules.rows - 1:
 				# The mini boss's row, the rest room's and the boss's are one room: no choice before them.
@@ -173,8 +173,8 @@ func test_a_share_of_the_runs_holds_a_kind_in_one_level() -> void:
 		for level: int in lines:
 			levels_met[level] = true
 	check(absf(float(with) / runs - share) < 0.08, "about its share: %d of %d" % [with, runs])
-	check_equal(levels_met.size(), 2, "either level")
-	check_equal(_levels_with(_run, &"magician"), [0, 1] as Array[int], "the definition is left alone")
+	check_equal(levels_met.size(), 3, "any level")
+	check_equal(_levels_with(_run, &"magician"), [0, 1, 2] as Array[int], "the definition is left alone")
 	for level: ChamberRules in _run.chambers:
 		level.rules.kinds = level.rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"magician")
 	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nothing to leave out: itself")
@@ -317,6 +317,7 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 		level.rules.elite_cards = [] as Array[StringName]
 		level.breather_rows[0] = BreatherRow.make(4, [&"challenge"] as Array[StringName]))
 	var flagged: RunDefinition = _run.copied()
+	flagged.world = WorldRules.new()
 	flagged.world.bosses_unlock = &"bad flag!"
 	check("\n".join(flagged.biome_problems(_content, _shapes)).contains("is no save flag"), "a flag that is none is named")
 	var both: RunDefinition = _run.copied()

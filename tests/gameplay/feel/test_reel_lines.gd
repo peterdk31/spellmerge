@@ -71,6 +71,20 @@ func test_another_caster_takes_the_line_over_without_a_jump() -> void:
 	check(_world.combat.reels.count == 0 and not _world.combat.reels.holds(foe.id), "a caster that is gone lets go")
 
 
+func test_a_body_that_hooks_draws_its_own_line() -> void:
+	var caster: Actor = _body(Vector2(50.0, 50.0))
+	var foe: Actor = _body(Vector2(250.0, 50.0))
+	caster.hooks = own(Hooks.new()) as Hooks
+	caster.hooks.states[1] = Hooks.State.TOWS
+	caster.hooks.who[1] = foe.id
+	_world.combat.events.reel_requested.emit(caster.id, foe, 1.0, Color.RED, 0)
+	_lines.step(FRAME)
+	check_equal(_lines.count, 0, "its hook holds the foe: no second line")
+	caster.hooks.states[1] = Hooks.State.NONE
+	_lines.step(FRAME)
+	check_equal(_lines.count, 1, "off the hook, the card's line shows")
+
+
 func test_a_plain_spells_line_takes_its_casters_ramp() -> void:
 	var caster: Actor = _body(Vector2(50.0, 50.0))
 	var foe: Actor = _body(Vector2(250.0, 50.0))

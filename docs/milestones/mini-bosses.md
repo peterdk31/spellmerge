@@ -93,18 +93,18 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Cast** (opens, main) | `reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
+| **Cast** (opens, main) | `reel reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
 | **Whirl** | `reach bigger flail` | 0.6 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
 
 - **The room:** wet sand, four pieces of driftwood, two palms. The sea is on one side, and the rod stands on the dry side.
 - **The tide helps it.** The wave comes every 20 s or so, as in every beach room, and pushes everyone a few steps up the beach, towards the rod. You may have to find your driftwood again.
-- **The change, at half health: two hooks,** `double reach whip reach whip`, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
+- **The change, at half health: two hooks,** `reel reach bigger whip` twice, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
 - **Your opening:** a stuck hook holds it for 2.5 s. In the second half, one stuck hook is enough.
 - **Alone:** both hooks are for you, so stay behind your driftwood until the second has landed. **With two or more:** they go for two different players, so two must find cover.
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
 
-**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No foe of today pulls you to it (the Rime Crook's Pull drags itself to you).
+**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No other foe pulls you to it (the Rime Crook's Pull drags itself to you). **The pull is the Reel card,** which a player can have too (docs/CARRIERS.md, "Reel"); being held by driftwood is the Rod's own.
 
 ## The gardens: the Rake
 
@@ -148,12 +148,12 @@ A foe's health grows with how deep its room is and with the players. Two players
 | --- | --- | --- | --- | --- |
 | the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
-| **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
+| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165) | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has about 680 there, 45 s. Its 165 is as it was measured; 145 would bring it back to 595.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".

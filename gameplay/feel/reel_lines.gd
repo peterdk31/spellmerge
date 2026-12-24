@@ -3,6 +3,8 @@ extends Node2D
 ## spell's colour, from the body to the staff that draws it, short lights running along it the way it is drawn. It fades in
 ## as the body is caught and out as it is let go (docs/STYLE.md, "Smooth").
 ##
+## A body that hooks whom it draws in (`BodyView.hooks_hold`) shows a line of its own, so none is drawn here.
+##
 ## It reads Combat's view (`CombatView.reeled`, `reeler_of`, `node_of_row`) once a frame, and hears the
 ## colour of a caster's spell with its hit (`reel_requested`). A child of Feel, top level (world space). View
 ## only; with nobody on a line it does nothing, and it allocates nothing after it is made.
@@ -129,8 +131,10 @@ func _place_ends(view: CombatView, row: int, ease_by: float) -> bool:
 	var by: Node2D = view.node_of_row(caster)
 	if body == null or by == null or not body.is_inside_tree() or not by.is_inside_tree():
 		return false
-	_body_end[row] = _tied_to(body)
 	var staff := by as Actor
+	if staff != null and staff.seen.hooks_hold(row):
+		return false
+	_body_end[row] = _tied_to(body)
 	var tip: Vector2 = staff.seen.muzzle_position().round() if staff != null else _tied_to(by)
 	if caster != _by[row]:
 		_by[row] = caster

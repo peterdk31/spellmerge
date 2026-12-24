@@ -1086,7 +1086,7 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 	_give_scratch()
 
 
-## The actor `caster` has `body` on a line (`Hooks`): it goes at `velocity` this step, in place of what pushed it,
+## The actor `caster` draws `body` in (Reel): it goes at `velocity` this step, in place of what pushed it,
 ## whatever it weighs. Asked every step; it arms no slam.
 func tow(caster: int, body: Node2D, velocity: Vector2) -> void:
 	var row: int = _row_of_node(body)
@@ -1112,6 +1112,18 @@ func _on_reel_requested(caster: int, target: Node, strength: float, tint: Color,
 	if not caught and events != null:
 		var at: Vector2 = body.place() + _hurt_offset[row]
 		events.cue_shown.emit(caster, REEL_CUE, at, at.direction_to(to), at.distance_to(to), tint, look)
+
+
+## Whether a card of the actor `caster` draws `body` in now (Reel).
+func draws_in(caster: int, body: Node2D) -> bool:
+	var row: int = _row_of_node(body)
+	return row != ActorsScript.NONE and reels.caster_of(row) == caster
+
+
+## The actor `caster` lets go of `body`, if a card of its draws it in: it stands still at once.
+func stop_drawing(caster: int, body: Node2D) -> void:
+	if draws_in(caster, body):
+		_drop_reel(_row_of_node(body))
 
 
 ## A step of the body on `row` on its way in (`CombatReels`): asked with its other clocks, every step.

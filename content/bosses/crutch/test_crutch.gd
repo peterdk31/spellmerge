@@ -234,7 +234,8 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		await physics_frame
 		await physics_frame
 		check(taken.is_brought() and taken.texture != null, "it takes the other's staff")
-		check(absf(taken.global_position.x - fell.x) < 2.0 and taken.global_position.y < fell.y, "from where it stood: %s, %s" % [taken.global_position, fell])
+		# It is taken from where it is drawn, and a body that stands sways a few pixels to either side of its place.
+		check(absf(taken.global_position.x - fell.x) < 6.0 and taken.global_position.y < fell.y, "from where it stood: %s, %s" % [taken.global_position, fell])
 		for i in 60 * 4:
 			await physics_frame
 		check(not taken.is_brought(), "and wears it")

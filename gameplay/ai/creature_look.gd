@@ -849,7 +849,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
 		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
 		return
-	_change_way = (seen.partner_fell_at() - actor.global_position).normalized()
+	_change_way = (seen.partner_fell_at() - seen.place_seen()).normalized()
 	var comes_for: float = phase.transition * phase.look.brought_by
 	if _face != null:
 		_face.glance(_change_way, comes_for)

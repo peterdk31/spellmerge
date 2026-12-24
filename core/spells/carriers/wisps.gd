@@ -217,14 +217,16 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	var aim: float = DMath.angle(direction)
 	var made: int = 0
 	for swarm in swarms:
-		var way: float = aim + kit.fan_angle(swarm, swarms, spell)
-		var home: Vector2 = _home_of(spell, origin, DMath.from_angle(way))
+		# Side by side (Broadside), each swarm leaves from a place of its own, all along the aim.
+		var way: float = aim + (kit.fan_angle(swarm, swarms, spell) if spell.abreast <= 0.0 else 0.0)
+		var from: Vector2 = kit.shot_origin(swarm, swarms, spell, origin, direction)
+		var home: Vector2 = _home_of(spell, from, DMath.from_angle(way))
 		# The last swarm takes any wisps over a whole number of swarms.
 		var first: int = swarm * per
 		var count: int = total - first if swarm == swarms - 1 else per
 		for n in count:
 			var angle: float = way + kit.fan_angle(n, count, spell) + kit.staff_spread(tag, spell)
-			made += _let_go(spell, tag, actor, origin, DMath.from_angle(angle), n, source, lifetime, chain, prev, home)
+			made += _let_go(spell, tag, actor, from, DMath.from_angle(angle), n, source, lifetime, chain, prev, home)
 	return made
 
 
@@ -235,6 +237,11 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	if not direction.is_finite() or direction.is_zero_approx():
 		direction = heading
 	return _let_go(spell, tag, actor, origin, heading, n, source, lifetime, chain, prev, _home_of(spell, origin, direction.normalized()))
+
+
+## A swarm side by side with another is as wide as the ring its wisps mill on, the middle of them.
+func abreast_radius(spell: CompiledSpell) -> float:
+	return (MILL_RING_LOW + MILL_RING_SPAN * 0.5) * spell.radius_scale + spell.radius
 
 
 ## Where a swarm of `spell` cast from `origin` along `way` (a unit vector) mills: MILL_AHEAD of its

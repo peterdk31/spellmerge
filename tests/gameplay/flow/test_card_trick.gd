@@ -182,6 +182,22 @@ func test_nobody_need_give_and_he_waits_his_time() -> void:
 	check_equal(refused.size(), 1, "the hat is shut")
 
 
+## Told again before he plays (as after a restore) and after his end, there is no hat (it would be state of a hat
+## nobody opened).
+func test_there_is_a_hat_only_while_he_plays() -> void:
+	var hat := root.get_node("Rewards").get(&"card_hat") as CardHat
+	_start(1)
+	flow.tricks.card.tell(flow.tricks, 0)
+	check_equal(hat.room, -1, "none before")
+	_put(0, TrickLook.PLACES[TrickLook.MIDDLE])
+	check(_until(Phase.CARD, rules.settle_seconds + rules.roll_seconds + 1.0), "he plays")
+	check_equal(hat.room, ROOM, "his hat")
+	check(_until(Phase.FINALE, rules.wait_seconds + rules.choosing_seconds + 1.0), "his end")
+	check_equal(hat.room, -1, "and none after")
+	flow.tricks.card.tell(flow.tricks, 0)
+	check_equal(hat.room, -1, "told again or not")
+
+
 func test_who_stands_at_the_hat_has_longer() -> void:
 	_cards(1)
 	_put(0, TrickLook.HAT_AREA.get_center())
@@ -195,6 +211,18 @@ func test_who_leaves_holds_nothing_up() -> void:
 	_give(0)
 	input.leave(1)
 	check(_until(Phase.FINALE, rules.show_seconds + 0.5), "the one left has had their turn")
+
+
+## Whoever takes a seat somebody left has a turn of their own, and the hat knows it at once.
+func test_a_seat_left_has_its_turn_anew() -> void:
+	_cards(2)
+	_give(1)
+	var hat := root.get_node("Rewards").get(&"card_hat") as CardHat
+	check_equal(hat.seats & 2, 0, "had its turn")
+	input.leave(1)
+	_ticks(3)
+	check_equal(int(flow.tricks.played[1]), 0, "nobody's now")
+	check_equal(hat.seats, 15, "and open to who comes")
 
 
 ## Where one stands to give is floor, whichever way: four side by side.

@@ -7,7 +7,7 @@ extends "res://gameplay/feel/trick_show.gd"
 ## many give at once; a player's lamp lights when theirs has been seen, not before.
 ##
 ## The board and the table grow out of the boards as the drum roll ends and go as the end begins. The
-## footlights go out one by one as the time for the next card runs out.
+## footlights go out one by one as the time for the next card runs out, the last as he takes no more.
 
 const BOARD: Texture2D = preload("res://art/magician/board@2x.png")
 const TABLE: Texture2D = preload("res://art/magician/table@2x.png")
@@ -139,7 +139,8 @@ func _trick_phase_begun() -> void:
 func _trick_footlights() -> float:
 	if _phase != TrickLook.Phase.CARD or not _reveals.is_empty():
 		return FOOTLIGHTS
-	return FOOTLIGHTS * (1.0 - (_time - _since) / _card.wait_seconds)
+	# The last one stays lit while he still takes a card: who stands at the hat has a little longer.
+	return maxf(FOOTLIGHTS * (1.0 - (_time - _since) / _card.wait_seconds), 1.0)
 
 
 ## One limelight on the floor before the hat, where one stands to give a card; one on the board, one on him.
@@ -278,7 +279,7 @@ func _trick_draw_over(on: Node2D) -> void:
 	if one.along < IN_AT:
 		var t: float = _smooth(one.along / IN_AT)
 		var at: Vector2 = (one.from + Vector2(0.0, -10.0)).lerp(mouth, t) - Vector2(0.0, sin(t * PI) * 34.0)
-		_draw_card(on, one.card, one.level, at, t * TAU, minf(one.along * 20.0, 1.0) * (1.0 - 0.5 * t * t))
+		_draw_card(on, one.card, one.level, at, t * TAU, minf(one.along * 20.0, 1.0) * (1.0 - t * t * t))
 	elif one.along >= OUT_AT:
 		_draw_out(on, one, mouth)
 

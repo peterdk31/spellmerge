@@ -34,12 +34,18 @@ var given: int = 0
 
 func clear() -> void:
 	room = -1
+	middle = Vector2.ZERO
 	seats = 0
 	given = 0
 
 
-## The hat of room `at_room` takes a card from the seats of `may_give` (a bit each).
+## The hat of room `at_room` takes a card from the seats of `may_give` (a bit each); none: it is shut and
+## forgotten.
 func open(at_room: int, at_middle: Vector2, may_give: int) -> void:
+	if may_give == 0:
+		if at_room == room:
+			clear()
+		return
 	if at_room != room:
 		given = 0
 	room = at_room

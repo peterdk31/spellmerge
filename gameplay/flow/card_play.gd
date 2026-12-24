@@ -9,12 +9,13 @@ extends TrickPlay
 ## stands at the hat without having had theirs holds that for `choosing_seconds` at most. It never ends
 ## before he has shown what came out.
 ##
-## **State** (Flow's), by trick: how many cards were given, the phase's second of the last, and the one until
-## which he is busy showing.
+## **State** (Flow's), by trick: how many cards were given, the phase's second of the last, the one until
+## which he is busy showing, and the seats the hat is open to (a bit each).
 
 var given: PackedInt32Array = PackedInt32Array()
 var given_at: PackedFloat32Array = PackedFloat32Array()
 var busy_until: PackedFloat32Array = PackedFloat32Array()
+var open_to: PackedInt32Array = PackedInt32Array()
 
 
 func fresh(count: int) -> void:
@@ -24,17 +25,20 @@ func fresh(count: int) -> void:
 	given_at.fill(0.0)
 	busy_until.resize(count)
 	busy_until.fill(0.0)
+	open_to.resize(count)
+	open_to.fill(0)
 
 
 func begin(tricks: TrickRooms, trick: int, _driven: Array[Node2D], _game: Sim) -> void:
 	tricks.clear_places(trick)
 	tricks.go_to(trick, TrickLook.Phase.CARD)
-	tell(tricks, trick)
+	_open_hat(tricks, trick)
 
 
 func step(tricks: TrickRooms, trick: int, _delta: float, driven: Array[Node2D], _game: Sim) -> bool:
 	var rules := tricks.rules_of(trick) as CardTrickBase
 	var now: float = tricks.seconds[trick]
+	_open_hat(tricks, trick)
 	if now < busy_until[trick]:
 		return false
 	var waiting: bool = false
@@ -48,6 +52,7 @@ func step(tricks: TrickRooms, trick: int, _delta: float, driven: Array[Node2D], 
 	if now < until and (waiting or given[trick] == 0):
 		return false
 	# Shut before the end, so no card is given into it.
+	open_to[trick] = 0
 	_tell_hat(tricks, trick, 0)
 	return true
 
@@ -65,7 +70,7 @@ func gave(tricks: TrickRooms, room: int, seat: int, way: int) -> void:
 	tricks.played[trick * TrickRooms.SEATS + seat] = 1
 	tricks.right[trick * TrickRooms.SEATS + seat] = 0 if way == TrickLook.Way.RABBIT else 1
 	tricks.tell(trick)
-	tell(tricks, trick)
+	_open_hat(tricks, trick)
 
 
 ## Nothing at the end: what came out of the hat is all it gives.
@@ -77,14 +82,22 @@ func round_of(trick: int) -> int:
 	return given[trick]
 
 
-## Who may give a card now: every seat that has not had its turn, while he plays it.
+## The hat as it was last said, while he plays: before and after that he has none.
 func tell(tricks: TrickRooms, trick: int) -> void:
-	var seats: int = 0
 	if tricks.phases[trick] == TrickLook.Phase.CARD:
-		for seat in TrickRooms.SEATS:
-			if tricks.played[trick * TrickRooms.SEATS + seat] == 0:
-				seats |= 1 << seat
-	_tell_hat(tricks, trick, seats)
+		_tell_hat(tricks, trick, open_to[trick])
+
+
+## The hat is open to every seat that has not had its turn (one somebody left and another took has it anew):
+## told as that changes.
+func _open_hat(tricks: TrickRooms, trick: int) -> void:
+	var seats: int = 0
+	for seat in TrickRooms.SEATS:
+		if tricks.played[trick * TrickRooms.SEATS + seat] == 0:
+			seats |= 1 << seat
+	if seats != open_to[trick]:
+		open_to[trick] = seats
+		_tell_hat(tricks, trick, seats)
 
 
 func _tell_hat(tricks: TrickRooms, trick: int, seats: int) -> void:

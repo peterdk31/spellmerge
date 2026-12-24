@@ -59,7 +59,7 @@ The lines follow the owner's new rules for the game's texts of the same day ("Ho
 
 ### Confetti
 
-It comes when a trick ends, won or lost, and at no other time.
+It comes when a trick ends, won or lost. While one runs there is only a pinch of it, under the bodies like the rest: 14 pieces as a knot of the scarf opens, 24 as a card comes out of the hat.
 
 - Two small cannons at the sides of the stage throw about 480 pieces over two thirds of a second. The pieces are gold, white, ice, violet and orange. They spread, flutter down, lie still and fade. All of it is gone within five seconds. Nothing has to be swept up, and nothing is left to draw.
 - **It never lies over a shot or a warning.** The game's motes are already drawn under both.

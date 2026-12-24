@@ -1,0 +1,67 @@
+{
+	"assets": [
+		{
+			"path": "content/props/copper_rod/standing@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A small copper lightning rod, standing: a twisted bar with a ball and a spike, in a lead shoe with a bit of earth wire. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/loose@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The same rod knocked loose, leaning a little. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/looser@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The same rod leaning further, the other way. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/falling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The same rod falling over in 7 frames, with one bounce. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/rising@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The same rod rocking and getting up again in 16 frames. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/burnt@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "What a lightning strike left of it: a bent black stump in its shoe. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/copper_rod/planting@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/roof_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A new rod growing out of the shoe in 6 frames. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

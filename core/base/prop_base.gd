@@ -194,8 +194,8 @@ func problems(known: Dictionary = {}) -> PackedStringArray:
 		found.append("%s has no states." % id)
 	else:
 		found.append_array(states.problems(String(id), mini(staffs.size(), MAX_STAFFS), known))
-		if states.listens(PropTrigger.When.TOUCHED) and not area_rect().has_area():
-			found.append("%s has a touched trigger but no area (area_size) to be touched in." % id)
+		if states.hears_touch() and not area_rect().has_area():
+			found.append("%s has a touched or leaned trigger but no area (area_size) to be touched in." % id)
 		found.append_array(_touch_problems())
 	found.append_array(look_problems())
 	return found

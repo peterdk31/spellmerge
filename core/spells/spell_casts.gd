@@ -693,6 +693,7 @@ func _reset_caster(caster: int) -> void:
 	_aim_dir[caster] = Vector2.INF
 	_aim_seen[caster] = 0
 	_aim_pivot[caster] = Vector2.INF
+	rt._strike_place[caster] = Vector2.INF
 	rt._poses.reset_actor(caster)
 
 

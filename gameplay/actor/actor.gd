@@ -319,6 +319,8 @@ var inventory: Inventory = null
 var footprint: Footprint = null
 ## What it carries before it that stops shots, and how slowly it turns (null: neither).
 var front_guard: FrontGuard = null
+## Its call of the storm and the charge it gets from it (null: none).
+var sky_call: SkyCall = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -1903,6 +1905,8 @@ func step(delta: float) -> void:
 		caster.step(delta)
 	if front_guard != null:
 		front_guard.step(delta)
+	if sky_call != null:
+		sky_call.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2376,6 +2380,8 @@ func _find_components() -> void:
 			footprint = _first(footprint, child) as Footprint
 		elif child is FrontGuard:
 			front_guard = _first(front_guard, child) as FrontGuard
+		elif child is SkyCall:
+			sky_call = _first(sky_call, child) as SkyCall
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2419,7 +2425,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, sky_call, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2591,6 +2597,8 @@ func set_size(factor: float) -> void:
 		footprint.scale_by(by)
 	if front_guard != null:
 		front_guard.scale_by(by)
+	if sky_call != null:
+		sky_call.scale_by(by)
 	if hurtbox != null:
 		hurtbox.radius *= by
 		hurtbox.size *= by

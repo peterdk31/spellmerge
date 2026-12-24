@@ -52,6 +52,10 @@ extends Resource
 @export var takes_turn: bool = false
 ## Made only in a partner's opening (the pause after one of its big attacks): it keeps the players off it.
 @export var covers: bool = false
+## Drawn, and begun, only with this many charges (gameplay/actor `SkyCall`), at least and at most (below 0: any
+## number).
+@export_range(0, 8) var charge_least: int = 0
+@export_range(-1, 8) var charge_most: int = -1
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -83,6 +87,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("it both takes a turn and covers a partner's.")
 	if not is_finite(within) or within < 0.0:
 		found.append("within %s; 0 or more." % within)
+	if charge_most >= 0 and charge_least > charge_most:
+		found.append("charge_least %d is over charge_most %d." % [charge_least, charge_most])
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:

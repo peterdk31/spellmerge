@@ -40,3 +40,13 @@ func listens(kind: PropTrigger.When) -> bool:
 		if row != null and row.when == kind:
 			return true
 	return false
+
+
+## True when a row of it counts time: its body is stepped.
+func keeps_time() -> bool:
+	return listens(PropTrigger.When.TIMER) or listens(PropTrigger.When.LEANED)
+
+
+## True when a row of it hears a body walk into its area: the area is laid.
+func hears_touch() -> bool:
+	return listens(PropTrigger.When.TOUCHED) or listens(PropTrigger.When.LEANED)

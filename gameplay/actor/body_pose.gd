@@ -179,6 +179,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	faded = 1.0 - seen.fade_shown()
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
+	charges = maxi(seen.charges(), 0)
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

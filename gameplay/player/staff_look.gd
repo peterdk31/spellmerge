@@ -253,6 +253,9 @@ var _easy: float = 1.0
 var _dash_share: float = 0.0
 var _dash_way: Vector2 = Vector2.RIGHT
 var _dash_age: float = 0.0
+var _ghosts_shown: bool = false
+## Whether the last step left its eyes and its brows as they rest.
+var _eyes_rest: bool = false
 ## The dash's stretch as it is drawn: it follows `_dash_scale`, so one dash runs on into the next.
 var _dash_shape: Vector2 = Vector2.ONE
 ## The way the column it shows points, and how freely its animation lets its motion show (1: it plays none).
@@ -363,10 +366,12 @@ func step(delta: float) -> void:
 		_dash_share = move_toward(_dash_share, 1.0 if moving else 0.0, delta / (DASH_ON if moving else DASH_OFF))
 		_dash_shape = _dash_shape.move_toward(_dash_scale(), DASH_RATE * delta)
 	_place_shape(dir)
-	_pose_ghosts()
+	if _dash_look or _dash_share > 0.0 or _ghosts_shown:
+		_pose_ghosts()
 	_place_form(delta, dir)
 	_update_invulnerable_look(delta, down)
-	_place_light(delta, down)
+	if _lit or down or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
+		_place_light(delta, down)
 	_step_face(delta, down, dir)
 	_step_tassel(delta)
 	if _motion.skidded != Vector2.ZERO:
@@ -567,7 +572,7 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 		if _sprite.position != at:
 			_sprite.position = at
 		if _sprite.texture != null:
-			var frame: Vector2i = Vector2i(_direction(dir), clampi(actor.ramp, 0, RAMPS - 1))
+			var frame: Vector2i = Vector2i(_direction(dir) if dir == UNREAD else _column, clampi(actor.ramp, 0, RAMPS - 1))
 			if _sprite.frame_coords != frame:
 				_sprite.frame_coords = frame
 	if _face != null:
@@ -580,7 +585,7 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 ## arrival, an animation broken off), then its springs.
 func _step_motion(delta: float, down: bool, moving: bool, dir: Vector2) -> void:
 	var column: int = _direction(dir)
-	var turn: float = 0.0 if _column < 0 else angle_difference(_column * TAU / DIRECTIONS, column * TAU / DIRECTIONS)
+	var turn: float = 0.0 if _column < 0 or column == _column else angle_difference(_column * TAU / DIRECTIONS, column * TAU / DIRECTIONS)
 	var posed: bool = not dir.is_zero_approx()
 	_home_left = maxf(_home_left - delta, 0.0)
 	if down != _was_down:
@@ -645,7 +650,8 @@ func _true_share() -> float:
 
 
 func _is_weak() -> bool:
-	return seen.health > 0.0 and seen.max_health > 0.0 and seen.health < seen.max_health * WEAK_AT
+	var health: float = seen.health
+	return health > 0.0 and health < seen.max_health * WEAK_AT
 
 
 ## The sprite's stretch, turn and bend: the animation's, the dash's and its motion's in one, each set only
@@ -682,10 +688,8 @@ func _place_shape(dir: Vector2) -> void:
 ## Its light: whole while it stands, going out as it falls, some of it back as a friend's hold goes on,
 ## and a flare as it is lit again. The face goes dark with it.
 func _place_light(delta: float, down: bool) -> void:
-	var whole: bool = not down and _motion.down_share <= 0.0 and _relit_left <= 0.0 and _guarded <= 0.0 and _motion.empty <= 0.0
-	if whole and not _lit:
-		return
-	_lit = not whole
+	# One last step as it is whole again puts all of it back.
+	_lit = down or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
 	_relit_left = maxf(_relit_left - delta, 0.0)
 	var progress: float = seen.revive_progress()
 	if progress >= _held:
@@ -713,6 +717,9 @@ func _step_face(delta: float, down: bool, dir: Vector2) -> void:
 	_since_blow += delta
 	if _face == null:
 		return
+	# Most frames: nothing asks anything of its eyes, and they are as they rest.
+	if _lids == 1.0 and _eyes_rest and _since_blow >= HURT_TIME and dir == Vector2.ZERO and not _dash_look and not down and _motion.weak == 0.0 and _motion.empty == 0.0 and _motion.cough_left <= 0.0 and not seen.is_empty():
+		return
 	var open: float = 1.0 - (1.0 - LIDS_WEAK) * _motion.weak
 	if _dash_look and _dash_age < DASH_SHUT:
 		open = LIDS_SHUT
@@ -732,6 +739,7 @@ func _step_face(delta: float, down: bool, dir: Vector2) -> void:
 	if _motion.weak <= 0.5 and _motion.empty <= 0.5:
 		resting = _shown_base.resting_mood if _shown_base != null else int(Face.Mood.NEUTRAL)
 	_face.resting_mood = resting as Face.Mood
+	_eyes_rest = _lids == 1.0 and not down and _motion.weak == 0.0 and _motion.empty == 0.0
 
 
 func _is_winding() -> bool:
@@ -1070,12 +1078,11 @@ func _pose_ghosts() -> void:
 		if not _dash_look:
 			return
 		_make_ghosts()
-	elif not _dash_look and not _ghosts[0].visible and _dash_share <= 0.0:
-		return
+	_ghosts_shown = _dash_look or _dash_share > 0.0
 	var light: Color = ProjectilesScript.ramp_light(actor.ramp)
 	for i in _ghosts.size():
 		var ghost: Sprite2D = _ghosts[i]
-		ghost.visible = _dash_look or _dash_share > 0.0
+		ghost.visible = _ghosts_shown
 		if not ghost.visible:
 			continue
 		ghost.texture = _sprite.texture

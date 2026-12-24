@@ -50,6 +50,6 @@ The marks take the player's own light shade or Stone's grey, a cast's grains the
 
 The budget (the owner, 2026-12-23: "Performance is key"): four staffs at most 0.1 ms a frame more.
 
-- The looks pass (`tests/benchmark/looks_cost.gd --enemies=0 --steps=3000`, headless): walking in circles, the dearest case, median 0.117 ms before, 0.208 ms after (+0.09 ms); standing (`--still`) 0.120 ms before, 0.092 ms after.
+- The looks pass (`tests/benchmark/looks_cost.gd --enemies=0 --steps=3000`, headless): walking in circles, the dearest case, median 0.13 ms before, 0.22 ms after (+0.09 ms); standing (`--still`) 0.13 ms before, 0.10 ms after.
 - Draw calls, four players at rest in a room: 63 before and after. In the filmed fight (`shot_player_looks.gd --moments=fight`) at most 158, 155 before: a mark beside a ring or a form is a call of its own while it shows. The wrap's ends, the dust and the sparks are plain rects in the reticle's own batch.
 - No new texture, shader, mote or light; nothing allocates a frame.

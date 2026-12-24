@@ -146,9 +146,8 @@ var _lie_roll: float = 0.0
 func step(delta: float, way: Vector2, velocity: Vector2, easy: float, carried: bool, is_weak: bool, is_empty: bool, phase: float) -> void:
 	time += delta
 	skidded = Vector2.ZERO
-	if is_weak or weak > 0.0:
+	if is_weak or is_empty or weak > 0.0 or empty > 0.0:
 		weak = move_toward(weak, 1.0 if is_weak else 0.0, MOOD_RATE * delta)
-	if is_empty or empty > 0.0:
 		empty = move_toward(empty, 1.0 if is_empty else 0.0, MOOD_RATE * delta)
 	if cough_left > 0.0:
 		cough_left = maxf(cough_left - delta, 0.0)
@@ -165,7 +164,9 @@ func step(delta: float, way: Vector2, velocity: Vector2, easy: float, carried: b
 	if not _asleep or target != 0.0:
 		_asleep = false
 		_step_springs(delta, target)
-	_bob = move_toward(_bob, BOB_IDLE if walk == Vector2.ZERO else BOB, 2.0 * delta)
+	var bob: float = BOB_IDLE if walk == Vector2.ZERO else BOB
+	if _bob != bob:
+		_bob = move_toward(_bob, bob, 2.0 * delta)
 	_compose(delta, way, easy, phase)
 
 
@@ -346,8 +347,6 @@ func _change_walk(delta: float, walk: Vector2, way: Vector2, carried: bool) -> v
 
 ## What is drawn, of the springs, the hover and its mood, within its limits.
 func _compose(delta: float, way: Vector2, easy: float, phase: float) -> void:
-	# On the floor none of it shows.
-	var up: float = clampf(1.0 - fallen, 0.0, 1.0)
 	place = Vector2(0.0, sin(time * BOB_RATE + phase) * _bob)
 	var turn: float = _tilt
 	if weak > 0.0 or empty > 0.0:
@@ -358,10 +357,15 @@ func _compose(delta: float, way: Vector2, easy: float, phase: float) -> void:
 		turn += sin((COUGH_TIME - cough_left) * COUGH_RATE) * COUGH * cough_left / COUGH_TIME
 	if _thrown or weak > 0.0 or empty > 0.0:
 		place = (place + _shift * easy).limit_length(PLACE_MOST)
-	place *= up
+	var free: float = easy
+	if fallen != 0.0:
+		# On the floor none of it shows.
+		var up: float = clampf(1.0 - fallen, 0.0, 1.0)
+		place *= up
+		free *= up
 	# In steps too small to see, so that a body that all but holds its shape is not set anew.
-	tilt = snappedf(clampf(turn, -TILT_MOST, TILT_MOST) * easy * up, TILT_STEP)
-	long = snappedf(clampf(_long, -LONG_MOST, LONG_MOST) * easy * up, LONG_STEP)
+	tilt = snappedf(clampf(turn, -TILT_MOST, TILT_MOST) * free, TILT_STEP)
+	long = snappedf(clampf(_long, -LONG_MOST, LONG_MOST) * free, LONG_STEP)
 	hopped = false
 	if cheer_left > 0.0:
 		_step_cheer(delta)

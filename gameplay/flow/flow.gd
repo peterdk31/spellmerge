@@ -253,7 +253,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -388,6 +388,9 @@ var laying: PieceLaying = PieceLaying.new()
 ## The party's bodies' places each tick, for the laying (scratch, DERIVED).
 var _party_points: PackedVector2Array = PackedVector2Array()
 var _ids_scratch: PackedInt32Array = PackedInt32Array()
+## Where the moves that wait for their props this tick go (`_ready_to_move`), emptied at its close
+## (`_lay_far_props_for_moves`; scratch, DERIVED).
+var _move_spots: PackedVector2Array = PackedVector2Array()
 ## The dormant bodies by piece, as the layings rested them (`_rest_bodies`, derived): a laying wakes the
 ## bodies of the pieces it laid from these, never walking the world's dormant bodies. Good while the
 ## table's dormancy changed by the layings alone (`Actors.dormancy_changes` is `_rested_for`): any other
@@ -2802,6 +2805,7 @@ func _clear_run() -> void:
 	_forget_enemies()
 	contents.clear()
 	far_props.clear()
+	_move_spots.resize(0)
 	biome.clear()
 	laying.clear()
 	_rested_for = -1
@@ -3352,7 +3356,7 @@ func _rest_bodies() -> void:
 		for n in count:
 			_rest_if_unlaid(_ids_scratch[n])
 	_rested_for = actors.dormancy_changes
-	# Only what a view may show; the rest in the next ticks (`_lay_far_props`).
+	# Only where a body is near (`FarProps.AT_ONCE`); the rest in the next ticks (`_lay_far_props`).
 	far_props.take_laid(contents, laying, actors, _party_points, _gather_party(), 0)
 	# A laying may rest some bodies and wake as many: the views read the table as it is now.
 	actors.hand_view()
@@ -3427,9 +3431,10 @@ func _lay_far_props() -> void:
 	actors.hand_view()
 
 
-## Every prop of the rooms laid back in play now (a move to a far place waits for them).
-func _lay_far_props_whole() -> void:
-	far_props.take_laid(contents, laying, actors, _party_points, 0, FarProps.ALL)
+## The props near where this tick's waiting moves go (`_move_spots`) back in play now.
+func _lay_far_props_for_moves() -> void:
+	far_props.take_laid(contents, laying, actors, _move_spots, _move_spots.size(), 0)
+	_move_spots.resize(0)
 	actors.hand_view()
 
 
@@ -3581,6 +3586,8 @@ func _begin_laying() -> void:
 	# A new world's pieces: the bodies resting are listed again from every body.
 	_rested_for = -1
 	_lay_pieces()
+	# Behind the loading screen: every prop of what is laid stands at once.
+	far_props.take_laid(contents, laying, actors, _party_points, 0, FarProps.ALL)
 
 
 ## True when a body may be put at `at` (world): every piece in reach of it is laid. Else those pieces
@@ -3590,14 +3597,16 @@ func _ready_to_move(at: Vector2) -> bool:
 	if mode != MODE_RUN or biome.map == null or laying.pieces() == 0:
 		return true
 	if laying.ready_at(at, biome.laid_set()):
-		if not far_props.waits:
+		if not far_props.waits_near(at, contents, laying):
 			return true
-		# Laid, its props still coming in a few a tick: all of them now.
-		TreeLater.lay(_lay_far_props_whole)
+		# Laid, its props still coming in a few a tick: those near it now.
+		_move_spots.append(at)
+		TreeLater.lay(_lay_far_props_for_moves)
 		return false
 	if laying.want_near(PackedVector2Array([at])):
 		TreeLater.lay(_lay_pieces)
-		TreeLater.lay(_lay_far_props_whole)
+		_move_spots.append(at)
+		TreeLater.lay(_lay_far_props_for_moves)
 	return false
 
 

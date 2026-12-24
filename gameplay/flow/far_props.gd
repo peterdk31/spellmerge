@@ -18,15 +18,19 @@ extends RefCounted
 ##   laid take theirs in the order of the slots.
 ## - **A few a tick** (MOST_A_TICK: taking an id costs about 0.2 ms, and a room holds up to 40 props): a room is
 ##   laid a good way before a view can show it (`PieceLaying.EARLY`), so its props come in over the next
-##   ticks. One a body of the party is near takes the rest at once, and a move to a far place waits for
-##   them (`waits`).
+##   ticks. One with a body of the party within AT_ONCE takes the rest at once, as a run's start does; a
+##   move to a far place waits for those near where it goes (`waits_near`).
 ## Flow's state (it holds one).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 
 ## The most ids a tick's laying gives back, and takes for the rooms nobody is near yet.
-const MOST_A_TICK: int = 6
+const MOST_A_TICK: int = 4
+## How near a body of the party a laid room takes all its props at once (world px): what a view centred on it
+## can show at its farthest, half of PieceLaying.LAY_DISTANCE (its whole diagonal). From there to here is 490
+## ticks of a wizard's walk, and a room's props take about 10.
+const AT_ONCE: float = PieceLaying.LAY_DISTANCE * 0.5
 ## No such bound (`take_laid`).
 const ALL: int = 1 << 30
 
@@ -132,7 +136,7 @@ static func _slot_as_placed(body: Actor, contents: RoomContents, places: RoomPla
 
 
 ## The props of the rooms `laying` says are laid take the lowest free ids, in the order of the slots: all
-## of a room's where one of the first `count` of `points` (the party's places) is within its reach, else
+## of a room's where one of the first `count` of `points` (the party's places) is within AT_ONCE of it, else
 ## `most` of them, the rest waiting (`waits`). With the table full the rest stay out of play till the next
 ## piece is laid.
 func take_laid(contents: RoomContents, laying: PieceLaying, actors: ActorsScript, points: PackedVector2Array, count: int, most: int) -> void:
@@ -146,7 +150,7 @@ func take_laid(contents: RoomContents, laying: PieceLaying, actors: ActorsScript
 		var end: int = contents.end_of(room)
 		if row >= slots.size() or slots[row] >= end:
 			continue
-		var at_once: bool = laying.is_within_reach(room, points, count)
+		var at_once: bool = laying.is_within(room, points, count, AT_ONCE)
 		while row < slots.size() and slots[row] < end:
 			if actors.open_count() >= ActorsScript.ACTORS:
 				push_warning("FarProps: the actor table is full, so props of room %d stay out of play." % room)
@@ -157,6 +161,19 @@ func take_laid(contents: RoomContents, laying: PieceLaying, actors: ActorsScript
 					break
 				most -= 1
 			_take(row, contents)
+
+
+## True while a prop of a laid room within AT_ONCE of `at` is still to take an id: a move there waits.
+func waits_near(at: Vector2, contents: RoomContents, laying: PieceLaying) -> bool:
+	if not waits:
+		return false
+	var points := PackedVector2Array([at])
+	for room in contents.starts.size():
+		if laying.is_laid(room) and laying.is_within(room, points, 1, AT_ONCE):
+			var row: int = slots.bsearch(contents.starts[room])
+			if row < slots.size() and slots[row] < contents.end_of(room):
+				return true
+	return false
 
 
 ## The prop of row `row` back in play.

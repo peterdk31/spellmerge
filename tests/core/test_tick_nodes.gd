@@ -81,7 +81,7 @@ const AT_BOUNDARY: Dictionary[String, Array] = {
 ## that take an actor id or give one back, `FarProps`), and a body back from
 ## resting in the steps put back in its place once it has joined the tree at the close (`Actor.unrest`).
 const LAID: Dictionary[String, Array] = {
-	"res://gameplay/flow/flow.gd": ["TreeLater.lay(_lay_pieces)", "TreeLater.lay(_lay_far_props)", "TreeLater.lay(_lay_far_props_whole)"],
+	"res://gameplay/flow/flow.gd": ["TreeLater.lay(_lay_pieces)", "TreeLater.lay(_lay_far_props)", "TreeLater.lay(_lay_far_props_for_moves)"],
 	"res://gameplay/actor/actor.gd": ["TreeLater.lay(_take_join_place)"],
 }
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]

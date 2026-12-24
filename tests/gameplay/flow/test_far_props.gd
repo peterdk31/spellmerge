@@ -283,6 +283,21 @@ func test_a_few_a_tick_and_all_where_somebody_is_near() -> void:
 	check_equal(_slots_of(room).any(func(slot: int) -> bool: return flow.contents.bodies[slot] == null), false, "a body near: every prop at once")
 
 
+func test_a_move_waits_for_the_props_where_it_goes_alone() -> void:
+	_start()
+	var room: int = _far_room()
+	var at: Vector2 = flow.biome.room_rect(room).get_center()
+	var here: Vector2 = (flow.get_wizard(0) as Actor).local_place()
+	flow.laying.want_near(PackedVector2Array([at]))
+	flow._lay_pieces()
+	check(flow.far_props.waits, "laid, its props still to come")
+	check(flow._ready_to_move(here), "a move elsewhere goes")
+	check(flow.far_props.waits, "and brings none of them early")
+	check(not flow._ready_to_move(at), "a move there waits")
+	check(flow._ready_to_move(at), "and goes once they stand")
+	check_equal(_slots_of(room).any(func(slot: int) -> bool: return flow.contents.bodies[slot] == null), false, "all of the room's")
+
+
 func test_laid_again_before_its_turn_a_prop_keeps_its_id() -> void:
 	_start()
 	var room: int = _far_room()

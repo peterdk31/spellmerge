@@ -84,6 +84,12 @@ func pushed() -> Vector2:
 	return Vector2.ZERO
 
 
+## How far from the body's hand its wind-up is drawn now, in the world's pixels (`BodyView.cast_rise`).
+## Drawing only: the cast, its lane and its hits start at the hand.
+func cast_rise() -> Vector2:
+	return Vector2.ZERO
+
+
 ## Show the actor as it is now, after a snapshot gave it its state back: what the look follows from
 ## moments it was told of (a prop's state) is read again, and no moment plays. The base has none.
 func sync() -> void:

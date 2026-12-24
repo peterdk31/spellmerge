@@ -6,35 +6,35 @@
 		],
 		"offset": [
 			0.0,
-			-5.0
+			-18.0
 		],
 		"under": ""
 	},
 	"slab": {
 		"position": [
 			0.0,
-			2.0
+			-10.0
 		],
 		"offset": [
 			0.0,
-			-22.0
+			-21.0
 		],
 		"under": ""
 	},
 	"carving": {
 		"position": [
 			0.0,
-			-30.0
+			-24.0
 		],
 		"offset": [
 			0.0,
-			1.0
+			0.0
 		],
 		"under": "slab"
 	},
 	"shackle": {
 		"position": [
-			18.0,
+			16.0,
 			-1.0
 		],
 		"offset": [

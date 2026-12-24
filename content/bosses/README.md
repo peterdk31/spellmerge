@@ -63,6 +63,8 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body with a canopy** (a parasol, an umbrella, a mushroom): a `CanopyBody` part at the top of its pole, with the shared `gameplay/actor/canopy.gdshader` as its `material` (its colours are the material's), a `CanopyLook` for how it is at rest and one a phase, and a `CanopyGesture` a wind-up cue. The Castaway's is the example (`tools/castaway_art.py`, `tools/canopy_art.py`).
 
+**A body that swings on its shaft like a weathercock:** a `VaneBody` as its foot and a `VanePart` for each part on it (what it does as the body turns, crows, opens its wing, charges and is dazed is numbers on the part), and a `VaneGesture` a wind-up cue. How charged it looks is `BodyPose.charges`. The Lightning Rod's is the example (`lightning_rod/`, `tools/weathercock_art.py`): it has only its body so far (docs/milestones/boss-lightning-rod.md, LR0), so nothing of the game finds it yet.
+
 **Its moments** (optional, `moments.tres`, a `BodyMoments`): everything the body can be seen doing, one plain list by name, with the wind-up cue, phase or state that shows it. The body can so be made and reviewed before its fight: `godot --path . res://tests/body_moments/body_moments_room.tscn` plays the list, `tests/screenshots/shot_body_moments.gd` films a strip of each (tests/README.md). `castaway/` has only its body so far (docs/milestones/third-place.md, BJ5): no `.tres` of its own, so nothing of the game finds it yet. Its fight names the list's cues on its staffs (`StaffBase.wind_cue`), its `looks` on its phases and its `entrance`:
 
 | Moment | What shows it |

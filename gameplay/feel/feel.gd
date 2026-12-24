@@ -1165,6 +1165,8 @@ func _ready() -> void:
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(StormStrike.BOLT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.LIGHT, ShaderWarmupScript.MESH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)

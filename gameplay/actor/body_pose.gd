@@ -84,6 +84,8 @@ var faded: float = 0.0
 var guard: float = 1.0
 ## How far shut that is (0 to 1; `FrontGuard.shut`).
 var shut: float = 0.0
+## How many charges it holds (a weathercock's raised feathers, `VaneBody`; 0: none, or it holds none).
+var charges: int = 0
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0

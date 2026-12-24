@@ -20,6 +20,9 @@ const WHEN_NAMES: PackedStringArray = ["element", "after"]
 @export var when: When = When.ELEMENT
 ## ELEMENT: the element that sets it off (a card id: &"fire").
 @export var element: StringName = &""
+## ELEMENT: only an element that lands on the cell sets it off (`floor_touched`: a blast, a pool, a
+## shot's end, a spread), never one that only passes over it (`floor_passed`: a shot's trail, a dash).
+@export var landing: bool = false
 ## AFTER: the seconds in the state before it fires (above 0).
 @export var seconds: float = 0.0
 ## The state it goes to (a `CoverState.state_id` of the same kind).

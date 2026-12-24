@@ -139,11 +139,16 @@ func _lay_extra(beams: BeamView) -> void:
 		var age: float = _dying.span[at] - _dying.life[at]
 		var front: float = _lay_changes(_dying, at, _dying_fade[at], age)
 		_lay(_dying, at, _dying.spell[at], 0.0, front, _dying_fade[at], age)
-	if beams == null or _change_born.is_empty():
+	if beams == null:
 		return
 	for at in beams.rows:
-		if beams.on[at] != 0:
-			_lay_changes(beams, at, beams.fade(at), beams.span[at] - beams.life[at])
+		if beams.on[at] == 0 or (_change_born.is_empty() and beams.parts[at] == 0):
+			continue
+		var age: float = beams.span[at] - beams.life[at]
+		var front: float = _lay_changes(beams, at, beams.fade(at), age)
+		# Past a flower bed the beam's own row stops (`_cut`) and its parts are drawn here.
+		for n in beams.parts[at]:
+			_lay_part(beams, at, n, 0.0, front, beams.fade(at), age)
 
 
 ## The old looks of beam `at` of `from`, each from its front to the one before it (the first to the
@@ -164,9 +169,17 @@ func _front(reach: float, i: int) -> float:
 	return reach * clampf(_change_age[i] / CHANGE_SECONDS, 0.0, 1.0)
 
 
-## The live rows to draw: each that changes only as far as its newest front.
+func _has_parts(beams: BeamView) -> bool:
+	for at in beams.rows:
+		if beams.on[at] != 0 and beams.parts[at] > 0:
+			return true
+	return false
+
+
+## The live rows to draw: each that changes only as far as its newest front, each that crossed a flower
+## bed only as far as the first.
 func _cut(beams: BeamView) -> BeamView:
-	if _change_born.is_empty():
+	if _change_born.is_empty() and not _has_parts(beams):
 		return beams
 	_shown_reach.resize(beams.rows)
 	for at in beams.rows:
@@ -174,14 +187,34 @@ func _cut(beams: BeamView) -> BeamView:
 		for i in _change_born.size():
 			if beams.on[at] != 0 and _change_born[i] == beams.born[at]:
 				_shown_reach[at] = _front(beams.reach[at], i)
+		if beams.on[at] != 0 and beams.parts[at] > 0:
+			_shown_reach[at] = minf(_shown_reach[at], beams.part_from[at * RayHit.PARTS_MOST])
 	_shown.share(beams)
 	_shown.reach = _shown_reach
 	return _shown
 
 
+## The look of beam `at` of `from`, `spell`, from `start` to `end`: one row, or, for a beam that crossed flower
+## beds (`BeamView.parts`) drawn as itself, a row a part.
+func _lay(from: BeamView, at: int, spell: CompiledSpell, start: float, end: float, fade: float, age: float) -> void:
+	if from.parts[at] == 0 or spell != from.spell[at]:
+		_lay_row(from, at, spell, start, end, fade, age)
+		return
+	_lay_row(from, at, spell, start, minf(end, from.part_from[at * RayHit.PARTS_MOST]), fade, age)
+	for n in from.parts[at]:
+		_lay_part(from, at, n, start, end, fade, age)
+
+
+## Part `n` of beam `at` of `from`, what of it lies between `start` and `end`.
+func _lay_part(from: BeamView, at: int, n: int, start: float, end: float, fade: float, age: float) -> void:
+	var part: int = at * RayHit.PARTS_MOST + n
+	var until: float = from.part_from[part + 1] if n + 1 < from.parts[at] else end
+	_lay_row(from, at, from.part_spell[part], maxf(start, from.part_from[part]), minf(until, end), fade, age)
+
+
 ## A row of `extra`: beam `at` of `from` drawn as `spell` from `start` to `end` pixels along its path,
 ## `fade` whole, `age` seconds old.
-func _lay(from: BeamView, at: int, spell: CompiledSpell, start: float, end: float, fade: float, age: float) -> void:
+func _lay_row(from: BeamView, at: int, spell: CompiledSpell, start: float, end: float, fade: float, age: float) -> void:
 	if end - start <= 0.0 or fade <= 0.0:
 		return
 	if _used >= extra.rows or from.stride > extra.stride:
@@ -245,6 +278,10 @@ func _copy_row(from: BeamView, at: int, to: BeamView, row: int) -> void:
 	to.life[row] = from.life[at]
 	to.span[row] = from.span[at]
 	to.spell[row] = from.spell[at]
+	to.parts[row] = from.parts[at]
+	for n in from.parts[at]:
+		to.part_from[row * RayHit.PARTS_MOST + n] = from.part_from[at * RayHit.PARTS_MOST + n]
+		to.part_spell[row * RayHit.PARTS_MOST + n] = from.part_spell[at * RayHit.PARTS_MOST + n]
 	var first: int = at * from.stride
 	var base: int = row * to.stride
 	for n in from.count[at]:

@@ -119,6 +119,19 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 - **One thing it must do:** a shot with a new element needs new hit data. Make each kind once and use it again; the test needed four kinds. Without that, the worst step was 3 to 4 ms at 2,000 shots.
 - **Not measured:** beams, swings and the rest; the flowers being drawn; the web build. CG1 measures the flowers, CG2 the beams and swings, and a playtest build the web.
 
+**Measured as built** (CG1, `tests/benchmark/bed_cost.gd`, a slower machine than the one above; its speed differs by a third from run to run). The trial room, 24 foes; a whole step of the game, the median:
+
+| In the air | No beds | Every flower closed | Open | No beds, every shot with a fire card |
+| --- | --- | --- | --- | --- |
+| about 600 bolts | 8.2 ms | 8.6 ms | 10.0 ms | 10.5 ms |
+| about 2,000 bolts | 12.1 ms | 13.7 ms | 19.2 ms | 19.8 ms |
+| 40 beams | 6.1 ms | 6.3 ms | 6.9 ms | not measured |
+| 40 swings | 5.8 ms | 5.7 ms | 5.9 ms | not measured |
+
+- **An open bed costs about what the elements it gives cost anyway:** shots with an element mark the floor and give their status. Only watching plain shots is new: 0.26 ms at 600, 0.8 ms at 2,000.
+- **In a world without beds** the pass over the shots takes 0.005 ms.
+- **On the web** (`tools/web_budget.py`, rows `1p beds web` and `1p beds off web`: one player, 12 foes): 20.8 ms a frame against 20.2 without, a step 7.8 ms in both. A dense fight of 600 shots is not measured there.
+
 **Build the cheap part first.** Bolts and the other shots that fly are most of the play, and cost the least work. CG1 builds only them. The rest follows in CG2, once the idea has shown it is fun.
 
 ## Hedges
@@ -141,7 +154,7 @@ Cost is how much of a fight's budget one takes.
 | Enemy | Cost, health | Does | Cards | Your choice |
 | --- | --- | --- | --- | --- |
 | **Dibber** (new). Makes holes for bulbs | 2, 11 | Walks until a bed is between you, so its three shots arrive with that element | `plus_two bolt` | Spoil the bed (burn or freeze it), step off the line, or shoot back through it |
-| **Rake.** The melee one | 3, 14 | Lies flat in the gravel. Step near, and it is up, hooks you and drags you in | `pull claws` | Look before you walk, or shoot it while it lies |
+| **Hoe.** The melee one | 3, 14 | Walks up to you, creaks, leaps the last stretch and hacks | `pull claws` | Step aside when it creaks, or stop it on its way |
 | **Watering Can** | 3, 16 | Slow shots that follow you. Waters burnt beds and cut hedges | `homing slow water bolt`; `slow water lob` | Break it first, or see your work undone |
 | **Topiary.** A staff in a clipped bush | 4, 30 | Only a bush, until you pass it. Its ring turns shots back. Fire hurts it double | `deflect pulse` | Hold your fire when it breathes in, or go close |
 
@@ -151,14 +164,14 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **What I changed from the sketch**
 
-- **Rake** had `on_near rune nova slow bolt`. A rune in dark gravel at dusk is hard to see, and it left the place with no melee foe. Lying in wait is now what it does itself.
+- **Hoe** was a small **Rake** that lay in wait. The Rake is the gardens' mini boss now ([mini-bosses.md](mini-bosses.md)), and the joke works once (the owner said yes on 2026-12-24). The Hoe keeps the place's melee foe. Its `pull` drags itself to what it hits, not you.
 - **Topiary** had `deflect nova bolt`. A ring of bolts turns back only the shots that happen to meet one. `deflect pulse` turns back all of them, and you can see it coming.
 - **Watering Can** has a second spell, so that watering is something it does, and you can stop it.
 - **Dibber** is new: without it, no foe used the beds.
 
-**It needs three small pieces of AI:** lie still until somebody is near (Rake, Topiary), stand so that a bed is between it and its target (Dibber), and pick a burnt bed or a cut hedge to water (Watering Can).
+**It needs three small pieces of AI:** lie still until somebody is near (Topiary, and the mini boss Rake), stand so that a bed is between it and its target (Dibber), and pick a burnt bed or a cut hedge to water (Watering Can).
 
-**Fair:** the Rake's teeth always show, and it creaks for half a second before it is up. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
+**Fair:** the Hoe creaks for half a second before it leaps. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
 
 ## The boss: the Shears
 
@@ -225,7 +238,7 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 - **Light.** Low sun from the west: long shadows, painted into the room's floor, and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
 - **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
 - **Music.** Written as a score and made by the game's own tool (`tools/sound_score.py`). A slow, polite dance in three-time: plucked strings and a small music box, a little too neat. A fight adds low strings and a ticking snip on the beat. The Shears's music loses its neat beat when it splits in two.
-- **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Rake, a soft chime when a shot takes an element, one for each element. Evening insects behind it all.
+- **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Hoe leaps, a soft chime when a shot takes an element, one for each element. Evening insects behind it all.
 
 Nothing comes from other files or other games.
 
@@ -235,10 +248,10 @@ A session each.
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **CG1** | The bed rule for shots that fly, three beds, and one hedge with all it does (cut, clippings, water), in a test room with rough art. Every element over every bed. Measured. **You try it before any room or place art is made** | nothing |
-| **CG2** | The rule for beams, swings, spray, dash, lobs and things placed; the glow on your aim line | your yes to CG1 |
+| **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge with all it does (cut, clippings, water), in a test room with rough art. Every element over every bed. Measured. **You try it before any room or place art is made** | nothing |
+| **CG2** | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | your yes to CG1 |
 | **CG3** | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | your yes to CG1 |
-| **CG4** | Dibber, Rake, Watering Can and Topiary, with the three pieces of AI | your yes to CG1 |
+| **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI | your yes to CG1 |
 | **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
@@ -271,7 +284,7 @@ The running game drew pictures 01 to 05, from a throwaway copy. A script drew th
 | --- | --- |
 | `01_room_at_dusk.png` | the long shadows are painted on the floor |
 | `02_a_flower_bed.png` | enlarged; the bed's five looks are drawings, not states |
-| `03_the_enemies.png` | nobody fights; both looks of the Rake and the Topiary are separate foes |
+| `03_the_enemies.png` | nobody fights; both looks of the Rake (now a mini boss) and the Topiary are separate foes |
 | `04_the_shears_whole_and_apart.png` | the halves are two still foes |
 | `05_the_shears_cutting_the_hall.png` | the flying leaves are a still picture, the cut hedges were placed cut, and no part of the fight is built |
 | `06_the_rooms.png` | drawn by a script, not the game. No room is built or walked |

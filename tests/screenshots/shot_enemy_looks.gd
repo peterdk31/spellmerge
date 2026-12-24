@@ -10,6 +10,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--no-crowd` leaves the crowds out, `--tag=old` puts a tag on each name (old beside new).
 
 const DONE: PackedStringArray = ["splinter", "rime_crook", "ember_imp", "storm_fork", "spitter", "tomb_cudgel", "bone_husk", "bone_scepter", "crypt_mite", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer", "paddle", "blowpipe", "rain_stick"]
+const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How high a leaping body is seen from as it comes down (px).
 const LEAP_SEEN: float = 70.0
 ## Stands and does nothing, on its team's board.
@@ -18,10 +19,10 @@ const DAZE_LEFT: int = 60
 const COLUMNS: int = 10
 const HALF: Vector2i = Vector2i(24, 24)
 const MIDDLE: Vector2 = Vector2(0.0, -14.0)
-## The frame of one half a cell taller, and the kinds that are.
+## The frame of one half a cell taller, and how tall one is at least that takes it (px, its margin with it).
 const TALL_HALF: Vector2i = Vector2i(32, 32)
 const TALL_MIDDLE: Vector2 = Vector2(0.0, -22.0)
-const TALL: PackedStringArray = ["fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer"]
+const TALL_FROM: float = 42.0
 const ZOOM: int = 2
 ## The crowds' kinds, by biome, and how many stand in each.
 const CROWDS: Dictionary = {
@@ -93,12 +94,13 @@ func _sheet_of(id: String, wizard: Actor) -> void:
 	if data == null:
 		fail("no enemy %s" % id)
 		return
-	_half = TALL_HALF if TALL.has(id) else HALF
-	_middle = TALL_MIDDLE if TALL.has(id) else MIDDLE
 	var side: Vector2 = wizard.global_position + Vector2(-96.0, -30.0)
 	var rows: Array = []
 	# Standing.
 	var body: Actor = _foe(data, side, true)
+	var tall: bool = Motion.body_height(body) >= TALL_FROM
+	_half = TALL_HALF if tall else HALF
+	_middle = TALL_MIDDLE if tall else MIDDLE
 	await settle(30)
 	rows.append(await _strip(body, 9))
 	# Hurt, from the right: a blow of a tenth of its health.

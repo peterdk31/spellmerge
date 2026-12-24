@@ -36,6 +36,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 - **Art at 2x detail, from parts:** a prop's looks are drawn by `tools/prop_art.py` (on `tools/sprite_rules.py`: each prop its own shapes and light rules) as `<name>@2x.svg` (a strip: `<name>@2x.png`), 64 art pixels a 32-unit cell, drawn at half size (`ArtDetail`; `PropLayer.frame_size` is in world units, `frame_px` in the picture's pixels). Change a prop's art in its rules and run the tool; `tools/test_prop_art.py` fails when a file differs. A mote mask (`<name>_motes.svg`) stays at 1x, a lit pixel a world pixel, written by the same tool from the prop's glowing points. The hub's props are drawn by `tools/hub_art.py`, which `prop_art.py` writes with the rest (docs/milestones/hub-look.md). The great rune circle (`rune_circle`) is drawn ring by ring by `tools/rune_circle_art.py`, written by `tools/prop_art.py` with the rest; its lit runes, disc and flares are light (`prop_art.LIGHTS`: flat colours over its carving, no outline of their own).
 - **`PropStates`:** `list` of `PropState`, the first the start state. **`PropState`:** `state_id`, `triggers` (in order), `blocks`, `hittable`, `gone` (entering it frees the prop).
 - **`PropTrigger`:** `when` and its numbers, then `cast` (staff 1–4; 0 none) and `then` (a state id; empty stays).
+- **The hedge** (`hedge/`, docs/milestones/castle-gardens.md, CG1): tall it stops feet and shots; cut down (50 health) it is a low hedge with its clippings round it, which stops feet only; fire on the clippings burns them; water grows it tall again. `weak_to` and `weak_takes` on its `PropBase`: a hit of that element does it that many times the harm. In a state it cannot be hit in, what lands on its ground (`floor_touched`) is heard by its `element_hit` rows.
 - **A prop that grows back** (`thicket`): a state that `mends` fills its health as it is entered; a `timer` row with `clear` waits while a walking body stands on its ground, so nobody is shut in; `PropStates.rests` steps the prop only in states with a timer, so a standing thicket is still and costs nothing. Rooms keep a way round with every one shut (`tests/content/rooms/test_growing_props.gd`).
 
 | `when` | Fires when | Numbers |
@@ -49,7 +50,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 | `cast` | its staff N's cast leaves | `staff` |
 | `refused` | a trigger's cast of staff N did not go (busy, nothing to cast, or `dry`: no mana) | `staff`, `dry` |
 | `timer` | every `seconds` in its state, on the sim clock (makes the prop **stepped**; chill slows, freeze holds; pools refill) | `seconds` |
-| `touched` | a walking body (a Mover, not down) overlaps its area, every tick | |
+| `touched` | a walking body (a Mover, not down) overlaps its area, every tick | `by_player`: only a body a player drives |
 | `neighbour` | a prop of its kind near it (the same `PropBase.id`) came into the state `neighbour`: fire along a wall of thickets | `neighbour`, `within` (px, middle to middle) |
 
 - **The rule:** every matching trigger of the current state fires, in order; the first that names a `then` sets the next state, once, after all fired. "Only once" is a state change, never a flag. Leaving a state ends the wind-ups it cast.
@@ -92,7 +93,7 @@ awake      (no rows: awake until the next landing)
 
 What it says is its `lines` (`PropBase.lines`, a `GuideLines` file of its own: `content/story/runekeeper.tres`, content/story/README.md): a stir line as pulse 1 and pulse 2 go out, and the intro once it is awake, told to the party in the HUD's one speech box (hud/README.md); its awake look's `talk` frames play while a box is open on it. Talking is the view's only: nothing in the game reads the lines.
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0), `folk_cage` (no triggers: opened from outside).
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `hall_candle` (lit by fire or by a player who walks up, `touched` with `by_player`; put out by frost, water and void, smoking two seconds, longer while frost's chill slows it), `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0), `folk_cage` (no triggers: opened from outside).
 
 ## Allowed files
 

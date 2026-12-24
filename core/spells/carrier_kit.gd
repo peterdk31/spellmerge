@@ -441,9 +441,10 @@ func blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2) -> void:
 
 
 ## Each element of `spell` touches the floor within `radius` of `at` (`floor_touched`, ground cover
-## GC5): a pool as it lies and on its ticks, a pulse's ring where it goes off.
-func touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
-	_rt._touch_floor(spell, actor, at, radius, tag)
+## GC5): a pool as it lies and on its ticks, a pulse's ring where it goes off. With `slot`, a shot's: what
+## that shot hits with.
+func touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int, slot: int = -1) -> void:
+	_rt._job_strikes._touch_floor(spell, actor, at, radius, tag, slot)
 
 
 ## A carrier of `spell` that touched no floor of its own where it ends landed at `at` (a dash's end,
@@ -463,6 +464,31 @@ func land(spell: CompiledSpell, tag: int, actor: int, at: Vector2, radius: float
 ## first slice, docs/milestones/floor.md): a dash's way, a swing's tip, a beam's end, each step.
 func pass_floor(spell: CompiledSpell, tag: int, actor: int, from: Vector2, to: Vector2) -> void:
 	_rt._pass_floor(spell, tag, actor, from, to)
+
+
+# --- Flower beds (docs/milestones/castle-gardens.md) ----------------------------------
+
+## The world's flower beds, and what a spell that crosses one becomes (`SpellBeds.lent_along`,
+## `lent_at`, `hit_as`); with none (`live` false) a spell stays itself.
+func beds() -> SpellBeds:
+	return _rt._beds
+
+
+## The shot in `slot`, of `tag`, takes what the floor at `at` lends (one its carrier takes off the
+## trail pass: a field).
+func lend_shot(slot: int, tag: int, at: Vector2) -> void:
+	if _rt._beds.live:
+		_rt._beds.lend_shot(slot, tag, _rt._beds.at(at))
+
+
+## The spell that opened gate `gate` (null for none), with what the bed its portal opened in lent it.
+func gate_spell(gate: int) -> CompiledSpell:
+	return (_rt.carrier(&"portal") as CarrierPortal).spell_of_gate(gate)
+
+
+## True when `spell` is still the spell of `tag`, as compiled or lent an element since.
+func is_spell_of(spell: CompiledSpell, tag: int) -> bool:
+	return spell != null and spell.as_compiled() == spell_of(tag)
 
 
 ## Fires the payload of every trigger of `spell` on `event` (a `TriggerBase.Event`) from `at`

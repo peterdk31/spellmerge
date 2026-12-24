@@ -11,19 +11,19 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
 [ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
-[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/spine@2x.png" id="11_spine"]
-[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/skull@2x.png" id="12_skull"]
-[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/jaw@2x.png" id="13_jaw"]
-[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/blade@2x.png" id="14_blade"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="19_motes"]
 [ext_resource type="Resource" path="res://content/enemies/manners/rickety.tres" id="20_manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/blade@2x.png" id="p_blade"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/shaft@2x.png" id="p_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/skull@2x.png" id="p_skull"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_husk/jaw@2x.png" id="p_jaw"]
 
 [sub_resource type="Resource" id="Motes_crumbs"]
 script = ExtResource("19_motes")
 kind = &"pit_dust"
 rate = 1.6
 from = 2
-at = Vector2(0, 2)
+at = Vector2(0, -11)
 size = Vector2(12, 3)
 way = Vector2(0, 1)
 spread = 40.0
@@ -66,18 +66,35 @@ manner = ExtResource("20_manner")
 texture_filter = 1
 position = Vector2(0, -14)
 
-[node name="Spine" type="Sprite2D" parent="Sprite"]
+[node name="Blade" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(1, -7.5)
+texture = ExtResource("p_blade")
+offset = Vector2(8, 12)
+script = ExtResource("10_part")
+whip = 9.0
+opens = -62.0
+snap = -820.0
+flinch = 240.0
+stiffness = 130.0
+damping = 8.0
+flutter = 1.6
+flutter_rate = 0.4
+fling = 2.0
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, 8)
-texture = ExtResource("11_spine")
-offset = Vector2(-4, -4)
+texture = ExtResource("p_shaft")
+offset = Vector2(0, -16)
 script = ExtResource("10_part")
 fling = 0.8
 
 [node name="Skull" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-texture = ExtResource("12_skull")
-offset = Vector2(0, -16)
+position = Vector2(0, -14)
+texture = ExtResource("p_skull")
+offset = Vector2(0, -15)
 script = ExtResource("10_part")
 hang = -0.15
 whip = 7.0
@@ -93,9 +110,9 @@ carries_face = true
 
 [node name="Jaw" type="Sprite2D" parent="Sprite/Skull"]
 use_parent_material = true
-position = Vector2(-10, -3)
-texture = ExtResource("13_jaw")
-offset = Vector2(10, 4)
+position = Vector2(-9, -3)
+texture = ExtResource("p_jaw")
+offset = Vector2(9, 4)
 script = ExtResource("10_part")
 whip = 11.0
 opens = 26.0
@@ -107,22 +124,6 @@ flutter = 2.4
 flutter_rate = 0.8
 fling = 1.8
 
-[node name="Blade" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
-position = Vector2(1, 5.5)
-texture = ExtResource("14_blade")
-offset = Vector2(13, -20)
-script = ExtResource("10_part")
-whip = 9.0
-opens = 36.0
-snap = 820.0
-flinch = 240.0
-stiffness = 130.0
-damping = 8.0
-flutter = 1.6
-flutter_rate = 0.4
-fling = 2.0
-
 [node name="Crumbs" type="Node2D" parent="Sprite" groups=["mote_source"]]
 metadata/mote_source = SubResource("Motes_crumbs")
 metadata/mote_follow = true
@@ -131,5 +132,5 @@ metadata/mote_follow = true
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-4, -21)
+anchor = Vector2(-4, -35)
 glow = Color(0.769, 0.965, 0.949, 1)

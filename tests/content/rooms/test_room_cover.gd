@@ -113,12 +113,16 @@ func test_every_cover_states_motes_are_mote_kinds() -> void:
 				check(_registry.get_resource(&"motes", look.kind) != null, "%s: %s gives off '%s', a mote kind" % [kind.id, state.state_id, look.kind])
 
 
-func test_every_kinds_fill_reaches_a_room() -> void:
+## By its biome's fill, or, for one with no biome (the gardens' flower beds), by a room's own field.
+func test_every_kind_reaches_a_room() -> void:
 	var biomes: Array[StringName] = []
+	var placed: Array[StringName] = []
 	for room in _rooms():
+		for patch: CoverPatch in room.places().zone_data.filter(func(data: Resource) -> bool: return data is CoverPatch):
+			placed.append(patch.kind)
 		if room.biome != &"" and not biomes.has(room.biome):
 			biomes.append(room.biome)
 	for kind in _kinds():
-		check(not kind.biomes.is_empty(), "%s fills a biome by itself" % kind.id)
+		check(not kind.biomes.is_empty() or placed.has(kind.id), "%s fills a biome by itself, or a room's field places it" % kind.id)
 		for biome in kind.biomes:
 			check(biomes.has(biome), "%s fills %s, a biome of some room" % [kind.id, biome])

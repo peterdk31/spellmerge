@@ -54,7 +54,8 @@ func test_each_is_a_cheap_body_with_a_stray_face() -> void:
 		check(parts.size() <= 4, "%s: few parts, for it comes in crowds (%d)" % [data.id, parts.size()])
 		var drawn: Vector2 = Vector2(EnemyPicture.of(data.scene).get_image().get_used_rect().size) / float(ArtDetail.DETAIL)
 		var hit: float = 2.0 * (body.get_node(^"Hurtbox") as Hurtbox).radius
-		check(drawn.x <= hit * 1.35 and drawn.y <= hit * 1.7, "%s: a small body, near the size it is hit at (%s, hit %.0f px wide)" % [data.id, drawn, hit])
+		# A staff on its tip: about as wide as it is hit, and twice as high at most.
+		check(drawn.x <= hit * 1.35 and drawn.y <= hit * 2.0, "%s: a small body, near the size it is hit at (%s, hit %.0f px wide)" % [data.id, drawn, hit])
 		check(body.get_node_or_null(^"Caster") != null, "%s: a caster for its swing" % data.id)
 		var look := body.get_node_or_null(^"CreatureLook")
 		var face := body.get_node_or_null(^"Face") as Face

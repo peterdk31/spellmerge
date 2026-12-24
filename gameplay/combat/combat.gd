@@ -1204,6 +1204,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			kept = 0.0 if share >= 1.0 else kept * (1.0 - share)
 			if kept == 0.0:
 				element = _warded_element(row, profile, elements)
+	if profile != null and _body[row] == BODY_ACTOR:
+		kept *= _weakness(row, profile)
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -1263,6 +1265,15 @@ func _left_of(row: int) -> float:
 		var kit: Actor = _nodes[row] as Actor
 		return kit.health.health if kit.health != null else -1.0
 	return _health[row]
+
+
+## How many times the harm of a spell's hit (`profile`) the row's kit body takes: more when the hit has the
+## element it is weak to (`Health.weak_to`), else 1.
+func _weakness(row: int, profile: HitProfile) -> float:
+	var health: Health = (_nodes[row] as Actor).health
+	if health == null or health.weak_to == &"":
+		return 1.0
+	return health.weak_takes if profile.element_id == health.weak_to or profile.element_ids.has(health.weak_to) else 1.0
 
 
 # --- Wards (run loop RL7b) -----------------------------------------------------

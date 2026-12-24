@@ -16,7 +16,10 @@ const HIDDEN_GPU: String = "WebKit WebGL"
 ## change what a frame costs (`effects_row`: the row Auto draws now, -1 when it is not known).
 static func machine_lines(tree: SceneTree, settings: SettingsFile, effects_row: int = -1) -> PackedStringArray:
 	var out: PackedStringArray = MachineInfoScript.lines(tree)
-	if RenderingServer.get_video_adapter_name().contains(HIDDEN_GPU):
+	var web_gpu: String = CommandLine.web_gpu()
+	if not web_gpu.is_empty():
+		out.append("GPU as the browser names it: %s" % web_gpu)
+	elif RenderingServer.get_video_adapter_name().contains(HIDDEN_GPU):
 		out.append("(this browser hides the GPU's name: chrome://gpu says it, and whether WebGL is \"Hardware accelerated\")")
 	var web: bool = OS.has_feature("web")
 	var saved: Variant = settings.get_setting(EffectsSetting.KEY, EffectsSetting.DEFAULT)

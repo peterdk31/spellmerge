@@ -1005,8 +1005,22 @@ signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName
 signal chamber_vote_shown(door: int, share: float, held: bool)
 ## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1e): the party leaves room `room` for
 ## good, through a door, and nothing comes back to it. Once a room left, before its wizards are moved.
-## Heard by rewards (an offer still lying there waits for its player instead).
+## Heard by rewards (an offer still lying there waits for its player instead; an island's chest never bridged to is lost).
 signal chamber_left(room: int)
+## Sender: flow (docs/milestones/across-the-void.md, `Isles`). Island `isle` of room `room` (one across a
+## gap no walk crosses) as it stands: `kind` what it holds (`IsleKind`), `stage` (`Isles.Stage`: WARDED till
+## the room is cleared, OPEN, BRIDGED), its box `area`, the middle its things lie round, its plate and its
+## bridge's rectangle over the gap (world pixels). Sent as it is laid, after a restore and as its stage
+## changes; isle -1 (the rest empty): every island forgotten. For the view only. Heard by feel.
+signal isle_shown(isle: int, room: int, kind: StringName, stage: int, area: Rect2, middle: Vector2, plate: Vector2, bridge: Rect2)
+## Sender: flow (docs/milestones/across-the-void.md). The island of room `room` holds gifts to roll from
+## the reward table `table`: `holds` what (`IsleKind.HOLDS_CHEST`: a chest each seat, by seat;
+## `HOLDS_PEDESTAL`: a relic and a staff, shared), at `spots` (world pixels). Sent as the room is first
+## entered, and again as it is cleared and the island opens (`open`). Never by a restore. Heard by rewards.
+signal isle_gifts_due(room: int, holds: StringName, table: StringName, spots: PackedVector2Array, open: bool)
+## Sender: flow (docs/milestones/across-the-void.md). The bridge to room `room`'s island rose: whatever is
+## there is within anyone's walk from now on. Once a room. Heard by rewards.
+signal isle_bridged(room: int)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
 ## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
 ## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as
@@ -1300,6 +1314,9 @@ signal room_fight_begun(room: int, seats: PackedInt32Array)
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
 ## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
 signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
+## Sender: rewards (docs/milestones/across-the-void.md, an island's pedestals). `stack` is to lie right at
+## `place` (world pixels), shared, first come, no foe's drop: it counts toward no cap. Heard by items.
+signal item_place_requested(stack: ItemStack, place: Vector2)
 ## Sender: rewards (meta progression MP6b, the Runekeeper's Mending Drops). A dying foe of the room
 ## `room` (its home room) drops `stack` (one copy: a small healing potion) where it fell, `place`
 ## (world pixels), to be taken by walking over it: the Items area lays it as `loot_drop_requested`'s

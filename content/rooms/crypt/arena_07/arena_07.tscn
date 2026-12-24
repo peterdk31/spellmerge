@@ -136,7 +136,7 @@ position = Vector2(512, 128)
 position = Vector2(128, 400)
 
 [node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(640, 400)
+position = Vector2(640, 296)
 
 [node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(384, 96)
@@ -182,6 +182,50 @@ mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
+
+[node name="Isle" type="ReferenceRect" parent="Zones"]
+offset_left = 584.0
+offset_top = 368.0
+offset_right = 736.0
+offset_bottom = 480.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle"
+
+[node name="IsleGifts" type="ReferenceRect" parent="Zones"]
+offset_left = 668.0
+offset_top = 424.0
+offset_right = 684.0
+offset_bottom = 440.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_gifts"
+
+[node name="IslePlate" type="ReferenceRect" parent="Zones"]
+offset_left = 608.0
+offset_top = 432.0
+offset_right = 624.0
+offset_bottom = 448.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_plate"
+
+[node name="IsleBridge" type="ReferenceRect" parent="Zones"]
+offset_left = 528.0
+offset_top = 424.0
+offset_right = 608.0
+offset_bottom = 456.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_bridge"
 
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 256)

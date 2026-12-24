@@ -295,10 +295,14 @@ func test_the_run_lays_its_own_special_rooms() -> void:
 	check(gates.size() >= 3 and not gates.has(&""), "its treasure behind gates of several kinds: %s" % [gates.keys()])
 
 
-## An open grave is flat decor and nobody falls in anywhere (the plan: a hole in a bullet hell's
-## floor would be a second thing to watch).
-func test_nobody_falls_in_the_graveyard() -> void:
+## An open grave is flat decor and nobody falls in one (the plan: a hole in a bullet hell's floor would
+## be a second thing to watch). The one hole is the gap round an island in a fight room's corner
+## (docs/milestones/across-the-void.md; tests/content/rooms/test_isles_drawn.gd), never in the hall.
+func test_nobody_falls_in_a_grave() -> void:
 	for room: RoomBase in _rooms():
+		if room.places().zone(IsleKind.ZONE_ISLE).has_area():
+			check(not room.kinds.has(&"boss"), "%s is no boss's hall" % room.id)
+			continue
 		check(RoomPlaces.hole_rects(own(room.scene.instantiate())).is_empty(), "%s has no hole" % room.id)
 
 

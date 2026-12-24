@@ -27,6 +27,9 @@ var at: Vector2 = Vector2.ZERO
 ## Hollow; `RuneShrines`): its look is the shrine's, its last choice may be a pile of Runedust
 ## (`MetaRules.PILE_KIND`), and its world going leaves it waiting, never lost.
 var shrine: bool = false
+## True for a chest on an island whose bridge is not up (docs/milestones/across-the-void.md): it is opened
+## only by a body that crossed to it, and is lost if the party leaves for good without.
+var across: bool = false
 ## The reward table it was rolled from (content/rewards; a reward reroll rolls from it again).
 var table: StringName = &""
 ## The item kind its first choice was rolled among first (a seat's first chest: `ItemKinds.SIGIL`,

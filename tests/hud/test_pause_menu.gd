@@ -1383,15 +1383,15 @@ func _switches() -> Array[Dictionary]:
 		{"row": "ScreenFlash", "words": "Flashes", "key": &"screen_flash", "field": "screen_flash", "start": true},
 		{"row": "DamageNumbers", "words": "Damage numbers", "key": &"damage_numbers", "field": "damage_numbers", "start": true},
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
-		{"row": "EnemyTelegraphs", "words": "Enemy telegraphs", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
-		{"row": "BossTelegraphs", "words": "Boss telegraphs", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
-		{"row": "DimHalls", "words": "Dim dark halls", "key": &"dark_halls_dim", "field": "dark_halls_dim", "start": DarkHallsSetting.DEFAULT_DIM},
-		{"row": "HitStop", "words": "Hit stop", "key": &"hit_stop", "field": "hit_stop", "start": HitStopSetting.DEFAULT},
+		{"row": "EnemyTelegraphs", "words": "Enemy attack warnings", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
+		{"row": "BossTelegraphs", "words": "Boss attack warnings", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
+		{"row": "DimHalls", "words": "Brighter dark halls", "key": &"dark_halls_dim", "field": "dark_halls_dim", "start": DarkHallsSetting.DEFAULT_DIM},
+		{"row": "HitStop", "words": "Pause on big hits", "key": &"hit_stop", "field": "hit_stop", "start": HitStopSetting.DEFAULT},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},
 		{"row": "Shadows", "words": "Shadows", "key": &"shadows", "field": "shadows", "start": ShadowsSetting.default_on()},
 		{"row": "Fog", "words": "Fog", "key": &"fog", "field": "fog", "start": FogSetting.default_on()},
-		{"row": "AmbientParticles", "words": "Ambient particles", "key": &"ambient_particles", "field": "ambient_particles", "start": AmbientParticles.default_on()},
-		{"row": "EnvironmentInteraction", "words": "Environment interaction", "key": &"environment_interaction", "field": "environment_interaction", "start": EnvironmentInteraction.default_on()},
+		{"row": "AmbientParticles", "words": "Dust in the air", "key": &"ambient_particles", "field": "ambient_particles", "start": AmbientParticles.default_on()},
+		{"row": "EnvironmentInteraction", "words": "Moving plants and props", "key": &"environment_interaction", "field": "environment_interaction", "start": EnvironmentInteraction.default_on()},
 	]
 
 
@@ -1708,7 +1708,7 @@ func _sliders() -> Array[Dictionary]:
 		volumes.append(value)
 	return [
 		{"row": "EffectSlots", "stops": slots, "start": EffectSlots.DEFAULT, "field": "effect_slots", "key": &"",
-			"text": func(v: Variant) -> String: return "Effect slots: %d" % int(v), "bar": func(v: Variant) -> float: return float(v)},
+			"text": func(v: Variant) -> String: return "Max effects: %d" % int(v), "bar": func(v: Variant) -> float: return float(v)},
 		{"row": "MoteCap", "stops": Array(MoteCap.STOPS), "start": MoteCap.default_cap(), "field": "mote_cap", "key": &"mote_cap",
 			"text": func(v: Variant) -> String: return "Particles: %s" % MoteCap.word_of(int(v)), "bar": func(v: Variant) -> float: return float(MoteCap.index_of(int(v)))},
 		{"row": "MoteDensity", "stops": Array(MoteDensity.STOPS), "start": MoteDensity.DEFAULT, "field": "mote_density", "key": &"mote_density",
@@ -1716,7 +1716,7 @@ func _sliders() -> Array[Dictionary]:
 		{"row": "ShotCap", "stops": Array(ShotCap.STOPS), "start": ShotCap.default_cap(), "field": "shot_cap", "key": &"projectile_cap",
 			"text": func(v: Variant) -> String: return "Max shots: %d" % int(v), "bar": func(v: Variant) -> float: return float(ShotCap.index_of(int(v)))},
 		{"row": "TaillessMotes", "stops": Array(TaillessMotes.STOPS), "start": TaillessMotes.DEFAULT, "field": "tailless_motes", "key": &"tailless_motes",
-			"text": func(v: Variant) -> String: return "Tailless motes: %d" % int(v), "bar": func(v: Variant) -> float: return float(TaillessMotes.index_of(int(v)))},
+			"text": func(v: Variant) -> String: return "Particles without tails: %d" % int(v), "bar": func(v: Variant) -> float: return float(TaillessMotes.index_of(int(v)))},
 		{"row": "MusicVolume", "stops": volumes, "start": AmbienceVolume.DEFAULT, "volume": PauseMenuScript.Volume.MUSIC, "key": &"music_volume",
 			"text": func(v: Variant) -> String: return "Music volume: %d%%" % int(v), "bar": func(v: Variant) -> float: return float(v)},
 		{"row": "SoundVolume", "stops": volumes, "start": AmbienceVolume.DEFAULT, "volume": PauseMenuScript.Volume.SOUND, "key": &"sound_volume",
@@ -2585,7 +2585,7 @@ func test_a_simulation_thread_that_would_not_start_says_so() -> void:
 	check(late.is_joined(), "the late thread ended and joined")
 
 
-## "Hit stop" flipped is asked for in the run playing by the seat that opened the menu (a command,
+## "Pause on big hits" flipped is asked for in the run playing by the seat that opened the menu (a command,
 ## the owner, 2026-12-14), each way; loading the saved choice asks nothing of a run.
 func test_a_hit_stop_flip_is_asked_for_in_the_run_by_the_seat_that_opened_the_menu() -> void:
 	DirAccess.remove_absolute(SAVE_PATH)

@@ -67,7 +67,7 @@ func test_a_mend_bolt_heals_a_hurt_teammate_and_a_plain_one_does_not() -> void:
 
 func test_the_builder_says_it_heals_all_it_hits() -> void:
 	var arena := ArenaScript.new(root)
-	check(arena.spells.component_stats(&"mend").has("Heals all it hits"), "the hub line: %s" % [arena.spells.component_stats(&"mend")])
+	check(arena.spells.component_stats(&"mend").has("Heals"), "the hub line: %s" % [arena.spells.component_stats(&"mend")])
 	arena.free_all()
 
 

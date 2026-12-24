@@ -34,7 +34,7 @@ func test_each_rank_adds_10_percent() -> void:
 	if entry == null:
 		check(false, "the registry finds it")
 		return
-	check_equal(entry.description, "+10% most health a rank, for every wizard.", "the menu says its step")
+	check_equal(entry.description, "Every player has 10% more max health per rank.", "the menu says its step")
 	for rank in [1, 2, 3]:
 		var shares: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank)
 		check_equal(shares, {&"most_health": 1000 * rank} as Dictionary[StringName, int], "rank %d: +%d%% most health" % [rank, 10 * rank])

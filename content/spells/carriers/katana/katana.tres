@@ -9,7 +9,7 @@
 script = ExtResource("1_base")
 id = &"katana"
 display_name = "Katana"
-description = "No mana: the staff becomes a katana; slash all in its arc."
+description = "Slashes everything in an arc in front of you."
 complexity = 1
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")

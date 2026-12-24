@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [&"carrier", &"modifier", &"element", &"trigger", &"multicast"]
 const WORDS: Dictionary = {
-	&"carrier": "Carrier", &"modifier": "Modifier", &"element": "Infusion", &"trigger": "Trigger", &"multicast": "Multicast",
+	&"carrier": "Carrier", &"modifier": "Modifier", &"element": "Element", &"trigger": "Trigger", &"multicast": "Multicast",
 }
 const COLORS: Dictionary = {
 	&"carrier": Color("#ffa23c"), &"modifier": Color("#4fd6dc"), &"element": Color("#b4e82a"),

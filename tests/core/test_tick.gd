@@ -492,7 +492,7 @@ func test_a_cap_request_changes_the_runs_cap() -> void:
 	check(calls.is_empty() and _tick.sim.rules.shot_cap == 500, "the same cap or one out of range: nothing")
 
 
-## A seat's "Hit stop" in a run (`hit_stop_requested`, applied at the next tick by the frames; the
+## A seat's "Pause on big hits" in a run (`hit_stop_requested`, applied at the next tick by the frames; the
 ## owner, 2026-12-14): the run's rule from then on; this machine's is the setting's, not the
 ## command's. A value but 0 or 1 does nothing.
 func test_a_hit_stop_request_changes_the_runs_rule() -> void:

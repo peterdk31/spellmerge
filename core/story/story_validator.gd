@@ -7,25 +7,29 @@ extends RefCounted
 ## A problem is a Dictionary with `rule`, `file`, `field` and `fix`, like `SpellValidator`.
 ## `format()` turns one into a line.
 ##
-## A line players read (`check_line`) is one line of at most `MAX_LORE_CHARS` characters. The
-## cards' descriptions are checked with it by `SpellValidator.check_descriptions` (only
-## `core/spells` reads a card's fields), and the enemies' lore by `check_lore`. What a boss says
+## A line players read (`check_line`) is one line of at most so many characters. The cards'
+## descriptions are checked with it by `SpellValidator.check_descriptions` (only `core/spells` reads a
+## card's fields; `MAX_DESCRIPTION_CHARS`), and the enemies' lore by `check_lore` (`MAX_LORE_CHARS`). What a boss says
 ## in its intro (`BossIntro.lines`, docs/milestones/boss-intro.md) is speech (`check_speech`): one
 ## line each of at most `MAX_SPEECH_CHARS`, at most `BossIntro.MAX_LINES` of them. What a guide says
 ## (`GuideLines`, a prop's `lines`: hub awakening HA-N) is speech too (`check_guide`).
 
 const MAX_LORE_CHARS: int = 60
+## A card's description: one or two whole sentences (docs/STORY.md, "What a card says"). The builder's
+## note is the narrowest place that shows one (tests/hud/test_radial_builder.gd checks every card there).
+const MAX_DESCRIPTION_CHARS: int = 90
 ## The speech limit of docs/STORY.md: a line a boss says in its intro (`check_speech`).
 const MAX_SPEECH_CHARS: int = 60
 
 
-## The problem with one line of text shown to players (`file`, `field` say where it is), or none.
-static func check_line(file: String, field: String, line: String) -> Array[Dictionary]:
+## The problem with one line of text shown to players (`file`, `field` say where it is), of at most
+## `most` characters, or none.
+static func check_line(file: String, field: String, line: String, most: int = MAX_LORE_CHARS) -> Array[Dictionary]:
 	var problems: Array[Dictionary] = []
 	if line.strip_edges().is_empty():
 		problems.append(_problem("empty-text", file, field, "Write one sentence."))
-	elif line.length() > MAX_LORE_CHARS:
-		problems.append(_problem("text-too-long", file, field, "Cut it from %d to at most %d characters." % [line.length(), MAX_LORE_CHARS]))
+	elif line.length() > most:
+		problems.append(_problem("text-too-long", file, field, "Cut it from %d to at most %d characters." % [line.length(), most]))
 	elif line != line.strip_edges() or line.contains("\n"):
 		problems.append(_problem("text-not-a-line", file, field, "Keep it one line, with no spaces or breaks at either end."))
 	return problems

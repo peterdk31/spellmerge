@@ -152,7 +152,7 @@ signal map_frame_shown(player: int, frame: Rect2i, open: bool)
 signal map_pick_shown(player: int, box: Rect2i)
 ## A player voted for door number `door`. Heard by flow.
 signal door_vote_requested(player: int, door: int)
-## Sender: hud. The "Effect slots" slider in the pause menu (Settings) moved: how many effects
+## Sender: hud. The "Max effects" slider in the pause menu (Settings) moved: how many effects
 ## (the glowing flares of casts, impacts, rings and dashes) may show at once. Heard by feel.
 signal effect_slots_changed(slots: int)
 ## Sender: hud. The "Screen shake" switch in the pause menu (Settings) flipped, or the saved choice was loaded when the menu was bound. Heard by feel, which sets `shake_enabled`.
@@ -181,15 +181,15 @@ signal mote_cap_changed(cap: int)
 signal mote_density_changed(density: float)
 ## Sender: hud. The "Floor marks" switch in the pause menu (Settings) flipped, or a saved choice was loaded when the menu was bound: whether the room keeps its floor marks (`FloorMarks` in core/settings). Heard by feel, which makes or frees its mark layer (the marks so far go).
 signal floor_marks_changed(on: bool)
-## Sender: hud. The "Enemy telegraphs" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
+## Sender: hud. The "Enemy attack warnings" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether the lanes of regular enemies' wind-ups are drawn (`TelegraphLanes` in core/settings). Heard by feel; the view's only.
 signal enemy_telegraphs_changed(on: bool)
-## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
+## Sender: hud. The "Boss attack warnings" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
 signal boss_telegraphs_changed(on: bool)
-## Sender: hud. The "Dim dark halls" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether a hall that starts black is drawn dim (`DarkHallsSetting` in core/settings). Heard by feel; the view's only.
+## Sender: hud. The "Brighter dark halls" switch in the pause menu (Settings, Gameplay) flipped, or a saved choice was loaded when the menu was bound: whether a hall that starts black is drawn dim (`DarkHallsSetting` in core/settings). Heard by feel; the view's only.
 signal dark_halls_dim_changed(on: bool)
-## Sender: hud. The "Hit stop" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
+## Sender: hud. The "Pause on big hits" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
 signal hit_stop_changed(on: bool)
-## Sender: hud. `player` flipped the "Hit stop" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
+## Sender: hud. `player` flipped the "Pause on big hits" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
 signal hit_stop_requested(player: int, rule: int)
 ## Sender: hud (the loading screen). This machine has drawn the new world behind its loading screen
 ## (Feel's `view_settling_changed` false): one command for each seat it plays (`Frames.seats_here`),
@@ -263,7 +263,7 @@ signal sim_rate_changed(on_30: bool)
 signal spell_light_changed(on: bool)
 ## Sender: hud. The "Shadows" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether walls and pillars block the light and bodies cast shadows (`ShadowsSetting` in core/settings; atmosphere C; only while the light is on). Heard by feel, which makes or frees its shadow batch and hands the light its blockers or none.
 signal shadows_changed(on: bool)
-## Sender: hud. The "Ambient particles" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's air gives off its dust (`AmbientParticles` in core/settings; atmosphere B; only while the light is on). Heard by feel.
+## Sender: hud. The "Dust in the air" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's air gives off its dust (`AmbientParticles` in core/settings; atmosphere B; only while the light is on). Heard by feel.
 signal ambient_particles_changed(on: bool)
 ## Sender: hud. The "Fog" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether a room's floor mist is drawn (`FogSetting` in core/settings; atmosphere F; only while the light is on). Heard by feel, which makes or frees its mist.
 signal fog_changed(on: bool)
@@ -271,7 +271,7 @@ signal fog_changed(on: bool)
 signal effects_changed(mode: int)
 ## Sender: feel. The row of the screen's effects drawn changed, or was set again by an "Effects" mode (`effects_changed`): `row` is `EffectsSetting.LOW`, MEDIUM or HIGH. Heard by hud, whose pause menu shows Auto's row ("Effects: Auto (Medium)"; the owner, 2026-11-22). The view's only.
 signal effects_row_changed(row: int)
-## Sender: hud. The "Environment interaction" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether the room's lights, cover, dust and mist take notice of the shots and blasts (`EnvironmentInteraction` in core/settings; atmosphere E). Heard by feel, which turns its stirs on or off (off: what was stirred eases back to rest).
+## Sender: hud. The "Moving plants and props" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether the room's lights, cover, dust and mist take notice of the shots and blasts (`EnvironmentInteraction` in core/settings; atmosphere E). Heard by feel, which turns its stirs on or off (off: what was stirred eases back to rest).
 signal environment_interaction_changed(on: bool)
 ## Sender: hud. The "Ambience volume" slider in the pause menu (Settings, Audio) moved, or a saved choice was loaded when the menu was bound: how loud the room's sound is, in percent (`AmbienceVolume`, `AudioVolumes` in core/settings; atmosphere D). Heard by core/audio, which eases its `Ambience` bus to it.
 signal ambience_volume_changed(percent: int)
@@ -283,7 +283,7 @@ signal sound_volume_changed(percent: int)
 signal ui_volume_changed(percent: int)
 ## Sender: hud (sound plan AU8; the ids are `UiSounds`', hud/widgets/ui_sounds.gd). A menu wants its sound `id` heard (a move, a choice, back, a refusal, a card placed or removed): the HUD never plays a sound itself. Heard by core/audio, which plays it on its UI voices, at most once an id a frame.
 signal ui_sound_requested(id: StringName)
-## Sender: hud. The "Tailless motes" dev slider in the pause menu (Settings) moved, or a saved choice was loaded when the menu was bound: the spark pool the shots' births share while the tails are off (`TaillessMotes` in core/settings; S5 step 4). Heard by core/projectiles (`tailless_particle_cap`) and feel (`Motes.frame_rows`, `TaillessMotes.frame_rows_of`).
+## Sender: hud. The "Particles without tails" dev slider in the pause menu (Settings) moved, or a saved choice was loaded when the menu was bound: the spark pool the shots' births share while the tails are off (`TaillessMotes` in core/settings; S5 step 4). Heard by core/projectiles (`tailless_particle_cap`) and feel (`Motes.frame_rows`, `TaillessMotes.frame_rows_of`).
 signal tailless_motes_changed(pool: int)
 ## Sender: hud. The main menu's Play was pressed: everyone goes to the hub, the island where players
 ## join and start a run from the teleporter stone (docs/milestones/online-lobby.md, L1). Heard by

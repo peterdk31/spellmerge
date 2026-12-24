@@ -345,7 +345,7 @@ func test_an_impact_cue_holds_its_caster_each_time_and_a_look_alone_holds_nobody
 	check_equal(_sim.hold_left, 6, "an impact cue that only stops the game stands it still: 6 ticks")
 
 
-## The rule off (`SessionRules.hit_stop` 0, the pause menu's "Hit stop: Off"): no hit, kill,
+## The rule off (`SessionRules.hit_stop` 0, the pause menu's "Pause on big hits: Off"): no hit, kill,
 ## reaction, parry, cue or down holds a body or a shot, and nothing stands the game still.
 func test_with_the_rule_off_nothing_is_held_and_the_game_never_stops() -> void:
 	_sim.rules.hit_stop = 0

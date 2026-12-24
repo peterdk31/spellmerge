@@ -12,7 +12,9 @@ extends Sprite2D
 ## A puddle grows and shrinks as one shape (the owner, 2026-11-26): a second texture, `depths`, holds
 ## each growing or shrinking cell's distance from its motion's edge (in cells, at its middle: red) and
 ## its motion's most (green), worked out here as the motion begins and held until it ends
-## (`_work_depths`), and the shader moves the state's front through it.
+## (`_work_depths`), and the shader moves the state's front through it. Water the sea draws back from
+## (`drain`) goes row by row, so its rows are no shapes of their own: it writes when each cell
+## began to go (red) and -1 (green), and the shader breaks the whole sheet up in pools instead.
 ##
 ## Its states' glow (`CoverState.flat_glow`) is written as the floor's lights each frame
 ## (`write_lights`, `cover_lights.gd`), and the shader reads the spell light (`light_views.gdshaderinc`:
@@ -53,6 +55,11 @@ var _since: PackedFloat32Array = PackedFloat32Array()
 var _mask: PackedInt32Array = PackedInt32Array()
 var _drawn: PackedByteArray = PackedByteArray()
 var _rows: int = 0
+## When the sea last drew back from each cell (`drain`, Feel's clock; long before any clock: never), and
+## how soon after a cell must begin to dry to go as the sea's water does (the cover steps in between).
+var _drained_at: PackedFloat32Array = PackedFloat32Array()
+const NEVER: float = -1.0e6
+const DRAIN_SECONDS: float = 0.25
 ## The puddles' distances (`depths`), their picture and whether a change of what is drawn wants them
 ## worked out again at the next `hand`; the work's lists, made once a lay.
 var _depths: Image = null
@@ -78,6 +85,7 @@ var _seen: PackedByteArray = PackedByteArray()
 ## The cells whose state changed since the depths were last worked out, and which states grow or shrink.
 var _fresh: PackedByteArray = PackedByteArray()
 var _moving: PackedByteArray = PackedByteArray()
+var _shrinking: PackedByteArray = PackedByteArray()
 ## Each state's glow (0: none) and its colour, from its kind's data.
 var _glow: PackedFloat32Array = PackedFloat32Array()
 var _glow_colour: PackedColorArray = PackedColorArray()
@@ -116,6 +124,8 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_was.fill(0)
 	_since.resize(cells)
 	_since.fill(now)
+	_drained_at.resize(cells)
+	_drained_at.fill(NEVER)
 	_mask.resize(cells)
 	_mask.fill(0)
 	_depth.resize(cells)
@@ -188,6 +198,8 @@ func _set_looks(made: ShaderMaterial) -> void:
 	_drawn.fill(0)
 	_moving.resize(STATES)
 	_moving.fill(0)
+	_shrinking.resize(STATES)
+	_shrinking.fill(0)
 	for at in mini(kind.states.size(), STATES):
 		var state: CoverState = kind.states[at]
 		if state == null:
@@ -204,6 +216,7 @@ func _set_looks(made: ShaderMaterial) -> void:
 		_drawn[at] = 1
 		if state.flat_motion == CoverState.FlatMotion.GROW or state.flat_motion == CoverState.FlatMotion.SHRINK or state.flat_motion == CoverState.FlatMotion.GROW_IN:
 			_moving[at] = 1
+			_shrinking[at] = 1 if state.flat_motion == CoverState.FlatMotion.SHRINK else 0
 		edges[at] = shades[0]
 		fills[at] = shades[1]
 		glints[at] = shades[2]
@@ -287,6 +300,10 @@ func _is_moving(state: int) -> bool:
 	return state >= 0 and state < _moving.size() and _moving[state] != 0
 
 
+func _shrinks(state: int) -> bool:
+	return state >= 0 and state < _shrinking.size() and _shrinking[state] != 0
+
+
 func _is_drawn(state: int) -> bool:
 	return state >= 0 and state < _drawn.size() and _drawn[state] != 0
 
@@ -360,7 +377,7 @@ func _flood(start: int, mark: int, most: float) -> float:
 		if mark == 1:
 			found = maxf(found, _depth[at] - 0.5)
 		else:
-			_depths.set_pixel(at % _columns, at / _columns, Color(_depth[at] - 0.5, most, 0.0, 1.0))
+			_depths.set_pixel(at % _columns, at / _columns, Color(_since[at], -1.0, 0.0, 1.0) if _goes_with_the_sea(at) else Color(_depth[at] - 0.5, most, 0.0, 1.0))
 		var x: int = at % _columns
 		var y: int = at / _columns
 		for k in 4:
@@ -374,6 +391,18 @@ func _flood(start: int, mark: int, most: float) -> float:
 				_stack[top] = next
 				top += 1
 	return found
+
+
+## The sea draws back from cell `cell` at `now`: the water it left there, if it goes now, goes with the sea's.
+func drain(cell: int, now: float) -> void:
+	if cell >= 0 and cell < _drained_at.size():
+		_drained_at[cell] = now
+
+
+## Whether cell `cell`'s motion is the sea's water going: a shrinking that began as the sea drew back.
+func _goes_with_the_sea(cell: int) -> bool:
+	var after: float = _since[cell] - _drained_at[cell]
+	return after >= 0.0 and after <= DRAIN_SECONDS and _shrinks(_state[cell])
 
 
 ## Whether cells `a` and `b` play one motion: the same growing or shrinking state, begun at the same moment.
@@ -390,8 +419,8 @@ func _chamfer(at: int, x: int, y: int, step: float) -> float:
 	return _depth[other] + step if _same_motion(at, other) else step
 
 
-## Cell `cell`'s distance from its motion's edge (cells, at its middle) and its motion's most, as the
-## shader reads them (held from when its motion began; for tests).
+## Cell `cell`'s distance from its motion's edge (cells, at its middle) and its motion's most (or, of the
+## sea's water going, when it began and -1), as the shader reads them (held from when its motion began; for tests).
 func depth_of(cell: int) -> Vector2:
 	if _depths == null or cell < 0 or cell >= _state.size():
 		return Vector2(-0.5, 0.0)

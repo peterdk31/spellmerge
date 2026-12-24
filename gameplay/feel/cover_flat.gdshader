@@ -22,7 +22,8 @@ shader_type canvas_item;
 // over .y frames at .z a second (.w above 0.5: looping), the puddle as one shape (the owner, 2026-11-26):
 // a front moves through the puddle's distance from its edge (`depths`, `front`) by steps of its frames:
 // STILL; GROW, spreading from the puddle's middle out; SHRINK, shrinking from its outer edge in, gone
-// at its last frame; CRACKLE, sparks and arcs of `sparks` a frame each; GROW_IN, creeping from its
+// at its last frame (water the sea draws back from, whose `depths` green is below 0, breaks up in pools
+// instead, `pools`: its rows go one after another as one sheet); CRACKLE, sparks and arcs of `sparks` a frame each; GROW_IN, creeping from its
 // outer edge in.
 // While a state grows or shrinks, `unders` (alpha above 0) is drawn joined where it is not: ice over
 // the water it freezes.
@@ -49,6 +50,8 @@ shader_type canvas_item;
 
 const float CELL = 16.0;
 const int STATES = 20;
+// The most seconds between two neighbouring cells the same wave lets go of.
+const float SEA_APART = 0.5;
 // A cell's drawn neighbours, by bit (CoverFlat.NEIGHBOURS).
 const int NB_L = 1;
 const int NB_R = 2;
@@ -179,21 +182,7 @@ float depth_at(ivec2 px, int side, ivec2 size, vec4 here) {
 	return max(mix(mix(v[0], v[1], t.x), mix(v[2], v[3], t.x), t.y), 0.0);
 }
 
-// Whether the cell `cell` (texel `here`, shrinking in state `s`) goes as one of many beside it that began
-// at other moments (a wave's water let go row by row): a neighbour in the same state since another time,
-// or one that has just left it.
-bool staggered(int s, ivec2 cell, ivec2 size, vec4 here) {
-	bool found = false;
-	for (int k = 0; k < 4; k++) {
-		vec4 other = cell_at(cell + ivec2(k == 0 ? 1 : (k == 1 ? -1 : 0), k == 2 ? 1 : (k == 3 ? -1 : 0)), size);
-		bool same = state_of(other) == s && other.g != here.g;
-		bool left = int(other.b + 0.5) == s && !drawn(state_of(other)) && other.g > here.g;
-		found = found || same || left;
-	}
-	return found;
-}
-
-// Where such water stands longest at art pixel `px` (0 to 1): pools and the necks between them, each cell
+// Where the water the sea draws back from stands longest at art pixel `px` (0 to 1): pools and the necks between them, each cell
 // alike whatever row it is of, so the rows go as one sheet that breaks up.
 float pools(ivec2 px, int d) {
 	float deep = 0.0;
@@ -208,6 +197,33 @@ float pools(ivec2 px, int d) {
 	return deep;
 }
 
+// How much later than `own` the sea let go of cell `cell`; SEA_APART or more: not in this wave, or not yet.
+float sea_step(ivec2 cell, ivec2 size, float own) {
+	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
+		return SEA_APART;
+	}
+	vec2 texel = texelFetch(depths, cell, 0).rg;
+	return texel.g < 0.0 && abs(texel.r - own) < SEA_APART ? texel.r - own : SEA_APART;
+}
+
+// When the sea let go of art pixel `px` (Feel's clock): its cell's moment (`depths` red, where its green is
+// below 0) at the cell's middle, and between two middles between theirs, so its rows have no seam; past
+// the last cell let go, on at the pace of the two behind it.
+float sea_start(ivec2 px, int side, ivec2 size) {
+	ivec2 cell = px / ivec2(side);
+	vec2 off = (vec2(px - cell * side) + 0.5) / float(side) - 0.5;
+	float own = texelFetch(depths, cell, 0).r;
+	float at = own;
+	for (int k = 0; k < 2; k++) {
+		ivec2 to = k == 0 ? ivec2(1, 0) : ivec2(0, 1);
+		float along = k == 0 ? off.x : off.y;
+		float ahead = sea_step(cell + (along < 0.0 ? -to : to), size, own);
+		float behind = sea_step(cell + (along < 0.0 ? to : -to), size, own);
+		at += abs(along) * (ahead < SEA_APART ? ahead : (behind < SEA_APART ? -behind : 0.0));
+	}
+	return at;
+}
+
 // How far (art px; below 0: not yet or no longer there) pixel `px` lies inside the front of state
 // `s`'s motion, `age` seconds after its cell (texel `here`) began to show it, its motion `most` cells
 // deep at its deepest: GROW spreads from the middle out, SHRINK shrinks from the outer edge in,
@@ -217,15 +233,16 @@ int front(int s, float age, ivec2 px, int side, ivec2 size, vec4 here, float mos
 	int kind = int(motions[s].x + 0.5);
 	int frames = max(int(motions[s].y + 0.5), 1);
 	int frame = frame_of(s, age);
+	if (kind == 2 && most < 0.0) {
+		// The sea's water, let go row by row (cover_flat.gd, `drain`): one sheet that breaks up in pools,
+		// by the seconds, not the frames, and whole at its first.
+		float gone = clamp((cover_view_time - sea_start(px, side, size)) * motions[s].z / float(max(frames - 1, 1)), 0.0, 1.0);
+		int in_from = int(floor((pools(px, d) + 0.3 - gone * 1.4) * float(40 * d)));
+		// Far from where it breaks up the sheet is as it was (`water`: its swells whole by then).
+		return in_from >= 12 * d ? 9999 : in_from;
+	}
 	if (frame >= frames - 1) {
 		return kind == 2 ? -1 : 9999;
-	}
-	if (kind == 2 && staggered(s, px / ivec2(side), size, here)) {
-		// Smoothly by the seconds, not by the frames: each row is at another moment of the same going.
-		float gone = clamp(age * motions[s].z / float(frames - 1), 0.0, 1.0);
-		int in_from = int(floor((pools(px, d) - gone * 1.1) * float(side)));
-		// Far from where it breaks up the sheet is as it was.
-		return in_from > 4 * d ? 9999 : in_from;
 	}
 	// Past the deepest pixel, its wobble taken in.
 	float deepest = most * float(side) + float(2 * d) + 1.0;
@@ -611,6 +628,10 @@ void fragment() {
 			// The mark the last state left, thinning away.
 			int was = int(here.b + 0.5);
 			if (here.b < -0.5 || was < 0 || was >= STATES || traces[was].a <= 0.0) {
+				discard;
+			}
+			if (motions[was].x > 1.5 && motions[was].x < 2.5 && texelFetch(depths, cell, 0).g < 0.0) {
+				// The sea's water leaves no speckle: the wet sand under it is its mark (wet_sand.gdshader).
 				discard;
 			}
 			float age = cover_view_time - here.g;

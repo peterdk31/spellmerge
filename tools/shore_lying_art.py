@@ -117,9 +117,10 @@ def crab() -> Sheet:
 
 
 def tide_line(seed: int) -> Sheet:
-    """Where an older tide stopped: a thin damp line in scallops, with the weed and grit it carried."""
+    """Where an older tide stopped: a thin damp line with the weed and grit it carried. It winds and is
+    damp to both sides alike, so it reads the same whichever side the sea is on (rooms are mirrored)."""
     dice, sheet = random.Random(seed), Sheet(192, 32)
-    y_at = lambda x: 34 - 12 * abs(math.sin(x * 0.026 + seed)) - 5 * abs(math.sin(x * 0.061 + seed * 2))  # noqa: E731
+    y_at = lambda x: 32 + 7 * math.sin(x * 0.032 + seed) + 3 * math.sin(x * 0.083 + seed * 2)  # noqa: E731
     for x in range(6, 378):
         body = min(1.0, (x - 6) / 40, (378 - x) / 40)
         y = y_at(x)
@@ -127,7 +128,8 @@ def tide_line(seed: int) -> Sheet:
         sheet.put(x, y + 1, DEEP, round(150 * body))
         sheet.put(x, y - 1, PALE, round(120 * body))
         for deep in range(2, 7):
-            sheet.put(x, y + deep, DEEP, round((64 - deep * 8) * body))
+            sheet.put(x, y + deep, DEEP, round((52 - deep * 7) * body))
+            sheet.put(x, y - deep, DEEP, round((52 - deep * 7) * body))
     for _ in range(16):
         x = dice.uniform(40, 340)
         y = y_at(x) + dice.uniform(-1, 4)

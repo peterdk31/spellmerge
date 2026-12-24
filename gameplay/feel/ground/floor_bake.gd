@@ -10,7 +10,7 @@ extends RefCounted
 ## would sum them, over a clear pixel (the void seen through a pit) the glow only light. Drawn
 ## premultiplied it puts the same pixels on screen as the layers did, but where something drawn
 ## between them on screen lies over them: a floor mark, ground cover, a floor prop or a shot on the
-## floor now lies over the glow and the shades, not under (docs/LOG.md, 2026-11-21, "Baked floors").
+## floor now lies over the glow, what lies on the floor and the shades, not under (docs/LOG.md, 2026-11-21, "Baked floors").
 ##
 ## Until the bake is drawn the layers show as before, so nothing is ever missing for a frame. With
 ## no renderer (a headless run, whose viewports are never drawn) nothing is baked (`enabled`), and a

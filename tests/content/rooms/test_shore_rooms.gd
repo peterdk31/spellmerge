@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
+const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BIOME: StringName = &"shore"
 const THICKET: StringName = &"thicket"
@@ -144,3 +145,31 @@ func test_what_lies_on_the_sand_is_baked_into_the_floor() -> void:
 			if not String(thing.name).begins_with("PalmShade"):
 				check(within.encloses(thing.transform * thing.get_rect()), "%s: %s lies inside the room" % [room.id, thing.name])
 	check(dressed >= 5, "the beach's rooms are dressed (%d)" % dressed)
+
+
+## A palm's shade starts at its foot however the room is mirrored (a sprite is moved, never flipped).
+func test_a_palms_shade_starts_at_its_foot_in_a_mirrored_room() -> void:
+	var seen: int = 0
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room == null or room.biome != BIOME or room.scene == null:
+			continue
+		for mirror in 4:
+			var layout := own(room.build()) as Node2D
+			var lying: Node = layout.get_node_or_null(NodePath(BakeScript.LYING))
+			if lying == null:
+				break
+			layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, mirror >> 1))
+			var extent: Vector2 = PieceShape.extent_of(layout)
+			var feet := PackedVector2Array()
+			for placed: Node in layout.get_node(^"Props").get_children():
+				if String(placed.name).begins_with("Palm"):
+					var at: Vector2 = (placed as Node2D).position
+					feet.append(Vector2(extent.x - at.x if mirror & 1 else at.x, extent.y - at.y if mirror & 2 else at.y))
+			MirroredArtScript.place(layout)
+			for thing: Node in lying.get_children():
+				if String(thing.name).begins_with("PalmShade"):
+					var shade: Vector2 = (thing as Node2D).position
+					check(Array(feet).any(func(foot: Vector2) -> bool: return foot.distance_to(shade) < 12.0), "%s mirrored %d: %s at a palm's foot" % [room.id, mirror, thing.name])
+					seen += 1
+	check(seen >= 12, "palms' shades seen (%d)" % seen)

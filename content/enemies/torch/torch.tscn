@@ -1,0 +1,93 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/stray.tres" id="20_manner"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Script" path="res://gameplay/actor/flame_part.gd" id="22_flame"]
+[ext_resource type="Texture2D" path="res://content/enemies/torch/flame@2x.png" id="31_flame"]
+[ext_resource type="Texture2D" path="res://content/enemies/torch/cane@2x.png" id="32_cane"]
+[ext_resource type="Texture2D" path="res://content/enemies/torch/bowl@2x.png" id="33_bowl"]
+
+[node name="Torch" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 10.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Flame" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -26)
+texture = ExtResource("31_flame")
+offset = Vector2(0, -13)
+script = ExtResource("22_flame")
+hang = 1.5
+whip = -16.0
+opens = -10.0
+opens_from_aim = true
+snap = -480.0
+flinch = 280.0
+stiffness = 85.0
+damping = 5.5
+flutter = 5.0
+flutter_rate = 1.6
+lick = 0.14
+lick_rate = 2.4
+swells = 0.45
+ducks = 0.5
+drowns = 0.78
+
+[node name="Cane" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("32_cane")
+offset = Vector2(0, -25)
+script = ExtResource("21_part")
+fling = 0.8
+
+[node name="Bowl" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -16)
+texture = ExtResource("33_bowl")
+offset = Vector2(0, -12)
+script = ExtResource("21_part")
+fling = 1.4
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-5, -38)
+glow = Color(1, 0.635, 0.235, 1)

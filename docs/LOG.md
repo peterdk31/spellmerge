@@ -14,6 +14,10 @@ The picture is the same to the pixel, on both renderers.
 
 `tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 2 with four at the Spade, 4 with four apart and 5 with four on the beach. The budgets of those rows came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four apart 63.0 / 95.0 to 59.7 / 88.4, the Spade 29.0 / 42.7 to 27.0 / 40.4 and the beach 38.0 / 56.0 to 32.9 / 50.0 (median / 95th percentile). Four players are over on draw calls, 276 to 277 of 275: since the Magician's room joined the crypt the row's seed lays another map, and its wizards fight in other rooms.
 
+## 2026-12-24: The Palm Crook and the Torch
+
+Two more foes of the beach, from player cards alone (docs/milestones/third-place.md). The Palm Crook (`on_expire bigger hammer nova slow bolt`; planned as the Coconut Club) slams its coconut a step before it, where it bursts: step in, not back. A Hammer that bursts in a Nova now marks a ring where it lands, not a lane that ends short of it. The Torch (`bigger fire pool`) burns the hedge you stand by, and leaves you a way; `EnemyBase.most_in_room` keeps it to one a fight room. With four of each among the twelve foes, the "4p beach web" scene had a median of 33.2 ms, against 33.9 with the older four kinds (budget 38).
+
 ## 2026-12-24: The beach's sand and sea
 
 What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.

@@ -34,14 +34,22 @@ func _map(seed_value: int, players: int = 1) -> ChamberMap:
 	return ChamberGenerator.generate(_run, _content, _shapes, Sim.seeded(seed_value), players)
 
 
-func test_the_run_is_two_levels() -> void:
+func test_the_run_is_three_levels() -> void:
 	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "the chamber run can be made")
 	check(_run.is_chambers() and _run.biomes.is_empty(), "it is a chamber run, with no biome maps")
-	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard"], "the Vaults, then the Graveyard")
-	check_equal(_run.world_biomes(), 2, "both held")
-	var last: int = _run.chambers[0].rows + _run.chambers[1].rows - 1
+	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore"], "the Vaults, the Graveyard, then the Lost Shore")
+	check_equal(_run.world_biomes(), 3, "all held")
+	var last: int = _rows() - 1
 	for rules: MapRules in _run.level_rules():
 		check_equal(rules.scale_depth, last, "%s: the scaling goes on to the run's last row" % rules.level_id())
+
+
+## The run's rows, all its levels'.
+func _rows() -> int:
+	var rows: int = 0
+	for level: ChamberRules in _run.chambers:
+		rows += level.rows
+	return rows
 
 
 func test_every_map_keeps_its_rules() -> void:
@@ -50,7 +58,7 @@ func test_every_map_keeps_its_rules() -> void:
 		check(map.is_made(), "seed %d: made: %s" % [seed_value, map.not_made])
 		check_equal(map.problems(_shapes), PackedStringArray(), "seed %d: a sound map" % seed_value)
 		check_equal(ChamberGenerator.rule_problems(map, _run, _content, _shapes), PackedStringArray(), "seed %d: its rules kept" % seed_value)
-		for level in 2:
+		for level in _run.chambers.size():
 			var boss: int = map.first_room(level + 1) - 1
 			check_equal(map.room_kinds[boss], &"boss", "seed %d: level %d ends at its boss" % [seed_value, level])
 			var rest: PackedInt32Array = ChamberGenerator.rooms_in(map, level, _run.chambers[level].rows - 2)
@@ -273,7 +281,7 @@ func test_depth_is_the_runs_row() -> void:
 	check_equal(map.depths[first], _run.chambers[0].rows, "the second level's rows go on from the first's")
 	check_equal(map.row_of(first), 0, "and are its own from 0")
 	check(map.room_scales[first] > map.room_scales[first - 1], "a room is harder than the row before it")
-	check_equal(map.depths[map.rooms() - 1], _run.chambers[0].rows + _run.chambers[1].rows - 1, "to the last boss's")
+	check_equal(map.depths[map.rooms() - 1], _rows() - 1, "to the last boss's")
 
 
 func test_what_means_nothing_in_rows_is_named() -> void:

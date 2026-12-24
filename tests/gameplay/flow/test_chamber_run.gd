@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A chamber run on the real autoloads (docs/milestones/chamber-runs.md, CH1a and CH1b), before it has
-## doors: Flow begins and lays it, only the party's room is laid, and only the next once it went there; the map is state that comes back through a snapshot; its foes drop no cards; and both
-## levels' bosses down earn the world's unlock.
+## doors: Flow begins and lays it, only the party's room is laid, and only the next once it went there; the map is state that comes back through a snapshot; its foes drop no cards; and every
+## level's boss down earns nothing.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

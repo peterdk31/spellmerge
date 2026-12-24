@@ -26,6 +26,8 @@ var _slots: SaveSlots
 var _keeper: KeeperScript
 var _save_before: SaveFile = null
 var _crypt: RunDefinition
+## The crypt's own numbers, put back after each test: the registry's resource is every test's.
+var _own: Array = []
 
 
 func before_each() -> void:
@@ -36,6 +38,7 @@ func before_each() -> void:
 	input = root.get_node("PlayerInput")
 	_gained.clear()
 	_crypt = root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	_own = [_crypt.world.biomes_held, _crypt.world.bosses_unlock, _crypt.changes]
 	_lend(2, FLAG, [RunRuleChange.make(FLAG, RunRuleChange.Target.BIOMES_HELD, 1.0, RunRuleChange.How.ADD)] as Array[RunRuleChange])
 	events.unlock_gained.connect(_on_gained)
 	flow.world_parent = own(Node.new()) as Node
@@ -53,7 +56,7 @@ func after_each() -> void:
 	events.unlock_gained.disconnect(_on_gained)
 	run.set(&"save", _save_before)
 	flow.stop_run()
-	_lend(0, &"", [] as Array[RunRuleChange])
+	_lend(_own[0], _own[1], _own[2])
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
 	input.leave(0)
@@ -167,7 +170,7 @@ func test_no_unlock_is_written_without_a_used_slot() -> void:
 
 
 func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
-	_lend(0, &"", [] as Array[RunRuleChange])
+	_lend(_own[0], _own[1], _own[2])
 	var map: BiomeMap = _begin(41)
 	check(map != null and map.world_biomes() == 3, "the first run holds the Vaults, the Graveyard and the beach")
 	if map == null:

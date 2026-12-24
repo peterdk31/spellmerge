@@ -1301,7 +1301,7 @@ signal rooms_rewards_left(left: PackedByteArray, again: bool)
 signal run_stats_told(player: int, stats: Dictionary)
 ## Sender: run (open-world OW12, decision 18; the owner, 2026-12-11). The save flag `unlock_id` was
 ## earned in this run: every biome's boss of a world of more than one biome is down, win or not
-## (`WorldRules.bosses_unlock`, the crypt's `world_lower_vaults`). Once a run, in the tick's steps.
+## (`WorldRules.bosses_unlock`; no run has one today). Once a run, in the tick's steps.
 ## Heard by the HUD's save keeper, which writes it to the slot in play (never while a replay plays).
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression (meta progression, docs/milestones/meta-progression.md, "One writer: the save

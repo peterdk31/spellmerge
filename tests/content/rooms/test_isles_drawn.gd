@@ -159,15 +159,17 @@ func test_the_gap_is_a_crossings_width() -> void:
 		check(crossings >= 6, "%s: a crossing's width in many places (%d, least %s)" % [room.id, crossings, least])
 
 
-## About one fight room in six has one, over the worlds and the chamber runs the game makes; never a
+## About one fight room in six has one in the places with such rooms (the beach has none yet), over the worlds and the chamber runs the game makes; never a
 ## room that is not a fight's, and at most a few a biome.
 func test_about_one_room_in_six_has_one() -> void:
 	var run := _registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = _registry.run_content()
 	var shapes: Dictionary = _registry.run_shapes(run)
 	var isled: Array[StringName] = []
+	var places: Array[StringName] = []
 	for room: RoomBase in _isled():
 		isled.append(room.id)
+		places.append(room.biome)
 	var rooms: int = 0
 	var found: int = 0
 	var fights: int = 0
@@ -176,6 +178,8 @@ func test_about_one_room_in_six_has_one() -> void:
 		if not world.is_made():
 			continue
 		for map: BiomeMap in world.biome_maps:
+			if not places.has(map.biome):
+				continue
 			for room in map.rooms():
 				rooms += 1
 				var is_fight: bool = map.room_kinds[room] == &"fight"

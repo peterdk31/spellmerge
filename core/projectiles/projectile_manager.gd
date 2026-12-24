@@ -2213,6 +2213,19 @@ func is_laid(slot: int) -> bool:
 	return _any_solid and _solids.has(slot) and (_solids[slot] as Solid).at.is_finite()
 
 
+## See `ProjectileWalls.strike_ring`.
+func strike_ring(centre: Vector2, from: float, to: float) -> void:
+	if _any_solid:
+		_job_walls.strike_ring(centre, from, to)
+
+
+## The point of the target `node` a wall must not stand between a hit and (`ProjectileTargets.sight_point`:
+## its feet, for a body drawn over a wall); INF for one not registered.
+func sight_point_of(node: Object) -> Vector2:
+	var row: int = _target_row(node)
+	return _job_targets.sight_point(row) if row >= 0 else Vector2.INF
+
+
 ## See `ProjectileWalls.clear_past_solid`.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
 	return _job_walls.clear_past_solid(slot, from, to)
@@ -4149,7 +4162,8 @@ func touches_near(origin: Vector2, reach: float) -> bool:
 
 ## See `ProjectileRays.sweep`. A swing, a slam, a lash or a blast also strikes the round solid shots it
 ## reaches (a bell, `ProjectileWalls.strike_solids`); without `strikes` it only finds bodies: what
-## touches by rolling or flying by (a saw disc, a wisp: their native steps sweep only near a body), and
+## touches by rolling or flying by (a saw disc, a wisp: their native steps sweep only near a body), a
+## pulse, whose walls are its segments' (`strike_ring`), and
 ## a beam's zap, whose line strikes for it.
 func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0, strikes: bool = true) -> int:
 	if strikes and _any_solid:

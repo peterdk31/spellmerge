@@ -353,7 +353,8 @@ closes all the way round a spot, and is there to be struck.
   ring runs from its rim out to `BELL_RING` times its radius in `BELL_RING_TIME` and hits each foe of the
   bell's caster once with the spell's hit, whoever struck it (one that heals or gives a barrier reaches
   the caster's own side too); a wall hides a body. Struck from outside it hits those shut in as well;
-  from inside only those outside. A saw disc and a wisp do not strike it, a Ghost shot goes through it,
+  from inside only those outside. A pulse strikes it as its edge
+  comes to it. A saw disc and a wisp do not strike it, a Ghost shot goes through it,
   and no ring strikes a bell, so none ever sets another off.
 - **It breaks** once its strength (`BELL_STRENGTH`, 9) is spent: a strike from outside costs 1, one from
   inside `BELL_INSIDE_COST` (3), so three strikes let out whoever fights back. Its `lifetime` (3 s) ends

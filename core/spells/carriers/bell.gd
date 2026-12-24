@@ -36,6 +36,8 @@ var _bl_seq: PackedInt64Array = PackedInt64Array()
 var _bl_spell: Array[CompiledSpell] = []
 var _bl_tag: PackedInt64Array = PackedInt64Array()
 var _bl_actor: PackedInt32Array = PackedInt32Array()
+## Its caster's team as it was cast: whom its ring spares, though its caster is gone.
+var _bl_team: PackedInt32Array = PackedInt32Array()
 var _bl_caster: PackedInt32Array = PackedInt32Array()
 var _bl_caster_seq: PackedInt64Array = PackedInt64Array()
 var _bl_hit: Array[HitProfile] = []
@@ -50,6 +52,8 @@ var _bl_over: PackedFloat32Array = PackedFloat32Array()
 ## What it can still take, the seconds until it may ring again, the seconds since it last rang and the
 ## way that strike pushed it.
 var _bl_strength: PackedInt32Array = PackedInt32Array()
+## Its strength before the last strike (its cracks open from there).
+var _bl_strength_was: PackedInt32Array = PackedInt32Array()
 var _bl_gap: PackedFloat32Array = PackedFloat32Array()
 var _bl_struck: PackedFloat32Array = PackedFloat32Array()
 var _bl_way: PackedVector2Array = PackedVector2Array()
@@ -150,6 +154,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bl_spell.append(spell)
 	_bl_tag.append(tag)
 	_bl_actor.append(actor)
+	_bl_team.append(kit.team(actor))
 	_bl_caster.append(kit.caster())
 	_bl_caster_seq.append(kit.caster_seq())
 	_bl_hit.append(spell.echo_hit if kit.is_echo(spell) else null)
@@ -160,6 +165,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bl_age.append(0.0)
 	_bl_over.append(NONE)
 	_bl_strength.append(SpellLimits.BELL_STRENGTH)
+	_bl_strength_was.append(SpellLimits.BELL_STRENGTH)
 	_bl_gap.append(0.0)
 	_bl_struck.append(NONE)
 	_bl_way.append(Vector2.ZERO)
@@ -316,6 +322,7 @@ func _ring(i: int, slot: int, struck: int, from: Vector2) -> void:
 	_bl_struck[i] = 0.0
 	var way: Vector2 = from.direction_to(at) if from.is_finite() and not from.is_equal_approx(at) else Vector2.DOWN
 	_bl_way[i] = -way if inside else way
+	_bl_strength_was[i] = _bl_strength[i]
 	_bl_strength[i] -= SpellLimits.BELL_INSIDE_COST if inside else 1
 	if _bl_wave[i] < 0.0:
 		# Its spell is kept while the ring runs, past the bell's own end.
@@ -350,7 +357,7 @@ func _run_wave(i: int, delta: float) -> void:
 	var now: float = wave_reach(radius, _bl_wave[i])
 	# A ring that hurts spares the caster's own side; one that helps (Mend, Barrier) is for them too.
 	var hit: HitProfile = _bl_spell[i].hit
-	var spared: int = SpellRuntime.ActorsScript.NONE if hit != null and (hit.heal > 0 or hit.barrier > 0) else kit.team(_bl_actor[i])
+	var spared: int = SpellRuntime.ActorsScript.NONE if hit != null and (hit.heal > 0 or hit.barrier > 0) else _bl_team[i]
 	var found: int = projectiles.targets_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), spared, _near, _near_centres, _near_radii)
 	_hit_nodes.clear()
 	_hit_points.clear()
@@ -361,7 +368,7 @@ func _run_wave(i: int, delta: float) -> void:
 		if far < radius:
 			if not first or _bl_wave_in[i] == 0:
 				continue
-		elif far + _near_radii[n] < was or not projectiles.clear_past_solid(_bl_slot[i], at, _near_centres[n]):
+		elif far + _near_radii[n] < was or not projectiles.clear_past_solid(_bl_slot[i], at, projectiles.sight_point_of(_near[n])):
 			continue
 		if _bl_wave_hit[i].has(_near[n]):
 			continue
@@ -401,6 +408,7 @@ func _drop(i: int) -> void:
 	_bl_seq.remove_at(i)
 	_bl_tag.remove_at(i)
 	_bl_actor.remove_at(i)
+	_bl_team.remove_at(i)
 	_bl_caster.remove_at(i)
 	_bl_caster_seq.remove_at(i)
 	_bl_at.remove_at(i)
@@ -410,6 +418,7 @@ func _drop(i: int) -> void:
 	_bl_age.remove_at(i)
 	_bl_over.remove_at(i)
 	_bl_strength.remove_at(i)
+	_bl_strength_was.remove_at(i)
 	_bl_gap.remove_at(i)
 	_bl_struck.remove_at(i)
 	_bl_way.remove_at(i)
@@ -438,6 +447,7 @@ func clear() -> void:
 	_bl_spell.clear()
 	_bl_tag.clear()
 	_bl_actor.clear()
+	_bl_team.clear()
 	_bl_caster.clear()
 	_bl_caster_seq.clear()
 	_bl_hit.clear()
@@ -448,6 +458,7 @@ func clear() -> void:
 	_bl_age.clear()
 	_bl_over.clear()
 	_bl_strength.clear()
+	_bl_strength_was.clear()
 	_bl_gap.clear()
 	_bl_struck.clear()
 	_bl_way.clear()
@@ -469,7 +480,8 @@ func read_view(view: BellView) -> void:
 		view.fallen[i] = 1.0 if _bl_landed[i] != 0 else clampf(_bl_fell[i] / SpellLimits.BELL_FALL, 0.0, 1.0)
 		view.age[i] = _bl_age[i]
 		view.over[i] = clampf(_bl_over[i] / SpellLimits.BELL_LIFT, 0.0, 1.0)
-		view.worn[i] = 1.0 - clampf(float(_bl_strength[i]) / float(SpellLimits.BELL_STRENGTH), 0.0, 1.0)
+		view.worn[i] = _worn(_bl_strength[i])
+		view.worn_was[i] = _worn(_bl_strength_was[i])
 		view.struck[i] = _bl_struck[i]
 		view.way[i] = _bl_way[i]
 		view.wave[i] = wave_reach(_bl_radius[i], _bl_wave[i]) if _bl_wave[i] >= 0.0 else 0.0
@@ -479,6 +491,11 @@ func read_view(view: BellView) -> void:
 		view.look[i] = spell.look
 		view.core[i] = spell.tint
 		view.grown[i] = spell.radius_scale
+
+
+## How worn a bell with `strength` left is, 0 to 1.
+static func _worn(strength: int) -> float:
+	return 1.0 - clampf(float(strength) / float(SpellLimits.BELL_STRENGTH), 0.0, 1.0)
 
 
 ## Bells there are (standing, falling or lifting off) and bell `i`'s state, for the tests.

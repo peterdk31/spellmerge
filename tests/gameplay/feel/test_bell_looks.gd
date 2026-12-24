@@ -47,8 +47,12 @@ func test_nothing_of_it_jumps() -> void:
 	check_equal(BellLooksScript.lean_of(view, 0), 0.0, "never struck, it stands straight")
 	view.way[0] = Vector2.RIGHT
 	view.struck[0] = 0.0
+	view.worn[0] = 1.0 / 9.0
 	check_equal(BellLooksScript.lean_of(view, 0), 0.0, "struck, it leans from where it stood")
+	check_equal(BellLooksScript.cracks_of(view, 0), 0.0, "its cracks open from none")
+	check_equal(BellLooksScript.flare_of(view, 0), BellLooksScript.RUNES_LIT, "its runes flare from their quiet glow")
 	view.struck[0] = 0.05
+	check(BellLooksScript.cracks_of(view, 0) > 0.3 and BellLooksScript.flare_of(view, 0) > 0.6, "then they show")
 	check(BellLooksScript.lean_of(view, 0) > 0.03, "away from the blow")
 	view.struck[0] = 1.5
 	check(absf(BellLooksScript.lean_of(view, 0)) < 0.001, "and comes to rest")
@@ -58,7 +62,12 @@ func test_it_draws_what_the_view_holds() -> void:
 	var looks: BellLooksScript = own(BellLooksScript.new()) as BellLooksScript
 	root.add_child(looks)
 	var ramp: Callable = func(_caster: int) -> int: return 0
-	looks.step(_view(), ramp)
+	var view: BellView = _view()
+	looks.step(view, ramp)
 	check_equal(looks.drawn(), 1, "a bell")
+	# The game refills the one view (`SpellsView.bells`).
+	view.bells = 0
+	looks.step(view, ramp)
+	check_equal(looks.drawn(), 0, "and none once it is gone")
 	looks.step(null, ramp)
 	check_equal(looks.drawn(), 0, "and none without a view")

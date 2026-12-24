@@ -117,8 +117,24 @@ func strike_round(at: Vector2, from: Vector2, wide: float) -> void:
 		if solid.rim <= 0.0 or not solid.at.is_finite():
 			continue
 		# A cell of its wall reaches a cell and a half past its rim at most.
-		if absf(at.distance_to(solid.at) - solid.radius) <= solid.rim + Manager.WALL_CELL * 1.5 + minf(wide, Manager.WALL_CELL):
+		if absf(at.distance_to(solid.at) - solid.radius) <= solid.rim + Manager.WALL_CELL * 1.5 + minf(wide, Manager.WALL_CELL) and _is_its_wall(solid, at, from):
 			_note_strike(solid, at, from.distance_to(solid.at) < solid.radius)
+
+
+## True when the wall that what came from `from` met at `at` is the round `solid`'s own, not the room's
+## (`RoomGrid.MARKS`) or a stone's beside it. At a cell's very corner, where no cell is found on its
+## way, it is the solid's.
+func _is_its_wall(solid: Manager.Solid, at: Vector2, from: Vector2) -> bool:
+	var way: Vector2 = from.direction_to(at)
+	if way.is_zero_approx():
+		way = at.direction_to(solid.at) if at.distance_to(solid.at) > solid.radius else solid.at.direction_to(at)
+	var t: float = _room_grid.shot_hit(at, at + way * Manager.WALL_CELL, false)
+	if t < 0.0:
+		return true
+	var cell: int = _room_grid.cell_of(at + way * (Manager.WALL_CELL * t + 0.05))
+	if cell < 0 or _room_grid._wall_cells[cell] == 0:
+		return true
+	return (_room_grid._wall_cells[cell] & RoomGrid.MARKS) == 0 and solid.cells.has(cell)
 
 
 func _note_strike(solid: Manager.Solid, at: Vector2, inside: bool) -> void:
@@ -155,6 +171,25 @@ func strike_solids(origin: Vector2, direction: Vector2, side: int, from_angle: f
 		if walls and not clear_past_solid(slot, origin, at):
 			continue
 		_note_strike(solid, at, inside)
+
+
+## A ring round `centre` (a pulse's) whose edge crossed the band `from` to `to` pixels out strikes every
+## round solid shot whose near side lies in it, once as it passes, with no other wall between.
+func strike_ring(centre: Vector2, from: float, to: float) -> void:
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		var off: Vector2 = solid.at - centre
+		var distance: float = off.length()
+		var inside: bool = distance < solid.radius
+		var gap: float = maxf(absf(distance - solid.radius) - solid.rim, 0.0)
+		if gap < from or gap > to:
+			continue
+		var way: Vector2 = off / distance if distance > 0.0 else Vector2.DOWN
+		var at: Vector2 = centre + way * (-gap if inside else gap)
+		if clear_past_solid(slot, centre, at):
+			_note_strike(solid, at, inside)
 
 
 ## The way from `origin`, inside the round `solid`, to its wall within the wedge `from_angle` to

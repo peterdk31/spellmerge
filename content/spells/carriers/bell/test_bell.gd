@@ -191,6 +191,57 @@ func test_its_elements_and_triggers_go_with_its_ring() -> void:
 	arena.free_all()
 
 
+func test_a_zap_leaves_the_bell_and_does_not_strike_it() -> void:
+	var arena := _arena(["zap", "bell"])
+	var imp: Node2D = arena.add_imp(SPOT + Vector2(0.0, 44.0))
+	var bells: CarrierBell = _dropped(arena)
+	arena.run(1.0)
+	check(arena.lost(imp) > 0, "its zaps reach a foe outside it")
+	check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH, "and never strike it from inside")
+	arena.free_all()
+
+
+func test_a_wall_beside_it_struck_does_not_ring_it() -> void:
+	var arena := _arena()
+	# Just past where the bell stands: its rim is 26 out, the wall's face 32.
+	arena.add_wall(Rect2(SPOT.x - 60.0, 32.0, 200.0, 16.0))
+	var bells: CarrierBell = _dropped(arena)
+	check(bells.bell_stands(0), "it stands by the wall")
+	arena.shoot_at(SPOT + Vector2(36.0, 0.0), SPOT + Vector2(36.0, 60.0))
+	arena.run(0.5)
+	check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH, "a shot into the wall is no strike")
+	arena.shoot_at(SPOT + Vector2(80.0, 0.0), SPOT)
+	arena.run(0.5)
+	check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH - 1, "one into the bell is")
+	arena.free_all()
+
+
+func test_a_pulse_strikes_it_once_and_never_through_a_wall() -> void:
+	for walled: bool in [false, true]:
+		var arena := _arena()
+		var bells: CarrierBell = _dropped(arena)
+		if walled:
+			arena.add_wall(Rect2(4.0, -200.0, 8.0, 400.0))
+		arena.install_cards(1, 0, ["pulse"])
+		arena.place_caster(1, Vector2(-10.0, 0.0))
+		check(arena.cast(1, 0), "a pulse goes out")
+		arena.run(1.2)
+		check_equal(bells.bell_strength(0), SpellLimits.BELL_STRENGTH - (0 if walled else 1), "through a wall it rings nothing" if walled else "its edge strikes the bell once")
+		arena.free_all()
+
+
+func test_it_reaches_a_foe_drawn_over_a_wall() -> void:
+	var arena := _arena()
+	# A body standing in front of a wall, its middle up over the wall's face.
+	arena.add_wall(Rect2(-100.0, -80.0, 300.0, 24.0))
+	var imp: Node2D = arena.add_imp(SPOT + Vector2(0.0, -50.0), 100.0, Vector2(0.0, -12.0))
+	_dropped(arena)
+	arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+	arena.run(0.4)
+	check(arena.lost(imp) > 0, "its ring hits it, its feet in the open")
+	arena.free_all()
+
+
 func test_a_mend_bell_heals_the_casters_side() -> void:
 	var arena := _arena(["mend", "bell"])
 	var mate: Node2D = arena.add_guard(1, SPOT + Vector2(0.0, 48.0))

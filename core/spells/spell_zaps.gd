@@ -277,6 +277,9 @@ func _zap_ray(spell: CompiledSpell, tag: int, at: Vector2, aim: Vector2, chain: 
 	var way: Vector2 = at.direction_to(aim) if not at.is_equal_approx(aim) else Vector2.RIGHT
 	var ray: RayHit = _job_strikes._ray_begin(tag, way, chain, prev, hit, slot)
 	ray.zapping = true
+	if slot >= 0:
+		# A zap leaves the solid shot it comes from (a stone, a bell) as its shots do.
+		rt.projectiles.ray_cast_by(slot)
 	var got: float = rt.projectiles.ray(actor, at, way, at.distance_to(aim) + 2.0, 0, Runtime.HITS, tag, 0.0, null)
 	_job_strikes._ray_end()
 	if got > 0.0 and rt.events != null:

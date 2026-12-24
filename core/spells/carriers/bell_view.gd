@@ -12,7 +12,7 @@ const VIEW_ONLY: bool = true
 var bells: int = 0
 ## Each bell's id (never a later bell's), its spot and its rim's radius; how far through its fall it is
 ## (1 once landed), its seconds on the ground, how far through lifting off it is (0 while it stands)
-## and how worn it is (1: broken); the seconds since it was last struck (below 0: never) and the way
+## and how worn it is (1: broken; `worn_was`: before it was last struck); the seconds since it was last struck (below 0: never) and the way
 ## that pushed it; its ring of sound's radius (0: none runs) and how far through that ring's time it
 ## is; its caster (its ramp), its spell's tag, look bits, core colour and how many times its cards grew
 ## it.
@@ -23,6 +23,7 @@ var fallen: PackedFloat32Array = PackedFloat32Array()
 var age: PackedFloat32Array = PackedFloat32Array()
 var over: PackedFloat32Array = PackedFloat32Array()
 var worn: PackedFloat32Array = PackedFloat32Array()
+var worn_was: PackedFloat32Array = PackedFloat32Array()
 var struck: PackedFloat32Array = PackedFloat32Array()
 var way: PackedVector2Array = PackedVector2Array()
 var wave: PackedFloat32Array = PackedFloat32Array()
@@ -46,6 +47,7 @@ func hold(wanted: int) -> void:
 	age.resize(room)
 	over.resize(room)
 	worn.resize(room)
+	worn_was.resize(room)
 	struck.resize(room)
 	way.resize(room)
 	wave.resize(room)

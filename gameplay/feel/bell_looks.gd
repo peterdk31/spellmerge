@@ -37,6 +37,8 @@ const FOOT: float = 20.0
 ## How much of the bell shows over the bodies once it stands, and the seconds it takes to clear.
 const VEIL: float = 0.42
 const VEIL_TIME: float = 0.3
+## The seconds its runes take to flare and its new cracks to open, struck.
+const STRIKE_IN: float = 0.05
 ## How high it falls from, and the share of its fall it fades in over.
 const FALL_FROM: float = 190.0
 const FALL_SEEN: float = 0.3
@@ -67,6 +69,8 @@ var _none: BellView = BellView.new()
 var _view: BellView = _none
 ## The node that draws what is over the bodies.
 var _over: Node2D = null
+## How many bells the last frame drew: the view is the same object each frame, refilled.
+var _drawn: int = 0
 ## Each bell's colour this frame.
 var _colour: PackedColorArray = PackedColorArray()
 
@@ -84,10 +88,10 @@ func _init() -> void:
 
 ## Draws the bells of `view` this frame, in the ramp `ramp_of` gives a bell's caster.
 func step(view: BellView, ramp_of: Callable) -> void:
-	var before: int = _view.bells
 	_view = view if view != null else _none
-	if _view.bells == 0 and before == 0:
+	if _view.bells == 0 and _drawn == 0:
 		return
+	_drawn = _view.bells
 	if _colour.size() < _view.bells:
 		_colour.resize(_view.bells)
 	for r in _view.bells:
@@ -121,6 +125,19 @@ static func lean_of(view: BellView, r: int) -> float:
 	return side * ROCK * sin(view.struck[r] * ROCK_RATE) * exp(-view.struck[r] * ROCK_STILL)
 
 
+## How much its cracks show, 0 to 1: the more the more worn, opening as it is struck.
+static func cracks_of(view: BellView, r: int) -> float:
+	var opened: float = clampf(view.struck[r] / STRIKE_IN, 0.0, 1.0)
+	return lerpf(sqrt(view.worn_was[r]), sqrt(view.worn[r]), opened)
+
+
+## How far toward white its runes glow: up as it is struck, then back.
+static func flare_of(view: BellView, r: int) -> float:
+	if view.struck[r] < 0.0:
+		return RUNES_LIT
+	return maxf(RUNES_LIT, clampf(view.struck[r] / STRIKE_IN, 0.0, 1.0) * exp(-view.struck[r] * 7.0))
+
+
 ## The floor's part: each bell's shadow, the ring closing on its rim as it falls, and the bell itself
 ## under the bodies once it stands.
 func _draw() -> void:
@@ -132,7 +149,7 @@ func _draw() -> void:
 		draw_circle(at, radius * lerpf(0.35, 1.0, fallen * fallen), Color(Palette.OUTLINE, SHADOW_ALPHA * fallen * gone), true, -1.0, false)
 		if fallen < 1.0:
 			var tint: Color = _colour[r]
-			draw_arc(at, radius * lerpf(MARK_FROM, 1.0, fallen), 0.0, TAU, RING_POINTS, Color(tint, MARK_ALPHA * smoothstep(0.0, 0.3, fallen)), 1.0, false)
+			draw_arc(at, radius * lerpf(MARK_FROM, 1.0, fallen), 0.0, TAU, RING_POINTS, Color(tint, MARK_ALPHA * smoothstep(0.0, 0.3, fallen) * (1.0 - smoothstep(0.85, 1.0, fallen))), 1.0, false)
 		else:
 			_bell(self, r, shown_of(_view, r))
 
@@ -160,10 +177,10 @@ func _bell(item: Node2D, r: int, alpha: float) -> void:
 	item.draw_set_transform((place * 2.0).round() * 0.5, lean_of(_view, r), Vector2(1.0 + spring * 0.6, 1.0 - spring) * grown)
 	var box := Rect2(-CENTRE - Vector2(0.0, FOOT), SIZE)
 	item.draw_texture_rect(BELL, box, false, Color(1.0, 1.0, 1.0, alpha))
-	if _view.worn[r] > 0.0:
-		item.draw_texture_rect(CRACKS, box, false, Color(1.0, 1.0, 1.0, alpha * sqrt(_view.worn[r])))
-	var flare: float = exp(-struck * 7.0) if struck >= 0.0 else 0.0
-	item.draw_texture_rect(RUNES, box, false, Color(_colour[r].lerp(Palette.WHITE_HOT, maxf(flare, RUNES_LIT)), alpha))
+	var cracks: float = cracks_of(_view, r)
+	if cracks > 0.0:
+		item.draw_texture_rect(CRACKS, box, false, Color(1.0, 1.0, 1.0, alpha * cracks))
+	item.draw_texture_rect(RUNES, box, false, Color(_colour[r].lerp(Palette.WHITE_HOT, flare_of(_view, r)), alpha))
 	item.draw_set_transform(Vector2.ZERO)
 
 
@@ -180,4 +197,4 @@ func _rings(r: int) -> void:
 
 ## How many bells it drew this frame (tests).
 func drawn() -> int:
-	return _view.bells
+	return _drawn

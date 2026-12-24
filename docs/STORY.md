@@ -53,6 +53,7 @@ A card's description is one or two whole sentences, at most 90 characters (`Stor
 - **An element** says what it does to what the next spell hits.
 - **A trigger** says when "the spell after it" is cast: "When the next spell hits, it casts the spell after it there."
 - **A multicast** says how many spells and how they leave.
+- **A row in a hub menu** (an upgrade, perk or pact) has one line about 55 characters long (`tests/hud/test_place_menu.gd` measures it).
 - **A relic** says what changes while you wear it, or what using it does. Relics, sigils and items have a wider box and no fixed limit; keep to three short sentences.
 
 ## How the characters talk

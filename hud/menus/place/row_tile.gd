@@ -22,6 +22,9 @@ const WIDTH: float = 236.0
 const ICON: float = 16.0
 const PRICE_WIDTH: float = 40.0
 const PAD: float = 4.0
+## Where its words start, and the width they have before its price: what it does is one line, cut there.
+const WORDS_X: float = PAD + ICON + 5.0
+const WORDS_WIDTH: float = WIDTH - WORDS_X - PRICE_WIDTH - PAD
 ## A rank pip's size and step.
 const PIP: float = 3.0
 const PIP_STEP: float = 5.0
@@ -105,8 +108,8 @@ func _draw() -> void:
 	var font: Font = UiText.font()
 	var name_size: int = UiText.size_of(ROLE)
 	var detail_size: int = UiText.size_of(DETAIL_ROLE)
-	var x: float = PAD + ICON + 5.0
-	var text_width: float = maxf(size.x - x - PRICE_WIDTH - PAD, 1.0)
+	var x: float = WORDS_X
+	var text_width: float = WORDS_WIDTH
 	var name_height: float = ceilf(font.get_height(name_size))
 	var top: float = floorf((size.y - name_height - 1.0 - ceilf(font.get_height(detail_size))) * 0.5)
 	var name_at := Vector2(x, top + font.get_ascent(name_size)).round()

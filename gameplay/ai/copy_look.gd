@@ -119,6 +119,10 @@ func _copy_look(body: Node2D) -> void:
 		body = null
 	var from: Sprite2D = body.get_node_or_null("Sprite") as Sprite2D if body != null else null
 	_copy(sprite, from)
+	if from != null and from.texture == null:
+		# A body in loose parts: one picture of them all.
+		sprite.texture = PartsPicture.of(from)
+		ArtDetail.fit(sprite)
 	_copy(hat, from.get_node_or_null("Hat") as Sprite2D if from != null else null)
 
 

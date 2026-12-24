@@ -185,19 +185,23 @@ func test_it_is_a_stray_drawn_wider_than_the_others() -> void:
 	var face := body.get_node_or_null(^"Face") as Face
 	check(face != null and face.style == Face.Style.STRAY and face.resting_mood == Face.Mood.ANGRY, "it wears an angry stray face")
 	check(body.get_node_or_null(^"AIController") != null, "it plays by the enemy AI")
-	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
-	check(sprite != null and sprite.texture != null, "a body sprite")
-	if sprite == null or sprite.texture == null:
+	var picture: Texture2D = _picture_of(body)
+	check(picture != null, "a body drawn")
+	if picture == null:
 		return
-	check_equal(ArtDetail.size_of(sprite.texture), Vector2(32, 32), "one 32-unit body, as every stray")
-	# Fat: at the height of its middle its body is far wider than the Bone Husk's shaft there.
-	var mine: int = _width_at_middle(sprite.texture)
+	# Fat: at the height of its middle its body is about half its cell wide.
+	var mine: int = _width_at_middle(picture)
+	check(mine >= 30, "its middle is wide (%d art pixels)" % mine)
 	var husk_body: Node = own(HUSK.scene.instantiate()) as Node
-	var husk: int = _width_at_middle((husk_body.get_node(^"Sprite") as Sprite2D).texture)
-	check(mine >= 2 * husk, "its middle is at least twice as wide as the Bone Husk's (%d against %d art pixels)" % [mine, husk])
 	var hurt := body.get_node_or_null(^"Hurtbox") as Hurtbox
 	var husk_hurt := husk_body.get_node_or_null(^"Hurtbox") as Hurtbox
 	check(hurt != null and husk_hurt != null and hurt.radius > husk_hurt.radius, "and its hurt shape is wider than the Bone Husk's (%.0f against %.0f)" % [hurt.radius if hurt != null else 0.0, husk_hurt.radius if husk_hurt != null else 0.0])
+
+
+## The picture of `body` as it stands: its `Sprite`'s own, or its loose parts laid together.
+func _picture_of(body: Node) -> Texture2D:
+	var sprite := body.get_node(^"Sprite") as Sprite2D
+	return sprite.texture if sprite.texture != null else PartsPicture.of(sprite)
 
 
 ## The opaque pixels across the middle row of `texture`.

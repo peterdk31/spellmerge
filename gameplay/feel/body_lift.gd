@@ -63,6 +63,6 @@ func step(actor_table: ActorsScript, lights: RefCounted, delta: float) -> void:
 
 static func _has_lamp(body: Actor) -> bool:
 	for lamp: BodyLamp in BodyLamp.lit:
-		if lamp.get_parent() == body:
+		if lamp.body() == body:
 			return true
 	return false

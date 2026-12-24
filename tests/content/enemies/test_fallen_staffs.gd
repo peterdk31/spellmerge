@@ -38,14 +38,62 @@ func test_each_holds_its_cards_and_stands_in_the_graveyards_pool() -> void:
 		check_equal(data.biomes, [&"graveyard"] as Array[StringName], "%s: met in the graveyard alone" % data.id)
 
 
+## A picture of its parts at rest is the prop's, pixel for pixel, as deep in the ground.
 func test_each_looks_just_like_a_staff_stuck_in_the_ground() -> void:
 	for i in FALLEN.size():
 		var body: Node = own(FALLEN[i].scene.instantiate()) as Node
 		var sprite := body.get_node(^"Sprite") as Sprite2D
+		var parts: Array[BodyPart] = []
+		BodyPart.parts_of(sprite, parts)
+		for part in parts:
+			part.take_rest()
 		var layer: PropLayer = STUCK[i].looks[0].layers[0]
-		check_equal(sprite.texture.get_image().get_data(), layer.texture.get_image().get_data(), "%s: the picture of %s" % [FALLEN[i].id, STUCK[i].id])
-		var bottom: float = sprite.position.y + ArtDetail.size_of(sprite.texture).y * 0.5
-		check_equal(bottom, layer.offset.y, "%s: as deep in the ground" % FALLEN[i].id)
+		var prop: Image = layer.texture.get_image()
+		prop.convert(Image.FORMAT_RGBA8)
+		# The prop's middle over the feet, in the picture's art pixels from the body's sprite.
+		var middle: Vector2 = Vector2(0.0, layer.offset.y - ArtDetail.size_of(layer.texture).y * 0.5) - sprite.position
+		var corner := Vector2i(Vector2.ONE * PartsPicture.SIDE * 0.5 + middle * float(ArtDetail.DETAIL)) - prop.get_size() / 2
+		var picture: Image = PartsPicture.of(sprite).get_image().get_region(Rect2i(corner, prop.get_size()))
+		var apart: int = 0
+		for y in prop.get_height():
+			for x in prop.get_width():
+				var one: Color = prop.get_pixel(x, y)
+				var other: Color = picture.get_pixel(x, y)
+				if one.a != other.a or (one.a > 0.0 and one != other):
+					apart += 1
+		check_equal(apart, 0, "%s: the picture of %s" % [FALLEN[i].id, STUCK[i].id])
+		check_equal(picture.get_used_rect(), prop.get_used_rect(), "%s: whole" % FALLEN[i].id)
+
+
+## It comes out of the ground folded over its break, gets up, and strains off the break as it winds up,
+## its earth where it was; never in one jump.
+func test_each_gets_up_out_of_its_mound_and_strains_off_its_break() -> void:
+	for data in FALLEN:
+		var world := AiFixture.new(root)
+		world.players[0].set_local_place(Vector2(100.0, 0.0))
+		var body: Actor = world.enemy(data.scene, data)
+		var head := body.get_node(^"Sprite/Head") as MendedPart
+		var foot := body.get_node(^"Sprite/Foot") as StaffPart
+		var at: Transform2D = foot.transform
+		world.run(body, 1)
+		check(absf(rad_to_deg(head.rotation)) > absf(head.folded) * 0.6, "%s: folded over (%f)" % [data.id, rad_to_deg(head.rotation)])
+		var before: Vector2 = Vector2(head.rotation, head.position.y)
+		var most: float = 0.0
+		var up: float = 0.0
+		var upright: float = INF
+		for step in 180:
+			world.run(body, 1)
+			most = maxf(most, rad_to_deg(absf(head.rotation - before.x)))
+			up = maxf(up, head.rest_position.y - head.position.y)
+			before = Vector2(head.rotation, head.position.y)
+			if step > 20:
+				upright = minf(upright, absf(head.fold))
+		check(upright < 0.1, "%s: it is up (%f)" % [data.id, upright])
+		check(up > head.lifts * 0.8, "%s: it strains off its break by %f px" % [data.id, up])
+		# A fixture's step is a sixteenth of a second: under 8 degrees a drawn frame.
+		check(most < 30.0, "%s: no jump: %f degrees in a step at most" % [data.id, most])
+		check(foot.position == at.origin and foot.rotation == at.get_rotation(), "%s: its earth stays" % data.id)
+		world.free_all()
 
 
 func test_each_casts_its_bolts_at_its_pace_and_never_moves() -> void:

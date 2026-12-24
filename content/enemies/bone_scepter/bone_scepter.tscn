@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -9,7 +9,25 @@
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
-[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/idle@2x.svg" id="10_idle"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/flare@2x.png" id="11_flare"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/core@2x.png" id="12_core"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/knuckle@2x.png" id="13_knuckle"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/tusk_left@2x.png" id="14_tusk_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/bone_scepter/tusk_right@2x.png" id="15_tusk_right"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="19_motes"]
+[ext_resource type="Resource" path="res://content/enemies/manners/stray.tres" id="20_manner"]
+
+[sub_resource type="Resource" id="Motes_wisps"]
+script = ExtResource("19_motes")
+kind = &"rising"
+rate = 1.5
+from = 2
+at = Vector2(0, -14)
+size = Vector2(10, 4)
+spread = 60.0
+reach = 2.0
+colours = Array[StringName]([&"void"])
 
 [node name="BoneScepter" type="Node2D"]
 script = ExtResource("1_actor")
@@ -36,11 +54,84 @@ script = ExtResource("7_ai")
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
 script = ExtResource("8_look")
 sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
-texture = ExtResource("10_idle")
+
+[node name="Flare" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -7)
+texture = ExtResource("11_flare")
+offset = Vector2(0, -7)
+script = ExtResource("10_part")
+grows = true
+grows_from = 0.05
+grows_to = 0.7
+flutter = 5.0
+flutter_rate = 1.1
+fling = 1.2
+
+[node name="Core" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 8)
+texture = ExtResource("12_core")
+offset = Vector2(1, -18)
+script = ExtResource("10_part")
+fling = 0.9
+
+[node name="Knuckle" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 4)
+texture = ExtResource("13_knuckle")
+script = ExtResource("10_part")
+whip = 9.0
+flutter = 9.0
+flutter_rate = 0.35
+opens = 34.0
+snap = 400.0
+flinch = 300.0
+stiffness = 90.0
+damping = 5.0
+fling = 2.2
+
+[node name="TuskLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-2, 2)
+texture = ExtResource("14_tusk_left")
+offset = Vector2(-8, -17)
+script = ExtResource("10_part")
+whip = 5.0
+opens = -17.0
+snap = -520.0
+flinch = 170.0
+stiffness = 150.0
+damping = 8.0
+flutter = 1.6
+flutter_rate = 0.3
+fling = 1.7
+
+[node name="TuskRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(2, 2)
+texture = ExtResource("15_tusk_right")
+offset = Vector2(8, -17)
+script = ExtResource("10_part")
+whip = 5.0
+opens = 17.0
+snap = 520.0
+flinch = 170.0
+stiffness = 150.0
+damping = 8.0
+flutter = 1.6
+flutter_rate = 0.3
+phase = 0.5
+fling = 1.7
+
+[node name="Wisps" type="Node2D" parent="Sprite" groups=["mote_source"]]
+metadata/mote_source = SubResource("Motes_wisps")
+metadata/mote_follow = true
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("9_face")

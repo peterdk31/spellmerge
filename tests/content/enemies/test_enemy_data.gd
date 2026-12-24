@@ -393,7 +393,8 @@ func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 		world.run_all(1)
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 		if sprite != null and sprite.texture != null:
-			check_equal(sprite.scale, ArtDetail.draw_scale(sprite.texture), "%s: its body at its art's scale" % data.id)
+			# Give or take its breath (`StaffManner`).
+			check(sprite.scale.distance_to(ArtDetail.draw_scale(sprite.texture)) < 0.03, "%s: its body at its art's scale (%s)" % [data.id, sprite.scale])
 			var size: Vector2 = ArtDetail.size_of(sprite.texture)
 			check(size == Vector2(32.0, 32.0) or size == Vector2(32.0, 48.0), "%s: a 32-unit body, or one half a cell taller: %s" % [data.id, size])
 	world.free_all()

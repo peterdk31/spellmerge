@@ -14,6 +14,7 @@ display_name = "Tomb Cudgel's staff"
 slots = 8
 draw = 1
 wind_up = 0.9
+cast_cue = &"tomb_chips"
 cooldown = 0.0
 spread = 8.0
 max_mana = 75.0

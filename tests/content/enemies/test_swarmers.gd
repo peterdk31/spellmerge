@@ -1,17 +1,18 @@
 extends "res://tests/support/suite.gd"
 ## The swarmers (the `swarmer` profile): the Crypt Mite and the Bone Husk are cheap strays, made for
-## crowds. Each is an actor with one 32 px body and the stray Face and one short melee staff, a Swing
+## crowds. Each is an actor with one small body (loose parts, `StaffPart`), the stray Face and one
+## short melee staff, a Swing
 ## with a telegraphed wind-up (the owner, 2026-12-14: no enemy hurts by touch, so the swing is their
 ## only attack). The mite is small, fast and dies to two plain bolts, its swing weak and quick
 ## (about 3 a hit); the husk is slow and tough, its swing slow and heavy (about 12). Touching either
 ## hurts nobody. Both die like any enemy (`enemy_died`).
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const EnemyPicture := preload("res://tests/support/enemy_picture.gd")
 const MiteData: EnemyBase = preload("res://content/enemies/crypt_mite/crypt_mite.tres")
 const HuskData: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.tres")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 const SwingData: Resource = preload("res://content/spells/carriers/katana/katana.tres")
 const BoltData: Resource = preload("res://content/spells/carriers/bolt/bolt.tres")
-const FRAME: int = 32
 ## What each swing about deals (the touch it replaces: 3 and 12), as `damage_mult` x the Swing's damage.
 const SWING_HIT: Dictionary = {&"crypt_mite": 3.0, &"bone_husk": 12.0}
 
@@ -47,9 +48,13 @@ func test_each_is_a_cheap_body_with_a_stray_face() -> void:
 	for data in _swarmers():
 		var body: Node = own(data.scene.instantiate()) as Node
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
-		check(sprite != null and sprite.texture != null, "%s: a body sprite" % data.id)
-		if sprite != null and sprite.texture != null:
-			check_equal(ArtDetail.size_of(sprite.texture), Vector2(FRAME, FRAME), "%s: one 32 px body (in world units; 64 art pixels at 2x)" % data.id)
+		var parts: Array[BodyPart] = []
+		BodyPart.parts_of(sprite, parts)
+		check(sprite != null and (sprite.texture != null or not parts.is_empty()), "%s: a body sprite, or a body of parts" % data.id)
+		check(parts.size() <= 4, "%s: few parts, for it comes in crowds (%d)" % [data.id, parts.size()])
+		var drawn: Vector2 = Vector2(EnemyPicture.of(data.scene).get_image().get_used_rect().size) / float(ArtDetail.DETAIL)
+		var hit: float = 2.0 * (body.get_node(^"Hurtbox") as Hurtbox).radius
+		check(drawn.x <= hit * 1.35 and drawn.y <= hit * 1.7, "%s: a small body, near the size it is hit at (%s, hit %.0f px wide)" % [data.id, drawn, hit])
 		check(body.get_node_or_null(^"Caster") != null, "%s: a caster for its swing" % data.id)
 		var look := body.get_node_or_null(^"CreatureLook")
 		var face := body.get_node_or_null(^"Face") as Face

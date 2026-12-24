@@ -44,6 +44,16 @@ extends ActorLook
 ## every part. `hops` false: it never hops, only bobs (a body that hovers);
 ## `planted`: neither, and no shadow (a body stuck in the ground).
 ##
+## A living staff's motion (docs/milestones/enemy-looks.md): with a `manner` (`StaffManner`, content/
+## enemies/manners/) the whole body, one sprite or layered, stands on its tip and leans, bends, squashes
+## and slides about it (`StaffMotion`): it sways and breathes standing, leans and squashes from hop to
+## hop, rears back and crouches as it winds up, whips into its aim and recoils as its cast leaves, is
+## knocked over the way a hit went, reels while it is dazed and springs up as it has come in. The face
+## goes with it. Its loose parts are `StaffPart`s. Its wind-up brightens it smoothly in its face's glow,
+## pulsing faster toward the cast, and fades once it is over. With none it is as it was before: a hop,
+## a bob and a flash. As it dies a body of one sprite breaks into `StaffManner.pieces` (Feel reads its
+## sprite's meta BREAKS).
+##
 ## Phases (enemy AI AI7): a boss's phase look (`PhaseLook`) brings its body sprite, its parts' art by
 ## name (`parts`) and motes that follow the body (`motes`, from the part `motes_on`: a node it adds
 ## there, `MoteSource.put` with `follow`; a later phase's replace them, none keeps them). After a
@@ -72,6 +82,34 @@ const HOP_RATE: float = 2.5
 const HOP_SPEED: float = 5.0
 const HOP_IDLE: float = 1.0
 
+## The meta of a body's sprite that says how many pieces it breaks into as it dies (gameplay/feel/feel_hits.gd).
+const BREAKS: StringName = &"breaks"
+## With a manner: how much brighter than its art the body is wound up, in white and in its face's glow
+## besides; the pulses of its brightness, by the square of the wind-up, and how deep they go; how fast
+## the brightness fades once it is over (shares a second).
+const GLOW_WHITE: float = 0.35
+const GLOW_TINT: float = 0.75
+const GLOW_PULSES: float = 5.0
+const GLOW_DEPTH: float = 0.25
+const GLOW_FADE: float = 12.0
+## How brightly a wind-up starts and ends: at its dimmest as bright as the flash of a look with no manner.
+const GLOW_FROM: float = 0.9
+const GLOW_TO: float = 1.2
+## A wind-up that would have come this far by now let its cast go as it ended; one that ends sooner was
+## broken.
+const LEFT_FROM: float = 0.98
+## A cast pressed longer than this before it is seen (s) left while the body was off the screen.
+const LONG_AGO: float = 0.1
+## The status that holds a body (gameplay/combat): its motion waits.
+const FREEZE: StringName = &"freeze"
+## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
+## are the rest).
+const POSE_STRETCH: float = 0.5
+## How much lower a body stands halfway through lifting what it holds before it (a share of its height).
+const STOOP: float = 0.13
+## Whether it is frozen or dazed is asked every so many steps.
+const ASKS_EVERY: int = 4
+
 ## Optional poses for the sprite: strips of square frames (width / height frames).
 @export var windup_texture: Texture2D = null
 @export var hurt_texture: Texture2D = null
@@ -86,6 +124,12 @@ const HOP_IDLE: float = 1.0
 ## no shadow is cast under it, as its art stands in its own earth; its cast's staff animation glows and
 ## sets its mood but neither pushes nor stretches it.
 @export var planted: bool = false
+## How it carries itself (see the class doc; null: stiff).
+@export var manner: StaffManner = null
+## The part of a layered body its manner moves, with all it holds (null: the whole `sprite`); what else
+## hangs from the sprite stays where the body stands (the Pallbearer's slab, which stops shots where it is
+## drawn). It stoops as what the body holds before it goes down or comes up (`FrontGuard`).
+@export var carried: BodyPart = null
 ## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
 ## would hardly show one).
 @export var steady: bool = false
@@ -128,8 +172,35 @@ var _change_into: float = 0.0
 var _layered: bool = false
 ## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
 var _own_windup: bool = false
+## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before
+## it, `TurnedPart`): they follow that alone, so no pose is read for them.
+var _loose: bool = false
+## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
+var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
 var _detail: float = 1.0
+## Its motion (null: no `manner`), how brightly its wind-up shows (eased), and whether it was coming in
+## at the last step.
+var _motion: StaffMotion = null
+var _glow_shown: float = 0.0
+var _arriving: bool = false
+var _stretched: Vector2 = Vector2.ONE
+## What `_motion` moves, its place at rest in the body's frame, and where the node it hangs from stands there.
+var _moved: Sprite2D = null
+var _moved_rest: Vector2 = Vector2.ZERO
+var _moved_from: Vector2 = Vector2.ZERO
+## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
+var _pressed: bool = false
+var _wound: float = -1.0
+## How much further the wind-up comes a second, as last seen.
+var _wind_pace: float = 0.0
+## Whether what it does may be stepped every other step while its motion is slow.
+var _waits: bool = false
+## Steps until it asks again whether it is dazed (ASKS_EVERY), what it was told, and the seconds a slow
+## body has not been stepped for yet.
+var _ask_in: int = 0
+var _dazed: bool = false
+var _owed: float = 0.0
 
 
 func setup(owner_actor: Actor) -> void:
@@ -165,20 +236,44 @@ func setup(owner_actor: Actor) -> void:
 	if _face_part != null:
 		_face_rest = _in_actor(_face_part).affine_inverse()
 	_put_on_page()
+	if manner != null and sprite != null:
+		_set_motion()
+	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
+	_held.clear()
+	for part in _parts:
+		if part is TurnedPart:
+			_held.append(part as TurnedPart)
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
-		ViewLater.hear(actor.damaged, _on_damaged)
+		ViewLater.hear_at(actor.damaged, _on_damaged, _damaged_moment)
+	if _motion != null and actor.caster != null and not ViewLater.hears(actor.caster.cast_done, _on_cast_done):
+		ViewLater.hear(actor.caster.cast_done, _on_cast_done)
 	# A boss's phase may bring another body sprite (enemy AI AI7).
 	if actor.phases != null and not ViewLater.hears(actor.phases.started, _on_phase_started):
 		ViewLater.hear(actor.phases.started, _on_phase_started)
 
 
+## Its motion, made once.
+func _set_motion() -> void:
+	if _motion == null:
+		_motion = StaffMotion.new(manner)
+		_body.motion = _motion
+		_moved = sprite
+		_moved_rest = _sprite_position
+		if carried != null:
+			_moved = carried
+			_moved_from = _sprite_position
+			_moved_rest = _sprite_position + carried.rest_position
+	if not _layered:
+		sprite.set_meta(BREAKS, manner.pieces)
+
+
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
 ## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
 ## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well. A body of
-## several sprites, or with a face of its own, has no page of its kind's: each of its pictures that is on
-## the shared page of the place is drawn from there. A boss (phases) shares its face's
+## several sprites (a stray's loose parts too), or with a face of its own, has no page of its kind's: each
+## of its pictures that is on the shared page of the place is drawn from there. A boss (phases) shares its face's
 ## sheets alone, and a face's own art keeps its files.
 func _put_on_page() -> void:
 	if sprite == null:
@@ -240,6 +335,15 @@ func _share_face(place: StringName) -> void:
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
 func step(delta: float) -> void:
+	delta += _owed
+	var moving: bool = _loose and not _held.is_empty() and _hold()
+	if _waits and not moving and _motion.slow and (_showing or not _pressed) and delta < StaffMotion.SLOW_STEP:
+		# Slow enough that every other step shows the same (`StaffMotion.slow`).
+		_owed = delta
+		if _face != null:
+			_face.waits = true
+		return
+	_owed = 0.0
 	# Its controller's telegraph, from the body's view row (`BodyView`, perf plan T4-10d): only an AI
 	# winds up (`ActorController.is_telegraphing`: the base never does).
 	var telegraphing: bool = seen.is_telegraphing()
@@ -248,7 +352,16 @@ func step(delta: float) -> void:
 	if _face != null:
 		# The face, stepped next, shows it too: told, not asked again.
 		_face.winding_told = 1 if telegraphing else 0
-	if telegraphing != _showing:
+	# The staff animation's aim, read once for the step (each read walks its table).
+	var dir: Vector2 = Vector2.ZERO
+	if _motion != null:
+		dir = pose_dir()
+		# A staff animation's strike is fast; its wind-up is not. (A plain `BodyPart` follows the body tick by tick.)
+		_waits = (_loose or not _layered) and (telegraphing or dir.is_zero_approx())
+		_showing = telegraphing
+		_glow_up(delta, progress if telegraphing else -1.0)
+		_step_motion(delta, progress if telegraphing else -1.0)
+	elif telegraphing != _showing:
 		_show_telegraph(telegraphing, progress)
 	elif telegraphing:
 		_update_telegraph(progress)
@@ -260,9 +373,14 @@ func step(delta: float) -> void:
 	elif _pose != Pose.IDLE or _showing:
 		# Idle with nothing showing changes nothing either.
 		_update_sprite(progress)
-	# The staff animation's aim, read once for the step (each read walks its table).
-	var dir: Vector2 = pose_dir()
-	if _layered:
+	if _motion == null:
+		dir = pose_dir()
+	if _loose:
+		_body.aim = seen.aim
+		for part in _parts:
+			if not part is TurnedPart:
+				part.show_pose(_body)
+	elif _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
@@ -278,6 +396,16 @@ func step(delta: float) -> void:
 		if _face != null:
 			_face.dazed_told = _body.daze > 0.5
 	_hop(delta, dir)
+
+
+## What it holds before it where it stands now (what it blocks is never drawn a step late). True while it
+## goes down or comes up.
+func _hold() -> bool:
+	_body.aim = seen.aim
+	_body.guard = seen.guard_up()
+	for part in _held:
+		part.show_pose(_body)
+	return _body.guard > 0.0 and _body.guard < 1.0
 
 
 ## The gesture of the staff that winds up (null: it has none).
@@ -313,6 +441,11 @@ func parts() -> Array[BodyPart]:
 ## from the scene's on), and forget where the body was.
 func sync() -> void:
 	_body.forget()
+	if _motion != null:
+		_motion.forget()
+	_pressed = false
+	_wound = -1.0
+	_ask_in = 0
 	_change = null
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
@@ -346,6 +479,9 @@ func lift() -> float:
 ## The hop while walking, the bob while standing, and its cast's staff animation, on the sprite and
 ## the face; `dir` is the staff animation's aim this step (`pose_dir`).
 func _hop(delta: float, dir: Vector2) -> void:
+	if _motion != null:
+		_carry(dir)
+		return
 	_hop_time += delta
 	var walking: bool = hops and seen.velocity.length_squared() > HOP_SPEED * HOP_SPEED
 	var up: float = 0.0
@@ -380,12 +516,129 @@ func _hop(delta: float, dir: Vector2) -> void:
 		if _face != null and _face_part == null:
 			_face.body_offset = _lift
 	if _face != null and _face_part != null:
-		# The face rides its part (its lift too, through the sprite it hangs from).
-		var anchor: Vector2 = _face.position + _face.anchor + _face.middle
-		var shown: Vector2 = (_in_actor(_face_part) * (_face_rest * anchor) - anchor).round()
-		if _face.body_offset != shown:
-			_face.body_offset = shown
-		_face.go_under(_face_part.ground_cut())
+		_ride_part()
+
+
+## The face goes with the part it rides (its lift too, through the sprite it hangs from).
+func _ride_part() -> void:
+	# By its middle where a part turns far (on a spring), so its eyes stay in their sockets; a boss's by the
+	# point it names.
+	var at: Vector2 = _face.position + _face.anchor + (_face.middle_drawn() if _motion != null else _face.middle)
+	var shown: Vector2 = _in_actor(_face_part) * (_face_rest * at) - at
+	if _motion == null:
+		# A part on a spring goes smoothly; a boss's goes by whole pixels, and its face with it.
+		shown = shown.round()
+	if _face.body_offset != shown:
+		_face.body_offset = shown
+	_face.go_under(_face_part.ground_cut())
+
+
+## Its motion moves on, by what its row says it does.
+func _step_motion(delta: float, progress: float) -> void:
+	var arriving: bool = seen.is_spawning()
+	if _arriving and not arriving:
+		_motion.land()
+	_arriving = arriving
+	_let_go(delta, progress)
+	if _motion.time == 0.0:
+		# Each body's clock apart from the others', by its id, so a crowd does not sway as one.
+		_motion.time = 1.0 + fmod(float(maxi(actor.id, 0)) * 0.618, 8.0)
+	_ask_in -= 1
+	if _ask_in <= 0:
+		_ask_in = ASKS_EVERY
+		_dazed = BodyPose.is_dazed(actor)
+		# A frozen body is held as it stands.
+		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
+	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
+
+
+## A cast pressed leaves as its wind-up ends (at once with none, or none that is told): its body whips
+## into its aim then. A wind-up that was broken lets nothing go; one that starts over lets the last go.
+func _let_go(delta: float, progress: float) -> void:
+	var left: bool = _wound + _wind_pace * delta >= LEFT_FROM
+	if progress >= 0.0:
+		if _pressed and progress < _wound and left:
+			_motion.release(seen.aim)
+			_wound = -1.0
+		if progress != _wound:
+			# Seen the same twice (its mind steps less often than its look), it still winds up at its pace.
+			_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
+		_wound = progress
+		return
+	# It is seen to end up to a step after it did.
+	if _pressed and delta < LONG_AGO and (_wound < 0.0 or left):
+		_motion.release(seen.aim)
+	_pressed = false
+	_wound = -1.0
+
+
+## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
+## push and shake; its stretch along the aim).
+func _carry(dir: Vector2) -> void:
+	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop)
+	var stretch: Vector2 = _motion.stretch_drawn(planted)
+	if not dir.is_zero_approx() or _glow_material != null:
+		# The stretch is this look's to set, with its own.
+		var pushed: Vector2 = show_pose(sprite, _face, true, _motion.time, dir)
+		if not planted:
+			lifted += pushed
+			stretch *= Vector2.ONE.lerp(pose_scale(dir), POSE_STRETCH)
+	_lift = lifted
+	var at: Vector2 = lifted
+	if not planted:
+		at += _motion.slide * _motion.awake + _motion.trembling()
+	var turn: float = _motion.turn_drawn(planted)
+	var skewed: float = _motion.bend_drawn(planted)
+	if carried != null:
+		var stoop: float = STOOP * sin(_body.guard * PI)
+		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
+	# It stands on its tip, straight under its sprite at the body's feet (`StaffMotion.place`).
+	var tip := Vector2(_moved_rest.x, 0.0)
+	var about_tip := Transform2D(turn, stretch, skewed, tip + at)
+	var place: Vector2 = about_tip * (_moved_rest - tip) - _moved_from
+	if _moved.position != place:
+		_moved.position = place
+	if _moved.rotation != turn:
+		_moved.rotation = turn
+	if _moved.skew != skewed:
+		_moved.skew = skewed
+	if stretch != _stretched or stretch != Vector2.ONE:
+		_stretched = stretch
+		if _moved.texture != _detail_of:
+			_detail_of = _moved.texture
+			_detail = float(ArtDetail.of(_detail_of))
+		var drawn: Vector2 = stretch / _detail
+		if _moved.scale != drawn:
+			_moved.scale = drawn
+	if _face == null:
+		return
+	if _face_part != null:
+		_ride_part()
+	else:
+		var middle: Vector2 = _face.position + _face.anchor + _face.middle_drawn() - tip
+		_face.body_offset = about_tip * middle - tip - middle
+
+
+## Its wind-up on its art (see the class doc): brighter as the cast comes, in its face's glow, eased in
+## and out. `progress` below 0: it winds up nothing.
+func _glow_up(delta: float, progress: float) -> void:
+	if _own_windup:
+		return
+	var wanted: float = 0.0
+	if progress >= 0.0:
+		wanted = lerpf(GLOW_FROM, GLOW_TO, progress) * (1.0 - GLOW_DEPTH * (0.5 + 0.5 * cos(progress * progress * GLOW_PULSES * TAU)) * (1.0 - progress))
+	elif _glow_shown <= 0.0:
+		return
+	_glow_shown = move_toward(_glow_shown, wanted, GLOW_FADE * delta)
+	var tint: Color = _face.glow if _face != null else Color.WHITE
+	var white: float = 1.0 + GLOW_WHITE * _glow_shown
+	var by: float = GLOW_TINT * _glow_shown
+	sprite.modulate = Color(white + tint.r * by, white + tint.g * by, white + tint.b * by)
+
+
+## Its motion (null: no `manner`; for its parts' and its tests' sake).
+func motion() -> StaffMotion:
+	return _motion
 
 
 ## `node`'s transform in the actor's frame.
@@ -517,7 +770,24 @@ func phase_motes() -> Node2D:
 	return _phase_motes
 
 
-## A hit on the actor shows the hurt pose at once.
-func _on_damaged(_by: int, _amount: float, _element: StringName) -> void:
+## The moment of the actor's `damaged` (`ViewLater.hear_at`): the way the hit went, by the push it gave,
+## as it lands (zero: it gave none).
+func _damaged_moment(_args: Array) -> Variant:
+	if actor.combat == null:
+		return [Vector2.ZERO]
+	return [(actor.combat.knockback_of(actor.id) as Vector2).normalized()]
+
+
+## A hit on the actor shows the hurt pose at once, and knocks its body the way the hit went.
+func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO) -> void:
 	_hurt_left = HURT_TIME
 	_update_sprite()
+	if _motion != null:
+		# (Asked at once whether the hit froze it.)
+		_ask_in = 0
+		_motion.struck(way)
+
+
+## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).
+func _on_cast_done(_at: int, _origin: Vector2, _direction: Vector2) -> void:
+	_pressed = true

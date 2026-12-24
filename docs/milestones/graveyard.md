@@ -93,6 +93,7 @@ New, each a folder of its own:
 | **Fallen Staff**, three folders: fire, frost, storm | A broken staff that rises and stands still. Each has a small pattern of its own. Fire: a slow bolt at you and one behind. Frost: a fan of three at you. Storm: a ring of eight. 20 health | `mirror · bigger · slow · fire · bolt`; `plus_two · bigger · slow · frost · bolt`; `nova · bigger · slow · lightning · bolt` |
 | **Grave Lantern** (done) | A lantern on a crook. Drifts behind the others and mends them. Break it first | `bigger · mend · bolt` (planned with `homing`, which bends to its caster's foes and so mended the wizards) |
 | **Pallbearer** (done) | A slow heavy one carrying a slab before it, which blocks shots from its front, and which it puts in the ground to swing | the slab is a `FrontGuard` (gameplay/actor; a Shield card guards all round, and by charges), and `heavy · hammer` |
+| **Moth Rod** (done, 2026-12-24) | A moth-headed rod that flies lying down, as a witch's broom does. Its frost drifts out, hangs still, turns to whoever is nearest and comes on. Step aside twice | `slow · second_look · frost · bolt` |
 
 The Fallen Staff comes first, since the boss needs it. The other two are later and optional.
 

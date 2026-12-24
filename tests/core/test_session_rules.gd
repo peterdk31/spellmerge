@@ -110,7 +110,7 @@ func test_a_run_takes_a_copy_of_the_machines_rules_or_a_replays() -> void:
 	frames.free()
 
 
-## The "Hit stop" setting (`hit_stop_changed`, the pause menu's) is this machine's rule for the next
+## The "Pause on big hits" setting (`hit_stop_changed`, the pause menu's) is this machine's rule for the next
 ## run: the frames service hears it, a run takes it, and a run already playing keeps its own.
 func test_the_hit_stop_setting_is_the_next_runs_rule() -> void:
 	var bus := EventsScript.new()
@@ -140,7 +140,7 @@ func test_the_hit_stop_rule_comes_back_from_a_snapshot() -> void:
 
 ## The saved settings that are rules reach this machine's rules as the game starts (the frames
 ## service's `take_saved`), not only once the pause menu is bound (the owner, 2026-12-14): a saved
-## "Hit stop: Off" and "Max shots", each; a setting never saved leaves the rule as it was.
+## "Pause on big hits: Off" and "Max shots", each; a setting never saved leaves the rule as it was.
 func test_the_saved_hit_stop_and_shot_cap_are_this_machines_rules_at_the_start() -> void:
 	var path: String = "user://test_session_rules_settings.cfg"
 	DirAccess.remove_absolute(path)

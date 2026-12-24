@@ -1,6 +1,6 @@
 class_name AmbientParticles
 extends RefCounted
-## The "Ambient particles" setting (docs/milestones/atmosphere.md, "Settings"): whether a room's air
+## The "Dust in the air" setting (docs/milestones/atmosphere.md, "Settings"): whether a room's air
 ## gives off its drifting dust (atmosphere B, `RoomBase.air`). The dust is lit only, so it also
 ## needs "Dynamic lighting" (`SpellLightSetting`; the menu shows it greyed without it). Off, no air
 ## mote is given off (those in the air live out their short lives). Its numbers live in core, so the

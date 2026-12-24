@@ -45,6 +45,9 @@ const SHAKE_TIME: float = 0.3
 ## A sheet of FRAMES frames of FRAME×FRAME in the boss's folder: rest (the silhouette's shape),
 ## mean (the reveal) and eyes (only the pixels that light up in the dark).
 @export var portrait: Texture2D = null
+## The name it reveals; empty: the boss's own. For a boss with partners (`EnemyBase.partners`), who all come
+## as one.
+@export var title: String = ""
 ## What the boss says, a page each: at most MAX_LINES of at most `StoryValidator.MAX_SPEECH_CHARS`
 ## (the story check, `Registry.validate_story`). Empty: one page, "Fight".
 @export var lines: Array[String] = []
@@ -59,6 +62,11 @@ const SHAKE_TIME: float = 0.3
 ## How many pages the intro has: a line each, or one ("Fight") with none.
 func pages() -> int:
 	return maxi(lines.size(), 1)
+
+
+## The name the intro of the boss called `boss_name` shows.
+func title_or(boss_name: String) -> String:
+	return title if title != "" else boss_name
 
 
 ## The cue the reveal plays: its own, else the shared one.

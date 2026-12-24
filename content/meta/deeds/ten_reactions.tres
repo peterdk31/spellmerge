@@ -12,5 +12,5 @@ at_least = 10
 script = ExtResource("1_deed")
 id = &"ten_reactions"
 display_name = "Ten reactions"
-description = "Find ten different reactions in one run."
+description = "Set off ten different reactions in one run."
 conditions = Array[ExtResource("2_condition")]([SubResource("Resource_reactions")])

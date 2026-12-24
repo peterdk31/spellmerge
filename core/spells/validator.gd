@@ -351,7 +351,7 @@ static func check_descriptions(cards: Array[SpellComponent]) -> Array[Dictionary
 	var problems: Array[Dictionary] = []
 	for card: SpellComponent in cards:
 		if card.description.is_empty():
-			problems.append(_problem("missing-lore", card.resource_path, "description", "Add a description for the component `%s`: one line, at most %d characters." % [card.id, StoryValidator.MAX_LORE_CHARS]))
+			problems.append(_problem("missing-lore", card.resource_path, "description", "Add a description for the component `%s`: one line, at most %d characters." % [card.id, StoryValidator.MAX_DESCRIPTION_CHARS]))
 		else:
-			problems.append_array(StoryValidator.check_line(card.resource_path, "description", card.description))
+			problems.append_array(StoryValidator.check_line(card.resource_path, "description", card.description, StoryValidator.MAX_DESCRIPTION_CHARS))
 	return problems

@@ -53,7 +53,7 @@ extends Node
 ## (core/projectiles: `shot_flash.gdshader` for the flash kinds it draws from their curves (and
 ## the cracks on the floor), `shot_blast.gdshader` for an explosion's parts, `shot_arc.gdshader` for
 ## lightning, `shot_status.gdshader` for KIND_STATUS), one MultiMesh each,
-## sharing `effect_slots` (a setting: Settings, "Effect slots", through `effect_slots_changed`),
+## sharing `effect_slots` (a setting: Settings, "Max effects", through `effect_slots_changed`),
 ## each with the core colour and look of the shot it comes from (`impact_core`, `impact_look` of
 ## the projectile manager), so a frost bolt lands in frost flecks and a lightning one in sparks,
 ## all glowing. A new flash takes the oldest slot when they are all busy. **Each flash is a kind
@@ -2436,7 +2436,7 @@ func set_mote_density(density: float) -> float:
 	return _spectacle.set_mote_density(density)
 
 
-## The "Enemy telegraphs" and "Boss telegraphs" settings (`Lanes.set_shown`): whether those lanes show.
+## The "Enemy attack warnings" and "Boss attack warnings" settings (`Lanes.set_shown`): whether those lanes show.
 func set_enemy_telegraphs(on: bool) -> void:
 	if _lanes != null:
 		_lanes.set_shown(TelegraphLanes.Kind.ENEMY, on)
@@ -2479,7 +2479,7 @@ func set_spell_light(on: bool) -> bool:
 
 
 ## The atmosphere's switches (docs/milestones/atmosphere.md, "Settings"; the spectacle hears their
-## events itself): "Shadows", "Ambient particles", "Fog" and "Environment interaction". Each returns
+## events itself): "Shadows", "Dust in the air", "Fog" and "Moving plants and props". Each returns
 ## the setting.
 func set_shadows(on: bool) -> bool:
 	return _spectacle.set_shadows(on)

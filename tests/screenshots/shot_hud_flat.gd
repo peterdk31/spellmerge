@@ -37,7 +37,7 @@ class Sheet extends Control:
 			if row == 0:
 				draw_rect(line, Color(1.0, 1.0, 1.0, 0.07))
 				HudArt.accent_bar(self, line.position, line.size.y, HudArt.GOLD, true)
-			draw_string(font, line.position + Vector2(6.0, 11.0), ["Enemy telegraphs", "Boss telegraphs"][row], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, HudArt.TEXT)
+			draw_string(font, line.position + Vector2(6.0, 11.0), ["Enemy attack warnings", "Boss attack warnings"][row], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, HudArt.TEXT)
 			var off := Rect2(line.end.x - 50.0, line.position.y + 2.0, 24.0, 12.0)
 			var on := Rect2(line.end.x - 26.0, line.position.y + 2.0, 24.0, 12.0)
 			HudArt.segment(self, off, row == 0, row == 0)

@@ -17,7 +17,7 @@ extends Resource
 
 ## Why a use is refused: this kind of body has no part that could do it, or it cannot now.
 const NO_BODY: String = "This body cannot do that."
-const NOT_NOW: String = "You cannot do that now."
+const NOT_NOW: String = "You can't do that right now."
 
 
 ## Why `body` (an `Actor`) cannot use it now, in words for its player; empty when it can.

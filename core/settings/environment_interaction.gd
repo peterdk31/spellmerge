@@ -1,6 +1,6 @@
 class_name EnvironmentInteraction
 extends RefCounted
-## The "Environment interaction" setting (docs/milestones/atmosphere.md, "Settings"): whether the
+## The "Moving plants and props" setting (docs/milestones/atmosphere.md, "Settings"): whether the
 ## world takes notice of the shots and the blasts (atmosphere E, `gameplay/feel/stirs.gd`): the
 ## room's lights duck and lean, the ground cover, the dust and the mist are pushed by a shot's wake
 ## and a blast's wave. Off, the stirs read no shot and start no blast, so what was stirred eases

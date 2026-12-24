@@ -10,17 +10,17 @@
 script = ExtResource("phase_look")
 change = &"bound_apart"
 
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+aim = Vector2(1, 0.4)
+
 [sub_resource type="Resource" id="Moment_enters"]
 script = ExtResource("body_moment")
 id = &"enters"
 seconds = 3.6
 enters = true
-
-[sub_resource type="Resource" id="Moment_stands"]
-script = ExtResource("body_moment")
-id = &"stands"
-seconds = 4.0
-aim = Vector2(1, 0.4)
 
 [sub_resource type="Resource" id="Moment_flare_right"]
 script = ExtResource("body_moment")
@@ -97,4 +97,4 @@ body = ExtResource("body")
 looks = Array[ExtResource("phase_look")]([SubResource("Look_apart")])
 change_seconds = 1.4
 entrance = ExtResource("entrance")
-moments = Array[ExtResource("body_moment")]([SubResource("Moment_enters"), SubResource("Moment_stands"), SubResource("Moment_flare_right"), SubResource("Moment_flare_left"), SubResource("Moment_rime_right"), SubResource("Moment_rime_left"), SubResource("Moment_slam_right"), SubResource("Moment_slam_left"), SubResource("Moment_knocked"), SubResource("Moment_strains"), SubResource("Moment_snaps")])
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_enters"), SubResource("Moment_flare_right"), SubResource("Moment_flare_left"), SubResource("Moment_rime_right"), SubResource("Moment_rime_left"), SubResource("Moment_slam_right"), SubResource("Moment_slam_left"), SubResource("Moment_knocked"), SubResource("Moment_strains"), SubResource("Moment_snaps")])

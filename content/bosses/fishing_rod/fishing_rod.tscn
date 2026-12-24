@@ -1,0 +1,219 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="9_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
+[ext_resource type="Resource" path="res://content/enemies/manners/casting.tres" id="12_manner"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/shaft@2x.png" id="t_shaft"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/reel@2x.png" id="t_reel"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/crank@2x.png" id="t_crank"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/head@2x.png" id="t_head"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/tip_1@2x.png" id="t_tip_1"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/tip_2@2x.png" id="t_tip_2"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/tip_3@2x.png" id="t_tip_3"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/lid@2x.png" id="t_lid"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/brow_left@2x.png" id="t_brow_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/brow_right@2x.png" id="t_brow_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/fly@2x.png" id="t_fly"]
+[ext_resource type="Texture2D" path="res://content/bosses/fishing_rod/hook@2x.png" id="t_hook"]
+[ext_resource type="Script" path="res://gameplay/actor/loaded_part.gd" id="15_load"]
+[ext_resource type="Script" path="res://gameplay/ai/line_look.gd" id="16_line"]
+
+[node name="FishingRod" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+size = Vector2(26, 70)
+offset = Vector2(0, -46)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("9_footprint")
+radius = 9.0
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("12_manner")
+
+[node name="LineLook" type="Node2D" parent="." node_paths=PackedStringArray("tip", "reel")]
+script = ExtResource("16_line")
+tip = NodePath("../Sprite/Shaft/Head/Tip1/Tip2/Tip3")
+tip_end = Vector2(24, 10)
+hook = ExtResource("t_hook")
+tied = Vector2(3, -14)
+reel = NodePath("../Sprite/Shaft/Reel")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 12)
+texture = ExtResource("t_shaft")
+offset = Vector2(0, -60)
+script = ExtResource("15_load")
+turns_about = true
+fling = 0.6
+comes = &"rise"
+buried = 112.0
+
+[node name="Reel" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(18, -43)
+texture = ExtResource("t_reel")
+offset = Vector2(-2, 0)
+script = ExtResource("15_load")
+spins = -0.15
+flinch = 60.0
+stiffness = 200.0
+damping = 8.0
+fling = 1.6
+
+[node name="Crank" type="Sprite2D" parent="Sprite/Shaft/Reel"]
+use_parent_material = true
+texture = ExtResource("t_crank")
+offset = Vector2(9, -5)
+script = ExtResource("15_load")
+spins = -1.0
+fling = 2.0
+
+[node name="Head" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(0, -118)
+texture = ExtResource("t_head")
+offset = Vector2(0, -25)
+script = ExtResource("15_load")
+whip = 5.0
+opens = -5.0
+snap = -260.0
+flinch = 130.0
+stiffness = 80.0
+damping = 5.0
+flutter = 2.6
+flutter_rate = 0.45
+bends = 3.0
+fling = 1.0
+
+[node name="Tip1" type="Sprite2D" parent="Sprite/Shaft/Head"]
+use_parent_material = true
+position = Vector2(2, -58)
+texture = ExtResource("t_tip_1")
+offset = Vector2(5, -7)
+script = ExtResource("15_load")
+bends = 20.0
+whip = 7.0
+snap = -200.0
+flinch = 90.0
+stiffness = 150.0
+damping = 5.0
+flutter = 1.4
+flutter_rate = 0.4
+fling = 1.4
+
+[node name="Tip2" type="Sprite2D" parent="Sprite/Shaft/Head/Tip1"]
+use_parent_material = true
+position = Vector2(14, -16)
+texture = ExtResource("t_tip_2")
+offset = Vector2(9, -3)
+script = ExtResource("15_load")
+bends = 28.0
+whip = 8.0
+snap = -160.0
+flinch = 90.0
+stiffness = 170.0
+damping = 5.0
+flutter = 1.6
+flutter_rate = 0.4
+phase = 0.12
+fling = 1.8
+
+[node name="Tip3" type="Sprite2D" parent="Sprite/Shaft/Head/Tip1/Tip2"]
+use_parent_material = true
+position = Vector2(20, -8)
+texture = ExtResource("t_tip_3")
+offset = Vector2(13, 3)
+script = ExtResource("15_load")
+bends = 32.0
+whip = 9.0
+snap = -160.0
+flinch = 100.0
+stiffness = 190.0
+damping = 5.0
+flutter = 2.0
+flutter_rate = 0.4
+phase = 0.24
+fling = 2.2
+
+[node name="Lid" type="Sprite2D" parent="Sprite/Shaft/Head"]
+use_parent_material = true
+position = Vector2(12, -42)
+texture = ExtResource("t_lid")
+offset = Vector2(0, 5)
+script = ExtResource("15_load")
+lifts = 11.0
+flinch = 30.0
+fling = 1.8
+
+[node name="BrowLeft" type="Sprite2D" parent="Sprite/Shaft/Head"]
+use_parent_material = true
+position = Vector2(-6, -50)
+texture = ExtResource("t_brow_left")
+offset = Vector2(-7, 1)
+script = ExtResource("15_load")
+lifts = 7.0
+opens = 16.0
+flinch = 70.0
+stiffness = 170.0
+damping = 9.0
+fling = 1.8
+
+[node name="BrowRight" type="Sprite2D" parent="Sprite/Shaft/Head"]
+use_parent_material = true
+position = Vector2(6, -46)
+texture = ExtResource("t_brow_right")
+offset = Vector2(7, 1)
+script = ExtResource("15_load")
+lifts = 11.0
+opens = -14.0
+flinch = 70.0
+stiffness = 170.0
+damping = 9.0
+fling = 1.8
+
+[node name="Fly" type="Sprite2D" parent="Sprite/Shaft/Head"]
+use_parent_material = true
+position = Vector2(-24, -41)
+texture = ExtResource("t_fly")
+offset = Vector2(-8, -5)
+script = ExtResource("10_part")
+whip = 14.0
+flinch = 320.0
+stiffness = 70.0
+damping = 3.4
+flutter = 8.0
+flutter_rate = 0.7
+fling = 2.4

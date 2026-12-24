@@ -67,6 +67,10 @@ var _hover_age: float = 0.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
+## Its hooks (`Hooks`), a row each (empty: it has none).
+var _hook_states: PackedByteArray = PackedByteArray()
+var _hook_ages: PackedFloat32Array = PackedFloat32Array()
+var _hook_at: PackedVector2Array = PackedVector2Array()
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _moving: bool = false
@@ -311,6 +315,25 @@ func fade_glow() -> float:
 
 func is_gone() -> bool:
 	return _gone if _of != null and _of.detached else (_body.fade != null and _body.fade.is_gone())
+
+
+## What its hook `row` does (`Hooks.State`; NONE for a body with none), for how long already (s), and where it is.
+func hook_state(row: int) -> int:
+	if _of != null and _of.detached:
+		return _hook_states[row] if row < _hook_states.size() else Hooks.State.NONE
+	return _body.hooks.states[row] if _body.hooks != null else Hooks.State.NONE
+
+
+func hook_age(row: int) -> float:
+	if _of != null and _of.detached:
+		return _hook_ages[row] if row < _hook_ages.size() else 0.0
+	return _body.hooks.ages[row] if _body.hooks != null else 0.0
+
+
+func hook_at(row: int) -> Vector2:
+	if _of != null and _of.detached:
+		return _hook_at[row] if row < _hook_at.size() else Vector2.ZERO
+	return _body.hooks.at[row] if _body.hooks != null else Vector2.ZERO
 
 
 ## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
@@ -600,6 +623,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = fade.shown()
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
+	if body.hooks != null:
+		_take_hooks(body.hooks)
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
@@ -625,6 +650,18 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_transitioning = driver != null and driver.is_transitioning()
+
+
+## The rows of its hooks, number by number (a copy of a list would be made anew every tick).
+func _take_hooks(hooks: Hooks) -> void:
+	if _hook_states.size() != Hooks.MOST:
+		_hook_states.resize(Hooks.MOST)
+		_hook_ages.resize(Hooks.MOST)
+		_hook_at.resize(Hooks.MOST)
+	for row in Hooks.MOST:
+		_hook_states[row] = hooks.states[row]
+		_hook_ages[row] = hooks.ages[row]
+		_hook_at[row] = hooks.at[row]
 
 
 ## The staff part (`take_changed`), `shown` being the staff on show (`Caster.staff_of` its current).

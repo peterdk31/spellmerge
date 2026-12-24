@@ -9,7 +9,7 @@ extends ActorComponent
 ## - **Something that cannot move** (a prop) holds the hook: its body is dazed, and lets go of everybody.
 ## - **Nothing**, or a wall: the hook lies there a moment and comes back.
 ##
-## A hook is a row; how it is drawn is its body's (`BodyView.hook_state`, `HookPart`).
+## A hook is a row; how it is drawn is its body's (`BodyView.hook_state`, `LineLook`).
 
 enum State { NONE, TOWS, STUCK, BACK }
 
@@ -28,8 +28,6 @@ var who: PackedInt32Array = PackedInt32Array()
 var ages: PackedFloat32Array = PackedFloat32Array()
 ## Where each hook is.
 var at: PackedVector2Array = PackedVector2Array()
-## The row the next lash takes.
-var next: int = 0
 
 
 func _init() -> void:
@@ -56,14 +54,14 @@ func is_busy() -> bool:
 
 
 func at_rest() -> bool:
-	return line == null and next == 0 and states.count(State.NONE) == MOST
+	return line == null and states.count(State.NONE) == MOST
 
 
 func _on_lash_struck(caster: int, struck: Node, point: Vector2) -> void:
 	if line == null or caster != actor.id or actor.is_dying():
 		return
-	var row: int = next
-	next = (next + 1) % MOST
+	# (Its first hook, unless that is out still.)
+	var row: int = maxi(states.find(State.NONE), 0)
 	at[row] = point
 	ages[row] = 0.0
 	who[row] = ActorsScript.NONE

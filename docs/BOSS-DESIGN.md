@@ -61,7 +61,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 
 ## The new designs
 
-**Status, 2026-12-24:** the owner has picked six: the Braid, the Stoop, the Long Bend, the King, the Crown and the Closed Leaf. They are the looks to build, at the sizes they are drawn. The Snuffer is being drawn again: its first staff, the Hood, was turned down.
+**Status, 2026-12-24:** the owner has picked six: the Braid, the Stoop, the Long Bend, the King, the Crown and the Closed Leaf. They are the looks to build, at the sizes they are drawn. The Snuffer has two new proposals; the first two, the Hood and the Dead Lantern, were turned down.
 
 The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns and the two first Snuffers (the Hood, the Dead Lantern) were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
@@ -75,6 +75,8 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
 | **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 10 |
+| Snuffer: the Swan Neck (`snuffer.swan`, proposed) | The snuffer out of a church: a long black handle with a neck like a swan, and the silver cone hanging mouth down from it, the night looking out under its rim | 95 x 155 | 9 |
+| Snuffer: the Keeper (`snuffer.keeper`, proposed) | It puts out every candle but one. That one it carries on the other end of its beam | 107 x 158 | 10 |
 
 **Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
 
@@ -125,6 +127,8 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 | The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 | The Crown | It loses tines and its gold bar, and goes after you. Lying flat is a pose of its own (`rake.crown.lying`) | The smack missed: it trembles to its tines |
 | The Closed Leaf | The pin pops out: Left and Right fight on, each half a staff with one eye (`shears.half`); then together again on a loose pin | Point down in the lawn |
+| The Swan Neck | The hinge breaks, and the cone swings wild on it, throwing night about (not drawn) | A flame got in under the cone, and it is dazzled |
+| The Keeper | Its own candle goes out, and it hunts you in the dark for your light (not drawn) | A flame got in under the cone, and it is dazzled |
 
 ### Those that stay
 

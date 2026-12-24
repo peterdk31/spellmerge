@@ -21,27 +21,28 @@ def _night(points: list[Point]) -> list[Part]:
 def _cone(lit: bool, trail: float, look: Point) -> dict[str, list[Part]]:
     """The head about (0, 0), the top of the cone that it hangs by. `trail` is the way the night blows (-1 to 1);
     `lit` has a flame inside it instead."""
-    side = [(-7, 2), (-10, 14), (-17, 34), (-28, 54), (-41, 68), (0, 76), (41, 68), (28, 54), (17, 34), (10, 14), (7, 2)]
-    held = mass(side, rim=1).test
-    soot = [(-44, 74), (-38, 60), (-31, 62), (-25, 50), (-19, 61), (-11, 47), (-4, 60), (5, 50), (12, 62), (20, 46), (27, 60), (34, 56), (44, 74), (0, 82)]
+    # Straight and plain, as a real one is: no brim, so that it is no hat.
+    side = [(-6, 2), (-12, 24), (-22, 50), (-32, 74), (0, 80), (32, 74), (22, 50), (12, 24), (6, 2)]
+    held = mass(side, rim=1, smooth=False).test
+    soot = [(-36, 80), (-31, 64), (-24, 67), (-18, 54), (-13, 66), (-6, 52), (0, 66), (7, 54), (13, 67), (19, 52), (25, 66), (30, 60), (36, 80), (0, 88)]
     out: dict[str, list[Part]] = {}
     if lit:
-        out["night"] = [mass([(-36, 70), (-40, 88), (-22, 98), (0, 101), (22, 98), (40, 88), (36, 70)], rim=1, colour="#ffa23c", seam=False),
-                        mass([(-32, 70), (-34, 86), (-18, 94), (0, 96), (18, 94), (34, 86), (32, 70)], rim=1, colour="#fff3a6", seam=False)]
+        out["night"] = [mass([(-29, 74), (-37, 92), (-22, 103), (0, 106), (22, 103), (37, 92), (29, 74)], rim=1, colour="#ffa23c", seam=False),
+                        mass([(-26, 74), (-31, 90), (-18, 99), (0, 101), (18, 99), (31, 90), (26, 74)], rim=1, colour="#fff3a6", seam=False)]
     else:
         t = trail * 26
-        out["night"] = _night([(-36, 68), (-38, 86), (-30, 101), (-30 + t * 0.4, 111), (-19 + t * 0.3, 106), (-14 + t * 0.8, 124), (-3 + t * 0.4, 109), (5 + t * 1.3, 134), (12 + t * 0.4, 109), (22 + t * 0.8, 118), (29, 101), (37, 84), (36, 68)])
+        out["night"] = _night([(-29, 74), (-35, 90), (-30, 103), (-30 + t * 0.4, 111), (-19 + t * 0.3, 106), (-14 + t * 0.8, 124), (-3 + t * 0.4, 109), (5 + t * 1.3, 134), (12 + t * 0.4, 109), (22 + t * 0.8, 118), (29, 103), (35, 90), (29, 74)])
     out["eyes"] = []
     for s in (-1, 1):
-        c = (s * 14.5, 88.0)
+        c = (s * 13.6, 91.0)
         out["eyes"] += eye(c, 10.6, 9.8, look, white="#e08ad8" if not lit else "#f4f1ea", shade="#a0309a" if not lit else "#d4d0e0", dazed=lit)
-    out["cone"] = [relit(mass(side, rim=8, lean=1.1, wobble=0.05, material="Spark", seed=5, cracks=[[(-15, 38), (-9, 43), (-12, 50)]]), 0.36, 0.76),
+    out["cone"] = [relit(mass(side, rim=8, lean=1.1, smooth=False, wobble=0.05, material="Bone", seed=5, cracks=[[(-13, 38), (-8, 43), (-11, 50)]]), 0.42, 0.86),
                    clip(relit(mass(soot, rim=3, lean=0.8, material="Oil", seam=False), 0.4, 0.95), lambda px, py: held(px, py) is not None)]
-    # Its rim is its brow: pulled down over the eyes, lower in the middle.
-    out["rim"] = [relit(limb([(-44, 66), (-27, 74), (0, 79), (27, 74), (44, 66)], [4.4, 5.4, 5.8, 5.4, 4.4], material="Spark", surface="streak"), 0.2, 0.7),
-                  limb([(-9, 13), (0, 16), (9, 13)], [2.4, 2.8, 2.4], material="Stone")]
+    # A thin rolled rim, and one brass band.
+    out["rim"] = [relit(limb([(-32, 74), (-18, 79), (0, 81), (18, 79), (32, 74)], [3.0, 3.4, 3.6, 3.4, 3.0], material="Bone"), 0.3, 0.8),
+                  limb([(-13, 27), (0, 30), (13, 27)], [2.4, 2.8, 2.4], material="Spark"), limb([(-6, 6), (0, 8), (6, 6)], [2.6, 3.0, 2.6], material="Stone")]
     # Wax, from every candle it has ever closed.
-    out["wax"] = [limb([(x, y), (x - 0.6, y + long * 0.5), (x - 0.6, y + long)], [2.6, 2.4, 3.2], material="Bone") for x, y, long in ((-37, 70, 14), (-29, 74, 8), (33, 72, 11), (-12, 24, 16), (-5, 20, 9))]
+    out["wax"] = [limb([(x, y), (x - 0.6, y + long * 0.5), (x - 0.6, y + long)], [2.4, 2.2, 3.0], material="Bone") for x, y, long in ((-27, 77, 13), (-20, 79, 7), (25, 77, 10), (-14, 34, 13))]
     return out
 
 
@@ -61,9 +62,9 @@ def _shaft(line: list[Point], stop: float) -> dict[str, list[Part]]:
 
 def _staff(line: list[Point], pieces: dict[str, list[Part]], grip: float, turn: float, at: Point, k: float, size: float) -> Staff:
     x, y = line[0]
-    points = {"foot": (x, y), "ground": (x, y), "grip": along(line, grip)[0], "neck": at, "tip": spot((0, 78), turn, at, k), "face": spot((0, 88), turn, at, k)}
+    points = {"foot": (x, y), "ground": (x, y), "grip": along(line, grip)[0], "neck": at, "tip": spot((0, 84), turn, at, k), "face": spot((0, 91), turn, at, k)}
     xs, ys = [p[0] for p in line], [p[1] for p in line]
-    hits = {"shaft": (min(xs) - 5, min(ys) - 4, x + 8, y), "cone": around(spot((0, 44), turn, at, k), 62 * k, 64 * k), "face": around(points["face"], 72 * k, 34 * k)}
+    hits = {"shaft": (min(xs) - 5, min(ys) - 4, x + 8, y), "cone": turned_box((-28, 4, 28, 78), turn, at, k), "face": turned_box((-34, 76, 34, 106), turn, at, k)}
     return Staff(pieces, points, hits).grown(size)
 
 

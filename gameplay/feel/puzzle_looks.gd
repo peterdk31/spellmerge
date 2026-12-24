@@ -105,7 +105,8 @@ const ALTAR_AT: Vector2 = Vector2(-32.0, -40.0)
 ## `tablet_socket`).
 const TABLET_FIRST: Vector2 = Vector2(16.0, 26.0)
 const TABLET_PITCH: float = 8.0
-## How far past its cells and its spots anything of a board reaches (its glows, its altar), in pixels.
+## How far past its cells and its spots what a board at rest draws reaches (its glows, its altar), in
+## pixels; a ripple reaches further, and is drawn wherever it runs.
 const REACH: float = 96.0
 
 ## Feel's view boxes, updated by Feel each frame before this node steps (null: every board near).

@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-24: A puzzle board and an island are each an item of their own
 
-Four players' frames had about 24% more draw calls than two days before (seeds 1, 2, 3, 4 and 11). Two looks drew everything of theirs in the world on one canvas item, whose box spans the world, so each view drew all of it, wherever it looked, every frame: the puzzle boards (300 of 615 calls on seed 2, 68 before: more boards were laid at once) and the islands across a gap (65). Each board and each island is now a canvas item of its own, culled by the engine for each view, and a board far from every view is not drawn again for its beam's shimmer. The picture is the same, pixel for pixel; an island at rest keeps its own 12 frames a second while another moves.
+Four players' frames had about 24% more draw calls than two days before (seeds 1, 2, 3, 4 and 11). Two looks drew everything of theirs in the world on one canvas item, whose box spans the world, so each view drew all of it, wherever it looked, every frame: the puzzle boards (300 of 615 calls on seed 2, 68 before: more boards were laid at once) and the islands across a gap (65). Each board and each island is now a canvas item of its own, culled by the engine for each view, and a board far from every view is not drawn again for its beam's shimmer. The picture of a state is the same, pixel for pixel; one thing differs in time: an island at rest keeps its own 12 frames a second while another moves, where it was drawn every frame with it.
 
 Rule of thumb: a look that draws places all over the world gives each place its own item (`bench/draw_census.gd`, `--census-calls`, names the ones that do not).
 

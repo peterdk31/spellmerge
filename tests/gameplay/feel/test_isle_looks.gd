@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## Nothing is drawn again far from every view. On a bus of its own.
 
 const LooksScript := preload("res://gameplay/feel/isle_looks.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 var bus: EventBus
@@ -66,3 +67,32 @@ func test_each_island_is_an_item_of_its_own() -> void:
 	check(looks.look_of(0).art != looks.look_of(1).art, "each its own")
 	_tell(Isles.Stage.WARDED, -1)
 	check_equal(looks.get_child_count(), 0, "forgotten, their items too")
+
+
+## One island's bridge running over does not draw the resting one again every frame, nor a far one at all.
+func test_an_island_at_rest_or_far_is_not_drawn_again_for_another() -> void:
+	var seen := ViewBoxesScript.new()
+	seen.set_one(Rect2(-100, -100, 640, 360))
+	looks.view_boxes = seen
+	looks.set_process(false)
+	root.add_child(looks)
+	_tell(Isles.Stage.OPEN)
+	_tell(Isles.Stage.OPEN, 1)
+	bus.isle_shown.emit(2, 1, &"shop", Isles.Stage.OPEN, Rect2(9000, 0, 152, 112), Vector2(9060, 48), Vector2(9120, 40), Rect2(9128, 24, 80, 32))
+	ViewLater.run()
+	var drawn: Array[int] = [0, 0, 0]
+	for isle in 3:
+		looks.look_of(isle).art.draw.connect(func() -> void: drawn[isle] += 1)
+	looks.advance(0.001)
+	await process_frame
+	await process_frame
+	_tell(Isles.Stage.BRIDGED, 1)
+	await process_frame
+	drawn.fill(0)
+	for _i in 10:
+		looks.advance(0.01)
+		await process_frame
+	check(drawn[1] >= 9, "the bridge runs over every frame: %d" % drawn[1])
+	check(drawn[0] >= 1 and drawn[0] <= 3, "the resting one at its own pace: %d" % drawn[0])
+	check_equal(drawn[2], 0, "the far one not at all")
+	root.remove_child(looks)

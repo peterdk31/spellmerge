@@ -100,11 +100,16 @@ func test_each_wind_up_is_told_by_how_the_body_moves() -> void:
 		var cues: Array = look.gestures.map(func(one: BodyGesture) -> StringName: return one.cue)
 		for entry: StaffCards in data.staffs + data.phases[0].staffs:
 			check(entry.uses.has(&"evade") or cues.has(entry.staff.wind_cue), "%s: a gesture for %s" % [data.id, entry.staff.display_name])
+		check_equal(data.death_cue, &"crutch_rests", "whichever falls last lies down in the same dust")
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite"), parts)
 		check(parts.size() <= 6, "%s: few moving parts (%d)" % [data.id, parts.size()])
 		for part in parts:
-			check(part.topples >= 0.0 or part.goes_along, "%s: %s falls with the rest of it" % [data.id, part.name])
+			# Hung from a part that topples, by nothing that stays.
+			var up := part
+			while up != null and up.topples < 0.0 and up.goes_along:
+				up = up.get_parent() as BodyPart
+			check(up != null and up.topples >= 0.0, "%s: %s falls with the rest of it" % [data.id, part.name])
 
 
 func test_one_big_attack_at_a_time_and_an_opening_after_each() -> void:

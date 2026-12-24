@@ -573,7 +573,9 @@ signal burst_requested(actor: int, phase: int)
 ## Sender: flow. The last of the pieces the body `actor` burst into has fallen (`killer` its killer,
 ## at `position`): the burst's line is finished, and the payoff the body's death held back is due,
 ## as its data `data` says (its coins, kept by rewards as it burst; its death's stop, combat's; its
-## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst. Heard by rewards, combat and feel.
+## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst.
+## A boss with partners is paid the same way, as the last of them falls (`EnemyBase.partners`). Heard by rewards,
+## combat, feel and progression (the boss counts as downed from here).
 signal burst_paid(actor: int, data: EnemyBase, killer: int, position: Vector2)
 ## Sender: rewards (connected biomes CB11: a fountain's draw) and player (a potion drunk from the
 ## inventory, `bag_use_requested`; the owner, 2026-11-19). The actor `actor`

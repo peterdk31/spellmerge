@@ -1,7 +1,8 @@
 extends "res://tests/support/card_rig.gd"
 ## Every attack of the Crutch and the Cane leaves a way through for a wizard who walks (`WayThrough`), over and
 ## over as fast as it goes, from close by as from its range: with no dash, and against the aim as late as it is
-## locked. A big attack of one is played with the shots of the other, as they come in the fight.
+## locked. The Crutch's big ones are played with the Cane's Tap, Tap besides. A charge is told by its lane's
+## width alone, and what it ends in is played from where it stops.
 ##
 ## This test is the two's own: deleting its folder deletes it.
 
@@ -23,10 +24,10 @@ func _compiled(data: EnemyBase, entry: StaffCards, aim_lock: float, cards: Array
 	return _spells.compile_staff(cards, staff, data.stats.spell_scale)
 
 
-func _check_way(name: String, staffs: Array[CompiledStaff], waits: PackedFloat32Array) -> void:
+func _check_way(name: String, staffs: Array[CompiledStaff], waits: PackedFloat32Array, from: PackedFloat32Array = FROM) -> void:
 	_mgr.set_cap(2048)
 	var way := WayThrough.new(_spells, _mgr)
-	way.ranges = FROM
+	way.ranges = from
 	way.play(staffs, waits, SECONDS)
 	check(way.struck, "%s strikes somewhere" % name)
 	check(way.lost().is_empty(), "%s leaves no way out from %s" % [name, way.lost()])
@@ -58,6 +59,26 @@ func _check_plans(data: EnemyBase, profile: AIProfile, entries: Array[StaffCards
 			_check_way(name, staffs, waits)
 
 
+## The small ones, which no plan has: made on their own, whenever their time comes round. The Crutch's Shove Off
+## is what staying on its toes costs, a scratch and a push: from there it takes a dash, or being behind it.
+func _check_small(data: EnemyBase, profile: AIProfile, entries: Array[StaffCards]) -> void:
+	var planned: Dictionary[int, bool] = {}
+	for plan: AttackPlan in profile.attack_plans:
+		for at: int in plan.staffs:
+			planned[at] = true
+	for at in entries.size():
+		var entry: StaffCards = entries[at]
+		if planned.has(at) or entry.uses.has(&"evade"):
+			continue
+		var staff: StaffBase = entry.staff
+		var from: PackedFloat32Array = FROM
+		if entry.cards.has(&"claws"):
+			from = FROM.slice(1)
+			var scratch: float = _compiled(data, entry, INF, entry.cards).casts[0].group.spells[0].damage
+			check(scratch <= 3.0, "%s: a scratch (%s)" % [staff.display_name, scratch])
+		_check_way("%s: %s" % [data.id, staff.display_name], [_compiled(data, entry, profile.aim_lock, entry.cards)], PackedFloat32Array([staff.wind_up + staff.cooldown]), from)
+
+
 func _hurt_radius(data: EnemyBase) -> float:
 	var body: Node = own(data.scene.instantiate())
 	return (body.get_node(^"Hurtbox") as Hurtbox).radius
@@ -67,8 +88,12 @@ func test_every_attack_of_the_two_leaves_a_way_through() -> void:
 	var taps: StaffCards = CANE.staffs[0]
 	_check_plans(CRUTCH, CRUTCH.profile, CRUTCH.staffs, _compiled(CANE, taps, CANE.profile.aim_lock, taps.cards))
 	_check_plans(CANE, CANE.profile, CANE.staffs, null)
+	_check_small(CRUTCH, CRUTCH.profile, CRUTCH.staffs)
+	_check_small(CANE, CANE.profile, CANE.staffs)
 
 
 func test_every_attack_of_either_alone_leaves_a_way_through() -> void:
 	_check_plans(CRUTCH, CRUTCH.phases[0].profile, CRUTCH.phases[0].staffs, null)
 	_check_plans(CANE, CANE.phases[0].profile, CANE.phases[0].staffs, null)
+	_check_small(CRUTCH, CRUTCH.phases[0].profile, CRUTCH.phases[0].staffs)
+	_check_small(CANE, CANE.phases[0].profile, CANE.phases[0].staffs)

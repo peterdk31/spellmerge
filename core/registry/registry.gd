@@ -360,7 +360,7 @@ func validate_spells() -> Array[Dictionary]:
 ## The problems with the game's words: each spell card's description (`SpellComponent.description`,
 ## `SpellValidator.check_descriptions`), each enemy's and boss's lore (`EnemyBase.lore`,
 ## `StoryValidator.check_lore`; a missing one only warns) and what a boss says in its intro
-## (`BossIntro.lines`, `StoryValidator.check_speech`).
+## (`BossIntro.lines`, `StoryValidator.check_speech`; its `title`, `check_line`).
 func validate_story() -> Array[Dictionary]:
 	var cards: Array[SpellComponent] = []
 	for res: Resource in get_all(&"spells"):
@@ -374,6 +374,8 @@ func validate_story() -> Array[Dictionary]:
 				problems.append_array(StoryValidator.check_lore(enemy.resource_path, enemy.lore, enemy.boss))
 				if enemy.boss_intro != null:
 					problems.append_array(StoryValidator.check_speech(enemy.resource_path, enemy.boss_intro.lines))
+					if enemy.boss_intro.title != "":
+						problems.append_array(StoryValidator.check_line(enemy.resource_path, "boss_intro.title", enemy.boss_intro.title))
 	# What a guide says (hub awakening HA-N): a prop of the role `guide`, or any naming lines.
 	for res: Resource in get_all(&"props"):
 		var prop := res as PropBase

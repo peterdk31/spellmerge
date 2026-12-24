@@ -81,7 +81,7 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 | **Knock, Knock** | `plus_two on_expire slow curl bolt · bigger hammer` | 3.4 s, 1.7 s | three bending shots, a blow where each ends: walk against the bend |
 | Tap, Tap and Spry | as before | | |
 
-**Every one of them has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is, and in the first half with the Cane's Tap, Tap on top: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). It is why the three round swings warn for 1.1 s: at 0.9 s a wizard at the Crutch's toes could not always walk out of the ring.
+**Every attack of either has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is; the Crutch's big ones with the Cane's Tap, Tap on top as well: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). The one exception is Shove Off, the small price of standing on the Crutch's toes: from there it takes a dash, and costs about 2 health a rake. A charge is checked by its lane's width, and what it ends in from where it stops. It is why the three round swings warn for 1.1 s: at 0.9 s a wizard at the Crutch's toes could not always walk out of the ring.
 
 ## The intro and the end
 
@@ -93,20 +93,22 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 
 - **One player:** both are after you, but only one big attack is ever under way, and an opening follows each. What to learn is which to bring down first.
 - **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first, as the Old Broom's does. The attacks do not change.
-- **Numbers:** 480 health (the Crutch), 340 (the Cane), set by the bots' fights below.
+- **Numbers:** 540 health (the Crutch), 380 (the Cane), set by the bots' fights below.
 - **One blast that would take both** takes the first it strikes; the other is protected, so the merge always comes.
 
 ### The bots' fights
 
-Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=crutch --read --players=N --seed=11` to `15`, 2026-12-24):
+Five fights each for 2 and 4 bots that read the shots, six for one alone, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=crutch --read --players=N --seed=11` to `15`, 2026-12-24):
 
-| Players | Won | Seconds, whole fight | Downs, all five fights | First to fall |
+| Players | Won | Seconds, whole fight | Downs, all of them | First to fall |
 | --- | --- | --- | --- | --- |
-| 1 | 4 of 5 | 50 to 71 | 1 | the Crutch, 5 times |
-| 2 | 5 of 5 | 87 to 142 | 7 | the Crutch 3 times, the Cane twice |
-| 4 | 5 of 5 | 83 to 115 | 6 | the Crutch 3 times, the Cane twice |
+| 1 | 3 of 6 | 60 to 76 | 3 | the Crutch 5 times, the Cane once |
+| 2 | 5 of 5 | 96 to 155 | 6 | the Crutch, 5 times |
+| 4 | 5 of 5 | 98 to 121 | 6 | the Crutch, 5 times |
 
-Two big attacks were never under way at once. A bot alone lost 34 to 101 of its health; whether it is too easy or too hard is for people to say.
+Two big attacks were never under way at once. The bots strike whoever is nearest, which is why the Crutch is nearly always first.
+
+**Hard enough alone?** The stand-ins were not: in their real bodies the same bot won every fight alone, once without a scratch until the merge. So both got an eighth more health, their blows a sixth more, and the Crutch walks 72 where it walked 62. The same bot, alone, wins two of four against the Old Broom and none of four against the Last Mourner, so this sits beside the Broom. Whether it feels so is for people to say.
 
 ## Where they stand
 

@@ -32,7 +32,7 @@ var _placed: bool = false
 ## The leaving of `part`, whose foot is `over_floor` px over the floor's line.
 static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	var going := PartToppling.new()
-	going.texture = part.texture
+	going.texture = part.last_texture if part.last_texture != null else part.texture
 	going.offset = part.offset
 	going.centered = part.centered
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

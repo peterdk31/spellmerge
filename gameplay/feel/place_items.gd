@@ -52,8 +52,9 @@ func begin() -> void:
 	_round += 1
 
 
-## Thing `number` stands at `at`: drawn again if it is near a view, new or moved.
-func say(number: int, at: Vector2) -> void:
+## Thing `number` stands at `at`: drawn again if it is near a view, new or moved, or `always` (while it
+## draws something that goes far from where it stands).
+func say(number: int, at: Vector2, always: bool = false) -> void:
 	_said[number] = _round
 	var item: Node2D = _items.get(number)
 	if item == null:
@@ -65,7 +66,7 @@ func say(number: int, at: Vector2) -> void:
 	elif _places[number] != at:
 		_places[number] = at
 		item.queue_redraw()
-	elif is_near(at):
+	elif always or is_near(at):
 		item.queue_redraw()
 
 

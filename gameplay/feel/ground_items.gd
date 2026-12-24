@@ -50,8 +50,8 @@ const SHADOW_HALF: Vector2 = Vector2(7.0, 2.5)
 const RING_HALF: Vector2 = Vector2(11.0, 4.0)
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
-## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
-## draws this again whenever the mask changes).
+## everywhere): what lies there is left out, and drawn as it stands from the room's reveal
+## (near a view each is drawn again every frame).
 var unseen: UnseenMaskScript = null
 ## Feel's view boxes, for its pass: what is far from every view is not drawn again.
 var view_boxes: ViewBoxesScript:

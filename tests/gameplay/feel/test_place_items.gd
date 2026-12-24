@@ -32,6 +32,16 @@ func _draw_one(number: int, on: Node2D) -> void:
 	on.draw_rect(Rect2(0.0, 0.0, 8.0, 8.0), Color.WHITE)
 
 
+func test_one_that_reaches_far_is_drawn_wherever_it_stands() -> void:
+	await _say([FAR])
+	drawn.clear()
+	items.begin()
+	items.say(0, FAR, true)
+	items.end()
+	await process_frame
+	check_equal(drawn, {0: 1} as Dictionary[int, int], "asked for: drawn, though far")
+
+
 ## Says things 0 ... at `places` and lets them draw; returns how often each has drawn since the last.
 func _say(places: Array[Vector2]) -> Dictionary[int, int]:
 	drawn.clear()

@@ -93,8 +93,8 @@ const BOARD: Vector2 = Vector2(14.0, 10.0)
 const POST: float = 12.0
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
-## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
-## draws this again whenever the mask changes).
+## everywhere): what lies there is left out, and drawn as it stands from the room's reveal
+## (near a view each is drawn again every frame).
 var unseen: UnseenMaskScript = null
 ## Feel's view boxes, for its passes: what is far from every view is not drawn again.
 var view_boxes: ViewBoxesScript:

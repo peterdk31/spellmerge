@@ -101,8 +101,8 @@ const MOTES_RATE: float = 0.4
 const FABLED_HUE_SECONDS: float = 0.5
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
-## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
-## draws this again whenever the mask changes).
+## everywhere): what lies there is left out, and drawn as it stands from the room's reveal
+## (near a view each is drawn again every frame).
 var unseen: UnseenMaskScript = null
 ## Feel's view boxes, for its passes: what is far from every view is not drawn again.
 var view_boxes: ViewBoxesScript:
@@ -308,7 +308,8 @@ func _redraw() -> void:
 	for drawn: PlaceItemsScript in _passes:
 		drawn.begin()
 		for number: int in _chests:
-			drawn.say(number, _chests[number].at)
+			# What was picked flies to its owner, wherever they have gone.
+			drawn.say(number, _chests[number].at, _chests[number].picked_for >= 0.0)
 		drawn.end()
 
 

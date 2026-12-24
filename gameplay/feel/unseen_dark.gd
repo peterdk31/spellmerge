@@ -254,12 +254,14 @@ static func block_texture(side: int) -> ImageTexture:
 static func stages_texture(block: Color, ground: Color) -> ImageTexture:
 	var image := Image.create(STAGE_SIDE * BLOCK_SIDES.size(), STAGE_SIDE, false, Image.FORMAT_RGBA8)
 	image.fill(ground)
+	# The nearest colour a picture holds (it cuts off what is over a 255th), as a plain rectangle's is.
+	var nearest := Color8(roundi(block.r * 255.0), roundi(block.g * 255.0), roundi(block.b * 255.0), roundi(block.a * 255.0))
 	for stage in BLOCK_SIDES.size():
 		var side: int = BLOCK_SIDES[stage]
 		var low: int = (BLOCK - side) / 2
 		for y in range(0, STAGE_SIDE, BLOCK):
 			for x in range(0, STAGE_SIDE, BLOCK):
-				image.fill_rect(Rect2i(stage * STAGE_SIDE + x + low, y + low, side, side), block)
+				image.fill_rect(Rect2i(stage * STAGE_SIDE + x + low, y + low, side, side), nearest)
 	return ImageTexture.create_from_image(image)
 
 

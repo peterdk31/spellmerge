@@ -113,7 +113,9 @@ func test_an_unvisited_rooms_bodies_and_what_lies_there_are_hidden_until_its_rev
 			check(body.visible and not standing.hides_body(ids[at]), "a prop in the dimmed antechamber is drawn")
 	check(props > 0, "the antechamber has props (%d)" % props)
 	# Every look that draws what lies on a floor leaves out what lies there.
-	var looks: Array[CanvasItem] = feel.get(&"_masked_looks")
+	var looks: Array[CanvasItem] = (feel.get(&"_masked_looks") as Array[CanvasItem]).duplicate()
+	for name_of: String in ["GroundItems", "SpecialRoomLooks", "RewardItems"]:
+		looks.append(feel.get_node(name_of) as CanvasItem)
 	check(looks.size() >= 8, "the looks of what lies on a floor (%d)" % looks.size())
 	for look in looks:
 		check(look.get(&"unseen") == mask, "%s is told the dark's mask" % look.name)

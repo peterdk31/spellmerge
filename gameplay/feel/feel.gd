@@ -775,8 +775,9 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
-## mask (`UnseenDark.mask`) and drawn again whenever it changes (`_masked_looks`, the mask's changes
-## they were drawn for).
+## mask (`UnseenDark.mask`) and, but for those drawing an item a thing (`PlaceItems`: drawn again every
+## frame near a view), drawn again whenever it changes (`_masked_looks`, the mask's changes they were
+## drawn for).
 var _unseen_standing: UnseenStandingScript = UnseenStandingScript.new()
 var _masked_looks: Array[CanvasItem] = []
 var _masked_for: int = -1

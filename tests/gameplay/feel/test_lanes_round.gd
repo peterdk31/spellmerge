@@ -39,7 +39,7 @@ func _wind(lanes: LanesScript, way: Vector2) -> int:
 	_aim(way)
 	check(_arena.cast(0, 0, way), "it winds up")
 	var tag: int = _arena.spells.current_tag(0, 0)
-	lanes.play(0, tag, WIND, Color.WHITE, 1.0, Vector3.INF, -1.0, true)
+	lanes.play(0, tag, WIND, Color.WHITE, 1.0, Vector3.INF, -1.0, TelegraphLanes.Kind.BOSS)
 	lanes.step(1.0 / 60.0)
 	return tag
 

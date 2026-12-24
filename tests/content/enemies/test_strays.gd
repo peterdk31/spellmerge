@@ -1,7 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The strays (living staffs H5, docs/milestones/M2-living-staffs.md, "The strays"): the Cinder
-## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter and the Tomb Cudgel are actors
-## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray style (one eye on the Splinter and the Spitter), angry at rest, its eyes in its
+## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter, the Tomb Cudgel
+## and the beach's three (the Paddle, the Blowpipe and the Rain Stick) are actors
+## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray
+## style (one eye on the Splinter, the Spitter and the Blowpipe), angry at rest, its eyes in its
 ## element's colour, and the face goes furious while it winds up; each has the telegraph parts;
 ## each staff compiles from player cards and its first cast is affordable on full mana; and they
 ## hop on their tips while they walk (the face goes with the body) and sway on them while they stand.
@@ -15,9 +17,12 @@ const STRAYS: Array[EnemyBase] = [
 	preload("res://content/enemies/bone_scepter/bone_scepter.tres"),
 	preload("res://content/enemies/spitter/spitter.tres"),
 	preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres"),
+	preload("res://content/enemies/paddle/paddle.tres"),
+	preload("res://content/enemies/blowpipe/blowpipe.tres"),
+	preload("res://content/enemies/rain_stick/rain_stick.tres"),
 ]
 ## Each stray's face style and eye glow (its element's light shade, docs/STYLE.md).
-const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY]
+const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY]
 const GLOWS: Array[Color] = [
 	Color(1, 0.635, 0.235, 1),
 	Color(1, 0.635, 0.235, 1),
@@ -26,6 +31,9 @@ const GLOWS: Array[Color] = [
 	Color(0.878, 0.541, 0.847, 1),
 	Color(1, 0.953, 0.651, 1),
 	Color(1, 0.953, 0.651, 1),
+	Color(0.769, 0.965, 0.949, 1),
+	Color(1, 0.635, 0.235, 1),
+	Color(0.769, 0.965, 0.949, 1),
 ]
 ## The cards of each stray's staffs, staff by staff, in the same order. Four strays hold a second
 ## staff for a role (enemy AI L7, the owner's picks of 2026-11-27), and the Tomb Cudgel a small one
@@ -38,6 +46,9 @@ const CARDS: Array[Array] = [
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],
 	[[&"spray"]],
 	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap", &"leap"]],
+	[[&"water", &"spray"], [&"overcharge", &"hammer"]],
+	[[&"faster", &"sniper", &"bolt"]],
+	[[&"on_expire", &"homing", &"water", &"lob", &"skyfall", &"plus_two", &"slow", &"water", &"bolt"]],
 ]
 const FRAME: int = 32
 
@@ -241,7 +252,7 @@ func test_a_stray_plays_its_carriers_staff_animation() -> void:
 		world.run_all(1)
 		glowed = glowed or look.is_glowing(sprite)
 		# With none its scale is its art's (a 2x body at half: ArtDetail) and its own motion's.
-		var rest: Vector2 = look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture)
+		var rest: Vector2 = look.motion().stretch_drawn() * ArtDetail.draw_scale(sprite.texture)
 		stretched = stretched or sprite.scale != rest
 		highest = maxf(highest, look.lift())
 		if look.pose_dir().is_zero_approx() and (look.is_glowing(sprite) or sprite.scale != rest):
@@ -263,7 +274,7 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	var fake := FakeSpells.new()
 	body.spells = fake
 	look.step(AiFixture.STEP)
-	check(not look.is_glowing(sprite) and sprite.scale == look.motion().stretch_drawn(false) * ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch but its own")
+	check(not look.is_glowing(sprite) and sprite.scale == look.motion().stretch_drawn() * ArtDetail.draw_scale(sprite.texture), "at rest: no glow, no stretch but its own")
 	# [aim, pose (turn, lift, push), glow, stretch], as the fake's poses read them.
 	fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3(0.0, 3.0, 0.0), 0.8, 0.5]
 	look.step(AiFixture.STEP)
@@ -273,6 +284,6 @@ func test_a_stray_gives_its_sprite_back_when_its_animation_ends_stretched_and_gl
 	fake.staff_poses.erase(body.id)
 	look.step(AiFixture.STEP)
 	check(not look.is_glowing(sprite) and sprite.material == null, "the glow given back the step it ends")
-	check_equal(sprite.scale, look.motion().stretch_drawn(false) * rest, "and the stretch (back to its art's scale and its own motion's)")
+	check_equal(sprite.scale, look.motion().stretch_drawn() * rest, "and the stretch (back to its art's scale and its own motion's)")
 	body.spells = null
 	fake.free()

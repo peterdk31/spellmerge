@@ -41,9 +41,9 @@ const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
 ## 227.5 MB with every laid piece's bake kept (no `keep_near`), counted the same way. It was
 ## first counted at the 40th frame with the looks still being drawn (118.7 MB, the limit 128 then),
 ## which a loaded machine reached later, holding more: the count followed the machine's speed.
-## Since the owner's "pool 2 bake render targets" (2026-12-14), the two bakes let go last are kept for
-## a later bake of their size (`FloorBake.POOL_MOST`): 13.3 MB more here (186.6 MB), the limit 176 then.
-const RUN_TARGETS_HELD_MOST_MB: float = 192.0
+## Since 2026-12-24 a bake is in tiles and the last let go are kept up to `FloorBake.POOL_BYTES`: 146.9 MB
+## here once every tile is laid (152.3 before it, two whole bakes kept, counted the same way).
+const RUN_TARGETS_HELD_MOST_MB: float = 160.0
 const RUN_PANEL_PICTURES_MOST_MB: float = 7.1
 ## The crypt map the memory is measured on (shot_laid_pieces.gd's).
 const MEMORY_SEED: int = 1

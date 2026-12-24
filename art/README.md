@@ -11,7 +11,7 @@ Shared pixel art used by more than one thing: tilesets (`tilesets/`), UI art (`u
 - Sprites and tiles cover 32×32 world units (or a whole multiple): 64×64 px at 2x detail, named `<name>@2x.<ext>`; 32×32 px for art not yet redrawn.
 - Names are original. No ripped game assets, no fan art of other IP, no names from other works.
 - Art is CC-BY-SA-4.0 by default; an asset may declare CC0-1.0 or CC-BY-4.0 with a `<file>.license` file.
-- `.import` files keep Godot's defaults (the project filters nearest); scenes that show art set `texture_filter` to nearest.
+- `.import` files keep Godot's defaults (the project filters nearest), but for the grounds' 2x floors and rock faces, imported as images (content/rooms/README.md); scenes that show art set `texture_filter` to nearest.
 
 ## Allowed files
 

@@ -2,6 +2,14 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: Floors baked in tiles, a tile a frame
+
+Walking through doors, single frames sent up to 17 MB of floor art to the graphics card and made render targets of a whole floor (up to 28 MB with the depth buffer): a likely part of the short hitches in the web build (#1582). A floor's bake is now cut in tiles of 512 pixels a side, one laid a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.
+
+On the web, three doors on foot, one player: the largest upload in a frame 15.4 to 4.1 MB, and all the targets made while walking half as many bytes; the targets are of nine sizes, so one let go fits a later floor (16 MB kept, where two whole floors' were). A run's start holds 146.9 MB of render targets (152.3 before), and the art kept for a floor walked back to (up to 48 MB on the web) is in the game's memory, not the card's. A tile costs its frame about 1 ms of the main thread, and a view has 7 to 14 draw calls more. The download grows by 2.2 MB. What the graphics card gains is not measured: the cloud machine has none.
+
+The picture is the same to the pixel at the game's scale, on both renderers; zoomed out, a pixel in five hundred at most falls on the other of two art pixels.
+
 ## 2026-12-24: Every look goes through the same: things about the world, an item each
 
 After the puzzle boards and the islands (the entry below), the other looks were gone through for the same (four views on far rooms of every kind, each look hidden in turn). The Rune Hollows' shrines (29 to 87 calls), the shops' and altars' things (26 to 80), the items on the ground (12 to 36) and the chests (up to 26) are now drawn an item each too, through `gameplay/feel/place_items.gd`, and one far from every view is not drawn again. The dim over unseen rooms cost 170 to 590 calls a frame while a room's lifted, for another reason: its cells went between a plain rectangle and four textures, and each change is a draw call; every stage is now in one picture (8 to 12). A frame in those rooms went from 164 to 740 draw calls to 130 to 187.

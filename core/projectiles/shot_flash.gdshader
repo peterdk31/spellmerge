@@ -42,6 +42,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/crack_tree.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The kinds (FlashTable): a row a kind, TEXELS texels, RGBAF.
 uniform sampler2D flash_table : filter_nearest;
@@ -304,6 +305,7 @@ void vertex() {
 	c0 = k0;
 	c1 = k1;
 	c2 = k2;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 // ---- Fragments ----
@@ -461,4 +463,5 @@ void fragment() {
 		}
 	}
 	COLOR = colour;
+	COLOR *= tops_shown();
 }

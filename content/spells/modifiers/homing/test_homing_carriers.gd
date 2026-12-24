@@ -115,6 +115,9 @@ func test_a_homing_carrier_card_reaches_a_target_off_its_line_near_the_end_of_it
 		if not Carriers.of(carrier_card.carrier).has(CarrierTraits.HIT):
 			# A totem hits nothing: homing makes it creep toward its target (test_totem.gd).
 			continue
+		if carrier_card.carrier == &"bell":
+			# A bell hurts nobody by falling, only once it is struck: homing drops it on its target (test_bell.gd).
+			continue
 		# A lone shot on its line misses it, so a hit below is the homing's doing.
 		if carrier_card.shots == 1 and carrier_card.spread <= 0.0:
 			check(not _hits(0, [carrier_card.id] as Array[StringName], target, seconds), "a plain %s misses a target %s px off at %s degrees" % [carrier_card.id, roundi(at.length()), OFF_AIM])

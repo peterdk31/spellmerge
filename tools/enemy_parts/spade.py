@@ -4,6 +4,8 @@
 blade up, a tired face on the blade with mud on its chin and grass in the mud, and a green rag tied round its shaft. Its
 blade nods on its socket, its lids drop as it leans, and the rag, the grass and the mud swing after it."""
 
+from itertools import pairwise
+
 from graveyard_art import dull
 from sprite_rules import OUTLINE, ball, box, poly, rod
 
@@ -13,6 +15,10 @@ _WOOD = dict(material="Wood", surface="grain")
 _IRON = dict(material="Stone", surface="speckle")
 # How far past the cell its blade reaches.
 _TALL = 72
+
+
+# Just inside the blade's left edge, the side the light comes from.
+_RIM = [(15.6, -63.6), (11.6, -60.4), (9.2, -57.0), (8.4, -53.4), (6.2, -53.2), (4.6, -50.2), (3.8, -41.6), (3.8, -36.4)]
 
 
 def _edge(a: tuple[float, float], b: tuple[float, float], r: float):
@@ -74,6 +80,17 @@ PARTS = {
         (16.0, -26.0),
         "shaft",
         room=_TALL,
+    ),
+    # The cold light on it: its eyes, and a thin rim down its lit edge.
+    "gleam": LoosePart(
+        [
+            *[rod(a, b, 0.5, material="Stone", seam=False) for a, b in pairwise(_RIM)],
+            *[shape for x in (11.0, 21.0) for shape in _eye(x)[:2]],
+        ],
+        (16.0, -26.0),
+        "blade",
+        room=_TALL,
+        outlined=False,
     ),
     "lid_left": LoosePart(_lid(11.0, -0.9), (11.0, -52.0), "blade", room=_TALL),
     "lid_right": LoosePart(_lid(21.0, 0.9), (21.0, -52.0), "blade", room=_TALL),

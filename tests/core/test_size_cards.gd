@@ -242,6 +242,30 @@ func test_a_bigger_thunderbolt_draws_its_bolt_and_ring_as_wide_as_it_strikes() -
 		check(_near(ThunderboltLooksScript.ring_radius(views[at], 0), spells[at].radius), "its ring runs out to the circle it struck (%.2f, %.2f)" % [ThunderboltLooksScript.ring_radius(views[at], 0), spells[at].radius])
 
 
+## A bell is drawn as wide as its rim stands, at any size: `BellView.radius` is the wall's own, and its
+## ring's, `BELL_RING` times it.
+func test_a_bigger_bell_stands_as_wide_as_it_is_drawn() -> void:
+	var stood: PackedFloat32Array = PackedFloat32Array()
+	for sized: bool in [false, true]:
+		var arena := ArenaScript.new(root)
+		var spell: CompiledSpell = arena.install_cards(0, 0, _cards(&"bell", sized)).nodes[0]
+		check(arena.cast(0, 0), "a bell is cast")
+		arena.run(1.0)
+		var view := BellView.new()
+		(arena.spells.carrier(&"bell") as CarrierBell).read_view(view)
+		check_equal(view.bells, 1, "it stands")
+		if view.bells == 1:
+			check(_near(view.radius[0], spell.radius), "drawn %.2f wide, as its card's radius %.2f" % [view.radius[0], spell.radius])
+			stood.append(view.radius[0])
+			var grid: RoomGrid = arena.projectiles.grid()
+			var rim: Vector2 = view.at[0] + Vector2(view.radius[0], 0.0)
+			check(not grid.line_clear(view.at[0], view.at[0] + Vector2(view.radius[0] * 1.6, 0.0)), "its wall is there")
+			check(grid.clip_to_walls(view.at[0], rim + Vector2(40.0, 0.0)).distance_to(rim) < 10.0, "at its rim")
+		arena.free_all()
+	if stood.size() == 2:
+		check(_near(stood[1] / stood[0], _factor()), "a bigger one as many times as wide")
+
+
 ## A dash's pass: its body's hurt shape times its size (`CarrierDash._pass_reach`; played in
 ## tests/gameplay/actor/test_move_pass.gd), as its land cue (its radius) is drawn.
 func test_a_bigger_dash_passes_wider_as_its_cue() -> void:

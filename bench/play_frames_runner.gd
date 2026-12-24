@@ -21,6 +21,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
+##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -110,6 +111,10 @@ static func play_rows() -> Array[Dictionary]:
 		hall["run"] = HALL
 		hall["room"] = "start"
 		out.append(hall)
+	var beach: Dictionary = _row("4p beach web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	beach["run"] = &"shore_trial"
+	beach["room"] = "start"
+	out.append(beach)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
 	for on: Array in [["4p castaway jungle web", 0], ["4p castaway tide web", 1]]:
 		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
@@ -117,6 +122,13 @@ static func play_rows() -> Array[Dictionary]:
 		boss["room"] = "start"
 		boss["boss_phase"] = on[1]
 		out.append(boss)
+	# A mini boss with no trial run of its own, in its lair alone (`_pin_lair`): its second half, all its staffs.
+	var spade: Dictionary = _row("4p spade web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	spade["lair"] = &"grave_dug"
+	spade["mini_boss"] = &"spade"
+	spade["room"] = "start"
+	spade["boss_phase"] = 0
+	out.append(spade)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -176,6 +188,7 @@ func _start_play(scenario: Dictionary) -> void:
 		var taken: int = int(_feel.call(&"set_mote_cap", int(scenario.get("motes", MoteCap.DEFAULT_DESKTOP))))
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
+	_pin_lair(scenario)
 	_plain_hall(scenario)
 	if bool(scenario.get("hub", false)):
 		_start_hub(scenario)
@@ -238,6 +251,16 @@ func _scenario_started(scenario: Dictionary) -> void:
 	_room_rects.clear()
 	print("BENCH: biome frames %s map: the hub, replay seed %d, the wizard where the hub puts it" % [scenario["label"], _replay_seed])
 	_scenario_ready(scenario)
+
+
+## A row with a "lair": its run is that room alone (`PinnedRun`), its "mini_boss" in it, which for this process
+## stands at any depth.
+func _pin_lair(scenario: Dictionary) -> void:
+	if not scenario.has("lair"):
+		return
+	var registry: Node = get_tree().root.get_node("Registry")
+	(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
+	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", RoomKind.FILL_MINI_BOSS)
 
 
 ## A row with a "boss_phase": the run's boss stands at once, in that phase of its data, with health enough to stay

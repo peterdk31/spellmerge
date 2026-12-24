@@ -400,6 +400,22 @@ light_target_key_3={
 "type": "vec4",
 "value": Vector4(1e+09, 1e+09, 1e+09, 0)
 }
+prop_tops_art={
+"type": "sampler2D",
+"value": ""
+}
+prop_tops_cells={
+"type": "sampler2D",
+"value": ""
+}
+prop_tops_count={
+"type": "float",
+"value": 0.0
+}
+prop_tops_rows={
+"type": "sampler2D",
+"value": ""
+}
 
 [rendering]
 

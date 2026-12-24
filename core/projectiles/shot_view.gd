@@ -260,6 +260,7 @@ func copy_from(pm: Manager) -> void:
 		solid.across = from.across
 		solid.stones = from.stones
 		solid.gap = from.gap
+		solid.rim = from.rim
 		_solids[slot] = solid
 	_take_numbers(pm)
 	_guarded_count = pm._member_count[Manager.B_SHIELD]

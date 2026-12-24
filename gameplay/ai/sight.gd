@@ -11,8 +11,8 @@ extends RefCounted
 ## holes as it sees a prop's ground (`walk_clear`, `detour`, the run-up), so an AI walks round a
 ## crack; **the line of fire and cover** do not (`line_clear`, `ground_clear`, `shot_clear`, and
 ## `cover`'s wall), so it shoots across a crack and never hides behind one. The line of fire
-## (`fire_clear`) also minds a prop's whole hit shape, which a shot stops on: a pillar's tall body
-## hides a wizard behind it from a shot that would pass over its ground. **Wells** (a black hole,
+## (`fire_clear`) also minds a prop's hit shape, which a shot stops on: a pillar's foot, a little higher
+## than its ground (`PropBase.hurt_rect`), so a shot past its shaft is clear. **Wells** (a black hole,
 ## docs/milestones/black-hole-carrier.md BH6: the projectile manager's `well_core`, `well_reach`)
 ## are seen by the line of fire and the walk: a shot is not clear through a well's core and the inner
 ## part of its pull (`wells_clear`: it would be bent in and eaten, whoever's shot it is), and a body
@@ -58,7 +58,7 @@ static func line_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 
 
 ## True when a shot from `from` to `to` (body to body) would get there: no wall (room or spell) and
-## no prop's hit shape (a pillar's whole body, not only its ground: a shot is spent on it) within
+## no prop's hit shape (a crate, a pillar's foot, `PropBase.hurt_rect`: a shot is spent on it) within
 ## `width` of the line (its shot's hit width either side) before the shot meets its target, `short`
 ## pixels before `to` (the target's reach plus `width`: a wizard hugging a pillar is still hit by a
 ## shot from its open side). What an AI's line of fire asks before an aimed cast. Without a

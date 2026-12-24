@@ -700,6 +700,36 @@ func test_no_room_s_shade_lies_over_art_drawn_before_it() -> void:
 	check(rooms >= 5, "rooms with shades checked (%d)" % rooms)
 
 
+func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them() -> void:
+	var layout: Node = own(_built(_room()))
+	var lying := Node2D.new()
+	lying.name = BakeScript.LYING
+	layout.add_child(lying)
+	var thing := Sprite2D.new()
+	thing.texture = PlaceholderTexture2D.new()
+	thing.position = Vector2(120.0, 90.0)
+	thing.scale = Vector2(0.5, 0.5)
+	lying.add_child(thing)
+	var bake: BakeScript = _bake(2)
+	var tiles: TilesScript = bake.bake(layout)
+	check(tiles != null, "baked")
+	if tiles == null:
+		return
+	root.add_child(layout)
+	bake.step(10)
+	for tile: Node in tiles.viewport.get_children():
+		var copy := tile.get_child(4) as Sprite2D
+		check(copy != null and copy.texture == thing.texture, "after the floor, its 2x art, rock face and glow, before the shades")
+		check_equal(tile.get_child_count(), 5 + BakeScript.shades(layout).size(), "once a tile")
+	bake.step(11)
+	check(not lying.visible, "hidden once the bake shows")
+	bake.release(layout)
+	check(lying.visible, "shown again as it is let go")
+	thing.flip_h = true
+	check(not BakeScript.bakeable(layout), "one the bake would draw otherwise: not baked")
+	root.remove_child(layout)
+
+
 func test_a_layout_the_bake_cannot_draw_whole_is_left_as_it_is() -> void:
 	var layout: Node = own(_built(_room()))
 	check(BakeScript.bakeable(layout), "the crypt room bakes")

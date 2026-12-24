@@ -193,6 +193,7 @@ func reach_left() -> float:
 func end_here() -> void:
 	if is_gone():
 		_enter(Stage.IN, move.in_seconds)
+		actor.stand_clear()
 		actor.air_changed()
 		if is_tunnelling():
 			tired = SpellLimits.BURROW_REST

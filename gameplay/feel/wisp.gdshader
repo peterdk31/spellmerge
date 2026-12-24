@@ -12,6 +12,8 @@ render_mode blend_premul_alpha;
 // A row: COLOR its colour (rgb) and its light (a: its strength times its flicker),
 // INSTANCE_CUSTOM.x how far it has swelled (0 to 1, its fade out), .y its spark's turn (0 to 1).
 
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+
 uniform float quad = 18.0;
 uniform vec3 white_hot = vec3(1.0);
 uniform float glow = 5.0;
@@ -30,6 +32,7 @@ varying vec2 extra;
 void vertex() {
 	tint = COLOR;
 	extra = INSTANCE_CUSTOM.xy;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 // How much of a disc of `radius` round the middle covers the pixel at `p` (0 to 1).
@@ -58,4 +61,5 @@ void fragment() {
 	c = tint.rgb * k + c * (1.0 - k);
 	a = k + a * (1.0 - k);
 	COLOR = vec4(c, a);
+	COLOR *= tops_shown();
 }

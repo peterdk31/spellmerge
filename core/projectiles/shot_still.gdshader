@@ -13,6 +13,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_particle.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
@@ -27,6 +28,7 @@ void vertex() {
 	age = coded_age(coded_code(INSTANCE_CUSTOM.a));
 	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, true);
 	SET_LOOK(L);
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 vec4 still_look(vec2 uv) {
@@ -75,4 +77,5 @@ vec4 still_look(vec2 uv) {
 
 void fragment() {
 	COLOR = still_look(UV);
+	COLOR *= tops_shown();
 }

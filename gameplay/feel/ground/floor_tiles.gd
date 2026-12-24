@@ -141,6 +141,9 @@ func lay_next(drawn: int) -> void:
 		copy.material = _materials[i]
 		clip.add_child(copy)
 	viewport.add_child(clip)
+	# The copies' order said now, not left to a deferred call: the tile may be drawn in this very frame.
+	for copy: Node in clip.get_children():
+		RenderingServer.canvas_item_set_draw_index((copy as CanvasItem).get_canvas_item(), copy.get_index())
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	laid += 1
 

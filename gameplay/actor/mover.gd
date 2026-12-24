@@ -207,6 +207,7 @@ func step(delta: float) -> void:
 		_count = 0
 		_stepped = 0
 		if flew:
+			actor.stand_clear()
 			actor.air_changed()
 		_homings.fill(null)
 		_moved = Vector2.ZERO
@@ -624,6 +625,8 @@ func _answer() -> void:
 		_homings[at] = _homings[_count]
 		_homings[_count] = null
 	if flew:
+		if not is_airborne():
+			actor.stand_clear()
 		actor.air_changed()
 	if actor.events == null:
 		return

@@ -3,9 +3,8 @@ extends ActorComponent
 ## The hooks a body has out (`AttackPlan.hooks`, `HookLine`): what its lashes struck, and what comes of it. The actor
 ## adds it itself for a body whose attacks hook (`AIProfile.hooks_any`).
 ##
-## - **Somebody** is towed to its feet, its line taut, whatever they weigh: let go `lets_go` px off, before ground
-##   they would fall through, after `longest` seconds, or once either of the two is out of play. Never into a
-##   hole; a wall or a prop on the way holds them up as it does anyone who walks.
+## - **Somebody** whom the lash's own cards draw in (Reel: `CombatReels`) is on the hook for as long as they do; its
+##   body dazed, or gone, lets go of them. One they do not draw in (nothing touched them) is not: the hook comes back.
 ## - **Something that cannot move** (a prop) holds the hook: its body is dazed, and lets go of everybody.
 ## - **Nothing**, or a wall: the hook lies there a moment and comes back.
 ##
@@ -77,9 +76,10 @@ func _on_lash_struck(caster: int, struck: Node, point: Vector2) -> void:
 		who[row] = body.id
 		_stick(row)
 	else:
-		states[row] = State.TOWS
-		who[row] = body.id
-		_hold(body, Vector2.ZERO)
+		# (Who is at its feet already is bitten, and has no way to come.)
+		var comes: bool = _draws(body)
+		states[row] = State.TOWS if comes else State.BACK
+		who[row] = body.id if comes else ActorsScript.NONE
 		_tell(line.bite_cue, row)
 
 
@@ -113,24 +113,16 @@ func step(delta: float) -> void:
 
 func _tow(row: int) -> void:
 	var body := actor.actors.node_of(who[row]) as Actor if actor.actors != null else null
-	if body == null or line == null or body.room != actor.room or _is_dazed():
-		_back(row)
-		return
-	var velocity: Vector2 = Tow.velocity_of(body, actor.place(), line.tow_speed, line.lets_go, actor.projectiles.grid() if actor.projectiles != null else null)
-	if not velocity.is_finite() and (body.is_dying() or body.is_down() or body.is_out_of_reach()):
+	if body == null or _is_dazed() or not _draws(body):
 		_back(row)
 		return
 	at[row] = body.place() + body.body_offset
 	high[row] = -body.body_offset.y
-	if not velocity.is_finite() or ages[row] > line.bite + line.longest:
-		_back(row)
-		return
-	_hold(body, velocity if ages[row] >= line.bite else Vector2.ZERO)
 
 
-func _hold(body: Actor, velocity: Vector2) -> void:
-	if actor.combat != null:
-		actor.combat.tow(actor.id, body, velocity)
+## Whether a card of its body draws `body` in now.
+func _draws(body: Actor) -> bool:
+	return actor.combat != null and actor.combat.draws_in(actor.id, body)
 
 
 func _back(row: int) -> void:
@@ -140,13 +132,13 @@ func _back(row: int) -> void:
 	ages[row] = 0.0
 
 
-## Whoever the hook of `row` tows stands still at once: nobody slides on, least of all into a hole.
+## Whoever is on the hook of `row` is let go, and stands still at once.
 func _release(row: int) -> void:
-	if states[row] != State.TOWS or actor.actors == null:
+	if states[row] != State.TOWS or actor.actors == null or actor.combat == null:
 		return
 	var body := actor.actors.node_of(who[row]) as Actor
 	if body != null and not body.is_dying():
-		_hold(body, Vector2.ZERO)
+		actor.combat.stop_drawing(actor.id, body)
 
 
 func _is_dazed() -> bool:

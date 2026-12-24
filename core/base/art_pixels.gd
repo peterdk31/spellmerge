@@ -23,7 +23,7 @@ static func colours_of(texture: Texture2D, region: Rect2i = Rect2i()) -> PackedC
 ## every `step`-th of them in reading order. Empty for no texture.
 static func pixels_of(texture: Texture2D, region: Rect2i = Rect2i(), step: int = 1) -> PackedVector2Array:
 	var found := PackedVector2Array()
-	var image: Image = _image_of(texture)
+	var image: Image = image_of(texture)
 	if image == null:
 		return found
 	var area: Rect2i = _area_of(image, region)
@@ -50,7 +50,7 @@ static func frame_of(sprite: Sprite2D) -> Rect2i:
 ## Adds the pixels of `texture` that show (of its `region` only, when one is given) to `counts`
 ## (RGBA32 -> pixels) and returns it.
 static func count_colours(texture: Texture2D, counts: Dictionary, region: Rect2i = Rect2i()) -> Dictionary:
-	var image: Image = _image_of(texture)
+	var image: Image = image_of(texture)
 	if image == null:
 		return counts
 	var area: Rect2i = _area_of(image, region)
@@ -108,7 +108,7 @@ static func most_common(counts: Dictionary) -> int:
 
 
 ## `texture`'s image to read (decompressed), or null when there is none.
-static func _image_of(texture: Texture2D) -> Image:
+static func image_of(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
 	# A region of a texture page is read from its own art (the same pixels), never the whole page.

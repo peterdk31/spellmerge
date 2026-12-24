@@ -252,6 +252,9 @@ var line_clear: bool = true
 ## No blocking body's ground (a pillar's) nor a hole (hub rework HR-H2) between its feet and the
 ## target's: a walk at it is not held up by one (boss plan OB14).
 var ground_clear: bool = true
+## How far off the wall that shuts it in is at most (a bell over it, `ProjectileManager.shut_in`); 0 when
+## nothing does (`behaviours/break_out.gd`).
+var shut_in: float = 0.0
 ## Seconds until the soonest shot coming at it arrives (-1 for none), and the way off its line.
 var threat_time: float = -1.0
 var threat_away: Vector2 = Vector2.ZERO
@@ -590,11 +593,11 @@ func think(delta: float, intent: ActorIntent) -> void:
 				_attack_over()
 		State.REPOSITION:
 			_state_left -= delta
-			# Over once it can shoot (a hole is no wall to a shot, HR-H2). A planned attack that is due waits for no
+			# Over once it is shut in (no way round), or can shoot (a hole is no wall to a shot, HR-H2). A planned attack that is due waits for no
 			# clear line: against a wall it might look for one for good.
 			if AIAttackPlans.begin(self):
 				_attack(0.0, intent)
-			elif target == null or _state_left <= 0.0 or (_ground_clear_now(false) and _line_clear()):
+			elif target == null or _state_left <= 0.0 or (shut_in <= 0.0 and _shut_in_now() > 0.0) or (_ground_clear_now(false) and _line_clear()):
 				_to_chase()
 				_perceive()
 				_decide()
@@ -731,6 +734,11 @@ func telegraph_staff() -> int:
 	if chosen >= 0:
 		return chosen
 	return maxi(plan_staff, 0)
+
+
+## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
+func winds_by() -> StringName:
+	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
 
 
 ## How far an attack that only digs has wound up (0 to 1), below 0 while none does.
@@ -1355,11 +1363,17 @@ func _perceive() -> void:
 		line_clear = true
 		ground_clear = true
 		attackers = 0
+	shut_in = _shut_in_now()
 	health_fraction = health_of(actor)
 	if board != null:
 		_report_slot = board.report(actor.team(), actor.id, actor.place(), health_fraction, _report_slot)
 	_perceive_threat()
 	_perceive_harm()
+
+
+## `shut_in` now.
+func _shut_in_now() -> float:
+	return actor.projectiles.shut_in(actor.place()) if actor.projectiles != null else 0.0
 
 
 func _perceive_threat() -> void:

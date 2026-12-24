@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: the owner said yes to the three new ones on 2026-12-24. Nothing is built yet; the Spade is next.** What was decided, and the one open question, are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. The Spade is built (MB1, "The Spade, as built"); the other two wait for their places.** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -226,6 +226,28 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | the wave in 05 | the hook and its line, drawn by a script. Nobody is really pulled |
 | the Last Mourner and the Castaway | the Shears, cut out of the gardens' plan's picture |
 | | all three bodies: one still, rough picture each. The rooms are fight and trial rooms, not their own |
+
+## The Spade, as built
+
+`content/bosses/spade/`, its grave `content/props/dug_grave/`, its room `content/rooms/graveyard/grave_dug/`. All of the fight is data. Attacks that dig a prop and that go under the ground from one to another are general (gameplay/ai/README.md, `digs`, `burrows`). It has the graveyard to itself: the Bound Three keep the crypt.
+
+**What differs from the plan above:**
+
+- **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
+- **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
+- **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
+- **At its end** it sinks where it stands, and every grave is filled in.
+- **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
+
+**Measured with bots** that walk clear of what they see and carry cards drawn at random, at the health it has halfway through the second place, ten fights each:
+
+| Players | Median | Shortest and longest | Bots downed |
+| --- | --- | --- | --- |
+| one | 28 s | 24, 59 s | 0 |
+| two (one of them a healer) | 60 s | 47, 104 s | 0 |
+| four | 37 s | 26, 47 s | 0 |
+
+In all thirty a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. People with the cards of the second place should be faster than the bots, so two players land nearer 40 s; that is a guess until it is played.
 
 ## Decided, and still open
 

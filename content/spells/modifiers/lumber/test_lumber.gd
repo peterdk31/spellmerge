@@ -31,9 +31,10 @@ func test_the_card_is_a_valid_modifier() -> void:
 	check(is_equal_approx(card.speed_mult, 0.85), "0.85x speed")
 	check(is_equal_approx(card.reach_mult, 3.0), "3x distance")
 	check(is_equal_approx(card.damage_mult, 3.0), "3x damage")
-	# Priced above a card that only doubles damage (Overcharge's 2x mana), so it does not make one obsolete.
+	# Priced above a card that only doubles damage (Overcharge's 1.5x mana), so it does not make one obsolete.
 	check(card.mana_mult >= 2.5, "it costs dear (%s)" % card.mana_mult)
-	check(card.wind_down_mult > 1.0, "and its carrier takes longer to wind down")
+	# The price a weapon that costs no mana pays too (the owner, 2026-12-23).
+	check(is_equal_approx(card.wind_down_mult, 2.0), "and its carrier takes twice as long to wind down")
 	check(card.description != "" and card.description.length() <= 60, "its builder line")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 

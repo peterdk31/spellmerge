@@ -21,8 +21,7 @@ const OBJECT: int = 1 << 2
 ## `on any cast` listen while it lives, and a hold keeps it on. Its `lifetime` counts.
 const DURATION: int = 1 << 3
 ## A ring that goes out all round the point it is cast at, as a shot does (a pulse): return brings
-## it back in and ghost takes it through walls. It has no aim, so a scatter turns nothing on it and
-## the AI reads it as an area round its caster (`CastSense`). `on near` is armed on it at once: round
+## it back in and ghost takes it through walls. It has no aim: the AI reads it as an area round its caster (`CastSense`). `on near` is armed on it at once: round
 ## its caster, it is over before they could step away from it (`SpellLasting.NEAR_ARMED_AT_ONCE`).
 const WAVE: int = 1 << 4
 ## It hits things itself, under its own tag (not a totem, a field or a portal): hit
@@ -87,10 +86,6 @@ const FLIES: int = 1 << 19
 ## Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the
 ## owner, 2026-12-20).
 const SKY: int = 1 << 20
-
-## The carriers no aim points (a ring round its cast point, a strike from the sky onto its caster's
-## spot): a scatter turns nothing on them (`StaffCompiler._aims`, `SpellLaunches._fire_group`).
-const UNAIMED: int = WAVE | SKY
 
 ## Every tag.
 const ALL: int = (1 << 21) - 1

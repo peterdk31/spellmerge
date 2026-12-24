@@ -41,6 +41,7 @@ func test_a_slow_bolt_crawls_about_as_far_for_longer() -> void:
 	var reach: float = slow.speed * slow.lifetime
 	check(reach > plain.speed * plain.lifetime * 0.8 and reach <= plain.speed * plain.lifetime, "about as far (%s)" % reach)
 	check_equal(slow.damage, plain.damage, "the same damage")
+	check(is_equal_approx(slow.mana_cost, plain.mana_cost * 1.5), "for half more mana (the owner, 2026-12-23): %s" % slow.mana_cost)
 
 
 func test_a_slow_bolt_reaches_an_imp_later() -> void:

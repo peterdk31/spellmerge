@@ -30,7 +30,7 @@ func before_each() -> void:
 	_near.clear()
 	_picked.clear()
 	_tiers.clear()
-	_world.bus.reward_item_changed.connect(func(player: int, offer: int, at: Vector2, lying: bool, tier: int) -> void:
+	_world.bus.reward_item_changed.connect(func(player: int, offer: int, at: Vector2, lying: bool, tier: int, _table: StringName) -> void:
 		_items.append([player, offer, at, lying])
 		_tiers.append(tier))
 	_world.bus.reward_near_changed.connect(func(player: int, offer: int, _at: Vector2) -> void: _near.append([player, offer]))

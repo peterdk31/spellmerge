@@ -244,9 +244,7 @@ func _slam_cast(at: int, reach: float) -> void:
 	var found: int = kit.projectiles.sweep(_sl_actor[at], _sl_impact[at], _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
 	if found == 0:
 		return
-	var took: HitProfile = kit.strike(spell, tag, _sl_actor[at], found, _sl_struck[at], _sl_impact[at], _sl_chain[at], _sl_prev[at], _sl_hit[at])
-	if _sl_on[at] != 0 and _sl_spell[at] == spell and _sl_tag[at] == tag:
-		_sl_hit[at] = took
+	kit.strike(spell, tag, _sl_actor[at], found, _sl_struck[at], _sl_impact[at], _sl_chain[at], _sl_prev[at], _sl_hit[at])
 
 
 ## Hammer `at` is over. With `finished` (its strike is done), its `blast` and `on expire` payload happen

@@ -2938,7 +2938,7 @@ func get_floor_of(slot: int) -> float:
 
 
 ## The shot ignores walls: it neither ends nor bounces on one. Any shot that moves (a circling one too).
-## The shot in `slot` hits with a profile of its own (Spells' relays and infusions): its hits in a step
+## The shot in `slot` hits with a profile of its own (Spells' echoes and infusions): its hits in a step
 ## are sent alone, never merged with its spell's other shots'. False for a dead slot.
 func set_hits_alone(slot: int) -> bool:
 	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:

@@ -71,7 +71,7 @@ lift = 8.0
 quiver = 1.6
 follows = 0.7
 crows = 1.0
-opens = 0.8
+opens = 1.0
 
 [sub_resource type="Resource" id="Gesture_burst"]
 script = ExtResource("vane_gesture")
@@ -143,7 +143,7 @@ gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubR
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
-[node name="Shaft" type="Sprite2D" parent="Sprite"]
+[node name="Shaft" type="Sprite2D" parent="Sprite" groups=["sky_shade"]]
 position = Vector2(0, 0)
 texture = ExtResource("art_shaft")
 offset = Vector2(0, -100)
@@ -211,6 +211,7 @@ slump_turn = 26.0
 on_crow = -5.0
 charge = 1
 on_charge = -84.0
+fans = 1.0
 
 [node name="Feather2" type="Sprite2D" parent="Sprite/Shaft/Bird"]
 show_behind_parent = true
@@ -226,6 +227,7 @@ slump_turn = 20.0
 on_crow = -5.0
 charge = 2
 on_charge = -72.0
+fans = 1.0
 
 [node name="Feather3" type="Sprite2D" parent="Sprite/Shaft/Bird"]
 show_behind_parent = true
@@ -241,6 +243,7 @@ slump_turn = 14.0
 on_crow = -5.0
 charge = 3
 on_charge = -58.0
+fans = 1.0
 
 [node name="Neck" type="Sprite2D" parent="Sprite/Shaft/Bird"]
 position = Vector2(-21.84, -58.8)

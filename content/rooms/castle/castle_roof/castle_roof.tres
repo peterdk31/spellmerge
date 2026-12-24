@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof/castle_roof.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_roof/castle_roof.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/storm.tres" id="storm"]
 
 [resource]
 script = ExtResource("base")
@@ -12,6 +13,7 @@ biome = &"castle_roof"
 kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
+weather = ExtResource("storm")
 ambient = 0.7
 soft_light = 1.0
 body_lift = 1.15

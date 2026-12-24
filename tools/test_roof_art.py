@@ -31,8 +31,6 @@ class RoofArtTest(unittest.TestCase):
     def test_palette_only_and_no_player_colour(self) -> None:
         palette = set(pixel_grid.palette())
         for path, sheet in self.drawn.items():
-            if path == art.BACKDROP:
-                continue  # a room's ground, which may go past it
             colours = {c for row in sheet.pixels for c in row} - {None}
             self.assertTrue(colours <= palette, f"{path.name}: palette colours only ({colours - palette})")
             self.assertFalse(colours & PLAYER, f"{path.name}: no player colour")

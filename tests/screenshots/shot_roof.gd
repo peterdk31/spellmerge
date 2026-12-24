@@ -8,6 +8,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `roof_fence_warned`, `roof_fence`: lightning from one small rod to another;
 ## - `roof_players_4`, `roof_fences_last_phase`: four players in the last phase.
 
+## Frames between the pictures of one strike.
+const AFTER: Array[int] = [3, 3, 6, 14]
 const TRIAL: StringName = &"roof_trial"
 const PLACES: PackedVector2Array = [Vector2(290.0, 200.0), Vector2(250.0, 300.0), Vector2(590.0, 300.0), Vector2(470.0, 400.0)]
 
@@ -83,8 +85,10 @@ func _call_to(during: String, after: String, lying: int) -> void:
 	await wait_for(func() -> bool: return _winding(&"rod_call") > 0.6, 300)
 	await shot(during)
 	await wait_for(func() -> bool: return _winding(&"rod_call") < 0.0, 300)
-	await settle(2)
-	await shot(after)
+	# The moment it is held, and three as it goes.
+	for at in AFTER.size():
+		await settle(AFTER[at])
+		save(await grab(), after if at == 0 else "%s_%d" % [after, at + 1])
 
 
 ## How far through its wind-up of `cue` the boss is, -1 while it is not in one.

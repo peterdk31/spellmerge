@@ -4,9 +4,9 @@ extends Node2D
 ## docs/milestones/boss-lightning-rod.md, "The call"): a jagged channel that tapers, with a white core and an
 ## edge of Arc's lime, branches that die from their ends back, a return stroke, a thin blue after-image, arcs
 ## that run out over the floor, and the light it throws: each wet slate by itself, with hard shadows behind what
-## stands in it.
+## stands in it. Behind what it struck a halo bursts, and slates jump off the roof round its foot.
 ##
-## It is three draw calls while it lasts and none after: the bolt's mesh (made from its `key`, so a replay draws
+## It is five draw calls while it lasts and none after: the halo, the slates, the bolt's mesh (made from its `key`, so a replay draws
 ## the same one, and ahead of the strike: `prepare`), the floor arcs' mesh, and one quad of light. Over its life only `age` and the
 ## light's `strength` change. With the "Flashes" setting off (`flashes` false) nothing flashes: it glows, slowly.
 ##
@@ -15,6 +15,9 @@ extends Node2D
 const VIEW_ONLY: bool = true
 const BOLT: Shader = preload("res://gameplay/feel/storm_bolt.gdshader")
 const LIGHT: Shader = preload("res://gameplay/feel/storm_light.gdshader")
+
+const HALO: Shader = preload("res://gameplay/feel/storm_halo.gdshader")
+const SLATES: Shader = preload("res://gameplay/feel/storm_slates.gdshader")
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 ## With the marks: on the floor, under every body, wherever this node is in the room.
@@ -27,26 +30,35 @@ const ABOVE: float = 1100.0
 ## Its kinds of line, as the shader knows them.
 enum Line { CHANNEL, BRANCH, GLOW, FLOOR }
 ## What a line's width is written against (the shader's own two).
-const WIDEST: float = 40.0
-const FINEST: float = 4.0
+const WIDEST: float = 80.0
+const FINEST: float = 14.0
 ## The seconds a bolt's times are written against (the shader's own); how fast it comes down and runs over the
 ## floor (px a second), and when its branches and its floor arcs die, at their roots and at their ends.
 const LAST: float = 0.7
 const COMES: float = 10000.0
-const RUNS: float = 900.0
-const BRANCH_DIES := Vector2(0.24, 0.13)
+const RUNS: float = 1400.0
+const BRANCH_DIES := Vector2(0.32, 0.18)
 const ARC_DIES := Vector2(0.62, 0.42)
 ## How far each half of a line strays from its middle, of its length, and how often it is halved.
 const STRAY: float = 0.13
 const HALVED: int = 6
-const BRANCHES: int = 8
-const FLOOR_ARCS: int = 9
+const BRANCHES: int = 11
+const FLOOR_ARCS: int = 13
+## Half the channel's width in the sky and where it strikes: the thickest thing of its fight.
+const CHANNEL_WIDE := Vector2(9.5, 6.0)
+const BRANCH_WIDE: float = 3.0
+## The seconds the bolt stands whole, what it struck dark before it, and how long that takes to go.
+const HELD: float = 0.14
+const HELD_GOES: float = 0.16
+## Half the halo (world px), and how many slates jump.
+const HALO_REACH: float = 150.0
+const JUMPING: int = 26
 ## The floor is seen from above and in front: what lies on it is this much less tall.
 const FLAT := Vector2(1.0, 0.8)
-const GLOW_WIDE: float = 34.0
+const GLOW_WIDE: float = 72.0
 const MOST_STANDING: int = 8
 ## How far its light goes over the floor (world px).
-const REACH: float = 230.0
+const REACH: float = 320.0
 
 ## False: the "Flashes" setting is off.
 var flashes: bool = true
@@ -55,6 +67,10 @@ var age: float = SECONDS
 var _bolt: MeshInstance2D = null
 var _floor: MeshInstance2D = null
 var _light: MeshInstance2D = null
+var _halo: MeshInstance2D = null
+var _slates: MeshInstance2D = null
+## The floor has slates to throw.
+var _slated: bool = false
 ## What `prepare` made (the bolt, the floor's arcs) and of which key: drawn from the next strike on.
 var _next_bolt: ArrayMesh = null
 var _next_floor: ArrayMesh = null
@@ -71,6 +87,11 @@ func _init() -> void:
 	_light = _mesh(FLOOR_Z, LIGHT)
 	_light.mesh = _square(REACH)
 	_floor = _mesh(FLOOR_Z, BOLT)
+	_halo = _mesh(FLOOR_Z, HALO)
+	_halo.mesh = _square(HALO_REACH)
+	_tell(_halo, &"reach", HALO_REACH)
+	_slates = _mesh(AIR_Z, SLATES)
+	_slates.mesh = _jumping()
 
 
 func _mesh(z: int, shader: Shader) -> MeshInstance2D:
@@ -97,11 +118,32 @@ static func _square(half: float) -> ArrayMesh:
 	return made
 
 
+## The slates that jump, each a small quad that knows its own way (`storm_slates.gdshader`).
+static func _jumping() -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = JUMPING
+	var points := PackedVector2Array()
+	var ways := PackedVector2Array()
+	var hows := PackedColorArray()
+	var corners := PackedInt32Array()
+	for i in JUMPING:
+		var half := Vector2(dice.randf_range(2.5, 6.0), dice.randf_range(2.0, 4.5))
+		var way: Vector2 = Vector2.from_angle((float(i) + dice.randf()) / JUMPING * TAU) * dice.randf_range(50.0, 170.0) * FLAT
+		var how := Color(dice.randf_range(0.4, 1.0), dice.randf(), dice.randf(), dice.randf())
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(0.8, 1), Vector2(-0.8, 1)] as Array[Vector2]:
+			points.append(corner * half)
+			ways.append(way)
+			hows.append(how)
+		corners.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
+	return _mesh_of(points, ways, hows, corners)
+
+
 ## The floor it lights (`inside`, the world; no size: all there is), and the size of its slates (zero: none), whose
 ## rows start at `slates_from`.
 func lies_on(inside: Rect2, slate: Vector2 = Vector2.ZERO, slates_from: Vector2 = inside.position) -> void:
 	_set_light(&"inside", Vector4(inside.position.x, inside.position.y, inside.size.x, inside.size.y))
 	_set_light(&"slate", slate)
+	_slated = slate.x > 0.0
 	_set_light(&"slate_from", slates_from)
 
 
@@ -118,22 +160,22 @@ func prepare(key: int) -> void:
 		var from: int = roundi(channel.size() * _dice.randf_range(0.3, 0.92))
 		var side: float = 1.0 if i % 2 == 0 else -1.0
 		var way: Vector2 = Vector2.DOWN.rotated(side * _dice.randf_range(0.45, 1.25))
-		_branch(channel[mini(from, channel.size() - 1)], way, _dice.randf_range(46.0, 130.0), 1.15, 2, _along(channel, from) / COMES, BRANCH_DIES)
-	_ribbon(channel, 3.8, 2.0, Line.CHANNEL, 0.0, COMES, Vector2(LAST, LAST))
+		_branch(channel[mini(from, channel.size() - 1)], way, _dice.randf_range(70.0, 210.0), BRANCH_WIDE, 3, _along(channel, from) / COMES, BRANCH_DIES)
+	_ribbon(channel, CHANNEL_WIDE.x, CHANNEL_WIDE.y, Line.CHANNEL, 0.0, COMES, Vector2(LAST, LAST))
 	var high: PackedVector2Array = _jagged(top + Vector2(top.x * 0.4, -ABOVE), top, STRAY * 0.4, HALVED)
 	# There from the first moment on: the bolt is seen to come from `top`.
 	_ribbon(_every(high, 4), GLOW_WIDE, GLOW_WIDE, Line.GLOW, 0.0, INF, Vector2(LAST, LAST))
-	_ribbon(high, 3.8, 3.8, Line.CHANNEL, 0.0, INF, Vector2(LAST, LAST))
+	_ribbon(high, CHANNEL_WIDE.x, CHANNEL_WIDE.x, Line.CHANNEL, 0.0, INF, Vector2(LAST, LAST))
 	_next_bolt = _made()
 	_clear()
 	var lands: float = _along(channel, channel.size() - 1) / COMES
 	for i in FLOOR_ARCS:
 		var way := Vector2.from_angle((float(i) + _dice.randf_range(-0.45, 0.45)) / FLOOR_ARCS * TAU)
-		var line: PackedVector2Array = _jagged(way * 4.0, way * _dice.randf_range(26.0, 96.0) * FLAT, 0.2, 5)
-		_ribbon(line, 0.8, 0.1, Line.FLOOR, lands, RUNS, ARC_DIES)
+		var line: PackedVector2Array = _jagged(way * 4.0, way * _dice.randf_range(50.0, 170.0) * FLAT, 0.2, 5)
+		_ribbon(line, 2.0, 0.2, Line.FLOOR, lands, RUNS, ARC_DIES)
 		var from: int = roundi(line.size() * _dice.randf_range(0.3, 0.7))
 		var fork: Vector2 = way.rotated(_dice.randf_range(0.5, 1.0) * (1.0 if i % 2 == 0 else -1.0))
-		_ribbon(_jagged(line[from], line[from] + fork * _dice.randf_range(12.0, 30.0) * FLAT, 0.2, 3), 0.4, 0.1, Line.FLOOR, lands + _along(line, from) / RUNS, RUNS, Vector2(_dies(line, from, ARC_DIES), ARC_DIES.y))
+		_ribbon(_jagged(line[from], line[from] + fork * _dice.randf_range(22.0, 60.0) * FLAT, 0.2, 3), 1.0, 0.1, Line.FLOOR, lands + _along(line, from) / RUNS, RUNS, Vector2(_dies(line, from, ARC_DIES), ARC_DIES.y))
 	_next_floor = _made()
 
 
@@ -158,6 +200,7 @@ func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array 
 	_set_light(&"reach", REACH)
 	_tell(_bolt, &"flash", 1.0 if flashes else 0.0)
 	_tell(_floor, &"flash", 1.0 if flashes else 0.0)
+	_tell(_halo, &"turned", float(key % 63) * 0.1)
 	age = 0.0
 	step(0.0)
 
@@ -169,7 +212,12 @@ func step(delta: float) -> bool:
 	_bolt.visible = on
 	_floor.visible = on
 	_light.visible = on
+	_halo.visible = on
+	_slates.visible = on and _slated
 	if on:
+		_tell(_halo, &"strength", light())
+		_tell(_slates, &"age", age)
+		_tell(_slates, &"lit", light())
 		_tell(_bolt, &"age", age)
 		_tell(_floor, &"age", age)
 		_set_light(&"strength", light())
@@ -179,6 +227,7 @@ func step(delta: float) -> bool:
 ## What it struck has moved: its top is now `tip` px from its foot, and the bolt stays on it.
 func follow(tip: Vector2) -> void:
 	_bolt.position = tip
+	_halo.position = tip * 0.6
 
 
 ## The top of what it struck, from its foot.
@@ -193,8 +242,15 @@ func light() -> float:
 		return 0.0
 	if not flashes:
 		return 0.5 * smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.35, SECONDS, age))
-	var first: float = smoothstep(0.0, 0.035, age) * (1.0 - 0.45 * smoothstep(0.08, 0.13, age))
-	return first * (1.0 - smoothstep(0.18, 0.75, age))
+	var first: float = smoothstep(0.0, 0.035, age) * (1.0 - 0.45 * smoothstep(HELD, HELD + 0.05, age))
+	return first * (1.0 - smoothstep(0.24, 0.8, age))
+
+
+## How dark what it struck stands before it now (0 to 1): whole for the moment the bolt is held, never without flashes.
+func darkens() -> float:
+	if not flashes or age >= HELD + HELD_GOES:
+		return 0.0
+	return smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(HELD, HELD + HELD_GOES, age))
 
 
 func _set_light(what: StringName, to: Variant) -> void:
@@ -284,12 +340,16 @@ func _clear() -> void:
 
 
 func _made() -> ArrayMesh:
+	return _mesh_of(_points, _across, _wide, _corners)
+
+
+static func _mesh_of(points: PackedVector2Array, across: PackedVector2Array, colours: PackedColorArray, corners: PackedInt32Array) -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _points
-	arrays[Mesh.ARRAY_TEX_UV] = _across
-	arrays[Mesh.ARRAY_COLOR] = _wide
-	arrays[Mesh.ARRAY_INDEX] = _corners
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = across
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = corners
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return made

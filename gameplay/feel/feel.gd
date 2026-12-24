@@ -617,6 +617,8 @@ var _no_rings: PulseView = PulseView.new()
 var _lob_looks: LobLooksScript = null
 ## The strikes a body calls down (`sky_strikes.gd`), in place of their card's bolt.
 var _sky_strikes: SkyStrikes = null
+## The storms over the rooms that have one (`storm_weather.gd`), lit by those strikes.
+var _storms: StormWeather.Laying = StormWeather.Laying.new()
 ## The thunderbolts (`thunderbolt_looks.gd`, the Thunderbolt card): each bolt from the sky, its
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
@@ -1169,6 +1171,10 @@ func _ready() -> void:
 	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(StormStrike.BOLT, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormStrike.LIGHT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.HALO, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.SLATES, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1426,6 +1432,7 @@ func _ready() -> void:
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
 	_rim_ruins.bind(events, registry)
+	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()
@@ -1810,6 +1817,7 @@ func step(real_delta: float) -> void:
 		var bolts: ThunderboltView = seen.bolts() if seen != null else null
 		_sky_strikes.flashes = flash_enabled
 		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled)
 		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _saw_looks != null:

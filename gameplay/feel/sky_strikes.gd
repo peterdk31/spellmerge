@@ -14,6 +14,9 @@ extends Node2D
 const VIEW_ONLY: bool = true
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const CROWN: StringName = &"sky_crown"
+## The part of the caller's look that stands dark before a strike on it, and how dark.
+const SHADE: StringName = &"sky_shade"
+const SHADED := Color(0.10, 0.11, 0.2)
 ## Frames between two looks for a body that calls.
 const LOOK_EVERY: int = 15
 ## A strike this near its caller's feet (px) is on the caller.
@@ -39,6 +42,7 @@ class Caller extends RefCounted:
 	## The body it is, and its crown (null: it has none): an id is handed out again.
 	var body: Actor = null
 	var crown: Node2D = null
+	var shade: CanvasItem = null
 
 	## Whether its body is still there, under the id it had.
 	func stands(as_id: Actor) -> bool:
@@ -48,6 +52,7 @@ class Caller extends RefCounted:
 var _callers: Dictionary[int, Caller] = {}
 var _ids: PackedInt32Array = PackedInt32Array()
 var _frame: int = 0
+var _brightest: StormStrike = null
 
 
 func _init() -> void:
@@ -73,6 +78,7 @@ func take(view: ThunderboltView, table: ActorsView, grid: RoomGrid, delta: float
 				caller.bolt = view.id[r]
 				_strike(caller, view.at[r], table, grid)
 			view.drop(r)
+	_brightest = null
 	for id: int in _callers:
 		var caller: Caller = _callers[id]
 		if caller.strike.age >= StormStrike.SECONDS:
@@ -80,6 +86,19 @@ func take(view: ThunderboltView, table: ActorsView, grid: RoomGrid, delta: float
 		if caller.on_it and caller.stands(_body(table, id)):
 			caller.strike.follow(_crown(caller, caller.strike.tip()))
 		caller.strike.step(delta)
+		if caller.on_it and is_instance_valid(caller.shade):
+			caller.shade.modulate = Color.WHITE.lerp(SHADED, caller.strike.darkens())
+		if _brightest == null or caller.strike.light() > _brightest.light():
+			_brightest = caller.strike
+
+
+## How bright the brightest strike lights things now (0 to 1), and where it struck.
+func light() -> float:
+	return _brightest.light() if _brightest != null else 0.0
+
+
+func lit_at() -> Vector2:
+	return _brightest.global_position if _brightest != null else Vector2.ZERO
 
 
 ## Who calls now: each gets its strike made. A caller that is gone is let go once its last strike is over.
@@ -95,7 +114,8 @@ func _look(table: ActorsView) -> void:
 		if not _callers.has(_ids[n]):
 			var made := Caller.new()
 			made.body = body
-			made.crown = _crown_of(body)
+			made.crown = _part_of(body, CROWN) as Node2D
+			made.shade = _part_of(body, SHADE)
 			_callers[_ids[n]] = made
 			add_child(made.strike)
 		var caller: Caller = _callers[_ids[n]]
@@ -104,11 +124,11 @@ func _look(table: ActorsView) -> void:
 			caller.strike.prepare(_key(_ids[n], caller))
 
 
-## The node of `body`'s look its strikes come down on (null: none).
-static func _crown_of(body: Actor) -> Node2D:
-	for node: Node in body.find_children("*", "Marker2D", true, false):
-		if node.is_in_group(CROWN):
-			return node as Node2D
+## The node of `body`'s look in `group` (null: none).
+static func _part_of(body: Actor, group: StringName) -> CanvasItem:
+	for node: Node in body.find_children("*", "CanvasItem", true, false):
+		if node.is_in_group(group):
+			return node as CanvasItem
 	return null
 
 
@@ -161,6 +181,9 @@ func _lay(strike: StormStrike, at: Vector2, grid: RoomGrid) -> void:
 	var from: Vector2 = rect.position
 	if inset is float or inset is int:
 		rect = rect.grow(-float(inset))
+	if room.weather != null and room.weather.slate.x > 0.0:
+		strike.lies_on(rect, room.weather.slate, from)
+		return
 	var slabs: Dictionary = _slabs(StringName(shape.get("ground", "")))
 	var wide: float = float(slabs.get("size", 0.0))
 	strike.lies_on(rect, Vector2(wide, wide * float(slabs.get("squash", 1.0))), from)

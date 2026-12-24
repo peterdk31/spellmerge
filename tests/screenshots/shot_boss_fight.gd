@@ -11,7 +11,8 @@ extends "res://tests/support/screenshot.gd"
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
 ## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
-## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
+## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
+## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
@@ -56,6 +57,7 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+var _run: StringName = &""
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
@@ -113,6 +115,7 @@ func take() -> void:
 		match arg.get_slice("=", 0):
 			"--boss": wanted = StringName(value)
 			"--room": template = registry.call("get_resource", &"rooms", StringName(value)) as RoomBase
+			"--run": _run = StringName(value)
 			"--players": _players = clampi(value.to_int(), 1, 4)
 			"--limit": _limit = value.to_float()
 			"--every": _every = maxi(value.to_int(), 1)
@@ -148,7 +151,7 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	data.biomes = [ALONE] as Array[StringName]
 	var room := template.duplicate() as RoomBase
 	room.id = StringName("%s_%s" % [ALONE, data.id])
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	_flow.set("run_id_to_play", _run if _run != &"" else PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
 	if _seed != 0:
 		seed(_seed)
 	_flow.call("start_run", 0)
@@ -167,8 +170,9 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 
 
 func _find(id: StringName) -> bool:
-	for enemy: Node in _flow.get("_enemies"):
-		var actor := enemy as Actor
+	# One a room stands itself is among its bodies.
+	for enemy: Variant in (_flow.get("_enemies") as Array) + Array(_flow.get("contents").bodies):
+		var actor: Actor = enemy as Actor if is_instance_valid(enemy) else null
 		if actor != null and actor.data != null and actor.data.id == id:
 			_boss = actor
 	return _boss != null and _flow.call("get_wizard", _players - 1) != null

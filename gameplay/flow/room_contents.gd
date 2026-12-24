@@ -26,6 +26,9 @@ const DERIVED: Array[StringName] = [&"problems", &"_in_play", &"_in_play_for", &
 
 ## The bodies standing, a slot a placement in `RoomPlaces.placed`'s order (null: none or it went).
 var bodies: Array[Node] = []
+## The wizards in play: what the enemies a room places itself (a boss on its roof) count their health for, as one of
+## a room's fight does (`EnemyBase.health_per_player`).
+var players: int = 1
 ## What was wrong as the room was laid (`stand`): a body whose footprint reaches over a hole (hub
 ## rework HR-H2), one line each.
 var problems: PackedStringArray = PackedStringArray()
@@ -163,6 +166,15 @@ static func first_of_role(registry: RegistryScript, role: StringName) -> PropBas
 	return found
 
 
+## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come.
+func count_players(count: int) -> void:
+	players = count
+	for body in bodies:
+		var actor := body as Actor if body != null and is_instance_valid(body) else null
+		if actor != null and actor.data != null:
+			actor.count_players(count)
+
+
 ## The bodies standing whose data is of class `kind`, in order.
 func of_kind(kind: Script) -> Array[Node]:
 	var found: Array[Node] = []
@@ -262,6 +274,7 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	if body == null:
 		return null
 	body.position = places.placed_at[i]
+	(body as Actor).players = players
 	_enter(world, body, services)
 	_check_ground(body, places)
 	return body

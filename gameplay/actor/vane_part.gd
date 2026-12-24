@@ -18,6 +18,8 @@ extends BodyPart
 ## The charge that lifts it (1 the first; 0: none), and how far (degrees).
 @export var charge: int = 0
 @export var on_charge: float = 0.0
+## How much of that it goes as the wing is thrown open, charged or not (a tail that fans).
+@export_range(0.0, 1.0) var fans: float = 0.0
 ## Charged, how often a second and how far it shivers (degrees).
 @export var shivers: float = 1.2
 ## It is only seen as the body crows (the light in its throat).
@@ -65,7 +67,7 @@ func turned_by(body: BodyPose) -> float:
 	var by: float = on_crow * _vane.crow() + on_open * _vane.opened() + on_pitch * _vane.pitch() * (1.0 - clampf(_vane.crow(), 0.0, 1.0))
 	if charge > 0:
 		var up: float = _vane.charged(charge)
-		by += on_charge * up * (1.0 - body.daze) + shivers * up * sin((body.time * SHIVER_RATE + phase) * TAU)
+		by += on_charge * maxf(up, fans * clampf(_vane.opened(), 0.0, 1.0)) * (1.0 - body.daze) + shivers * up * sin((body.time * SHIVER_RATE + phase) * TAU)
 	if swings or hangs:
 		by -= _vane.leans * _vane.across()
 	return by

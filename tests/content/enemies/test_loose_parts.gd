@@ -152,6 +152,16 @@ func test_a_tall_staff_winds_up_at_its_head() -> void:
 				check(false, "%s: its wind-up is %.1f up, its eyes %.1f, its top %.1f" % [data.id, up, eyes, body.seen.top()])
 				break
 		check(look.motion() != null and most < 16.0, "%s: it goes with its head (%.1f px from its eyes at most)" % [data.id, most])
+		# Knocked over, its head goes over with it, and so does its wind-up.
+		look.motion().struck(Vector2.RIGHT)
+		var least: float = INF
+		var farthest: float = -INF
+		for i in 20:
+			_world.run_all(1)
+			var over: float = body.seen.cast_rise().x
+			least = minf(least, over)
+			farthest = maxf(farthest, over)
+		check(look.planted or farthest - least > 3.0, "%s: its wind-up goes over with it (%.1f px)" % [data.id, farthest - least])
 	check(tall > 5, "most staffs are tall: %d" % tall)
 
 

@@ -153,6 +153,11 @@ func daze_alpha_of(row: int) -> float:
 	return _daze[row] if _shown_at[row] >= 0 else 0.0
 
 
+## The height the daze goes round at over the feet of the body in `row` (y, up is negative; 0 with none).
+func daze_height_of(row: int) -> float:
+	return _head[row] if _shown_at[row] >= 0 else 0.0
+
+
 func fill_of(row: int) -> float:
 	return _fill[row] if _shown_at[row] >= 0 else 0.0
 

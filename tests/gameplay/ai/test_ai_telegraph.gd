@@ -174,6 +174,9 @@ func test_its_gathering_ring_stays_on_the_staff_tip_as_the_aim_turns() -> void:
 	var drawn: Vector2 = tip + imp.seen.cast_rise()
 	check(drawn.y < tip.y - 10.0, "drawn well over the hand: %s, the tip %s" % [drawn, tip])
 	check(not ring.is_empty() and (ring["at"] as Vector2).distance_to(drawn) <= 1.0, "the ring is where the tip is drawn now: %s, the tip %s" % [ring.get("at"), drawn])
+	# What gathers into it does so at the same spot.
+	var gathers: Object = feel.get("_wind_gathers")
+	check(gathers != null and (gathers.call("tip_of", imp.id, 0) as Vector2).distance_to(drawn) <= 1.0, "its motes and its glow gather there too")
 
 
 func test_telegraph_grows_brighter_and_bigger() -> void:

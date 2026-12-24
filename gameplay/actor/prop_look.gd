@@ -584,7 +584,7 @@ func _on_speech_changed(speaker: int, line: String) -> void:
 	var says: bool = line != ""
 	_talked = says
 	if says and shown != null and shown.talk_cue != &"" and actor.events != null:
-		actor.events.cue_shown.emit(actor.id, shown.talk_cue, seen.place_seen() + actor.body_offset, Vector2.UP, 8.0, Color.WHITE, 0)
+		actor.events.cue_shown.emit(actor.id, shown.talk_cue, seen.place_seen() + actor.hand_offset, Vector2.UP, 8.0, Color.WHITE, 0)
 	if was == _talked:
 		return
 	if not _talked:

@@ -33,10 +33,10 @@ def t6():
 # 2. hit it back
 def fuse(p,at,k='sun',r=40,t=.1): p.warn(at,r,.22); staff(p,at,k,t,.52,awake=2,tag=True); h=(at[0]+t*56,at[1]-62); p.sparks(h,18,26,'Fire',int(r)); p.dot((h[0]+4,h[1]-14),3.4,'ffa23c',1,8)
 def h1(): p=bbg(); W0(p,(276,228),right=(62,-108),rp='open',rt=-.4); flying(p,(404,172),'sun',1.1); p.sparks((452,150),20,30,'Fire',2); two(p,(456,268),(214,284),'up'); return say(p.done(),(420,34),'It is smoking.',16,(290,110))
-def h2(): p=bbg(); W0(p,(236,228)); fuse(p,(410,250)); p.ring((410,250),24,2,'ffa23c',.6); two(p,(486,262),(330,286),'up'); return p.done()
+def h2(): p=bbg(); W0(p,(236,228)); p.warn((410,250),48,.24); lie(p,(384,256),'sun',1.3,awake=1); p.sparks((434,238),18,30,'Fire',3); p.dot((438,226),4,'ffa23c',1,9); p.smoke((440,214),12,7,3,'Stone',.6); two(p,(490,262),(330,286),'up'); return p.done()
 def slash(p,c,r,a0,a1,col='fff3a6'):
     q=np.hypot(p.X/p.S+p.c[0]-c[0],p.Y/p.S+p.c[1]-c[1]); a=np.arctan2(p.Y/p.S+p.c[1]-c[1],p.X/p.S+p.c[0]-c[0])%(2*math.pi); t=np.clip((a-a0)/(a1-a0),0,1); m=(a>a0)&(a<a1)&(q<r)&(q>r*(1-.34*np.sin(t*math.pi))); p.img[m]=hx(col); p.add(m,'f2c230',.6,5)
-def h3(): p=bbg(); W0(p,(236,228)); fuse(p,(420,250),t=-.35,r=26); player(p,(470,258),0,8,-1,'mad'); slash(p,(470,250),46,2.3,3.9); p.sparks((426,240),30,30,'Spark',4); player(p,(330,286),1,13,-1); return p.done()
+def h3(): p=bbg(); W0(p,(236,228)); p.warn((420,250),48,.16); staff(p,(420,250),'sun',-.75,.52,awake=1,tag=True); p.sparks((384,214),20,30,'Fire',3); player(p,(470,258),0,8,-1,'mad'); slash(p,(470,250),46,2.3,3.9); p.sparks((426,240),30,30,'Spark',4); player(p,(330,286),1,13,-1); return p.done()
 def h4():
     p=bbg(); W0(p,(236,228),mode='lift',look=(.9,.1),left=(-56,-104),lp='open',lt=4,right=(58,-104),rp='open',rt=-.8)
     for i in range(4): p.line([(372+i*4,170+i*9),(440+i*4,186+i*9)],1.4,hx('ffa23c'),False)
@@ -126,7 +126,7 @@ def B():
     for i in range(3): p.ring((206,206),30+i*8,1.4,'f4f1ea',.2,.5,gap=5)
     staff(p,(180,226),'sun',.9,.8,awake=1,tag=True); p.lane((250,196),(120,220),22)
     for i in range(4): p.shot((300-i*14,176+i*26),(-1,.25),5,'Ice',28)
-    player(p,(578,266),0,8,-1,'mad'); player(p,(540,206),1,8,-1,'mad'); player(p,(262,312),2,14,1,'mad'); player(p,(116,196),3,1,1,'up'); p.shot((296,286),(1,-.6),3.6,'Fire',24); p.beam((530,204),(436,190),4,'Arc'); p.sparks((434,190),14,16,'Arc',2); p.motes(140,2); return bar(p.done(),'The Wizard',.58)
+    player(p,(618,254),0,8,-1,'mad'); player(p,(552,180),1,8,-1,'mad'); player(p,(262,312),2,14,1,'mad'); player(p,(116,196),3,1,1,'up'); p.shot((296,286),(1,-.6),3.6,'Fire',24); p.beam((542,178),(436,190),4,'Arc'); p.sparks((434,190),14,16,'Arc',2); p.motes(140,2); return bar(p.done(),'The Wizard',.58)
 # start and end with the man
 def rm(hole=True,**k): return base(**(Z|dict(c=(110,10),cand=((150,150),(520,150),(140,240),(520,236)),holer=26 if hole else 0,holeat=(300,206),stand=5,desk=True)|k))
 KL=(440,216)
@@ -151,9 +151,9 @@ def o6():
 NS=SETS['N']; ES=SETS['E']
 SETS.update(T=('1. He trips','You move him. He never looks where he walks.',(t1,t2,t3,t4,t5,t6),('Every staff he tires of goes over his shoulder, and lies there.','Stand so that one lies between you. If he will hit it, it shakes.','He runs at you. He looks at you, never at the floor.','His foot finds it.','Down he goes, all of him.','Now hit him, everybody.')),
  S=('1. He trips: and what he does about the mess','A floor full of staffs is a floor full of trouble. He never works out why.',(s1,s2,s3,s4,s5,s6),('Walking, his slipper sends one flying. The lane shows where.','Too many, and he gets cross. It was him.','He fetches a broom. The lane shows what he sweeps.','All of them in one heap.','Now stand behind the heap.','The biggest fall of all, and they lie everywhere again.')),
- H=('2. Hit it back','You move the staff. What he throws out is about to go off.',(h1,h2,h3,h4,h5,h6),('He throws out a staff that has begun to smoke.','It sticks in the floor. A ring closes round it.','Hit it with anything, and it flies the way you hit it.','Back to its owner.','It goes off.','He stands in his own smoke. Hit him.')),
+ H=('2. Hit it back','You move the staff. What he throws out is about to go off.',(h1,h2,h3,h4,h5,h6),('He throws out a staff that has begun to smoke.','It lies there and smokes. The circle shows how far it will blow.','Hit it with anything, and it flies the way you hit it.','Back to its owner.','It goes off.','He stands in his own smoke. Hit him.')),
  K=('3. Hide behind it','You move yourself. Nothing he casts gets past his own staffs.',(k1,k2,k3,k4,k5,k6),('A staff he throws sticks where you stood, and stays.','He holds one up, and it glows. That one fills the room.','Get behind a staff. His shots stop at it.','Those staffs are burnt and fall. His is empty.','He looks down the end of it.','There was one shot left. Hit him.')),
- B=('The big moment: everything he ever threw away','He has thrown out every staff he had. They were listening.',(b1,b2,b3,T.b4,T.b5,T.b6),SETS['B'][3]),
+ B=('The big moment: everything he ever threw away','He has thrown out every staff he had. They were listening.',(b1,b2,b3,T.b4,T.b5,T.b6),tuple(SETS['B'][3][:5])+('No hat. They lie down again, and he takes the good one.',)),
  N=(NS[0],NS[1],(m1,m2,m3,m4,m5,m6),NS[3]), E=(ES[0],ES[1],(o1,o2,o3,o4,o5,o6),('Beaten, he backs away, and trips over the Favourite.',)+tuple(ES[3][1:])))
 T.SETS.update(SETS)
 if __name__=='__main__':

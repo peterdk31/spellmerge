@@ -24,6 +24,8 @@ render_mode blend_premul_alpha, world_vertex_coords;
 
 const float KIND_CODE = 255.0;
 
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+
 uniform sampler2D kind_table : filter_nearest;
 uniform int kind_rows = 1;
 uniform float now = 0.0;
@@ -64,6 +66,7 @@ void vertex() {
 		puff = vec3(seed, more.y, t);
 		VERTEX = at + (UV - vec2(0.5)) * across;
 	}
+	TOPS_PLACE(VERTEX, MODEL_MATRIX[3].y);
 }
 
 void fragment() {
@@ -80,4 +83,5 @@ void fragment() {
 	float lit = 1.0 + 0.16 * clamp(-(p.x + p.y) * 0.7, -1.0, 1.0);
 	float alpha = thick * tint.a;
 	COLOR = vec4(min(tint.rgb * lit, vec3(1.0)) * alpha, alpha);
+	COLOR *= tops_shown();
 }

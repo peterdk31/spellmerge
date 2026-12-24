@@ -79,6 +79,200 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 	return true
 
 
+## Make the still shot in `slot` a round wall while it lives (the Bell card): a closed ring `rim`
+## pixels to either side of its radius, nothing of it a stone (its carrier draws it: `stones` 0), that
+## hits nothing itself. One held in the air (`freeze_shot`) lies in no cell until its first step on the
+## ground (`_step_solid`).
+## Whatever is inside is shut in and whatever is outside shut out, and what strikes it is noted
+## (`strike_round`, `strike_solids`) for its carrier (`take_struck`). False for an empty slot or a shot
+## that is not still.
+func set_round_solid(slot: int, rim: float) -> bool:
+	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STILL or not (rim > 0.0) or not is_finite(rim):
+		return false
+	var solid := Manager.Solid.new()
+	solid.stones = 0
+	solid.rim = rim
+	_solids[slot] = solid
+	pm._any_solid = true
+	pm._layers[slot] = 0
+	return true
+
+
+## What struck the round solid shot in `slot` since this was last asked (`Manager.STRUCK_*`, 0 for
+## nothing), forgotten now; where it was struck first stays readable (`struck_at_of`).
+func take_struck(slot: int) -> int:
+	if not pm._any_solid or not _solids.has(slot):
+		return 0
+	var solid: Manager.Solid = _solids[slot]
+	var struck: int = solid.struck
+	solid.struck = 0
+	return struck
+
+
+## Something `wide` pixels to either side, coming from `from`, met a wall at `at`: every round solid
+## shot whose wall that is was struck there, from inside or outside it.
+func strike_round(at: Vector2, from: Vector2, wide: float) -> void:
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		# A cell of its wall reaches a cell and a half past its rim at most.
+		if absf(at.distance_to(solid.at) - solid.radius) <= solid.rim + Manager.WALL_CELL * 1.5 + minf(wide, Manager.WALL_CELL) and _is_its_wall(solid, at, from):
+			_note_strike(solid, at, from.distance_to(solid.at) < solid.radius)
+
+
+## True when the wall that what came from `from` met at `at` is the round `solid`'s own, not the room's
+## (`RoomGrid.MARKS`) or a stone's beside it. At a cell's very corner, where no cell is found on its
+## way, it is the solid's.
+func _is_its_wall(solid: Manager.Solid, at: Vector2, from: Vector2) -> bool:
+	var way: Vector2 = from.direction_to(at)
+	if way.is_zero_approx():
+		way = at.direction_to(solid.at) if at.distance_to(solid.at) > solid.radius else solid.at.direction_to(at)
+	var t: float = _room_grid.shot_hit(at, at + way * Manager.WALL_CELL, false)
+	if t < 0.0:
+		return true
+	var cell: int = _room_grid.cell_of(at + way * (Manager.WALL_CELL * t + 0.05))
+	if cell < 0 or _room_grid._wall_cells[cell] == 0:
+		return true
+	return (_room_grid._wall_cells[cell] & RoomGrid.MARKS) == 0 and solid.cells.has(cell)
+
+
+func _note_strike(solid: Manager.Solid, at: Vector2, inside: bool) -> void:
+	if solid.struck == 0:
+		solid.struck_at = at
+	solid.struck |= Manager.STRUCK_INSIDE if inside else Manager.STRUCK_OUTSIDE
+
+
+## A melee carrier's sweep or a blast (the numbers of `ProjectileRays.sweep`, which finds the bodies
+## it strikes) strikes every round solid shot whose wall it reaches: from outside as it would a body
+## as wide, from inside where its wedge meets the wall round it. With `walls`, a wall before it hides
+## it (`ProjectileManager.sweep` calls it for what strikes).
+func strike_solids(origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, walls: bool, inner: float) -> void:
+	if not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx() or not is_finite(reach) or reach <= 0.0:
+		return
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		var to: Vector2 = solid.at - origin
+		var distance: float = to.length()
+		var inside: bool = distance < solid.radius
+		var way: Vector2 = Vector2.INF
+		if inside:
+			way = _way_to_rim(solid, origin, direction, 1.0 if side >= 0 else -1.0, from_angle, to_angle, reach)
+		elif distance - solid.radius - solid.rim <= reach and distance + solid.radius + solid.rim >= inner:
+			var wide: float = DMath.asin(minf((solid.radius + solid.rim) / distance, 1.0))
+			var local: float = angle_difference(DMath.angle(direction), DMath.angle(to)) * (1.0 if side >= 0 else -1.0)
+			if local + wide >= from_angle and local - wide <= to_angle:
+				way = to / distance * maxf(distance - solid.radius - solid.rim, 0.0)
+		if not way.is_finite():
+			continue
+		var at: Vector2 = origin + way
+		if walls and not clear_past_solid(slot, origin, at):
+			continue
+		_note_strike(solid, at, inside)
+
+
+## A ring round `centre` (a pulse's) whose edge crossed the band `from` to `to` pixels out strikes every
+## round solid shot whose near side lies in it, once as it passes, with no other wall between.
+func strike_ring(centre: Vector2, from: float, to: float) -> void:
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		var off: Vector2 = solid.at - centre
+		var distance: float = off.length()
+		var inside: bool = distance < solid.radius
+		var gap: float = maxf(absf(distance - solid.radius) - solid.rim, 0.0)
+		if gap < from or gap > to:
+			continue
+		var way: Vector2 = off / distance if distance > 0.0 else Vector2.DOWN
+		var at: Vector2 = centre + way * (-gap if inside else gap)
+		if clear_past_solid(slot, centre, at):
+			_note_strike(solid, at, inside)
+
+
+## The way from `origin`, inside the round `solid`, to its wall within the wedge `from_angle` to
+## `to_angle` (counted the way `turn` from `direction`): along the first of the wedge's middle and its
+## two sides that meets it within `reach`; INF for none.
+func _way_to_rim(solid: Manager.Solid, origin: Vector2, direction: Vector2, turn: float, from_angle: float, to_angle: float, reach: float) -> Vector2:
+	var off: Vector2 = origin - solid.at
+	var face: float = maxf(solid.radius - solid.rim, 0.0)
+	for n in 3:
+		var angle: float = (from_angle + to_angle) * 0.5 if n == 0 else (from_angle if n == 1 else to_angle)
+		var way: Vector2 = DMath.rotated(direction.normalized(), angle * turn)
+		var along: float = off.dot(way)
+		var left: float = maxf(sqrt(maxf(along * along + face * face - off.length_squared(), 0.0)) - along, 0.0)
+		if left <= reach:
+			return way * left
+	return Vector2.INF
+
+
+## Where a body `size` round that comes up or down at `point` (out of the ground, out of the air) while
+## round solid shots stand there stands: `point`, or clear of the rim it would be in (`clear_of_rim`). One
+## that `heaves` (a boss's), or is too big for the one it is in, is noted there (`Manager.Solid.heaved_at`)
+## for its carrier, and stays where it is.
+func stand_clear(point: Vector2, size: float, heaves: bool) -> Vector2:
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		if point.distance_to(solid.at) < solid.radius and (heaves or size > solid.radius - reach_of_rim(solid.rim)):
+			solid.heaved_at = point
+			continue
+		point = clear_of_rim(solid.at, solid.radius, solid.rim, point, size)
+	return point
+
+
+## How far to either side of its radius the cells of a round wall `rim` thick reach (`RoomGrid.lay_round`).
+static func reach_of_rim(rim: float) -> float:
+	return rim + Manager.WALL_CELL * (0.5 + sqrt(0.5))
+
+
+## Where a body `size` round at `point` stands clear of a round wall, `radius` round `at` and `rim` thick:
+## `point` itself when it is clear, just inside when its middle is in, else just outside, or inside when a
+## wall or a hole is there and it fits. Where that is in another wall (a room's, a second bell's), the
+## nearest ground clear of them all.
+func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
+	var room: float = radius - reach_of_rim(rim)
+	var outer: float = radius + reach_of_rim(rim)
+	var far: float = point.distance_to(at)
+	if far + size <= room or far - size >= outer:
+		return point
+	var way: Vector2 = at.direction_to(point) if far > 0.0 else Vector2.DOWN
+	if far >= radius:
+		var out: Vector2 = at + way * (outer + size + 0.5)
+		if not _room_grid.circle_blocked(out, size, true):
+			return out
+	var spot: Vector2 = at + way * maxf(minf(far, room - size - 0.5), 0.0)
+	return spot if size <= room and not _room_grid.circle_blocked(spot, size) else _room_grid.nearest_ground(point, size)
+
+
+## How far off the wall of a round solid shot round `point` is at most, whichever way one strikes: of
+## the nearest such round it; 0 when none shuts it in.
+func shut_in(point: Vector2) -> float:
+	var nearest: float = INF
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim > 0.0 and solid.at.is_finite():
+			var off: float = point.distance_to(solid.at)
+			if off < solid.radius:
+				nearest = minf(nearest, solid.radius + off)
+	return nearest if is_finite(nearest) else 0.0
+
+
+## True when no wall but the solid shot in `slot` itself is between `from` and `to` (its cells lifted
+## while it looks): what its ring reaches, what may strike it.
+func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
+	var solid: Manager.Solid = _solids.get(slot)
+	if solid != null:
+		_mark_solid(solid, -1)
+	var clear: bool = _room_grid.shot_hit(from, to, false) < 0.0
+	if solid != null:
+		_mark_solid(solid, 1)
+	return clear
+
+
 ## Half the row of the solid shot in `slot`: from its middle to its last stone's centre.
 func _solid_half(slot: int, solid: Manager.Solid) -> Vector2:
 	return solid_half(solid, _radius[slot])
@@ -126,6 +320,9 @@ func shots_clear(a: int, b: int) -> bool:
 func _lay_solid(slot: int, solid: Manager.Solid) -> void:
 	solid.at = _pos[slot]
 	solid.radius = _radius[slot]
+	if solid.rim > 0.0:
+		solid.cells = _room_grid.lay_round(solid.at, solid.radius, solid.rim + Manager.WALL_CELL * 0.5, solid.cells)
+		return
 	var half: Vector2 = _solid_half(slot, solid)
 	var a: Vector2 = solid.at - half
 	var b: Vector2 = solid.at + half

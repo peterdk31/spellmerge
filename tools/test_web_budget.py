@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import web_budget  # noqa: E402
 from web_budget import Cost  # noqa: E402
 
-BUDGET: Cost = Cost(12.0, 20.0, 5.0, 50.0)
+BUDGET: Cost = Cost(12.0, 20.0, 5.0, 50.0, 30.0)
 REPO: Path = Path(__file__).resolve().parent.parent
 ## A row's lines as the benchmark writes them.
 PLAYED: list = [("error", "Error while registering service worker"), web_budget.READY,
@@ -52,7 +52,12 @@ class FakeChrome:
 class WebBudgetTest(unittest.TestCase):
     def test_a_cost_is_the_frames_median_their_p95_and_the_draws_a_frame(self) -> None:
         frames = [30.0] * 10 + [10.0] * 90
-        self.assertEqual(web_budget.cost_of(frames, 4200, 5.0), Cost(10.0, 30.0, 5.0, 42.0))
+        self.assertEqual(web_budget.cost_of(frames, 4200, 5.0), Cost(10.0, 30.0, 5.0, 42.0, 40.0 / 3.0))
+
+    def test_the_worst_second_is_the_highest_mean_of_sixty_frames_in_a_row(self) -> None:
+        blow = [10.0] * 200 + [40.0] * 60 + [10.0] * 200
+        self.assertEqual(web_budget.worst_second(blow), 40.0)
+        self.assertEqual(web_budget.worst_second([10.0, 20.0]), 15.0)
 
     def test_the_runs_median_is_each_figures_own(self) -> None:
         runs = [Cost(10.0, 30.0, 6.0, 40.0), Cost(12.0, 20.0, 5.0, 44.0), Cost(50.0, 25.0, 4.0, 42.0)]
@@ -61,7 +66,7 @@ class WebBudgetTest(unittest.TestCase):
     def test_each_figure_past_its_budget_is_named(self) -> None:
         with mock.patch.dict(web_budget.BUDGETS, {"row": BUDGET}):
             self.assertTrue(web_budget.report("row", [BUDGET])[1])
-            for figure in ("median_ms", "p95_ms", "tick_ms", "draws"):
+            for figure in ("median_ms", "p95_ms", "tick_ms", "draws", "worst_second_ms"):
                 line, holds = web_budget.report("row", [replace(BUDGET, **{figure: 1000.0})])
                 self.assertFalse(holds)
                 self.assertIn(f"OVER ({figure})", line)

@@ -74,6 +74,7 @@ uniform sampler2D shape_atlas : filter_nearest;
 // reads it once, at its vertex (one light a mote, where it is).
 #define LIGHT_VIEW_IN_VERTEX
 #include "res://gameplay/feel/light_views.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 uniform bool light_on = false;
 // The light's brightest channel from which a lit-only mote shows in its shadow, base, light and
 // white-hot shade (`SpellLight.lit_steps`, from the apply rect's own steps; Motes.DEFAULT_LIT_STEPS
@@ -174,6 +175,7 @@ void vertex() {
 	int k = clamp(int(floor(COLOR.g * KIND_CODE + 0.5)), 0, MAX_KINDS - 1);
 	float life = COLOR.b * LIFE_MAX;
 	float h0 = COLOR.a * HEIGHT_MAX;
+	float ground_now = MODEL_MATRIX[3].y;
 	float s = INSTANCE_CUSTOM.a;
 	float t = sim_time - born;
 	bool alive = life > 0.0 && t >= 0.0 && t < life;
@@ -193,6 +195,7 @@ void vertex() {
 		vec4 sway = texelFetch(kind_table, ivec2(1, k), 0);
 		vec4 shape = texelFetch(kind_table, ivec2(2, k), 0);
 		vec3 at = mote_flight(from, vel, h0, vz, t, motion, sway, s);
+		ground_now = at.y;
 		if (light_of.y > 0.0) {
 			at.xy += (stir_wake(at.xy) * STIR_SHOT_PIXELS + stir_blasts_at(at.xy, sim_time) * STIR_BLAST_PIXELS) * light_of.y;
 		}
@@ -268,6 +271,9 @@ void vertex() {
 			}
 		}
 	}
+	// Its line: a hand's height over its ground point now, or as high as it was thrown when that is lower (a
+	// shot's motes: the shot's own line).
+	TOPS_PLACE(VERTEX, ground_now - min(h0, TOPS_LINE_UP));
 }
 
 void fragment() {
@@ -305,4 +311,5 @@ void fragment() {
 			COLOR = mix(COLOR, vec4(m_rgb * m_rgb * 0.35, 1.0) * rim, ground_glares);
 		}
 	}
+	COLOR *= tops_shown();
 }

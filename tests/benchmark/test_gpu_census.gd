@@ -41,9 +41,9 @@ const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
 ## 227.5 MB with every laid piece's bake kept (no `keep_near`), counted the same way. It was
 ## first counted at the 40th frame with the looks still being drawn (118.7 MB, the limit 128 then),
 ## which a loaded machine reached later, holding more: the count followed the machine's speed.
-## Since the owner's "pool 2 bake render targets" (2026-12-14), the two bakes let go last are kept for
-## a later bake of their size (`FloorBake.POOL_MOST`): 13.3 MB more here (186.6 MB), the limit 176 then.
-const RUN_TARGETS_HELD_MOST_MB: float = 192.0
+## Since 2026-12-24 the last bakes let go are kept up to `FloorBake.POOL_BYTES`: 133.8 MB here once
+## every floor's tiles are drawn (152.3 before it, two whole bakes kept, counted the same way).
+const RUN_TARGETS_HELD_MOST_MB: float = 150.0
 const RUN_PANEL_PICTURES_MOST_MB: float = 7.1
 ## The crypt map the memory is measured on (shot_laid_pieces.gd's).
 const MEMORY_SEED: int = 1
@@ -186,7 +186,7 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 		await process_frame
 		bake.step(DRAWN_FROM + 40 + settle)
 		settle += 1
-		after_done = after_done + 1 if ground.later == null or ground.later.waiting() == 0 else 0
+		after_done = after_done + 1 if (ground.later == null or ground.later.waiting() == 0) and bake.pending_count() == 0 else 0
 	check(after_done >= SETTLE_AFTER_DONE, "the pieces' looks are done within %d frames" % SETTLE_FRAMES_MOST)
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start memory", 1)
 	var held: Dictionary = census[&"targets_held"]
@@ -197,7 +197,7 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 	var far: Rect2 = picture.grow(GroundLayoutScript.RELEASE_MARGIN)
 	var held_far: PackedStringArray = PackedStringArray()
 	for viewport: Node in root.find_children(String(FloorBakeScript.BAKE), "SubViewport", true, false):
-		var piece: Node = viewport.get_parent()
+		var piece: Node = viewport.get_parent().get_parent()
 		if FloorBakeScript.is_baked(piece) and not _box_of(piece).intersects(far):
 			held_far.append(String(piece.name))
 	check(held_far.is_empty(), "no bake is held for a piece past the release margin of the picture %s (%s)" % [str(picture), ", ".join(held_far)])

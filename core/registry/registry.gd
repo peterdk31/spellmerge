@@ -591,9 +591,12 @@ func get_resource(folder: StringName, id: StringName) -> Resource:
 ## (`res://art/...png`), so loading the rooms does not load every template's art (885 MB of video
 ## memory in a run). This is the one place such a path is loaded (AGENTS.md: dynamic loading is the
 ## registry's). `art_request` starts a load on the loader's threads where art loads on threads
-## (`art_threads`), `art_status` says how it stands, and `art_take` hands the texture over, waiting for a load under way or loading it at once
+## (`art_threads`), `art_status` says how it stands, and `art_load` hands it over, waiting for a load under way or loading it at once
 ## when none was asked for (`art_waited` counts those: a wait on the game's thread). The registry
-## keeps none of it: whoever takes a texture holds it, and it goes when nobody does.
+## keeps none of it: whoever takes it holds it, and it goes when nobody does. Art imported as a texture
+## is on the graphics card once loaded; art imported as an image (the grounds' 2x floors and rock faces,
+## `importer="image"`) is not, so its taker sends it there when and in what parts it likes. `art_take`
+## is `art_load` with an image made a texture at once.
 enum ArtStatus { NONE, LOADING, LOADED, FAILED }
 
 ## How many `art_take` calls waited on the game's thread for art not loaded yet (a test's and the
@@ -634,7 +637,7 @@ func art_request(path: String) -> bool:
 	if not art_threads:
 		return true
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		return ResourceLoader.load_threaded_request(path, "Texture2D") == OK
+		return ResourceLoader.load_threaded_request(path) == OK
 	return true
 
 
@@ -653,22 +656,31 @@ func art_status(path: String) -> ArtStatus:
 	return ArtStatus.LOADED if ResourceLoader.has_cached(path) else ArtStatus.NONE
 
 
-## The art at `path` (null for no art, or one that does not load): a load under way is waited for
-## and one never asked for is loaded now, both counted in `art_waited`.
+## The art at `path` as a texture (`art_load`'s; an image made one, marked at its detail).
 func art_take(path: String) -> Texture2D:
+	var art: Resource = art_load(path)
+	if art is Image:
+		return ArtDetail.mark(ImageTexture.create_from_image(art as Image), ArtDetail.DETAIL if path.get_basename().ends_with(ArtDetail.SUFFIX_2X) else 1)
+	return art as Texture2D
+
+
+## The art at `path`, a Texture2D or an Image as it was imported (null for no art, or one that does not
+## load): a load under way is waited for and one never asked for is loaded now, both counted in
+## `art_waited`.
+func art_load(path: String) -> Resource:
 	if not is_art_path(path):
 		return null
 	var status: int = ResourceLoader.load_threaded_get_status(path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_FAILED:
 		# Taken, so the loader lets the request go (a failed one is null).
-		return ResourceLoader.load_threaded_get(path) as Texture2D
+		return ResourceLoader.load_threaded_get(path)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		art_waited += 1
-		return ResourceLoader.load_threaded_get(path) as Texture2D
+		return ResourceLoader.load_threaded_get(path)
 	if ResourceLoader.has_cached(path):
-		return ResourceLoader.load(path, "Texture2D") as Texture2D
+		return ResourceLoader.load(path)
 	art_waited += 1
-	return ResourceLoader.load(path, "Texture2D") as Texture2D
+	return ResourceLoader.load(path)
 
 
 ## The data of a content item kept as JSON rather than a `.tres` (connected biomes CB4: an edge style,

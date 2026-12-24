@@ -1,7 +1,7 @@
 class_name CombatReels
 extends RefCounted
 ## The bodies the Reel card draws in (`ModifierBase.Behaviour.REEL`, `Events.reel_requested`): whoever a spell
-## with it hits is drawn all the way to its caster, by the rule a hooked body is towed by (`Tow`). Combat owns
+## with it hits is drawn all the way to its caster, by `Tow`'s rule. Combat owns
 ## it as it owns `CombatStagger`, and steps it with each row (`velocity_of`).
 ##
 ## - **Weight:** a body no heavier than the cards' strength comes all the way, a heavier one that share of it

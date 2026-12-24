@@ -12,6 +12,7 @@ const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.D
 
 var fx: Fixture
 var line: HookLine
+var cards: Array[StringName] = [&"reel", &"reach", &"bigger", &"whip"]
 var prop: Actor
 
 
@@ -49,7 +50,7 @@ func _rod(staffs: int = 1) -> Actor:
 	profile.attack_plans = [plan] as Array[AttackPlan]
 	var data: EnemyBase = Fixture.staffed([])
 	for at in staffs:
-		data.staffs.append(Fixture.staff_entry([&"reach", &"bigger", &"whip"], 1000.0, 1000.0, 3.0, 0.6))
+		data.staffs.append(Fixture.staff_entry(cards, 1000.0, 1000.0, 3.0, 0.6))
 	data.contact_damage = 0
 	data.move_speed = 0.0
 	data.max_health = 1000.0
@@ -82,12 +83,9 @@ func test_somebody_comes_all_the_way_in() -> void:
 		var rod: Actor = _rod()
 		fx.players[0].set_place(START + way * 150.0)
 		check(_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS)), "%s: hooked" % way)
-		var bitten: float = _far(rod)
-		_run(line.bite * 0.7)
-		check(absf(_far(rod) - bitten) < 3.0, "%s: the line is drawn taut first" % way)
 		_run(2.0, func() -> bool: return not rod.hooks.is_busy())
 		_run(0.2)
-		check(_far(rod) > 20.0 and _far(rod) <= line.lets_go + 4.0, "%s: pulled in to %.0f px" % [way, _far(rod)])
+		check(_far(rod) > 20.0 and _far(rod) <= CombatReels.LETS_GO + 10.0, "%s: pulled in to %.0f px" % [way, _far(rod)])
 		check(not fx.combat.own_dazed(rod, rod.id), "%s: and not dazed" % way)
 		after_each()
 		before_each()
@@ -150,11 +148,20 @@ func test_each_staff_takes_another_player_and_one_alone_takes_both() -> void:
 			check((hooked[first] != hooked[first + 1]) == (players > 1), "%d players: attack %d takes %s" % [players, first / 2 + 1, hooked])
 
 
+func test_the_hook_holds_only_whom_its_reel_card_draws() -> void:
+	cards = [&"reach", &"bigger", &"whip"]
+	var rod: Actor = _rod()
+	fx.players[0].set_place(START + Vector2(150.0, 0.0))
+	check(_run(2.5, func() -> bool: return rod.hooks.states.count(Hooks.State.NONE) < Hooks.MOST), "its lash struck")
+	check(rod.hooks.states.has(Hooks.State.BACK), "but without Reel its hook takes nobody along")
+	cards = [&"reel", &"reach", &"bigger", &"whip"]
+
+
 func test_a_stuck_hook_lets_go_of_everybody() -> void:
 	var rod: Actor = _rod()
 	fx.players[0].set_place(START + Vector2(150.0, 0.0))
 	check(_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS)), "somebody is towed")
-	_run(line.bite + 0.1)
+	_run(0.15)
 	rod.hooks._stick(1)
 	check(not rod.hooks.states.has(Hooks.State.TOWS), "nobody is towed while it is stuck")
 	var from: float = _far(rod)
@@ -166,7 +173,7 @@ func test_who_is_towed_as_its_caster_goes_slides_no_further() -> void:
 	var rod: Actor = _rod()
 	fx.players[0].set_place(START + Vector2(150.0, 0.0))
 	check(_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS)), "somebody is towed")
-	_run(line.bite + 0.1)
+	_run(0.15)
 	rod.hooks.detach()
 	rod.hooks.states.fill(Hooks.State.NONE)
 	var from: Vector2 = fx.players[0].place()

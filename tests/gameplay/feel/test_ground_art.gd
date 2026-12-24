@@ -9,6 +9,7 @@ const ArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 
 ## Two crypt rooms laid unmirrored.
 const ROOM: StringName = &"arena_03"
@@ -83,12 +84,38 @@ func test_art_loads_ahead_is_put_on_and_kept_by_template() -> void:
 	check_equal(registry.art_waited, waited, "put on with no wait on the game's thread")
 	for at: NodePath in paths:
 		var layer := layout.get_node(at) as Sprite2D
-		check(layer.texture != null and layer.texture.resource_path == paths[at], "%s wears its art" % at)
+		check(layer.texture != null and layer.texture.get_size() == _size_of(registry.art_load(paths[at])), "%s wears its art" % at)
 		check(layer.has_meta(BakeScript.LET_GO_META), "%s lets it go once baked" % at)
 	var again: Node = _layout()
 	art.put_on(again, key, paths, BakeScript.LET_GO_META)
 	check_equal(art.reused, 2, "a second piece of the template finds it kept")
 	check(art.kept_bytes() > 0, "its bytes counted")
+	# For a bake: the big layers bare, their pictures handed over (#1582).
+	var bare: Node = _layout()
+	var pictures: Dictionary = art.put_on_bare(bare, key, paths, BakeScript.LET_GO_META)
+	check_equal(pictures.size(), 2, "the 2x floor and the rock face are pictures")
+	for at: NodePath in paths:
+		check((bare.get_node(at) as Sprite2D).texture == null if pictures.has(at) else (bare.get_node(at) as Sprite2D).texture != null, "%s bare only with its picture handed over" % at)
+
+
+func _size_of(art: Resource) -> Vector2:
+	return Vector2((art as Image).get_size()) if art is Image else (art as Texture2D).get_size()
+
+
+## Every ground's 2x floor and rock face is imported as an image (`importer="image"`): as a texture its
+## whole floor would go to the graphics card in the frame it loads (#1582).
+func test_every_ground_s_big_art_is_an_image() -> void:
+	var registry: RegistryScript = _registry()
+	var seen: int = 0
+	for id: StringName in registry.get_ids(&"rooms"):
+		var room := registry.get_resource(&"rooms", id) as RoomBase
+		if room == null or room.scene == null:
+			continue
+		for path: String in ArtScript.paths_of(own(room.scene.instantiate())).values():
+			if path.ends_with("_ground_floor@2x.png") or path.ends_with("_ground_under@2x.png"):
+				seen += 1
+				check(registry.art_load(path) is Image, "%s: set importer=\"image\" in its .import (copy another ground's)" % path)
+	check(seen > 100, "the rooms' grounds looked at (%d)" % seen)
 
 
 func test_the_nearest_loads_first_and_a_few_at_once() -> void:
@@ -130,14 +157,44 @@ func test_a_laid_piece_wears_its_art_and_lets_it_go_once_baked() -> void:
 	var paths: Dictionary = ArtScript.paths_of(layout)
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture != null, "%s put on before the bake" % at)
-	var viewport := layout.get_node_or_null(NodePath(BakeScript.BAKE)) as SubViewport
-	check(viewport != null, "baked")
-	if viewport == null:
-		return
-	bake.show_bake(viewport)
+	check(layout.has_node(NodePath(BakeScript.BAKE)), "baked")
+	bake.tiles_a_frame = 100
+	bake.step(10)
+	bake.step(11)
+	check(BakeScript.is_baked(layout), "shown")
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture == null, "%s's art let go once the bake shows" % at)
 	check((layout.get_node("Floor") as Sprite2D).has_meta(BakeScript.KEPT_META), "the 1x floor kept for a release")
+
+
+## In the game a piece is baked before the picture reaches it: its 2x floor and rock face are sent a
+## tile's part at a time, never whole (#1582), an unmirrored piece's (of its art) and a mirrored one's
+## (of its drawing) alike; and one the picture reaches first wears them whole, so no floor shows bare.
+func test_a_piece_out_of_the_picture_is_baked_bare_and_dressed_as_the_picture_reaches_it() -> void:
+	for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)]:
+		var layout: Node = _layout()
+		if mirror != Vector2i.ZERO:
+			layout.set_meta(ShapeScript.MIRROR_META, mirror)
+		var ground_layout := LayoutScript.new()
+		ground_layout.registry = _registry()
+		var bake := BakeScript.new()
+		bake.enabled = true
+		bake.picture_scale = 2
+		ground_layout.bake = bake
+		own(ground_layout)
+		root.add_child(layout)
+		ground_layout.keep_near(Rect2(-9000.0, -9000.0, 640.0, 360.0))
+		ground_layout._on_piece_laid(ROOM, 1, layout)
+		check_equal(ground_layout.drawn, 0 if mirror == Vector2i.ZERO else 1, "%s: drawn only when mirrored" % mirror)
+		check_equal(bake.pending_count(), 1, "%s: its bake begun" % mirror)
+		var ground := layout.get_node("Floor") as Sprite2D
+		var big: Array[Sprite2D] = [ground.get_node(NodePath(BakeScript.DETAIL)) as Sprite2D, ground.find_child("Underside", true, false) as Sprite2D]
+		for layer in big:
+			check(layer.texture == null, "%s: %s is sent in parts, not whole" % [mirror, layer.name])
+		ground_layout.keep_near(ground.get_global_transform() * ground.get_rect())
+		for layer in big:
+			check(layer.texture != null, "%s: %s worn as the picture reaches it" % [mirror, layer.name])
+		root.remove_child(layout)
 
 
 ## A piece far from every view lets its art go, the walls' (drawn live, never baked) among it, and the

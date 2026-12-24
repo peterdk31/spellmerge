@@ -112,7 +112,7 @@ func test_the_near_motes_leave_only_off_the_island() -> void:
 	if mask == null:
 		return
 	var floor_image: Image = load("res://art/grounds/hub/hub_ground_floor.png").get_image()
-	var under_image: Image = load("res://art/grounds/hub/hub_ground_under@2x.png").get_image()
+	var under_image: Image = load("res://art/grounds/hub/hub_ground_under@2x.png") as Image
 	var image: Image = mask.texture.get_image()
 	var spots: int = 0
 	var over: Array[Vector2] = []

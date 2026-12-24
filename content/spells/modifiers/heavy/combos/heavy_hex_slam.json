@@ -1,7 +1,7 @@
 {
 	"id": "heavy_hex_slam",
 	"name": "Heavy hexed slam",
-	"does": "A heavy void bolt hexes the imp and slams it into the wall behind it.",
+	"does": "Pushes an enemy very hard and makes it take more damage. Hitting a wall hurts it too.",
 	"casts": [{"staff": 0, "cards": ["heavy", "void", "bolt"]}],
 	"imps": [[100, 0]],
 	"walls": [[108, -200, 16, 400]],

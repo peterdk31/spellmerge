@@ -1,7 +1,7 @@
 {
 	"id": "on_cast_rune_bolt",
 	"name": "On cast rune bolt",
-	"does": "A rune is laid at your feet and a fire bolt leaves at the same moment; the bolt lights an imp ahead.",
+	"does": "Places a rune and fires a fire bolt at the same time.",
 	"casts": [{"staff": 0, "cards": ["on_cast", "rune", "fire", "bolt"]}],
 	"imps": [[120, 0]],
 	"seconds": 1.5,

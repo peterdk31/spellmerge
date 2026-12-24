@@ -1,7 +1,7 @@
 {
 	"id": "wisps_ember_swarm",
 	"name": "Ember swarm",
-	"does": "Fire wisps drift into two imps and each sting sets them alight: both burn.",
+	"does": "Wisps that set every enemy they hit on fire.",
 	"needs": "fire",
 	"casts": [{"staff": 0, "cards": ["fire", "wisps"]}],
 	"imps": [[80, -20], [80, 20]],

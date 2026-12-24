@@ -1,7 +1,7 @@
 {
 	"id": "reach_long_beam",
 	"name": "Reach long beam",
-	"does": "A fire beam with reach is longer and burns an imp past a plain beam's end.",
+	"does": "A longer fire beam.",
 	"needs": "reach",
 	"casts": [{"staff": 0, "cards": ["reach", "fire", "beam"]}],
 	"imps": [[320, 0]],

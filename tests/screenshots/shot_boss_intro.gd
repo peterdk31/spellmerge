@@ -61,7 +61,11 @@ func _film(data: EnemyBase, room: RoomBase, biome: StringName) -> bool:
 	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, RoomKind.FILL_BOSS))
 	_flow.call("start_run", 0)
 	var intro: BossIntroScript = root.get_node("Hud").call("get_boss_intro") as BossIntroScript
-	if not await wait_for(func() -> bool: return intro.is_open(), OPEN_FRAMES):
+	if data.entrance != null and not await _wake():
+		fail("the boss '%s' was not laid asleep" % data.id)
+		return false
+	var entrance_frames: int = ceili(data.entrance.seconds * 60.0) if data.entrance != null else 0
+	if not await wait_for(func() -> bool: return intro.is_open(), OPEN_FRAMES + entrance_frames):
 		fail("the intro of '%s' did not open" % data.id)
 		return false
 	var prefix: String = "boss_intro_%s" % data.id
@@ -86,6 +90,18 @@ func _film(data: EnemyBase, room: RoomBase, biome: StringName) -> bool:
 	save(await grab(), prefix + "_9_closing")
 	_flow.call("stop_run")
 	await settle(4)
+	return true
+
+
+## Stand the wizard by the boss that sleeps until somebody comes near (`BossEntrance`): its intro opens
+## once it stands. False when none sleeps.
+func _wake() -> bool:
+	var asleep: Array = _flow.get("entrances").get("bodies")
+	if not await wait_for(func() -> bool: return not asleep.is_empty() and _flow.call("get_wizard", 0) != null, OPEN_FRAMES):
+		return false
+	var home: Vector2 = (asleep[0] as Actor).place()
+	var grid := root.get_node("Projectiles").call("grid") as RoomGrid
+	(_flow.call("get_wizard", 0) as Actor).set_place(grid.nearest_ground(home + Vector2(-60.0, 26.0), 12.0))
 	return true
 
 

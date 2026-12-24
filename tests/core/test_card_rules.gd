@@ -95,6 +95,8 @@ const ALLY_AT: Vector2 = Vector2(-40.0, 40.0)
 const BACK_AT: float = 30.0
 ## How far off the line the side target stands, and the second target off the first.
 const SIDE: float = 30.0
+## The steps a carrier that goes under the ground is steered between, long enough to tell its speed by.
+const UNDER_WALK := Vector2i(20, 24)
 ## How long the wizard of a `step_back` scene walks back, from the step after its carrier's
 ## wind-up: at a wizard's walk (90 a second) well past `on near`'s arming distance
 ## (SpellLimits.NEAR_ARM_DISTANCE) from a carrier its reach ahead.
@@ -115,6 +117,12 @@ const COURIER_STEP: int = 0
 ## coming into the field (where its reach puts it, or short of a wall) a step before any wall (a shot
 ## that comes in and meets a wall in one step ends there before the field catches it).
 const FIELD_COURIER_AT: Vector2 = Vector2(-40.0, -16.0)
+## A carrier that acts when it is struck (a bell, `STRUCK_CARRIERS`) is struck by a teammate's shots from
+## above it, where no scene's target stands in their way: when they leave (steps after the cast's: once it stands, and again) and how far off.
+const STRUCK_CARRIERS: Array[StringName] = [&"bell"]
+const STRIKER_FAR: float = 90.0
+const STRIKER_STEP: int = 50
+const STRIKER_AGAIN: Array[int] = [100]
 ## How far behind the target on the line the enemy shooter stands.
 const SHOOTER_BEHIND: float = 70.0
 ## The wizard casts when an enemy shot is this much further than its carrier's reach.
@@ -278,7 +286,8 @@ func _discover() -> void:
 ## `donor` (the target on the line cast an infused shot just before), `weak` (that target dies of
 ## any one hit: WEAK_HEALTH), `status` (that target has a status the carrier's infusion reacts with), `hurt` (the
 ## wizard is hurt now and then), `repeat` (the wizard keeps casting whenever its staff is ready),
-## `with` (a modifier of that behaviour joins both casts), `step_back` (the wizard walks back once
+## `with` (a modifier of that behaviour joins both casts), `with_cards` (these cards do), `friend_post` (a
+## teammate lays a rune with Electric Fence past where the carrier hangs, a target between), `step_back` (the wizard walks back once
 ## its carrier is out). `open` is nothing at all.
 const LINE: Dictionary = {"name": "target", "line": true}
 const OPEN: Dictionary = {"name": "open"}
@@ -312,6 +321,11 @@ const WALL_TARGET: Dictionary = {"name": "target behind a wall", "wall": 0.4, "b
 ## goes on from the target (a payload's ring where its shot hit it, which the target itself shadows
 ## straight behind) meets the wall.
 const WALL_PAST: Dictionary = {"name": "wall past the target, one behind it off the line", "wall": 1.05, "behind": true, "behind_y": 30.0, "line": true}
+## The crowd with a ring of shots cast at once (Nova joins both casts): what is between them shows.
+const RING_CROWD: Dictionary = {"name": "a crowd, a ring of shots, cast again", "line": true, "crowd": true, "side": true, "repeat": true, "with": ModifierBase.Behaviour.NOVA}
+## A shot that hangs where its flight ends (Linger, in `with_cards`), a teammate's fenced rune past it,
+## and a target between the two (`friend_post`).
+const FRIENDS_POST: Dictionary = {"name": "a teammate's post past a target", "with_cards": [&"linger"], "friend_post": true}
 const SHIELDED: Dictionary = {"name": "enemy shooter, shield", "shooter": true, "with": ModifierBase.Behaviour.SHIELD}
 const WEAK: Dictionary = {"name": "target dies", "line": true, "weak": true}
 ## The weak target's health: any hit takes it, an atom's speck too.
@@ -341,11 +355,14 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [SIDE_TARGET]
 		ModifierBase.Behaviour.ZAP:
 			return [SIDE_TARGET, SIDE_AGAIN]
+		ModifierBase.Behaviour.FENCE:
+			# One shot is a post, joined to the next casts' or to those cast with it.
+			return [CROWD_AGAIN, RING_CROWD, FRIENDS_POST]
 		ModifierBase.Behaviour.CHAIN:
 			return [TWO_TARGETS]
 		ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT:
 			return [SHOOTER]
-		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL:
+		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL:
 			return [LINE]
 		ModifierBase.Behaviour.HOLD:
 			# A held carrier lives on, and a held Pulse strikes again: what stands on the line is struck.
@@ -467,8 +484,14 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"leap":
 			# Where it lands: a leap strikes round there, as wide as its `radius`.
 			return carrier_card.ray_length + carrier_card.radius * 0.5
+		&"burrow":
+			# Beside it: a caster nobody steers comes up where it went under, striking as wide as its `radius`.
+			return carrier_card.radius * 0.6
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
+			return carrier_card.ray_length
+		&"bell":
+			# Shut in it: it falls `ray_length` ahead.
 			return carrier_card.ray_length
 		&"thunderbolt":
 			# In its circle: it strikes its caster's own spot, as wide as its `radius`.
@@ -893,6 +916,7 @@ func _what(card: SpellComponent) -> String:
 ## one that adds shots (`more_shots`), the infusion that reacts with the target's status (`status`).
 func _extra_cards(scene: Dictionary) -> Array[StringName]:
 	var extra: Array[StringName] = []
+	extra.assign(scene.get("with_cards", []))
 	if scene.has("with"):
 		for modifier in _modifiers:
 			if modifier.behaviour == int(scene["with"]):
@@ -993,6 +1017,12 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		world.add_enemy(&"C", Vector2(r + CROWD, 0.0))
 		world.add_enemy(&"D", Vector2(r, CROWD))
 		world.add_enemy(&"F", Vector2(r, -CROWD))
+	if scene.get("friend_post", false):
+		var fenced: Array[StringName] = [&"fence", &"rune"]
+		# A lingering shot slows down to where it hangs, short of its full flight.
+		var hangs: float = maxf(carrier_card.speed * carrier_card.lifetime * 0.7, r)
+		world.add_courier(Vector2(hangs + 60.0, 28.0), fenced, Vector2.UP, COURIER_STEP)
+		world.add_enemy(&"P", Vector2(hangs + 30.0, 0.0))
 	if scene.get("second", false):
 		world.add_enemy(&"B", Vector2(r, SECOND))
 	if scene.get("side", false):
@@ -1015,6 +1045,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		# it: a teammate sends a plain shot into it, aimed on at the target on the line.
 		var shot: Array[StringName] = [_shot.id]
 		world.add_courier(FIELD_COURIER_AT, shot, FIELD_COURIER_AT.direction_to(Vector2(r, 0.0)), COURIER_STEP)
+	if STRUCK_CARRIERS.has(carrier_card.carrier):
+		var shot: Array[StringName] = [_shot.id]
+		world.add_courier(Vector2(r, -STRIKER_FAR), shot, Vector2.DOWN, STRIKER_STEP, STRIKER_AGAIN)
 	if scene.get("hurt", false):
 		for step in HURT_STEPS:
 			world.hurt_wizard_at(step, 1)
@@ -1034,6 +1067,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	if scene.get("step_back", false):
 		var from: int = ceili(carrier_card.wind_up / World.STEP) + 1
 		world.walk_at(from, from + ceili(STEP_BACK_SECONDS / World.STEP), Vector2.LEFT)
+	if Carriers.of(carrier_card.carrier).has(CarrierTraits.UNDER):
+		# One steered under the ground is steered a little: how fast it goes shows in where it comes up.
+		world.walk_at(UNDER_WALK.x, UNDER_WALK.y, Vector2.RIGHT)
 	if scene.get("circling", false):
 		var watch: Callable = _watch_circling.bind(world)
 		for step in range(0, int(ceilf(seconds / World.STEP)), World.SAMPLE_EVERY):

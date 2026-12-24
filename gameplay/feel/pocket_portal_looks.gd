@@ -15,8 +15,8 @@ extends Node2D
 
 const EventsScript := preload("res://core/events/events.gd")
 
-## Over the floor, under the labels (the gather doors' look's).
-const Z: int = 2
+## Over the floor and its marks, under the bodies, as the gather doors' look.
+const Z: int = 0
 ## Frames a second the changes step at.
 const FPS: float = 12.0
 ## The frames a portal opens and closes over (the plan: at least 3).

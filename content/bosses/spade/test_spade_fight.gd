@@ -291,3 +291,90 @@ func test_killed_half_in_the_ground_it_goes_on_down() -> void:
 		check(pose.came(&"rise") <= last + 0.001, "it never stands up again, %.2f s in" % (i * STEP))
 		last = pose.came(&"rise")
 	check(last < 0.05, "and is all gone at the end (%.2f)" % last)
+
+
+## Its smack answers standing close: wound up, it comes down on the spot before it, once.
+func test_standing_close_it_smacks() -> void:
+	_begin(1, Vector2(70.0, 30.0))
+	var struck: Array[Vector2] = []
+	var hear := func(_actor: int, card: StringName, at: Vector2, _dir: Vector2, _size: float, _tint: Color, _look: Variant) -> void:
+		if card == &"hammer":
+			struck.append(at)
+	EventBus.of(root).carrier_shown.connect(hear)
+	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	for i in 90:
+		tick.run(STEP)
+	check(struck.size() == 1, "it strikes once, not %d times" % struck.size())
+	EventBus.of(root).carrier_shown.disconnect(hear)
+
+
+## What its smack along +x takes from a wizard it aimed at `off` px ahead, who has stepped `aside` since.
+func _smacked(off: float, aside: float = 0.0) -> float:
+	_begin(1, Vector2(0.0, 200.0))
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.health.invincible = false
+	var from: Vector2 = boss.place()
+	wizard.set_place(from + Vector2(off, 0.0))
+	tick.run(STEP)
+	check(boss.spells.cast_staff(boss.id, 3, from, Vector2.RIGHT, 1000.0) >= 0.0, "it winds up")
+	for i in 100:
+		boss.set_place(from)
+		wizard.set_place(from + Vector2(off, 0.0 if i < 2 else aside))
+		tick.run(STEP)
+	return wizard.health.max_health - wizard.health.health
+
+
+## The whole of it strikes, shaft and blade: wherever on its lane someone stands (review finding: its blade alone did,
+## and who stood right by it was missed). Off the lane they are safe.
+func test_its_smack_hits_who_stands_right_by_it() -> void:
+	check(_smacked(30.0) > 0.0, "the shaft strikes at 30 px")
+
+
+func test_its_smack_hits_half_way_out() -> void:
+	check(_smacked(55.0) > 0.0, "the shaft strikes at 55 px")
+
+
+func test_its_smack_hits_under_the_blade() -> void:
+	check(_smacked(80.0) > 0.0, "the blade strikes at 80 px")
+
+
+## Its own aim is held from the moment it warns: a step aside in that second is enough.
+func test_its_smack_misses_who_steps_off_its_lane() -> void:
+	_begin(1, Vector2(50.0, 20.0))
+	var wizard := flow.get_wizard(0) as Actor
+	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	wizard.health.invincible = false
+	var way: Vector2 = (wizard.place() - boss.place()).normalized()
+	var to: Vector2 = wizard.place() + way.orthogonal() * 45.0
+	var before: float = wizard.health.health
+	for i in 100:
+		if i > 20:
+			wizard.set_place(to)
+		tick.run(STEP)
+	check_equal(wizard.health.health, before, "a step aside is enough")
+
+
+## Its throws take nothing from its own heap; its smack does, and the grave is shut with it.
+func test_only_its_smack_breaks_its_own_heap() -> void:
+	_begin(1, Vector2(0.0, 200.0))
+	check(_until(func() -> bool: return not _open().is_empty(), 20.0) >= 0.0, "a grave stands open")
+	var heap: Actor = _open()[0]
+	var at: Vector2 = heap.place() + heap.hurtbox.offset
+	var whole: float = heap.health.health
+	var wizard := flow.get_wizard(0) as Actor
+	for staff: int in [0, 3]:
+		# It aims at the wizard, who hides behind the heap; the blade lands 76 px ahead of it (its staff's
+		# `cast_cue_ahead`).
+		boss.set_place(at + Vector2(-76.0, 0.0))
+		wizard.set_place(at + Vector2(40.0, 0.0))
+		tick.run(STEP)
+		boss.spells.cast_staff(boss.id, staff, boss.place(), Vector2.RIGHT, 1000.0)
+		for i in 90:
+			boss.set_place(at + Vector2(-76.0, 0.0))
+			wizard.set_place(at + Vector2(40.0, 0.0))
+			tick.run(STEP)
+		var left: float = heap.health.health if is_instance_valid(heap) and heap.health != null else 0.0
+		if staff == 0:
+			check_equal(left, whole, "a throw takes nothing from it")
+		else:
+			check(left < whole, "a smack does (%.0f of %.0f left)" % [left, whole])

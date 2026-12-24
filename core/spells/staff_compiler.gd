@@ -76,6 +76,12 @@ var _useful: Dictionary = {}
 var _spell_scale: float = 1.0
 ## The staff's damage factor (`StaffBase.damage_mult`; 1 for no staff), × every spell's damage.
 var _damage_mult: float = 1.0
+## Its shots are drawn as clods (`StaffBase.throws_clods`).
+var _throws_clods: bool = false
+## Its hits hurt what its holder dug (`StaffBase.breaks_own`).
+var _breaks_own: bool = false
+## Its hammers strike along their length (`StaffBase.strikes_along`).
+var _strikes_along: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
 var _changes: Array[CardChange] = []
@@ -97,6 +103,9 @@ func _init(lookup: Callable) -> void:
 func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.0, slots: int = -1, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> CompiledStaff:
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_damage_mult = staff.damage_mult if staff != null else 1.0
+	_breaks_own = staff != null and staff.breaks_own
+	_strikes_along = staff != null and staff.strikes_along
+	_throws_clods = staff != null and staff.throws_clods
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
@@ -128,6 +137,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			break
 		cursor = _pos
 	for cast in _out.casts:
+		for slot: int in cast.slots:
+			cast.cards.append(_out.cards[slot])
+			cast.card_levels.append(_out.levels[slot])
 		for slot: int in cast.wasted:
 			if not _useful.has(slot):
 				_out.wasted[slot] = true
@@ -638,9 +650,10 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
-		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
+		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`), but for one steered under
+		# the ground.
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
+		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and (not on.has(CarrierTraits.MOVEMENT) or on.has(CarrierTraits.UNDER)) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true
@@ -720,6 +733,9 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.staff_form = carrier_card.staff_form
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
+	spell.strikes_along = _strikes_along
+	if _throws_clods:
+		spell.tint = ProjectilesScript.CLOD_TINT
 	for element in elements:
 		if spell.element_ids.is_empty():
 			spell.element_id = element.id
@@ -793,6 +809,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		carrier.stretch_reach(spell, modifier.reach_mult)
 		if modifier.behaviour == ModifierBase.Behaviour.ZAP:
 			spell.zap_reach = maxf(spell.zap_reach, modifier.behaviour_reach)
+		elif modifier.behaviour == ModifierBase.Behaviour.FENCE:
+			spell.fence_reach = maxf(spell.fence_reach, modifier.behaviour_reach)
 		elif modifier.behaviour == ModifierBase.Behaviour.ORBIT:
 			spell.orbit_radius = maxf(spell.orbit_radius, modifier.behaviour_reach)
 		spell.behaviours[modifier.behaviour] = stacked(modifier.behaviour, spell.behaviours[modifier.behaviour], modifier.behaviour_strength)
@@ -811,7 +829,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 				spell.chain_jumps += int(modifier.behaviour_strength)
 	if life_most > 0.0:
 		spell.lifetime = minf(spell.lifetime, life_most)
-	spell.look = _look_of(elements, modifiers)
+	spell.look = _look_of(elements, modifiers) | (ProjectilesScript.LOOK_CLOD if _throws_clods else 0)
 	spell.damage = maxf(damage, SpellLimits.MIN_DAMAGE)
 	# Each added shot costs a share of the spell's mana (+2, +3), added, so stacking them grows its cost
 	# with the shots, never by a factor a card.
@@ -860,6 +878,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.damage = spell.damage
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK
 	spell.hit.stagger = stagger
+	spell.hit.breaks_own = _breaks_own
 	spell.hit.element_id = spell.element_id
 	spell.hit.element_ids = spell.element_ids
 	spell.hit.status_id = spell.status_id
@@ -899,9 +918,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		if spell.echo_hit != null:
 			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
-	if zap > 0.0:
+	# An arc strikes with its post's hit, so what hits nothing itself (a field) is no post.
+	spell.fence_arcs = roundi(spell.behaviour(ModifierBase.Behaviour.FENCE)) if carrier.has(CarrierTraits.HIT) else 0
+	if zap > 0.0 or spell.fence_arcs > 0:
 		# The chance each body the shot passes is zapped, once (zap cards combine as chances,
-		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot.
+		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot, and so does a fence's arc.
 		spell.zap_chance = zap
 		spell.zap_hit = zap_hit(spell.hit)
 		if spell.echo_hit != null:

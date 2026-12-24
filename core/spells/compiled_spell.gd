@@ -66,6 +66,8 @@ var traits: int = 0
 ## What draws its carrier's look (`Carrier.look_drawer`, LOOK_*), kept with the traits.
 var look_drawer: int = Carrier.LOOK_NONE
 var pierce: int = 0
+## Its hammer strikes along its whole length, not under its head alone (`StaffBase.strikes_along`).
+var strikes_along: bool = false
 ## The circle it goes round when it has the Orbit card (core/spells/orbit.gd): the largest of its
 ## Orbit cards' `behaviour_reach`; 0 without one.
 var orbit_radius: float = 0.0
@@ -165,6 +167,10 @@ var zap_reach: float = 0.0
 var zap_hit: HitProfile = null
 ## An echoed shot's zap: `zap_hit` at ECHO_DAMAGE. Null without both `zap` and `echo`.
 var echo_zap_hit: HitProfile = null
+## `fence`: how many other posts each of its shots is joined to (0 for none) within how many pixels
+## (`SpellFences`); an arc hits with `zap_hit`.
+var fence_arcs: int = 0
+var fence_reach: float = 0.0
 
 ## The spell its staff compiled, for one that crossed a flower bed and goes on with its element
 ## (`SpellBeds.lent`); null for a spell as compiled. Same build, same tag, same cards.
@@ -210,7 +216,7 @@ var graft_relics: Array[StringName] = []
 ## echo card in the staff only waits longer).
 var echoes: int = 1
 ## The behaviours that make a hit not plain (`plain_hit`), and its answer once worked out (-1 not yet).
-const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW]
+const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.REEL]
 var _plain_hit: int = -1
 
 

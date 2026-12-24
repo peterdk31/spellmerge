@@ -233,7 +233,7 @@ const SPARES: Array[StringName] = [&"_pending_free"]
 ## State kept by caster, hashed caster by caster (`actor_part`, "Spells 7" beside the body "actor 7")
 ## and not with the rest of Spells (props W3, core/sim/README.md, "The hash"): the tables that grow
 ## with the casters. A snapshot saves them whole.
-const BY_ACTOR: Array[StringName] = [&"_installed", &"_profiles", &"_node_counts", &"_live", &"_generation_live"]
+const BY_ACTOR: Array[StringName] = [&"_installed", &"_profiles", &"_node_counts", &"_live", &"_generation_live", &"_last_cast"]
 ## The session's settings a new run keeps (`begin_run`): a benchmark's fire budget.
 const RUN_KEEPS: Array[StringName] = [&"fire_shots_per_step"]
 
@@ -289,6 +289,10 @@ var _cursor: PackedInt32Array = PackedInt32Array()
 var _hold_tags: Array[PackedInt64Array] = []
 ## actor * STAFFS + staff -> the carrier (carrier card id) of its last cast, for the cast's look
 var _last_carrier_card: Array[StringName] = []
+## actor -> the last cast of its own that left it, from any of its staffs (`last_cast`); null before any
+var _last_cast: Array[CompiledCast] = []
+## How many casts were told there (`casts_told`)
+var _casts_told: int = 0
 ## actor * STAFFS + staff -> the mana its sustained carriers reserve
 var _hold_mana: PackedFloat32Array = PackedFloat32Array()
 ## generation key (`SpellTag.generation_key`) -> how many nodes that generation registered
@@ -594,6 +598,8 @@ var _poses: StaffPoses = null
 var _moves: CasterMoves = null
 ## What Plow carries (`core/spells/plow.gd`).
 var _plow: Plow = null
+## The arcs between the shots with Electric Fence (core/spells/spell_fences.gd).
+var _fences: SpellFences = null
 ## The Skyfall modifier, all of it (`core/spells/skyfall.gd`).
 var _skyfall: Skyfall = null
 ## The circling modifier (core/spells/orbit.gd).
@@ -621,6 +627,7 @@ func _init() -> void:
 	_poses = StaffPoses.new(_kit)
 	_moves = CasterMoves.new(_kit)
 	_plow = Plow.new(_kit)
+	_fences = SpellFences.new(_kit)
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
 	_beds = SpellBeds.new(self)
@@ -645,6 +652,7 @@ func _init() -> void:
 	for i in ACTORS * SpellLimits.STAFFS:
 		_hold_tags.append(PackedInt64Array())
 		_last_carrier_card.append(&"")
+	_last_cast.resize(ACTORS)
 	_aim_origin.resize(ACTORS)
 	_aim_origin.fill(Vector2.INF)
 	_walk_turn.resize(ACTORS)
@@ -906,9 +914,10 @@ func relics_of(actor: int) -> Array[RelicBase]:
 ## `relics_of`; run loop RL7a) the staff is compiled with them: each tree row lists the cards they grafted
 ## on it (`grafts`), `relic_icons` is each relic's small icon by id, and `relics` hands them back as
 ## `staff` is; `wards` are their ward bits (`RelicBase.ward_bits`) and `passes` their pass bits
-## (RL7c, `RelicEffects.passes`: a self ward strikes every warning sign).
-func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = []) -> Dictionary:
-	return _job_views.staff_view(cards, staff, levels, relics)
+## (RL7c, `RelicEffects.passes`: a self ward strikes every warning sign). `slots`: read as many of the
+## cards in place of the staff's own number (`compile_staff`; a copied spell's row).
+func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32Array = PackedInt32Array(), relics: Array[RelicBase] = [], slots: int = -1) -> Dictionary:
+	return _job_views.staff_view(cards, staff, levels, relics, slots)
 
 
 ## The rows of one cast as the builder's tree draws them (docs/milestones/M2-builder-tree.md,
@@ -1280,6 +1289,28 @@ func last_carrier_card(actor: int, staff: int) -> StringName:
 	return _last_carrier_card[actor * SpellLimits.STAFFS + staff] if _job_casts._in_range(actor, staff) else &""
 
 
+## The last cast that left this actor, from any of its staffs, with the cards it read
+## (`CompiledCast.cards`); null before any. A copy of another's (`CompiledStaff.copied`) is never told.
+## What a staff whose sigil copies reads of the foe it copies (`Caster`).
+func last_cast(actor: int) -> CompiledCast:
+	return _last_cast[actor] if actor >= 0 and actor < ACTORS else null
+
+
+## How many casts `last_cast` was told, of every actor since the runtime was cleared: a number a staff that
+## copies compares with the last it saw, so it looks again only when someone cast (`Caster`).
+func casts_told() -> int:
+	return _casts_told
+
+
+## True while a new build of this actor's staff would end something of an old one still alive
+## (`begin_generation`: a staff keeps its last SpellLimits.GENERATIONS builds). Read only.
+func would_revoke(actor: int, staff: int) -> bool:
+	if not _job_casts._in_range(actor, staff):
+		return false
+	var next: int = (_ring[actor * SpellLimits.STAFFS + staff] + 1) % SpellLimits.GENERATIONS
+	return _generation_live.has(SpellTag.generation_key(SpellTag.make(actor, staff, 0, next)))
+
+
 ## True while this actor's staff has sustained (`hold`) carriers switched on.
 func is_holding(actor: int, staff: int) -> bool:
 	return _job_casts._in_range(actor, staff) and not _hold_tags[actor * SpellLimits.STAFFS + staff].is_empty()
@@ -1387,6 +1418,7 @@ func step(delta: float) -> void:
 	_job_lasting._step_live(delta)
 	_job_zaps._step_zaps(delta)
 	_job_zaps._step_magnets()
+	_fences.step(delta)
 	_job_fires._run_pending()
 	_job_strikes._send_passed()
 
@@ -1850,6 +1882,7 @@ func clear() -> void:
 	_jq_count = 0
 	_moves.clear()
 	_plow.clear()
+	_fences.clear()
 	_caster = CASTER_BODY
 	_picks = 0
 	_outer_count = 0
@@ -1871,6 +1904,8 @@ func clear() -> void:
 	_open_ring.fill(-1)
 	_open_builds.fill(0)
 	_last_carrier_card.fill(&"")
+	_last_cast.fill(null)
+	_casts_told = 0
 	_cast_count.fill(0)
 	_pour_until.fill(-1.0)
 	_cast_turn.fill(0.0)
@@ -1915,7 +1950,8 @@ func actor_parts() -> int:
 ## Caster `actor`'s share of the BY_ACTOR tables, for the state hash (walked as "Spells 7", in the
 ## spread hash's part with the body "actor 7"; core/sim/README.md, "The hash"), empty for an id with
 ## none (a caster gone, its shots ended):
-## - `[builds]`: its builds as installed, staff by staff (FROZEN: one leaf each);
+## - `[builds]`: its builds as installed, staff by staff (FROZEN: one leaf each), then its last cast
+##   (`last_cast`) once it has made one;
 ## - only while something of its builds is alive (`_caster_live`), a second entry: each generation it
 ##   holds by name ("s0g3": staff 0, generation 3), with its node count, what is alive of it, its
 ##   live shots by node and, for a build no longer current, its spells; a report names the field.
@@ -1927,9 +1963,14 @@ func actor_part(actor: int) -> Array:
 	var any: bool = _caster_live[actor] > 0
 	for staff in SpellLimits.STAFFS:
 		any = any or _installed[base + staff] != null
-	if not any:
+	var last: CompiledCast = _last_cast[actor]
+	if not any and last == null:
 		return []
-	var builds: Array = _installed.slice(base, base + SpellLimits.STAFFS)
+	# A slice keeps its table's type, which a cast is not of.
+	var builds: Array = []
+	builds.append_array(_installed.slice(base, base + SpellLimits.STAFFS))
+	if last != null:
+		builds.append(last)
 	if _caster_live[actor] == 0:
 		return [builds]
 	var generations: Dictionary = {}

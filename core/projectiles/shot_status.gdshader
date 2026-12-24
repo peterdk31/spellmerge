@@ -9,12 +9,15 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 const float GRID = 24.0;
 
 void vertex() {
 	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, float(INSTANCE_ID % 61) * 1.618, true);
 	SET_LOOK(L);
+	// (It is drawn STATUS_RISE px over the body's feet.)
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y + 8.0 - TOPS_LINE_UP);
 }
 
 // A status (K_STATUS): a glow round the character that pulses.
@@ -28,4 +31,5 @@ vec4 status(vec2 uv) {
 
 void fragment() {
 	COLOR = status(UV);
+	COLOR *= tops_shown();
 }

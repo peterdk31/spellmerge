@@ -1144,6 +1144,8 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DYING
 	if is_out_of_reach():
 		flags |= ActorsScript.FLAG_AIR
+	if data != null and (data.boss or data.is_mini_boss()):
+		flags |= ActorsScript.FLAG_BOSS
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 
@@ -1467,11 +1469,13 @@ func move(delta: float) -> void:
 	# ground and the holes, and its ground is looked at again once it has landed.
 	# So does one gliding (`Mover.glide_to`): it comes to its place past props and over holes.
 	# And one coming down off a prop its hover ended over (`Mover.settling`): whatever lies past its edge.
-	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling
+	# Under the ground it is on the floor whatever holds it up (`FadeAway.goes_under`).
+	var under: bool = goes_under()
+	var flying: bool = not under and ((mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling)
 	# One that hovers crosses what lies on the floor however it is moved, and falls into nothing.
 	var held_up: bool = hovers()
 	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
-	var void_walk: bool = mover.walks_void
+	var void_walk: bool = mover.walks_void and not under
 	if flying and grid != null:
 		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths(), void_walk)
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
@@ -1634,13 +1638,14 @@ func _land() -> void:
 	if not has_ground:
 		at = projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
 	set_place(at)
+	stand_clear()
 	fell_by = ActorsScript.NONE
 	if combat != null:
 		combat.take_fall(self)
 	if health != null and not _down and not _dying:
 		health.protect(HoleRules.RETURN_PROTECTION)
 	if events != null and not _dying:
-		events.body_returned.emit(id, at)
+		events.body_returned.emit(id, place())
 
 
 ## The rest of a step while it spawns in (see the class doc): it stands, thinks nothing and casts
@@ -1725,6 +1730,25 @@ func is_gone() -> bool:
 	return fade != null and fade.is_gone()
 
 
+## True while it is gone and nobody knows where (`FadeAway.is_hidden`): a Burrow's earth shows its way.
+func is_hidden() -> bool:
+	return fade != null and fade.is_hidden()
+
+
+## True while it walks under the ground (`FadeAway.goes_under`).
+func goes_under() -> bool:
+	return fade != null and fade.goes_under()
+
+
+## Its `FadeAway`, made now for a body whose scene and data gave it none (a card may take any body under the ground).
+func vanisher() -> FadeAway:
+	if fade == null:
+		fade = FadeAway.new()
+		_add_component(fade, "FadeAway")
+		fade.setup(self)
+	return fade
+
+
 ## True while a daze or a freeze holds it still.
 func is_held() -> bool:
 	return combat != null and combat.own_pace(self, id) <= 0.0
@@ -1733,6 +1757,16 @@ func is_held() -> bool:
 ## True while nothing reaches it and it reaches nothing: in the air, or gone.
 func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
+
+
+## It comes back to the floor, out of the ground, the air, a fall or its spawn: never in the wall of a bell that fell there
+## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
+func stand_clear() -> void:
+	if projectiles == null:
+		return
+	var at: Vector2 = projectiles.stand_clear(place(), wall_radius(), data != null and (data.boss or data.is_mini_boss()))
+	if at != place():
+		set_place(at)
 
 
 ## True while it stands in play where it is: not down, falling or spawning in, and not gone. What
@@ -1808,9 +1842,9 @@ func _touch() -> void:
 			other.touched.emit(id)
 
 
-## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed.
+## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed or under the ground.
 func hovers() -> bool:
-	return mover != null and mover.is_held_up() and not is_downed()
+	return mover != null and mover.is_held_up() and not is_downed() and not goes_under()
 
 
 ## Whether it will still hover HOVER_AHEAD seconds on: what an AI goes by as it plans a way over a pit
@@ -1880,6 +1914,7 @@ func step(delta: float) -> void:
 		# Landed: it steps as a standing body from this tick on (its hurt shape registers below), and
 		# the actor table hears whether it is still now (it was not while it spawned in).
 		spawn_left = 0.0
+		stand_clear()
 		write_row()
 		if actors != null and id != ActorsScript.NONE:
 			actors.set_still(id, is_still())

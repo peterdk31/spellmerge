@@ -29,6 +29,9 @@ const ACROSS_SLACK: float = 1.5
 const BEFORE: int = 70
 ## Ticks the leap scene plays before its snapshot: its wizard in the air, its presses made.
 const LEAP_BEFORE: int = 16
+## Steps into the burrow scene: under the ground, and digging in.
+const BURROW_BEFORE: int = 10
+const BURROW_DIGGING: int = 2
 const AFTER: int = 80
 ## Ticks a totem fight plays after its snapshot: past several totems' ends and new ones.
 const TOTEM_AFTER: int = 240
@@ -84,6 +87,28 @@ func test_a_leap_restored_in_the_air_with_casts_waiting_plays_on_the_same() -> v
 	played.free_all()
 	restored.free_all()
 	_check_restored(&"leap", LEAP_BEFORE)
+
+
+## A wizard under the ground (the `burrow` scene), its button held and its timer's payload waiting: restored it is under there, goes
+## on, and comes up where and when the played one does; and again as it digs in.
+func test_a_burrow_restored_under_the_ground_plays_on_the_same() -> void:
+	var played := SimScenes.new(root, &"burrow")
+	for i in BURROW_BEFORE:
+		played.step()
+	var wizard: Actor = played._fight.players[0]
+	check(wizard.is_gone() and wizard.fade.tunnel.held, "under the ground at the snapshot, its button held")
+	var restored := SimScenes.new(root, &"burrow")
+	_check_problems(&"burrow", restored.restore(Snapshot.take(played.areas(), played.world()), played))
+	var again: Actor = restored._fight.players[0]
+	check(again.is_gone() and again.fade.tunnel.tags == wizard.fade.tunnel.tags, "restored, it is under for the same card")
+	for i in AFTER:
+		played.step()
+		restored.step()
+		check(again.is_gone() == wizard.is_gone() and again.place() == wizard.place(), "step %d: %s, %s" % [i, wizard.place(), again.place()])
+	played.free_all()
+	restored.free_all()
+	_check_restored(&"burrow", BURROW_BEFORE)
+	_check_restored(&"burrow", BURROW_DIGGING)
 
 
 ## A possession under way: the enemy's controller drives one wizard and a puppet added in play

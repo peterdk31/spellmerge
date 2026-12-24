@@ -10,14 +10,26 @@ render_mode blend_premul_alpha;
 // it strobes, and burns out from its ends as it ages. Its quad is that long plus ARC_MARGIN each
 // end, ARC_ACROSS across; the age is the code beside the kind.
 
+// With `steady` it is an arc that stays (a fence's, gameplay/feel/fence_looks.gd): the same bolt and
+// forks, never burning out, with no star and no sparks; it grows and goes by its quad's length.
+
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+
+// 1 for an arc that stays; its roll now (its bends are rolled anew at each whole number; a zap's are 30
+// times a second); and how calm it is, 0 to 1: straighter, without its forks and with less round it.
+uniform float steady = 0.0;
+uniform float steady_roll = 0.0;
+uniform float calm = 0.0;
 
 const float ARC_MARGIN = 12.0;
 const float ARC_ACROSS = 56.0;
 // Pixels between the bolt's bends (it has three forks at most and six sparks: the vertex stage's
 // `fork_points` and `spark_points`).
 const float SEG = 5.0;
+// The age of an arc that stays: past its star and its sparks.
+const float STEADY_AGE = 0.9;
 
 varying flat float age;
 // What is the same at every pixel of an arc, worked out once a vertex rather than once a pixel
@@ -126,15 +138,22 @@ void vertex() {
 	arc_glares = glare_at((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 	// As `arc` works them out from the same look.
 	float len = L.zoom * 4.0;
-	float jf = floor(sim_time * 30.0);
+	float jf = floor(steady > 0.5 ? steady_roll : sim_time * 30.0);
+	if (steady > 0.5) {
+		age = STEADY_AGE;
+	}
+	float fork_age = steady > 0.5 ? 0.0 : age;
 	float n = ceil(len / SEG);
-	float amp = clamp(len * 0.12, 2.0, 9.0);
-	forks0 = fork_points(0.0, len, age, jf, n, amp, L.seed);
-	forks1 = fork_points(1.0, len, age, jf, n, amp, L.seed);
-	forks2 = fork_points(2.0, len, age, jf, n, amp, L.seed);
+	float amp = clamp(len * 0.12, 2.0, 9.0) * (1.0 - 0.5 * calm);
+	forks0 = fork_points(0.0, len, fork_age, jf, n, amp, L.seed);
+	forks1 = fork_points(1.0, len, fork_age, jf, n, amp, L.seed);
+	forks2 = fork_points(2.0, len, fork_age, jf, n, amp, L.seed);
 	sparks0 = vec4(spark_points(0.0, len, age, L.seed), spark_points(1.0, len, age, L.seed));
 	sparks1 = vec4(spark_points(2.0, len, age, L.seed), spark_points(3.0, len, age, L.seed));
 	sparks2 = vec4(spark_points(4.0, len, age, L.seed), spark_points(5.0, len, age, L.seed));
+	// A jump runs from one body to the next: each of its pixels is on a line of its own.
+	vec2 tops_place = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	TOPS_PLACE(tops_place, tops_place.y);
 }
 
 // How far `p` is from the fork packed in `f` (its three pieces).
@@ -152,14 +171,17 @@ vec4 arc(vec2 uv) {
 	// The pixel's middle, the bolt from (0, 0) to (len, 0).
 	vec2 p = art_centre(uv * size) - vec2(ARC_MARGIN, size.y * 0.5);
 	float a = age;
-	float jf = floor(sim_time * 30.0);
+	float jf = floor(steady > 0.5 ? steady_roll : sim_time * 30.0);
 	float n = ceil(len / SEG);
-	float amp = clamp(len * 0.12, 2.0, 9.0);
+	float amp = clamp(len * 0.12, 2.0, 9.0) * (1.0 - 0.5 * calm);
 	// It strikes bright, then strobes as it fades.
 	float bright = a < 0.12 ? 1.0 : (hash(jf, 0.0, 64.0) < 0.55 ? 1.0 : 0.3) * (1.0 - 0.7 * a);
-	bool strong = bright > 0.5;
+	if (steady > 0.5) {
+		bright = hash(jf, 0.0, 64.0) < 0.7 ? 0.9 : mix(0.6, 0.8, calm);
+	}
+	bool strong = bright > (steady > 0.5 ? 0.7 : 0.5);
 	// It burns out from the ends inwards as it fades.
-	bool kept = hash(floor(p.x), 0.0, 62.0) > a * 1.3 - 0.3;
+	bool kept = steady > 0.5 || hash(floor(p.x), 0.0, 62.0) > a * 1.3 - 0.3;
 
 	// The bolt: its bends round the pixel, each bend worked out once. A bend is at most
 	// round(1.8 x amp) across (`bend`: sway and jitter each within a half), and nothing of the bolt
@@ -183,7 +205,7 @@ vec4 arc(vec2 uv) {
 	}
 
 	// The forks (the vertex stage's `fork_points`): one far off when it is not drawn.
-	float fork = min(min(fork_dist(p, forks0), fork_dist(p, forks1)), fork_dist(p, forks2));
+	float fork = min(min(fork_dist(p, forks0), fork_dist(p, forks1)), fork_dist(p, forks2)) + 6.0 * calm;
 
 	// Where it lands: a star, and sparks flying off it.
 	vec2 end = vec2(len, 0.0);
@@ -217,7 +239,7 @@ vec4 arc(vec2 uv) {
 	if (kept && fork < 0.75) {
 		return vec4(strong ? hi : mid, 1.0);
 	}
-	if (kept && dist < 2.0 && hash(floor(p.x), jf, 63.0) < 0.7) {
+	if (kept && dist < 2.0 && hash(floor(p.x), jf, 63.0) < 0.7 * (1.0 - calm)) {
 		return vec4(strong ? hi : mid, 1.0);
 	}
 	if (star_corner || spark_tail) {
@@ -229,6 +251,7 @@ vec4 arc(vec2 uv) {
 	// The glow round all of it.
 	float lit = bright * (0.55 * falloff(dist, 3.0) + 0.35 * falloff(dist, 10.0));
 	lit += bright * 0.4 * falloff(fork, 4.0);
+	lit *= 1.0 - 0.5 * calm;
 	lit += flash * (0.9 * falloff(length(to_end), 4.0) + 0.5 * falloff(length(to_end), 11.0));
 	lit += max(1.0 - a / 0.25, 0.0) * 0.5 * falloff(length(p), 4.0);
 	return shed_light(glow * lit * glow_strength, 0.0, arc_glares);
@@ -236,4 +259,5 @@ vec4 arc(vec2 uv) {
 
 void fragment() {
 	COLOR = arc(UV);
+	COLOR *= tops_shown();
 }

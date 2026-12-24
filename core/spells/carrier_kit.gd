@@ -340,6 +340,13 @@ func zap(spell: CompiledSpell, tag: int, at: Vector2, aim: Vector2, chain: int, 
 	_rt._zap_ray(spell, tag, at, aim, chain, prev, hit, -1)
 
 
+## What a zap of the live shot in `slot`, of `spell`, hits with: the shot's own (an echo's, one a bed
+## or a field changed), else its spell's.
+func shot_zap(slot: int, spell: CompiledSpell) -> HitProfile:
+	var own: HitProfile = _rt._rec_zap[slot]
+	return own if own != null else spell.zap_hit
+
+
 ## True while zaps this step have room under `SpellLimits.MAX_ZAPS_PER_STEP`.
 func zap_room() -> bool:
 	return _rt._zaps_used < SpellLimits.max_zaps_per_step()
@@ -583,6 +590,11 @@ func fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, a
 ## `every` all of them.
 func live_leave(tag: int, every: bool) -> void:
 	_rt._lc_leave(tag, every)
+
+
+## `actor`'s staff `staff` casts nothing for `seconds` from now, or for what is left of a longer wait.
+func rest_staff(actor: int, staff: int, seconds: float) -> void:
+	_rt.hold_staff(actor, staff, seconds)
 
 
 ## The entity with `key` (`request_entity`'s) of `tag` ended: its entries leave, no other's.

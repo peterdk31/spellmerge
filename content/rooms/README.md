@@ -33,6 +33,8 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
 
 ### Decoration
 
+What only lies on the ground (ripples, tracks, a palm's shade: content/rooms/shore/lying) goes in a `Lying` node beside `Decor`, at `z_index` -2: plain `Sprite2D`s with no material, frames or flip, every one under all that stands. The floor's bake draws them into the floor (`gameplay/feel/ground/floor_bake.gd`), so they cost a frame nothing, and they do nothing in the game. A mirrored piece moves each by its picture's middle and never flips it, so a palm's shade has the palm's foot in its picture's middle.
+
 Static art is the scene's sprites and tiles, with `mote_source` and `light_spot` nodes. Decor that only reacts to bodies is Feel's (a decor field node in a group, never simulation). Decor that changes the game is one simulation grid of cells placed as a `RoomZone` with data, never an actor per tuft. A torch is an instance of `content/rooms/crypt/decals/torch.tscn` (set only `speed_scale` and start `frame`); candles are `content/rooms/crypt/decals/candles.tscn`.
 
 ### How dark a room is

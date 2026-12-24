@@ -123,7 +123,9 @@ static func body_height(body: Actor) -> float:
 ## that moved these mid-spawn without its size would have to be counted here (gameplay/feel/README.md).
 static func size_top(body: Actor) -> float:
 	# The hurt shape's top is its view row's (`BodyView.hurt_top`; -INF with no hurt shape).
-	return maxf(-2.0 * body.body_offset.y, body.seen.hurt_top())
+	# A tall prop's is its whole body's, of which hits meet only the lower part (`PropBase.hurt_rect`).
+	var top: float = maxf(-2.0 * body.body_offset.y, body.seen.hurt_top())
+	return maxf(top, -body.prop.body_rect().position.y * body.seen.size) if body.prop != null else top
 
 
 ## `body_height` from its `size_top` and its body sprite as it is now.

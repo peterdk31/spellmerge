@@ -51,11 +51,17 @@ extends Resource
 @export var area_size: Vector2 = Vector2.ZERO
 @export var area_offset: Vector2 = Vector2.ZERO
 
-## The hurt shape (`Hurtbox`): a circle of `radius`, or a box `size` across, round `offset` from the
-## feet.
+## The body it stands as, all its height: a circle of `radius`, or a box `size` across, round `offset`
+## from the feet. Hits meet it whole, but for a tall box with a ground of its own (`hurt_rect`).
 @export var radius: float = 8.0
 @export var size: Vector2 = Vector2.ZERO
 @export var offset: Vector2 = Vector2(0.0, -8.0)
+## How high over the far edge of its own ground (`footprint_size`) a tall box still meets hits, in pixels
+## (the owner, 2026-12-24: "tall props like the pillars should not be hit, when hit at the top. Bullets
+## should go through the top, like a player can walk through"): what flies does so SHOT_HEIGHT over the
+## ground, so it is stopped about where feet are and passes behind the rest. A box that rises no higher
+## than this, or has no ground of its own, is met whole.
+@export_range(0.0, 128.0, 1.0) var hit_height: float = SHOT_HEIGHT
 
 ## The ground it stands on (`Footprint`): a circle of `footprint_radius` or a box `footprint_size`
 ## across, round `footprint_offset` from the feet. Both zero: the base of its hurt box, or the
@@ -96,6 +102,9 @@ extends Resource
 ## looks of its own.
 @export var drawn_elsewhere: bool = false
 
+## How high over the ground under it a shot flies at most: the hand of a body (`Actor.hand_offset`, 12)
+## and half a bolt.
+const SHOT_HEIGHT: float = 14.0
 ## The most staffs a prop holds (the staff buttons), as an enemy.
 const MAX_STAFFS: int = EnemyBase.MAX_STAFFS
 ## What the role of a prop that adds may wake starts with (`EnemyAdds.prop_roles`, graveyard GY8): the
@@ -152,17 +161,38 @@ func has_footprint() -> bool:
 	return footprint_radius > 0.0 or (footprint_size.x > 0.0 and footprint_size.y > 0.0)
 
 
-## The box it takes up round its feet, in pixels (the hub's prop yard spaces props by it): its hurt
-## shape and its own footprint together, each where its offset puts it. Its art may reach past it.
+## The box it takes up round its feet, in pixels (the hub's prop yard spaces props by it): its whole
+## body and its own footprint together, each where its offset puts it. Its art may reach past it.
 func extent() -> Rect2:
-	var box: Rect2 = hurt_rect()
+	var box: Rect2 = body_rect()
 	return box.merge(ground_rect()) if has_footprint() else box
 
 
-## Its hurt shape's box from its feet: a box `size` across, or its circle's bounds, round `offset`.
-func hurt_rect() -> Rect2:
-	var half: Vector2 = size * 0.5 if size.x > 0.0 and size.y > 0.0 else Vector2(radius, radius)
+## True when its body is a box (`size`), not a circle.
+func is_box() -> bool:
+	return size.x > 0.0 and size.y > 0.0
+
+
+## The box of its whole body from its feet, its top included: a box `size` across, or its circle's
+## bounds, round `offset`.
+func body_rect() -> Rect2:
+	var half: Vector2 = size * 0.5 if is_box() else Vector2(radius, radius)
 	return Rect2(offset - half, half * 2.0)
+
+
+## Its hurt shape's box from its feet (`Hurtbox`), what a hit can meet: its body, a tall box's only up
+## to `hit_height` over the far edge of its ground.
+func hurt_rect() -> Rect2:
+	var box: Rect2 = body_rect()
+	if not is_box() or not has_footprint():
+		return box
+	var top: float = clampf(ground_rect().position.y - hit_height, box.position.y, box.end.y)
+	return Rect2(box.position.x, top, box.size.x, box.end.y - top)
+
+
+## True for a tall prop: what flies passes behind its upper part (`hurt_rect`).
+func is_tall() -> bool:
+	return hurt_rect().size.y < body_rect().size.y
 
 
 ## Where standing on it counts, from its feet (`area_size` round `area_offset`); empty when none.

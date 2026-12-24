@@ -26,8 +26,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-## Over the floor, under the labels (the exit signs' 22).
-const Z: int = 2
+## Over the floor and its marks, under the bodies: those of the world are drawn after Feel's at one z.
+const Z: int = 0
 ## Frames a second the changes step at.
 const FPS: float = 12.0
 ## The frames an opening door's bars sink over, and the portal opens over.

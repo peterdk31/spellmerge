@@ -529,7 +529,7 @@ func _touch(at: int) -> void:
 	var spell: CompiledSpell = _wp_spell[at]
 	var centre: Vector2 = _wp_at[at]
 	var dir: Vector2 = _wp_vel[at] if not _wp_vel[at].is_zero_approx() else Vector2.RIGHT
-	var found: int = kit.projectiles.sweep(_wp_actor[at], centre, dir, 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
+	var found: int = kit.projectiles.sweep(_wp_actor[at], centre, dir, 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true, 0.0, false)
 	if found <= 0:
 		return
 	var struck: Array = _wp_struck[at]

@@ -104,6 +104,11 @@ var lifted: float = 0.0
 var quivers: float = 0.0
 ## Where it has it thrown from its place, and how deep driven into the floor (px).
 var thrown: Vector2 = Vector2.ZERO
+## How far its staff is bent (degrees, `BodyGesture.bends`), on a loose spring of its own.
+var bent: float = 0.0
+## How much of the way a blow that `lands` is down (0 to 1), held through its follow-through: what its body leans by
+## the while is taken back, so it lies where it strikes.
+var landed: float = 0.0
 var dug: float = 0.0
 ## The gesture taken up or followed through now (null: none), how far its wind-up is (0 to 1) and how much of
 ## its follow-through is left (1 as the cast leaves, 0 while it winds up).
@@ -114,6 +119,12 @@ var struck: float = 0.0
 const GESTURE: Vector2 = Vector2(210.0, 15.0)
 ## The same for where it throws the body: a stab is quicker than a turn.
 const THROW: Vector2 = Vector2(620.0, 36.0)
+## The same for its bend: it quivers a few times before it is still.
+const BEND: Vector2 = Vector2(900.0, 13.0)
+## The share of its fall by which a blow that `lands` is down: before the cast leaves, as the strike's stop holds it there.
+const LANDED: float = 0.75
+## How fast `landed` is let go of (shares a second).
+const LETS_GO: float = 5.0
 ## The shares of a wind-up a body that points turns its head in, and how far round (degrees) it goes on by the
 ## side it came by, so an aim about straight down does not flip it from one side to the other.
 const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
@@ -147,6 +158,15 @@ var _tip_speed: float = 0.0
 var _press_speed: float = 0.0
 var _lift_speed: float = 0.0
 var _throw_speed: Vector2 = Vector2.ZERO
+var _bend_speed: float = 0.0
+## How much shorter it looks as a blow that `lands` falls away up the picture, where a turn alone shows nothing (a share
+## of its height).
+var away: float = 0.0
+const AWAY: float = 0.45
+## Where the blow that `lands` began (degrees); NAN while none falls.
+var _falls_from: float = NAN
+## Which way it lies then (degrees): it stays there, wherever its body looks meanwhile.
+var _lies_at: float = 0.0
 var _point_side: float = 1.0
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
@@ -259,6 +279,9 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	var quiver: float = 0.0
 	var throw := Vector2.ZERO
 	var dig: float = 0.0
+	var bend: float = 0.0
+	var falls: bool = false
+	var straightens: bool = false
 	var fresh: bool = acting == null
 	acting = null
 	acted = 0.0
@@ -269,8 +292,14 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		tip = -one.back * side * far + one.rock * sin(minf(share / (1.0 - one.holds), 1.0) * one.rocks * TAU) * far
 		if one.reaches != 0.0 and share < one.reaches_for:
 			tip += one.reaches * side * sin(share / one.reaches_for * PI)
-		if one.points and fresh and not is_zero_approx(aim.x):
+		if (one.points or one.lands > 0.0) and fresh and not is_zero_approx(aim.x):
 			_point_side = signf(aim.x)
+		if one.lands > 0.0:
+			_way_to_aim()
+			side = _point_side
+			tip = -one.back * side * far
+			falls = share >= 1.0 - one.lands
+			straightens = share >= 1.0 - one.lands * 0.6
 		if one.points:
 			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
@@ -286,6 +315,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			spun_at = one.twirl_at
 			spun = lerpf(_spins_from, _spins_to, smoothstep(one.twirl_in.x, one.twirl_in.y, share))
 		dig = one.digs * far
+		bend = -one.bends * side * far if not straightens else 0.0
 		_through = one
 		_through_side = side
 		_through_way = toward
@@ -301,7 +331,11 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		strikes = _through_left >= _through.follows
 		strikes_way = _through_way
 		_through_left -= delta
-		tip = _way_to_aim() if _through.points else _through.strike * _through_side
+		tip = _through.strike * _through_side
+		if _through.lands > 0.0:
+			tip = _lies_at
+		elif _through.points:
+			tip = _way_to_aim()
 		throw = (aim if _through_aims else _through_way) * _through.thrust
 		press = _through.slams
 		acting = _through
@@ -311,6 +345,10 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
 			throw *= 1.0 - TUGGED * pull
 			quiver = TUG_QUIVER * pull
+	if not falls:
+		_falls_from = NAN
+	elif is_nan(_falls_from):
+		_falls_from = tipped
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
 	var left: float = delta
 	while left > 0.0:
@@ -319,11 +357,29 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		tipped += _tip_speed * dt
 		_lift_speed += ((lift - lifted) * GESTURE.x - _lift_speed * GESTURE.y) * dt
 		lifted += _lift_speed * dt
+		_bend_speed += ((bend - bent) * BEND.x - _bend_speed * BEND.y) * dt
+		bent += _bend_speed * dt
 		_throw_speed += ((throw - thrown) * THROW.x - _throw_speed * THROW.y) * dt
 		thrown += _throw_speed * dt
 		_press_speed += ((press - pressed) * PRESS.x - _press_speed * PRESS.y) * dt
 		pressed += _press_speed * dt
 		left -= dt
+	if falls:
+		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
+		landed = pow(into_blow, 1.3)
+		_lies_at = _way_to_aim()
+		away = AWAY * sin(PI * landed) * pow(maxf(-aim.y, 0.0), 2.0)
+		tipped = lerpf(_falls_from, _lies_at, landed)
+		_tip_speed = 0.0
+	elif one == null and _through_left > 0.0 and _through.lands > 0.0:
+		# The floor holds it.
+		landed = 1.0
+		away = 0.0
+		tipped = _lies_at
+		_tip_speed = 0.0
+	else:
+		landed = move_toward(landed, 0.0, delta * LETS_GO)
+		away = 0.0
 	_spins = spins
 	if not spins and spun != 0.0:
 		# (A whole turn is upright again.)

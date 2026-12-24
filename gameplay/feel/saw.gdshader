@@ -15,6 +15,8 @@ render_mode blend_premul_alpha;
 // .y how far it has turned (0 to 1 of a turn), .z how many times its spell grew it (its teeth as
 // many times as long, and its square's pad: `SawView.grown`).
 
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+
 uniform float pad = 4.5;
 uniform float teeth = 8.0;
 uniform float tooth = 2.5;
@@ -32,6 +34,7 @@ varying vec3 extra;
 void vertex() {
 	tint = COLOR;
 	extra = INSTANCE_CUSTOM.xyz;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 // Whether the pixel's middle is in a shape whose signed distance from it (world pixels, inside
@@ -98,4 +101,5 @@ void fragment() {
 	c = white_hot * k + c * (1.0 - k);
 	a = k + a * (1.0 - k);
 	COLOR = vec4(c, a);
+	COLOR *= tops_shown();
 }

@@ -158,6 +158,9 @@ extends CanvasLayer
 ##   opens the seat's own merge menu, in its reward menu's room under the middle; it pauses nothing, so four
 ##   players merge at once. Its rows send `card_merge_requested`; `back`, `pause` and a boss's intro
 ##   close it.
+## - The card trick's menus (`hud/menus/card_hat/`, nodes Root/CardHat1 to Root/CardHat4, made here;
+##   docs/milestones/magician.md): at the Magician's hat A (the item hints' `card_hat_of`) opens the seat's own, as
+##   the merge menu's.
 ## - The Armory (run loop RL8): at a stand in the hub, A (the item hints' `armory_of`, after the merge
 ##   menu's) sends `starter_pick_requested` with the stand's build; the hint says when it is the pick.
 ## - The cheat code (`hud/widgets/cheat_code.gd`, node CheatCode, made here; owner, 2026-11-19):
@@ -213,6 +216,7 @@ const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
+const CardHatMenuScript := preload("res://hud/menus/card_hat/card_hat_menu.gd")
 const PlaceMenuScript := preload("res://hud/menus/place/place_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
@@ -240,7 +244,7 @@ const EXTRA_ACTION: StringName = &"extra"
 ## The map's button (Y; M): held the peek (Feel's), tapped the large map (`map_full.gd`).
 const MAP_ACTION: StringName = &"map"
 ## What a seat's A does in play (`take_owner`), first to last.
-enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
+enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, HAT, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
 ## The words of A's prompt over a seat's wizard where A does something lying nowhere in the world: an
 ## offer rolled while away, the online altar (`BossJoinPrompts.set_note`).
 const AWAY_VERB: String = "Open"
@@ -282,6 +286,7 @@ var _rewards: Array[RewardMenuScript] = []
 ## What every item card shows (the hints' and the reward menus'): the seats' hands, Spells, the registry.
 var _card_data: ItemCardDataScript = null
 var _merges: Array[MergeMenuScript] = []
+var _card_hats: Array[CardHatMenuScript] = []
 ## Each seat's menu at a hub place (meta progression MP6: the Runekeeper's boons; `menus/place/`).
 var _places: Array[PlaceMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
@@ -449,6 +454,11 @@ func _ready() -> void:
 		merge.index = player
 		root_control.add_child(merge)
 		_merges.append(merge)
+		var hat := CardHatMenuScript.new()
+		hat.name = "CardHat%d" % (player + 1)
+		hat.index = player
+		root_control.add_child(hat)
+		_card_hats.append(hat)
 	for player in PLAYER_COUNT:
 		var place := PlaceMenuScript.new()
 		place.name = "Place%d" % (player + 1)
@@ -544,6 +554,8 @@ func _ready() -> void:
 		reward.bind(events, ui_focus)
 	for merge in _merges:
 		merge.bind(events, ui_focus)
+	for hat in _card_hats:
+		hat.bind(events, ui_focus)
 	for place in _places:
 		place.bind(events, ui_focus, get_node_or_null(^"/root/Registry"))
 	_pause_menu.builder_options_changed.connect(_on_builder_options_changed)
@@ -708,6 +720,8 @@ func _process(delta: float) -> void:
 		reward.step()
 	for merge in _merges:
 		merge.step()
+	for hat in _card_hats:
+		hat.step()
 	for place in _places:
 		place.step()
 	step_ends()
@@ -729,6 +743,7 @@ func step_corners() -> void:
 			_radials[player].move_quarter(at)
 			_rewards[player].move_room(reward_room(player))
 			_merges[player].move_room(reward_room(player))
+			_card_hats[player].move_room(reward_room(player))
 			_places[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
@@ -1015,7 +1030,7 @@ func _poll_full_map(player: int, take_now: bool, close_now: bool, map_now: bool,
 
 ## What seat `player`'s A does in play now (`Take`), first to last: the lit stone starts the run, the
 ## boss's invitation, the item hints' thing in reach (a ground item, a shop's, the seat's own reward
-## item, a Spellmerger's stone, an Armory stand, a hub place), the online altar, an offer lying
+## item, a Spellmerger's stone, the Magician's hat, an Armory stand, a hub place), the online altar, an offer lying
 ## nowhere, the guide's speech box. One answer for the press (`poll`) and for what the prompts show
 ## (`step_hints`), so A always does what the screen says. `accept_too`: the press is also `accept` (a
 ## pad's A, Enter), which reads the guide's line on first while it talks, before a hub place's menu.
@@ -1033,6 +1048,8 @@ func take_owner(player: int, accept_too: bool = false) -> Take:
 		return Take.REWARD
 	if _item_hints.merger_of(player) and not downed:
 		return Take.MERGER
+	if _item_hints.card_hat_of(player) and not downed:
+		return Take.HAT
 	if _item_hints.armory_of(player) != &"":
 		return Take.ARMORY
 	if _item_hints.place_of(player) != &"" and not (accept_too and _speech.is_talking()):
@@ -1066,6 +1083,9 @@ func _take(player: int, does: Take) -> void:
 		Take.MERGER:
 			# A Spellmerger's stone with a pair to merge (run loop RL6b): the seat's own merge menu.
 			_open_merge(player)
+		Take.HAT:
+			# The Magician's hat (his card trick): the seat's own menu of its bag's cards.
+			_open_card_hat(player)
 		Take.ARMORY:
 			# An Armory stand in the hub (run loop RL8): its starter build for the next run.
 			events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
@@ -1137,7 +1157,7 @@ func _may_open_map(player: int, had_menu: bool) -> bool:
 ## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
 ## menu they work.
 func _has_menu(player: int) -> bool:
-	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _card_hats[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
 
 
 
@@ -1158,6 +1178,13 @@ func _open_merge(player: int) -> void:
 	merge.open_menu()
 
 
+## Open seat `player`'s menu at the Magician's hat, in the room its reward menu would lie in.
+func _open_card_hat(player: int) -> void:
+	var hat: CardHatMenuScript = _card_hats[player]
+	hat.room = reward_room(player)
+	hat.open_menu()
+
+
 ## Open seat `player`'s menu at the hub place it stands at (meta progression MP6), in the room its
 ## reward menu would lie in.
 func _open_place(player: int) -> void:
@@ -1169,6 +1196,11 @@ func _open_place(player: int) -> void:
 ## The place menu of seat `player` (for tests and screenshots).
 func get_place(player: int) -> PlaceMenuScript:
 	return _places[player]
+
+
+## The card trick's menu of seat `player` (for tests and screenshots).
+func get_card_hat(player: int) -> CardHatMenuScript:
+	return _card_hats[player]
 
 
 ## The merge menu of seat `player` (for tests and screenshots).
@@ -1253,6 +1285,8 @@ func _close_own_menu(player: int, select_menu: bool) -> bool:
 		_rewards[player].close_menu()
 	elif _merges[player].is_open():
 		_merges[player].close_menu()
+	elif _card_hats[player].is_open():
+		_card_hats[player].close_menu()
 	elif _places[player].is_open():
 		_places[player].close_menu()
 	elif _dev.is_open(player):
@@ -1401,6 +1435,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 		_dev.close(player)
 		_rewards[player].close_menu()
 		_merges[player].close_menu()
+		_card_hats[player].close_menu()
 		_places[player].close_menu()
 
 
@@ -1444,6 +1479,9 @@ func _covered(player: int, view: Vector2) -> bool:
 		return true
 	var merge: MergeMenuScript = _merges[player]
 	if merge.visible and Rect2(merge.position, merge.size).intersects(at):
+		return true
+	var hat: CardHatMenuScript = _card_hats[player]
+	if hat.visible and Rect2(hat.position, hat.size).intersects(at):
 		return true
 	var place: PlaceMenuScript = _places[player]
 	if place.visible and Rect2(place.position, place.size).intersects(at):
@@ -1523,7 +1561,27 @@ func _on_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
 	for id: Variant in plan.get("sigils", []):
 		var sigil: ItemContent = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as ItemContent
 		sigil_icons.append(IconDetail.fitting(sigil.icon, sigil.icon_small, StaffRowScript.ICON) if sigil != null else null)
-	_panels[player].set_staff_plan(staff, plan, icons, sigil_icons)
+	_panels[player].set_staff_plan(staff, plan, icons, sigil_icons, _signs_of(plan, registry))
+
+
+## The small signs on the tile of a staff that copies (`plan` has `copied`): the sigil that copies, then
+## the held spell's first element that is not wasted (null for none); none for a staff of its own cards.
+func _signs_of(plan: Dictionary, registry: RegistryScript) -> Array[Texture2D]:
+	var signs: Array[Texture2D] = []
+	if not plan.get("copied", false) or spells == null:
+		return signs
+	signs.resize(2)
+	for id: Variant in plan.get("sigils", []):
+		var sigil: SigilBase = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as SigilBase
+		if sigil != null and sigil.copies():
+			signs[0] = IconDetail.fitting(sigil.icon, sigil.icon_small, StaffRowScript.ICON)
+	var cards: Array = plan.get("cards", [])
+	for cast: Dictionary in plan.get("casts", []):
+		for slot: int in cast.get("slots", PackedInt32Array()):
+			if signs[1] == null and slot >= 0 and slot < cards.size() and not (cast.get("wasted", {}) as Dictionary).has(slot) \
+					and spells.component_kind(StringName(cards[slot])) == &"element":
+				signs[1] = spells.component_icon_for(StringName(cards[slot]), StaffRowScript.ICON)
+	return signs
 
 
 ## A staff's sigils began or stopped holding (staff-language L4): its row's sigils glow, or stop.
@@ -1627,6 +1685,7 @@ func _reset_all() -> void:
 		_equipments[player].close_equipment()
 		_dev.close(player)
 		_merges[player].close_menu()
+		_card_hats[player].close_menu()
 		_places[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)

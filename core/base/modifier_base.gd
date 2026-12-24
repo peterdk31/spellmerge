@@ -154,6 +154,14 @@ enum Behaviour {
 	## pixels clear between two neighbours whatever their size (more cards add). It adds no shot, so
 	## it does nothing on one. All of it is `core/spells/broadside.gd`.
 	BROADSIDE,
+	## Whatever the carrier hits is drawn in all the way to its caster (`CombatReels`): a body of a mass up to
+	## `behaviour_strength` (more cards add), a heavier one that share of the way; a boss and a prop stay.
+	REEL,
+	## Lightning joins each shot to its nearest others with the card within `behaviour_reach` pixels,
+	## `behaviour_strength` of them (2 the card; more cards add), whoever cast them, and zaps whatever
+	## crosses it, friend or foe (owner, 2026-11-25 and 2026-12-24; docs/milestones/new-cards.md). All of
+	## it is `core/spells/spell_fences.gd`.
+	FENCE,
 }
 
 
@@ -205,7 +213,7 @@ const RULES: Dictionary = {
 	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
 	Behaviour.MIRROR: {},
-	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.MULTIPLY},
+	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.SHUTS}, "stacks": Stack.MULTIPLY},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it; a thing
 	# thrown in an arc (a Lob) is thrown back to its caster once it has landed.
 	Behaviour.RETURN: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.WAVE | CarrierTraits.GRANTS | CarrierTraits.ARC}},
@@ -213,7 +221,9 @@ const RULES: Dictionary = {
 	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
-	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT}},
+	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT, "not": CarrierTraits.UNDER}},
+	# Pull's mirror: the hit body moves, not its caster.
+	Behaviour.REEL: {"needs": {"any": CarrierTraits.HIT}},
 	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A
 	# swing or a slam strikes from each point (the owner, 2026-11-30). More cards add copies.
 	Behaviour.PENTA: {"needs": {"not": CarrierTraits.MOVEMENT}},
@@ -228,7 +238,7 @@ const RULES: Dictionary = {
 	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B). A
 	# strike from the sky (`CarrierTraits.SKY`) is over at once and has nothing to circle: wasted
 	# (the owner, 2026-12-21; docs/milestones/thunderbolt.md).
-	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
+	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE | CarrierTraits.SHUTS}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
 	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# Something that moves along a way carries what it hits: a shot that flies, or a dash's body
@@ -250,6 +260,9 @@ const RULES: Dictionary = {
 	# (a swing, a lash) turns round its hand. Holes cast together open as one pack that circles its
 	# middle (H11), so a row of them would be no row.
 	Behaviour.BROADSIDE: {"needs": {"not": CarrierTraits.ATTACHED | CarrierTraits.WELL, "fanned": true}},
+	# Its posts are things in the world, and its arcs strike with their hits: a portal and a field have
+	# none. One shot alone is no waste: it is a post for the next cast's, or a friend's.
+	Behaviour.FENCE: {"needs": {"any": CarrierTraits.OBJECT, "not": CarrierTraits.GATE | CarrierTraits.GRANTS}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

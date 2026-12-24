@@ -20,6 +20,7 @@ const LIST: Array[Script] = [
 	preload("res://gameplay/ai/behaviours/hop.gd"),
 	preload("res://gameplay/ai/behaviours/keep_by.gd"),
 	preload("res://gameplay/ai/behaviours/keep_behind.gd"),
+	preload("res://gameplay/ai/behaviours/break_out.gd"),
 ]
 
 ## Not state: the behaviours made once (core/sim/README.md).

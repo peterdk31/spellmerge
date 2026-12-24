@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## "Reading a staff", as slots in and casts out, plus the numbers of a cast, Pulses, wasted
 ## cards and the builder view. Cards are built in code behind a stand-in registry.
 const SpellsScript := preload("res://core/spells/spells.gd")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
 
 ## A registry stand-in with the same question as the real one.
@@ -675,7 +676,7 @@ func test_a_plain_hit_is_a_hit_with_no_effect_of_its_own() -> void:
 	check(_compile("bolt").casts[0].group.spells[0].plain_hit(), "a bolt")
 	check(_compile("shield bolt").casts[0].group.spells[0].plain_hit(), "a shield is no effect of the hit")
 	check(not _compile("blast bolt").casts[0].group.spells[0].plain_hit(), "a blast")
-	for kind: int in [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL]:
+	for kind: int in [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL]:
 		var card: ModifierBase = _modifier(StringName("effect_%d" % kind))
 		card.behaviour = kind
 		card.behaviour_strength = 1.0
@@ -733,3 +734,16 @@ func test_the_staff_s_damage_factor_scales_its_spells() -> void:
 	stronger.damage_mult = 1.0
 	var again: CompiledSpell = ((_spells.call("compile_staff", ids, stronger) as CompiledStaff).casts[0] as CompiledCast).group.spells[0]
 	check_equal(again.damage, plain.damage, "a factor of 1 changes nothing")
+
+
+## A spade's clods: a look and a colour, and its hits keep what the staff says.
+func test_a_staff_that_throws_clods_marks_its_shots() -> void:
+	var plain: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check_equal(plain.look & ProjectilesScript.LOOK_CLOD, 0, "a staff's shots are no clods")
+	check(not plain.hit.breaks_own, "and spare what its holder dug")
+	_staff.throws_clods = true
+	_staff.breaks_own = true
+	var clod: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(clod.look & ProjectilesScript.LOOK_CLOD != 0 and clod.tint == ProjectilesScript.CLOD_TINT, "a clod, in earth's colour")
+	check(clod.hit.breaks_own and clod.hit.copy().breaks_own, "its hit breaks its own, a copy of it too")
+	check_equal(clod.damage, plain.damage, "and hurts as much")

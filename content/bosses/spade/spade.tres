@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://core/base/boss_burial.gd" id="12_burial"]
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="13_stage"]
 [ext_resource type="Script" path="res://core/base/music_track.gd" id="14_track"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
 
 [sub_resource type="Resource" id="Fan_staff"]
 script = ExtResource("3_staff")
@@ -22,6 +24,9 @@ display_name = "Throw"
 slots = 4
 draw = 1
 wind_up = 0.7
+wind_cue = &"spade_throw"
+cast_cue = &"spade_flings"
+throws_clods = true
 cooldown = 2.6
 spread = 45.0
 max_mana = 120.0
@@ -40,6 +45,9 @@ display_name = "Clods"
 slots = 4
 draw = 1
 wind_up = 0.7
+wind_cue = &"spade_scoop"
+cast_cue = &"spade_heaves"
+throws_clods = true
 cooldown = 2.6
 spread = 45.0
 max_mana = 120.0
@@ -58,6 +66,7 @@ display_name = "Up"
 slots = 3
 draw = 1
 wind_up = 0.4
+wind_cue = &"spade_rises"
 cooldown = 2.6
 spread = 0.0
 max_mana = 120.0
@@ -69,9 +78,33 @@ script = ExtResource("4_entry")
 staff = SubResource("Ring_staff")
 cards = Array[StringName]([&"bigger", &"pulse"])
 
+[sub_resource type="Resource" id="Smack_staff"]
+script = ExtResource("3_staff")
+id = &"spade"
+display_name = "Smack"
+slots = 4
+draw = 1
+wind_up = 0.75
+wind_cue = &"spade_heave"
+cast_cue = &"spade_smack"
+cast_cue_ahead = 76.0
+breaks_own = true
+strikes_along = true
+cooldown = 2.6
+spread = 0.0
+max_mana = 120.0
+mana_regen = 60.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Smack"]
+script = ExtResource("4_entry")
+staff = SubResource("Smack_staff")
+cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"hammer"])
+
 [sub_resource type="Resource" id="Dig_two"]
 script = ExtResource("8_dig")
 prop = &"dug_grave"
+wind_cue = &"spade_digs"
 counts = Array[StringName]([&"digging", &"open"])
 fills = &"filling"
 most = 2
@@ -81,6 +114,7 @@ most_of_all = 2
 [sub_resource type="Resource" id="Dig_many"]
 script = ExtResource("8_dig")
 prop = &"dug_grave"
+wind_cue = &"spade_digs"
 counts = Array[StringName]([&"digging", &"open"])
 fills = &"filling"
 most = 3
@@ -117,6 +151,15 @@ seconds = 2.2
 pause = 1.2
 weight = 2.0
 
+[sub_resource type="Resource" id="Smack_1"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(3)
+seconds = 1.2
+pause = 1.0
+within = 105.0
+far_lean = -1.0
+weight = 5.0
+
 [sub_resource type="Resource" id="Up_1"]
 script = ExtResource("7_attack")
 staffs = PackedInt32Array(2)
@@ -135,7 +178,7 @@ dodge = 0.0
 rest_scale = 1.0
 randomness = 0.15
 teamwork = 0.0
-attack_plans = Array[ExtResource("7_attack")]([SubResource("Dig_1"), SubResource("Throw_1"), SubResource("Up_1")])
+attack_plans = Array[ExtResource("7_attack")]([SubResource("Dig_1"), SubResource("Throw_1"), SubResource("Smack_1"), SubResource("Up_1")])
 parts_targets = true
 
 [sub_resource type="Resource" id="Dig_2"]
@@ -153,6 +196,15 @@ gap = 0.5
 seconds = 2.2
 pause = 0.8
 weight = 2.0
+
+[sub_resource type="Resource" id="Smack_2"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(3)
+seconds = 1.2
+pause = 0.7
+within = 105.0
+far_lean = -1.0
+weight = 5.0
 
 [sub_resource type="Resource" id="Up_2"]
 script = ExtResource("7_attack")
@@ -172,8 +224,25 @@ dodge = 0.0
 rest_scale = 0.9
 randomness = 0.15
 teamwork = 0.0
-attack_plans = Array[ExtResource("7_attack")]([SubResource("Dig_2"), SubResource("Throw_2"), SubResource("Up_2")])
+attack_plans = Array[ExtResource("7_attack")]([SubResource("Dig_2"), SubResource("Throw_2"), SubResource("Smack_2"), SubResource("Up_2")])
 parts_targets = true
+
+[sub_resource type="Resource" id="Grave_light"]
+script = ExtResource("motes")
+kind = &"spell"
+rate = 9.0
+from = 1
+size = Vector2(22, 8)
+spread = 60.0
+reach = 14.0
+colours = Array[StringName]([&"ice"])
+
+[sub_resource type="Resource" id="Look_more"]
+script = ExtResource("look")
+change = &"spade_wakes"
+motes = SubResource("Grave_light")
+motes_on = &"Blade"
+cue = &"spade_wakes"
 
 [sub_resource type="Resource" id="More"]
 script = ExtResource("6_phase")
@@ -181,6 +250,7 @@ health_below = 0.5
 profile = SubResource("Profile_2")
 intensity = 2
 transition = 1.0
+look = SubResource("Look_more")
 
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("10_stats")
@@ -254,7 +324,7 @@ coins = 12
 stats = SubResource("Stats")
 stagger = &"mini_boss"
 hit_color = Color(0.698, 0.478, 0.29, 1)
-staffs = Array[ExtResource("4_entry")]([SubResource("Fan"), SubResource("Clods"), SubResource("Ring")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Fan"), SubResource("Clods"), SubResource("Ring"), SubResource("Smack")])
 profile = SubResource("Profile_1")
 phases = Array[ExtResource("6_phase")]([SubResource("More")])
 biomes = Array[StringName]([&"graveyard"])

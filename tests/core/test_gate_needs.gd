@@ -35,13 +35,13 @@ func test_the_cards_that_meet_each_need() -> void:
 		check(GateRule.card_meets(GateRule.NEED_LIGHT, _card(id)), "%s lights a dark way" % id)
 	for id: StringName in [&"frost", &"water", &"bolt"]:
 		check(not GateRule.card_meets(GateRule.NEED_LIGHT, _card(id)), "%s lights nothing" % id)
-	for id: StringName in [&"blast", &"recoil", &"pull", &"heavy", &"hammer", &"leap"]:
+	for id: StringName in [&"blast", &"recoil", &"pull", &"heavy", &"hammer", &"leap", &"burrow"]:
 		check(GateRule.card_meets(GateRule.NEED_PUSH, _card(id)), "%s pushes a block" % id)
 	for id: StringName in [&"bolt", &"beam", &"bigger", &"fire"]:
 		check(not GateRule.card_meets(GateRule.NEED_PUSH, _card(id)), "%s pushes nothing" % id)
 	for id: StringName in [&"dash", &"teleport", &"leap", &"portal"]:
 		check(GateRule.card_meets(GateRule.NEED_HOLES, _card(id)), "%s crosses a hole" % id)
-	for id: StringName in [&"bolt", &"hammer", &"pulse", &"homing"]:
+	for id: StringName in [&"bolt", &"hammer", &"pulse", &"homing", &"burrow"]:
 		check(not GateRule.card_meets(GateRule.NEED_HOLES, _card(id)), "%s crosses no hole" % id)
 	check(GateRule.card_meets(&"fire", _card(&"fire")), "an element by its own card")
 	check(not GateRule.card_meets(&"fire", _card(&"lightning")), "not by another's")

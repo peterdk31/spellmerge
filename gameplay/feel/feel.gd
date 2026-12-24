@@ -101,6 +101,7 @@ const ARC_SHADER: Shader = preload("res://core/projectiles/shot_arc.gdshader")
 const STATUS_SHADER: Shader = preload("res://core/projectiles/shot_status.gdshader")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const PropTopsScript := preload("res://gameplay/feel/prop_tops.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -108,7 +109,9 @@ const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
+const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
@@ -207,6 +210,7 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -627,6 +631,11 @@ var _storms: StormWeather.Laying = StormWeather.Laying.new()
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
 var _thunderbolt_looks: ThunderboltLooksScript = null
+## The bells (`bell_looks.gd`, the Bell card), read each frame through the spell runtime's view
+## (`SpellsView.bells`, a `BellView`).
+var _bell_looks: BellLooksScript = null
+## The arcs between fenced shots (`fence_looks.gd`, the Electric Fence card).
+var _fence_looks: FenceLooksScript = null
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
 ## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
 var _saw_looks: SawLooksScript = null
@@ -682,6 +691,8 @@ var _leap_look: LeapLook = LeapLook.new()
 ## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
 ## (the jump, the shadows, the light's blockers, the dark's hiding) instead of every body of the world.
 var _near_bodies: NearBodiesScript = NearBodiesScript.new()
+## What the tall props near hide of all that flies (`prop_tops.gd`).
+var _prop_tops: PropTopsScript = PropTopsScript.new()
 ## The places near the views, gathered once a frame (`near_places.gd`): the mouths, their signs and
 ## the rooms out of view read a far place only on its turn.
 var _near_places: NearPlacesScript = NearPlacesScript.new()
@@ -839,6 +850,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The lines of the bodies the Reel card draws in (`reel_lines.gd`).
+var _reel_lines: ReelLinesScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
 var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
@@ -942,6 +955,8 @@ var _flash_light: PackedFloat32Array = PackedFloat32Array()
 ## Whether the cue whose parts are playing now lights by its own `light` part (`play_cue`), so the
 ## flashes it shows are unlit.
 var _cue_unlit: bool = false
+## How high over its ground the cue being shown is (`CueContextScript.height`; below 0: not said).
+var _cue_height: float = -1.0
 ## Where a followed flash sits from its node (a status rises above it, a poof sits on the staff).
 var _flash_offset: PackedVector2Array = PackedVector2Array()
 ## The actor whose staff tip each flash sits on, turning with its live aim (a wind-up's ring:
@@ -1199,6 +1214,10 @@ func _ready() -> void:
 	add_child(_sky_strikes)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
+	_bell_looks = BellLooksScript.new()
+	add_child(_bell_looks)
+	_fence_looks = FenceLooksScript.new()
+	add_child(_fence_looks)
 	_saw_looks = SawLooksScript.new()
 	add_child(_saw_looks)
 	_wisp_looks = WispLooksScript.new()
@@ -1271,6 +1290,8 @@ func _ready() -> void:
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
 	_fade_look.z_index = MOTE_Z
+	_fade_look.burrows.ground.z_index = MARK_Z
+	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"
@@ -1434,6 +1455,7 @@ func _ready() -> void:
 	_tricks.registry = registry
 	_tricks.ramps = _spectacle.ramp_table()
 	_tricks.sound = _play
+	_tricks.icon_of = _card_icon
 	_tricks.particles_on = _spectacle.motes_on
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)
@@ -1451,6 +1473,8 @@ func _ready() -> void:
 	_unseen.pieces = _hearing
 	_unseen.near_places = _near_places
 	add_child(_unseen)
+	# The doors' and mouths' looks lie at one z with what is hidden of a bridge's landing: over it.
+	move_child(_unseen, _gather_doors.get_index())
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
@@ -1552,6 +1576,12 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_reel_lines = ReelLinesScript.new()
+	_reel_lines.name = "ReelLines"
+	_reel_lines.ramp_of = _ramp_of
+	add_child(_reel_lines)
+	if events != null:
+		_reel_lines.bind(events)
 	_hub_dark = HubDarkScript.new()
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
@@ -1758,6 +1788,8 @@ func step(real_delta: float) -> void:
 	_hit_slot = -1
 	_hit_voice = -1
 	_clock += real_delta
+	# What the bodies' looks asked for this frame, before the shake, the flashes and the motes move on.
+	LookCues.play(_play_look_cue)
 	_step_hub_dark(real_delta)
 	if _trauma > 0.0 or _kick != Vector2.ZERO or _hub_dark.shake != Vector2.ZERO or _hub_dark.shook:
 		_trauma = maxf(_trauma - preset.shake_decay * real_delta, 0.0)
@@ -1808,6 +1840,7 @@ func step(real_delta: float) -> void:
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_near_places.gather(grid_now, _spectacle.view_boxes())
+	_prop_tops.step(table_now.view if table_now != null else null, _near_bodies)
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
@@ -1823,6 +1856,9 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _reel_lines != null:
+		_reel_lines.combat = combat
+		_reel_lines.step(real_delta)
 	_intro_wait.settle()
 	_job_hits._step_reactions(real_delta)
 	_job_beams._step_shown_beams(real_delta)
@@ -1849,6 +1885,10 @@ func step(real_delta: float) -> void:
 		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled)
 		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
+	if _bell_looks != null:
+		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
+	if _fence_looks != null:
+		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -1939,7 +1979,6 @@ func step(real_delta: float) -> void:
 		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
 	if _sweeps != null:
 		_sweeps.step(real_delta)
-	LookCues.play(_play_look_cue)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -2124,6 +2163,16 @@ func stand_ins() -> StandInsScript:
 ## The lobs' look (tests).
 func lob_looks() -> LobLooksScript:
 	return _lob_looks
+
+
+## The bells' look (tests).
+func bell_looks() -> BellLooksScript:
+	return _bell_looks
+
+
+## The fence arcs' look (tests).
+func fence_looks() -> FenceLooksScript:
+	return _fence_looks
 
 
 ## The thunderbolts' look (tests).

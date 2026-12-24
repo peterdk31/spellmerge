@@ -444,9 +444,9 @@ signal hit_room_asked(target: Node, room: HitRoom)
 signal hit_damage_asked(tag: int, shot: int, answer: HitDamage)
 ## Sender: core/projectiles. A projectile fired by the actor `caster` ended without a hit: its life ran out or it struck a wall. `tag` is the value given to `Projectiles.spawn()`. Heard by core/spells (on expire) and feel (a small pop where a life ran out). `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal projectile_expired(caster: int, position: Vector2, tag: int, shot: int)
-## Sender: core/spells. A carrier of the actor `caster` just showed itself, for looks only (they have no shot to draw). `carrier_card` names the carrier card whose looks show (Feel plays its `shown_cue` here): `&"beam"` (`length` is how far it got, along `direction`) or `&"dash"` (the wizard dashes from `origin` along `direction` for `length` pixels, as far as the walls let it) or `&"hammer"` (its strike at `origin`, `length` its head's striking end, `CarrierHammer.face_reach`) or a teleport's card (it leaves `origin` along `direction` for `length` pixels), a swap's (one end of its trade, at `origin`, the other `length` pixels along `direction`; sent for each end), a totem's (it appears at `origin`); or a modifier that shows itself, named by its card in the same place: a zap (`Spells.ZAP_CARD`, the Zap modifier's id; `length` its arc), or a siphon's mana coming back (`Spells.SIPHON_CARD`: from a hit at `origin` along `direction` to its caster's staff tip, `length` pixels away). `tint` is the colour of the spell's element (white for plain arcane) and `look` its packed look kinds (`CompiledSpell.look`), so the cue shows its cards.
+## Sender: core/spells. A carrier of the actor `caster` just showed itself, for looks only (they have no shot to draw). `carrier_card` names the carrier card whose looks show (Feel plays its `shown_cue` here): `&"beam"` (`length` is how far it got, along `direction`) or `&"dash"` (the wizard dashes from `origin` along `direction` for `length` pixels, as far as the walls let it) or `&"hammer"` (its strike at `origin`, `length` its head's striking end, `CarrierHammer.face_reach`) or a teleport's card (it leaves `origin` along `direction` for `length` pixels), a swap's (one end of its trade, at `origin`, the other `length` pixels along `direction`; sent for each end), a totem's (it appears at `origin`), a bell's (it lands at `origin`, `length` its rim's radius); or a modifier that shows itself, named by its card in the same place: a zap (`Spells.ZAP_CARD`, the Zap modifier's id; `length` its arc), or a siphon's mana coming back (`Spells.SIPHON_CARD`: from a hit at `origin` along `direction` to its caster's staff tip, `length` pixels away). `tint` is the colour of the spell's element (white for plain arcane) and `look` its packed look kinds (`CompiledSpell.look`), so the cue shows its cards.
 signal carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int)
-## Sender: core/spells. A carrier of the actor `caster` with no shot to end it ended at `at`, for looks only: a teleport or dash where its body landed (the carrier's end point), a slam where it struck. `carrier_card` names its carrier card (Feel plays the card's `end_cue` there), `direction` the way it went, `size` how big in pixels (a slam's head's striking end, `CarrierHammer.face_reach`), `tint` and `look` as `carrier_shown`'s.
+## Sender: core/spells. A carrier of the actor `caster` with no shot to end it ended at `at`, for looks only: a teleport or dash where its body landed (the carrier's end point), a slam where it struck, a bell where it was struck and rings (it stands on; `size` its rim's radius). `carrier_card` names its carrier card (Feel plays the card's `end_cue` there), `direction` the way it went, `size` how big in pixels (a slam's head's striking end, `CarrierHammer.face_reach`), `tint` and `look` as `carrier_shown`'s.
 signal carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int)
 ## Sender: core/spells (a black hole's carrier, when the last of the spell `tag`'s holes is gone, collapsed or dropped quietly: a revoked build, its caster closed or left the room, `clear`). The spell `tag` of `caster` has no carrier left showing: what holds a sound for the whole of its carriers (a cue's `held` part with `with_carrier`, a hole's hum) lets go. Heard by gameplay/feel (`HeldSounds.end_spell`).
 signal carrier_spell_ended(caster: int, tag: int)
@@ -482,9 +482,9 @@ signal item_recharging(player: int, bag: StringName, id: StringName, left: float
 signal staff_changed(player: int, staff: int, plan: Dictionary)
 ## Sender: player. `player` cast their staff `staff` from `origin` along `direction`. Heard by nobody now: Feel sounds every actor's cast on `cast_left` instead.
 signal staff_cast(player: int, staff: int, origin: Vector2, direction: Vector2)
-## Sender: core/spells. A card of the actor `caster` moves it: `mode` is `&"dash"`, `&"teleport"`, `&"leap"` (a jump: in the air, out of reach, for its `seconds`), `&"pull"`, `&"swap"` or `&"recoil"`; `move` is the way and the distance (the body stops at walls), over `seconds` (0 is at once); `tag` is the card's tag. Heard by player (a wizard's actor) and ai (an enemy's), each for its own actor id, which answer each with `caster_move_finished`. Every move adds up (rules R4 F1): several requests in one step (a scatter, a burst, `mirror`) or while one runs all move the body, each over its own time.
+## Sender: core/spells. A card of the actor `caster` moves it: `mode` is `&"dash"`, `&"teleport"`, `&"leap"` (a jump: in the air, out of reach, for its `seconds`), `&"burrow"` (its own walk under the ground, out of reach, for its `seconds` at most, `move` as far as it could go), `&"pull"`, `&"swap"` or `&"recoil"`; `move` is the way and the distance (the body stops at walls), over `seconds` (0 is at once); `tag` is the card's tag. Heard by player (a wizard's actor) and ai (an enemy's), each for its own actor id, which answer each with `caster_move_finished`. Every move adds up (rules R4 F1): several requests in one step (a scatter, a burst, `mirror`) or while one runs all move the body, each over its own time.
 signal caster_move_requested(caster: int, mode: StringName, move: Vector2, seconds: float, tag: int)
-## Sender: player (a wizard's move) and ai (an enemy's; staffs F8c). A move the actor `caster` was asked for by `caster_move_requested` ended at `position` (every move is answered once). `walled` is true when a wall ended it there: a dash stopped head on, or one whose carried body was pinned (Plow; boss plan OB10-OB12), so its card's `on wall` fires. Heard by core/spells (the end point of a dash, teleport, leap or pull).
+## Sender: player (a wizard's move) and ai (an enemy's; staffs F8c). A move the actor `caster` was asked for by `caster_move_requested` ended at `position` (every move is answered once). `walled` is true when a wall ended it there: a dash stopped head on, or one whose carried body was pinned (Plow; boss plan OB10-OB12), so its card's `on wall` fires. Heard by core/spells (the end point of a dash, teleport, leap, burrow or pull).
 signal caster_move_finished(caster: int, mode: StringName, position: Vector2, tag: int, walled: bool)
 ## Sender: core/spells. A card of the actor `caster` (swap) moves `target` to `to`. Heard by ai.
 signal target_move_requested(caster: int, target: Node, to: Vector2)
@@ -676,6 +676,8 @@ signal well_engulfed(caster: int, position: Vector2, reach: float, tag: int, sho
 signal prop_swallowed(caster: int, prop: Node, position: Vector2, health: float, tag: int, shot: int)
 ## Sender: core/spells. A carrier of the actor `caster` with `possess` hit the actor `target` (an actor id): the caster's controller is to possess it for `seconds`; the card has `tag`. One per hit. Heard by actor (the Possession rule).
 signal possess_requested(caster: int, target: int, seconds: float, tag: int)
+## Sender: core/spells (Reel). A carrier of the actor `caster` hit the body `target`, which is to be drawn in to it by cards of `strength` in all (the mass it draws all the way); `tint` and `look` are the spell's. One per hit. Heard by combat (`CombatReels`).
+signal reel_requested(caster: int, target: Node, strength: float, tint: Color, look: int)
 ## Sender: core/spells (the whip). The lash of the actor `caster` cracked at `at` and has struck `struck`, the first body on its line (null: none, or a wall). One per lash, after its hits. Heard by actor (the caster's `Hooks`).
 signal lash_struck(caster: int, struck: Node, at: Vector2)
 ## Sender: core/spells (Plow, boss plan OB11). The body `target`, which a carrier of the actor `caster`'s card `tag` carried, is no longer carried: `pinned` against a wall (it takes the pin its hit armed, and `carrier`, the actor id of the body that carried it, or -1 for a shot, ends its dash there), or let go with a shove along `way` (zero: none, it slipped off or was dropped). One per carry. Heard by combat (the pin and the shove) and actor (the carrier's Mover, for its own id).
@@ -868,7 +870,8 @@ signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements:
 ## Sender: gameplay/tide. What a wave's `element` left on the floor of room `number` goes from the cell
 ## under each of `at` (the sea draws back from a row of cells). A cell an actor's own touch has wetted
 ## or renewed keeps it, and one that is something else by now (ice, live) goes once it is water again.
-## The array is the tide's own: read it while it is sent. Heard by the cover area, at once.
+## The array is the tide's own: read it while it is sent. Heard by the cover area, at once,
+## and by Feel, which breaks that water up as the sea's.
 signal floor_drained(number: int, element: StringName, at: PackedVector2Array)
 ## Sender: core/spells (open-world OW5b). A spell that shoves (a modifier of `GateRule.PUSH_BEHAVIOURS`
 ## or a hit's knockback of `GateRule.PUSH_LEAST` or more) went off within `radius` of `at`, by the
@@ -1033,6 +1036,29 @@ signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray
 ## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
 ## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
 signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
+## Sender: flow (`CardPlay`; docs/milestones/magician.md, "A card in the hat"). The hat of the card trick in room
+## `room`, its zone's middle at `middle` (world pixels; `TrickLook.at_hat`), takes a card from each seat of
+## `seats` (a bit each; 0: shut). Sent as he begins, as a player has had their turn, at the end, and as
+## the trick is laid or restored. Heard by rewards.
+signal card_hat_told(room: int, middle: Vector2, seats: int)
+## Sender: hud (the card trick's menu). `player` gives the Magician one copy of card `card` at `level` from the
+## card bag of the body it drives. A command: heard by rewards at the next tick's start, which answers
+## `card_given` or `card_give_refused`.
+signal card_give_requested(player: int, card: StringName, level: int)
+## Sender: rewards. `player` gave the hat of room `room` the card `card` at `level`, and `way` (`TrickLook.Way`)
+## came of it: `count` copies of card `got` at `got_level`, already in its bag (an empty `got` and 0: nothing);
+## `at` is where its body stands (world pixels).
+## Heard by flow (the player's turn is had), feel (what comes out) and hud (the menu closes).
+signal card_given(player: int, room: int, card: StringName, level: int, way: int, got: StringName, got_level: int, count: int, at: Vector2)
+## Sender: rewards. `player`'s card was refused, nothing changed: `reason` one of the names in
+## gameplay/rewards/card_hat.gd (`reach`, `no_card`). Heard by hud (the menu's title).
+signal card_give_refused(player: int, reason: StringName)
+## Sender: rewards. Seat `player`'s driven standing body is at the Magician's hat, `at` its place to stand (world
+## pixels), with its turn still to have (`near`), and `cards` are those of its card bag it may give: a view
+## each (as a reward choice's), with its `board`, a view of each thing that may come out by `TrickLook.Way` (an
+## empty one: nothing), and whether it is of the highest rarity (`rarest`). Or it is not (`near` false, no cards). Sent when it changes, at a run's start and
+## after a snapshot is restored. Heard by hud (A there opens the menu).
+signal card_hat_near_changed(player: int, near: bool, at: Vector2, cards: Array[Dictionary])
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

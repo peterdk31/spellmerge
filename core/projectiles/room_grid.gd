@@ -644,6 +644,27 @@ func lay_solid(a: Vector2, b: Vector2, reach: float, cells: PackedInt32Array) ->
 	return cells
 
 
+## As `lay_solid`, a round wall: every cell whose centre is within `reach` pixels of the circle
+## `radius` round `at`. From a cell's half diagonal of `reach` on, no cell the circle crosses is left
+## open, so nothing slips through it.
+func lay_round(at: Vector2, radius: float, reach: float, cells: PackedInt32Array) -> PackedInt32Array:
+	var wide: Vector2 = Vector2.ONE * (radius + reach)
+	var low: Vector2 = at - wide - _bounds.position
+	var high: Vector2 = at + wide - _bounds.position
+	var near: float = maxf(radius - reach, 0.0)
+	for y in range(maxi(floori(low.y / WALL_CELL), 0), mini(ceili(high.y / WALL_CELL), _wall_h)):
+		for x in range(maxi(floori(low.x / WALL_CELL), 0), mini(ceili(high.x / WALL_CELL), _wall_w)):
+			var off: float = (_bounds.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * WALL_CELL).distance_squared_to(at)
+			if off < near * near or off > (radius + reach) * (radius + reach):
+				continue
+			var cell: int = y * _wall_w + x
+			if (_wall_cells[cell] & SOLID_MOST) < SOLID_MOST:
+				_wall_cells[cell] += 1
+				cells.append(cell)
+	_has_walls = _has_walls or not cells.is_empty()
+	return cells
+
+
 ## Add `by` (1 or -1) to the count of every cell in `cells` (a solid shot's stone).
 func mark_cells(cells: PackedInt32Array, by: int) -> void:
 	for cell in cells:

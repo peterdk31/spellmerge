@@ -11,8 +11,8 @@ extends RefCounted
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the claws' rakes as swing trails (`rakes`, a
 ##   `SwingView` of their own, `CarrierClaws.read_view`), the Pulse's rings (`pulses`, a `PulseView`),
-##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the saw discs rolling (`saws`, a `SawView`),
-##   the wisps (`wisps`, a `WispView`),
+##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the bells (`bells`, a `BellView`), the saw discs rolling (`saws`, a `SawView`),
+##   the wisps (`wisps`, a `WispView`), the arcs between fenced shots (`fences`, a `FenceView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
 ## - **The staffs' numbers**, by actor and staff, under the runtime's own names: `is_winding`,
@@ -99,8 +99,10 @@ var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
 var _lobs: LobView = LobView.new()
 var _bolts: ThunderboltView = ThunderboltView.new()
+var _bells: BellView = BellView.new()
 var _saws: SawView = SawView.new()
 var _wisps: WispView = WispView.new()
+var _fences: FenceView = FenceView.new()
 var _stand_ins: StandInView = StandInView.new()
 ## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
 ## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`),
@@ -119,6 +121,7 @@ var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
 var _lob_rows: CarrierLob = null
 var _bolt_rows: CarrierThunderbolt = null
+var _bell_rows: CarrierBell = null
 var _saw_rows: CarrierSaw = null
 var _wisp_rows: CarrierWisps = null
 ## The copy `poses` is while detached (made once).
@@ -168,6 +171,7 @@ func link() -> void:
 	_portal_rows = CarrierPortal.of(_rt)
 	_lob_rows = CarrierLob.of(_rt)
 	_bolt_rows = CarrierThunderbolt.of(_rt)
+	_bell_rows = CarrierBell.of(_rt)
 	_saw_rows = CarrierSaw.of(_rt)
 	_wisp_rows = CarrierWisps.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
@@ -258,10 +262,13 @@ func hand() -> void:
 		_lob_rows.read_view(_lobs)
 	if _bolt_rows != null:
 		_bolt_rows.read_view(_bolts)
+	if _bell_rows != null:
+		_bell_rows.read_view(_bells)
 	if _saw_rows != null:
 		_saw_rows.read_view(_saws)
 	if _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
+	_rt._fences.read_view(_fences)
 	_rt.read_stand_ins(_stand_ins)
 	_poses_seen.copy_from(_rt.poses(), _rt._clock, _rt._aim_dir)
 	_move_goal.clear()
@@ -349,12 +356,18 @@ func trade() -> void:
 	var bolts: ThunderboltView = _bolts
 	_bolts = b._bolts
 	b._bolts = bolts
+	var bells: BellView = _bells
+	_bells = b._bells
+	b._bells = bells
 	var saws: SawView = _saws
 	_saws = b._saws
 	b._saws = saws
 	var wisps: WispView = _wisps
 	_wisps = b._wisps
 	b._wisps = wisps
+	var fences: FenceView = _fences
+	_fences = b._fences
+	b._fences = fences
 	var stand_ins: StandInView = _stand_ins
 	_stand_ins = b._stand_ins
 	b._stand_ins = stand_ins
@@ -463,6 +476,13 @@ func bolts() -> ThunderboltView:
 	return _bolts
 
 
+## The bells: read now (attached), or as the last hand-over held them.
+func bells() -> BellView:
+	if not detached and _bell_rows != null:
+		_bell_rows.read_view(_bells)
+	return _bells
+
+
 ## The saw discs rolling: read now (attached), or as the last hand-over held them.
 func saws() -> SawView:
 	if not detached and _saw_rows != null:
@@ -473,6 +493,13 @@ func wisps() -> WispView:
 	if not detached and _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
 	return _wisps
+
+
+## The arcs between fenced shots: read now (attached), or as the last hand-over held them.
+func fences() -> FenceView:
+	if not detached and _rt != null:
+		_rt._fences.read_view(_fences)
+	return _fences
 
 
 ## The swings and slams no staff holds (`SpellRuntime.read_stand_ins`): read now (attached), or as

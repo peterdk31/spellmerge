@@ -24,6 +24,10 @@ var wasted: Dictionary = {}
 ## The relics it was compiled with (run loop RL7a, `RelicBase`: their grafts and card changes), by id.
 var relics: Array[StringName] = []
 
+## A copy of another's spell (a staff whose sigil copies, `SigilBase.copies`; its Caster sets it once, as
+## it is made): its casts are never told as its caster's last (`Spells.last_cast`), so no copy is copied.
+var copied: bool = false
+
 
 func is_empty() -> bool:
 	return casts.is_empty()

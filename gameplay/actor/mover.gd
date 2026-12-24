@@ -207,6 +207,7 @@ func step(delta: float) -> void:
 		_count = 0
 		_stepped = 0
 		if flew:
+			actor.stand_clear()
 			actor.air_changed()
 		_homings.fill(null)
 		_moved = Vector2.ZERO
@@ -487,7 +488,13 @@ func hush() -> void:
 
 ## A card of this actor asked to move it by `move` over `seconds` (see the class doc).
 func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, seconds: float, tag: int) -> void:
-	if not _owns(player, tag) or actor.is_down() or actor.is_gone() or not move.is_finite():
+	if not _owns(player, tag) or actor.is_down() or not move.is_finite():
+		return
+	if mode == &"burrow":
+		# Its own walk, under the ground: how fast its card takes it (`FadeAway.go_under`).
+		actor.vanisher().go_under(move.length() / maxf(seconds, MIN_SECONDS), seconds, tag)
+		return
+	if actor.is_gone():
 		return
 	if mode == &"teleport":
 		_teleport(move, tag)
@@ -618,6 +625,8 @@ func _answer() -> void:
 		_homings[at] = _homings[_count]
 		_homings[_count] = null
 	if flew:
+		if not is_airborne():
+			actor.stand_clear()
 		actor.air_changed()
 	if actor.events == null:
 		return

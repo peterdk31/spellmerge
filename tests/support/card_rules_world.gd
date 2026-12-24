@@ -155,14 +155,19 @@ func add_enemy(label: StringName, at: Vector2, health: float = HEALTH, cards: Ar
 	return _body(label, at, mind, cards, health)
 
 
-## A teammate (seat 2) at `at` that casts `cards` once along `aim` at step `step`: a plain shot
+## A teammate (seat 2) at `at` that casts `cards` along `aim` at step `step` (and at each step of `again`): a plain shot
 ## sent through a carrier that opens gates (a portal), so what its cards do to what comes out shows.
-func add_courier(at: Vector2, cards: Array[StringName], aim: Vector2, step: int) -> Node2D:
+func add_courier(at: Vector2, cards: Array[StringName], aim: Vector2, step: int, again: Array[int] = []) -> Node2D:
 	var mind := ActorFixture.Scripted.new()
 	mind.team = ActorsScript.TEAM_WIZARDS
 	mind.seat = 2
 	mind.aim = aim
-	mind.presses = [step]
+	if step <= 0:
+		mind.presses = [0]
+	else:
+		_later(step, func() -> void: mind.presses = [0])
+	for later in again:
+		_later(later, func() -> void: mind.presses = [0])
 	return _body(&"courier", at, mind, cards, HEALTH)
 
 
@@ -331,7 +336,7 @@ func _is_quiet() -> bool:
 		if is_finite(spells._lc_left[i]):
 			return false
 	for body in _bodies:
-		if is_instance_valid(body) and body.mover != null and body.mover.is_moving():
+		if is_instance_valid(body) and ((body.mover != null and body.mover.is_moving()) or (body.fade != null and body.fade.is_fading())):
 			return false
 	return true
 
@@ -426,6 +431,8 @@ func _listen() -> void:
 		_put("barrier now %s %d" % [_who(actor), charges]))
 	bus.pull_requested.connect(func(caster: int, at: Vector2, radius: float, strength: float, tag: int, to: Vector2) -> void:
 		_put("pull %s %s at %s to %s r%d %d" % [_who(caster), _node(tag), _at(at), _at(to), roundi(radius), roundi(strength)]))
+	bus.reel_requested.connect(func(caster: int, target: Node, strength: float, _tint: Color, _look: int) -> void:
+		_put("reel %s %s %.2f" % [_who(caster), _name_of(target), strength]))
 	bus.possess_requested.connect(func(caster: int, target: int, seconds: float, tag: int) -> void:
 		_put("possess %s %s %s for %d ms" % [_who(caster), _who(target), _node(tag), roundi(seconds * 1000.0)]))
 	bus.discharge_arc.connect(func(caster: int, from: Vector2, to: Vector2) -> void:

@@ -241,6 +241,10 @@ func _step_live(delta: float) -> void:
 ## foes are its caster's (`Actors.is_foe`), by the team it had when it joined once that caster is
 ## gone: a dead imp's mine still spares its pack.
 func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
+	if (_profiles[_lc_tag[i]] as CompiledSpell).has_trait(CarrierTraits.UNDER):
+		# Nothing is near what is under the ground (`TriggerBase.NEEDS`).
+		_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
+		return
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var caster: int = SpellTag.caster_of(_lc_tag[i])
 	var at: Vector2 = _lc_at[i]

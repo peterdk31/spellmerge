@@ -273,7 +273,8 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 	var linger: float = spell.behaviour(ModifierBase.Behaviour.LINGER)
 	var look: float = spell.behaviour(ModifierBase.Behaviour.SECOND_LOOK)
 	var curl: float = rt.curl_rate(spell)
-	var growth: float = spell.behaviour(ModifierBase.Behaviour.GROWTH)
+	# What shuts a place in stays as wide as it fell (a bell, `CarrierTraits.SHUTS`).
+	var growth: float = spell.behaviour(ModifierBase.Behaviour.GROWTH) if not _carrier_of(spell).has(CarrierTraits.SHUTS) else 0.0
 	var sticky: float = spell.behaviour(ModifierBase.Behaviour.STICKY)
 	# A shot with `shield` blocks that many enemy shots; with deflect it turns them back: only a shot
 	# of a carrier that guards (`CarrierTraits.GUARD`, what both cards need: a black hole eats, it
@@ -624,6 +625,7 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	var lifecycle: bool = SpellLasting._lc_rows(spell) > 0
 	var zaps: bool = spell.zap_chance > 0.0 and spell.zap_reach > 0.0
 	var magnet: bool = spell.behaviour(ModifierBase.Behaviour.MAGNET) > 0.0
+	var fenced: bool = spell.fence_arcs > 0
 	# A shot that chains flies on from each of its hits (`SpellHits._fly_on`): it pierces a body for
 	# each jump, and its hits are its own (never merged with another shot's, which would not turn).
 	var flies_on: bool = chain > 0 and _carrier_of(spell).has(CarrierTraits.FLIES)
@@ -669,6 +671,8 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 				_zappers[rt._zapper_count] = slot
 				rt._zapper_count += 1
 				_rec_zapper[slot] = 1
+		if fenced:
+			rt._fences.join(slot, seq)
 		if magnet and _rec_magnet[slot] == 0:
 			if rt._magnet_count == _magnets.size():
 				_magnets.resize(_magnets.size() * 2)

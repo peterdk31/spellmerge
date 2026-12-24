@@ -72,6 +72,7 @@ Each has its own way. If a line could be said by another of them, rewrite it. At
 | The Archivist | a strict librarian | noise, drinks, running |
 | The Steward | packed weeks ago | labels, luggage |
 | The Peddler | cheerful about terrible things | customers |
+| The Magician | a showman who has had no audience for years | whether you are watching |
 | The wizard | says very little and explains nothing | nothing |
 
 **A boss's one-line story** has a twist, and each is built differently. Start from something particular that happened to this staff, and write it as you would tell a friend, in at most 90 characters (`StoryValidator.MAX_LORE_CHARS`: two lines in its intro). Two in a row are never built alike. "The wizard's first staff, until the floor needed sweeping and it was the nearest stick."

@@ -4,7 +4,7 @@ extends RefCounted
 ## room with a small stage, where he plays a trick with you for a reward"). A room of a trick kind
 ## (`RoomKind.FILL_TRICK`) holds his stage and one trick (a `TrickBase`), played once. No enemies, never
 ## sealed. What every trick shares is here: how it starts and ends, who takes part and how they did; how each
-## kind is played is a `TrickPlay` of its own (`HatsPlay`, `ScarfPlay`).
+## kind is played is a `TrickPlay` of its own (`HatsPlay`, `ScarfPlay`, `CardPlay`).
 ##
 ## - **It starts** as a standing player has been on the star in front of his stage for `settle_seconds`
 ##   (`Phase.WAITING`), with the drum roll (ROLL). Who is elsewhere then can still play what is left.
@@ -30,6 +30,7 @@ var events: EventsScript = null
 ## How each kind is played.
 var hats: HatsPlay = HatsPlay.new()
 var scarf: ScarfPlay = ScarfPlay.new()
+var card: CardPlay = CardPlay.new()
 ## By trick: which it is (a `TrickBase` id), its phase (`TrickLook.Phase`), the seconds in it, and how long
 ## everybody has stood before a hat (or somebody on the star).
 var ids: Array[StringName] = []
@@ -37,7 +38,7 @@ var phases: PackedByteArray = PackedByteArray()
 var seconds: PackedFloat32Array = PackedFloat32Array()
 var settled: PackedFloat32Array = PackedFloat32Array()
 ## By trick and seat: the place it stands at (`TrickLook.NONE`: none), and how many it had right (rounds) or
-## did (knots opened).
+## did (knots opened, a card that came to something).
 var picks: PackedInt32Array = PackedInt32Array()
 var right: PackedByteArray = PackedByteArray()
 ## And whether it took part (1).
@@ -111,11 +112,14 @@ func _fresh_state() -> void:
 	played.fill(0)
 	hats.fresh(count)
 	scarf.fresh(count)
+	card.fresh(count)
 
 
 ## How trick `trick` is played.
 func play_of(trick: int) -> TrickPlay:
-	return scarf if _rules[trick] is ScarfTrickBase else hats
+	if _rules[trick] is ScarfTrickBase:
+		return scarf
+	return card if _rules[trick] is CardTrickBase else hats
 
 
 ## Every stage laid on `grid` as stones, in the rooms `laid` says are laid (as `PuzzleRooms.relay`).
@@ -261,7 +265,7 @@ func gives(trick: int, seat: int) -> int:
 
 
 ## The standing body of seat `seat` in trick `trick`'s room (null: none, downed, away or gone).
-func _body(trick: int, driven: Array[Node2D], seat: int) -> Actor:
+func body_of(trick: int, driven: Array[Node2D], seat: int) -> Actor:
 	if seat >= driven.size() or not is_instance_valid(driven[seat]):
 		return null
 	var body := driven[seat] as Actor
@@ -272,7 +276,7 @@ func _body(trick: int, driven: Array[Node2D], seat: int) -> Actor:
 func in_room(trick: int, driven: Array[Node2D]) -> int:
 	var count: int = 0
 	for seat in SEATS:
-		count += 1 if _body(trick, driven, seat) != null else 0
+		count += 1 if body_of(trick, driven, seat) != null else 0
 	return count
 
 
@@ -280,7 +284,7 @@ func in_room(trick: int, driven: Array[Node2D]) -> int:
 func standing(trick: int, driven: Array[Node2D]) -> int:
 	var count: int = 0
 	for seat in SEATS:
-		var body: Actor = _body(trick, driven, seat)
+		var body: Actor = body_of(trick, driven, seat)
 		if body != null and TrickLook.is_near(body.local_place(), _middles[trick]):
 			count += 1
 	return count
@@ -292,7 +296,7 @@ func read_places(trick: int, driven: Array[Node2D], only_star: bool) -> int:
 	var count: int = 0
 	var changed: bool = false
 	for seat in SEATS:
-		var body: Actor = _body(trick, driven, seat)
+		var body: Actor = body_of(trick, driven, seat)
 		var place: int = TrickLook.NONE
 		if body != null and only_star:
 			place = TrickLook.MIDDLE if TrickLook.on_star(body.local_place(), _middles[trick]) else TrickLook.NONE

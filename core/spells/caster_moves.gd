@@ -211,12 +211,12 @@ func asked(body: int, tag: int) -> void:
 		_others[key] = int(_others.get(key, 0)) + 1
 
 
-## Where a dash, teleport or leap ended, or a pull whose hit spent its shot (`pull_ends`): the carrier's
+## Where a dash, teleport, leap or burrow ended, or a pull whose hit spent its shot (`pull_ends`): the carrier's
 ## end point. Its `blast` and its `on expire` payload happen there, cast by the body that moved, and
 ## its `on wall` too when a wall ended it (`walled`, a dash's). A move whose build has been
 ## forgotten, or that no card of `tag` asked of that body, does nothing.
 func finished(actor: int, mode: StringName, position: Vector2, tag: int, walled: bool) -> void:
-	if not SpellTag.is_spell_tag(tag) or not position.is_finite() or (mode != &"pull" and mode != &"dash" and mode != &"teleport" and mode != &"leap"):
+	if not SpellTag.is_spell_tag(tag) or not position.is_finite() or (mode != &"pull" and mode != &"dash" and mode != &"teleport" and mode != &"leap" and mode != &"burrow"):
 		return
 	if mode == &"leap" and actor >= 0 and actor < move_goal.size():
 		_goals_out[actor] = maxi(_goals_out[actor] - 1, 0)

@@ -35,14 +35,14 @@ weight = 1.2
 script = ExtResource("3_kind")
 kind = &"chamber_elements"
 first_row = 1
-last_row = 5
+last_row = 6
 max_per_run = 1
 
 [sub_resource type="Resource" id="shore_melee"]
 script = ExtResource("3_kind")
 kind = &"chamber_melee"
 first_row = 1
-last_row = 5
+last_row = 6
 max_per_run = 1
 
 [sub_resource type="Resource" id="shore_fire"]
@@ -83,9 +83,9 @@ first_row = 2
 last_row = -2
 max_per_run = 1
 
-[sub_resource type="Resource" id="end"]
+[sub_resource type="Resource" id="boss"]
 script = ExtResource("3_kind")
-kind = &"rest"
+kind = &"boss"
 first_row = -1
 last_row = -1
 max_per_run = 1
@@ -98,24 +98,29 @@ stagger = 0.15
 
 [sub_resource type="Resource" id="first_breather"]
 script = ExtResource("8_breather")
-row = 3
+row = 4
 kinds = Array[StringName]([&"shop", &"spellmerger", &"rest"])
 
 [sub_resource type="Resource" id="second_breather"]
 script = ExtResource("8_breather")
-row = 6
+row = 7
 kinds = Array[StringName]([&"shop", &"spellmerger", &"rest"])
+
+[sub_resource type="Resource" id="before_boss"]
+script = ExtResource("8_breather")
+row = -2
+kinds = Array[StringName]([&"rest"])
 
 [sub_resource type="Resource" id="shore_rules"]
 script = ExtResource("2_rules")
 biome = &"shore"
 borrows = Array[StringName]([&"crypt"])
 display_name = "The Lost Shore"
-kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_staff"), SubResource("shore_coins"), SubResource("shore_elements"), SubResource("shore_melee"), SubResource("shore_fire"), SubResource("shore_triggers"), SubResource("shore_relic"), SubResource("shore_challenge"), SubResource("shore_rune_hollow"), SubResource("end")])
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_staff"), SubResource("shore_coins"), SubResource("shore_elements"), SubResource("shore_melee"), SubResource("shore_fire"), SubResource("shore_triggers"), SubResource("shore_relic"), SubResource("shore_challenge"), SubResource("shore_rune_hollow"), SubResource("boss")])
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 10
+scale_depth = 11
 elite_depth = 2
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -123,10 +128,11 @@ elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
 [sub_resource type="Resource" id="shore"]
 script = ExtResource("7_chambers")
 rules = SubResource("shore_rules")
-rows = 11
+rows = 12
+mini_boss_row = 5
 doors_least = 2
 doors_most = 3
-breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather")])
+breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")

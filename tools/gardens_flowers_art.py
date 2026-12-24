@@ -10,15 +10,17 @@ element, `content/cover/<element>_bed/flowers@2x.png`.
 A sheet is two clumps of 24 frames, 24 x 24 units each, a clump a cell (16 units) of the bed: `STAGES` says what each
 frame shows, and a kind's states (its `.tres`) name them by number. After them come `ALIVE` frames of each open clump, the
 flowers' own life, played round while the bed is open: no sign stands by a bed (the owner, 2026-12-24), so the flowers say
-their element. A tulip is a small flame that flickers, a frosted daisy glints and breathes cold over the soil, a kinked
-spike throws an arc to its neighbour now and then. A clump's flowers stand in rows that go on into its neighbours'
-(`CoverKind.in_rows`), over leaves that hide the soil; closed, it is a low clipped border, the rim of the bed.
+their element. A tulip is lit like a flame and flickers a little over a warm glow, a daisy has petals tipped with ice, frost at its feet and
+a low mist over them, a spike zigzags from a dark foot to a near white tip and throws an arc to its neighbour now and then.
+Four blooms a clump, of their own sizes and tilts, in rows offset like bricks that go on into the next cells'
+(`CoverKind.in_rows`). The rim's cells at rest are a few leaves and nubs over the border `tools/gardens_lying_art.py` draws.
 Python 3.10 and the standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import math
 import random
 import sys
 from pathlib import Path
@@ -40,37 +42,26 @@ STAGES: tuple[tuple[int, float, float, bool, float, int], ...] = (
     (3, 0, 0, False, 1, 0), (3, 0, 0.35, False, 1, 0), (3, 0, 1, True, 0.8, 0), (0, 0, 0.7, True, 0.4, 0), (0, 0, 0.3, True, 0, 0), (0, 0, 0, True, 0, 0),
     (0, 0, 0, True, 0.3, 0), (0, 0, 0, True, 0.6, 0), (0, 0, 0, False, 0.8, 0), (1, 0, 0, False, 0.9, 0), (2, 0, 0, False, 1, 0), (3, 0, 0, False, 1, 0),
     (3, 0.3, 0, False, 1, 0), (3, 0.65, 0, False, 1, 0), (3, 1, 0, False, 1, 0), (3, 0.65, 0, False, 1, 0), (3, 0.3, 0, False, 1, 0), (3, 0, 0, False, 1, 0),
-    (3, 0, 0, False, 1, 1), (3, 0, 0, False, 1, 2), (3, 0, 0, False, 1, 0), (2, 0, 0, False, 1, 0), (1, 0, 0, False, 0.9, 0), (0, 0, 0, False, 0.8, 0),
+    (3, 0, 0, False, 1, 1), (3, 0, 0, False, 1, 2), (3, 0, 0, False, 1, 0), (2, 0, 0, False, 1, 0), (1, 0, 0, False, 0.9, 0), (0, 0, 0, False, 0.3, 0),
 )
-# The flowers' heads, half open and open: `0` to `2` the shades of `a`, the petals; `x` to `z` those of `c`, the heart.
-HEADS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "fire": (
-        ("   2   ", "  221  ", " 22110 ", " 22110 ", " 21110 ", "  110  "),
-        ("    2    ", "   221   ", "2  221  1", "22 2y21 1", "222yzy211", "22yzzy110", "21yzyy110", " 21yy110 ", "  11100  "),
-    ),
-    "frost": (
-        ("   22  ", " 222221", " 22z221", " 12zy10", "  1110 ", "   00  "),
-        ("   22 1  ", " 2 22 21 ", " 22zz221 ", "222zyy211", " 22yyx21 ", " 2212211 ", "  1 11 1 "),
-    ),
-    "lightning": (
-        ("  221", " 221 ", "221  ", " 221 ", "  210", " 110 "),
-        ("   222", "  222 ", " 222  ", "222211", " 12222", "  222 ", " 222  ", "221110", " 110  "),
-    ),
-}
-PETALS = {"fire": ("Fire", "Spark"), "frost": ("Ice", "Spark"), "lightning": ("Arc", "Arc")}
-# The daisy's petals are pale, its shade alone Ice.
-DAISY = (ICE[1], ICE[2], PALETTE["Bone"][2])
-# Where a clump's flowers stand, back to front: across, how far up the bed from its foot, the stem's height.
+# Where a clump's flowers stand, back to front: across, how far up the bed from its foot, the stem's height, the bloom's
+# size (1 the middling one) and its tilt (east above 0). Rows offset like bricks, each flower a little off its place.
 FLOWERS = (
-    ((13, 20, 14), (24, 20, 14), (35, 20, 14), (13, 10, 14), (24, 10, 14), (35, 10, 14), (13, 0, 14), (24, 0, 14), (35, 0, 14)),
-    ((13, 19, 14), (24, 20, 14), (35, 19, 14), (13, 10, 14), (24, 9, 14), (35, 10, 14), (13, 0, 14), (24, 0, 13), (35, 0, 14)),
+    ((21, 19, 9, 1.0, 0.12), (35, 17, 8, 0.82, -0.2), (12, 4, 10, 1.12, -0.1), (29, 2, 8, 0.92, 0.22)),
+    ((19, 17, 8, 0.86, -0.2), (36, 19, 10, 1.1, 0.1), (13, 2, 8, 0.95, 0.2), (27, 4, 9, 1.05, -0.12)),
 )
-# How wide a clump's leaves are and how high, closed (a cell of the border) and in flower.
-CUSHION = ((32, 32), (32, 37))
+ELEMENTS = ("fire", "frost", "lightning")
+# How much of its size a bloom has at each stage.
+OPENING = (0.0, 0.4, 0.7, 1.0)
+# How wide a clump's leaves are (a cell) and how high.
+CUSHION = (32, 34)
 # The frames of an open clump's own life.
 ALIVE = 16
-# Which way a tulip's tip leans, a step each two frames of its life.
-FLICKER = (0, 1, 0, 0, 2, 0, 1, 2)
+# The last stage: a cell of the border at rest, a few leaves and nubs over the border drawn on the floor.
+RESTING = 23
+DARK = PALETTE["Oil"][0]
+# What lies between the leaves by the flowers' feet: a warm glow, frost, a shade; its near and its far tone.
+GROUND = {"fire": (FIRE[0], PALETTE["Oil"][1]), "frost": (ICE[2], ICE[1]), "lightning": (PALETTE["Arc"][0], DARK)}
 
 
 def _put(rows: Rows, x: int, y: int, colour: str) -> None:
@@ -78,29 +69,103 @@ def _put(rows: Rows, x: int, y: int, colour: str) -> None:
         rows[y][x] = colour
 
 
-def _flower(rows: Rows, element: str, x: int, foot: int, stem: int, stage: int, back: bool, lean: int = 0) -> None:
-    """One flower, its stem's foot at (x, foot); a flower at the back stands a shade darker on its stem. `lean`: which
-    way a flame's tip flickers (0 up, 1 east, 2 west)."""
-    tall = (4, 7, stem - 3, stem)[stage]
-    for up in range(tall):
-        _put(rows, x, foot - up, LEAF[0 if back else 1])
+def _bloom(element: str, size: float, tilt: float, beat: float) -> dict[tuple[int, int], str]:
+    """A bloom's pixels round the top of its stem (up is below 0). `beat`: where its own life is, 0 to 1 and round."""
+    turn, found = beat * math.tau, {}
+    for y in range(-30, 9):
+        for x in range(-16, 17):
+            up, colour = -y, None
+            across = x - tilt * up
+            if element == "fire":
+                # A tulip lit like a flame: a round cup of three petals with pointed tips, the middle one before the
+                # others, each in a deeper red edge, a small warm heart low in the cup; its tips sway a little.
+                sway = across - 0.7 * math.sin(turn) * max(up, 0) / (14 * size)
+                for middle, reach, wide in ((-3.4, 13.0, 3.3), (3.4, 12.0, 3.3), (0.0, 11.5, 3.6)):
+                    rise = (up + 2.5 * size) / ((reach + 2.5) * size)
+                    if not 0 <= rise <= 1:
+                        continue
+                    half = wide * size * math.sin(math.pi * rise ** 0.62) ** 0.7
+                    off = sway - middle * size * (0.45 + 0.85 * rise)
+                    if abs(off) <= half:
+                        edge = half - abs(off) < 1.0 or rise < 0.12
+                        colour = FIRE[0] if edge and middle == 0 else FIRE[1] if edge or off > half * 0.3 else FIRE[2]
+                        if middle == 0 and not edge and 0.15 < rise < 0.55 and abs(off) < half * 0.5:
+                            colour = SPARK[1]
+            elif element == "frost":
+                # A daisy seen a little from the front: pale petals, their tips ice.
+                ex, ey = across / (7.6 * size), (up - 3 * size) / (6.2 * size)
+                far, angle = math.hypot(ex, ey), math.atan2(ey, ex) + tilt
+                reach = 0.74 + 0.3 * abs(math.cos(angle * 4))
+                if far < 0.32:
+                    colour = SPARK[2] if ex + -ey < -0.05 else SPARK[1] if ex - ey < 0.25 else SPARK[0]
+                elif far < reach:
+                    colour = ICE[1] if far > reach - 0.2 else ICE[2] if abs(math.cos(angle * 4)) < 0.3 or ey < -0.45 else PALETTE["Bone"][2]
+            else:
+                # A spike that zigzags up, dark at its foot and near white at its tip.
+                high = 18.0 * size
+                if -2 <= up <= high:
+                    leg = up / high * 3.0
+                    zig = abs(leg % 2 - 1) * 2 - 1
+                    half = (3.5 - 1.6 * up / high) * size + 0.5
+                    if abs(across - zig * 3.0 * size) <= half:
+                        rise = up / high + (0.1 if across < zig * 3.0 * size else -0.08)
+                        arc = PALETTE["Arc"]
+                        colour = arc[0] if rise < 0.2 else arc[1] if rise < 0.52 else arc[2] if rise < 0.82 else PALETTE["Bone"][2]
+            if colour:
+                found[x, y] = colour
+    return found
+
+
+def _flame(size: float, tilt: float, beat: float) -> dict[tuple[int, int], str]:
+    """A flame's pixels over a burning flower, red outermost: a round foot, a tall tongue that sways, a lick a side."""
+    turn, found = beat * math.tau, {}
+    high = (15.5 + 1.5 * math.sin(turn)) * size
+    for y in range(-30, 9):
+        for x in range(-16, 17):
+            up = -y
+            sway = x - tilt * up - 1.3 * math.sin(turn + up * 0.35) * up / high
+            rise = (up + 3 * size) / (high + 3 * size)
+            half = 6.6 * size * max(0.0, math.sin(math.pi * rise ** 0.55)) ** 0.8 if 0 <= rise <= 1 else -1
+            if abs(sway) <= half:
+                near = abs(sway) / max(half, 0.1)
+                core = near + max(0.0, rise - 0.25) * 1.5
+                found[x, y] = (FIRE[0] if up < -size else SPARK[2] if core < 0.42 else FIRE[2] if core < 0.72
+                               else FIRE[1] if near < 0.78 or sway < 0 else FIRE[0])
+            elif any(abs(sway - s * 5.4 * size - s * up * 0.08) < 1.7 * size * (1 - up / (tall * size)) and 0 <= up < tall * size
+                     for s, tall in ((-1, 10 + 1.5 * math.cos(turn)), (1, 8 - 1.5 * math.cos(turn)))):
+                found[x, y] = FIRE[1] if sway < 0 else FIRE[0]
+    return found
+
+
+def _flower(rows: Rows, element: str, place: tuple[int, int, int, float, float], stage: int, beat: float) -> None:
+    """One flower at `place` (`FLOWERS`): its shadow on the leaves, its stem and leaves, its bloom in a dark edge."""
+    x, up, stem, size, tilt = place
+    stem -= 2 if element == "lightning" else 0
+    foot, tall = H - 1 - up, (3, 5, stem - 2, stem)[stage]
+    if stage > 1:
+        for dx in range(0, 11):
+            for dy in range(-1, 2):
+                if abs(dx - 5) / 5 + abs(dy) / 2 <= 1 and x + dx < W and rows[foot + dy][x + dx]:
+                    _put(rows, x + dx, foot + dy, DARK)
+    for i in range(tall):
+        _put(rows, x, foot - i, LEAF[1])
+        _put(rows, x + 1, foot - i, LEAF[0])
+    if stage > 1:
+        for i in range(1, 5):
+            _put(rows, x - i, foot - 1 - i // 2, LEAF[2 if i > 2 else 1])
+            _put(rows, x + 1 + i, foot - 2 - i // 2, LEAF[1])
     top = foot - tall
     if stage == 0:
         for dx, dy, tone in ((0, 0, 2), (-1, 1, 1), (1, 1, 1), (0, 1, 2)):
             _put(rows, x + dx, top + dy, LEAF[tone])
         return
-    ramp = DAISY if element == "frost" else PALETTE[PETALS[element][0]]
-    if stage == 1:
-        for dx, dy, tone in ((0, 0, 1), (0, 1, 2), (1, 1, 1), (0, 2, 1), (1, 2, 0)):
-            _put(rows, x + dx, top + dy, ramp[tone])
-        return
-    head, heart = HEADS[element][stage - 2], PALETTE[PETALS[element][1]]
-    left, up = x - len(head[0]) // 2, top - len(head) + 2
-    for dy, line in enumerate(head):
-        off = (0, 1, -1)[lean] if dy < 3 else 0
-        for dx, part in enumerate(line):
-            if part != " ":
-                _put(rows, left + dx + off, up + dy, heart[min(2, "xyz".index(part) + (1 if lean else 0))] if part in "xyz" else ramp[int(part)])
+    bloom = _bloom(element, size * OPENING[stage], tilt, beat)
+    for dx, dy in bloom:
+        for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (dx + ox, dy + oy) not in bloom:
+                _put(rows, x + dx + ox, top + dy + oy, LEAF[0])
+    for (dx, dy), colour in bloom.items():
+        _put(rows, x + dx, top + dy, colour)
 
 
 def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
@@ -114,30 +179,34 @@ def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
         for x, up, _tall, way, roll in blades[::3]:
             for i in range(3):
                 _put(rows, x + way * i, H - 2 - up - i // 2, STONE[0] if roll < 0.7 else WOOD[0])
-    # The cushion of leaves: a dark mass with a ragged top, then its blades, back to front.
-    closed = stage < 2 and not burnt
-    across, high = CUSHION[0 if closed else 1]
+    # The leaves: a dark mass with a ragged edge, what lies between them by the flowers' feet, then their blades.
+    across, high = CUSHION
+    lush = green >= 0.6 and not burnt
     if green >= 0.6:
-        for x in range((W - across) // 2, (W + across) // 2):
-            # Clipped straight as the border, its top ragged in flower.
-            for up in range(high if closed else round((high - dice.randrange(5)) * green)):
-                leaf = 0
-                if closed:
-                    # Small clipped leaves, the same close pattern from cell to cell.
-                    leaf = (1, 1, 0, 0, 2, 1, 0, 0)[(x + (up // 2) * 3) % 8] if up % 4 != 3 else (0, 0, 1, 0)[(x + up) % 4]
-                rows[H - 1 - up][x] = LEAF[leaf]
+        for y in range(H - round(high * green), H):
+            left, right = ((W - across) // 2 + dice.randrange(3), (W + across) // 2 - dice.randrange(3))
+            for x in range(left, right):
+                if y > H - round(high * green) + (x * 7 + which * 3) % 3:
+                    rows[y][x] = LEAF[0]
+    if lush and stage == 3:
+        for x, up, _stem, size, _tilt in FLOWERS[which]:
+            for dy in range(-5, 6):
+                for dx in range(-11, 12):
+                    far = math.hypot(dx / 11, dy / 5) / size + dice.uniform(-0.2, 0.2)
+                    y = H - 2 - up + dy
+                    if far < 1 and 0 <= x + dx < W and 0 <= y < H and rows[y][x + dx]:
+                        if far < 0.45 or element != "frost" or dice.random() < 0.45:
+                            rows[y][x + dx] = GROUND[element][0 if far < 0.45 else 1]
     for x, up, tall, way, roll in sorted(blades, key=lambda blade: -blade[1]):
-        if closed or roll >= green or abs(x - W / 2) > across / 2 - 3:
+        if roll >= green * (0.6 if lush else 1.0) or abs(x - W / 2) > across / 2 - 1:
             continue
         for i in range(max(2, round(tall * min(1.0, green + 0.2)))):
             for wide in range(2 if i < tall * 0.6 else 1):
-                _put(rows, x + way * (i // 3) + wide, H - 1 - up - i, LEAF[2 if i >= tall - 2 and roll > 0.6 else 1])
-    if green >= 0.6:
-        for n, (x, up, stem) in enumerate(FLOWERS[which]):
-            lean = FLICKER[(alive // 2 + n * 3) % len(FLICKER)] if alive >= 0 and element == "fire" else 0
-            _flower(rows, element, x, H - 1 - up, stem, stage, n < 3, lean)
-    if element == "frost" and stage == 3 and not (fire or burnt):
-        _rime(rows, dice)
+                tip = i >= tall - 2 and roll < 0.25
+                _put(rows, x + way * (i // 3) + wide, H - 1 - up - i, ICE[2] if tip and element == "frost" and stage == 3 else LEAF[2 if tip else 1])
+    if green >= 0.6 or frame == RESTING:
+        for n, place in enumerate(FLOWERS[which]):
+            _flower(rows, element, place, stage, (max(alive, 0) / ALIVE + n * 0.37 + which * 0.2) % 1.0)
     if alive >= 0:
         _live(rows, element, which, alive)
     if frost:
@@ -152,13 +221,10 @@ def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
                 _put(rows, x, H - 1 - i, ICE[2 if i % 3 else 1])
                 _put(rows, x + 1, H - 1 - i, ICE[1])
     if fire:
-        for n, (x, up, _stem) in enumerate(FLOWERS[which]):
-            tall = round((22 if n % 2 else 17) * fire)
-            for i in range(tall):
-                half = round((5 if fire > 0.5 else 3) * (1.0 - i / tall) ** 0.8)
-                for dx in range(-half, half + 1):
-                    inner = abs(dx) < half - 1
-                    _put(rows, x + dx, H - 1 - up - i, SPARK[2] if inner and i < tall * 0.3 else FIRE[2] if abs(dx) < half and i < tall * 0.6 else FIRE[1])
+        # Each flower burns as a flame of its own, redder and wilder than a tulip: a burning bed is not a fire bed.
+        for n, (x, up, _stem, size, tilt) in enumerate(FLOWERS[which]):
+            for (dx, dy), colour in _flame((0.5 + 0.9 * fire) * size, -tilt, (frame * 0.25 + n * 0.37) % 1.0).items():
+                _put(rows, x + dx, H - 4 - up + dy, colour)
     for n in range(drops * 3):
         x, y = (n * 11 + which * 5 + drops * 3) % (W - 2) + 1, 6 + (n * 13 + drops * 9) % 30
         for i in range(3):
@@ -166,34 +232,41 @@ def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
     return rows
 
 
-def _rime(rows: Rows, dice: random.Random) -> None:
-    """Hoarfrost on the leaves' tips."""
-    for y in range(H):
-        for x in range(W):
-            if rows[y][x] == LEAF[2] or (rows[y][x] == LEAF[1] and dice.random() < 0.2):
-                rows[y][x] = ICE[1 if dice.random() < 0.6 else 2]
-
-
 def _live(rows: Rows, element: str, which: int, alive: int) -> None:
-    """What an open clump does now and then: one of the two clumps alone, so few in a bed do it at once."""
+    """What an open clump does now and then, beside its flowers' own flicker."""
     if element == "frost" and which == 0 and 4 <= alive < 8:
         # A glint on one flower, out and in again.
-        x, y, far = 35, H - 1 - 10 - 17, (1, 3, 2, 1)[alive - 4]
+        x, y, far = 12, H - 1 - 4 - 10 - 7, (2, 4, 3, 1)[alive - 4]
         for d in range(-far, far + 1):
             _put(rows, x + d, y, PALETTE["Bone"][2])
             _put(rows, x, y + d, PALETTE["Bone"][2])
-    if element == "frost" and which == 1:
-        # Cold breath over the soil: a thin wisp that drifts east and thins out.
-        long = min(alive, 15 - alive, 5)
-        for i in range(long * 2):
-            _put(rows, 6 + alive + i, H - 4 - (1 if i % 6 > 2 else 0) - alive // 6, ICE[2])
-    if element == "lightning" and which == 0 and alive in (8, 9, 11):
-        # An arc from one spike's tip to the next one's.
-        left, right, y = 24, 35, H - 1 - 10 - 20
-        for x in range(left, right + 1):
-            up = (0, 2, 3, 1, -1, 0, 2, 4, 2, 1, 2, 0, 0)[(x - left + alive) % 13]
-            _put(rows, x, y - up, PALETTE["Arc"][2])
-            _put(rows, x, y - up + 1, PALETTE["Spark"][2])
+    if element == "frost":
+        # A low mist that swells, drifts east over the feet and thins out.
+        beat = (alive / ALIVE + which * 0.5) % 1.0
+        long, x0, y0 = 15 * math.sin(beat * math.pi), 12 + 24 * beat, H - 7 - 12 * which
+        for y in range(H):
+            for x in range(W):
+                if long > 2 and math.hypot((x - x0) / long, (y - y0 - math.sin(x * 0.5) * 0.8) / 3.2) < 1 and rows[y][x] in LEAF + GROUND["frost"] + (DARK,):
+                    rows[y][x] = _misted(rows[y][x])
+    if element == "lightning" and which == 0 and alive in (6, 7, 8, 9, 11):
+        # An arc from one spike's tip to the next one's: a pale line in a lime glow.
+        (x0, up0, stem0, size0, _), (x1, up1, stem1, size1, _) = FLOWERS[which][2], FLOWERS[which][3]
+        y0, y1 = (H - 1 - up - stem - round(16 * size) for up, stem, size in ((up0, stem0, size0), (up1, stem1, size1)))
+        line = []
+        for x in range(x0, x1 + 1):
+            # Up over the two and down again, its kinks new each frame.
+            off = round((1, -1)[alive % 2] * (abs((x - x0) / 2.5 % 2 - 1) * 2 - 1) * 2 - 6 * math.sin(math.pi * (x - x0) / (x1 - x0)))
+            line.append((x, round(y0 + (y1 - y0) * (x - x0) / (x1 - x0)) + off))
+        for halo in (True, False):
+            for (x, y), (_x, after) in zip(line, line[1:] + line[-1:]):
+                for step in range(min(y, after), max(y, after) + 1):
+                    for dy in ((-1, 1) if halo else (0,)):
+                        _put(rows, x, step + dy, PALETTE["Arc"][1] if halo else PALETTE["Bone"][2])
+
+
+def _misted(colour: str) -> str:
+    """`colour` under thin mist: a tone nearer the ice."""
+    return {DARK: ICE[0], LEAF[0]: ICE[0], LEAF[1]: ICE[1], LEAF[2]: ICE[2], ICE[1]: ICE[2]}.get(colour, colour)
 
 
 def sheet(element: str) -> Canvas:
@@ -213,7 +286,7 @@ def sheet(element: str) -> Canvas:
 
 def looks() -> dict[Path, str]:
     """Every file drawn here, and its element."""
-    return {COVER / f"{element}_bed/flowers@2x.png": element for element in HEADS}
+    return {COVER / f"{element}_bed/flowers@2x.png": element for element in ELEMENTS}
 
 
 def main(argv: list[str] | None = None) -> int:

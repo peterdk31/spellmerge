@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "A flower bed's warm brown soil dug in rows, 96x96 units, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "A flower bed's warm brown soil dug in rows, 96x96 units, inside a low clipped green border 10 units wide, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "art/tilesets/gardens/bed_tall@2x.png",
@@ -16,7 +16,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "A flower bed's warm brown soil dug in rows, 96x160 units, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "A flower bed's warm brown soil dug in rows, 96x160 units, inside a low clipped green border 10 units wide, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "art/tilesets/gardens/bed_wide@2x.png",
@@ -25,7 +25,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "A flower bed's warm brown soil dug in rows, 160x96 units, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "A flower bed's warm brown soil dug in rows, 160x96 units, inside a low clipped green border 10 units wide, in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

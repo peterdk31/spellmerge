@@ -64,14 +64,13 @@ def _leaf(rows: Rows, x: int, y: int, tone: int, turn: int, keep: tuple[int, int
                 rows[y + dy][x + dx] = LEAF[max(0, min(2, tone + {"l": 1, "b": 0, "d": -1}[part]))]
 
 
-def _foliage(rows: Rows, keep: tuple[int, int, int, int], ground: int, share: int, lit: int, seed: int, deep: int) -> None:
-    """Leaves over `keep`, back to front on a ground of LEAF shade `ground`: `share` of a hundred places hold a
-    leaf of the shade above it, and `lit` of a hundred one of the lightest, in clumps. They
-    are laid as for a face `deep` pixels high, so one that grows keeps its leaves."""
+def _foliage(rows: Rows, keep: tuple[int, int, int, int], share: int, seed: int, deep: int) -> None:
+    """Leaves over `keep`, back to front on a ground of the darkest LEAF: `share` of a hundred places hold a leaf a
+    shade lighter, more in some patches than in others. They are laid as for a face `deep` pixels high, so one that grows keeps its leaves."""
     left, top, right, bottom = keep
     for y in range(top, bottom):
         for x in range(left, right):
-            rows[y][x] = LEAF[ground]
+            rows[y][x] = LEAF[0]
     dice = _dice(seed, left)
     clumps = [[dice.uniform(-26, 26) for _ in range((right - left) // 26 + 3)] for _ in range(deep // 16 + 3)]
     spots = [(gx, gy) for gy in range(deep // 5 + 2) for gx in range((right - left) // 6 + 2)]
@@ -81,9 +80,7 @@ def _foliage(rows: Rows, keep: tuple[int, int, int, int], ground: int, share: in
         y = top - 3 + gy * 5 + dice.randrange(5)
         pick, turn = dice.uniform(0, 100) + clumps[max(0, y - top) // 16][max(0, x - left) // 26], dice.randrange(4)
         if pick < share:
-            _leaf(rows, x, y, 2 if ground and pick < lit else 1, turn, keep)
-        elif ground and pick > 88:
-            _leaf(rows, x, y, 0, turn, keep)
+            _leaf(rows, x, y, 1, turn, keep)
 
 
 def _clusters(rows: Rows, keep: tuple[int, int, int, int], shaded: bool, seed: int) -> None:
@@ -122,7 +119,7 @@ def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) 
     rows: Rows = [[None] * w for _ in range(h)]
     # Its top lies in the sun, its face in shade.
     if cut:
-        _foliage(rows, (0, top + 1, w, lip), 0, 21, 2, seed, deep * 2)
+        _foliage(rows, (0, top + 1, w, lip), 21, seed, deep * 2)
     else:
         _clusters(rows, (0, top + 1, w, lip), False, seed)
     _clusters(rows, (0, lip, w, h - 1), True, seed + 3)

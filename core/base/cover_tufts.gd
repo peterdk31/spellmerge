@@ -43,9 +43,9 @@ static func frame(rolled: int, frames: PackedInt32Array) -> int:
 	return frames[(rolled >> 16) % frames.size()]
 
 
-## True when a tuft of roll `rolled` is drawn mirrored (left for right).
-static func mirrored(rolled: int) -> bool:
-	return (rolled >> 24) & 1 == 1
+## True when a tuft of roll `rolled` is drawn mirrored (left for right); one planted `in_rows` never is.
+static func mirrored(rolled: int, in_rows: bool = false) -> bool:
+	return not in_rows and (rolled >> 24) & 1 == 1
 
 
 ## Where in the wind's sway a tuft of roll `rolled` starts (0-1 of a sway), so the tufts of a field

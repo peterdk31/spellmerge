@@ -130,7 +130,7 @@ static func tufts(layout: CoverLayout, within: Rect2 = Rect2()) -> PackedFloat32
 					continue
 				var foot: Vector2 = CoverTufts.foot(layout, cell, tuft, kind.tufts_per_cell, rolled, kind.in_rows)
 				keys.append(CoverTufts.draw_key(foot, keys.size()))
-				listed.append_array(PackedFloat32Array([float(index), foot.x, foot.y, float(shown), -1.0 if CoverTufts.mirrored(rolled) else 1.0]))
+				listed.append_array(PackedFloat32Array([float(index), foot.x, foot.y, float(shown), -1.0 if CoverTufts.mirrored(rolled, kind.in_rows) else 1.0]))
 		keys.sort()
 		for key in keys:
 			var at: int = CoverTufts.slot_of(key) * TUFT_STRIDE

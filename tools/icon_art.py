@@ -276,10 +276,10 @@ def thunderbolt() -> list[Part]:
 def bell() -> list[Part]:
     """An iron bell with a belt of lit runes standing on the floor, two rings of its sound going out from it."""
     iron = dict(material="Stone", raised=True)
-    body = [(5.6, 4.0), (6.6, 2.8), (9.4, 2.8), (10.4, 4.0), (11.0, 9.4), (12.8, 12.4), (12.8, 13.6), (3.2, 13.6), (3.2, 12.4), (5.0, 9.4)]
+    body = [(5.6, 4.8), (6.6, 3.7), (9.4, 3.7), (10.4, 4.8), (11.0, 9.4), (12.8, 12.4), (12.8, 13.6), (3.2, 13.6), (3.2, 12.4), (5.0, 9.4)]
     return [
-        ring((8.0, 9.6), 7.8, 6.9, material="Ice", seam=False), ring((8.0, 9.6), 6.0, 5.3, material="Ice", seam=False),
-        ring((8.0, 1.9), 1.7, 0.7, **iron),
+        ring((8.0, 8.0), 6.9, 6.1, material="Ice", seam=False), ring((8.0, 8.4), 5.4, 4.7, material="Ice", seam=False),
+        ring((8.0, 2.7), 1.6, 0.7, **iron),
         poly(body, bevel=1.2, glint=True, **iron),
         box(5.6, 6.0, 6.6, 8.6, bevel=0.1, material="Ice", seam=False), box(7.5, 6.0, 8.5, 8.6, bevel=0.1, material="Ice", seam=False),
         box(9.4, 6.0, 10.4, 8.6, bevel=0.1, material="Ice", seam=False),

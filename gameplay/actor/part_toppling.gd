@@ -2,7 +2,7 @@ class_name PartToppling
 extends PartLeaving
 ## How a tall part goes when its body dies (`BodyPart.topples`: a broom's handle, a post): nothing holds it
 ## any more, so it stands a moment, tips, falls over its foot to the side it leaned to, bounces, lies there
-## and fades.
+## and fades. The parts hung from it that say so (`BodyPart.goes_along`) go down with it, in one piece.
 
 ## Seconds it still stands, how hard it falls (radians a second², at level), what a bounce keeps, and when it
 ## is still.
@@ -37,7 +37,21 @@ static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	going.centered = part.centered
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	going._drop = maxf(over_floor, 0.0)
+	_take_along(part, going)
 	return going
+
+
+## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now.
+static func _take_along(from: BodyPart, onto: Sprite2D) -> void:
+	for child: Node in from.get_children():
+		var part := child as BodyPart
+		if part == null or not part.goes_along or part.texture == null or not part.visible:
+			continue
+		var copy: Sprite2D = part.last_picture()
+		copy.transform = part.transform
+		copy.show_behind_parent = part.show_behind_parent
+		onto.add_child(copy)
+		_take_along(part, copy)
 
 
 func step(delta: float) -> bool:

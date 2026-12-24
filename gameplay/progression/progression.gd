@@ -8,7 +8,7 @@ extends Node
 ##   run after a tick that changed it (its step, `Tick.STEPS` "Progression"). From MP6, the hub's
 ##   places change it.
 ## - **The run's facts** (`facts`, `RunFacts`, run_facts.gd): what the run did that a deed asks, counted
-##   from the events it hears (`run_begun`, `room_cleared`, `room_fight_begun`, `enemy_died`,
+##   from the events it hears (`run_begun`, `room_cleared`, `room_fight_begun`, `enemy_died`, `burst_paid`,
 ##   `reaction_triggered`, `player_downed`, `actor_hurt`), and the Runedust it took (`dust_taken`, MP5b).
 ##
 ## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
@@ -150,6 +150,7 @@ func _ready() -> void:
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.actor_hurt.connect(_on_actor_hurt)
 	events.enemy_died.connect(_on_enemy_died)
+	events.burst_paid.connect(_on_burst_paid)
 	events.reaction_triggered.connect(_on_reaction_triggered)
 	events.player_downed.connect(_on_player_downed)
 	events.dust_taken.connect(_on_dust_taken)
@@ -332,11 +333,21 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	facts.room_cleared(room)
 
 
-## A boss downed (its enemy data says `boss`), by its enemy id, in its home room's fight.
+## A boss downed (its enemy data says `boss`), by its enemy id, in its home room's fight; one whose pieces
+## or partners fight on (`Actor.bursting`), as the last of them falls (`burst_paid`).
 func _on_enemy_died(_killer: int, enemy: Node, _position: Vector2, _shot: int) -> void:
 	var body := enemy as Actor
-	if body != null and body.data != null and body.data.boss:
+	if body == null or body.data == null or not body.data.boss:
+		return
+	if body.bursting:
+		facts.boss_fell(body.id, body.home_room)
+	else:
 		facts.boss_down(body.data.id, body.home_room)
+
+
+func _on_burst_paid(actor: int, data: EnemyBase, _killer: int, _position: Vector2) -> void:
+	if data != null and data.boss:
+		facts.line_down(actor, data.id)
 
 
 ## A room's fight began (Flow's): a hit a seat's wizard takes until it is cleared marks it (MP13b).

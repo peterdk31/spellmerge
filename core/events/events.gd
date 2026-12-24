@@ -590,8 +590,8 @@ signal health_gift_requested(actor: int, heal: float, more_most: float)
 ## heard by the HUD (the boss bar and the entrance banner) and feel (the `boss_intro` cue).
 signal boss_shown(actor: int, boss_name: String, lore: String, marks: PackedFloat32Array, has_intro: bool)
 ## Sender: flow (`BossIntroHold`, docs/milestones/boss-intro.md, rule 2). The boss `actor`'s intro is
-## open: the game stands stopped on the room's tick until its last page is turned. `boss_name` and
-## `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
+## open: the game stands stopped on the room's tick until its last page is turned. `boss_name`
+## its title (`BossIntro.title_or`), `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
 ## HUD plays the timeline from the start), false when a snapshot restored it open (the HUD shows that
 ## page already revealed). View only; heard by the HUD and feel.
 signal boss_intro_opened(actor: int, boss_name: String, lore: String, intro: BossIntro, page: int, fresh: bool)

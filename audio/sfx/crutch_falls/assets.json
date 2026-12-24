@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/crutch_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_falls/crutch_falls.sound.json",
+			"recipe_hash": "sha256:179ad63e3300155cd83a990ee9da3cd7e72ce2c6f29770caa37f005d1cadc6f3",
+			"audio_hash": "sha256:43cf1e0c589570f40f9b16e009272bf6919d97189f9d8dac379eb1206ec26d15",
+			"loudness": -19.0,
+			"peak": -3.2
+		},
+		{
+			"path": "audio/sfx/crutch_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_falls/crutch_falls.sound.json",
+			"recipe_hash": "sha256:179ad63e3300155cd83a990ee9da3cd7e72ce2c6f29770caa37f005d1cadc6f3",
+			"audio_hash": "sha256:ac66e903bfabdd24b08d15db311cd03efa29ffb7b929dedf2440a3ea8a2cde7d",
+			"loudness": -19.0,
+			"peak": -3.0
+		},
+		{
+			"path": "audio/sfx/crutch_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_falls/crutch_falls.sound.json",
+			"recipe_hash": "sha256:179ad63e3300155cd83a990ee9da3cd7e72ce2c6f29770caa37f005d1cadc6f3",
+			"audio_hash": "sha256:38bca3062eb6db35e2f7b2c4222cce465b94285f173dce62ffc252353eca3643",
+			"loudness": -19.0,
+			"peak": -4.0
+		}
+	]
+}

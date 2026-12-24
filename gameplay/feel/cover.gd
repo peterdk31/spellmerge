@@ -66,6 +66,8 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const NativeScript := preload("res://core/native/native.gd")
 const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
+const CoverBedsScript := preload("res://gameplay/feel/cover_beds.gd")
+const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 
 const ROOM_FOLDER: StringName = &"rooms"
 const COVER_FOLDER: StringName = &"cover"
@@ -116,6 +118,10 @@ var layout: CoverLayout = null
 ## The motes its cells give off in the states that name some (burning grass's embers and smoke,
 ## GC8). Read only, but for its `ramp_table` (Feel's spectacle's, set once).
 var motes: CoverMotesScript = CoverMotesScript.new()
+## The open flowers of its beds, as shown (`cover_beds.gd`). Read only.
+var beds: CoverBedsScript = CoverBedsScript.new()
+## The aim lines' `version` last handed to the beds' batches (`hand_aim`).
+var _aim_version: int = -1
 ## Each laid kind's batch, in the layout's kinds' order (null for a kind with no sheet, a flat one, and
 ## one the room has no cell of).
 var _batches: Array[MultiMeshInstance2D] = []
@@ -328,6 +334,7 @@ func lay(laid: CoverLayout) -> void:
 			var spare_material := batch.material as ShaderMaterial
 			spare_material.set_shader_parameter(&"bodies", PackedVector2Array())
 			spare_material.set_shader_parameter(&"body_count", 0)
+			spare_material.set_shader_parameter(&"aim_strengths", PackedFloat32Array())
 			spare_material.set_shader_parameter(&"cell_times", null)
 			_spare.append(batch)
 	_batches.clear()
@@ -370,6 +377,8 @@ func lay(laid: CoverLayout) -> void:
 		_batches.append(_lay_kind(index) if grows and _flats[index] == null else null)
 	flats_laid += 1
 	motes.lay(laid)
+	beds.lay(laid)
+	_aim_version = -1
 	if on_laid.is_valid():
 		on_laid.call()
 
@@ -873,12 +882,14 @@ func show_state(cell: int, state: int) -> void:
 	if state < 0 or state >= kind.states.size() or kind.states[state] == null:
 		return
 	motes.show(cell, state)
+	beds.show(cell, state)
 	if _flats[index] != null:
 		_shown[cell] = state
 		_flats[index].show_cell(cell, layout.columns, state, _now)
 		return
 	if _first_slot[cell] < 0:
 		return
+	var before: CoverState = kind.states[_shown[cell]]
 	_shown[cell] = state
 	var x: int = cell % layout.columns
 	var y: int = cell / layout.columns
@@ -895,7 +906,7 @@ func show_state(cell: int, state: int) -> void:
 	var first: int = _first_slot[cell]
 	var look: CoverState = kind.states[state]
 	for tuft in kind.tufts_per_cell:
-		_write_look(rows, slot_row[first + tuft] * STRIDE, kind, look, slot_rolls[first + tuft])
+		_write_look(rows, slot_row[first + tuft] * STRIDE, kind, look, slot_rolls[first + tuft], before)
 	_rows[index] = rows
 	_dirty[index] = 1
 
@@ -1052,20 +1063,33 @@ func _batch() -> MultiMeshInstance2D:
 
 
 ## Write a tuft's look in `state` of `kind` into the row at `at` of `rows`: its colour (its trampled
-## frame; how many frames it plays, and how fast and whether they loop; shown, or not drawn, alpha 0,
-## when the state draws no frame) and its custom data (its first frame, its sway, its bend, where its
+## frame; how many frames it plays, and how fast and whether they loop; its alpha `CoverBeds.code`'s for
+## the state shown `before`, 0, not drawn, when the state draws no frame) and its custom data (its first frame, its sway, its bend, where its
 ## sway starts).
-static func _write_look(rows: PackedFloat32Array, at: int, kind: CoverKind, state: CoverState, rolled: int) -> void:
+static func _write_look(rows: PackedFloat32Array, at: int, kind: CoverKind, state: CoverState, rolled: int, before: CoverState = null) -> void:
 	var frame: int = CoverTufts.frame(rolled, state.frames)
 	var trampled: int = CoverTufts.frame(rolled, state.trampled_frames)
 	rows[at + 8] = float(trampled + 1) / 255.0
 	rows[at + 9] = float(clampi(state.animation_frames, 1, 255)) / 255.0
 	rows[at + 10] = float(clampi(state.animation_fps, 1, 127) + (128 if state.animation_loops else 0)) / 255.0
-	rows[at + 11] = 1.0 if frame >= 0 else 0.0
+	rows[at + 11] = CoverBedsScript.code(before, state) if frame >= 0 else CoverBedsScript.HIDDEN
 	rows[at + 12] = float(maxi(frame, 0)) / 255.0
 	rows[at + 13] = clampf(kind.sway * state.sway / SWAY_CODE, 0.0, 1.0)
 	rows[at + 14] = clampf(state.bend, 0.0, 1.0)
 	rows[at + 15] = CoverTufts.phase(rolled)
+
+
+## The seats' aim lines (`bed_aim.gd`) to the batches of the kinds that lend, when they changed.
+func hand_aim(aim: BedAimScript) -> void:
+	if beds.lends == null or aim.version == _aim_version:
+		return
+	_aim_version = aim.version
+	for index in _batches.size():
+		if _batches[index] == null or not layout.kinds[index].lends():
+			continue
+		var material := _batches[index].material as ShaderMaterial
+		material.set_shader_parameter(&"aim_lines", aim.lines)
+		material.set_shader_parameter(&"aim_strengths", aim.strengths)
 
 
 ## One quad: the shader places its corners (a vertex's UV is its corner).

@@ -30,13 +30,18 @@ render_mode blend_mix, world_vertex_coords;
 // bodies' bend, as far as its state bends; both ease on Feel's clock (gameplay/feel/stirs.gd), and
 // the tip still moves by whole pixels.
 //
+// An open flower on a seat's aim line glows and leans along it (docs/milestones/castle-gardens.md, "How you
+// see it before you cast"; gameplay/feel/bed_aim.gd): the nearer the line the more, as strongly as the line
+// shows, over AIM_TURN seconds as the flower opens or closes. Only the batches of beds are handed lines.
+//
 // A row (Cover.STRIDE floats):
 //   MODEL_MATRIX[0].x   1, or -1 for a tuft drawn mirrored
 //   MODEL_MATRIX[3].xy  its foot, in world pixels
 //   COLOR.r             its trampled frame + 1, / 255; 0 for none (pressed flat instead)
 //   COLOR.g             how many frames it plays, / 255 (1: a still frame)
 //   COLOR.b             its frames a second (1-127), + 128 when it loops, / 255
-//   COLOR.a             1 shown; 0 not drawn (a state that draws no frame: folded away)
+//   COLOR.a             0 not drawn (a state that draws no frame: folded away); else 1, or by whether
+//                       its state lends an element (CoverBeds.code): 0.9, 0.8 began to, 0.7 ceased to
 //   INSTANCE_CUSTOM     its frame / 255, its sway in pixels at its tip / SWAY_CODE, how far it bends
 //                       (0-1), where in the sway it starts (0-1)
 // The colour and custom data are between 0 and 1 and need no more than bytes. The colour is data
@@ -59,6 +64,9 @@ uniform float bend_pixels = 4.0;
 uniform float trample_hold = 0.6;
 uniform float trample_spring = 1.5;
 uniform float flatten = 0.5;
+// The seats' aim lines (from xy to zw, world pixels; BedAim.lines) and how strongly each shows (0: not).
+uniform vec4 aim_lines[4];
+uniform float aim_strengths[4];
 // Feel's view grid, a texel a cell (CoverLayout.CELL pixels): when it was last walked through (red)
 // and when it began to show its state (green).
 uniform sampler2D cell_times : filter_nearest;
@@ -77,13 +85,28 @@ const float ROLL_FAST = 0.027;
 // CoverLayout.CELL: a cell's side in pixels; Cover.BODIES.
 const float CELL = 16.0;
 const int BODIES = 32;
+const int SEATS = 4;
+// How near an aim line a flower glows (px: in full, and fading to nothing), how far above its foot the
+// line is met (a cell's middle), how far its tip leans along the line, how much brighter and how much
+// paler it glows, and the seconds it takes to begin or cease as its state changes.
+const float AIM_FULL = 6.0;
+const float AIM_NEAR = 18.0;
+const float AIM_FOOT = 8.0;
+const float AIM_LEAN = 3.0;
+const float AIM_GLOW = 0.8;
+const float AIM_MOST = 1.4;
+const float AIM_PALE = 0.14;
+const float AIM_TURN = 0.3;
 // Cover.STIR_SHOT_PIXELS, STIR_BLAST_PIXELS: how far the shots' wake and a blast lean a tuft's tip.
 const float STIR_SHOT_PIXELS = 2.5;
 const float STIR_BLAST_PIXELS = 10.0;
 
 #include "res://gameplay/feel/stir.gdshaderinc"
 
+varying float glow;
+
 void vertex() {
+	glow = 0.0;
 	vec2 foot = MODEL_MATRIX[3].xy;
 	float flip = MODEL_MATRIX[0].x;
 	float frame = floor(INSTANCE_CUSTOM.r * 255.0 + 0.5);
@@ -115,6 +138,23 @@ void vertex() {
 		vec2 lean = pushed > 0.0 ? normalize(push) * pushed * bend_pixels : vec2(0.0);
 		lean += (stir_wake(foot) * STIR_SHOT_PIXELS + stir_blasts_at(foot, cover_view_time) * STIR_BLAST_PIXELS) * bend;
 		vec2 times = texelFetch(cell_times, ivec2(floor((foot - cell_origin) / CELL - vec2(0.0, 0.001))), 0).rg;
+		if (COLOR.a < 0.95) {
+			float turned = clamp((cover_view_time - times.g) / AIM_TURN, 0.0, 1.0);
+			float lends = COLOR.a > 0.85 ? 1.0 : (COLOR.a > 0.75 ? turned : 1.0 - turned);
+			vec2 along = vec2(0.0);
+			for (int i = 0; i < SEATS; i++) {
+				if (aim_strengths[i] > 0.0) {
+					vec2 from = aim_lines[i].xy;
+					vec2 way = aim_lines[i].zw - from;
+					vec2 at = foot - vec2(0.0, AIM_FOOT) - from;
+					float share = clamp(dot(at, way) / max(dot(way, way), 1.0), 0.0, 1.0);
+					float lit = (1.0 - smoothstep(AIM_FULL, AIM_NEAR, length(at - way * share))) * aim_strengths[i] * lends;
+					glow = max(glow, lit);
+					along += normalize(way + vec2(0.0001, 0.0)) * lit;
+				}
+			}
+			lean += along * AIM_LEAN * bend;
+		}
 		// Animated: its frame now, from when its cell began to show its state.
 		float count = floor(COLOR.g * 255.0 + 0.5);
 		if (count > 1.0) {
@@ -141,5 +181,10 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR = texture(TEXTURE, UV);
+	vec4 drawn = texture(TEXTURE, UV);
+	// Brighter up to AIM_MOST (over 1, as the room's dusk dims it after this), so its hue stays, and a
+	// touch paler.
+	float most = max(max(drawn.r, drawn.g), max(drawn.b, 0.001));
+	vec3 full = drawn.rgb * min(1.0 + glow * AIM_GLOW, max(AIM_MOST / most, 1.0));
+	COLOR = vec4(mix(full, vec3(AIM_MOST), glow * AIM_PALE * most), drawn.a);
 }

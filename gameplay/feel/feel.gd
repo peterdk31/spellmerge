@@ -215,6 +215,7 @@ const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
+const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -651,6 +652,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
+var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
 var _tides: TidesScript = null
 ## The flat looks' version last handed to the light as readers (`CoverRooms.flats_version`).
@@ -1250,6 +1253,10 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
+	_bed_aim = BedAimScript.new()
+	_bed_aim.name = "BedAim"
+	_bed_aim.registry = registry
+	add_child(_bed_aim)
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
@@ -1924,6 +1931,8 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
+	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
+	_cover_rooms.hand_aim(_bed_aim)
 	_tides.step(real_delta, _actor_view(), _near_bodies)
 	if _spectacle != null and _spectacle.marks != null:
 		_spectacle.marks.step_washed(real_delta)
@@ -2470,6 +2479,11 @@ func altar_seats() -> AltarSeatsScript:
 ## The health bars over wizards whose seat is away (for tests).
 func away_bars() -> AwayBarsScript:
 	return _away_bars
+
+
+## The seats' aim lines over the flower beds (for tests).
+func bed_aim() -> BedAimScript:
+	return _bed_aim
 
 
 ## The stagger meters' bars and dazes (for tests and screenshots).

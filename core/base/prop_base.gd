@@ -21,10 +21,6 @@ extends Resource
 @export var max_health: float = 10.0
 ## True for a prop no hit hurts (the hub's): hits still land and show, its health stays.
 @export var invincible: bool = false
-## The element a spell's hit does it more harm with (a hedge: fire), `weak_takes` times (`Health.weak_to`,
-## read by Combat); empty for none.
-@export var weak_to: StringName = &""
-@export_range(1.0, 10.0, 0.5) var weak_takes: float = 2.0
 ## What it is to the game's rules (props W8c; self-contained: a thing says what it is, a room only
 ## places it): empty for a prop the rules know nothing of (most; every one of them stands in the
 ## hub's prop yard), else a name the rules read (`run_start`: the teleporter stone the hub's rules

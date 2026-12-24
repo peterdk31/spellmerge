@@ -67,16 +67,32 @@ func test_the_storm_charges_it_and_a_fallen_rod_dazes_it() -> void:
 	var ring: Vector3 = boss.spells.carrier_landing(boss.spells._job_casts.winding_tag(boss.id * SpellLimits.STAFFS + 2), boss.id)
 	check(ring.z > 0.0 and Vector2(ring.x, ring.y).distance_to(boss.place()) < 1.0, "the ring lies round its foot, not up its shaft (%s, it stands at %s)" % [ring, boss.place()])
 	for charge: int in [1, 2, 3] as Array[int]:
-		check(await _until(func() -> bool: return boss.sky_call.charges == charge, 40.0), "the storm charges it: %d" % charge)
+		check(await _until(func() -> bool:
+			_stand_up()
+			return boss.sky_call.charges == charge, 40.0), "the storm charges it: %d" % charge)
 	check_equal(_wounds, 0.0, "and has cost it no health")
 	check(await _until(func() -> bool: return boss.sky_call.charges == 0, 12.0), "at three it lets it all go")
-	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls again")
+	check(await _until(func() -> bool:
+		_stand_up()
+		return boss.sky_call.calling and not boss.sky_call.locked, 40.0), "it calls again")
 	var rod: Actor = _rods()[0]
 	rod.state_triggers.enter(&"fallen")
 	check(await _until(func() -> bool: return rod.state_triggers.state_id() == &"burnt", 4.0), "the rod that lies there takes the strike")
 	check((root.get_node("Combat").call("dazed_left", boss.id) as float) > 2.0, "and the Rod is dazed")
 	check_equal(boss.sky_call.charges, 0, "with no charge")
 	check_equal(_wounds, 0.0, "the strike itself has cost it nothing")
+
+
+## Regression (review): the upper rods stood 129.6 px from where it calls, with a reach of 130, so one that fell
+## was at times left out: it stops some px off that place.
+func test_every_rod_lies_within_its_call_wherever_it_stops() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	check(await _until(func() -> bool: return boss.sky_call.calling, 40.0), "it calls the storm")
+	for rod in _rods():
+		var far: float = rod.place().distance_to(boss.place()) + 2.0 * AIStation.THERE
+		check(far < boss.sky_call.reach, "a rod %.1f px off is within its reach of %.0f" % [far, boss.sky_call.reach])
 
 
 func test_its_last_phase_begins_charged() -> void:
@@ -222,6 +238,13 @@ func _on_hurt(actor: int, amount: float, _at: Vector2, tag: int, _kind: StringNa
 	var boss: Actor = _boss()
 	if boss != null and actor == boss.id and SpellTag.caster_of(tag) == boss.id and SpellTag.staff_of(tag) == CALL:
 		_wounds += amount
+
+
+## Every rod stands: nothing but the test lays one down.
+func _stand_up() -> void:
+	for rod in _rods():
+		if rod.state_triggers.state_id() != &"standing":
+			rod.state_triggers.enter(&"standing")
 
 
 func _until(holds: Callable, seconds: float) -> bool:

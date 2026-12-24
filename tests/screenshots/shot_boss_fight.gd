@@ -35,6 +35,8 @@ const CLOSE := Vector2i(130, 125)
 const CLOSE_UP: float = 78.0
 ## A frame slower than this is told (microseconds).
 const SLOW: int = 60000
+## How far down the boss bar reaches (px of the picture).
+const BAR: float = 36.0
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -62,6 +64,8 @@ var _hits: Dictionary = {}
 var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
+## Ticks its eyes were out of the picture or under the boss bar, all told and while it wound up.
+var _hidden: Array[int] = [0, 0]
 var _seed: int = 0
 var _run: StringName = &""
 var _scale: float = 1.0
@@ -235,6 +239,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			var red: float = _panels.call("get_vignette").get("strength")
 			_red[0] += int(red > 0.2)
 			_red[1] += int(red > 0.5)
+		if is_instance_valid(_boss):
+			_count_hidden()
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
 			if _ticks % ReaderScript.LOOK_EVERY == 0:
@@ -283,8 +289,21 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
+	_say("its eyes were out of the picture or under the boss bar for %.0f%% of the time (%.0f%% while it wound up)" % [100.0 * _hidden[0] / maxi(_ticks, 1), 100.0 * _hidden[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
 	_say("its adds were hurt by %s" % _adds_hurt)
+
+
+## Counts a tick its eyes cannot be seen in: past the picture's edge, or behind the boss bar at its top.
+func _count_hidden() -> void:
+	var eyes: Face = _boss.get_node_or_null("Face")
+	if eyes == null:
+		return
+	var at: Vector2 = root.canvas_transform * (eyes.global_position + Vector2(0.0, eyes.anchor.y + eyes.middle.y * 0.5))
+	var clear: Rect2 = root.get_visible_rect().grow_side(SIDE_TOP, -BAR)
+	if not clear.has_point(at):
+		_hidden[0] += 1
+		_hidden[1] += int(_boss.controller.telegraph_progress() > 0.0)
 
 
 ## Whether the boss followed stands, or another of its team, who is followed from then on.

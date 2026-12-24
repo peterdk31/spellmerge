@@ -268,12 +268,14 @@ Then you play it, alone and with others.
 
 **LR1 as built** (2026-12-24):
 
-- **Health is 450** on the roof, and 70% more for each extra player. The roof trial has none of the castle's growth, so the 400 above did not hold up. It is sized again when the Rod joins the castle.
-- **It stays level with its players, or below them** (`AIProfile.most_below` 15), and calls from the lower half of the roof. The picture is centred on the players, and a bird this tall above them had its head out of it.
-- **The call winds up for 2.0 s,** the longest a staff may.
+- **Health is 360** on the roof, and 70% more for each extra player. The roof trial has none of the castle's growth. It is sized again when the Rod joins the castle.
+- **It stays level with its players, or below them** (`AIProfile.most_below` 15), and stands off 48 px from the one it is after. It calls from y 354 of the roof: the picture stops at the room's edge, and a call made 16 px farther north had its eyes under the boss bar.
+- **The call is warned of for 2.15 s:** the staff's 2.0, the longest a staff may wind up, and the card's own 0.15.
+- **A fallen rod takes the strike within 144 px,** not about 100: the farthest rod stands 130 px from where it calls.
 - **A fence does not push.** It only hurts.
 - **There are four small rods.** A fifth from phase 2 is left for LR2.
 - **The strike costs about a third of a life.**
+- **The rain is 700 drops, and the wet slates are a shader** over the whole view, not a part of the floor's picture. The table under "What it costs to draw" is the plan's. Measured as built, with four players and the web's way of drawing, on a 4-core machine with no graphics card: 27.1 ms a frame without the storm and 32.4 ms with it (middle values), one draw call more. A real web build and a real graphics card are not measured.
 
 ## Answered by the owner, 2026-12-24
 

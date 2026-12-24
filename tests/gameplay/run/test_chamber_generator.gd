@@ -110,9 +110,18 @@ func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
 
 
-## No mini boss is left but the Bound Three, who stands in for a level that has none of its own.
+## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
+## has none of its own.
 func _only_the_stand_in() -> void:
-	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss() or foe.id == &"bound_three")
+	var left: Array[EnemyBase] = []
+	for foe: EnemyBase in _content.enemies:
+		if foe.id == &"bound_three":
+			var guest := foe.duplicate() as EnemyBase
+			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
+			left.append(guest)
+		elif not foe.is_mini_boss():
+			left.append(foe)
+	_content.enemies = left
 
 
 ## The mini bosses of `map`, level by level.

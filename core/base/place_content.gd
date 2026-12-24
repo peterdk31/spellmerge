@@ -2,8 +2,8 @@ class_name PlaceContent
 extends RefCounted
 ## What may stand in each place of the game (a biome's id, `RoomBase.biome`: the hub's, each of a run's),
 ## worked out from the content's own rules, never from a list of names: a place's rooms (its own, and
-## those it borrows: `MapRules.may_hold`), the foes that fight there (`EnemyBase.biomes`) and the props a
-## boss that falls there leaves (`BossBurial.leaves`). The props a room places are reached through the
+## those it borrows: `MapRules.may_hold`), the foes that fight there (`EnemyBase.biomes`) and the props
+## they put there (`_props_of`: what a boss that falls leaves, what attacks dig). The props a room places are reached through the
 ## room. What is told to be of no place (`loose`: a foe with no biome, every prop, since only the rooms
 ## say where one stands) may be met anywhere, unless a place's rooms hold it. For the shared texture
 ## pages (`core/loading/shared_page_task.gd`), which hold no boss's own art (content/bosses: big, and one
@@ -31,11 +31,11 @@ static func of(registry: Node) -> PlaceContent:
 				if room.biome != rules.biome and rules.may_hold(content, room):
 					made._add(rules.biome, room)
 	for foe: EnemyBase in content.enemies:
-		if foe.burial != null and foe.burial.leaves != &"":
-			var left := registry.call(&"get_resource", &"props", foe.burial.leaves) as Resource
-			if left != null:
+		for id: StringName in _props_of(foe):
+			var prop := registry.call(&"get_resource", &"props", id) as Resource
+			if prop != null:
 				for place: StringName in foe.biomes:
-					made._add(place, left)
+					made._add(place, prop)
 	for item: Resource in registry.call(&"get_all", &"enemies"):
 		var foe := item as EnemyBase
 		if foe == null:
@@ -46,6 +46,18 @@ static func of(registry: Node) -> PlaceContent:
 			made.loose.append(foe)
 	made.loose.append_array(registry.call(&"get_all", &"props"))
 	return made
+
+
+## The props `foe` puts into the room it fights in: what it leaves as it falls, and what its attacks dig.
+static func _props_of(foe: EnemyBase) -> Array[StringName]:
+	var found: Array[StringName] = []
+	if foe.burial != null and foe.burial.leaves != &"":
+		found.append(foe.burial.leaves)
+	for profile: AIProfile in foe.profiles():
+		for plan: AttackPlan in profile.attack_plans:
+			if plan != null and plan.digs != null and not found.has(plan.digs.prop):
+				found.append(plan.digs.prop)
+	return found
 
 
 ## The places there are.

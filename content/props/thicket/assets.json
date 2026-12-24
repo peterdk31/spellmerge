@@ -46,6 +46,15 @@
 			"tier": "good"
 		},
 		{
+			"path": "content/props/thicket/rustle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by a script from the thicket's own art)",
+			"prompt": "Five frames of a thicket that is hit: its leaves turn their pale side in a ring running outward, the last frame clear. Drawn at 2x detail over the thicket's own leaves, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
 			"path": "content/props/thicket/shoots@2x.png",
 			"origin": "ai",
 			"author": "Claude",

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"crutch_shoves"
+kick = 3.0
+kick_way = &"aim"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"scuff", "colours": &"surface", "count": 9, "radius": 58.0, "spread": 70.0, "way": &"back"}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 14, "radius": 50.0, "spread": 110.0, "way": &"back", "up": 0.8}, {"part": &"motes", "kind": &"ember", "count": 7, "radius": 44.0, "spread": 70.0, "color": Color(1, 0.55, 0.28, 1)}, {"part": &"motes", "kind": &"stuffing", "count": 4, "radius": 26.0, "color": Color(0.93, 0.9, 0.87, 1), "spread": 140.0, "up": 2.0}, {"part": &"light", "radius": 60.0, "strength": 0.6, "seconds": 0.2, "color": Color(1, 0.55, 0.28, 1)}])

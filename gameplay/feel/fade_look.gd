@@ -11,6 +11,9 @@ extends Node2D
 ## What else is drawn at a body fades with it where it is drawn (its shadow, carried light, status, shell
 ## and stagger bar each read `fade_shown`). No member of a body's node is written.
 ##
+## One that goes under the ground (`BodyView.is_under`) leaves no glimmers: its parts sink by themselves (`BodyPart`), and
+## the earth heaves where it comes up (`burrow_look.gd`).
+##
 ## Feel steps it once a frame over the bodies near the views. View only.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -18,6 +21,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const BodyDissolveScript := preload("res://gameplay/feel/body_dissolve.gd")
+const BurrowLookScript := preload("res://gameplay/feel/burrow_look.gd")
 const GlimmerSwarmScript := preload("res://gameplay/feel/glimmer_swarm.gd")
 
 const VIEW_ONLY: bool = true
@@ -36,6 +40,8 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _drawn: Dictionary[int, Fading] = {}
 ## The swarms of those that died, going out.
 var _left: Array[GlimmerSwarmScript] = []
+## The earth where a body that went under the ground comes up.
+var burrows := BurrowLookScript.new()
 
 
 func _init() -> void:
@@ -55,10 +61,15 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 		var count: int = near.mover_count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
-			if body == null or not _is_fading(body):
+			if body == null or not body.is_inside_tree():
+				continue
+			if body.seen.is_under():
+				burrows.follow(body)
+			if not _is_fading(body):
 				continue
 			fading += 1
 			_step_body(table, body, delta)
+	burrows.step(delta)
 	if _drawn.size() > fading:
 		_put_back()
 	for at in range(_left.size() - 1, -1, -1):
@@ -70,7 +81,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 
 
 static func _is_fading(body: Actor) -> bool:
-	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
+	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
 
 
 func _step_body(table: ActorsView, body: Actor, delta: float) -> void:

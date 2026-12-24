@@ -76,6 +76,11 @@ static func draw(brain: AIBrain) -> void:
 	_take(brain, chosen)
 
 
+## The door `plan` goes under at: the nearest its body has, or NONE.
+static func door_of(brain: AIBrain, plan: AttackPlan) -> int:
+	return brain.actor.digs.nearest(plan.burrows) if brain.actor.digs != null and brain.actor.fade != null else AIBrain.ActorsScript.NONE
+
+
 static func _weight(brain: AIBrain, at: int, far: float) -> float:
 	var plan: AttackPlan = brain.profile.attack_plans[at]
 	if not serves(brain, plan):
@@ -90,6 +95,10 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
 	if plan.takes_turn and not has_turn(brain):
+		return false
+	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
+		return false
+	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
@@ -171,6 +180,8 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
+	if plan.burrows != null and not (AIStation.is_there(brain) and brain.actor.fade.ready_for(plan.burrows)):
+		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
 		# Its circle is still closing.
 		return false
@@ -195,6 +206,11 @@ static func begin(brain: AIBrain) -> bool:
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks
+	if plan.burrows != null:
+		brain.actor.fade.start(plan.burrows)
+	if plan.digs != null and brain.actor.events != null:
+		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
+		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true

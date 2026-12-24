@@ -2,7 +2,7 @@ class_name AIStation
 extends RefCounted
 ## Where an AI's body keeps itself in its room by its profile (graveyard GY10; gameplay/ai/README.md,
 ## "Its place in its room"): its resting place (`AIProfile.rest_at`), where it makes the attacks that are
-## made there (`AttackPlan.at_rest`), and in view of those below it (`AIProfile.most_below`). Both
+## made there (`AttackPlan.at_rest`), the door an attack goes under the ground at (`AttackPlan.burrows`), and in view of those below it (`AIProfile.most_below`). Both
 ## steer the walk its brain wrote (`steer`), whatever its behaviour. It keeps nothing: questions of a brain.
 
 ## This near its resting place it is there.
@@ -15,6 +15,10 @@ const VIEW_EDGE: float = 4.0
 ## stand there (a wall, a hole). Then its attacks of the resting place are made from anywhere.
 static func rest_spot(brain: AIBrain) -> Vector2:
 	var actor: Actor = brain.actor
+	var plan: AttackPlan = AIAttackPlans.current(brain)
+	if plan != null and plan.burrows != null:
+		var door: int = AIAttackPlans.door_of(brain, plan)
+		return actor.digs.spot(door, plan.burrows) if door != AIBrain.ActorsScript.NONE else Vector2.INF
 	if not brain.profile.has_rest() or actor.projectiles == null:
 		return Vector2.INF
 	var grid: RoomGrid = actor.projectiles.grid()
@@ -51,7 +55,7 @@ static func is_there(brain: AIBrain) -> bool:
 ## next one is made there.
 static func goes_next(brain: AIBrain) -> bool:
 	var plan: AttackPlan = AIAttackPlans.current(brain)
-	return brain.profile.rests or (plan != null and plan.at_rest)
+	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null))
 
 
 ## Whether it is to be at its resting place `spot` now, or on its way to it: its profile rests there, or
@@ -69,7 +73,7 @@ static func rest_is_due(brain: AIBrain, spot: Vector2) -> bool:
 ## Every step, after its brain wrote its walk: to its resting place while that is due, else no higher
 ## than its profile lets a wizard be below it.
 static func steer(brain: AIBrain, intent: ActorIntent) -> void:
-	if brain.profile.has_rest():
+	if brain.profile.has_rest() or goes_next(brain):
 		var spot: Vector2 = rest_spot(brain)
 		if spot.is_finite() and rest_is_due(brain, spot):
 			_walk_to(brain, spot, intent, THERE)

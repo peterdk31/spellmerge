@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/palm_crook/palm_crook.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/rusher.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff"]
+script = ExtResource("3_staff")
+id = &"palm_crook"
+display_name = "Palm Crook's coconut"
+slots = 6
+draw = 1
+wind_up = 1.0
+cooldown = 1.8
+spread = 0.0
+max_mana = 40.0
+mana_regen = 12.0
+damage_mult = 0.7
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("4_entry")
+staff = SubResource("staff")
+cards = Array[StringName]([&"on_expire", &"bigger", &"hammer", &"nova", &"slow", &"bolt"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"palm_crook"
+display_name = "Palm Crook"
+max_health = 18.0
+move_speed = 38.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"shore"])
+cost = 4
+shows_lanes = true
+min_depth = 1
+coins = 2
+coins_most = 3

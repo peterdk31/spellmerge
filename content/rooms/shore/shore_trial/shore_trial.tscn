@@ -13,6 +13,8 @@
 [ext_resource type="Resource" path="res://content/enemies/paddle/paddle.tres" id="paddle"]
 [ext_resource type="Resource" path="res://content/enemies/blowpipe/blowpipe.tres" id="blowpipe"]
 [ext_resource type="Resource" path="res://content/enemies/rain_stick/rain_stick.tres" id="rain_stick"]
+[ext_resource type="Resource" path="res://content/enemies/palm_crook/palm_crook.tres" id="palm_crook"]
+[ext_resource type="Resource" path="res://content/enemies/torch/torch.tres" id="torch"]
 [ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
 [ext_resource type="Resource" path="res://content/enemies/storm_fork/storm_fork.tres" id="storm_fork"]
 
@@ -239,6 +241,16 @@ enemy = ExtResource("rain_stick")
 position = Vector2(912, 320)
 script = ExtResource("enemy")
 enemy = ExtResource("storm_fork")
+
+[node name="Foe6" type="Node2D" parent="Foes"]
+position = Vector2(640, 176)
+script = ExtResource("enemy")
+enemy = ExtResource("palm_crook")
+
+[node name="Foe7" type="Node2D" parent="Foes"]
+position = Vector2(848, 424)
+script = ExtResource("enemy")
+enemy = ExtResource("torch")
 
 [node name="Items" type="Node2D" parent="."]
 

@@ -64,6 +64,8 @@ var row: PackedFloat64Array = PackedFloat64Array()
 var numbers: PackedFloat64Array = PackedFloat64Array()
 ## Held as it stands (frozen): neither steps nor hits move it.
 var held: bool = false
+## Whether its body is soaked (told only to a body with a flame that minds: `FlamePart.drowns`).
+var wet: bool = false
 ## How it flies lying down (null: it stands, `StaffManner.lies`).
 var flight: StaffFlight = null
 ## Its lean (degrees, about its tip) and its speed.
@@ -220,6 +222,11 @@ func since_cast() -> float:
 	return row[StaffSprings.Body.SINCE_CAST] if casts > 0 else INF
 
 
+## Seconds since a hit last struck it (INF: none has).
+func since_hit() -> float:
+	return row[StaffSprings.Body.SINCE_HIT] if row[StaffSprings.Body.HITS] > 0.0 else INF
+
+
 ## Its turn and its bend as drawn (radians), as of its last step.
 func turn_drawn() -> float:
 	return row[StaffSprings.Body.DRAWN_TURN]
@@ -248,6 +255,7 @@ static func place(point: Vector2, turn: float, skewed: float, stretch: Vector2) 
 ## Forget what moved it (a snapshot gave the body its state back): it stands.
 func forget() -> void:
 	held = false
+	wet = false
 	for at: int in [
 		StaffSprings.Body.SLOW, StaffSprings.Body.LEAN, StaffSprings.Body.LEAN_SPEED, StaffSprings.Body.TALL, StaffSprings.Body.TALL_SPEED, StaffSprings.Body.BEND,
 		StaffSprings.Body.CHARGE, StaffSprings.Body.DAZE, StaffSprings.Body.REEL_LEFT, StaffSprings.Body.WINDING,

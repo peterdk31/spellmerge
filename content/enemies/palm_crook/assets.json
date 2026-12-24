@@ -1,0 +1,67 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/palm_crook/neck@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the top length of its trunk. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/trunk@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the middle length of its trunk, its grip wrapped in leaves. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/foot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the foot of its trunk. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/frond_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the two fronds on its left. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/frond_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the two fronds on its right. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/frond_top@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: the frond on top. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/palm_crook/nut@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/palm_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Palm Crook, a bent palm trunk with a leaf-wrapped grip and a coconut for a head under a crest of fronds, drawn in loose parts: its coconut head on a cradle of leaf. Drawn part by part, each a rod, a ball, a bent limb or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

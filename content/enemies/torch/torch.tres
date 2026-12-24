@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/torch/torch.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff"]
+script = ExtResource("3_staff")
+id = &"torch"
+display_name = "Torch's fire"
+slots = 3
+draw = 1
+wind_up = 0.9
+cooldown = 4.0
+spread = 0.0
+max_mana = 20.0
+mana_regen = 3.5
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("4_entry")
+staff = SubResource("staff")
+cards = Array[StringName]([&"bigger", &"fire", &"pool"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"torch"
+display_name = "Torch"
+max_health = 14.0
+move_speed = 40.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"shore"])
+cost = 3
+shows_lanes = true
+most_in_room = 1
+min_depth = 1
+coins = 2
+coins_most = 3

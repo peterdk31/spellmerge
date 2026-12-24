@@ -150,6 +150,12 @@ static func elite_rules(from: RegistryScript) -> Dictionary:
 	return out
 
 
+## What puts the elites' staffs together: `cards`, the run's, and every recipe (`content/staff_recipes`).
+static func elite_builder(from: RegistryScript, cards: RewardCards) -> StaffBuilder:
+	var found: Array[Resource] = from.get_all(StaffRecipe.FOLDER) if from != null else ([] as Array[Resource])
+	return StaffBuilder.new(cards, StaffBuilder.gather(found))
+
+
 ## The save flags this machine's save has unlocked now (`save`): those some run definition's rule
 ## change names (`RunDefinition.flags`), so a run's start carries nothing else of the save. The
 ## frames service asks it at a run's start with no replay on the deck, and as a recording begins.
@@ -281,7 +287,7 @@ func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 ## Then each pocket world's rooms (open-world OW13), after every biome's, as its host biome's pocket
 ## rules made them, every one at the host's `MapRules.pocket_loot`.
 func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
-	var rolls := EliteRolls.new(elite_rules(registry), content.cards, sim, sim.pool_of(registry))
+	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var firsts: PackedInt32Array = world.first_rooms()
 	for biome in world.biomes() + world.pockets():
 		var pocket: int = biome - world.biomes()
@@ -299,7 +305,7 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 ## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT; its elites' staffs by
 ## its row in its level, as a biome's are by its depth in it.
 func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
-	var rolls := EliteRolls.new(elite_rules(registry), content.cards, sim, sim.pool_of(registry))
+	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var levels: Array[MapRules] = played.level_rules()
 	for room in made.rooms():
 		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
@@ -313,7 +319,7 @@ func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRule
 	var scale: float = own.room_scales[local]
 	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
 	var elites: Array[StringName] = own.elites_of(local)
-	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(elites, room, depth), loot_scale)
+	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth), loot_scale)
 
 
 # --- The world's unlock (OW12, decision 18) --------------------------------------------------

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"lattice"
+idea = "Two rings that bend against each other and cross."
+role = &"pattern"
+suits = Array[StringName]([&"far"])
+least_tier = 2
+weight = 0.8
+least_reach = 0.0
+slots = PackedStringArray("nova", "mirror", "curl", "any_element", "bolt")

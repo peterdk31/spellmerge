@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"crashing_leap"
+idea = "It jumps, and the ground answers where it lands."
+role = &"close"
+suits = Array[StringName]([&"far", &"near"])
+least_tier = 2
+weight = 0.5
+least_reach = 0.0
+slots = PackedStringArray("on_cast", "any_modifier", "leap", "any_element", "pulse")

@@ -22,8 +22,8 @@ func take() -> void:
 	map.room_kinds[WEST] = &"fight"
 	map.room_kinds[EAST] = &"challenge"
 	var rules: Dictionary = RunScript.elite_rules(registry)
-	var cards: RewardCards = (registry.call(&"run_content") as RunContent).cards
-	var rows: Array = EliteStaffs.rows_of(rules, cards, Sim.seeded(12), EAST, 3, 0)
+	var builder: StaffBuilder = RunScript.elite_builder(registry, (registry.call(&"run_content") as RunContent).cards)
+	var rows: Array = EliteStaffs.rows_of(rules, builder, Sim.seeded(12), EAST, 3, 0)
 	if rows.is_empty():
 		fail("no staff rolled")
 		return

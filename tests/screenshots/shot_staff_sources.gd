@@ -59,9 +59,9 @@ func _elites() -> bool:
 	map.room_kinds[WEST] = &"fight"
 	map.room_kinds[EAST] = &"challenge"
 	var rules: Dictionary = RunScript.elite_rules(registry)
-	var cards: RewardCards = (registry.call(&"run_content") as RunContent).cards
+	var builder: StaffBuilder = RunScript.elite_builder(registry, (registry.call(&"run_content") as RunContent).cards)
 	var sim := Sim.seeded(12)
-	var staffs: Array = [EliteStaffs.rows_of(rules, cards, sim, EAST, EliteStaffs.SECOND_AT, 0), EliteStaffs.rows_of(rules, cards, sim, EAST, 3, 2)]
+	var staffs: Array = [EliteStaffs.rows_of(rules, builder, sim, EAST, EliteStaffs.SECOND_AT, 0), EliteStaffs.rows_of(rules, builder, sim, EAST, 3, 2)]
 	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.of([&"spitter", &"storm_fork"], 0, 0, 0.0, 0.0, [&"faster", &"homing"], staffs)]
 	if not flow.call("start_biome", 0, map, fights):
 		fail("the biome did not start")

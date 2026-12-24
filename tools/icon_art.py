@@ -243,6 +243,21 @@ def leap() -> list[Part]:
     ]
 
 
+def burrow() -> list[Part]:
+    """A staff driven head first into broken floor, earth heaped round the hole and clods thrown up."""
+    return [
+        box(0.8, 11.2, 15.2, 15.2, bevel=0.5, material="Stone", surface="speckle"),
+        ball((8.0, 12.4), 4.4, 1.7, colour=OUTLINE),
+        rod((8.0, 2.6), (8.0, 11.6), 1.0, material="Wood", surface="grain"),
+        ball((8.0, 2.8), 1.7, 1.4, material="Spark", glint=True),
+        poly([(2.0, 12.6), (4.2, 9.4), (6.2, 10.6), (7.2, 13.6), (3.4, 14.2)], bevel=0.7, material="Wood"),
+        poly([(14.0, 12.6), (11.8, 9.4), (9.8, 10.6), (8.8, 13.6), (12.6, 14.2)], bevel=0.7, material="Wood"),
+        ball((3.0, 6.6), 1.2, 1.1, material="Wood"),
+        ball((12.9, 5.6), 1.4, 1.2, material="Wood"),
+        ball((11.4, 8.0), 0.8, 0.7, material="Wood"),
+    ]
+
+
 def lob() -> list[Part]:
     """A ball thrown high over a wall, the arc it flies marked in light, coming down on a ring on the floor."""
 
@@ -1363,6 +1378,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "chakram": (SPELLS / "carriers/chakram", chakram),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
+    "burrow": (SPELLS / "carriers/burrow", burrow),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
     "thunderbolt": (SPELLS / "carriers/thunderbolt", thunderbolt),
     "wisps": (SPELLS / "carriers/wisps", wisps),

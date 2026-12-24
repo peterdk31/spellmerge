@@ -238,6 +238,11 @@ func stretch_reach(spell: CompiledSpell, mult: float) -> void:
 		spell.ray_length *= mult
 
 
+## How far its caster steers it to where it strikes (a burrow), in pixels; 0 for one that goes its own way.
+func steered_reach(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
 ## The push its blast throws with when its carrier hits with `hit`: that hit's own.
 func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
 	return hit.knockback

@@ -25,8 +25,8 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt |
-| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw, thunderbolt |
-| `MOVEMENT` | It moves its caster. | dash, teleport, leap |
+| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, burrow, black hole, wisps, lob, saw, thunderbolt |
+| `MOVEMENT` | It moves its caster. | dash, teleport, leap, burrow |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
 | `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob, thunderbolt |
@@ -34,6 +34,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
+| `UNDER` | Its caster goes under the ground while it lasts, steered by whoever drives it: nothing reaches it there, it casts nothing, and it strikes where it comes up. | burrow |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
@@ -73,8 +74,10 @@ B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
 B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
-E.HURT:   {"any": DURATION, "not": AIRBORNE},
-E.ANY_CAST: {"any": DURATION, "not": AIRBORNE},
+E.HURT:   {"any": DURATION, "not": AIRBORNE | UNDER},
+E.RECAST: {"any": DURATION, "not": UNDER},
+E.NEAR:   {"any": DURATION, "not": UNDER},
+E.ANY_CAST: {"any": DURATION, "not": AIRBORNE | UNDER},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
 E.WALL:   {"any": PROJECTILE | RAY | TRAVEL, "not_cards": [B.GHOST]},
 ```
@@ -140,7 +143,7 @@ passes no chain (which would jump with a ray instead):
 - **A thunderbolt** (`SKY`) strikes again from the sky on the next foe, the next step, when its
   strike caught one (`CarrierThunderbolt._chain_on`; the owner, 2026-12-20: no special timing).
 - **Everything else** (swing, slam, claws, whip, flail, scythe, javelin, spray, pulse, pool, field,
-  rune, wall, black hole, portal, dash, teleport, leap): nothing of it flies, so Chain does nothing and
+  rune, wall, black hole, portal, dash, teleport, leap, burrow): nothing of it flies, so Chain does nothing and
   the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES`, `RAY` or `SKY`). Nor does a blast's
   hit chain (`SpellStrikes._blast`), nor anything a strike all round hits (`_strike_round`).
 
@@ -626,6 +629,36 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   `Spells.carrier_landing`, gameplay/feel/lanes.gd): it follows the aim through the wind-up and
   stays where the jump really goes (a homing one's target) until the body lands.
 
+## Burrow: under the ground, steered, and a strike where it comes up
+
+The **Burrow** card (`content/spells/carriers/burrow/`; `burrow.gd`, `CarrierBurrow`, on `CarrierMove`) takes its
+caster under the ground (the owner, 2026-12-24: "You go under the ground, steer for up to about a second and a half
+while nothing can hit you, and come up and hit whatever is there. Enemies see the earth move, and you can't cast
+below."). A dash can be hurt on its way, a teleport is there at once and a leap goes one fixed way; this one is steered.
+
+- **The way:** it digs in where it stands (`SpellLimits.BURROW_DIG`, hit as ever), is under and steered at its `speed`
+  while its staff's button is held, and comes up as that is let go or its `lifetime` is over. One nobody holds (a
+  payload, a tap) stays its whole time, or until the button is tapped. The body does it itself: gameplay/actor/README.md,
+  "A Burrow card".
+- **Its time has a cap:** `lifetime` is the whole way, digging in counted, and is never over `SpellLimits.BURROW_MOST`
+  whatever its cards add. Reach and a faster shot take it farther, not longer.
+- **Where it may go is where it could walk:** walls, shut doors, sealed fights, props, holes and the void stop it, also
+  one that hovers, so it never comes up in one. It crosses no hole (`GateRule.card_meets`). Asked where there is no
+  floor to dig (over a prop, a hole or the void, in the air), or while it is coming up, it strikes at once where it stands.
+- **Below, nothing reaches it** and it casts nothing (`FadeAway`, gone): shots, waves and the floor's harm pass; a homing
+  shot loses it and flies on; its statuses stand still; its held beam ends as it starts to dig, and what circles it ends
+  quietly as it goes; a push wears off and nothing carries it. Its `on timer` payloads leave as it is up.
+- **It is seen:** enemies go on after the earth that moves, and a friend sees sparks of its colour.
+- **Up,** it strikes once round it, as wide as its `radius` (`CarrierKit.strike_round`), then its `blast` and `on expire`,
+  as a leap's landing. It can be hit from its first step up, and casts once it is whole.
+- **Its wait:** its staff rests at least `SpellLimits.BURROW_REST` once it is up, whatever its cards take off its wait,
+  and for as long no other staff's or payload's burrow takes its body under again (`FadeAway.tired`): one asked then
+  strikes where it stands. So nobody lives below.
+- **Several at once** (a mirrored one's two) are one way under, each striking where it comes up.
+- **What does nothing on it,** and is marked: `on hurt`, `on any cast`, `on recast` (its button brings it up), `on near`, `on block`,
+  a shield and a deflect, Pull (a body coming up is not moved), Homing (its caster steers it) and what a move never took (Plow, Chain).
+- **An enemy** steers to its target and comes up under it (gameplay/ai/README.md, "A burrow").
+
 ## Flower beds: a bed lends its element to what crosses it
 
 The gardens' flower beds ([milestones/castle-gardens.md](milestones/castle-gardens.md), CG1). An open flower lends its element to every spell of anybody's that crosses it, players' and foes' alike, until that spell ends. A spell with an element of its own then has **both**; the same element twice adds nothing.
@@ -636,7 +669,7 @@ The gardens' flower beds ([milestones/castle-gardens.md](milestones/castle-garde
 | Beam | from where it crosses on; what it hits before gets nothing (a beam has up to four more parts: `RayHit.add_part`) |
 | Stays on its caster, a wave, a strike from the sky: swings, Hammer, Javelin, Whip, Flail, Claws, Spray, Pulse, Thunderbolt | from the bed its caster stands in as it is cast (`SpellLaunches._lent_as_cast`, by its traits) |
 | Dash | as it crosses |
-| Lob, Leap, Teleport, anything under Skyfall | from the bed it lands in |
+| Lob, Leap, Burrow, Teleport, anything under Skyfall | from the bed it lands in |
 | Placed: Rune, Pool, Wall, Field, Portal, a totem's own casts | from the bed it is placed in; a Field and a Portal hand it on with their cards |
 | A payload | from the beds it crosses itself |
 
@@ -653,28 +686,29 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 
 | Hook | Default | Overridden by |
 | --- | --- | --- |
-| `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
+| `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport, leap and burrow (a move, `CarrierMove`), wall (one solid line) |
 | `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, hammer (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), the Totem (a body, `CarrierEntity`) |
 | `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
-| `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
+| `on_move_end` | nothing | teleport, leap and burrow (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, hammer (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
 | `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, hammer, the Totem (what they keep) |
 | `carry_reach` | a shot's hit radius | dash (its pass's reach): how far round what it moves a body it struck may ride, for Plow (`Plow.carry`, boss plan OB11) |
-| `hit_caster` | the point | dash, teleport and leap (`CarrierMove`): what they move casts their hits' payloads |
+| `hit_caster` | the point | dash, teleport, leap and burrow (`CarrierMove`): what they move casts their hits' payloads |
 | `switch_off` | nothing | beam, swing (end), the Totem (asked to end): a held carrier switched off |
 | `reach_of` | 0 | atom, beam, swing, hammer, spray (for an enemy's telegraph) |
 | `lane_radius` | its hit radius | spray (its cone's half-width at its reach): how wide it strikes either side of its aim, for an enemy's AI (`CastSense.radius`) and its telegraph lane's far end (`Spells.carrier_lane`: the lane widens into the cone) |
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
 | `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
 | `landing_radius` | 0 | leap (its `radius`): how wide a move strikes round where it sets its caster down, when it strikes only there; its telegraph is a ring that wide on the floor at that point (`Spells.carrier_landing`) |
-| `landing_strike` | 0 | leap (its `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
+| `landing_strike` | 0 | leap and burrow (their `radius`), teleport (`SpellLimits.LAND_REACH`): how far round its landing a move strikes when it jumps its whole way and strikes only there; what the AI judges it by (`CastSense.lands`: its landing must be that near a target, gameplay/ai/README.md "Moves"). Not the ring a telegraph draws |
+| `steered_reach` | 0 | burrow: how far its caster can steer it to where it strikes (`CastSense.steers`) |
 | `pours_held` | false | spray: held on, it pours: a held cast right after its last skips its staff's wind-up (`Spells.cast_staff`), so an enemy telegraphs its spray once and pours while it holds; a new press winds up again (the Spitter, content/enemies/spitter/) |
 | `tip_of` | INF | beam, swing: where a row is, for a `timer` or `on hurt` on it (`LC_ROW`) |
 | `speed_curve` | its cards' curve over every shot's (`speed_start`, `speed_end`, `speed_ease`) | black hole (only its cards' share: it drifts steady, H11) |
 | `pass_gate` | the manager moves the shot (`pass_shot`) | black hole (drops its own pull, H12) |
 | `copy_through_gate` | a plain flying shot of its cards (`spawn`, `land_shot`) | black hole (a full copy of the hole: size, age, tally, life, cast, H12) |
 
-Carriers that share a mechanism share a base or a kit: dash, teleport and leap extend `CarrierMove` (the
+Carriers that share a mechanism share a base or a kit: dash, teleport, leap and burrow extend `CarrierMove` (the
 launch they all make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part, and
 `_aim_at_target` for the two that homing sets down on a target), the Totem
 extends `CarrierEntity` (a body `ai` makes, ended by `entity_ended`), and every move of a
@@ -927,7 +961,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Wall | each stone by `radius` | each stone `radius`; the row `spread` apart | the row stayed as long (the stones piled up). Fixed: `scale_reach` (spread) |
 | Black hole | exact size, pull | core `radius`, `pull_reach` | matched (`scale_reach`, was the compiler's own line) |
 | Dash | land cue `radius` | its pass: the body x `radius_scale` | a bigger body's pass grew only by its cards. Fixed (the owner, 2026-12-18, in place of 2026-11-18) |
-| Leap | land cue `radius` | landing strike `radius` | matched |
+| Leap, Burrow | land cue `radius` | landing strike `radius` | matched |
 | Teleport | land cue `radius` | landing strike `LAND_REACH` x `radius_scale` | struck `LAND_REACH` whatever its size. Fixed: `landing_strike` |
 | Totem | its post keeps its size | the spells it casts grow as their own cards say | no size of its own |
 

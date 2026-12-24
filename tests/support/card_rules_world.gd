@@ -331,7 +331,7 @@ func _is_quiet() -> bool:
 		if is_finite(spells._lc_left[i]):
 			return false
 	for body in _bodies:
-		if is_instance_valid(body) and body.mover != null and body.mover.is_moving():
+		if is_instance_valid(body) and ((body.mover != null and body.mover.is_moving()) or (body.fade != null and body.fade.is_fading())):
 			return false
 	return true
 

@@ -158,6 +158,13 @@ const HOMING_DRIFT: float = 24.0
 ## A homing teleport lands with its body's centre this far outside its target's hit circle (a
 ## wizard's body radius), not on it.
 const LAND_CLEARANCE: float = 6.0
+## A burrow is under the ground this many seconds at most, digging in included, whatever lengthens it: nothing reaches
+## its caster there (the owner, 2026-12-24: "so it isn't too safe"). Its staff then rests BURROW_REST at least, and
+## no other cast takes its body under again before that (`FadeAway.tired`).
+const BURROW_MOST: float = 2.2
+const BURROW_REST: float = 1.5
+## Seconds of it that go to digging in (`Tunnel.MOVE`'s `out_seconds`): what an AI takes off its reach.
+const BURROW_DIG: float = 0.25
 ## A dash strikes the bodies within this many pixels of its mover's way (about a body: rules
 ## R4c), and a teleport those within LAND_REACH of where it lands (a small circle that still
 ## reaches the target a homing teleport landed beside).

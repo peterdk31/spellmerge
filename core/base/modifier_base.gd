@@ -221,7 +221,7 @@ const RULES: Dictionary = {
 	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
-	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT}},
+	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT, "not": CarrierTraits.UNDER}},
 	# Pull's mirror: the hit body moves, not its caster.
 	Behaviour.REEL: {"needs": {"any": CarrierTraits.HIT}},
 	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A

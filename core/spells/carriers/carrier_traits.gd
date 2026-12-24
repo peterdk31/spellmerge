@@ -87,5 +87,10 @@ const FLIES: int = 1 << 19
 ## owner, 2026-12-20).
 const SKY: int = 1 << 20
 
+## What it moves is under the ground while it lasts (a burrow): it is out of reach there and casts nothing, and the
+## button that cast it brings it up. So `on hurt`, `on any cast` and `on recast` hear nothing on it
+## (`TriggerBase.NEEDS`), nor while it digs itself in, though it can be hurt then.
+const UNDER: int = 1 << 21
+
 ## Every tag.
-const ALL: int = (1 << 21) - 1
+const ALL: int = (1 << 22) - 1

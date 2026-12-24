@@ -94,7 +94,7 @@
 					0.05
 				]
 			],
-			"seed": 23
+			"seed": 23, "shaft": [{"kind": "stair", "at": 72}, {"kind": "roots", "at": 25}]
 		}
 	]
 }

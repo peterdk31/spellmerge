@@ -95,7 +95,7 @@
 					0.05
 				]
 			],
-			"seed": 31
+			"seed": 31, "shaft": [{"kind": "pillar", "at": 35}, {"kind": "roots", "at": 75}]
 		}
 	]
 }

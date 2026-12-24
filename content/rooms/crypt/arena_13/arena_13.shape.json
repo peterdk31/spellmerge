@@ -90,7 +90,7 @@
 					0.05
 				]
 			],
-			"seed": 29
+			"seed": 29, "shaft": [{"kind": "beam", "at": 22}, {"kind": "pillar", "at": 70}]
 		}
 	]
 }

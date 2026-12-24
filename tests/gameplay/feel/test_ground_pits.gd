@@ -130,3 +130,21 @@ func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
 	var art: Dictionary = {"width": 64, "height": 64, "floor": PackedByteArray(), "fine_floor": PackedByteArray(), "fine_under": PackedByteArray()}
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64]}, "styles": [{}, {"shaft": {}}]}), art), "no pit")
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64], "pits": [{}]}, "styles": [{}, {}]}), art), "a style with no shaft")
+
+
+func test_no_two_holes_are_alike() -> void:
+	# Each names what sticks out of its shaft, one that stands there drawn mirrored too.
+	var kinds: Array[String] = ["beam", "stair", "roots", "pillar"]
+	var seen: Dictionary = {}
+	for room: RoomBase in _pit_rooms():
+		var here: Dictionary = {}
+		for pit: Dictionary in (room.ground_shape.data as Dictionary)["pits"]:
+			var things: Array = pit.get("shaft", [])
+			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit["centre"]])
+			for thing: Dictionary in things:
+				check(String(thing["kind"]) in kinds, "%s: %s is a thing a shaft can have" % [room.id, thing["kind"]])
+			check(not here.has(things), "%s: its holes differ from each other" % room.id)
+			here[things] = true
+			var named: String = "%s %s %s" % [things, pit["radii"], pit["seed"]]
+			check(not seen.has(named), "%s: no other room's hole is this one" % room.id)
+			seen[named] = true

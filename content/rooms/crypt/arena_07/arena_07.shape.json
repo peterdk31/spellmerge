@@ -95,7 +95,7 @@
 					0.05
 				]
 			],
-			"seed": 17
+			"seed": 17, "shaft": [{"kind": "pillar", "at": 62}]
 		},
 		{
 			"centre": [
@@ -116,7 +116,7 @@
 					0.05
 				]
 			],
-			"seed": 19
+			"seed": 19, "shaft": [{"kind": "roots", "at": 70}]
 		}
 	]
 }

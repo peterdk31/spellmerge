@@ -94,7 +94,7 @@
 					0.05
 				]
 			],
-			"seed": 13
+			"seed": 13, "shaft": [{"kind": "stair", "at": 30}]
 		},
 		{
 			"centre": [
@@ -115,7 +115,7 @@
 					0.05
 				]
 			],
-			"seed": 29
+			"seed": 29, "shaft": [{"kind": "beam", "at": 75}, {"kind": "roots", "at": 30}]
 		}
 	]
 }

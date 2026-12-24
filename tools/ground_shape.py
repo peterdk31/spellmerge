@@ -668,7 +668,9 @@ class Drawing:
         if shaft is None or not any(self.ground.pit):
             return
         ground_pits.Pits(self.w, self.h, self.floor, self.fine.floor, self.fine.under, int(self.ground.shape.get("seed", 0)),
-                         shaft, lambda c: colour(c, self.mats), hash32).draw(self.ground.pit)
+                         shaft, lambda c: colour(c, self.mats), hash32).draw(self.ground.pit, [
+                             (int(pit["centre"][0]) // CELL, int(pit["centre"][1]) // CELL, thing["kind"], int(thing["at"]))
+                             for pit in self.ground.shape.get("pits", []) for thing in pit.get("shaft", [])])
 
     @functools.cached_property
     def fine(self) -> "Drawing":

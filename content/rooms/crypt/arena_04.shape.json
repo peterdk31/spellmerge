@@ -16,5 +16,5 @@
 		"bays": [[36, 176, 20], [668, 336, 20], [560, 414, 18]],
 		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor"]}
 	},
-	"pits": [{"centre": [352, 234], "radii": [30, 22], "rough": [[30, 0.12], [10, 0.05]], "seed": 11}]
+	"pits": [{"centre": [352, 234], "radii": [30, 22], "rough": [[30, 0.12], [10, 0.05]], "seed": 11, "shaft": [{"kind": "beam", "at": 25}]}]
 }

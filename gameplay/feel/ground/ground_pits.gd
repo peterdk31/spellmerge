@@ -21,10 +21,20 @@ const SIDE: int = CELL * DETAIL
 ## The most a corner of the opening is broken off, and a lip stone's edge strays, in art pixels.
 const CORNER: int = 8
 const JUTS: int = 3
+## How far a north stone juts, and the most the broken edge wanders besides, in art pixels: together at
+## most `CORNER`. The masonry begins this far below the hole's own side, under the slab.
+const NORTH_JUTS: Array[int] = [-5, -2, 0, 1, 3, 6]
+const RAGGED: int = 2
+const WALL_FROM: int = 6
+const RAG: int = 9131
+const CRACK: int = 9132
+const THING: int = 9133
 ## A row of a course of the far wall: its joint, its lit top row, or its blocks' faces.
 const JOINT_ROW: int = 0
 const LIT_ROW: int = 1
 const FACE_ROW: int = 2
+## A column of the opening whose own side has not begun (a stone broken back over it).
+const NO_SIDE: int = -1048576
 ## The sides of a cell as the floor lies across them.
 const NORTH: int = 0
 const EAST: int = 1
@@ -78,6 +88,13 @@ var _x1: int = 0
 var _y1: int = 0
 var _bw: int = 0
 var _open: PackedByteArray
+## The opening as its cells and their broken corners make it, before its edge is broken: what the
+## masonry hangs from.
+var _base: PackedByteArray
+## What sticks out of the shafts, by the cell of its pit: [cell, kind, how far along (per cent)].
+var _things: Array[Array] = []
+## The colours of what sticks out of a shaft (`things`), by name.
+var _stuff: Dictionary[String, PackedInt64Array] = {}
 
 
 ## One flagstone of the lip (`Stone`): the side of the hole it lies on, how far along (`a0` to `a1`),
@@ -115,12 +132,28 @@ static func draw(art: Dictionary, spec: Dictionary) -> Dictionary:
 	var mirror_x: bool = bool(spec.get("mirror_x", false))
 	var mirror_y: bool = bool(spec.get("mirror_y", false))
 	var pit: PackedByteArray = pit_mask(shape, mirror_x, mirror_y)
+	pits._things = _things_of(shape, int(art["width"]), int(art["height"]), mirror_x, mirror_y)
 	pits._draw(pit, cells_of(pit, int(art["width"]), int(art["height"]), mirror_x, mirror_y))
 	var out: Dictionary = art.duplicate()
 	out["floor"] = pits._floor
 	out["fine_floor"] = pits._fine
 	out["fine_under"] = pits._under
 	return out
+
+
+## What `shape`'s pits name in their shafts (`shaft`), each by a cell of its pit, mirrored as the ground
+## is.
+static func _things_of(shape: Dictionary, w: int, h: int, mirror_x: bool, mirror_y: bool) -> Array[Array]:
+	var found: Array[Array] = []
+	for pit: Dictionary in shape["pits"]:
+		var cell := Vector2i(int(pit["centre"][0]) / CELL, int(pit["centre"][1]) / CELL)
+		if mirror_x:
+			cell.x = w / CELL - 1 - cell.x
+		if mirror_y:
+			cell.y = h / CELL - 1 - cell.y
+		for thing: Dictionary in pit.get("shaft", []):
+			found.append([cell, thing["kind"], 100 - int(thing["at"]) if mirror_x else int(thing["at"])])
+	return found
 
 
 ## The world pixels of `shape`'s pits as it is placed, 1 at each (the tool's `Ground.pit`), mirrored as
@@ -189,6 +222,8 @@ func _read(spec: Dictionary, palette: Dictionary) -> void:
 	_shade = int(wall["shade"])
 	_glows = _colours(below["glow"], palette)
 	_rubble = _colours(below["rubble"], palette)
+	for name: String in spec["things"]:
+		_stuff[name] = _colours(spec["things"][name], palette)
 
 
 static func _numbers(list: Array) -> PackedInt32Array:
@@ -270,16 +305,25 @@ func _draw_pit(cells: Array[Vector2i]) -> void:
 	for cell: Vector2i in cells:
 		_mark(cell.x * SIDE, cell.y * SIDE, (cell.x + 1) * SIDE, (cell.y + 1) * SIDE, 1)
 	var stones: Array[Stone] = _stones(held)
+	_cut_corners(held)
+	_base = _open.duplicate()
 	for stone: Stone in stones:
 		_jut(stone)
-	_cut_corners(held)
+	_ragged()
 	_clear(held)
 	for stone: Stone in stones:
 		_draw_stone(stone)
 	_loose(stones)
+	_crack(stones)
 	_bevel()
 	_shaft(_levels((most.y - least.y + 1) * SIDE))
 	_below(least.x * SIDE, least.y * SIDE, (most.x + 1) * SIDE, (most.y + 1) * SIDE)
+	var left: int = _x0 + SIDE
+	var right: int = _x1 - SIDE
+	for thing: Array in _things:
+		if held.has(thing[0]):
+			var at: int = thing[2]
+			_thing(thing[1], left + (right - left) * at / 100, 1 if at < 50 else -1)
 	_coarse(_x0 - SIDE, _y0 - SIDE, _x1 + SIDE, _y1 + SIDE)
 
 
@@ -331,7 +375,7 @@ func _break(found: Array[Stone], way: int, a: int, end: int, edge: int) -> void:
 		stone.a0 = a
 		stone.a1 = a + size
 		stone.edge = edge
-		stone.jut = N.hash2(key, JUT) % (2 * JUTS + 1) - JUTS
+		stone.jut = NORTH_JUTS[N.hash2(key, JUT) % NORTH_JUTS.size()] if way == NORTH else N.hash2(key, JUT) % (2 * JUTS + 1) - JUTS
 		stone.depth = _stone_depth[0] + N.hash2(key, DEPTH) % (_stone_depth[1] - _stone_depth[0] + 1)
 		stone.key = key
 		stone.kind = 2 if roll < _gone else (1 if roll < _gone + _sinks else 0)
@@ -358,6 +402,71 @@ func _jut(stone: Stone) -> void:
 		_mark(a0, from, a1, from + j, value)
 	else:
 		_mark(from, a0, from + j, a1, value)
+
+
+## A broken edge: `count` numbers of 0 to twice `reach`, wandering, here and there snapped.
+static func _profile(key: int, count: int, reach: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var now: int = N.hash3(key, count, RAG) % (2 * reach + 1)
+	while out.size() < count:
+		var at: int = out.size()
+		var step: int = 3 + N.hash3(key, at, RAG) % 7
+		var then: int = N.hash3(key, at, JUT) % (2 * reach + 1)
+		var snapped_off: bool = N.hash3(key, at, KIND) % 3 == 0
+		for i in step:
+			out.append(now if snapped_off else (now * (step - i) + then * i) / step)
+		now = then
+	out.resize(count)
+	return out
+
+
+## The opening's whole edge broken: each column's ends moved by a pixel or two, then each row's.
+func _ragged() -> void:
+	_ragged_along(NORTH, _bw, Vector2i(0, 1))
+	_ragged_along(WEST, _y1 - _y0, Vector2i(1, 0))
+
+
+func _ragged_along(way: int, count: int, along: Vector2i) -> void:
+	var key: int = N.hash4(_seed, _x0, _y0, way)
+	var starts: PackedInt32Array = _profile(key, count, RAGGED)
+	var ends: PackedInt32Array = _profile(N.hash2(key, RAG), count, RAGGED)
+	var was: PackedByteArray = _open.duplicate()
+	var step: int = along.x + along.y * _bw
+	var i: int = was.find(1)
+	while i >= 0:
+		var end: int = was.find(0, i)
+		# Along a row only the run's own ends are ends.
+		for at: int in (range(i, end) if along.y != 0 else ([i] if end - i == 1 else [i, end - 1])):
+			var x: int = at % _bw + _x0
+			var y: int = at / _bw + _y0
+			var k: int = x - _x0 if along.y != 0 else y - _y0
+			if was[at - step] == 0:
+				_move_end(x, y, along, 0, starts[k] - RAGGED, 0)
+			if was[at + step] == 0:
+				_move_end(x, y, along, 1, ends[k] - RAGGED, 1)
+		i = was.find(1, end)
+
+
+## The end at (x, y) (`past` it: 1) moved by `off` pixels `along`: to `value` where it moves on, the
+## other where it moves back.
+func _move_end(x: int, y: int, along: Vector2i, past: int, off: int, value: int) -> void:
+	for k in range(past + mini(0, off), past + maxi(0, off)):
+		_mark(x + k * along.x, y + k * along.y, x + k * along.x + 1, y + k * along.y + 1, value if off > 0 else 1 - value)
+
+
+## A flagstone here and there cracked through: a short dark line from the edge into the floor.
+func _crack(stones: Array[Stone]) -> void:
+	for stone: Stone in stones:
+		if (stone.way != NORTH and stone.way != SOUTH) or N.hash2(stone.key, CRACK) % 8 != 0:
+			continue
+		var x: int = stone.a0 + N.hash3(stone.key, CRACK, 1) % (stone.a1 - stone.a0)
+		var back: int = -1 if stone.way == NORTH else 1
+		for i in CORNER * 2 + 4 + N.hash3(stone.key, CRACK, 2) % 8:
+			var roll: int = N.hash4(stone.key, CRACK, 3, i) % 5
+			x += 1 if roll == 0 else (-1 if roll == 1 else 0)
+			var p: int = _floor_at(x, stone.edge + back * (i - CORNER))
+			if p >= 0:
+				_fine.encode_u32(p, _lip_dark)
 
 
 ## The opening's corners broken off by a few pixels, out of the floor and out of the hole.
@@ -451,7 +560,8 @@ func _put_all(places: Array[Vector2i], word: int) -> void:
 
 
 func _draw_stone(stone: Stone) -> void:
-	if stone.kind == 2:
+	# The far lip is the floor's own flagstones, broken off: a stone set there would look built.
+	if stone.kind == 2 or stone.way == NORTH:
 		return
 	var sunk: bool = stone.kind == 1
 	match stone.way:
@@ -548,16 +658,14 @@ func _levels(high: int) -> PackedInt32Array:
 	return levels
 
 
-## The slab's cut face and the far wall under every edge that faces down, and the dark below them.
+## The slab's broken face and the far wall under every edge that faces down, and the dark below them. The
+## slab's face follows the broken edge, as thick as it broke; the masonry begins level under it, hung
+## from the hole's own sides (`_base`).
 func _shaft(levels: PackedInt32Array) -> void:
-	# What each row below the edge is: its course (-1: the cut face) and its row in the course (from the
-	# foot up: 0 the joint; from the head down: 0 the lit row), so a pixel only looks it up.
-	var cuts: int = _cut.size()
+	# What each row of the masonry is: its course and its row in the course (the joint at its foot, the
+	# lit row at its head), so a pixel only looks it up.
 	var course_of := PackedInt32Array()
 	var kind_of := PackedInt32Array()
-	for d in cuts:
-		course_of.append(-1)
-		kind_of.append(d)
 	# The blocks of a course: one width, every other course shifted by half.
 	var sizes := PackedInt32Array()
 	var shifts := PackedInt32Array()
@@ -570,32 +678,53 @@ func _shaft(levels: PackedInt32Array) -> void:
 		sizes.append(size)
 		shifts.append((size / 2 if course % 2 != 0 else 0) + N.hash3(_seed, course, LENGTH) % size)
 	var walled: int = course_of.size()
-	# Each block's tone (-1: it is missing), and which columns the cut face is broken at.
+	# Each block's tone (-1: it is missing).
 	var blocks: Dictionary = {}
-	var broken := PackedByteArray()
-	for x in range(_x0, _x1):
-		broken.append(1 if x >= 0 and N.hash3(_seed, x / 11, BLOCK) % 11 == x % 11 else 0)
+	var thick: PackedInt32Array = _profile(N.hash4(_seed, _x0, _y0, DEPTH), _bw, 2)
+	# Each column's: where the opening starts, how deep the masonry hangs from there, whether a joint of
+	# the floor runs out through the slab, and how far the slab hangs over.
 	var tops := PackedInt32Array()
-	tops.resize(_bw)
+	var drops := PackedInt32Array()
+	var hangs := PackedInt32Array()
+	var jointed := PackedByteArray()
+	for list: PackedInt32Array in [tops, drops, hangs]:
+		list.resize(_bw)
+	jointed.resize(_bw)
 	var i: int = _open.find(1)
 	while i >= 0:
 		var end: int = _open.find(0, i)
 		var y: int = i / _bw + _y0
 		var first: int = i % _bw
 		var p: int = (y * _w + first + _x0) * 4
-		var before: int = -1
 		for k in range(first, first + end - i):
-			if _open[i + k - first - _bw] == 0:
+			var at_open: int = i + k - first
+			if _open[at_open - _bw] == 0:
 				tops[k] = y
-			var top: int = tops[k]
-			var d: int = y - top
+				jointed[k] = 1 if _jointed(k + _x0, y - 3) else 0
+				hangs[k] = 0
+				# How far below its own side the masonry is here: less than 0, no side yet.
+				drops[k] = NO_SIDE
+				if _base[at_open] != 0:
+					drops[k] = 0
+					while _base[at_open - (drops[k] + 1) * _bw] != 0:
+						drops[k] += 1
+					hangs[k] = drops[k]
+			elif _base[at_open] != 0 and _base[at_open - _bw] == 0:
+				drops[k] = tops[k] - y
+			var d: int = y - tops[k]
+			var t: int = 3 + thick[k]
 			var word: int = _deep
-			if d < walled:
-				var course: int = course_of[d]
-				var kind: int = kind_of[d]
-				if course < 0:
-					word = _joints[0] if broken[k] != 0 and d > 0 and d < cuts - 2 else _cut[d]
-				else:
+			if d == 0:
+				word = _cut[0] if N.hash3(_seed, (k + _x0) / 5, THING) % 4 != 0 else _cut[1]
+			elif d < t:
+				word = _joints[0] if jointed[k] != 0 else _cut[mini(d, 4)]
+			elif d < t + 3 + hangs[k]:
+				word = _cut[5 + mini(d - t, 2)]
+			else:
+				var hung: int = d + drops[k] - WALL_FROM if drops[k] != NO_SIDE else -1
+				var row: int = maxi(0, hung)
+				if row < walled:
+					var course: int = course_of[row]
 					var at: int = k + _x0 + shifts[course]
 					var size: int = sizes[course]
 					var id: int = at / size * 16 + course
@@ -609,18 +738,110 @@ func _shaft(levels: PackedInt32Array) -> void:
 						var since: int = k - first
 						if since < _shade:
 							level = mini(level + (2 if since < _shade / 2 else 1), _faces.size() - 1)
-						if kind == JOINT_ROW or at % size == 0:
+						if kind_of[row] == JOINT_ROW or at % size == 0:
 							word = _joints[level]
-						elif kind == LIT_ROW:
+						elif kind_of[row] == LIT_ROW and hung >= 0:
 							word = _lights[level]
 						else:
 							word = _faces[level][tone]
-				if before >= 0 and absi(before - top) > 2 and word != _deep:
-					word = _joints[1]
 			_under.encode_u32(p, word)
 			p += 4
-			before = top
 		i = _open.find(1, end)
+
+
+## Whether the floor's pixel (x, y) is of a joint between its flagstones, or a crack.
+func _jointed(x: int, y: int) -> bool:
+	var p: int = _floor_at(x, y)
+	return p >= 0 and (_fine[p] + _fine[p + 1] + _fine[p + 2]) * 4 < _light_of(_tones[0]) * 3
+
+
+static func _light_of(word: int) -> int:
+	return (word & 0xFF) + ((word >> 8) & 0xFF) + ((word >> 16) & 0xFF)
+
+
+# --- What sticks out of a shaft ---------------------------------------------------------------------
+
+## What a pit names in its shaft (`shaft`), on its far wall at column x, leaning `way` (1 right, -1
+## left).
+func _thing(kind: String, x: int, way: int) -> void:
+	var at: int = x - _x0
+	while at < _base.size() and _base[at] == 0:
+		at += _bw
+	if at >= _base.size():
+		return
+	var y: int = at / _bw + _y0
+	var key: int = N.hash4(_seed, x, y, THING)
+	match kind:
+		"beam":
+			_beam(x, y, way, key)
+		"stair":
+			_stair(x, y, way, key)
+		"roots":
+			_roots(x, y, way, key)
+		"pillar":
+			_pillar(x, y, way, key)
+
+
+## A pixel in the shaft, `dark` per cent gone into the dark.
+func _paint(x: int, y: int, word: int, dark: int) -> void:
+	if x >= _x0 and x < _x1 and y >= _y0 and y < _y1 and _open[(y - _y0) * _bw + x - _x0] != 0:
+		_under.encode_u32((y * _w + x) * 4, _mix(word, _deep, mini(100, dark)))
+
+
+## A floor beam of the storey, its end in the wall, broken off over the drop.
+func _beam(x: int, y: int, way: int, key: int) -> void:
+	var wood: PackedInt64Array = _stuff["wood"]
+	y += 17
+	for j in range(-2, 9):
+		for i in range(-3, 2):
+			_paint(x + i * way, y + j, _deep, 0)
+	var length: int = 24 + N.hash2(key, 1) % 12
+	for j in 9:
+		for i in length - N.hash3(key, 2, j / 2) % 7:
+			var word: int = wood[1] if j < 6 else _deep
+			if j == 0:
+				word = wood[0]
+			elif j == 6 or N.hash3(key, i / 5, j) % 6 == 0:
+				word = wood[2]
+			_paint(x + i * way, y + i * 2 / 5 + j, word, 8 + i / 2)
+
+
+## A stair's stump along the wall: a few steps down, the last one broken.
+func _stair(x: int, y: int, way: int, key: int) -> void:
+	var stone: PackedInt64Array = _stuff["stone"]
+	var steps: int = 4 + N.hash2(key, 1) % 2
+	for s in steps:
+		var whole: bool = s < steps - 1
+		for i in (10 if whole else 5):
+			var deep: int = 9 if whole else 5 + N.hash3(key, 2, i / 2) % 4
+			for j in deep + 3:
+				var word: int = stone[0] if j == 0 else (stone[1] if j < 3 else (stone[2] if j < deep else _deep))
+				_paint(x + (s * 10 + i) * way, y + 13 + s * 6 + j, word, 10 + s * 13)
+
+
+## Roots hanging in from under the slab, thinning as they go down.
+func _roots(x: int, y: int, way: int, key: int) -> void:
+	var root: PackedInt64Array = _stuff["root"]
+	var count: int = 4 + N.hash2(key, 1) % 3
+	for r in count:
+		var at: int = x + (r * 34 / count - 16 + N.hash3(key, 2, r) % 5) * way
+		var length: int = 14 + N.hash3(key, 3, r) % 26
+		for i in length:
+			if i % 3 == 2:
+				at += N.hash4(key, 4, r, i) % 3 - 1
+			_paint(at, y + 5 + i, root[0], i * 2)
+			if i * 2 < length:
+				_paint(at + 1, y + 5 + i, root[1], i * 2)
+
+
+## A broken pillar's end standing up out of the dark, its shaft fluted.
+func _pillar(x: int, y: int, way: int, key: int) -> void:
+	var stone: PackedInt64Array = _stuff["stone"]
+	for i in 16:
+		var gone: int = N.hash3(key, 1, i / 3) % 7 + (i if way < 0 else 15 - i) / 3
+		for j in range(gone, 46):
+			var word: int = stone[0] if j < gone + 2 else (stone[2] if i % 5 == 0 or i > 12 else stone[1])
+			_paint(x - 8 + i, y + 24 + j, word, 12 + (j - gone) * 2)
 
 
 ## Far down: a pool of cold light on the storey below, and stumps and fallen stones in it.

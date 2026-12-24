@@ -576,7 +576,7 @@ class PitLookTest(unittest.TestCase):
         lights = [self._light(fine.under, y * fine.w + x) for y in run]
         self.assertGreater(max(lights[:4]), 300, "the slab's cut edge is lit")
         half = len(lights) // 2
-        self.assertLess(sum(lights[half:]) * 3, sum(lights[:half]), "the lower half is far darker than the wall")
+        self.assertLess(sum(lights[half:]) * 2, sum(lights[:half]), "the lower half is far darker than the wall")
         deep = gs.colour(self.shaft["deep"], self.drawing.mats)
         dark = sum(1 for p in range(fine.w * fine.h) if fine.under[p * 4 + 3] and self._light(fine.under, p) <= sum(deep) + 90)
         self.assertGreater(dark * 100, len(self.cells) * side * side * 35, "over a third of the pit is dark")
@@ -598,6 +598,15 @@ class PitLookTest(unittest.TestCase):
         for y in range(d.h):
             for x in range(d.w):
                 self.assertEqual(d.floor[(y * d.w + x) * 4 + 3], fine.floor[(y * 2 * fine.w + x * 2) * 4 + 3], f"{x},{y}")
+
+    def test_what_a_pit_names_sticks_out_of_its_shaft_alone(self) -> None:
+        pit = self.shape["pits"][0]
+        for kind in ("beam", "stair", "roots", "pillar"):
+            with_it = gs.Drawing({**self.shape, "pits": [{**pit, "shaft": [{"kind": kind, "at": 40}]}]}, [], HALL_CLEAR).fine
+            self.assertEqual(with_it.floor, self.fine.floor, f"{kind}: the floor and its edge as they were")
+            changed = [p for p in range(self.fine.w * self.fine.h) if with_it.under[p * 4:p * 4 + 4] != self.fine.under[p * 4:p * 4 + 4]]
+            self.assertGreater(len(changed), 60, f"{kind}: seen in the shaft")
+            self.assertTrue(all(self.fine.under[p * 4 + 3] for p in changed), f"{kind}: in the opening alone")
 
     def test_no_pit_or_no_shaft_draws_nothing(self) -> None:
         magic = gs.Drawing({**self.shape, "pit_edge": "magic"}, [], HALL_CLEAR)

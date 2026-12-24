@@ -5,7 +5,7 @@ by line, the same bytes.
 
 A pit is a place where the floor has fallen in. It is drawn from its **hole cells** (the 8 px cells a
 body falls through), not from the shape's oval, so the edge one sees is the edge one falls from, to a
-few pixels: a stone of the lip ends within `JUTS` art pixels of its cells' sides, and the opening's
+few pixels: the lip's broken edge wanders `CORNER` art pixels at most from its cells' sides, and the opening's
 corners are broken off by four at most. Everything is worked
 out in whole art pixels (2 a world pixel) and hashes of whole numbers:
 
@@ -38,6 +38,12 @@ NORTH, EAST, SOUTH, WEST = 0, 1, 2, 3
 AWAY = ((0, -1), (1, 0), (0, 1), (-1, 0))
 # What each hash is drawn for (its last number), so no two choices follow each other.
 LENGTH, JUT, DEPTH, TONE, KIND, WORN, BLOCK, GONE, LOOSE, BELOW = range(9101, 9111)
+RAG, CRACK, THING = range(9131, 9134)
+# How far a north stone juts, and the most the broken edge wanders besides, in art pixels: together at
+# most `CORNER`. The masonry begins this far below the hole's own side, under the slab.
+NORTH_JUTS = (-5, -2, 0, 1, 3, 6)
+RAGGED = 2
+WALL_FROM = 6
 
 
 class Stone:
@@ -92,9 +98,12 @@ class Pits:
         self.shade = int(wall["shade"])
         self.glows = [colour(c) for c in below["glow"]]
         self.rubble = [colour(c) for c in below["rubble"]]
+        self.stuff = {name: [colour(c) for c in found] for name, found in spec["things"].items()}
 
-    def draw(self, pit: bytearray) -> None:
-        """Every pit of the ground (`pit`: 1 at each world pixel of the shape's ovals)."""
+    def draw(self, pit: bytearray, things: list[tuple[int, int, str, int]] | None = None) -> None:
+        """Every pit of the ground (`pit`: 1 at each world pixel of the shape's ovals), and in their
+        shafts `things`: each a cell of its pit, what it is and how far along the pit (per cent)."""
+        self.things = things or []
         cells = cells_of(pit, self.w // DETAIL, self.h // DETAIL)
         self._lay(pit, set(cells))
         left = set(cells)
@@ -142,16 +151,23 @@ class Pits:
         for c, r in cells:
             self._mark(c * SIDE, r * SIDE, (c + 1) * SIDE, (r + 1) * SIDE, 1)
         stones = self._stones(held)
+        self._cut_corners(held)
+        self.base = bytes(self.open)
         for stone in stones:
             self._jut(stone)
-        self._cut_corners(held)
+        self._ragged()
         self._clear(held)
         for stone in stones:
             self._draw_stone(stone)
         self._loose(stones)
+        self._crack(stones)
         self._bevel()
         self._shaft(self._levels(cells))
         self._below(cells)
+        left, right = self.x0 + SIDE, self.x1 - SIDE
+        for c, r, kind, at in self.things:
+            if (c, r) in held:
+                self._thing(kind, left + (right - left) * at // 100, 1 if at < 50 else -1)
         self._coarse(self.x0 - SIDE, self.y0 - SIDE, self.x1 + SIDE, self.y1 + SIDE)
 
     def _mark(self, x0: int, y0: int, x1: int, y1: int, value: int) -> None:
@@ -192,12 +208,13 @@ class Pits:
                 size = end - a
             depth = self.stone_depth[0] + self.hash(key, DEPTH) % (self.stone_depth[1] - self.stone_depth[0] + 1)
             roll = self.hash(key, KIND) % 100
+            jut = NORTH_JUTS[self.hash(key, JUT) % len(NORTH_JUTS)] if way == NORTH else self.hash(key, JUT) % (2 * JUTS + 1) - JUTS
             kind = 2 if roll < self.gone else 1 if roll < self.gone + self.sinks else 0
-            found.append(Stone(way, a, a + size, edge, self.hash(key, JUT) % (2 * JUTS + 1) - JUTS, depth, key, kind, first, end))
+            found.append(Stone(way, a, a + size, edge, jut, depth, key, kind, first, end))
             a += size
 
     def _jut(self, stone: Stone) -> None:
-        """The opening as `stone` leaves it: broken back, or jutting over, by `JUTS` art pixels at most;
+        """The opening as `stone` leaves it: broken back, or jutting over;
         not at the ends of its run, which the corners' cuts shape (`_cut_corners`)."""
         a0, a1 = max(stone.a0, stone.first + CORNER), min(stone.a1, stone.last - CORNER)
         if a0 >= a1 or stone.jut == 0:
@@ -209,6 +226,54 @@ class Pits:
             self._mark(a0, start, a1, start + abs(stone.jut), value)
         else:
             self._mark(start, a0, start + abs(stone.jut), a1, value)
+
+    def _profile(self, key: int, count: int, reach: int) -> list[int]:
+        """A broken edge: `count` numbers of 0 to twice `reach`, wandering, here and there snapped."""
+        out: list[int] = []
+        now = self.hash(key, count, RAG) % (2 * reach + 1)
+        while len(out) < count:
+            at = len(out)
+            step = 3 + self.hash(key, at, RAG) % 7
+            then = self.hash(key, at, JUT) % (2 * reach + 1)
+            snapped = self.hash(key, at, KIND) % 3 == 0
+            out += [now if snapped else (now * (step - i) + then * i) // step for i in range(step)]
+            now = then
+        return out[:count]
+
+    def _ragged(self) -> None:
+        """The opening's whole edge broken: each column's ends moved by a pixel or two, then each row's."""
+        for way, count, dx, dy in ((NORTH, self.bw, 0, 1), (WEST, self.y1 - self.y0, 1, 0)):
+            key = self.hash(self.seed, self.x0, self.y0, way)
+            starts, ends = self._profile(key, count, RAGGED), self._profile(self.hash(key, RAG), count, RAGGED)
+            was = bytes(self.open)
+            step = dx + dy * self.bw
+            for i, is_open in enumerate(was):
+                if not is_open:
+                    continue
+                x, y = i % self.bw + self.x0, i // self.bw + self.y0
+                k = x - self.x0 if dy else y - self.y0
+                if not was[i - step]:
+                    off = starts[k] - RAGGED
+                    a, b = min(0, off), max(0, off)
+                    self._mark(x + a * dx, y + a * dy, x + b * dx + dy, y + b * dy + dx, 0 if off > 0 else 1)
+                if not was[i + step]:
+                    off = ends[k] - RAGGED
+                    a, b = 1 + min(0, off), 1 + max(0, off)
+                    self._mark(x + a * dx, y + a * dy, x + b * dx + dy, y + b * dy + dx, 1 if off > 0 else 0)
+
+    def _crack(self, stones: list[Stone]) -> None:
+        """A flagstone here and there cracked through: a short dark line from the edge into the floor."""
+        for stone in stones:
+            if stone.way not in (NORTH, SOUTH) or self.hash(stone.key, CRACK) % 8:
+                continue
+            x = stone.a0 + self.hash(stone.key, CRACK, 1) % (stone.a1 - stone.a0)
+            back = -1 if stone.way == NORTH else 1
+            for i in range(CORNER * 2 + 4 + self.hash(stone.key, CRACK, 2) % 8):
+                roll = self.hash(stone.key, CRACK, 3, i) % 5
+                x += 1 if roll == 0 else -1 if roll == 1 else 0
+                p = self._floor_at(x, stone.edge + back * (i - CORNER))
+                if p >= 0:
+                    self._put(self.fine, p, self.lip_dark)
 
     def _cut_corners(self, held: set[tuple[int, int]]) -> None:
         """The opening's corners broken off by a few pixels, out of the floor and out of the hole."""
@@ -284,7 +349,8 @@ class Pits:
                     self._put(self.fine, p, rgb)
 
     def _draw_stone(self, stone: Stone) -> None:
-        if stone.kind == 2:
+        # The far lip is the floor's own flagstones, broken off: a stone set there would look built.
+        if stone.kind == 2 or stone.way == NORTH:
             return
         left, top, right, bottom = stone.box()
         self._slab(left, top, right, bottom, stone.key, stone.kind == 1)
@@ -358,40 +424,52 @@ class Pits:
         return [course * len(self.courses) // count for course in range(count)]
 
     def _shaft(self, levels: list[int]) -> None:
-        """The slab's cut face and the far wall under every edge that faces down, column by column, and
-        the dark below them."""
-        tops = [-1] * self.bw
+        """The slab's broken face and the far wall under every edge that faces down, column by column, and
+        the dark below them. The slab's face follows the broken edge, as thick as it broke; the masonry
+        begins level under it, hung from the hole's own sides (`base`)."""
+        tops, bases, jointed = [-1] * self.bw, [-1] * self.bw, [False] * self.bw
+        thick = self._profile(self.hash(self.seed, self.x0, self.y0, DEPTH), self.bw, 2)
         blocks: dict[int, int] = {}
         for y in range(self.y0, self.y1):
-            row = (y - self.y0) * self.bw - self.x0
+            row = (y - self.y0) * self.bw
             since = 0
-            before = -1
-            for x in range(self.x0, self.x1):
-                k = x - self.x0
-                if not self.open[row + x]:
-                    tops[k] = -1
+            for k in range(self.bw):
+                i, x = row + k, self.x0 + k
+                if self.base[i] and not self.base[i - self.bw]:
+                    bases[k] = y
+                if not self.open[i]:
                     since = 0
-                    before = -1
                     continue
-                if tops[k] < 0:
+                if not self.open[i - self.bw]:
                     tops[k] = y
+                    jointed[k] = self._jointed(x, y - 3)
+                    if not self.base[i]:
+                        bases[k] = -1
                 d = y - tops[k]
-                rgb = self._wall(x, d, since, levels, blocks)
-                if before >= 0 and abs(before - tops[k]) > 2 and rgb != self.deep:
-                    rgb = self.joints[1]
+                t = 3 + thick[k]
+                hang = max(0, tops[k] - bases[k]) if bases[k] >= 0 else 0
+                if d == 0:
+                    rgb = self.cut[0] if self.hash(self.seed, x // 5, THING) % 4 else self.cut[1]
+                elif d < t:
+                    rgb = self.joints[0] if jointed[k] else self.cut[min(d, 4)]
+                elif d < t + 3 + hang:
+                    rgb = self.cut[5 + min(d - t, 2)]
+                else:
+                    rgb = self._wall(x, y - bases[k] - WALL_FROM if bases[k] >= 0 else -1, since, levels, blocks)
                 self._put(self.under, y * self.w + x, rgb)
-                before = tops[k]
                 since += 1
 
+    def _jointed(self, x: int, y: int) -> bool:
+        """Whether the floor's pixel (x, y) is of a joint between its flagstones, or a crack."""
+        p = self._floor_at(x, y)
+        return p >= 0 and sum(self.fine[p * 4:p * 4 + 3]) * 4 < sum(self.tones[0]) * 3
+
     def _wall(self, x: int, d: int, since: int, levels: list[int], blocks: dict[int, int]) -> Colour:
-        """The shaft's pixel `d` below its edge at column x, `since` pixels from the shadowed west side;
-        `blocks`, each block's tone (-1: it is missing), as they are worked out."""
-        if d < len(self.cut):
-            # The slab's cut face, broken here and there along it.
-            if 0 < d < len(self.cut) - 2 and self.hash(self.seed, x // 11, BLOCK) % 11 == x % 11:
-                return self.joints[0]
-            return self.cut[d]
-        d -= len(self.cut)
+        """The masonry's pixel `d` below its top (less than 0: what a stone broken back shows of its first
+        course) at column x, `since` pixels from the shadowed west side; `blocks`, each block's tone (-1:
+        it is missing), as they are worked out."""
+        hidden = d < 0
+        d = max(0, d)
         for course, dark in enumerate(levels):
             height = self.courses[course]
             if d >= height:
@@ -413,10 +491,74 @@ class Pits:
             level = min(level, len(self.faces) - 1)
             if d == height - 1 or at % size == 0:
                 return self.joints[level]
-            if d == 0:
+            if d == 0 and not hidden:
                 return self.lights[level]
             return self.faces[level][tone]
         return self.deep
+
+    # -- what sticks out of a shaft --
+
+    def _thing(self, kind: str, x: int, way: int) -> None:
+        """What a pit names in its shaft (`shaft`), on its far wall at column x, leaning `way` (1 right,
+        -1 left)."""
+        k = x - self.x0
+        y = next((y for y in range(self.y0, self.y1) if self.base[(y - self.y0) * self.bw + k]), None)
+        if y is None:
+            return
+        key = self.hash(self.seed, x, y, THING)
+        {"beam": self._beam, "stair": self._stair, "roots": self._roots, "pillar": self._pillar}[kind](x, y, way, key)
+
+    def _paint(self, x: int, y: int, rgb: Colour, dark: int) -> None:
+        """A pixel in the shaft, `dark` per cent gone into the dark."""
+        if self._is_open(x, y):
+            self._put(self.under, y * self.w + x, _mix(rgb, self.deep, min(100, dark)))
+
+    def _beam(self, x: int, y: int, way: int, key: int) -> None:
+        """A floor beam of the storey, its end in the wall, broken off over the drop."""
+        light, base, dark = self.stuff["wood"]
+        y += 17
+        for j in range(-2, 9):
+            for i in range(-3, 2):
+                self._paint(x + i * way, y + j, self.deep, 0)
+        length = 24 + self.hash(key, 1) % 12
+        for j in range(9):
+            for i in range(length - self.hash(key, 2, j // 2) % 7):
+                rgb = light if j == 0 else dark if j == 6 or self.hash(key, i // 5, j) % 6 == 0 else base if j < 6 else self.deep
+                self._paint(x + i * way, y + i * 2 // 5 + j, rgb, 8 + i // 2)
+
+    def _stair(self, x: int, y: int, way: int, key: int) -> None:
+        """A stair's stump along the wall: a few steps down, the last one broken."""
+        light, base, dark = self.stuff["stone"]
+        steps = 4 + self.hash(key, 1) % 2
+        for s in range(steps):
+            wide = 10 if s < steps - 1 else 5
+            for i in range(wide):
+                deep = 9 if s < steps - 1 else 5 + self.hash(key, 2, i // 2) % 4
+                for j in range(deep + 3):
+                    rgb = light if j == 0 else base if j < 3 else dark if j < deep else self.deep
+                    self._paint(x + (s * 10 + i) * way, y + 13 + s * 6 + j, rgb, 10 + s * 13)
+
+    def _roots(self, x: int, y: int, way: int, key: int) -> None:
+        """Roots hanging in from under the slab, thinning as they go down."""
+        light, dark = self.stuff["root"]
+        count = 4 + self.hash(key, 1) % 3
+        for r in range(count):
+            at = x + (r * 34 // count - 16 + self.hash(key, 2, r) % 5) * way
+            length = 14 + self.hash(key, 3, r) % 26
+            for i in range(length):
+                if i % 3 == 2:
+                    at += self.hash(key, 4, r, i) % 3 - 1
+                for j in range(2 if i * 2 < length else 1):
+                    self._paint(at + j, y + 5 + i, light if j == 0 else dark, i * 2)
+
+    def _pillar(self, x: int, y: int, way: int, key: int) -> None:
+        """A broken pillar's end standing up out of the dark, its shaft fluted."""
+        light, base, dark = self.stuff["stone"]
+        for i in range(16):
+            gone = self.hash(key, 1, i // 3) % 7 + (i if way < 0 else 15 - i) // 3
+            for j in range(gone, 46):
+                rgb = light if j < gone + 2 else dark if i % 5 == 0 or i > 12 else base
+                self._paint(x - 8 + i, y + 24 + j, rgb, 12 + (j - gone) * 2)
 
     def _below(self, cells: list[tuple[int, int]]) -> None:
         """Far down: a pool of cold light, and stumps and fallen stones of the storey below in it."""

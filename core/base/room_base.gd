@@ -107,6 +107,10 @@ extends Resource
 ## gameplay/feel/mist.gd). Rooms of one biome share a file beside them. Null (the default): no mist,
 ## the room is as it was. Drawn only.
 @export var mist: RoomMist = null
+## What stands along its rim, where nobody walks (docs/milestones/crypt-looks.md; `RoomRim`): the broken
+## walls and niches of a floating room, laid along its lip by Feel's gameplay/feel/rim_ruins.gd. Rooms of
+## one biome share a file beside them. Null (the default): a bare lip. Drawn only.
+@export var rim: RoomRim = null
 ## Its props that rise again after they broke, while its fight lasts (`PropRegrowth`; graveyard GY10).
 ## Null (the default): what breaks stays broken.
 @export var regrowth: PropRegrowth = null
@@ -178,6 +182,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 	found.append_array(air_problems())
 	if mist != null:
 		found.append_array(mist.problems(String(id)))
+	if rim != null:
+		found.append_array(rim.problems(String(id)))
 	if regrowth != null:
 		found.append_array(regrowth.problems(String(id)))
 	if tide != null:

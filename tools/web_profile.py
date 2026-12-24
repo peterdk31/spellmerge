@@ -3,7 +3,7 @@
 """Where an exported web build's frames go, in a real browser (the owner's report of 2026-12-13:
 30 fps in a run on the web).
 
-  tools/web_profile.py build/web --press "main menu ready=Down,Down,Enter" -- --only="1p start web"
+  tools/web_profile.py build/web --press "main menu ready=Down,Down,Down,Enter" -- --only="1p start web"
   tools/web_profile.py build/web --from "BENCH: play frames" --until "DONE" --out prof.cpuprofile -- --benchmark
 
 Serves an exported web build (`ci/build/build.sh --web`: build/web) as the web smoke test does

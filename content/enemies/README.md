@@ -46,7 +46,7 @@ Regular enemies: a body, its staffs and how it plays them, with clear telegraphs
 
 The scene is an **actor**: root a `CharacterBody2D` with `gameplay/actor/actor.gd` (`hand_offset` and `body_offset` (0, -12), `staff_reach` 0; every cast, a circling beam's too, starts at the body's staff tip, `staff_reach` from its hand along its aim, so a tall body whose tip is at its top puts its `hand_offset` there), children the actor kit's components filled from the `.tres`: `Health`, `Hurtbox`, `Contact`, `Mover`, `Caster`, the `AIController` (`gameplay/ai/ai.gd`; the scene holds no AI numbers), the `CreatureLook` (`gameplay/ai/creature_look.gd`; its `manner` moves the body; loose parts hang under the `Sprite`; a boss's body: content/bosses/README.md, "Its look"), the `Face` (after the look), the `Sprite` (named so: Feel and the totems find it by name) and a `CollisionShape2D`. Leave out what it does not need.
 
-The dummies are actors drawn as staffs staked in the floor (props, no face): `training_dummy/` (huge health, no Mover, no staff, `post` profile, a `DummyLook` from `gameplay/ai/dummy_look.gd`) and `shooting_dummy/`.
+The dummies are actors staked in the floor: `training_dummy/` (the wizard stuffed with straw, a target on his belly; huge health, no Mover, no staff, `post` profile, a `DummyLook` from `gameplay/ai/dummy_look.gd`, which jolts him at a hit and lets him peek when left alone) and `shooting_dummy/`.
 
 ## Validate
 

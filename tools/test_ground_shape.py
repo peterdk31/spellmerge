@@ -290,14 +290,14 @@ class GroundShapeTest(unittest.TestCase):
         self.assertIn(f"const WALL_CELL: float = {float(gs.CELL)}", grid)
 
     def test_the_hubs_mark_colours_are_its_grounds(self) -> None:
-        # The hub names its floor-mark colours (its art is too large to sample): its black ground's own
-        # colour for the shadow, and two steps up from it that still read on the black.
-        black = gs.load_ground("black")
+        # The hub names its floor-mark colours (its art is too large to sample): its moss's own
+        # colour for the shadow, and two steps up from it that still read on it.
+        moss = gs.load_ground("landing_moss")
         mats = gs.materials()
         tres = (gs.ROOT / "content/rooms/hub/hub.tres").read_text(encoding="utf-8")
         numbers = [float(v) for v in re.search(r"floor_mark_colors = PackedColorArray\(([^)]*)\)", tres).group(1).split(",")]
         shades = [tuple(round(numbers[i + c] * 255) for c in range(3)) for i in (0, 4, 8)]
-        self.assertEqual(shades[2], gs.colour(black["base"], mats), "shadow: the black ground's own colour")
+        self.assertEqual(shades[2], gs.colour(moss["base"], mats), "shadow: the moss's own colour")
         self.assertGreater(sum(shades[1]), sum(shades[2]), "base: a step up from it")
         self.assertGreater(sum(shades[0]), sum(shades[1]), "light: a step up from that")
 

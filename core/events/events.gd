@@ -552,6 +552,10 @@ signal boss_buried(actor: int, at: Vector2)
 ## room of the body `actor` rise again now, dealt round its standing players. Heard by flow (nothing in a
 ## room whose props do not, `RoomBase.regrowth`).
 signal props_raise_requested(actor: int, count: int)
+## Sender: actor (a body's `Phases` as its phase `phase` starts, `EnemyPhase.props`). The body `actor` has the
+## props of its room that `props` names set into a state, in the order and time it says, while that phase lasts.
+## Heard by flow, which asks each prop in its turn (`prop_state_requested`), never one that would close on a body.
+signal props_set_requested(actor: int, props: PhaseProps, phase: int)
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.

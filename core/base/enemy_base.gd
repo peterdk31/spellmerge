@@ -248,7 +248,7 @@ func entries_in(phase: int = -1, own: Array[StaffCards] = staffs) -> Array[Staff
 
 ## What is wrong with the enemy's data, one line each (empty when it is fine): too many staffs,
 ## a staff entry's problems, a phase without a condition or with too many staffs, its stats' or a
-## phase's stats' problems (`ActorStats.problems`), a phase's adds' problems (`EnemyAdds.problems`:
+## phase's stats' problems (`ActorStats.problems`), a phase's props' (`PhaseProps.problems`) and adds' problems (`EnemyAdds.problems`:
 ## whether the enemy is in the registry is `Registry`'s to know, checked by the enemy data's test), a
 ## health per player that is not a number, a cost below 1, a depth below 0, a biome twice, or a
 ## phase that bursts (`EnemyPhase.bursts`) but is not the last, leaves nothing that stays or names waves.
@@ -316,6 +316,9 @@ func problems() -> PackedStringArray:
 				continue
 			for line: String in phase.adds[k].problems():
 				found.append("%s: phase %d adds %d: %s" % [id, at, k, line])
+		for k in phase.props.size():
+			for line: String in (phase.props[k].problems() if phase.props[k] != null else PackedStringArray(["empty."])):
+				found.append("%s: phase %d props %d: %s" % [id, at, k, line])
 		if phase.bursts and at != phases.size() - 1:
 			found.append("%s: phase %d bursts, but phases come after it; only the last phase may burst." % [id, at])
 		if phase.bursts and not phase.bursts_into_any():

@@ -30,6 +30,11 @@ extends ActorComponent
 ## last add of its entries that daze (`EnemyAdds.dazes`) falls, Combat dazes the body
 ## (`Combat.daze`), each time a wave of them is broken. The next phase waits for both to end.
 ##
+## **A phase that sets props** (`EnemyPhase.props`, `PhaseProps`): as it starts each entry is asked for on the bus
+## (`props_set_requested`); Flow sets the room's props, in the entry's order and time, while the phase lasts.
+##
+## **A phase that opens or shuts what the body carries before it** (`EnemyPhase.front`, `FrontGuard.take_phase`).
+##
 ## **A phase that clears the air** (`EnemyPhase.clears_air`): before anything else of it, the body's live
 ## spells end (`Spells.clear_air`) and the adds of its earlier phases are let go.
 ##
@@ -144,6 +149,8 @@ func begin(index: int) -> void:
 			levels.append(entry.levels if entry != null else PackedInt32Array())
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
 		actor.inventory.replace_hands(staffs, cards, levels)
+	if actor.front_guard != null:
+		actor.front_guard.take_phase(phase.front)
 	if phase.look != null and phase.look.size > 0.0:
 		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
 		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the
@@ -158,6 +165,10 @@ func begin(index: int) -> void:
 		burst_left = maxf(phase.transition, 0.0)
 	else:
 		_call_adds(index, phase)
+	if actor.events != null:
+		for k in phase.props.size():
+			if phase.props[k] != null:
+				actor.events.props_set_requested.emit(actor.id, phase.props[k], index)
 	_signals.started.emit(index, phase)
 	if phase.bursts and burst_left <= 0.0:
 		_burst()

@@ -511,11 +511,13 @@ class SharedBuild:
 		if _seen.has(texture) or TexturePage._source.has(texture):
 			return
 		_seen[texture] = true
-		# Imported art only (a texture made in code may change; its pixels may not be readable yet).
-		if not (texture is CompressedTexture2D):
+		# Imported art only (a texture made in code may change; its pixels may not be readable yet), or
+		# a frame cut from it (a candle's flame, a `SpriteFrames` over a strip): a picture of its own.
+		var art: Texture2D = (texture as AtlasTexture).atlas if texture is AtlasTexture else texture
+		if not (art is CompressedTexture2D):
 			return
 		for dir: String in skip_dirs:
-			if texture.resource_path.begins_with(dir):
+			if art.resource_path.begins_with(dir):
 				return
 		var size: Vector2 = texture.get_size()
 		if size.x < 1.0 or size.y < 1.0 or size.x > SHARED_WIDEST or size.y > SHARED_MOST:

@@ -650,6 +650,24 @@ Each is a loop moved to a native kernel or an existing kernel widened. The first
 - Whether the native pool can be made early from GDScript without a native change (**it can: T4-11g, `core/projectiles/native_pool.gd`**); what of the tree is gone when an autoload's `_exit_tree` runs; how a piece laid during play reaches `BiomeWorld._lay_now`.
 - The reviewer of this plan did not check the table of Godot's answers; it is this session's probe alone.
 
+## Later: a late frame that keeps itself late (measured 2026-12-24, not built)
+
+**What happens.** Only a frame's last tick runs beside the drawing. A late frame carries two or three ticks, and the main thread waits for all but the last (`Tick.step_physics`), so a late frame is dearer than one in time and is late again. The common fight (`1p near web`) in the web build on a 4-core cloud machine, on the real clock, one run a row, its frames handed out on a 60 or a 120 Hz grid by a script (no such screen there; the slowdown is Chrome's own throttle, not checked to slow the tick's thread too):
+
+| Screen | Slowed | Typical frame | Average | Ticks a frame | Wait for the steps, ms a tick |
+|---|---|---|---|---|---|
+| 60 Hz | no | 33.3 ms | 29 fps | 2.03 | 3.1 |
+| 120 Hz | no | 16.7 ms | 58 fps | 1.03 | 0.3 |
+| 120 Hz | 1.3x | 25 ms | 42 fps | 1.41 | 1.5 |
+| 120 Hz | 1.6x | 25 ms | 42 fps | 1.42 | 1.1 |
+| 120 Hz | 2x | 42 ms | 22 fps | 2.67 | 2.6 |
+
+At 60 Hz the fight locks at 30 fps, though its median frame with one tick in it is 12 to 15 ms. At 120 Hz the next refresh is 8 ms away, so it mostly comes back to one tick a frame.
+
+**What could be done.** In a late frame, draw beside the first tick too, and run the last beside the rest of the frame, instead of waiting. The ticks and their order stay the same, so the simulation should too. It should save about 3 to 5 ms in just those frames (the wait above; an estimate, nothing was built). The price: the picture in those frames is up to one tick (16.7 ms) older, and the order of close, hand-over and drawing in the Tick's core changes (section 2).
+
+**When.** After the owner's performance report (#1582) says where their 30s come from. Their screen is 120 Hz, so this lock is probably not the cause there.
+
 ## Decided by the owner (2026-12-02)
 
 The plan's six questions, answered by the owner in the question selector on 2026-12-02. His words where he gave any.

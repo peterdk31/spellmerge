@@ -35,79 +35,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, _seg, ball, box, poly, ring, rod, unit  # noqa: E402
 from staff_art import Canvas  # noqa: E402
+import hub_art as hub  # noqa: E402
 import rune_circle_art as circle  # noqa: E402
+from prop_shapes import STONE, Point, chunk, column, drum, light_strip, line, one, shifted, spine, strip, tilted  # noqa: E402,F401
 
 ROOT = sr.ROOT
 PROPS = ROOT / "content/props"
-Point = tuple[float, float]
 
-STONE = dict(material="Stone", raised=True)
 MASK_COLOUR = PALETTE["Bone"][2]
-
-
-# --- shapes of their own ------------------------------------------------------------------------
-
-
-def drum(cx: float, y0: float, y1: float, r_end: float, r_mid: float, **kw: object) -> Part:
-    """A barrel's body: round across, bulging to `r_mid` at its middle from `r_end` at its ends;
-    u down it, v across it (-1 to 1), so boards run down it."""
-    mid, half = (y0 + y1) / 2.0, (y1 - y0) / 2.0
-
-    def test(x: float, y: float) -> Hit | None:
-        if not (y0 <= y <= y1):
-            return None
-        t = (y - mid) / half
-        r = r_end + (r_mid - r_end) * (1.0 - t * t)
-        s = (x - cx) / r
-        if abs(s) > 1.0:
-            return None
-        return Hit(unit(s * 1.1, t * 0.35, math.sqrt(max(0.0, 1.0 - s * s)) + 0.25), y - y0, s)
-
-    return Part(test, **kw)  # type: ignore[arg-type]
-
-
-def column(x0: float, x1: float, y0: float, y1: float, **kw: object) -> Part:
-    """A round column seen from the front: lit down its left, shaded down its right."""
-    cx, r = (x0 + x1) / 2.0, (x1 - x0) / 2.0
-
-    def test(x: float, y: float) -> Hit | None:
-        if not (x0 <= x <= x1 and y0 <= y <= y1):
-            return None
-        s = (x - cx) / r
-        return Hit(unit(s * 1.15, 0.0, math.sqrt(max(0.0, 1.0 - s * s)) + 0.15), y - y0, s)
-
-    return Part(test, **kw)  # type: ignore[arg-type]
-
-
-def tilted(part: Part, dx: float, dy: float) -> Part:
-    """`part` with its facing leant by (dx, dy): a top face turned to the light (dy below 0)."""
-
-    def test(x: float, y: float) -> Hit | None:
-        hit = part.test(x, y)
-        if hit is None:
-            return None
-        n = hit.normal
-        return Hit(unit(n[0] + dx, n[1] + dy, n[2]), hit.u, hit.v)
-
-    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised)
-
-
-def shifted(part: Part, ox: float, oy: float, turn: float = 0.0) -> Part:
-    """`part` moved by (ox, oy) and turned by `turn` radians about its moved place's origin."""
-    return sr.moved(part, ox, oy, 1.0, turn)
-
-
-def line(points: list[Point], colour: str, r: float = 0.32) -> list[Part]:
-    """A thin line of one colour along `points` (a vein, a crack drawn over a part), no seam."""
-    return [rod(a, b, r, colour=colour, seam=False) for a, b in zip(points, points[1:])]
-
-
-def chunk(cx: float, cy: float, w: float, h: float, turn: float = 0.0, seed: int = 0) -> Part:
-    """A broken block of stone, its corners knocked off, turned by `turn` radians."""
-    hw, hh = w / 2.0, h / 2.0
-    k = min(hw, hh) * 0.45
-    pts = [(-hw + k, -hh), (hw - k * 0.6, -hh), (hw, -hh + k), (hw, hh - k * 0.7), (hw - k, hh), (-hw + k * 0.5, hh), (-hw, hh - k), (-hw, -hh + k * 0.8)]
-    return shifted(poly(pts, bevel=0.6, surface="pores", seed=seed, **STONE), cx, cy, turn)  # type: ignore[arg-type]
 
 
 def ease_out(t: float) -> float:
@@ -450,60 +385,6 @@ LODESTONE_MASK = [(11, 12), (12, 15), (10, 19), (13, 22)]
 
 # --- the fire pit -------------------------------------------------------------------------------
 
-PIT_STONES: list[tuple[float, float, float, float]] = [
-    (12.0, 13.0, 2.0, 1.6), (8.2, 13.8, 2.0, 1.5), (15.8, 13.8, 2.0, 1.5), (4.8, 15.6, 2.0, 1.6), (19.2, 15.6, 2.0, 1.6),
-    (3.8, 18.6, 1.8, 1.6), (20.2, 18.6, 1.8, 1.6), (6.4, 20.8, 2.0, 1.5), (17.6, 20.8, 2.0, 1.5), (12.0, 21.4, 2.2, 1.6),
-]
-
-
-def _fire_pit(lit: bool) -> list[Part]:
-    parts: list[Part] = [ball((12.0, 17.4), 7.4, 3.6, lean=0.2, material="Stone", colour=OUTLINE, seam=False)]
-    # The logs, crossed over the dark hollow.
-    parts.append(rod((6.8, 18.0), (12.6, 15.8), 1.0, material="Wood", surface="grain", seed=51))
-    parts.append(rod((17.2, 18.0), (11.4, 15.8), 1.0, material="Wood", surface="grain", seed=52))
-    parts.append(rod((9.2, 18.4), (15.0, 18.6), 0.9, material="Wood", surface="grain", seed=53))
-    if lit:
-        for x, y, shade in ((9.4, 16.8, 1), (12.0, 17.2, 2), (14.6, 16.8, 1), (11.0, 19.4, 0), (13.4, 19.4, 1)):
-            parts.append(ball((x, y), 0.9, 0.6, material="Fire", colour=PALETTE["Fire"][shade], seam=False))
-        parts.append(ball((12.0, 17.0), 0.5, 0.4, material="Spark", colour=PALETTE["Spark"][2], seam=False))
-    for i, (x, y, rx, ry) in enumerate(PIT_STONES):
-        parts.append(ball((x, y), rx, ry, lean=0.8, surface="pores", seed=54 + i, **STONE))  # type: ignore[arg-type]
-    return parts
-
-
-def pit_unlit() -> list[Part]:
-    return _fire_pit(False)
-
-
-def pit_lit() -> list[Part]:
-    return _fire_pit(True)
-
-
-FLAME_FRAMES = 8
-
-
-def _flame(frame: int) -> list[Part]:
-    """One frame of the pit's fire, a loop of eight: tongues of flame round a bright core, licking up
-    in turn (each tongue on its own wave, so the fire never repeats a beat), sparks rising and dying."""
-    phase = 2.0 * math.pi * frame / FLAME_FRAMES
-    tips = (12.0 + 0.6 * math.sin(phase), 3.6 + 0.6 * math.cos(phase * 2.0))
-    left = (8.4 + 0.4 * math.sin(phase + 2.0), 9.0 + 0.6 * math.sin(phase * 2.0 + 1.0))
-    right = (15.4 + 0.4 * math.sin(phase + 4.0), 8.8 + 0.8 * math.cos(phase + 0.5))
-    flame = dict(material="Fire", surface="flame", seam=False)
-    parts: list[Part] = [
-        poly([(7.6, 17.6), (left[0], left[1] + 3.0), left, (9.6, 12.0), tips, (14.4, 11.4), right, (right[0] + 0.6, right[1] + 3.6), (16.4, 17.6)], bevel=0.6, **flame),  # type: ignore[arg-type]
-        poly([(9.4, 17.6), (10.0, 12.4), (tips[0], tips[1] + 4.2), (14.0, 12.8), (14.6, 17.6)], bevel=0.4, material="Spark", surface="flame", seam=False),
-        ball((12.0, 15.8), 1.6, 1.8, material="Spark", colour=PALETTE["Spark"][2], seam=False),
-    ]
-    # Two sparks rising out of step, drifting as they go, gone at the top of their rise.
-    for k, (x0, drift) in enumerate(((9.6, -1.2), (14.2, 1.4))):
-        t = (frame / FLAME_FRAMES + k * 0.5) % 1.0
-        if t > 0.85:
-            continue
-        x, y = x0 + drift * t + 0.4 * math.sin(phase * 2.0 + k), 8.0 - 7.0 * t
-        parts.append(box(x - 0.5, y - 0.5, x + 0.5, y + 0.5, bevel=0.0, material="Fire", colour=PALETTE["Fire"][2], seam=False))
-    return parts
-
 
 # --- the fountain -------------------------------------------------------------------------------
 
@@ -584,87 +465,6 @@ FOUNTAIN_STILL_MASK = [(15, 9), (16, 9)]
 FOUNTAIN_WELLING_MASK = [(15, 2), (16, 3), (14, 4), (17, 5)]
 
 
-# --- the Armory's stand (run loop RL8) -----------------------------------------------------------
-
-
-def stand_idle() -> list[Part]:
-    """The Armory's stand: a low worn stone plinth, its top caught by the light, and at its back a
-    wooden rack of two posts and a crossbar with pegs, where a starter build's staffs are shown."""
-    parts: list[Part] = []
-    # The rack at the back: two posts and the bar, pegs along it.
-    parts.append(rod((5.0, 19.0), (5.0, 3.4), 1.3, material="Wood", surface="grain", seed=41))
-    parts.append(rod((27.0, 19.0), (27.0, 3.4), 1.3, material="Wood", surface="grain", seed=42))
-    parts.append(box(3.0, 3.0, 29.0, 5.6, bevel=0.5, material="Wood", surface="board", seed=43))
-    for x in (10.0, 16.0, 22.0):
-        parts.append(ball((x, 6.4), 0.9, 0.8, material="Wood"))
-    # The plinth: its top tilted to the light, its front in its own shade, a joint across it.
-    top = tilted(box(1.6, 16.0, 30.4, 21.6, bevel=0.6, corner=1.2, **STONE, seed=44), 0.0, -0.9)
-    parts.append(box(1.6, 20.6, 30.4, 30.4, bevel=0.6, corner=1.0, **STONE, seed=45))
-    parts.append(top)
-    parts += line([(2.2, 25.6), (29.8, 25.6)], OUTLINE, 0.34)
-    parts += line([(16.0, 25.8), (16.0, 30.0)], OUTLINE, 0.3)
-    # Three runes carved along its front, dark in the stone: lit by `stand_runes`.
-    for at, glyph in STAND_RUNES:
-        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Stone"][0], 1.2, 0.32)
-    return parts
-
-
-# The runes along the stand's front: where, and which of the island's glyphs.
-STAND_RUNES: list[tuple[Point, int]] = [((8.6, 23.0), 1), ((16.0, 23.0), 4), ((23.4, 23.0), 3)]
-
-
-def stand_runes() -> list[Part]:
-    """Its runes alight, light over their carving (`LIGHTS`): the layer breathes (`pulse`), a slow
-    glow as the island's runes keep."""
-    parts: list[Part] = []
-    for at, glyph in STAND_RUNES:
-        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Ice"][1], 1.2, 0.32)
-    return parts
-
-
-# --- the hub's run switch (chamber runs CH1c; for the trial, deleted after it) ------------------
-
-
-def switch_stone() -> list[Part]:
-    """A small rune stone, worn round at the top and leaning a little, on a low foot: its face holds a
-    round field sunk in the stone, where the rune of the kind of run chosen glows (`switch_world`,
-    `switch_other`)."""
-    parts: list[Part] = [box(3.6, 27.2, 20.4, 30.6, bevel=0.6, corner=1.2, **STONE, seed=61)]
-    body: list[Point] = [(5.2, 28.0), (4.8, 10.6), (6.4, 5.4), (10.2, 2.4), (14.6, 2.2), (17.8, 5.0), (19.2, 10.2), (18.8, 28.0)]
-    parts.append(poly(body, bevel=0.9, surface="pores", seed=62, **STONE))  # type: ignore[arg-type]
-    parts.append(ball(SWITCH_AT, 5.9, 5.9, lean=0.2, material="Stone", colour=PALETTE["Stone"][0], seam=False))
-    # Its joints, and the chips time took.
-    parts += line([(6.0, 22.6), (18.2, 22.6)], OUTLINE, 0.3)
-    parts += line([(15.6, 3.8), (14.8, 5.4)], OUTLINE, 0.26)
-    return parts
-
-
-# The middle of the stone's rune field.
-SWITCH_AT: Point = (12.0, 13.0)
-
-
-def switch_world() -> list[Part]:
-    """The world run's rune: one open world, a ring crossed by its ways (light, `LIGHTS`)."""
-    cx, cy = SWITCH_AT
-    light = PALETTE["Ice"][1]
-    points = [(cx + 4.2 * math.cos(math.tau * i / 16), cy + 4.2 * math.sin(math.tau * i / 16)) for i in range(17)]
-    parts = line(points, light, 0.45)
-    parts += line([(cx, cy - 4.2), (cx, cy + 4.2)], light, 0.4) + line([(cx - 4.2, cy), (cx + 4.2, cy)], light, 0.4)
-    parts.append(ball(SWITCH_AT, 1.3, 1.3, material="Ice", colour=PALETTE["Ice"][2], seam=False))
-    return parts
-
-
-def switch_other() -> list[Part]:
-    """Any other run's rune: rooms one after another, three squares up a stair (light, `LIGHTS`)."""
-    cx, cy = SWITCH_AT
-    light = PALETTE["Spark"][1]
-    parts: list[Part] = []
-    for dx, dy in ((-3.0, 3.0), (0.0, 0.0), (3.0, -3.0)):
-        x, y, h = cx + dx, cy + dy, 1.4
-        parts += line([(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h), (x - h, y - h)], light, 0.4)
-    return parts
-
-
 # --- the Runekeeper -----------------------------------------------------------------------------
 # A bent old staff planted in the landing (hub awakening HA2, docs/milestones/hub-awakening.md, "The
 # Runekeeper"): a knotted shaft carved with the island's runes, its crook curled round a disc of
@@ -717,37 +517,6 @@ KEEPER_EMBER: list[tuple[str, str]] = [
     (PALETTE["Spark"][1], PALETTE["Spark"][2]),
     (PALETTE["Spark"][2], PALETTE["Bone"][2]),
 ]
-
-
-def spine(points: list[Point], r0: float, r1: float, **kw: object) -> Part:
-    """One smooth rod along the line `points` (a bent staff), `r0` thick at the first point and
-    `r1` at the last, round across all its length and round at its ends: no joints to show."""
-    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
-    total = sum(lengths) or 1.0
-
-    def test(x: float, y: float) -> Hit | None:
-        best: tuple[float, float, float, float, float] | None = None
-        done = 0.0
-        for (a, b), step in zip(zip(points, points[1:]), lengths):
-            t, across, _ = _seg(x, y, a, b)
-            tc = min(1.0, max(0.0, t))
-            d = math.hypot(x - (a[0] + (b[0] - a[0]) * tc), y - (a[1] + (b[1] - a[1]) * tc))
-            if best is None or d < best[0]:
-                # The signed distance across (the nearer side's sign at a joint or an end).
-                best = (d, done + step * tc, math.copysign(d, across), (b[0] - a[0]) / (step or 1.0), (b[1] - a[1]) / (step or 1.0))
-            done += step
-        assert best is not None
-        d, along, across, dx, dy = best
-        radius = r0 + (r1 - r0) * along / total
-        if d > radius:
-            return None
-        sv = across / radius
-        if along <= 1e-6 or along >= total - 1e-6:
-            # A round end, shaded as a ball's.
-            return Hit(unit(-dy * sv * 1.2, dx * sv * 1.2, 0.6), along, sv)
-        return Hit(unit(-dy * sv, dx * sv, 0.75), along, sv)
-
-    return Part(test, **kw)  # type: ignore[arg-type]
 
 
 def _crook_points() -> list[Point]:
@@ -952,24 +721,6 @@ KEEPER_TALK_LOOK: tuple[str, Callable[[int], list[Part]], int] = ("talk", _keepe
 # --- the files ----------------------------------------------------------------------------------
 
 
-def _one(parts: Callable[[], list[Part]], w: int, h: int) -> Callable[[], Canvas]:
-    return lambda: sr.draw(parts(), w, h)
-
-
-def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Callable[[], Canvas]:
-    return lambda: sr.strip([frame(i) for i in range(count)], w, h)
-
-
-def _light_strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Callable[[], Canvas]:
-    """A strip of light (`LIGHTS`): its frames drawn with no outline of their own."""
-    def draw() -> Canvas:
-        out = Canvas(w * sr.DETAIL * count, h * sr.DETAIL)
-        for i in range(count):
-            out.blit(sr.draw(frame(i), w, h, outline=False), i * w * sr.DETAIL, 0)
-        return out
-    return draw
-
-
 def _mask(w: int, h: int, points: list[tuple[int, int]]) -> Callable[[], Canvas]:
     return lambda: mask_canvas(w, h, points)
 
@@ -996,8 +747,8 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
     "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
-    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg", "armory_stand/runes@2x.svg",
-    "run_switch/world@2x.svg", "run_switch/other@2x.svg")}
+    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg",
+    "run_switch/world@2x.png", "run_switch/other@2x.png")}
 
 
 @functools.cache
@@ -1009,39 +760,32 @@ def files() -> dict[Path, Callable[[], Canvas]]:
 def _files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
-        p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),
-        p / "armory_stand/runes@2x.svg": _light_strip(lambda _frame: stand_runes(), 1, 32, 32),
         **_circle_files(),
-        p / "run_switch/stone@2x.svg": _one(switch_stone, 24, 32),
-        p / "run_switch/world@2x.svg": _light_strip(lambda _frame: switch_world(), 1, 24, 32),
-        p / "run_switch/other@2x.svg": _light_strip(lambda _frame: switch_other(), 1, 24, 32),
-        p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
-        p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),
-        p / "arc_lodestone/spent@2x.svg": _one(lodestone_spent, 24, 32),
-        p / "arc_lodestone/veins@2x.svg": _light_strip(lambda _frame: lodestone_veins(), 1, 24, 32),
-        p / "arc_lodestone/crackle@2x.svg": _light_strip(lodestone_crackle, CRACKLE_FRAMES, 24, 32),
+        **hub.files(),
+        p / "arc_lodestone/idle@2x.svg": one(lodestone_idle, 24, 32),
+        p / "arc_lodestone/charged@2x.svg": one(lodestone_charged, 24, 32),
+        p / "arc_lodestone/spent@2x.svg": one(lodestone_spent, 24, 32),
+        p / "arc_lodestone/veins@2x.svg": light_strip(lambda _frame: lodestone_veins(), 1, 24, 32),
+        p / "arc_lodestone/crackle@2x.svg": light_strip(lodestone_crackle, CRACKLE_FRAMES, 24, 32),
         p / "arc_lodestone/idle_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "arc_lodestone/charged_motes.svg": _mask(24, 32, LODESTONE_MASK),
-        p / "dust_heap/heap@2x.svg": _one(heap_heap, HEAP_W, HEAP_H),
-        p / "dust_heap/heap_embers@2x.svg": _one(heap_embers, HEAP_W, HEAP_H),
-        p / "dust_heap/scattered@2x.svg": _one(heap_scattered, 32, 16),
-        p / "dust_heap/burnt@2x.svg": _one(heap_burnt, 32, 16),
-        p / "dust_heap/puff@2x.svg": _strip(heap_puff, PUFF_FRAMES, PUFF_W, PUFF_H),
-        p / "exploding_barrel/idle@2x.svg": _one(barrel_idle, 24, 32),
-        p / "exploding_barrel/fusing@2x.svg": _one(barrel_fusing, 24, 32),
-        p / "exploding_barrel/broken@2x.svg": _strip(barrel_bursting, BURST_FRAMES, 24, 32),
-        p / "exploding_barrel/spark@2x.svg": _strip(barrel_spark, SPARK_FRAMES, 24, 32),
+        p / "dust_heap/heap@2x.svg": one(heap_heap, HEAP_W, HEAP_H),
+        p / "dust_heap/heap_embers@2x.svg": one(heap_embers, HEAP_W, HEAP_H),
+        p / "dust_heap/scattered@2x.svg": one(heap_scattered, 32, 16),
+        p / "dust_heap/burnt@2x.svg": one(heap_burnt, 32, 16),
+        p / "dust_heap/puff@2x.svg": strip(heap_puff, PUFF_FRAMES, PUFF_W, PUFF_H),
+        p / "exploding_barrel/idle@2x.svg": one(barrel_idle, 24, 32),
+        p / "exploding_barrel/fusing@2x.svg": one(barrel_fusing, 24, 32),
+        p / "exploding_barrel/broken@2x.svg": strip(barrel_bursting, BURST_FRAMES, 24, 32),
+        p / "exploding_barrel/spark@2x.svg": strip(barrel_spark, SPARK_FRAMES, 24, 32),
         p / "exploding_barrel/idle_motes.svg": _mask(24, 32, BARREL_MASK),
-        p / "fire_pit/unlit@2x.svg": _one(pit_unlit, 24, 24),
-        p / "fire_pit/lit@2x.svg": _one(pit_lit, 24, 24),
-        p / "fire_pit/flames@2x.svg": _strip(_flame, FLAME_FRAMES, 24, 24),
-        p / "fountain/still@2x.svg": _one(fountain_still, 32, 32),
-        p / "fountain/welling@2x.svg": _one(fountain_welling, 32, 32),
-        p / "fountain/spout@2x.svg": _strip(fountain_spout, WATER_FRAMES, 32, 32),
-        p / "fountain/ripples@2x.svg": _light_strip(fountain_ripples, WATER_FRAMES, 32, 32),
+        p / "fountain/still@2x.svg": one(fountain_still, 32, 32),
+        p / "fountain/welling@2x.svg": one(fountain_welling, 32, 32),
+        p / "fountain/spout@2x.svg": strip(fountain_spout, WATER_FRAMES, 32, 32),
+        p / "fountain/ripples@2x.svg": light_strip(fountain_ripples, WATER_FRAMES, 32, 32),
         p / "fountain/still_motes.svg": _mask(32, 32, FOUNTAIN_STILL_MASK),
         p / "fountain/welling_motes.svg": _mask(32, 32, FOUNTAIN_WELLING_MASK),
-        **{p / f"runekeeper/{state}@2x.png": _strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS + [KEEPER_TALK_LOOK]},
+        **{p / f"runekeeper/{state}@2x.png": strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS + [KEEPER_TALK_LOOK]},
     }
 
 

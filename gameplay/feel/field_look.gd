@@ -5,7 +5,7 @@ extends RefCounted
 ## test samples the shader against it. Static only; it holds nothing.
 ##
 ## **A pixel of the field's mask** (`tools/magic_field.py`, HA4): grey holds its kind (low 2 bits:
-## nothing, a mote, a rune's stroke) and its family (the next 3: the coast's seam colours, fire, spark,
+## nothing, a mote, a rune's stroke, free floor) and its family (the next 3: the coast's seam colours, fire, spark,
 ## arc, ice, void); alpha holds a mote's phase (1 to 255) or a rune stroke's offset from its rune's
 ## anchor (`1 + dx * 5 + dy`).
 ##
@@ -16,10 +16,10 @@ extends RefCounted
 ## blasts' ripples, `field_glow.gd`). A rune is worked out at its anchor, so a glyph is never split.
 ## **Its colour** (`colour_of`): Bone's light at flare; at lit and half its family's light and base, or
 ## the spell ramp's the glow field's colour names; its family's shadow at dim (a rune's dim is that
-## shadow taken half way to the black floor, as the floor is painted: `rune_dim`); nothing at rest.
+## shadow taken half way to the floor's own colour, as the floor is painted: `rune_dim`); nothing at rest.
 ## **The jitter** (`jitter_side`): an excited mote (half or more) also lights one empty neighbour a
 ## level dimmer, its side turning a quarter every sixth of a second from its phase; never a mote's, a
-## rune's or an off-island pixel (the floor there is not the bare black), the higher of two winning.
+## rune's or an off-island pixel (only `KIND_FREE`), the higher of two winning.
 ##
 ## The rune rings are provisional (the owner, 2026-12-03): a rune's path (`KIND_RUNE`, `rune_dim`) is
 ## apart from a mote's, so dropping the rings is the shape file's rings and that one branch.
@@ -28,6 +28,7 @@ extends RefCounted
 const KIND_NOTHING: int = 0
 const KIND_MOTE: int = 1
 const KIND_RUNE: int = 2
+const KIND_FREE: int = 3
 ## The levels.
 const REST: int = 0
 const DIM: int = 1
@@ -54,14 +55,14 @@ const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0),
 
 ## The families (the magic seam's colours, content/edges/magic/edge.json, in order): shadow, base, light.
 const FAMILIES: Array[StringName] = [&"fire", &"spark", &"arc", &"ice", &"void"]
-## The bare floor (content/grounds/black: `#0d0b16`) and how far a rune's dim goes toward it (per
+## The floor material's own colour (content/grounds/landing_moss: `#39504a`) and how far a rune's dim goes toward it (per
 ## cent; the shape file's `field.dim_toward_floor`, the owner's answer of 2026-12-03 on HA4).
-const FLOOR := Color8(13, 11, 22)
+const FLOOR := Color8(57, 80, 74)
 const DIM_TOWARD_FLOOR: int = 50
 ## The spell ramps a shot's or a ripple's colour is matched to (docs/STYLE.md's palette, but the
 ## players' own: their colours mark a player, never the floor), index 1 on (0: the field's own).
 const SPELL_RAMPS: Array[StringName] = [&"stone", &"bone", &"fire", &"spark", &"wood", &"skin", &"ice", &"water", &"void", &"arc", &"mana", &"leaf", &"oil", &"blight"]
-## A ramp whose base is darker than this (its luminance) is too dark to read on the black floor: it
+## A ramp whose base is darker than this (its luminance) is too dark to read on the floor: it
 ## shows its light colour at both lit and half (oil's brown, stone's grey, mana's deep blue).
 const DARK_BASE: float = 0.3
 
@@ -222,14 +223,13 @@ class Rings extends RefCounted:
 	var clock: float = 0.0
 
 
-## The mask's pixels as the shader reads them: `grey_alpha` (2 bytes a pixel, `width` across), the
-## floor at the same detail (`floor_rgba`, RGBA8) and the glow field's bytes (`glow`, `glow_width`
+## The mask's pixels as the shader reads them: `grey_alpha` (2 bytes a pixel, `width` across) and
+## the glow field's bytes (`glow`, `glow_width`
 ## across), `detail` art pixels a world unit from the room's corner `origin` (the glow field's too).
 class Mask extends RefCounted:
 	var grey_alpha: PackedByteArray = PackedByteArray()
 	var width: int = 0
 	var height: int = 0
-	var floor_rgba: PackedByteArray = PackedByteArray()
 	var glow: PackedByteArray = PackedByteArray()
 	var glow_width: int = 0
 	var glow_height: int = 0
@@ -251,12 +251,6 @@ class Mask extends RefCounted:
 		var t := Vector2i(floori((float(p.x) + 0.5) / (float(detail) * cell)), floori((float(p.y) + 0.5) / (float(detail) * cell)))
 		t = t.clamp(Vector2i.ZERO, Vector2i(glow_width - 1, glow_height - 1))
 		return glow[t.y * glow_width + t.x] if not glow.is_empty() else 0
-
-	func bare_at(p: Vector2i, bare: Color) -> bool:
-		if not _inside(p) or floor_rgba.is_empty():
-			return false
-		var i: int = (p.y * width + p.x) * 4
-		return absi(floor_rgba[i] - bare.r8) <= 1 and absi(floor_rgba[i + 1] - bare.g8) <= 1 and absi(floor_rgba[i + 2] - bare.b8) <= 1
 
 	func _inside(p: Vector2i) -> bool:
 		# The shader's textures are clamped at their edge: a pixel past it reads the edge's.
@@ -283,12 +277,14 @@ static func pixel_colour(mask: Mask, rings: Rings, p: Vector2i) -> Color:
 	if kind == KIND_RUNE:
 		var lit: Vector2i = lit_at(mask, rings, true, 0, rune_anchor_of(p, mask.alpha(p)))
 		return colour_of(lit.x, true, family, lit.y) if lit.x > DIM or rings.reached < 3 else Color(0.0, 0.0, 0.0, 0.0)
+	if kind != KIND_FREE:
+		return Color(0.0, 0.0, 0.0, 0.0)
 	var best := Vector3i(REST, 0, 0)
 	for side in SIDES.size():
 		var next: Vector3i = _jittered(mask, rings, p - SIDES[side], side)
 		if next.x > best.x:
 			best = next
-	if best.x > REST and mask.bare_at(p, FLOOR):
+	if best.x > REST:
 		return colour_of(best.x, false, best.z, best.y)
 	return Color(0.0, 0.0, 0.0, 0.0)
 

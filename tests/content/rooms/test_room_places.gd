@@ -53,23 +53,26 @@ func test_a_props_stand_in_draws_what_the_game_draws() -> void:
 			var stand_in := own(PropStandIn.new()) as PropStandIn
 			stand_in.prop = data
 			stand_in.state = state.state_id
+			# Both at one place: which of its drawings a prop shows is by where it stands.
+			stand_in.position = Vector2(100, 100)
 			stand_in.show_look()
 			var body: Actor = _world.add(PropBody.make(data), Vector2(100, 100))
 			if state != data.states.list[0]:
 				body.state_triggers.enter(state.state_id)
 				# At rest, as the stand-in shows it: a look's way in (`PropStateLook.passages`) plays first.
 				(body.get_node("PropLook") as PropLook).sync()
-			var drawn: Array[Sprite2D] = []
-			for child in [body.get_node("Sprite")] + body.get_node("PropLook").get_children():
-				if child is Sprite2D and not child.is_queued_for_deletion():
-					drawn.append(child as Sprite2D)
+			# Its layers' sprites, where each is on the body: one that is part of the body's picture is under its sprite.
+			var drawn: Array[Sprite2D] = (body.get_node("PropLook") as PropLook)._sprites
 			var shown: Array[Sprite2D] = stand_in.look_sprites()
 			var where: String = "%s, %s" % [data.id, state.state_id]
 			check_equal(shown.size(), drawn.size(), "%s: as many pictures" % where)
 			for i in mini(shown.size(), drawn.size()):
 				check_equal(shown[i].texture, drawn[i].texture, "%s, layer %d: the picture" % [where, i])
 				check_equal(shown[i].hframes, drawn[i].hframes, "%s, layer %d: its frames" % [where, i])
-				check_equal(shown[i].position + shown[i].offset, drawn[i].position + drawn[i].offset, "%s, layer %d: where" % [where, i])
+				var on: Sprite2D = drawn[i].get_parent() as Sprite2D
+				var placed: Transform2D = on.transform * drawn[i].transform if on != null else drawn[i].transform
+				check((shown[i].transform * shown[i].get_rect().position).is_equal_approx(placed * drawn[i].get_rect().position), "%s, layer %d: where" % [where, i])
+				check(shown[i].scale.is_equal_approx(placed.get_scale()), "%s, layer %d: as big" % [where, i])
 				check_equal(shown[i].z_index, drawn[i].z_index, "%s, layer %d: its depth" % [where, i])
 				check_equal(shown[i].visible, drawn[i].visible, "%s, layer %d: shown" % [where, i])
 

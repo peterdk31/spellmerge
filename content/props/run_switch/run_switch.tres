@@ -5,9 +5,9 @@
 [ext_resource type="Resource" path="res://content/props/run_switch/run_switch_states.tres" id="3_states"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="4_look"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="5_layer"]
-[ext_resource type="Texture2D" path="res://content/props/run_switch/stone@2x.svg" id="6_stone"]
-[ext_resource type="Texture2D" path="res://content/props/run_switch/world@2x.svg" id="7_world"]
-[ext_resource type="Texture2D" path="res://content/props/run_switch/other@2x.svg" id="8_other"]
+[ext_resource type="Texture2D" path="res://content/props/run_switch/gong@2x.png" id="6_stone"]
+[ext_resource type="Texture2D" path="res://content/props/run_switch/world@2x.png" id="7_world"]
+[ext_resource type="Texture2D" path="res://content/props/run_switch/other@2x.png" id="8_other"]
 
 [sub_resource type="Resource" id="stone"]
 script = ExtResource("5_layer")
@@ -31,7 +31,7 @@ state_id = &"world"
 fade = 0.35
 layers = Array[ExtResource("5_layer")]([SubResource("stone"), SubResource("world_rune")])
 light_reach = 56.0
-light_at = Vector2(0, -18)
+light_at = Vector2(0, -24)
 light_strength = 0.5
 light_flicker = 0.1
 light_tint = Color(0.30980393, 0.8392157, 0.8627451, 1)
@@ -43,7 +43,7 @@ state_id = &"other"
 fade = 0.35
 layers = Array[ExtResource("5_layer")]([SubResource("stone"), SubResource("other_rune")])
 light_reach = 56.0
-light_at = Vector2(0, -18)
+light_at = Vector2(0, -24)
 light_strength = 0.5
 light_flicker = 0.1
 light_tint = Color(0.9490, 0.7608, 0.1882, 1)

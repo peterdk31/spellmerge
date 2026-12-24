@@ -15,12 +15,15 @@ extends RefCounted
 ##   it is good at some things, never best at everything), its sigil as those rules give one (from rare
 ##   up maybe Staff Souls: the elite never casts that staff, and its souls fight the wizards for it,
 ##   gameplay/ai/README.md, "Souls").
-## - **Its build:** `BUILD_CARDS[tier]` cards (at most its slots), rolled onto it from every card
-##   (`RewardCards`): the cards before the last any card that is no carrier (an element, a modifier, a
-##   trigger, a multicast: a wild build may come of it), the last a carrier, so it casts something.
+## - **Its build:** cards that are well put together (the owner, 2026-12-23): most staffs are filled from
+##   a recipe (`content/staff_recipes`, `StaffRecipe`) that fits its tier, its slots and the elite, and one
+##   in `1 / WILD` is a wild one, drawn card by card; `StaffBuilder` gives only builds in which every card
+##   works (`BuildCheck`), of at most `BUILD_CARDS[tier]` cards.
+## - **Its staffs go together:** each has a part (`PLANS`, by how the elite fights and how many it holds):
+##   one pattern, one aimed, one for close by, rather than three that each fill the room.
 ##
-## The run's chance: the tier under TIER_PURPOSE, the numbers under PURPOSE (`StaffRoll.dice_of`), each
-## card under BUILD_PURPOSE, all keyed by the room and counted by the elites' staffs filled before it
+## The run's chance: the tier under TIER_PURPOSE, the numbers under PURPOSE (`StaffRoll.dice_of`), the
+## build under BUILD_PURPOSE, all keyed by the room and counted by the elites' staffs filled before it
 ## this run (`counter`), so no other source's roll shifts them. Static only; it keeps nothing.
 
 const PURPOSE: StringName = &"staff_roll_elite"
@@ -28,15 +31,34 @@ const TIER_PURPOSE: StringName = &"staff_roll_elite_tier"
 const BUILD_PURPOSE: StringName = &"staff_roll_elite_build"
 ## The roll tiers' rules by tier (`LootTier`: common to fabled).
 const TIER_RULES: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
-## The cards rolled onto a staff by its tier (at most its slots).
-const BUILD_CARDS: PackedInt32Array = [2, 2, 3, 3, 4]
+## The most cards of a staff's build by its tier (at most its slots).
+const BUILD_CARDS: PackedInt32Array = [2, 3, 4, 5, 6]
+## The share of staffs built with no recipe.
+const WILD: float = 0.2
+## How many recipes are tried on a staff before it is built wild, and the rolls set aside for a build.
+const RECIPE_TRIES: int = 6
+const BUILD_ROLLS: int = 1024
+## How much less a recipe is drawn for each tier it lies under the staff's own.
+const BELOW_TIER: float = 0.6
+## An enemy whose profile's `aggression` is this or more goes in to strike (`style_of`).
+const NEAR_FROM: float = 0.8
+## What each of an elite's staffs is for, by how it fights and how many it holds: for each staff, the
+## roles its recipe may have (`StaffRecipe`).
+const PLANS: Dictionary[StringName, Array] = {
+	StaffRecipe.FAR: [
+		[[StaffRecipe.PATTERN, StaffRecipe.AIMED, StaffRecipe.GROUND]],
+		[[StaffRecipe.PATTERN, StaffRecipe.GROUND], [StaffRecipe.AIMED]],
+		[[StaffRecipe.PATTERN], [StaffRecipe.AIMED], [StaffRecipe.CLOSE, StaffRecipe.GROUND]],
+	],
+	StaffRecipe.NEAR: [
+		[[StaffRecipe.CLOSE]],
+		[[StaffRecipe.CLOSE], [StaffRecipe.PATTERN, StaffRecipe.GROUND]],
+		[[StaffRecipe.CLOSE], [StaffRecipe.PATTERN, StaffRecipe.GROUND], [StaffRecipe.AIMED]],
+	],
+}
 ## The depths from which an elite gets a second and a third staff.
 const SECOND_AT: int = 5
 const THIRD_AT: int = 8
-## The most cards a build takes (the dice a staff's build has).
-const MOST_CARDS: int = 8
-const CARRIER: StringName = &"carrier"
-
 
 ## How many staffs an elite of a room at `depth` gets.
 static func count_at(depth: int) -> int:
@@ -48,21 +70,29 @@ static func tier_weights(depth: int) -> PackedFloat64Array:
 	return LootRules.tier_weights(0.0, depth, LootRules.CHEST_RICHER)
 
 
-## The staffs of one elite of room `room` at `depth`, as plain values (`StaffRow`s), the first rolled as
-## the `counter`th elite staff of the run (the next ones counting on); `rules` the roll tiers' rules by
-## id (`content/staff_rolls`), `cards` the run's cards and `pool` what may enter the run (its rolled card
-## and sigil, `StaffRoll.roll`; null: any). Empty when no tier's rules are there.
-static func rows_of(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int, pool: ContentPool = null) -> Array:
+## How `enemy` fights: `StaffRecipe.NEAR` for one that goes in to strike, else FAR (none: FAR).
+static func style_of(enemy: EnemyBase) -> StringName:
+	return StaffRecipe.NEAR if enemy != null and enemy.profile_or_fallback().aggression >= NEAR_FROM else StaffRecipe.FAR
+
+
+## The staffs of one elite of room `room` at `depth` that fights as `style` says (`style_of`), as plain
+## values (`StaffRow`s), the first rolled as the `counter`th elite staff of the run (the next ones counting
+## on); `rules` the roll tiers' rules by id (`content/staff_rolls`), `builder` the run's cards and the
+## recipes, and `pool` what may enter the run (its rolled sigil, `StaffRoll.roll`; null: any). Empty when
+## no tier's rules are there.
+static func rows_of(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName = StaffRecipe.FAR, pool: ContentPool = null) -> Array:
 	var out: Array = []
+	var plan: Array = PLANS[style][count_at(depth) - 1]
 	for at in count_at(depth):
-		var stack: ItemStack = roll(rules, cards, sim, room, depth, counter + at, pool)
+		var stack: ItemStack = roll(rules, builder, sim, room, depth, counter + at, style, plan[at], pool)
 		if stack != null:
 			out.append(StaffRow.of(stack))
 	return out
 
 
-## One elite staff, the `counter`th of the run, as `rows_of` says; null when its tier has no rules.
-static func roll(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int, pool: ContentPool = null) -> ItemStack:
+## One elite staff, the `counter`th of the run, for one of `roles`, as `rows_of` says; null when its tier
+## has no rules.
+static func roll(rules: Dictionary, builder: StaffBuilder, sim: Sim, room: int, depth: int, counter: int, style: StringName, roles: Array, pool: ContentPool = null) -> ItemStack:
 	var tier: int = LootRules.tier_of(tier_weights(depth), sim.chance(TIER_PURPOSE, room, counter))
 	var tier_rules := rules.get(TIER_RULES[tier]) as StaffRollRules
 	if tier_rules == null:
@@ -70,27 +100,53 @@ static func roll(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, dep
 	var stack: ItemStack = StaffRoll.roll(tier_rules, StaffRoll.dice_of(sim, PURPOSE, room, counter), pool)
 	if stack == null:
 		return null
-	stack.cards = stack.fit(build(cards, mini(BUILD_CARDS[tier], stack.slots()), sim, room, counter))
+	stack.cards = stack.fit(build(builder, stack, tier, style, roles, StaffBuilder.Dice.new(sim, BUILD_PURPOSE, room, counter * BUILD_ROLLS)))
 	return stack
 
 
-## `count` cards of `cards` for one build (the `counter`th elite staff's): the cards before the last any
-## card that is no carrier, the last a carrier; empty with no carrier.
-static func build(cards: RewardCards, count: int, sim: Sim, room: int, counter: int) -> Array[StringName]:
-	var carriers := PackedInt32Array()
-	var others := PackedInt32Array()
-	for at in cards.size():
-		if cards.kinds[at] == CARRIER:
-			carriers.append(at)
-		elif cards.kinds[at] != &"":
-			others.append(at)
-	var out: Array[StringName] = []
-	if carriers.is_empty() or count <= 0:
-		return out
-	count = mini(count, MOST_CARDS)
-	for at in count - 1:
-		if others.is_empty():
+## The cards for the staff `stack` of `tier`: a recipe's of one of `roles` that suits `style`, else of any
+## role, or a wild build. Empty only when no carrier there is works on it.
+static func build(builder: StaffBuilder, stack: ItemStack, tier: int, style: StringName, roles: Array, dice: StaffBuilder.Dice) -> Array[StringName]:
+	var room: int = mini(BUILD_CARDS[tier], stack.slots())
+	if dice.roll() >= WILD:
+		for wanted: Array in [roles, StaffRecipe.ROLES]:
+			var filled: Array[StringName] = _from_recipes(builder, stack, tier, room, style, wanted, dice)
+			if not filled.is_empty():
+				return filled
+	return builder.wild(stack, room, dice)
+
+
+## A build of one of the recipes of `roles` that suit `style`, `tier` and `room` cards, drawn by weight;
+## empty when none drawn works on `stack`.
+static func _from_recipes(builder: StaffBuilder, stack: ItemStack, tier: int, room: int, style: StringName, roles: Array, dice: StaffBuilder.Dice) -> Array[StringName]:
+	var left: Array[StaffRecipe] = []
+	for recipe: StaffRecipe in builder.recipes:
+		if recipe.least_tier <= tier and recipe.suits.has(style) and roles.has(recipe.role) and builder.can_fill(recipe, room):
+			left.append(recipe)
+	for _try in RECIPE_TRIES:
+		if left.is_empty():
 			break
-		out.append(cards.ids[others[sim.chance_int(BUILD_PURPOSE, room, counter * MOST_CARDS + at, others.size())]])
-	out.append(cards.ids[carriers[sim.chance_int(BUILD_PURPOSE, room, counter * MOST_CARDS + MOST_CARDS - 1, carriers.size())]])
-	return out
+		var at: int = _drawn(left, tier, dice.roll())
+		var filled: Array[StringName] = builder.fill(left[at], stack, room, dice)
+		if not filled.is_empty():
+			return filled
+		left.remove_at(at)
+	return []
+
+
+## Which of `from` the roll `die` draws, by weight: a recipe under the staff's `tier` less, so a rich
+## staff mostly gets a rich idea.
+static func _drawn(from: Array[StaffRecipe], tier: int, die: float) -> int:
+	var whole: float = 0.0
+	for recipe: StaffRecipe in from:
+		whole += _share(recipe, tier)
+	var left: float = die * whole
+	for at in from.size():
+		left -= _share(from[at], tier)
+		if left < 0.0:
+			return at
+	return from.size() - 1
+
+
+static func _share(recipe: StaffRecipe, tier: int) -> float:
+	return recipe.weight / (1.0 + BELOW_TIER * float(tier - recipe.least_tier))

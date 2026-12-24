@@ -2,14 +2,14 @@ extends "res://tests/support/screenshot.gd"
 ## The hub's deep void (hub awakening HA6, docs/milestones/hub-awakening.md, "The void"): the real hub
 ## woken by three hits on the Runekeeper with Feel's dark on, its four layers (far stars, the colossal
 ## rings and their glyphs, the far debris, the near motes) hidden in the dark and kindled by the reveal,
-## and the seats' crystals on the altar.
+## and the seats' lamps on the altar.
 ##
 ## Shots: `hub_void_1_reveal` and `hub_void_1_reveal_past` (the reveal reaching the north coast, then
 ## past the east and west ones as the view pulls out: the void's motes kindling behind its front, the
 ## dark still ahead); `hub_void_2_overview` (the whole island lit against the void, as the
 ## pulled-out view shows it past the reveal); `hub_void_3_lit` (the island lit at a player's view, as
 ## mockup c); `hub_void_4_edge_a` and `hub_void_4_edge_b` (the north-west coast close up from two places of
-## the camera, the same part of the screen: each layer moved by its own share); `hub_void_5_altar` (the seats' crystals, two seats
+## the camera, the same part of the screen: each layer moved by its own share); `hub_void_5_altar` (the seats' lamps, two seats
 ## taken); `hub_void_6_drift_view` (the void north-west of the island) and `hub_void_drift_00` on, a crop of the void every DRIFT_EVERY frames (the glyphs' steps,
 ## the debris' bob, the motes rising).
 

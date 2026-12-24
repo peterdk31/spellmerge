@@ -8,7 +8,7 @@
 script = ExtResource("1_script")
 id = &"max_health"
 display_name = "Max Health Potion"
-description = "Drink it from your inventory: your most health grows by 10, healed too."
+description = "Drink it from your inventory to get 10 more max health and heal 10."
 icon = ExtResource("2_icon")
 icon_small = ExtResource("2_small")
 more_most = 10.0

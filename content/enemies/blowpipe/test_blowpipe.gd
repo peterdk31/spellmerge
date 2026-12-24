@@ -30,7 +30,7 @@ func test_it_is_the_beachs_alone_and_sound() -> void:
 		check(entry.staff.wind_up >= 0.6, "%s is told long enough to read (%.2f s)" % [entry.staff.display_name, entry.staff.wind_up])
 
 
-## Its aim is a line on the floor to step out of, though "Enemy telegraphs" is off as it is from the start.
+## Its aim is a line on the floor to step out of, though "Enemy attack warnings" is off as it is from the start.
 func test_its_aiming_line_always_shows() -> void:
 	_world.players[0].set_local_place(Vector2(140.0, 0.0))
 	var body: Actor = _foe()

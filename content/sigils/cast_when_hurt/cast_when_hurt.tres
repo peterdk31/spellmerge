@@ -8,7 +8,7 @@
 script = ExtResource("1_script")
 id = &"cast_when_hurt"
 display_name = "Cast when Hurt"
-description = "Put on a staff: it casts by itself while you are below half health."
+description = "Put it on a staff. The staff casts by itself while you are below half health."
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 when = &"hurt"

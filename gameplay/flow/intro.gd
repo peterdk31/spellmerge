@@ -4,8 +4,8 @@ extends Node2D
 ## Favourite) in the other, glances round, whistles, drops the old staff down a hole in the
 ## floor ("Oops."), dusts off their hands ("Oh well.") and skips away. The camera follows the
 ## staff down a long shaft past strays' eyes in the walls; it wakes on the way down, its eyes
-## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "Thrown out?
-## No. Dropped. By accident. Obviously."; it rises and looks up the shaft: "Home is up there."
+## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "An accident.
+## The wizard even said oops."; it rises and looks up the shaft: "Home is at the top."
 ## Then the light goes out (hub awakening HA8, docs/milestones/hub-awakening.md, "How it fits the
 ## run loop"): the dark falls down the view in whole bands of DARK_BAND pixels, until only the staffs'
 ## eyes show and, beside them, the Runekeeper's, half shut, under the rune breathing on its crook (it
@@ -240,7 +240,7 @@ func caption_at(at: float) -> String:
 	if at < 2.5:
 		return "New staff day."
 	if at < FIRST_DROP:
-		return "The wizard whistles. Nobody is watching."
+		return "The wizard whistles and walks over to the hole."
 	if at < last_drop + 0.8:
 		var oops: PackedStringArray = PackedStringArray()
 		for drop in _drops:
@@ -260,10 +260,10 @@ func caption_at(at: float) -> String:
 	if since < 2.2:
 		return ""
 	if since < 3.8:
-		return "Thrown out? No. Dropped. By accident. Obviously."
+		return "An accident. The wizard even said oops."
 	if since < 5.4:
-		return "Home is up there."
-	return "Merge spells. Find your way home."
+		return "Home is at the top."
+	return "Merge spells and climb back up."
 
 
 func _finish(skipped: bool) -> void:

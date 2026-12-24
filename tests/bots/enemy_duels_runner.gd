@@ -3,7 +3,8 @@ extends Node
 ## out of reach so every fight is fought to its end. For each kind it prints a `DUEL:` line: what the
 ## three cost the wizard (its health is 100 in play), how long they stood, and both a room-budget point
 ## (`EnemyBase.cost`). A new enemy should land among the others of its cost. Prints `DUELS OK` and quits
-## 0, or `DUELS FAILED` and 1. `--only=paddle,spitter` plays those. Started by `enemy_duels.gd`.
+## 0, or `DUELS FAILED` and 1. `--only=paddle,spitter` plays those; `--bots=2` sends two wizards together (what
+## both lose is counted). Started by `enemy_duels.gd`.
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -13,6 +14,8 @@ const KINDS: Array[EnemyBase] = [
 	preload("res://content/enemies/paddle/paddle.tres"),
 	preload("res://content/enemies/blowpipe/blowpipe.tres"),
 	preload("res://content/enemies/rain_stick/rain_stick.tres"),
+	preload("res://content/enemies/parasol/parasol.tres"),
+	preload("res://content/enemies/moth_rod/moth_rod.tres"),
 	preload("res://content/enemies/spitter/spitter.tres"),
 	preload("res://content/enemies/storm_fork/storm_fork.tres"),
 	preload("res://content/enemies/rime_crook/rime_crook.tres"),
@@ -28,16 +31,17 @@ const LIMIT: int = 60 * 60
 const WAIT_FRAMES: int = 600
 
 var _flow: FlowScript = null
-var _bot: BotScript = null
+var _bots: Array[BotScript] = []
 
 
 func _ready() -> void:
 	var root: Window = get_tree().root
 	_flow = root.get_node("Flow") as FlowScript
-	_bot = BotScript.new()
-	if not _bot.join(0, BotScript.Mode.FIGHTER, root.get_node("PlayerInput"), _flow):
-		_finish("the bot could not take its virtual device")
-		return
+	for seat in 2 if OS.get_cmdline_user_args().has("--bots=2") else 1:
+		_bots.append(BotScript.new())
+		if not _bots[seat].join(seat, BotScript.Mode.FIGHTER, root.get_node("PlayerInput"), _flow):
+			_finish("the bot could not take its virtual device")
+			return
 	_run.call_deferred()
 
 
@@ -60,7 +64,7 @@ func _run() -> void:
 				_finish("the room did not start")
 				return
 			var waited: int = 0
-			while _flow.get_wizard(0) == null:
+			while _wizards().size() < _bots.size():
 				waited += 1
 				if waited > WAIT_FRAMES:
 					_finish("no wizard came")
@@ -77,9 +81,11 @@ func _run() -> void:
 
 ## The health the wizard lost and the seconds the foes stood.
 func _fight(kind: EnemyBase) -> Vector2:
-	var wizard := _flow.get_wizard(0) as Actor
-	wizard.health.max_health = FOREVER
-	wizard.health.health = FOREVER
+	var wizards: Array[Actor] = _wizards()
+	for one in wizards:
+		one.health.max_health = FOREVER
+		one.health.health = FOREVER
+	var wizard: Actor = wizards[0]
 	var foes: Array[Actor] = []
 	var middle: Vector2 = wizard.place()
 	for i in FOES:
@@ -89,7 +95,20 @@ func _fight(kind: EnemyBase) -> Vector2:
 	while ticks < LIMIT and foes.any(func(foe: Variant) -> bool: return is_instance_valid(foe) and not (foe as Actor).is_dying()):
 		ticks += 1
 		await get_tree().physics_frame
-	return Vector2(snappedf(FOREVER - wizard.health.health, 0.1), snappedf(ticks / 60.0, 0.1))
+	var lost: float = 0.0
+	for one in wizards:
+		lost += FOREVER - one.health.health
+	return Vector2(snappedf(lost, 0.1), snappedf(ticks / 60.0, 0.1))
+
+
+## The bots' wizards that stand in the room.
+func _wizards() -> Array[Actor]:
+	var found: Array[Actor] = []
+	for seat in _bots.size():
+		var one := _flow.get_wizard(seat) as Actor
+		if one != null:
+			found.append(one)
+	return found
 
 
 static func _mean(values: Array[float]) -> float:
@@ -100,7 +119,8 @@ static func _mean(values: Array[float]) -> float:
 
 
 func _finish(problem: String) -> void:
-	_bot.leave()
+	for bot in _bots:
+		bot.leave()
 	if problem == "":
 		print("DUELS OK")
 		get_tree().quit(0)

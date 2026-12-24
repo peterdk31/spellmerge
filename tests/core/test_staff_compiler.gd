@@ -571,7 +571,7 @@ func test_each_kind_of_card_has_short_lines_of_its_numbers() -> void:
 	check_equal(_spells.call("component_stats", &"homing"), PackedStringArray(["Homes in"]), "a behaviour in words")
 	check_equal((_spells.call("component_stats", &"fire") as PackedStringArray)[0], "Burn %ss" % SpellsScript._short((_fake.items[&"fire"] as ElementBase).status_duration), "an element: its status and time")
 	check_equal(_spells.call("component_stats", &"on_hit"), PackedStringArray(["On hit"]), "a trigger: when it fires")
-	check_equal(_spells.call("component_stats", &"double"), PackedStringArray(["+1 carriers"]), "a multicast: its draws")
+	check_equal(_spells.call("component_stats", &"double"), PackedStringArray(["+1 spells"]), "a multicast: its draws")
 	check_equal(_spells.call("component_stats", &"no_such_card"), PackedStringArray(), "nothing for an unknown id")
 	check_equal(SpellsScript._short(0.35), "0.35", "the leading zero stays, so the dot cannot be missed")
 	check_equal(SpellsScript._short(1.5), "1.5", "no trailing zero")

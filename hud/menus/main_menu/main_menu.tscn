@@ -106,7 +106,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
-placeholder_text = "This machine's code"
+placeholder_text = "Your code"
 editable = false
 
 [node name="Copy" type="Button" parent="Center/Lines/Online/MineRow"]

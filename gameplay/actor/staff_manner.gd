@@ -42,6 +42,24 @@ extends Resource
 ## The pieces its picture breaks into as it dies (0: motes alone; a body of parts comes apart by them).
 @export_range(0, 4) var pieces: int = 2
 
+@export_group("Flying")
+## Above 0 it flies lying down, as a witch's broom does (`StaffFlight`): so far over (degrees, 90 level), its
+## nose up or down by so many more as it flies up or down the screen.
+@export var lies: float = 0.0
+@export var nose: float = 18.0
+## The point it turns about, px up its shaft, and how high over its feet that flies while it lies.
+@export var grip: float = 27.0
+@export var flies_at: float = 14.0
+## How far wound up it is brought upright (1: all the way).
+@export_range(0.0, 1.0, 0.01) var rears_up: float = 1.0
+## How long it stays so once its cast has left (s).
+@export var stays_up: float = 0.0
+## It rises and sinks this far (px), this many times a second.
+@export var bobs: float = 1.5
+@export var bobs_rate: float = 0.5
+@export var turn_spring: float = 60.0
+@export var turn_damping: float = 9.0
+
 @export_group("Springs")
 ## How hard it is pulled back to where it stands and how soon it is still again, and how much its top
 ## lags behind its foot (seconds).

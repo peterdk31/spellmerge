@@ -54,10 +54,10 @@ const TITLE_TEXT: String = "Spellmerger"
 const MERGED_TEXT: String = "Merged: %s"
 ## The title after a refusal (`card_merge_refused`), by its reason (gameplay/rewards/merger.gd).
 const REFUSED_TEXTS: Dictionary = {
-	&"reach": "Too far from the stone",
-	&"no_card": "Those copies are gone",
+	&"reach": "Move closer to the Spellmerger",
+	&"no_card": "You no longer have two of that card",
 	&"no_coins": "Not enough coins",
-	&"no_room": "No room in the card bag",
+	&"no_room": "Your card bag is full",
 }
 ## The action row's words, and its buttons: A merges, B closes, LT and RT page the list.
 const MERGE_WORD: String = "Merge"

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_lines")
-stirs = Array[String](["Mm? ...Again.", "Harder. The runes are stiff down here."])
-intro = Array[String](["Oh. Another one. Welcome to the bottom.", "This is the Landing. Everyone the wizard drops ends up here.", "Pick a build at the Armory, to the west. Can't miss it.", "Then all of you stand in the big circle to set off.", "Climb back up if you can. Nobody has. Yet."])
+stirs = Array[String](["Already? The last one only just left.", "Harder. The runes don't wake for a tap."])
+intro = Array[String](["There you are. Another one.", "This is the Landing. The wizard drops you, you land here.", "The Armory is to the west. Pick a build there.", "Then everybody stands in the big circle, and off you go.", "Climb out if you can. I'd say goodbye, but you'll be back."])
 reach = 64.0

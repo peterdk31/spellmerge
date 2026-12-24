@@ -220,7 +220,7 @@ var _now: float = 0.0
 ## leaves (MOMENT_ROWS while a shed or a wall's throw writes), and the settles left (SETTLE_ROWS a
 ## frame, kept up to SETTLE_MOST).
 var _rows_left: int = FRAME_ROWS
-## The rows a frame (FRAME_ROWS; the "Tailless motes" dev slider raises it, so a bigger tailless
+## The rows a frame (FRAME_ROWS; the "Particles without tails" dev slider raises it, so a bigger tailless
 ## pool's births are written: `TaillessMotes.frame_rows_of`, set by the spectacle). The moments
 ## keep their MOMENT_ROWS of it.
 var frame_rows: int = FRAME_ROWS

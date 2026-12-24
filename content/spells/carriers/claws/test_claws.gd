@@ -35,7 +35,7 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check(card.wind_up > 0.0 and card.wind_up < 0.12, "it winds up, quicker than a swing")
 	check(card.arc < 120.0, "each rake narrower than a swing's sweep")
 	check(card.blueprint != null, "it is found by a blueprint")
-	check(card.description.length() <= StoryValidator.MAX_LORE_CHARS, "its builder line fits")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 
 
 ## Each rake reaches further than the last and turns the other way.

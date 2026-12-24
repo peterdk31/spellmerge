@@ -161,8 +161,8 @@ const REROLL_CARD_PURPOSE: StringName = &"reward_reroll_card"
 const REWARD_REACH: float = 14.0
 ## A shop's reroll sign's view's words (the owner's ask of 2026-11-19; its purposes and prices are
 ## the altars', altars.gd).
-const SIGN_NAME: String = "Reroll shelf"
-const SIGN_TEXT: String = "New items on this shop's shelf. Costs more each time."
+const SIGN_NAME: String = "Reroll shop"
+const SIGN_TEXT: String = "Puts new items in this shop. Costs more each time."
 ## The view's kind of an altar spot standing empty (a seat there may still sell and reroll), and the
 ## kinds of the further actions a near altar's view offers (`more`: a reward reroll, a sale).
 const ALTAR_KIND: StringName = &"altar"
@@ -182,7 +182,7 @@ const MERGER_REACH: float = 20.0
 const SHRINE_REACH: float = 22.0
 ## What a shrine's pile of Runedust says of itself in the reward menu.
 const PILE_NAME: String = "%d Runedust"
-const PILE_TEXT: String = "Kept for the hub at once, even if the run is lost. Each pile taken makes your next one bigger."
+const PILE_TEXT: String = "Spend it in the hub. You keep it even if you lose the run. Each pile makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
@@ -2171,7 +2171,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 	for id: StringName in stack.sigils:
 		on.append(String(ItemLooks.of(ItemKinds.SIGIL, id, registry, spells)["name"]))
 	if not on.is_empty():
-		words.append("Holds %s" % ", ".join(on))
+		words.append("Comes with %s" % ", ".join(on))
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
 		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),

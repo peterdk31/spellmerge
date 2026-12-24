@@ -157,7 +157,7 @@ func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 
 ## Show `view` (the item `item`) for `player`; item -1 or an empty view hides it. `verb` is what A
 ## does (VERB, or BUY for a shop's item, whose view's `price` follows; empty: the name alone, a shop's
-## reroll sign's "Reroll shelf"). `named`: the item's name follows the verb (false while its card,
+## reroll sign's "Reroll shop"). `named`: the item's name follows the verb (false while its card,
 ## which names it, shows: "Take", "Buy (14)"). `more`: the row's entries after A's (`compare_entry`,
 ## `next_entry`).
 func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, more: Array[Dictionary] = [], named: bool = true) -> void:

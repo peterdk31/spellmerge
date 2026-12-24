@@ -34,6 +34,7 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `swept` | areas (the broom's ring) | flagstones swept clean, the strokes of a broom round the area's middle |
 | `causeway` | the crypt's west-east walkways (connected biomes CB12) | narrow dressed stones laid across the walkway in courses, smaller and more even than the flagstones, each lit along its upper joint, grit toward its sides |
 | `causeway_ns` | the crypt's north-south walkways and a corner walkway's north arm (connected biomes CB13) | the causeway laid the other way: the same stones, each wider than tall, so the courses still run across the walkway; the light still from the upper left |
+| `sand`, `wet_sand`, `shallows` | the beach's trial room (docs/milestones/third-place.md, BJ1) | rough, to be redrawn in BJ2: sand two steps darker than a real beach, so shots and glows show on it (`tests/screenshots/shot_shore.gd` puts every element on it beside the crypt's floor); the strip the sea keeps wet; the shallows |
 
 How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
 

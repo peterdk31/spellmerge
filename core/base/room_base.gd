@@ -110,6 +110,9 @@ extends Resource
 ## Its props that rise again after they broke, while its fight lasts (`PropRegrowth`; graveyard GY10).
 ## Null (the default): what breaks stays broken.
 @export var regrowth: PropRegrowth = null
+## Its tide (`RoomTide`; the beach, BJ1): waves that run in over its floor from one side every so often.
+## Null (the default): none.
+@export var tide: RoomTide = null
 
 ## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
 ## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
@@ -177,6 +180,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(mist.problems(String(id)))
 	if regrowth != null:
 		found.append_array(regrowth.problems(String(id)))
+	if tide != null:
+		found.append_array(tide.problems(String(id)))
 	return found
 
 

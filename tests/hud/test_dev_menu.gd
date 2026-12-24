@@ -392,3 +392,21 @@ func test_the_tools_tab_switches_the_performance_overlay() -> void:
 	check(overlay.call(&"is_measuring"), "A measures")
 	overlay.call(&"set_shown", false)
 	check(_gives.is_empty() and _spawns.is_empty(), "no command to the simulation")
+
+
+func test_the_tools_tab_lists_the_trial_runs_and_starts_one() -> void:
+	var asked: Array = []
+	_bus.dev_run_requested.connect(func(player: int, id: StringName) -> void: asked.append([player, id]))
+	var menu: Control = _open_menu()
+	menu.call(&"show_tab", Rows.TOOLS)
+	menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"move", Vector2i(0, 1))
+	check_equal(menu.call(&"focused_section"), Rows.TRIALS_SECTION, "after the overlays")
+	menu.call(&"accept")
+	var rows: Array = menu.call(&"rows")
+	check(rows.any(func(row: Dictionary) -> bool: return row["id"] == &"shore_trial"), "the beach's trial is listed")
+	check(not rows.any(func(row: Dictionary) -> bool: return row["id"] == &"crypt"), "no run that is on no trial")
+	check(String(menu.call(&"action_words")).contains("Start"), "A starts it")
+	menu.call(&"accept")
+	check_equal(asked, [[0, &"shore_trial"]], "the command is sent")
+	check(not menu.call(&"is_open"), "and the menu closes")

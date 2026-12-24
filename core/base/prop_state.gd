@@ -19,6 +19,8 @@ extends Resource
 @export var hittable: bool = true
 ## Entering it frees the prop, after its `entered` triggers (a crate that leaves nothing).
 @export var gone: bool = false
+## Entering it fills the prop's health again (a thicket cut down, that grows back whole).
+@export var mends: bool = false
 
 
 ## A state named `id` with `rows` (tests and code-made props).

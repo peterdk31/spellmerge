@@ -20,7 +20,7 @@ const ViewReads := preload("res://tests/support/view_reads.gd")
 const AREAS: Array[String] = [
 	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
 	"res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat", "res://gameplay/coop",
-	"res://gameplay/cover", "res://gameplay/difficulty", "res://gameplay/flow", "res://gameplay/items",
+	"res://gameplay/cover", "res://gameplay/tide", "res://gameplay/difficulty", "res://gameplay/flow", "res://gameplay/items",
 	"res://gameplay/player", "res://gameplay/progression", "res://gameplay/rewards", "res://gameplay/run",
 ]
 ## Functions that run as a node is made or enters or leaves the tree, or draw: not the tick's steps.
@@ -101,6 +101,7 @@ const BUDGETS: Dictionary[String, Array] = {
 	"res://gameplay/combat": [0, 0, 0, 0],
 	"res://gameplay/coop": [0, 0, 0, 0],
 	"res://gameplay/cover": [0, 0, 0, 0],
+	"res://gameplay/tide": [0, 0, 0, 0],
 	"res://gameplay/difficulty": [0, 0, 0, 0],
 	"res://gameplay/flow": [0, 0, 1, 0],
 	"res://gameplay/items": [0, 0, 0, 0],

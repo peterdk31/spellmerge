@@ -21,7 +21,7 @@ const EVENTS_HOST: String = "res://core/events/events_host.gd"
 const SIMULATION: Array[String] = [
 	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
 	"res://core/events", "res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat",
-	"res://gameplay/coop", "res://gameplay/cover", "res://gameplay/difficulty", "res://gameplay/flow",
+	"res://gameplay/coop", "res://gameplay/cover", "res://gameplay/tide", "res://gameplay/difficulty", "res://gameplay/flow",
 	"res://gameplay/items", "res://gameplay/player", "res://gameplay/progression",
 	"res://gameplay/rewards", "res://gameplay/run",
 ]

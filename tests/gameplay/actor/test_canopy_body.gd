@@ -150,6 +150,28 @@ func test_dying_the_whole_body_floats_off_over_the_edge() -> void:
 	going.free()
 
 
+func test_dying_laid_flat_the_swell_is_on_the_floor_and_nothing_jumps() -> void:
+	_canopy.floats_off = true
+	_pose.aim = Vector2.DOWN
+	_show(60)
+	_pole.rotation = PI * 0.5
+	_show(1)
+	var going := own(_canopy.depart()) as FloatingOff
+	root.add_child(going)
+	going.global_transform = _canopy.global_transform
+	going.feet = 30.0
+	var before: Vector4 = _told(&"shape")
+	going.step(STEP)
+	var boat := going.get_child(0) as Node2D
+	var canopy := boat.get_child(1) as Sprite2D
+	var after: Vector4 = (canopy.material as ShaderMaterial).get_shader_parameter(&"shape")
+	check(after.distance_to(before) < 0.02, "its canopy is as it was (%s, %s)" % [before, after])
+	check(absf(boat.rotation - PI * 0.5) < 0.05, "and so is its pole (%.2f)" % boat.rotation)
+	while going.step(STEP) and absf(boat.rotation) < PI - 0.12:
+		pass
+	check(absf(going.global_position.y - 30.0) < 25.0, "it floats on the floor it stood on (%.0f)" % going.global_position.y)
+
+
 func _wind(one: BodyGesture, seconds: float) -> void:
 	var ticks: int = roundi(seconds / STEP)
 	for tick in ticks:
@@ -188,6 +210,20 @@ func test_an_aim_past_straight_down_does_not_flip_its_head_round() -> void:
 	for tick in 20:
 		_pose.gesture(stab, STEP, 1.0)
 	check(absf(_pose.tipped - before) < 30.0, "on by the way it went (%.0f to %.0f)" % [before, _pose.tipped])
+
+
+func test_a_wind_up_cut_short_stabs_nothing() -> void:
+	var stab := BodyGesture.new()
+	stab.points = true
+	stab.thrust = 40.0
+	_pose.aim = Vector2.RIGHT
+	for tick in 20:
+		_pose.gesture(stab, STEP, tick / 40.0)
+	var most: float = 0.0
+	for tick in 60:
+		_pose.gesture(null, STEP)
+		most = maxf(most, _pose.thrown.length())
+	check(most < 1.0, "staggered out of it half way, it strikes no one (%.1f px)" % most)
 
 
 func test_a_gesture_digs_its_foot_in_and_lets_go() -> void:

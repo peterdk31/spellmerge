@@ -5,8 +5,8 @@ above and before: the stills of a `CanopyBody` (gameplay/actor/canopy_body.gd), 
 the same names and numbers, as its shader draws the moving one (gameplay/actor/canopy.gdshader).
 
 Its ribs run out from the top of the pole. Each turns from `ribs[0]` (radians off the pole's own way down)
-at the top to `ribs[1]` at its end, so one pair of numbers says everything it can do: shut (0.2, 0.05),
-open (1.5, 0.55), flat (1.5, 1.35), blown inside out (1.75, 2.6). Standard library only; used by
+at the top to `ribs[1]` at its end, so one pair of numbers says everything it can do: shut (0.42, -0.1),
+open (1.5, 0.55), flat (1.5, 1.3), blown inside out (1.75, 2.5). Standard library only; used by
 tools/castaway_art.py.
 """
 

@@ -48,8 +48,12 @@ var _tilt: float = 0.0
 var _canopy: Sprite2D = null
 var _lookouts: Array[Sprite2D] = []
 var _lookout_rests: PackedVector2Array = PackedVector2Array()
+var _lookout_turns: PackedFloat32Array = PackedFloat32Array()
+## Its pole, cut at the floor as it was till it is out of it (null: it was whole).
+var _cut: Sprite2D = null
 ## What hangs from its pole: it hangs on, whichever way up that is.
 var _hangers: Array[Sprite2D] = []
+var _hanger_turns: PackedFloat32Array = PackedFloat32Array()
 var _face: Node2D = null
 var _face_at: Vector2 = Vector2.ZERO
 var _water: PackedColorArray = PackedColorArray()
@@ -75,14 +79,19 @@ static func of(canopy: CanopyBody) -> FloatingOff:
 			going._canopy = copy
 			after = true
 		elif after:
-			# What sat on it: it stays upright, so it hangs from no turned boat.
-			copy.transform = Transform2D(0.0, part.global_transform.get_scale(), 0.0, copy.position)
+			# What sat on it: it comes upright, so it hangs from no turned boat.
+			copy.transform = Transform2D(part.global_rotation, part.global_transform.get_scale(), 0.0, part.global_position - canopy.global_position)
 			going._lookouts.append(copy)
 			going._lookout_rests.append(copy.position)
+			going._lookout_turns.append(part.global_rotation)
 			going.add_child(copy)
 			continue
 		elif part != pole:
 			going._hangers.append(copy)
+			going._hanger_turns.append(part.global_rotation)
+		elif part.ground_cut() != null:
+			copy.material = part.ground_cut()
+			going._cut = copy
 		going._boat.add_child(copy)
 	going._shade = going._canopy.material as ShaderMaterial
 	if going._shade != null:
@@ -139,7 +148,7 @@ func _put_face_on(canopy: CanopyBody) -> void:
 func step(delta: float) -> bool:
 	if _age == 0.0:
 		_start = global_position
-		_feet = _start.y + _long * cos(_tilt)
+		_feet = feet if feet < INF else _start.y + _long * cos(_tilt)
 		_side = -1.0 if _tilt < 0.0 else 1.0
 		global_rotation = 0.0
 		global_scale = Vector2.ONE
@@ -157,11 +166,14 @@ func step(delta: float) -> bool:
 	var down: float = _feet + DRAWS + RIDES * rides * ride
 	global_position = Vector2(_start.x + _side * _sailed, lerpf(_start.y, down, over) - THROWN * sin(over * PI))
 	_boat.rotation = turn
-	for hanging: Sprite2D in _hangers:
-		hanging.rotation = -turn
+	for n in _hangers.size():
+		_hangers[n].rotation = lerp_angle(_hanger_turns[n], 0.0, over) - turn
+	if _cut != null and over > 0.5:
+		_cut.material = null
+		_cut = null
 	if _shade != null:
 		var ribs: Vector2 = Vector2(_shape.x, _shape.y).lerp(HULL, over)
-		_shade.set_shader_parameter(&"shape", Vector4(ribs.x, ribs.y, CanopyBody.HIGH * cos(turn) * lerpf(1.0, LOW, over), _shape.w * (1.0 - over)))
+		_shade.set_shader_parameter(&"shape", Vector4(ribs.x, ribs.y, lerpf(_shape.z, -CanopyBody.HIGH * LOW, over), _shape.w * (1.0 - over)))
 		_shade.set_shader_parameter(&"sway", Vector4(-_side * 0.1 * _speed, 0.0, _sway.z, lerpf(_sway.w, 0.0, over)))
 		_shade.set_shader_parameter(&"floor_y", _waterline() if over > 0.6 else CanopyBody.NO_FLOOR)
 	_canopy.rotation = lerpf(_sway.w, 0.0, over)
@@ -169,6 +181,7 @@ func step(delta: float) -> bool:
 	var climbs: float = smoothstep(0.2, 0.95, over)
 	for n in _lookouts.size():
 		var foot: Vector2 = Vector2(0.0, _long).rotated(turn)
+		_lookouts[n].rotation = lerp_angle(_lookout_turns[n], 0.0, over)
 		_lookouts[n].position = _lookout_rests[n].lerp(foot, climbs) - Vector2(-_side * 26.0, 14.0) * sin(climbs * PI)
 	if _face != null:
 		_face.position = _face_at.rotated(turn).round()

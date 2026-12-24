@@ -17,7 +17,7 @@ extends BodyPart
 ## | `top`, `pole_art`, `pole_top` | its own top in its picture, and its pole's picture and top in that |
 ##
 ## - **How it is at rest** is its `look`, and from a phase on the phase's (`PhaseLook.canopy`), eased over
-##   `CHANGE_SECONDS`; after a snapshot it is so at once.
+##   `CHANGE_SECONDS`; after a snapshot it is worn so at once (its ribs still spring there).
 ## - **Its side:** it is tipped to the way its body aims, so far as its guard is up (`BodyPose.guard`): what it
 ##   covers is seen by how it leans.
 ## - **A cast's** is its gesture's (`CanopyGesture`).
@@ -71,7 +71,7 @@ const LOAD_RATE: float = 6.0
 const NO_FLOOR: float = 1e9
 ## What is handed on is rounded to this, so a canopy at rest is told nothing: no change of a pixel is lost.
 const GRAIN: Vector4 = Vector4(0.004, 0.004, 0.004, 0.004)
-const SWAY_GRAIN: Vector4 = Vector4(0.25, 0.25, 0.004, 0.004)
+const SWAY_GRAIN: Vector4 = Vector4(0.5, 0.5, 0.004, 0.004)
 
 ## How it is until a phase says otherwise.
 @export var look: CanopyLook = null
@@ -253,7 +253,8 @@ func _swing(body: BodyPose, delta: float) -> void:
 	var gone: Vector2 = here - _last_at
 	_last_at = here
 	var velocity: Vector2 = Vector2.ZERO if gone.length() > JUMP else gone / delta
-	var hang: Vector2 = (-velocity * TRAIL).limit_length(TRAIL_MOST)
+	# What its body sways and bobs standing trails nothing.
+	var hang: Vector2 = (-velocity * TRAIL).limit_length(TRAIL_MOST) * smoothstep(0.02, 0.15, body.going)
 	var hurting: bool = body.hurting or body.pose == BodyPose.Pose.HURT
 	if hurting and not _was_hurt:
 		_hurt = 1.0

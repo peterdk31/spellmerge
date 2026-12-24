@@ -421,6 +421,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
+	_change = null
 	if look == null or sprite == null:
 		return
 	if look.texture != null and _parts.is_empty():
@@ -429,7 +430,8 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 			sprite.texture = _idle_texture
 	for part in _parts:
 		part.take_phase(look, at_once)
-	_change = _gesture_of(look.change) if look.change != &"" else null
+	if look.change != &"":
+		_change = _gesture_of(look.change)
 	_change_seconds = phase.transition
 	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:

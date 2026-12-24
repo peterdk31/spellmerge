@@ -90,3 +90,57 @@ func test_it_sleeps_shut_in_the_sand_and_opens_last() -> void:
 	fx.run(body, roundi(MOMENTS.entrance.seconds / Fixture.STEP) + 40)
 	check(_canopy(body).ribs().x > 1.2, "in, it is open (%.2f)" % _canopy(body).ribs().x)
 	fx.free_all()
+
+
+func test_planting_it_is_cut_at_its_own_floor_from_the_first() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(150.0, 400.0))
+	var body: Actor = fx.enemy(MOMENTS.body, _data(&"castaway_plant"), Vector2(0.0, 400.0))
+	var pose: BodyPose = (body.get_node(^"CreatureLook") as CreatureLook).body()
+	var dug: int = 0
+	var off: float = 0.0
+	for tick in 90:
+		fx.run(body, 1)
+		if pose.dug > 0.0:
+			dug += 1
+			off = maxf(off, absf(pose.floor_y - body.global_position.y))
+	check(dug > 20, "it digs in (%d frames)" % dug)
+	check(off < 4.0, "cut where it stands in each of them (%.0f px off)" % off)
+	fx.free_all()
+
+
+func test_its_change_of_phase_is_a_gesture_of_its_own() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(600.0, 0.0))
+	var body: Actor = fx.enemy(MOMENTS.body, _data(&"castaway_twirl"))
+	var pose: BodyPose = (body.get_node(^"CreatureLook") as CreatureLook).body()
+	fx.run(body, 3)
+	fx.combat.hit(-1, body, body.health.max_health * 0.45)
+	var seen: Array[StringName] = []
+	for tick in roundi(MOMENTS.change_seconds / Fixture.STEP):
+		fx.run(body, 1)
+		if pose.acting != null and not seen.has(pose.acting.cue):
+			seen.append(pose.acting.cue)
+	check(seen.has(&"castaway_grows"), "the jungle's (%s)" % [seen])
+	fx.free_all()
+
+
+func test_standing_its_parasol_is_told_nothing_but_its_breath() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(3000.0, 0.0))
+	var data: EnemyBase = _data(&"castaway_twirl")
+	data.staffs = [] as Array[StaffCards]
+	data.move_speed = 0.0
+	var body: Actor = fx.enemy(MOMENTS.body, data)
+	fx.run(body, 240)
+	var shading := _canopy(body).material as ShaderMaterial
+	var last: Vector4 = shading.get_shader_parameter(&"sway")
+	var changes: int = 0
+	for tick in 120:
+		fx.run(body, 1)
+		var now: Vector4 = shading.get_shader_parameter(&"sway")
+		if now != last:
+			changes += 1
+			last = now
+	check(changes <= 2, "its creepers hang still (%d changes in 2 s)" % changes)
+	fx.free_all()

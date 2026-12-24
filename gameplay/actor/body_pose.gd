@@ -105,6 +105,8 @@ const THROW: Vector2 = Vector2(620.0, 36.0)
 ## side it came by, so an aim about straight down does not flip it from one side to the other.
 const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
 const POINTS_ROUND: float = 120.0
+## How far a wind-up has come (a share) when its end is its cast.
+const CAST_AT: float = 0.75
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
@@ -226,7 +228,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		dig = one.digs * far
 		_through = one
 		_through_side = side
-		_through_left = one.follows
+		# One cut short (a stagger) struck nothing: only a wind-up at its end is followed through.
+		_through_left = one.follows if share >= CAST_AT else 0.0
 		acting = one
 		acted = share
 	elif _through_left > 0.0 and _through != null:
@@ -300,12 +303,10 @@ func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float)
 
 
 func _read_entrance(actor: Actor, seen: BodyView) -> void:
-	if dug > 0.0:
-		floor_y = BodyView.drawn_of(actor).y
+	floor_y = BodyView.drawn_of(actor).y
 	passage = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
 	if passage != null:
 		into = seen.spawn_share() * passage.seconds
-		floor_y = BodyView.drawn_of(actor).y
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).

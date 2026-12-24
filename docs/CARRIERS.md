@@ -597,6 +597,25 @@ beside the dash and the teleport) jumps its caster and strikes round where it la
   `Spells.carrier_landing`, gameplay/feel/lanes.gd): it follows the aim through the wind-up and
   stays where the jump really goes (a homing one's target) until the body lands.
 
+## Flower beds: a bed lends its element to what crosses it
+
+The gardens' flower beds ([milestones/castle-gardens.md](milestones/castle-gardens.md), CG1). An open flower lends its element to every spell of anybody's that crosses it, players' and foes' alike, until that spell ends. A spell with an element of its own then has **both**; the same element twice adds nothing.
+
+| Carrier | Takes the element |
+|---|---|
+| Flies: Bolt, Swap, Rocket, Chakram, Saw Disc, Wisp Swarm, Atom, Black Hole | as its middle crosses the bed |
+| Beam | from where it crosses on; what it hits before gets nothing (a beam has up to four more parts: `RayHit.add_part`) |
+| Stays on its caster, a wave, a strike from the sky: swings, Hammer, Javelin, Whip, Flail, Claws, Spray, Pulse, Thunderbolt | from the bed its caster stands in as it is cast (`SpellLaunches._lent_as_cast`, by its traits) |
+| Dash | as it crosses |
+| Lob, Leap, Teleport, anything under Skyfall | from the bed it lands in |
+| Placed: Rune, Pool, Wall, Field, Portal, a totem's own casts | from the bed it is placed in; a Field and a Portal hand it on with their cards |
+| A payload | from the beds it crosses itself |
+
+- **One place:** `SpellBeds` (core/spells/spell_beds.gd) looks a bed up, makes each lent spell and hit once and keeps it. The rule "both" is its `_with` alone: another answer there is another rule everywhere.
+- **What lends** is the cover's (`CoverState.lends`, `FloorLends`; gameplay/cover/README.md). With no bed in the world `SpellBeds.live` is false and nothing else is asked.
+- **The element's status and look are lent**, not its card's damage share, as a portal's cards give them.
+- **A new carrier** that moves shots needs nothing. One that keeps rows of its own asks `kit.beds().lent_along` as its row moves (`lent_at` where it lands or is placed) and `hit_as` for a hit it keeps. `tests/core/test_spell_beds.gd` plays every carrier over a bed and names one that takes nothing.
+
 ## What a carrier runs
 
 At runtime `Spells` makes its own carriers (`Carriers.make_all`), binds them and hands every launch

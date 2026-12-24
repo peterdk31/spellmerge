@@ -282,7 +282,7 @@ func test_unvisited_rooms_are_dimmed_and_lift_from_the_doorway_in_stages() -> vo
 	check(dark.is_dim(2), "the court stays dim")
 
 
-## The dim is whole pixels: each stage's tile a square of DIM round a block's middle on white
+## The dim is whole pixels: each stage's blocks a square of DIM round a block's middle on white
 ## (multiplied: white leaves a pixel as it is), DIM two shades down Stone's ramp, drawn over the room
 ## and under the spell light, which reads the screen.
 func test_the_dim_is_whole_pixels_of_stones_dark_ramp() -> void:
@@ -290,17 +290,17 @@ func test_the_dim_is_whole_pixels_of_stones_dark_ramp() -> void:
 	check(UnseenDarkScript.DIM.r < 1.0 and UnseenDarkScript.DIM.b > UnseenDarkScript.DIM.r, "darker, leaning to Stone's cool grey")
 	check(UnseenDarkScript.DIM_Z < SpectacleScript.LIGHT_Z and UnseenDarkScript.DIM_Z > 3, "over the room and its looks, under the light")
 	check(UnseenDarkScript.LIFT_CELL % UnseenDarkScript.BLOCK == 0 and 32 % UnseenDarkScript.LIFT_CELL == 0, "cells on the 32 px grid, whole blocks")
+	# Every stage in one picture, a cell of STAGE_SIDE each, so a lifting room is one draw call.
+	var image: Image = UnseenDarkScript.stages_texture(UnseenDarkScript.DIM, Color.WHITE).get_image()
+	var stage_side: int = UnseenDarkScript.STAGE_SIDE
+	check(stage_side >= UnseenDarkScript.LIFT_CELL and stage_side % UnseenDarkScript.BLOCK == 0, "a cell fits in its stage, whole blocks")
 	for stage in UnseenDarkScript.BLOCK_SIDES.size():
 		var side: int = UnseenDarkScript.BLOCK_SIDES[stage]
-		var texture: ImageTexture = UnseenDarkScript.dim_texture(side)
-		if side == 0 or side >= UnseenDarkScript.BLOCK:
-			check(texture == null, "a lit stage and the solid one need no texture (stage %d)" % stage)
-			continue
-		var image: Image = texture.get_image()
 		var dim: int = 0
-		for y in image.get_height():
-			for x in image.get_width():
-				var pixel: Color = image.get_pixel(x, y)
+		for y in UnseenDarkScript.BLOCK:
+			for x in UnseenDarkScript.BLOCK:
+				var pixel: Color = image.get_pixel(stage * stage_side + x, y)
+				check(image.get_pixel(stage * stage_side + stage_side - UnseenDarkScript.BLOCK + x, stage_side - UnseenDarkScript.BLOCK + y) == pixel, "every block alike")
 				var dim_pixel: bool = absf(pixel.r - UnseenDarkScript.DIM.r) < 0.004 and absf(pixel.g - UnseenDarkScript.DIM.g) < 0.004 and absf(pixel.b - UnseenDarkScript.DIM.b) < 0.004 and pixel.a == 1.0
 				check(pixel == Color.WHITE or dim_pixel, "a pixel wholly dim or wholly clear")
 				dim += 0 if pixel == Color.WHITE else 1

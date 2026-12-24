@@ -579,7 +579,7 @@ func _find() -> void:
 	for style in spawn_styles:
 		_root.get_node("Registry").call("add", SpawnStyle.FOLDER, style)
 	if room != null:
-		_flow.set(&"run_id_to_play", PinnedRun.pin(_root.get_node("Registry"), room, &"", RoomKind.FILL_ENEMIES, 16, spawning))
+		_flow.set(&"run_id_to_play", PinnedRun.pin(_root.get_node("Registry"), room, _foes_of(room), RoomKind.FILL_ENEMIES, 16, spawning))
 	elif run_id != &"":
 		_flow.set(&"run_id_to_play", run_id)
 	var kinds: Variant = cover if not cover.is_empty() else null
@@ -605,3 +605,9 @@ func _kernels_off() -> void:
 	WallSlide.use_native(false)
 	_root.get_node("Projectiles").set(&"native", false)
 
+
+## The biome whose foes fight in `room`: its own, or the crypt's where none fight in its own yet (the
+## castle, docs/milestones/wizards-castle.md: a room to try alone).
+func _foes_of(room: RoomBase) -> StringName:
+	var content: RunContent = _root.get_node("Registry").call(&"run_content")
+	return room.biome if room.biome == &"" or not content.enemy_pool(room.biome, MapRules.MOST_ROOMS).is_empty() else &"crypt"

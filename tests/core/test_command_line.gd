@@ -37,3 +37,14 @@ func test_on_the_web_both_lists_are_the_games() -> void:
 	var user := PackedStringArray(["--a"])
 	var page := PackedStringArray(["--b"])
 	check_equal(CommandLine.user_arguments_of(user, page, true), PackedStringArray(["--a", "--b"]), "the user list, then the page's")
+
+
+func test_the_gpus_name_from_the_page_makes_no_automation() -> void:
+	var page := PackedStringArray(["--web-gpu=ANGLE (AMD, Radeon Graphics, OpenGL 4.6)"])
+	var args: PackedStringArray = CommandLine.user_arguments_of(PackedStringArray(), page, true)
+	check(not CommandLine.automated_of(false, args), "a page that only names its GPU is a player's")
+	check_equal(CommandLine.web_gpu_of(page), "ANGLE (AMD, Radeon Graphics, OpenGL 4.6)", "and the name is read whole")
+	page.append("--replay-hashes")
+	args = CommandLine.user_arguments_of(PackedStringArray(), page, true)
+	check(CommandLine.automated_of(false, args), "a test page is automated with the name beside")
+	check_equal(CommandLine.web_gpu_of(PackedStringArray()), "", "no name, no text")

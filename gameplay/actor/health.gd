@@ -49,6 +49,10 @@ var protecting: bool = false
 ## floor's, a fall, a pull: Combat's `NOT_HITS`) takes nothing (Combat's `_take` reads it); 0 for the
 ## hit's own damage.
 @export var per_hit: float = 0.0
+## The element a spell's hit does it `weak_takes` times the harm with (`PropBase.weak_to`; Combat's `_hit`
+## reads it); empty for none.
+@export var weak_to: StringName = &""
+@export var weak_takes: float = 1.0
 
 ## True while hits take nothing (a prop no hit hurts, `PropBase.invincible`). Unlike
 ## `protect`, the hit still lands: Combat sends it, pushes and flashes the body; only the health

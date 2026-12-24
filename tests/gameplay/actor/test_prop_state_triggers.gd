@@ -548,6 +548,22 @@ func test_a_downed_body_touches_nothing() -> void:
 	check_equal(_state(prop), &"walked", "up again, it does")
 
 
+func test_a_row_by_a_player_hears_no_other_body() -> void:
+	var rows: Array[PropTrigger] = [PropTrigger.make(PropTrigger.When.TOUCHED, 0, &"walked")]
+	rows[0].by_player = true
+	var data: PropBase = _made([PropState.make(&"idle", rows, false), PropState.make(&"walked", [], false)], 10.0, true)
+	data.area_size = Vector2(32.0, 16.0)
+	var prop: Actor = _prop(data, Vector2(100.0, 0.0))
+	var walker: Actor = _walker(Vector2(100.0, 0.0), Vector2.ZERO)
+	_walk(walker, 3)
+	check_equal(_state(prop), &"idle", "a body nobody drives")
+	_world.table.set_driver(walker.id, 0, 2)
+	_walk(walker, 1)
+	check_equal(_state(prop), &"walked", "the same body, driven by a seat")
+	rows[0].when = PropTrigger.When.DEATH
+	check("\n".join(data.problems(_known())).contains("by_player is a touch's"), "on any other row it is named")
+
+
 func test_a_touched_row_needs_an_area() -> void:
 	var rows: Array[PropTrigger] = [PropTrigger.make(PropTrigger.When.TOUCHED, 0, &"walked")]
 	var data: PropBase = _made([PropState.make(&"idle", rows), PropState.make(&"walked")])

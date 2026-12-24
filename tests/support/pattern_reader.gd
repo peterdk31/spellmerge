@@ -61,12 +61,12 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					var from: Vector2 = carrier._bm_points[row * carrier._bm_stride]
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
-	_faces = Vector2.ZERO
 		if &"_lb_on" in carrier:
 			for at in carrier._lb_on.size():
 				if carrier._lb_on[at] != 0 and projectiles.get_node(^"/root/Actors").team_of(carrier._lb_actor[at]) != ActorsScript.TEAM_WIZARDS:
 					var to: Vector2 = carrier.lob_landing(at)
 					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
+	_faces = Vector2.ZERO
 	if mover != null:
 		_look_lane(mover, spells)
 		if mover.front_guard != null and mover.front_guard.is_guarding():

@@ -28,6 +28,11 @@ from concurrent.futures import Future, ProcessPoolExecutor
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
 
+def cores_here() -> int:
+    """How many cores this process may use (Python before 3.13: how many there are)."""
+    return getattr(os, "process_cpu_count", os.cpu_count)() or 1
+
+
 class FailedElsewhere(AssertionError):
     """A test that failed in another process; its message is the whole report from there."""
 
@@ -42,7 +47,9 @@ class _Told(unittest.TestResult):
         self.took: dict[str, float] = {}
 
     def _tell(self, test: unittest.TestCase, what: str, said: str = "") -> None:
-        # (A class that could not be set up is no test: it has no method.)
+        # A part of a test (`subTest`) is told as its test's; a class that could not be set up is no
+        # test and has no method.
+        test = getattr(test, "test_case", test)
         self.told.append((getattr(test, "_testMethodName", ""), what, said))
 
     def addSuccess(self, test: unittest.TestCase) -> None:
@@ -95,7 +102,7 @@ class _Runs:
 
     def begin(self) -> None:
         waiting, self.waiting = self.waiting, []
-        cores: int = os.process_cpu_count() or 1
+        cores: int = cores_here()
         if cores < 2 or len(waiting) < 2:
             return
         if self._pool is None:

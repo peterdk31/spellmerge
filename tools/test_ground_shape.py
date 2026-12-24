@@ -72,8 +72,9 @@ def _room_problems(path: Path) -> list[str]:
         if why is not None:
             return [why]
         outs = gs.outputs_of(path)
-        return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn"
-                for kind, data in gs.files_of(gs.draw(path), path).items() if outs[kind].read_bytes() != data]
+        drawn = gs.files_of(gs.draw(path), path)
+        return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn" for kind, data in drawn.items() if outs[kind].read_bytes() != data] \
+            + [f"{out.relative_to(gs.ROOT)} is not drawn" for kind, out in outs.items() if kind not in drawn and out.exists()]
     except Exception as error:  # named with its room, and the other rooms are still checked
         return [f"drawing it failed: {error!r}"]
 
@@ -372,7 +373,7 @@ class RoomsTest(unittest.TestCase):
         self.assertTrue(shapes, "the hub has a shape file")
         # Every room is drawn again, one a process at a time (they share nothing), the slowest first.
         shapes.sort(key=lambda path: path.stat().st_size, reverse=True)
-        with ProcessPoolExecutor(max_workers=min(len(shapes), os.process_cpu_count() or 1)) as pool:
+        with ProcessPoolExecutor(max_workers=min(len(shapes), side_by_side.cores_here())) as pool:
             found = {path: problems for path, problems in zip(shapes, pool.map(_room_problems, shapes)) if problems}
         self.assertEqual(found, {}, "run python3 tools/ground_shape.py on each of these: "
                          + "; ".join(f"{path.relative_to(gs.ROOT)}: {', '.join(problems)}" for path, problems in found.items()))

@@ -67,6 +67,8 @@ func take() -> void:
 		await _on_one("flyer", "enemies", &"paddle", Vector2i(40, 34), MIDDLE)
 	if _wants("boss"):
 		await _on_one("boss", "bosses", &"old_broom", Vector2i(80, 90), Vector2(0.0, -56.0))
+	if _wants("behind"):
+		await _behind()
 	if _wants("crowd"):
 		await _crowd()
 
@@ -90,7 +92,7 @@ func _foe(folder: String, id: StringName, at: Vector2, idle: bool = true) -> Act
 	body.data = data
 	if idle:
 		body.get_node(^"AIController").free()
-	root.add_child(body)
+	_wizard.get_parent().add_child(body)
 	body.set_place(at)
 	if idle:
 		body.health.protect(100000.0)
@@ -212,6 +214,30 @@ func _on_one(shot_name: String, folder: String, kind: StringName, half: Vector2i
 	body.queue_free()
 	await settle(30)
 	_sheet([row], shot_name, 1)
+
+
+## Every status on a body behind a pillar, and beside it.
+func _behind() -> void:
+	var data := root.get_node("Registry").call("get_resource", &"props", &"crypt_pillar") as PropBase
+	var at: Vector2 = _wizard.global_position + Vector2(0.0, -40.0)
+	var pillar: Actor = PropBody.make(data)
+	_wizard.get_parent().add_child(pillar)
+	pillar.set_place(at)
+	var row: Array[Image] = []
+	for id in IDS:
+		var hidden: Actor = _foe("enemies", &"splinter", at + Vector2(4.0, -30.0))
+		var beside: Actor = _foe("enemies", &"splinter", at + Vector2(48.0, 6.0))
+		await settle(30)
+		_afflict(hidden, id, 6.0)
+		_afflict(beside, id, 6.0)
+		await settle(50)
+		row.append(await _cell(pillar, Vector2i(80, 60), Vector2(16.0, -34.0)))
+		hidden.queue_free()
+		beside.queue_free()
+		await settle(20)
+	pillar.queue_free()
+	await settle(20)
+	_sheet([row], "behind", 1)
 
 
 func _crowd() -> void:

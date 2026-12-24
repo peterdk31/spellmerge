@@ -197,7 +197,10 @@ func test_a_foe_draws_from_the_page_of_the_place_it_stands_in() -> void:
 		layout.set_meta(RoomBase.BIOME_META, place)
 		LaidPlaces.lay(0, null, layout)
 		var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2.ZERO)
-		check_equal(TexturePage.place_of((husk.get_node(^"Sprite") as Sprite2D).texture), place, "its body on the %s's page" % place)
+		var parts: Array[BodyPart] = (husk.get_node(^"CreatureLook") as CreatureLook).parts()
+		check(not parts.is_empty(), "the husk is drawn in parts")
+		for part: BodyPart in parts:
+			check_equal(TexturePage.place_of(part.texture), place, "its %s on the %s's page" % [part.name, place])
 		for layer: Texture2D in (husk.get_node(^"Face") as Face).layer_textures():
 			check_equal(TexturePage.place_of(layer), place, "its face on the %s's page" % place)
 	check(HuskData.biomes.size() > 1, "met in two places")

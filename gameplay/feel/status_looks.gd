@@ -15,7 +15,8 @@ extends Node2D
 ## - **Cost:** a batch a shader (`Batches.multimesh()`), a row a body; a body out of every view writes
 ##   none. In a crowd the shaders draw less (`detail`, from FULL_ROWS rows down to nothing extra at
 ##   CROWD_ROWS), and below ROUGH of it a body is measured and its rows written every TURNS frames, and
-##   the rows only moved along with it in between (one that comes or goes is written every frame). Nothing is allocated a frame, but a batch that must grow.
+##   the rows only moved along with it in between (one that comes or goes is written every frame).
+##   Nothing is allocated a frame, but a batch that must grow.
 ##
 ## A child of Feel, top level (world space). View only.
 

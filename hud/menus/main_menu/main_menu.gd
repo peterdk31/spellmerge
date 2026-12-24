@@ -52,6 +52,8 @@ const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop
 ## of what a 16:9 window shows to the name.
 const LEFT: float = PickerScript.LEFT
 const TOP: float = 10.0
+## Kept free under the lines, for the row of prompts.
+const PROMPT_ROOM: float = 26.0
 ## Seconds after `hub_requested` until the menu's lines are there again, should no hub have come.
 const LINES_BACK_AFTER: float = 1.0
 ## The "Flashes" setting's name in the settings file (the pause menu's, hud/menus/pause/).
@@ -206,6 +208,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_backdrop.dropped.connect(_ask_for_hub)
+	_online.minimum_size_changed.connect(_make_room_online)
+	_online.visibility_changed.connect(_make_room_online)
 	_version.text = BuildInfo.describe()
 	if events == null:
 		events = EventBus.of(self)
@@ -596,6 +600,13 @@ func _set_online_open(open: bool) -> void:
 		button.visible = not open
 	if not open:
 		_fullscreen.visible = display != null
+
+
+## The name gives way where the online box needs its room (a long reason, large text): Cancel stays in view.
+func _make_room_online() -> void:
+	var logo: Control = %Logo
+	var needed: float = logo.custom_minimum_size.y + _online.get_combined_minimum_size().y
+	logo.visible = not _online.visible or needed <= PictureGrid.SIZE.y - TOP - PROMPT_ROOM
 
 
 ## The online box says why hosting or joining failed; the HUD's online line, drawn over this menu,

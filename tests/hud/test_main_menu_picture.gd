@@ -108,6 +108,7 @@ func test_with_no_hub_the_menu_comes_back() -> void:
 	var lines: Control = _menu.get_node("%Lines") as Control
 	check(not lines.visible and not (_menu.get_node("%Version") as Label).visible, "gone while the hub is on its way")
 	_menu.call("_come_back")
+	check((_menu.get_node("%Version") as Label).visible, "the build line too")
 	check(lines.visible and (_menu.get_node("%Play") as Button).has_focus(), "no hub came: something to press")
 
 
@@ -130,7 +131,7 @@ func test_the_four_staffs_keep_clear_of_the_menu_and_of_each_other() -> void:
 		var outlines: Array[PackedVector2Array] = picture.staff_outlines()
 		for a in outlines.size():
 			for corner: Vector2 in outlines[a]:
-				if corner.x < PictureScript.MENU_STRIP and corner.y < PictureScript.FRAME.y:
+				if corner.x < PictureScript.MENU_STRIP and corner.y < PictureScript.WHOLE.end.y:
 					worst = "staff %d at %s, in the menu's strip" % [a, corner]
 			for b in a:
 				if not Geometry2D.intersect_polygons(outlines[a], outlines[b]).is_empty():

@@ -46,7 +46,7 @@ const DUST_MOTES: int = 150
 const STAFFS: Array[Dictionary] = [
 	{tag = "far", at = Vector2(634, 322), turn = 1.25, swing = 0.22, pace = 0.9, drift = 5.0, look = Vector2(0.5, 0.8), lids = 0.0, slope = -0.1, lift = 1.5},
 	{tag = "back", at = Vector2(1134, 308), turn = 0.72, swing = 0.12, pace = 0.63, drift = 7.0, look = Vector2(-0.8, -0.6), lids = 0.34, slope = -0.55, lift = -0.7},
-	{tag = "mid", at = Vector2(606, 648), turn = 0.4, swing = 0.12, pace = 0.41, drift = 8.0, look = Vector2(0.6, 0.3), lids = 0.56, slope = 0.0, lift = 0.0},
+	{tag = "mid", at = Vector2(618, 648), turn = 0.28, swing = 0.12, pace = 0.41, drift = 8.0, look = Vector2(0.6, 0.3), lids = 0.56, slope = 0.0, lift = 0.0},
 	{tag = "near", at = Vector2(1066, 646), turn = 0.66, swing = 0.07, pace = 0.52, drift = 8.0, look = Vector2(-0.75, -0.65), lids = 0.0, slope = 0.38, lift = 0.9},
 ]
 ## What fell with them: which part, where, its size, its turn and how fast it turns (radians a second).

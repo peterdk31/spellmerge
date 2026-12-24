@@ -13,7 +13,8 @@ extends RefCounted
 ##   bosses), each enemy with a scene, its tag BOSS or MINI BOSS.
 ##
 ## - **Tools** (`TOOLS`): one section, the overlays (`OVERLAYS_SECTION`), a row a developer's readout it
-##   switches (the performance overlay, `PERF_TOOL`; the owner, 2026-12-16: reachable from a gamepad),
+##   switches (the performance overlay, `PERF_TOOL`; the owner, 2026-12-16: reachable from a gamepad)
+##   or works (its report measured and copied, `MEASURE_TOOL`, `COPY_TOOL`; the owner, 2026-12-23),
 ##   its tag ON or OFF as the `flags` say.
 ##
 ## A row is a Dictionary: `kind`, `id`, `name`, `tier`, `icon` (Texture2D or null), `head` (a staff's
@@ -30,6 +31,9 @@ const TABS: Array[String] = ["Give", "Spawn", "Tools"]
 const TOOL: StringName = &"tool"
 const OVERLAYS_SECTION: StringName = &"overlays"
 const PERF_TOOL: StringName = &"perf_overlay"
+## The rows that measure for the overlay's report and copy it as text (its F6 and F7, from a gamepad).
+const MEASURE_TOOL: StringName = &"perf_measure"
+const COPY_TOOL: StringName = &"perf_copy"
 const ON_TAG: String = "ON"
 const OFF_TAG: String = "OFF"
 ## The kind of a rolled staff's row (`DevGifts.ROLLED`: the Rewards area's word for it).
@@ -75,6 +79,8 @@ static func rows(tab: int, section: StringName, registry: RegistryScript, spells
 	var out: Array[Dictionary] = []
 	if tab == TOOLS:
 		out.append(_row(TOOL, PERF_TOOL, "Performance overlay", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if bool(flags.get(PERF_TOOL, false)) else OFF_TAG))
+		out.append(_row(TOOL, MEASURE_TOOL, "Measure performance", LootTier.COMMON))
+		out.append(_row(TOOL, COPY_TOOL, "Copy performance report", LootTier.COMMON))
 		return out
 	if registry == null:
 		return out

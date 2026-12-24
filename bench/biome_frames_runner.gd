@@ -62,7 +62,7 @@ const DrawCensusScript := preload("res://bench/draw_census.gd")
 const GpuCensusScript := preload("res://bench/gpu_census.gd")
 const CullCensusScript := preload("res://bench/cull_census.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
-const MachineInfoScript := preload("res://bench/machine_info.gd")
+const MachineInfoScript := preload("res://core/base/machine_info.gd")
 const SEEDS: PackedInt64Array = [11, 23, 37]
 ## A map with fewer rooms than this is reported (the crypt makes 12 to 16; the pass measures 16).
 const ROOMS_WANTED: int = 16

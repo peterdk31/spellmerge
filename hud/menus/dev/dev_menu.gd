@@ -52,6 +52,9 @@ const SENT: String = "Sent: %s"
 const TOGGLE_VERB: String = "Switch"
 const SWITCHED: String = "%s: %s"
 const NOT_HERE: String = "Not available here"
+const MEASURING: String = "Measuring: close this, stand still"
+const COPIED: String = "Copied: paste it (or press F7)"
+const NOT_YET: String = "Still measuring: copy in a moment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -425,11 +428,24 @@ func send_picked() -> void:
 	_say(SENT % String(row["name"]), false)
 
 
-## A tool's row: switch its readout on or off (the performance overlay, found by its group).
+## A tool's row: switch its readout on or off, or measure for its report or copy it (the performance
+## overlay, found by its group).
 func _switch_tool(row: Dictionary) -> void:
 	var overlay: Node = _perf_overlay()
-	if StringName(row["id"]) != Rows.PERF_TOOL or overlay == null:
+	if overlay == null:
 		_say(NOT_HERE, true)
+		return
+	if StringName(row["id"]) == Rows.MEASURE_TOOL:
+		overlay.call(&"measure")
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_say(MEASURING, false)
+		_after_focus()
+		return
+	if StringName(row["id"]) == Rows.COPY_TOOL:
+		var copied: bool = bool(overlay.call(&"copy_report"))
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_say(COPIED if copied else NOT_YET, false)
+		_after_focus()
 		return
 	overlay.call(&"set_shown", not bool(overlay.get(&"shown")))
 	UiSounds.send(_events, UiSounds.CHOOSE)

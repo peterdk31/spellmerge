@@ -26,9 +26,11 @@ float broken_line(float x, float which) {
 void fragment() {
 	Body b = STATUS_BODY;
 	// The block: round all of the body and down to the floor, never a flat plate.
-	float wide = abs(b.up.x) * b.tall * 0.5 + b.widest * abs(b.up.y) + 3.0 * b.k;
+	// (Its length and its breadth, as they lie: the greater, and some of the other: close round one that leans.)
+	vec2 lies = vec2(abs(b.up.x) * b.tall * 0.5, b.widest * abs(b.up.y));
+	float wide = max(lies.x, lies.y) + 0.45 * min(lies.x, lies.y) + 2.0 * b.k;
 	float foot = b.ground + 1.5 * b.k;
-	float top = min(-abs(b.up.y) * b.tall * 0.5 - b.widest * abs(b.up.x) - 5.0 * b.k, foot - 1.5 * wide);
+	float top = min(-abs(b.up.y) * b.tall * 0.5 - b.widest * abs(b.up.x) - 5.0 * b.k, foot - 1.3 * wide);
 	float high = foot - top;
 	vec2 middle = vec2(0.0, (top + foot) * 0.5);
 	vec2 reach = vec2(wide, high * 0.5);
@@ -40,7 +42,7 @@ void fragment() {
 		float h = clamp((foot - p.y) / high, 0.0, 1.0);
 		float side = p.x < 0.0 ? 0.0 : 50.0;
 		float rough = broken_line(h * 4.3 + b.seed * 9.0, side + b.seed * 70.0);
-		float half_wide = wide + (2.5 - 5.0 * rough) * b.k + 4.0 * b.k * (1.0 - smoothstep(0.0, 0.2, h));
+		float half_wide = wide + (2.5 - 5.0 * rough) * b.k + 2.5 * b.k * (1.0 - smoothstep(0.0, 0.2, h));
 		half_wide -= max(h - 0.78, 0.0) / 0.22 * wide * mix(0.18, 0.42, hash1(side + b.seed * 13.0));
 		float crown = top + 5.0 * b.k * broken_line(p.x / wide * 1.6 + 5.0, b.seed * 90.0);
 		float from_side = half_wide - abs(p.x);
@@ -78,7 +80,7 @@ void fragment() {
 				drawn = lay(drawn, solid(WHITE_HOT, cloud > 0.66 ? 0.42 : 0.24));
 			}
 			// Clearest where its eyes are.
-			drawn *= mix(0.5, 1.0, clear);
+			drawn *= mix(0.2, 1.0, clear);
 			// Its thick edges: light on the lit side, deep on the other, of no even width.
 			float rim = (1.8 + 4.6 * broken_line(h * 6.1 + b.seed * 5.0, side + 9.0)) * b.k;
 			if (from_side < rim) {
@@ -120,9 +122,9 @@ void fragment() {
 				float far = broken * length(reach) * (0.7 + 0.5 * hash1(float(i) + 2.0));
 				if (along > 0.0 && along < far) {
 					if (abs(off) < mix(0.9, 0.4, along / far)) {
-						drawn = solid(WHITE_HOT, 1.0);
+						drawn = lay(drawn, solid(WHITE_HOT, mix(0.3, 1.0, clear)));
 					} else if (off > 0.0 && off < 1.5) {
-						drawn = lay(drawn, solid(shades[0], 0.7));
+						drawn = lay(drawn, solid(shades[0], 0.7 * clear));
 					}
 				}
 			}
@@ -130,7 +132,7 @@ void fragment() {
 		// Lumps of frost round its foot.
 		for (int i = 0; i < LUMPS; i++) {
 			float n = float(i) + b.seed * 19.0;
-			vec2 at = vec2((float(i) / float(LUMPS - 1) - 0.5 + 0.08 * (hash1(n) - 0.5)) * 2.0 * (wide + 6.0 * b.k), foot + (1.0 + hash1(n + 1.0)) * b.k);
+			vec2 at = vec2((float(i) / float(LUMPS - 1) - 0.5 + 0.08 * (hash1(n) - 0.5)) * 2.0 * (wide + 3.0 * b.k), foot + (1.0 + hash1(n + 1.0)) * b.k);
 			float r = (2.0 + 2.6 * hash1(n + 2.0)) * b.k * min(b.shown * 2.0, 1.0);
 			vec2 off = (b.p - at) * vec2(0.8, 1.0);
 			if (off.y < 0.5 * b.k && length(off) < r) {

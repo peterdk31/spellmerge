@@ -54,6 +54,10 @@ extends ActorLook
 ## a bob and a flash. As it dies a body of one sprite breaks into `StaffManner.pieces` (Feel reads its
 ## sprite's meta BREAKS).
 ##
+## A staff stands far over its hurt circle and its hand, so its look tells its body's view row how tall it
+## is drawn (`BodyView.drawn_tall`: the daze's sparks and the damage numbers go by it), and of one TALL or
+## more the wind-up is drawn at its head (`cast_rise`), where its cast starts still being its hand.
+##
 ## Phases (enemy AI AI7): a boss's phase look (`PhaseLook`) brings its body sprite, its parts' art by
 ## name (`parts`) and motes that follow the body (`motes`, from the part `motes_on`: a node it adds
 ## there, `MoteSource.put` with `follow`; a later phase's replace them, none keeps them). After a
@@ -107,6 +111,8 @@ const FREEZE: StringName = &"freeze"
 const POSE_STRETCH: float = 0.5
 ## How much lower a body stands halfway through lifting what it holds before it (a share of its height).
 const STOOP: float = 0.13
+## A staff drawn at least this tall (px over its feet) winds up at its head, not at its hand.
+const TALL: float = 40.0
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
 
@@ -195,6 +201,11 @@ var _skewed: float = 0.0
 var _moved: Sprite2D = null
 var _moved_rest: Vector2 = Vector2.ZERO
 var _moved_from: Vector2 = Vector2.ZERO
+## Its head at rest from the tip it stands on (halfway from its eyes to its top: over the eyes, INF for
+## a body not TALL), that tip, and how the body stands about it now.
+var _head: Vector2 = Vector2.INF
+var _tip: Vector2 = Vector2.ZERO
+var _stands: Transform2D = Transform2D.IDENTITY
 ## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
 var _pressed: bool = false
 var _wound: float = -1.0
@@ -241,9 +252,10 @@ func setup(owner_actor: Actor) -> void:
 	_layered = not _parts.is_empty()
 	if _face_part != null:
 		_face_rest = _in_actor(_face_part).affine_inverse()
-	_put_on_page()
 	if manner != null and sprite != null:
 		_set_motion()
+		_measure()
+	_put_on_page()
 	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
 	_held.clear()
 	for part in _parts:
@@ -284,6 +296,23 @@ func _set_motion() -> void:
 			_moved_rest = _sprite_position + carried.rest_position
 	if not _layered:
 		sprite.set_meta(BREAKS, manner.pieces)
+
+
+## How tall it is drawn and where its head is, once, from its art as the scene stands it (its loose parts
+## at rest).
+func _measure() -> void:
+	var tall: float = maxf(-BodyPart.reach_of(sprite, sprite.get_transform(), -1.0), 0.0)
+	_tip = Vector2(_moved_rest.x, 0.0)
+	_stands = Transform2D(0.0, _tip)
+	if _face != null and tall >= TALL:
+		var eyes: Vector2 = _face.position + _face.anchor + _face.middle_drawn()
+		_head = Vector2(eyes.x, (eyes.y - tall) * 0.5) - _tip
+	actor.take_drawn(tall, self if _head.is_finite() else null)
+
+
+## From its hand to its head as it leans now.
+func cast_rise() -> Vector2:
+	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
@@ -611,9 +640,9 @@ func _carry(dir: Vector2) -> void:
 		var stoop: float = STOOP * sin(_body.guard * PI)
 		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
 	# It stands on its tip, straight under its sprite at the body's feet (`StaffMotion.place`).
-	var tip := Vector2(_moved_rest.x, 0.0)
-	var about_tip := Transform2D(turn, stretch, skewed, tip + at)
-	var place: Vector2 = about_tip * (_moved_rest - tip) - _moved_from
+	var about_tip := Transform2D(turn, stretch, skewed, _tip + at)
+	_stands = about_tip
+	var place: Vector2 = about_tip * (_moved_rest - _tip) - _moved_from
 	if _moved.position != place:
 		_moved.position = place
 	# (Compared with what was last set: a node keeps its turn in single precision.)
@@ -636,8 +665,8 @@ func _carry(dir: Vector2) -> void:
 	if _face_part != null:
 		_ride_part()
 	else:
-		var middle: Vector2 = _face.position + _face.anchor + _face.middle_drawn() - tip
-		_face.body_offset = about_tip * middle - tip - middle
+		var middle: Vector2 = _face.position + _face.anchor + _face.middle_drawn() - _tip
+		_face.body_offset = about_tip * middle - _tip - middle
 
 
 ## Its wind-up on its art (see the class doc): brighter as the cast comes, in its face's glow, eased in

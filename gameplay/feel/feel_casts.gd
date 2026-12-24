@@ -108,6 +108,15 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 	feel._cue_wind = -1
 
 
+## Where `caster`'s wind-up is drawn, its staff tip being at `tip`: there, or at the head of a tall living
+## staff (`BodyView.cast_rise`), whose cast starts at its hand, halfway down its shaft. Its lane, its
+## shots and its hits stay at the tip: a shot is drawn where it hits.
+func drawn_tip(caster: int, tip: Vector2) -> Vector2:
+	var table: ActorsView = feel._actor_view()
+	var body: Actor = table.node_of(caster) as Actor if table != null and tip.is_finite() else null
+	return tip + body.seen.cast_rise() if body != null else tip
+
+
 ## The cue of carrier card `card`'s wind-up look (`CarrierCard.wind_look`; `&""` for none), for
 ## `wind_looks.gd` (Feel's `_wind_look_of`).
 func _wind_look_of(card: StringName) -> StringName:
@@ -135,6 +144,7 @@ func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, 
 		way = seen.call(&"aim_of", caster)
 		if not at.is_finite():
 			return
+	at = drawn_tip(caster, at)
 	feel._cue_tip = caster
 	feel._cue_wind = staff
 	feel._cue_span = span
@@ -173,7 +183,7 @@ func _on_cast_interrupted(caster: int, staff: int, tag: int, origin: Vector2, wa
 	if feel._lanes != null:
 		feel._lanes.break_apart(caster, staff)
 	var table: ActorsView = feel._actor_view()
-	var at: Vector2 = origin if origin.is_finite() else place
+	var at: Vector2 = drawn_tip(caster, origin) if origin.is_finite() else place
 	if table == null or not at.is_finite():
 		return
 	_job_cues.begin_moment(caster, body, place, anchor)
@@ -225,6 +235,7 @@ func _play_spiral(part: Variant, cue: CueContextScript) -> void:
 	var row: Dictionary = part as Dictionary if part is Dictionary else {}
 	# Feel's runtime, as the lanes and held sounds are handed it (the spectacle's is set only on `attach`).
 	spirals.spells = feel.spells
+	spirals.drawn_tip = drawn_tip
 	# Its window of the wind-up (a look's share, `wind_looks.gd`), else the whole of it.
 	var span: Vector3 = feel._cue_span if feel._cue_span.x >= 0.0 else Vector3(0.0, cue.size, cue.size)
 	spirals.play(feel._cue_tip, feel._cue_wind, cue.at, float(row.get("reach", CueBase.SPIRAL_REACH)), float(row.get("pace", CueBase.SPIRAL_PACE)), MotesScript.spell_source(cue.ramp, cue.look), cue.tint, span, feel._cue_follows)

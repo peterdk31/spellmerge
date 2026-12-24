@@ -72,9 +72,9 @@ New, each in a folder of its own:
 
 | Enemy | What it does | Cards | The choice |
 | --- | --- | --- | --- |
-| **Paddle** | An oar. Splashes a cone of water, and swats whoever comes close | `water spray`; `bigger hammer` | Stay dry, or let it soak the floor for your lightning |
-| **Blowpipe** | A bamboo tube at the back. Draws a line, then one fast dart | `plus_two sniper bolt` | Leave a thicket standing between you |
-| **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
+| **Paddle** | An oar. Splashes a cone of water, and swats whoever comes close | `water spray`; `overcharge hammer` | Stay dry, or let it soak the floor for your lightning |
+| **Blowpipe** | A bamboo tube at the back. Takes aim, then one fast dart | `faster sniper bolt` | Leave a thicket standing between you |
+| **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `on_expire homing water lob`, casting `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
 | **Long Line** | A fishing rod. Casts a long line that pulls what it hooks | `reach whip` | Break its line of sight before it throws |
 | **Coconut Club** | Lobs a coconut that bursts in a ring | `on_expire slow lob nova slow bolt` | Step in, not back |
 
@@ -131,6 +131,7 @@ A session each.
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
+| Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
 | Later | Long Line, Coconut Club, special rooms of its own | BJ4 |
 
 Steps that need nothing can run side by side. Until the Castaway is ready, the Old Broom can list the place.
@@ -154,6 +155,8 @@ Picture 09. **Dusk.** Hedges cut dead straight, gravel, stone wizards on plinths
 **The new engine work** is a shot that takes an element from the ground it crosses. That is in the shots' hot loop and its native twin, so it gets a plan of its own.
 
 ## The wizard's castle (a sketch)
+
+**The full plan is in [wizards-castle.md](wizards-castle.md) (a proposal); where they differ, that one counts.**
 
 Picture 10. **Night, and candles.** Tall windows, red carpet, suits of armour. The staffs here are polished, in use, and look down on you.
 

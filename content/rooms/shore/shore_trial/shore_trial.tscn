@@ -10,8 +10,10 @@
 [ext_resource type="Resource" path="res://content/props/thicket/thicket.tres" id="thicket"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="training_dummy"]
 [ext_resource type="Resource" path="res://content/enemies/shooting_dummy/shooting_dummy.tres" id="shooting_dummy"]
+[ext_resource type="Resource" path="res://content/enemies/paddle/paddle.tres" id="paddle"]
+[ext_resource type="Resource" path="res://content/enemies/blowpipe/blowpipe.tres" id="blowpipe"]
+[ext_resource type="Resource" path="res://content/enemies/rain_stick/rain_stick.tres" id="rain_stick"]
 [ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
-[ext_resource type="Resource" path="res://content/enemies/crypt_mite/crypt_mite.tres" id="crypt_mite"]
 [ext_resource type="Resource" path="res://content/enemies/storm_fork/storm_fork.tres" id="storm_fork"]
 
 [sub_resource type="Resource" id="fire"]
@@ -219,19 +221,19 @@ script = ExtResource("enemy")
 enemy = ExtResource("splinter")
 
 [node name="Foe2" type="Node2D" parent="Foes"]
-position = Vector2(928, 144)
+position = Vector2(912, 176)
 script = ExtResource("enemy")
-enemy = ExtResource("splinter")
+enemy = ExtResource("blowpipe")
 
 [node name="Foe3" type="Node2D" parent="Foes"]
-position = Vector2(760, 144)
+position = Vector2(704, 470)
 script = ExtResource("enemy")
-enemy = ExtResource("crypt_mite")
+enemy = ExtResource("paddle")
 
 [node name="Foe4" type="Node2D" parent="Foes"]
-position = Vector2(784, 120)
+position = Vector2(784, 150)
 script = ExtResource("enemy")
-enemy = ExtResource("crypt_mite")
+enemy = ExtResource("rain_stick")
 
 [node name="Foe5" type="Node2D" parent="Foes"]
 position = Vector2(912, 320)

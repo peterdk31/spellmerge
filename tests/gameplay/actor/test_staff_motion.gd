@@ -49,7 +49,7 @@ func test_a_wind_up_rears_back_and_the_cast_whips_over() -> void:
 		_run(motion, 1, Vector2.ZERO, float(i) / 45.0)
 	check(motion.lean < -motion.manner.rear * 0.7, "reared back from its aim (%f)" % motion.lean)
 	check(motion.tall < 0.0 and motion.slide.x < 0.0, "crouched and drawn back (%f, %s)" % [motion.tall, motion.slide])
-	check(motion.charge > 0.9 and motion.trembling() != Vector2.ZERO, "charged and trembling")
+	check(motion.charge > 0.9 and motion.moved_drawn() != motion.slide * motion.awake, "charged and trembling")
 	motion.release(Vector2.RIGHT)
 	var over: float = -INF
 	var back: float = INF
@@ -60,7 +60,7 @@ func test_a_wind_up_rears_back_and_the_cast_whips_over() -> void:
 	check(over > 4.0, "it whips over into its aim (%f)" % over)
 	check(back < -motion.manner.draw_back, "knocked back (%f)" % back)
 	_run(motion, 90)
-	check(motion.charge == 0.0 and motion.trembling() == Vector2.ZERO, "and nothing of it is left")
+	check(motion.charge == 0.0 and motion.moved_drawn() == motion.slide * motion.awake, "and nothing of it is left")
 
 
 func test_a_hit_knocks_it_the_way_it_went() -> void:
@@ -133,10 +133,10 @@ func test_nothing_jumps() -> void:
 				motion.land()
 			var velocity: Vector2 = Vector2(80.0, 0.0) if i > 60 and i < 130 else Vector2.ZERO
 			motion.step(DT, velocity, Vector2.RIGHT, float(i - 130) / 50.0 if i >= 130 and i < 180 else -1.0, i > 260 and i < 330, true, false, i < 30)
-			most_turn = maxf(most_turn, rad_to_deg(absf(motion.turn_drawn(false) - turn)))
-			most_stretch = maxf(most_stretch, (motion.stretch_drawn(false) - stretch).length())
-			turn = motion.turn_drawn(false)
-			stretch = motion.stretch_drawn(false)
+			most_turn = maxf(most_turn, rad_to_deg(absf(motion.turn_drawn() - turn)))
+			most_stretch = maxf(most_stretch, (motion.stretch_drawn() - stretch).length())
+			turn = motion.turn_drawn()
+			stretch = motion.stretch_drawn()
 		check(most_turn < 13.0, "%s: turns at most %f degrees a frame" % [manner.resource_path.get_file(), most_turn])
 		check(most_stretch < 0.09, "%s: stretches at most %f a frame" % [manner.resource_path.get_file(), most_stretch])
 
@@ -145,8 +145,8 @@ func test_planted_it_only_bends() -> void:
 	var motion := StaffMotion.new(MANNERS[3])
 	for i in 60:
 		motion.step(DT, Vector2.ZERO, Vector2.RIGHT, float(i) / 60.0, false, false, true, false)
-	check(motion.turn_drawn(true) == 0.0 and motion.stretch_drawn(true) == Vector2.ONE, "its foot stays in the ground")
-	check(motion.bend_drawn(true) < 0.0, "its top bends back (%f)" % motion.bend_drawn(true))
+	check(motion.turn_drawn() == 0.0 and motion.stretch_drawn() == Vector2.ONE, "its foot stays in the ground")
+	check(motion.bend_drawn() < 0.0, "its top bends back (%f)" % motion.bend_drawn())
 	check(motion.hop == 0.0 and motion.slide.length() < 0.01, "it neither hops nor slides")
 
 
@@ -164,8 +164,9 @@ func _part(motion: StaffMotion) -> Array:
 
 
 func test_a_loose_part_swings_and_settles() -> void:
-	var motion := _awake(MANNERS[0].duplicate() as StaffManner)
-	motion.manner.sway = 0.0
+	var still := MANNERS[0].duplicate() as StaffManner
+	still.sway = 0.0
+	var motion := _awake(still)
 	_run(motion, 60)
 	var made: Array = _part(motion)
 	var part := made[0] as StaffPart

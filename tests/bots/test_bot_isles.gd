@@ -95,7 +95,7 @@ func _play(kind: StringName) -> void:
 
 
 ## A dash is pressed only where the way the bot truly walks ends on floor: the brain asked of the way it
-## wanted, and the bot's own route, or the move keys' eight ways, may have turned it since (a bot dashed
+## wanted, and the bot's own route may have turned it since (a bot dashed
 ## into arena_08's gap so, 2026-12-24).
 func test_a_dash_the_bots_own_way_turns_over_the_gap_is_held() -> void:
 	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0], [&"arena_08", BiomeMaps.MIDDLE, &"arena_07"] as Array[StringName])

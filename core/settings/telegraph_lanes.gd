@@ -7,6 +7,10 @@ extends RefCounted
 ## numbers live in core, so the pause menu that sets them (hud) and feel that uses them (gameplay)
 ## read the same ones and neither reads the other.
 
+## Whose a lane is: a regular enemy's or a boss's, shown by their setting, or one its enemy's own data
+## asks for (`EnemyBase.shows_lanes`), shown whatever the settings say.
+enum Kind { ENEMY, BOSS, ALWAYS }
+
 ## Enemies' lanes are off by default, bosses' are on.
 const DEFAULT_ENEMIES: bool = false
 const DEFAULT_BOSSES: bool = true
@@ -17,3 +21,10 @@ const BOSS_KINDS: Array[StringName] = [&"boss", &"mini_boss"]
 ## True when a body of stagger kind `kind` is a boss for its lane.
 static func is_boss_kind(kind: StringName) -> bool:
 	return BOSS_KINDS.has(kind)
+
+
+## The kind of a lane (`Kind`) of a body of stagger kind `stagger` and data `data` (null: none).
+static func kind_of(stagger: StringName, data: EnemyBase) -> Kind:
+	if data != null and data.shows_lanes:
+		return Kind.ALWAYS
+	return Kind.BOSS if is_boss_kind(stagger) else Kind.ENEMY

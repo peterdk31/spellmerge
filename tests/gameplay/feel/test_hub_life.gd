@@ -52,7 +52,9 @@ func test_the_mouse_goes_out_and_home() -> void:
 	var seen: Dictionary[int, bool] = {}
 	var was: Vector2 = _life.mouse_at
 	var most: float = 0.0
-	for i in roundi(HubLifeScript.FIRST_FALL * 0.9 / DT):
+	# Its longest wait at home, and what falls first, which keeps it in until it has sunk.
+	var fall: float = HubLifeScript.FALL_SECONDS + HubLifeScript.BOUNCE_SECONDS + HubLifeScript.LIE_SECONDS + HubLifeScript.SINK_SECONDS
+	for i in roundi((maxf(HubLifeScript.MOUSE_IN.y, HubLifeScript.FIRST_FALL) + fall + 1.0) / DT):
 		_step(DT)
 		seen[_life.mouse] = true
 		most = maxf(most, was.distance_to(_life.mouse_at))

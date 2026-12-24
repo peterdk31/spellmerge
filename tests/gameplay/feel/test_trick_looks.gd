@@ -128,6 +128,22 @@ func test_a_party_before_a_closed_stage_opens_it() -> void:
 	check(looks.show_of(ROOM).is_open(), "somebody before it")
 
 
+## Who played and had nothing right gets a coin thrown (a tap each), who was right or never picked none.
+func test_a_coin_is_thrown_to_who_had_nothing_right() -> void:
+	var picks := PackedInt32Array([1, 0, 2, -1])
+	_tell(Phase.PICK, 0.0, 0, PackedByteArray(), picks)
+	_run(0.5)
+	_tell(Phase.REVEAL, 0.0, 0, PackedByteArray(), picks, PackedByteArray([1, 0, 0, 0]))
+	_run(0.5)
+	sounds.clear()
+	var none := PackedInt32Array([-1, -1, -1, -1])
+	_tell(Phase.FINALE, 0.0, 0, PackedByteArray(), none, PackedByteArray([1, 0, 0, 0]))
+	_run(rules.finale_seconds)
+	_tell(Phase.OVER, 0.0, 0, PackedByteArray(), none, PackedByteArray([1, 0, 0, 0]))
+	_run(2.0)
+	check_equal(sounds.count(ShowScript.SOUND_TAP), 2, "a coin each for the two")
+
+
 func test_a_trick_over_is_laid_closed_and_minus_one_forgets_it() -> void:
 	_tell(Phase.OVER)
 	_run(0.2)

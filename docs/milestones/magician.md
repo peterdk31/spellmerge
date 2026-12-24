@@ -73,7 +73,7 @@ A room kind of its own, `magician`, with a top hat as its sign on the map and ov
 - **Size:** about 480 by 352 units, one template for the crypt and one for the graveyard. The whole room then fits one view, so nobody loses sight of the hats and the camera needs nothing new. The map lays every room template mirrored both ways, so the stage may not lean on one wall. It stands free, and it and the hats fill one zone in the exact middle of the room. The zone is the same whichever way the room is laid, and the stage always faces down the screen.
 - **In the world run:** a dead end off the way to the boss, on top of the other rooms, so it takes no fight's place and you can pass it by. At most one a biome, at a chance of 0.5. A first world holds two biomes, so a party that looks everywhere meets him about once a run.
 - **In the chamber run:** one of the two or three doors, from the level's third row on and at most once a level. A chamber level picks its rooms by weight. His gets a weight of 1 against about 10 for the others, which is a door to him in roughly half the levels, to be measured with the map maker. He is never the only door: that is a new rule for the map maker. **The doors stay dark while a trick runs,** or half the party could carry the other half off in the middle of it. Before and after it they are lit, so a party can walk straight on.
-- **One trick a visit.** A gold star lies on the floor before the stage. A player who stands on it for a second starts him, as standing at a door or at a hat chooses it; no button, and no shot starts him. The drum roll before the trick is 3 seconds when every standing player is in the room, and 10 when somebody is still on the way. After the trick he takes his bow, and the room counts as cleared: a new way for a room to end, `trick`.
+- **One trick a visit.** A gold star lies on the floor before the stage. A player who stands on it for a second starts him, as standing at a door or at a hat chooses it; no button, and no shot starts him. The drum roll before the trick is 4 seconds and waits for nobody: a player who comes later plays the rounds that are left. After the trick he takes his bow, and the room counts as cleared: a new way for a room to end, `trick`.
 
 ### Rules for every trick
 
@@ -95,8 +95,8 @@ A gold star goes under one of three hats on the floor in front of the stage. The
 | 3 | 9 | 0.32 | now and then all three move in a ring |
 
 - **It is a game of looking, never of luck.** Every swap is a full path along the floor that you can follow. No hat jumps, none is hidden, and the star never changes hats.
-- **Picking:** stand at a hat. A small lamp in your colour lights on it, as at a chamber door. The hats lift when every standing player in the room has been at a hat for a second, or after 6 seconds. If nobody picks at all in a round, he takes his bow at once. Players may share a hat, and four can play as easily as one.
-- **What it gives, each player their own:** three right is a pick from his table (below), two right 15 coins, one right 5 coins, none only the confetti. A blind guess gets all three once in 27 tries.
+- **Picking:** stand on the floor before a hat, where its limelight falls, so neither the hat nor what is under it covers anybody. Four fit side by side. A small lamp in your colour lights on it, as at a chamber door. The hats lift when every standing player near the hats has been before one for a second, but not before 2.5 seconds, or after 6 seconds. A player who walks off is out, and nobody waits for them. If nobody picks at all in a round, he takes his bow at once. Players may share a hat, and four can play as easily as one.
+- **What it gives, each player their own:** three right is a pick from his table (below), two right 15 coins, one right 5 coins. A player who picked and never had it right gets one coin from behind the ear, thrown by a glove. A blind guess gets all three once in 27 tries.
 - **The whole trick** takes about 40 seconds.
 
 ### 2. A card in the hat
@@ -207,9 +207,11 @@ The scarf comes before the card because it needs no new menu, and it shows wheth
 
 **I would leave out** for now: music of his own (his room keeps the biome's), a fourth trick, the stage folding out of a trunk as you arrive, and any place for him at the hub.
 
-## Open questions for the owner
+## Questions, answered 2026-12-24
 
-| # | Question | I would |
+The owner answered the first ("a real risk"); the orchestrator the other two, and the third is a number that is easy to change.
+
+| # | Question | Answer |
 | --- | --- | --- |
 | 1 | Is it fine that the card trick can take a card for good, one time in six? | **Yes.** The board says so before you give anything, and without it there is no gamble |
 | 2 | Two or more players, three hats: may they see each other's pick before the hats lift? | **Yes.** Talking about it is half the fun |

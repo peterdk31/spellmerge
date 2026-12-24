@@ -51,8 +51,8 @@ func take() -> void:
 		save(await grab(), "magician_5_shuffle_%d" % (number + 1))
 		await _until(TrickLook.Phase.PICK, 0.3)
 		var star: int = _tricks().star_place(0)
-		_put(0, TrickLook.PLACES[star] + Vector2(0.0, 14.0))
-		_put(1, TrickLook.PLACES[(star + 1) % TrickLook.HATS] + Vector2(0.0, 16.0))
+		_put(0, TrickLook.pick_spot(star))
+		_put(1, TrickLook.pick_spot((star + 1) % TrickLook.HATS))
 		await settle(20)
 		save(await grab(), "magician_6_pick_%d" % (number + 1))
 		await _until(TrickLook.Phase.REVEAL, 1.3)
@@ -61,7 +61,7 @@ func take() -> void:
 			await _until(TrickLook.Phase.HIDE, 0.1)
 	await _until(TrickLook.Phase.FINALE, 0.0)
 	var frames: int = 0
-	for moment: Array in [[60, "back"], [100, "cannons"], [150, "confetti"], [285, "bow"], [410, "curtain"]]:
+	for moment: Array in [[60, "back"], [108, "cannons"], [150, "coin"], [285, "bow"], [410, "curtain"]]:
 		await settle(int(moment[0]) - frames)
 		frames = int(moment[0])
 		save(await grab(), "magician_8_%s" % moment[1])

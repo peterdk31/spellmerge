@@ -59,7 +59,7 @@ func _start(players: int) -> void:
 	check_equal(flow.tricks.tricks(), 1, "one trick")
 	check_equal(flow.tricks.room_of(0), ROOM, "in his room")
 	for seat in players:
-		_put(seat, Vector2(-60.0 + seat * 40.0, 100.0))
+		_put(seat, _aside(seat))
 	_ticks(1)
 
 
@@ -74,6 +74,11 @@ func _wizard(seat: int) -> Actor:
 
 func _put(seat: int, at: Vector2) -> void:
 	Actor.set_local_place_of(_wizard(seat), flow.tricks.middle_of(0) + at)
+
+
+## A place near the hats that picks none.
+func _aside(seat: int) -> Vector2:
+	return Vector2(-60.0 + seat * 40.0, 141.0)
 
 
 ## Runs until the trick is in `phase` (at most `seconds`); true when it got there.
@@ -96,7 +101,7 @@ func _play(off: PackedInt32Array) -> void:
 	check(_until(Phase.PICK, 20.0), "the pick comes")
 	var star: int = flow.tricks.star_place(0)
 	for seat in off.size():
-		_put(seat, Vector2(-60.0 + seat * 40.0, 100.0) if off[seat] == TrickLook.NONE else TrickLook.PLACES[(star + off[seat]) % TrickLook.HATS])
+		_put(seat, _aside(seat) if off[seat] == TrickLook.NONE else TrickLook.pick_spot((star + off[seat]) % TrickLook.HATS))
 	check(_until(Phase.REVEAL, rules.pick_seconds + 0.1), "and is over in time")
 
 
@@ -140,7 +145,7 @@ func test_each_player_is_paid_by_how_many_rounds_they_had_right() -> void:
 	check(due.is_empty(), "nothing before the end")
 	check(_until(Phase.OVER, 6.0), "the trick ends")
 	check_equal(flow.tricks.rights_of(0), PackedByteArray([3, 2, 1, 0]), "the rounds each had right")
-	check_equal(due, [[ROOM, &"magician", 1, PackedInt32Array([0, 15, 5, 0]), 4]], "a pick for three, coins for two and one, nothing lost")
+	check_equal(due, [[ROOM, &"magician", 1, PackedInt32Array([0, 15, 5, 1]), 4]], "a pick for three, coins for two and one, and one from behind the ear for none")
 	check(flow.life.has(ROOM, RoomLife.CLEARED), "his room is cleared")
 	_ticks(120)
 	check_equal(due.size(), 1, "paid once")
@@ -156,10 +161,11 @@ func test_nobody_picking_ends_the_trick() -> void:
 func test_a_pick_is_over_at_once_when_all_who_stand_there_have_chosen() -> void:
 	_begin(3)
 	check(_until(Phase.PICK, 20.0), "the pick comes")
-	# One downed, one in the nave: neither is waited for.
+	# One downed (too far off to be helped up), one in the nave: neither is waited for.
+	_put(1, Vector2(90.0, 141.0))
 	_wizard(1).set_down(true)
 	Actor.set_local_place_of(_wizard(2), flow.biome.room_rect(NAVE).get_center())
-	_put(0, TrickLook.PLACES[0])
+	_put(0, TrickLook.pick_spot(0))
 	check(_until(Phase.REVEAL, rules.pick_least + 0.1), "the one who stands there is enough")
 	_wizard(1).set_down(false)
 
@@ -167,22 +173,38 @@ func test_a_pick_is_over_at_once_when_all_who_stand_there_have_chosen() -> void:
 func test_moving_to_another_hat_gives_a_whole_second_again() -> void:
 	_begin(1)
 	check(_until(Phase.PICK, 20.0), "the pick comes")
-	_put(0, TrickLook.PLACES[0])
+	_put(0, TrickLook.pick_spot(0))
 	_ticks(floori((rules.pick_least - 0.1) / DT))
-	_put(0, TrickLook.PLACES[2])
+	_put(0, TrickLook.pick_spot(2))
 	_ticks(floori(rules.settle_seconds * 0.8 / DT))
 	check_equal(int(flow.tricks.phases[0]), Phase.PICK, "a change of mind is not cut short")
 	check(_until(Phase.REVEAL, 0.5), "and then it is over")
 
 
-func test_the_drum_roll_waits_a_little_for_a_player_elsewhere() -> void:
-	_start(2)
+func test_nobody_waits_for_who_is_elsewhere_or_walked_off() -> void:
+	_start(3)
 	Actor.set_local_place_of(_wizard(1), flow.biome.room_rect(NAVE).get_center())
 	_put(0, TrickLook.PLACES[TrickLook.MIDDLE])
 	check(_until(Phase.ROLL, 2.0), "he starts")
-	_ticks(ceili((rules.roll_seconds + 1.0) / DT))
-	check_equal(int(flow.tricks.phases[0]), Phase.ROLL, "still rolling for the one who is away")
-	check(_until(Phase.HIDE, rules.roll_most - rules.roll_seconds), "but not for ever")
+	check(_until(Phase.HIDE, rules.roll_seconds + 0.1), "the drum roll waits for nobody")
+	check(_until(Phase.PICK, 20.0), "the pick comes")
+	# One of them walked off to the room's side.
+	_put(2, Vector2(-190.0, 60.0))
+	_put(0, TrickLook.pick_spot(0))
+	check(_until(Phase.REVEAL, rules.pick_least + 0.1), "who is before a hat is enough")
+
+
+## Four side by side before one hat all pick it, each clear of the others, and none has the hat over them.
+func test_four_fit_before_one_hat() -> void:
+	_begin(4)
+	check(_until(Phase.PICK, 20.0), "the pick comes")
+	for seat in 4:
+		_put(seat, TrickLook.pick_spot(0) + Vector2(-21.0 + seat * 14.0, 0.0))
+	_ticks(2)
+	check_equal(flow.tricks.picks, PackedInt32Array([0, 0, 0, 0]), "all at the one hat")
+	_put(0, TrickLook.PLACES[0])
+	_ticks(2)
+	check_equal(flow.tricks.picks[0], TrickLook.NONE, "under the hat itself picks nothing")
 
 
 func test_everybody_leaving_ends_it_by_itself() -> void:
@@ -208,5 +230,7 @@ func test_the_stage_is_solid_and_every_hat_is_free() -> void:
 	var grid: RoomGrid = root.get_node("Projectiles").call(&"grid") as RoomGrid
 	var middle: Vector2 = flow.tricks.middle_of(0)
 	check(grid.circle_blocked(flow.tricks.stage_of(0).get_center(), 4.0), "nobody walks behind the curtain")
-	for place: Vector2 in TrickLook.PLACES:
-		check(not grid.circle_blocked(middle + place, 6.0), "a hat's place is floor: %s" % place)
+	for place in TrickLook.HATS:
+		check(not grid.circle_blocked(middle + TrickLook.PLACES[place], 6.0), "hat %d's place is floor" % place)
+		for corner: Vector2 in [Vector2(-22.0, -14.0), Vector2(22.0, -14.0), Vector2(-22.0, 14.0), Vector2(22.0, 14.0)]:
+			check(not grid.circle_blocked(middle + TrickLook.pick_spot(place) + corner, 6.0), "and where one stands to pick it")

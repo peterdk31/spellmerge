@@ -11,14 +11,19 @@ extends Node2D
 ## never runs past the move the simulation has begun.
 ##
 ## **Layers:** the stage and him under the bodies (STAGE_Z), the hats and his gloves over them (HATS_Z), so no
-## body hides the shuffle, and the light over all of it, added (LIGHT_Z).
+## body hides the shuffle, the light over all of it, added (LIGHT_Z), and his words over the room's light
+## (WORDS_Z).
 ##
 ## **At rest it costs nothing:** with the curtain closed and still, or far from every view, nothing is
 ## drawn again. View only, on real time.
 
+const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
+
 const STAGE_Z: int = -1
 const HATS_Z: int = 1
 const LIGHT_Z: int = 2
+## Over the room's light, so his words are read whatever it is.
+const WORDS_Z: int = SpectacleScript.MOTE_Z + 1
 
 const WAND: Texture2D = preload("res://art/magician/wand@2x.png")
 const GLOVES: Texture2D = preload("res://art/magician/gloves@2x.png")
@@ -90,7 +95,7 @@ const CANNON_RATE: float = 360.0
 const CLAP_SECONDS: float = 0.36
 ## What the camera holds while he plays (from the zone's middle): the stage, room over it for the HUD, and the hats;
 ## and how far outside the zone one still watches.
-const SCENE: Rect2 = Rect2(-110.0, -140.0, 220.0, 230.0)
+const SCENE: Rect2 = Rect2(-110.0, -140.0, 220.0, 282.0)
 const WATCH_REACH: float = 90.0
 ## The room's own light on the stage: three soft lights over the boards, each this far and strong.
 const STAGE_LIGHTS: Array[Vector2] = [Vector2(-72.0, -14.0), Vector2(0.0, -10.0), Vector2(72.0, -14.0)]
@@ -120,7 +125,21 @@ const FOOTLIGHT_FIRST: Vector2 = Vector2(-84.0, -1.0)
 const FOOTLIGHT_GAP: float = 24.0
 const SCORE_AT: Vector2 = Vector2(-72.0, 7.5)
 const SCORE_GAP: float = 48.0
-const SCORE_PITCH: float = 8.0
+const SCORE_PITCH: float = 12.0
+const SCORE_SIZE: float = 5.0
+## How high a lamp of the score jumps as it is won, how much bigger it is then, and for how long.
+const JUMP: float = 16.0
+const JUMP_SIZE: float = 0.7
+const JUMP_SECONDS: float = 0.6
+## The coin from behind his ear for who played and had nothing right: the seconds from the cannons to the
+## first, from one to the next, of its flight and of its fade; and where it leaves his glove from.
+const COINS_AT: float = 0.6
+const COIN_GAP: float = 0.3
+const COIN_SECONDS: float = 0.6
+const COIN_FADE: float = 0.35
+const EAR: Vector2 = Vector2(7.0, -45.0)
+const TOSS: Vector2 = Vector2(25.0, -46.0)
+const COIN_COLOUR: StringName = &"spark"
 const SEATS: int = 4
 const PLAYER_COLOURS: Array[StringName] = [&"player_1", &"player_2", &"player_3", &"player_4"]
 ## How long a mark (a pick, a lamp of the score) takes to light.
@@ -178,6 +197,8 @@ var _bright: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 var _marks: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _mark_lit: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _scores: PackedFloat32Array = PackedFloat32Array()
+## How much of each lamp's jump is left (1: it begins).
+var _jumps: PackedFloat32Array = PackedFloat32Array()
 var _playing: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## The gloves' places in a clap, and a limelight's beam (kept, so none is made a frame).
 var _clap_left: Vector2 = Vector2.ZERO
@@ -188,6 +209,7 @@ var _order: PackedInt32Array = PackedInt32Array([0, 1, 2])
 ## The colours drawn with: the lights' and by seat its own, three shades each.
 var _warm: Color = Palette.shades_of(&"spark")[2]
 var _seats: Array[PackedColorArray] = []
+var _coin_shades: PackedColorArray = Palette.shades_of(COIN_COLOUR)
 ## What he says, and how long he has.
 var _line: String = ""
 var _line_age: float = 100.0
@@ -197,6 +219,7 @@ var _still: bool = false
 var _stage_art: Node2D = null
 var _hats_art: Node2D = null
 var _light_art: Node2D = null
+var _words_art: Node2D = null
 
 
 func _init() -> void:
@@ -209,6 +232,7 @@ func _init() -> void:
 	var added := CanvasItemMaterial.new()
 	added.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_light_art.material = added
+	_words_art = _layer("Words", WORDS_Z, _draw_words)
 
 
 func _layer(as_name: String, z: int, draw_it: Callable) -> Node2D:
@@ -228,6 +252,8 @@ func setup(rules: HatsTrickBase, room: int, middle: Vector2) -> void:
 	position = middle
 	_scores.resize(SEATS * rules.rounds())
 	_scores.fill(0.0)
+	_jumps.resize(_scores.size())
+	_jumps.fill(0.0)
 	for at: Vector2 in STAGE_LIGHTS:
 		var light := Marker2D.new()
 		light.position = at
@@ -330,6 +356,7 @@ func advance(seconds: float, near: bool) -> void:
 		_stage_art.queue_redraw()
 		_hats_art.queue_redraw()
 		_light_art.queue_redraw()
+		_words_art.queue_redraw()
 		_still = _open <= 0.0 and _open_goal <= 0.0 and _line_age >= WORDS_SECONDS and _dark() and (_phase == TrickLook.Phase.WAITING or _time >= OVER_AT)
 
 
@@ -549,8 +576,13 @@ func _finale(near: bool) -> void:
 		if count > 0 and near and confetti.is_valid():
 			for side: float in [-1.0, 1.0]:
 				confetti.call(position + Vector2(CANNON.x * side, CANNON.y), Vector2(-side * 0.5, 0.9), count, 1.0)
+	var coins: int = _consoled()
+	for number in coins:
+		if _passes(_toss_at(number)):
+			_sound(SOUND_TAP, FRONT + TOSS, -4.0, 1.9)
 	for clap in 5:
-		if _passes(_rules.finale_seconds + 0.62 + clap * CLAP_SECONDS):
+		var at: float = _claps_from() + 0.02 + clap * CLAP_SECONDS
+		if at < BOW_AT - 0.3 and _passes(at):
 			_sound(SOUND_CLAP, _him + BODY, float(best) - 4.0)
 	if _passes(_rules.finale_seconds + 0.6):
 		_say(_rules.after, 0)
@@ -670,8 +702,16 @@ func _act(delta: float) -> void:
 					turns.y = -0.5
 					mood = Face.Mood.WORRIED
 					lean += 0.12
+			elif _time < _claps_from():
+				# From behind his ear, and out to who had nothing right.
+				var flick: float = fmod(_time - _rules.finale_seconds - COINS_AT, COIN_GAP) / COIN_GAP
+				right = EAR.lerp(TOSS, _smooth(clampf(flick * 1.7, 0.0, 1.0)))
+				left = Vector2(-20.0, -34.0)
+				shapes = Vector2i(Glove.SHOW, Glove.GRIP if flick < 0.4 else Glove.SHOW)
+				look = Vector2(1.0, 0.0)
+				mood = Face.Mood.RAISED
 			elif _time < BOW_AT - 0.3:
-				_clap(_time - _rules.finale_seconds - 0.6)
+				_clap(_time - _claps_from())
 				left = _clap_left
 				right = _clap_right
 				shapes = Vector2i(Glove.SHOW, Glove.SHOW)
@@ -756,8 +796,9 @@ func _follow(delta: float) -> void:
 				at = Vector2(sin(_clock * 2.2 + lamp * 2.1) * 76.0, 58.0 + sin(_clock * 4.4 + lamp * 1.3) * 16.0)
 				bright = 0.55
 			TrickLook.Phase.SHUFFLE, TrickLook.Phase.PICK:
+				# In the pick they show where to stand.
 				var hat: Vector3 = hat_at(lamp)
-				at = Vector2(hat.x, hat.y)
+				at = Vector2(hat.x, hat.y) if _phase == TrickLook.Phase.SHUFFLE else TrickLook.pick_spot(lamp)
 				bright = 0.8 if _phase == TrickLook.Phase.SHUFFLE else 0.65
 			TrickLook.Phase.REVEAL:
 				if _time > 0.45:
@@ -775,7 +816,7 @@ func _follow(delta: float) -> void:
 		var place: int = _picks[seat] if seat < _picks.size() else TrickLook.NONE
 		var lit: bool = place != TrickLook.NONE and (_phase == TrickLook.Phase.PICK or _phase == TrickLook.Phase.REVEAL or _phase == TrickLook.Phase.WAITING)
 		if lit:
-			var to: Vector2 = TrickLook.PLACES[place] + Vector2((seat - 1.5) * 8.0, 9.0)
+			var to: Vector2 = TrickLook.PLACES[place] + Vector2((seat - 1.5) * 10.0, 6.0)
 			_marks[seat] = to if _mark_lit[seat] <= 0.0 else _marks[seat].lerp(to, follow)
 		_mark_lit[seat] = move_toward(_mark_lit[seat], 1.0 if lit else 0.0, delta / LIGHT_SECONDS)
 		var right: int = _right[seat] if seat < _right.size() else 0
@@ -784,7 +825,11 @@ func _follow(delta: float) -> void:
 		var rounds: int = _rules.rounds()
 		for lamp in rounds:
 			var on: bool = lamp < right and (_phase != TrickLook.Phase.REVEAL or _time > 0.5 or place != star or lamp < right - 1)
-			_scores[seat * rounds + lamp] = move_toward(_scores[seat * rounds + lamp], 1.0 if on else 0.0, delta / LIGHT_SECONDS)
+			var index: int = seat * rounds + lamp
+			if on and _scores[index] <= 0.0 and _phase == TrickLook.Phase.REVEAL:
+				_jumps[index] = 1.0
+			_jumps[index] = move_toward(_jumps[index], 0.0, delta / JUMP_SECONDS)
+			_scores[index] = move_toward(_scores[index], 1.0 if on else 0.0, delta / LIGHT_SECONDS)
 
 
 func _say(lines: Array[String], turn: int) -> void:
@@ -884,9 +929,20 @@ func _draw_score(on: Node2D) -> void:
 			continue
 		var shades: PackedColorArray = _seat_shades(seat)
 		for lamp in rounds:
-			var at: Vector2 = SCORE_AT + Vector2(seat * SCORE_GAP + (lamp - (rounds - 1) * 0.5) * SCORE_PITCH, 0.0)
-			on.draw_circle(at, 2.5, Color(Palette.OUTLINE, _playing[seat]))
-			on.draw_circle(at, 1.6, Color(shades[0].lerp(shades[2], _scores[seat * rounds + lamp]), _playing[seat]))
+			var at: Vector2 = _lamp_at(seat, lamp)
+			var size: float = _lamp_size(seat, lamp)
+			on.draw_circle(at, size, Color(Palette.OUTLINE, _playing[seat]))
+			on.draw_circle(at, size * 0.68, Color(shades[0].lerp(shades[2], _scores[seat * rounds + lamp]), _playing[seat]))
+
+
+## Where lamp `lamp` of seat `seat`'s score is drawn and how big: it jumps as it is won.
+func _lamp_at(seat: int, lamp: int) -> Vector2:
+	var rounds: int = _rules.rounds()
+	return SCORE_AT + Vector2(seat * SCORE_GAP + (lamp - (rounds - 1) * 0.5) * SCORE_PITCH, -sin(_jumps[seat * rounds + lamp] * PI) * JUMP)
+
+
+func _lamp_size(seat: int, lamp: int) -> float:
+	return SCORE_SIZE * (1.0 + sin(_jumps[seat * _rules.rounds() + lamp] * PI) * JUMP_SIZE)
 
 
 func _seat_shades(seat: int) -> PackedColorArray:
@@ -909,9 +965,59 @@ func _draw_hats() -> void:
 			_draw_hat(on, place)
 	if _him.y >= CURTAIN_LINE:
 		_draw_gloves(on)
+	_draw_coins(on)
+
+
+func _draw_words() -> void:
 	if _line_age < WORDS_SECONDS:
 		var fade: float = clampf(minf(_line_age, WORDS_SECONDS - _line_age) / WORDS_FADE, 0.0, 1.0)
-		FolkSpeech.draw(on, _line, WORDS_AT, fade, FONT_SIZE)
+		FolkSpeech.draw(_words_art, _line, WORDS_AT, fade, FONT_SIZE)
+
+
+## True when seat `seat` gets the coin from behind his ear: it played, and had nothing right.
+func _is_consoled(seat: int) -> bool:
+	return _playing[seat] > 0.0 and (seat >= _right.size() or _right[seat] == 0)
+
+
+func _consoled() -> int:
+	var count: int = 0
+	for seat in SEATS:
+		count += 1 if _is_consoled(seat) else 0
+	return count
+
+
+## When the coins are thrown and he claps, in the ending's seconds.
+func _claps_from() -> float:
+	return _rules.finale_seconds + COINS_AT + _consoled() * COIN_GAP
+
+
+## When the `number`th coin leaves his glove, in the ending's seconds.
+func _toss_at(number: int) -> float:
+	return _rules.finale_seconds + COINS_AT + COIN_GAP * (number + 0.6)
+
+
+## The coins in the air: each spins in an arc to where its player picked last, and is gone there.
+func _draw_coins(on: Node2D) -> void:
+	if not _is_ending():
+		return
+	var shades: PackedColorArray = _coin_shades
+	var number: int = 0
+	for seat in SEATS:
+		if not _is_consoled(seat):
+			continue
+		var since: float = _time - _toss_at(number)
+		number += 1
+		if since < 0.0 or since > COIN_SECONDS + COIN_FADE:
+			continue
+		var along: float = minf(since / COIN_SECONDS, 1.0)
+		var to: Vector2 = _marks[seat] + Vector2(0.0, 24.0)
+		var at: Vector2 = (FRONT + TOSS).lerp(to, along) - Vector2(0.0, sin(along * PI) * 30.0)
+		var alpha: float = 1.0 - clampf((since - COIN_SECONDS) / COIN_FADE, 0.0, 1.0)
+		on.draw_set_transform(at, 0.0, Vector2(maxf(absf(cos(since * 14.0)), 0.2), 1.0))
+		on.draw_circle(Vector2.ZERO, 4.5, Color(Palette.OUTLINE, alpha))
+		on.draw_circle(Vector2.ZERO, 3.5, Color(shades[1], alpha))
+		on.draw_circle(Vector2(-0.5, -0.5), 2.0, Color(shades[2], alpha))
+		on.draw_set_transform(Vector2.ZERO)
 
 
 ## The hats in the order they are drawn, the one farthest up the picture first (kept: none is made a frame).
@@ -1021,7 +1127,7 @@ func _draw_light() -> void:
 		for lamp in rounds:
 			var lit: float = _scores[seat * rounds + lamp] * _open
 			if lit > 0.0:
-				_glow(on, SCORE_AT + Vector2(seat * SCORE_GAP + (lamp - (rounds - 1) * 0.5) * SCORE_PITCH, 0.0), 13.0, light, lit * 0.8)
+				_glow(on, _lamp_at(seat, lamp), _lamp_size(seat, lamp) * 5.0, light, lit * 0.8)
 
 
 ## A limelight: its soft beam from where it hangs, and its pool on the floor.

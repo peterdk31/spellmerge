@@ -13,12 +13,17 @@ const ZONE: StringName = &"trick"
 const ZONE_SIZE: Vector2 = Vector2(208.0, 208.0)
 ## His stage in the zone, from the zone's middle: solid, posts, curtain and boards.
 const STAGE: Rect2 = Rect2(-104.0, -104.0, 208.0, 118.0)
-## The hats' places from the zone's middle, left to right (their feet), and how near one's feet
-## must come to a place to be at it (the star on the floor that starts him lies at the middle one).
+## The hats' places from the zone's middle, left to right (their feet; the star on the floor that starts
+## him lies at the middle one), and how near one's feet must come to that star to be on it.
 const PLACES: Array[Vector2] = [Vector2(-56.0, 62.0), Vector2(0.0, 62.0), Vector2(56.0, 62.0)]
 const HATS: int = 3
 const MIDDLE: int = 1
 const REACH: float = 24.0
+## Where one stands to pick a hat, from its place: on the floor before it, wide enough for four side by
+## side and so far down that neither the hat nor what is under it covers a head.
+const PICK_AREA: Rect2 = Rect2(-28.0, 36.0, 56.0, 40.0)
+## How far outside the zone a player still takes part; one farther off is out, and nobody waits for them.
+const NEAR: float = 40.0
 
 ## The phases, in order: waiting for somebody on the star; the drum roll; the star put under its hat;
 ## the shuffle; the pick; the hats lifted (then the next round's HIDE, or the end); the hats gone back
@@ -53,9 +58,24 @@ static func place_after(place: int, moves: PackedByteArray, count: int) -> int:
 	return place
 
 
-## The place whose hat (or star) feet at `at` are at, `middle` the zone's middle (NONE: none).
-static func place_at(at: Vector2, middle: Vector2) -> int:
+## The place whose hat feet at `at` pick, `middle` the zone's middle (NONE: none).
+static func pick_at(at: Vector2, middle: Vector2) -> int:
 	for place in HATS:
-		if at.distance_to(middle + PLACES[place]) <= REACH:
+		if PICK_AREA.has_point(at - middle - PLACES[place]):
 			return place
 	return NONE
+
+
+## Where one stands in the middle of `place`'s picking area, from the zone's middle.
+static func pick_spot(place: int) -> Vector2:
+	return PLACES[place] + PICK_AREA.get_center()
+
+
+## True when feet at `at` are on the star that starts him.
+static func on_star(at: Vector2, middle: Vector2) -> bool:
+	return at.distance_to(middle + PLACES[MIDDLE]) <= REACH
+
+
+## True when feet at `at` are near enough to take part.
+static func is_near(at: Vector2, middle: Vector2) -> bool:
+	return Rect2(middle - ZONE_SIZE * 0.5, ZONE_SIZE).grow(NEAR).has_point(at)

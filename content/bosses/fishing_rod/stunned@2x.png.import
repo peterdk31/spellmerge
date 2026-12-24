@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://doe3jgya35md7"
-path="res://.godot/imported/lid@2x.png-d02f8f93f1b06e9b9896d3341218b937.ctex"
+uid="uid://dgxas5r21hj81"
+path="res://.godot/imported/stunned@2x.png-4d0faec0819c6dcc9c4de0167b8b5f89.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/fishing_rod/lid@2x.png"
-dest_files=["res://.godot/imported/lid@2x.png-d02f8f93f1b06e9b9896d3341218b937.ctex"]
+source_file="res://content/bosses/fishing_rod/stunned@2x.png"
+dest_files=["res://.godot/imported/stunned@2x.png-4d0faec0819c6dcc9c4de0167b8b5f89.ctex"]
 
 [params]
 

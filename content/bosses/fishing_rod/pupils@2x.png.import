@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c71qqjr8icpxm"
-path="res://.godot/imported/tip_2@2x.png-f8e7d6d7f84c4d77ba755831de30071b.ctex"
+uid="uid://crfo85ki8y1c0"
+path="res://.godot/imported/pupils@2x.png-872528dc7c51a9d5d264dd321b733c2d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/fishing_rod/tip_2@2x.png"
-dest_files=["res://.godot/imported/tip_2@2x.png-f8e7d6d7f84c4d77ba755831de30071b.ctex"]
+source_file="res://content/bosses/fishing_rod/pupils@2x.png"
+dest_files=["res://.godot/imported/pupils@2x.png-872528dc7c51a9d5d264dd321b733c2d.ctex"]
 
 [params]
 

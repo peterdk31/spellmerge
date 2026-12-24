@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxxfd518yjbcd"
-path="res://.godot/imported/shaft@2x.png-b2c6101dc1ea0290d03853dc1c7aaa9e.ctex"
+uid="uid://bkfoycajhffag"
+path="res://.godot/imported/spool@2x.png-95d814e083d5d25ff70e821123b80ba9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/fishing_rod/shaft@2x.png"
-dest_files=["res://.godot/imported/shaft@2x.png-b2c6101dc1ea0290d03853dc1c7aaa9e.ctex"]
+source_file="res://content/bosses/fishing_rod/spool@2x.png"
+dest_files=["res://.godot/imported/spool@2x.png-95d814e083d5d25ff70e821123b80ba9.ctex"]
 
 [params]
 

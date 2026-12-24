@@ -184,17 +184,60 @@ func test_two_furrows_at_once_never_run_into_each_other() -> void:
 	check(marks.furrow_points() > 40, "and both are there")
 
 
+func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_round() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var far: Callable = func() -> bool:
+		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		return boss.hooks.states.has(Hooks.State.TOWS)
+	check(_until(far, 16.0) >= 0.0, "it tows")
+	var reel: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel") as LoadedPart
+	var spool: LoadedPart = reel.get_node("Spool") as LoadedPart
+	var early: float = -1.0
+	var late: float = 0.0
+	var spun: float = 0.0
+	var was: float = spool.rotation
+	for i in 90:
+		if not boss.hooks.states.has(Hooks.State.TOWS):
+			break
+		await physics_frame
+		if i == 14:
+			early = look.bent()
+		late = maxf(late, look.bent())
+		spun += absf(angle_difference(was, spool.rotation))
+		was = spool.rotation
+		var shape: Vector2 = reel.global_transform.get_scale().abs()
+		check(absf(shape.x / shape.y - 1.0) < 0.03 or absf(reel.faces) < 1.0, "its reel is round (%s)" % shape)
+	check(early > 0.0 and late > early + 0.2, "more bent as it has reeled in more (%.2f, then %.2f)" % [early, late])
+	check(spun > PI, "its face spins as it winds in (%.1f)" % spun)
+
+
+func test_its_reel_runs_wild_in_its_second_half() -> void:
+	var reel := LineReel.new()
+	for i in 30:
+		reel.step(STEP, 0.0, 0.0, 0.0, false, Vector2.ZERO)
+	check(reel.turned == 0.0 and reel.wild == 0.0, "at rest it stands upright")
+	for i in 30:
+		reel.step(STEP, 0.0, 0.0, 0.0, true, Vector2.ZERO)
+	check(reel.wild > 0.4 and reel.wild < 1.0 and reel.shock() > 0.9, "it spins free, and its body is startled")
+	for i in 300:
+		reel.step(STEP, 0.0, 0.0, 0.0, true, Vector2.ZERO)
+	check(reel.wild == 1.0 and reel.shock() == 0.0 and absf(wrapf(reel.turned, -180.0, 180.0)) < 30.0, "then it rocks, upright (%.0f)" % reel.turned)
+	reel.step(STEP, 900.0, 0.0, 1.0, true, Vector2.ZERO)
+	reel.settle(false)
+	check(reel.turned == 0.0 and reel.wild == 0.0, "settled, it is as it began")
+
+
 func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> void:
 	for seat in 1:
 		input.call("add_virtual_device", seat)
 	EventBus.of(root).play_requested.emit(0)
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "LineLook", true, false)[0] as LineLook
-	var shaft: LoadedPart = boss.get_node("Sprite/Shaft") as LoadedPart
+	var shaft: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart
 	_wizard(0).health.invincible = true
 	for i in 30:
 		await physics_frame
-	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its float")
+	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its eyes")
 	_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
 	var highest: float = 0.0
 	for i in 60 * 4:

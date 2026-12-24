@@ -5,11 +5,15 @@ extends StaffPart
 ##
 ## - **bends**: `bends` degrees under a whole load on its line (a rod's tip, a length on a length), the other way
 ##   as it is drawn back to cast;
-## - **spins** with the line paid out and wound in (a reel's crank), `spins` times as fast as the reel;
+## - **spins** with the line paid out and wound in (a reel, its crank), `spins` times as fast as the reel;
 ## - **heaves** (`heaves` degrees) back against what will not come, the whole of what hangs from it with it;
-## - **widens**: goes `lifts` px up as its body is startled (an eye's lid, a brow);
+## - **widens**: goes `lifts` px up as its body is startled, and down as it dozes (an eye's lid, a brow);
+## - **looks** up to `looks` px the way its body looks (pupils), upright however far it has spun;
+## - **changes with the shock**: fades in (`stuns` 1) or out (-1) as its body is startled (stunned eyes for pupils);
 ## - **turns about** (`turns_about`): the whole of what hangs from it is turned to face the other way, narrowed
 ##   to nothing halfway round.
+##
+## - **never squashes** (`stiff`): it, and what hangs from it, keeps its shape as its body crouches (a round reel).
 ##
 ## - **is pulled off** (`pulled_off`): as its body dies the whole of what hangs from it gets a bite and goes out to
 ##   `sea` (`PulledAway`), its line from the part `line_from`.
@@ -23,18 +27,22 @@ extends StaffPart
 @export var spins: float = 0.0
 @export var heaves: float = 0.0
 @export var lifts: float = 0.0
+@export var looks: float = 0.0
+@export_range(-1, 1) var stuns: int = 0
 @export var turns_about: bool = false
+@export var stiff: bool = false
 @export var pulled_off: bool = false
 @export_group("")
 
 ## The narrowest it is drawn as it turns about (a share: never quite nothing, so it is never mirrored by a zero).
 const EDGE_ON: float = 0.08
 
-## What its line tells it: the load (1: whole), how far the reel has turned (degrees), how startled it is (0 to 1)
-## and the way it faces (1 as drawn, -1 mirrored, between: turning).
+## What its line tells it: the load (1: whole), how far the reel has turned (degrees), how startled it is (0 to 1;
+## below 0: it dozes), the way it looks (as long as 1) and the way it faces (1 as drawn, -1 mirrored, between: turning).
 var pulled: float = 0.0
 var reeled: float = 0.0
 var startled: float = 0.0
+var gaze: Vector2 = Vector2.ZERO
 var heaved: float = 0.0
 var sunk: float = 0.0
 var faces: float = 1.0
@@ -63,14 +71,24 @@ func move_by(motion: StaffMotion) -> void:
 	super.move_by(motion)
 	if _springs != null and swings():
 		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * heaved
-	if lifts != 0.0 or turns_about:
+	if stuns != 0:
+		var there: float = maxf(startled, 0.0) if stuns > 0 else 1.0 - maxf(startled, 0.0)
+		if self_modulate.a != there:
+			self_modulate.a = there
+	if lifts != 0.0 or turns_about or looks != 0.0:
 		var up: Vector2 = rest_position + Vector2(0.0, sunk - lifts * startled)
+		if looks != 0.0:
+			up += (Vector2(gaze.x * signf(faces), gaze.y) * looks).rotated(-deg_to_rad(reeled)).round()
 		if position != up:
 			position = up
 	if turns_about:
 		var wide: float = faces if absf(faces) >= EDGE_ON else (EDGE_ON if faces >= 0.0 else -EDGE_ON)
-		if scale.x != rest_scale.x * wide:
-			scale.x = rest_scale.x * wide
+		var shape: Vector2 = Vector2(rest_scale.x * wide, rest_scale.y)
+		var over := get_parent() as Node2D
+		if stiff and over != null and not is_zero_approx(over.scale.x * over.scale.y):
+			shape /= over.scale.abs()
+		if scale != shape:
+			scale = shape
 
 
 func depart() -> PartLeaving:

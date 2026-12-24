@@ -15,7 +15,7 @@ func test_the_card_is_a_rocket() -> void:
 	if card == null:
 		return
 	check_equal(card.carrier, &"rocket", "it fires a rocket")
-	check(card.description.length() <= 60, "its builder description is short (%d)" % card.description.length())
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder description is short (%d)" % card.description.length())
 	check_equal(card.staff_form, &"bazooka", "its staff turns into a bazooka while it fires")
 	check(card.blueprint != null, "behind a blueprint: not in the core set")
 	check(card.look_shader == preload("res://content/spells/carriers/rocket/rocket.gdshader"), "drawn by its folder's shader")

@@ -844,7 +844,7 @@ func test_the_particle_amount_scales_every_burst() -> void:
 	check_equal(feel.set_mote_density(0.7), 0.5, "snapped to a stop")
 
 
-## The "Tailless motes" dev slider (S5 step 4): a bigger tailless pool gives the motes more rows a
+## The "Particles without tails" dev slider (S5 step 4): a bigger tailless pool gives the motes more rows a
 ## frame, so its births are written, not cut; a new ring keeps them.
 func test_the_tailless_motes_slider_raises_the_frame_rows() -> void:
 	check_equal(TaillessMotes.frame_rows_of(TaillessMotes.DEFAULT), MotesScript.FRAME_ROWS, "the default pool keeps today's rows")

@@ -22,7 +22,7 @@ extends Control
 ## **The meta line** (meta progression MP5, docs/milestones/meta-progression.md, "What the players
 ## see"): under the stats, one gold line of what the run did for the save, when it did anything: the
 ## Runedust taken ("Runedust +15", MP5b: the party's, kept whatever the run did), the blueprints kept
-## ("Blueprints +2", MP9) and the deeds done ("Deed done: Down the Old Broom"). Its row's `meta`
+## ("Blueprints +2", MP9) and the deeds done ("Deed done: Beat the Old Broom"). Its row's `meta`
 ## (`panels.gd` adds it from `meta_told`: `runedust` and `blueprints`, whole numbers, and `deeds`, the
 ## deeds' names), plain values too. No meta, or nothing
 ## in it: no line, the panel as before.
@@ -56,7 +56,7 @@ const SEPARATOR: String = " · "
 const STAT_KEYS: Array[StringName] = [&"foes", &"dealt", &"taken", &"coins_gathered", &"coins_spent", &"cards", &"merges", &"rooms", &"downed"]
 ## Each stat's words, by its key.
 const STAT_WORDS: Dictionary = {
-	&"foes": "Foes downed",
+	&"foes": "Enemies killed",
 	&"dealt": "Damage dealt",
 	&"taken": "Damage taken",
 	&"coins_gathered": "Coins gathered",

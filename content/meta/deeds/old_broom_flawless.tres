@@ -12,6 +12,6 @@ at_least = 1
 [resource]
 script = ExtResource("1_deed")
 id = &"old_broom_flawless"
-display_name = "Down the Old Broom unhurt"
-description = "Down the Old Broom without any wizard taking a hit in its fight."
+display_name = "Beat the Old Broom unhurt"
+description = "Beat the Old Broom without any player being hit in the fight."
 conditions = Array[ExtResource("2_condition")]([SubResource("Resource_unhurt")])

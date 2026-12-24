@@ -8,6 +8,6 @@
 script = ExtResource("1_script")
 id = &"key"
 display_name = "Key"
-description = "Opens a treasure room's door, and is used up by it. Your own: walk through the door to spend one."
+description = "Opens one treasure room when you walk up to its door. Only you can use your key."
 icon = ExtResource("2_icon")
 icon_small = ExtResource("2_small")

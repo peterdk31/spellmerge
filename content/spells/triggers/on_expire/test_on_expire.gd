@@ -68,11 +68,11 @@ func test_on_expire_does_not_fire_when_the_shot_hit_something() -> void:
 func test_its_description_leaves_out_a_shot_spent_on_a_foe() -> void:
 	# It promised "where the shot ends", but a shot spent on a hit ends there and fires nothing
 	# (`test_on_expire_does_not_fire_when_the_shot_hit_something`).
-	check(_card(&"on_expire").description.contains("unless a foe stops it"), "its description says which shots: %s" % _card(&"on_expire").description)
+	check(_card(&"on_expire").description.contains("unless it was a shot that hit"), "its description says which shots: %s" % _card(&"on_expire").description)
 
 
 func test_a_carrier_no_foe_stops_expires_after_its_hits() -> void:
-	# What the description's "unless a foe stops it" leaves in: a swing that hits still ends by itself.
+	# What the description's "unless it was a shot that hit" leaves in: a swing that hits still ends by itself.
 	var struck: Node2D = _target(Vector2(30.0, 0.0))
 	_build_and_cast(0, 0, {"carrier": &"katana", "trigger": &"on_expire", "held": {"carrier": &"bolt", "modifiers": [&"nova"]}})
 	_tick(60)

@@ -170,7 +170,7 @@ var _over_dark: PackedByteArray = PackedByteArray()
 ## The dark halls of the world (gameplay/feel/dark_halls.gd, Feel's; null: none). There nothing else says
 ## where a blow will fall, so every lane shows.
 var dark_halls: DarkHallsScript = null
-## The "Enemy telegraphs" and "Boss telegraphs" settings (`TelegraphLanes`): a kind that is off
+## The "Enemy attack warnings" and "Boss attack warnings" settings (`TelegraphLanes`): a kind that is off
 ## opens no lane but in a dark hall, and the ones it has end as any lane ends (`set_shown`). Drawing only.
 var show_enemies: bool = TelegraphLanes.DEFAULT_ENEMIES
 var show_bosses: bool = TelegraphLanes.DEFAULT_BOSSES

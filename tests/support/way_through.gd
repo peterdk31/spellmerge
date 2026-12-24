@@ -26,6 +26,8 @@ const MANA: float = 10000.0
 var spells: SpellsScript = null
 var projectiles: ProjectilesScript = null
 var actor: int = 0
+## How far off wizards stand as the first cast begins (at most eight).
+var ranges: PackedFloat32Array = RANGES
 ## How far round its middle a wizard is kept clear.
 var body: float = BODY
 ## The room round the caster, walls and all: what is thrown past it falls short, as in the game.
@@ -33,6 +35,8 @@ var room: Rect2 = Rect2(-HALF, HALF * 2.0).grow(BODY)
 ## By step: the fastest shot met past `FAR_OFF` of the caster (pixels a second), and the most shots at once.
 var fastest: float = 0.0
 var most: int = 0
+## Whether anything touched the floor at all.
+var struck: bool = false
 ## Whether each step's places are kept, for `path_from` (a picture's).
 var keep: bool = false
 ## Called after each step with the time so far (a picture's), when set.
@@ -63,7 +67,7 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 	_here.resize(_wide * _high)
 	_here.fill(0)
 	_shut.resize(_wide * _high)
-	for start in ANGLES * RANGES.size():
+	for start in ANGLES * ranges.size():
 		var at: Vector2 = start_at(start)
 		_here[_cell(at)] |= 1 << start
 	for hand in staffs.size():
@@ -99,8 +103,8 @@ func play(staffs: Array[CompiledStaff], waits: PackedFloat32Array, seconds: floa
 
 
 ## Where start `start` stands.
-static func start_at(start: int) -> Vector2:
-	var at: Vector2 = Vector2.from_angle(TAU * float(start % ANGLES) / float(ANGLES)) * RANGES[floori(float(start) / float(ANGLES))]
+func start_at(start: int) -> Vector2:
+	var at: Vector2 = Vector2.from_angle(TAU * float(start % ANGLES) / float(ANGLES)) * ranges[floori(float(start) / float(ANGLES))]
 	return at.clamp(-HALF, HALF)
 
 
@@ -110,7 +114,7 @@ func lost() -> Array[Vector2]:
 	for bits: int in _here:
 		left |= bits
 	var out: Array[Vector2] = []
-	for start in ANGLES * RANGES.size():
+	for start in ANGLES * ranges.size():
 		if left & (1 << start) == 0:
 			out.append(start_at(start).round())
 	return out
@@ -163,11 +167,44 @@ func _mark() -> void:
 	var rings: PulseView = spells.view.pulses()
 	for ring in rings.rings:
 		_shut_round(rings.centre[ring], rings.radius[ring] + body)
+	_mark_blades()
 	# A lob strikes as it lands.
 	var lobs: LobView = spells.view.lobs()
 	for lob in lobs.lobs:
 		if (1.0 - lobs.share[lob]) * lobs.seconds[lob] <= DT * 1.5:
 			_shut_round(lobs.to[lob], lobs.radius[lob] + body)
+
+
+## Shuts what the blades out can reach, more than they strike at once: all round a swing and a whirl, all of a
+## thrust's line, a hammer's face from its first tick, a thrown ring where it is.
+func _mark_blades() -> void:
+	var swings: CarrierSwing = CarrierSwing.of(spells)
+	for row in swings.swing_slots():
+		if swings.swing_on(row) and swings.swing_age(row) >= swings.swing_wind(row):
+			_shut_round(swings.swing_origin(row), swings.swing_reach(row) + body)
+	var rakes: SwingView = spells.view.rakes()
+	for row in rakes.rows:
+		if rakes.on[row] != 0 and rakes.age[row] >= rakes.wind[row]:
+			_shut_round(rakes.origin[row], rakes.reach(row) + body)
+	var flails: CarrierFlail = CarrierFlail.of(spells)
+	for row in flails._fl_on.size():
+		if flails.whirl_on(row):
+			_shut_round(flails._fl_origin[row], flails.whirl_reach_of(row) + flails._fl_spell[row].radius + body)
+	var slams: CarrierHammer = CarrierHammer.of(spells)
+	for row in slams.slam_slots():
+		if slams.slam_on(row):
+			_shut_round(slams.slam_impact(row), CarrierHammer.face_reach(slams._sl_spell[row]) + body)
+	var throws: CarrierChakram = CarrierChakram.of(spells)
+	for row in throws._ck_on.size():
+		if throws.throw_on(row):
+			_shut_round(throws.head_of(row), throws._ck_spell[row].radius + body)
+	var thrusts: CarrierJavelin = CarrierJavelin.of(spells)
+	for row in thrusts._jv_on.size():
+		if thrusts.thrust_on(row) and thrusts._jv_age[row] >= thrusts._jv_wind[row]:
+			var half: float = maxf(thrusts._jv_spell[row].radius, CarrierJavelin.LINE_HALF_MIN)
+			var from: Vector2 = thrusts._jv_origin[row]
+			for along in range(0, int(thrusts.reach_of(thrusts._jv_spell[row])) + 1, int(CELL)):
+				_shut_round(from + thrusts._jv_dir[row] * along, half + body)
 
 
 func _shut_round(at: Vector2, far: float) -> void:
@@ -177,6 +214,7 @@ func _shut_round(at: Vector2, far: float) -> void:
 		for x in range(from_x, to_x + 1):
 			if Vector2(x * CELL, y * CELL).distance_squared_to(at + HALF) <= far * far:
 				_shut[y * _wide + x] = 1
+				struck = true
 
 
 ## Shuts the cells a wizard cannot stand on, by the wall or past it.

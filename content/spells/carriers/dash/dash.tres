@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"dash"
 display_name = "Dash"
-description = "A dash the way you walk. It does not make you safe."
+description = "Dashes the way you walk and hits what you pass. You can still be hurt."
 complexity = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## An imp's wind-up with the "Enemy telegraphs" setting off (its default; the owner, 2026-12-07) and
+## An imp's wind-up with the "Enemy attack warnings" setting off (its default; the owner, 2026-12-07) and
 ## on: `telegraph_enemy_off` (the imp winds up in the hub with no lane, its pose and the staff as
 ## ever) and `telegraph_enemy_on` (the same wind-up with the lane).
 

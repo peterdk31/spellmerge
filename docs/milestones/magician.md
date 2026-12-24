@@ -73,7 +73,7 @@ A room kind of its own, `magician`, with a top hat as its sign on the map and ov
 - **Size:** about 480 by 352 units, one template for the crypt and one for the graveyard. The whole room then fits one view, so nobody loses sight of the hats and the camera needs nothing new. The map lays every room template mirrored both ways, so the stage may not lean on one wall. It stands free, and it and the hats fill one zone in the exact middle of the room. The zone is the same whichever way the room is laid, and the stage always faces down the screen.
 - **In the world run:** a dead end off the way to the boss, on top of the other rooms, so it takes no fight's place and you can pass it by. At most one a biome, at a chance of 0.5. A first world holds two biomes, so a party that looks everywhere meets him about once a run.
 - **In the chamber run:** one of the two or three doors, from the level's third row on and at most once a level. A chamber level picks its rooms by weight. His gets a weight of 1 against about 10 for the others, which is a door to him in roughly half the levels, to be measured with the map maker. He is never the only door: that is a new rule for the map maker. **The doors stay dark while a trick runs,** or half the party could carry the other half off in the middle of it. Before and after it they are lit, so a party can walk straight on.
-- **One trick a visit.** A bell stands at the front of the stage. A player steps up to it and presses A. A shot never rings it. The drum roll before the trick is 3 seconds when every standing player is in the room, and 10 when somebody is still on the way. After the trick he takes his bow, and the room counts as cleared: a new way for a room to end, `trick`.
+- **One trick a visit.** A gold star lies on the floor before the stage. A player who stands on it for a second starts him, as standing at a door or at a hat chooses it; no button, and no shot starts him. The drum roll before the trick is 3 seconds when every standing player is in the room, and 10 when somebody is still on the way. After the trick he takes his bow, and the room counts as cleared: a new way for a room to end, `trick`.
 
 ### Rules for every trick
 
@@ -91,7 +91,7 @@ A gold star goes under one of three hats on the floor in front of the stage. The
 | Round | Swaps | Seconds a swap | What is new |
 | --- | --- | --- | --- |
 | 1 | 5 | 0.55 | one swap at a time |
-| 2 | 7 | 0.42 | one starts before the last has ended |
+| 2 | 7 | 0.42 | none: one follows the other at once (two swaps of three hats always share a hat, so they cannot overlap) |
 | 3 | 9 | 0.32 | now and then all three move in a ring |
 
 - **It is a game of looking, never of luck.** Every swap is a full path along the floor that you can follow. No hat jumps, none is hidden, and the star never changes hats.
@@ -113,7 +113,7 @@ You give one card, and something comes out. The board beside the hat shows six p
 
 - **Is it fair?** It leans to the player. By the shop's own prices, what comes out is worth on average 1.6 times a common card and about 1.3 times the dearest. One time in six you lose the card.
 - **How you play it:** step up to the hat and press A. Your card bag opens, and you pick the card. The board then shows the six results for that very card, and A gives it. B walks away with everything you had. Only cards in the bag can be given, never one on a staff.
-- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once. The trick ends when every standing player in the room has had a turn, or 20 seconds after the last card was given or the bell rung. An open card bag holds that clock for 20 seconds more at most.
+- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once. The trick ends when every standing player in the room has had a turn, or 20 seconds after the last card was given or the trick began. An open card bag holds that clock for 20 seconds more at most.
 - **Edges:** a card at the top level comes back twice in place of a level up. A card of the highest rarity gives another of its own in place of a higher one. Where the save has unlocked no fitting card for a picture, of the same rarity or of a higher one, that picture shows your own card coming back. The board always shows what is true for the card you hold.
 - **The cards come from the run's own pool,** as every drop does, so nothing locked can come out.
 
@@ -222,4 +222,4 @@ The running game drew all six, from a throwaway script that is not in the reposi
 - **Real:** the rooms, the light, the wizards and their shots, the confetti's flight, the Saw and the fan of bolts.
 - **Borrowed:** the rooms are the two fountain rooms and the crypt's challenge room. His own is not drawn. In the graveyard, some graves and a lantern behind the stage were hidden.
 - **The view** was moved up or down a little to show the stage, and the players' panels were hidden.
-- **Not shown right:** `02` has no bell, and the confetti in `03` is still drawn over bodies, though it touches nobody there. In `06` a hidden stand-in cast the shots, which is why they are not in the enemies' ochre, and the halves are the small art doubled.
+- **Not shown right:** the confetti in `03` is still drawn over bodies, though it touches nobody there. In `06` a hidden stand-in cast the shots, which is why they are not in the enemies' ochre, and the halves are the small art doubled.

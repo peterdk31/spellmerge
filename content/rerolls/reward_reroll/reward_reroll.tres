@@ -8,6 +8,6 @@
 script = ExtResource("1_script")
 id = &"reward_reroll"
 display_name = "Reward reroll"
-description = "Press X while picking a reward to reroll your choices. Your own."
+description = "Press Y while you pick a reward to get new choices. Only you can use yours."
 icon = ExtResource("2_icon")
 icon_small = ExtResource("2_small")

@@ -30,7 +30,7 @@ func test_the_card_is_a_valid_modifier() -> void:
 	check_equal(card.id, &"plow", "its id is its folder")
 	check_equal(card.behaviour, ModifierBase.Behaviour.PLOW, "its behaviour is plow")
 	check(card.mana_mult > 1.0, "it costs more mana (%s)" % card.mana_mult)
-	check(card.description != "" and card.description.length() <= 60, "its builder line")
+	check(card.description != "" and card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
 

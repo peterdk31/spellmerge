@@ -17,7 +17,7 @@ func test_the_card() -> void:
 	var card := _check_card(LOOK, 2) as ModifierBase
 	check_equal(card.behaviour, ModifierBase.Behaviour.SECOND_LOOK, "it looks again")
 	check(card.behaviour_strength > SpellLimits.SECOND_LOOK_AIM, "it hangs still before it aims")
-	check(card.description.length() <= 60, "its description fits the builder")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its description fits the builder")
 
 
 func test_it_costs_mana_for_what_a_nova_makes_of_it() -> void:

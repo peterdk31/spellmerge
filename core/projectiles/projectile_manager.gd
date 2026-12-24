@@ -566,7 +566,7 @@ const SPECK_RADIUS: float = 2.0
 ## The pool's count (S5: the tails' budget went to the motes when the tails went): the births a
 ## frame thin only past this many particles asked, so a fight of thousands of shots keeps more of
 ## the look of a fight of tens. Set from the shot benchmark (`tests/benchmark/shot_gpu.gd`; DECISIONS, 2026-11-04, "Do shots need
-## tails?"); the "Tailless motes" dev slider sets it (`set_tailless_pool`).
+## tails?"); the "Particles without tails" dev slider sets it (`set_tailless_pool`).
 const TAILLESS_PARTICLE_CAP: int = 2048
 ## A teleport: a shot that moves more than this many pixels between two frames lays no tail across
 ## the gap (`_lay_tail`).
@@ -622,7 +622,7 @@ const SPARK_STREAK: int = -1
 ## frame on average, each gap a random 0.5 to 1.5 of the spacing, from a phase of its own
 ## (`_lay_tail`), so a fast shot's tail is as whole as a slow one's and a held stream of shots
 ## never lines its motes up. TAIL_BIRTHS a frame at most with the default births' pool (the
-## "Tailless motes" slider scales it, `tail_births_cap`): past that the tails are shared out by
+## "Particles without tails" slider scales it, `tail_births_cap`): past that the tails are shared out by
 ## group (GROUPS: a caster's staff), and the spacing of each group's tails grows by its ask over its
 ## share (`_group_spacing`, planned from the last frame's ask), so a fight of thousands of shots
 ## keeps a thinner tail on every shot of a crowded staff, never a whole tail on some of them.
@@ -1412,7 +1412,7 @@ var guard_slots: PackedInt32Array = PackedInt32Array()
 ## The shot `threat` found last (-1 for none), and the way off its line (unit; ZERO for none).
 var threat_slot: int = -1
 var threat_away: Vector2 = Vector2.ZERO
-## The spark pool's count (TAILLESS_PARTICLE_CAP; the "Tailless motes" dev slider).
+## The spark pool's count (TAILLESS_PARTICLE_CAP; the "Particles without tails" dev slider).
 var tailless_particle_cap: int = TAILLESS_PARTICLE_CAP
 ## A shot's particles as motes (see SPARK_BIRTH_STRIDE), while something takes the births (the
 ## frame's switch, `ShotView.spark_motes`: no births are rolled while nothing does). `spark_births`
@@ -2041,7 +2041,7 @@ func take_rules(rules: SessionRules) -> void:
 	work_per_step = TickScript.per_step(rules.hit_work)
 
 
-## The spark pool while the tails are off (`tailless_particle_cap`; the "Tailless motes" dev
+## The spark pool while the tails are off (`tailless_particle_cap`; the "Particles without tails" dev
 ## slider, `tailless_motes_changed`, `TaillessMotes` in core/settings). Read each frame.
 func set_tailless_pool(pool: int) -> void:
 	tailless_particle_cap = maxi(pool, 0)

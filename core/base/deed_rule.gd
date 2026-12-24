@@ -10,7 +10,7 @@ extends Resource
 @export var id: StringName = &""
 ## Its name for people; empty: its id in words.
 @export var display_name: String = ""
-## What it asks, for people ("Down the Old Broom with no one downed").
+## What it asks, for people ("Beat the Old Broom with no one downed").
 @export_multiline var description: String = ""
 ## Every condition that must hold at the run's end (at least one).
 @export var conditions: Array[DeedCondition] = []

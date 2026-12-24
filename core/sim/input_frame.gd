@@ -52,8 +52,9 @@ extends RefCounted
 ## `world_shown_requested` added, a seat's machine has drawn the new world behind its loading screen,
 ## the owner's of 2026-12-15; 23: `place_act_requested` added, the one command of every hub place's
 ## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
-## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21).
-const VERSION: int = 24
+## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21; 25:
+## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md).
+const VERSION: int = 25
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -111,6 +112,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"world_shown_requested",
 	&"place_act_requested",
 	&"staff_equip_moving_requested",
+	&"dev_run_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -140,13 +142,14 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"",
 	"ssi",
 	"iii",
+	"s",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames
 ## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
 ## where this machine's seats are the host's. The "Hit stop" switched in a run (`hit_stop_requested`,
 ## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone.
-const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested"]
+const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested"]
 
 var seat: int = 0
 var move: Vector2i = Vector2i.ZERO

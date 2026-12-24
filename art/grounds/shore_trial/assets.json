@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/shore_trial/shore_trial_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the beach's trial room (BJ1), drawn per pixel by tools/ground_shape.py from content/rooms/shore/shore_trial/shore_trial.shape.json: the sea's shallows along the left (content/grounds/shallows), wet sand, open sand (content/grounds/sand) and a jungle's earth and turf on the right, its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand. Rough, for a trial."
+		},
+		{
+			"path": "art/grounds/shore_trial/shore_trial_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the beach's trial room (BJ1), drawn per pixel by tools/ground_shape.py from content/rooms/shore/shore_trial/shore_trial.shape.json: the sea's shallows along the left (content/grounds/shallows), wet sand, open sand (content/grounds/sand) and a jungle's earth and turf on the right, its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand. Rough, for a trial. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game)."
+		},
+		{
+			"path": "art/grounds/shore_trial/shore_trial_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The rock face under the south edges of the beach's trial room (BJ1), drawn at 2x detail by tools/ground_shape.py from its shape and content/edges/crypt_edge: broken dark stone hanging into the dark."
+		},
+		{
+			"path": "art/grounds/shore_trial/shore_trial_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The edge glow of the beach's trial room (BJ1), drawn by tools/ground_shape.py: clear, since its edge style has none."
+		}
+	]
+}

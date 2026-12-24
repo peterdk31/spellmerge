@@ -81,7 +81,7 @@ class Ahead:
 	## On a worker thread: the drawing, its pictures made Images (reads only its own spec, writes
 	## only `art`; no texture, no RenderingServer: `GroundShape.imaged`).
 	func run() -> void:
-		art = ShapeScript.imaged(kernel.call(&"draw", spec))
+		art = ShapeScript.imaged(ShapeScript.draw_with(kernel, spec))
 
 
 ## Let go (Feel freed, a test's part gone): the drawings under way are waited for first, so no worker

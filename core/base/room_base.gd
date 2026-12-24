@@ -110,6 +110,9 @@ extends Resource
 ## Its props that rise again after they broke, while its fight lasts (`PropRegrowth`; graveyard GY10).
 ## Null (the default): what breaks stays broken.
 @export var regrowth: PropRegrowth = null
+## Its tide (`RoomTide`; the beach, BJ1): waves that run in over its floor from one side every so often.
+## Null (the default): none.
+@export var tide: RoomTide = null
 
 ## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
 ## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
@@ -129,6 +132,8 @@ const HOLE_LAYER: int = 2
 ## The z of a layout's `Floor` sprite: under Feel's floor marks (one above it) and under the
 ## bodies (0), so a mark lies on the floor and never over anyone.
 const FLOOR_Z: int = -2
+## The z of what gives light itself (a body of light, a fire, embers): over the room's dark, under the shots.
+const LIT_Z: int = 15
 ## A biome template's void frame: the dark border round its slab inside its rectangle, in pixels
 ## (the crypt's rooms: 32; a room's sockets stand on the slab's lip, the frame's inner edge). The
 ## rooms stand almost wall to wall (the owner, 2026-12-08), so what goes by how far apart two rooms
@@ -175,6 +180,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(mist.problems(String(id)))
 	if regrowth != null:
 		found.append_array(regrowth.problems(String(id)))
+	if tide != null:
+		found.append_array(tide.problems(String(id)))
 	return found
 
 

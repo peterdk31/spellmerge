@@ -13,6 +13,9 @@ const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
+const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
+const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
+const MistScript := preload("res://gameplay/feel/mist.gd")
 const PILLAR: PropBase = preload("res://content/props/crypt_pillar/crypt_pillar.tres")
 var fixture_grass: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
 
@@ -95,6 +98,54 @@ func test_the_far_rooms_pillars_never_take_the_light_blockers() -> void:
 	blockers.step(_world.table, 0.0, near)
 	check_equal(blockers.count, 1, "through the near bodies: the pillar in the view alone")
 	check(_has_box(blockers, mine), "it blocks the light")
+
+
+## A still prop (no Mover) can neither move, jump, hover, fade nor be tied, so the looks of those never ask
+## it: `movers` leaves it out, a prop with a Mover and every other body in it.
+func test_the_movers_are_the_near_bodies_but_the_still_props() -> void:
+	var walker: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
+	var pillar: Actor = _world.add(PropBody.make(PILLAR), Vector2(200.0, 100.0))
+	var plain: Actor = _world.actor(Vector2(300.0, 100.0), [])
+	var bare: Actor = _world.prop(Vector2(400.0, 100.0))
+	var near := NearBodiesScript.new()
+	near.gather(_world.table.view, _boxes(VIEW))
+	check_equal(near.count, 4, "all four are near")
+	check(NearBodiesScript.is_still(pillar) and not NearBodiesScript.is_still(walker), "a pillar is still, a walker is not")
+	var listed: Array[int] = []
+	for n in near.mover_count:
+		listed.append(near.movers[n])
+	check_equal(listed, [walker.id, plain.id, bare.id] as Array[int], "all but the pillar (a body with no prop's data is not told still), in id order")
+	var before: int = near.changes
+	near.gather(_world.table.view, _boxes(VIEW))
+	check_equal(near.changes, before, "the same bodies again: no change")
+	near.gather(_world.table.view, _boxes(Rect2(Vector2(90000.0, 0.0), VIEW.size)))
+	check(near.changes > before and near.mover_count == 0, "a picture elsewhere: changed, nobody near")
+
+
+## What stands unseen asks a still prop only as the mask or the near bodies change: one is still hidden as
+## the void covers it, shown as it lifts, and hidden as it comes near.
+func test_a_still_prop_is_hidden_and_shown_as_the_mask_changes() -> void:
+	var pillar: Actor = _world.add(PropBody.make(PILLAR), Vector2(200.0, 100.0))
+	var mask := UnseenMaskScript.new()
+	var standing := UnseenStandingScript.new()
+	var near := NearBodiesScript.new()
+	var none: Array[MistScript] = []
+	var cover: Array[Rect2] = [Rect2(150.0, 50.0, 100.0, 100.0)]
+	var elsewhere: Array[Rect2] = [Rect2(5000.0, 50.0, 100.0, 100.0)]
+	near.gather(_world.table.view, _boxes(Rect2(Vector2(90000.0, 0.0), VIEW.size)))
+	mask.lay(cover, cover)
+	standing.step(mask, _world.table, null, none, near)
+	check(pillar.visible, "far from every view: not asked")
+	near.gather(_world.table.view, _boxes(VIEW))
+	standing.step(mask, _world.table, null, none, near)
+	check(not pillar.visible, "near, in the void: hidden")
+	pillar.visible = true
+	standing.step(mask, _world.table, null, none, near)
+	check(pillar.visible, "with nothing changed it is not asked again")
+	pillar.visible = false
+	mask.lay(elsewhere, elsewhere)
+	standing.step(mask, _world.table, null, none, near)
+	check(pillar.visible, "the void lifted: drawn again")
 
 
 func test_a_switched_off_cover_view_far_from_the_picture_rests() -> void:

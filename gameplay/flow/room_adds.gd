@@ -157,6 +157,18 @@ func _forget(at: int) -> void:
 	changed = true
 
 
+## Pixels between a boss and a partner that stands beside it.
+const BESIDE: float = 96.0
+
+
+## Where the `n`-th partner of a boss at `centre` stands, of `radius`: by turns on its right and its left,
+## each pair farther out, slid against the walls as the ring's adds are.
+static func beside(centre: Vector2, n: int, radius: float, slide: Callable) -> Vector2:
+	@warning_ignore("integer_division")
+	var out: Vector2 = Vector2.RIGHT * BESIDE * float(n / 2 + 1) * (1.0 if n % 2 == 0 else -1.0)
+	return slide.call(centre, out, radius) if slide.is_valid() else centre + out
+
+
 ## Where the `n`-th of `of` adds stands on a ring round `centre`, a caller whose hurt shape reaches
 ## `caller_reach`, for an add of `radius`: evenly spaced, the first turned by `turn` from straight
 ## down (the adds stood before, so a wave does not stand on the burst), slid out from the

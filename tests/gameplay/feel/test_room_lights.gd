@@ -135,12 +135,12 @@ func test_one_look_runs_softly_into_the_next() -> void:
 
 func test_a_world_lit_alike_has_no_map() -> void:
 	var lights: RoomLightsScript = _begin(_alike())
-	check(not lights.lifts(), "no body is lifted in the crypt")
 	check(lights.map == null and lights.airs.is_empty(), "a world of the crypt alone: one light, one air")
 	var light: SpellLightScript = _spectacle().light
 	check(not light.dark_mapped, "the light's pass reads its one ambient")
 	var first := registry.call(&"get_resource", &"rooms", walk.map.room_templates[0]) as RoomBase
 	check(is_equal_approx(light.ambient, first.ambient) and light.shade.is_equal_approx(first.shade), "the first room's")
+	check_equal(lights.one_lift, first.body_lift, "and its bodies are lifted as it says")
 
 
 func test_each_room_is_lit_by_its_own_template() -> void:
@@ -157,11 +157,12 @@ func test_each_room_is_lit_by_its_own_template() -> void:
 		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
 			own_rooms += 1
 			check(_is_dark(got, BorrowingBiome.AMBIENT, BorrowingBiome.SHADE), "room %d (%s) is the moor's: %s" % [room, walk.map.room_templates[room], got])
-			check(absf(got.a - BorrowingBiome.SOFT) < SOFT_NEAR and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light soft and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
+			check(absf(got.a - BorrowingBiome.SOFT) < SOFT_NEAR and lights.lift_at(_middle(room)) == BorrowingBiome.LIFT, "its light in bands and its bodies lifted: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
 		else:
 			borrowed += 1 if walk.map.biome_of(room) == 1 else 0
 			check(_is_dark(got, crypt.ambient, crypt.shade), "room %d (%s) is the crypt's: %s" % [room, walk.map.room_templates[room], got])
-			check(got.a < SOFT_NEAR and lights.lift_at(_middle(room)) == 1.0, "its light in bands and its bodies as dark as its floor: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
+			check(absf(got.a - crypt.soft_light) < SOFT_NEAR and is_equal_approx(lights.lift_at(_middle(room)), crypt.body_lift), "its light and its bodies as its own template says: %.2f, %.2f" % [got.a, lights.lift_at(_middle(room))])
+	check(not is_equal_approx(crypt.soft_light, BorrowingBiome.SOFT) and not is_equal_approx(crypt.body_lift, BorrowingBiome.LIFT), "the two are lit apart")
 	check(own_rooms > 0 and borrowed > 0, "%d of the moor's own, %d borrowed" % [own_rooms, borrowed])
 
 

@@ -207,6 +207,7 @@ const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
+const TidesScript := preload("res://gameplay/feel/tides.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const WorldSettleScript := preload("res://gameplay/feel/world_settle.gd")
@@ -631,6 +632,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
+var _tides: TidesScript = null
 ## The flat looks' version last handed to the light as readers (`CoverRooms.flats_version`).
 var _floor_readers_version: int = -1
 ## The room's ground, drawn again from its shape as it is laid out (`ground/ground_layout.gd`,
@@ -1155,6 +1158,7 @@ func _ready() -> void:
 	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1194,6 +1198,10 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
+	_tides = TidesScript.new(MARK_Z)
+	_tides.name = "Tides"
+	_tides.events = events
+	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
 	_spectacle.near = _near_bodies
@@ -1400,6 +1408,7 @@ func _ready() -> void:
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
 	_decal_pages.bind(events)
+	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
@@ -1808,6 +1817,7 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
+	_tides.step(real_delta)
 	# The floor's look reads the light and lights it (docs/milestones/floor-look.md).
 	if _cover_rooms.flats_version() != _floor_readers_version:
 		_floor_readers_version = _cover_rooms.flats_version()

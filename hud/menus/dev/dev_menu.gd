@@ -14,7 +14,8 @@ extends Control
 ##   command (`dev_give_requested`, `dev_spawn_requested`; the simulation does the rest at the next
 ##   tick's start, on every machine); in Cards X steps the level the cards are given at (their pips and
 ##   tiers follow); left or B goes back to the column. **Tools** (the third tab) lists the developer's
-##   readouts; A switches the performance overlay on or off (`perf_overlay.gd`, found by its group).
+##   readouts; A switches the performance overlay on or off (`perf_overlay.gd`, found by its group);
+##   and the runs on trial: A sends `dev_run_requested` and closes the menu.
 ##
 ## It remembers, per seat until the run ends (the owner, 2026-12-16): the tab, the section of each
 ## tab, and the row picked in each section.
@@ -50,8 +51,12 @@ const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
 const SENT: String = "Sent: %s"
 const TOGGLE_VERB: String = "Switch"
+const START_VERB: String = "Start"
 const SWITCHED: String = "%s: %s"
 const NOT_HERE: String = "Not available here"
+const MEASURING: String = "Measuring: close this, stand still"
+const COPIED: String = "Copied: paste it (or press F7)"
+const NOT_YET: String = "Still measuring: copy in a moment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -324,7 +329,7 @@ func step(delta: float) -> void:
 	if _win.moving():
 		_win.step(delta)
 		queue_redraw()
-	if _open and _tab == Rows.TOOLS and not _rows.is_empty() and String(_rows[0]["tag"]) != (Rows.ON_TAG if _perf_is_on() else Rows.OFF_TAG):
+	if _open and _tab == Rows.TOOLS and not _rows.is_empty() and StringName(_rows[0]["kind"]) == Rows.TOOL and String(_rows[0]["tag"]) != (Rows.ON_TAG if _perf_is_on() else Rows.OFF_TAG):
 		# Switched by its own key meanwhile.
 		_after_focus()
 	if _actions.is_moving():
@@ -413,6 +418,12 @@ func send_picked() -> void:
 	var row: Dictionary = picked()
 	if row.is_empty() or _events == null:
 		return
+	if StringName(row["kind"]) == Rows.TRIAL:
+		_events.dev_run_requested.emit(index, StringName(row["id"]))
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		# The party leaves: the menu goes with the hub.
+		close_menu()
+		return
 	if _tab == Rows.TOOLS:
 		_switch_tool(row)
 		return
@@ -425,11 +436,24 @@ func send_picked() -> void:
 	_say(SENT % String(row["name"]), false)
 
 
-## A tool's row: switch its readout on or off (the performance overlay, found by its group).
+## A tool's row: switch its readout on or off, or measure for its report or copy it (the performance
+## overlay, found by its group).
 func _switch_tool(row: Dictionary) -> void:
 	var overlay: Node = _perf_overlay()
-	if StringName(row["id"]) != Rows.PERF_TOOL or overlay == null:
+	if overlay == null:
 		_say(NOT_HERE, true)
+		return
+	if StringName(row["id"]) == Rows.MEASURE_TOOL:
+		overlay.call(&"measure")
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_say(MEASURING, false)
+		_after_focus()
+		return
+	if StringName(row["id"]) == Rows.COPY_TOOL:
+		var copied: bool = bool(overlay.call(&"copy_report"))
+		UiSounds.send(_events, UiSounds.CHOOSE)
+		_say(COPIED if copied else NOT_YET, false)
+		_after_focus()
 		return
 	overlay.call(&"set_shown", not bool(overlay.get(&"shown")))
 	UiSounds.send(_events, UiSounds.CHOOSE)
@@ -707,13 +731,20 @@ func _make_texts() -> void:
 	_show_actions()
 
 
+## What A does with a row of the list.
+func _verb() -> String:
+	if _tab == Rows.TOOLS:
+		return START_VERB if focused_section() == Rows.TRIALS_SECTION else TOGGLE_VERB
+	return SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB
+
+
 func _show_actions() -> void:
 	var entries: Array[Dictionary] = []
 	if _row == TAB_ROW:
 		entries.append(ActionRowScript.entry(&"accept", Rows.TABS[_next_tab()]))
 		entries.append(ActionRowScript.entry(&"back", CLOSE_VERB))
 	elif _in_list:
-		entries.append(ActionRowScript.entry(&"accept", TOGGLE_VERB if _tab == Rows.TOOLS else (SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB)))
+		entries.append(ActionRowScript.entry(&"accept", _verb()))
 		if _tab == Rows.GIVE and focused_section() == ItemKinds.bag_of(ItemKinds.CARD):
 			entries.append(ActionRowScript.entry(&"alternate", LEVEL_VERB % (CardLevels.FIRST if _level >= CardLevels.TOP else _level + 1)))
 		entries.append(ActionRowScript.entry(&"back", BACK_VERB))

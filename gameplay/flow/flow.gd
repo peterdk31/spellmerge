@@ -548,6 +548,7 @@ func _ready() -> void:
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
+	events.listen(&"dev_run_requested", _on_dev_run_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
@@ -677,6 +678,7 @@ func _tell_departure() -> void:
 ## the Armory (the run's end; run loop RL8); with `party`, each seat as it says (a run from the stone
 ## that never started).
 func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
+	_leave_trial()
 	if party == null:
 		party = _with_parked(armory.kept(registry))
 	if frames != null:
@@ -1300,6 +1302,7 @@ func _on_hub_requested(player: int) -> void:
 	# wizard with everything it held.
 	if state == State.RUNNING and mode == MODE_HUB:
 		stop_run()
+		_leave_trial()
 	if state != State.IDLE:
 		_hub_stands()
 		return
@@ -1345,6 +1348,28 @@ func _on_all_cards_requested(player: int) -> void:
 		wizard.inventory.give_cards(Inventory.dev_cards(registry))
 		wizard.inventory.give_relics(Inventory.dev_relics(registry))
 		wizard.inventory.give_staffs(Inventory.dev_staffs(registry))
+
+
+## The command `dev_run_requested` (the developer menu's trial runs; BJ1): the party leaves the hub for
+## the trial run `id` as from the rune circle, which starts the default run again after it
+## (`_leave_trial`). Anywhere but in the hub, for a seat with no wizard or a run on no trial: nothing.
+func _on_dev_run_requested(player: int, id: StringName) -> void:
+	if mode != MODE_HUB or state != State.RUNNING or get_wizard(player) == null or not _is_trial(id):
+		return
+	if departure.begin(player, Departure.To.RUN):
+		run_id_to_play = id
+		_tell_departure()
+
+
+func _is_trial(id: StringName) -> bool:
+	var run: RunDefinition = registry.get_resource(RUN_FOLDER, id) as RunDefinition if registry != null else null
+	return run != null and run.trial
+
+
+## A trial run is over, or never started: the circle's run is the default one again.
+func _leave_trial() -> void:
+	if _is_trial(run_id_to_play):
+		run_id_to_play = DEFAULT_RUN_ID
 
 
 ## The command `dev_spawn_requested` (the developer menu; the owner, 2026-12-09): the enemy or boss
@@ -1397,6 +1422,7 @@ func _start_run_from_stone(seat: int) -> void:
 		# It refused before freeing anything (content missing): the hub stands as it was.
 		push_warning("Flow: the run from the stone did not start, so the party stays in the hub.")
 		mode = MODE_HUB
+		_leave_trial()
 
 
 ## `seat` while its wizard is in the world, else the lowest seat whose wizard is (the one that
@@ -1758,6 +1784,12 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
+	var fallen := enemy as Actor
+	if fallen != null and not fallen.partners.is_empty():
+		# Its partners fight on: they hear of it, and the last of them brings the payoff.
+		finished = []
+		for partner: Actor in fallen.partners:
+			partner.partner_fell(fallen)
 	if not finished.is_empty() and events != null:
 		# The last piece of a burst fell: the payoff its body's death held back is due.
 		var data: EnemyBase = _enemy_data_of(finished[1] as StringName)
@@ -2165,7 +2197,34 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	enemy.enter_play(parent, _actor_services())
 	enemy.find_room()
 	_enemies.append(enemy)
+	if not data.partners.is_empty():
+		_stand_partners(enemy, home)
 	return enemy
+
+
+## The partners of the boss `lead` stand beside it (`EnemyBase.partners`), each a foe of the room as it is
+## (`home`), and all of them know each other. They are its line (`bursts`): the fight's payoff comes as the
+## last of them all falls.
+func _stand_partners(lead: Actor, home: int) -> void:
+	var together: Array[Actor] = [lead]
+	for at in lead.data.partners.size():
+		var data: EnemyBase = _enemy_data_of(lead.data.partners[at])
+		if data == null or data.scene == null or not data.partners.is_empty():
+			push_warning("Flow: '%s' has a partner '%s' that cannot stand beside it." % [lead.name, lead.data.partners[at]])
+			continue
+		var radius: float = _body_radius_of(data)
+		var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
+		var spot: Vector2 = RoomAdds.beside(lead.local_place(), at, radius, slide)
+		if projectiles != null:
+			spot = _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
+		var partner: Actor = _stand_enemy(world, data, spot, false, &"", false, home)
+		if partner != null:
+			together.append(partner)
+			bursts.track(partner, lead.id, lead.data.id)
+	for body in together:
+		for other in together:
+			if other != body:
+				body.partners.append(other)
 
 
 ## The services a body Flow makes in the tick's steps is handed (`Actor.enter_play`): Flow's own.

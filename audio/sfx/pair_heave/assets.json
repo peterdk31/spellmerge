@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/pair_heave/pair_heave.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pair_heave/pair_heave.sound.json",
+			"recipe_hash": "sha256:b84203869ef71afaaed15eee96734c773d3426da439d151cd4032a30f94544ed",
+			"audio_hash": "sha256:e1e823788bdc33f359cf609ab24d3d9cae3d463adc101af98457eebd0cd059a9",
+			"loudness": -22.5,
+			"peak": -7.3
+		}
+	]
+}

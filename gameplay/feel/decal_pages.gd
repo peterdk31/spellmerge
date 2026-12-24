@@ -29,17 +29,18 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.piece_laid, _on_room_built)
 
 
-func _on_room_built(_room_id: StringName, _room: int, layout_root: Node) -> void:
-	put += put_on_pages(layout_root)
+func _on_room_built(_room_id: StringName, number: int, layout_root: Node) -> void:
+	put += put_on_pages(layout_root, LaidPlaces.of_piece(number))
 
 
-## Put every decal under `root` on its page; how many were.
-static func put_on_pages(root: Node) -> int:
+## Put every decal under `root` on its page (the shared page of `place`, when its art is there); how
+## many were.
+static func put_on_pages(root: Node, place: StringName = TexturePage.ANYWHERE) -> int:
 	var count: int = 0
 	if root == null:
 		return count
 	for node: Node in root.find_children("*", "Node2D", true, false):
-		if is_decal(node) and _put(node):
+		if is_decal(node) and _put(node, place):
 			count += 1
 	return count
 
@@ -67,7 +68,7 @@ static func own_frames_of(frames: SpriteFrames) -> SpriteFrames:
 	return _own.get(frames, frames) as SpriteFrames
 
 
-static func _put(decal: Node) -> bool:
+static func _put(decal: Node, place: StringName) -> bool:
 	var layers: Array[CanvasItem] = plain_layers(decal)
 	if layers.size() < 2:
 		return false
@@ -80,7 +81,7 @@ static func _put(decal: Node) -> bool:
 			for animation: StringName in frames.get_animation_names():
 				for k in frames.get_frame_count(animation):
 					textures.append(frames.get_frame_texture(animation, k))
-	var regions: Array[Texture2D] = TexturePage.regions_of(textures)
+	var regions: Array[Texture2D] = TexturePage.regions_of(textures, place)
 	if regions.is_empty() or not (regions[0] is AtlasTexture) or regions[0] == textures[0]:
 		return false
 	var by: Dictionary[Texture2D, Texture2D] = {}

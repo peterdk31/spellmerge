@@ -1,10 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## The shared texture pages (core/base/texture_page.gd, "The shared pages"; the drawing audit's
-## follow-up, 2026-12-14): the small art of every foe kind, prop and room's decal packed onto a few
-## pages behind the loading screen (core/loading/shared_page_task.gd), so the y-sorted bodies of any
-## kind batch. Each region holds its texture's own pixels at its own size and detail (the same
-## picture); foes of two kinds, a prop's layer and a laid decal draw from one page; the ground art
-## stays off it; a texture on no page draws as it is.
+## follow-up, 2026-12-14): the small art of all that may stand in one place (the hub, a biome) packed onto
+## one page of that place's behind the loading screen (core/loading/shared_page_task.gd), so the y-sorted
+## bodies of any kind batch, however many places the game has. Each region holds its texture's own pixels
+## at its own size and detail (the same picture); a place's foes, props and decals are on its page; two
+## kinds of foe, a prop's layer and a laid decal draw from one page; the ground art stays off it; a
+## texture on no page draws as it is.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
@@ -13,12 +14,16 @@ const HuskData: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.t
 const Pillar: PropBase = preload("res://content/props/crypt_pillar/crypt_pillar.tres")
 const Arena01: PackedScene = preload("res://content/rooms/crypt/arena_01.tscn")
 
+## The rows a place's page may take before the guard fails: the last 350 of TexturePage.SHARED_SIDE's
+## 2,048 are the room to act in (a foe's art takes some 40 rows, a tombstone's 110).
+const ROWS_MOST: int = 1700
+
 var _world: AiFixture
 
 
 func before_each() -> void:
 	TexturePage.forget_shared()
-	TexturePage._made.clear()
+	LaidPlaces.forget()
 	SharedPageTask.built = false
 	SharedPageTask.build_now(root)
 	_world = AiFixture.new(root)
@@ -27,7 +32,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_world.free_all()
 	TexturePage.forget_shared()
-	TexturePage._made.clear()
+	LaidPlaces.forget()
 	SharedPageTask.built = false
 
 
@@ -43,39 +48,213 @@ func _page_of(texture: Texture2D) -> Texture2D:
 	return (texture as AtlasTexture).atlas if texture is AtlasTexture else null
 
 
-func test_the_task_builds_one_page_of_the_content_s_own_pixels() -> void:
+func _content() -> PlaceContent:
+	return PlaceContent.of(root.get_node(^"/root/Registry"))
+
+
+func test_the_task_builds_one_page_a_place_of_the_content_s_own_pixels() -> void:
 	check(SharedPageTask.built, "built")
-	check_equal(TexturePage.shared_pages.size(), 1, "the content's small art fits one page")
-	check(TexturePage.shared_pages[0].get_width() <= TexturePage.SHARED_SIDE and TexturePage.shared_pages[0].get_height() <= TexturePage.SHARED_SIDE, "no bigger than WebGL 2 promises")
-	var count: int = 0
-	for source: Texture2D in TexturePage._shared_regions.keys():
-		var region: Texture2D = TexturePage.shared_of(source)
-		check(region is AtlasTexture and region != source, "%s on the page" % source.resource_path)
-		check_equal(region.get_size(), source.get_size(), "%s: its own size" % source.resource_path)
-		check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s: its own detail" % source.resource_path)
-		check(TexturePage.pixels_of(region).get_data() == _rgba(source), "%s: its own pixels" % source.resource_path)
-		check(not source.resource_path.begins_with("res://art/grounds/"), "no ground art: %s" % source.resource_path)
-		count += 1
-	check(count > 20, "the foes', props' and decals' art (%d)" % count)
+	var places: Array[StringName] = _content().places()
+	check(places.size() >= 3, "the hub's and each biome's (%s)" % [places])
+	check_equal(TexturePage.shared_places(), places, "a page for every place")
+	for place: StringName in places:
+		var count: int = 0
+		for source: Texture2D in TexturePage.textures_of(place):
+			var region: Texture2D = TexturePage.shared_of(source, place)
+			var named: String = "%s in %s" % [source.resource_path, place]
+			check(region is AtlasTexture and TexturePage.place_of(region) == place, "%s: on the place's page" % named)
+			check_equal(region.get_size(), source.get_size(), "%s: its own size" % named)
+			check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s: its own detail" % named)
+			check(TexturePage.pixels_of(region).get_data() == _rgba(source), "%s: its own pixels" % named)
+			check(not source.resource_path.begins_with("res://art/grounds/"), "no ground art: %s" % named)
+			count += 1
+		check(count > 20, "%s: its foes', props' and decals' art (%d)" % [place, count])
+
+
+## One page a place is what makes its bodies one draw call. Told while there is still room, so that new
+## art never meets a full page: past ROWS_MOST this fails, though everything still draws.
+func test_no_place_s_page_is_filling_up() -> void:
+	for place: StringName in TexturePage.shared_places():
+		var pages: Array[Texture2D] = TexturePage.pages_of(place)
+		check_equal(pages.size(), 1, "%s: its small art fits one page, so its bodies stay one draw call" % place)
+		var rows: int = pages[0].get_height()
+		check(rows <= ROWS_MOST, "The shared texture page of '%s' is filling up: %d of %d rows, and this test stops at %d. Past the last row its bodies read two textures and stop batching. Make room: smaller or fewer frames in the place's biggest strips, or art met in one place only named by that place (core/base/place_content.gd)." % [place, rows, TexturePage.SHARED_SIDE, ROWS_MOST])
+		check(pages[0].get_width() <= TexturePage.SHARED_SIDE, "%s: no wider than WebGL 2 promises" % place)
+
+
+## Every foe, prop and room that may be met in a place has all its small art on that place's page.
+func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
+	var registry: Node = root.get_node(^"/root/Registry")
+	var content: PlaceContent = _content()
+	var run_content: RunContent = registry.call(&"run_content")
+	for place: StringName in content.places():
+		var on_page: Array[Texture2D] = TexturePage.textures_of(place)
+		var standing: Array[Resource] = []
+		standing.append_array(run_content.rooms.filter(func(room: RoomBase) -> bool: return room.biome == place))
+		var rooms: int = standing.size()
+		for foe: Resource in registry.call(&"get_all", &"enemies"):
+			if (foe as EnemyBase).biomes.has(place):
+				standing.append(foe)
+		check(rooms > 0, "%s: rooms to look at" % place)
+		check(place == &"hub" or standing.size() > rooms, "%s: foes to look at" % place)
+		for run: RunDefinition in registry.call(&"get_all", &"runs"):
+			for rules: MapRules in run.every_rules():
+				if rules.biome != place:
+					continue
+				for rule: KindRule in rules.kinds:
+					for from: StringName in rules.rooms_from(run_content, rule.kind):
+						standing.append_array(run_content.templates_for(from, rule.kind))
+		for item: Resource in standing:
+			for texture: Texture2D in _small_art(item):
+				check(on_page.has(texture), "%s: %s's %s is on its page" % [place, item.resource_path, texture.resource_path])
+	# A prop, or a foe of no biome, is on the page of each place whose rooms place it (above), or, placed by
+	# none, on every one's or on that of the boss that leaves it.
+	for folder: StringName in [&"props", &"enemies"]:
+		for item: Resource in registry.call(&"get_all", folder):
+			for texture: Texture2D in _small_art(item):
+				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
+
+
+## The textures the pages take of `item` alone.
+func _small_art(item: Resource) -> Array[Texture2D]:
+	var build := TexturePage.SharedBuild.new()
+	build.skip_dirs = SharedPageTask.SKIP_DIRS
+	build.begin_place(&"asked")
+	build.gather(item)
+	return build._textures
+
+
+## Should a place's art ever fill more than a page, its foes' is all on the first: a crowd stays one
+## texture, and what spills is a prop's or a decal's.
+func test_what_spills_onto_a_second_page_is_never_a_foe_s() -> void:
+	TexturePage.forget_shared()
+	var build := TexturePage.SharedBuild.new()
+	build.skip_dirs = SharedPageTask.SKIP_DIRS
+	build.side = 1024
+	SharedPageTask.gather(build, _content())
+	build.seal()
+	var pages: Array[Texture2D] = TexturePage.pages_of(&"graveyard")
+	check(pages.size() > 1, "a graveyard on smaller pages takes several (%d)" % pages.size())
+	var foes: int = 0
+	for foe: Resource in root.get_node(^"/root/Registry").call(&"get_all", &"enemies"):
+		if not (foe as EnemyBase).biomes.has(&"graveyard"):
+			continue
+		foes += 1
+		for texture: Texture2D in _small_art(foe):
+			check(_page_of(TexturePage.shared_of(texture, &"graveyard")) == pages[0], "%s's %s on the first" % [foe.resource_path, texture.resource_path])
+	check(foes > 1, "foes to look at (%d)" % foes)
+
+
+## A foe of several sprites (the Grave Lantern: a body, its flame, its face) is drawn whole from the page
+## of the place it stands in, whatever it is made of; a snapshot's sync keeps it there.
+func test_every_sprite_of_a_foe_of_several_is_drawn_from_the_page() -> void:
+	var layout: Node = own(Node.new())
+	layout.set_meta(RoomBase.BIOME_META, &"graveyard")
+	LaidPlaces.lay(0, null, layout)
+	var looked_at: int = 0
+	for foe: EnemyBase in root.get_node(^"/root/Registry").call(&"get_all", &"enemies"):
+		if not foe.biomes.has(&"graveyard"):
+			continue
+		var body: Actor = _world.enemy(foe.scene, foe, Vector2.ZERO)
+		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
+		for again in 2:
+			for sprite: Node in [body.get_node(^"Sprite")] + body.get_node(^"Sprite").find_children("*", "Sprite2D", true, false):
+				if (sprite as Sprite2D).texture == null or (sprite as Sprite2D).material != null or not TexturePage.is_shared((sprite as Sprite2D).texture):
+					continue
+				looked_at += 1
+				check_equal(TexturePage.place_of((sprite as Sprite2D).texture), &"graveyard", "%s's %s" % [foe.id, sprite.name])
+			if look != null:
+				look.sync()
+	check(looked_at > 2, "sprites looked at (%d)" % looked_at)
 
 
 ## The packing wastes little, whatever order the art comes in (graveyard GY5: short pictures on tall
 ## shelves took half a page), and lays no picture over another.
-func test_the_page_is_packed_tightly_and_nothing_overlaps() -> void:
-	var regions: Array[Rect2] = []
-	for made: AtlasTexture in TexturePage._source.keys():
-		if made.atlas == TexturePage.shared_pages[0]:
-			regions.append(made.region)
-	var filled: float = 0.0
-	var overlaps: int = 0
-	for i in regions.size():
-		filled += regions[i].get_area()
-		for j in range(i + 1, regions.size()):
-			if regions[i].intersects(regions[j]):
-				overlaps += 1
-	check_equal(overlaps, 0, "no two pictures overlap")
-	var share: float = filled / TexturePage.shared_pages[0].get_size().x / TexturePage.shared_pages[0].get_size().y
-	check(share > 0.8, "the art fills the page it takes: %.2f of it" % share)
+func test_the_pages_are_packed_tightly_and_nothing_overlaps() -> void:
+	for page: Texture2D in TexturePage.shared_pages:
+		var place: StringName = TexturePage.place_of_page(page)
+		var regions: Array[Rect2] = []
+		for made: AtlasTexture in TexturePage._source.keys():
+			if made.atlas == page:
+				regions.append(made.region)
+		var filled: float = 0.0
+		var overlaps: int = 0
+		for i in regions.size():
+			filled += regions[i].get_area()
+			for j in range(i + 1, regions.size()):
+				if regions[i].intersects(regions[j]):
+					overlaps += 1
+		check_equal(overlaps, 0, "%s: no two pictures overlap" % place)
+		var share: float = filled / page.get_size().x / page.get_size().y
+		check(share > 0.8, "%s: the art fills the page it takes: %.2f of it" % [place, share])
+
+
+## A foe met in two places is drawn from the page of the one it stands in, its tinted eyes too; art asked
+## for in a place that has none of it comes from one that does.
+func test_a_foe_draws_from_the_page_of_the_place_it_stands_in() -> void:
+	for place: StringName in HuskData.biomes:
+		var layout: Node = own(Node.new())
+		layout.set_meta(RoomBase.BIOME_META, place)
+		LaidPlaces.lay(0, null, layout)
+		var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2.ZERO)
+		check_equal(TexturePage.place_of((husk.get_node(^"Sprite") as Sprite2D).texture), place, "its body on the %s's page" % place)
+		for layer: Texture2D in (husk.get_node(^"Face") as Face).layer_textures():
+			check_equal(TexturePage.place_of(layer), place, "its face on the %s's page" % place)
+	check(HuskData.biomes.size() > 1, "met in two places")
+	var other: Texture2D = null
+	for texture: Texture2D in TexturePage.textures_of(&"graveyard"):
+		if TexturePage.shared_places().all(func(place: StringName) -> bool: return place == &"graveyard" or not TexturePage.textures_of(place).has(texture)):
+			other = texture
+	check(other != null and TexturePage.place_of(TexturePage.shared_of(other, &"hub")) == &"graveyard", "a grave's art asked for in the hub comes from the graveyard's page")
+
+
+## A boss is big and stands alone: its body's sprites keep their own art, off every page, whatever
+## place it stands in (its shader may read a whole sheet). Only the shared face comes from the page.
+func test_a_boss_s_own_art_stays_off_the_pages() -> void:
+	var bosses: int = 0
+	for boss: EnemyBase in _content_bosses():
+		bosses += 1
+		var body: Actor = _world.enemy(boss.scene, boss, Vector2.ZERO)
+		var sprite := body.get_node(^"Sprite") as Sprite2D
+		var layers: Array[Node] = sprite.find_children("*", "Sprite2D", true, false)
+		layers.append(sprite)
+		for layer: Node in layers:
+			var texture: Texture2D = (layer as Sprite2D).texture
+			check(texture == null or TexturePage.source_of(texture) == texture, "%s: its %s keeps its own art" % [boss.id, layer.name])
+	check(bosses > 0, "there is a boss")
+
+
+func _content_bosses() -> Array[EnemyBase]:
+	var found: Array[EnemyBase] = []
+	for item: Resource in root.get_node(^"/root/Registry").call(&"get_all", &"bosses"):
+		if item is EnemyBase:
+			found.append(item as EnemyBase)
+	return found
+
+
+## A borrowed room stands in the borrower's place, a bridge in that of the room it leaves, the hub's one
+## room in the hub; the start room laid again (its piece was let go as the party went far) changes none.
+## Ground lays them as it hears `room_built` and `piece_laid`, and a new world forgets the last one's.
+func test_a_laid_piece_knows_its_place() -> void:
+	var borrowed: Node = own(Node.new())
+	borrowed.set_meta(RoomBase.BIOME_META, &"graveyard")
+	var bridge: Node = own(Node.new())
+	bridge.set_meta(PieceShape.BRIDGE_ENDS_META, PackedInt32Array([1, 0, 0, 2]))
+	var crypt := RoomBase.new()
+	crypt.biome = &"crypt"
+	LaidPlaces.lay(0, crypt, own(Node.new()))
+	LaidPlaces.lay(1, crypt, borrowed)
+	LaidPlaces.lay(2, crypt, bridge)
+	check_equal(LaidPlaces.of_piece(0), &"crypt", "its template's")
+	check_equal(LaidPlaces.of_piece(1), &"graveyard", "a borrowed room: the borrower's")
+	check_equal(LaidPlaces.of_piece(2), &"graveyard", "a bridge: its first end's")
+	check_equal(LaidPlaces.of_piece(RoomGrid.NO_PLACE), &"crypt", "in no piece: the first room's")
+	var ground := own(GroundLayoutScript.new()) as GroundLayoutScript
+	ground._on_piece_laid(&"", 0, own(Node.new()))
+	check_equal(LaidPlaces.of_piece(1), &"graveyard", "the start room laid again: the others stand where they stood")
+	ground.registry = root.get_node(^"/root/Registry")
+	ground._on_room_built(&"hub", 0, own(Node.new()))
+	check_equal(LaidPlaces.of_piece(1), &"hub", "a new world forgets the last one's")
 
 
 func test_foes_of_two_kinds_draw_from_one_page() -> void:
@@ -112,7 +291,7 @@ func test_a_prop_s_layer_and_a_laid_decal_draw_from_it_too() -> void:
 
 func test_with_no_pages_everything_draws_as_it_is() -> void:
 	TexturePage.forget_shared()
-	TexturePage._made.clear()
+	LaidPlaces.forget()
 	var layer: PropLayer = Pillar.looks[0].layers[0]
 	check(TexturePage.shared_of(layer.texture) == layer.texture, "a texture on no page is itself")
 	var sprite := Sprite2D.new()

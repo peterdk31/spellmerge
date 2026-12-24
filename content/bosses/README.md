@@ -18,7 +18,7 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Hovering** (any enemy): by the relic that does it, `relics = [&"trailing_hem"]` (content/relics; the owner, 2026-12-22: "There should be no special boss handling for hover"). The body floats over props' ground and pits, never over a wall or the void; its shots, being hit and its touch are as any body's. Its AI knows, and it is drawn floating over what it passes, its shadow on the floor.
 - **Relics** (any enemy): `relics`, ids of content/relics, worn in its own relic slots; what an enemy cannot wear is refused by the content check (content/relics/README.md, "Enemies wear relics too"). To let players win what it wears, give the chance in `relic_drops` (`{&"trailing_hem": 0.25}`: laid where it dies about one time in four, on top of its room's chest). Trailing Hem lies in no chest, so that is the only way to it; the other relics lie in the chests too (`content/rewards/boss.tres`).
 - **Vanishing and appearing elsewhere** (any enemy): by the relic that does it: `&"glimmer_cape"` in `relics`, and in a `profile` a plan of how it uses it (`relic_plans`, a `RelicPlan`, core/base/relic_plan.gd; a phase's profile gives its own, or none): `relic`, `every` (the least time between two, and before the first; a relic that recharges longer sets the pace), `clearance` (the least pixels from every wizard where it appears), `quiet_seconds` (walking but casting nothing after). Its profile's `most_below` holds there too, and while it is to be at its resting place it appears only there. How long it takes, how far it goes and how long it recharges are the relic's. Its AI uses it between two casts, never in one, and stays put when no place is free. With `&"trailing_hem"` too it crosses props and pits.
-- **Phases:** `phases`, `EnemyPhase`: a condition (`health_below` or `after_seconds`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
+- **Phases:** `phases`, `EnemyPhase`: a condition (`health_below`, `after_seconds` or `partner_falls`), once, in order; protected for `transition`; then its `staffs` (list all, including ones that stay), `stats`, `profile`, `look` (`PhaseLook`: texture, face style, `face_row`, size, `parts`, `motes`, `motes_on`, `sound`, `cue`), `intensity`.
 - **Waiting:** the next phase waits, whatever its condition, while adds hold the boss and while the daze its phase asked for lasts, so a held phase between two others needs no time of its own: give the one after it the same `health_below`.
 - **Clearing the air** (`EnemyPhase.clears_air`): as the phase starts every live spell of the boss ends quietly (bolts, beams, totems, a cast winding up; a beam hurts no more at once and its look dies out over a moment) and its earlier phases' adds crumble (but those that `stay`). A wizard's spells, and a bolt a wizard turned back, stay.
 - **Bursting** (`EnemyPhase.bursts`, the last phase only): the body splits into separate enemies instead of sharing health: as the phase's `transition` ends Flow stands its adds (an entry with `stays` outlives it) and the body crumbles (its parts flying apart, its phase's `burst_sound`), so the fight goes on until every piece is down; if no piece can stand, it lives on and never bursts (the owner, 2026-12-09: never won for free). Its payoff (its coins, its death's stop, its `death_sound` and boss death cue) waits for the last of its pieces (`burst_paid`, the owner, 2026-12-09). Give the pieces `shows_bar` so each has a bar of its own. The pieces' data may live in the boss's folder, in a folder named by their id (`<id>/<piece_id>/<piece_id>.tres`, the Bound Three's `flare_staff/`, `rime_staff/` and `cairn_staff/`), so deleting the boss's folder deletes them too.
@@ -41,6 +41,16 @@ A boss is an enemy (content/enemies/README.md) with `boss = true`: **data, with 
 - **Music:** `music`, a `MusicTrack` (core/base/music_track.gd); each phase raises the intensity, or names its own (`EnemyPhase.intensity`). Where parts of the piece also leave, `mixes` says which layers each intensity plays (the Last Mourner's ghost forms). A boss that bursts shares its track with its pieces (one `MusicTrack` file in its folder), and they start it where the burst left it (`EnemyBase.music_from`), so the music goes on (the Bound Three's `music.tres`, its score `audio/music/boss_bound_three/`).
 - **Room (optional):** a `boss` kind room in its biome, in a folder of its own (`content/rooms/<biome>/boss_<id>/`). The fight must work in any room.
 
+### Partners
+
+A fight against several at once (the owner, 2026-12-23: "a dual boss"; docs/milestones/boss-duo.md). The example is `pair/` (a first playable in stand-in bodies: a heavy one, up close, and in its folder `pair_quick/`, a quick one, from range).
+
+- **Who:** `EnemyBase.partners` of the boss, the ids of those that stand beside it as its fight starts. Each is a body of its own with its own health, and `shows_bar` for its row under the boss's bar. A partner is no boss, has no partners and no coins of its own; the boss has no entrance and no burial. Its data may live in the boss's folder, as a burst's pieces.
+- **They know each other** (`Actor.partners`), whichever is the boss: their profiles' big attacks take turns, one may cover another's opening, and they part their targets (gameplay/ai/README.md, "Partners").
+- **When one falls,** a phase with `partner_falls` starts in each that is left. For it to be a scene: `heals_to` (healed to that share of its health if it has less), `clears_air`, a `transition` of 2 s or more, `done_cue` (the moment as it ends), and in its `look`, `brought`: a `BodyPart` with no art in the scene, which the look's `parts` gives art; it falls over where the partner stood, lies, then flies to its place on the body as the transition ends. Draw it lying across, its top to the right, and mark the partner's own part `taken_up`, so the partner leaves no second one.
+- **The payoff** (the boss's coins, its death's stop and cue) waits for the last of them, whichever that is; the first to fall sounds its own `death_sound`. One blast that would take both takes the first it strikes: the other is protected for a moment, so its last phase always comes. Neither ever falls into a pit. If the boss has `music`, give its partners the same `MusicTrack`, or it stops as the boss falls first.
+- **Its spells still hit its partner,** as any enemy's do: use it.
+
 ### Its look
 
 A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gameplay/actor/body_part.gd) in a tree (`position` is the pivot, `offset` places the art, `show_behind_parent`). Numbers (`lean`, `lag`, `swish`, `squash`, `sway`, `bob`, `phase`, `slump`, `shudder`, `tap`, `fling`, `carries_face`, ...); `pose_frames` per `BodyPose.Pose` (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION). Its face is its own: `Face` names a `FaceArt` (core/base/face_art.gd) with its own eye and brow sheets in the shared layout. A part `over_beams` (one the body's beams start behind) lies over beams, the rest under them. Each kind of cast may be wound up its own way: a `BodyGesture` (gameplay/actor/body_gesture.gd) for each wind-up cue in the `CreatureLook`'s `gestures`, shown by the part with `gestures` on. On death the parts fly apart (gameplay/feel/remnants.gd), or topple (`topples`). All of it is drawn only. A one-sprite boss still works.
@@ -49,11 +59,31 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body of strands** (a broom, a brush): a `BrushBody` part whose `material` is a `.gdshader` in the boss's own folder, which draws the strands and hears how they bend, press, shiver and burn by the uniforms of gameplay/actor/brush_body.gd. With a `BodySweep` under it, each of its own moves leaves a brushstroke on the floor and rolls dust before it, scorched while it burns. Its still (what its shadow and its pieces are read from) is drawn by the same rules in the tool that draws its other art. The Old Broom's is the example (`tools/broom_art.py`). `tests/screenshots/shot_brush_bodies.gd` films every state of every such boss.
 
+**A body with a canopy** (a parasol, an umbrella, a mushroom): a `CanopyBody` part at the top of its pole, with the shared `gameplay/actor/canopy.gdshader` as its `material` (its colours are the material's), a `CanopyLook` for how it is at rest and one a phase, and a `CanopyGesture` a wind-up cue. The Castaway's is the example (`tools/castaway_art.py`, `tools/canopy_art.py`).
+
+**Its moments** (optional, `moments.tres`, a `BodyMoments`): everything the body can be seen doing, one plain list by name, with the wind-up cue, phase or state that shows it. The body can so be made and reviewed before its fight: `godot --path . res://tests/body_moments/body_moments_room.tscn` plays the list, `tests/screenshots/shot_body_moments.gd` films a strip of each (tests/README.md). `castaway/` has only its body so far (docs/milestones/third-place.md, BJ5): no `.tres` of its own, so nothing of the game finds it yet. Its fight names the list's cues on its staffs (`StaffBase.wind_cue`), its `looks` on its phases and its `entrance`:
+
+| Moment | What shows it |
+| --- | --- |
+| `idle`, `turning`, `low_tide` | standing, its aim turned |
+| `lunge`, `lunge_down` | cue `castaway_lunge`: shuts, points, stabs |
+| `sunshade` | cue `castaway_plant`: digs its foot in under a dome, then lets go |
+| `twirl` | cue `castaway_twirl`: flat and spinning |
+| `rain` | cue `castaway_rain`: pumps its parasol at the sky |
+| `coconuts` | cue `castaway_coconuts`: inside out, a bowl of them, tossed |
+| `sailing` | cue `castaway_sail`, then its own move in high tide: the parasol is a sail |
+| `spray` | cue `castaway_spray`: torn and spinning, thrown up |
+| `staggered`, `hurt` | the daze, a hit |
+| `the_jungle_comes`, `jungle_idle` | the first of `looks`, its change `castaway_grows` |
+| `high_tide`, `high_tide_idle` | the second of `looks`, its change `castaway_tide` |
+| `intro` | the `entrance`: stages `stir`, `rise`, `opens` |
+| `end` | it dies (`CanopyBody.floats_off`) |
+
 Reviewed in play: `tests/screenshots/shot_boss_looks.gd` films every boss's poses (`boss_<id>_<clip>`, `boss_<id>_sheet`): `ci/build/build.sh --quick --screenshots` with `SHOTS_ONLY=shot_boss_looks`.
 
 ### What is still engine work
 
-A boss needing one of these needs the general piece built in the shared engine first, for every enemy: several bodies sharing health or a phase; attached parts with their own health; an arena that changes in play; a body bigger than the screen; invulnerability by a condition; reading another body's cards.
+A boss needing one of these needs the general piece built in the shared engine first, for every enemy: several bodies sharing health; attached parts with their own health; an arena that changes in play; a body bigger than the screen; invulnerability by a condition; reading another body's cards.
 
 ## Contract
 
@@ -82,7 +112,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Tests
 
-- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
+- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/gameplay/flow/test_flow_partners.gd` (partners), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
 
 ```sh
 tools/check.sh

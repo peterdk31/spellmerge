@@ -17,9 +17,9 @@ extends RefCounted
 ##
 ## **Near rooms only** (the performance pass of 2026-12-13: "Far away rooms should not impact
 ## performance"): with Feel's near places (`near_places.gd`, gathered for the same views' boxes), a
-## frame walks only the rooms on near places. A far room gives off nothing anyway (no part of it is in
+## frame looks only at the rooms on near places, and walks those with a part in view. A far room gives off nothing anyway (no part of it is in
 ## a view's box grown by `AirMotes.VIEW_MARGIN`, far inside the near places' margin); one that comes
-## near is handed the clock of the frame before (`AirMotes.rest`), as if it had been walked every frame.
+## into view is handed the clock of the frame before (`AirMotes.rest`), as if it had been walked every frame.
 
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
@@ -122,16 +122,18 @@ func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, scale: fl
 		for i in _airs.size():
 			_near_rooms[rooms] = i
 			rooms += 1
+	# Only the rooms with a part in view are walked: the others would give off nothing.
 	var near: int = 0
 	for at in rooms:
 		var i: int = _near_rooms[at]
 		if seen.is_empty() or seen.total_area(AirMotesScript.VIEW_MARGIN, _rects[i]) > 0.0:
+			_near_rooms[near] = i
 			near += 1
 	var share: float = SHARE * scale / float(maxi(near, 1))
-	for at in rooms:
+	for at in near:
 		var i: int = _near_rooms[at]
 		if _walked[i] >= 0 and _walked[i] != _frames - 1:
-			# Not walked last frame (far): as if it had been, it gave off nothing then.
+			# Not walked last frame (out of view): as if it had been, it gave off nothing then.
 			_airs[i].rest(before)
 		_walked[i] = _frames
 		_airs[i].give_off_in(now, pool, seen, _rects[i], share)

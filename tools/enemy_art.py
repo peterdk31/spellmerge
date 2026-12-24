@@ -142,6 +142,55 @@ def spitter() -> list[Part]:
     ]
 
 
+def paddle() -> list[Part]:
+    """The Paddle: an oar stood on its grip, its blade up, bleached pale so it stands out on sand; a
+    band of sea paint across the blade's tip, a wet rope round its neck."""
+    return [
+        rod((16.0, 15.0), (16.0, 28.0), 1.7, 1.4, material="Wood", surface="grain", seed=21),
+        rod((12.8, 28.4), (19.2, 28.4), 1.3, material="Bone", surface="pores"),
+        poly([(16.0, 1.2), (19.6, 2.0), (21.6, 4.8), (22.0, 10.4), (20.6, 14.8), (17.8, 17.4), (14.2, 17.4), (11.4, 14.8), (10.0, 10.4), (10.4, 4.8), (12.4, 2.0)], material="Bone", surface="grain", bevel=0.9, seed=22),
+        poly([(12.6, 2.4), (16.0, 1.6), (19.4, 2.4), (21.2, 5.0), (10.8, 5.0)], material="Water", bevel=0.6),
+        rod((16.0, 12.8), (16.0, 17.2), 0.5, material="Bone"),
+        box(13.4, 18.0, 18.6, 19.4, corner=0.5, material="Water", glint=True),
+        box(13.6, 20.0, 18.4, 21.2, corner=0.5, material="Water"),
+    ]
+
+
+def blowpipe() -> list[Part]:
+    """The Blowpipe: a green bamboo tube with pale knots, a wide bone mouth at its top, a tuft of
+    red feathers at its side."""
+    cane = dict(material="Leaf", surface="grain")
+    return [
+        poly([(18.0, 19.6), (24.6, 16.6), (22.8, 20.0), (25.4, 21.2), (21.8, 22.4), (22.8, 24.8), (18.0, 22.6)], material="Fire", surface="vein", bevel=0.5),
+        rod((16.0, 5.0), (16.0, 27.0), 3.0, 2.5, seed=31, **cane),  # type: ignore[arg-type]
+        box(12.6, 10.0, 19.4, 11.6, corner=0.6, material="Bone", surface="pores"),
+        box(12.8, 18.8, 19.2, 20.4, corner=0.6, material="Bone", surface="pores"),
+        box(13.0, 25.0, 19.0, 26.4, corner=0.6, material="Bone", surface="pores"),
+        poly([(11.4, 2.0), (20.6, 2.0), (19.4, 6.4), (12.6, 6.4)], material="Bone", surface="pores", bevel=0.8),
+        box(13.2, 2.8, 18.8, 4.2, corner=0.6, colour=OUTLINE, seam=False),
+        poly([(14.4, 26.4), (17.6, 26.4), (16.0, 29.6)], material="Bone", glint=True),
+    ]
+
+
+def rain_stick() -> list[Part]:
+    """The Rain Stick: a fat tube of dark storm-blue wood, plugged with pale caps, ringed with
+    beads, strings of drops hanging from its top."""
+    beads: list[Part] = []
+    for x, y in ((9.4, 8.6), (9.0, 11.6), (9.6, 14.4), (22.6, 8.6), (23.0, 11.6), (22.4, 14.4)):
+        beads.append(ball((x, y), 1.3, 1.5, material="Ice", glint=True))
+    return [
+        rod((10.8, 5.4), (9.2, 14.0), 0.4, material="Bone", seam=False),
+        rod((21.2, 5.4), (22.8, 14.0), 0.4, material="Bone", seam=False),
+        rod((16.0, 6.0), (16.0, 25.6), 4.6, 4.2, material="Mana", surface="grain", seed=41),
+        box(10.4, 2.4, 21.6, 5.8, corner=1.4, material="Bone", surface="pores"),
+        box(11.4, 17.8, 20.6, 19.4, corner=0.5, material="Ice"),
+        box(11.6, 21.0, 20.4, 22.2, corner=0.5, material="Ice"),
+        box(11.2, 25.0, 20.8, 27.8, corner=1.0, material="Bone", surface="pores"),
+        poly([(14.0, 27.6), (18.0, 27.6), (16.0, 30.0)], material="Bone", glint=True),
+        *beads,
+    ]
+
+
 # --- the swarmers -------------------------------------------------------------------------------
 
 
@@ -517,10 +566,13 @@ def mourner_portrait() -> Canvas:
 
 
 SPRITES: dict[str, Callable[[], list[Part]]] = {
+    "blowpipe": blowpipe,
     "bone_husk": bone_husk,
     "bone_scepter": bone_scepter,
     "crypt_mite": crypt_mite,
     "ember_imp": ember_imp,
+    "paddle": paddle,
+    "rain_stick": rain_stick,
     "rime_crook": rime_crook,
     "shooting_dummy": shooting_dummy,
     "spitter": spitter,

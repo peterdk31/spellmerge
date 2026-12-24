@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/blowpipe/idle@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; BJ3, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: The Blowpipe: a green bamboo tube with pale bone knots, a wide bone mouth at its top, a tuft of red feathers at its side. Its colours are ones sand has not, its caps pale and its outline dark, so it stands out on the beach. Drawn part by part: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

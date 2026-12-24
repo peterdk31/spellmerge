@@ -44,12 +44,12 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 | views | `spell_views.gd` | `compile_staff`, `staff_view`, `cast_tree`, `component_*`, `cards_of`, the card looks and a launch's body |
 | generations | `spell_generations.gd` | `begin_generation`, `install_staff`, live shots, `hit_profile`, holds and reserved mana; `change_infusions`: what is alive of a staff takes on the same cards with other elements on them as it is, where its carrier can (`Carrier.changes_infusions`, `change_tag`: a live beam), its staff free or not |
 | casts | `spell_casts.gd` | `cast_staff`, `press_staff`, `recast_staff`, wind-ups (held `hold_winds`, cancelled `cancel_winds`, all of a caster's live spells ended `clear_air`, a boss's phase; broken `interrupt_winds`: a stagger's, gameplay/combat/README.md, "Stagger": `cast_interrupted`, its mana paid, no cooldown), the next cast and `next_cast_*`, casters opened and closed |
-| launches | `spell_launches.gd` | a group fired, fan, nova, Penta, scatter, `_launch`, shots landed, travel, records, who casts a payload |
+| launches | `spell_launches.gd` | a group fired, fan, nova, Penta, `_launch`, shots landed, travel, records, who casts a payload |
 | fires | `spell_fires.gd` | waiting launches, a trigger's fires and their pacing, an event's payloads, the jump ring |
 | strikes | `spell_strikes.gd` | the ray hit path, strikes, blasts, `_shoot_ray` and its guard, floor and passed elements |
 | lasting | `spell_lasting.gd` | the carriers that last (`_lc_*`) and their timers, a totem's rhythm (`TOTEM_ROW`) |
 | zaps | `spell_zaps.gd` | zaps, sparks and magnets |
-| hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, relay and infusion |
+| hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, infusion |
 
 **A modifier with a runtime of its own** keeps it in one file beside the jobs, called at places marked with its name: Skyfall (`skyfall.gd`), Orbit (`orbit.gd`), Plow (`plow.gd`) and Totem (`totem.gd`, docs/CARRIERS.md, "Totem and Taunt": a `CarrierEntity` the runtime makes beside the carriers under `Totem.KIND`, so the carriers' loops step, end and clear it).
 

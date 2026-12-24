@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the run's end (run loop RL9, docs/milestones/run-loop.md, "The run's end"): back in
 ## the hub, each player's end panel over their own view, with the run's stats and the party's best.
 ##
-## Shots: one player back after a won run (`run_end_victory`) and after a lost one (`run_end_defeat`);
+## Shots: one player back after a won run (`run_end_victory`) and after a lost one (`run_end_defeat`),
+## and after a lost chamber run, named by its line (`run_end_chambers`; docs/milestones/chamber-runs.md, CH4);
 ## two players back after a lost run, two panels, each its own quarter (`run_end_two`). The runs are
 ## played from the hub's stone; what the tally would have counted in a longer run is put in its
 ## counters, then the run ends the game's own way (the portal home taken, everyone down). The won run
@@ -28,6 +29,11 @@ func take() -> void:
 		return
 	if not await _round([0], false, "run_end_defeat"):
 		return
+	var usual: StringName = _flow.get("run_id_to_play")
+	_flow.set("run_id_to_play", &"chambers")
+	if not await _round([0], false, "run_end_chambers"):
+		return
+	_flow.set("run_id_to_play", usual)
 	_input.call("add_virtual_device", 1)
 	await settle(10)
 	if not await _round([0, 1], false, "run_end_two"):

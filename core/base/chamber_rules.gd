@@ -41,6 +41,9 @@ const LEAST_OFFERS: int = 3
 ## Its rows that are no fight, each with its kinds; every other row between the first and the boss's is
 ## the kind table's.
 @export var breather_rows: Array[BreatherRow] = []
+## The kinds of room a folk's cage may stand in here (`FolkCages.chamber_for`): the boss's, which every
+## party passes.
+@export var cage_kinds: Array[StringName] = [&"boss"]
 
 
 ## A copy of its own, down to its rules (`MapRules.copied`), for `RunDefinition.copied`.
@@ -48,6 +51,7 @@ func copied() -> ChamberRules:
 	var made: ChamberRules = duplicate(false)
 	made.rules = rules.copied() if rules != null else null
 	made.breather_rows = breather_rows.duplicate()
+	made.cage_kinds = cage_kinds.duplicate()
 	return made
 
 
@@ -148,6 +152,9 @@ func problems(content: RunContent, shapes: Dictionary, depth: int = 0) -> Packed
 ## What is wrong with the kind table and the breather rows as rows, whatever the content can fill.
 func _table_problems(known: Array[StringName], name: String) -> PackedStringArray:
 	var found := PackedStringArray()
+	for kind_id: StringName in cage_kinds:
+		if not known.has(kind_id):
+			found.append("%s: cage_kinds names '%s', no room kind of that id." % [name, kind_id])
 	var bosses: int = 0
 	var seen: Array[StringName] = []
 	for line: KindRule in rules.kinds:

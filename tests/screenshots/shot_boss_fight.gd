@@ -3,7 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## with a line for each thing that happens (`FIGHT <seconds of the fight>: ...`): the bots walk up to it
 ## when it lies asleep and fight it to its end (no intro is shown). For looking at a boss and for its
 ## numbers; it checks only that the boss came. Each phase's line says what a frame of the one before it
-## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`). A boss with
+## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`), and what it
+## drew (`drawn`, the means: draw calls and canvas items on a display, live motes). A boss with
 ## partners (`EnemyBase.partners`) is followed to the last of them: each one's attacks are said as they
 ## begin, and as the one followed falls, the next that stands is.
 ##
@@ -14,7 +15,10 @@ extends "res://tests/support/screenshot.gd"
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
-## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display).
+## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
+## without the HUD and the banners), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
+## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
+## `clip_wakes_<id>_<n>`).
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
@@ -23,6 +27,9 @@ const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const ALONE: StringName = &"shot_fight_alone"
 ## How long into its fight a boss's still is taken, seconds.
 const STILL_AT: float = 8.0
+const AFTER: float = 5.0
+## A frame slower than this is told (microseconds).
+const SLOW: int = 60000
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -37,6 +44,9 @@ var _limit: float = 420.0
 var _every: int = 3
 var _clip := Vector2(-1.0, -1.0)
 var _sturdy: bool = false
+var _bare: bool = false
+var _fell: float = -1.0
+var _wakes: bool = false
 var _bots: Array[BotScript] = []
 var _ticks: int = 0
 var _hurt: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
@@ -46,6 +56,8 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
+var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
 var _boss_hurt: Dictionary[String, float] = {}
 ## What its adds took, by the players and by the attack the rest came from.
@@ -105,6 +117,9 @@ func take() -> void:
 			"--limit": _limit = value.to_float()
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
+			"--bare": _bare = true
+			"--fell": _fell = value.to_float()
+			"--wakes": _wakes = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
@@ -165,6 +180,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	while is_instance_valid(_boss) and _boss.is_spawning() and slept < 60 * 60:
 		await physics_frame
 		slept += 1
+		if _wakes and not _boss.spawn_waits and slept % _every == 0:
+			await _clip_to("clip_wakes_%s_%04d" % [data.id, slept / _every])
 	_say("it stands, %.1f s after the players came" % (slept / 60.0))
 	_team = [_boss]
 	_team.append_array(_boss.partners)
@@ -183,6 +200,7 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
+	_drawn.fill(0)
 	var adds: int = 0
 	while _find_standing() and _seconds() < limit and _anyone_stands():
 		var began: int = Time.get_ticks_usec()
@@ -190,6 +208,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		var took: int = Time.get_ticks_usec() - began
 		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
+		_count_drawn()
+		if took > SLOW:
+			_say("a frame of %.0f ms" % (took / 1000.0))
 		if _panels != null:
 			var red: float = _panels.call("get_vignette").get("strength")
 			_red[0] += int(red > 0.2)
@@ -223,12 +244,20 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		if _sturdy:
 			_heal()
 		if _seconds() >= _clip.x and _seconds() < _clip.y and _ticks % _every == 0:
-			save(await grab(), "clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
+			await _clip_to("clip_fight_%s_%d_%04d" % [data.id, _players, roundi((_seconds() - _clip.x) * 60.0) / _every])
+		if _fell >= 0.0 and _seconds() >= _fell:
+			(root.get_node("Combat") as Node).call("hit", (_flow.call("get_wizard", 0) as Actor).id, _boss, _boss.health.health + 1.0)
+			break
 	_say_cost(spent)
 	var how: String = "it fell" if not is_instance_valid(_boss) or _boss.is_dying() else "the players fell" if not _anyone_stands() else "time is up"
 	if _team.size() > 1:
 		_say("two big attacks at once in %d ticks" % _both)
 	_say("%s; %d downs, hurt %s" % [how, _downs, _hurt.slice(0, _players)])
+	if _fell >= 0.0:
+		for tick in roundi(AFTER * 60.0):
+			await physics_frame
+			if tick % _every == 0:
+				await _clip_to("clip_fell_%s_%04d" % [data.id, tick / _every])
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
@@ -272,9 +301,31 @@ func _watch_team() -> void:
 	_both += int(big > 1)
 
 
+func _clip_to(name: String) -> void:
+	if _bare:
+		for layer: Node in root.find_children("*", "CanvasLayer", true, false):
+			if (layer as CanvasLayer).layer > 0:
+				(layer as CanvasLayer).visible = false
+	save(await grab(), name)
+
+
 func _say_cost(spent: Array[int]) -> void:
 	if spent[1] > 1:
 		_say("frame ms %.2f / %.2f over %d frames" % [spent[0] / 1000.0 / spent[1], spent[2] / 1000.0, spent[1]])
+		_say("drawn: %d draw calls, %d canvas items, %d motes" % [_drawn[0] / _drawn[3], _drawn[1] / _drawn[3], _drawn[2] / _drawn[3]])
+	_drawn.fill(0)
+
+
+## Counted outside the frame's time (`_fight`).
+func _count_drawn() -> void:
+	_drawn[0] += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	_drawn[1] += RenderingServer.viewport_get_render_info(root.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+	for view: Node in root.find_children("*", "SubViewport", true, false):
+		_drawn[1] += RenderingServer.viewport_get_render_info((view as SubViewport).get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+	var feel: Node = root.get_node_or_null("Feel")
+	var motes: Object = feel.call(&"motes") if feel != null and feel.has_method(&"motes") else null
+	_drawn[2] += int(motes.call(&"rows_alive", motes.call(&"clock"))) if motes != null else 0
+	_drawn[3] += 1
 
 
 func _heal() -> void:

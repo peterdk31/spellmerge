@@ -21,6 +21,8 @@ extends Resource
 ## it lies where the body's partner fell, then turns through the air to its place, there as the phase's
 ## `transition` ends (`BodyPart.bring`; empty: none).
 @export var brought: StringName = &""
+## Its strands catch fire as this phase starts (a body with a `BrushBody` part; false: out again).
+@export var sets_alight: bool = false
 ## Motes the body gives off from this phase on, following it (boss plan OB8: the burning head's
 ## sparks), from the part named `motes_on` (empty: the body's `Sprite`); null keeps the last.
 @export var motes: MoteSource = null

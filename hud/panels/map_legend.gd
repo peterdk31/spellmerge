@@ -14,7 +14,7 @@ extends Control
 ##     (`InputGlyphs.DPAD_MOVE`: WASD on the keyboard; the stick steps it too) with MOVE_WORDS, and
 ##     B's (`back`; E) with CLOSE_WORDS;
 ##   - on the large map with nowhere to go (Flow tells no room): one short muted line saying why, as
-##     Flow tells it (`teleport_reason_shown`: WHY_WORDS, in a fight, down, driving another body;
+##     Flow tells it (`teleport_reason_shown`: WHY_WORDS, in a fight, down, driving another body, a chamber run;
 ##     EMPTY_WORDS otherwise), and B's with CLOSE_WORDS.
 ## - **The tag**, by the pick on the large map once its outline is whole (`map_pick_shown`): A's glyph
 ##   (`take`; F) with TELEPORT_WORDS on a small glass, inside the picked room's foot when it is
@@ -49,6 +49,7 @@ const WHY_WORDS: Dictionary = {
 	&"fight": "No teleport during a fight",
 	&"down": "No teleport while down",
 	&"driving": "No teleport while driving another body",
+	&"doors": "No teleport in the chambers",
 }
 const TELEPORT_WORDS: String = "Teleport"
 ## The buttons: the map's (a tap opens the large map), A (teleports), B (closes).

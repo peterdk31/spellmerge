@@ -48,6 +48,9 @@ extends Resource
 ## The sound its death plays in place of its death cue's (`enemy_death`, `boss_death`; empty: the
 ## cue's own), so a boss splinters as only it does while the cue stays everyone's.
 @export var death_sound: StringName = &""
+## A cue of its own its body's breaking plays besides its death's (content/cues; empty: none): the dust an old
+## broom goes up in.
+@export var death_cue: StringName = &""
 ## Its intro (docs/milestones/boss-intro.md, `BossIntro`; null: none, the entrance banner): the
 ## overlay that stops the game as its fight starts, its portrait, lines, accent and cues. A
 ## sub-resource of its data, as its music is.

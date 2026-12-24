@@ -641,6 +641,8 @@ func _guard_meets(slot: int, other: int, normal: Vector2) -> void:
 ## carrier it touches, and this returns true. Else false: it meets the wall as any wall.
 func _solid_guard(slot: int) -> bool:
 	var at: Vector2 = _pos[slot]
+	# A round one it meets is struck (the Bell), whoever's shot it is.
+	_job_walls.strike_round(at, _prev[slot], _radius[slot])
 	for owner: int in _solids:
 		if owner == slot or _team[owner] == _team[slot] or (_shield[owner] <= 0 and _deflect[owner] == 0):
 			continue

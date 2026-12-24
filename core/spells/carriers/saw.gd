@@ -454,7 +454,7 @@ func _grind(at: int) -> void:
 	if source != null and (not is_instance_valid(source) or _has_left(at, source)):
 		source = null
 		_sd_source[at] = null
-	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
+	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true, 0.0, false)
 	if found > 0:
 		var tag: int = _sd_tag[at]
 		# Its hits go its way (their `on hit` payloads too), not outward from its middle: once it has

@@ -1132,6 +1132,8 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DYING
 	if is_out_of_reach():
 		flags |= ActorsScript.FLAG_AIR
+	if data != null and (data.boss or data.is_mini_boss()):
+		flags |= ActorsScript.FLAG_BOSS
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
 

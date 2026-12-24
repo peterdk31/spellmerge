@@ -19,7 +19,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOM_FOLDER: StringName = &"rooms"
 ## The node that holds a layout's pieces.
 const HOLDER: StringName = &"Rim"
-const Z: int = -1
+## The floor's own depth, after it and its flat things: with those, on the same page, one draw call.
+const Z: int = RoomBase.FLOOR_Z
 const CELL: float = PieceShape.CELL
 ## How far a piece stands in over the lip (px), so its foot is on the stone.
 const FOOT_IN: float = 2.0

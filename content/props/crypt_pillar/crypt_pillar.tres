@@ -20,12 +20,12 @@
 [sub_resource type="Resource" id="roots"]
 script = ExtResource("4")
 texture = ExtResource("roots_a")
-others = Array[Texture2D]([null, ExtResource("roots_b"), null, ExtResource("roots_c"), null])
+others = Array[Texture2D]([null, null, null, ExtResource("roots_b"), ExtResource("roots_c")])
 
 [sub_resource type="Resource" id="roots_falling"]
 script = ExtResource("4")
 texture = ExtResource("roots_a_falling")
-others = Array[Texture2D]([null, ExtResource("roots_b_falling"), null, ExtResource("roots_c_falling"), null])
+others = Array[Texture2D]([null, null, null, ExtResource("roots_b_falling"), ExtResource("roots_c_falling")])
 frames = 9
 fps = 12.0
 loop_from = 8

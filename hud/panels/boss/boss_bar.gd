@@ -26,6 +26,10 @@ extends Control
 ## intro closed, or none opened for it; the panels' `BossIntroWait` says when). Its health is followed
 ## meanwhile, so it shows the right share as it comes.
 ##
+## **See-through over a boss** (a tall boss's head reaches the screen's top edge): while a body with a bar is
+## drawn behind the panel (`boss_drawn`), its glass, its tracks and its fills fade back over CLEARS seconds and
+## its words get an outline, so both the boss and the bar are read; clear of it, the panel comes back.
+##
 ## Under each health bar, a thin stagger line (the owner's decision of 2026-12-07,
 ## gameplay/combat/README.md, "Stagger"): the body's meter in Gold as `stagger_changed` tells it, with a
 ## notch where its next wind-up breaks. A full meter dazes it (its daze is drawn on its body,
@@ -62,6 +66,13 @@ const STAGGER_RATE: float = 12.0
 const HEALTH_RATE: float = 12.0
 ## The most rows drawn whole; the rest are folded into thin bars, FOLDED_HEIGHT a row.
 const MOST_ROWS: int = 4
+## What is left of the glass and the tracks, and of the fills, over a boss; the seconds it takes; and how much
+## further off a boss must be for the panel to come back (layout pixels, so it never flickers).
+const CLEAR_GLASS: float = 0.35
+const CLEAR_FILL: float = 0.7
+const CLEARS: float = 0.25
+const CLEAR_OF: float = 6.0
+const WORDS_EDGE: int = 3
 const FOLDED_HEIGHT: float = BAR_HEIGHT + 2.0 * STAGGER_GAP
 ## A line between two whole rows.
 const DIVIDER: Color = Color(1.0, 1.0, 1.0, 0.08)
@@ -86,6 +97,8 @@ class Row:
 	## The stagger meter told (share, mark share, dazed 0 or 1) and the share and notch drawn.
 	var stagger: Vector3 = Vector3(0.0, 1.0, 0.0)
 	var stagger_drawn: Vector2 = Vector2(0.0, 1.0)
+	## Where its body is drawn, as shares of the screen (`boss_drawn`; empty: nowhere).
+	var body: Rect2 = Rect2()
 
 	func share() -> float:
 		return clampf(health / most, 0.0, 1.0) if most > 0.0 else 0.0
@@ -96,6 +109,9 @@ class Row:
 
 ## The bars, in the order they were shown (those going stay until faded out).
 var _rows: Array[Row] = []
+## Whether a boss is behind the panel, and how see-through it is for it (0 to 1).
+var _over: bool = false
+var _clear: float = 0.0
 
 
 func _init() -> void:
@@ -139,6 +155,7 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.stagger_changed, set_stagger)
 		ViewLater.hear(events.boss_health_changed, set_health)
 		ViewLater.hear(events.boss_hidden, hide_boss)
+		ViewLater.hear(events.boss_drawn, set_body)
 
 
 ## The boss `actor` entered play (`boss_shown`); with an intro it is held until `release`.
@@ -163,6 +180,7 @@ func _show(actor: int, bar_name: String, label: String, marks: PackedFloat32Arra
 	elif row.leaving:
 		# Back while it was going (its body came back): it comes in again from where it was.
 		row.leaving = false
+		row.body = Rect2()
 	row.name = bar_name
 	row.label = label
 	row.marks = marks.duplicate()
@@ -186,6 +204,28 @@ func set_stagger(actor: int, share: float, mark_share: float, dazed: bool) -> vo
 		row.stagger = Vector3(share, mark_share, 1.0 if dazed else 0.0)
 
 
+## The body `actor` is drawn in `box` of the screen (`boss_drawn`, shares of it).
+func set_body(actor: int, box: Rect2) -> void:
+	var row: Row = _row_of(actor)
+	if row != null:
+		row.body = box
+
+
+## How see-through the panel is for a boss behind it (0: whole, 1: all it goes; for tests and screenshots).
+func clearness() -> float:
+	return _clear
+
+
+## True while a body with a bar is drawn behind the panel (once it is, till it is CLEAR_OF off).
+func _is_over_one() -> bool:
+	var screen: Vector2 = get_parent_area_size()
+	var mine: Rect2 = Rect2(position, size).grow(CLEAR_OF if _over else 0.0)
+	for row: Row in _rows:
+		if not row.held and row.body.has_area() and mine.intersects(Rect2(row.body.position * screen, row.body.size * screen)):
+			return true
+	return false
+
+
 ## The stagger line's share and notch drawn now for the first bar (for tests and screenshots).
 func shown_stagger() -> Vector2:
 	var row: Row = _first()
@@ -204,7 +244,16 @@ func release(actor: int, _played: bool = true) -> void:
 
 ## Move the rows' fades, health bars and stagger lines on by `delta` seconds (the HUD's frame).
 func step(delta: float) -> void:
+	if _rows.is_empty():
+		_over = false
+		_clear = 0.0
+		return
 	var changed: bool = false
+	_over = _is_over_one()
+	var clears: float = 1.0 if _over else 0.0
+	if _clear != clears:
+		_clear = move_toward(_clear, clears, delta / CLEARS)
+		queue_redraw()
 	for at in range(_rows.size() - 1, -1, -1):
 		var row: Row = _rows[at]
 		if row.held:
@@ -282,6 +331,8 @@ func hide_boss(actor: int) -> void:
 ## No bar (a run starts or ends): every one goes at once.
 func clear() -> void:
 	_rows.clear()
+	_over = false
+	_clear = 0.0
 	_resize()
 
 
@@ -404,8 +455,10 @@ static func _eased(shown: float) -> float:
 func _draw() -> void:
 	if not visible:
 		return
-	HudArt.glass(self, Rect2(Vector2.ZERO, size), HudArt.GLASS_CORNER, HudArt.OPEN_TOP)
-	draw_rect(Rect2(0.0, 0.0, size.x, HudArt.OWNER_BAND), BAND)
+	var glass: float = _left(CLEAR_GLASS)
+	HudArt.glass(self, Rect2(Vector2.ZERO, size), HudArt.GLASS_CORNER, HudArt.OPEN_TOP, Color(0.0, 0.0, 0.0, 0.0), 0.0, glass)
+	draw_rect(Rect2(0.0, 0.0, size.x, HudArt.OWNER_BAND), _faded(BAND, glass))
+	var fill: float = _left(CLEAR_FILL)
 	var y: float = 0.0
 	var first: bool = true
 	for row: Row in _rows:
@@ -420,7 +473,7 @@ func _draw() -> void:
 		var folded: float = eased * row.fold
 		if folded > 0.0:
 			var bar := Rect2(PAD_SIDE, y + STAGGER_GAP, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * folded)
-			HudArt.meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], folded), _faded(HudArt.FIRE[HudArt.SHADOW], folded), _faded(TRACK, folded))
+			HudArt.meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], folded * fill), _faded(HudArt.FIRE[HudArt.SHADOW], folded * fill), _faded(TRACK, folded * glass))
 		y += lerpf(_row_height(), FOLDED_HEIGHT, row.fold) * eased
 		first = false
 
@@ -428,11 +481,13 @@ func _draw() -> void:
 ## A whole row at `top`, faded and squeezed to `eased` of its height as it comes or goes.
 func _draw_row(row: Row, top: float, eased: float) -> void:
 	var squeeze: float = eased
+	var fill: float = eased * _left(CLEAR_FILL)
+	var track: Color = _faded(TRACK, eased * _left(CLEAR_GLASS))
 	var bar_top: float = top + _bar_top() * squeeze
 	var bar := Rect2(PAD_SIDE, bar_top, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * squeeze)
-	HudArt.gapped_meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], eased), _faded(HudArt.FIRE[HudArt.SHADOW], eased), row.marks, _faded(TRACK, eased))
+	HudArt.gapped_meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], fill), _faded(HudArt.FIRE[HudArt.SHADOW], fill), row.marks, track)
 	var line := Rect2(bar.position.x, bar.end.y + STAGGER_GAP * squeeze, bar.size.x, STAGGER_HEIGHT * squeeze)
-	HudArt.meter(self, line, row.stagger_drawn.x, _faded(STAGGER_COLOR, eased), _faded(STAGGER_SHADE, eased), _faded(TRACK, eased))
+	HudArt.meter(self, line, row.stagger_drawn.x, _faded(STAGGER_COLOR, fill), _faded(STAGGER_SHADE, fill), track)
 	if row.stagger_drawn.y < 1.0:
 		draw_rect(Rect2(line.position.x + roundf(line.size.x * row.stagger_drawn.y), line.position.y - MARK_OUT * squeeze, 1.0, line.size.y + 2.0 * MARK_OUT * squeeze), _faded(MARK_COLOR, eased))
 	if eased < 0.5:
@@ -443,14 +498,26 @@ func _draw_row(row: Row, top: float, eased: float) -> void:
 	var sub: int = UiText.size_of(UiText.Role.SUB)
 	var baseline: float = top + PAD_TOP + font.get_ascent(sub) * squeeze
 	var wide: float = font.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub).x
-	draw_string(font, _snap(Vector2((size.x - wide) * 0.5, baseline)), row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, sub, _faded(HudArt.TEXT, words))
+	_word(_snap(Vector2((size.x - wide) * 0.5, baseline)), row.name, sub, _faded(HudArt.TEXT, words))
 	if row.label != "":
 		var label: int = UiText.size_of(UiText.Role.LABEL)
-		draw_string(font, _snap(Vector2(PAD_SIDE, baseline)), row.label, HORIZONTAL_ALIGNMENT_LEFT, -1, label, _faded(HudArt.TEXT_DIM, words))
+		_word(_snap(Vector2(PAD_SIDE, baseline)), row.label, label, _faded(HudArt.TEXT_DIM, words))
 	var number: int = UiText.size_of(UiText.Role.NUMBER)
 	var percent: String = row.percent()
 	var number_wide: float = font.get_string_size(percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number).x
-	draw_string(font, _snap(Vector2(size.x - PAD_SIDE - number_wide, baseline)), percent, HORIZONTAL_ALIGNMENT_LEFT, -1, number, _faded(HudArt.TEXT, words))
+	_word(_snap(Vector2(size.x - PAD_SIDE - number_wide, baseline)), percent, number, _faded(HudArt.TEXT, words))
+
+
+## One word at `at`, outlined as far as the panel is see-through.
+func _word(at: Vector2, text: String, points: int, colour: Color) -> void:
+	if _clear > 0.0:
+		draw_string_outline(UiText.font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, WORDS_EDGE, _faded(HudArt.OUTLINE, colour.a * _eased(_clear)))
+	draw_string(UiText.font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
+
+
+## What is left of a part that keeps `least` of itself over a boss, now.
+func _left(least: float) -> float:
+	return lerpf(1.0, least, _eased(_clear))
 
 
 ## `colour` at `share` of its alpha.

@@ -624,6 +624,11 @@ signal boss_hidden(actor: int)
 ## banner and no entrance cue. Its health follows on `boss_health_changed` and it goes with
 ## `boss_hidden`, as a boss's. View only; heard by the HUD's bars.
 signal bar_shown(actor: int, bar_name: String, marks: PackedFloat32Array)
+## Sender: feel (`drawn_bosses.gd`). The body `actor`, which has a bar (`boss_shown`, `bar_shown`), is drawn
+## in `box` of this machine's screen now: its corner and size as shares of the screen (0 to 1), empty when
+## none of it is in the picture. Sent as it moves. View only; heard by the HUD's bars, which go see-through
+## over it.
+signal boss_drawn(actor: int, box: Rect2)
 ## Sender: combat. `enemy` died; the actor `killer` landed the last hit (or NO_PLAYER). `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal enemy_died(killer: int, enemy: Node, position: Vector2, shot: int)
 ## Sender: actor (hub rework HR-H2, docs/milestones/hub-rework.md, "Holes" 4). The actor `actor` (its

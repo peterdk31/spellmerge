@@ -184,6 +184,18 @@ func glow() -> float:
 	return clampf(1.0 - left / maxf(move.glow_seconds, 0.001), 0.0, 1.0) if stage == Stage.GONE else 0.0
 
 
+## How far the ground is stirred where it comes up, 0 (still) to 1 (as it breaks out, and until it is whole). For looks.
+func stirs() -> float:
+	if door == Digs.ActorsScript.NONE or not is_under() or stage == Stage.OUT:
+		return 0.0
+	return clampf(1.0 - left / (move as BurrowMove).warns, 0.0, 1.0) if stage == Stage.GONE else 1.0
+
+
+## What it comes up out of (`BurrowMove.earth`). For looks.
+func earth() -> StringName:
+	return (move as BurrowMove).earth if is_under() else &""
+
+
 ## The body's beams end.
 func _let_go() -> void:
 	if actor.spells != null:

@@ -99,6 +99,7 @@ stuck_seconds = 3.0
 stuck_takes = 1.25
 warn_cue = &"spade_shakes"
 stuck_cue = &"spade_stuck"
+earth = &"wood"
 
 [sub_resource type="Resource" id="Dig_1"]
 script = ExtResource("7_attack")

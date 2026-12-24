@@ -72,7 +72,7 @@ fling = 1.8
 use_parent_material = true
 position = Vector2(0, 11)
 texture = ExtResource("12_body")
-offset = Vector2(0, -15)
+offset = Vector2(0, -14)
 script = ExtResource("10_part")
 fling = 0.9
 
@@ -80,7 +80,7 @@ fling = 0.9
 use_parent_material = true
 position = Vector2(1.5, 11)
 texture = ExtResource("13_fang")
-offset = Vector2(6, -7)
+offset = Vector2(5, -7)
 script = ExtResource("10_part")
 whip = 5.0
 opens = 34.0

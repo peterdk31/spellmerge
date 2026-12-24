@@ -138,16 +138,6 @@ def relit(part: Part, dark: float, light: float) -> Part:
     return part
 
 
-def _twist(hit: Hit, shade: int) -> int:
-    """A rope's lay: its strands slanting across it, a dark line between two."""
-    lane = (hit.u + hit.v * 2.2) % 4.6
-    return max(0, shade - 1) if lane < 0.9 else shade
-
-
-_known = sr._surface
-sr._surface = lambda part, hit, shade, ax, ay: _twist(hit, shade) if part.surface == "twist" else _known(part, hit, shade, ax, ay)
-
-
 def inside(points: list[Point], smooth: bool = True) -> Where:
     held = mass(points, smooth=smooth).test
     return lambda x, y: held(x, y) is not None

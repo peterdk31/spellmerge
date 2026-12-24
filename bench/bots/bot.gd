@@ -834,9 +834,9 @@ func held_fire(bits: int) -> int:
 
 ## `bits` (a staff a bit) less the staffs whose next cast would move the caster to end over a hole or in
 ## a hazard along the way it truly goes: the brain asked it (`AIBrain.move_ends_well`) of the way it
-## wanted, which the bot's own route and the move keys' eight ways (`_axes`) may have changed since.
+## wanted, which the bot's own route may have changed since.
 func held_moves(bits: int, wanted: ActorIntent) -> int:
-	var way: Vector2 = _axes(wanted.move)
+	var way: Vector2 = wanted.move
 	if way == Vector2.ZERO:
 		way = wanted.aim
 	for at in brain.staff_count:

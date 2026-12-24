@@ -52,10 +52,9 @@ var renew_table: PackedByteArray = PackedByteArray()
 var pass_to_table: PackedInt32Array = PackedInt32Array()
 var pass_renew_table: PackedByteArray = PackedByteArray()
 ## The elements the kinds' states lend (`CoverState.lends`), and for each kind and state the one it
-## lends, its index here plus 1 (0: none), and whether any state of a kind lends.
+## lends, its index here plus 1 (0: none).
 var lent: Array[StringName] = []
 var lends_table: PackedByteArray = PackedByteArray()
-var kind_lends: PackedByteArray = PackedByteArray()
 
 
 ## The tables of `kinds` (a layout's, in its order).
@@ -95,11 +94,8 @@ func _build(kinds: Array[CoverKind]) -> void:
 	pass_renew_table = renew_table.duplicate()
 	lends_table.resize(rows)
 	lends_table.fill(0)
-	kind_lends.resize(kinds.size())
-	kind_lends.fill(0)
 	for k in kinds.size():
 		var kind: CoverKind = kinds[k]
-		kind_lends[k] = 1 if kind.lends() else 0
 		for s in kind.states.size():
 			var state: CoverState = kind.states[s]
 			var row: int = k * width + s

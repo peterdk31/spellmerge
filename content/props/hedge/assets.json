@@ -26,24 +26,6 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
 			"prompt": "Leaves and twigs lying round a cut hedge. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
-		},
-		{
-			"path": "content/props/hedge/clippings_burning@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "Four frames of the clippings burning. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
-		},
-		{
-			"path": "content/props/hedge/growing@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "Four frames of the low hedge growing tall again, its leaves closing over the twigs, the last held. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

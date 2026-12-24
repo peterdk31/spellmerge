@@ -124,7 +124,8 @@ func test_a_hedge_of_any_length_is_one_kind_of_hedge() -> void:
 	var first := _registry.get_resource(&"props", HEDGES[0]) as PropBase
 	for id in HEDGES:
 		var hedge := _registry.get_resource(&"props", id) as PropBase
-		check(hedge.states == first.states, "%s: cut, burning and growing as every hedge" % id)
-		check_equal([hedge.max_health, hedge.weak_takes, hedge.hit_height], [first.max_health, first.weak_takes, first.hit_height], "%s: as hard to cut" % id)
+		check(hedge.states == first.states, "%s: tall and cut as every hedge" % id)
+		check(hedge.invincible, "%s: only the Shears cuts it" % id)
+		check_equal(hedge.hit_height, first.hit_height, "%s: met as high" % id)
 		check_equal(hedge.size.y, hedge.ground_rect().size.y + hedge.hit_height, "%s: met whole, its ground and as high as a shot flies" % id)
 		check_equal(hedge.size.x, hedge.ground_rect().size.x, "%s: as wide as its ground" % id)

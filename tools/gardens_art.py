@@ -86,23 +86,20 @@ def _foliage(rows: Rows, keep: tuple[int, int, int, int], ground: int, share: in
             _leaf(rows, x, y, 0, turn, keep)
 
 
-def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: float = 0.0) -> Rows:
+def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) -> Rows:
     """A clipped hedge on `wide` x `deep` world units of ground, `high` tall: its top seen from above, its front face
-    under it, both dead straight. The picture is (deep + TALL) tall, the foot at its bottom. `cut` (0 to 1): how
-    much of its top is still bare from the shears, brown wood and the pale ends of its twigs where the leaves were."""
+    under it, both dead straight. The picture is (deep + TALL) tall, the foot at its bottom. `cut`: its
+    top bare from the shears, brown wood and the pale ends of its twigs where most of its leaves were."""
     w, h = wide * 2, (deep + TALL) * 2
     face = round(high * 2)
     top, lip = h - deep * 2 - face, h - face
     rows: Rows = [[None] * w for _ in range(h)]
-    # Its top lies in the sun, brighter where it was just cut; its face is in shade.
-    bare = cut > 0.5
-    _foliage(rows, (1, top + 1, w - 1, lip), 0 if bare else 1, round(52 * (1.0 - 0.6 * cut)), 2, seed, deep * 2)
+    # Its top lies in the sun, its face in shade.
+    _foliage(rows, (1, top + 1, w - 1, lip), 0 if cut else 1, 21 if cut else 52, 2, seed, deep * 2)
     _foliage(rows, (1, lip, w - 1, h - 1), 0, 46, 0, seed + 3, TALL * 2)
     dice = _dice(seed, 21)
-    for _ in range(wide * deep // 9):
+    for _ in range(wide * deep // 9 if cut else 0):
         x, y, roll, way = 3 + dice.randrange(w - 9), top + 3 + dice.randrange(max(1, lip - top - 8)), dice.random(), dice.choice((-1, 1))
-        if roll >= cut:
-            continue
         # A twig lying along or running down into the hedge, one in three with its pale cut end showing.
         for i in range(3 + round(roll * 5) % 3):
             rows[y + i // 2][max(1, min(w - 2, x + 2 + way * i))] = PALETTE["Wood"][1 if i < 3 else 0]
@@ -159,22 +156,13 @@ def _canvas(rows: Rows) -> Canvas:
     return canvas
 
 
-def hedge(name: str, high: float, cut: float = 0.0) -> Canvas:
+def hedge(name: str, high: float, cut: bool = False) -> Canvas:
     wide, deep = HEDGES[name]
     seed = 1 + list(HEDGES).index(name) * 50
     rows: Rows = [[None] * (wide * 2) for _ in range(STRAY * 2)] + hedge_rows(wide, deep, high, seed, cut)
     if high == TALL:
         _twigs(rows, wide, seed)
     return _canvas(rows)
-
-
-def growing(name: str) -> Canvas:
-    """Four frames from the low hedge to the tall one, the last held."""
-    frames = [hedge(name, high, cut) for high, cut in ((LOW + 3, 0.75), (LOW + 8, 0.5), (TALL - 4, 0.2), (TALL, 0.0))]
-    sheet = Canvas(frames[0].width * 4, frames[0].height)
-    for i, frame in enumerate(frames):
-        sheet.blit(frame, i * frame.width, 0)
-    return sheet
 
 
 def _litter(name: str) -> list[tuple[int, int, int]]:
@@ -203,28 +191,6 @@ def clippings(name: str) -> Canvas:
         else:
             _leaf(rows, x, y, 1 if roll % 3 else 2, roll % 4, (0, 0, w, h), SMALL)
     return _canvas(rows)
-
-
-def clippings_burning(name: str) -> Canvas:
-    """The same clippings alight: four frames of small flames, each clipping's own height."""
-    wide, deep = HEDGES[name]
-    w, h = (wide + LITTER * 2) * 2, (deep + LITTER * 2) * 2
-    sheet = Canvas(w * 4, h)
-    fire, spark = PALETTE["Fire"], PALETTE["Spark"]
-    for frame in range(4):
-        for x, y, roll in _litter(name):
-            for dx in range(4):
-                sheet.pixels[y + 1][frame * w + x + dx] = PALETTE["Wood"][0]
-            if roll % 3:
-                continue
-            tall = 4 + (roll // 3 + frame * 5) % 6
-            for up in range(tall):
-                half = (3 if up < 2 else 2) - (up * 2) // tall
-                for dx in range(-half, half + 1):
-                    if 0 <= y - up and 0 <= x + 1 + dx < w:
-                        colour = spark[2] if abs(dx) < half - 1 and up < tall // 3 else (fire[2] if abs(dx) < half and up < tall * 0.6 else (fire[1] if up < tall - 1 else fire[0]))
-                        sheet.pixels[y - up][frame * w + x + 1 + dx] = colour
-    return sheet
 
 
 # --- bushes ---------------------------------------------------------------------------------------
@@ -327,10 +293,8 @@ def looks() -> dict[Path, Callable[[], Canvas]]:
     }
     for name in HEDGES:
         found[PROPS / name / "tall@2x.png"] = lambda name=name: hedge(name, TALL)
-        found[PROPS / name / "low@2x.png"] = lambda name=name: hedge(name, LOW, 1.0)
-        found[PROPS / name / "growing@2x.png"] = lambda name=name: growing(name)
+        found[PROPS / name / "low@2x.png"] = lambda name=name: hedge(name, LOW, True)
         found[PROPS / name / "clippings@2x.png"] = lambda name=name: clippings(name)
-        found[PROPS / name / "clippings_burning@2x.png"] = lambda name=name: clippings_burning(name)
     return found
 
 

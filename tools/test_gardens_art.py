@@ -36,13 +36,13 @@ class GardensArtTest(unittest.TestCase):
 
     def test_a_cut_hedge_is_told_from_a_tall_one_by_its_top(self) -> None:
         for name, (wide, deep) in ga.HEDGES.items():
-            tall, low = (self._top_colours(name, high, cut) for high, cut in ((ga.TALL, 0.0), (ga.LOW, 1.0)))
+            tall, low = (self._top_colours(name, high, cut) for high, cut in ((ga.TALL, False), (ga.LOW, True)))
             self.assertEqual(max(tall, key=tall.get), ga.LEAF[1], f"{name}: a tall top is sunlit leaves")
             self.assertEqual(max(low, key=low.get), ga.LEAF[0], f"{name}: a cut top is dark")
             wood = sum(low.get(c, 0) for c in sr.PALETTE["Wood"])
             self.assertGreater(wood * 20, wide * deep * 4, f"{name}: bare twigs show in it")
 
-    def _top_colours(self, name: str, high: int, cut: float) -> dict[str, int]:
+    def _top_colours(self, name: str, high: int, cut: bool) -> dict[str, int]:
         wide, deep = ga.HEDGES[name]
         rows = ga.hedge_rows(wide, deep, high, 1, cut)
         lip = len(rows) - high * 2

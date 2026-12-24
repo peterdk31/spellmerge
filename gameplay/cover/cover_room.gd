@@ -597,22 +597,7 @@ func _count_harming() -> void:
 ## when no cell of it is of a kind that lends.
 func _lay_lends() -> void:
 	var had: bool = lends != null
-	lends = null
-	var box := Rect2()
-	if _moves.kind_lends.has(1):
-		for cell in layout.cells.size():
-			var kind: int = layout.cells[cell] - 1
-			if kind >= 0 and _moves.kind_lends[kind] != 0:
-				var rect: Rect2 = layout.cell_rect(cell)
-				box = box.merge(rect) if box.has_area() else rect
-	if box.has_area():
-		lends = FloorLends.new()
-		lends.origin = layout.origin
-		lends.columns = layout.columns
-		lends.rows = layout.rows
-		lends.elements = _moves.lent
-		lends.cells.resize(layout.cells.size())
-		lends.bounds = box
+	lends = FloorLends.over(layout, _moves.lent)
 	_lends_due = had or lends != null
 
 

@@ -23,3 +23,32 @@ func test_a_later_room_s_placed_enemies_stand_as_it_is_entered() -> void:
 	check_equal(contents.of_kind(EnemyBase).size(), 1, "kept among the room's bodies")
 	contents.stand_more(world, places, null)
 	check_equal(contents.of_kind(EnemyBase).size(), 2, "with enemies (the start room), it stands at once")
+
+
+## A body that went is forgotten at the next step after it went, though a tick with nothing gone asks no
+## body (`Actors.goings`): one dying, one freed, and one that has no id to be counted by.
+func test_a_body_gone_is_forgotten_at_the_next_step() -> void:
+	var actors := own(preload("res://core/actors/actors.gd").new()) as Node
+	var world: Node2D = own(Node2D.new()) as Node2D
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	var contents := RoomContents.new()
+	for n in 4:
+		var body := RoomContents.make_body(PROP) as Actor
+		if n < 3:
+			body.actors = actors
+		world.add_child(body)
+		contents.bodies.append(body)
+	contents.forget_gone(actors)
+	check_equal(contents.bodies.count(null), 0, "all stand")
+	(contents.bodies[3] as Node).free()
+	contents.forget_gone(actors)
+	check(contents.bodies[3] == null, "one of no id, freed, is forgotten")
+	contents.forget_gone(actors)
+	check_equal(contents.get(&"_gone_for"), actors.get(&"goings"), "the rest are counted by the table")
+	(contents.bodies[0] as Actor).die(-1)
+	contents.forget_gone(actors)
+	check(contents.bodies[0] == null, "one dying is forgotten")
+	(contents.bodies[1] as Node).free()
+	contents.forget_gone(actors)
+	check(contents.bodies[1] == null, "one freed is forgotten")
+	check(contents.bodies[2] != null, "the last stands")

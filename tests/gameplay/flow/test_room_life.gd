@@ -440,6 +440,94 @@ func test_waking_looks_each_body_up_once() -> void:
 	check_equal(table.asleep[ids[4]], 0, "past the places: awake")
 
 
+## A body at rest is asked where it stands once (`RoomLife._ask_moved`): again as it moves, stops being
+## still or the table's dormancy changes (a laying, a restore), and never while none of that happens.
+func test_a_body_at_rest_is_asked_once() -> void:
+	var table := own(CountingActors.new()) as CountingActors
+	var ids := PackedInt32Array()
+	for n in 5:
+		var id: int = table.open(ActorsScript.TEAM_WORLD, ActorsScript.RAMP_ENEMY)
+		table.set_node(id, own(Node2D.new()) as Node2D)
+		table.set_still(id, n > 0)
+		ids.append(id)
+	var life := RoomLife.new()
+	life.begin(2, 3, [] as Array[RoomFight])
+	var looked := func() -> int:
+		table.looked = 0
+		life.wake(table, null)
+		return table.looked
+	check_equal(looked.call(), 5, "every body asked at first")
+	check_equal(looked.call(), 1, "the still ones never again while they rest")
+	table.places[ids[2]] = Vector2(5.0, 0.0)
+	check_equal(looked.call(), 2, "one put elsewhere is asked")
+	check_equal(looked.call(), 1, "and rests there")
+	table.set_still(ids[3], false)
+	check_equal(looked.call(), 2, "one that acts is asked each time")
+	table.close(ids[4])
+	var other: int = table.open(ActorsScript.TEAM_WORLD, ActorsScript.RAMP_ENEMY)
+	table.set_node(other, own(Node2D.new()) as Node2D)
+	table.set_still(other, true)
+	check_equal(other, ids[4], "a new body under the id of one gone")
+	check_equal(looked.call(), 3, "is asked for itself")
+	table.set_dormant(ids[1], true)
+	check_equal(looked.call(), 4, "a laying: every body in play asked again")
+
+
+## What `wake` finds passing over the bodies at rest is what it finds asking every one: a biome's bodies,
+## a few of them moved, stilled or stirred each round, the laying's counts up here and there.
+func test_waking_past_the_bodies_at_rest_finds_the_same() -> void:
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var life: RoomLife = flow.life
+	var bounds: Rect2 = projectiles.call(&"bounds")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261224
+	var ids := PackedInt32Array()
+	var count: int = actors.open_ids(ids)
+	var bodies: Array[Actor] = []
+	for n in count:
+		var body := actors.node_of(ids[n]) as Actor
+		if body != null and actors.seat_of(body.id) == ActorsScript.NONE:
+			bodies.append(body)
+	check(bodies.size() >= 4, "enemies and props in a biome (%d)" % bodies.size())
+	var still_kept: PackedByteArray = actors.still.duplicate()
+	var kept: Array[Vector2] = []
+	for body in bodies:
+		kept.append(body.place())
+	var counts := PackedInt32Array()
+	counts.resize(life.awake.size())
+	var passed: int = 0
+	for round in 60:
+		for body in bodies:
+			if rng.randf() < 0.2:
+				body.set_place(Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y)))
+			if rng.randf() < 0.2:
+				actors.still[body.id] = 1 if rng.randf() < 0.8 else 0
+		for place in counts.size():
+			counts[place] = PieceLaying.UNLAY_TICKS if rng.randf() < 0.1 else 0
+		var seen: Array = []
+		for whole in [false, true]:
+			if whole:
+				life.forget_found()
+			var strays: bool = life.wake(actors, projectiles, counts)
+			var found: Array[int] = []
+			for body in bodies:
+				found.append(body.room)
+				found.append(actors.asleep[body.id])
+			var woken: PackedInt32Array = life.get(&"_woken")
+			seen.append([strays, life.awake.duplicate(), woken.slice(0, life.get(&"_woke") as int), found])
+			if not whole:
+				passed += count - int(life.call(&"_ask_moved", actors, _grid(), count, counts))
+		if seen[0] != seen[1]:
+			check(false, "round %d: past the bodies at rest %s, asking all %s" % [round, seen[0], seen[1]])
+			break
+	check(passed >= 60, "bodies at rest were passed over (%d)" % passed)
+	for at in bodies.size():
+		bodies[at].set_place(kept[at])
+	actors.still = still_kept
+	_ticks(1)
+
+
 ## The rooms with a flag as a list (`rooms_with`; the map's teleports ask it for every seat each
 ## tick): every room of a world, past 63 too (open-world OW11b: no 63-room mask).
 func test_the_rooms_with_a_flag_are_listed_past_63() -> void:
@@ -478,6 +566,8 @@ func test_the_native_places_are_the_gdscripts() -> void:
 	check(bodies.size() >= 6 and grid.places() >= 3, "wizards and enemies in a biome of places (%d bodies, %d places)" % [bodies.size(), grid.places()])
 	var native := PackedInt32Array()
 	native.resize(count)
+	var twin := PackedInt32Array()
+	twin.resize(count)
 	var placed: Dictionary = {}
 	for round in 60:
 		for at in bodies.size():
@@ -491,8 +581,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 		for body in bodies:
 			rooms.append(body.room)
 			body.room = 99
-		life.gd_find_places(actors, count)
-		var twin: PackedInt32Array = life.get(&"_places")
+		life.gd_find_places(actors, ids, count, twin)
 		for n in count:
 			if native[n] != twin[n]:
 				check(false, "round %d: body %d's place native %d, GDScript %d" % [round, n, native[n], twin[n]])
@@ -521,6 +610,7 @@ func test_the_native_places_are_the_gdscripts() -> void:
 			WallSlide.use_native(on)
 			for body in bodies:
 				body.room = 55
+			life.forget_found()
 			life.wake(actors, projectiles)
 			var rooms: Array[int] = []
 			var asleep: Array[int] = []
@@ -610,6 +700,7 @@ func test_the_native_wake_is_the_gdscripts() -> void:
 			WallSlide.use_native(on)
 			for body in bodies:
 				body.room = 55
+			life.forget_found()
 			var strays: bool = life.wake(actors, projectiles, counts)
 			var woken: PackedInt32Array = life.get(&"_woken")
 			var woke: int = life.get(&"_woke")

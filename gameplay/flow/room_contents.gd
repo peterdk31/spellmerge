@@ -15,13 +15,14 @@ extends RefCounted
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const PROP_FOLDER: StringName = &"props"
+const LOOK_AGAIN: int = -1
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"bodies"]
 ## Not state: what was wrong with the room's laying, for Flow to tell (`problems`), and the slots
 ## whose bodies are in play (`_in_play`, worked out again as `_in_play_for` changes, `_slots` counting the
-## slots cleared).
-const DERIVED: Array[StringName] = [&"problems", &"_in_play", &"_in_play_for", &"_slots"]
+## slots cleared; `_gone_for`: the goings they were last looked through for).
+const DERIVED: Array[StringName] = [&"problems", &"_in_play", &"_in_play_for", &"_slots", &"_gone_for"]
 
 ## The bodies standing, a slot a placement in `RoomPlaces.placed`'s order (null: none or it went).
 var bodies: Array[Node] = []
@@ -37,6 +38,10 @@ var problems: PackedStringArray = PackedStringArray()
 var _in_play: PackedInt32Array = PackedInt32Array()
 var _in_play_for: PackedInt64Array = PackedInt64Array([-1, -1, -1])
 var _slots: int = 0
+## The actor table's count of ids closed and bodies dying (`Actors.goings`) as the bodies in play were
+## last looked through: while it holds, none of them went. LOOK_AGAIN while one of them has no open id
+## to be counted by.
+var _gone_for: int = LOOK_AGAIN
 
 
 ## A new body for the placed data `data` (not yet in the tree; its position is the caller's): a
@@ -200,7 +205,8 @@ func forget(body: Node) -> void:
 
 ## Bodies that went (freed, or dying: freed at the frame's end) are forgotten, their slots kept, so
 ## the state never points at a freed body. With `actors` (the actor table), only the bodies in play
-## are looked at (`_in_play`); without, every one.
+## are looked at (`_in_play`), and only when an id closed or a body died since (`Actors.goings`):
+## with nothing gone a tick asks no body. Without, every one.
 func forget_gone(actors: ActorsScript = null) -> void:
 	if actors == null:
 		for i in bodies.size():
@@ -216,9 +222,25 @@ func forget_gone(actors: ActorsScript = null) -> void:
 			var actor := bodies[i] as Actor
 			if bodies[i] != null and not (actor != null and actor.id != ActorsScript.NONE and actors.is_dormant(actor.id)):
 				_in_play.append(i)
+		_gone_for = _looked_through(actors)
+		return
+	if _gone_for == actors.goings and _gone_for != LOOK_AGAIN:
 		return
 	for i: int in _in_play:
 		_forget_if_gone(i)
+	_gone_for = _looked_through(actors)
+
+
+## `_gone_for` after the bodies in play were looked through: the table's count, or LOOK_AGAIN while one
+## of them has no open id (its going is counted by nothing: it is asked each time).
+func _looked_through(actors: ActorsScript) -> int:
+	for i: int in _in_play:
+		if bodies[i] == null:
+			continue
+		var actor := bodies[i] as Actor
+		if actor == null or not actors.is_open(actor.id):
+			return LOOK_AGAIN
+	return actors.goings
 
 
 ## Slot `i`'s body forgotten when it went.

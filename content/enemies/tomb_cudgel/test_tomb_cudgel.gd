@@ -189,9 +189,9 @@ func test_it_is_a_stray_drawn_wider_than_the_others() -> void:
 	check(picture != null, "a body drawn")
 	if picture == null:
 		return
-	# Fat: at the height of its middle its body is about half its cell wide.
-	var mine: int = _width_at_middle(picture)
-	check(mine >= 30, "its middle is wide (%d art pixels)" % mine)
+	# Fat: its widest part, the stone on its haft, is over half its cell wide.
+	var mine: int = _widest(picture)
+	check(mine >= 36, "its head is wide (%d art pixels)" % mine)
 	var husk_body: Node = own(HUSK.scene.instantiate()) as Node
 	var hurt := body.get_node_or_null(^"Hurtbox") as Hurtbox
 	var husk_hurt := husk_body.get_node_or_null(^"Hurtbox") as Hurtbox
@@ -204,15 +204,17 @@ func _picture_of(body: Node) -> Texture2D:
 	return sprite.texture if sprite.texture != null else PartsPicture.of(sprite)
 
 
-## The opaque pixels across the middle row of `texture`.
-func _width_at_middle(texture: Texture2D) -> int:
+## The most opaque pixels across any one row of `texture`.
+func _widest(texture: Texture2D) -> int:
 	var image: Image = texture.get_image()
-	var row: int = image.get_height() >> 1
-	var count: int = 0
-	for x in image.get_width():
-		if image.get_pixel(x, row).a > 0.5:
-			count += 1
-	return count
+	var most: int = 0
+	for y in image.get_height():
+		var count: int = 0
+		for x in image.get_width():
+			if image.get_pixel(x, y).a > 0.5:
+				count += 1
+		most = maxi(most, count)
+	return most
 
 
 func test_its_big_row_compiles_to_a_slow_far_homing_leap_and_a_nova_of_slow_bolts() -> void:

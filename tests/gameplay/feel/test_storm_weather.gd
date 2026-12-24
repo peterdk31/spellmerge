@@ -67,6 +67,9 @@ func test_what_is_wrong_with_one_is_said() -> void:
 	check_equal(storm.problems(), PackedStringArray(), "a sound one")
 	storm.puddles = [Vector4(200.0, 0.0, 10.0, 10.0)] as Array[Vector4]
 	check_equal(storm.problems().size(), 1, "a puddle off the floor")
+	storm.skylights = [Vector4(105.0, 50.0, 10.0, 10.0)] as Array[Vector4]
+	check_equal(storm.problems().size(), 2, "a skylight half off it")
+	storm.skylights.clear()
 	storm.walls_box = Rect2(20.0, 0.0, 10.0, 10.0)
 	check_equal(storm.problems().size(), 2, "and walls inside it")
 	storm.walls_box = Rect2(0.0, 0.0, 120.0, 120.0)

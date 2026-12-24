@@ -91,6 +91,10 @@ func take(what: RoomWeather) -> void:
 	_roof.set_shader_parameter(&"puddle_count", puddles.size())
 	puddles.resize(RoomWeather.PUDDLES_MOST)
 	_roof.set_shader_parameter(&"puddles", puddles)
+	var skylights: Array[Vector4] = what.skylights.duplicate()
+	_roof.set_shader_parameter(&"skylight_count", skylights.size())
+	skylights.resize(RoomWeather.SKYLIGHTS_MOST)
+	_roof.set_shader_parameter(&"skylights", skylights)
 	var under := MeshInstance2D.new()
 	under.mesh = _quad(walls.grow(SKY))
 	under.material = _roof

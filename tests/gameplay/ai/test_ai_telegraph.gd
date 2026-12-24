@@ -10,7 +10,7 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
-const BODY_ART: Texture2D = preload("res://content/enemies/training_dummy/idle@2x.svg")
+const BODY_ART: Texture2D = preload("res://content/enemies/training_dummy/dummy@2x.png")
 
 var fx: Fixture
 

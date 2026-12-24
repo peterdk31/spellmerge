@@ -1202,7 +1202,7 @@ func test_a_dead_body_breaks_into_motes_of_its_art() -> void:
 	var bus: EventsScript = made[0]
 	var feel: FeelScript = made[1]
 	var motes: MotesScript = feel.motes()
-	var art: Texture2D = load("res://content/enemies/training_dummy/idle@2x.svg") as Texture2D
+	var art: Texture2D = load("res://content/enemies/shooting_dummy/idle@2x.svg") as Texture2D
 	var body := _body_of(art, Vector2(200.0, 150.0), 1.0)
 	# Its art's pixels in world pixels' worth (a 2x body's art pixel is a quarter of one: ArtDetail).
 	var pixels: int = roundi(float(ArtPixels.pixels_of(art).size()) / float(ArtDetail.of(art) * ArtDetail.of(art)))

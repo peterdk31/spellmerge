@@ -32,7 +32,7 @@ func take() -> void:
 	# Statuses and reactions name their caster by actor id: the actor the wizard opened (actors G3b).
 	var caster: int = int(wizard.get("id"))
 	var imps: Array[Node2D] = []
-	var art: Texture2D = load("res://content/enemies/training_dummy/idle@2x.svg") as Texture2D
+	var art: Texture2D = load("res://content/enemies/shooting_dummy/idle@2x.svg") as Texture2D
 	for i in IDS.size():
 		var imp := Node2D.new()
 		var sprite := Sprite2D.new()

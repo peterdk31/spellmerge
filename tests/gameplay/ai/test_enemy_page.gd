@@ -9,7 +9,7 @@ extends "res://tests/support/suite.gd"
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
-const BODY_ART: Texture2D = preload("res://content/enemies/training_dummy/idle@2x.svg")
+const BODY_ART: Texture2D = preload("res://content/enemies/shooting_dummy/idle@2x.svg")
 const MaterializeScript := preload("res://gameplay/feel/spawn_motions/materialize.gd")
 
 var _world: AiFixture

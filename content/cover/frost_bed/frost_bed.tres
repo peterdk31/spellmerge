@@ -6,6 +6,18 @@
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
 [ext_resource type="Texture2D" path="res://content/cover/frost_bed/flowers@2x.png" id="5_sheet"]
 
+[sub_resource type="Resource" id="air"]
+script = ExtResource("4_motes")
+kind = &"air_glimmer"
+rate = 0.12
+from = 2
+at = Vector2(0, 0)
+size = Vector2(16, 12)
+spread = 360.0
+reach = 4.0
+height = 2.0
+colours = Array[StringName]([&"ice", &"bone"])
+
 [sub_resource type="Resource" id="embers"]
 script = ExtResource("4_motes")
 kind = &"ember"
@@ -93,9 +105,13 @@ then = &"open"
 [sub_resource type="Resource" id="open"]
 script = ExtResource("2_state")
 state_id = &"open"
-frames = PackedInt32Array(0, 24)
+frames = PackedInt32Array(48, 64)
+animation_frames = 16
+animation_fps = 6
+animation_loops = true
 sway = 1.0
 bend = 1.0
+motes = Array[ExtResource("4_motes")]([SubResource("air")])
 lends = &"frost"
 triggers = Array[ExtResource("3_trigger")]([SubResource("open_0"), SubResource("open_1")])
 
@@ -115,9 +131,13 @@ triggers = Array[ExtResource("3_trigger")]([SubResource("watered_0"), SubResourc
 [sub_resource type="Resource" id="sated"]
 script = ExtResource("2_state")
 state_id = &"sated"
-frames = PackedInt32Array(0, 24)
+frames = PackedInt32Array(48, 64)
+animation_frames = 16
+animation_fps = 6
+animation_loops = true
 sway = 1.0
 bend = 1.0
+motes = Array[ExtResource("4_motes")]([SubResource("air")])
 lends = &"frost"
 triggers = Array[ExtResource("3_trigger")]([SubResource("sated_0"), SubResource("sated_1")])
 
@@ -167,6 +187,7 @@ display_name = "Daisy bed"
 fill_density = 0.0
 clump_size = 0
 sheet = ExtResource("5_sheet")
-frame_size = Vector2i(32, 48)
+frame_size = Vector2i(48, 48)
 tufts_per_cell = 1
+in_rows = true
 states = Array[ExtResource("2_state")]([SubResource("open"), SubResource("watered"), SubResource("sated"), SubResource("burning"), SubResource("burnt"), SubResource("budding"), SubResource("opening")])

@@ -21,6 +21,7 @@ texture = ExtResource("low")
 [sub_resource type="Resource" id="clips"]
 script = ExtResource("layer")
 texture = ExtResource("clippings")
+offset = Vector2(0, 8)
 drawn = 2
 
 [sub_resource type="Resource" id="tall_look"]
@@ -41,8 +42,8 @@ id = &"hedge"
 display_name = "Hedge"
 scene = ExtResource("scene")
 invincible = true
-size = Vector2(32, 40)
-offset = Vector2(0, -20)
+size = Vector2(32, 46)
+offset = Vector2(0, -23)
 footprint_size = Vector2(32, 32)
 footprint_offset = Vector2(0, -16)
 stats = ExtResource("stats")

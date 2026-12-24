@@ -128,7 +128,7 @@ static func tufts(layout: CoverLayout, within: Rect2 = Rect2()) -> PackedFloat32
 				var shown: int = CoverTufts.frame(rolled, frames)
 				if shown < 0:
 					continue
-				var foot: Vector2 = CoverTufts.foot(layout, cell, tuft, kind.tufts_per_cell, rolled)
+				var foot: Vector2 = CoverTufts.foot(layout, cell, tuft, kind.tufts_per_cell, rolled, kind.in_rows)
 				keys.append(CoverTufts.draw_key(foot, keys.size()))
 				listed.append_array(PackedFloat32Array([float(index), foot.x, foot.y, float(shown), -1.0 if CoverTufts.mirrored(rolled) else 1.0]))
 		keys.sort()

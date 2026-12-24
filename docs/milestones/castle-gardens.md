@@ -75,12 +75,12 @@ So burning the bed an enemy shoots across is a real move, and so is watering the
 
 ### How you see it before you cast
 
-- **Each element has its own flower shape,** not only its colour: a pointed tulip for fire, a round daisy for frost, a kinked spike for lightning.
-- **Every bed has a wooden label** with the element's icon, the same as on the card.
+- **Each element has its own flower shape,** not only its colour: a flame of a tulip for fire, a round daisy for frost, a kinked spike for lightning.
+- **No sign stands by a bed** (the owner, 2026-12-24: "I'm not really into the element cards in the flower beds"). The flowers say it themselves (built, CG3): the tulips are small flames that flicker, a spark rising now and then; the daisies are iced, with a glint and a breath of cold over the soil; the spikes throw a small arc to their neighbour.
 - **Aim across a bed,** and the flowers on your line lean and glow, and your aim mark takes the icon. Two beds in a row show two icons, the nearer first. A wall or a tall hedge ends the line; a cut hedge does not (built, CG2: `gameplay/feel/bed_aim.gd`).
 - **After the bed,** the shot looks like a shot of that element: its colour, its flames, its trail.
 
-The shape, the label and the icon work without seeing colour.
+The shape, what the flowers do and the icon on your aim mark work without seeing colour.
 
 ### What I would not do
 
@@ -253,7 +253,7 @@ A session each.
 | --- | --- | --- |
 | **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge, in a test room with rough art. Every element over every bed. Measured | nothing |
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
-| **CG3** | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | CG1 |
+| **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI | CG1 |
 | **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |

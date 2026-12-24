@@ -3,7 +3,20 @@
 [ext_resource type="Script" path="res://core/base/cover_kind.gd" id="1_kind"]
 [ext_resource type="Script" path="res://core/base/cover_state.gd" id="2_state"]
 [ext_resource type="Script" path="res://core/base/cover_trigger.gd" id="3_trigger"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_mote"]
 [ext_resource type="Texture2D" path="res://content/cover/fire_bed/flowers@2x.png" id="5_sheet"]
+
+[sub_resource type="Resource" id="air"]
+script = ExtResource("4_mote")
+kind = &"ember"
+rate = 0.05
+from = 2
+at = Vector2(0, -8)
+size = Vector2(16, 12)
+spread = 40.0
+reach = 6.0
+height = 6.0
+colours = Array[StringName]([&"fire", &"spark"])
 
 [sub_resource type="Resource" id="open_0"]
 script = ExtResource("3_trigger")
@@ -80,9 +93,13 @@ then = &"open"
 [sub_resource type="Resource" id="open"]
 script = ExtResource("2_state")
 state_id = &"open"
-frames = PackedInt32Array(0, 24)
+frames = PackedInt32Array(48, 64)
+animation_frames = 16
+animation_fps = 6
+animation_loops = true
 sway = 1.0
 bend = 1.0
+motes = Array[ExtResource("4_mote")]([SubResource("air")])
 lends = &"fire"
 triggers = Array[ExtResource("3_trigger")]([SubResource("open_0"), SubResource("open_1")])
 
@@ -102,9 +119,13 @@ triggers = Array[ExtResource("3_trigger")]([SubResource("watered_0"), SubResourc
 [sub_resource type="Resource" id="sated"]
 script = ExtResource("2_state")
 state_id = &"sated"
-frames = PackedInt32Array(0, 24)
+frames = PackedInt32Array(48, 64)
+animation_frames = 16
+animation_fps = 6
+animation_loops = true
 sway = 1.0
 bend = 1.0
+motes = Array[ExtResource("4_mote")]([SubResource("air")])
 lends = &"fire"
 triggers = Array[ExtResource("3_trigger")]([SubResource("sated_0"), SubResource("sated_1")])
 
@@ -143,6 +164,7 @@ display_name = "Tulip bed"
 fill_density = 0.0
 clump_size = 0
 sheet = ExtResource("5_sheet")
-frame_size = Vector2i(32, 48)
+frame_size = Vector2i(48, 48)
 tufts_per_cell = 1
+in_rows = true
 states = Array[ExtResource("2_state")]([SubResource("open"), SubResource("watered"), SubResource("sated"), SubResource("freezing"), SubResource("frozen"), SubResource("thawing")])

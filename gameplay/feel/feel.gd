@@ -775,8 +775,9 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
-## mask (`UnseenDark.mask`) and drawn again whenever it changes (`_masked_looks`, the mask's changes
-## they were drawn for).
+## mask (`UnseenDark.mask`) and, but for those drawing an item a thing (`PlaceItems`: drawn again every
+## frame near a view), drawn again whenever it changes (`_masked_looks`, the mask's changes they were
+## drawn for).
 var _unseen_standing: UnseenStandingScript = UnseenStandingScript.new()
 var _masked_looks: Array[CanvasItem] = []
 var _masked_for: int = -1
@@ -1457,6 +1458,7 @@ func _ready() -> void:
 	_ground_items = GroundItemsScript.new()
 	_ground_items.name = "GroundItems"
 	add_child(_ground_items)
+	_ground_items.view_boxes = _spectacle.view_boxes()
 	_ground_items.bind(events)
 	_coins = CoinsScript.new()
 	_coins.name = "Coins"
@@ -1473,11 +1475,13 @@ func _ready() -> void:
 	_rune_shrines = RuneShrinesScript.new()
 	_rune_shrines.name = "RuneShrines"
 	add_child(_rune_shrines)
+	_rune_shrines.view_boxes = _spectacle.view_boxes()
 	_rune_shrines.bind(events)
 	_special_rooms = SpecialRoomLooksScript.new()
 	_special_rooms.name = "SpecialRoomLooks"
 	add_child(_special_rooms)
 	_special_rooms.icon_of = _card_icon
+	_special_rooms.view_boxes = _spectacle.view_boxes()
 	_special_rooms.bind(events)
 	_armory = ArmoryLooksScript.new()
 	_armory.name = "ArmoryLooks"
@@ -1487,6 +1491,7 @@ func _ready() -> void:
 	_reward_items = RewardItemsScript.new()
 	_reward_items.name = "RewardItems"
 	add_child(_reward_items)
+	_reward_items.view_boxes = _spectacle.view_boxes()
 	_reward_items.bind(events)
 	_ground_items.landed.connect(_on_loot_shown)
 	_reward_items.burst.connect(_on_loot_shown)

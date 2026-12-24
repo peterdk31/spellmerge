@@ -4,7 +4,9 @@ extends RefCounted
 ## `tools/ground_pits.py`, the same bytes (which says what a pit looks like and why); some loops go another
 ## way round here, for speed (`_ragged`, `_shaft`). A
 ## pass of its own on what `GroundDrawing` or the native `GroundKernel` drew (`GroundShape.draw_with`),
-## so neither knows of it. View only: where the holes are is the room's (`RoomPlaces.hole_rects`); this
+## so neither knows of it. In the game the native module draws it (`GroundKernel.draw_pits`,
+## native/src/ground_pits.cpp), to the bit; this is its reference and its fallback: change one and change
+## the other (tests/gameplay/feel/test_native_ground_passes.gd). View only: where the holes are is the room's (`RoomPlaces.hole_rects`); this
 ## only draws them, from the same cells.
 ##
 ## Everything is worked out in whole art pixels and hashes of whole numbers, on whatever thread draws the

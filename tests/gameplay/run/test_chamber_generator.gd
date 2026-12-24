@@ -34,14 +34,22 @@ func _map(seed_value: int, players: int = 1) -> ChamberMap:
 	return ChamberGenerator.generate(_run, _content, _shapes, Sim.seeded(seed_value), players)
 
 
-func test_the_run_is_two_levels() -> void:
+func test_the_run_is_three_levels() -> void:
 	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "the chamber run can be made")
 	check(_run.is_chambers() and _run.biomes.is_empty(), "it is a chamber run, with no biome maps")
-	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard"], "the Vaults, then the Graveyard")
-	check_equal(_run.world_biomes(), 2, "both held")
-	var last: int = _run.chambers[0].rows + _run.chambers[1].rows - 1
+	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore"], "the Vaults, the Graveyard, then the Lost Shore")
+	check_equal(_run.world_biomes(), 3, "all held")
+	var last: int = _rows() - 1
 	for rules: MapRules in _run.level_rules():
 		check_equal(rules.scale_depth, last, "%s: the scaling goes on to the run's last row" % rules.level_id())
+
+
+## The run's rows, all its levels'.
+func _rows() -> int:
+	var rows: int = 0
+	for level: ChamberRules in _run.chambers:
+		rows += level.rows
+	return rows
 
 
 func test_every_map_keeps_its_rules() -> void:
@@ -50,7 +58,7 @@ func test_every_map_keeps_its_rules() -> void:
 		check(map.is_made(), "seed %d: made: %s" % [seed_value, map.not_made])
 		check_equal(map.problems(_shapes), PackedStringArray(), "seed %d: a sound map" % seed_value)
 		check_equal(ChamberGenerator.rule_problems(map, _run, _content, _shapes), PackedStringArray(), "seed %d: its rules kept" % seed_value)
-		for level in 2:
+		for level in _run.chambers.size():
 			var boss: int = map.first_room(level + 1) - 1
 			check_equal(map.room_kinds[boss], &"boss", "seed %d: level %d ends at its boss" % [seed_value, level])
 			var rest: PackedInt32Array = ChamberGenerator.rooms_in(map, level, _run.chambers[level].rows - 2)
@@ -93,10 +101,10 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
 	_only_the_stand_in()
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
-		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID] as Array[StringName], "seed %d: the Graveyard's own, and the Vaults keeps its own" % seed_value)
+		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
 	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
 
 
@@ -105,13 +113,13 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
 	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "too deep for the row: the Bound Three stands in")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
 
 
 ## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
-## has none of its own.
+## has none of its own; and the beach's, which is the only one there.
 func _only_the_stand_in() -> void:
 	var left: Array[EnemyBase] = []
 	for foe: EnemyBase in _content.enemies:
@@ -119,7 +127,7 @@ func _only_the_stand_in() -> void:
 			var guest := foe.duplicate() as EnemyBase
 			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
 			left.append(guest)
-		elif not foe.is_mini_boss():
+		elif not foe.is_mini_boss() or foe.id == &"fishing_rod":
 			left.append(foe)
 	_content.enemies = left
 
@@ -136,7 +144,7 @@ func _minis(map: ChamberMap) -> Array[StringName]:
 func test_a_party_always_has_a_choice_of_doors() -> void:
 	for seed_value in SEEDS:
 		var map: ChamberMap = _map(seed_value)
-		for level in 2:
+		for level in _run.chambers.size():
 			var rules: ChamberRules = _run.chambers[level]
 			for row in rules.rows - 1:
 				# The mini boss's row, the rest room's and the boss's are one room: no choice before them.
@@ -181,8 +189,8 @@ func test_a_share_of_the_runs_holds_a_kind_in_one_level() -> void:
 		for level: int in lines:
 			levels_met[level] = true
 	check(absf(float(with) / runs - share) < 0.08, "about its share: %d of %d" % [with, runs])
-	check_equal(levels_met.size(), 2, "either level")
-	check_equal(_levels_with(_run, &"magician"), [0, 1] as Array[int], "the definition is left alone")
+	check_equal(levels_met.size(), 3, "any level")
+	check_equal(_levels_with(_run, &"magician"), [0, 1, 2] as Array[int], "the definition is left alone")
 	for level: ChamberRules in _run.chambers:
 		level.rules.kinds = level.rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"magician")
 	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nothing to leave out: itself")
@@ -289,7 +297,7 @@ func test_depth_is_the_runs_row() -> void:
 	check_equal(map.depths[first], _run.chambers[0].rows, "the second level's rows go on from the first's")
 	check_equal(map.row_of(first), 0, "and are its own from 0")
 	check(map.room_scales[first] > map.room_scales[first - 1], "a room is harder than the row before it")
-	check_equal(map.depths[map.rooms() - 1], _run.chambers[0].rows + _run.chambers[1].rows - 1, "to the last boss's")
+	check_equal(map.depths[map.rooms() - 1], _rows() - 1, "to the last boss's")
 
 
 func test_what_means_nothing_in_rows_is_named() -> void:

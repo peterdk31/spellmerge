@@ -104,6 +104,23 @@ func _step_solid(slot: int, solid: Manager.Solid) -> void:
 	_lay_solid(slot, solid)
 
 
+## True when no wall stands between the shots in `a` and `b`, neither being one itself: a solid shot
+## is not in the way of a line that starts or ends in it (Electric Fence's arcs).
+func shots_clear(a: int, b: int) -> bool:
+	var solid_a: Manager.Solid = _solids.get(a)
+	var solid_b: Manager.Solid = _solids.get(b)
+	if solid_a != null:
+		_mark_solid(solid_a, -1)
+	if solid_b != null:
+		_mark_solid(solid_b, -1)
+	var clear: bool = _room_grid.line_clear(_pos[a], _pos[b])
+	if solid_a != null:
+		_mark_solid(solid_a, 1)
+	if solid_b != null:
+		_mark_solid(solid_b, 1)
+	return clear
+
+
 ## Lay the solid shot in `slot` into the wall grid where it is now: every cell whose centre is
 ## within its radius and half a cell of its row, so a shot cannot slip between two cells.
 func _lay_solid(slot: int, solid: Manager.Solid) -> void:

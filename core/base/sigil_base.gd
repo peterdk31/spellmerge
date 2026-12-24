@@ -14,6 +14,11 @@ extends ItemContent
 ## that keep near the holder, fight by the enemies' AI on the holder's side and cast its cards at their own cooldown and mana. The
 ## Caster asks for each (`entity_spawn_requested` of kind SOUL, its tag the hand); gameplay/ai's
 ## Entities makes, steps and ends them (gameplay/ai/README.md, "Souls").
+##
+## **A sigil that copies** (`when` COPIES, `copies()`; the owner, 2026-12-24): a kind of its own too. Its
+## staff's own cards do nothing while it is on; the staff casts the last spell the closest foe within
+## `amount` pixels and in sight cast, as its holder's own (`Caster`, "A copied spell"). It casts nothing
+## by itself: another sigil on the staff may make it.
 
 ## What a sigil may wait for, by name (docs/milestones/run-loop.md, "Sigils found, and new
 ## conditions"): `hurt`, its holder's health below `amount` of its most (0.5: below half); `close`, a
@@ -23,11 +28,14 @@ extends ItemContent
 ## `drained`, its staff's pool below `amount` of its most; `beat`, once each `amount` seconds of its
 ## staff's own (since its last cast by itself, or since its sigils were put on or changed); `souls`
 ## (SUMMONS), never casts by itself: its staff calls a soul each `amount` seconds while it has fewer than
-## MOST_SOULS out (above). A new condition is a name here, its amount's bounds in
+## MOST_SOULS out (above); `copy` (COPIES), never casts by itself: its staff casts the closest foe's last
+## spell, a foe within `amount` pixels (above). A new condition is a name here, its amount's bounds in
 ## `AMOUNTS` and a line in `Caster.sigil_holds`, never a sigil's script.
-const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls"]
+const WHENS: Array[StringName] = [&"hurt", &"close", &"kill", &"still", &"move", &"full", &"drained", &"beat", &"souls", &"copy"]
 ## The condition of a sigil that summons: its staff's souls cast it, its holder never does.
 const SUMMONS: StringName = &"souls"
+## The condition of a sigil that copies: its staff casts the closest foe's last spell, not its own cards.
+const COPIES: StringName = &"copy"
 ## The kind of entity a soul is (`entity_spawn_requested`, Entities).
 const SOUL: StringName = &"soul"
 ## The most souls one staff that summons has out at once: each such staff calls its own, so two give
@@ -44,6 +52,7 @@ const AMOUNTS: Dictionary = {
 	&"drained": [0.0, 1.0, "a mana share"],
 	&"beat": [0.05, 60.0, "seconds"],
 	&"souls": [0.25, 60.0, "seconds between souls"],
+	&"copy": [0.0, 512.0, "pixels"],
 }
 ## The most sigils one staff holds (the owner, 2026-11-25).
 const MOST_A_STAFF: int = 3
@@ -51,13 +60,14 @@ const MOST_A_STAFF: int = 3
 ## What it waits for (one of `WHENS`).
 @export var when: StringName = &"hurt"
 ## Its condition's amount (`WHENS`): a share for `hurt` and `drained`, pixels for `close`, seconds for
-## `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`; unused for `full`.
+## `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far off a foe it
+## copies may be, in pixels, for `copy`; unused for `full`.
 @export var amount: float = 0.5
 ## Its rarity tier (`LootTier`: a sigil is uncommon or rare; docs/milestones/run-loop.md, "Rarity
 ## tiers"), what its look on the ground and in a chest shows.
 @export_range(1, 2) var tier: int = 1
-## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons, its whole
-## line ("Only its ghosts can cast it").
+## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons or copies, its
+## whole line ("Only its ghosts can cast it").
 @export var words: String = ""
 
 
@@ -69,6 +79,16 @@ func shown_words() -> String:
 ## True for a sigil that summons (SUMMONS): its staff's souls cast it, and its holder cannot.
 func summons() -> bool:
 	return when == SUMMONS
+
+
+## True for a sigil that copies (COPIES): its staff casts the closest foe's last spell.
+func copies() -> bool:
+	return when == COPIES
+
+
+## True for a sigil whose words are a whole line, not a condition after "By itself".
+func says_own_line() -> bool:
+	return summons() or copies()
 
 
 ## What is wrong with it, one line each: its item's, a condition it does not know, an amount that

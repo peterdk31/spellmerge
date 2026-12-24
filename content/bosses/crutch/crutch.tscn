@@ -46,7 +46,7 @@ thrust = 26.0
 gathers = 0.17
 slams = -0.1
 follows = 0.3
-strikes_with = &"crutch_shoves"
+strike_cue = &"crutch_shoves"
 
 [sub_resource type="Resource" id="Gesture_crutch_sweep"]
 script = ExtResource("body_gesture")
@@ -59,7 +59,7 @@ quiver = 1.0
 gathers = 0.1
 slams = 0.12
 follows = 0.6
-strikes_with = &"crutch_sweeps"
+strike_cue = &"crutch_sweeps"
 strikes_at = 46.0
 
 [sub_resource type="Resource" id="Gesture_crutch_hobble"]
@@ -73,7 +73,7 @@ rocks = 3.0
 gathers = -0.08
 slams = 0.26
 follows = 0.4
-strikes_with = &"crutch_stamp"
+strike_cue = &"crutch_stamp"
 
 [sub_resource type="Resource" id="Gesture_crutch_kick"]
 script = ExtResource("body_gesture")
@@ -87,7 +87,7 @@ quiver = 0.6
 gathers = 0.14
 slams = -0.08
 follows = 0.45
-strikes_with = &"crutch_kicks"
+strike_cue = &"crutch_kicks"
 strikes_at = 40.0
 
 [sub_resource type="Resource" id="Gesture_crutch_swing"]
@@ -101,7 +101,7 @@ lift = 4.0
 gathers = 0.16
 slams = 0.1
 follows = 0.7
-strikes_with = &"crutch_swings"
+strike_cue = &"crutch_swings"
 strikes_at = 20.0
 
 [sub_resource type="Resource" id="Gesture_crutch_binds"]
@@ -128,7 +128,7 @@ strike = -8.0
 gathers = 0.08
 slams = 0.24
 follows = 0.5
-strikes_with = &"crutch_stamp"
+strike_cue = &"crutch_stamp"
 
 [sub_resource type="Resource" id="Act_rub"]
 script = ExtResource("body_gesture")
@@ -154,7 +154,7 @@ lift = 9.0
 back = 8.0
 slams = 0.16
 follows = 0.25
-strikes_with = &"crutch_shifts"
+strike_cue = &"crutch_shifts"
 
 [sub_resource type="Resource" id="Act_beside_hit"]
 script = ExtResource("body_gesture")

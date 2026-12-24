@@ -705,8 +705,8 @@ func _panel_source() -> String:
 ## itself sends nothing. (Tested in test_quick.gd.)
 func test_the_panel_scripts_send_only_the_player_intents() -> void:
 	# A staff row's own `live_changed` (its live parts over the cached picture) is no bus event.
-	# Nor a tile's `cast_seen` (its strip's tab follows it) or the strip's `looks_changed`.
-	check(not _panel_source().replace("live_changed.emit(", "").replace("cast_seen.emit(", "").replace("looks_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, a boss's invitation, an item, its altar or an Armory stand")
+	# Nor a tile's `cast_seen` and `plan_taken` (its strip follows them) or the strip's `looks_changed`.
+	check(not _panel_source().replace("live_changed.emit(", "").replace("cast_seen.emit(", "").replace("plan_taken.emit(", "").replace("looks_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, a boss's invitation, an item, its altar or an Armory stand")
 
 
 func test_the_panel_scripts_read_no_input() -> void:

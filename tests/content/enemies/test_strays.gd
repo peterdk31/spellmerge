@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The strays (living staffs H5, docs/milestones/M2-living-staffs.md, "The strays"): the Cinder
 ## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter, the Tomb Cudgel
-## and the beach's three (the Paddle, the Blowpipe and the Rain Stick) are actors
+## the beach's three (the Paddle, the Blowpipe and the Rain Stick) and the two that fly lying down (the Moth Rod
+## and the Parasol) are actors
 ## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray
 ## style (one eye on the Splinter, the Spitter and the Blowpipe), angry at rest, its eyes in its
 ## element's colour, and the face goes furious while it winds up; each has the telegraph parts;
@@ -20,9 +21,11 @@ const STRAYS: Array[EnemyBase] = [
 	preload("res://content/enemies/paddle/paddle.tres"),
 	preload("res://content/enemies/blowpipe/blowpipe.tres"),
 	preload("res://content/enemies/rain_stick/rain_stick.tres"),
+	preload("res://content/enemies/moth_rod/moth_rod.tres"),
+	preload("res://content/enemies/parasol/parasol.tres"),
 ]
 ## Each stray's face style and eye glow (its element's light shade, docs/STYLE.md).
-const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY]
+const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY]
 const GLOWS: Array[Color] = [
 	Color(1, 0.635, 0.235, 1),
 	Color(1, 0.635, 0.235, 1),
@@ -33,6 +36,8 @@ const GLOWS: Array[Color] = [
 	Color(1, 0.953, 0.651, 1),
 	Color(0.769, 0.965, 0.949, 1),
 	Color(1, 0.635, 0.235, 1),
+	Color(0.769, 0.965, 0.949, 1),
+	Color(0.878, 0.541, 0.847, 1),
 	Color(0.769, 0.965, 0.949, 1),
 ]
 ## The cards of each stray's staffs, staff by staff, in the same order. Four strays hold a second
@@ -49,6 +54,8 @@ const CARDS: Array[Array] = [
 	[[&"water", &"spray"], [&"overcharge", &"hammer"]],
 	[[&"faster", &"sniper", &"bolt"]],
 	[[&"on_expire", &"homing", &"water", &"lob", &"skyfall", &"plus_two", &"slow", &"water", &"bolt"]],
+	[[&"slow", &"second_look", &"frost", &"bolt"]],
+	[[&"storm", &"pulse"]],
 ]
 const FRAME: int = 32
 

@@ -64,6 +64,8 @@ var row: PackedFloat64Array = PackedFloat64Array()
 var numbers: PackedFloat64Array = PackedFloat64Array()
 ## Held as it stands (frozen): neither steps nor hits move it.
 var held: bool = false
+## How it flies lying down (null: it stands, `StaffManner.lies`).
+var flight: StaffFlight = null
 ## Its lean (degrees, about its tip) and its speed.
 var lean: float:
 	get:
@@ -153,6 +155,8 @@ var slow: bool:
 func _init(its_manner: StaffManner) -> void:
 	manner = its_manner
 	numbers = StaffSprings.numbers_of(manner)
+	if manner.lies > 0.0:
+		flight = StaffFlight.new(manner)
 	row.resize(StaffSprings.Body.SIZE)
 	row[StaffSprings.Body.SINCE_CAST] = FULL_KICK
 	row[StaffSprings.Body.SINCE_HIT] = HIT_BEFORE
@@ -203,6 +207,11 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 	var does: int = (StaffSprings.DAZED if dazed else 0) | (StaffSprings.HOPS if hops else 0) | (StaffSprings.PLANTED if planted else 0) \
 			| (StaffSprings.ARRIVING if arriving else 0)
 	StaffSprings.step(row, numbers, delta, velocity, aim, progress, does)
+	if flight != null:
+		# Upright as it comes in, wound up (soon: that is its warning) and dazed, when it hangs from its head.
+		var up: float = maxf(1.0 - awake, maxf(manner.rears_up * smoothstep(0.0, 0.6, charge), daze))
+		flight.step(delta, velocity, aim, up, time)
+		slow = slow and flight.slow()
 
 
 ## Its turn and its bend as drawn (radians), as of its last step.
@@ -241,5 +250,7 @@ func forget() -> void:
 	slide = Vector2.ZERO
 	slide_speed = Vector2.ZERO
 	awake = 1.0
+	if flight != null:
+		flight.forget()
 	row[StaffSprings.Body.UNCAST] = -1.0
 	StaffSprings.gd_draw(row, numbers, false)

@@ -39,6 +39,8 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
 - **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`). What the cast throws is thrown as the wind-up ends, not at its press.
 - **`FlamePart`** (flame_part.gd): a `StaffPart` that is a flame. It licks by itself (`lick`), flares with the wind-up (`swells`), sinks in a daze, keeps its red in the glow, and goes out where it burnt as its body dies (flame_leaving.gd).
+- **`StaffFlight`** (staff_flight.gd; the owner, 2026-12-24: "They can also be drawn like a witches broom, horizontally"): a staff that flies lying down. With `lies` above 0 its `StaffManner` lays it level, head first, about its `grip`, which flies `flies_at` px over its feet: its head and body are drawn where it is hit, and only the shaft trails out. It turns round by swinging up over its tail, so it is never upside down; its nose goes up and down with its way up and down the screen; it rears up as it winds up (`rears_up`), hangs from its head while it is dazed, and comes in standing. The face is moved and never turned, so it reads both ways. The manners `fluttering` and `darting` fly.
+- **`FlightPart`** (flight_part.gd): a `StaffPart` of such a staff: it trails as the flight turns (`trails`), or is a wing (`side`, `beats`, `sweeps`). As the body lies down, the wing under it folds up past it, so level both beat above.
 - **`CreatureLook.carried`:** the part the springs move, when not the whole `Sprite`. What hangs beside it stays put: the Pallbearer's slab, a `TurnedPart`, is drawn where it blocks, whatever the body behind it does, and every frame, a slow body's too.
 - **`MendedPart`** (mended_part.gd): the upper half of something broken, a `StaffPart` that gets up as its body has come in (`folded`), slumps dazed (`slumps`) and strains off its break as it winds up (`lifts`).
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
@@ -60,6 +62,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | how an ordinary enemy's whole body stands, walks, winds up, casts and is hurt | `StaffManner` on its `CreatureLook` |
 | a part that swings, opens or grows on such a body | `StaffPart` |
 | a flame on such a body | `FlamePart` |
+| a staff that flies lying down, and its wings | `StaffManner.lies` (`StaffFlight`), `FlightPart` |
 | one kind of a boss's cast told from another by how it winds up | `BodyGesture` (`CreatureLook.gestures`), on a layered body with no manner |
 | strands: a broom, a mop, a mane | `BrushBody` |
 | a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
@@ -71,7 +74,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | --- | --- | --- |
 | Crypt alone: Splinter, Cinder Rod, Spitter | about 535 frames, with the six that fight in both | 55 |
 | Crypt and graveyard: Rime Crook, Storm Fork, Tomb Cudgel, Bone Husk, Bone Scepter, Crypt Mite | counts on both | 22 |
-| Graveyard alone: the Fallen Flame, Frost and Storm, Pallbearer, Grave Lantern | about 220 frames, with the six | 22 |
+| Graveyard alone: the Fallen Flame, Frost and Storm, Pallbearer, Grave Lantern, Moth Rod | about 220 frames, with the six | 22 |
 
 ## Loose parts
 
@@ -110,5 +113,7 @@ Rules:
 - **Paddle** (`heavy`): an oar, its pale blade hauled back as it winds up while a wave crests over it; the rope at its neck swings after it.
 - **Blowpipe** (`winding`): a bamboo tube that swells with breath, leans its mouth at its aim and slides its dart out, then whips back as it blows; a tuft of red feathers stirs at its side.
 - **Rain Stick** (`stray`): a storm-blue drum on a long shaft of the same. Strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
+- **Moth Rod** (`fluttering`): a dark rod with a moth for a head, a purple eye on each pale wing. It lies level nearly always, both wings beating above it and its shaft swinging behind; it rears half up to cast, and lies down again.
+- **Parasol** (`darting`): a beach parasol in teal and white, a small relative of the Castaway. It flies shut and level, like a dart; it swings upright and is flung open as it winds up, which is its warning by outline alone, and claps shut after its gust.
 
 Every ordinary enemy is done.

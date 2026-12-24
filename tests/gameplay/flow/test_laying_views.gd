@@ -5,11 +5,12 @@ extends "res://tests/support/suite.gd"
 ## view detached (as the threaded mode's are): after each tick with a laying every view answers as the
 ## simulation does (tests/support/views_now.gd), and the shots, the spells and Combat were handed over
 ## once. A laying that comes to change more of an area fails here with the member's name: the area then
-## says so with `SimArea.hands_laid`.
+## says so with `SimArea.hands_laid`. The hub's layings too: an islet raised, its floor and bridge laid.
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 const ViewsNow := preload("res://tests/support/views_now.gd")
+const WRIGHT: IsletBase = preload("res://content/islets/wright/wright_islet.tres")
 const SEED: int = 3
 ## Ticks played after the walk, for what waits to be freed.
 const AFTER: int = 240
@@ -33,6 +34,7 @@ func before_each() -> void:
 func after_each() -> void:
 	tick.rows_on_steps = false
 	flow.stop_run()
+	root.get_node("Frames").call(&"hold_meta", null)
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
 	for seat in 4:
@@ -110,3 +112,29 @@ func test_every_view_holds_after_each_laying_the_rows_copied_at_the_close() -> v
 func test_every_view_holds_after_each_laying_the_rows_traded_in() -> void:
 	tick.rows_on_steps = true
 	_walk_counted()
+
+
+## An islet of the hub raised, looked at every tick of it: laid as it begins to rise, then its floor and
+## bridge laid into the grid once its last glyph is lit.
+func test_every_view_holds_as_an_islet_of_the_hub_is_laid() -> void:
+	var meta := RunMeta.new()
+	meta.add(RunMeta.FOLK, WRIGHT.folk)
+	root.get_node("Frames").call(&"hold_meta", meta)
+	var events: EventBus = EventBus.of(root)
+	events.emit_signal("hub_requested", 0)
+	tick.run(TickScript.DT)
+	tick.detach_views()
+	var stages: Array[int] = []
+	var hear := func(id: StringName, stage: int, _ticks: int, _socket: Vector2, _facing: int, _bridge: Rect2, _area: Rect2) -> void:
+		if id == WRIGHT.id and not stages.has(stage):
+			stages.append(stage)
+	events.islet_shown.connect(hear)
+	var wrong: PackedStringArray = []
+	events.call("apply_command", &"place_act_requested", [0, WRIGHT.row_place(), IsletBase.RAISE, 0])
+	for at in WRIGHT.lit_at() + 4:
+		tick.run(TickScript.DT)
+		for line in ViewsNow.differences(root):
+			wrong.append("tick %d: %s" % [at, line])
+	events.islet_shown.disconnect(hear)
+	check(stages.has(IsletBase.Stage.RISING) and stages.has(IsletBase.Stage.UP), "it rose and stands (%s)" % [stages])
+	check_equal(wrong, PackedStringArray(), "after each tick every view answers as the simulation")

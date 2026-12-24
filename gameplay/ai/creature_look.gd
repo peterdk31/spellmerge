@@ -42,7 +42,8 @@ extends ActorLook
 ## shudder and pose frames), at `full_speed` px/s whole; the part that `carries_face` takes the
 ## actor's `Face` with it. A layered body's lift (the hop or the bob) moves its `Sprite`, and with it
 ## every part. `hops` false: it never hops, only bobs (a body that hovers);
-## `planted`: neither, and no shadow (a body stuck in the ground).
+## `planted`: neither, and no shadow (a body stuck in the ground). One whose manner `lies` flies lying down
+## (`StaffFlight`) and turns about its grip besides.
 ##
 ## A living staff's motion (docs/milestones/enemy-looks.md): with a `manner` (`StaffManner`, content/
 ## enemies/manners/) the whole body, one sprite or layered, stands on its tip and leans, bends, squashes
@@ -641,6 +642,9 @@ func _carry(dir: Vector2) -> void:
 		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
 	# It stands on its tip, straight under its sprite at the body's feet (`StaffMotion.place`).
 	var about_tip := Transform2D(turn, stretch, skewed, _tip + at)
+	if _motion.flight != null:
+		about_tip = _motion.flight.flown(about_tip, _tip)
+		turn = about_tip.get_rotation()
 	_stands = about_tip
 	var place: Vector2 = about_tip * (_moved_rest - _tip) - _moved_from
 	if _moved.position != place:

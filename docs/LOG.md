@@ -2,6 +2,15 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The tools' tests well inside CI's ten minutes
+
+`ci-tests` was cut off at its ten minutes, all of it in `python3 -m unittest discover -s tools`. No test was dropped or loosened, and every picture and ground is byte for byte as before (only the scenes' `ground_inputs` stamps changed, as the generator is part of them).
+
+- **The grounds** (`ground_shape.py`, `ground_materials.py`): a material colours a row at a time (`Material.row`; `at` is a row of one), so the hash of a pixel's place is worked out once for all that asks of it, and a slab is only measured where it can be one of the nearest two; edges, 2x masks, slivers and PNGs are worked out over whole rows or buffers. A room takes under half the time.
+- **The art** (`sprite_rules.py`): a shape knows its box (`Part.box`), and a drawing asks it only about the points inside; a picture several tests look at is drawn once (`files()`, `head_frame`). `test_prop_art.py`: 124 s to 12 s.
+- **The hub's field**: drawn once for its test, and the dressed floor's nearest colours searched outward from the closest green (`ground_dressing._nearest`).
+- **Side by side** (`side_by_side.py`): a slow file's classes each run in a process of their own, told test by test as before.
+
 ## 2026-11-30: Stand-ins: a swing or slam cast by a point is played by a copy of its caster
 
 The owner asked for Penta's swings and slams (and any payload's) to come from a "fake decoy", so their staff animation still shows (docs/DECISIONS.md, 2026-11-30; docs/CARRIERS.md, "A carrier no staff holds").

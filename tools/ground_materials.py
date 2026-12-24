@@ -32,10 +32,12 @@ Python 3.10 and the standard library only (tools/README.md); the same inputs giv
 from __future__ import annotations
 
 import math
-from typing import Callable
+from typing import Callable, Sequence
 
 # The colour helpers and the noise are the generator's (one definition of each).
 Colour = tuple[int, int, int]
+# A hash over this is its `unit`.
+WHOLE = 4294967296.0
 
 
 class Material:
@@ -53,6 +55,7 @@ class Material:
         d = float(detail)
         self.base = colour(spec["base"])
         w, h = size
+        self.width = w
         self.cols = w // self.STEP + 2
         rows = h // self.STEP + 2
         patches = spec.get("patches")
@@ -104,31 +107,81 @@ class Material:
     def at(self, x: int, y: int, edge_distance: float = 1e9) -> Colour:
         """The colour of this material at pixel (x, y); `edge_distance` is how far the pixel is from
         the floor's edge (only `toward_edge` reads it)."""
-        rgb = self.base
-        if self.slabs is not None:
-            rgb = self._slab(x, y)
-        if self.patch_map is not None and _bilinear(self.patch_map, self.cols, x / self.STEP, y / self.STEP) > self.patch_above:
-            rgb = self.patch_colour
+        return self.row(y, [x], {x: edge_distance})[0]
+
+    def row(self, y: int, xs: list[int], edge_distance: "Sequence[float] | dict[int, float] | None" = None) -> list[Colour]:
+        """The colours of this material at the pixels `xs` (left to right) of row `y`; `edge_distance`
+        by x: how far each is from the floor's edge (None: far). A row at a time, as what its pixels
+        share is then worked out once."""
+        hashes = self.noise.row_hashes(self.width, y)
+        begun = [hashes[x] for x in xs]
+        rgbs = self._slab_row(y, xs, begun) if self.slabs is not None else [self.base] * len(xs)
+        if self.patch_map is not None:
+            self._patch_row(y, xs, rgbs)
         if self.strokes is not None:
-            rgb = self._stroke(x, y, rgb)
-        for i, (top, under, share) in enumerate(self.grains):
-            if self.noise.unit(x, y, self.seed, 4061 + i) < share:
-                rgb = top
-            elif self.noise.unit(x, y - 1, self.seed, 4061 + i) < share:
-                rgb = under
-        roll = self.noise.unit(x, y, 4041)
-        for speck, share in self.speckles:
-            if roll < share:
-                rgb = speck
-                break
-            roll -= share
-        if self.edge is not None and edge_distance < self.edge_reach:
-            near = 1.0 - edge_distance / self.edge_reach
-            grit = self.noise.fbm2(x, y, self.edge_scales, self.seed + 77)
-            share = min(self.edge_most, max(0.0, near * 1.6 * grit - 0.25))
-            if share > 0.08:
-                rgb = _mix(rgb, self.edge_colour, share)
-        return rgb
+            for i, x in enumerate(xs):
+                rgbs[i] = self._stroke(x, y, rgbs[i])
+        hashes = self.noise.row_hashes(self.width, y - 1) if self.grains else []
+        self._fleck_row(xs, rgbs, begun, [hashes[x] for x in xs] if self.grains else [])
+        if self.edge is not None and edge_distance is not None:
+            for i, x in enumerate(xs):
+                far = edge_distance[x]
+                if far >= self.edge_reach:
+                    continue
+                near = (1.0 - far / self.edge_reach) * 1.6
+                if near - 0.25 <= 0.08:
+                    continue  # (Too far for any grit, which is below 1, to show.)
+                grit = self.noise.fbm2(x, y, self.edge_scales, self.seed + 77)
+                share = min(self.edge_most, max(0.0, near * grit - 0.25))
+                if share > 0.08:
+                    rgbs[i] = _mix(rgbs[i], self.edge_colour, share)
+        return rgbs
+
+    def _patch_row(self, y: int, xs: list[int], rgbs: list[Colour]) -> None:
+        """The patches over `rgbs`: where the coarse grid, read between its points, is above the level."""
+        grid, cols, step, above = self.patch_map, self.cols, self.STEP, self.patch_above
+        fy = y / step
+        top = int(fy) * cols
+        cell = -1
+        whole: bool | None = None
+        for i, x in enumerate(xs):
+            if x // step != cell:
+                cell = x // step
+                corners = (grid[top + cell], grid[top + cell + 1], grid[top + cols + cell], grid[top + cols + cell + 1])
+                # A square of the grid with every corner well on one side of the level is all on it.
+                whole = True if min(corners) > above + 1e-9 else False if max(corners) < above - 1e-9 else None
+            if whole or (whole is None and _bilinear(grid, cols, x / step, fy) > above):
+                rgbs[i] = self.patch_colour
+
+    def _fleck_row(self, xs: list[int], rgbs: list[Colour], begun: list[int], above: list[int]) -> None:
+        """The grains and then the speckles over `rgbs` (`begun`, `above`: the hashes begun of the pixels
+        `xs` and of those right above them)."""
+        for k, (top, under, share) in enumerate(self.grains):
+            level = share * WHOLE
+            for i, (here, over) in enumerate(zip(self._rolls(begun, self.seed, 4061 + k), self._rolls(above, self.seed, 4061 + k))):
+                if here < level:
+                    rgbs[i] = top
+                elif over < level:
+                    rgbs[i] = under
+        if not self.speckles:
+            return
+        # A hair over every share together: the few under it are told apart one by one.
+        most = (sum(share for _, share in self.speckles) + 1e-9) * WHOLE
+        for i, h in enumerate(self._rolls(begun, 4041)):
+            if h >= most:
+                continue
+            roll = h / WHOLE
+            for speck, share in self.speckles:
+                if roll < share:
+                    rgbs[i] = speck
+                    break
+                roll -= share
+
+    def _rolls(self, begun: list[int], *values: int) -> list[int]:
+        """The hash of each pixel of `begun` and `values`: over WHOLE, its `unit`."""
+        for value in values:
+            begun = self.noise.hashes_on(begun, value)
+        return self.noise.hashes_end(begun)
 
     def _slabs_round(self, cx0: int, cy0: int) -> list[tuple[float, float, Colour]]:
         """The nine slabs round cell (cx0, cy0), row by row: where each one's middle lies, jittered,
@@ -148,35 +201,67 @@ class Material:
             self._slabs_near[(cx0, cy0)] = found
         return found
 
-    def _slab(self, x: int, y: int) -> Colour:
-        """The flagstone this pixel lies in (the nearest of the jittered cell middles round it), its
-        tone, and whether the pixel is on its joint or its lit upper edge."""
-        s = self.slab_size
-        sq = self.slab_squash
-        fx, fy = (x + 0.5) / s, (y + 0.5) / (s * sq)
-        best = second = 1e18
-        best_tone = self.base
-        best_dy = 0.0
-        for px, py, tone in self._slabs_round(math.floor(fx), math.floor(fy)):
-            dx, dy = x + 0.5 - px, (y + 0.5 - py) / sq
-            d = dx * dx + dy * dy
-            if d < best:
-                second = best
-                best = d
-                best_tone = tone
-                best_dy = dy
-            elif d < second:
-                second = d
-        edge = math.sqrt(second) - math.sqrt(best)
-        if self.detail > 1:
-            return self._fine_slab(x, y, edge, best_tone, best_dy)
-        if edge < self.joint_width:
-            return self.joint
-        rgb = best_tone
-        # The upper edge of a slab (its middle lies below the pixel) catches the light.
-        if self.light is not None and edge < self.joint_width + self.light_width and best_dy < 0.0:
-            rgb = self.light
-        return rgb
+    def _slab_row(self, y: int, xs: list[int], begun: list[int]) -> list[Colour]:
+        """The flagstone each pixel of `xs` in row `y` lies in (the nearest of the jittered cell middles
+        round it), its tone, and whether the pixel is on its joint or its lit upper edge."""
+        s, sq = self.slab_size, self.slab_squash
+        fine = self.detail > 1
+        # Further from a joint than this a slab is its plain tone (finer, but for its pits).
+        lip = self.joint_width + (0.0 if self.light is None else self.light_width * (0.5 if fine else 1.0))
+        pits = self._rolls(begun, self.seed, 4049) if fine else []
+        pitted = 0.004 * WHOLE
+        cy0 = math.floor((y + 0.5) / (s * sq))
+        out: list[Colour] = []
+        i, count = 0, len(xs)
+        while i < count:
+            # The pixels in one cell across share the nine slabs round it, and how far down each lies.
+            cx0 = math.floor((xs[i] + 0.5) / s)
+            j = i + 1
+            while j < count and math.floor((xs[j] + 0.5) / s) == cx0:
+                j += 1
+            near = self._slabs_in_reach(y, xs[i] + 0.5, xs[j - 1] + 0.5, self._slabs_round(cx0, cy0))
+            for k in range(i, j):
+                at = xs[k] + 0.5
+                best = second = 1e18
+                for one in near:
+                    d = at - one[0]
+                    d = d * d + one[1]
+                    if d < best:
+                        second = best
+                        best = d
+                        mine = one
+                    elif d < second:
+                        second = d
+                edge = math.sqrt(second) - math.sqrt(best)
+                if edge >= lip:
+                    out.append(_mix(mine[2], self.joint, 0.35) if fine and pits[k] < pitted else mine[2])
+                elif fine:
+                    out.append(self._fine_slab(xs[k], y, edge, mine[2], mine[3]))
+                elif edge < self.joint_width:
+                    out.append(self.joint)
+                else:
+                    # The upper edge of a slab (its middle lies below the pixel) catches the light.
+                    out.append(self.light if mine[3] < 0.0 else mine[2])
+            i = j
+        return out
+
+    def _slabs_in_reach(self, y: int, left: float, right: float, slabs: list[tuple[float, float, Colour]]) -> list[tuple[float, float, Colour, float]]:
+        """Those of `slabs` that are one of the two nearest to some point of row `y` between `left` and
+        `right`, in their order: where each one's middle lies across, how far down it is squared, its
+        tone, and how far down."""
+        found: list[tuple[float, float, Colour, float]] = []
+        least: list[float] = []
+        most: list[float] = []
+        for px, py, tone in slabs:
+            dy = (y + 0.5 - py) / self.slab_squash
+            found.append((px, dy * dy, tone, dy))
+            a, b = abs(left - px), abs(right - px)
+            close = 0.0 if left <= px <= right else min(a, b)
+            least.append(close * close + dy * dy)
+            most.append(max(a, b) ** 2 + dy * dy)
+        # Two slabs are never further than this, all along, so one that is always further is neither.
+        bound = sorted(most)[1] + 1e-6
+        return [one for one, low in zip(found, least) if low <= bound]
 
     def _fine_slab(self, x: int, y: int, edge: float, tone: Colour, dy: float) -> Colour:
         """A slab's pixel at a finer detail: the joint's dark core (its inner half), the slab's lower
@@ -217,10 +302,15 @@ class Material:
 class Noise:
     """The generator's hashes and noise, handed in so this module keeps one definition of them."""
 
-    def __init__(self, unit: Callable[..., float], noise1: Callable[..., float], fbm2: Callable[..., float]) -> None:
+    def __init__(self, unit: Callable[..., float], noise1: Callable[..., float], fbm2: Callable[..., float],
+                 row_hashes: Callable[[int, int], list[int]], hashes_on: Callable[[list[int], int], list[int]],
+                 hashes_end: Callable[[list[int]], list[int]]) -> None:
         self.unit = unit
         self.noise1 = noise1
         self.fbm2 = fbm2
+        self.row_hashes = row_hashes
+        self.hashes_on = hashes_on
+        self.hashes_end = hashes_end
 
 
 def _mix(a: Colour, b: Colour, t: float) -> Colour:

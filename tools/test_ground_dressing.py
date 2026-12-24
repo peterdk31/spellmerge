@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import random
 import sys
 import unittest
 from pathlib import Path
@@ -56,6 +57,16 @@ class DressingTest(unittest.TestCase):
         self.assertLessEqual(len({bytes(image[p:p + 3]) for p in range(0, len(image), 4)}), gd.COLOURS)
         worst = max(max(abs(a - b) for a, b in zip(image[p:p + 3], first[p:p + 3])) for p in range(0, len(image), 4))
         self.assertLess(worst, 60, "each pixel near its own colour")
+
+    def test_the_nearest_colour_is_the_nearest_of_all(self) -> None:
+        dice = random.Random(4)
+        for _ in range(60):
+            kept = [bytes(dice.randrange(40) for _ in range(3)) for _ in range(dice.randrange(1, 60))]
+            by_green = sorted(kept, key=lambda k: (k[1], k))
+            for _ in range(40):
+                r, g, b = (dice.randrange(-3, 43) for _ in range(3))
+                self.assertEqual(gd._nearest(by_green, [k[1] for k in by_green], r, g, b),
+                                 min(kept, key=lambda k: ((r - k[0]) ** 2 * 3 + (g - k[1]) ** 2 * 6 + (b - k[2]) ** 2, k)))
 
     def test_the_hubs_things_are_known_and_its_paths_are_drawn(self) -> None:
         shape = json.loads(HUB.read_text(encoding="utf-8"))

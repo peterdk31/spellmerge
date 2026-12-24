@@ -29,6 +29,7 @@ painted, and never the edge (`magic_field.inside`). Python 3.10 and the standard
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import sys
@@ -143,6 +144,8 @@ def fewer(image: bytearray, width: int, keep: list[tuple[int, int, int]]) -> Non
                 kept.append(c)
     near: dict[tuple[bytes, int], bytes] = {}
     exact = set(kept)
+    by_green = sorted(kept, key=lambda k: (k[1], k))
+    greens = [k[1] for k in by_green]
     for p in range(0, len(image), 4):
         if image[p + 3] != 255:
             continue
@@ -153,8 +156,26 @@ def fewer(image: bytearray, width: int, keep: list[tuple[int, int, int]]) -> Non
         lift = DITHER[(i // width) % 2 * 2 + i % width % 2]
         found = near.get((c, lift))
         if found is None:
-            found = near[(c, lift)] = min(kept, key=lambda k: ((c[0] + lift - k[0]) ** 2 * 3 + (c[1] + lift - k[1]) ** 2 * 6 + (c[2] + lift - k[2]) ** 2, k))
+            found = near[(c, lift)] = _nearest(by_green, greens, c[0] + lift, c[1] + lift, c[2] + lift)
         image[p:p + 3] = found
+
+
+def _nearest(by_green: list[bytes], greens: list[int], red: int, green: int, blue: int) -> bytes:
+    """The colour of `by_green` (sorted by their `greens`) nearest (red, green, blue), green weighing
+    six, red three and blue one; the lowest of those as near. Asked outward from the nearest green, and
+    no further than one alone could still be as near."""
+    start = bisect.bisect_left(greens, green)
+    best, found = 1 << 30, b""
+    for way in (range(start, len(by_green)), range(start - 1, -1, -1)):
+        for i in way:
+            far = (green - greens[i]) ** 2 * 6
+            if far > best:
+                break
+            k = by_green[i]
+            far += (red - k[0]) ** 2 * 3 + (blue - k[2]) ** 2
+            if far < best or (far == best and k < found):
+                best, found = far, k
+    return found
 
 
 def path_points(shape: dict) -> list[list[int]]:

@@ -32,6 +32,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import sys
 from pathlib import Path
@@ -327,6 +328,7 @@ def _colour(hit: Hit, ramp: int) -> str:
     return RAMPS[ramp][0]
 
 
+@functools.cache
 def head_frame(name: str, direction: int, ramp: int) -> Canvas:
     size = FRAME * DETAIL
     canvas = Canvas(size, size)

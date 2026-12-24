@@ -10,14 +10,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import enemy_art  # noqa: E402
 import enemy_parts  # noqa: E402
 import pixel_grid  # noqa: E402
+import side_by_side  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from staff_art import OUTLINE, RAMPS  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
 
 
 class EnemyArtTest(unittest.TestCase):
+    SLOW = 9
+
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(enemy_art.main(["--check"]), 0, "run tools/enemy_art.py and commit its files")
 

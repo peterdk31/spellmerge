@@ -11,10 +11,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import folk_art  # noqa: E402
+import side_by_side  # noqa: E402
 import sprite_rules as sr  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 
 class FolkArtTest(unittest.TestCase):
+    SLOW = 10
+
     def test_the_files_are_what_the_rules_draw(self) -> None:
         for path, draw in folk_art.files().items():
             with self.subTest(path=path.name):

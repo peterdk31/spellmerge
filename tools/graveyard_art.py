@@ -71,7 +71,7 @@ def strokes(lines: list[list[Point]], colour: str, r: float = 0.32) -> Part:
                 return Hit((0.0, 0.0, 1.0), 0.0, 0.0)
         return None
 
-    return Part(test, colour=colour, seam=False)
+    return Part(test, colour=colour, seam=False, box=(x0, y0, x1, y1))
 
 
 def inside(points: list[Point], x: float, y: float) -> bool:
@@ -90,7 +90,7 @@ def clipped(part: Part, keep: Callable[[float, float], bool]) -> Part:
     def test(x: float, y: float) -> Hit | None:
         return part.test(x, y) if keep(x, y) else None
 
-    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised)
+    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised, part.box)
 
 
 def remembered(keep: Callable[[float, float], bool]) -> Callable[[float, float], bool]:
@@ -116,7 +116,7 @@ def _faced(part: Part, facings: tuple[sr.Vec3 | None, sr.Vec3 | None, sr.Vec3 | 
             return None
         return Hit(facings[sr.shade_of(hit.normal)] or hit.normal, hit.u, hit.v)
 
-    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised)
+    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised, part.box)
 
 
 _FLAT: sr.Vec3 = (0.0, 0.0, 1.0)
@@ -136,7 +136,7 @@ def tarnished(part: Part) -> Part:
 
 def unshadowed(part: Part) -> Part:
     """`part` never in the shadow shade: a foe's iron, whose shadow would be the floor's own."""
-    return Part(part.test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, raised=False)
+    return Part(part.test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, raised=False, box=part.box)
 
 
 def about(parts: list[Part], pivot: Point, dx: float = 0.0, dy: float = 0.0, turn: float = 0.0) -> list[Part]:

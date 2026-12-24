@@ -10,8 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import enemy_parts  # noqa: E402
 import graveyard_art as ga  # noqa: E402
 import pixel_grid  # noqa: E402
+import side_by_side  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from staff_art import OUTLINE, RAMPS  # noqa: E402
+
+load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 
@@ -25,6 +28,8 @@ def frames_of(path: Path) -> list[list[list[str | None]]]:
 
 
 class GraveyardArtTest(unittest.TestCase):
+    SLOW = 15
+
     @classmethod
     def setUpClass(cls) -> None:
         ga.draw_all(list(ga.looks()))

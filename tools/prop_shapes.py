@@ -61,7 +61,7 @@ def tilted(part: Part, dx: float, dy: float) -> Part:
         n = hit.normal
         return Hit(unit(n[0] + dx, n[1] + dy, n[2]), hit.u, hit.v)
 
-    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised)
+    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, part.raised, part.box)
 
 
 def shifted(part: Part, ox: float, oy: float, turn: float = 0.0) -> Part:
@@ -110,7 +110,7 @@ def spine(points: list[Point], r0: float, r1: float, **kw: object) -> Part:
             return Hit(unit(-dy * sv * 1.2, dx * sv * 1.2, 0.6), along, sv)
         return Hit(unit(-dy * sv, dx * sv, 0.75), along, sv)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=sr.box_round(points, max(r0, r1)), **kw)  # type: ignore[arg-type]
 
 
 def one(parts: Callable[[], list[Part]], w: int, h: int) -> Callable[[], Canvas]:

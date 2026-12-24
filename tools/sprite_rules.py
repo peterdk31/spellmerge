@@ -75,6 +75,10 @@ def _hash(a: int, b: int, seed: int = 0) -> int:
     return ((a * 73856093) ^ (b * 19349663) ^ (seed * 83492791) ^ 0x5BD1E995) % 1000003
 
 
+# Left, top, right and bottom, in world units.
+Box = tuple[float, float, float, float]
+
+
 @dataclass
 class Hit:
     """What a part says of a point: its facing, its local place (u along, v across, for surfaces)."""
@@ -90,7 +94,9 @@ class Part:
     surface; `seam`: a dark line where it lies over the part below; `glint`: its brightest pixel
     Bone light; `cracks`: polylines (world units) drawn a shade down across it; `raised`: Stone
     that stands up from the floor (a pillar, a slab: tools/prop_art.py) and may take its shadow shade
-    on its bottom-right turns, which a body's stone never does."""
+    on its bottom-right turns, which a body's stone never does; `box`: where it lies at most (left, top,
+    right, bottom), so nothing asks it about a point outside (None: anywhere). A `test` made narrower
+    may keep its box, one that reaches further may not."""
 
     test: Callable[[float, float], Hit | None]
     material: str = "Wood"
@@ -101,9 +107,17 @@ class Part:
     cracks: list[list[Point]] = field(default_factory=list)
     seed: int = 0
     raised: bool = False
+    box: Box | None = None
 
 
 # --- shapes -------------------------------------------------------------------------------------
+
+
+def box_round(points: list[Point], reach: float = 0.0) -> Box:
+    """The box round every point within `reach` of `points` (a hair wider, so no rounding loses one)."""
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    pad = reach + 1e-6
+    return min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
 
 
 def _seg(px: float, py: float, a: Point, b: Point) -> tuple[float, float, float]:
@@ -134,7 +148,7 @@ def rod(a: Point, b: Point, r: float, r_end: float | None = None, **kw: object) 
             return Hit(unit(-dy * s * 1.0, dx * s * 1.0, 0.75), t * length, s)
         return Hit(unit((x - cx) / radius * 1.2, (y - cy) / radius * 1.2, 0.6), t * length, across / radius)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round([a, b], max(r, r1)), **kw)  # type: ignore[arg-type]
 
 
 def ball(c: Point, rx: float, ry: float, lean: float = 0.8, **kw: object) -> Part:
@@ -150,7 +164,7 @@ def ball(c: Point, rx: float, ry: float, lean: float = 0.8, **kw: object) -> Par
         upright = ry >= rx
         return Hit(unit(dx * lean, dy * lean, z + 0.35), (y - c[1]) if upright else (x - c[0]), dx if upright else dy)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round([(c[0] - rx, c[1] - ry), (c[0] + rx, c[1] + ry)]), **kw)  # type: ignore[arg-type]
 
 
 def _bevel(edge_normal: Point, depth: float, bevel: float) -> Vec3:
@@ -177,7 +191,7 @@ def box(x0: float, y0: float, x1: float, y1: float, bevel: float = 0.55, corner:
             return Hit(_bevel(normal, depth, bevel), y - y0, (x - (x0 + x1) / 2.0) / ((x1 - x0) / 2.0))
         return Hit(_bevel(normal, depth, bevel), x - x0, (y - (y0 + y1) / 2.0) / ((y1 - y0) / 2.0))
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round([(x0, y0), (x1, y1)]), **kw)  # type: ignore[arg-type]
 
 
 def poly(points: list[Point], bevel: float = 0.55, **kw: object) -> Part:
@@ -205,7 +219,7 @@ def poly(points: list[Point], bevel: float = 0.55, **kw: object) -> Part:
                 normal = ((cx - x) / (d or 1e-9), (cy - y) / (d or 1e-9))
         return Hit(_bevel(normal, best, bevel), x, y)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round(points), **kw)  # type: ignore[arg-type]
 
 
 def ring(c: Point, r_out: float, r_in: float, **kw: object) -> Part:
@@ -221,7 +235,7 @@ def ring(c: Point, r_out: float, r_in: float, **kw: object) -> Part:
         rx, ry = (dx / d, dy / d) if d > 1e-9 else (0.0, 0.0)
         return Hit(unit(rx * s * 1.3, ry * s * 1.3, 0.6), math.atan2(dy, dx), s)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round([c], r_out), **kw)  # type: ignore[arg-type]
 
 
 def mask(rows: list[list[list[int]]], ox: float = 0.0, oy: float = 0.0, apex: Point | None = None, inset: bool = True, **kw: object) -> Part:
@@ -256,7 +270,7 @@ def mask(rows: list[list[list[int]]], ox: float = 0.0, oy: float = 0.0, apex: Po
         down = (ly - top) / max(1.0, height - top)
         return Hit(unit(phase * 0.9 + side * 0.35, -0.25 + down * 0.5, 1.0), u, down)
 
-    return Part(test, **kw)  # type: ignore[arg-type]
+    return Part(test, box=box_round([(ox + left, oy), (ox + right, oy + height)]), **kw)  # type: ignore[arg-type]
 
 
 def moved(part: Part, ox: float, oy: float, scale: float = 1.0, turn: float = 0.0) -> Part:
@@ -271,8 +285,15 @@ def moved(part: Part, ox: float, oy: float, scale: float = 1.0, turn: float = 0.
         n = hit.normal
         return Hit((n[0] * cs - n[1] * sn, n[0] * sn + n[1] * cs, n[2]), hit.u, hit.v)
 
-    cracks = [[(ox + (px * cs - py * sn) * scale, oy + (px * sn + py * cs) * scale) for px, py in line] for line in part.cracks]
-    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, cracks, part.seed, part.raised)
+    def there(px: float, py: float) -> Point:
+        return ox + (px * cs - py * sn) * scale, oy + (px * sn + py * cs) * scale
+
+    cracks = [[there(px, py) for px, py in line] for line in part.cracks]
+    held: Box | None = None
+    if part.box is not None:
+        x0, y0, x1, y1 = part.box
+        held = box_round([there(x0, y0), there(x1, y0), there(x1, y1), there(x0, y1)])
+    return Part(test, part.material, part.surface, part.colour, part.seam, part.glint, cracks, part.seed, part.raised, held)
 
 
 # --- surfaces -----------------------------------------------------------------------------------
@@ -355,11 +376,19 @@ def draw(parts: list[Part], width: int, height: int, outline: bool = True) -> Ca
     canvas = Canvas(w, h)
     which: list[list[int]] = [[-1] * w for _ in range(h)]
     hits: list[list[Hit | None]] = [[None] * w for _ in range(h)]
+    # Front to back; each part asked only about the points of its box.
+    front = [(index, part.test, part.box or (-math.inf, -math.inf, math.inf, math.inf)) for index, part in enumerate(parts)][::-1]
     for py in range(h):
+        y = (py + 0.5) / DETAIL
+        across = [(index, test, held[0], held[2]) for index, test, held in front if held[1] <= y <= held[3]]
+        if not across:
+            continue
         for px in range(w):
-            x, y = (px + 0.5) / DETAIL, (py + 0.5) / DETAIL
-            for index in range(len(parts) - 1, -1, -1):
-                hit = parts[index].test(x, y)
+            x = (px + 0.5) / DETAIL
+            for index, test, left, right in across:
+                if not left <= x <= right:
+                    continue
+                hit = test(x, y)
                 if hit is not None:
                     which[py][px] = index
                     hits[py][px] = hit

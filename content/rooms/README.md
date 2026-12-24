@@ -53,8 +53,9 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 - **Everything is straight.** Its shape's outline and areas are rectangles: `lawn` with a stripe of `lawn_light` every 64 units, 32 wide; the walks a `garden_kerb` area 3 units wider all round under a `raked_gravel` one; `edge` `garden_edge`, with 64 units round the floor for its dusk (the trial, older, has 40).
 - **What lies is baked** (`Lying`, above; `gardens/lying/`): `rake` tiles along the walks (64 units; `rake_short`, 8, for what is left, so none lies over another), `rake_square` where they meet, a bed's soil (`art/tilesets/gardens/bed_*`), a `lamp_light` and a shade under each thing. A shade's thing has its foot in the picture's middle, so it goes where the prop is, mirrored or not. Two shades never lie over each other (they would darken twice): hedges in a row take the one shade of them all (`shade_hedge_wide_2`, `shade_hedge_wide_5`), at the row's middle; a row of another length is a line in `tools/gardens_lying_art.py`.
+- **Potted bushes stand in twos and threes**, 68 units or more apart so their shades lie clear: one of them may be a foe that waits (the Topiary).
 - A baked shade does not change: a hedge cut low keeps its long one.
-- **A flower bed**: its soil, a `<element>_bed_rim` field over the whole of it and a `<element>_bed` one 16 units inside, and its label on the south kerb.
+- **A flower bed**: its soil, a `<element>_bed_rim` field over the whole of it and a `<element>_bed` one 16 units inside. No sign: the flowers say their element.
 
 ## The graveyard
 

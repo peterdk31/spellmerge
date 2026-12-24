@@ -7,9 +7,12 @@ element, `content/cover/<element>_bed/flowers@2x.png`.
     python3 tools/gardens_flowers_art.py            # writes every file
     python3 tools/gardens_flowers_art.py --check    # fails when a file differs from what the rules draw
 
-A sheet is two clumps of 24 frames, 24 x 24 units each, a clump a cell (16 units) of the bed: `STAGES` says what each frame shows, and
-a kind's states (its `.tres`) name them by number. A clump holds seven flowers over a round cushion of leaves, wider than its
-cell, so its neighbours run into it and an open bed hides its soil. Each element has its own flower by shape, not only by colour: a pointed tulip, a round daisy, a kinked spike.
+A sheet is two clumps of 24 frames, 24 x 24 units each, a clump a cell (16 units) of the bed: `STAGES` says what each
+frame shows, and a kind's states (its `.tres`) name them by number. After them come `ALIVE` frames of each open clump, the
+flowers' own life, played round while the bed is open: no sign stands by a bed (the owner, 2026-12-24), so the flowers say
+their element. A tulip is a small flame that flickers, a frosted daisy glints and breathes cold over the soil, a kinked
+spike throws an arc to its neighbour now and then. A clump's flowers stand in rows that go on into its neighbours'
+(`CoverKind.in_rows`), over leaves that hide the soil; closed, it is a low clipped border, the rim of the bed.
 Python 3.10 and the standard library only.
 """
 
@@ -43,27 +46,31 @@ STAGES: tuple[tuple[int, float, float, bool, float, int], ...] = (
 HEADS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "fire": (
         ("   2   ", "  221  ", " 22110 ", " 22110 ", " 21110 ", "  110  "),
-        ("2    2   1", "22  221 11", "222 221 11", "2221221110", "2221221110", "2211211100", "2211211100", " 21111100 ", "  111000  "),
+        ("    2    ", "   221   ", "2  221  1", "22 2y21 1", "222yzy211", "22yzzy110", "21yzyy110", " 21yy110 ", "  11100  "),
     ),
     "frost": (
         ("   22  ", " 222221", " 22z221", " 12zy10", "  1110 ", "   00  "),
-        ("   22 22  ", " 222222221", " 222122122", "2222zzz221", "22 zzyyx21", "221zyyxx22", " 22yxxx221", "1222211221", " 122111110", "   10  00 "),
+        ("   22 1  ", " 2 22 21 ", " 22zz221 ", "222zyy211", " 22yyx21 ", " 2212211 ", "  1 11 1 "),
     ),
     "lightning": (
         ("  221", " 221 ", "221  ", " 221 ", "  210", " 110 "),
-        ("    222", "   2221", "  2221 ", " 2221  ", "2222210", " 122221", "   2221", "  2221 ", " 2221  ", "2222110", " 111100", "  110  "),
+        ("   222", "  222 ", " 222  ", "222211", " 12222", "  222 ", " 222  ", "221110", " 110  "),
     ),
 }
-PETALS = {"fire": ("Fire", "Fire"), "frost": ("Ice", "Spark"), "lightning": ("Arc", "Arc")}
+PETALS = {"fire": ("Fire", "Spark"), "frost": ("Ice", "Spark"), "lightning": ("Arc", "Arc")}
 # The daisy's petals are pale, its shade alone Ice.
 DAISY = (ICE[1], ICE[2], PALETTE["Bone"][2])
 # Where a clump's flowers stand, back to front: across, how far up the bed from its foot, the stem's height.
 FLOWERS = (
-    ((14, 19, 17), (31, 18, 16), (40, 12, 15), (22, 11, 15), (7, 8, 15), (32, 4, 15), (15, 2, 14)),
-    ((22, 20, 16), (38, 17, 16), (9, 14, 16), (30, 10, 15), (17, 7, 15), (41, 5, 14), (26, 1, 14)),
+    ((13, 20, 14), (24, 20, 14), (35, 20, 14), (13, 10, 14), (24, 10, 14), (35, 10, 14), (13, 0, 14), (24, 0, 14), (35, 0, 14)),
+    ((13, 19, 14), (24, 20, 14), (35, 19, 14), (13, 10, 14), (24, 9, 14), (35, 10, 14), (13, 0, 14), (24, 0, 13), (35, 0, 14)),
 )
-# How wide a clump's cushion of leaves is and how high, closed (a low tuft of buds, the bed's rim) and in flower.
-CUSHION = ((44, 20), (46, 28))
+# How wide a clump's leaves are and how high, closed (a cell of the border) and in flower.
+CUSHION = ((32, 32), (32, 37))
+# The frames of an open clump's own life.
+ALIVE = 16
+# Which way a tulip's tip leans, a step each two frames of its life.
+FLICKER = (0, 1, 0, 0, 2, 0, 1, 2)
 
 
 def _put(rows: Rows, x: int, y: int, colour: str) -> None:
@@ -71,8 +78,9 @@ def _put(rows: Rows, x: int, y: int, colour: str) -> None:
         rows[y][x] = colour
 
 
-def _flower(rows: Rows, element: str, x: int, foot: int, stem: int, stage: int, back: bool) -> None:
-    """One flower, its stem's foot at (x, foot); a flower at the back stands a shade darker on its stem."""
+def _flower(rows: Rows, element: str, x: int, foot: int, stem: int, stage: int, back: bool, lean: int = 0) -> None:
+    """One flower, its stem's foot at (x, foot); a flower at the back stands a shade darker on its stem. `lean`: which
+    way a flame's tip flickers (0 up, 1 east, 2 west)."""
     tall = (4, 7, stem - 3, stem)[stage]
     for up in range(tall):
         _put(rows, x, foot - up, LEAF[0 if back else 1])
@@ -89,13 +97,15 @@ def _flower(rows: Rows, element: str, x: int, foot: int, stem: int, stage: int, 
     head, heart = HEADS[element][stage - 2], PALETTE[PETALS[element][1]]
     left, up = x - len(head[0]) // 2, top - len(head) + 2
     for dy, line in enumerate(head):
+        off = (0, 1, -1)[lean] if dy < 3 else 0
         for dx, part in enumerate(line):
             if part != " ":
-                _put(rows, left + dx, up + dy, heart["xyz".index(part)] if part in "xyz" else ramp[int(part)])
+                _put(rows, left + dx + off, up + dy, heart[min(2, "xyz".index(part) + (1 if lean else 0))] if part in "xyz" else ramp[int(part)])
 
 
-def clump(element: str, which: int, frame: int) -> Rows:
-    """Frame `frame` of clump `which`: leaves, flowers, and what the frame's stage lays over them."""
+def clump(element: str, which: int, frame: int, alive: int = -1) -> Rows:
+    """Frame `frame` of clump `which`: leaves, flowers, and what the frame's stage lays over them. `alive`: the frame of
+    its life it is in, when it is open (-1: none)."""
     stage, frost, fire, burnt, green, drops = STAGES[frame]
     rows: Rows = [[None] * W for _ in range(H)]
     dice = random.Random(f"{element} {which}")
@@ -108,23 +118,28 @@ def clump(element: str, which: int, frame: int) -> Rows:
     closed = stage < 2 and not burnt
     across, high = CUSHION[0 if closed else 1]
     if green >= 0.6:
-        for x in range(W):
-            # Round at its top's ends and its foot's, so no clump shows a box's corners.
-            side = min(1.0, abs(x + 0.5 - W / 2) / (across / 2))
-            top = round((high * green - dice.randrange(5)) * (1.0 - side ** 3) ** 0.5)
-            for up in range(round(7 * side ** 3), top):
-                rows[H - 1 - up][x] = LEAF[0]
+        for x in range((W - across) // 2, (W + across) // 2):
+            # Clipped straight as the border, its top ragged in flower.
+            for up in range(high if closed else round((high - dice.randrange(5)) * green)):
+                leaf = 0
+                if closed:
+                    # Small clipped leaves, the same close pattern from cell to cell.
+                    leaf = (1, 1, 0, 0, 2, 1, 0, 0)[(x + (up // 2) * 3) % 8] if up % 4 != 3 else (0, 0, 1, 0)[(x + up) % 4]
+                rows[H - 1 - up][x] = LEAF[leaf]
     for x, up, tall, way, roll in sorted(blades, key=lambda blade: -blade[1]):
-        if roll >= green or (closed and (abs(x - W / 2) > across / 2 - 3 or up > high - 9)):
+        if closed or roll >= green or abs(x - W / 2) > across / 2 - 3:
             continue
         for i in range(max(2, round(tall * min(1.0, green + 0.2)))):
             for wide in range(2 if i < tall * 0.6 else 1):
                 _put(rows, x + way * (i // 3) + wide, H - 1 - up - i, LEAF[2 if i >= tall - 2 and roll > 0.6 else 1])
     if green >= 0.6:
         for n, (x, up, stem) in enumerate(FLOWERS[which]):
-            if closed:
-                x, up = W // 2 + (x - W // 2) * 5 // 8, up // 2
-            _flower(rows, element, x, H - 1 - up, stem, stage, n < 3)
+            lean = FLICKER[(alive // 2 + n * 3) % len(FLICKER)] if alive >= 0 and element == "fire" else 0
+            _flower(rows, element, x, H - 1 - up, stem, stage, n < 3, lean)
+    if element == "frost" and stage == 3 and not (fire or burnt):
+        _rime(rows, dice)
+    if alive >= 0:
+        _live(rows, element, which, alive)
     if frost:
         for y in range(H):
             for x in range(W):
@@ -151,12 +166,47 @@ def clump(element: str, which: int, frame: int) -> Rows:
     return rows
 
 
+def _rime(rows: Rows, dice: random.Random) -> None:
+    """Hoarfrost on the leaves' tips."""
+    for y in range(H):
+        for x in range(W):
+            if rows[y][x] == LEAF[2] or (rows[y][x] == LEAF[1] and dice.random() < 0.2):
+                rows[y][x] = ICE[1 if dice.random() < 0.6 else 2]
+
+
+def _live(rows: Rows, element: str, which: int, alive: int) -> None:
+    """What an open clump does now and then: one of the two clumps alone, so few in a bed do it at once."""
+    if element == "frost" and which == 0 and 4 <= alive < 8:
+        # A glint on one flower, out and in again.
+        x, y, far = 35, H - 1 - 10 - 17, (1, 3, 2, 1)[alive - 4]
+        for d in range(-far, far + 1):
+            _put(rows, x + d, y, PALETTE["Bone"][2])
+            _put(rows, x, y + d, PALETTE["Bone"][2])
+    if element == "frost" and which == 1:
+        # Cold breath over the soil: a thin wisp that drifts east and thins out.
+        long = min(alive, 15 - alive, 5)
+        for i in range(long * 2):
+            _put(rows, 6 + alive + i, H - 4 - (1 if i % 6 > 2 else 0) - alive // 6, ICE[2])
+    if element == "lightning" and which == 0 and alive in (8, 9, 11):
+        # An arc from one spike's tip to the next one's.
+        left, right, y = 24, 35, H - 1 - 10 - 20
+        for x in range(left, right + 1):
+            up = (0, 2, 3, 1, -1, 0, 2, 4, 2, 1, 2, 0, 0)[(x - left + alive) % 13]
+            _put(rows, x, y - up, PALETTE["Arc"][2])
+            _put(rows, x, y - up + 1, PALETTE["Spark"][2])
+
+
 def sheet(element: str) -> Canvas:
-    canvas = Canvas(W * len(STAGES) * 2, H)
+    """The stages of each clump, then each open clump's life."""
+    canvas = Canvas(W * (len(STAGES) + ALIVE) * 2, H)
     for which in range(2):
         for frame in range(len(STAGES)):
             for y, row in enumerate(clump(element, which, frame)):
                 at = (which * len(STAGES) + frame) * W
+                canvas.pixels[y][at:at + W] = row
+        for alive in range(ALIVE):
+            at = (len(STAGES) * 2 + which * ALIVE + alive) * W
+            for y, row in enumerate(clump(element, which, 0, alive)):
                 canvas.pixels[y][at:at + W] = row
     return canvas
 

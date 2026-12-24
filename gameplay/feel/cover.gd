@@ -987,7 +987,7 @@ func _lay_kind(index: int) -> MultiMeshInstance2D:
 		_first_slot[cell] = slot
 		for tuft in per_cell:
 			rolls[slot] = CoverTufts.roll(layout, kind_key, cell, tuft)
-			feet[slot] = CoverTufts.foot(layout, cell, tuft, per_cell, rolls[slot])
+			feet[slot] = CoverTufts.foot(layout, cell, tuft, per_cell, rolls[slot], kind.in_rows)
 			# Keyed by its foot in the room (a biome's room may lie anywhere in the world).
 			keys[slot] = CoverTufts.draw_key(feet[slot] - layout.origin, slot)
 			slot += 1

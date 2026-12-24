@@ -5,6 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `gardens_menu`: the developer menu on its Trial runs; `gardens_room`: the room as the party comes in;
 ##   `gardens_fight`: a fight in it;
 ## - `gardens_shots`: a plain bolt before and after each kind of bed (top), and a foe's (below);
+## - `gardens_beds`: the three open beds close up, at two moments;
 ## - `gardens_beam`: a plain beam across two beds;
 ## - `gardens_states`: each bed open, burning, burnt, budding, frozen and watered;
 ## - `gardens_aim`: the wizard's aim across a bed, across two, and past them;
@@ -67,6 +68,8 @@ func take() -> void:
 	_clear_foes()
 	if _wants("shots"):
 		await _shots()
+	if _wants("beds"):
+		await _beds()
 	if _wants("beam"):
 		await _beam()
 	if _wants("aim"):
@@ -149,6 +152,19 @@ func _shots() -> void:
 				(_wizard.get_parent().get_child(-1) as Node).queue_free()
 			await _skip(40)
 	save(_sheet(images, 2), "gardens_shots")
+
+
+func _beds() -> void:
+	var images: Array[Image] = []
+	for moment in 2:
+		for bed: Array in BEDS:
+			var middle: Vector2 = (bed[1] as Vector2) + Vector2(48.0, 0.0)
+			_wizard.set_place(middle + Vector2(-100.0, 30.0))
+			await _skip(110 + moment * 70)
+			var image: Image = crop_round(await grab(), on_screen(middle), Vector2i(58, 58))
+			image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
+			images.append(image)
+	save(_sheet(images, 3), "gardens_beds")
 
 
 func _beam() -> void:

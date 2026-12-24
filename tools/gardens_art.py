@@ -86,6 +86,32 @@ def _foliage(rows: Rows, keep: tuple[int, int, int, int], ground: int, share: in
             _leaf(rows, x, y, 0, turn, keep)
 
 
+def _clusters(rows: Rows, keep: tuple[int, int, int, int], shaded: bool, seed: int) -> None:
+    """Round clusters of leaves over `keep` (left, top, right, bottom), back to front, each lit on its upper left and in
+    shade on its lower right, its edge broken up into leaves. `shaded`: a face out of the sun, a tone darker."""
+    left, top, right, bottom = keep
+    dice = _dice(seed, 77)
+    rough = [[dice.uniform(-0.4, 0.4) for _ in range(right // 2 + 1)] for _ in range(bottom // 2 + 1)]
+    for y in range(top, bottom):
+        for x in range(left, right):
+            rows[y][x] = LEAF[0]
+    for gy in range((bottom - top) // 9 + 2):
+        for gx in range(-1, (right - left) // 13 + 2):
+            cx, cy = left + gx * 13 + (gy % 2) * 6 + dice.randrange(-2, 3), top + gy * 9 + dice.randrange(-2, 3)
+            wide, high = dice.randrange(8, 11), dice.randrange(6, 9)
+            for dy in range(-high, high + 1):
+                for dx in range(-wide, wide + 1):
+                    x, y, far = cx + dx, cy + dy, (dx / wide) ** 2 + (dy / high) ** 2
+                    if far > 1.0 or not (left <= x < right and top <= y < bottom):
+                        continue
+                    # How much it faces the sun; its leaves are two pixels wide, so the shades break in steps.
+                    sun = -(dx / wide * 0.55 + dy / high * 0.85) + rough[y // 2][x // 2]
+                    if shaded:
+                        rows[y][x] = LEAF[1 if sun > 0.45 else 0]
+                    else:
+                        rows[y][x] = LEAF[2 if sun > 0.72 else 1 if sun > -0.55 else 0]
+
+
 def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) -> Rows:
     """A clipped hedge on `wide` x `deep` world units of ground, `high` tall: its top seen from above, its front face
     under it, both dead straight. The picture is (deep + TALL) tall, the foot at its bottom. `cut`: its
@@ -95,8 +121,11 @@ def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) 
     top, lip = h - deep * 2 - face, h - face
     rows: Rows = [[None] * w for _ in range(h)]
     # Its top lies in the sun, its face in shade.
-    _foliage(rows, (1, top + 1, w - 1, lip), 0 if cut else 1, 21 if cut else 52, 2, seed, deep * 2)
-    _foliage(rows, (1, lip, w - 1, h - 1), 0, 46, 0, seed + 3, TALL * 2)
+    if cut:
+        _foliage(rows, (0, top + 1, w, lip), 0, 21, 2, seed, deep * 2)
+    else:
+        _clusters(rows, (0, top + 1, w, lip), False, seed)
+    _clusters(rows, (0, lip, w, h - 1), True, seed + 3)
     dice = _dice(seed, 21)
     for _ in range(wide * deep // 9 if cut else 0):
         x, y, roll, way = 3 + dice.randrange(w - 9), top + 3 + dice.randrange(max(1, lip - top - 8)), dice.random(), dice.choice((-1, 1))
@@ -105,25 +134,19 @@ def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) 
             rows[y + i // 2][max(1, min(w - 2, x + 2 + way * i))] = PALETTE["Wood"][1 if i < 3 else 0]
         if roll < 0.35:
             rows[y][x + 2], rows[y][x + 3], rows[y + 1][x + 2] = PALETTE["Bone"][1], PALETTE["Wood"][2], PALETTE["Wood"][2]
-    # The low sun: a crisp gold line where the shears went along the west and north edges, and along the front's lip.
-    for x in range(1, w - 1):
-        rows[top + 1][x] = LEAF[2]
-        rows[lip - 1][x] = LEAF[2]
-        if sr._hash(x // 3, seed, 31) % 100 < 60:
-            rows[top + 2][x] = LEAF[2]
-        rows[lip][x] = LEAF[0]
-        rows[lip + 1][x] = LEAF[0]
-        rows[h - 2][x] = rows[h - 3][x] = LEAF[0]
-    for y in range(top + 1, h - 1):
-        in_top = y < lip
-        rows[y][1] = LEAF[2] if in_top else LEAF[1]
-        if sr._hash(y // 3, seed, 32) % 100 < 60:
-            rows[y][2] = LEAF[2] if in_top else LEAF[1]
-        rows[y][w - 2] = LEAF[1] if in_top else LEAF[0]
+    # The low sun: a crisp gold line where the shears went along the north edge and the front's lip, and the lip's soft
+    # shade on the face under it. Its ends are leaves, not a drawn line, so one piece runs on into the next.
     for x in range(w):
         rows[top][x] = rows[h - 1][x] = OUTLINE
-    for y in range(top, h):
-        rows[y][0] = rows[y][w - 1] = OUTLINE
+        rows[top + 1][x] = rows[lip - 1][x] = LEAF[2]
+        if sr._hash(x // 3, seed, 31) % 100 < 60:
+            rows[top + 2][x] = LEAF[2]
+        for y in (lip, lip + 1, lip + 2, h - 2, h - 3):
+            rows[y][x] = LEAF[0]
+    for y in range(top + 2, h - 1):
+        for x in (0, w - 1):
+            if y != lip - 1 and sr._hash(x + 1, y // 2, seed) % 100 < 65:
+                rows[y][x] = LEAF[0]
     return rows
 
 

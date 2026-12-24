@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://content/props/hedge/hedge_states.tres" id="states"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
-[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="Resource" path="res://content/props/hedge/hedge_stats.tres" id="stats"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
 [ext_resource type="Texture2D" path="res://content/props/hedge_long/tall@2x.png" id="tall"]
 [ext_resource type="Texture2D" path="res://content/props/hedge_long/low@2x.png" id="low"]
@@ -36,16 +36,6 @@ state_id = &"cut"
 layers = Array[ExtResource("layer")]([SubResource("low_body"), SubResource("clips")])
 fade = 0.25
 
-[sub_resource type="Resource" id="unmoved"]
-script = ExtResource("stats")
-resist_burn = 1.0
-resist_chill = 1.0
-resist_gust = 1.0
-resist_hex = 1.0
-resist_static = 1.0
-resist_soak = 1.0
-resist_possess = 1.0
-
 [resource]
 script = ExtResource("base")
 id = &"hedge_long"
@@ -56,6 +46,6 @@ size = Vector2(32, 142)
 offset = Vector2(0, -71)
 footprint_size = Vector2(32, 128)
 footprint_offset = Vector2(0, -64)
-stats = SubResource("unmoved")
+stats = ExtResource("stats")
 states = ExtResource("states")
 looks = Array[ExtResource("look")]([SubResource("tall_look"), SubResource("cut_look")])

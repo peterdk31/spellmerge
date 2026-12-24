@@ -23,14 +23,21 @@ class GardensFlowersArtTest(unittest.TestCase):
             self.assertTrue(colours and colours <= palette, f"{element}: palette colours only")
             self.assertFalse(colours & player, f"{element}: no player colour")
 
-    def test_an_open_clump_is_wider_than_its_cell_and_a_burnt_one_bares_the_soil(self) -> None:
+    def test_the_leaves_fill_their_cell_and_stay_inside_it_and_a_burnt_clump_bares_the_soil(self) -> None:
         for element in gfa.HEADS:
             for which in range(2):
-                full, bare = ([row for row in gfa.clump(element, which, frame)] for frame in (0, 5))
-                covered = sum(any(row[x] is not None for row in full) for x in range(gfa.W))
-                self.assertGreater(covered, 36, f"{element} {which}: it runs into its neighbours (a cell is 32 pixels)")
+                full, closed, bare = (gfa.clump(element, which, frame) for frame in (0, 22, 5))
+                for name, rows in (("open", full), ("closed", closed)):
+                    # Its foot rows: a cell (16 units) wide, no leaf over the kerb.
+                    across = [x for x in range(gfa.W) if any(row[x] is not None for row in rows[-6:])]
+                    self.assertEqual((8, 39), (across[0], across[-1]), f"{element} {which} {name}: its cell, no more")
                 left = sum(c is not None for row in bare for c in row)
                 self.assertLess(left * 8, sum(c is not None for row in full for c in row), f"{element} {which}: burnt down")
+
+    def test_an_open_clump_lives_and_each_element_in_its_own_way(self) -> None:
+        for element in gfa.HEADS:
+            lives = [[gfa.clump(element, which, 0, alive) for alive in range(gfa.ALIVE)] for which in range(2)]
+            self.assertTrue(any(frame != life[0] for life in lives for frame in life), f"{element}: it moves")
 
 
 if __name__ == "__main__":

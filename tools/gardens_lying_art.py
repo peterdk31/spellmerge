@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What lies on the castle gardens' ground (docs/milestones/castle-gardens.md, CG3), at 2x detail: the lines a rake left
 in the gravel, the long shades of a low sun, the light under a lamp, fallen petals and leaves
-(content/rooms/gardens/lying/), and the beds' soil and their labels' board (art/tilesets/gardens/).
+(content/rooms/gardens/lying/), and the beds' soil (art/tilesets/gardens/).
 
     python3 tools/gardens_lying_art.py            # writes every file
     python3 tools/gardens_lying_art.py --check    # fails when a file differs from what the rules draw
@@ -162,12 +162,12 @@ def leaves(seed: int) -> Sheet:
 # --- the beds --------------------------------------------------------------------------------------
 
 KERB = 5
-SOIL = ("#2b1d20", "#3d2a2e", "#1d1417")
+SOIL = ("#4a3128", "#5e4032", "#382420")
 
 
 def bed(w: int, h: int, seed: int) -> Sheet:
-    """A flower bed `w` x `h` units across: dark, damp soil dug in rows, in a kerb of dressed stone."""
-    dice, sheet = random.Random(seed), Sheet(w, h)
+    """A flower bed `w` x `h` units across, the kerb of dressed stone outside that: warm brown soil dug in rows."""
+    dice, sheet = random.Random(seed), Sheet(w + KERB * 2, h + KERB * 2)
     stone, k = [_rgb(c) for c in PALETTE["Stone"]], KERB * 2
     for y in range(sheet.h):
         for x in range(sheet.w):
@@ -187,22 +187,6 @@ def bed(w: int, h: int, seed: int) -> Sheet:
                 if dice.random() < 0.02:
                     colour = _rgb(dice.choice(SOIL + (PALETTE["Wood"][1],)))
             sheet.put(x, y, colour)
-    return sheet
-
-
-def label() -> Sheet:
-    """A pale board on a short post, for an element's icon."""
-    sheet = Sheet(24, 28)
-    wood, bone, line = [_rgb(c) for c in PALETTE["Wood"]], [_rgb(c) for c in PALETTE["Bone"]], _rgb(OUTLINE)
-
-    def block(x0: int, y0: int, x1: int, y1: int, fill: Callable[[int, int], Colour]) -> None:
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                sheet.put(x, y, line if x in (x0, x1 - 1) or y in (y0, y1 - 1) else fill(x, y))
-
-    block(20, 38, 28, 55, lambda x, y: wood[2 if x == 21 else (1 if x < 25 else 0)])
-    block(3, 2, 45, 42, lambda x, y: wood[2 if x < 6 or y < 5 else 0 if x > 41 or y > 38 else 1])
-    block(7, 6, 41, 38, lambda x, y: bone[0 if x == 8 or y == 7 else 2 if (x * 7 + y * 13) % 41 else 1])
     return sheet
 
 
@@ -227,7 +211,6 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         TILES / "bed_tall@2x.png": lambda: bed(96, 160, 11),
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
-        TILES / "label@2x.png": label,
     }
     for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_wide_5": (640, 32), "hedge_long": (32, 128)}.items():
         found[LYING / f"shade_{name}@2x.png"] = lambda wide=wide, deep=deep: shade(wide, deep, TALL)

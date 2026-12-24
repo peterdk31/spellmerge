@@ -75,12 +75,12 @@ So burning the bed an enemy shoots across is a real move, and so is watering the
 
 ### How you see it before you cast
 
-- **Each element has its own flower shape,** not only its colour: a pointed tulip for fire, a round daisy for frost, a kinked spike for lightning.
-- **Every bed has a wooden label** with the element's icon, the same as on the card.
+- **Each element has its own flower shape,** not only its colour: a flame of a tulip for fire, a round daisy for frost, a kinked spike for lightning.
+- **No sign stands by a bed** (the owner, 2026-12-24: "I'm not really into the element cards in the flower beds"). The flowers say it themselves (built, CG3): the tulips are small flames that flicker, a spark rising now and then; the daisies are iced, with a glint and a breath of cold over the soil; the spikes throw a small arc to their neighbour.
 - **Aim across a bed,** and the flowers on your line lean and glow, and your aim mark takes the icon. Two beds in a row show two icons, the nearer first. A wall or a tall hedge ends the line; a cut hedge does not (built, CG2: `gameplay/feel/bed_aim.gd`).
 - **After the bed,** the shot looks like a shot of that element: its colour, its flames, its trail.
 
-The shape, the label and the icon work without seeing colour.
+The shape, what the flowers do and the icon on your aim mark work without seeing colour.
 
 ### What I would not do
 

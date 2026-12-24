@@ -1,9 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_trial/gardens_trial_ground.tscn" id="ground"]
-[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_fire.tscn" id="label_fire"]
-[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_frost.tscn" id="label_frost"]
-[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_lightning.tscn" id="label_lightning"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
 [ext_resource type="Script" path="res://tools/item_stand_in.gd" id="item"]
@@ -33,12 +30,14 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide@2x.png" id="lying_shade_hedge_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_balls@2x.png" id="lying_shade_bush_balls"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
 [ext_resource type="Resource" path="res://content/props/hedge/hedge.tres" id="hedge"]
 [ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
 [ext_resource type="Resource" path="res://content/props/garden_statue/garden_statue.tres" id="garden_statue"]
 [ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
+[ext_resource type="Resource" path="res://content/props/bush_balls/bush_balls.tres" id="bush_balls"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
 
 [sub_resource type="Resource" id="bolt"]
@@ -130,21 +129,6 @@ cards = Array[StringName]([&"rune"])
 [node name="Floor" parent="." instance=ExtResource("ground")]
 
 [node name="Decor" type="Node2D" parent="."]
-
-[node name="Label1" parent="Decor" instance=ExtResource("label_fire")]
-position = Vector2(368, 242)
-
-[node name="Label2" parent="Decor" instance=ExtResource("label_lightning")]
-position = Vector2(368, 514)
-
-[node name="Label3" parent="Decor" instance=ExtResource("label_frost")]
-position = Vector2(608, 338)
-
-[node name="Label4" parent="Decor" instance=ExtResource("label_lightning")]
-position = Vector2(800, 514)
-
-[node name="Label5" parent="Decor" instance=ExtResource("label_fire")]
-position = Vector2(800, 178)
 
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
@@ -485,6 +469,24 @@ position = Vector2(524, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
+[node name="ShadeBushCone3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(90, 420)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_bush_cone")
+
+[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(162, 420)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_bush_balls")
+
+[node name="ShadeBushCone4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(234, 420)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_bush_cone")
+
 [node name="ShadeLamp1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(412, 238)
@@ -629,6 +631,21 @@ prop = ExtResource("bush_cone")
 
 [node name="BushCone2" type="Node2D" parent="Props"]
 position = Vector2(524, 60)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="BushCone3" type="Node2D" parent="Props"]
+position = Vector2(90, 420)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="BushBalls1" type="Node2D" parent="Props"]
+position = Vector2(162, 420)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="BushCone4" type="Node2D" parent="Props"]
+position = Vector2(234, 420)
 script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 

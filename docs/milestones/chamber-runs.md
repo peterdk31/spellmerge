@@ -71,6 +71,35 @@ What "slow" means was not pinned down. So the bench measures both kinds of run w
 
 A chamber level's length is set from CH0's numbers: about as many fights as a world-run party fights in a biome, so the two kinds are compared on the same amount of fighting, not on one being shorter.
 
+### The world run's numbers (CH0, 2026-12-23)
+
+Measured on the game of commit 70c7f720 (`main`), so without what came after it that night (the graveyard's own shop, Spellmerger, fountain and challenge room among it). The run `crypt`, the Vaults and then the Graveyard; seeds 11 to 15, with one bot and with two. The commands are in [tests/bots/README.md](../../tests/bots/README.md), "The measures of a run". Three ways of playing:
+
+- **as they are:** the bots clear every fight they reach, and die as they do. They never reached the first boss.
+- **straight, healed:** they make for the boss, healed every half second. The fewest fights a party can do.
+- **clearing, healed:** they clear all they can reach, healed the same. The most.
+
+A figure is the median, with the least and the most. Healed runs say how long a run is, not how hard.
+
+| Measure | as they are, 1 bot | as they are, 2 bots | straight, healed, 1 bot | straight, healed, 2 bots | clearing, healed, 1 bot | clearing, healed, 2 bots |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs: lost, still going after an hour | 5, 0 | 5, 0 | 5, 0 | 5, 0 | 4, 1 | 3, 1 (one hung, left out) |
+| Seconds to the first new card or staff | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 29) |
+| Build changes a minute, a wizard | 2.45 (1.03 to 2.60) | 0.90 (0.66 to 1.58) | 0.89 (0.74 to 1.08) | 0.57 (0.46 to 0.64) | 1.14 (0.82 to 1.79) | 0.63 (0.53 to 0.91) |
+| Share of time in a fight, % | 70 (64 to 87) | 61 (49 to 87) | 59 (54 to 75) | 71 (65 to 82) | 60 (53 to 76) | 64 (53 to 79) |
+| Fights before the Vaults' boss | not reached | not reached | 7 (5 to 15) | 7 (5 to 15) | 14 (10 to 19), 4 of 5 | 14 (9 to 19) |
+| Minutes to the Vaults' boss | not reached | not reached | 9.0 (3.8 to 16.4) | 6.6 (3.5 to 11.4) | 14.5 (9.7 to 21.8), 4 of 5 | 11.4 (6.3 to 18.5) |
+| Fights before the Graveyard's boss | not reached | not reached | 10 (7 to 18) | 10 (7 to 18) | 14 (12 to 18), 3 of 5 | 13 (11 to 19) |
+| Minutes to the Graveyard's boss, from the run's start | not reached | not reached | 24.9 (19.9 to 55.7) | 19.6 (13.5 to 38.1) | 48.3 (33.0 to 56.5), 3 of 5 | 31.5 (26.5 to 46.0) |
+| Downs a run | 1 (1 to 1) | 7 (2 to 20) | 1 (1 to 1) | 8 (4 to 8) | 1 (0 to 1) | 2 (1 to 6) |
+| Runs lost, by the depth of the last down | 3: 3, 5: 1, 6: 1 | 3: 2, 4: 2, 10: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 5: 1, 15: 1, 17: 1, 21: 1 | 15: 1, 17: 1, 21: 1 |
+
+- **No run was won,** so there is no length of a whole run. All but one of the healed runs that were lost, were lost at the Last Mourner. The minutes to that boss are the nearest there is.
+- **The map holds** 12 to 20 fight rooms in the Vaults and 14 to 22 in the Graveyard (median 18 each).
+- **29 of 30 runs:** with two bots, clearing and healed, seed 14 hung at 1427.6 s, twice at the same place, and is in no figure.
+
+**The starting length by these numbers: about eleven rows of fights and a boss a level, not six.** A party meets a level's boss after 7 to 14 fights (straight, clearing), so six is fewer than even the straight way; "Revised", point 2 says when to change it. That is Claude's reading, the owner's to settle.
+
 ## What the players see
 
 - The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.
@@ -91,7 +120,7 @@ A chamber level's length is set from CH0's numbers: about as many fights as a wo
   - (a) rooms at that spacing, the cost measured;
   - (b) rooms sharing a few places, a chamber map's rooms laid by being the party's or the next rather than by distance.
 
-  The spike picks by the numbers. **Picked (CH1a, 2026-12-23): (a)**, rooms 2144 px apart: a run starts as fast as the world run's (about 3 s) with no rule of its own for what is laid, for about 130 MB more memory than the two-biome world; the numbers and the way to (b), should memory matter, are in gameplay/run/README.md, "The chamber map".
+  The spike picks by the numbers. **Picked (CH1a, 2026-12-23): (a)**, rooms 2144 px apart: a run starts as fast as the world run's (about 3 s) with no rule of its own for what is laid, for about 130 MB more memory than the two-biome world; the numbers and the way to (b), should memory matter, are in gameplay/run/README.md, "The chamber map". **Since CH4:** the rule is there (the doors hold every other room) and the rooms stand 672 px apart.
 - **A room's template** hosts its kind and has a socket for its entrance and one for each door (a free socket stays lip). The generator picks among the templates with enough sockets; a template stands once a level before any repeat (open-world decision 11's rule, as the biome generator keeps it). The crypt's templates have enough: the special rooms' four sockets each (the start room, which also hosts `rest`, among them), the boss's hall three, the fight arenas two to four (an arena of two stands only for a room of one door).
 - **Who makes it:** `ChamberGenerator.generate(definition, content, shapes, sim, players)` (gameplay/run, beside `BiomeGenerator`), a pure function. Its rolls are under its own purposes (`chamber_rows`, `chamber_doors`, `chamber_rooms`, `chamber_fill`, keyed by level, row and room), and it has `rule_problems` of its own.
 - **The run's data:** `RunDefinition.chambers: Array[ChamberRules]` (`core/base/`), one a level. Each `ChamberRules` names its level's `MapRules` (the biome, room budget, spawning, the kind table, elites) and adds the rows a level and the doors a room (2 to 3). A run with `chambers` set is a chamber run. These change with it:
@@ -214,16 +243,23 @@ Each is one PR with its tests, merged before the next.
 1. **CH1a the spike and the map.** A hand-made `ChamberMap` of three crypt rooms joined only by doors, laid and played, the party moved by a test's hand. It measures where rooms stand ("Where the rooms stand": the world's area, (a) or (b)). `ChamberMap` with `door_ends` and its overrides. Tests: the world run's pinned maps unchanged, a chamber map hashed, copied and snapshotted, its doors as joins, only the party's room and the next laid.
 2. **CH1b the generator and the run's data.** `ChamberRules`, `RunDefinition.chambers`, `ChamberGenerator` (fight rooms, breathers and the boss, one to three doors, both levels), Run's choice and its `_fill_rooms` by level, the registry's chamber branch, `content/runs/chambers.tres`, `RoomKind.hosted_as` and the first kind, `chamber_cards` (every fight room one, its chest the card table). Tests: the generator over many seeds (rows reach the boss, templates fit their doors, no repeat before every template stood, the rejected kind lines), the registry's validator quiet on the crypt and on chambers.
 3. **CH1c the run's kind as a run's rule.** The `SessionRules` field `run`, Flow taking the run's id from it, the header's bytes and the replay format, the online start, and the run switch in the hub. Kept whichever kind of run is kept. Tests: a recording of each kind replays as its kind, a guest makes the host's kind (`tools/online_pair.sh`), the world run's game unchanged.
+   **Done** (2026-12-23). `run` is the run's place among the registry's runs sorted by id, from 1; 0 says none, so a header made by hand never means a kind. No change in `net/`: a guest already plays the host's header. A header's kind is its first run's only; a run from the hub's circle takes Flow's, chosen by hits in that recording. The switch stands south-west of the circle and offers the runs with a `display_name`. Only a hit with damage turns it, once however long a spell goes on hitting (the Runekeeper's rings pass over it). `test_run_switch.gd` plays the whole way: the stone, the circle, a chamber run's first door, and its replay. After the trial go `gameplay/flow/run_switch.gd`, `content/props/run_switch/`, `hud/panels/run_switch_sign.gd`, the event `run_switch_changed`, their tests and screenshot script, and the drawing in `tools/prop_art.py`; `RunKinds` and the rule stay.
 4. **CH1d doors, the vote and the move.** Flow's `ChamberDoors` (the quorum, the count, a tie, the revive hold, the move to the entrance socket, what stays behind ended), the door prop (dark, lit, a plain symbol), the portal home only past the last level, the map's teleport off, and the bots' vote. Tests: the vote's rules one by one, determinism and a snapshot mid-count and mid-move, a replay of a chamber run, a bot party from the start room to the boss.
 5. **CH1e what the move carries.** A present seat's offers turning waiting as the party moves (Rewards), `JoinGate` letting a seat in at each cleared room, how possession ends on a move (checked against Possess's rules). Tests: an offer left in a room waits, a seat joining mid-run arrives with the next move, a possessed foe left behind.
    **Done (2026-12-23).** Settled while building, each for the owner to overturn:
    - A seat that joins past the start room, whatever the party is doing (a fight, the count, the dark, a boss), waits and arrives with the next move; its panel says so. In the last boss's room, with no move to come, it waits for the run's end. With nobody left playing it comes in at once, where the party was.
    - A player who left comes back the same way, with what it left with.
    - A shop's or the Spellmerger's menu closes as its altar is left behind; the builder, the inventory and an open offer stay open.
-   - A foe let go stays alive in the room left. Like any live foe it keeps that room awake and laid.
+   - A foe let go stays alive in the room left. Like any live foe it kept that room awake and laid; since CH4 it rests with its room.
 6. **CH2 rewards and room kinds.** The `chamber_*` kinds and their tables, themed card lines (the narrowing field), and the shop, Spellmerger, rest room, challenge and Rune Hollow as door kinds and breather rows (the lair and puzzles later, "Revised", point 4). Tests: each kind's chest per player, a themed chest's cards all of its theme, every breather row where its rule puts it.
 7. **CH3 the look and the map.** The symbols over doors, the vote's lamps in hat colours, the count's ring (Smooth: every change over frames), doors lighting as a room clears, the door sound, the Y map's chambers. Screenshots of a room with three lit doors, a vote with two lamps, the Y map. **Done (2026-12-23):** each lit door has a sign on every view, with the symbol, the lamps and the count, kept whole in the picture and clear of the HUD wherever its door is; the Y map shows the way as a line of symbols and the room with what waits behind each door ([gameplay/feel/README.md](../../gameplay/feel/README.md)).
 8. **CH4 two levels and the end.** The second level after the first boss and its rest room, scaling by row across both, the folk's cages in the boss rooms ("Revised", point 6), the unlock, the summary naming the run's kind. Tests: a whole two-level run by bots; the cage and the unlock with a test meta that is not fully unlocked (bots' metas unlock everything, which cages no folk).
+   **Done (2026-12-23).** Settled while building, each for the owner to overturn:
+   - Only the party's room is laid, by a rule of the doors and no longer by distance, so the rooms stand 672 px apart instead of 2144 and the run takes about 73 MB less ([gameplay/run/README.md](../../gameplay/run/README.md)).
+   - A foe let go rests with the room left, as every sleeping room's foes do, instead of crumbling.
+   - Which kinds of room a cage stands in is each level's own (`ChamberRules.cage_kinds`, the boss's).
+   - The large map says "No teleport in the chambers".
+   - The summary names the run beside its time ("The Chambers · Time 12:34"), for both kinds of run.
 9. **CH5 the comparison.** The bench plays chamber runs on CH0's seeds and bots and writes the measures beside CH0's.
 10. **CH6 the owner's playtest and the choice.** The owner plays both and keeps one. The removal of the other is planned and done in its own PR ("After the trial").
 

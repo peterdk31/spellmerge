@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The Overcharge card (content/spells/modifiers/overcharge/, staffs phase C): a modifier that
-## doubles the next carrier's damage and its mana cost, the opposite of siphon: an
+## doubles the next carrier's damage for half more mana (the owner, 2026-12-23), the opposite of siphon: an
 ## overcharged carrier hurts an imp twice as much as a plain one.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 
@@ -42,14 +42,14 @@ func test_the_card_is_a_valid_modifier() -> void:
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 
 
-func test_it_doubles_damage_and_mana() -> void:
+func test_it_doubles_the_damage_for_half_more_mana() -> void:
 	var plain: CompiledSpell = _first(["bolt"])
 	var charged: CompiledSpell = _first(["overcharge", "bolt"])
 	check(plain != null and charged != null, "both compile")
 	if plain == null or charged == null:
 		return
 	check_equal(charged.damage, plain.damage * 2, "twice the damage")
-	check(is_equal_approx(charged.mana_cost, plain.mana_cost * 2.0), "twice the mana (%s)" % charged.mana_cost)
+	check(is_equal_approx(charged.mana_cost, plain.mana_cost * 1.5), "half more mana (%s)" % charged.mana_cost)
 	check(is_equal_approx(charged.wind_down, plain.wind_down), "the same delay")
 
 

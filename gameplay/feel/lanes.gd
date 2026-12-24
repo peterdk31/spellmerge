@@ -146,6 +146,10 @@ var _off: PackedFloat32Array = PackedFloat32Array()
 var _run: PackedFloat32Array = PackedFloat32Array()
 var _near: PackedFloat32Array = PackedFloat32Array()
 var _far: PackedFloat32Array = PackedFloat32Array()
+## How wide the body's pass it marks strikes either side (0: no body's pass), as last read (`_widen`).
+var _pass: PackedFloat32Array = PackedFloat32Array()
+## How much longer each is drawn than its carrier reaches (`play`'s `reach`).
+var _longer: PackedFloat32Array = PackedFloat32Array()
 ## How much of each lane is drawn now, in pixels: a ring's width, a lane's length from its caster's
 ## end. It opens from `END_LEAST` to the whole (`_whole_of`), and stays as it was once it ends.
 var _shown: PackedFloat32Array = PackedFloat32Array()
@@ -179,6 +183,8 @@ func _ready() -> void:
 	_off.resize(MOST)
 	_run.resize(MOST)
 	_near.resize(MOST)
+	_pass.resize(MOST)
+	_longer.resize(MOST)
 	_far.resize(MOST)
 	_shown.resize(MOST)
 	_end.resize(MOST)
@@ -230,15 +236,16 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 			_remove(i)
 	var copies: int = int(_seen.call(&"carrier_lanes", tag)) if landing.z <= 0.0 and _seen.has_method(&"carrier_lanes") else 0
 	if copies == 0:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0)
+		_open(caster, tag, seconds, tint, length, landing, wide, boss, 0.0, 0.0, maxf(reach, 0.0))
 		return
 	var way: float = float(_seen.call(&"carrier_lane_way", tag))
 	for n in copies:
 		_open(caster, tag, seconds, tint, length, landing, wide, boss, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
 
 
-## One lane of `play`, `length` pixels long; `way` and `off` as `_round` and `_off` hold them.
-func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float) -> void:
+## One lane of `play`, `length` pixels long; `way`, `off` and `longer` as `_round`, `_off` and
+## `_longer` hold them.
+func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, way: float, off: float, longer: float = 1.0) -> void:
 	var at: int = 0
 	if count < MOST:
 		at = count
@@ -263,6 +270,8 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_run[at] = 0.0
 	_near[at] = 0.0
 	_far[at] = 0.0
+	_pass[at] = wide if landing.z <= 0.0 else 0.0
+	_longer[at] = longer
 	if landing.z > 0.0:
 		_feet[at] = 1 if bool(_seen.call("carrier_lands_on_target", tag)) else 0
 		_shown[at] = minf(END_LEAST, landing.z)
@@ -283,7 +292,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	sprite.z_as_relative = wide <= 0.0
 	sprite.z_index = floor_z if wide > 0.0 else 0
 	# Tall enough for its widest end and its glow, its middle kept on the texture's middle row.
-	var high: float = HEIGHT if far <= NEAR_MOST else maxf(HEIGHT, 2.0 * ceilf(minf(far, LANE_MOST) + GLOW))
+	var high: float = _high_of(far)
 	if way != 0.0:
 		high = maxf(high, 2.0 * ceilf(far + TURN_REACH))
 	sprite.region_rect = Rect2(0.0, (HEIGHT - high) * 0.5, run, high)
@@ -484,12 +493,35 @@ func _shape(i: int) -> void:
 	material.set_shader_parameter(&"telegraph_lane_end", lerpf(_near[i], _far[i], to / _run[i]))
 
 
+## The body whose pass lane `i` marks strikes `wide` either side now, more than as its wind-up was sent: a
+## body that winds up in the very tick it comes to stand (a boss out of the ground) is no target yet, so its
+## pass was read as the least one's. The lane is as wide as it strikes, and as much longer.
+func _widen(i: int, wide: float) -> void:
+	if wide <= _pass[i]:
+		return
+	var more: float = (wide - _pass[i]) * _longer[i]
+	_reach[i] += more
+	_run[i] += more
+	_pass[i] = wide
+	_near[i] = minf(wide, LANE_MOST)
+	_far[i] = _near[i]
+	var high: float = _high_of(_far[i])
+	_sprites[i].region_rect = Rect2(0.0, (HEIGHT - high) * 0.5, _sprites[i].region_rect.size.x, high)
+
+
+## How tall a lane's sprite is for its widest end `far` and its glow.
+static func _high_of(far: float) -> float:
+	return HEIGHT if far <= NEAR_MOST else maxf(HEIGHT, 2.0 * ceilf(minf(far, LANE_MOST) + GLOW))
+
+
 ## The opening lane `i` a frame on: a whole pixel or more larger, up to the whole of it. Nothing
 ## for one that is whole.
 func _grow(i: int, delta: float) -> void:
-	var whole: float = _whole_of(i)
-	if _shown[i] >= whole:
+	if _shown[i] >= _whole_of(i):
 		return
+	if _pass[i] > 0.0:
+		_widen(i, float(_seen.call("carrier_pass", _tag[i], _caster[i])))
+	var whole: float = _whole_of(i)
 	_shown[i] = minf(roundf(_shown[i] + _pace(whole, delta, minf(END_TIME, _total[i] * OPEN_SHARE))), whole)
 	_shape(i)
 
@@ -655,6 +687,8 @@ func _remove(i: int) -> void:
 		_off[i] = _off[last]
 		_run[i] = _run[last]
 		_near[i] = _near[last]
+		_pass[i] = _pass[last]
+		_longer[i] = _longer[last]
 		_far[i] = _far[last]
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]

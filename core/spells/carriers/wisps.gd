@@ -533,11 +533,10 @@ func _touch(at: int) -> void:
 	# first that many found, with room for those it struck already (the strike skips them).
 	found = mini(found, _wp_pierce[at] + 1 + before)
 	# No chain on the strike: the wisp flies on to the next foe itself (`_chain_on`), never a ray.
-	var took: HitProfile = kit.strike(spell, tag, _wp_actor[at], found, struck, centre, 0, 0, _wp_hit[at])
+	kit.strike(spell, tag, _wp_actor[at], found, struck, centre, 0, 0, _wp_hit[at])
 	# What its hits set off may have ended it (a revoked build) or taken its row.
 	if _wp_on[at] != LIVE or _wp_born[at] != born:
 		return
-	_wp_hit[at] = took
 	var hits: int = struck.size() - before
 	if hits <= 0:
 		return

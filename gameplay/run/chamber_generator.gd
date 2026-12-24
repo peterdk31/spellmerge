@@ -20,9 +20,10 @@ extends RefCounted
 ## 5. **The fill**: as a biome's room of its depth is filled (`BiomeGenerator.room_fill`), its depth its
 ##    row counted from the run's start.
 ##
-## **Where the rooms stand** (CH1a's measure, gameplay/run/README.md): spaced so far apart that a
-## body in one room never lays another (`PieceLaying`: LAY_DISTANCE and EARLY), on a square of columns,
-## so the party's room is the only one laid and no rule of its own says which is.
+## **Where the rooms stand** (gameplay/run/README.md, "Where the rooms stand"): in columns, half a
+## view apart, so nobody at a room's edge comes near another. The party's room is the only one laid because
+## Flow keeps every other unlaid (`ChamberDoors.held_pieces`), never by the distance; closer rooms make
+## the world smaller, and the room grid costs memory by the world's size.
 ##
 ## **Its rolls** are its own purposes', keyed by level, row and room (`_key`), so one row's or one room's
 ## never shift another's.
@@ -34,9 +35,10 @@ const DOORS_PURPOSE: StringName = &"chamber_doors"
 const ROOMS_PURPOSE: StringName = &"chamber_rooms"
 const FILL_PURPOSE: StringName = &"chamber_fill"
 
-## How far apart two rooms stand at least, in world pixels: more than `PieceLaying.LAY_DISTANCE` plus
-## `EARLY` (Flow's, 2112: tests/gameplay/run/test_chamber_generator.gd checks it), on the 32 px grid.
-const ROOM_GAP: float = 2144.0
+## How far apart two rooms stand at least, in world pixels, on the 32 px grid: a room not laid reads as
+## built walls, which stop a shot or a wearer of Void Step, so they stand past what a view shows beside a
+## wizard at the lip: half the picture's width at the camera's farthest zoom, 640.
+const ROOM_GAP: float = 672.0
 
 
 ## The map of `definition`'s chamber run, made from `content` and `shapes` by `sim`'s chance (its run's
@@ -387,15 +389,23 @@ static func _add_doors(map: ChamberMap, room: int, to: PackedInt32Array, shapes:
 		map.add_door(room, free[at], to[at])
 
 
-## Step 4: every room's place, on a square of columns filled down one after the other in the rooms'
-## order, each cell the widest and highest room's size and ROOM_GAP.
+## Step 4: every room's place, in the rooms' order down one column after the other, as many rooms a column
+## as makes the world about square; a column as wide as its widest room, ROOM_GAP between any two.
 static func _place(map: ChamberMap, shapes: Dictionary) -> void:
-	var cell := Vector2.ZERO
-	for room in map.rooms():
-		cell = cell.max(map.room_shape(room, shapes).size)
-	cell = ((cell + Vector2(ROOM_GAP, ROOM_GAP)) / PieceShape.GRID).ceil() * PieceShape.GRID
 	var side: int = 1
 	while side * side < map.rooms():
 		side += 1
+	var at := Vector2.ZERO
+	var wide: float = 0.0
 	for room in map.rooms():
-		map.room_places[room] = Vector2(room / side, room % side) * cell
+		if room % side == 0 and room > 0:
+			at = Vector2(at.x + _on_grid(wide + ROOM_GAP), 0.0)
+			wide = 0.0
+		var size: Vector2 = map.room_shape(room, shapes).size
+		map.room_places[room] = at
+		at.y += _on_grid(size.y + ROOM_GAP)
+		wide = maxf(wide, size.x)
+
+
+static func _on_grid(length: float) -> float:
+	return ceilf(length / PieceShape.GRID) * PieceShape.GRID

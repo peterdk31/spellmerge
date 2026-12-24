@@ -1160,6 +1160,15 @@
       "tier": "placeholder",
       "tool": "Claude (tools/ground_shape.py, a procedural generator written for the hub rework, 2026-11-16)",
       "prompt": "The broom's hall's glow layer, drawn by tools/ground_shape.py: empty, since its edge style (content/edges/crypt_edge) has no glow and the hall has no pit."
+    },
+    {
+      "path": "art/chests/chests@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "placeholder",
+      "tool": "Claude (tools/chest_art.py, drawn from parts by tools/sprite_rules.py, 2026-12-23)",
+      "prompt": "The reward chests: twelve kinds by what they hold (a plain iron-bound oak chest; cards, a staff's curl, a great coin on a strongbox, a jewelled reliquary, a charred box with fire in its cracks, a shield on crossed blades, a gear, four elements' stones, a horned box with a skull, a mossy stone coffer with a rune, one grown over with void glass), each in the four players' ramps (its straps and its lock's jewel) and eight openings of its hinged lid, its inside coming into sight; then five tiers' corner fittings, four seats' pips and every kind's white silhouettes. Light from the top-left, palette colours only, a one-art-pixel outline."
     }
   ]
 }

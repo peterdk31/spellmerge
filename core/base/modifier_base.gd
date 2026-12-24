@@ -47,8 +47,6 @@ enum Behaviour {
 	## Grows `behaviour_strength` times bigger per second of flight (more cards multiply), up to the room's size (B1): a
 	## wider hit circle, the same damage (owner, 2026-10-27: size is the card; damage is overcharge's).
 	GROWTH,
-	## Takes on the infusions of the last cast of any actor its shot hits (B2; owner, 2026-10-28).
-	RELAY,
 	## Flies out for half its life, then back to its caster (owner, 2026-10-27: a modifier, not
 	## a boomerang carrier). Only on a carrier that flies (`ModifierBase.RULES`).
 	RETURN,
@@ -203,7 +201,6 @@ const RULES: Dictionary = {
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
 	Behaviour.MIRROR: {},
 	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.MULTIPLY},
-	Behaviour.RELAY: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it; a thing
 	# thrown in an arc (a Lob) is thrown back to its caster once it has landed.
 	Behaviour.RETURN: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.WAVE | CarrierTraits.GRANTS | CarrierTraits.ARC}},

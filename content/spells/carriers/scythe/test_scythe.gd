@@ -47,7 +47,7 @@ func test_its_numbers_against_the_swings() -> void:
 	var spin: float = (card.arc + 2.0 * SpellLimits.SWING_LEAN) / card.lifetime
 	var sweep: float = (swing.arc + 2.0 * SpellLimits.SWING_LEAN) / swing.lifetime
 	check(spin > sweep * 0.5 and spin < sweep * 1.5, "spun about as fast as a swing sweeps, a blur, not a slow wheel (%.0f°/s, %.0f°/s)" % [spin, sweep])
-	check_equal(card.base_damage, swing.base_damage, "a swing's damage a hit")
+	check_equal(card.base_damage, swing.base_damage + 1, "a point more than a swing a hit (the owner, 2026-12-23)")
 
 
 func test_it_strikes_every_body_round_it_once() -> void:

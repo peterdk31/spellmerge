@@ -28,7 +28,8 @@ func take() -> void:
 	sheet.draw.connect(_draw_kinds.bind(sheet, kinds))
 	for at in kinds.size():
 		var label := Label.new()
-		label.text = kinds[at].display_name
+		var kind: RoomKind = kinds[at]
+		label.text = kind.display_name
 		label.position = _corner(at) + Vector2(0.0, LARGE * RoomKind.SYMBOL_SIDE + 8.0)
 		layer.add_child(label)
 	await settle()

@@ -98,6 +98,7 @@ var _aim_pivot: Vector2 = Vector2.ZERO
 var _muzzle: Vector2 = Vector2.ZERO
 var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
+var _winds_by: StringName = &""
 var _transitioning: bool = false
 var _possessed: bool = false
 var _empty: bool = false
@@ -563,6 +564,10 @@ func telegraph_progress() -> float:
 	return _telegraph_progress if _of != null and _of.detached else (_body.controller.telegraph_progress() if _body.controller != null else 0.0)
 
 
+func winds_by() -> StringName:
+	return _winds_by if _of != null and _of.detached else (_body.controller.winds_by() if _body.controller != null else &"")
+
+
 func is_transitioning() -> bool:
 	return _transitioning if _of != null and _of.detached else (_body.controller != null and _body.controller.is_transitioning())
 
@@ -719,6 +724,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	var driver: ActorController = body.controller
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
+	_winds_by = driver.winds_by() if _telegraphing else &""
 	_transitioning = driver != null and driver.is_transitioning()
 
 

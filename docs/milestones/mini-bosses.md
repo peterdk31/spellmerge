@@ -74,7 +74,7 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 - **Its end:** it climbs into the last grave it dug, pulls the heap in after it, and only the tip of the blade shows. Neatly.
 - **A grave never drops anybody.** You walk round it. The graveyard's plan already ruled a hole out as a second thing to watch.
 
-**How it differs.** The Pallbearer carries its cover and swings a hammer; the Spade makes cover and leaves it to you. The Last Mourner hovers, fills the air and wakes the Fallen; so the Spade digs up nobody, and has no slam.
+**How it differs.** The Pallbearer carries its cover and swings a hammer; the Spade makes cover and leaves it to you. The Last Mourner hovers, fills the air and wakes the Fallen; so the Spade digs up nobody. It does have a blow since the owner asked for one (2026-12-24): its own blade, for whoever stands close ("The Spade, as built").
 
 ## The beach and jungle: the Fishing Rod
 
@@ -243,6 +243,10 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 - **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
 - **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
 - **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
+- **It smacks with its own blade** (the owner, 2026-12-24: "a melee smack attack with the shovel head"): the `hammer` card, for whoever stands within 105 px. It bends back like a spring for a second, is held, and comes down flat on the warned lane, shaft and blade: all of the lane hits (`StaffBase.strikes_along`), and a step aside is enough. It is the one blow that breaks its own heaps too (`StaffBase.breaks_own`; the lane lies over the heap it will take): hide behind one from close by, and your cover goes and the grave is shut.
+- **What it throws is earth** (`StaffBase.throws_clods`): brown clods with grass on them that break apart where they land. Its warnings stay in the enemies' own colour.
+- **Every attack is wound up in its own way,** by the whole body (its `BodyGesture`s): it swings and flings, scoops, treads itself into the turf to dig, rocks loose as it comes up. Dazed, it wilts. From half health on, the cold light of its graves seeps from its blade.
+- **Its face is lit** (`gleam@2x.png`: its eyes and a thin rim of light over the same drawing), so it reads in the graveyard's dark.
 - **At its end** it sinks where it stands, and every grave is filled in.
 - **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
 
@@ -250,14 +254,16 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 37 s | 29, 60 s | 0 |
-| two fighters | 30 s | 25, 39 s | 0 |
-| a fighter and a healer | 58 s | 46, 84 s | 0 |
-| four (one of them a healer) | 34 s | 22, 46 s | 0 |
+| one | 49 s | 27, 61 s | 0 |
+| two fighters | 30 s | 21, 51 s | 0 |
+| a fighter and a healer | 65 s | 42, 123 s | 0 |
+| four (one of them a healer) | 38 s | 23, 55 s | 0 |
 
 Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
 
-In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The attacks have not changed since.
+**On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
+
+In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
 
 ## Decided, and still open
 

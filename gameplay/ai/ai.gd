@@ -230,6 +230,11 @@ func is_transitioning() -> bool:
 	return brain.state == AIBrain.State.TRANSITION or (_actor != null and _actor.health != null and _actor.health.held)
 
 
+## The gesture of a dig that no staff winds up.
+func winds_by() -> StringName:
+	return brain.winds_by()
+
+
 ## The staff its telegraph is for (the one wound up).
 func telegraph_staff() -> int:
 	return brain.telegraph_staff()

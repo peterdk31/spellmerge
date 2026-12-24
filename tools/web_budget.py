@@ -5,13 +5,15 @@
   tools/web_budget.py build/web                          every row of BUDGETS, RUNS times
   tools/web_budget.py build/web --only "1p near web" --runs 1
 
-Plays the five rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
+Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
-the common fight (12 foes) and four players apart, each in a fight. It says, a row, each beside its budget:
+the common fight (12 foes), four players apart, each in a fight, and four together at a mini boss. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript; the simulation runs on a thread of its own beside it, and is in it only as far
   as the frame waits for it);
+- the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
+  median never shows (only the Spade's row has a budget for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.
@@ -37,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -71,16 +74,20 @@ SLOW_NOTE: str = "Note: Speed is"
 ERROR: str = "ERROR:"
 ## The fewest frames a row is told by (it measures ten seconds of game, 600 frames).
 MIN_FRAMES: int = 300
+## The frames of a second of the game: the benchmark steps one tick a frame.
+SECOND_FRAMES: int = 60
 
 
 @dataclass(frozen=True)
 class Cost:
-    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), and its draw calls."""
+    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), its draw calls, and
+    the main thread's mean over the worst second (ms; a budget may leave it out)."""
 
     median_ms: float
     p95_ms: float
     tick_ms: float
     draws: float
+    worst_second_ms: float = math.inf
 
 
 ## By row: what a frame may cost. Set 2026-12-24 on a 4-core cloud machine: about 15% over the slowest set
@@ -94,6 +101,7 @@ BUDGETS: dict[str, Cost] = {
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
     "1p far web": Cost(25.0, 39.0, 9.2, 99),
     "4p apart equal web": Cost(63.0, 95.0, 29.0, 275),
+    "4p spade web": Cost(29.0, 42.7, 8.9, 117, 33.0),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls
@@ -145,7 +153,13 @@ SEEN: str = "JSON.stringify({ frames: window.__budget.frames, draws: window.__bu
 def cost_of(frames: list[float], draws: int, tick_ms: float) -> Cost:
     """The cost of the frames measured: their callbacks' times (ms), the draw calls of them all, a tick's ms."""
     ranked = sorted(frames)
-    return Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked))
+    return Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked), worst_second(frames))
+
+
+def worst_second(frames: list[float]) -> float:
+    """The highest mean of any SECOND_FRAMES of `frames` in a row (of all of them, when fewer)."""
+    span = min(SECOND_FRAMES, len(frames))
+    return max(statistics.fmean(frames[at:at + span]) for at in range(len(frames) - span + 1))
 
 
 def median_cost(costs: list[Cost]) -> Cost:
@@ -161,12 +175,13 @@ def over(cost: Cost, budget: Cost) -> list[str]:
 def report(row: str, costs: list[Cost]) -> tuple[str, bool]:
     """The line of row `row` played as `costs`, and whether it holds its budget (one with none does)."""
     cost, budget = median_cost(costs), BUDGETS.get(row)
-    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(costs)} runs)"
+    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, worst second {cost.worst_second_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(costs)} runs)"
     if budget is None:
         return f"{line}; no budget", True
     past = over(cost, budget)
+    second = "" if math.isinf(budget.worst_second_ms) else f", worst second {budget.worst_second_ms:.1f} ms"
     verdict = f"OVER ({', '.join(past)})" if past else "holds"
-    return f"{line}; budget {budget.median_ms:.1f} / {budget.p95_ms:.1f} / {budget.tick_ms:.1f} ms, {budget.draws:.0f}: {verdict}", not past
+    return f"{line}; budget {budget.median_ms:.1f} / {budget.p95_ms:.1f} / {budget.tick_ms:.1f} ms, {budget.draws:.0f}{second}: {verdict}", not past
 
 
 class NotMeasured(Exception):

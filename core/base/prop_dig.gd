@@ -20,6 +20,8 @@ extends Resource
 @export_range(0.0, 400.0) var ahead: float = 56.0
 ## How far from there the nearest free place is looked for (px); none: nothing is dug.
 @export_range(0.0, 400.0) var within: float = 240.0
+## The gesture its body makes as it digs with no staff (`BodyGesture.cue`; none: the wind-up of any cast).
+@export var wind_cue: StringName = &""
 ## The free ground kept all round what of it blocks (px): wide enough to walk, so none ever closes a way.
 @export_range(24.0, 128.0) var ring: float = 32.0
 ## The free ground kept round its middle, where nothing of it blocks (px).

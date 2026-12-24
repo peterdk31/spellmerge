@@ -3,12 +3,11 @@ extends RefCounted
 ## each room's floor"), so a room in view draws its floor in one call, not seven: the floor art (its 2x `Detail` over it), the
 ## rock face under it (`Underside`), the edges' glow (`Glow`, added) and the shades its walls cast
 ## (`Shade`'s polygons) are drawn once, in that order (the order the screen draws them in), into a
-## render target (`bake`), and from the frame after it was drawn (`step`) sprites under the `Floor`
-## sprite show it and the four layers are hidden, their textures let go.
+## render target (`bake`), and from the frame after it was drawn (`step`) a sprite under the `Floor`
+## sprite shows it and the four layers are hidden, their textures let go.
 ##
-## **In tiles, one a frame** (#1582, the short hitches of a walk; `floor_tiles.gd`): the target is cut in
-## tiles (`FloorTiles.TILE` at most), each a viewport of its own, and `step` lays TILES_A_FRAME of
-## them a frame, the nearest floor to the picture first; the bake shows once all are drawn. A layer whose
+## **In tiles, one a frame** (#1582, the short hitches of a walk; `floor_tiles.gd`): the target is drawn in
+## tiles (`FloorTiles.TILE` at most), and `step` lays TILES_A_FRAME of them a frame, the nearest floor to the picture first; the bake shows once all are drawn. A layer whose
 ## art is not on the graphics card yet is handed over as its picture (`bake`'s `pictures`) and sent a
 ## tile's part at a time. Until its bake shows such a floor is bare, so as the picture reaches it
 ## (`see`, or `bake` itself) its layers wear their art whole at once, as any floor not baked is drawn.
@@ -26,18 +25,18 @@ extends RefCounted
 ## **At the picture's scale** (the owner's answer on #904, done with the 1280 x 720 picture of
 ## 2026-11-25): the bake is `picture_scale` times the floor's size each way and the layers are
 ## drawn into it that much bigger, so the glow and the shades keep the smoothness the picture can show;
-## a node of its own under the floor (`SHOWN`, its first child) holds the sprites that show its tiles at
-## their size in the world (their textures marked at that detail, `ArtDetail`), and the floor draws nothing more: its own
+## a node of its own under the floor (`SHOWN`, its first child) shows it at the
+## floor's size in the world (its texture marked at that detail, `ArtDetail`), and the floor draws nothing more: its own
 ## transform is never touched, since its children are the room's (holes, mote lines, wall art). The
 ## art itself is sampled nearest, so its pixels are the same.
-## Memory: RGBA8 targets of the floor's size times `picture_scale` squared a piece, each side of a
-## tile rounded up to one of `FloorTiles.SIDES`, each with its depth buffer as big again (a 704x448 crypt room about 10 MB at 2,
+## Memory: an RGBA8 target of the floor's size times `picture_scale` squared a piece, with its depth
+## buffer as big again (a 704x448 crypt room about 10 MB at 2,
 ## the shipped picture), in place of the floor's, the rock face's and the glow's art (a layer's art put
 ## on for the bake, `LET_GO_META`, is let go too; the floor's own 1x art from a file is kept). So a bake
 ## is kept only while its piece is near a view: far off, `release` lets it go and the floor is as it was
 ## laid, drawn again and baked again as a view comes near (`GroundLayout.keep_near`). **Kept for the next
-## bake** (the owner, 2026-12-14: "pool 2 bake render targets"; in tiles since): the last viewports let
-## go, POOL_BYTES of them, are kept out of the tree, their render targets with them, and a tile of the
+## bake** (the owner, 2026-12-14: "pool 2 bake render targets"; by size in memory since): the last viewports let
+## go, POOL_BYTES of them, are kept out of the tree, their render targets with them, and a floor of the
 ## same size takes one back (`reused`) rather than make a new one; the oldest goes as another comes.
 ## View only: it
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
@@ -59,7 +58,7 @@ const BAKE: StringName = &"FloorBake"
 const KEPT_META: StringName = &"floor_bake_kept"
 ## On each layer the bake hid (shown again as the bake is let go).
 const HIDDEN_META: StringName = &"floor_bake_hidden"
-## The node whose sprites show the bake, the floor's first child.
+## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
 ## On a layer whose art was loaded for the bake (`GroundArt`, the near-only ground art): let go once
 ## the bake shows, as drawn art is (`GroundArt` keeps it a while, and puts it on again for a new bake).
@@ -73,7 +72,7 @@ var enabled: bool = DisplayServer.get_name() != "headless"
 ## How many bake pixels a world pixel each way: the picture's scale (PictureGrid; 2 in the shipped
 ## 1280 x 720 picture), read as a floor is baked; a test may set it.
 var picture_scale: int = 0
-## The bytes of the viewports let go kept for a later tile of their size (`_pool`; the class doc).
+## The bytes of the viewports let go kept for a later floor of their size (`_pool`; the class doc).
 const POOL_BYTES: int = 16 * 1024 * 1024
 ## The tiles `step` lays a frame (`GroundLayout`'s to set; a test's).
 var tiles_a_frame: int = TILES_A_FRAME
@@ -85,7 +84,7 @@ var _picture: Rect2 = Rect2()
 ## How many floors were baked and shown, and how many bakes were let go (for tests and the benchmarks).
 var shown: int = 0
 var released: int = 0
-## How many tiles took a kept viewport (`_pool`) in place of a new one.
+## How many bakes took a kept viewport (`_pool`) in place of a new one.
 var reused: int = 0
 ## Whether the hidden layers keep their textures, so `unshow` can show them again (for the
 ## screenshots that hold the bake against the layers in one frame; off: they are let go).
@@ -177,7 +176,7 @@ func _dress_if_seen(tiles: FloorTilesScript) -> void:
 		tiles.wear(LET_GO_META)
 
 
-## Show each bake whose last tile was drawn since it was laid (its floor shows the baked tiles and the
+## Show each bake whose last tile was drawn since it was laid (its floor shows the bake and the
 ## layers in it are hidden), then lay the next `tiles_a_frame` tiles, of the floors nearest the
 ## picture's middle first. Every frame; nothing is made with no bake pending.
 ## `drawn` is the frames drawn so far (the engine's; a test hands its own).
@@ -194,9 +193,9 @@ func step(drawn: int = Engine.get_frames_drawn()) -> void:
 		var next: FloorTilesScript = _nearest_unlaid()
 		if next == null:
 			return
-		next.lay_next(_kept_viewport(next.next_target_size()))
-		if next.is_all_laid():
-			next.last_laid_at = drawn
+		if next.viewport == null:
+			next.take(_kept_viewport(next.size))
+		next.lay_next(drawn)
 
 
 ## The bake in the tree with tiles left to lay whose floor is nearest the picture's middle (null: none).
@@ -241,10 +240,10 @@ func show_bake(tiles: FloorTilesScript) -> void:
 		holder.visible = false
 	# On a node of its own, the floor's first child: the floor itself keeps its transform (its children
 	# are the room's holes, mote lines and wall art) and draws nothing more.
-	var holds: Node2D = tiles.shown(ground, shown_material())
-	holds.name = SHOWN
-	ground.add_child(holds)
-	ground.move_child(holds, 0)
+	var shows: Sprite2D = tiles.shown(ground, shown_material())
+	shows.name = SHOWN
+	ground.add_child(shows)
+	ground.move_child(shows, 0)
 	ground.texture = null
 	tiles.rest()
 	shown += 1
@@ -260,8 +259,8 @@ static func unshow(root: Node) -> bool:
 	return true
 
 
-## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): the sprites showing it
-## are freed and its viewports taken out of the tree and kept for later tiles (`_keep`), and its floor is
+## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): the sprite showing it
+## is freed and its viewport taken out of the tree and kept for a later floor (`_keep`), and its floor is
 ## as it was laid, the layers and the shades shown again.
 ## A layer whose art came from a file has it back; one drawn at run time (a mirrored piece's) or put on
 ## for the bake (`LET_GO_META`, an unmirrored piece's) was let go when the bake showed, so it draws
@@ -275,12 +274,13 @@ func release(root: Node) -> bool:
 	_pending.erase(tiles)
 	var bare: bool = tiles.is_bare()
 	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D
-	# The sprites showing it go first (`_restore`), then the viewports out of the tree, kept.
+	# The sprite showing it goes first (`_restore`), then the viewport out of the tree, kept.
 	if ground != null:
 		_restore(root, ground)
 	root.remove_child(tiles)
-	for viewport in tiles.take_viewports():
-		_keep(viewport)
+	var target: SubViewport = tiles.let_go()
+	if target != null:
+		_keep(target)
 	tiles.queue_free()
 	if ground == null:
 		return false
@@ -409,7 +409,7 @@ static func glow_material() -> ShaderMaterial:
 	return _glow_material
 
 
-## A viewport of `size` for a tile: one kept of that size (the newest), else a new one.
+## A viewport of `size` for a bake: one kept of that size (the newest), else a new one.
 func _kept_viewport(size: Vector2i) -> SubViewport:
 	for at in range(_pool.size() - 1, -1, -1):
 		var kept: SubViewport = _pool[at]
@@ -427,7 +427,7 @@ func _kept_viewport(size: Vector2i) -> SubViewport:
 	return viewport
 
 
-## `viewport`, let go and out of the tree, kept for a later tile (its copies freed: one not yet shown
+## `viewport`, let go and out of the tree, kept for a later bake (its copies freed: one not yet shown
 ## still holds them), the oldest kept freed past POOL_BYTES.
 func _keep(viewport: SubViewport) -> void:
 	FloorTilesScript.empty(viewport)

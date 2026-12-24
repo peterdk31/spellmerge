@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A laid room's floor baked into one texture (gameplay/feel/ground/floor_bake.gd; the owner's choice
 ## of 2026-11-21, after #900: "a room in view is ~1 call for its floor instead of ~7"): the bake is
-## cut in tiles (floor_tiles.gd), each viewport holding copies of the floor, its 2x art, its rock face,
+## one viewport drawn in tiles (floor_tiles.gd), each tile holding copies of the floor, its 2x art, its rock face,
 ## its glow (added, by the bake's material) and its shades, in that order, each where it lies on the
 ## floor; a tile is laid a frame, the floor nearest the picture first, and a floor whose art is not on
 ## the graphics card yet sends each tile its part; once every tile was drawn the floor shows the bake
@@ -90,15 +90,18 @@ func test_a_tile_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
 	if tiles == null:
 		return
 	check_equal(tiles.rects, [Rect2i(0, 0, 640, 448)] as Array[Rect2i], "cut to cover the floor's size")
-	check_equal(tiles.get_child_count(), 0, "nothing made yet")
+	check(tiles.viewport == null and tiles.get_child_count() == 0, "nothing made yet")
 	root.add_child(layout)
 	bake.step(10)
 	check(tiles.is_all_laid(), "laid")
-	for at in tiles.viewports.size():
-		var viewport: SubViewport = tiles.viewports[at]
+	var viewport: SubViewport = tiles.viewport
+	check_equal(viewport.size, Vector2i(640, 448), "one target, of the floor's size")
+	check(viewport.transparent_bg and viewport.render_target_update_mode == SubViewport.UPDATE_ONCE, "clear, drawn once")
+	for at in tiles.rects.size():
 		var corner := Transform2D(0.0, -Vector2(tiles.rects[at].position))
-		check(viewport.transparent_bg and viewport.render_target_update_mode == SubViewport.UPDATE_ONCE, "clear, drawn once")
-		var copies: Array[Node] = viewport.get_children()
+		var clip := viewport.get_child(at) as Control
+		check(clip.clip_contents and Rect2i(clip.get_rect()) == tiles.rects[at], "its copies clipped to the tile")
+		var copies: Array[Node] = clip.get_children()
 		check_equal(copies.size(), 4 + shades.size(), "the floor, its 2x art, its rock face, its glow and every shade")
 		check((copies[0] as Sprite2D).texture == ground.texture, "the floor first")
 		var detail := ground.get_node(NodePath(BakeScript.DETAIL)) as Sprite2D
@@ -119,27 +122,60 @@ func test_a_tile_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
 	root.remove_child(layout)
 
 
-## The cuts and the targets: a floor of any size is covered once, in targets of twelve sizes, none
-## over 3 MB with its depth buffer.
-func test_a_floor_is_cut_in_tiles_of_a_few_sizes() -> void:
-	var sizes: Dictionary = {}
+## The cuts: a floor of any size is covered once, by tiles of TILE at most.
+func test_a_floor_is_cut_in_tiles() -> void:
 	for size: Vector2i in [Vector2i(1, 1), Vector2i(128, 129), Vector2i(512, 513), Vector2i(1280, 896), Vector2i(3200, 2176), Vector2i(1920, 1024), Vector2i(704, 300)]:
 		var tiles: TilesScript = own(TilesScript.new()) as TilesScript
 		tiles.cut(size, 2)
 		var area: int = 0
 		for at in tiles.rects.size():
 			var rect: Rect2i = tiles.rects[at]
-			var target: Vector2i = TilesScript.target_size(rect.size)
 			area += rect.get_area()
-			sizes[target] = true
-			check(target.x >= rect.size.x and target.y >= rect.size.y, "%s: its target holds it (%s)" % [rect, target])
-			check(target.x * target.y * TilesScript.TARGET_BYTES <= 3 * 1024 * 1024, "%s: 3 MB at most" % target)
+			check(rect.size.x <= TilesScript.TILE.x and rect.size.y <= TilesScript.TILE.y, "%s: a tile at most" % rect)
 			check(Rect2i(Vector2i.ZERO, size).encloses(rect), "inside the floor")
 			for other in at:
 				check(not rect.intersects(tiles.rects[other]), "no two over each other")
 		check_equal(area, size.x * size.y, "%s covered" % size)
-	for size: Vector2i in sizes:
-		check(size.x in [128, 256, 512, 768] and size.y in [128, 256, 512], "one of twelve sizes (%s)" % size)
+
+
+## One target a floor (a draw a floor in view, not one a tile: 0.9 ms a frame on the web with four
+## players): cleared before its first tile alone, a tile's copies there till a frame was drawn with them.
+func test_the_tiles_are_drawn_into_one_target() -> void:
+	var layout: Node = own(_built(_room()))
+	var bake: BakeScript = _bake(2)
+	bake.tiles_a_frame = 1
+	var tiles: TilesScript = bake.bake(layout)
+	root.add_child(layout)
+	bake.step(10)
+	var target: SubViewport = tiles.viewport
+	check_equal(target.size, Vector2i(1280, 896), "of the bake's size")
+	check_equal(target.render_target_clear_mode, SubViewport.CLEAR_MODE_ONCE, "cleared once")
+	# As the renderer leaves it: a tile laid later must not ask for it again.
+	target.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+	bake.step(10)
+	check_equal(_names(target), PackedStringArray(["Tile0", "Tile1"]), "no frame drawn between: both tiles still to draw")
+	bake.step(11)
+	check_equal(_names(target), PackedStringArray(["Tile2"]), "a frame drawn: theirs gone")
+	bake.step(12)
+	check_equal(_names(target), PackedStringArray(["Tile3"]), "the last")
+	check(tiles.viewport == target and tiles.get_child_count() == 1, "the one target")
+	check_equal(target.render_target_clear_mode, SubViewport.CLEAR_MODE_NEVER, "the tiles before kept")
+	check_equal(target.render_target_update_mode, SubViewport.UPDATE_ONCE, "drawn again for it")
+	bake.step(13)
+	check(BakeScript.is_baked(layout), "shown")
+	bake.release(layout)
+	tiles = bake.bake(layout)
+	bake.step(14)
+	check(tiles.viewport == target, "taken again for a later bake")
+	check_equal(target.render_target_clear_mode, SubViewport.CLEAR_MODE_ONCE, "and cleared of the last one")
+	root.remove_child(layout)
+
+
+func _names(of: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for child in of.get_children():
+		out.append(child.name)
+	return out
 
 
 ## A layer whose art is not on the graphics card yet (#1582: a whole floor's art and a whole floor's
@@ -169,7 +205,7 @@ func test_a_bare_floor_sends_a_tile_s_part_a_frame() -> void:
 		check_equal(tiles.laid, at + 1, "one tile a frame")
 		var sent: int = 0
 		for k in 2:
-			var copy := tiles.viewports[at].get_child(1 + k) as Sprite2D
+			var copy := tiles.viewport.get_child(0).get_child(1 + k) as Sprite2D
 			var part: Image = copy.texture.get_image()
 			sent += part.get_data_size()
 			# The part's pixel at the tile's (x, y) is the picture's at the bake's (x, y): 2x art in a 2x bake.
@@ -267,7 +303,7 @@ func test_the_bake_is_drawn_at_the_picture_s_scale_and_stands_where_the_floor_st
 	var last: Rect2i = tiles.rects.back()
 	check_equal(last.end, Vector2i(ground.texture.get_size() * 2.0), "twice the floor's size each way")
 	var base := Transform2D(0.0, Vector2(2.0, 2.0), 0.0, -ground.get_rect().position * 2.0 - Vector2(last.position))
-	var viewport: SubViewport = tiles.viewports.back()
+	var viewport: Node = tiles.viewport.get_child(-1)
 	check((viewport.get_child(0) as Sprite2D).transform.is_equal_approx(base), "the floor drawn twice as big from the tile's corner")
 	check((viewport.get_child(3) as Sprite2D).transform.is_equal_approx(base * _in(ground, layout).affine_inverse() * _in(ground.get_node("Glow"), layout)), "the glow twice as big where it lies")
 	check((viewport.get_child(1) as Sprite2D).transform.is_equal_approx(base * _in(ground, layout).affine_inverse() * _in(ground.get_node(NodePath(BakeScript.DETAIL)), layout)), "the 2x art pixel for pixel in the bake")
@@ -276,18 +312,12 @@ func test_the_bake_is_drawn_at_the_picture_s_scale_and_stands_where_the_floor_st
 		if child is Node2D:
 			children.append((child as Node2D).transform)
 	bake.step(11)
-	var shown := ground.get_node_or_null(NodePath(BakeScript.SHOWN)) as Node2D
-	check(shown != null and shown.get_index() == 0, "the bake on a node of its own, the floor's first child")
+	var shown := ground.get_node_or_null(NodePath(BakeScript.SHOWN)) as Sprite2D
+	check(shown != null and shown.get_index() == 0, "the bake on a sprite of its own, the floor's first child")
 	if shown == null:
 		return
-	var covers := Rect2()
-	for at in shown.get_child_count():
-		var part := shown.get_child(at) as Sprite2D
-		check_equal(ArtDetail.of(part.texture), 2, "the bake's texture is marked at the picture's detail")
-		var lies: Rect2 = ground.transform * part.transform * part.get_rect()
-		check_equal(lies, Rect2(world_rect.position + Vector2(tiles.rects[at].position) * 0.5, Vector2(tiles.rects[at].size) * 0.5), "tile %d where its part of the floor stood" % at)
-		covers = lies if at == 0 else covers.merge(lies)
-	check(covers.is_equal_approx(world_rect), "the baked floor stands where the floor stood")
+	check_equal(ArtDetail.of(shown.texture), 2, "the bake's texture is marked at the picture's detail")
+	check((ground.transform * shown.transform * shown.get_rect()).is_equal_approx(world_rect), "the baked floor stands where the floor stood")
 	check(ground.offset.is_equal_approx(offset) and ground.scale.is_equal_approx(scale_before), "the floor's own offset and scale untouched (its children are the room's: holes, mote lines)")
 	var at: int = 0
 	for child: Node in ground.get_children():
@@ -316,19 +346,15 @@ func test_drawn_the_floor_shows_the_bake_alone() -> void:
 	check_equal(bake.shown, 1, "counted")
 	var ground := layout.get_node("Floor") as Sprite2D
 	check(ground.texture == null, "the floor draws nothing more")
-	var parts: Array[Node] = ground.get_node(NodePath(BakeScript.SHOWN)).get_children()
-	check(parts.size() > 1 and parts.size() == tiles.rects.size(), "a sprite a tile")
-	for at in parts.size():
-		var part := parts[at] as Sprite2D
-		check(part.texture == tiles.viewports[at].get_texture() and part.material == BakeScript.shown_material(), "tile %d, premultiplied" % at)
+	var part := ground.get_node(NodePath(BakeScript.SHOWN)) as Sprite2D
+	check(part.texture == tiles.viewport.get_texture() and part.material == BakeScript.shown_material() and part.get_child_count() == 0, "one sprite, premultiplied")
 	check_equal(_stack_shown(layout), 1, "of the floor's whole stack only the bake is drawn")
 	# Loaded from a file as a texture (the glow, which its loader holds anyway): kept, hidden, so a bake
 	# let go puts it back; one made a texture here is let go.
 	for layer: Sprite2D in [ground.get_node("Glow"), ground.find_child("Underside", true, false), ground.get_node(NodePath(BakeScript.DETAIL))] as Array[Sprite2D]:
 		check(not layer.visible and (layer.texture != null) == (layer.name == &"Glow"), "%s hidden, its art kept only from a file" % layer.name)
-	for viewport in tiles.viewports:
-		check_equal(viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED, "never drawn again")
-		check_equal(viewport.get_child_count(), 0, "its copies freed")
+	check_equal(tiles.viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED, "never drawn again")
+	check_equal(tiles.viewport.get_child_count(), 0, "its copies freed")
 	layout.get_parent().remove_child(layout)
 
 
@@ -346,14 +372,13 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	bake.step(10)
 	bake.step(11)
 	check(BakeScript.is_baked(layout), "shown")
-	var viewports: Array[SubViewport] = tiles.viewports.duplicate()
+	var viewport: SubViewport = tiles.viewport
 	check(glow.texture == null, "the drawn glow let go")
 	check(BakeScript.keeps_art(layout), "the floor's own art from a file kept")
 	check(bake.release(layout), "released: the floor has its art back")
 	check_equal(bake.released, 1, "counted")
 	check(not layout.has_node(NodePath(BakeScript.BAKE)), "its bake gone")
-	for viewport in viewports:
-		check(not viewport.is_inside_tree() and not viewport.is_queued_for_deletion() and viewport.get_child_count() == 0, "its viewports out of the tree, empty, kept for a later bake")
+	check(not viewport.is_inside_tree() and not viewport.is_queued_for_deletion() and viewport.get_child_count() == 0, "its viewport out of the tree, empty, kept for a later bake")
 	check(not BakeScript.is_baked(layout), "no longer shown")
 	check(ground.texture == floor_art, "the floor's art from a file back")
 	check(glow.visible and (ground.find_child("Underside", true, false) as Sprite2D).visible and (layout.get_node("Shade") as CanvasItem).visible, "the layers and the shades shown again")
@@ -362,8 +387,8 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	glow.texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
 	tiles = bake.bake(layout)
 	bake.step(12)
-	check(tiles.viewports.size() > 1 and tiles.viewports.all(func(viewport: SubViewport) -> bool: return viewports.has(viewport)), "baked again in the viewports kept")
-	check_equal(bake.reused, viewports.size(), "counted")
+	check(tiles.viewport == viewport, "baked again in the viewport kept")
+	check_equal(bake.reused, 1, "counted")
 	bake.step(13)
 	check(BakeScript.is_baked(layout), "and shown")
 	layout.get_parent().remove_child(layout)
@@ -382,15 +407,15 @@ func test_a_bare_bake_let_go_says_its_floor_wants_its_art() -> void:
 	root.add_child(layout)
 	bake.step(10)
 	check(not bake.release(layout), "it must be put on again first")
-	check(not layout.has_node(NodePath(BakeScript.BAKE)) and bake.pending_count() == 0 and bake.kept_count() == 1, "gone, the tile laid kept")
+	check(not layout.has_node(NodePath(BakeScript.BAKE)) and bake.pending_count() == 0 and bake.kept_count() == 1, "gone, its target kept")
 	bake.step(11)
 	root.remove_child(layout)
 
 
-## The owner, 2026-12-14: "pool 2 bake render targets"; since the bakes are in tiles, the last ones let
-## go are kept up to a size in memory: a tile of a size kept takes the newest kept (no render target
+## The owner, 2026-12-14: "pool 2 bake render targets"; since 2026-12-24 the last ones let
+## go are kept up to a size in memory: a floor of a size kept takes the newest kept (no render target
 ## made in its frame), one of another size makes its own, and the oldest goes past the size.
-func test_the_last_viewports_let_go_are_kept_for_a_tile_of_their_size() -> void:
+func test_the_last_viewports_let_go_are_kept_for_a_floor_of_their_size() -> void:
 	var bake: BakeScript = _bake(2)
 	var layouts: Array[Node] = []
 	var viewports: Array[SubViewport] = []
@@ -400,7 +425,7 @@ func test_the_last_viewports_let_go_are_kept_for_a_tile_of_their_size() -> void:
 		var tiles: TilesScript = bake.bake(layout)
 		root.add_child(layout)
 		bake.step(10 + k)
-		viewports.append_array(tiles.viewports)
+		viewports.append(tiles.viewport)
 	var bytes: int = 0
 	for viewport in viewports:
 		bytes += TilesScript.bytes_of(viewport)
@@ -412,11 +437,9 @@ func test_the_last_viewports_let_go_are_kept_for_a_tile_of_their_size() -> void:
 	var before: int = bake.kept_count()
 	var again: TilesScript = bake.bake(layouts[0])
 	bake.step(20)
-	check_equal(bake.reused, again.rects.size(), "a floor of the same size makes no target")
-	check_equal(bake.kept_count(), before - again.rects.size(), "it took the kept ones")
-	check(again.viewports[0].render_target_update_mode == SubViewport.UPDATE_ONCE, "drawn once more")
-	for at in again.rects.size():
-		check_equal(again.viewports[at].size, TilesScript.target_size(again.rects[at].size), "each of its tile's size")
+	check_equal(bake.reused, 1, "a floor of the same size makes no target")
+	check_equal(bake.kept_count(), before - 1, "it took the newest kept")
+	check(again.viewport == viewports[-1] and again.viewport.render_target_update_mode == SubViewport.UPDATE_ONCE, "drawn once more")
 	bake.forget_kept()
 	check_equal(bake.kept_count(), 0, "forgotten")
 	for layout in layouts:

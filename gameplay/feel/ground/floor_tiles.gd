@@ -1,26 +1,24 @@
 extends Node
-## One laid floor's bake, cut into tiles (`FloorBake`'s; a child of the layout root, named
-## `FloorBake.BAKE`): each tile a SubViewport of one of a few sizes, laid a few a frame, so no frame
-## makes a render target of a whole floor or sends a whole floor's art to the graphics card (up to
-## 28 MB and 17 MB at once before; the short hitches of a walk, #1582).
+## One laid floor's bake, drawn in tiles (`FloorBake`'s; a child of the layout root, named
+## `FloorBake.BAKE`): one SubViewport of the floor's size, its tiles drawn into it a few a frame, so no
+## frame sends a whole floor's art to the graphics card (up to 17 MB at once before; the short hitches
+## of a walk, #1582).
 ##
-## - **The cuts** (`cuts`): TILE bake pixels, the last of a row or a column what is left, each in a
-##   target of the smallest SIDES that hold it. So every target is one of twelve sizes, and one let go
-##   fits a later tile of nearly any floor (`FloorBake`'s pool). TILE was chosen on a walk through four
-##   crypts (2026-12-24): smaller tiles are more draw calls a view, larger ones more memory unused.
+## - **One target a floor**, so a floor in view is one draw call. A target a tile was tried first: some
+##   eight draws a frame more with four players, 0.9 ms a frame and 2.4 at p95 on the web (2026-12-24).
+## - **A tile** (`cut`) is TILE bake pixels, the last of a row or a column what is left. Its copies lie
+##   under a holder that clips them to it (`lay_next`), and the target is cleared before the first tile
+##   alone, so each tile's pixels are drawn once and those drawn before stay.
 ## - **What it draws** (`add`): the ground's layers and shades, in the order drawn, each with its place
 ##   in the bake. A layer that wears its texture is drawn from it; one that wears none is handed over
 ##   with its picture (an Image, off the graphics card), of which each tile sends the part it shows
 ##   (`_part_copy`), let go once the tile is drawn. A view that comes first has the layers wear their
 ##   pictures whole (`wear`), as a floor not baked is drawn.
-## - **The same picture to the pixel** as the floor drawn into one viewport: a tile's copies lie where
-##   they would there, moved by the tile's corner, a whole number of pixels.
 ##
-## View only, and it decides nothing: when a tile is laid and shown is `FloorBake`'s.
+## View only, and it decides nothing: when a tile is laid and the bake shown is `FloorBake`'s.
 
-## A tile's size in bake pixels, and the sides a target may have.
+## A tile's size in bake pixels.
 const TILE := Vector2i(768, 512)
-const SIDES: Array[int] = [128, 256, 512, 768]
 ## The bytes a pixel of a render target takes: its colour and its depth buffer.
 const TARGET_BYTES: int = 8
 ## The pixels a part is cut wider than its tile on each side.
@@ -28,11 +26,12 @@ const PART_MARGIN: int = 1
 
 ## The bake pixels a world pixel.
 var by: int = 1
-## Each tile's place in the bake (what it shows of it: its viewport may be larger), and its viewport
-## (null till it is laid).
+## The bake's size, and each tile's place in it.
+var size: Vector2i = Vector2i.ZERO
 var rects: Array[Rect2i] = []
-var viewports: Array[SubViewport] = []
-## The tiles laid so far, and the frames drawn as the last of them was (-1: not all laid).
+## The target, of `size` (null till the first tile is laid: `take`).
+var viewport: SubViewport = null
+## The tiles laid so far, and the frames drawn as the last of them was (-1: none laid).
 var laid: int = 0
 var last_laid_at: int = -1
 ## The floor's box in the world (its place in the queue, `FloorBake.step`).
@@ -56,33 +55,20 @@ static func cuts(length: int, most: int) -> PackedInt32Array:
 	return out
 
 
-## The side of the target that holds `length` bake pixels (a tile's at most).
-static func target_side(length: int) -> int:
-	for side in SIDES:
-		if side >= length:
-			return side
-	return SIDES[-1]
-
-
-## The size of the target that holds a tile of `tile` bake pixels.
-static func target_size(tile: Vector2i) -> Vector2i:
-	return Vector2i(target_side(tile.x), target_side(tile.y))
-
-
-## The bytes `viewport`'s render target takes.
-static func bytes_of(viewport: SubViewport) -> int:
-	return viewport.size.x * viewport.size.y * TARGET_BYTES
+## The bytes the render target of `target` takes.
+static func bytes_of(target: SubViewport) -> int:
+	return target.size.x * target.size.y * TARGET_BYTES
 
 
 ## Cut a floor of `floor_size` bake pixels, `scale` a world pixel.
 func cut(floor_size: Vector2i, scale: int) -> void:
 	by = scale
+	size = floor_size
 	var y: int = 0
 	for high: int in cuts(floor_size.y, TILE.y):
 		var x: int = 0
 		for wide: int in cuts(floor_size.x, TILE.x):
 			rects.append(Rect2i(x, y, wide, high))
-			viewports.append(null)
 			x += wide
 		y += high
 
@@ -119,14 +105,28 @@ func is_all_laid() -> bool:
 	return laid == rects.size()
 
 
-## The size of the next tile's target.
-func next_target_size() -> Vector2i:
-	return target_size(rects[laid].size)
+## `target` (a viewport of `size`) is what the tiles are drawn into, cleared before the first.
+func take(target: SubViewport) -> void:
+	viewport = target
+	# By the bake's name, so the GPU census tells whose it is, kept in the pool too.
+	viewport.name = name
+	viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	add_child(viewport)
 
 
-## Lay the next tile in `viewport` (of `next_target_size`), to be drawn once.
-func lay_next(viewport: SubViewport) -> void:
+## Lay the next tile, to be drawn once, with `drawn` frames drawn so far. The copies of the tiles laid
+## before go once a frame was drawn with them.
+func lay_next(drawn: int) -> void:
+	if drawn > last_laid_at:
+		_drop_copies(viewport)
+	last_laid_at = drawn
 	var rect: Rect2i = rects[laid]
+	var clip := Control.new()
+	clip.name = "Tile%d" % laid
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.position = Vector2(rect.position)
+	clip.size = Vector2(rect.size)
 	var to_tile := Transform2D(0.0, -Vector2(rect.position))
 	for i in _items.size():
 		var place: Transform2D = to_tile * _places[i]
@@ -139,63 +139,55 @@ func lay_next(viewport: SubViewport) -> void:
 			var layer := _items[i] as Sprite2D
 			copy = _copy(layer, layer.texture, place)
 		copy.material = _materials[i]
-		viewport.add_child(copy)
-	viewport.name = "Tile%d" % laid
+		clip.add_child(copy)
+	viewport.add_child(clip)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	viewports[laid] = viewport
 	laid += 1
-	add_child(viewport)
 
 
-## The tiles shown on sprites under a new node, each where its part of the floor lies in `ground`'s own
-## pixels, drawn with `material`: no node of the floor's but this one draws it.
-func shown(ground: Sprite2D, material: Material) -> Node2D:
-	var holder := Node2D.new()
-	var corner: Vector2 = ground.get_rect().position
-	for i in rects.size():
-		var baked: ViewportTexture = viewports[i].get_texture()
-		ArtDetail.mark(baked, by)
-		var sprite := Sprite2D.new()
-		sprite.texture = baked
-		sprite.centered = false
-		sprite.position = corner + Vector2(rects[i].position) / float(by)
-		sprite.texture_filter = ground.texture_filter
-		# Only what the tile holds of the floor: its target may be larger.
-		sprite.region_enabled = true
-		sprite.region_rect = Rect2(Vector2.ZERO, Vector2(rects[i].size))
-		ArtDetail.fit(sprite)
-		sprite.material = material
-		holder.add_child(sprite)
-	return holder
+## The bake on a sprite that lies where the floor lies in `ground`'s own pixels, drawn with `material`.
+func shown(ground: Sprite2D, material: Material) -> Sprite2D:
+	var baked: ViewportTexture = viewport.get_texture()
+	ArtDetail.mark(baked, by)
+	var sprite := Sprite2D.new()
+	sprite.texture = baked
+	sprite.centered = false
+	sprite.position = ground.get_rect().position
+	sprite.texture_filter = ground.texture_filter
+	ArtDetail.fit(sprite)
+	sprite.material = material
+	return sprite
 
 
-## The bake is drawn: every tile's copies and the pictures go, and its target is drawn no more. Its
-## viewports leave the renderer's list too (their targets stay): a frame need not pass over them.
+## The bake is drawn: its copies and the pictures go, and its target is drawn no more. Its viewport
+## leaves the renderer's list too (the target stays): a frame need not pass over it.
 func rest() -> void:
-	for viewport in viewports:
-		empty(viewport)
-		RenderingServer.viewport_set_active(viewport.get_viewport_rid(), false)
+	empty(viewport)
+	RenderingServer.viewport_set_active(viewport.get_viewport_rid(), false)
 	_items.clear()
 	_places.clear()
 	_materials.clear()
 	_pictures.clear()
 
 
-## `viewport`'s copies freed, and drawn no more.
-static func empty(viewport: SubViewport) -> void:
-	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	for copy: Node in viewport.get_children():
-		viewport.remove_child(copy)
-		copy.queue_free()
+## `target`'s copies freed, and drawn no more.
+static func empty(target: SubViewport) -> void:
+	target.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_drop_copies(target)
 
 
-## The viewports laid, taken out of this (for the pool).
-func take_viewports() -> Array[SubViewport]:
-	var out: Array[SubViewport] = []
-	for i in laid:
-		remove_child(viewports[i])
-		out.append(viewports[i])
-	viewports.clear()
+static func _drop_copies(target: SubViewport) -> void:
+	for tile: Node in target.get_children():
+		target.remove_child(tile)
+		tile.queue_free()
+
+
+## The target, taken out of this (for the pool; null: no tile was laid).
+func let_go() -> SubViewport:
+	var out: SubViewport = viewport
+	if out != null:
+		remove_child(out)
+	viewport = null
 	rects.clear()
 	laid = 0
 	return out

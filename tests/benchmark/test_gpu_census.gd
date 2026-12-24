@@ -41,9 +41,9 @@ const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
 ## 227.5 MB with every laid piece's bake kept (no `keep_near`), counted the same way. It was
 ## first counted at the 40th frame with the looks still being drawn (118.7 MB, the limit 128 then),
 ## which a loaded machine reached later, holding more: the count followed the machine's speed.
-## Since 2026-12-24 a bake is in tiles and the last let go are kept up to `FloorBake.POOL_BYTES`: 146.9 MB
-## here once every tile is laid (152.3 before it, two whole bakes kept, counted the same way).
-const RUN_TARGETS_HELD_MOST_MB: float = 160.0
+## Since 2026-12-24 the last bakes let go are kept up to `FloorBake.POOL_BYTES`: 133.8 MB here once
+## every floor's tiles are drawn (152.3 before it, two whole bakes kept, counted the same way).
+const RUN_TARGETS_HELD_MOST_MB: float = 150.0
 const RUN_PANEL_PICTURES_MOST_MB: float = 7.1
 ## The crypt map the memory is measured on (shot_laid_pieces.gd's).
 const MEMORY_SEED: int = 1
@@ -196,8 +196,8 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 	var picture: Rect2 = _picture()
 	var far: Rect2 = picture.grow(GroundLayoutScript.RELEASE_MARGIN)
 	var held_far: PackedStringArray = PackedStringArray()
-	for tiles: Node in root.find_children(String(FloorBakeScript.BAKE), "", true, false):
-		var piece: Node = tiles.get_parent()
+	for viewport: Node in root.find_children(String(FloorBakeScript.BAKE), "SubViewport", true, false):
+		var piece: Node = viewport.get_parent().get_parent()
 		if FloorBakeScript.is_baked(piece) and not _box_of(piece).intersects(far):
 			held_far.append(String(piece.name))
 	check(held_far.is_empty(), "no bake is held for a piece past the release margin of the picture %s (%s)" % [str(picture), ", ".join(held_far)])
@@ -216,11 +216,8 @@ func _picture() -> Rect2:
 	return view.get_canvas_transform().affine_inverse() * view.get_visible_rect()
 
 
-## A baked piece's floor's box in the world: its tiles' (a shown bake's floor has no texture of its own to
-## measure).
+## A piece's floor's box in the world: its bake's size at its scale, where the floor stands (a shown
+## bake's floor has no texture of its own to measure).
 func _box_of(piece: Node) -> Rect2:
-	var box := Rect2()
-	for tile: Sprite2D in piece.get_node(NodePath(FloorBakeScript.FLOOR)).get_node(NodePath(FloorBakeScript.SHOWN)).get_children():
-		var lies: Rect2 = tile.get_global_transform() * tile.get_rect()
-		box = lies if not box.has_area() else box.merge(lies)
-	return box
+	var shown := piece.get_node(NodePath(FloorBakeScript.FLOOR)).get_node(NodePath(FloorBakeScript.SHOWN)) as Sprite2D
+	return shown.get_global_transform() * shown.get_rect()

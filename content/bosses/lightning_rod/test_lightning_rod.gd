@@ -174,11 +174,13 @@ func test_a_hit_leaves_its_head_under_its_eyes() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
-	var hits: Object = (root.get_node("Feel") as Node).get("_job_hits")
-	boss.seen.drawn_tall = maxf(boss.seen.drawn_tall, 150.0)
-	var share: float = hits.call(&"_squash_share", boss)
-	check(share * 0.25 * boss.seen.drawn_tall < 10.0, "%.0f px tall, it goes down %.1f px" % [boss.seen.drawn_tall, share * 0.25 * boss.seen.drawn_tall])
-	check_equal(hits.call(&"_squash_share", flow.get_wizard(0)), 1.0, "a player's staff all the way, as ever")
+	var hits: FeelHits = (root.get_node("Feel") as Node).get("_job_hits")
+	var sprite: Sprite2D = boss.get_node("Sprite")
+	hits._react(boss)
+	hits._step_reactions(0.0)
+	var down: float = (1.0 - sprite.scale.y) * float(sprite.get_meta(FeelHits.DRAWN_TALL))
+	check(float(sprite.get_meta(FeelHits.DRAWN_TALL)) > 130.0, "it is measured (%s px)" % sprite.get_meta(FeelHits.DRAWN_TALL))
+	check(down > 0.0 and down < 9.0, "its head goes %.1f px down" % down)
 
 
 ## Its state is all there is of a fence: taken in the middle of one's warning and restored, the fight goes on as it did.

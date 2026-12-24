@@ -266,6 +266,15 @@ Then you play it, alone and with others.
 | **LR3** | Art, animation, effects, sound, intro and ending | LR2 |
 | **LR4** | Its place in the castle | the castle's CS8 |
 
+**LR1 as built** (2026-12-24):
+
+- **Health is 450** on the roof, and 70% more for each extra player. The roof trial has none of the castle's growth, so the 400 above did not hold up. It is sized again when the Rod joins the castle.
+- **It stays level with its players, or below them** (`AIProfile.most_below` 15), and calls from the lower half of the roof. The picture is centred on the players, and a bird this tall above them had its head out of it.
+- **The call winds up for 2.0 s,** the longest a staff may.
+- **A fence does not push.** It only hurts.
+- **There are four small rods.** A fifth from phase 2 is left for LR2.
+- **The strike costs about a third of a life.**
+
 ## Answered by the owner, 2026-12-24
 
 | Question | Answer |

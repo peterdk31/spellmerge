@@ -16,22 +16,22 @@
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Rod1" type="Node2D" parent="Props"]
-position = Vector2(314, 290)
+position = Vector2(314, 274)
 script = ExtResource("prop")
 prop = ExtResource("copper_rod")
 
 [node name="Rod2" type="Node2D" parent="Props"]
-position = Vector2(518, 290)
+position = Vector2(518, 274)
 script = ExtResource("prop")
 prop = ExtResource("copper_rod")
 
 [node name="Rod3" type="Node2D" parent="Props"]
-position = Vector2(314, 410)
+position = Vector2(314, 394)
 script = ExtResource("prop")
 prop = ExtResource("copper_rod")
 
 [node name="Rod4" type="Node2D" parent="Props"]
-position = Vector2(518, 410)
+position = Vector2(518, 394)
 script = ExtResource("prop")
 prop = ExtResource("copper_rod")
 

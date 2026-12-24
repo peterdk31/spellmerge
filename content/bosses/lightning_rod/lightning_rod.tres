@@ -135,7 +135,7 @@ turns = 1.0
 randomness = 0.15
 teamwork = 0.0
 most_below = 15.0
-rest_at = Vector2(0.5, 0.643)
+rest_at = Vector2(0.5, 0.614)
 attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_1"), SubResource("Plan_clap_1"), SubResource("Plan_call_1"), SubResource("Plan_burst_1")])
 attack_pause_least = 0.7
 
@@ -188,7 +188,7 @@ turns = 1.0
 randomness = 0.15
 teamwork = 0.0
 most_below = 15.0
-rest_at = Vector2(0.5, 0.643)
+rest_at = Vector2(0.5, 0.614)
 attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_2"), SubResource("Plan_clap_2"), SubResource("Plan_call_2"), SubResource("Plan_burst_2")])
 attack_pause_least = 0.7
 
@@ -241,7 +241,7 @@ turns = 1.0
 randomness = 0.15
 teamwork = 0.0
 most_below = 15.0
-rest_at = Vector2(0.5, 0.643)
+rest_at = Vector2(0.5, 0.614)
 attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_3"), SubResource("Plan_clap_3"), SubResource("Plan_call_3"), SubResource("Plan_burst_3")])
 attack_pause_least = 0.7
 
@@ -274,7 +274,7 @@ script = ExtResource("base")
 id = &"lightning_rod"
 display_name = "The Lightning Rod"
 lore = "It crowed at every flash until the wizard threw it out. The storm followed it down."
-max_health = 650.0
+max_health = 450.0
 health_per_player = 0.7
 move_speed = 46.0
 contact_damage = 0

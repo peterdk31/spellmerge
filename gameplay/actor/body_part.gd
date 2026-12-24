@@ -175,6 +175,20 @@ static func draw_over_beams(item: CanvasItem) -> void:
 	item.z_index = OVER_BEAMS_Z
 
 
+## The lowest (`way` 1) or highest (`way` -1) y that `sprite`'s art and its parts' reach, `to_feet` being
+## its place from the body's feet: its hidden parts' too, as they may come while the body does.
+static func reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> float:
+	var reach: float = -INF
+	if sprite.texture != null:
+		var rect: Rect2 = to_feet * sprite.get_rect()
+		reach = way * (rect.end.y if way > 0.0 else rect.position.y)
+	for i in sprite.get_child_count():
+		var part := sprite.get_child(i) as BodyPart
+		if part != null:
+			reach = maxf(reach, way * reach_of(part, to_feet * part.get_transform(), way))
+	return way * reach
+
+
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,
 ## added to `into`.
 static func parts_of(root: Node, into: Array[BodyPart]) -> void:

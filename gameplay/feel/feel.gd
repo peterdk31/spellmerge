@@ -1271,6 +1271,7 @@ func _ready() -> void:
 	_wind_look_of = _job_casts._wind_look_of
 	_wind_gathers = WindGathersScript.new()
 	_wind_gathers.quiet = _wind_looks.shows_at
+	_wind_gathers.drawn_tip = _job_casts.drawn_tip
 	add_child(_wind_gathers)
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"

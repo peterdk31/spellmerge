@@ -102,6 +102,13 @@ func test_a_wind_up_gathers_motes_into_its_tip_and_glows() -> void:
 	check(_gathers().glows_drawn == 1, "its tip glows")
 
 
+func test_it_gathers_where_the_tip_is_drawn() -> void:
+	_gathers().drawn_tip = func(caster: int, tip: Vector2) -> Vector2: return tip + Vector2(caster, -20.0)
+	_wind(3, 0.8)
+	_run(2)
+	check_equal(_gathers().tip_of(3, 1), spells.tip + Vector2(3.0, -20.0), "at a tall staff's head, over the tip it casts from")
+
+
 func test_every_caster_gathers_an_enemys_too() -> void:
 	var enemy: int = 3
 	_wind(enemy, 0.8)

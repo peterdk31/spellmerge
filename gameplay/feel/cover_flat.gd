@@ -66,14 +66,6 @@ var _depths: Image = null
 var _depths_upload: TextureUpload = TextureUpload.new()
 var _depths_texture: ImageTexture = null
 var _shape_dirty: bool = false
-## Where water stands or stood since there was none (white a cell; `open_water`): the light and shade on a
-## sea keep clear of its shores by it. Held while the sea draws back, so nothing on it jumps as a row lets
-## go; wiped by the first water after the last is gone (`_open_count`, the cells it stands on).
-var _open: Image = null
-var _open_upload: TextureUpload = TextureUpload.new()
-var _open_texture: ImageTexture = null
-var _open_dirty: bool = false
-var _open_count: int = 0
 ## The cells it can draw in (the GPU's fill, the owner's report of 2026-12-13: a room's whole rect was
 ## shaded for a few puddles). A cell never written since the lay shows the rest state, with no mark
 ## and no drawn neighbour, and `cover_flat.gdshader` discards all of it (a cell not drawn draws only a
@@ -142,9 +134,6 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_fresh.resize(cells)
 	_fresh.fill(0)
 	_depths = Image.create_empty(_columns, rows, false, Image.FORMAT_RGF)
-	_open = Image.create_empty(_columns, rows, false, Image.FORMAT_L8)
-	_open_dirty = false
-	_open_count = 0
 	_glowing.resize(0)
 	_glowing_at.resize(cells)
 	_glowing_at.fill(-1)
@@ -177,11 +166,6 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_shape_dirty = false
 	_depths_texture = _depths_upload.hand(_depths)
 	ViewReadersScript.set_uniform(made, &"depths", _depths_texture)
-	if _is_open(0):
-		_open.fill(Color.WHITE)
-		_open_count = cells
-	_open_texture = _open_upload.hand(_open)
-	ViewReadersScript.set_uniform(made, &"open_water", _open_texture)
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
 	material = made
@@ -276,8 +260,6 @@ func show_cell(cell: int, columns: int, state: int, now: float) -> void:
 	_since[cell] = now
 	_write(cell)
 	_fresh[cell] = 1
-	if _is_open(state) != _is_open(was):
-		_open_water(cell, _is_open(state))
 	if _is_moving(state):
 		_shape_dirty = true
 	if _is_drawn(state) != _is_drawn(was):
@@ -320,28 +302,6 @@ func _is_moving(state: int) -> bool:
 
 func _shrinks(state: int) -> bool:
 	return state >= 0 and state < _shrinking.size() and _shrinking[state] != 0
-
-
-## Water stands on `cell` from now on, or no longer.
-func _open_water(cell: int, stands: bool) -> void:
-	if not stands:
-		_open_count -= 1
-		return
-	if _open_count == 0:
-		_open.fill(Color.BLACK)
-	_open_count += 1
-	_open.set_pixel(cell % _columns, cell / _columns, Color.WHITE)
-	_open_dirty = true
-
-
-## Whether water stands or stood on `cell` since there was none (`_open`; for tests).
-func is_open_water(cell: int) -> bool:
-	return _open.get_pixel(cell % _columns, cell / _columns).r > 0.5
-
-
-## Whether `state` is water that stands: neither coming nor going.
-func _is_open(state: int) -> bool:
-	return _is_drawn(state) and not _is_moving(state) and kind.states[state].flat_surface == CoverState.FlatSurface.WATER
 
 
 func _is_drawn(state: int) -> bool:
@@ -583,12 +543,6 @@ func hand(now: float) -> void:
 		if shaped != _depths_texture:
 			_depths_texture = shaped
 			ViewReadersScript.set_uniform(material as ShaderMaterial, &"depths", shaped)
-	if _open_dirty:
-		_open_dirty = false
-		var opened: ImageTexture = _open_upload.hand(_open)
-		if opened != _open_texture:
-			_open_texture = opened
-			ViewReadersScript.set_uniform(material as ShaderMaterial, &"open_water", opened)
 	if _box_moved:
 		_fit_region()
 	if _dirty:

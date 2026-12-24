@@ -85,13 +85,14 @@ void fragment() {
 		}
 	}
 	// The tongues' own thin line of foam, broken here and there.
-	if (back > 0.0 && abs(off) < 1.5 && noise(vec2(p.y * 0.12, clock * 0.4)) > 0.31) {
+	// It comes out from where it is thickest, as the sheet begins to draw in.
+	if (abs(off) < 1.5 && noise(vec2(p.y * 0.12, clock * 0.4)) > 1.0 - 0.69 * smoothstep(0.0, 0.06, back)) {
 		sand = FOAM;
 	}
 	// Sharp glints that wink in it, and a thin bright line at its edge, where the water has just left.
 	vec2 spot = floor(p * 0.5);
-	if (hash(spot) > 0.99 && sin(clock * 2.5 + 6.28 * hash(spot + 31.0)) > 0.6) {
-		sand = vec4(1.0, 1.0, 0.94, 0.95);
+	if (hash(spot) > 0.99) {
+		sand = mix(sand, vec4(1.0, 1.0, 0.94, 0.95), smoothstep(0.3, 1.0, sin(clock * 2.5 + 6.28 * hash(spot + 31.0))));
 	}
 	float edge = end - p.x;
 	sand = edge > 1.0 && edge < 2.6 ? vec4(1.0, 0.99, 0.93, 0.85) : sand;

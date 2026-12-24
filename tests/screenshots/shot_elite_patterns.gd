@@ -174,7 +174,7 @@ func _played(recipe: StaffRecipe, elite: Actor, wait: float, way: PackedVector2A
 	var overlay := Way.new()
 	overlay.z_index = 50
 	elite.get_parent().add_child(overlay)
-	overlay.global_position = elite.global_position
+	Actor.set_place_of(overlay, elite.global_position)
 	# The way is its hurtbox's, over its feet.
 	var feet: Vector2 = middle - wizard.hurtbox.offset
 	Actor.set_place_of(wizard, feet + way[0])

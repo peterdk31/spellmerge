@@ -642,7 +642,7 @@ func _lasting(count: int, player: int, kinds: PackedInt32Array) -> void:
 
 
 ## A shot is drawn as its core and the core's light, told the way it flies in its instance (no
-## path: its tail is motes since 2026-11-05), and its births thin by the pool (the "Tailless motes"
+## path: its tail is motes since 2026-11-05), and its births thin by the pool (the "Particles without tails"
 ## slider's).
 func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
 	mgr.shot_view.spark_motes = true

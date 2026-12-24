@@ -1,6 +1,6 @@
 class_name TelegraphLanes
 extends RefCounted
-## The "Enemy telegraphs" and "Boss telegraphs" settings (the owner, 2026-12-07): whether the lane
+## The "Enemy attack warnings" and "Boss attack warnings" settings (the owner, 2026-12-07): whether the lane
 ## (a cue's `lane` part: the line or ring a wind-up draws on the floor) shows for regular enemies,
 ## and for bosses. They hide only that drawing: the wind-up pose, the sounds and the game are as
 ## they were, and nothing in the simulation reads them. One choice covers the whole screen. Its

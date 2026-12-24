@@ -1385,7 +1385,7 @@ func _switches() -> Array[Dictionary]:
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
 		{"row": "EnemyTelegraphs", "words": "Enemy attack warnings", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
 		{"row": "BossTelegraphs", "words": "Boss attack warnings", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
-		{"row": "DimHalls", "words": "Darkness in dark halls", "key": &"dark_halls_dim", "field": "dark_halls_dim", "start": DarkHallsSetting.DEFAULT_DIM},
+		{"row": "DimHalls", "words": "Brighter dark halls", "key": &"dark_halls_dim", "field": "dark_halls_dim", "start": DarkHallsSetting.DEFAULT_DIM},
 		{"row": "HitStop", "words": "Pause on big hits", "key": &"hit_stop", "field": "hit_stop", "start": HitStopSetting.DEFAULT},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},
 		{"row": "Shadows", "words": "Shadows", "key": &"shadows", "field": "shadows", "start": ShadowsSetting.default_on()},
@@ -2585,7 +2585,7 @@ func test_a_simulation_thread_that_would_not_start_says_so() -> void:
 	check(late.is_joined(), "the late thread ended and joined")
 
 
-## "Hit stop" flipped is asked for in the run playing by the seat that opened the menu (a command,
+## "Pause on big hits" flipped is asked for in the run playing by the seat that opened the menu (a command,
 ## the owner, 2026-12-14), each way; loading the saved choice asks nothing of a run.
 func test_a_hit_stop_flip_is_asked_for_in_the_run_by_the_seat_that_opened_the_menu() -> void:
 	DirAccess.remove_absolute(SAVE_PATH)

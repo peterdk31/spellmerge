@@ -160,7 +160,7 @@ func test_echo_waits_less_a_level() -> void:
 
 func test_a_card_with_no_rules_keeps_its_kinds_row() -> void:
 	check_equal(String(_spells().call(&"component_level_line", &"bolt", 2)), "Level 2: damage x1.3", "a carrier: its damage")
-	check_equal(String(_spells().call(&"component_level_line", &"on_hit", 3)), "Level 3: payload mana x0.7", "a trigger: its payload's mana")
+	check_equal(String(_spells().call(&"component_level_line", &"on_hit", 3)), "Level 3: spell's mana x0.7", "a trigger: its payload's mana")
 	check_equal(String(_spells().call(&"component_level_line", &"bolt", 1)), "", "nothing at the first level")
 	check_equal(String(_spells().call(&"component_level_line", &"bigger", 3)), "Level 3: size x2", "a factor reads as the factor it becomes")
 	check(_card(&"bolt").levels.is_empty(), "bolt has no rules of its own")

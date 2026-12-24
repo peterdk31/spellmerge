@@ -130,7 +130,7 @@ const ONLINE_TEXT: Dictionary[StringName, Array] = {
 		"Copy your code and send it to the other player. Paste the code they send back, then press Connect.",
 		"Copy your code and send it back to the host. The game starts when the host has pasted it.",
 	],
-	EventsScript.ONLINE_LINKING: ["Looking for the other machine...", "Looking for the other machine..."],
+	EventsScript.ONLINE_LINKING: ["Looking for the other player...", "Looking for the other player..."],
 	EventsScript.ONLINE_LINKED: ["Found each other. Starting...", "Found each other. Joining the host..."],
 	EventsScript.ONLINE_PLAYING: ["", ""],
 	EventsScript.ONLINE_ENDED: ["", ""],

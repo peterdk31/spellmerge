@@ -10,7 +10,7 @@ extends Control
 ## (`shelf_refused`) shakes it. A seat whose body stands at a shut key door with no key of its own
 ## (`key_needed_shown`, the owner's of 2026-11-19) is shown "Needs a key" over the door, words alone,
 ## when neither is in reach.
-## A shop's reroll sign in reach comes as a shop item (its view's kind `SHELF_SIGN`): "Reroll shelf"
+## A shop's reroll sign in reach comes as a shop item (its view's kind `SHELF_SIGN`): "Reroll shop"
 ## and its price, A buying the reroll. A seat's own reward item in reach (`reward_near_changed`, the
 ## owner's of 2026-11-19) is shown "Open reward" when no ground or shop item is; `reward_of(player)`
 ## is the offer A opens (the panels open its reward menu).
@@ -434,7 +434,7 @@ func _show_armory(player: int) -> void:
 	_hints[player].show_item(player, ItemHintScript.ARMORY, {"name": build_name, "line": build.play_word if build != null else ""}, ItemHintScript.TAKE_BUILD)
 
 
-## Player `player`'s shop thing: a sign's "Reroll shelf"; an altar's action A does now (`_options`),
+## Player `player`'s shop thing: a sign's "Reroll shop"; an altar's action A does now (`_options`),
 ## the altar's title under it, X's compare over a staff's card and, with more than one action, Y's.
 func _show_shelf(player: int) -> void:
 	var view: Dictionary = _shelf_view[player]

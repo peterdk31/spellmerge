@@ -16,7 +16,7 @@ extends RefCounted
 
 const MAX_LORE_CHARS: int = 60
 ## A card's description: one or two whole sentences (docs/STORY.md, "What a card says"). The builder's
-## note is the narrowest place that shows one (tests/hud/test_card_notes.gd plays every card there).
+## note is the narrowest place that shows one (tests/hud/test_radial_builder.gd checks every card there).
 const MAX_DESCRIPTION_CHARS: int = 90
 ## The speech limit of docs/STORY.md: a line a boss says in its intro (`check_speech`).
 const MAX_SPEECH_CHARS: int = 60

@@ -948,7 +948,7 @@ func test_a_broken_wind_up_s_lane_breaks_apart_over_frames() -> void:
 	fx.lanes().call("clear")
 
 
-## "Enemy telegraphs" off (the owner, 2026-12-07): an imp winds up and shoots the same, with no lane.
+## "Enemy attack warnings" off (the owner, 2026-12-07): an imp winds up and shoots the same, with no lane.
 func test_enemy_telegraphs_off_draws_no_lane_but_the_shot_is_the_same() -> void:
 	var imp: Actor = fx.imp_facing_player()
 	fx.with_feel().call(&"set_enemy_telegraphs", false)

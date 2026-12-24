@@ -53,7 +53,7 @@ extends Node
 ## - **A run's start** (`next_run_seed`, `next_run_rules`; the Tick asks at `begin_run`): the seed
 ##   and rules of the replay on the deck, else a random seed and this machine's rules
 ##   (`SessionRules.machine()`, changed by the "Max shots" setting, `projectile_cap_changed`, and
-##   the "Hit stop" setting, `hit_stop_changed`, the tick rate's switch, `sim_rate_changed`, and read
+##   the "Pause on big hits" setting, `hit_stop_changed`, the tick rate's switch, `sim_rate_changed`, and read
 ##   from the saved settings as the game starts,
 ##   `settings`, `SessionRules.take_saved`). Online
 ##   (later), the host's come in here too, beside its inputs. What the run takes along from the play
@@ -963,7 +963,7 @@ func _on_machine_cap(cap: int) -> void:
 	SessionRules.machine().shot_cap = cap
 
 
-## This machine's "Hit stop" changed (the pause menu's switch, or the saved one loaded): the rule of
+## This machine's "Pause on big hits" changed (the pause menu's switch, or the saved one loaded): the rule of
 ## the runs that start from now on with this machine's rules (`SessionRules.hit_stop`). A run playing
 ## changes only by the command (`hit_stop_requested`).
 func _on_machine_hit_stop(on: bool) -> void:

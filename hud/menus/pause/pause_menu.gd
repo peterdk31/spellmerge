@@ -41,7 +41,7 @@ extends PanelContainer
 ##   `frame_cap_changed`, which core/display applies as `Engine.max_fps`; the saved choice is applied as
 ##   the game starts, `Display.take_saved_frame_cap`, so the menu only shows it when bound),
 ##   "Dynamic lighting: On", "Shadows: On", "Fog: On",
-##   "Ambient particles: On", "Environment interaction: On", "Floor marks: On".
+##   "Dust in the air: On", "Moving plants and props: On", "Floor marks: On".
 ##   "Fullscreen" asks `Display` (core) to fill the screen or not and stays on the tab; its word
 ##   follows the window itself, read each time the tab is shown, so leaving fullscreen with the
 ##   browser's Escape shows Off again. The others are switches flipping on `accept` from the
@@ -51,16 +51,16 @@ extends PanelContainer
 ##   lights) was "Spell light" and keeps its save key (`spell_light`) and event
 ##   (`spell_light_changed`), so a saved choice carries over. "Shadows" (`ShadowsSetting`, saved as
 ##   `shadows`, `shadows_changed`; atmosphere C: light blocked by walls and pillars, the bodies'
-##   shadows), "Fog" (`FogSetting`, `fog`, `fog_changed`; F, the floor mist) and "Ambient particles"
+##   shadows), "Fog" (`FogSetting`, `fog`, `fog_changed`; F, the floor mist) and "Dust in the air"
 ##   (`AmbientParticles`, `ambient_particles`, `ambient_particles_changed`; B, the air's dust) need
 ##   the light: while "Dynamic lighting" is off they show their choice greyed (`disabled`, which
-##   UIFocus skips) and change nothing. "Environment interaction" (`EnvironmentInteraction`,
+##   UIFocus skips) and change nothing. "Moving plants and props" (`EnvironmentInteraction`,
 ##   `environment_interaction`, `environment_interaction_changed`; E: the lights, the cover, the dust
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
-## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
+## - **Gameplay** tab (last): "Enemy attack warnings: Off" and "Boss attack warnings: On" (the owner, 2026-12-07: whether
 ##   those wind-ups draw their lane, but a foe's that `shows_lanes`; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
-##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Dim dark halls:
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Brighter dark halls:
 ##   Off" (docs/milestones/wizards-castle.md: a hall that starts black drawn dim; `DarkHallsSetting`, saved
 ##   as `dark_halls_dim`, sent as `dark_halls_dim_changed`, heard by feel), and "Hit
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
@@ -71,17 +71,17 @@ extends PanelContainer
 ##   simulation at 30 ticks a second; `SimRateSetting`, saved as `sim_rate_30`, sent as
 ##   `sim_rate_changed` when flipped, heard by the frames service: a rule of the game,
 ##   `SessionRules.sim_rate`, taken at the next run's start, never the run playing's).
-## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
-##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
+## - **Performance** tab: "Max effects: 256", "Particles: High", "Particle amount: Full", "Particles without
+##   tails: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus; held, they repeat on UIFocus's beat, quickening, and stop at the end (the owner,
 ##   2026-12-16); `accept` steps it up (from the top back to the bottom), up and down leave it.
-##   "Effect slots" (the owner, 2026-10-27; `EffectSlots` in core/settings: its STEP, from MIN to
+##   "Max effects" (the owner, 2026-10-27; `EffectSlots` in core/settings: its STEP, from MIN to
 ##   MAX) sends `effect_slots_changed`, which feel applies; it is kept in memory only, not saved.
 ##   "Particles" (docs/milestones/spell-spectacle.md, P1a) steps through `MoteCap.STOPS` (Minimal,
 ##   Low, Medium, High) from the platform's cap (`MoteCap.default_cap()`), sends `mote_cap_changed`
 ##   (feel's motes in the air end) and is saved (`mote_cap`). "Particle amount" (P1b) steps through
 ##   `MoteDensity.STOPS` (None, Half, Full, Double: the share of its count every burst of motes
-##   throws), sends `mote_density_changed` and is saved (`mote_density`). "Tailless motes" (a dev
+##   throws), sends `mote_density_changed` and is saved (`mote_density`). "Particles without tails" (a dev
 ##   slider, S5 step 4: "no tails, more motes") steps through `TaillessMotes.STOPS` (2048, 4096,
 ##   8192: the births' pool with the tails off), sends `tailless_motes_changed`, which the
 ##   projectile manager and feel apply, and is saved (`tailless_motes`). "Max shots" (owner,
@@ -243,7 +243,7 @@ const ENEMY_LANES_TEXT: String = "Enemy attack warnings: %s"
 const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
 const BOSS_LANES_TEXT: String = "Boss attack warnings: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
-const DIM_HALLS_TEXT: String = "Darkness in dark halls: %s"
+const DIM_HALLS_TEXT: String = "Brighter dark halls: %s"
 const DIM_HALLS_SETTING: StringName = &"dark_halls_dim"
 const HIT_STOP_TEXT: String = "Pause on big hits: %s"
 const SIM_RATE_TEXT: String = "30 ticks a second (experimental): %s"
@@ -328,7 +328,7 @@ var ring: Ring = Ring.EVERY_CARD
 var put_push: bool = true
 ## The reload switch (see the top); the button glyph by default (owner, 2026-10-27).
 var reload_on_button: bool = true
-## The "Effect slots" setting (see the top).
+## The "Max effects" setting (see the top).
 var effect_slots: int = EffectSlots.DEFAULT
 ## The "Screen shake" setting (see the top): on by default.
 var screen_shake: bool = true
@@ -356,12 +356,12 @@ var mote_cap: int = MoteCap.default_cap()
 var mote_density: float = MoteDensity.DEFAULT
 ## The "Floor marks" setting (see the top): the platform's default.
 var floor_marks: bool = FloorMarks.default_on()
-## The "Enemy telegraphs" and "Boss telegraphs" settings (see the top): `TelegraphLanes`' defaults.
+## The "Enemy attack warnings" and "Boss attack warnings" settings (see the top): `TelegraphLanes`' defaults.
 var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
 var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
-## The "Dim dark halls" setting (see the top): off, so black, by default.
+## The "Brighter dark halls" setting (see the top): off, so black, by default.
 var dark_halls_dim: bool = DarkHallsSetting.DEFAULT_DIM
-## The "Hit stop" setting (see the top): on by default.
+## The "Pause on big hits" setting (see the top): on by default.
 var hit_stop: bool = HitStopSetting.DEFAULT
 ## The "30 ticks a second" setting (see the top): off by default.
 var sim_rate_30: bool = SimRateSetting.DEFAULT
@@ -376,7 +376,7 @@ var ambient_particles: bool = AmbientParticles.default_on()
 var environment_interaction: bool = EnvironmentInteraction.default_on()
 ## The Audio tab's volumes in percent, by `Volume` (see the top): 100% by default.
 var volumes: Array[int] = [AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT, AmbienceVolume.DEFAULT]
-## The "Tailless motes" dev setting (see the top): `TaillessMotes.DEFAULT` by default.
+## The "Particles without tails" dev setting (see the top): `TaillessMotes.DEFAULT` by default.
 var tailless_motes: int = TaillessMotes.DEFAULT
 ## The "Simulation thread" setting's saved choice (see the top); the row says when it differs from
 ## how the game runs (the game's Tick's `threaded`: on only once its thread started).
@@ -1375,7 +1375,7 @@ func _set_light(on: bool) -> void:
 		_events.spell_light_changed.emit(on)
 
 
-## The rows that need the light ("Shadows", "Fog", "Ambient particles") greyed while it is off: they
+## The rows that need the light ("Shadows", "Fog", "Dust in the air") greyed while it is off: they
 ## keep their choice, and UIFocus skips them.
 func _show_needs_light() -> void:
 	for row: Button in [_shadows, _fog, _air]:
@@ -1383,7 +1383,7 @@ func _show_needs_light() -> void:
 	_mark_focus()
 
 
-## Read the saved atmosphere switches ("Shadows", "Fog", "Ambient particles", "Environment
+## Read the saved atmosphere switches ("Shadows", "Fog", "Dust in the air", "Environment
 ## interaction") and show them; feel is told of each only when it is not the platform's default.
 func _load_atmosphere() -> void:
 	shadows = _load_switch(_shadows, SHADOWS_TEXT, SHADOWS_SETTING, ShadowsSetting.default_on(), _events.shadows_changed if _events != null else Signal())
@@ -1568,7 +1568,7 @@ func _show_mote_cap(cap: int) -> void:
 	_mark_focus()
 
 
-## Read the saved "Tailless motes" pool and show it; the manager and feel are told only when it
+## Read the saved "Particles without tails" pool and show it; the manager and feel are told only when it
 ## is not the default.
 func _load_tailless_motes() -> void:
 	var saved: int = TaillessMotes.snap(int(settings.get_setting(TAILLESS_SETTING, TaillessMotes.DEFAULT)))
@@ -1577,7 +1577,7 @@ func _load_tailless_motes() -> void:
 		_events.tailless_motes_changed.emit(saved)
 
 
-## Move the "Tailless motes" slider to `pool` (a stop): show it, save it and tell the manager and
+## Move the "Particles without tails" slider to `pool` (a stop): show it, save it and tell the manager and
 ## feel.
 func _set_tailless_motes(pool: int) -> void:
 	if pool == tailless_motes:
@@ -1640,7 +1640,7 @@ func _set_floor_marks(on: bool) -> void:
 		_events.floor_marks_changed.emit(on)
 
 
-## Read the saved "Enemy telegraphs" and "Boss telegraphs" choices and show them; feel is told of
+## Read the saved "Enemy attack warnings" and "Boss attack warnings" choices and show them; feel is told of
 ## each only when it is not the default.
 func _load_telegraphs() -> void:
 	enemy_telegraphs = _load_switch(_enemy_lanes, ENEMY_LANES_TEXT, ENEMY_LANES_SETTING, TelegraphLanes.DEFAULT_ENEMIES, _events.enemy_telegraphs_changed if _events != null else Signal())
@@ -1657,7 +1657,7 @@ func _set_boss_telegraphs(on: bool) -> void:
 	_flip_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, on, _events.boss_telegraphs_changed if _events != null else Signal())
 
 
-## Read the saved "Dim dark halls" choice and show it; feel is told only when it is not the default.
+## Read the saved "Brighter dark halls" choice and show it; feel is told only when it is not the default.
 func _load_dark_halls() -> void:
 	dark_halls_dim = _load_switch(_dim_halls, DIM_HALLS_TEXT, DIM_HALLS_SETTING, DarkHallsSetting.DEFAULT_DIM, _events.dark_halls_dim_changed if _events != null else Signal())
 
@@ -1667,13 +1667,13 @@ func _set_dark_halls_dim(on: bool) -> void:
 	_flip_switch(_dim_halls, DIM_HALLS_TEXT, DIM_HALLS_SETTING, on, _events.dark_halls_dim_changed if _events != null else Signal())
 
 
-## Read the saved "Hit stop" choice and show it; the frames service is told only when it is not the
+## Read the saved "Pause on big hits" choice and show it; the frames service is told only when it is not the
 ## default (the default is `SessionRules`' own).
 func _load_hit_stop() -> void:
 	hit_stop = _load_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, HitStopSetting.DEFAULT, _events.hit_stop_changed if _events != null else Signal())
 
 
-## Flip the "Hit stop" switch: show it, save it, make it this machine's rule (the next run's) and
+## Flip the "Pause on big hits" switch: show it, save it, make it this machine's rule (the next run's) and
 ## ask for it in the run playing now (a command, applied at the next tick; the owner, 2026-12-14).
 func _set_hit_stop(on: bool) -> void:
 	hit_stop = on

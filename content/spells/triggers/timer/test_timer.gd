@@ -98,7 +98,7 @@ func test_its_tick_shortens_with_its_level() -> void:
 		check(spell != null and spell.triggers.size() == 1 and is_equal_approx(spell.triggers[0].interval, ticks[level - 1]), "at level %d it compiles a %s s tick" % [level, ticks[level - 1]])
 	_at_level(0)
 	check_equal(CardLevels.number_at(timer, CardLevels.PAYLOAD_MANA, 3), 0.7, "its level still lowers its payload's mana")
-	check(CardLevels.line(timer, 2).contains("tick -0.2s"), "the builder's level line says the tick is shorter (%s)" % CardLevels.line(timer, 2))
+	check(CardLevels.line(timer, 2).contains("wait -0.2s"), "the builder's level line says the tick is shorter (%s)" % CardLevels.line(timer, 2))
 	check_equal(Array(_spells.component_stats(&"timer", 3)), ["Every 0.1s"], "and its stats show the leveled tick")
 
 

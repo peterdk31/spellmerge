@@ -41,7 +41,8 @@ func test_no_link_says_how_and_why_and_how_many_addresses() -> void:
 	check(said.contains("(For a bug report: addresses here 2 own, 0 outside, 0 relay; there 1 own, 1 outside, 0 relay.)"), "the counts: what a screen with no log shows (%s)" % said)
 	check(not said.contains(OnlineWords.LATE), "nothing of a late answer when there was none")
 	facts[OnlineWhy.LATE] = true
-	check(OnlineWords.said(OnlineWhy.NO_LINK, facts).contains(OnlineWords.LATE), "a code made before the address from outside came says so")
+	said = OnlineWords.said(OnlineWhy.NO_LINK, facts)
+	check(said.contains(OnlineWords.LATE) and said.find(OnlineWords.LATE) < said.find("(For a bug report"), "a code made before the address from outside came says so, before the counts")
 	facts[OnlineWhy.MINE_OUTSIDE] = 1
 	facts[OnlineWhy.CAUSE] = OnlineWhy.CAUSE_TWO_NETWORKS
 	check(not OnlineWords.said(OnlineWhy.NO_LINK, facts).contains(OnlineWords.LATE), "but not where the address did come in time")

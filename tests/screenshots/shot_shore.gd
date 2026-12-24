@@ -157,7 +157,7 @@ func _elements(at: Vector2) -> Array[Image]:
 	return images
 
 
-## An imp's wind-up with its lane shown (the "Enemy telegraphs" setting on).
+## An imp's wind-up with its lane shown (the "Enemy attack warnings" setting on).
 func _lane(at: Vector2) -> Image:
 	await settle(300)
 	EventBus.of(root).enemy_telegraphs_changed.emit(true)

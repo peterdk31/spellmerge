@@ -44,16 +44,16 @@ Use these words wherever a player can read them, and no others for the same thin
 
 ## What a card says
 
-A description is one or two whole sentences, at most 90 characters (`StoryValidator.MAX_DESCRIPTION_CHARS`), and the builder's note shows all of it at both text sizes, at every level of the card.
+A card's description is one or two whole sentences, at most 90 characters (`StoryValidator.MAX_DESCRIPTION_CHARS`), and the builder's note shows all of it at both text sizes, at every level of the card.
 
 - **Say what must be known to use it, and nothing else.** Numbers where they matter: how long, how many, how much. The mana, the damage and the delay already stand under the text.
-- **It is true.** Read the card's `.tres` and its rule before writing, not the old text.
+- **It is true.** Read the card's `.tres` and its rule before writing, not the old text. A number in the text is the card's at level 1; the line over it says what a higher level adds.
 - **A carrier** starts with what it does: "Fires a...", "Throws a...", "Places a...".
 - **A modifier** starts with "The next shot" when it needs something that flies, and "The next spell" otherwise.
 - **An element** says what it does to what the next spell hits.
-- **A trigger** says when "the spell after it" is cast: "Casts the spell after it where the next spell hits."
+- **A trigger** says when "the spell after it" is cast: "When the next spell hits, it casts the spell after it there."
 - **A multicast** says how many spells and how they leave.
-- **A relic** says what changes while you wear it, or what using it does.
+- **A relic** says what changes while you wear it, or what using it does. Relics, sigils and items have a wider box and no fixed limit; keep to three short sentences.
 
 ## How the characters talk
 
@@ -97,7 +97,7 @@ Read each line aloud. If nobody would say it, write what they would say.
 The characters and the story were rewritten on 2026-10-28 at the owner's word (docs/milestones/M2-living-staffs.md).
 
 1. **The staffs.** Every character is a living staff. The players are staffs a wizard threw out, climbing back home together. A staff holds four personalities, one per staff, each with its own head and face; taking a new staff is a personality swap. They are not chosen ones. They are the ones who got dropped.
-2. **Magic is built, not learned.** A spell is assembled from cards on a staff: a **carrier** (what it is: a bolt, a beam, a rune), **infusions** (what it is made of), **modifiers** (how it behaves) and **triggers** (what happens next, holding another spell). The motto is the game's tagline: *Merge spells. Cause chaos. Together.* Staffs treat a clever combination as a point of pride and a failed one as "an experiment".
+2. **Magic is built, not learned.** A spell is assembled from cards on a staff: a **carrier** (what it is: a bolt, a beam, a rune), **elements** (what it is made of), **modifiers** (how it behaves) and **triggers** (what happens next, holding another spell). The motto is the game's tagline: *Merge spells. Cause chaos. Together.* Staffs treat a clever combination as a point of pride and a failed one as "an experiment".
 3. **The four elements:** fire, frost, storm and void. Fire burns and is eager; frost slows and is patient; storm is quick and spreads; void is quiet and a little rude (it takes things away). Elements react with each other, and the world finds this normal.
 4. **The place.** The wizard's tower, and the crypt under it: a long shaft down from a hole in the tower floor, and below it rooms that are not the same from one visit to the next. Home is up. The shaft ends on **the Landing**, a small bare island of black stone in a deep void, dark until it is struck awake. The Runekeeper stands in its middle (canon 9), and in the island's middle is **the great rune circle**, the biggest rune on the island, which, once woken, opens down into the crypt's rooms. A later place follows the same tone.
    - **The Vaults** (the crypt's rooms, docs/milestones/crypt-rework.md, the owner's answer of 2026-11-16): old burial halls, dug by someone long before the wizard, cracked by the weight of what hangs above them and pierced by its roots. Their floors have broken into slabs hanging in the dark, and the light from above falls in through cracks in the vault as pale shafts, dust drifting in them: home is up, and you can see it.

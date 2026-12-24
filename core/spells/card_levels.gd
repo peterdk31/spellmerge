@@ -58,11 +58,11 @@ const DOWN: int = -1
 const NUMBERS: Dictionary = {
 	&"base_damage": [UP, false, "damage", ""],
 	&"mana_cost": [DOWN, false, "mana", ""],
-	&"mana_share": [DOWN, false, "mana a repeat", ""],
+	&"mana_share": [DOWN, false, "mana per repeat", ""],
 	&"wind_down": [DOWN, false, "delay", "s"],
 	&"wind_up": [DOWN, false, "wind-up", "s"],
-	&"status_strength": [UP, false, "status", ""],
-	&"status_duration": [UP, false, "status time", ""],
+	&"status_strength": [UP, false, "effect", ""],
+	&"status_duration": [UP, false, "effect time", ""],
 	&"damage_scale": [UP, false, "damage", ""],
 	&"behaviour_reach": [UP, false, "reach", ""],
 	&"damage_mult": [UP, false, "damage", ""],
@@ -78,13 +78,13 @@ const NUMBERS: Dictionary = {
 	&"extra_pierce": [UP, true, "pierce", ""],
 	&"shot_add": [UP, true, "shots", ""],
 	&"spread_mult": [DOWN, false, "spread", ""],
-	&"lifetime_mult": [UP, false, "life", ""],
-	&"lifetime_base": [UP, false, "circling", "s"],
+	&"lifetime_mult": [UP, false, "duration", ""],
+	&"lifetime_base": [UP, false, "circling time", "s"],
 	&"reach_mult": [UP, false, "reach", ""],
-	&"extra_draws": [UP, true, "carriers", ""],
+	&"extra_draws": [UP, true, "spells", ""],
 	&"repeats": [UP, true, "repeats", ""],
-	&"repeat_interval": [DOWN, false, "gap", "s"],
-	PAYLOAD_MANA: [DOWN, false, "payload mana", ""],
+	&"repeat_interval": [DOWN, false, "time between", "s"],
+	PAYLOAD_MANA: [DOWN, false, "spell's mana", ""],
 }
 ## What a modifier's `behaviour_strength` is, by behaviour (`ModifierBase.Behaviour`), as `NUMBERS`
 ## has it. A behaviour that does not use its strength (it is 1: ghost, mirror, deflect...) is not here:
@@ -115,7 +115,7 @@ const STRENGTHS: Dictionary = {
 	ModifierBase.Behaviour.SECOND_LOOK: [DOWN, false, "stop", "s"],
 }
 ## A timer trigger's `wind_up` as `NUMBERS` has it: its tick, the wait between its fires.
-const TICK: Array = [DOWN, false, "tick", "s"]
+const TICK: Array = [DOWN, false, "wait", "s"]
 ## Numbers of a card that are never a level's: what it is, not how much.
 const NOT_NUMBERS: Array[StringName] = [&"complexity", &"rarity", &"event", &"mode", &"staff_pose"]
 

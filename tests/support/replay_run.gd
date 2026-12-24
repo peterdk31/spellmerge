@@ -75,7 +75,7 @@ var cap: int = 0
 ## A seat moves "Max shots" in the recorded run: at tick `x` (-1: never) it asks for the cap `y`, as
 ## the pause menu does (`shot_cap_requested`, a command recorded with its tick; N11).
 var cap_request: Vector2i = Vector2i(-1, 0)
-## A seat flips "Hit stop" in the recorded run: at tick `x` (-1: never) it asks for the rule `y`, as
+## A seat flips "Pause on big hits" in the recorded run: at tick `x` (-1: never) it asks for the rule `y`, as
 ## the pause menu does (`hit_stop_requested`, a command recorded with its tick; the owner, 2026-12-14).
 var hit_stop_request: Vector2i = Vector2i(-1, 0)
 ## The run's seed (every roll of the run: `sim.chance`), or 0 for a random one. The

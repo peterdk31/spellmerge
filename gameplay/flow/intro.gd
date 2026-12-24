@@ -4,8 +4,8 @@ extends Node2D
 ## Favourite) in the other, glances round, whistles, drops the old staff down a hole in the
 ## floor ("Oops."), dusts off their hands ("Oh well.") and skips away. The camera follows the
 ## staff down a long shaft past strays' eyes in the walls; it wakes on the way down, its eyes
-## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "Thrown out?
-## No. Dropped. By accident. Obviously."; it rises and looks up the shaft: "Home is at the top."
+## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "An accident.
+## The wizard even said oops."; it rises and looks up the shaft: "Home is at the top."
 ## Then the light goes out (hub awakening HA8, docs/milestones/hub-awakening.md, "How it fits the
 ## run loop"): the dark falls down the view in whole bands of DARK_BAND pixels, until only the staffs'
 ## eyes show and, beside them, the Runekeeper's, half shut, under the rune breathing on its crook (it

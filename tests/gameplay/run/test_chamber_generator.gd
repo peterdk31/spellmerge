@@ -112,6 +112,10 @@ func test_a_share_of_the_runs_holds_a_kind_in_one_level() -> void:
 	for level: ChamberRules in _run.chambers:
 		level.rules.kinds = level.rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"magician")
 	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nothing to leave out: itself")
+	# An empty entry is left for the definition's own problems to name.
+	_run.chambers[0].rules.kinds.append(null)
+	_run.chambers[1].rules = null
+	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nor does an empty entry break it")
 
 
 func _levels_with(run: RunDefinition, kind: StringName) -> Array[int]:

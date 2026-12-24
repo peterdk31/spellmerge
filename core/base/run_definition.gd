@@ -160,11 +160,15 @@ func for_sim(content: RunContent, sim: Sim) -> RunDefinition:
 	var made: RunDefinition = null
 	for id: StringName in content.kind_ids():
 		var share: float = content.kind(id).run_share
+		if share <= 0.0:
+			continue
+		# What is empty is left for `biome_problems` to name.
 		var listed := PackedInt32Array()
 		for level in world_biomes():
-			if level_rules()[level].kinds.any(func(line: KindRule) -> bool: return line.kind == id):
+			var of_level: MapRules = level_rules()[level]
+			if of_level != null and of_level.kinds.any(func(line: KindRule) -> bool: return line != null and line.kind == id):
 				listed.append(level)
-		if share <= 0.0 or listed.is_empty():
+		if listed.is_empty():
 			continue
 		if made == null:
 			made = copied()
@@ -173,7 +177,7 @@ func for_sim(content: RunContent, sim: Sim) -> RunDefinition:
 		for level in listed:
 			if level != kept:
 				var rules: MapRules = made.level_rules()[level]
-				rules.kinds = rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != id)
+				rules.kinds = rules.kinds.filter(func(line: KindRule) -> bool: return line == null or line.kind != id)
 	return made if made != null else self
 
 

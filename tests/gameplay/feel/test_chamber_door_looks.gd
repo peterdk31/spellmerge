@@ -3,6 +3,9 @@ extends "res://tests/support/suite.gd"
 ## gameplay/feel/chamber_door_looks.gd): from the bus alone, every change over frames, never in one jump.
 
 const LooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
@@ -122,6 +125,32 @@ func test_a_frame_stands_among_the_bodies() -> void:
 	check_equal(frame.position, FrameScript.stand_of(AREA, EAST), "by where it stands")
 	_bus.chamber_door_shown.emit(-1, Rect2(), Vector2.ZERO, &"", false, 0)
 	check(frame.is_queued_for_deletion(), "gone with its door")
+
+
+func test_a_frame_comes_to_the_wizards_world_as_the_frame_sees_them() -> void:
+	var game := Fixture.new(root)
+	var body: Actor = game.prop(Vector2(150.0, 60.0))
+	game.table.set_driver(body.id, ActorsScript.TEAM_WIZARDS, 0)
+	game.table.set_home(body.id, 0)
+	_tell(true)
+	_looks.see(game.table)
+	var frame: Node2D = _looks.find_door(0).frame
+	check(frame != null and frame.get_parent() == body.get_parent(), "it stands where the wizard does")
+	_looks.see(game.table)
+	check(_looks.find_door(0).frame == frame, "once")
+	frame.free()
+	game.free_all()
+
+
+func test_a_frame_nobody_has_seen_is_not_drawn() -> void:
+	_looks.unseen = UnseenMaskScript.new()
+	_looks.unseen.lay([AREA] as Array[Rect2])
+	_tell(true)
+	_looks.stand_in(_world())
+	check(not _looks.find_door(0).frame.visible, "hidden with its place")
+	_looks.unseen.lay([] as Array[Rect2])
+	_looks._draw()
+	check(_looks.find_door(0).frame.visible, "drawn once its place is seen")
 
 
 func test_a_frame_whose_world_went_stands_in_the_next() -> void:

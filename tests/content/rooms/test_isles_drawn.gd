@@ -128,6 +128,14 @@ func test_the_gap_is_a_crossings_width() -> void:
 		var walked: Dictionary[Vector2i, bool] = _walked(grid, start)
 		var isle: Dictionary[Vector2i, bool] = _walked(grid, places.zone(IsleKind.ZONE_PLATE).get_center())
 		check(isle.size() > 40 and isle.size() < 500, "%s: the island is one piece (%d cells)" % [room.id, isle.size()])
+		# Every scrap of its floor lies in its box, so the ward leaves no sliver to land on.
+		var box: Rect2 = places.zone(IsleKind.ZONE_ISLE)
+		for cell: Vector2i in isle:
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var at: Vector2 = (Vector2(cell + Vector2i(dx, dy)) + Vector2(0.5, 0.5)) * CELL
+					if not box.has_point(at):
+						check(grid.circle_blocked(at, 1.0, true), "%s: no floor of the island outside its box at %s" % [room.id, at])
 		var least: float = INF
 		var crossings: int = 0
 		for cell: Vector2i in isle:

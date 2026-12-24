@@ -250,12 +250,16 @@ func test_every_spawn_can_be_reached() -> void:
 ## enemy could be pushed into and never reached, and a pit never cuts a room in two.
 func test_every_floor_cell_can_be_reached() -> void:
 	for room in templates:
+		# An island across a gap is not walked to on purpose (tests/content/rooms/test_isles_drawn.gd).
+		var isle: Rect2 = room.places().zone(IsleKind.ZONE_ISLE)
 		var blocked: Dictionary = _blocked_cells(room)
 		var seen: Dictionary = _flood(room, blocked, _cell(room.places().player_spawns[0]))
 		var grid: Vector2i = _grid(room)
 		for y in grid.y:
 			for x in grid.x:
 				var cell := Vector2i(x, y)
+				if isle.has_point((Vector2(cell) + Vector2(0.5, 0.5)) * CELL):
+					continue
 				if _fits(blocked, cell):
 					check(seen.has(cell), "%s: the floor at %s can be reached" % [room.id, Vector2(cell) * CELL])
 				elif not blocked.has(cell):

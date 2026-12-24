@@ -131,7 +131,7 @@
 			"seed": 19, "shaft": [{"kind": "roots", "at": 70}]
 		},
 		{
-			"points": [
+			"centre": [548, 440], "shaft": [{"kind": "beam", "at": 45}, {"kind": "roots", "at": 78}], "points": [
 				[
 					528.0,
 					480.0

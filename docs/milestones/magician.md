@@ -68,7 +68,7 @@ It comes when a trick ends, won or lost, and at no other time.
 
 ## His room
 
-A room kind of its own, `magician`, with a top hat as its sign on the map and over a door. There are no enemies in it, it never seals, and you can leave in the middle of a trick.
+A room kind of its own, `magician`, with a top hat as its sign on the map and over a door. There are no enemies in it, and it never seals. In the world run you can walk out in the middle of a trick.
 
 - **Size:** about 480 by 352 units, one template for the crypt and one for the graveyard. The whole room then fits one view, so nobody loses sight of the hats and the camera needs nothing new. The map lays every room template mirrored both ways, so the stage may not lean on one wall. It stands free, and it and the hats fill one zone in the exact middle of the room. The zone is the same whichever way the room is laid, and the stage always faces down the screen.
 - **In the world run:** a dead end off the way to the boss, on top of the other rooms, so it takes no fight's place and you can pass it by. At most one a biome, at a chance of 0.5. A first world holds two biomes, so a party that looks everywhere meets him about once a run.

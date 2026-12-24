@@ -1,0 +1,43 @@
+{
+  "id": "bell_frost_toll",
+  "name": "Frost toll",
+  "does": "A frost bell is struck by a bolt: its ring chills the imps round it.",
+  "needs": "bell",
+  "casts": [
+    {
+      "staff": 0,
+      "cards": [
+        "frost",
+        "bell"
+      ]
+    },
+    {
+      "staff": 1,
+      "cards": [
+        "bolt"
+      ],
+      "at": 0.8
+    }
+  ],
+  "imps": [
+    [
+      44,
+      46
+    ],
+    [
+      44,
+      -46
+    ]
+  ],
+  "seconds": 1.8,
+  "checks": [
+    {
+      "kind": "status",
+      "imps": [
+        0,
+        1
+      ],
+      "status": "chill"
+    }
+  ]
+}

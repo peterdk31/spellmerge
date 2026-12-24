@@ -208,6 +208,23 @@ const RUNE_ARM: float = 1.0
 ## nothing and touches no floor until then (`CarrierPool`). Its look waits as long (`ARRIVE` in
 ## content/spells/carriers/pool/pool.gdshader, and its card's motes' `start`).
 const POOL_LAND: float = 0.25
+## The Bell (`CarrierBell`): how far ahead it is put down when its card says nothing, seconds it falls
+## before it lands (its shadow is everyone's warning, whoever cast it), and half its wall's thickness
+## (pixels).
+const BELL_REACH: float = 44.0
+const BELL_FALL: float = 0.5
+const BELL_RIM: float = 2.0
+## Struck, it rings: at most once every BELL_GAP seconds, a ring of sound that runs out to BELL_RING
+## times its radius in BELL_RING_TIME seconds (less than the gap: one ring at a time).
+const BELL_GAP: float = 0.3
+const BELL_RING: float = 2.6
+const BELL_RING_TIME: float = 0.25
+## How much it takes before it breaks: a strike from outside costs one, one from inside
+## BELL_INSIDE_COST, so three from inside set free whoever is shut in.
+const BELL_STRENGTH: int = 9
+const BELL_INSIDE_COST: int = 3
+## Seconds its look takes to lift and fade once it stops standing there (it blocks nothing then).
+const BELL_LIFT: float = 0.35
 ## Seconds between a pool's strikes of what stands in it (`CarrierPool`): every tick it forgets the
 ## bodies it touches, so each is hit again, its infusion's status put on again.
 const POOL_TICK: float = 0.5

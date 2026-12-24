@@ -215,7 +215,7 @@ func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsSc
 				if far <= keeper.prop.place_reach and far < best:
 					best = far
 					place = keeper.prop.place
-					at = Actor.place_of(keeper) + Vector2(0.0, keeper.prop.hurt_rect().position.y)
+					at = Actor.place_of(keeper) + Vector2(0.0, keeper.prop.body_rect().position.y)
 			for i in mini(spot_places.size(), spots.size()):
 				var near: float = Actor.local_place_of(wizard).distance_to(spots[i])
 				if near <= SPOT_REACH and near < best:
@@ -237,7 +237,7 @@ func _tell_guide(guide: Actor, near: int, events: EventsScript) -> void:
 	var at: Vector2 = Vector2.ZERO
 	var lines: GuideLines = null
 	if guide != null:
-		at = Actor.place_of(guide) + Vector2(0.0, guide.prop.hurt_rect().position.y if guide.prop != null else 0.0)
+		at = Actor.place_of(guide) + Vector2(0.0, guide.prop.body_rect().position.y if guide.prop != null else 0.0)
 		lines = guide.prop.lines if guide.prop != null else null
 	if id != _guide_sent or at != _guide_at_sent or lines != _lines_sent:
 		if id != _guide_sent:

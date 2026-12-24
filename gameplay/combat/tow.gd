@@ -1,7 +1,6 @@
 class_name Tow
 extends RefCounted
-## How a body is drawn in over the floor by somebody else: the one rule a hooked body (`Hooks`) and a reeled
-## one (`CombatReels`, the Reel card) share. It goes straight at who draws it, whatever stands between holds it
+## How a body is drawn in over the floor by somebody else (`CombatReels`, the Reel card). It goes straight at who draws it, whatever stands between holds it
 ## up as it does anyone who walks (its own mover's walls), and it is let go before ground it would fall through.
 ## Nothing here keeps state.
 

@@ -74,7 +74,7 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 - **Its end:** it climbs into the last grave it dug, pulls the heap in after it, and only the tip of the blade shows. Neatly.
 - **A grave never drops anybody.** You walk round it. The graveyard's plan already ruled a hole out as a second thing to watch.
 
-**How it differs.** The Pallbearer carries its cover and swings a hammer; the Spade makes cover and leaves it to you. The Last Mourner hovers, fills the air and wakes the Fallen; so the Spade digs up nobody, and has no slam.
+**How it differs.** The Pallbearer carries its cover and swings a hammer; the Spade makes cover and leaves it to you. The Last Mourner hovers, fills the air and wakes the Fallen; so the Spade digs up nobody. It does have a blow since the owner asked for one (2026-12-24): its own blade, for whoever stands close ("The Spade, as built").
 
 ## The beach and jungle: the Fishing Rod
 
@@ -93,18 +93,18 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 | Attack | Cards | Warning | What it is | How to dodge |
 | --- | --- | --- | --- | --- |
-| **Cast** (opens, main) | `reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
+| **Cast** (opens, main) | `reel reach bigger whip` | 0.9 s, a line on the sand that stops where the hook will | hooks the first one on the line and pulls them all the way in | step off the line, or stand behind driftwood |
 | **Whirl** | `reach bigger flail` | 0.6 s, a ring | the lead weight goes round it, once | do not be close. That is why it pulls you |
 
 - **The room:** wet sand, four pieces of driftwood, two palms. The sea is on one side, and the rod stands on the dry side.
 - **The tide helps it.** The wave comes every 20 s or so, as in every beach room, and pushes everyone a few steps up the beach, towards the rod. You may have to find your driftwood again.
-- **The change, at half health: two hooks,** `double reach whip reach whip`, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
+- **The change, at half health: two hooks,** `reel reach bigger whip` twice, one half a second after the other. Each takes its own aim, and each has its own line on the sand.
 - **Your opening:** a stuck hook holds it for 2.5 s. In the second half, one stuck hook is enough.
 - **Alone:** both hooks are for you, so stay behind your driftwood until the second has landed. **With two or more:** they go for two different players, so two must find cover.
 - **It is never stuck for good:** hooks come loose by themselves. Driftwood does not break, so there is always an answer.
 - **Its end:** it gets a bite. The line goes tight, out to sea. Its eyes go very wide. Something large pulls it off the beach, and it looks delighted.
 
-**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No foe of today pulls you to it (the Rime Crook's Pull drags itself to you).
+**How it differs.** The Castaway keeps its place behind a parasol, and you go round it. The Rod wants you close, and you want something between you. No other foe pulls you to it (the Rime Crook's Pull drags itself to you). **The pull is the Reel card,** which a player can have too (docs/CARRIERS.md, "Reel"); being held by driftwood is the Rod's own.
 
 ## The gardens: the Rake
 
@@ -148,12 +148,12 @@ A foe's health grows with how deep its room is and with the players. Two players
 | --- | --- | --- | --- | --- |
 | the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
-| **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
+| **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165) | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has about 680 there, 45 s. Its 165 is as it was measured; 145 would bring it back to 595.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
@@ -243,6 +243,10 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 - **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
 - **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
 - **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
+- **It smacks with its own blade** (the owner, 2026-12-24: "a melee smack attack with the shovel head"): the `hammer` card, for whoever stands within 105 px. It bends back like a spring for a second, is held, and comes down flat on the warned lane, shaft and blade: all of the lane hits (`StaffBase.strikes_along`), and a step aside is enough. It is the one blow that breaks its own heaps too (`StaffBase.breaks_own`; the lane lies over the heap it will take): hide behind one from close by, and your cover goes and the grave is shut.
+- **What it throws is earth** (`StaffBase.throws_clods`): brown clods with grass on them that break apart where they land. Its warnings stay in the enemies' own colour.
+- **Every attack is wound up in its own way,** by the whole body (its `BodyGesture`s): it swings and flings, scoops, treads itself into the turf to dig, rocks loose as it comes up. Dazed, it wilts. From half health on, the cold light of its graves seeps from its blade.
+- **Its face is lit** (`gleam@2x.png`: its eyes and a thin rim of light over the same drawing), so it reads in the graveyard's dark.
 - **At its end** it sinks where it stands, and every grave is filled in.
 - **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
 
@@ -250,14 +254,16 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 37 s | 29, 60 s | 0 |
-| two fighters | 30 s | 25, 39 s | 0 |
-| a fighter and a healer | 58 s | 46, 84 s | 0 |
-| four (one of them a healer) | 34 s | 22, 46 s | 0 |
+| one | 49 s | 27, 61 s | 0 |
+| two fighters | 30 s | 21, 51 s | 0 |
+| a fighter and a healer | 65 s | 42, 123 s | 0 |
+| four (one of them a healer) | 38 s | 23, 55 s | 0 |
 
 Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
 
-In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The attacks have not changed since.
+**On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
+
+In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
 
 ## Decided, and still open
 

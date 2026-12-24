@@ -80,13 +80,15 @@ const RAMP_ENEMY: int = 4
 ## (`Actor.is_dying`); FLAG_SPAWNING and FLAG_FALLING: the two downs a kernel tells apart (it does
 ## not walk while it spawns in; it is out of the move while it falls). FLAG_AIR: a jump has it in the
 ## air (`Actor.is_airborne`, its Mover's moves, the state): what core/spells asks before a body casts
-## (a body in the air casts nothing until it lands; the owner, 2026-12-01).
+## (a body in the air casts nothing until it lands; the owner, 2026-12-01). FLAG_BOSS: a boss's or a
+## mini boss's body (its data's): nothing shuts it in (`CarrierBell`: it lifts a bell off itself).
 const FLAG_BODY: int = 1
 const FLAG_DOWN: int = 2
 const FLAG_DYING: int = 4
 const FLAG_SPAWNING: int = 8
 const FLAG_FALLING: int = 16
 const FLAG_AIR: int = 32
+const FLAG_BOSS: int = 64
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the node of each id,
 ## kept by its instance id: a lookup from the id (`node_of`), set again by each body as it opens

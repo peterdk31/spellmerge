@@ -213,7 +213,7 @@ const RULES: Dictionary = {
 	# Another firing aimed the other way. On a ring (a Pulse) that is a second ring on the first
 	# (the owner, 2026-11-30: cards are not limited, the rings stack).
 	Behaviour.MIRROR: {},
-	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY}, "stacks": Stack.MULTIPLY},
+	Behaviour.GROWTH: {"needs": {"any": CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.SHUTS}, "stacks": Stack.MULTIPLY},
 	# A shot flies home; a ring that grows from its cast point (a Pulse) shrinks back to it; a thing
 	# thrown in an arc (a Lob) is thrown back to its caster once it has landed.
 	Behaviour.RETURN: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.WAVE | CarrierTraits.GRANTS | CarrierTraits.ARC}},
@@ -238,7 +238,7 @@ const RULES: Dictionary = {
 	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B). A
 	# strike from the sky (`CarrierTraits.SKY`) is over at once and has nothing to circle: wasted
 	# (the owner, 2026-12-21; docs/milestones/thunderbolt.md).
-	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
+	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE | CarrierTraits.SHUTS}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
 	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# Something that moves along a way carries what it hits: a shot that flies, or a dash's body

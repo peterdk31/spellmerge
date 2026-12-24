@@ -35,6 +35,10 @@ class EnemyArtTest(unittest.TestCase):
             self.assertTrue(colours <= palette, f"{path.name}: palette colours only")
             self.assertFalse(colours & PLAYER, f"{path.name}: no player colour")
             self.assertNotIn(STONE_SHADOW, colours, f"{path.name}: no Stone shadow (the floor's)")
+            loose = enemy_parts.enemies().get(path.parent.name, {}).get(path.name.removesuffix("@2x.png"))
+            if loose is not None and not loose.outlined:
+                # Light on another part: it lies inside that one's outline.
+                continue
             for y in range(picture.height):
                 for x in range(picture.width):
                     if p[y][x] is None or p[y][x] == OUTLINE:

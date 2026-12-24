@@ -16,8 +16,8 @@ const AHEAD: Rect2 = Rect2(48.0, -64.0, 32.0, 128.0)
 const UNDER: Rect2 = Rect2(-32.0, -32.0, 48.0, 64.0)
 const EVERYWHERE: Rect2 = Rect2(-320.0, -320.0, 960.0, 960.0)
 ## The carriers that hurt nothing in this row: an Atom's hits are each less than a point of harm (it is asked
-## below by its chill), the rest move their caster or stand for others (each has a test of its own here).
-const NO_HARM: Array[String] = ["atom", "burrow", "dash", "field", "leap", "portal", "teleport"]
+## below by its chill), a Bell's only once it is struck, the rest move their caster or stand for others (each has a test of its own here).
+const NO_HARM: Array[String] = ["atom", "bell", "burrow", "dash", "field", "leap", "portal", "teleport"]
 const CHILL: StringName = &"chill"
 const BURN: StringName = &"burn"
 
@@ -137,6 +137,19 @@ func test_what_lands_takes_it_only_where_it_lands() -> void:
 	var on: Rect2 = Rect2(spot - Vector2(24.0, 24.0), Vector2(48.0, 48.0))
 	check_equal(_hits_with(["lob"], [[on, &"frost"]], spot, 2.0), [CHILL] as Array[StringName], "it lands in the bed")
 	check_equal(_hits_with(["lob"], [[Rect2(24.0, -32.0, spot.x - 56.0, 64.0), &"frost"]], spot, 2.0), [] as Array[StringName], "flying over one it takes nothing")
+
+
+## A bell takes it from the bed it lands in, and rings with it: here struck by a plain sweep.
+func test_a_bell_rings_with_what_it_landed_in() -> void:
+	for beside: bool in [false, true]:
+		var spot := Vector2(44.0, 0.0)
+		_beds([[Rect2(spot.x - 16.0, 96.0 if beside else -16.0, 32.0, 32.0), &"frost"]])
+		var imp: Node2D = _arena.add_imp(spot + Vector2(0.0, 48.0))
+		_cast(["bell"], 1.0)
+		_arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+		_arena.run(0.5)
+		check(_arena.lost(imp) > 0, "it rings")
+		check_equal(_given(imp), ([] if beside else [CHILL]) as Array[StringName], "%s the bed" % ("beside" if beside else "in"))
 
 
 ## Everything else, and whatever carrier comes: in one bed from here to there, what it hits is chilled.

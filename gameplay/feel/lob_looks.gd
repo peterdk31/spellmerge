@@ -33,6 +33,8 @@ const NativeScript := preload("res://core/native/native.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
+const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
+
 const VIEW_ONLY: bool = true
 
 ## Where its floor marks and its ball are drawn among the rest: on the floor, under every body (as a
@@ -43,6 +45,9 @@ const AIR_Z: int = ProjectilesScript.DRAW_Z - 1
 ## drawn as many times as big as its spell grew (`LobView.grown`), as its burst is, and its shadow too.
 const BALL: float = 3.5
 const BALL_CORE: float = 1.5
+## A clod's width over a ball's, and how far it turns from throw to landing (radians).
+const CLOD_WIDE: float = 1.25
+const CLOD_TURN: float = 2.4
 ## Its shadow at full size (on the floor): its width and height, and how dark.
 const SHADOW_SIZE: Vector2 = Vector2(7.0, 3.0)
 const SHADOW_ALPHA: float = 0.6
@@ -59,6 +64,11 @@ const CARRIER: StringName = &"lob"
 ## The ramps' slot for a caster past the actors' table (`_ramp_for`).
 const SPARE: int = ProjectilesScript.ACTORS
 
+## A clod's colours: its grass's shades, its earth and the pebble in it.
+var _grass: PackedColorArray = Palette.shades_of(&"leaf")
+var _earth: Color = Palette.shades_of(&"oil")[1].lightened(0.12)
+var _pebble: Color = Palette.shades_of(&"stone")[2]
+
 ## The smoke plumes its balls trail (Feel's spectacle's; null: none).
 var plumes: PlumesScript = null
 ## The lobs drawn this frame (the view read in `step`; the empty one for none).
@@ -66,6 +76,8 @@ var _none: LobView = LobView.new()
 var _view: LobView = _none
 ## The node that draws the balls in the air.
 var _balls: Node2D = null
+## Where each ball is and over what ground, so a tall prop it passes behind hides it.
+var _flown: FlownPointsScript = FlownPointsScript.new()
 ## The lobs drawn last frame: how many, their ids and where each ball was drawn; and this frame's.
 ## `_hint` is where the next lob's search of last frame's lists starts (`_last_of`): just past the
 ## last one found, as the lobs come in the same order frame after frame.
@@ -106,6 +118,7 @@ func _init() -> void:
 	_balls.z_index = AIR_Z
 	_balls.z_as_relative = false
 	_balls.draw.connect(_draw_balls)
+	_balls.material = _flown.plain
 	add_child(_balls)
 	_ramp.resize(SPARE + 1)
 	_ramp_frame.resize(SPARE + 1)
@@ -178,6 +191,11 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float
 	_next_id = ids
 	_next_at = ats
 	_last_count = _view.lobs
+	if _view.lobs > 0:
+		_flown.clear()
+		for lob in mini(_view.lobs, FlownPointsScript.MOST):
+			_flown.add(ball_at(_view, lob), _view.ground(lob).y)
+		_flown.hand()
 	queue_redraw()
 	_balls.queue_redraw()
 
@@ -272,6 +290,10 @@ func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) 
 func _draw() -> void:
 	for r in _view.lobs:
 		var tint: Color = _colour[r]
+		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+			# A clod is earth, its warning its caster's (`_ramp_for` asked it this frame).
+			var caster: int = _view.caster[r]
+			tint = _ramp_colour[caster if caster >= 0 and caster < SPARE else SPARE]
 		var share: float = _view.share[r]
 		var wide: float = _view.radius[r] * lerpf(MARK_FROM, 1.0, share)
 		var mark := Color(tint.r, tint.g, tint.b, MARK_ALPHA * smoothstep(0.0, 0.35, share))
@@ -290,9 +312,32 @@ func _draw_balls() -> void:
 		var at: Vector2 = ball_at(_view, r)
 		var grown: float = _view.grown[r]
 		var ball: float = ball_radius(_view, r)
+		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+			_draw_clod(at, ball, _colour[r], (_view.share[r] - 0.5) * CLOD_TURN)
+			continue
 		_balls.draw_circle(at, ball + 0.5 * grown, Palette.OUTLINE, true, -1.0, false)
 		_balls.draw_circle(at, ball, _colour[r], true, -1.0, false)
 		_balls.draw_circle(at + Vector2(-0.5, -0.5) * grown, BALL_CORE * grown, Palette.WHITE_HOT, true, -1.0, false)
+
+
+## A clod of earth in the air (`StaffBase.throws_clods`) at `at`, as wide as the ball it stands for, turned by `turn`:
+## a lump of two, dark round it, its lit edge in its own colour, and grass on one side.
+func _draw_clod(at: Vector2, ball: float, tint: Color, turn: float) -> void:
+	var wide: float = ball * CLOD_WIDE
+	var knob: Vector2 = Vector2(wide * 0.55, wide * 0.25).rotated(turn)
+	for blade in 4:
+		var way: Vector2 = Vector2.UP.rotated(turn + (blade - 1.5) * 0.35)
+		_balls.draw_line(at + way * wide * 0.6, at + way * wide * 1.6, _grass[1 + blade % 2], 1.0, false)
+	_draw_lump(at, knob, wide, 0.5, Palette.OUTLINE)
+	_draw_lump(at, knob, wide, 0.0, tint.lightened(0.25))
+	_draw_lump(at + Vector2(0.5, 0.5), knob, wide, -0.5, _earth)
+	_balls.draw_circle(at + knob * 0.6, 0.8, _pebble, true, -1.0, false)
+
+
+## A clod's two rounds, `more` px wider than they are.
+func _draw_lump(at: Vector2, knob: Vector2, wide: float, more: float, colour: Color) -> void:
+	_balls.draw_circle(at, wide + more, colour, true, -1.0, false)
+	_balls.draw_circle(at + knob, wide * 0.6 + more, colour, true, -1.0, false)
 
 
 ## The radius lob `r`'s ball is drawn at: BALL times its size (`LobView.grown`), as its burst is.

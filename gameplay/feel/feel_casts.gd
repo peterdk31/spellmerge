@@ -309,7 +309,8 @@ func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, 
 			return
 		origin = place
 	_job_cues.begin_moment(caster, body, place, anchor)
-	_job_cues.play_cue(own.cast_cue, caster, origin, way if way.is_finite() else Vector2.ZERO)
+	var along: Vector2 = way if way.is_finite() else Vector2.ZERO
+	_job_cues.play_cue(own.cast_cue, caster, origin + along * own.cast_cue_ahead, along)
 	_job_cues.end_moment()
 
 

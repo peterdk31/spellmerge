@@ -1,0 +1,94 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.7,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 932
+ },
+ "layers": [
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": -2
+  },
+  {
+   "name": "gust",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     500
+    ],
+    [
+     0.08,
+     2600
+    ],
+    [
+     0.45,
+     700
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.4
+   },
+   "gain": 1
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 300,
+   "rate": {
+    "from": 16,
+    "to": 7
+   },
+   "over": 0.4,
+   "gain": -3,
+   "start": 0.06
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 420,
+   "snaps": [
+    [
+     0.0,
+     0.7
+    ],
+    [
+     0.06,
+     1
+    ]
+   ],
+   "ring": 0.06,
+   "edge": -3,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "The parasol snaps open: a crack of cloth, its catch and a gust."
+}

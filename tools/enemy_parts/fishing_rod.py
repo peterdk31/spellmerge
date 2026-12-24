@@ -1,129 +1,165 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Fishing Rod, the beach's mini boss (docs/milestones/mini-bosses.md): a cane rod standing on its cork grip, a red and
-white float for a head with one eye wide open and a feathered fly stuck in it, a brass reel, and a tip in three lengths
-that bends under what hangs on its line. The hook on the line's end is a part of its own."""
+"""The Fishing Rod, the beach's mini boss (docs/BOSS-DESIGN.md, "the Long Bend", which the owner picked): one great arc
+from its foot to its tip, and in the crook of it a brass reel as big as a shield, with the face on its line.
 
-from sprite_rules import OUTLINE, ball, box, poly, ring, rod
+The arc is cut into six lengths, each hung from the one below, with a brass ring over each joint, so it bends as one.
+The reel's rim keeps its light while what is wound on it, the face, spins."""
+
+from __future__ import annotations
+
+import math
+
+from boss_designs.shapes import along, band, clip, curve, eye, limb, relit, stretch, turned
+from sprite_rules import OUTLINE, Part, Point, ball, poly, ring
 
 from . import LoosePart
 
 _CANE = dict(material="Wood", surface="grain")
 _BRASS = dict(material="Spark")
-# How far past the cell it reaches.
-_TALL = 80
-# The middle of its float, and where its tip starts, is joined and ends.
-_HEAD = (16.0, -45.0)
-_TIP = [(17.0, -60.0), (24.0, -68.0), (34.0, -72.0), (45.0, -70.0)]
+_IRON = dict(material="Stone")
+
+# The arc from its foot to its tip, and how thick it is there, `_SIZE` times as large about its foot.
+_SIZE = 0.88
+_FOOT = (16.0, 21.0)
+_ARC = [
+    (_FOOT[0] + (x - 62) * _SIZE, _FOOT[1] + (y - 176) * _SIZE)
+    for x, y in ((62, 176), (52, 142), (46, 106), (50, 68), (72, 32), (106, 20), (134, 36), (142, 62))
+]
+_THICK = [7.2, 7.0, 6.8, 6.4, 5.4, 4.2, 3.0, 1.9]
+# Where along it (a share) one length ends and the next begins.
+_JOINTS = [0.0, 0.36, 0.62, 0.72, 0.82, 0.91, 1.0]
+_TALL = 136
 
 
-def _half(top: bool) -> list[tuple[float, float]]:
-    """The float's upper or lower half, a little egg-shaped."""
-    from math import cos, pi, sin
-
-    x, y = _HEAD
-    turns = [pi + pi * n / 14 for n in range(15)] if top else [pi * n / 14 for n in range(15)]
-    return [(x + 13.4 * cos(a), y + (13.2 if top else 14.4) * sin(a)) for a in turns]
+def _half(p: Point) -> Point:
+    """The nearest whole art pixel: what a part turns about."""
+    return round(p[0] * 2) / 2, round(p[1] * 2) / 2
 
 
-def _eye(x: float, r: float, look: float) -> list:
-    y = -47.0
+_AT = [_half(along(_ARC, t)[0]) for t in _JOINTS]
+_SEAT = along(_ARC, 0.5)[0]
+_REEL = _half((_SEAT[0] + 27 * _SIZE, _SEAT[1] + 12 * _SIZE))
+_R = 26.0 * _SIZE
+_TIP = _ARC[-1]
+
+
+def _thick(t: float) -> float:
+    at = t * (len(_THICK) - 1)
+    k = min(len(_THICK) - 2, int(at))
+    return (_THICK[k] + (_THICK[k + 1] - _THICK[k]) * (at - k)) * _SIZE
+
+
+def _brass_ring(t: float, wide: float, thick: float) -> Part:
+    """A thin ring is nearly all edge: lit so its base shade still covers the most of it."""
+    return relit(band(_ARC, t, wide * _SIZE, thick * _SIZE, **_BRASS), 0.32, 0.95)
+
+
+def _ring(t: float) -> Part:
+    return _brass_ring(t, 7.8 - t * 5.0, 1.9)
+
+
+def _length(n: int) -> list[Part]:
+    """Length `n` of the arc, cut straight under the ring at its lower end; its upper end is round, under the next's."""
+    a, b = _JOINTS[n], _JOINTS[n + 1]
+    line = curve(_ARC)
+    last = len(line) - 1
+    points = line[int(a * last) : int(b * last) + 1]
+    cane = limb(points, [_thick(a + (b - a) * k / 4) for k in range(5)], smooth=False, seed=4 + n, **_CANE)
+    if n == 0:
+        return [cane]
+    (x, y), (dx, dy) = along(_ARC, a)
+    return [clip(cane, lambda px, py: (px - x) * dx + (py - y) * dy > -0.8), _ring(a)]
+
+
+def _grip() -> list[Part]:
+    """Cork where the hand goes, an iron foot, brass at both ends."""
+    x, y = _FOOT
+    cork = relit(stretch(_ARC, 0.02, 0.13, 8.0 * _SIZE, material="Skin", surface="pores", seed=6), 0.34, 0.86)
+    foot = limb([(x, y - 3 * _SIZE), (x, y + 2 * _SIZE)], [8.6 * _SIZE, 8.2 * _SIZE], **_IRON)
+    return [cork, foot, _brass_ring(0.025, 8.0, 2.0), _brass_ring(0.135, 7.6, 2.0)]
+
+
+def _on_reel(parts: list[Part]) -> list[Part]:
+    """`parts` drawn about (0, 0), put on the reel."""
+    return turned(parts, (0, 0), 0.0, _REEL, _SIZE)
+
+
+def _feather(at: Point, turn: float, size: float, flip: int) -> list[Part]:
+    """One side of a tied fly."""
+    f = flip
+    points = [(0, -2.6), (8 * f, -6.4), (17 * f, -4.4), (12 * f, -2.6), (18.6 * f, 0.4), (11 * f, 0.8), (14 * f, 4.0), (6 * f, 3.4), (0, 2.6)]
+    parts = [poly(points, material="Water", bevel=1.1, cracks=[[(1 * f, 0), (12 * f, -2.4)]]), ball((-1 * f, 0), 3.2, 2.8, **_BRASS)]
+    return turned(parts, (0, 0), turn, at, size)
+
+
+def _spool() -> list[Part]:
+    """What is wound on the reel, its rivets, and the whites of its eyes: all that spins."""
+    wound = [
+        clip(relit(limb([(-24, n * 4.3 + 1.5), (0, n * 4.3 + 0.4), (24, n * 4.3 - 1.5)], [2.3, 2.4, 2.3], material="Bone"), 0.24 + 0.05 * n, 0.88 + 0.02 * n), lambda x, y: math.hypot(x, y) < 21.2)
+        for n in range(-5, 6)
+    ]
+    rivets = [ball((math.cos(a * math.pi / 4 + 0.3) * 23.7, math.sin(a * math.pi / 4 + 0.3) * 23.7), 1.3, 1.3, glint=True, **_IRON) for a in range(8)]
+    whites = [p for c, rx, ry in _EYES for p in eye(c, rx, ry)[:3]]
+    return _on_reel([ball((0, 0), 21.4, 21.4, material="Wood"), *wound, *rivets, *whites])
+
+
+_EYES = [((-9.4, -1.0), 9.0, 10.0), ((9.4, -1.0), 8.4, 9.2)]
+
+
+def _pupils() -> list[Part]:
+    return _on_reel([p for c, rx, ry in _EYES for p in eye(c, rx, ry)[3:]])
+
+
+def _stunned() -> list[Part]:
+    return _on_reel([p for c, rx, ry in _EYES for p in eye(c, rx, ry, dazed=True)[3:]])
+
+
+def _brow() -> list[Part]:
+    """The fly in its eyes: two lids, and a feather over each."""
+    lids = [eye(*_EYES[0], lid=(0.06, 0.34), lid_material="Water")[-1], eye(*_EYES[1], lid=(0.34, 0.06), lid_material="Water")[-1]]
+    return _on_reel([*lids, *_feather((-4, -12), -0.3, 1.0, -1), *_feather((4, -12), 0.3, 1.0, 1)])
+
+
+def _hook() -> list[Part]:
+    iron = dict(material="Bone")
+    parts = [
+        limb([(0, 0), (0, 13), (-1, 20), (-7, 24), (-14, 21), (-15.6, 13)], [2.0, 2.2, 2.4, 2.4, 2.0, 0.7], **iron),
+        poly([(-15.6, 12), (-10, 17), (-13.4, 18.6)], bevel=0.7, **iron),
+        ring((0, -1), 2.6, 1.0, **iron),
+        *_feather((-1, 1), 0.5, 0.85, 1),
+        *_feather((-1, 1), -0.5, 0.85, -1),
+    ]
+    return turned(parts, (0, 0), 0.0, (64.0, -60.0), _SIZE)
+
+
+def _seats() -> list[Part]:
+    """What holds the reel to the arc."""
+    (x, y), (cx, cy), k = _SEAT, _REEL, _SIZE
     return [
-        ball((x, y), r, r, material="Bone", colour="#f4f1ea"),
-        ball((x + look, y + 0.6), r * 0.42, r * 0.5, material="Bone", colour=OUTLINE, seam=False),
+        limb([(x, y - 4 * k), (cx - 12 * k, cy - 6 * k)], [5.0 * k, 5.0 * k], **_IRON),
+        limb([(x - 2 * k, y + 16 * k), (cx - 12 * k, cy + 10 * k)], [4.4 * k, 4.4 * k], **_IRON),
     ]
 
 
-def _length(n: int) -> LoosePart:
-    """One length of its tip, from joint `n` to the next, thinner each time."""
-    a, b = _TIP[n], _TIP[n + 1]
-    thick = [2.3, 1.8, 1.4, 1.0]
-    shapes = [rod(a, b, thick[n], thick[n + 1], seed=11 + n, **_CANE)]
-    if n == 0:
-        shapes = [box(12.6, -61.6, 19.4, -57.6, corner=0.8, **_BRASS), *shapes]
-    else:
-        shapes.append(ball(a, thick[n] + 0.5, thick[n] + 0.5, seam=False, **_BRASS))
-    if n == 2:
-        shapes.append(ring((b[0] + 1.0, b[1] + 0.8), 2.4, 1.0, glint=True, **_BRASS))
-    return LoosePart(shapes, a, "head" if n == 0 else f"tip_{n}", room=_TALL)
-
-
 PARTS = {
-    "shaft": LoosePart(
-        [
-            rod((16.0, -31.0), (16.0, 14.0), 2.6, 3.0, seed=4, cracks=[[(15.0, -8.0), (16.2, -2.0), (15.4, -4.0)]], **_CANE),
-            *[box(12.4, y, 19.6, y + 2.2, corner=0.5, **_BRASS) for y in (-25.4, -14.6, -4.0)],
-            box(11.6, 11.8, 20.4, 26.4, corner=1.6, material="Skin", surface="pores", seed=6),
-            box(12.0, 25.6, 20.0, 29.4, corner=1.0, material="Stone"),
-        ],
-        (16.0, 28.0),
-        room=_TALL,
-    ),
-    "reel": LoosePart(
-        [
-            rod((18.0, 6.6), (24.0, 6.6), 1.4, material="Stone"),
-            ball((25.0, 6.6), 6.6, 6.6, **_BRASS),
-            ball((25.0, 6.6), 4.6, 4.6, material="Stone", seam=False),
-        ],
-        (25.0, 6.5),
-        "shaft",
-        room=_TALL,
-    ),
+    "rod_1": LoosePart([*_length(0), *_grip()], _half(_FOOT), room=_TALL),
+    "rod_2": LoosePart([*_length(1), _ring(0.44)], _AT[1], "rod_1", room=_TALL),
+    "rod_3": LoosePart(_length(2), _AT[2], "rod_2", room=_TALL),
+    "rod_4": LoosePart(_length(3), _AT[3], "rod_3", room=_TALL),
+    "rod_5": LoosePart(_length(4), _AT[4], "rod_4", room=_TALL),
+    "rod_6": LoosePart([*_length(5), ring((_TIP[0], _TIP[1] + 1), 3.6 * _SIZE, 1.6 * _SIZE, **_BRASS)], _AT[5], "rod_5", room=_TALL),
     "crank": LoosePart(
-        [
-            ball((25.0, 6.6), 1.9, 1.9, material="Stone", glint=True),
-            rod((25.0, 6.6), (32.4, 2.4), 1.3, material="Stone"),
-            ball((33.0, 2.0), 2.4, 2.4, material="Bone", glint=True),
-        ],
-        (25.0, 6.5),
-        "reel",
+        _on_reel([limb([(14, 16), (27, 26)], [3.4, 3.0], **_IRON), relit(limb([(31, 19), (25, 32)], [4.4, 4.8], material="Bone"), 0.36, 0.92)]),
+        _REEL,
+        "rod_2",
         room=_TALL,
     ),
-    "head": LoosePart(
-        [
-            box(12.6, -32.6, 19.4, -29.0, corner=0.8, **_BRASS),
-            poly(_half(False), material="Bone", bevel=2.2),
-            poly(_half(True), material="Fire", bevel=4.5),
-            box(2.8, -46.2, 29.2, -44.4, corner=0.4, material="Bone", colour="#f4f1ea", seam=False),
-            *_eye(10.6, 5.6, 1.0),
-            *_eye(22.0, 4.6, 0.4),
-        ],
-        (16.0, -31.0),
-        "shaft",
-        room=_TALL,
-    ),
-    "lid": LoosePart(
-        [poly([(16.8, -52.6), (27.2, -52.6), (27.4, -46.8), (16.6, -47.4)], material="Fire", bevel=0.8)],
-        (22.0, -52.0),
-        "head",
-        room=_TALL,
-    ),
-    "brow_left": LoosePart([rod((4.4, -55.2), (14.6, -56.4), 1.5, seed=25, **_CANE)], (13.0, -56.0), "head", room=_TALL),
-    "brow_right": LoosePart([rod((17.4, -54.4), (27.4, -52.8), 1.5, seed=22, **_CANE)], (19.0, -54.0), "head", room=_TALL),
-    "fly": LoosePart(
-        [
-            poly([(3.8, -52.6), (-3.4, -59.6), (-2.6, -55.4), (-6.6, -54.4), (-3.0, -52.4), (-5.2, -49.0), (2.6, -50.0)], material="Water", bevel=0.8),
-            ball((4.4, -51.4), 1.9, 1.9, glint=True, **_BRASS),
-        ],
-        (4.0, -51.5),
-        "head",
-        room=_TALL,
-    ),
-    "tip_1": _length(0),
-    "tip_2": _length(1),
-    "tip_3": _length(2),
-    # The hook, hung by its bow; its line is drawn to there.
-    "hook": LoosePart(
-        [
-            rod((46.0, -45.0), (46.0, -34.0), 1.4, material="Stone"),
-            rod((46.0, -34.0), (43.4, -30.6), 1.4, material="Stone"),
-            rod((43.4, -30.6), (39.6, -31.4), 1.4, material="Stone"),
-            rod((39.6, -31.4), (38.4, -36.4), 1.3, 0.8, material="Stone", glint=True),
-            poly([(46.0, -46.0), (40.6, -49.6), (41.4, -43.2)], bevel=0.6, **_BRASS),
-            poly([(46.0, -46.0), (51.4, -49.6), (50.6, -43.2)], material="Fire", bevel=0.6),
-            ball((46.0, -46.0), 1.5, 1.5, material="Fire", glint=True),
-        ],
-        (46.0, -46.0),
-        room=_TALL,
-    ),
+    "reel": LoosePart([*_seats(), relit(ball(_REEL, _R, _R, **_BRASS), 0.26, 0.93), ball(_REEL, _R - 4.0, _R - 4.0, colour=OUTLINE, seam=False)], _REEL, "rod_2", room=_TALL),
+    "spool": LoosePart(_spool(), _REEL, "reel", room=_TALL),
+    "pupils": LoosePart(_pupils(), _REEL, "spool", room=_TALL),
+    "stunned": LoosePart(_stunned(), _REEL, "spool", room=_TALL),
+    "brow": LoosePart(_brow(), _REEL, "spool", room=_TALL),
+    # The hook, hung by its eye; its line is drawn to there.
+    "hook": LoosePart(_hook(), (64.0, -61.0), room=_TALL),
 }

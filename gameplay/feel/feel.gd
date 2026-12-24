@@ -1213,6 +1213,8 @@ func _ready() -> void:
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
 	_tides.events = events
+	_tides.play_cue = _play_look_cue
+	_tides.wash = _wash_marks
 	# The sand a wave wets lies under the cover's water, the wave over it.
 	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
@@ -1236,6 +1238,7 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
+	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
 	# draws on top, so they come after the spectacle, whose mark layer (made whenever the setting
@@ -1268,7 +1271,7 @@ func _ready() -> void:
 	add_child(_hover_end_look)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
 	_sweeps = SweepLookScript.new(MARK_Z)
-	_sweeps.play_cue = _play_sweep_cue
+	_sweeps.play_cue = _play_look_cue
 	add_child(_sweeps)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
@@ -1760,6 +1763,7 @@ func step(real_delta: float) -> void:
 	var seats_here: int = _job_view._seats_here()
 	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
 	party_camera.look(_actor_table(), seats_here)
+	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if _view_fades != null:
@@ -1869,7 +1873,9 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
-	_tides.step(real_delta)
+	_tides.step(real_delta, _actor_view(), _near_bodies)
+	if _spectacle != null and _spectacle.marks != null:
+		_spectacle.marks.step_washed(real_delta)
 	# The floor's look reads the light and lights it (docs/milestones/floor-look.md).
 	if _cover_rooms.flats_version() != _floor_readers_version:
 		_floor_readers_version = _cover_rooms.flats_version()
@@ -1922,6 +1928,7 @@ func step(real_delta: float) -> void:
 		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
 	if _sweeps != null:
 		_sweeps.step(real_delta)
+	LookCues.play(_play_look_cue)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)
@@ -2667,8 +2674,8 @@ func _throw_void_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 12.0, VoidTilesScript.BODY, count)
 
 
-## A sweeping body's dust (`SweepLook.play_cue`).
-func _play_sweep_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
+## What a body's look throws up (`SweepLook.play_cue`, `LookCues`, a wave that breaks on a body, `Tides`).
+func _play_look_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
 	_job_cues.play_cue(cue, actor, at, way, size)
 
 
@@ -2698,6 +2705,12 @@ func _actor_table() -> ActorsScript:
 func _moment_table() -> ActorsScript:
 	var table: ActorsScript = actors if actors != null else _moment_actors
 	return table if is_instance_valid(table) else null
+
+
+## A wave of the tide goes over `over`: it takes the floor marks along.
+func _wash_marks(over: Rect2) -> void:
+	if _spectacle != null and _spectacle.marks != null:
+		_spectacle.marks.wash(over)
 
 
 ## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view

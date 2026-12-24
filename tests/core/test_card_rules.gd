@@ -330,6 +330,11 @@ const REACTING: Dictionary = {"name": "target with a status", "line": true, "sta
 const CIRCLING: Dictionary = {"name": "open, what circles", "circling": true}
 
 
+## Nothing in the way, a card that adds shots in both casts (`more_shots`): what a card does with more
+## than one shot (Broadside).
+const MORE_SHOTS: Dictionary = {"name": "open, more shots", "more_shots": true}
+
+
 ## The scenes in which a modifier of `behaviour` shows what it does (it works when one of them
 ## shows a change), or [] when there is no probe for it yet.
 static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
@@ -368,6 +373,8 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [WALL_TARGET, WALL_PAST]
 		ModifierBase.Behaviour.ORBIT:
 			return [CIRCLING]
+		ModifierBase.Behaviour.BROADSIDE:
+			return [MORE_SHOTS]
 		ModifierBase.Behaviour.TOTEM:
 			# The totem is planted ahead and casts at what stands on the line.
 			return [LINE]
@@ -892,13 +899,18 @@ func _what(card: SpellComponent) -> String:
 
 
 ## The cards a scene adds to both casts: a modifier of the behaviour it asks for (`with`), the
-## infusion that reacts with the target's status (`status`).
+## one that adds shots (`more_shots`), the infusion that reacts with the target's status (`status`).
 func _extra_cards(scene: Dictionary) -> Array[StringName]:
 	var extra: Array[StringName] = []
 	extra.assign(scene.get("with_cards", []))
 	if scene.has("with"):
 		for modifier in _modifiers:
 			if modifier.behaviour == int(scene["with"]):
+				extra.append(modifier.id)
+				break
+	if scene.get("more_shots", false):
+		for modifier in _modifiers:
+			if modifier.shot_add > 0:
 				extra.append(modifier.id)
 				break
 	if scene.get("status", false):

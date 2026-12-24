@@ -217,6 +217,14 @@ func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 	return _rt._fan_angle(n, count, spell)
 
 
+## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from:
+## `origin`, or its place in the row when they fly side by side (`Broadside`).
+func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
+	if spell.abreast <= 0.0:
+		return origin
+	return Broadside.origin_of(self, n, count, spell, origin, direction)
+
+
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line from its staff's spread.
 func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)

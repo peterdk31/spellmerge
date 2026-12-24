@@ -1,0 +1,10 @@
+{
+	"id": "broadside_front",
+	"name": "Broad front",
+	"does": "+2 and +3 bolts in a straight row: every imp of a line across the room is hit, far off as well as near.",
+	"needs": "plus_three",
+	"casts": [{"staff": 0, "cards": ["broadside", "plus_two", "plus_three", "bolt"]}],
+	"imps": [[150, -48], [150, -24], [150, 0], [150, 24], [150, 48], [150, 72]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3, 4, 5]}]
+}

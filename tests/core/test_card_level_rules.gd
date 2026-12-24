@@ -76,15 +76,15 @@ func test_every_cards_level_changes_its_compiled_cast() -> void:
 
 
 ## A row of cards that plays `card`, unwasted, on a carrier: the card alone for a carrier, a multicast
-## with two bolts, else the card before the first carrier it works on (with fire or a shield between
-## where it needs one: spill an element, on block a guard; a trigger with a bolt as its payload).
+## with two bolts, else the card before the first carrier it works on (with fire, a shield or +2 between
+## where it needs one: spill an element, on block a guard, broadside more shots; a trigger with a bolt as its payload).
 func _row_for(card: StringName) -> Array[StringName]:
 	var kind: StringName = _card(card).kind()
 	if kind == &"carrier":
 		return [card]
 	if kind == &"multicast":
 		return [card, &"bolt", &"bolt"]
-	for between: Array in [[], [&"fire"], [&"shield"]]:
+	for between: Array in [[], [&"fire"], [&"shield"], [&"plus_two"]]:
 		for carrier: StringName in [&"bolt", &"beam", &"pulse", &"katana", &"rune", &"pool", &"dash"]:
 			var row: Array[StringName] = [card]
 			row.append_array(between)

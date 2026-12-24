@@ -22,6 +22,8 @@ extends Resource
 ## phase begins in it.
 @export var phase: int = 0
 @export var changes: bool = false
+## How much of its health is left as it starts, and at its end.
+@export var whole: Vector2 = Vector2.ONE
 ## It is dazed; it comes in by its entrance; it dies.
 @export var dazed: bool = false
 @export var enters: bool = false

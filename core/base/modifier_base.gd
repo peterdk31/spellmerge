@@ -150,6 +150,10 @@ enum Behaviour {
 	## Stops half way for `behaviour_strength` seconds, turns once to the nearest foe within
 	## `SpellLimits.SECOND_LOOK_REACH` and flies a whole flight on (`Projectiles.set_second_look`).
 	SECOND_LOOK,
+	## The shots that would leave in a fan leave side by side, all along the aim, `behaviour_strength`
+	## pixels clear between two neighbours whatever their size (more cards add). It adds no shot, so
+	## it does nothing on one. All of it is `core/spells/broadside.gd`.
+	BROADSIDE,
 	## Lightning joins each shot to its nearest others with the card within `behaviour_reach` pixels,
 	## `behaviour_strength` of them (2 the card; more cards add), whoever cast them, and zaps whatever
 	## crosses it, friend or foe (owner, 2026-11-25 and 2026-12-24; docs/milestones/new-cards.md). All of
@@ -172,6 +176,7 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1).
 ##   "infused": true: it does something only with an infusion on the carrier (a spill: an element is
 ##   what touches the floor).
+##   "fanned": true: it does something only where the spell sends more than one shot out in a fan.
 ## - "stacks": a `Stack` (ADD when missing).
 ## A card names its behaviour by its name (`behaviour_id`), so a behaviour added or taken out never
 ## renumbers a card. `tests/core/test_behaviour_table.gd` checks every row.
@@ -246,6 +251,10 @@ const RULES: Dictionary = {
 	Behaviour.CURL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
 	# It stops in the air, as linger does, and goes on another way: only a shot that flies.
 	Behaviour.SECOND_LOOK: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
+	# What fans out into the world apart from its caster, more than one of it: what stays on the body
+	# (a swing, a lash) turns round its hand. Holes cast together open as one pack that circles its
+	# middle (H11), so a row of them would be no row.
+	Behaviour.BROADSIDE: {"needs": {"not": CarrierTraits.ATTACHED | CarrierTraits.WELL, "fanned": true}},
 	# Its posts are things in the world, and its arcs strike with their hits: a portal and a field have
 	# none. One shot alone is no waste: it is a post for the next cast's, or a friend's.
 	Behaviour.FENCE: {"needs": {"any": CarrierTraits.OBJECT, "not": CarrierTraits.GATE | CarrierTraits.GRANTS}},

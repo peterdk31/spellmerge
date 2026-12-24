@@ -1,0 +1,96 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 938
+ },
+ "layers": [
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": -10
+  },
+  {
+   "name": "gust",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     500
+    ],
+    [
+     0.12,
+     2400
+    ],
+    [
+     0.6,
+     500
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.55
+   },
+   "gain": 1
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 240,
+   "rate": {
+    "from": 14,
+    "to": 6
+   },
+   "over": 0.5,
+   "gain": -6
+  },
+  {
+   "name": "sand",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     4200
+    ],
+    [
+     0.4,
+     2200
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.3
+   },
+   "gain": -8,
+   "start": 0.05
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "Its spin lets go: one round gust with sand in it."
+}

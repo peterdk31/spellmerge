@@ -647,7 +647,7 @@ The gardens' flower beds ([milestones/castle-gardens.md](milestones/castle-garde
 | Beam | from where it crosses on; what it hits before gets nothing (a beam has up to four more parts: `RayHit.add_part`) |
 | Stays on its caster, a wave, a strike from the sky: swings, Hammer, Javelin, Whip, Flail, Claws, Spray, Pulse, Thunderbolt | from the bed its caster stands in as it is cast (`SpellLaunches._lent_as_cast`, by its traits) |
 | Dash | as it crosses |
-| Lob, Leap, Teleport, anything under Skyfall | from the bed it lands in |
+| Lob, Bell, Leap, Teleport, anything under Skyfall | from the bed it lands in |
 | Placed: Rune, Pool, Wall, Field, Portal, a totem's own casts | from the bed it is placed in; a Field and a Portal hand it on with their cards |
 | A payload | from the beds it crosses itself |
 

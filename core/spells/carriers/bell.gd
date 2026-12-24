@@ -243,8 +243,11 @@ func _step_bell(i: int, delta: float) -> bool:
 ## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out,
 ## and a boss or a body too big for it lifts it off at once.
 func _land(i: int, slot: int) -> void:
-	var spell: CompiledSpell = _bl_spell[i]
 	var at: Vector2 = _bl_at[i]
+	# It falls over no flower bed: it takes what the one it lands in lends, and rings with it.
+	var spell: CompiledSpell = kit.beds().lent_at(_bl_spell[i], at)
+	_bl_hit[i] = kit.beds().hit_as(_bl_spell[i], spell, _bl_hit[i])
+	_bl_spell[i] = spell
 	_bl_landed[i] = 1
 	if kit.events != null:
 		kit.set_cue_tag(_bl_tag[i])

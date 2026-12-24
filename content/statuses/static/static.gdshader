@@ -28,7 +28,8 @@ void fragment() {
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone);
 	vec4 drawn = vec4(0.0);
 	// The fibres: thin, no two alike, each bent and twitching, here and gone.
-	for (int i = 0; i < HAIRS; i++) {
+	bool by_head = distance(b.p, b.head) < 18.0 * b.k;
+	for (int i = 0; i < HAIRS && by_head; i++) {
 		if (detail < 0.4 && i % 2 == 1) {
 			continue;
 		}
@@ -79,6 +80,12 @@ void fragment() {
 		vec2 to = i == 0 ? vec2(b.tail.x + side * (b.radius + 9.0 * b.k), b.ground) : on_body(b, 0.05 + 0.5 * hash1(turn + 2.0), -side * 1.1);
 		vec2 bulge = i == 0 ? vec2(side * 5.0, 0.0) * b.k : (i % 2 == 0 ? vec2(side * 9.0, 0.0) * b.k : vec2(0.0));
 		from = round_eyes(b, from);
+		// (Only near where it can run: its ends' box, its bends and its light past it.)
+		vec2 lowest = min(from, to) + min(bulge, vec2(0.0)) - 12.0 * b.k;
+		vec2 highest = max(from, to) + max(bulge, vec2(0.0)) + 12.0 * b.k;
+		if (any(lessThan(b.p, lowest)) || any(greaterThan(b.p, highest))) {
+			continue;
+		}
 		vec2 last = from;
 		for (int j = 1; j <= JOINTS; j++) {
 			float u = float(j) / float(JOINTS);

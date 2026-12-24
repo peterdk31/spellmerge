@@ -27,12 +27,18 @@ void fragment() {
 		float n = float(i) + b.seed * 31.0;
 		// The foot's first, the crown's next, then those between; none over its eyes.
 		float along = i == 0 ? 0.08 : (i == 1 ? 0.97 : 0.1 + 0.85 * fract(float(i) * 0.618 + 0.05));
+		float due = 0.1 + 0.85 * float(i) / float(most);
+		if (reach < due - 0.07) {
+			continue;
+		}
 		vec2 middle = b.tail + b.up * b.tall * along;
 		if (i > 1 && off_eyes(b, middle + vec2(0.0, 2.5 * b.k)) < 0.6) {
 			along *= 0.55;
 			middle = b.tail + b.up * b.tall * along;
 		}
-		float due = 0.1 + 0.85 * float(i) / float(most);
+		if (!near_body(b, b.p, along, 4.0 * b.k, 5.0 * b.k, 11.0 * b.k)) {
+			continue;
+		}
 		float grown = clamp((reach - due) * 6.0 + 0.4, 0.0, 1.0) * (i == 1 ? 1.0 : smoothstep(0.1, 0.6, off_eyes(b, middle + vec2(0.0, 2.5 * b.k))));
 		if (grown <= 0.0) {
 			continue;

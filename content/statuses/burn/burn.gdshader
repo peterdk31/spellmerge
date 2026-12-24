@@ -34,7 +34,7 @@ void fragment() {
 	// (On a big body the flames are more, and somewhat bigger.)
 	float size = mix(1.0, b.k, 0.8) * mix(0.8, 1.15, b.strength) * mix(1.0, 0.6, b.small) * alive;
 	float flame = -1.0;
-	int most = int(mix(6.0, clamp(9.0 * b.k * b.k, 9.0, float(TONGUES)), detail) * mix(1.0, 0.5, b.small) + 0.5);
+	int most = int(mix(5.0, clamp(9.0 * b.k * b.k, 9.0, float(TONGUES)), detail) * mix(1.0, 0.5, b.small) + 0.5);
 	for (int i = 0; i < most && size > 0.05; i++) {
 		float n = float(i) + b.seed * 37.0;
 		// Each licks up and sinks back, then stands somewhere else.
@@ -43,6 +43,9 @@ void fragment() {
 		float turn = floor(beat) + n * 7.0;
 		// One on its crown, two at its foot, the rest spread up its two edges; on a broad one some before it.
 		float u = i == 0 ? 0.97 : (i < 3 ? 0.03 : 0.05 + 0.88 * fract(float(i) * 0.618 + 0.1 * hash1(turn) + b.seed));
+		if (!near_body(b, b.p, u, 8.0 * size + abs(b.lean) * 24.0 * size, 24.0 * size, 5.0 * size)) {
+			continue;
+		}
 		float side = i == 0 ? 0.0 : (i % 2 == 0 ? 0.9 : -0.9);
 		if (b.radius > 14.0 && i > 2 && i % 4 > 1) {
 			side *= 0.1 + 0.7 * hash1(turn + 5.0);
@@ -92,6 +95,6 @@ void fragment() {
 	float t;
 	float away = max(line_distance(b.p, b.tail, b.head, t) - b.radius * 0.5, 0.0);
 	float flicker = 0.85 + 0.15 * sin(sim_time * 13.0 + b.seed * 40.0);
-	drawn.rgb += shades[1] * 0.2 * flicker * alive * clear * pow(clamp(1.0 - away / (b.radius * 0.5 + 11.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
+	drawn.rgb += shades[1] * 0.2 * flicker * alive * clear * pow(clamp(1.0 - away / (b.radius * 0.5 + 8.0 * b.k), 0.0, 1.0), 2.0) * (1.0 - drawn.a);
 	COLOR = eyes_clear(b, drawn);
 }

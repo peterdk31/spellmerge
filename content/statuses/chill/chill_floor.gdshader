@@ -15,6 +15,9 @@ void fragment() {
 	float shown = smoothstep(0.0, 1.0, b.shown) * (1.0 - b.gone) * mix(0.5, 1.0, smoothstep(0.0, 0.6, b.left));
 	float reach = (b.radius + mix(4.0, 13.0, b.strength) * b.k) * shown;
 	float r = length(b.p);
+	if (r > reach + 1.0) {
+		discard;
+	}
 	float turn = atan(b.p.y, b.p.x) + b.seed * 6.0;
 	float arm = mod(turn, 1.0472) - 0.5236;
 	vec2 q = vec2(cos(arm), abs(sin(arm))) * r;

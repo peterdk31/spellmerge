@@ -28,15 +28,17 @@ const float KINDS = 128.0;
 varying vec2 s_at;
 varying flat vec4 s_line;
 varying flat vec4 s_row;
+varying flat vec2 s_wide;
 
 // (A canvas shader's varyings are set in its own stages only, so this is a macro.)
 #define STATUS_ROW \
 	s_at = VERTEX - MODEL_MATRIX[3].xy; \
 	s_line = INSTANCE_CUSTOM; \
-	s_row = COLOR;
+	s_row = COLOR; \
+	s_wide = texelFetch(outlines, ivec2(int(BANDS), int(COLOR.x / 16.0)), 0).rg;
 // What a `front` is drawn on, from the middle of the body's line, and what a `floor` is, from its feet.
-#define STATUS_BODY status_front(s_at, s_line, s_row)
-#define STATUS_FLOOR status_floor(s_at, s_line, s_row)
+#define STATUS_BODY status_front(s_at, s_line, s_row, s_wide)
+#define STATUS_FLOOR status_floor(s_at, s_line, s_row, s_wide)
 
 struct Body {
 	vec2 p; // this pixel (px, y down)
@@ -62,7 +64,7 @@ struct Body {
 	float left; // 1, down to 0 as it runs out
 };
 
-Body status_body(vec2 tail, vec2 head, vec4 row) {
+Body status_body(vec2 tail, vec2 head, vec4 row, vec2 wide) {
 	Body b;
 	b.tail = tail;
 	b.head = head;
@@ -70,9 +72,8 @@ Body status_body(vec2 tail, vec2 head, vec4 row) {
 	b.up = (head - tail) / b.tall;
 	b.across = vec2(-b.up.y, b.up.x);
 	b.kind = floor(row.x / 16.0);
-	vec2 wide = texelFetch(outlines, ivec2(int(BANDS), int(b.kind)), 0).rg * b.tall;
-	b.radius = max(wide.x, 3.0);
-	b.widest = wide.y;
+	b.radius = max(wide.x * b.tall, 3.0);
+	b.widest = wide.y * b.tall;
 	b.eyes = vec2(0.0);
 	b.eye_half = vec2(0.0);
 	b.ground = 0.0;
@@ -89,8 +90,8 @@ Body status_body(vec2 tail, vec2 head, vec4 row) {
 	return b;
 }
 
-Body status_front(vec2 at, vec4 line, vec4 row) {
-	Body b = status_body(line.xy * -0.5, line.xy * 0.5, row);
+Body status_front(vec2 at, vec4 line, vec4 row, vec2 widths) {
+	Body b = status_body(line.xy * -0.5, line.xy * 0.5, row, widths);
 	float drop = mod(line.z, 16.0) * 2.0;
 	b.p = art_centre(at + vec2(0.0, (drop + (past.y - past.x) * b.k) * 0.5));
 	b.ground = abs(line.y) * 0.5 + drop;
@@ -100,8 +101,8 @@ Body status_front(vec2 at, vec4 line, vec4 row) {
 	return b;
 }
 
-Body status_floor(vec2 at, vec4 line, vec4 row) {
-	Body b = status_body(line.xy, line.zw, row);
+Body status_floor(vec2 at, vec4 line, vec4 row, vec2 widths) {
+	Body b = status_body(line.xy, line.zw, row, widths);
 	b.p = art_centre(at);
 	return b;
 }
@@ -142,6 +143,13 @@ float line_distance(vec2 p, vec2 a, vec2 b, out float t) {
 // How clear of the body's eyes `at` is: 0 at their box, 1 well past it. What would hide them keeps off.
 float off_eyes(Body b, vec2 at) {
 	return b.eye_half.x <= 0.0 ? 1.0 : smoothstep(0.0, 4.0 * b.k, length(max(abs(at - b.eyes) - b.eye_half, vec2(0.0))));
+}
+
+// Whether `p` is within `aside` of the body's sides at `u` of the way up it, no more than `over` above it
+// and `under` below: asked first, so a pixel works out only the things near it.
+bool near_body(Body b, vec2 p, float u, float aside, float over, float under) {
+	vec2 off = p - b.tail - b.up * b.tall * u;
+	return abs(off.x) < b.widest * abs(b.across.x) + aside && -off.y < b.widest * abs(b.across.y) + over && off.y < b.widest * abs(b.across.y) + under;
 }
 
 // `drawn`, and nothing of it over the body's eyes: the last a `front` that is not see-through does.

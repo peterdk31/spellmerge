@@ -16,6 +16,9 @@ vec4 rune_ring(Body b, vec2 p, float near_half) {
 	float pull = pow(fract(sim_time * 0.45 + b.seed), 3.0);
 	float wide = (b.widest + (7.0 - 3.5 * pull + 14.0 * b.gone + 8.0 * (1.0 - shown)) * b.k);
 	float size = b.k * (1.0 - b.small);
+	if (abs(p.x) > wide + 4.0 * size || abs(p.y) > wide * 0.36 + 4.0 * size) {
+		return drawn;
+	}
 	for (int i = 0; i < RUNES; i++) {
 		float turn = float(i) * 6.2832 / float(RUNES) + sim_time * 0.9 + b.seed * 6.0;
 		if (sin(turn) * near_half < 0.0 || b.small > 0.95) {

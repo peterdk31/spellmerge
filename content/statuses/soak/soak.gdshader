@@ -41,6 +41,9 @@ void fragment() {
 		float turn = floor(beat) * 3.0 + n;
 		float side = (i % 2 == 0 ? 1.0 : -1.0) * (i % 3 == 2 ? hash1(turn + 4.0) * 0.8 : 0.96);
 		float high = 0.12 + 0.8 * fract(float(i) * 0.618 + 0.3 * hash1(turn));
+		if (life < 0.9 && !near_body(b, b.p, high, 9.0, 4.0, b.tall + 30.0)) {
+			continue;
+		}
 		// It swells where it is, runs down the body, lets go and falls.
 		float swell = smoothstep(0.0, 0.2, life);
 		float run = clamp((life - 0.15) / 0.4, 0.0, 1.0);

@@ -131,6 +131,9 @@ func test_the_spot_is_a_throw_away_and_amid_others() -> void:
 	var spot: Vector2 = bed.mend_spot(&"water", Vector2(0.0, 24.0), 100.0)
 	check(absf(spot.x - 100.0) <= CELL and spot.y == 24.0, "in the middle row, 100 px off: %s" % spot)
 	check_equal(bed.mend_spot(&"fire", Vector2.ZERO, 100.0), Vector2.INF, "fire brings none back")
+	bed.put(18, 1, 1)
+	check_equal([bed.shut, bed.thirsty, bed.open], [35, 1, 1], "one open, that water would make spread")
+	check_equal(bed.mend_spot(&"water", Vector2.ZERO, 100.0, true), Vector2(6.5, 1.5) * CELL, "asked for by itself")
 	for cell in 36:
 		bed.put(cell, 1)
 	check_equal([bed.shut, bed.mend_spot(&"water", Vector2.ZERO, 100.0)], [0, Vector2.INF], "none shut")
@@ -139,6 +142,6 @@ func test_the_spot_is_a_throw_away_and_amid_others() -> void:
 ## Worked out from the kinds' own rows: water for what burnt, fire for what froze, nothing for an open flower.
 func test_the_kinds_say_what_brings_them_back() -> void:
 	var moves: RefCounted = MovesScript.of([FROST_BED, FIRE_BED] as Array[CoverKind])
-	for case: Array in [[0, FROST_BED, &"burnt", &"water"], [0, FROST_BED, &"open", &""], [1, FIRE_BED, &"frozen", &"fire"], [1, FIRE_BED, &"open", &""]]:
+	for case: Array in [[0, FROST_BED, &"burnt", &"water"], [0, FROST_BED, &"open", &"water"], [0, FROST_BED, &"watered", &""], [0, FROST_BED, &"sated", &""], [1, FIRE_BED, &"frozen", &"fire"], [1, FIRE_BED, &"open", &"water"]]:
 		var number: int = moves.mends_table[int(case[0]) * moves.width + (case[1] as CoverKind).state_at(case[2])]
 		check_equal(moves.elements[number - 1] if number > 0 else &"", case[3], "%s, %s" % [(case[1] as CoverKind).id, case[2]])

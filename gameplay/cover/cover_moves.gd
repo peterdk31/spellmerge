@@ -56,7 +56,8 @@ var pass_renew_table: PackedByteArray = PackedByteArray()
 var lent: Array[StringName] = []
 var lends_table: PackedByteArray = PackedByteArray()
 ## For each kind and state that lends nothing: the element whose landing brings it back to one that lends
-## the soonest, sooner than its seconds do (water on a burnt bed), its index in `elements` plus 1 (0: none).
+## the soonest, sooner than its seconds do (water on a burnt bed), and for one that lends, the element that
+## takes it to another that lends and spreads (water on an open bed): its index in `elements` plus 1 (0: none).
 var mends_table: PackedByteArray = PackedByteArray()
 
 
@@ -144,10 +145,13 @@ func _work_mends(kinds: Array[CoverKind]) -> void:
 		for s in kinds[k].states.size():
 			var row: int = k * width + s
 			var soonest: float = _seconds_shut(k, s)
-			if soonest <= 0.0:
-				continue
 			for e in mini(elements.size(), FloorLends.ELEMENTS_MOST):
 				var to: int = to_table[row * elements.size() + e]
+				if lends_table[row] != 0:
+					if to >= 0 and to != s and lends_table[k * width + to] != 0 and kinds[k].states[to].spreads != &"" and kinds[k].states[s].spreads == &"":
+						mends_table[row] = e + 1
+						break
+					continue
 				var after: float = _seconds_shut(k, to) if to >= 0 else INF
 				if after < soonest:
 					soonest = after

@@ -22,10 +22,12 @@ var elements: Array[StringName] = []
 ## How many cells lend now.
 var open: int = 0
 ## By cell: the element that brings its flowers back sooner than they come by themselves (water on a burnt
-## bed), its index in `menders` plus 1; 0 for none (it lends now, or nothing hastens it). How many have one.
+## bed), or, where it lends now, makes it spread (water on an open one: its rim opens), its index in
+## `menders` plus 1; 0 for none. How many shut cells have one, and how many open.
 var mended_by: PackedByteArray = PackedByteArray()
 var menders: Array[StringName] = []
 var shut: int = 0
+var thirsty: int = 0
 ## The box round every cell that may ever lend (world pixels): what misses it crosses no bed.
 var bounds: Rect2 = Rect2()
 
@@ -74,21 +76,29 @@ static func tell(rooms: Dictionary[int, FloorLends], maps: Array[FloorLends], ro
 
 
 ## Cell `cell` lends `element` (its index in `elements` plus 1; 0 for nothing) from now on, and `mender`
-## (its index in `menders` plus 1; 0 for none) brings it back.
+## (its index in `menders` plus 1; 0 for none) brings it back or makes it spread.
 func put(cell: int, element: int, mender: int = 0) -> void:
+	if mended_by[cell] != 0:
+		if cells[cell] == 0:
+			shut -= 1
+		else:
+			thirsty -= 1
+	if mender != 0:
+		if element == 0:
+			shut += 1
+		else:
+			thirsty += 1
 	open += (1 if element != 0 else 0) - (1 if cells[cell] != 0 else 0)
 	cells[cell] = element
-	if mender != 0 or shut > 0:
-		shut += (1 if mender != 0 else 0) - (1 if mended_by[cell] != 0 else 0)
-		mended_by[cell] = mender
+	mended_by[cell] = mender
 
 
 ## Where `element`, landing `throw` pixels from where it is cast, would best bring flowers back for a body
-## at `from`: the middle of the shut cell nearest that far away, one amid others before one alone; INF for
-## none. Walks the beds' box, so ask it now and then, not every step.
-func mend_spot(element: StringName, from: Vector2, throw: float) -> Vector2:
+## at `from` (`opened`: make open ones spread): the middle of such a cell nearest that far away, one amid
+## others before one alone; INF for none. Walks the beds' box, so ask it now and then, not every step.
+func mend_spot(element: StringName, from: Vector2, throw: float, opened: bool = false) -> Vector2:
 	var number: int = menders.find(element) + 1
-	if number == 0 or shut == 0:
+	if number == 0 or (thirsty if opened else shut) == 0:
 		return Vector2.INF
 	var size: float = float(CoverLayout.CELL)
 	var best: Vector2 = Vector2.INF
@@ -97,7 +107,7 @@ func mend_spot(element: StringName, from: Vector2, throw: float) -> Vector2:
 	var last_y: int = mini(floori((bounds.end.y - origin.y) / size), rows)
 	for y in range(maxi(floori((bounds.position.y - origin.y) / size), 0), last_y):
 		for x in range(maxi(floori((bounds.position.x - origin.x) / size), 0), last_x):
-			if mended_by[y * columns + x] != number:
+			if mended_by[y * columns + x] != number or (cells[y * columns + x] != 0) != opened:
 				continue
 			var middle: Vector2 = origin + Vector2(float(x) + 0.5, float(y) + 0.5) * size
 			var off: float = absf(middle.distance_to(from) - throw)

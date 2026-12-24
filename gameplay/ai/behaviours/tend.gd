@@ -3,7 +3,8 @@ extends AIBehaviour
 ## (`StaffUses.TEND`), whose cast lands a set way off with an element that brings shut flowers back
 ## (`FloorLends.mended_by`: water on a burnt bed), is thrown at such a bed. A throw lands as far as it
 ## goes, so it first walks to where the bed is that far away, for GIVE_UP seconds at most: then it fights on for
-## as many. Its staff's cooldown is what keeps it from doing nothing else. No shut bed, or the staff not
+## as many. With no shut bed it throws at an open one its cast makes spread (the rim opens too), but only
+## one a throw away from where it stands: it walks for no such thing. Its staff's cooldown is what keeps it from doing nothing else. Neither bed, or the staff not
 ## ready: nothing.
 ##
 ## Its memo is when it set out (-INF: it has not); its pick is the staff; its want finds the spot, which `act` finds again (the beds do not change between).
@@ -34,7 +35,10 @@ func want(brain: AIBrain) -> float:
 	if spot == Vector2.INF:
 		return 0.0
 	brain.picks[index] = at
-	if _reached(brain, brain.senses[at], spot):
+	var reached: bool = _reached(brain, brain.senses[at], spot)
+	if not reached and not _any_shut(brain):
+		return 0.0
+	if reached:
 		brain.memo[index] = -INF
 		return THROW
 	var walked: float = brain.clock - brain.memo[index]
@@ -72,16 +76,24 @@ func _staff(brain: AIBrain) -> int:
 	return -1
 
 
-## The shut bed's spot it would throw at, INF for none.
+static func _any_shut(brain: AIBrain) -> bool:
+	for floor_map in brain.floors():
+		if floor_map.shut > 0:
+			return true
+	return false
+
+
+## The spot it would throw at, a shut bed's before an open one's; INF for none.
 static func _spot(brain: AIBrain, sense: CastSense) -> Vector2:
 	var hand: Vector2 = brain.actor.aim_pivot()
-	for floor_map in brain.floors():
-		if floor_map.shut == 0:
-			continue
-		for element in sense.elements:
-			var spot: Vector2 = floor_map.mend_spot(element, hand, sense.reach)
-			if spot != Vector2.INF:
-				return spot
+	for opened: bool in [false, true]:
+		for floor_map in brain.floors():
+			if (floor_map.thirsty if opened else floor_map.shut) == 0:
+				continue
+			for element in sense.elements:
+				var spot: Vector2 = floor_map.mend_spot(element, hand, sense.reach, opened)
+				if spot != Vector2.INF:
+					return spot
 	return Vector2.INF
 
 

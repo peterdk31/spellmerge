@@ -149,6 +149,27 @@ func test_the_can_brings_a_burnt_bed_back() -> void:
 	check(watered < alone * 0.6, "%.1f s with it, %.1f s alone" % [watered, alone])
 
 
+## With no burnt bed near it waters an open one a throw away, whose rim then opens too; it walks for none.
+func test_the_can_waters_an_open_bed_a_throw_away() -> void:
+	check(_waters_from(Vector2(205.0, 70.0)), "its water lands on the open bed")
+	after_each()
+	before_each()
+	check(not _waters_from(Vector2(205.0, 20.0)), "one farther off it leaves alone")
+
+
+## Whether a Can at `at` throws water on an open bed within some seconds.
+func _waters_from(at: Vector2) -> bool:
+	var over := Rect2(160.0, 160.0, 96.0, 48.0)
+	_bed(FROST_BED, over)
+	_wizard().set_local_place(Vector2(330.0, 60.0))
+	var wet: Array[bool] = [false]
+	_world.bus.floor_touched.connect(func(_actor: int, element: StringName, where: Vector2, _radius: float, _tag: int) -> void:
+		wet[0] = wet[0] or (element == &"water" and over.has_point(where)))
+	_foe(CAN, at)
+	_run(160)
+	return wet[0]
+
+
 func test_the_topiary_is_a_bush_till_you_pass() -> void:
 	_foe(DIBBER, Vector2(0.0, 400.0)).health.max_health = TOUGH
 	_wizard().set_local_place(Vector2(300.0, 100.0))

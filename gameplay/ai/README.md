@@ -168,7 +168,7 @@ A staff is kept for `tend` by its list alone: no staff without one is thrown at 
 The gardens' beds (docs/milestones/castle-gardens.md; gameplay/cover/README.md) reach the AI as `Entities.floors`, the same maps the spells read (`FloorLends`, told by `floor_lends_told`, told again after a restore). The AI names no element and no kind of bed.
 
 - **Across a bed** (`across_bed.gd`), for a profile with `seeks_beds` seconds above 0: with a staff that shoots and some flower open, it walks to the nearest of 32 places round its target from which the line to it is clear and crosses open flowers. On such a line it wants nothing and the fight goes on. It looks for `seeks_beds` seconds at most, then fights from where it stands for as long.
-- **Tend** (`tend.gd`), for a staff whose `uses` name `tend`: a shut cell that one of the cast's elements brings back sooner than it comes by itself (`FloorLends.mended_by`, worked out from the kinds' own states in `CoverMoves`) is thrown at, a spot on the floor (`AIBrain.plan_spot`). A throw lands as far as it goes, so it first walks to where the spot is that far off, 4 seconds at most. The staff's cooldown is how often it does.
+- **Tend** (`tend.gd`), for a staff whose `uses` name `tend`: a shut cell that one of the cast's elements brings back sooner than it comes by itself (`FloorLends.mended_by`, worked out from the kinds' own states in `CoverMoves`) is thrown at, a spot on the floor (`AIBrain.plan_spot`). A throw lands as far as it goes, so it first walks to where the spot is that far off, 4 seconds at most. With none shut, an open cell the element would make spread (water: the bed's rim opens) is thrown at, when one is a throw away already. The staff's cooldown is how often it does.
 
 ## Lying in wait
 

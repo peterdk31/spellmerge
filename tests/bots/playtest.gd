@@ -281,6 +281,7 @@ func take() -> void:
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
 	if _measures != null:
 		_measures.hear(_events, _seat_playing)
+		_measures.look = _party_now
 	if not _plain and not _build and not _bench:
 		_bag_had = BuildsScript.stock(_flow)
 	if _bench and not _new_save():
@@ -559,6 +560,19 @@ func _rooms_of_wizards() -> PackedInt32Array:
 		var wizard := _flow.call("get_wizard", index) as Actor
 		rooms.append(wizard.room if wizard != null else -1)
 	return rooms
+
+
+## The party's coins, and its health of its most (0 to 1), a wizard on average (the measures' `look`).
+func _party_now() -> Dictionary:
+	var rewards: Node = root.get_node_or_null("Rewards")
+	var coins: float = 0.0
+	var health: float = 0.0
+	for bot in _bots:
+		var wizard := _flow.call("get_wizard", bot.player) as Actor
+		coins += float(rewards.call("coins_of", bot.player)) if rewards != null else 0.0
+		if wizard != null and wizard.health != null:
+			health += wizard.health.health / maxf(wizard.health.max_health, 1.0)
+	return {"coins": coins / float(_bots.size()), "health": health / float(_bots.size())}
 
 
 ## The run's measures (`--measure`): said as JSON, checked against the run's tally, and saved.

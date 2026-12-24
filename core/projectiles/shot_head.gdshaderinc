@@ -21,6 +21,7 @@
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
 const float HF_LIVE = 1.0;
@@ -64,8 +65,8 @@ void vertex() {
 	bool live = flag_set(flags, HF_LIVE);
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
-	// The light: lightning flickers, void's is dimmer.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0);
+	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
@@ -126,6 +127,13 @@ void vertex() {
 			k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
 			// Void's dark heart (c3's alpha half: its middle dark, never its lit half).
 			k3 = vec4(pull ? VOID_BASE : L.lo, pull ? 0.5 : 1.0);
+			if (bit_set(b, CLOD)) {
+				// A clod (c3's alpha 0): bigger than a bead, and no rays.
+				a0 = vec4(px, r + 4.5, -1.0);
+				q_lo = min(q_lo, mid_world - (r + 7.5) / ART_DETAIL);
+				q_hi = max(q_hi, mid_world + (r + 7.5) / ART_DETAIL);
+				k3.a = 0.0;
+			}
 		}
 	}
 	// Folded away when there is nothing to draw.
@@ -139,6 +147,7 @@ void vertex() {
 	c1 = k1;
 	c2 = k2;
 	c3 = k3;
+	TOPS_PLACE(VERTEX, MODEL_MATRIX[3].y);
 }
 
 // ---- Fragments ----
@@ -188,7 +197,18 @@ void fragment() {
 		float lit = q.x + q.y;
 		float along;
 		bool speck = v0.z < 0.0;
-		if (speck && q.x >= 0.0 && q.y >= 0.0 && q.x < 2.0 && q.y < 2.0) {
+		if (c3.a < 0.25) {
+			// A clod: a lump, its lit edge up and left, a dark one round it, grass standing on its top.
+			float lump = length(q + vec2(q.y > 0.0 ? 0.6 : -0.4, 0.0));
+			bool blade = q.y < 0.0 && lump > v0.z - 1.0 && lump <= v0.z + 2.0 && mod(q.x, 2.0) < 0.5 && a.x < v0.z;
+			if (blade) {
+				colour = vec4(CLOD_GRASS, 1.0);
+			} else if (lump <= v0.z) {
+				colour = lump > v0.z - 1.2 && lit < 0.0 ? c0 : (all(equal(q, vec2(1.0, 1.0))) || all(equal(q, vec2(-2.0, 0.0))) || lit < -2.0 ? c1 : c2);
+			} else if (lump <= v0.z + 1.0) {
+				colour = vec4(c3.rgb, 1.0);
+			}
+		} else if (speck && q.x >= 0.0 && q.y >= 0.0 && q.x < 2.0 && q.y < 2.0) {
 			// A speck: one world pixel, its highlight at the top-left.
 			colour = lit < 0.5 ? c0 : c1;
 		} else if (!speck && d <= v0.z) {
@@ -210,4 +230,5 @@ void fragment() {
 	// Only the box's pixels: the rest of the triangle is outside the quad.
 	bool inside = all(greaterThanEqual(c, box.xy)) && all(lessThan(c, box.zw));
 	COLOR = inside ? colour : vec4(0.0);
+	COLOR *= tops_shown();
 }

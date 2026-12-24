@@ -549,6 +549,8 @@ func _throw_up() -> void:
 
 ## The gesture of the staff that winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
+	if seen.winds_by() != &"":
+		return _gesture_of(seen.winds_by())
 	var staff: StaffBase = seen.staff
 	return _gesture_of(staff.wind_cue) if staff != null else null
 

@@ -447,9 +447,9 @@ func _wet(run: TideRun, shore: TideShore, front: float) -> void:
 		events.floor_passed.emit(_wet_casters, _wet_tags, _wet_elements, _wet_at)
 
 
-## The sea draws back at rest: each row of cells lets go what the wave left on it, `stands` seconds
-## after its front came over, the rows by the sea first as they were wetted. The side it draws back to is that
-## wave's own, not the next one's.
+## The sea draws back at rest: each row of cells lets go what the wave left on it, from `stands`
+## seconds after the wave broke, the farthest rows first and back to the sea at the wave's own speed. The
+## side it draws back to is that wave's own, not the next one's.
 func _drain(run: TideRun, delta: float) -> void:
 	if run.drained >= run.left_rows or run.left == null:
 		return
@@ -463,8 +463,8 @@ func _drain(run: TideRun, delta: float) -> void:
 	if shore.tide != tide and run.since >= (float(run.drained) + 0.5) * TideShore.CELL / tide.speed + tide.stands:
 		shore = shore.with(tide)
 	while run.drained < run.left_rows:
-		var middle: float = (float(run.drained) + 0.5) * TideShore.CELL
-		if run.since < middle / tide.speed + tide.stands:
+		var middle: float = (float(run.left_rows - run.drained) - 0.5) * TideShore.CELL
+		if run.since < (float(run.drained) + 0.5) * TideShore.CELL / tide.speed + tide.stands:
 			return
 		run.drained += 1
 		var cells: int = 0

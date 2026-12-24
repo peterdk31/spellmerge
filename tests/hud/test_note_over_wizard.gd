@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
+const NotePlacesScript := preload("res://hud/panels/note_places.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 
 const DT: float = 1.0 / 60.0
@@ -74,14 +75,14 @@ func test_a_note_stands_over_the_wizard_and_follows_it() -> void:
 	check(_prompts.prompt_of(0).visible, "the note shows")
 	var foot: Vector2 = _foot(0)
 	check(absf(foot.x - 400.0) <= 1.0, "over the wizard's middle (%s)" % foot)
-	check(foot.y <= 420.0 and foot.y >= 420.0 - BossJoinPromptsScript.NOTE_GAP - 1.0, "just over its spot, never on it (%s)" % foot)
+	check(foot.y <= 420.0 and foot.y >= 420.0 - NotePlacesScript.GAP - 1.0, "just over its spot, never on it (%s)" % foot)
 	var worst: float = 0.0
 	for i in 60:
 		_spots.set_spot(0, Vector2(400.0 + i * 2.0, 420.0 - i))
 		var before: Vector2 = _foot(0)
 		_frames(1)
 		worst = maxf(worst, _foot(0).distance_to(before))
-	check(_foot(0).distance_to(Vector2(518, 361 - BossJoinPromptsScript.NOTE_GAP)) <= 1.5, "it follows the wizard (%s)" % _foot(0))
+	check(_foot(0).distance_to(Vector2(518, 361 - NotePlacesScript.GAP)) <= 1.5, "it follows the wizard (%s)" % _foot(0))
 	check(worst <= 3.0, "a step at a time as the wizard walks, never a jump (%.1f)" % worst)
 
 
@@ -95,7 +96,7 @@ func test_it_stays_inside_the_screen_at_its_edge() -> void:
 	for seat in 2:
 		var rect: Rect2 = _prompts.prompt_of(seat).get_rect()
 		check(rect.size.x > 0.0, "seat %d's note is laid out" % seat)
-		check(Rect2(Vector2.ZERO, screen).grow(-BossJoinPromptsScript.EDGE + 0.5).encloses(rect), "seat %d's note stays on screen (%s)" % [seat, rect])
+		check(Rect2(Vector2.ZERO, screen).grow(-NotePlacesScript.EDGE + 0.5).encloses(rect), "seat %d's note stays on screen (%s)" % [seat, rect])
 
 
 func test_two_players_split_each_note_over_its_own_wizard_in_its_own_view() -> void:
@@ -106,8 +107,8 @@ func test_two_players_split_each_note_over_its_own_wizard_in_its_own_view() -> v
 	_prompts.set_note(0, "Play", "online")
 	_prompts.set_note(1, "Open", "reward")
 	_frames(30, views)
-	check(absf(_foot(0).x - 300.0) <= 1.0 and absf(_foot(0).y - 400.0) <= BossJoinPromptsScript.NOTE_GAP + 1.0, "P1's over P1's wizard (%s)" % _foot(0))
-	check(absf(_foot(1).x - (half + 300.0)) <= 1.0 and absf(_foot(1).y - 300.0) <= BossJoinPromptsScript.NOTE_GAP + 1.0, "P2's over P2's wizard (%s)" % _foot(1))
+	check(absf(_foot(0).x - 300.0) <= 1.0 and absf(_foot(0).y - 400.0) <= NotePlacesScript.GAP + 1.0, "P1's over P1's wizard (%s)" % _foot(0))
+	check(absf(_foot(1).x - (half + 300.0)) <= 1.0 and absf(_foot(1).y - 300.0) <= NotePlacesScript.GAP + 1.0, "P2's over P2's wizard (%s)" % _foot(1))
 	# P2's wizard by the divider: its note stays in P2's view, never over P1's.
 	_spots.set_spot(1, Vector2(half + 4.0, 300))
 	_frames(2, views)
@@ -151,7 +152,7 @@ func test_split_at_a_layer_s_scale_each_note_over_its_wizard() -> void:
 	for i in 30:
 		_prompts.step(DT, NO_MENUS, views, layer, CORNERS, false, _spots)
 	var want: Vector2 = layer * _spots.at[0]
-	check(absf(_foot(0).x - want.x) <= 1.0 and _foot(0).y < want.y and _foot(0).y >= want.y - BossJoinPromptsScript.NOTE_GAP - 1.0, "P1's over its wizard in the layer's pixels (%s, wizard %s)" % [_foot(0), want])
+	check(absf(_foot(0).x - want.x) <= 1.0 and _foot(0).y < want.y and _foot(0).y >= want.y - NotePlacesScript.GAP - 1.0, "P1's over its wizard in the layer's pixels (%s, wizard %s)" % [_foot(0), want])
 	var rect: Rect2 = _prompts.prompt_of(1).get_rect()
 	check(rect.position.x >= layer.x.x * half, "P2's by the divider stays in its view (%s)" % rect)
 

@@ -73,7 +73,7 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 | Props | how a pillar cracks in stages (`crypt_pillar_states.tres`) | a tombstone in three shapes: a round top, a cut slab, a carved staff ring. **No crosses** (docs/STORY.md: no real-world religion) |
 | Decor | rubble | broken staffs lying, leaning and stuck, stumps, open graves with a heap of earth, a bent iron fence, a bare tree |
 
-- **A tombstone** has 100 health, a body of 22×34 and ground of 24×10. It blocks shots, beams and feet, shows cracks at two thirds and one third of its health, and ends as rubble that blocks nothing.
+- **A tombstone** has 100 health, a body of 22×34 and ground of 24×10. It blocks feet, and shots and beams at its foot (they pass its upper part: the owner, 2026-12-24, content/props/README.md), shows cracks at two thirds and one third of its health, and ends as rubble that blocks nothing.
 - **An open grave is flat decor.** It never drops a wizard: a hole in a bullet hell floor would be a second thing to watch.
 - **Any stuck staff might be a foe.** Most in a fight room are only decor. A Fallen Staff among a room's enemies rises from the ground (the `rise` spawn style) looking just like them, so the boss's trick is taught before the boss.
 

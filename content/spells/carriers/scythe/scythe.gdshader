@@ -17,6 +17,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/swing_row.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The quad kinds (SWING_Q_* in swing_trails.gd), in UV.y.
 const float Q_LIGHT = 0.0;
@@ -99,6 +100,7 @@ void vertex() {
 	VERTEX = shown ? at : vec2(-1.0e6);
 	world = VERTEX;
 	mode = quad == Q_LINE ? M_LINE : M_LIGHT;
+	TOPS_PLACE(VERTEX, MODEL_MATRIX[3].y);
 }
 
 // ---- Fragments ----
@@ -164,4 +166,5 @@ void fragment() {
 		}
 	}
 	COLOR = colour;
+	COLOR *= tops_shown();
 }

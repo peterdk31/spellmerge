@@ -14,6 +14,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_portal.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // Its palette (`palette_floats`): the materials of its infusions, -1 past them.
 varying flat vec4 pal;
@@ -23,6 +24,7 @@ void vertex() {
 	SET_LOOK(L);
 	PLACE_GATE;
 	pal = palette_floats(L.core, L.bits);
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 void fragment() {
@@ -35,4 +37,5 @@ void fragment() {
 		colour = vec4(palette_turn(pal, int(w.x + w.y), hash(w.x, w.y, 4.0) > 0.7 ? 2 : 1, hash(w.x, w.y, 4.0) > 0.7 ? hi : mid), 1.0);
 	}
 	COLOR = colour;
+	COLOR *= tops_shown();
 }

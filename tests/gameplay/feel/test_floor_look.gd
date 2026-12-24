@@ -251,6 +251,41 @@ func test_a_motion_knows_how_deep_each_cell_lies_and_holds_it() -> void:
 	check(absf(flat.depth_of(4 * laid.columns + 2).x - 0.5) < 0.001 and absf(flat.depth_of(4 * laid.columns + 2).y - 0.5) < 0.001, "the later row is one cell deep: its own motion")
 
 
+## Only the water the sea draws back from breaks up in pools (its most below 0), whether told before the
+## change or a step ahead of it; puddles that dry at other moments beside it keep shrinking from their edge.
+func test_only_the_seas_water_goes_in_pools() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var drying: int = _state(&"drying")
+	flat.drain(1 * laid.columns + 1, 1.0)
+	flat.show_cell(1 * laid.columns + 1, laid.columns, drying, 1.02)
+	flat.show_cell(1 * laid.columns + 2, laid.columns, drying, 1.4)
+	flat.drain(4 * laid.columns + 4, 1.0)
+	flat.show_cell(4 * laid.columns + 4, laid.columns, drying, 3.0)
+	flat.drain(4 * laid.columns + 6, 3.0)
+	flat.show_cell(4 * laid.columns + 6, laid.columns, _state(&"freezing"), 3.0)
+	flat.hand(3.0)
+	check(flat.depth_of(1 * laid.columns + 1).y < 0.0, "drained and drying at once: the sea's water")
+	check(flat.depth_of(1 * laid.columns + 2).y > 0.0, "a puddle beside it that dries later by itself: a puddle's edge")
+	check(flat.depth_of(4 * laid.columns + 4).y > 0.0, "drained long before it dried: its own drying")
+	check(flat.depth_of(4 * laid.columns + 6).y > 0.0, "freezing is no going")
+
+
+func test_a_puddle_going_in_the_same_moment_as_the_sea_keeps_an_edge_of_its_own() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var middle: int = 2 * laid.columns + 3
+	for y in range(1, 4):
+		for x in range(2, 5):
+			var cell: int = y * laid.columns + x
+			if cell != middle:
+				flat.drain(cell, 1.0)
+			flat.show_cell(cell, laid.columns, _state(&"drying"), 1.0)
+	flat.hand(1.0)
+	check(flat.depth_of(middle - 1).y < 0.0, "the sea's water all round it")
+	check_equal(flat.depth_of(middle), Vector2(0.5, 0.5), "a puddle of one cell, not the middle of the sea's")
+
+
 func test_the_freezing_ice_creeps_in_from_the_edge() -> void:
 	check_equal(FLOOR.states[_state(&"freezing")].flat_motion, CoverState.FlatMotion.GROW_IN, "freezing: ice from the shore in")
 	check_equal(FLOOR.states[_state(&"drying")].flat_motion, CoverState.FlatMotion.SHRINK, "drying: shrinks from its edge")

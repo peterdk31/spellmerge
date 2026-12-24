@@ -62,6 +62,8 @@ var source_name: String = ""
 ## The carrier card whose hit this is (its id), so Feel can sound it as its own
 ## (`CarrierCard.hit_sound`); `&""` for a hit no carrier card makes (a blast's strike, a zap's arc).
 var card: StringName = &""
+## It hurts what its caster dug itself too (`StaffBase.breaks_own`).
+var breaks_own: bool = false
 
 
 ## A new profile with everything this one has: every element and status, the kind, heal, slam, pin
@@ -96,4 +98,5 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.kind = kind
 	made.source_name = source_name
 	made.card = card
+	made.breaks_own = breaks_own
 	return made

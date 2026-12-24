@@ -1113,7 +1113,7 @@ func _drive(side: int, step: int) -> void:
 			# Most touch the floor as they pass (the floor's first slice): the trail pass, compared.
 			m.set_trail(slot, true)
 		# Any kinds' bits (the enemy ramp's flag comes from the ramp, `ramp_look`), so a new kind is covered too.
-		m.set_look(slot, rng.randi() & ((1 << (ManagerScript.LOOK_COUNT - 1)) - 1) if rng.randf() < 0.6 else 0)
+		m.set_look(slot, rng.randi() & ((1 << ManagerScript.LOOK_COUNT) - 1) if rng.randf() < 0.6 else 0)
 		if rng.randf() < 0.4:
 			m.set_core(slot, Color(rng.randf(), rng.randf(), rng.randf()))
 		match kind:

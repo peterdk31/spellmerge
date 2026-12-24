@@ -71,6 +71,35 @@ What "slow" means was not pinned down. So the bench measures both kinds of run w
 
 A chamber level's length is set from CH0's numbers: about as many fights as a world-run party fights in a biome, so the two kinds are compared on the same amount of fighting, not on one being shorter.
 
+### The world run's numbers (CH0, 2026-12-23)
+
+Measured on the game of commit 70c7f720 (`main`), so without what came after it that night (the graveyard's own shop, Spellmerger, fountain and challenge room among it). The run `crypt`, the Vaults and then the Graveyard; seeds 11 to 15, with one bot and with two. The commands are in [tests/bots/README.md](../../tests/bots/README.md), "The measures of a run". Three ways of playing:
+
+- **as they are:** the bots clear every fight they reach, and die as they do. They never reached the first boss.
+- **straight, healed:** they make for the boss, healed every half second. The fewest fights a party can do.
+- **clearing, healed:** they clear all they can reach, healed the same. The most.
+
+A figure is the median, with the least and the most. Healed runs say how long a run is, not how hard.
+
+| Measure | as they are, 1 bot | as they are, 2 bots | straight, healed, 1 bot | straight, healed, 2 bots | clearing, healed, 1 bot | clearing, healed, 2 bots |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runs: lost, still going after an hour | 5, 0 | 5, 0 | 5, 0 | 5, 0 | 4, 1 | 3, 1 (one hung, left out) |
+| Seconds to the first new card or staff | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 31) | 30 (25 to 36) | 26 (24 to 29) |
+| Build changes a minute, a wizard | 2.45 (1.03 to 2.60) | 0.90 (0.66 to 1.58) | 0.89 (0.74 to 1.08) | 0.57 (0.46 to 0.64) | 1.14 (0.82 to 1.79) | 0.63 (0.53 to 0.91) |
+| Share of time in a fight, % | 70 (64 to 87) | 61 (49 to 87) | 59 (54 to 75) | 71 (65 to 82) | 60 (53 to 76) | 64 (53 to 79) |
+| Fights before the Vaults' boss | not reached | not reached | 7 (5 to 15) | 7 (5 to 15) | 14 (10 to 19), 4 of 5 | 14 (9 to 19) |
+| Minutes to the Vaults' boss | not reached | not reached | 9.0 (3.8 to 16.4) | 6.6 (3.5 to 11.4) | 14.5 (9.7 to 21.8), 4 of 5 | 11.4 (6.3 to 18.5) |
+| Fights before the Graveyard's boss | not reached | not reached | 10 (7 to 18) | 10 (7 to 18) | 14 (12 to 18), 3 of 5 | 13 (11 to 19) |
+| Minutes to the Graveyard's boss, from the run's start | not reached | not reached | 24.9 (19.9 to 55.7) | 19.6 (13.5 to 38.1) | 48.3 (33.0 to 56.5), 3 of 5 | 31.5 (26.5 to 46.0) |
+| Downs a run | 1 (1 to 1) | 7 (2 to 20) | 1 (1 to 1) | 8 (4 to 8) | 1 (0 to 1) | 2 (1 to 6) |
+| Runs lost, by the depth of the last down | 3: 3, 5: 1, 6: 1 | 3: 2, 4: 2, 10: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 15: 1, 17: 2, 21: 1, 32: 1 | 5: 1, 15: 1, 17: 1, 21: 1 | 15: 1, 17: 1, 21: 1 |
+
+- **No run was won,** so there is no length of a whole run. All but one of the healed runs that were lost, were lost at the Last Mourner. The minutes to that boss are the nearest there is.
+- **The map holds** 12 to 20 fight rooms in the Vaults and 14 to 22 in the Graveyard (median 18 each).
+- **29 of 30 runs:** with two bots, clearing and healed, seed 14 hung at 1427.6 s, twice at the same place, and is in no figure.
+
+**The starting length by these numbers: about eleven rows of fights and a boss a level, not six.** A party meets a level's boss after 7 to 14 fights (straight, clearing), so six is fewer than even the straight way; "Revised", point 2 says when to change it. That is Claude's reading, the owner's to settle.
+
 ## What the players see
 
 - The rune circle in the hub starts either kind of run. A **run switch** beside it (a small rune stone any wizard hits; the owner's answer 4) shows which kind and changes it. It exists for the trial only.

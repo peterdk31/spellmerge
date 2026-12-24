@@ -2613,13 +2613,15 @@ func _on_prop_dig_requested(actor: int, dig: PropDig, toward: Vector2) -> void:
 	var grid: RoomGrid = projectiles.grid()
 	var room: int = _room_at(caller.place())
 	var off: Array[Rect2] = _laid_out(room)
-	for id: int in caller.digs.ids:
-		var other := actors.node_of(id) as Actor
-		if other != null and other.prop != null and not other.is_dying():
-			off.append(Rect2(_world_local(other.place()), Vector2.ZERO).grow(Diggings.reach(data, dig)))
+	var claim: Rect2 = Diggings.claim(data, dig)
+	for node: Node in room_props():
+		# Whoever dug it, and one still being dug, which blocks nothing yet.
+		var other := node as Actor
+		if other != null and other.prop == data and not other.is_dying() and dig.counts.has(other.state_triggers.state_id()):
+			off.append(Rect2(_world_local(other.place()) + claim.position, claim.size).grow(dig.ring))
 	var is_clear: Callable = func(at: Vector2) -> bool:
-		return _room_at(at) == room and SpecialPlaces.clear_of(_world_local(at), off) and Diggings.fits(at, data, dig, grid) and grid.line_clear(caller.place(), at) and _nobody_on(Rect2(at + data.ground_rect().position, data.ground_rect().size))
-	var at: Vector2 = Graves.spot(toward.floor(), is_clear)
+		return _room_at(at) == room and Diggings.keeps_off(Rect2(_world_local(at) + claim.position, claim.size), off) and Diggings.fits(at, data, dig, grid) and grid.line_clear(caller.place(), at) and _nobody_on(Rect2(at + data.ground_rect().position, data.ground_rect().size))
+	var at: Vector2 = Graves.spot(toward.floor(), is_clear, dig.within, Diggings.STEP)
 	if at == Vector2.INF:
 		return
 	var dug := contents.stand_prop(world, data, _world_local(at), _places_for(room), _actor_services()) as Actor
@@ -2636,6 +2638,7 @@ func _fill_in(dead: Actor) -> void:
 		return
 	for n in dead.digs.ids.size():
 		events.prop_state_requested.emit(dead.digs.ids[n], dead.digs.fills[n])
+	dead.digs.let_go()
 
 
 ## The broken props' step, while their rooms' fights last: the due ones rise in the order they broke, no more

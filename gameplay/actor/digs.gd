@@ -9,8 +9,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 ## The purpose of its rolls (core/sim/README.md, "Chance").
 const DOOR: StringName = &"burrow_door"
 
-## State: the props, the state each is filled in by, and how many doors were drawn.
+## State: the props and their births (`Actors.key_of`: an id is used again), the state each is filled in by, and how many doors were drawn.
 var ids: PackedInt32Array = PackedInt32Array()
+var keys: PackedInt64Array = PackedInt64Array()
 var fills: Array[StringName] = []
 var drawn: int = 0
 
@@ -18,11 +19,28 @@ var drawn: int = 0
 ## Flow stood the prop `id` for `dig`; those that are gone or filled in are forgotten.
 func add(id: int, dig: PropDig) -> void:
 	for at in range(ids.size() - 1, -1, -1):
-		if ids[at] == id or _prop(ids[at]) == null or _prop(ids[at]).state_triggers.state_id() == fills[at]:
+		var prop: Actor = _prop(ids[at])
+		if prop == null or ids[at] == id or prop.state_triggers.state_id() == fills[at]:
+			if prop != null and ids[at] != id:
+				_let_go(prop)
 			ids.remove_at(at)
+			keys.remove_at(at)
 			fills.remove_at(at)
 	ids.append(id)
+	keys.append(actor.actors.key_of(id) if actor.actors != null else 0)
 	fills.append(dig.fills)
+
+
+## The body is no more: its props are nobody's.
+func let_go() -> void:
+	for id: int in ids:
+		if _prop(id) != null:
+			_let_go(_prop(id))
+
+
+func _let_go(prop: Actor) -> void:
+	if prop.health != null and prop.health.spared_by == actor.id:
+		prop.health.spared_by = ActorsScript.NONE
 
 
 ## How many props of `dig` are there.
@@ -91,5 +109,8 @@ func draw(move: BurrowMove, but: int) -> int:
 
 ## The prop `id` it dug, or null once that is gone.
 func _prop(id: int) -> Actor:
-	var prop := actor.actors.node_of(id) as Actor if actor.actors != null else null
+	var at: int = ids.find(id)
+	if at < 0 or actor.actors == null or keys[at] != actor.actors.key_of(id):
+		return null
+	var prop := actor.actors.node_of(id) as Actor
 	return prop if prop != null and prop.prop != null and prop.state_triggers != null and not prop.is_dying() else null

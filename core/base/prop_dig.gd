@@ -18,6 +18,8 @@ extends Resource
 @export_range(1, 16) var most_of_all: int = 2
 ## How far from the body, toward its target, its place is looked for (px).
 @export_range(0.0, 400.0) var ahead: float = 56.0
+## How far from there the nearest free place is looked for (px); none: nothing is dug.
+@export_range(0.0, 400.0) var within: float = 240.0
 ## The free ground kept all round what of it blocks (px): wide enough to walk, so none ever closes a way.
 @export_range(24.0, 128.0) var ring: float = 32.0
 ## The free ground kept round its middle, where nothing of it blocks (px).

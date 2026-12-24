@@ -55,17 +55,17 @@ func remove(row: int) -> void:
 	told.remove_at(row)
 
 
-## The nearest place to `at` that `is_clear` ((at: Vector2) -> bool), in a fixed order out to REACH; INF: none.
-static func spot(at: Vector2, is_clear: Callable) -> Vector2:
+## The nearest place to `at` that `is_clear` ((at: Vector2) -> bool), in a fixed order out to `reach`, `step` apart; INF: none.
+static func spot(at: Vector2, is_clear: Callable, reach: float = REACH, step: float = STEP) -> Vector2:
 	if is_clear.call(at):
 		return at
 	var best: Vector2 = Vector2.INF
-	var most: int = floori(REACH / STEP)
+	var most: int = floori(reach / step)
 	for y in range(-most, most + 1):
 		for x in range(-most, most + 1):
-			var there: Vector2 = at + Vector2(x, y) * STEP
+			var there: Vector2 = at + Vector2(x, y) * step
 			var near: float = there.distance_squared_to(at)
-			if near <= REACH * REACH and near < best.distance_squared_to(at) and is_clear.call(there):
+			if near <= reach * reach and near < best.distance_squared_to(at) and is_clear.call(there):
 				best = there
 	return best
 

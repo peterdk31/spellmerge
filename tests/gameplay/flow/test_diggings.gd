@@ -61,12 +61,20 @@ func test_what_is_dug_never_closes_a_way() -> void:
 		for block in rng.randi_range(3, 9):
 			grid.add_wall(Rect2(Vector2(rng.randi_range(0, W - 1), rng.randi_range(0, H - 1)) * CELL, Vector2(rng.randi_range(1, 14), rng.randi_range(1, 4)) * CELL))
 		var before: Dictionary[Vector2i, int] = _regions(grid)
-		for attempt in 12:
+		# One after another, all of them there at once, whoever dug them.
+		var claim: Rect2 = Diggings.claim(GRAVE, dig)
+		var others: Array[Rect2] = []
+		var taken: Array[Rect2] = []
+		var mouths := PackedVector2Array()
+		for attempt in 60:
 			var at := Vector2(rng.randf_range(0.0, W * CELL), rng.randf_range(0.0, H * CELL)).floor()
-			if not Diggings.fits(at, GRAVE, dig, grid):
+			if taken.size() >= 6 or not Diggings.fits(at, GRAVE, dig, grid) or not Diggings.keeps_off(Rect2(at + claim.position, claim.size), others):
 				continue
 			dug += 1
-			grid.set_footprint(1, at + ground.get_center(), ground.size, 0.0)
+			others.append(Rect2(at + claim.position, claim.size).grow(dig.ring))
+			taken.append(Rect2(at + ground.position, ground.size).grow(WALKER + CELL))
+			mouths.append(at)
+			grid.set_footprint(taken.size(), at + ground.get_center(), ground.size, 0.0)
 			var after: Dictionary[Vector2i, int] = _regions(grid)
 			var now: Dictionary[int, int] = {}
 			var split: int = 0
@@ -76,11 +84,11 @@ func test_what_is_dug_never_closes_a_way() -> void:
 					split += int(now.has(region) and now[region] != after[place])
 					now[region] = after[place]
 				else:
-					var near: Rect2 = Rect2(at + ground.position, ground.size).grow(WALKER + CELL)
-					check(near.has_point(_at(place)), "room %d: only the ground it stands on is taken, not %s" % [room, _at(place)])
+					check(taken.any(func(near: Rect2) -> bool: return near.has_point(_at(place))), "room %d: only the ground they stand on is taken, not %s" % [room, _at(place)])
 			check_equal(split, 0, "room %d: what was one place to walk in still is, dug at %s" % [room, at])
-			grid.set_footprint(1, Vector2.ZERO, Vector2.ZERO, 0.0)
-	check(dug >= 12, "it dug often enough to say so (%d)" % dug)
+			for mouth in mouths:
+				check(not grid.circle_blocked(mouth + Vector2(0.0, 5.0), 12.0, true), "room %d: the way into the one at %s is open" % [room, mouth])
+	check(dug >= 24, "it dug often enough to say so (%d)" % dug)
 
 
 func test_how_many_there_may_be() -> void:

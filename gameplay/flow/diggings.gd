@@ -8,6 +8,10 @@ extends RefCounted
 ## round what blocks instead, and what could be reached before (an exit, a chest, a player) still can.
 
 
+## The places tried are so far apart (px).
+const STEP: float = 24.0
+
+
 ## Whether the prop `data`, its feet at `at`, has the free ground `dig` asks for round what of it blocks, and round its
 ## middle.
 static func fits(at: Vector2, data: PropBase, dig: PropDig, grid: RoomGrid) -> bool:
@@ -23,6 +27,15 @@ static func half(data: PropBase, dig: PropDig) -> float:
 	return maxf(size.x, size.y) * 0.5 + dig.ring
 
 
-## How far apart two of them stand at least along one of the axes, middle to middle (px).
-static func reach(data: PropBase, dig: PropDig) -> float:
-	return maxf(half(data, dig) + maxf(data.ground_rect().size.x, data.ground_rect().size.y) * 0.5, 2.0 * dig.mouth)
+## The ground one of them takes, from its feet: what of it blocks, and round its middle what is kept open.
+static func claim(data: PropBase, dig: PropDig) -> Rect2:
+	return data.ground_rect().merge(Rect2(Vector2.ZERO, Vector2.ZERO).grow(dig.mouth))
+
+
+## Whether `ground` (a `claim`, where it would stand) keeps off every one of `others`: what is laid out in the room, and
+## what was dug before, whoever dug it (each its claim, grown by the ring).
+static func keeps_off(ground: Rect2, others: Array[Rect2]) -> bool:
+	for other in others:
+		if ground.intersects(other, true):
+			return false
+	return true

@@ -284,7 +284,7 @@ func _spring(target: Vector2, delta: float) -> void:
 
 ## How much of what comes or goes in the stage `stage` is there (0 to 1; 1 for a body that stands).
 func came(stage: StringName) -> float:
-	return passage.came(stage, into) if passage != null else 1.0 - under
+	return minf(passage.came(stage, into), 1.0 - under) if passage != null else 1.0 - under
 
 
 ## How freely what comes or goes in the stage `stage` floats by now (`GroundPassage.loosened`; 1 for a
@@ -298,7 +298,7 @@ func loosened(stage: StringName) -> float:
 func settle(burial: BossBurial, seconds: float, floor_line: float, delta: float) -> void:
 	passage = burial
 	into = seconds
-	under = 0.0
+	# (`under` stays: one that fell half in the ground goes on down from there.)
 	floor_y = floor_line
 	pose = Pose.HURT if seconds < FLINCH else Pose.IDLE
 	progress = 0.0

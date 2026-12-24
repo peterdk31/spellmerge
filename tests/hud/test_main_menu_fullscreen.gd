@@ -18,6 +18,9 @@ class FakeDisplay:
 		on = not on
 		fullscreen_changed.emit(on)
 
+	func fill_window(_on: bool) -> void:
+		pass
+
 
 func _menu(display: Node) -> Control:
 	var menu: Control = (load(MENU_SCENE_PATH) as PackedScene).instantiate() as Control

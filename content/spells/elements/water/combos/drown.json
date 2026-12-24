@@ -1,7 +1,7 @@
 {
 	"id": "drown",
 	"name": "Drown",
-	"does": "A water bolt soaks the imp; a void bolt drags the water down with it for extra damage.",
+	"does": "Soak an enemy with water, then hit it with void for extra damage.",
 	"casts": [
 		{"staff": 0, "cards": ["water", "bolt"]},
 		{"staff": 1, "cards": ["void", "bolt"], "at": 0.3}

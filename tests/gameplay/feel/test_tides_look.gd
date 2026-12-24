@@ -50,6 +50,11 @@ func test_its_last_water_thins_and_it_goes() -> void:
 	for i in ceili((TidesScript.LEAVE + 0.2) / DT):
 		_tides.step(DT)
 	check_equal(_tides.showing(), 0, "then nothing")
+	var wet: Sprite2D = _tides.look_of(0).wet
+	check(wet.visible, "but the sand it wetted, drying")
+	for i in ceili(TidesScript.DRY / DT):
+		_tides.step(DT)
+	check(not wet.visible, "until that is dry")
 	_tell()
 	check_equal(_tides.showing(), 1, "the next wave takes the same sprite")
 	check_equal(_tides.get_child_count(), 1, "none made anew")
@@ -65,3 +70,4 @@ func test_a_restore_to_a_sea_at_rest_takes_it_away() -> void:
 	_tell()
 	_bus.tide_told.emit(0, _tide, Vector2.ZERO, Vector2.LEFT, Vector2.DOWN, PackedFloat32Array(), 0.0)
 	check_equal(_tides.showing(), 0, "no wave stands still on the sand")
+	check(not _tides.look_of(0).wet.visible, "and it wets none")

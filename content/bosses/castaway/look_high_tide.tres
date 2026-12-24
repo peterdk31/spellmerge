@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PhaseLook" format=3]
+
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="Script" path="res://core/base/canopy_look.gd" id="canopy_look"]
+
+[sub_resource type="Resource" id="Canopy_high_tide"]
+script = ExtResource("canopy_look")
+ribs = Vector2(1.58, 1.05)
+grown = 0.6
+torn = 0.8
+soaked = 1.0
+sails = true
+
+[resource]
+script = ExtResource("phase_look")
+face_row = 2
+canopy = SubResource("Canopy_high_tide")
+change = &"castaway_tide"

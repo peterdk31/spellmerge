@@ -1,7 +1,7 @@
 {
 	"id": "sniper_frost_beam",
 	"name": "Sniper frost beam",
-	"does": "A true frost beam that chills an imp at the far end of its reach.",
+	"does": "A very accurate frost beam.",
 	"casts": [{"staff": 0, "cards": ["sniper", "frost", "beam"]}],
 	"imps": [[220, 0]],
 	"seconds": 1.0,

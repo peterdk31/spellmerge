@@ -1,7 +1,7 @@
 {
 	"id": "barrier_mend_party",
 	"name": "Mend and ward a friend",
-	"does": "A piercing mend barrier bolt heals the hurt ally in its way and leaves a barrier on them, which stops the enemy shot flying at them.",
+	"does": "Heals an ally in its path and gives them a barrier for 4 seconds.",
 	"needs": "barrier",
 	"casts": [{"staff": 0, "cards": ["mend", "barrier", "pierce", "bolt"]}],
 	"imps": [],

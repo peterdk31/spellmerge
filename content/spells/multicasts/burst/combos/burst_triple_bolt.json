@@ -1,7 +1,7 @@
 {
 	"id": "burst_triple_bolt",
 	"name": "Burst triple bolt",
-	"does": "A bolt leaves three times, 0.1 s apart, all along the aim: the imp ahead loses 15 health, where one bolt takes 5.",
+	"does": "Fires three bolts in quick succession.",
 	"needs": "burst",
 	"casts": [{"staff": 0, "cards": ["burst", "bolt"]}],
 	"imps": [[100, 0]],

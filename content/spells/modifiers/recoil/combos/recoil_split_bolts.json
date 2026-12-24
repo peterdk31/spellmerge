@@ -1,7 +1,7 @@
 {
 	"id": "recoil_split_bolts",
 	"name": "Recoil split bolts",
-	"does": "A split bolt volley that kicks its caster back once, however many bolts fly: a fan with a shove behind it. The imps ahead are all hurt.",
+	"does": "Fires three bolts and pushes you back once.",
 	"casts": [{"staff": 0, "cards": ["recoil", "plus_two", "bolt"]}],
 	"imps": [[100, -14], [100, 0], [100, 14]],
 	"seconds": 1.0,

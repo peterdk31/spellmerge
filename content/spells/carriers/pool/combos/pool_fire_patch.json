@@ -1,7 +1,7 @@
 {
 	"id": "pool_fire_patch",
 	"name": "Fire patch",
-	"does": "A fire pool spills under an imp ahead and strikes it every half second, so it burns on and on while the imp beside the pool is left alone.",
+	"does": "A pool of fire that keeps burning every enemy standing in it.",
 	"needs": "pool",
 	"casts": [{"staff": 0, "cards": ["fire", "pool"]}],
 	"imps": [[56, 0], [56, 44]],

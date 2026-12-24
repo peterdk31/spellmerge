@@ -1,7 +1,7 @@
 {
 	"id": "pull_and_fire",
 	"name": "Pull and fire",
-	"does": "Pull in close with one staff, then a fire bolt from another: the imp burns.",
+	"does": "Pull yourself close with one staff, then set the enemy on fire with another.",
 	"needs": "pull",
 	"casts": [
 		{"staff": 0, "cards": ["pull", "bolt"]},

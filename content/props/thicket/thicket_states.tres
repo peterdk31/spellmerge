@@ -126,7 +126,14 @@ triggers = Array[ExtResource("trigger")]([SubResource("closes")])
 blocks = false
 hittable = false
 
+[sub_resource type="Resource" id="flat"]
+script = ExtResource("state")
+state_id = &"flat"
+blocks = false
+hittable = false
+mends = true
+
 [resource]
 script = ExtResource("states")
-list = Array[ExtResource("state")]([SubResource("thick"), SubResource("catching"), SubResource("burning"), SubResource("burnt"), SubResource("cut"), SubResource("shoots"), SubResource("closing")])
+list = Array[ExtResource("state")]([SubResource("thick"), SubResource("catching"), SubResource("burning"), SubResource("burnt"), SubResource("cut"), SubResource("shoots"), SubResource("closing"), SubResource("flat")])
 rests = true

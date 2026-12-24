@@ -22,6 +22,12 @@ func before_each() -> void:
 	_hubs.clear()
 	_bus = own(EventsScript.new()) as EventsScript
 	_bus.hub_requested.connect(func(player: int) -> void: _hubs.append(player))
+	_menu = null
+
+
+## The menu, not yet open. Only where a test uses it: one that never opens leaves the parts it adds in its
+## `_ready` behind.
+func _make() -> void:
 	_menu = own(MenuScene.instantiate()) as Control
 	_menu.set("events", _bus)
 	_menu.set("slots", SaveSlots.new(SLOTS))
@@ -34,6 +40,8 @@ func after_each() -> void:
 
 
 func _open(living: bool) -> void:
+	if _menu == null:
+		_make()
 	_backdrop.live_wanted = living
 	root.add_child(_menu)
 	await process_frame
@@ -172,6 +180,7 @@ func test_the_picture_covers_a_window_of_any_shape() -> void:
 	var was: Vector2i = root.content_scale_size
 	var aspect: Window.ContentScaleAspect = root.content_scale_aspect
 	# The shapes are given here, not by the window service.
+	_make()
 	_menu.set("display", own(DisplaySpy.new()))
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	var picture: PictureScript = await _open_living()
@@ -191,6 +200,7 @@ func test_the_picture_covers_a_window_of_any_shape() -> void:
 func test_a_benchmark_started_from_the_menu_gets_the_games_own_picture() -> void:
 	var display := DisplaySpy.new()
 	own(display)
+	_make()
 	_menu.set("display", display)
 	_menu.set("runner_factory", func() -> Node: return own(Node.new()) as Node)
 	await _open(false)

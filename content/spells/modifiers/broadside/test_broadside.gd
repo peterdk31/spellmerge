@@ -54,6 +54,42 @@ func test_a_bigger_shot_leaves_the_gaps_as_wide() -> void:
 	check(is_equal_approx(big.abreast - big.radius * 2.0, plain.abreast - plain.radius * 2.0), "the gap between two is as wide")
 
 
+func test_a_staffs_spread_turns_the_whole_row() -> void:
+	var staff: StaffBase = StaffKit.plain_staff(16)
+	staff.spread = 20.0
+	var turned: bool = false
+	for player in 3:
+		_spells.install_staff(player, 0, _spells.compile_staff([BROADSIDE, &"plus_two", &"bolt"] as Array[StringName], staff))
+		check(_spells.cast_staff(player, 0, Vector2.ZERO, Vector2.RIGHT, 100.0) != SpellsScript.REFUSED, "cast")
+		var way: Vector2 = Vector2.ZERO
+		var count: int = 0
+		for slot in _mgr._high:
+			if _mgr.is_alive(slot):
+				var own: Vector2 = _mgr.get_velocity_of(slot).normalized()
+				check(way == Vector2.ZERO or own.is_equal_approx(way), "every shot flies the same way: %s, %s" % [own, way])
+				way = own
+				count += 1
+		check_equal(count, 3, "three shots")
+		turned = turned or absf(way.angle()) > 0.001
+		_mgr.clear()
+	check(turned, "and the row is turned off the aim")
+
+
+func test_whole_swarms_fly_side_by_side() -> void:
+	var spell: CompiledSpell = _compile_with(&"wisps", [BROADSIDE, &"plus_two"])
+	check(spell.abreast > spell.radius * 2.0, "as wide apart as the clouds: %s" % spell.abreast)
+	_cast_with(&"wisps", [BROADSIDE, &"plus_two"], 0, Vector2.ZERO)
+	var wisps := CarrierWisps.of(_spells)
+	var homes: Array[float] = []
+	for at in wisps._wp_on.size():
+		if wisps._wp_on[at] != 0 and not homes.has(wisps._wp_home[at].y):
+			homes.append(wisps._wp_home[at].y)
+	homes.sort()
+	check_equal(homes.size(), 3, "three swarms, each at a place of its own")
+	for n in homes.size():
+		check(absf(homes[n] - spell.abreast * (n - 1)) < 0.01, "swarm %d keeps its gap: %s" % [n, homes[n]])
+
+
 func test_it_does_nothing_on_one_shot() -> void:
 	check(_wasted([BROADSIDE, &"bolt"]), "one bolt has nobody beside it, and the builder says so")
 	check(not _wasted([BROADSIDE, &"plus_two", &"bolt"]), "with +2 it works")

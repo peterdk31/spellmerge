@@ -80,16 +80,18 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
 			var strike: float = StaffPoses.strike_of(carrier, spell, lifetime)
 			rt._poses.start(actor, spell, tag, 0.0, strike, direction.normalized(), StaffPoses.up_side(direction), false, rt._poses.leave_rates(actor, spell, strike, false).y)
+	var way: Vector2 = direction
 	if spell.abreast > 0.0:
 		# Side by side (Broadside): the staff's spread turns the whole row, not each shot.
-		var row: Vector2 = DMath.rotated(direction, _scattered(tag, spell))
-		var made: int = carrier.launch(spell, tag, actor, origin, row, source, lifetime, carried, prev)
-		if made > 0:
-			Broadside.show(rt._kit, spell, tag, actor, origin, row)
-		return made
+		way = DMath.rotated(direction, _scattered(tag, spell))
+	var made: int
 	if rt._beds.live and _lent_as_cast(carrier):
-		return _launch_lent(carrier, spell, tag, actor, origin, direction, source, lifetime, carried, prev)
-	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
+		made = _launch_lent(carrier, spell, tag, actor, origin, way, source, lifetime, carried, prev)
+	else:
+		made = carrier.launch(spell, tag, actor, origin, way, source, lifetime, carried, prev)
+	if made > 0 and spell.abreast > 0.0:
+		Broadside.show(rt._kit, spell, tag, actor, origin, way)
+	return made
 
 
 ## True for a carrier that takes a flower bed's element where its caster stands as it is cast: what

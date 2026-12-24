@@ -51,11 +51,11 @@ static func origin_of(kit: CarrierKit, n: int, count: int, spell: CompiledSpell,
 	@warning_ignore("integer_division")
 	var first: int = -((count - 1) / 2)
 	if _passes_walls(kit, spell):
-		return place(kit, spell, origin, direction, float(first + n) * spell.abreast)
+		return _beside(origin, direction, float(first + n) * spell.abreast)
 	var left: int = _room(kit, spell, origin, direction, -1.0, count - 1)
 	var right: int = _room(kit, spell, origin, direction, 1.0, count - 1)
 	first = maxi(mini(first, right - (count - 1)), -left)
-	return place(kit, spell, origin, direction, float(mini(first + n, right)) * spell.abreast)
+	return _beside(origin, direction, float(mini(first + n, right)) * spell.abreast)
 
 
 ## How many ways, at most `most`, fit beside `origin` before a wall, on its left (`hand` -1) or right (1).

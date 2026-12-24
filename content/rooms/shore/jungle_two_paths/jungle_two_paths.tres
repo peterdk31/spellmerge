@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/rooms/shore/jungle_two_paths/jungle_two_paths.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/shore/jungle_two_paths/jungle_two_paths.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_ambience.tres" id="ambience"]
+[ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
+
+[resource]
+script = ExtResource("base")
+id = &"jungle_two_paths"
+display_name = "Two paths"
+biome = &"shore"
+kinds = Array[StringName]([&"fight"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+depth_from = 0.45
+ambient = 0.72
+body_lift = 1.2
+shade = Color(0.93, 1, 0.86, 1)
+soft_light = 1.0
+kind_tint = 0.0
+ambience = ExtResource("ambience")
+music = ExtResource("music")
+air = ExtResource("air")
+floor_mark_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)
+debris_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)

@@ -153,3 +153,20 @@ func test_views_far_from_the_picture_rest_and_are_not_walked() -> void:
 	# With no picture nothing can be told apart: every view is walked.
 	_rooms.step(0.16, null, Vector2.INF, null, Rect2())
 	check_equal(_rooms.walked_last, 6, "no picture: every view")
+
+
+## The Castaway's floor (docs/milestones/third-place.md): what lands on water leaves no mark on it.
+func test_it_says_where_the_floor_shows_as_water() -> void:
+	var room: RoomBase = _registry.get_resource(&"rooms", FIGHT) as RoomBase
+	var kind: CoverKind = _grass(room.biome)
+	kind.states[1].flat_surface = CoverState.FlatSurface.WATER
+	_rooms.first().use_kinds([kind])
+	_events.room_built.emit(START, EventsScript.FIRST_ROOM, _piece(START, Vector2.ZERO))
+	_events.room_built.emit(FIGHT, 1, _piece(FIGHT, Vector2(1200.0, 0.0)))
+	var layout: CoverLayout = _rooms.view_of(1).layout
+	var cell: int = _covered(layout)
+	var at: Vector2 = layout.cell_rect(cell).get_center()
+	check(not _rooms.water_at(at), "dry at rest")
+	_events.cover_changed.emit(1, PackedInt32Array([cell]), PackedInt32Array([1]))
+	check(_rooms.water_at(at), "water once it is told")
+	check(not _rooms.water_at(Vector2(-5000.0, 0.0)), "none outside every room")

@@ -54,7 +54,8 @@ static func _reach(node: Node, place: Transform2D, most: Vector2) -> Vector2:
 		if not _is_laid(part):
 			continue
 		var at: Transform2D = place * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
-		var size: Vector2 = TexturePage.source_of(part.texture).get_size() * Vector2(at.x.x, at.y.y).abs()
+		var art: Vector2 = Vector2(ArtPixels.frame_of(part).size) if part.region_enabled else TexturePage.source_of(part.texture).get_size()
+		var size: Vector2 = art * Vector2(at.x.x, at.y.y).abs()
 		most = _reach(part, at, most.max((at * part.offset).abs() + size * 0.5))
 	return most
 
@@ -73,6 +74,9 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 			art = art.duplicate() as Image
 			if art.is_compressed():
 				art.decompress()
+			if part.region_enabled:
+				# A part cut out of a picture is that much of it.
+				art = art.get_region(ArtPixels.frame_of(part))
 			art.convert(Image.FORMAT_RGBA8)
 			# Never turned, so its axes are its scale, and one below 0 mirrors it (a part worn on both sides).
 			var stretch := Vector2(place.x.x, place.y.y)

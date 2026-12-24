@@ -15,7 +15,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## The runs are the replay test's (tests/support/replay_run.gd). Each takes seconds: the runner plays
 ## them in processes of their own (tests/support/suite.gd):
-# unit-test-shards: 3
+# unit-test-shards: 5
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -29,6 +29,8 @@ const WorldWalk := preload("res://tests/support/world_walk.gd")
 const TICKS: int = 260
 const SNAPSHOT_AT: int = 180
 const RUN_SEED: int = 0x5eed
+## The rooms are played in so many tests, each in a shard of its own.
+const ROOM_PARTS: int = 4
 
 var _run: ReplayRun
 
@@ -69,7 +71,27 @@ func test_a_scripted_hub_run_restored_plays_on_the_same() -> void:
 ## the game through queries that fill the services' caches, which count as state (core/sim/README.md,
 ## "Input"), so a run of bots goes on the same only with the same bots watching from the same state.
 ## A player joining a run never runs the host's bots; its frames come from the host.
-func test_a_run_in_every_room_restored_plays_on_the_same() -> void:
+func test_a_run_in_the_rooms_restored_plays_on_the_same_part_1() -> void:
+	await _check_rooms(0)
+
+
+## The second part of the rooms, a part a shard.
+func test_a_run_in_the_rooms_restored_plays_on_the_same_part_2() -> void:
+	await _check_rooms(1)
+
+
+## The third.
+func test_a_run_in_the_rooms_restored_plays_on_the_same_part_3() -> void:
+	await _check_rooms(2)
+
+
+## The fourth.
+func test_a_run_in_the_rooms_restored_plays_on_the_same_part_4() -> void:
+	await _check_rooms(3)
+
+
+## Every `ROOM_PARTS`th of the rooms a run has, from the `part`th on: a run in each, resumed.
+func _check_rooms(part: int) -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
 	var rooms: Array[RoomBase] = []
@@ -79,12 +101,14 @@ func test_a_run_in_every_room_restored_plays_on_the_same() -> void:
 			rooms.append(room)
 	check(rooms.size() >= 1, "it finds the rooms (%d)" % rooms.size())
 	var burnt: PackedStringArray = PackedStringArray()
-	for room in rooms:
+	for at in range(part, rooms.size(), ROOM_PARTS):
+		var room: RoomBase = rooms[at]
 		_run.room = room
 		await _check_resumed(&"play_requested", 0, 1)
 		# The resumed game holds the run's cover from the snapshot on: a fire there rolled to spread.
 		if int(root.get_node("Cover").call(&"rolls")) > 0:
 			burnt.append(String(room.id))
+	print("part %d: %d rooms, burnt: %s" % [part, ceili((rooms.size() - part) / float(ROOM_PARTS)), burnt])
 	check(not burnt.is_empty(), "fire burnt in some room's cover (%s)" % ", ".join(burnt))
 	_run.room = null
 

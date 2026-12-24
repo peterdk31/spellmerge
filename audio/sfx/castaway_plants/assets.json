@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_plants/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_plants/castaway_plants.sound.json",
+			"recipe_hash": "sha256:d7961e8a9aab3056d90d5759e7c58a5184c6d3c5d8cedd5b4ba896f64fac046b",
+			"audio_hash": "sha256:472e8c83a92d32ee48cefe0e90367f07ba68bb230878e689d49a615c83def125",
+			"loudness": -20.0,
+			"peak": -6.5
+		},
+		{
+			"path": "audio/sfx/castaway_plants/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_plants/castaway_plants.sound.json",
+			"recipe_hash": "sha256:d7961e8a9aab3056d90d5759e7c58a5184c6d3c5d8cedd5b4ba896f64fac046b",
+			"audio_hash": "sha256:b4f2918667ab51a3401b877f44f09c0bf5d7b77d96e166d4f71576b3c4b78d41",
+			"loudness": -20.0,
+			"peak": -8.2
+		},
+		{
+			"path": "audio/sfx/castaway_plants/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_plants/castaway_plants.sound.json",
+			"recipe_hash": "sha256:d7961e8a9aab3056d90d5759e7c58a5184c6d3c5d8cedd5b4ba896f64fac046b",
+			"audio_hash": "sha256:80a60655d4b224387fab0fa7940995831c536a1a59963d13b4d3e88b4a845460",
+			"loudness": -20.0,
+			"peak": -7.2
+		}
+	]
+}

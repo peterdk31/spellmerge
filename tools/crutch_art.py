@@ -45,6 +45,22 @@ def _arc(c: Point, r: float, start: float, end: float, n: int) -> list[Point]:
     return [(c[0] + r * math.cos(math.radians(start + (end - start) * i / n)), c[1] + r * math.sin(math.radians(start + (end - start) * i / n))) for i in range(n + 1)]
 
 
+def _rimmed(sheet: Canvas, colour: str) -> Canvas:
+    """`sheet` with a rim of light down its right side, just inside the dark outline: it stands off a dark floor."""
+    lit = [row[:] for row in sheet.pixels]
+    for y, row in enumerate(sheet.pixels):
+        for x in range(2, len(row)):
+            if row[x] is None and row[x - 1] == OUTLINE and row[x - 2] not in (None, OUTLINE):
+                lit[y][x - 2] = colour
+    sheet.pixels = lit
+    return sheet
+
+
+# Each one's rim: the colour of its spells.
+_WARM = PALETTE["Fire"][2]
+_COLD = PALETTE["Ice"][2]
+
+
 # --- the Crutch ---------------------------------------------------------------------------------
 
 # The middle of its face, on its pad.
@@ -54,9 +70,9 @@ PAD = (16.0, -49.0)
 def _frame() -> list[Part]:
     """Two uprights out of one leg, a grip between them wound in bandage, an iron collar, a rubber foot."""
     return [
-        rod((16.0, -4.0), (16.0, 26.0), 3.5, 3.1, seed=61, cracks=[[(15.0, 8.0), (16.6, 11.0), (15.8, 14.4)]], **_WOOD),
-        rod((3.4, -42.0), (14.4, 0.0), 2.9, 2.9, seed=62, **_WOOD),
-        rod((28.6, -42.0), (17.6, 0.0), 2.9, 2.9, seed=63, cracks=[[(25.4, -33.0), (27.0, -30.4), (24.6, -28.6)]], **_WOOD),
+        rod((16.0, -4.0), (16.0, 26.0), 4.1, 3.6, seed=61, cracks=[[(15.0, 8.0), (16.6, 11.0), (15.8, 14.4)]], **_WOOD),
+        rod((3.4, -42.0), (14.4, 0.0), 3.5, 3.4, seed=62, **_WOOD),
+        rod((28.6, -42.0), (17.6, 0.0), 3.5, 3.4, seed=63, cracks=[[(25.4, -33.0), (27.0, -30.4), (24.6, -28.6)]], **_WOOD),
         rod((7.0, -20.0), (25.0, -20.0), 2.7, seed=64, **_WOOD),
         *[rod((11.0 + i * 2.7, -22.6), (11.6 + i * 2.7, -17.4), 1.6, seed=i, **_BANDAGE) for i in range(5)],
         box(10.8, -4.6, 21.2, 2.0, corner=1.0, **_IRON),
@@ -121,7 +137,7 @@ HEAD = (16.0, -27.0)
 def _shaft() -> list[Part]:
     """Thin dark wood, a brass collar, the same bandage, and an ice spike in a brass foot."""
     return [
-        rod((16.0, -20.0), (16.0, 22.0), 2.2, 1.9, seed=71, **_DARK),
+        rod((16.0, -20.0), (16.0, 22.0), 2.9, 2.5, seed=71, **_DARK),
         poly([(14.4, 24.0), (17.6, 24.0), (16.0, 30.6)], bevel=0.6, material="Bone"),
         box(13.2, 18.6, 18.8, 24.8, corner=0.9, bevel=0.9, **_BRASS),
         *[rod((13.6, 0.4 + i * 2.6), (18.4, 1.4 + i * 2.6), 1.6, seed=i, **_BANDAGE) for i in range(4)],
@@ -261,24 +277,52 @@ def _whole(parts: dict[str, LoosePart], names: list[str]) -> list[Part]:
     return [shape for name in names for shape in parts[name].shapes]
 
 
-def _across(shapes: list[Part], wrap: tuple[float, float], height: int) -> Canvas:
-    """`shapes`, a body, lying with its top to the right, tied round with the bandage where it is held
-    (`wrap`: how wide and how high): its foot on the left edge."""
-    long = 92
-    lying = [moved(part, 2.0 + FOOT[1], height / 2.0 - FOOT[0], 1.0, math.pi / 2.0) for part in shapes]
-    middle, (wide, high) = long / 2.0, wrap
-    lying += [rod((middle - wide + i * 2.7, height / 2.0 - high), (middle - wide + 0.8 + i * 2.7, height / 2.0 + high), 1.7, seed=i, **_BANDAGE) for i in range(int(wide / 1.35) + 1)]
-    return sr.draw(lying, long, height)
+# A held one's frames (`PhasedPart`): its eyes shut as it is picked up, half open, then awake and furious.
+WAKES = ((SHUT, 0), (CALM, 1), (ANGRY, 3))
+
+
+def _across(shapes: list[Part], face: Look, middle: Point, size: float, long: int, height: int) -> Canvas:
+    """`shapes`, a body, lying with its top to the right and its foot at the left, a frame for each of WAKES."""
+    sheet = Canvas(long * sr.DETAIL * len(WAKES), height * sr.DETAIL)
+    for at, (mood, brow) in enumerate(WAKES):
+        lying = [moved(part, 2.0 + FOOT[1] * size, height / 2.0 - FOOT[0] * size, size, math.pi / 2.0) for part in shapes + _worn(face, middle, mood, brow)]
+        sheet.blit(sr.draw(lying, long, height), at * long * sr.DETAIL, 0)
+    return sheet
 
 
 def held_cane() -> Canvas:
-    """The Cane as the Crutch holds it, its eyes shut."""
-    return _across(_whole(CANE, ["shaft", "crook"]) + _worn(FINE, HEAD, SHUT, 0), (4.0, 3.4), 52)
+    """The Cane as the Crutch wears it: larger than it walked, its brass rubbed bright."""
+    bright = [rod((14.8, -8.0), (14.8, 0.0), 0.5, colour=PALETTE["Spark"][1], seam=False), rod((14.9, 11.0), (14.9, 18.0), 0.5, colour=PALETTE["Spark"][1], seam=False)]
+    return _rimmed(_across(_whole(CANE, ["shaft", "crook"]) + bright, FINE, HEAD, 1.25, 108, 64), _COLD)
 
 
 def held_crutch() -> Canvas:
-    """The Crutch as the Cane carries it, its eyes shut."""
-    return _across(_whole(CRUTCH, ["frame", "tuft", "pad"]) + _worn(OLD, PAD, SHUT, 0), (4.0, 5.0), 56)
+    """The Crutch as the Cane carries it."""
+    return _rimmed(_across(_whole(CRUTCH, ["frame", "tuft", "pad"]), OLD, PAD, 1.0, 92, 56), _WARM)
+
+
+# How often the bandage goes round the two, and the frames it is wound in.
+ROUNDS = 6
+WINDING = 18
+
+
+def wound(wide: float, high: float) -> Canvas:
+    """The bandage wound round the two where they cross, `wide` and `high` (world units) each way: a strip that
+    ends with all of it on, its rounds laid across each other one after another."""
+    width, height = int(wide * 2.0) + 8, int(high * 2.0) + 8
+    sheet = Canvas(width * sr.DETAIL * WINDING, height * sr.DETAIL)
+    for frame in range(1, WINDING):
+        shapes: list[Part] = []
+        for turn in range(ROUNDS):
+            share = min(max((frame / (WINDING - 1)) * ROUNDS - turn, 0.0), 1.0)
+            if share <= 0.0:
+                continue
+            up = -1.0 if turn % 2 else 1.0
+            y = height / 2.0 + (turn - (ROUNDS - 1) / 2.0) * (high * 1.1 / ROUNDS)
+            start, end = (width / 2.0 - up * wide, y - high * 0.42), (width / 2.0 + up * wide, y + high * 0.42)
+            shapes.append(rod(start, (start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share), 1.9, seed=turn, **_BANDAGE))
+        sheet.blit(sr.draw(shapes, width, height), frame * width * sr.DETAIL, 0)
+    return sheet
 
 
 # --- their portrait -----------------------------------------------------------------------------
@@ -325,17 +369,19 @@ def portrait() -> Canvas:
 def files() -> dict[Path, Callable[[], Canvas]]:
     """Each file and what draws it, once however often it is asked."""
     drawn: dict[Path, Callable[[], Canvas]] = {}
-    for folder, parts in ((FOLDER, CRUTCH), (FOLDER / "cane", CANE)):
+    for folder, parts, rim in ((FOLDER, CRUTCH, _WARM), (FOLDER / "cane", CANE, _COLD)):
         for name in parts:
-            drawn[folder / f"{name}@2x.png"] = lambda n=name, p=parts: enemy_parts.cut(n, p).picture
+            drawn[folder / f"{name}@2x.png"] = lambda n=name, p=parts, c=rim: _rimmed(enemy_parts.cut(n, p).picture, c)
     drawn |= {
         FOLDER / "held_cane@2x.png": held_cane,
-        FOLDER / "pad_asleep@2x.png": lambda: _asleep(CRUTCH, "pad", OLD, PAD),
+        FOLDER / "wound@2x.png": lambda: wound(15.0, 9.0),
+        FOLDER / "cane/wound@2x.png": lambda: wound(8.0, 11.0),
+        FOLDER / "pad_asleep@2x.png": lambda: _rimmed(_asleep(CRUTCH, "pad", OLD, PAD), _WARM),
         FOLDER / "eyes@2x.png": lambda: eyes(OLD),
         FOLDER / "brows@2x.png": lambda: brows(OLD),
         FOLDER / "portrait@2x.png": portrait,
         FOLDER / "cane/held_crutch@2x.png": held_crutch,
-        FOLDER / "cane/crook_asleep@2x.png": lambda: _asleep(CANE, "crook", FINE, HEAD),
+        FOLDER / "cane/crook_asleep@2x.png": lambda: _rimmed(_asleep(CANE, "crook", FINE, HEAD), _COLD),
         FOLDER / "cane/eyes@2x.png": lambda: eyes(FINE),
         FOLDER / "cane/brows@2x.png": lambda: brows(FINE),
     }

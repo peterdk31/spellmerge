@@ -62,13 +62,16 @@ func take() -> void:
 func _play(registry: Node, data: EnemyBase, template: RoomBase) -> void:
 	var kept: Array[StringName] = data.biomes
 	data.biomes = [ALONE] as Array[StringName]
+	# (A run of one room is at the first depth.)
+	var depth: int = data.min_depth
+	data.min_depth = 0
 	var parts_kept: Array = [data.entrance, data.boss_intro]
 	if _burial:
 		data.entrance = null
 		data.boss_intro = null
 	var room := template.duplicate() as RoomBase
-	room.id = ALONE
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	room.id = StringName("%s_%s" % [ALONE, data.id])
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	_flow.call("start_run", 0)
 	if await wait_for(_find.bind(data.id), 600):
 		if _burial:
@@ -80,6 +83,7 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase) -> void:
 	_flow.call("stop_run")
 	await settle(3)
 	data.biomes = kept
+	data.min_depth = depth
 	data.entrance = parts_kept[0]
 	data.boss_intro = parts_kept[1]
 
@@ -96,7 +100,7 @@ func _film(data: EnemyBase) -> void:
 	var wizard := _flow.call("get_wizard", 0) as Actor
 	var home: Vector2 = _boss.place()
 	var side: float = -1.0 if wizard.place().x < home.x else 1.0
-	var start: Vector2 = (root.get_node("Projectiles").call("grid") as RoomGrid).nearest_ground(home + Vector2(side * WALKS_FROM, 26.0), 12.0)
+	var start: Vector2 = (root.get_node("Projectiles").call("grid") as RoomGrid).nearest_ground(home + Vector2(side * maxf(WALKS_FROM, data.entrance.near + 24.0), 26.0), 12.0)
 	wizard.set_place(start)
 	await settle(40)
 	for tick in ASLEEP_TICKS:

@@ -43,6 +43,10 @@ func reach_of(spell: CompiledSpell) -> float:
 ## A launch's flying rows in one `ProjectileManager.spawn_batch` (the caster read once): the same
 ## rows as `spawn_row` for each, along the same headings (the spread drawn per shot, in order).
 func spawn_rows(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, count: int, lifetime: float, slots: PackedInt32Array) -> void:
+	if spell.abreast > 0.0:
+		# Side by side: each leaves from a place of its own, which a batch does not.
+		super(spell, tag, actor, origin, direction, count, lifetime, slots)
+		return
 	_velocities.resize(count)
 	var base: float = DMath.angle(direction)
 	for n in count:

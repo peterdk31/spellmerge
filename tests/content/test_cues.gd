@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## `problems()` names what a broken one gets wrong.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const CombatScript := preload("res://gameplay/combat/combat.gd")
 
 var registry: RegistryScript
 
@@ -29,6 +30,29 @@ func test_every_cue_is_valid_and_named_for_its_file() -> void:
 func test_the_cues_the_game_names_are_there() -> void:
 	for id: StringName in [&"blast", &"fireball", &"quake", &"hammer", &"nova", &"telegraph", &"parry", &"deflect", &"enemy_death", &"boss_death", &"player_downed", &"self_hit", &"heal", &"expire"]:
 		check(registry.get_resource(&"cues", id) is CueBase, "%s" % id)
+
+
+## A spread of 25 shots is stopped in one tick: a cue shown where a body stops a shot (`FrontGuard.block_cue`, and
+## a shield's) plays once then, not once a shot (each a whole cue with its sound: 40 ms of a web frame).
+func test_a_cue_of_a_stopped_shot_has_a_limit() -> void:
+	var shown: Dictionary[StringName, String] = {CombatScript.SHIELD_BLOCK_CUE: "a shield"}
+	var guards: int = 0
+	for area: StringName in [&"enemies", &"bosses"]:
+		for id: StringName in registry.get_ids(area):
+			var data: EnemyBase = registry.get_resource(area, id) as EnemyBase
+			if data == null or data.scene == null:
+				continue
+			var body: Node = data.scene.instantiate()
+			for node: Node in body.find_children("*", "FrontGuard", true, false):
+				guards += 1
+				shown[(node as FrontGuard).block_cue] = String(id)
+			body.free()
+	check(guards >= 2, "the bodies that stop shots are found (%d)" % guards)
+	for cue_id: StringName in shown:
+		if cue_id == &"":
+			continue
+		var cue: CueBase = registry.get_resource(&"cues", cue_id) as CueBase
+		check(cue != null and cue.every > 1.0 / 60.0, "%s (%s) needs an `every` (0.05): it plays for every shot stopped" % [cue_id, shown[cue_id]])
 
 
 ## The flashes (not the motes) of `cue`'s parts, and how many motes its parts throw in all.

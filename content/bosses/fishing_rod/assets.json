@@ -1,0 +1,121 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/fishing_rod/rod_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the lowest length of its shaft with its cork grip and iron foot. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/rod_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the length of its shaft that carries the reel. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/rod_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the third length of its arc. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/rod_4@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the fourth length of its arc. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/rod_5@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the fifth length of its arc. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/rod_6@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the last length of its arc with the ring at its tip. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/crank@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the reel's crank with its white handle. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/reel@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the brass rim of its reel and the two iron seats that hold it. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/spool@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the line wound on its reel, the rivets and the whites of its eyes: what spins. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/pupils@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: its pupils. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/stunned@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: the rings its eyes show when its hook is stuck. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/brow@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: its two lids and the tied fly over them, for a brow. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/fishing_rod/hook@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/fishing_rod.py, on tools/sprite_rules.py and tools/boss_designs/shapes.py; docs/BOSS-DESIGN.md, the Long Bend, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Fishing Rod, one great arc of cane from its foot to its tip, and in the crook of it a brass reel as big as a shield with the face in it, drawn in loose parts: its great white hook with a feathered fly tied to it. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

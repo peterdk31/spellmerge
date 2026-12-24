@@ -1,7 +1,7 @@
 {
 	"id": "black_hole_feed",
 	"name": "Feed the hole",
-	"does": "A black hole drifts out; a triple bolt is fired into it and eaten, and the hole collapses harder for it, hurting an imp beside its end more than a plain collapse would.",
+	"does": "Shoot bolts into your own black hole. Each one it swallows makes its final explosion bigger.",
 	"casts": [
 		{
 			"staff": 0,

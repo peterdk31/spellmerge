@@ -65,7 +65,9 @@ func _registry() -> Node:
 ## The run's world for `definition` and a seed (open-world OW11b: the run plays it whole).
 func _world_of(definition: RunDefinition, seed_value: int, players: int = 1) -> WorldMap:
 	var registry: Node = _registry()
-	return WorldGenerator.generate(definition, registry.call("run_content") as RunContent, registry.call("run_shapes", definition) as Dictionary, Sim.seeded(seed_value), players)
+	var content: RunContent = registry.call("run_content") as RunContent
+	var sim: Sim = Sim.seeded(seed_value)
+	return WorldGenerator.generate(definition.for_sim(content, sim), content, registry.call("run_shapes", definition) as Dictionary, sim, players)
 
 
 ## `world` played whole as the run area plays it: combined, with the world's scaling steps of

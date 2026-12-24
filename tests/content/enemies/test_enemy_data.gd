@@ -37,6 +37,16 @@ func test_every_enemy_is_sound() -> void:
 				check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: its phase's staff is valid" % data.id)
 
 
+## A biome's own mini boss is the one whose home it is (`EnemyBase.home_biome`): one a biome.
+func test_no_two_mini_bosses_share_a_home() -> void:
+	var homes: Dictionary[StringName, StringName] = {}
+	for data in _enemies():
+		if data.is_mini_boss():
+			check(not homes.has(data.home_biome()), "%s and %s are both at home in '%s'" % [data.id, homes.get(data.home_biome(), &""), data.home_biome()])
+			homes[data.home_biome()] = data.id
+	check(not homes.is_empty(), "there is a mini boss")
+
+
 ## Every staff of every enemy, a phase's and its adds' too, can pay for each of its casts from a full pool: a
 ## card's new price (Slow's half more mana; the owner, 2026-12-23) would else leave an enemy that never casts.
 func test_every_enemy_can_pay_for_its_casts() -> void:
@@ -92,7 +102,7 @@ func test_no_enemy_or_boss_hurts_by_touch() -> void:
 	for data in _enemies():
 		ids.append(data.id)
 		check_equal(data.contact_damage, 0, "%s: touching it hurts nobody" % data.id)
-	for id: StringName in [&"crypt_mite", &"bone_husk", &"splinter", &"old_broom", &"bound_three", &"cairn_staff", &"flare_staff", &"rime_staff"]:
+	for id: StringName in [&"crypt_mite", &"bone_husk", &"splinter", &"old_broom", &"bound_three", &"spade", &"cairn_staff", &"flare_staff", &"rime_staff"]:
 		check(ids.has(id), "%s is one of the registry's enemies checked" % id)
 
 

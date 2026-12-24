@@ -1,7 +1,7 @@
 {
 	"id": "ghost_homing_hunt",
 	"name": "Ghost homing hunt",
-	"does": "A homing fire bolt goes through the wall to find the imp behind it, off the aim.",
+	"does": "A fire bolt that flies through walls to find an enemy.",
 	"casts": [{"staff": 0, "cards": ["ghost", "homing", "fire", "bolt"]}],
 	"imps": [[110, 40]],
 	"walls": [[50, -100, 16, 200]],

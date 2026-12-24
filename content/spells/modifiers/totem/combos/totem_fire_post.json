@@ -1,7 +1,7 @@
 {
 	"id": "totem_fire_post",
 	"name": "Fire post",
-	"does": "A totem planted ahead throws fire bolt after fire bolt at the imp for four seconds: the imp burns.",
+	"does": "A totem that fires fire bolts at the nearest enemy for 4 seconds.",
 	"needs": "totem",
 	"entities": true,
 	"casts": [{"staff": 0, "cards": ["totem", "fire", "bolt"]}],

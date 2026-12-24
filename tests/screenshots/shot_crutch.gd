@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## The Crutch and the Cane (docs/milestones/boss-duo.md): each alone and the two together with a wizard for
+## The Crutch and the Cane (docs/milestones/boss-duo.md): each alone and the two together with a player for
 ## size, then, for each of the two, the scene as the other falls (on the floor, in the air,
 ## worn), a merged spell, and the end. They stand where they are put and cast only what is asked of them (their
 ## AI is off). Their wind-ups are `moments.tres`'s, filmed by shot_body_moments.gd.
@@ -23,6 +23,8 @@ func take() -> void:
 	if not bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), flow):
 		fail("no player")
 		return
+	# The script reads the intro, not the bot, which turns its pages before a story is told out.
+	ViewLater.unhear(EventBus.of(root).boss_intro_opened, bot._on_intro_opened)
 	if not await _film_intro(flow):
 		return
 	SessionRules.machine().boss_intros = 0
@@ -72,16 +74,19 @@ func _film_intro(flow: Node) -> bool:
 	if not await wait_for(intro.is_open, 300):
 		fail("the intro did not open")
 		return false
-	for moment: Array in [["dark", BossIntro.DARK_AT - 0.1], ["named", intro.name_done_at() + 0.2]]:
+	for moment: Array in [["dark", BossIntro.DARK_AT - 0.1], ["named", intro.name_done_at() + 2.2]]:
 		if not await wait_for(func() -> bool: return intro.time() >= (moment[1] as float), 600):
 			fail("the intro stands still")
 			return false
-		await shot("crutch_intro_%s" % moment[0])
-	# (The bot reads on by itself.)
-	if not await wait_for(func() -> bool: return intro.shown_page() == LINES - 1 and intro.is_line_written(), 900):
-		fail("the last line was not written out")
-		return false
-	await shot("crutch_intro_line")
+		save(await grab(), "crutch_intro_%s" % moment[0])
+	for page in LINES:
+		if not await wait_for(func() -> bool: return intro.shown_page() == page and intro.is_line_written(), 900):
+			fail("line %d was not written out" % page)
+			return false
+		if page < LINES - 1:
+			events.boss_intro_next_requested.emit(0, page)
+	save(await grab(), "crutch_intro_line")
+	events.boss_intro_next_requested.emit(0, LINES - 1)
 	flow.call("stop_run")
 	await settle(4)
 	return true
@@ -102,6 +107,8 @@ func _stand(flow: Node, wizard: Actor) -> Array[Actor]:
 			if is_instance_valid(enemy):
 				combat.call("hit", -1, enemy as Node, 100000.0)
 		await settle(40)
+	# (Nothing they dropped lies about.)
+	root.get_node("Items").call("clear")
 	EventBus.of(root).dev_spawn_requested.emit(0, TWO[0])
 	await settle(5)
 	var two: Array[Actor] = [_find(flow, TWO[0]), _find(flow, TWO[1])]

@@ -1,7 +1,7 @@
 {
 	"id": "lob_over_cover",
 	"name": "Over the wall",
-	"does": "The lob flies over the wall and the imp in front of it and bursts behind the wall: the imp in cover is hurt, the one it flew over is not.",
+	"does": "Throws a shot over enemies and walls. It explodes where it lands, even behind cover.",
 	"casts": [{"staff": 0, "cards": ["lob"]}],
 	"imps": [[118, 0], [40, 0]],
 	"walls": [[62, -80, 14, 160]],

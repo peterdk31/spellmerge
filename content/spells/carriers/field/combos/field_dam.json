@@ -1,7 +1,7 @@
 {
 	"id": "field_dam",
 	"name": "The dam",
-	"does": "A field holds every bolt fired into it while it lasts: the imp beyond is untouched while the volley piles up in it.",
+	"does": "A field holds every bolt you fire into it, then releases them all at once.",
 	"casts": [{"staff": 0, "cards": ["field"]}, {"staff": 1, "cards": ["bolt"], "at": 0.3}, {"staff": 1, "cards": ["bolt"], "at": 1.0}],
 	"imps": [[200, 0]],
 	"seconds": 2.5,

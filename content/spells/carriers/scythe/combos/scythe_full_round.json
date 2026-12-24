@@ -1,7 +1,7 @@
 {
 	"id": "scythe_full_round",
 	"name": "Scythe all round",
-	"does": "The scythe's spin strikes the imps in front of, behind and to both sides of the caster, while the imp past its reach is not touched.",
+	"does": "A spin that hits enemies on every side of you.",
 	"casts": [{"staff": 0, "cards": ["scythe"]}],
 	"imps": [[24, 0], [-24, 0], [0, 24], [0, -24], [80, 0]],
 	"seconds": 1.0,

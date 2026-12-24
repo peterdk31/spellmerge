@@ -6,9 +6,9 @@ extends ActorComponent
 ##
 ## - **What it stops:** the shots of other teams that come into the wedge `half_arc` degrees either
 ##   side of the body's aim, within `reach` of its middle (`Actor.body_offset`), each as a shield
-##   stops one (`Projectiles.block_shot`), with no charges to spend. A swing, a slam or a pool is none
-##   and passes, as with every shield on a shot. With `stops_beams` a ray (a beam, a zap, a chain's jump)
-##   ends at it too (`ShotFronts`, laid each step it is up); with `lands_past` what falls from above does not.
+##   stops one (`Projectiles.block_shot`), with no charges to spend. A blade, a slam or a pool is none
+##   and passes. With `stops_beams` a ray (a beam, a zap, a chain's jump) and everything else that is shot (a
+##   saw disc, wisps, a chakram, a jet, a pulse) ends at it too (`ShotFronts`, laid each step it is up); with `lands_past` what falls from above does not.
 ## - **It turns the body slowly:** the aim follows what the controller asks at `turn_speed` degrees a
 ##   second (`turned`), whoever drives the body, so walking round it works.
 ## - **It is put down to cast:** from the moment the body winds up a cast until `open_time` seconds
@@ -25,6 +25,7 @@ extends ActorComponent
 ## Its look is a `TurnedPart` (`BodyView.guard_up`) or a `CanopyBody` (`BodyView.guard_shut` too).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const VIEW: Array[StringName] = [&"stops", &"stop_at"]
 ## Up enough to stop a shot.
 const STOPS_FROM: float = 0.5
 ## Shots further than this many steps from their closest to the body's middle are not looked at. That is
@@ -45,6 +46,9 @@ const STEPS_AHEAD: float = 10.0
 @export var stops_beams: bool = false
 ## What falls from above (Skyfall) lands past it.
 @export var lands_past: bool = false
+## Up, it stops its body's own shots too: those that come home to it (Return) from any side, as a parasol its
+## thrown ribs, and any other from its front.
+@export var catches_own: bool = false
 ## The wind-up cues of the staffs whose casts put it down (none: every cast does).
 @export var shut_by: Array[StringName] = []
 ## It is down while its body is dazed.
@@ -60,6 +64,9 @@ var open_left: float = 0.0
 ## What its body's phase says of it, and whether a cast that puts it down still works from the hand.
 var mode: EnemyPhase.Front = EnemyPhase.Front.OPEN
 var _by_cast: bool = false
+## Drawn only: how many it stopped so far, and where the last one was (the world).
+var stops: int = 0
+var stop_at: Vector2 = Vector2.ZERO
 
 
 ## The aim after `delta` seconds of turning from `from` toward `wanted` (any length above 0).
@@ -163,6 +170,8 @@ func _stop_beams(guards: bool) -> void:
 
 
 func _show_stop(at: Vector2, middle: Vector2) -> void:
+	stops += 1
+	stop_at = at
 	if actor.events != null:
 		actor.events.cue_shown.emit(actor.id, block_cue, at, (at - middle).normalized(), 0.0, Color.WHITE, 0)
 
@@ -172,8 +181,12 @@ func _stop_shots(delta: float) -> void:
 		return
 	var middle: Vector2 = actor.place() + actor.body_offset
 	# Most steps no shot is near: the threat to a body is asked of a grid, the wedge of every shot.
-	if actor.projectiles.threat(middle, reach, actor.team(), actor.id, delta * STEPS_AHEAD) < 0.0:
+	# With `catches_own` no shot is left out of the question, its body's own neither.
+	var team: int = ActorsScript.NONE if catches_own else actor.team()
+	if actor.projectiles.threat(middle, reach, team, ActorsScript.NONE if catches_own else actor.id, delta * STEPS_AHEAD) < 0.0:
 		return
+	if catches_own:
+		_catch_own(middle, delta)
 	var arc: float = deg_to_rad(half_arc)
 	for i in actor.projectiles.shots_in_wedge(actor.id, middle, actor.aim, 1, -arc, arc, reach, delta):
 		var slot: int = actor.projectiles.guard_slots[i]
@@ -182,6 +195,18 @@ func _stop_shots(delta: float) -> void:
 		var at: Vector2 = actor.projectiles.get_position_of(slot)
 		if not _comes_from_front(at - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
 			continue
+		if actor.projectiles.block_shot(slot, actor.id, 0):
+			_show_stop(at, middle)
+
+
+func _catch_own(middle: Vector2, delta: float) -> void:
+	for i in actor.projectiles.shots_coming_back(actor.id, middle, reach, delta):
+		var slot: int = actor.projectiles.guard_slots[i]
+		if lands_past and is_finite(actor.projectiles.get_floor_of(slot)):
+			continue
+		if not actor.projectiles.is_coming_home(slot) and not _comes_from_front(actor.projectiles.get_position_of(slot) - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
+			continue
+		var at: Vector2 = actor.projectiles.get_position_of(slot)
 		if actor.projectiles.block_shot(slot, actor.id, 0):
 			_show_stop(at, middle)
 

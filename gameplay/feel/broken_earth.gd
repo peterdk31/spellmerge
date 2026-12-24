@@ -6,7 +6,8 @@ extends Node2D
 ## body rises, and settles over SETTLES seconds once it stands. A node of the world the body is in, a little in
 ## front of it, so whoever stands before it stands before its earth too.
 ##
-## View only: nothing in the game reads it; `SpawnLook` makes, steps and frees it.
+## View only: nothing in the game reads it; `SpawnLook` makes, steps and frees it, and `BurrowLook` where a body that
+## went under the ground comes up.
 
 const VIEW_ONLY: bool = true
 
@@ -20,6 +21,8 @@ const FLAT: float = 0.34
 ## How wide it is broken each way (px), the floor's shades (light, base, shadow), how far it is broken
 ## (0 to 1), how much the body stirs it (0 to 1).
 var wide: float = 0.0
+## Its mound this many times as high.
+var heaped: float = 1.0
 var shades: PackedColorArray = SpawnLook.NO_FLOOR
 var broken: float = 0.0
 var stirred: float = 0.0
@@ -90,7 +93,7 @@ func draw_back(on: CanvasItem) -> void:
 func _high(x: float) -> float:
 	var out: float = absf(x) / wide
 	var rough: float = 0.72 + 0.28 * sin(x * 1.1 + 0.6) * sin(x * 0.47 + 2.0)
-	return HIGH * sqrt(maxf(1.0 - out * out, 0.0)) * rough
+	return HIGH * heaped * sqrt(maxf(1.0 - out * out, 0.0)) * rough
 
 
 ## Crumb `n`: an odd one behind the body, an even one before it.

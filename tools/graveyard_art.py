@@ -781,17 +781,10 @@ def tomb_falling(shape: str, frame: int) -> list[Part]:
 GRAVE_W, GRAVE_H = 64, 40
 
 
-def open_grave() -> list[Part]:
-    """A grave dug and waiting, seen from above: straight sides, the far wall's earth showing, the
-    dark under it, and what came out of it in a heap beside it. Flat on the floor."""
+def _dug() -> list[Part]:
+    """A grave dug, seen from above: straight sides, the far wall's earth showing and the dark under it."""
     x0, y0, x1, y1 = 7.0, 7.0, 41.0, 31.0
     spill = [(3.4, 9.0), (5.6, 4.6), (12.0, 3.4), (22.0, 4.2), (32.0, 3.2), (42.0, 4.6), (45.0, 9.4), (44.0, 18.0), (45.2, 27.0), (42.6, 33.8), (33.0, 34.8), (21.0, 34.0), (11.0, 35.0), (5.0, 33.0), (3.6, 25.0), (4.4, 16.0)]
-    heap = [
-        dull(mound(53.0, 33.6, 9.6, 9.6, 0.6, seed=151, **EARTH)),  # type: ignore[arg-type]
-        dull(mound(50.0, 37.0, 8.8, 6.4, 0.6, seed=152, **EARTH)),  # type: ignore[arg-type]
-        dull(mound(57.0, 36.4, 6.0, 4.8, 0.6, seed=153, **EARTH)),  # type: ignore[arg-type]
-        pebble(47.6, 32.6, 1.3), pebble(54.8, 27.6, 1.0), pebble(56.6, 33.6, 1.2),
-    ]
     # Roots cut through in the far wall, pale ends.
     roots = [[(14.0, 9.4), (14.8, 11.4), (14.2, 12.8)], [(26.6, 9.0), (26.0, 11.2)], [(34.8, 9.6), (35.8, 11.2), (35.4, 13.0)]]
     return [
@@ -800,9 +793,91 @@ def open_grave() -> list[Part]:
         box(x0 + 0.8, y0 + 0.8, x1 - 0.8, y0 + 7.0, bevel=0.0, material="Oil", colour=PALETTE["Oil"][0], seam=False),
         strokes([[(x0 + 1.2, y0 + 3.6), (17.0, y0 + 4.0)], [(20.0, y0 + 3.4), (33.0, y0 + 3.8)], [(36.0, y0 + 3.4), (x1 - 1.2, y0 + 3.8)]], PALETTE["Oil"][1], 0.3),
         strokes(roots, PALETTE["Wood"][1], 0.36),
+    ]
+
+
+def open_grave() -> list[Part]:
+    """A grave dug and waiting, and what came out of it in a heap beside it. Flat on the floor."""
+    heap = [
+        dull(mound(53.0, 33.6, 9.6, 9.6, 0.6, seed=151, **EARTH)),  # type: ignore[arg-type]
+        dull(mound(50.0, 37.0, 8.8, 6.4, 0.6, seed=152, **EARTH)),  # type: ignore[arg-type]
+        dull(mound(57.0, 36.4, 6.0, 4.8, 0.6, seed=153, **EARTH)),  # type: ignore[arg-type]
+        pebble(47.6, 32.6, 1.3), pebble(54.8, 27.6, 1.0), pebble(56.6, 33.6, 1.2),
+    ]
+    return [
+        *_dug(),
         *heap,
         *tuft(4.6, 35.2, 4.4, -0.6, 154), *tuft(24.0, 36.6, 3.2, 0.2, 157), *tuft(39.6, 36.8, 4.4, 0.5, 160), *tuft(9.6, 4.8, 3.6, 0.0, 163),
     ]
+
+
+# The Spade's grave (content/props/dug_grave): its plot, flat on the floor, and the heap standing beside it.
+PLOT_W, PLOT_H = 48, 40
+HEAP_W, HEAP_H = 48, 36
+MARKING, HEAPING, CLOSING = 6, 6, 6
+_SHARE = (0.0, 0.3, 0.62, 0.86, 1.0, 1.0)
+
+
+def _turf(share: float, seed: int) -> list[Part]:
+    """Turned earth, `share` of the plot across its middle."""
+    w, h = 17.0 * share, 12.0 * share
+    ring = [(24.0 + (w + 1.2 * math.sin(k * 2.3 + seed)) * math.cos(math.tau * k / 16), 19.0 + (h + 1.0 * math.sin(k * 1.7 + seed)) * math.sin(math.tau * k / 16)) for k in range(16)]
+    return [dull(poly(ring, bevel=1.0, seed=150 + seed, **EARTH))]  # type: ignore[arg-type]
+
+
+def plot_marking(frame: int) -> list[Part]:
+    """A plot being marked out: a cut runs round it in the grass, then the turf inside it breaks."""
+    corners = [(7.0, 7.0), (41.0, 7.0), (41.0, 31.0), (7.0, 31.0), (7.0, 7.0)]
+    cuts = [[corners[k], corners[k + 1]] for k in range((2, 4, 4, 4, 4, 4)[frame])]
+    parts: list[Part] = _turf((0.0, 0.0, 0.3, 0.55, 0.8, 1.0)[frame], 1) if frame >= 2 else []
+    parts.append(strokes(cuts, PALETTE["Oil"][1], 1.3))
+    parts.append(strokes(cuts, OUTLINE, 0.5))
+    return parts
+
+
+def plot_open() -> list[Part]:
+    return _dug() + [*tuft(4.6, 35.2, 4.4, -0.6, 154), *tuft(24.0, 36.6, 3.2, 0.2, 157), *tuft(9.6, 4.8, 3.6, 0.0, 163)]
+
+
+def plot_closing(frame: int) -> list[Part]:
+    """The earth falls back in and is patted flat, neatly."""
+    filled = _SHARE[frame]
+    parts = _dug() if frame < CLOSING - 1 else _turf(1.0, 1)
+    if 0.0 < filled and frame < CLOSING - 1:
+        parts += _turf(0.95 * filled, 1)
+    if frame == CLOSING - 1:
+        # The back of a blade, twice.
+        parts.append(strokes([[(17.0, 14.0), (17.0, 24.0)], [(31.0, 14.0), (31.0, 24.0)]], PALETTE["Oil"][0], 0.5))
+    return parts
+
+
+def _heap(share: float) -> list[Part]:
+    """A heap of dug earth, `share` of its height, with stones, a bone and grass in it."""
+    foot, tall = 34.0, 27.0 * share
+    if share <= 0.0:
+        return [pebble(20.0, foot, 1.2)]
+    outline = [(3.0, 0.0), (6.0, 0.32), (11.0, 0.52), (15.0, 0.80), (20.0, 0.94), (25.0, 1.0), (30.0, 0.88), (35.0, 0.62), (40.0, 0.44), (44.0, 0.20), (45.0, 0.0)]
+    parts: list[Part] = [dull(poly([(x, foot - tall * up) for x, up in outline], bevel=2.2, seed=171, **EARTH))]  # type: ignore[arg-type]
+    for i, (x, up, r) in enumerate(((13.0, 0.30, 2.6), (22.0, 0.62, 2.2), (31.0, 0.50, 2.8), (37.0, 0.18, 2.2), (25.0, 0.22, 3.0))):
+        # (Low, its clods lie on the grass, not under it.)
+        y = min(foot - tall * up, foot - r * 0.8)
+        parts.append(pebble(x, y, 1.7) if i in (1, 3) else dull(ball((x, y), r, r * 0.8, seed=172 + i, **EARTH)))  # type: ignore[arg-type]
+    parts.append(rod((30.0, foot - tall * 0.74), (35.6, foot - tall * 0.80), 1.0, material="Bone"))
+    parts += tuft(24.0, foot - tall * 0.97, 5.0 * share, 0.6, 178)
+    return parts
+
+
+def heap_rising(frame: int) -> list[Part]:
+    """It is thrown up beside the grave in shovelfuls."""
+    share = (0.18, 0.42, 0.68, 0.9, 1.06, 1.0)[frame]
+    clods = [(9.0, 18.0), (16.0, 9.0), (24.0, 5.0), (30.0, 3.6)][frame:frame + 2] if frame < 4 else []
+    return _heap(share) + [dull(ball((x, y), 2.4, 2.0, seed=180, **EARTH)) for x, y in clods]  # type: ignore[arg-type]
+
+
+def heap_falling(frame: int) -> list[Part]:
+    """It slumps and runs back into its grave."""
+    share = (0.86, 0.62, 0.38, 0.2, 0.08, 0.0)[frame]
+    return [sr.moved(part, -0.5 * frame, 0.0) for part in _heap(share)] if share > 0.0 else _heap(0.0)
 
 
 HUT_W, HUT_H = 160, 80
@@ -1052,6 +1127,12 @@ def looks() -> dict[Path, Look]:
     out[PROPS / "tombstone_mourner/light@2x.png"] = (grave_light, LANTERN_FRAMES, TOMB_W, TOMB_H)
     still(PROPS / "staff_stump/still@2x.png", stump, 16, 24)
     still(PROPS / "open_grave/still@2x.png", open_grave, GRAVE_W, GRAVE_H)
+    dug = PROPS / "dug_grave"
+    out[dug / "marking@2x.png"] = (plot_marking, MARKING, PLOT_W, PLOT_H)
+    still(dug / "plot@2x.png", plot_open, PLOT_W, PLOT_H)
+    out[dug / "closing@2x.png"] = (plot_closing, CLOSING, PLOT_W, PLOT_H)
+    out[dug / "rising@2x.png"] = (heap_rising, HEAPING, HEAP_W, HEAP_H)
+    out[dug / "falling@2x.png"] = (heap_falling, HEAPING, HEAP_W, HEAP_H)
     still(PROPS / "hut_floor/still@2x.png", hut_floor, HUT_W, HUT_H)
     still(PROPS / "iron_fence/still@2x.png", fence, FENCE_W, FENCE_H)
     still(PROPS / "iron_fence_bent/still@2x.png", fence_bent, FENCE_W, FENCE_H)

@@ -319,6 +319,8 @@ var inventory: Inventory = null
 var footprint: Footprint = null
 ## What it carries before it that stops shots, and how slowly it turns (null: neither).
 var front_guard: FrontGuard = null
+## The hooks it has out (`Hooks`; null: none of its attacks hooks).
+var hooks: Hooks = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -361,6 +363,10 @@ var woke_from: PropBase = null
 ## the views draw it (a thread between the two, gameplay/feel/threads.gd). State.
 var tied_to: int = ActorsScript.NONE
 var tied_element: StringName = &""
+## Where the body that called it stood as it did (global; INF: nobody called it), set by Flow as it stands
+## it. Nothing in the game follows from it: the views draw a piece springing out of it (the spawn motion
+## `spring`). State.
+var called_from: Vector2 = Vector2.INF
 ## The body it circles (its actor id; `Actors.NONE`: nobody) and its place on that circle, for an add that
 ## does; how many adds circle this body, and how many of them have not reached their places yet. Set by
 ## Flow's `AddsCircles`; the AI plays by them (`AttackPlan.by_circle`). State.
@@ -447,6 +453,8 @@ var phases: Phases = null
 ## Its vanishing (`FadeAway`): a wizard's from its scene, an enemy's added by the actor when it wears
 ## relics; null otherwise.
 var fade: FadeAway = null
+## The props it dug (`Digs`; null: none of its attacks digs).
+var digs: Digs = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -1903,6 +1911,8 @@ func step(delta: float) -> void:
 		caster.step(delta)
 	if front_guard != null:
 		front_guard.step(delta)
+	if hooks != null:
+		hooks.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2376,6 +2386,8 @@ func _find_components() -> void:
 			footprint = _first(footprint, child) as Footprint
 		elif child is FrontGuard:
 			front_guard = _first(front_guard, child) as FrontGuard
+		elif child is Hooks:
+			hooks = _first(hooks, child) as Hooks
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2383,6 +2395,8 @@ func _find_components() -> void:
 		elif child is FadeAway:
 			# A wizard's (its scene's); an enemy's is added by its data (`_apply_data`).
 			fade = _first(fade, child) as FadeAway
+		elif child is Digs:
+			digs = _first(digs, child) as Digs
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2419,7 +2433,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2453,7 +2467,14 @@ func _apply_data() -> void:
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
 		_add_component(phases, "Phases")
-	if not data.relics.is_empty() and fade == null:
+	var plays: Array[AIProfile] = data.profiles()
+	if hooks == null and plays.any(func(one: AIProfile) -> bool: return one.hooks_any()):
+		hooks = Hooks.new()
+		_add_component(hooks, "Hooks")
+	if digs == null and plays.any(func(one: AIProfile) -> bool: return one.digs_any()):
+		digs = Digs.new()
+		_add_component(digs, "Digs")
+	if fade == null and (not data.relics.is_empty() or plays.any(func(one: AIProfile) -> bool: return one.burrows_any())):
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
 	if is_elite() and _elite_look() == null:

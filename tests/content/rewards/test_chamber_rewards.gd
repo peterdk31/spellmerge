@@ -13,6 +13,7 @@ const CARD_KIND_OF: Dictionary[StringName, StringName] = {&"chamber_triggers": &
 const THEME_OF: Dictionary[StringName, StringName] = {&"chamber_fire": &"fire", &"chamber_melee": &"melee"}
 ## What a chest's first choice always is, by item kind.
 const OPENS_WITH: Dictionary[StringName, StringName] = {&"chamber_staff": ItemKinds.STAFF, &"chamber_coins": ItemKinds.COIN, &"chamber_relic": ItemKinds.RELIC}
+const MINI_BOSS: StringName = &"chamber_mini_boss"
 ## The kinds of its own a chamber run's door may lead to.
 const OWN_ROOMS: Array[StringName] = [&"shop", &"spellmerger", &"rest", &"challenge", &"rune_hollow", &"boss"]
 ## How many of a symbol's 49 pixels two doors' must differ in at least.
@@ -73,9 +74,24 @@ func _table(id: StringName) -> RewardTable:
 func test_every_chamber_kind_is_a_fight_with_a_chest() -> void:
 	for kind: RoomKind in _chamber_kinds():
 		check(kind.problems().is_empty(), "%s: %s" % [kind.id, kind.problems()])
-		check_equal(kind.hosted_as, &"fight", "%s stands in the fight's templates" % kind.id)
-		check_equal(kind.fill, RoomKind.FILL_ENEMIES, "%s is a fight" % kind.id)
+		check_equal(kind.hosted_as, &"lair" if kind.id == MINI_BOSS else &"fight", "%s stands in the fight's templates, the mini boss in the lair's" % kind.id)
+		check_equal(kind.fill, RoomKind.FILL_MINI_BOSS if kind.id == MINI_BOSS else RoomKind.FILL_ENEMIES, "%s is a fight" % kind.id)
 		check(_table(kind.rewards) != null, "%s's table %s is there" % [kind.id, kind.rewards])
+
+
+## Better than a fight's chest and less than a boss's: every choice a relic or a staff, no staff as
+## common as a staff fight's least and none as rare as the boss's best.
+func test_the_mini_boss_chest_stands_between_a_fights_and_a_boss_s() -> void:
+	var tiers := {}
+	for table: StringName in [&"chamber_staff", MINI_BOSS, &"boss"]:
+		tiers[table] = [] as Array[StringName]
+		for entry: RewardEntry in _table(table).entries:
+			if entry.kind == ItemKinds.STAFF:
+				tiers[table].append(entry.id)
+			if table == MINI_BOSS:
+				check(entry.kind == ItemKinds.STAFF or entry.kind == ItemKinds.RELIC, "a %s line is a relic or a staff" % entry.kind)
+	check(tiers[&"chamber_staff"].has(&"uncommon") and not tiers[MINI_BOSS].has(&"uncommon"), "no uncommon staff, as a staff fight has")
+	check(tiers[&"boss"].has(&"fabled") and not tiers[MINI_BOSS].has(&"fabled"), "a fabled staff is the boss's alone")
 
 
 func test_every_player_gets_three_different_choices_from_every_kind() -> void:

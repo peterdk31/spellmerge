@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: the owner said yes to the three new ones on 2026-12-24. Nothing is built yet; the Spade is next.** What was decided, and the one open question, are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. The Spade is built (MB1, "The Spade, as built"); the other two wait for their places.** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -34,7 +34,7 @@ The pictures are on the branch `shots/claude/mini-bosses` (not for merging). Wha
 
 - **It is a staff at a glance:** a long shaft, about half its height or more, with a grip and a tip. The head is what it was used for.
 - **It is smaller than its place's boss.** The new ones are drawn 88 to 104 world units tall, on thin shafts. A player is about 30.
-- **It has no intro.** Its name and its lore line show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
+- **It has no intro.** Its name and its one-line story show, and the fight starts. (The Snuffer's plan gives it one. I would drop that, so all five start alike.)
 - **It brings no helpers.** You only have one thing to read.
 - **What it does to you, it can be made to do to itself.** Each has a mistake you can lead it into, and that is your opening.
 
@@ -42,7 +42,7 @@ In the card lists, modifiers stand before what they change. Every list below was
 
 ## The graveyard: the Spade
 
-Lore line: *The Mourner gets the thanks. It did the digging.*
+One-line story: *After forty holes and no treasure, the wizard threw it down the last one.*
 
 The wizard wanted to dig for treasure, once. After forty holes and no treasure, the Spade was thrown down the last one. At the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
 
@@ -78,11 +78,16 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *On the last day of the holiday it finally hooked something, and it was the wizard's own hat.*
+Lore line: *It fished for a week and caught the wizard's hat. The wizard broke it over one knee.*
 
 It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 
-**Look** (picture 04). A red and white float for a head, with one eye wide open and a feathered fly stuck in it. A cane shaft with brass rings, a reel, and a cork grip for a foot. The tip bends over, and the hook hangs from it.
+**Look** (the Long Bend, which the owner picked on 2026-12-24 in place of picture 04; docs/BOSS-DESIGN.md). One great arc of cane from its foot to its tip, 104 x 152 units, with a brass ring at every joint and a cork grip. In the crook of it sits a brass reel as big as a shield, with the face on its line and a feathered fly for a brow. The hook hangs from the tip.
+
+- **The bend is its meter:** the nearer the hook has come, the more the whole arc bends. Stuck in driftwood it is bent double, jerks and quivers, and its eyes are rings.
+- **The face spins** with the line as it runs out and is wound in, and the crank with it.
+- **From half its health** the reel runs wild: it spins free, loops of line spill out of it and hang there, and the second hook swings from the tip.
+- **Before the fight** it dozes in the sand up to its eyes, its arc over it.
 
 **Its idea: the hook takes the first thing in its way.** If that is you, you are pulled across the sand to it. If something solid stands between you, the hook is stuck in that, the rod bends double, and it cannot do a thing.
 
@@ -141,17 +146,19 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 | | Where it stands | Grows there, for two | Health to start from | In the room, for two |
 | --- | --- | --- | --- | --- |
-| the Bound Three | halfway through the first place | 1.43 | 295 in all | 675, 45 s |
-| **the Spade** | halfway through the second | 2.15 | **180** | 620, 41 s |
-| **the Fishing Rod** | the third place or later | 2.48 | **150** | 595, 40 s |
+| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
+| **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
+| **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 21, and 1.1 for a second player. After row 21 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 23, and 1.1 for a second player. After row 23 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
-These are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
+**The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
+
+The rest are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
 ## How a place names its mini boss
 
@@ -165,7 +172,7 @@ min_depth = 2
 
 - **The first place it lists is its home.** A new mini boss is a new folder with that one line, and no run's file is touched.
 - **In a chamber run,** the halfway room takes the mini boss whose home is that place. If none has its home there, it takes any that lists the place. So the Bound Three stand in until a place has its own.
-- **In the world run,** the hidden lair draws from every mini boss that lists the place, as today (`RunContent.mini_boss_pool`). So the graveyard's lair may hold the Spade or the Bound Three.
+- **In the world run,** the hidden lair draws from every mini boss that lists the place, as today (`RunContent.mini_boss_pool`; the halfway room's kind says `home_first`, the lair's does not). So the graveyard's lair may hold the Spade or the Bound Three.
 - **`min_depth`** must be no deeper than the halfway row.
 
 **The room:** each of the three needs its own kind of floor: plots, driftwood, flower beds. So each brings one room of its own, laid the way the halfway room is.
@@ -175,7 +182,7 @@ min_depth = 2
 | | Loose parts | Art, in 64×64 frames | Most shots at once | Shared with others |
 | --- | --- | --- | --- | --- |
 | the Spade | 4: blade, shaft, rag, foot | at most 5, and 2 for the heap | about 20 | the open grave's picture, the lob, the ring |
-| the Fishing Rod | 5: float, tip, shaft, reel, hook | at most 7, and 3 for the driftwood | 0 | the whip and the flail, the tide |
+| the Fishing Rod | 12: six lengths of the arc, the reel and what is wound on it, the crank, the brow, two looks of its eyes; and its hooks | at most 7, and 3 for the driftwood | 0 | the whip and the flail, the tide |
 | the Rake | 4: tines, neck, shaft, wrap | at most 8, and 4 lying | 36 (two Combs) | the beds' rule |
 
 - **Few draw calls.** Their parts lie on the shared picture page of their place, as the small foes' do, so they are drawn in the same batch. The page has room: the graveyard's had about 220 frames free when the foes were redrawn ([enemy-looks.md](enemy-looks.md)). No shader of their own.
@@ -207,8 +214,8 @@ Small pieces, each general, none for one boss alone.
 | --- | --- | --- |
 | first | The halfway room in the chamber run, with the Bound Three standing in (branch `claude/chamber-mini-boss`) | nothing |
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
-| **MB2** | The Bound Three's health, measured before and after | nothing |
-| **MB3** | The Fishing Rod | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
+| **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
+| **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
 | **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
@@ -227,6 +234,31 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | the Last Mourner and the Castaway | the Shears, cut out of the gardens' plan's picture |
 | | all three bodies: one still, rough picture each. The rooms are fight and trial rooms, not their own |
 
+## The Spade, as built
+
+`content/bosses/spade/`, its grave `content/props/dug_grave/`, its room `content/rooms/graveyard/grave_dug/`. All of the fight is data. Attacks that dig a prop and that go under the ground from one to another are general (gameplay/ai/README.md, `digs`, `burrows`). It has the graveyard to itself: the Bound Three keep the crypt.
+
+**What differs from the plan above:**
+
+- **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
+- **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
+- **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
+- **At its end** it sinks where it stands, and every grave is filled in.
+- **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
+
+**Measured with bots** that walk clear of what they see and carry cards drawn at random, at the health it has halfway through the second place, ten fights each:
+
+| Players | Median | Shortest and longest | Bots downed |
+| --- | --- | --- | --- |
+| one | 37 s | 29, 60 s | 0 |
+| two fighters | 30 s | 25, 39 s | 0 |
+| a fighter and a healer | 58 s | 46, 84 s | 0 |
+| four (one of them a healer) | 34 s | 22, 46 s | 0 |
+
+Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
+
+In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The attacks have not changed since.
+
 ## Decided, and still open
 
 The owner saw the pictures on 2026-12-24 and said yes to all three:
@@ -235,4 +267,4 @@ The owner saw the pictures on 2026-12-24 and said yes to all three:
 - **The gardens' small Rake becomes a Hoe** ([castle-gardens.md](castle-gardens.md)).
 - **The beach's small Long Line is dropped** ([third-place.md](third-place.md)).
 
-**Still open:** may the Bound Three go from about 630 health in all to 295? I would, if they are to stand halfway in every run.
+**Still open:** may the Bound Three go from about 630 health in all to 138? It is built so, by the bots' numbers above; the hidden lair's fight gets shorter with it.

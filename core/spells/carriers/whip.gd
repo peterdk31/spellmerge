@@ -278,6 +278,7 @@ func _crack(at: int) -> void:
 	if kit.events != null:
 		# Where it struck is where it ends for the looks: its card's crack cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
+	var first: Node = _line_nodes[0] if count > 0 else null
 	for k in count:
 		# (A crack never cracks another at once, but never read past what is left.)
 		if k >= _line_nodes.size():
@@ -297,6 +298,8 @@ func _crack(at: int) -> void:
 		if _wp_on[at] == 0 or _wp_spell[at] != spell or _wp_tag[at] != tag:
 			break
 	_clear_hit()
+	if kit.events != null:
+		kit.events.lash_struck.emit(actor, first if is_instance_valid(first) else null, point)
 
 
 ## Tells the staff animation lash `at` plays where its lash ends from its crack on: where it struck

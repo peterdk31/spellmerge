@@ -25,6 +25,9 @@ extends RefCounted
 ## seen whole for two seconds): the view zooms out at least that far, eased as any other zoom, and
 ## still never past MIN_ZOOM's floor or the camera's limits.
 ##
+## **A scene Feel may ask it to hold** (`scene`; the Magician's stage while he plays): the view moves over
+## until the scene is in the picture too, as far as the wizards and their margin allow, and never zooms for it.
+##
 ## It keeps to the camera's limits, never showing past them. After `room_entered`, or on another
 ## camera, it jumps to the view instead of easing. Shake (Feel) moves only the camera's `offset`, so the two do not clash.
 
@@ -60,6 +63,8 @@ var target_zoom: float = MAX_ZOOM
 ## The most zoomed-in view Feel lets it fit for now (MAX_ZOOM: none asked): a smaller zoom pulls the
 ## view out to at least it (`hub_dark.gd`'s reveal), eased as the camera eases every zoom. View only.
 var pull_zoom: float = MAX_ZOOM
+## What the view holds besides the wizards, where it fits (world pixels; no area: nothing).
+var scene: Rect2 = Rect2()
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
@@ -170,7 +175,28 @@ func _aim() -> void:
 	var need: Vector2 = _party.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)
 	var floor_zoom: float = maxf(MIN_ZOOM, _min_zoom())
 	target_zoom = clampf(minf(minf(picture.x / need.x, picture.y / need.y), pull_zoom), floor_zoom, maxf(MAX_ZOOM, floor_zoom))
-	target_position = _clamp_centre(_party.get_center(), target_zoom)
+	target_position = _clamp_centre(_leaned(_party.get_center(), picture * (0.5 / target_zoom)), target_zoom)
+
+
+## `centre` moved over so a view `half` as big each way holds `scene`, but never so far that the wizards'
+## box loses its margin.
+func _leaned(centre: Vector2, half: Vector2) -> Vector2:
+	if not scene.has_area():
+		return centre
+	var spare: Vector2 = (half - Vector2.ONE * CAMERA_MARGIN).max(_party.size * 0.5)
+	return _within(_within(centre, scene.end - half, scene.position + half), _party.end - spare, _party.position + spare)
+
+
+## `at` between `low` and `high`, each axis the middle of the two where they cross.
+static func _within(at: Vector2, low: Vector2, high: Vector2) -> Vector2:
+	var x: float = clampf(at.x, low.x, high.x) if low.x <= high.x else (low.x + high.x) * 0.5
+	var y: float = clampf(at.y, low.y, high.y) if low.y <= high.y else (low.y + high.y) * 0.5
+	return Vector2(x, y)
+
+
+## The middle of the wizards' box (INF: none found yet).
+func party_middle() -> Vector2:
+	return _party.get_center() if _party.size.x >= 0.0 else Vector2.INF
 
 
 ## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`.
@@ -201,10 +227,7 @@ func _clamp_centre(centre: Vector2, zoom: float) -> Vector2:
 	var half: Vector2 = _picture() * (0.5 / zoom)
 	var low := Vector2(camera.limit_left + half.x, camera.limit_top + half.y)
 	var high := Vector2(camera.limit_right - half.x, camera.limit_bottom - half.y)
-	var mid := Vector2((camera.limit_left + camera.limit_right) * 0.5, (camera.limit_top + camera.limit_bottom) * 0.5)
-	var x: float = clampf(centre.x, low.x, high.x) if low.x <= high.x else mid.x
-	var y: float = clampf(centre.y, low.y, high.y) if low.y <= high.y else mid.y
-	return Vector2(x, y)
+	return _within(centre, low, high)
 
 
 ## The picture's size at zoom 1 in PictureGrid.SIZE's pixels: what the camera's viewport shows (out of

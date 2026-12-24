@@ -1079,6 +1079,19 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 	_give_scratch()
 
 
+## The actor `caster` has `body` on a line (`Hooks`): it goes at `velocity` this step, in place of what pushed it,
+## whatever it weighs. Asked every step; it arms no slam.
+func tow(caster: int, body: Node2D, velocity: Vector2) -> void:
+	var row: int = _row_of_node(body)
+	if row == ActorsScript.NONE:
+		return
+	_knock[row] = velocity
+	_slam[row] = 0
+	_last_by[row] = caster
+	_last_kind[row] = KIND_PULL
+	_last_name[row] = ""
+
+
 ## The pull of `caster` at `strength` (pixels per second, before mass) along `toward` takes the
 ## body on `row` (its middle at `body`), unless a stronger pull took it already this step: the one
 ## compare every pull shares, so the answer never depends on which is sent first but for a tie, which
@@ -1206,6 +1219,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 				element = _warded_element(row, profile, elements)
 	if profile != null and _body[row] == BODY_ACTOR:
 		kept *= _weakness(row, profile)
+	if by >= 0 and _spares(row, by):
+		kept = 0.0
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -1274,6 +1289,14 @@ func _weakness(row: int, profile: HitProfile) -> float:
 	if health == null or health.weak_to == &"":
 		return 1.0
 	return health.weak_takes if profile.element_id == health.weak_to or profile.element_ids.has(health.weak_to) else 1.0
+
+
+## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself).
+func _spares(row: int, by: int) -> bool:
+	if _body[row] != BODY_ACTOR:
+		return false
+	var health: Health = (_nodes[row] as Actor).health
+	return health != null and health.spared_by == by
 
 
 # --- Wards (run loop RL7b) -----------------------------------------------------

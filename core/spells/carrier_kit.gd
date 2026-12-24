@@ -217,6 +217,14 @@ func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 	return _rt._fan_angle(n, count, spell)
 
 
+## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from:
+## `origin`, or its place in the row when they fly side by side (`Broadside`).
+func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
+	if spell.abreast <= 0.0:
+		return origin
+	return Broadside.origin_of(self, n, count, spell, origin, direction)
+
+
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line from its staff's spread.
 func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
@@ -358,6 +366,29 @@ func strike_bodies(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node
 ## its caster's own too but `spare` (`spared`); a wall hides none. Its hits never chain.
 func strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null) -> void:
 	_rt._strike_round(spell, tag, actor, at, way, reach, hit, spare)
+
+
+## True while some body holds a front up that stops what flies at it (`ShotFronts`).
+func fronts_up() -> bool:
+	return _rt.projectiles != null and _rt.projectiles.fronts.live > 0
+
+
+## Where such a front stops what `actor` shot, `width` px either side, between `from` and `to` (INF: it does
+## not); its body shows it. See `SpellStrikes._front_stop`.
+func front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector2:
+	return _rt._job_strikes._front_stop(actor, from, to, width)
+
+
+## Whether `body` holds such a front up at what `actor` strikes with from `from`; it shows it then. See
+## `SpellStrikes._behind_front`.
+func behind_front(actor: int, from: Vector2, body: Node) -> bool:
+	return _rt._job_strikes._behind_front(actor, from, body, false)
+
+
+## Adds to `struck` the bodies of the last sweep (its first `found`) that hold a front up toward `from`: a
+## strike from there does not reach them. See `SpellStrikes._spare_fronts`.
+func spare_fronts(actor: int, from: Vector2, found: int, struck: Array) -> void:
+	_rt._job_strikes._spare_fronts(actor, from, found, struck, false)
 
 
 ## The body a chain flies on to from `at`, where it hit `struck` (null: none yet): the nearest other

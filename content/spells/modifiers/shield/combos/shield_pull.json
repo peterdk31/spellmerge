@@ -1,7 +1,7 @@
 {
 	"id": "shield_pull",
 	"name": "Shielded pull",
-	"does": "A shielded pull bolt pulls its caster to the imp it hits and puts a shield on them, which stops the enemy shot flying at the caster.",
+	"does": "Pulls you to the enemy it hits and gives you a barrier for a moment.",
 	"casts": [{"staff": 0, "cards": ["shield", "pull", "bolt"]}],
 	"imps": [[100, 0]],
 	"guard": true,

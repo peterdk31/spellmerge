@@ -197,6 +197,12 @@ var _split_downscale: int = SpellLightScript.DOWNSCALE
 var tailless_motes: int = TaillessMotes.DEFAULT
 ## The floor marks (null with the "Floor marks" setting off), and the setting. Read only.
 var marks: MarksScript = null
+## Whether the floor at a world point is under water (`Marks.water_at`; set by Feel).
+var water_at: Callable = Callable():
+	set(value):
+		water_at = value
+		if marks != null:
+			marks.water_at = value
 ## `view_boxes`' boxes (kept: nothing is made a frame).
 var _view_boxes: ViewBoxesScript = ViewBoxesScript.new()
 var floor_marks: bool = FloorMarks.default_on()
@@ -1467,6 +1473,7 @@ func set_floor_marks(on: bool) -> void:
 					kinds.append(found as MarkKind)
 		marks = MarksScript.new(MARK_Z, kinds)
 		marks.name = "Marks"
+		marks.water_at = water_at
 		marks.set_ramp_table(_ramp_table.texture())
 		add_child(marks)
 		_keep_mist_last()

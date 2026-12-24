@@ -65,6 +65,7 @@ B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
 B.CURL:   {"any": PROJECTILE | RAY | GRANTS},
 B.SECOND_LOOK: {"any": PROJECTILE | GRANTS},
+B.BROADSIDE: {"not": ATTACHED | WELL, "fanned": true},
 B.CHAIN:  {"any": FLIES | RAY | SKY},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
@@ -201,6 +202,19 @@ does: a `PROJECTILE`, or a field that hands it on. It aims `SpellLimits.SECOND_L
 goes and creeps that way, which is what its target has to dodge it by, and from then on `threat`
 foresees it (an AI's dodge; core/README.md). A returning shot looks before it turns home; a circling
 one goes on the way round that is nearer its foe; a falling one only hangs.
+
+**Broadside** (`content/spells/modifiers/broadside/`; `Broadside`, `core/spells/broadside.gd`): the
+shots the next carrier would send out in a fan leave side by side in a straight row, all along the aim.
+- **It needs a fan** (`"fanned"`): a carrier that uses both `SHOTS` and `SPREAD`, more than one shot, and
+  no Orbit (a ring) or totems. It is wasted on anything else, on what stays at its caster (`ATTACHED`)
+  and on the black hole, whose holes cast together open as a pack of their own.
+- **The gap** is `behaviour_strength` clear pixels between two shots' edges (`Carrier.abreast_radius` is
+  how wide one is), so a bigger shot never closes it; more cards add. The compiler settles it
+  (`CompiledSpell.abreast`). A carrier whose cards add whole swarms puts the swarms side by side.
+- **One always flies on the aim**; an even row has one more on its right. The staff's spread turns the
+  whole row once. Beside a wall the row moves over by whole gaps (`Broadside.origin_of`); only between
+  two walls too near for it do its outermost shots share a way. Ghost and Skyfall do not mind walls.
+- **Beams** stay as far beside the staff as they started while their caster moves and turns.
 
 ## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing
 

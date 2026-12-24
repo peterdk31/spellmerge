@@ -40,6 +40,8 @@ const PLAY_SEED: int = 11
 const FOES_A_ROOM: int = 12
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
+## How many times over a boss's health lasts in a row that measures one of its phases.
+const BOSS_LASTS: float = 1000.0
 const PLAIN_AMBIENT: float = 0.62
 ## `--off=` names that are a Feel setting (not a part of the developer's view), and its setter.
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
@@ -113,6 +115,13 @@ static func play_rows() -> Array[Dictionary]:
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
 	out.append(beach)
+	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
+	for on: Array in [["4p castaway jungle web", 0], ["4p castaway tide web", 1]]:
+		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		boss["run"] = &"castaway_trial"
+		boss["room"] = "start"
+		boss["boss_phase"] = on[1]
+		out.append(boss)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -228,11 +237,27 @@ func _scenario_started(scenario: Dictionary) -> void:
 	if not bool(scenario.get("hub", false)):
 		super(scenario)
 		_light_hall(scenario)
+		_wake_boss(scenario)
 		return
 	_rooms = PackedInt32Array()
 	_room_rects.clear()
 	print("BENCH: biome frames %s map: the hub, replay seed %d, the wizard where the hub puts it" % [scenario["label"], _replay_seed])
 	_scenario_ready(scenario)
+
+
+## A row with a "boss_phase": the run's boss stands at once, in that phase of its data, with health enough to stay
+## in it while it is measured.
+func _wake_boss(scenario: Dictionary) -> void:
+	if not scenario.has("boss_phase"):
+		return
+	for body: Node in ((_flow.get(&"entrances") as Object).get(&"bodies") as Array).duplicate():
+		var boss := body as Actor
+		boss.spawn_waits = false
+		boss.spawn_left = minf(boss.spawn_left, 0.01)
+		boss.health.max_health *= BOSS_LASTS
+		boss.phases.begin(int(scenario["boss_phase"]))
+		boss.health.health = boss.health.max_health * boss.data.phases[int(scenario["boss_phase"])].health_below
+		print("BENCH: play frames %s: %s stands, phase %d" % [scenario["label"], boss.data.id, boss.phases.current])
 
 
 ## `--biomes=N`: the crypt run's world holds N of its listed biomes (`WorldRules.biomes_held`, on the

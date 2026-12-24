@@ -688,6 +688,22 @@ func test_a_copied_spell_changed_in_its_fade_shows_only_the_newest() -> void:
 	check_equal(row.look_share(), 1.0, "whole")
 
 
+## The strip follows a plan that waited for its fade: the only staff with cards is shown once it has them,
+## and one left without any is not.
+func test_the_strip_follows_a_copied_spell() -> void:
+	_copy(0, 0, [])
+	var strip: StripScript = _hud.get_panel(0).cast_strip()
+	_copy(0, 0, [FakeCards.id(1)])
+	for i in RowScript.LOOK_FRAMES * 2:
+		_hud.step_staffs()
+	check_equal(strip.shown(), 0, "the one staff with cards, with no cast yet")
+	_build(0, 2, 3)
+	_build(0, 0, 0)
+	for i in RowScript.LOOK_FRAMES * 2:
+		_hud.step_staffs()
+	check_equal(strip.shown(), 2, "the sigil off a staff of no cards: the next staff with cards")
+
+
 ## Announce `player`'s staff `staff` as holding a copied spell of `cards`, as the player's caster does.
 func _copy(player: int, staff: int, cards: Array[StringName]) -> void:
 	var plan: Dictionary = _spells.staff_view(cards, _staff, PackedInt32Array(), [], cards.size())

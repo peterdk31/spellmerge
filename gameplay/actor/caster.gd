@@ -49,11 +49,14 @@ extends ActorComponent
 ## own cards (`cards_of`) are asleep and it is built of the cards of a foe's last cast instead (`_copied`,
 ## `copied_spell`; `Spells.last_cast`), on its own staff, at its holder's relics, size and damage: a spell
 ## its holder casts. The foe is the closest one within the sigil's reach and in sight that has cast
-## (`_nearest_spell`), looked for at a press and once someone has cast (`_step_copies`: a number compared
-## a step, a look every COPY_EVERY seconds at most). With none it keeps the spell it holds; holding none
+## (`_nearest_spell`), looked for once someone has cast, and every COPY_HOLD seconds for one that came
+## closer (`_step_copies`: a number compared a step, a look every COPY_EVERY seconds at most). A spell taken
+## stays COPY_HOLD at least, and a press casts the one held, so what its holder sees is what it casts. With
+## no such foe it keeps the spell it holds; holding none
 ## yet, a press fizzles, free. A staff busy with a cast, or one whose oldest shots a new build would end,
 ## changes once it is not. A copy is never copied (`CompiledStaff.copied`). The souls of a staff that
-## copies cast what it holds. A spell dearer than the staff's whole pool is passed over. Off its hand, or without the sigil, the staff forgets the spell.
+## copies cast what it holds. A spell dearer than the staff's whole pool is
+## passed over. Off its hand, or without the sigil, the staff forgets the spell.
 ##
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
@@ -91,6 +94,9 @@ const SOUL_WIND_BUSY: float = 0.001
 ## The least seconds between two looks for a spell to copy when someone has cast (`_step_copies`; a press
 ## looks at once).
 const COPY_EVERY: float = 0.2
+## Seconds a staff that copies keeps a spell before it takes another, long enough to see it and cast it
+## among several foes; and how long until it looks again for a foe that came closer with no one casting.
+const COPY_HOLD: float = 1.0
 
 ## Its own signals. They are an object's that is no Node, so a step may send and connect them on the
 ## tick's thread, which the engine refuses of a Node in the tree (gameplay/actor/README.md, "A body's
@@ -212,9 +218,11 @@ var _soul_turns: SoulTurns = SoulTurns.new()
 var _copy_bits: int = 0
 var _copy_reach: PackedFloat32Array = PackedFloat32Array()
 var _copied: Array[CompiledCast] = []
-## The casts it had seen at its last look (`Spells.casts_told`; -1: look anew), and the seconds before the next.
+## The casts it had seen at its last look (`Spells.casts_told`; -1: look anew), the
+## seconds before the next may come, and those since that look.
 var _copy_seen: int = -1
 var _copy_wait: float = 0.0
+var _copy_age: float = 0.0
 
 ## Other bodies, kept as who they are: the holder whose staff's pool and cooldown a soul casts from.
 const REFS: Array[StringName] = [&"pool_holder"]
@@ -602,6 +610,7 @@ func _set_copies(at: int, reach: float) -> void:
 	_copied[at] = null
 	_copy_seen = -1
 	_copy_wait = 0.0
+	_copy_age = 0.0
 	if number >= 0 and holds(at):
 		_install(at)
 		if not may_cast(at):
@@ -622,9 +631,9 @@ func copied_spell(at: int) -> CompiledCast:
 	return _copied[at] if at >= 0 and at < _copied.size() else null
 
 
-## Each step of a body with a staff that copies: once someone has cast since its last look, and
-## COPY_EVERY after that one, every such staff looks again (one that may not change yet, next time). A
-## soul's takes what its holder's holds.
+## Each step of a body with a staff that copies: once someone has cast since its last look (COPY_EVERY
+## after it at the soonest), or COPY_HOLD after it, every such staff looks again (one that may not change
+## yet, next time); after a change none does for COPY_HOLD. A soul's takes what its holder's holds.
 func _step_copies(delta: float) -> void:
 	if actor.spells == null:
 		return
@@ -636,9 +645,11 @@ func _step_copies(delta: float) -> void:
 		return
 	_copy_wait = maxf(_copy_wait - delta, 0.0)
 	var told: int = actor.spells.casts_told()
-	if _copy_wait > 0.0 or told == _copy_seen:
+	_copy_age += delta
+	if _copy_wait > 0.0 or (told == _copy_seen and _copy_age < COPY_HOLD):
 		return
 	_copy_wait = COPY_EVERY
+	_copy_age = 0.0
 	var settled: bool = true
 	for at in staff_count:
 		if _copy_bits & (1 << at) != 0 and holds(at) and not _look_for_spell(at):
@@ -662,6 +673,7 @@ func _hold_spell(at: int, spell: CompiledCast) -> bool:
 	if is_waiting(at) or actor.spells.is_staff_busy(number, at) or actor.spells.would_revoke(number, at):
 		return false
 	_copied[at] = spell
+	_copy_wait = COPY_HOLD
 	_install(at)
 	_signals.staff_built.emit(at)
 	return true
@@ -689,13 +701,13 @@ func _nearest_spell(reach: float, most: float) -> CompiledCast:
 	return found
 
 
-## Staff `at` copies and is asked to cast: it looks for the closest foe's spell first (at a press, or for
-## a held button once it is ready). True when it holds one to cast; a press of one that holds none fizzles
-## (`cast_fizzled`), free.
+## Staff `at` copies and is asked to cast: it casts the spell it holds, the one its holder sees. A press of
+## one that holds none looks for the closest foe's first, and fizzles (`cast_fizzled`), free, with none to
+## take. True when there is one to cast.
 func _ready_copy(at: int, pressed: bool) -> bool:
 	if at < 0 or at >= staff_count or not holds(at) or actor.spells == null or number < 0:
 		return false
-	if pool_holder == null and (pressed or (actor.spells.cooldown_left(number, at) <= 0.0 and not is_waiting(at))):
+	if pool_holder == null and _copied[at] == null and pressed:
 		_look_for_spell(at)
 	if _has_build[at] != 0:
 		return true

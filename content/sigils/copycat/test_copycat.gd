@@ -144,17 +144,46 @@ func test_it_follows_the_closest_and_keeps_the_last_with_none_near() -> void:
 	_run(0.25)
 	check_equal(_held(), _ids([&"atom"]), "the closest that has cast")
 	_foe_casts(near)
-	_run(0.25)
+	_run(1.25)
 	check_equal(_held(), _ids([&"bolt"]), "a closer one casts: its spell")
 	near.set_local_place(Vector2(300.0, 0.0))
-	_run(STEP)
-	body.caster.cast(0)
-	check_equal(_held(), _ids([&"atom"]), "the closest at the press, with nobody casting since")
+	_run(1.25)
+	check_equal(_held(), _ids([&"atom"]), "the other is the closest now, with nobody casting since")
 	near.set_local_place(Vector2(500.0, 0.0))
 	far.set_local_place(Vector2(-500.0, 0.0))
 	_run(1.0)
 	check(body.caster.cast(0), "with none in reach it casts on")
 	check_equal(_held(), _ids([&"atom"]), "the spell it holds")
+
+
+## Among several enemies the spell is one to plan with (the owner's session, 2026-12-24): what its holder
+## sees is what a press casts, and it stays a second at least.
+func test_a_spell_stays_long_enough_to_be_cast() -> void:
+	var near: Actor = world.staffed_enemy([["bolt"]], Vector2(80.0, 0.0))
+	var far: Actor = world.staffed_enemy([["atom"]], Vector2(-160.0, 0.0))
+	_foe_casts(far)
+	check_equal(_held(), _ids([&"atom"]), "the first is taken as it is cast")
+	_built = 0
+	_foe_casts(near)
+	check(body.caster.cast(0), "a press")
+	check_equal(_held(), _ids([&"atom"]), "casts the spell seen, though a closer enemy has cast since")
+	_run(1.0)
+	check_equal(_held(), _ids([&"bolt"]), "whose spell comes after")
+	for i in 8:
+		near.set_local_place(Vector2(80.0 if i % 2 == 1 else 300.0, 0.0))
+		_run(0.25)
+	check(_built <= 1 + 2, "two seconds of enemies passing each other change it twice at most (%d)" % (_built - 1))
+
+
+## A foe that cast out of reach and walks in is copied, though nobody casts again.
+func test_an_enemy_that_walks_in_is_copied() -> void:
+	var foe: Actor = world.staffed_enemy([["atom"]], Vector2(500.0, 0.0))
+	_foe_casts(foe)
+	_run(0.5)
+	check(_held().is_empty(), "too far")
+	foe.set_local_place(Vector2(200.0, 0.0))
+	_run(1.25)
+	check_equal(_held(), _ids([&"atom"]), "in reach: its spell")
 
 
 func test_an_enemy_behind_a_wall_is_not_copied() -> void:

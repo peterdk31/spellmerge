@@ -42,7 +42,7 @@ extends Control
 ##
 ## **A copied spell** (a plan with `copied`, a staff whose sigil copies a foe's; the owner, 2026-12-24): a
 ## plan to or from one fades (docs/STYLE.md, "Smooth"): what the tile and the sequence show of the old
-## spell fades out over LOOK_FRAMES frames, the new plan is taken, and it fades in; the chip, the mana
+## spell (its card with two small signs: the sigil that copies and the spell's element) fades out over LOOK_FRAMES frames, the new plan is taken, and it fades in; the chip, the mana
 ## line, the shade and the sigils stay as they are. The delay runs on through it.
 ##
 ## **Work only on change** (the HUD's performance pass of 2026-12-14, Audit B): a `set_timing` whose
@@ -93,6 +93,9 @@ const RIM_FRAMES: int = 7
 
 ## Frames a copied spell takes to fade out, and the next to fade in.
 const LOOK_FRAMES: int = 4
+## The side of a copied spell's small signs (half an icon, so its pixels are taken evenly): the sigil that copies at its card's upper left, its element at
+## the lower right, each over the card's corner.
+const SIGN: float = 4.0
 
 ## A sigil's glow round its icons while one holds (staff-language L4): grown and shrunk a stage a
 ## frame, by whole pixels (docs/STYLE.md, "Smooth").
@@ -147,6 +150,8 @@ var live: bool = false:
 signal live_changed
 ## The staff cast (its delay rose) or began to wind up a cast: the panel's strip shows its sequence.
 signal cast_seen
+## A plan that waited for a copied spell's fade is shown now: the strip may have to show another staff.
+signal plan_taken
 
 ## The width of the panel's strip this staff's sequence is shown on (`cast_strip.gd`); its sequence
 ## scrolls when longer.
@@ -170,7 +175,10 @@ var _is_copy: bool = false
 var _coming: Dictionary = {}
 var _coming_icons: Array[Texture2D] = []
 var _coming_sigils: Array[Texture2D] = []
+var _coming_signs: Array[Texture2D] = []
 var _waits: bool = false
+## The small signs on a copied spell's card: the sigil that copies, its element (null for none).
+var _signs: Array[Texture2D] = []
 ## How far what is shown has faded in, 0 to LOOK_FRAMES, and whether the fade is to or from no card (the
 ## tile's own fill and its chip then fade with it).
 var _look: int = LOOK_FRAMES
@@ -282,19 +290,21 @@ func _notification(what: int) -> void:
 ## Show the plan of `Spells.staff_view` (`cards`, `casts` with `slots` and `wasted`, the staff's
 ## `wasted`); `icons` holds the icon of each card id of `plan["cards"]` by slot (null for none).
 ## A plan with no cast but cards (every card unknown) shows them as one wasted group. One to or from a
-## copied spell (`copied`) is taken once the last has faded out.
-func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = []) -> void:
+## copied spell (`copied`) is taken once the last has faded out (`plan_taken`). `signs`: a copied spell's
+## two small signs on the tile's card, the sigil that copies and the spell's element (null for none).
+func set_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = [], signs: Array[Texture2D] = []) -> void:
 	var copy: bool = plan.get("copied", false)
 	if (copy or _is_copy) and (copy != _is_copy or plan.get("cards", []) != _cards) and _tile != null:
 		_coming = plan
 		_coming_icons = icons
 		_coming_sigils = sigil_icons
+		_coming_signs = signs
 		_waits = true
-		_look_empty = not has_cards() or (plan.get("cards", []) as Array).is_empty()
+		_look_empty = (_look_empty and _look < LOOK_FRAMES) or not has_cards() or (plan.get("cards", []) as Array).is_empty()
 		_at_rest = false
 		return
 	_waits = false
-	_take_plan(plan, icons, sigil_icons)
+	_take_plan(plan, icons, sigil_icons, signs)
 
 
 ## One frame of a copied spell's fade: the old one out, the plan that waits taken (its staff's delay runs
@@ -314,13 +324,14 @@ func _step_look() -> void:
 	var winding: bool = _winding
 	var fizzles: int = _fizzle_frames
 	var rims: int = _rim_frames
-	_take_plan(_coming, _coming_icons, _coming_sigils)
+	_take_plan(_coming, _coming_icons, _coming_sigils, _coming_signs)
 	_left = left
 	_total = total
 	_recharging = recharging
 	_winding = winding
 	_fizzle_frames = fizzles
 	_rim_frames = rims
+	plan_taken.emit()
 
 
 ## How much of what is shown is there, 0 to 1 (a copied spell's fade), and of the tile's own fill and chip:
@@ -335,7 +346,10 @@ func _held_share() -> float:
 	return look_share() if _look_empty else 1.0
 
 
-func _take_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D]) -> void:
+func _take_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D], signs: Array[Texture2D]) -> void:
+	_signs.clear()
+	for sign: Texture2D in signs:
+		_signs.append(IconAtlasScript.region_of(sign))
 	_cards = plan.get("cards", [])
 	_is_copy = plan.get("copied", false)
 	_sigil_icons.clear()
@@ -733,6 +747,7 @@ func _draw_tile() -> void:
 	else:
 		HudArt.tile(_tile_pen, frame, HudArt.SPARK[HudArt.LIGHT], GOLD)
 		_drawn_outline = next
+	_draw_signs(frame)
 	var window: Vector2i = pips()
 	var width: float = window.y * PIP_STEP - (PIP_STEP - PIP)
 	var x: float = floorf((tile.size.x - width) * 0.5)
@@ -747,6 +762,16 @@ func _draw_tile() -> void:
 		elif is_short(c):
 			color = SHORT
 		_tile_pen.draw_rect(Rect2(x + i * PIP_STEP, low - tall, PIP, tall), color)
+
+
+## A copied spell's signs over the corners of its card's `frame`.
+func _draw_signs(frame: Rect2) -> void:
+	for i in _signs.size():
+		if _signs[i] != null:
+			var at: Vector2 = frame.position if i == 0 else frame.end - Vector2(SIGN, SIGN)
+			var box := Rect2(at, Vector2(SIGN, SIGN))
+			HudArt.flat_tile(_tile_pen, box.grow(HudArt.A), HudArt.OUTLINE)
+			_tile_pen.draw_texture_rect(_signs[i], box)
 
 
 ## The sequence through `pen` (begun by the strip on its room, `STRIP_BOX` tall, at its own alpha while it

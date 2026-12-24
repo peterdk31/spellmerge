@@ -1523,7 +1523,27 @@ func _on_staff_changed(player: int, staff: int, plan: Dictionary) -> void:
 	for id: Variant in plan.get("sigils", []):
 		var sigil: ItemContent = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as ItemContent
 		sigil_icons.append(IconDetail.fitting(sigil.icon, sigil.icon_small, StaffRowScript.ICON) if sigil != null else null)
-	_panels[player].set_staff_plan(staff, plan, icons, sigil_icons)
+	_panels[player].set_staff_plan(staff, plan, icons, sigil_icons, _signs_of(plan, registry))
+
+
+## The small signs on the tile of a staff that copies (`plan` has `copied`): the sigil that copies, then
+## the held spell's first element that is not wasted (null for none); none for a staff of its own cards.
+func _signs_of(plan: Dictionary, registry: RegistryScript) -> Array[Texture2D]:
+	var signs: Array[Texture2D] = []
+	if not plan.get("copied", false) or spells == null:
+		return signs
+	signs.resize(2)
+	for id: Variant in plan.get("sigils", []):
+		var sigil: SigilBase = ItemKinds.content(ItemKinds.SIGIL, StringName(id), registry) as SigilBase
+		if sigil != null and sigil.copies():
+			signs[0] = IconDetail.fitting(sigil.icon, sigil.icon_small, StaffRowScript.ICON)
+	var cards: Array = plan.get("cards", [])
+	for cast: Dictionary in plan.get("casts", []):
+		for slot: int in cast.get("slots", PackedInt32Array()):
+			if signs[1] == null and slot >= 0 and slot < cards.size() and not (cast.get("wasted", {}) as Dictionary).has(slot) \
+					and spells.component_kind(StringName(cards[slot])) == &"element":
+				signs[1] = spells.component_icon_for(StringName(cards[slot]), StaffRowScript.ICON)
+	return signs
 
 
 ## A staff's sigils began or stopped holding (staff-language L4): its row's sigils glow, or stop.

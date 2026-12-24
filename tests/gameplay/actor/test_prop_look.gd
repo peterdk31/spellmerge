@@ -518,6 +518,7 @@ func test_out_of_sight_only_the_clocks_run() -> void:
 	look.layers = [layer]
 	data.looks = [look]
 	var shown: Rect2 = root.get_canvas_transform().affine_inverse() * root.get_visible_rect()
+	var picture: Transform2D = root.canvas_transform
 	var seen: Actor = _barrel(data, shown.get_center())
 	var far: Actor = _barrel(data, shown.end + Vector2(PropLook.SEEN_MARGIN + 64.0, 0.0))
 	check(SeenWorld.shows(root, shown.end + Vector2(PropLook.SEEN_MARGIN - 1.0, 0.0), PropLook.SEEN_MARGIN), "within the margin counts as shown")
@@ -531,8 +532,35 @@ func test_out_of_sight_only_the_clocks_run() -> void:
 	SeenWorld.forget()
 	_look(far)._process(0.0)
 	check(is_equal_approx(sprite.rotation, deg_to_rad(4.0)), "come into view: where it would have been")
-	root.canvas_transform = Transform2D.IDENTITY
+	root.canvas_transform = picture
 	SeenWorld.forget()
+
+
+## A state entered out of sight carries on the layers it keeps from where their clocks are, as in view, not
+## from the frame the sprite was left on.
+func test_a_state_entered_out_of_sight_carries_its_layers_on() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var looks: Array[PropStateLook] = []
+	for state: StringName in [&"idle", &"fusing"]:
+		var layer := PropLayer.new()
+		layer.texture = load(ART % "idle") as Texture2D
+		layer.frames = 4
+		layer.fps = 4.0
+		var look := PropStateLook.new()
+		look.state_id = state
+		look.layers = [layer]
+		looks.append(look)
+	data.looks = looks
+	var shown: Rect2 = root.get_canvas_transform().affine_inverse() * root.get_visible_rect()
+	var in_view: Actor = _barrel(data, shown.get_center())
+	var far: Actor = _barrel(data, shown.end + Vector2(PropLook.SEEN_MARGIN + 64.0, 0.0))
+	for body: Actor in [in_view, far]:
+		_look(body)._process(0.55)
+	check_equal((far.get_node("Sprite") as Sprite2D).frame, 0, "out of sight: its sprite was left")
+	for body: Actor in [in_view, far]:
+		_enter(body, &"fusing")
+	check_equal((in_view.get_node("Sprite") as Sprite2D).frame, 2, "in view it runs on from the frame it was on")
+	check_equal((far.get_node("Sprite") as Sprite2D).frame, 2, "out of sight the same")
 
 
 ## A look's fade (`PropStateLook.fade`): as its state is entered, what the look before showed fades out

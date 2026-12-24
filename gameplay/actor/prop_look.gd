@@ -157,6 +157,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	var before: Array[PropLayer] = []
 	var frames_before: PackedInt32Array = PackedInt32Array()
 	if shown != null and entered:
+		# Out of sight its sprites were left behind its clocks (`_process`).
+		_show_layers()
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)

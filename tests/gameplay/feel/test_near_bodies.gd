@@ -106,7 +106,7 @@ func test_the_movers_are_the_near_bodies_but_the_still_props() -> void:
 	var walker: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
 	var pillar: Actor = _world.add(PropBody.make(PILLAR), Vector2(200.0, 100.0))
 	var plain: Actor = _world.actor(Vector2(300.0, 100.0), [])
-	var pushed: Actor = _world.prop(Vector2(400.0, 100.0))
+	var bare: Actor = _world.prop(Vector2(400.0, 100.0))
 	var near := NearBodiesScript.new()
 	near.gather(_world.table.view, _boxes(VIEW))
 	check_equal(near.count, 4, "all four are near")
@@ -114,10 +114,7 @@ func test_the_movers_are_the_near_bodies_but_the_still_props() -> void:
 	var listed: Array[int] = []
 	for n in near.mover_count:
 		listed.append(near.movers[n])
-	var wanted: Array[int] = [walker.id, plain.id]
-	if not NearBodiesScript.is_still(pushed):
-		wanted.append(pushed.id)
-	check_equal(listed, wanted, "the movers, in id order")
+	check_equal(listed, [walker.id, plain.id, bare.id] as Array[int], "all but the pillar (a body with no prop's data is not told still), in id order")
 	var before: int = near.changes
 	near.gather(_world.table.view, _boxes(VIEW))
 	check_equal(near.changes, before, "the same bodies again: no change")
@@ -142,8 +139,10 @@ func test_a_still_prop_is_hidden_and_shown_as_the_mask_changes() -> void:
 	near.gather(_world.table.view, _boxes(VIEW))
 	standing.step(mask, _world.table, null, none, near)
 	check(not pillar.visible, "near, in the void: hidden")
+	pillar.visible = true
 	standing.step(mask, _world.table, null, none, near)
-	check(not pillar.visible, "and stays so with nothing changed")
+	check(pillar.visible, "with nothing changed it is not asked again")
+	pillar.visible = false
 	mask.lay(elsewhere, elsewhere)
 	standing.step(mask, _world.table, null, none, near)
 	check(pillar.visible, "the void lifted: drawn again")

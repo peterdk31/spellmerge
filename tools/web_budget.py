@@ -10,7 +10,7 @@ Plays the five rows of BUDGETS (of the shipped benchmark's web rows, bench/READM
 the common fight (12 foes) and four players apart, each in a fight. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
-  (the engine and GDScript; the simulation runs on a thread of its own beside it, and is in it only as far
+  (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the simulation runs on a thread of its own beside it, and is in it only as far
   as the frame waits for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
@@ -57,9 +57,11 @@ READY: str = "main menu ready"
 SETTLE_SECONDS: float = 2.0
 START_KEYS: tuple[str, ...] = ("Down", "Down", "Down", "Enter")
 ## The benchmark's own lines: a row's measuring begins and ends (heard in the page as they are written,
-## `PROBE`), its ticks' parts with their whole, a split that was not one, all is done.
+## `PROBE`), its bots' thinking in each of its frames, its
+## ticks' parts with their whole, a split that was not one, all is done.
 MEASURING: str = " measuring"
 MEASURED: str = " frame:"
+BOTS: re.Pattern[str] = re.compile(r" bots thinking \(us by drawn frame\): ([\d ]*)$")
 TICK: re.Pattern[str] = re.compile(r" tick parts \(ms a tick over \d+ ticks, total ([\d.]+)\)")
 NOT_SPLIT: str = "the wizards stood apart but"
 DONE: str = "BENCHMARK DONE"
@@ -142,10 +144,20 @@ PROBE: str = """
 SEEN: str = "JSON.stringify({ frames: window.__budget.frames, draws: window.__budget.draws })"
 
 
-def cost_of(frames: list[float], draws: int, tick_ms: float) -> Cost:
-    """The cost of the frames measured: their callbacks' times (ms), the draw calls of them all, a tick's ms."""
-    ranked = sorted(frames)
-    return Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked))
+@dataclass(frozen=True)
+class Played:
+    """A row played once: the game's cost, and what the bots took of a frame beside it (ms, the mean)."""
+
+    cost: Cost
+    bots_ms: float
+
+
+def played(frames: list[float], bots_us: list[int], draws: int, tick_ms: float) -> Played:
+    """What the frames measured cost: their callbacks' times (ms) less the bots' thinking in each (us; the
+    benchmark's work on the main thread, not the game's), the draw calls of them all, a tick's ms."""
+    ranked = sorted(frame - bots / 1000.0 for frame, bots in zip(frames, bots_us, strict=True))
+    cost = Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked))
+    return Played(cost, statistics.mean(bots_us) / 1000.0)
 
 
 def median_cost(costs: list[Cost]) -> Cost:
@@ -158,10 +170,11 @@ def over(cost: Cost, budget: Cost) -> list[str]:
     return [figure for figure in Cost.__dataclass_fields__ if getattr(cost, figure) > getattr(budget, figure)]
 
 
-def report(row: str, costs: list[Cost]) -> tuple[str, bool]:
-    """The line of row `row` played as `costs`, and whether it holds its budget (one with none does)."""
-    cost, budget = median_cost(costs), BUDGETS.get(row)
-    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(costs)} runs)"
+def report(row: str, runs: list[Played]) -> tuple[str, bool]:
+    """The line of row `row` played as `runs`, and whether it holds its budget (one with none does)."""
+    cost, budget = median_cost([run.cost for run in runs]), BUDGETS.get(row)
+    bots_ms = statistics.median(run.bots_ms for run in runs)
+    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(runs)} runs; the bots' {bots_ms:.1f} ms a frame left out)"
     if budget is None:
         return f"{line}; no budget", True
     past = over(cost, budget)
@@ -173,10 +186,10 @@ class NotMeasured(Exception):
     """A row that gave no cost to trust, and why."""
 
 
-def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
+def play(build: Path, row: str, timeout: float, binary: str) -> Played:
     """Row `row` played once in a page of its own; NotMeasured when it wrote an error, drew nothing that
     was counted, or was not done in `timeout` seconds."""
-    server, url = websmoke.serve(build, ["--benchmark", f"--only={row}"])
+    server, url = websmoke.serve(build, ["--benchmark", "--bot-times", f"--only={row}"])
     data_dir = tempfile.mkdtemp(prefix="webbudget-")
     chrome: websmoke.Chrome | None = None
     try:
@@ -187,7 +200,7 @@ def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
         chrome.send("Page.enable", session=session)
         chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PROBE}, session=session)
         chrome.send("Page.navigate", {"url": url}, session=session)
-        tick_ms = _listen(chrome, session, time.monotonic() + timeout)
+        tick_ms, bots_us = _listen(chrome, session, time.monotonic() + timeout)
         seen = json.loads(chrome.send("Runtime.evaluate", {"expression": SEEN}, session=session)["result"]["value"])
     finally:
         if chrome is not None:
@@ -196,7 +209,9 @@ def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
         shutil.rmtree(data_dir, ignore_errors=True)
     if len(seen["frames"]) < MIN_FRAMES or not seen["draws"]:
         raise NotMeasured(f"{len(seen['frames'])} frames with {seen['draws']} draw calls counted (no such row, or the page draws another way than PROBE hears)")
-    return cost_of(seen["frames"], seen["draws"], tick_ms)
+    if len(bots_us) != len(seen["frames"]):
+        raise NotMeasured(f"the bots' thinking told of {len(bots_us)} frames, {len(seen['frames'])} counted")
+    return played(seen["frames"], bots_us, seen["draws"], tick_ms)
 
 
 def _fault(text: str) -> str | None:
@@ -205,9 +220,11 @@ def _fault(text: str) -> str | None:
     return next((line for line in text.splitlines() if line.startswith(NOTE) and not line.startswith(SLOW_NOTE)), None)
 
 
-def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
-    """The benchmark started from the menu and heard to its end; a tick's time as it told it (ms)."""
+def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> tuple[float, list[int]]:
+    """The benchmark started from the menu and heard to its end; a tick's time (ms) and the bots' thinking in
+    each frame (us) as it told them."""
     tick_ms: float | None = None
+    bots_us: list[int] | None = None
     last = "nothing"
     while time.monotonic() < deadline and (event := chrome.poll(deadline)) is not None:
         params = event.get("params", {})
@@ -223,10 +240,12 @@ def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
             web_profile.press(chrome, session, list(START_KEYS))
         elif told := TICK.search(last):
             tick_ms = float(told[1])
+        elif told := BOTS.search(last):
+            bots_us = [int(usec) for usec in told[1].split()]
         elif DONE in last:
-            if tick_ms is None:
-                raise NotMeasured("the benchmark told no tick's time")
-            return tick_ms
+            if tick_ms is None or bots_us is None:
+                raise NotMeasured("the benchmark told no tick's time, or none of its bots'")
+            return tick_ms, bots_us
     raise NotMeasured(f"not done in time; the last line: {last}")
 
 
@@ -246,16 +265,16 @@ def main(argv: list[str] | None = None) -> int:
     rows = [name.strip() for name in args.only.split(",")] if args.only else list(BUDGETS)
     holds = True
     for row in rows:
-        costs: list[Cost] = []
+        runs: list[Played] = []
         for _ in range(args.runs):
             try:
-                costs.append(play(args.build, row, args.timeout, binary))
+                runs.append(play(args.build, row, args.timeout, binary))
             except (NotMeasured, RuntimeError, OSError) as problem:
                 print(f"WEB BUDGET: {row}: NOT MEASURED: {problem}")
                 holds = False
                 break
-        if len(costs) == args.runs:
-            line, held = report(row, costs)
+        if len(runs) == args.runs:
+            line, held = report(row, runs)
             print(line)
             holds = holds and held
     return 0 if holds else 1

@@ -31,13 +31,16 @@ const NEAR_PIT: float = 48.0
 const SPOT_CELL: float = 16.0
 const BODY: float = 24.0
 
+## The staged room's world (`_stage`), and the mite of its last chase (null before the first).
 var fx: Fixture
+var _mite: Actor = null
 
 
 func after_each() -> void:
 	if fx != null:
 		fx.free_all()
 		fx = null
+	_mite = null
 
 
 func test_the_rooms_with_a_pit_are_found() -> void:
@@ -77,10 +80,11 @@ func _rooms_part(part: int) -> void:
 		var room: RoomBase = rooms[at]
 		var places: RoomPlaces = room.places()
 		var pinned: PackedStringArray = PackedStringArray()
+		_stage(room)
 		var targets: PackedVector2Array = places.player_spawns + _spots_round_pits(room)
 		for enemy_at: Vector2 in places.enemy_spawns:
 			for player_at: Vector2 in targets:
-				var missed: String = _chase(room, enemy_at, player_at)
+				var missed: String = _chase(enemy_at, player_at)
 				if missed != "":
 					pinned.append(missed)
 		check(pinned.is_empty(), "%s: every enemy spawn reaches every player spawn and every spot round a pit in time; not: %s" % [room.id, "; ".join(pinned)])
@@ -122,15 +126,15 @@ func _pit_rooms() -> Array[RoomBase]:
 	return found
 
 
-## A world of `room` (its walls, holes and props, as Flow lays them), a wizard standing still at
-## `player_at` and a crypt mite at `enemy_at`, played up to ten seconds (or its way round's time). Empty when the mite came
-## within its reach of the wizard and never fell; else what went wrong.
-func _chase(room: RoomBase, enemy_at: Vector2, player_at: Vector2) -> String:
+## A world of `room` (its walls, holes and props, as Flow lays them) with one wizard, for all of its
+## chases: no chase changes it (only the mite is stepped, and it stops at its wind-up), and making it
+## (the registry scanned, every prop stood) took five times as long as a chase.
+func _stage(room: RoomBase) -> void:
 	if fx != null:
 		fx.free_all()
+	_mite = null
 	fx = Fixture.new(root)
-	# The layout is read for its walls and holes, then freed: one is made per chase (thousands), and
-	# kept to the test's end they held over a gigabyte for the rest of the process's batch.
+	# Read for its walls and holes, then freed.
 	var layout: Node = room.scene.instantiate()
 	var size: Vector2 = room.places().size
 	var mgr: Fixture.ProjectileManagerScript = fx.projectiles
@@ -140,6 +144,16 @@ func _chase(room: RoomBase, enemy_at: Vector2, player_at: Vector2) -> String:
 	layout.free()
 	mgr.set_holes_outside(Rect2(Vector2.ZERO, size))
 	_stand_props(room.places())
+
+
+## In the staged room (`_stage`), a wizard standing still at `player_at` and a new crypt mite at
+## `enemy_at` (the last chase's is gone), played up to ten seconds (or its way round's time). Empty
+## when the mite came within its reach of the wizard and never fell; else what went wrong.
+func _chase(enemy_at: Vector2, player_at: Vector2) -> String:
+	if _mite != null:
+		fx.enemies.erase(_mite)
+		_mite.free()
+	fx.board = TeamBoard.new()
 	var wizard: Actor = fx.players[0]
 	wizard.set_local_place(player_at)
 	var mite: Actor = MiteData.scene.instantiate() as Actor
@@ -149,6 +163,7 @@ func _chase(room: RoomBase, enemy_at: Vector2, player_at: Vector2) -> String:
 	fx.wire(mite)
 	root.add_child(mite)
 	mite.ticking = false
+	_mite = mite
 	fx.enemies.append(mite)
 	var closest: float = INF
 	var seconds: float = maxf(SECONDS, WAY_ROUND * enemy_at.distance_to(player_at) / MiteData.move_speed)

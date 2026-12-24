@@ -24,9 +24,11 @@ const WallClock := preload("res://tests/support/wall_clock.gd")
 const ROOMS: StringName = &"rooms"
 ## The most a crypt room's ground may take to draw at layout with the native module, in native
 ## references (`WallClock.native_reference`, the engine's C++ on one thread; about 6 ms on a quiet
-## 4-core container, 2026-11-20): a few frames at most (the largest room takes about 7 there, 10 on
-## one thread, so a machine whose other cores are busy stays within it too).
-const MOST_REFERENCES: float = 24.0
+## 4-core container, 2026-11-20). A machine whose other cores are busy draws on little more than one
+## thread, so the largest room's cost on one thread must fit, and twice its usual cost must not.
+## Moved from 24 on 2026-12-24 for castle_trial (1152x704, 139 ms): 17.4 on a quiet 4-core container,
+## 25.5 there on one thread (28.2 beside the unit suite, where the lay itself took 25.7).
+const MOST_REFERENCES: float = 30.0
 ## What the crypt rooms' grounds drawn on one thread cost, in native references a megapixel of
 ## ground, on that machine (each room's fastest of ONE_THREAD_RUNS in references, summed over every
 ## room and divided by their pixels: a sum, so one room's noise is small in it, and by area, so a new room

@@ -1759,6 +1759,8 @@ func step(real_delta: float) -> void:
 	_hit_slot = -1
 	_hit_voice = -1
 	_clock += real_delta
+	# What the bodies' looks asked for this frame, before the shake, the flashes and the motes move on.
+	LookCues.play(_play_look_cue)
 	_step_hub_dark(real_delta)
 	if _trauma > 0.0 or _kick != Vector2.ZERO or _hub_dark.shake != Vector2.ZERO or _hub_dark.shook:
 		_trauma = maxf(_trauma - preset.shake_decay * real_delta, 0.0)
@@ -1941,7 +1943,6 @@ func step(real_delta: float) -> void:
 		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
 	if _sweeps != null:
 		_sweeps.step(real_delta)
-	LookCues.play(_play_look_cue)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)

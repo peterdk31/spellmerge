@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
 [ext_resource type="Texture2D" path="res://content/props/copper_rod/standing@2x.png" id="standing"]
 [ext_resource type="Texture2D" path="res://content/props/copper_rod/loose@2x.png" id="loose"]
 [ext_resource type="Texture2D" path="res://content/props/copper_rod/looser@2x.png" id="looser"]
@@ -28,6 +30,25 @@ stop = 3.0
 script = ExtResource("layer")
 texture = ExtResource("standing")
 offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="fence_staff"]
+script = ExtResource("staff")
+id = &"copper_rod"
+display_name = "Fence"
+slots = 6
+draw = 1
+wind_up = 1.0
+wind_cue = &"rod_fence"
+cooldown = 0.3
+damage_mult = 1.5
+spread = 0.0
+max_mana = 400.0
+mana_regen = 400.0
+
+[sub_resource type="Resource" id="fence_cards"]
+script = ExtResource("cards")
+staff = SubResource("fence_staff")
+cards = Array[StringName]([&"hold", &"pierce", &"pierce", &"pierce", &"lightning", &"beam"])
 
 [sub_resource type="Resource" id="loose_body"]
 script = ExtResource("layer")
@@ -132,5 +153,7 @@ footprint_size = Vector2(14, 10)
 footprint_offset = Vector2(0, -1)
 area_size = Vector2(26, 22)
 area_offset = Vector2(0, -1)
+staffs = Array[ExtResource("cards")]([SubResource("fence_cards")])
+warns_for_boss = true
 states = ExtResource("states")
 looks = Array[ExtResource("look")]([SubResource("standing_look"), SubResource("loose_look"), SubResource("looser_look"), SubResource("fallen_look"), SubResource("rocking_look"), SubResource("rising_look"), SubResource("burnt_look"), SubResource("planting_look")])

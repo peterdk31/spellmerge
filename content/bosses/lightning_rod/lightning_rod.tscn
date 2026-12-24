@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
 [ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
 [ext_resource type="Script" path="res://gameplay/actor/sky_call.gd" id="sky_call"]
+[ext_resource type="Script" path="res://gameplay/actor/rod_fences.gd" id="rod_fences"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
 [ext_resource type="Script" path="res://gameplay/actor/vane_body.gd" id="vane_body"]
 [ext_resource type="Script" path="res://gameplay/actor/vane_part.gd" id="vane_part"]
@@ -120,6 +121,13 @@ struck = &"burnt"
 reach = 130.0
 daze_takes = 1.5
 crown = NodePath("Sprite/Shaft/Bird/Neck/Head/Crown")
+
+[node name="RodFences" type="Node" parent="."]
+script = ExtResource("rod_fences")
+rod = &"copper_rod"
+stands = Array[StringName]([&"standing", &"loose", &"looser"])
+at_once = PackedInt32Array(1, 2, 3)
+every = PackedFloat32Array(7, 6, 5)
 
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("ai")

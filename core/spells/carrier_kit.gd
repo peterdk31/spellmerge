@@ -97,6 +97,12 @@ func caster_place(actor: int, origin: Vector2) -> Vector2:
 	return _rt.projectiles.get_position_of(shot) if shot >= 0 else origin
 
 
+## The farthest a beam `actor` casts itself reaches (`Spells.set_ray_most`), INF for no limit.
+func ray_most(actor: int) -> float:
+	var body: int = caster_body(actor)
+	return _rt._ray_most[body] if body >= 0 and body < SpellRuntime.ACTORS else INF
+
+
 ## Where a strike from the sky lands that is cast on its caster's own spot: where that body has it land
 ## (`Spells.set_strike_place`), else `caster_place`.
 func strike_place(actor: int, origin: Vector2) -> Vector2:

@@ -80,6 +80,9 @@ extends Resource
 ## Its staffs (1-4, as an enemy's: `EnemyBase.staffs`), the cards its triggers and a possessor
 ## cast; a trigger names one by number (1-4). A staff's wind-up is a fuse. Empty: it casts nothing.
 @export var staffs: Array[StaffCards] = []
+## Whether a boss casts through it: its wind-ups' lanes then show as that boss's do (the "Boss attack warnings"
+## setting, `TelegraphLanes`), else as a regular enemy's. View only.
+@export var warns_for_boss: bool = false
 ## Its stats (boss plan OB7: the power of its casts, its mass, its spells' size, its resists; null:
 ## every default), copied into the body's own `Stats` as it is made.
 @export var stats: ActorStats = null

@@ -5,7 +5,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `roof_enter`: the roof as the party comes in; `roof_fork`: an attack winding up;
 ## - `roof_call`: the storm is called, every rod standing, its ring round the boss; `roof_strike`: it strikes it;
 ## - `roof_fallen`: a rod lies, the ring is there; `roof_dazed`: the strike took the rod;
-## - `roof_players_4`: four players in the last phase.
+## - `roof_fence_warned`, `roof_fence`: lightning from one small rod to another;
+## - `roof_players_4`, `roof_fences_last_phase`: four players in the last phase.
 
 const TRIAL: StringName = &"roof_trial"
 const PLACES: PackedVector2Array = [Vector2(290.0, 200.0), Vector2(250.0, 300.0), Vector2(590.0, 300.0), Vector2(470.0, 400.0)]
@@ -42,6 +43,7 @@ func _at_players(players: int) -> void:
 		_wizard(seat).health.invincible = true
 	await settle(40)
 	if players > 1:
+		var fences: RodFences = _boss().rod_fences
 		for seat in players:
 			_wizard(seat).set_place(PLACES[seat])
 		_boss().health.health = _boss().health.max_health * 0.25
@@ -50,11 +52,22 @@ func _at_players(players: int) -> void:
 			await shot("roof_players_%d" % players)
 		else:
 			fail("no fork in the last phase")
+		if await wait_for(func() -> bool: return fences.from.size() >= 3, 2400):
+			await settle(50)
+			await shot("roof_fences_last_phase")
+		else:
+			fail("never three fences in the last phase")
 		return
 	await shot("roof_enter")
 	_wizard(0).set_place(PLACES[0])
 	if await wait_for(func() -> bool: return _winding(&"rod_fork") > 0.35, 1200):
 		await shot("roof_fork")
+	var fences: RodFences = _boss().rod_fences
+	if await wait_for(func() -> bool: return not fences.from.is_empty(), 1500):
+		await settle(35)
+		await shot("roof_fence_warned")
+		await settle(40)
+		await shot("roof_fence")
 	await _call_to("roof_call", "roof_strike", 0)
 	await _call_to("roof_fallen", "roof_dazed", 1)
 

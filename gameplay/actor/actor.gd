@@ -321,6 +321,8 @@ var footprint: Footprint = null
 var front_guard: FrontGuard = null
 ## Its call of the storm and the charge it gets from it (null: none).
 var sky_call: SkyCall = null
+## The fences it makes between the props of its room (null: none).
+var rod_fences: RodFences = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -1907,6 +1909,8 @@ func step(delta: float) -> void:
 		front_guard.step(delta)
 	if sky_call != null:
 		sky_call.step(delta)
+	if rod_fences != null:
+		rod_fences.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2382,6 +2386,8 @@ func _find_components() -> void:
 			front_guard = _first(front_guard, child) as FrontGuard
 		elif child is SkyCall:
 			sky_call = _first(sky_call, child) as SkyCall
+		elif child is RodFences:
+			rod_fences = _first(rod_fences, child) as RodFences
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2425,7 +2431,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, sky_call, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, sky_call, rod_fences, inventory, state_triggers, fade]
 	var at: int = 0
 	for component in ordered:
 		if component != null:

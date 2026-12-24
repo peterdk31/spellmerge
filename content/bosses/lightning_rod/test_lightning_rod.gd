@@ -86,6 +86,31 @@ func test_its_last_phase_begins_charged() -> void:
 	check(boss.sky_call.charges >= 2, "begins with two charges")
 
 
+func test_its_fences_come_and_go_and_end_with_their_rod() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	var fences: RodFences = boss.rod_fences
+	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "a fence")
+	var rod: Actor = boss.actors.node_of(fences.from[0]) as Actor
+	var other: Actor = boss.actors.node_of(fences.to[0]) as Actor
+	check(rod.caster.is_winding(0), "it is warned of first")
+	check(await _until(func() -> bool: return not rod.caster.is_winding(0), 1.5), "then it is there")
+	var beams: CarrierBeam = CarrierBeam.of(boss.spells)
+	check_equal(beams.beam_count(), 1, "one beam")
+	var short: float = rod.place().distance_to(other.place()) - beams._bm_length[beams._bm_on.find(1)]
+	check(short > 0.0 and short < 30.0, "that ends just before the other rod (%.1f)" % short)
+	var other_state: StringName = other.state_triggers.state_id()
+	check(await _until(func() -> bool: return fences.from.is_empty(), 2.5), "it goes by itself")
+	await _until(func() -> bool: return beams.beam_count() == 0, 1.0)
+	check_equal(beams.beam_count(), 0, "its beam with it")
+	check_equal(other.state_triggers.state_id(), other_state, "a fence never shakes the rod it ends at")
+	check(await _until(func() -> bool: return fences.from.size() == 1, 20.0), "another comes")
+	rod = boss.actors.node_of(fences.to[0]) as Actor
+	rod.state_triggers.enter(&"fallen")
+	check(await _until(func() -> bool: return fences.from.is_empty(), 0.1), "a rod that falls ends it at once")
+
+
 ## The Rod on its roof, a player who cannot die beside it; null when the trial run did not start.
 func _on_the_roof() -> Actor:
 	flow = root.get_node("Flow") as FlowScript

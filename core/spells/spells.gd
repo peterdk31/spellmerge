@@ -546,6 +546,8 @@ var _aim_seen: PackedByteArray = PackedByteArray()
 ## Where the strikes from the sky an actor casts itself land in place of where it stands (`set_strike_place`),
 ## INF for none.
 var _strike_place: PackedVector2Array = PackedVector2Array()
+## The farthest the beams an actor casts itself reach (`set_ray_most`), INF for as far as they do.
+var _ray_most: PackedFloat64Array = PackedFloat64Array()
 ## actor -> the wizard's hand (`set_aim`'s `pivot`; INF when not given): what a swing turns round.
 var _aim_pivot: PackedVector2Array = PackedVector2Array()
 ## caster * STAFFS + staff -> the last generation that staff used, so a build after an empty
@@ -652,6 +654,8 @@ func _init() -> void:
 	_aim_seen.resize(ACTORS)
 	_strike_place.resize(ACTORS)
 	_strike_place.fill(Vector2.INF)
+	_ray_most.resize(ACTORS)
+	_ray_most.fill(INF)
 	_aim_pivot.resize(ACTORS)
 	_aim_pivot.fill(Vector2.INF)
 	_ring.resize(ACTORS * SpellLimits.STAFFS)
@@ -1610,6 +1614,12 @@ func set_strike_place(actor: int, at: Vector2) -> void:
 		_strike_place[actor] = at if at.is_finite() else Vector2.INF
 
 
+## The beams `actor` itself casts from now on reach `length` px at most, and so do their lanes; INF: as far as ever.
+func set_ray_most(actor: int, length: float) -> void:
+	if actor >= 0 and actor < ACTORS:
+		_ray_most[actor] = maxf(length, 0.0)
+
+
 ## `actor`'s wizard holds nothing any more (down, or gone): its beams end.
 func clear_aim(actor: int) -> void:
 	if actor < 0 or actor >= ACTORS:
@@ -1852,6 +1862,7 @@ func clear() -> void:
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.fill(0)
 	_strike_place.fill(Vector2.INF)
+	_ray_most.fill(INF)
 	for launch in _pending:
 		_job_fires._release_launch(launch)
 	_pending.clear()

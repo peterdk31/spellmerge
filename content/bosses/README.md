@@ -67,6 +67,8 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body that calls the storm** (`SkyCall`, a component in its scene; gameplay/actor/README.md): its call is a staff that winds up `call_cue` and holds a carrier from the sky. Its attacks say which charges they need (`AttackPlan.charge_least`, `charge_most`), a call comes by its clock (`every`, `urgent`), a phase may start with charges (`EnemyPhase.charges`). The Lightning Rod's is the example; it is fought in the developer menu's trial run `roof_trial` and in no run yet.
 
+**A body that makes fences** (`RodFences`, a component in its scene; gameplay/actor/README.md): lightning that stays for a moment between two props of its room. The prop's own first staff is the fence (its cards, wind-up and damage in the prop's data), and such a prop says `warns_for_boss`, so that its warning shows with the boss's.
+
 **Its moments** (optional, `moments.tres`, a `BodyMoments`): everything the body can be seen doing, one plain list by name, with the wind-up cue, phase or state that shows it. The body can so be made and reviewed before its fight: `godot --path . res://tests/body_moments/body_moments_room.tscn` plays the list, `tests/screenshots/shot_body_moments.gd` films a strip of each (tests/README.md). `castaway/` has only its body so far (docs/milestones/third-place.md, BJ5): no `.tres` of its own, so nothing of the game finds it yet. Its fight names the list's cues on its staffs (`StaffBase.wind_cue`), its `looks` on its phases and its `entrance`:
 
 | Moment | What shows it |

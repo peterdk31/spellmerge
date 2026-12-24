@@ -96,3 +96,17 @@ func test_a_burnt_one_is_planted_anew() -> void:
 	check_equal(_state(rod), &"planting", "its place is shown")
 	_wait(rod, 1.5)
 	check_equal(_state(rod), &"standing", "a new one")
+
+
+## Its fence (`RodFences`): a beam it holds, that goes through a whole party.
+func test_its_fence_casts_and_wastes_no_card() -> void:
+	var entry: StaffCards = (load("res://content/props/copper_rod/copper_rod.tres") as PropBase).staffs[0]
+	check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "the staff is valid")
+	var spells: SpellRuntime = root.get_node("Spells") as SpellRuntime
+	var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
+	check(not bool(view.get("empty", true)), "it casts")
+	check_equal(view.get("wasted"), {}, "and wastes no card")
+	var compiled: CompiledStaff = spells.compile_staff(entry.cards, entry.staff)
+	check(compiled.casts[0].group.spells[0].pierce >= 3, "through a party of four")
+	check(entry.staff.wind_up >= 1.0, "after a second's warning")
+	check_equal(TelegraphLanes.kind_of(&"", null, load("res://content/props/copper_rod/copper_rod.tres") as PropBase), TelegraphLanes.Kind.BOSS, "which shows as a boss's does, not hidden with the regular enemies'")

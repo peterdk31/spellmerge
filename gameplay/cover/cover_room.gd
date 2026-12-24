@@ -13,9 +13,10 @@ extends RefCounted
 ## after a restore), what is worked out from the state with them (`_harming`, `_gives`, `_danger`, `_danger_bits`), and what this
 ## machine's view was told (`_said`).
 
-## `drain_cells`: how much later than its touch a cell may have come into the state (its way there: a
-## floor wets over a quarter of a second), in seconds.
-const SETTLES: float = 1.0
+## `_left`: a cell nobody's touch woke or renewed (a wave's), and the first of those due to go
+## (this plus the index of the element it is rid of).
+const LEFT: int = 1
+const LEFT_DUE: int = 2
 const CoverMoves := preload("res://gameplay/cover/cover_moves.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
@@ -82,6 +83,8 @@ var _spread_tag: PackedInt64Array = PackedInt64Array()
 ## layout's size, or empty for a room with no cover.
 var _state: PackedByteArray = PackedByteArray()
 var _age: PackedFloat32Array = PackedFloat32Array()
+## By cell: whether what is on it was left by nobody (LEFT), and is due to go (LEFT_DUE on), or 0.
+var _left: PackedByteArray = PackedByteArray()
 ## The cells not at rest, in cell order.
 var _active: PackedInt32Array = PackedInt32Array()
 ## Who lit each active cell (in `_active`'s order): the actor (NO_PLAYER for nobody, a prop) and the
@@ -371,23 +374,26 @@ func touch_cells(elements: Array[StringName], at: PackedVector2Array, actors: Pa
 			_renew(cell, actors[t], tags[t])
 
 
-## What `element` left on the cells under `at` `since` seconds ago goes: each in a state that element
-## renews (it is of it), and in it since then, moves on as if its seconds were up.
-func drain_cells(element_name: StringName, at: PackedVector2Array, since: float) -> void:
+## What nobody's `element` (a wave's) left on the cells under `at` goes: each in a state that element
+## renews as it passes moves on as if its seconds were up; one that is something else for now (live, ice)
+## goes as soon as it is back in such a state. A cell an actor's touch woke or renewed keeps it.
+func drain_cells(element_name: StringName, at: PackedVector2Array) -> void:
 	var element: int = _moves.element(element_name)
 	if element < 0:
 		return
 	for point in at:
 		var cell: int = layout.cell_of(point)
-		if cell < 0 or layout.cells[cell] == 0:
+		if cell < 0 or _left[cell] == 0 or _state[cell] == 0:
 			continue
-		var row: int = (layout.cells[cell] - 1) * _moves.width + _state[cell]
-		if _moves.renew_table[row * _moves.elements.size() + element] == 0 or _moves.after_count[row] == 0:
-			continue
-		if _age[cell] < since - SETTLES:
-			continue
-		var on: int = _active_index(cell)
-		_enter(cell, _moves.after_to[_moves.after_first[row]], _active_actor[on], _active_tag[on])
+		_left[cell] = LEFT_DUE + element
+		_let_go(cell)
+
+
+## Cell `cell`, due to go, has its seconds up where its state is one its element renews.
+func _let_go(cell: int) -> void:
+	var row: int = (layout.cells[cell] - 1) * _moves.width + _state[cell]
+	if _moves.pass_renew_table[row * _moves.elements.size() + _left[cell] - LEFT_DUE] != 0 and _moves.after_count[row] > 0:
+		_age[cell] = maxf(_age[cell], _moves.after_seconds[_moves.after_first[row]])
 
 
 ## The cells not at rest count on (README, "The step", 2), rolling with `game` keyed by the room's
@@ -483,6 +489,12 @@ func _enter(cell: int, to: int, actor: int, tag: int) -> void:
 		lends.put(cell, _moves.lends_table[row + to])
 	_state[cell] = to
 	_age[cell] = 0.0
+	if to == 0:
+		_left[cell] = 0
+	elif was == 0:
+		_left[cell] = LEFT if actor == EventsScript.NO_PLAYER else 0
+	elif _left[cell] >= LEFT_DUE:
+		_let_go(cell)
 	if was == 0 and to != 0:
 		var at: int = _active.bsearch(cell)
 		_active.insert(at, cell)
@@ -505,6 +517,7 @@ func _enter(cell: int, to: int, actor: int, tag: int) -> void:
 func _renew(cell: int, actor: int, tag: int) -> void:
 	var at: int = _active_index(cell)
 	_age[cell] = 0.0
+	_left[cell] = LEFT if actor == EventsScript.NO_PLAYER else 0
 	if at >= 0:
 		_active_actor[at] = actor
 		_active_tag[at] = tag
@@ -519,6 +532,8 @@ func _size_at_rest() -> void:
 	_state.fill(0)
 	_age.resize(cells)
 	_age.fill(0.0)
+	_left.resize(cells)
+	_left.fill(0)
 
 
 ## How many cells are in a state that gives something (`_harming`, and where: `_gives`) and that is

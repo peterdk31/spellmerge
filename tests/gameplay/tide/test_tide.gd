@@ -30,6 +30,7 @@ func before_each() -> void:
 	_data.wobble = 32.0
 	_data.every = 5.0
 	_data.spread = 1.0
+	_data.stands = 2.0
 	_layout = Node2D.new()
 	var field := CoverField.new()
 	field.kind = FLOOR.id
@@ -268,8 +269,8 @@ func test_the_sea_takes_its_water_back() -> void:
 	_data.every = 20.0
 	_data.stands = 3.0
 	_through()
-	_step(60)
 	_world.bus.floor_touched.emit(0, &"water", Vector2(200.0, 80.0), 4.0, 0)
+	_step(60)
 	_world.bus.floor_touched.emit(0, &"frost", Vector2(100.0, 40.0), 4.0, 0)
 	_step(20)
 	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "it stands for a while")
@@ -277,6 +278,12 @@ func test_the_sea_takes_its_water_back() -> void:
 	check_equal(_floor_state(Vector2(100.0, 80.0)), &"dry", "then the sea has drawn back")
 	check_equal(_floor_state(Vector2(200.0, 80.0)), &"wet", "a spell's water since then is not the sea's")
 	check_equal(_floor_state(Vector2(100.0, 40.0)), &"ice", "nor is its ice")
+	_run().clock = _run().wait
+	_through()
+	_step(60)
+	_world.bus.floor_touched.emit(0, &"lightning", Vector2(100.0, 80.0), 8.0, 0)
+	_step(290)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"dry", "nor does lightning keep the sea's water")
 	_data.stands = 0.0
 	_run().clock = _run().wait
 	_through()
@@ -344,6 +351,9 @@ func test_two_machines_run_the_same_waves() -> void:
 
 
 func test_the_data_says_what_is_wrong() -> void:
+	_data.stands = 4.0
+	check_equal(_data.problems("x").size(), 1, "its water must be gone before the next foam")
+	_data.stands = 0.0
 	check_equal(_data.problems("room"), PackedStringArray(), "sound")
 	_data.push = 300.0
 	_data.edge = 20.0

@@ -159,6 +159,7 @@ func _on_room_entered(_room_id: StringName, number: int) -> void:
 			continue
 		_runs[at].waves = 0
 		_rest(_runs[at], shore.tide)
+		_runs[at].left_rows = 0
 		at += 1
 
 
@@ -371,7 +372,7 @@ func _drain(run: TideRun, shore: TideShore, delta: float) -> void:
 			if run.left_reaches[lane] >= middle:
 				_drain_at[at] = shore.point_at(lane, middle)
 				at += 1
-		events.floor_drained.emit(run.room, tide.element, _drain_at, tide.stands)
+		events.floor_drained.emit(run.room, tide.element, _drain_at)
 
 
 func _tell(run: TideRun) -> void:

@@ -72,6 +72,8 @@ extends Resource
 ## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
+## Seconds before the first of its attacks as this profile begins: its fight opens before it does.
+@export_range(0.0, 10.0, 0.1) var attack_first: float = 0.0
 
 ## Seconds before the first of these attacks as this profile comes into force (0: at once): a boss that stands up
 ## into its fight leaves its name time to be read.

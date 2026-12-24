@@ -83,6 +83,16 @@ func test_one_after_another_with_a_pause() -> void:
 		check(absf(seen[n].y * STEP - [1.0, 0.5, 0.5, 0.5][n]) <= 0.15, "part %d lasts %.2f s" % [n, seen[n].y * STEP])
 
 
+func test_the_first_waits_for_its_fight_to_open() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	brain.profile.attack_first = 1.0
+	AIAttackPlans.restart(brain)
+	var bits: PackedInt32Array = _held(body, roundi(1.4 / STEP))
+	check(not bits.slice(0, roundi(0.95 / STEP)).has(1), "none in its first second")
+	check(bits.has(1), "then it begins")
+
+
 func test_two_at_once_the_second_a_little_behind() -> void:
 	var body: Actor = _enemy(2, [_plan([1, 0], 2.0, 1.0, 0.5)] as Array[AttackPlan])
 	var held: PackedInt32Array = _held(body, roundi(2.6 / STEP))

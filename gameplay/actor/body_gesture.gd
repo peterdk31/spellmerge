@@ -31,3 +31,36 @@ extends Resource
 @export var digs: float = 0.0
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22
+
+@export_group("Moment")
+## Degrees it reaches out the way it is done, over the first `reaches_for` of the wind-up, and comes back from
+## (a hand held out for something thrown to it).
+@export var reaches: float = 0.0
+@export_range(0.05, 1.0, 0.01) var reaches_for: float = 0.5
+## The last share of the wind-up it holds dead still for, before it strikes.
+@export_range(0.0, 0.9, 0.01) var holds: float = 0.0
+
+@export_group("Twirl")
+## Whole turns it is spun by meanwhile, round a point `twirl_at` px over its foot (below 0: the other way), and
+## the shares of the wind-up it spins between. It turns the way it aims, and always comes to rest upright.
+@export var twirls: float = 0.0
+@export var twirl_at: float = 0.0
+@export var twirl_in: Vector2 = Vector2(0.0, 1.0)
+
+@export_group("Weight")
+## How much lower and wider it is pressed by the wind-up's end, and as the cast leaves (shares of its height;
+## below 0: drawn out tall). It is let go of on a spring, so it overshoots.
+@export var gathers: float = 0.0
+@export var slams: float = 0.0
+
+## The cue shown on the floor as it strikes (empty: none), and how far ahead of its foot, the way it is done (px).
+@export var strikes_with: StringName = &""
+@export var strikes_at: float = 0.0
+
+@export_group("Act")
+## For what it does of its own accord (`BodyActs`), with no cast to wind up for: how long its wind-up takes, and
+## how often the whole of it is done.
+@export var seconds: float = 0.5
+@export var times: int = 1
+## It is already wound up as it begins (a body found leaning).
+@export var begins_wound: bool = false

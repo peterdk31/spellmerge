@@ -120,7 +120,7 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
    - **The Crutch and the Cane** (the two at the castle's front door, docs/milestones/boss-duo.md) carried the wizard for the whole of one winter, after a fall nobody is allowed to mention. Then the leg got better, and the two went down the hole on the same afternoon. That is their grudge: they were the only staffs who ever held the wizard up, and nobody said thank you. They climbed all the way back, leaning on each other, and they are waiting at the door to be let in.
      - **They wear the same bandage,** and neither goes anywhere without the other. When one falls, the other picks it up, ties it on with what is left of the bandage, and goes on for both.
      - **Beaten, they go down together,** the one still holding the other. They lie at the door side by side. It is the nearest to home they have been.
-     - Their one-line stories: the Crutch, *It held the wizard up for a whole winter, and is still waiting for a thank you.* The Cane, *Thrown down the hole on the day the wizard took ten steps without it.*
+     - Their one-line story: *The day the leg healed, the wizard danced all night. They watched from the umbrella stand.*
 7. **The stakes and the ending.** If a run ends, the staff lands at the bottom of the shaft again: on the Landing, in the dark, where the island has gone back to sleep and has to be struck awake once more, every time. If the staffs win, the wizard picks one of them up, says "Huh. Still works.", and drops the Favourite down the hole. New is better; or is it?
 8. **Relics** are other things the wizard dropped down the hole. Each has a short, odd history of when and why.
 

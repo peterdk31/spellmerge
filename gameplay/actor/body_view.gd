@@ -108,6 +108,7 @@ var _bursting: bool = false
 var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
+var _partner: Actor = null
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _revive: float = 0.0
@@ -474,6 +475,13 @@ func tied_to() -> int:
 	return _tied_to if _of != null and _of.detached else _body.tied_to
 
 
+## The body it fights beside, one that stands (`Actor.partners`; null: none).
+func partner() -> Actor:
+	if _of != null and _of.detached:
+		return _partner
+	return _body.partners[0] if not _body.partners.is_empty() else null
+
+
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
 func partner_fell_at() -> Vector2:
 	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
@@ -766,6 +774,7 @@ func _take_cold(body: Actor) -> void:
 	_burst_sound = body.burst_sound() if body.bursting else &""
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
+	_partner = body.partners[0] if not body.partners.is_empty() else null
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	if body.state_triggers != null:

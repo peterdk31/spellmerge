@@ -118,13 +118,34 @@ const DAZE_RATE: float = 3.5
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
 const FLINCH: float = 0.25
 
+## How far it is spun (degrees, 0 at rest) and round what point (px over its foot), and how far it is pressed
+## down (a share of its height; below 0: drawn out).
+var spun: float = 0.0
+var spun_at: float = 0.0
+var pressed: float = 0.0
+## The spring it is pressed on, and how fast a spin cut short comes round to upright (degrees a second).
+const PRESS: Vector2 = Vector2(520.0, 17.0)
+const SPIN_HOME: float = 900.0
+
+## True for the one step in which a gesture's follow-through begins, and the way it goes.
+var strikes: bool = false
+var strikes_way: Vector2 = Vector2.ZERO
+
 var _tip_speed: float = 0.0
+var _press_speed: float = 0.0
 var _lift_speed: float = 0.0
 var _throw_speed: Vector2 = Vector2.ZERO
 var _point_side: float = 1.0
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
 var _through_side: float = 0.0
+var _through_way: Vector2 = Vector2.ZERO
+## Whether it is followed through along its aim (it was done no other way).
+var _through_aims: bool = true
+## Whether it twirled in the last step, and from and to where (degrees).
+var _spins: bool = false
+var _spins_from: float = 0.0
+var _spins_to: float = 0.0
 var _through_left: float = 0.0
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
@@ -211,8 +232,12 @@ func move(velocity: Vector2, full_speed: float, cast_dir: Vector2, delta: float)
 
 ## `delta` on with the gesture `one` of the cast it winds up (null: it winds up none that has one): taken up
 ## as the wind-up goes (`share`, 0 to 1), thrown over as the cast leaves and let go of, all on a spring, so it
-## never jumps.
-func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
+## never jumps. `way` is the way it is done (none: its aim).
+func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vector2 = Vector2.ZERO) -> void:
+	var toward: Vector2 = way if not way.is_zero_approx() else aim
+	var press: float = 0.0
+	var spins: bool = false
+	strikes = false
 	var tip: float = 0.0
 	var lift: float = 0.0
 	var quiver: float = 0.0
@@ -223,27 +248,46 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 	acted = 0.0
 	struck = 0.0
 	if one != null and share > 0.0:
-		var far: float = smoothstep(0.0, 0.7, share)
-		var side: float = clampf(aim.x * 1.6, -1.0, 1.0)
-		tip = -one.back * side * far + one.rock * sin(share * one.rocks * TAU) * far
+		var far: float = 1.0 if one.begins_wound else smoothstep(0.0, 0.7, share)
+		var side: float = clampf(toward.x * 1.6, -1.0, 1.0)
+		tip = -one.back * side * far + one.rock * sin(minf(share / (1.0 - one.holds), 1.0) * one.rocks * TAU) * far
+		if one.reaches != 0.0 and share < one.reaches_for:
+			tip += one.reaches * side * sin(share / one.reaches_for * PI)
 		if one.points and fresh and not is_zero_approx(aim.x):
 			_point_side = signf(aim.x)
 		if one.points:
 			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
 		quiver = one.quiver * smoothstep(0.35, 1.0, share)
-		throw = -aim * one.draw * far
+		throw = -toward * one.draw * far
+		press = one.gathers * far
+		if one.twirls != 0.0:
+			spins = true
+			if not _spins:
+				# It goes on the way it began, whoever crosses over it, and from however far round it still was.
+				_spins_to = 360.0 * one.twirls * (-1.0 if toward.x < 0.0 else 1.0)
+				_spins_from = spun
+			spun_at = one.twirl_at
+			spun = lerpf(_spins_from, _spins_to, smoothstep(one.twirl_in.x, one.twirl_in.y, share))
 		dig = one.digs * far
 		_through = one
 		_through_side = side
+		_through_way = toward
+		_through_aims = way.is_zero_approx()
 		# One cut short (a stagger) struck nothing: only a wind-up at its end is followed through.
 		_through_left = one.follows if share >= CAST_AT else 0.0
 		acting = one
 		acted = share
+	elif daze > 0.0:
+		# Cut short late, it strikes nothing either.
+		_through_left = 0.0
 	elif _through_left > 0.0 and _through != null:
+		strikes = _through_left >= _through.follows
+		strikes_way = _through_way
 		_through_left -= delta
 		tip = _way_to_aim() if _through.points else _through.strike * _through_side
-		throw = aim * _through.thrust
+		throw = (aim if _through_aims else _through_way) * _through.thrust
+		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
@@ -256,10 +300,26 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		lifted += _lift_speed * dt
 		_throw_speed += ((throw - thrown) * THROW.x - _throw_speed * THROW.y) * dt
 		thrown += _throw_speed * dt
+		_press_speed += ((press - pressed) * PRESS.x - _press_speed * PRESS.y) * dt
+		pressed += _press_speed * dt
 		left -= dt
+	_spins = spins
+	if not spins and spun != 0.0:
+		# (A whole turn is upright again.)
+		spun = move_toward(fmod(spun, 360.0), 0.0 if absf(fmod(spun, 360.0)) < 180.0 else 360.0 * signf(spun), SPIN_HOME * delta)
+		if absf(spun) >= 360.0:
+			spun = 0.0
 	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
 	if dug < 0.05 and dig == 0.0:
 		dug = 0.0
+
+
+## It stands as the wind-up of `one` ends, done `way`, at once.
+func take_up(one: BodyGesture, way: Vector2) -> void:
+	tipped = -one.back * clampf(way.x * 1.6, -1.0, 1.0)
+	lifted = one.lift
+	thrown = -way * one.draw
+	pressed = one.gathers
 
 
 ## How far it turns to point its head along its aim (degrees, the way round it is already going).

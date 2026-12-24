@@ -56,7 +56,7 @@ const SCALE: int = 2
 const PORTRAIT_RIGHT: float = 24.0
 ## The name's left edge, and its top as a share of the view's height.
 const NAME_LEFT: float = 48.0
-const NAME_DROP: float = 1.0 / 3.0
+const NAME_DROP: float = 0.95 / 3.0
 ## The name's sizes as a letter slams in (4×, 3×, its 2×; the title type is 16 px a cell), and the
 ## seconds each holds.
 const NAME_SIZES: PackedInt32Array = [64, 48, 32]
@@ -67,7 +67,8 @@ const GLINT_REACH: float = 1.5
 ## The small type's size (the lore line) and the dialog's.
 const SMALL_SIZE: int = 8
 const LINE_SIZE: int = 12
-## The gap under the name and under the lore line.
+## The gap under the name (its letters' feet reach under its line) and the one under the lore line.
+const NAME_GAP: float = 14.0
 const GAP: float = 6.0
 ## The dialog box: its size (narrower on a narrow view, never under the portrait), its left edge, and how far it reaches over the bottom bar's top edge.
 const BOX_SIZE: Vector2 = Vector2(352.0, 56.0)
@@ -462,7 +463,7 @@ func _apply() -> void:
 	_name_view.position = name_at
 	_name_view.size = Vector2(maxf(at.x - NAME_LEFT, 0.0), _name_height())
 	var fade: float = 1.0 - close_share
-	_lore_label.position = Vector2(NAME_LEFT, name_at.y + _name_height() + GAP)
+	_lore_label.position = Vector2(NAME_LEFT, name_at.y + _name_height() + NAME_GAP)
 	_lore_label.size = Vector2(maxf(view.x - PORTRAIT_RIGHT - side - NAME_LEFT - GAP, 0.0), 0.0)
 	_lore_label.visible_characters = _typed_lore()
 	_lore_label.visible = _lore != "" and _time >= name_done_at()

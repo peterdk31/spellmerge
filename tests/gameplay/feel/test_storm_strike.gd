@@ -72,3 +72,17 @@ func test_no_branch_starts_loose() -> void:
 						loose += 1
 			drawn[middle] = times[i]
 		check_equal(loose, 0, "%d of %d branches start loose" % [loose, roots])
+
+
+func test_a_prepared_strike_makes_nothing() -> void:
+	var it: StormStrike = own(StormStrike.new())
+	root.add_child(it)
+	it.prepare(7)
+	var ready: Array[Mesh] = []
+	for node: Node in it.get_children():
+		ready.append((node as MeshInstance2D).mesh)
+		check(not (node as CanvasItem).visible, "nothing is drawn before it strikes")
+	it.strike(FOOT, TIP, 7)
+	for i in ready.size():
+		check((it.get_child(i) as MeshInstance2D).mesh == ready[i], "the mesh made before is the one that strikes")
+	check(_points(it) == _points(_struck(7)), "and it is the same bolt")

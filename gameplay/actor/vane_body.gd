@@ -34,6 +34,8 @@ const EDGE: float = 0.05
 ## Dazed, how fast it goes round (radians a second), and how far that swells and sinks.
 const LOOSE: float = 3.4
 const LOOSE_SWELL: float = 0.45
+## How much faster it goes by as it is edge on.
+const PAST: float = 2.6
 ## Standing, the wind plays with it: how far (radians), how often (a second).
 const WIND: float = 0.13
 const WIND_RATE: float = 0.21
@@ -76,8 +78,10 @@ func show_pose(body: BodyPose) -> void:
 		var dt: float = minf(left, SPRING_STEP)
 		if body.daze > 0.5:
 			# Loose on its shaft: it goes on round, and comes to rest the shorter way after.
-			var speed: float = LOOSE * (1.0 + LOOSE_SWELL * sin(body.time * 2.1))
-			_round_speed = lerpf(_round_speed, speed, minf(dt * 5.0, 1.0))
+			# Edge on it flicks past: it is seen from its sides, as a loose vane is.
+			var thin: float = 1.0 - absf(across())
+			var speed: float = LOOSE * (1.0 + LOOSE_SWELL * sin(body.time * 2.1)) * (1.0 + PAST * thin * thin)
+			_round_speed = lerpf(_round_speed, speed, minf(dt * 14.0, 1.0))
 		else:
 			_round_speed += (angle_difference(_round, to) * TURN.x - _round_speed * TURN.y) * dt
 		_round += _round_speed * dt

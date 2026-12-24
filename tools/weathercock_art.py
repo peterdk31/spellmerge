@@ -45,6 +45,10 @@ FACING = (unit(1.0, 1.0, 0.1), (0.0, 0.0, 1.0), unit(-0.7, -0.8, 0.5))
 LIGHT, BASE, SHADOW = 0.70, 0.34, 0.05
 
 
+# How much a storm that stands on its left adds there and takes away on its right.
+STORM = 0.34
+
+
 # --- metal --------------------------------------------------------------------------------------
 
 
@@ -106,7 +110,7 @@ def tube(knots: list[Knot], material: str, marks: Marks | None = None, flat: flo
         lit = sr.lit((nx * flat, ny * flat, math.sqrt(max(0.0, 1.0 - (far * flat) ** 2))))
         if marks is not None:
             lit += marks(along, across, wide)
-        return _thrown_back(lit, far, nx, ny)
+        return _thrown_back(lit - STORM * nx, far, nx, ny)
 
     return metal(level, box_round([(x, y) for x, y, _ in knots], max(r for _, _, r in knots)), material, seam)
 
@@ -140,7 +144,7 @@ def shell(points: list[Point], deep: float, material: str, marks: Callable[[floa
         lit = sr.lit(unit(nx, ny, math.sqrt(max(0.02, 1.0 - far * far))))
         if marks is not None:
             lit += marks(x, y)
-        return _thrown_back(lit, 1.0 - min(1.0, nearest / 1.4) * 0.4, nx * 2.0, ny * 2.0)
+        return _thrown_back(lit - STORM * nx, 1.0 - min(1.0, nearest / 1.4) * 0.4, nx * 2.0, ny * 2.0)
 
     return metal(level, box_round(points), material, seam)
 
@@ -212,26 +216,26 @@ def clamp(a: Point, b: Point, r: float) -> list[Part]:
 
 # Upright, its foot at the bottom's middle; the rig leans it. It is a wizard's staff first: whole, long (half of
 # all there is) and no thicker than a hand can close round; the bird is that staff's head.
-SHAFT_SIZE = (30, 118)
-SHAFT_FOOT = (15.0, 116.0)
-SHAFT_TOP = (15.0, 20.0)
+SHAFT_SIZE = (28, 104)
+SHAFT_FOOT = (14.0, 102.0)
+SHAFT_TOP = (14.0, 20.0)
 
 
 def shaft() -> list[Part]:
-    """The twisted copper staff (30x118): an iron point, a leather grip where a hand held it, and the clamps that
+    """The twisted copper staff (28x104): an iron point, a leather grip where a hand held it, and the clamps that
     held it to the roof."""
     x = SHAFT_FOOT[0]
-    parts = tube([(x, 116.0, 0.4), (x - 0.3, 107.0, 3.8), (x - 0.3, 101.0, 4.6)], IRON)
-    parts += tube([(x - 0.3, 102.0, 4.4), (x - 0.6, 84.0, 4.6), (x + 0.4, 56.0, 4.9), (x + 0.4, 32.0, 5.4), (x, 8.0, 7.4)], COPPER, twist(5.2))
+    parts = tube([(x, 102.0, 0.4), (x - 0.3, 94.0, 3.6), (x - 0.3, 89.0, 4.3)], IRON)
+    parts += tube([(x - 0.3, 90.0, 4.1), (x - 0.6, 74.0, 4.3), (x + 0.4, 50.0, 4.6), (x + 0.4, 30.0, 5.0), (x, 8.0, 6.6)], COPPER, twist(5.0))
     wraps: Marks = lambda along, across, half: -0.5 if (along + across * half * 0.6) / 2.8 % 1.0 < 0.26 else 0.05
-    parts += tube([(x - 0.2, 74.0, 5.5), (x + 0.2, 62.0, 6.0), (x + 0.4, 49.0, 5.7)], LEATHER, wraps)
+    parts += tube([(x - 0.2, 66.0, 5.2), (x + 0.2, 55.0, 5.6), (x + 0.4, 44.0, 5.4)], LEATHER, wraps)
     # An end of the grip come loose.
-    parts += [poly([(x + 4.4, 68.0), (x + 7.8, 70.0), (x + 8.8, 75.0), (x + 7.2, 80.0), (x + 6.4, 75.0), (x + 4.0, 72.0)], bevel=0.7, material=LEATHER)]
-    parts += clamp((x - 5.6, 101.4), (x + 5.0, 102.4), 1.5)
-    parts += clamp((x - 6.0, 75.6), (x + 5.6, 74.8), 1.3) + clamp((x - 5.6, 48.6), (x + 6.4, 47.8), 1.3)
-    for y in (26.0, 30.6):
-        parts += clamp((x - 7.6, y + 0.8), (x + 7.6, y - 0.8), 1.5)
-    return parts + [ball((x - 8.0, 27.0), 1.7, 1.7, material=IRON), ball((x + 8.2, 29.6), 1.7, 1.7, material=IRON)]
+    parts += [poly([(x + 4.2, 60.0), (x + 7.4, 62.0), (x + 8.4, 67.0), (x + 6.8, 72.0), (x + 6.0, 67.0), (x + 3.8, 64.0)], bevel=0.7, material=LEATHER)]
+    parts += clamp((x - 5.4, 89.4), (x + 4.8, 90.4), 1.4)
+    parts += clamp((x - 5.8, 67.6), (x + 5.4, 66.8), 1.2) + clamp((x - 5.4, 43.6), (x + 6.2, 42.8), 1.2)
+    for y in (25.0, 29.4):
+        parts += clamp((x - 7.2, y + 0.8), (x + 7.2, y - 0.8), 1.4)
+    return parts + [ball((x - 7.6, 26.0), 1.6, 1.6, material=IRON), ball((x + 7.8, 28.4), 1.6, 1.6, material=IRON)]
 
 
 WIRE_SIZE = (34, 34)
@@ -245,6 +249,25 @@ def wire() -> list[Part]:
 
 
 # --- the bird -----------------------------------------------------------------------------------
+
+# The bird's own measures below are of a bird this much bigger than the one drawn: `drawn_small` asks its shapes
+# at every pixel of the smaller picture, so it is as crisp as anything else.
+BIRD = 0.84
+
+
+def drawn_small(parts: list[Part], size: tuple[int, int], outline: bool = True) -> Canvas:
+    def small(part: Part) -> Part:
+        test, held = part.test, part.box
+        part.test = lambda x, y: test(x / BIRD, y / BIRD)
+        part.box = tuple(side * BIRD for side in held) if held is not None else None
+        return part
+
+    return sr.draw([small(part) for part in parts], *small_size(size), outline=outline)
+
+
+def small_size(size: tuple[int, int]) -> tuple[int, int]:
+    return (math.ceil(size[0] * BIRD), math.ceil(size[1] * BIRD))
+
 
 BODY_SIZE = (68, 66)
 # Where it sits on its shaft; its neck, its wing, its small tail and its great feathers are bound to it.
@@ -267,7 +290,8 @@ def body() -> list[Part]:
         fx, fy = place - math.floor(place) - 0.5, row - math.floor(row)
         lip = fy - 1.7 * fx * fx
         feathers = -0.6 if 0.0 <= lip < 0.16 else 0.1 - 0.2 * fy
-        return (feathers if y < 41.0 else 0.0) + hammered(x, y)
+        # Its far side and its belly are turned from the storm.
+        return (feathers if y < 41.0 else 0.0) + hammered(x, y) - 0.5 * max(0.0, (x + 0.5 * y - 44.0) / 24.0)
 
     parts = shell(egg, 17.0, COPPER, marks)
     for x, top, long, r in ((21.0, 43.0, 7.0, 0.8), (33.0, 41.0, 15.0, 1.1), (35.6, 45.0, 8.0, 0.7), (47.0, 36.0, 9.0, 0.8)):
@@ -293,38 +317,38 @@ def neck() -> list[Part]:
     return cape + tube(knots, COPPER, scales(5.2, 5.8))
 
 
-HEAD_SIZE = (60, 60)
+HEAD_SIZE = (66, 60)
 # Its middle; the neck holds it here.
-HEAD_AT = (38.0, 36.0)
-JAW_AT = (32.0, 40.0)
+HEAD_AT = (44.0, 36.0)
+JAW_AT = (38.0, 40.0)
 
 
 def head() -> list[Part]:
-    """Its head (60x60), looking left: a crown of spikes, a hooked brass beak, the dark inside of its mouth and a
+    """Its head (66x60), looking left: a crown of spikes, a hooked brass beak, the dark inside of its mouth and a
     wattle."""
     x, y = HEAD_AT
     parts: list[Part] = []
     # The comb: the sharpest thing on it, and what the lightning comes to.
-    for tip, root, wide in (((-12.0, -17.0), (-5.0, -4.0), 3.2), ((16.0, -18.0), (6.0, -4.0), 3.8), ((18.0, -2.0), (6.0, 1.0), 3.4), ((-5.6, -27.0), (-2.0, -6.0), 4.0), ((7.0, -30.0), (2.4, -6.0), 4.4)):
+    for tip, root, wide in (((-13.0, -22.0), (-6.0, -4.0), 3.0), ((17.0, -22.0), (7.0, -4.0), 3.2), ((-4.0, -31.0), (-2.6, -6.0), 4.2), ((7.6, -33.0), (3.0, -6.0), 4.4)):
         parts += tube([(x + root[0], y + root[1], wide), (x + tip[0], y + tip[1], 0.25)], COPPER, lambda along, across, half: 0.35 if across < 0.0 else -0.5)
     # Its mouth's inside, seen as the lower beak drops.
     parts += [poly([(x - 2.0, y - 2.0), (x - 14.0, y - 1.0), (x - 12.0, y + 4.0), (x - 6.0, y + 9.0), (x + 1.0, y + 8.0)], bevel=0.0, seam=False, colour=PALETTE[COPPER][0])]
     parts += tube([(x - 4.0, y + 8.0, 2.2), (x - 6.0, y + 13.0, 3.4), (x - 5.4, y + 18.4, 2.6), (x - 5.0, y + 20.0, 0.6)], COPPER, lambda along, across, half: -0.12)
     skull = beaten(11, 3.0)
     parts += shell([(x + 9.4 * math.cos(i * math.tau / 28), y + 9.0 * math.sin(i * math.tau / 28)) for i in range(28)], 9.0, COPPER, skull)
-    beak = [tuple(p) for p in spline([(x - 5.0, y - 6.6), (x - 14.0, y - 7.0), (x - 24.0, y - 2.6), (x - 29.6, y + 8.0), (x - 22.0, y + 4.0), (x - 13.0, y + 3.2), (x - 5.0, y + 3.6)], 5)]
+    beak = [tuple(p) for p in spline([(x - 5.0, y - 6.6), (x - 16.0, y - 7.6), (x - 28.0, y - 3.4), (x - 35.6, y + 9.0), (x - 26.0, y + 4.0), (x - 14.0, y + 3.2), (x - 5.0, y + 3.6)], 5)]
     parts += shell(beak, 5.4, BRASS)
-    parts += [rod((x - 14.6, y - 3.8), (x - 17.0, y - 2.8), 0.6, colour=OUTLINE, seam=False)]
+    parts += [rod((x - 20.0, y - 4.0), (x - 22.6, y - 2.8), 0.6, colour=OUTLINE, seam=False)]
     return parts
 
 
-JAW_SIZE = (30, 14)
-JAW_ROOT = (26.0, 4.0)
+JAW_SIZE = (35, 14)
+JAW_ROOT = (31.0, 4.0)
 
 
 def jaw() -> list[Part]:
-    """Its lower beak (30x14), hung on its right end."""
-    return shell([tuple(p) for p in spline([(27.0, 2.0), (16.0, 2.6), (4.6, 3.6), (8.0, 7.8), (16.0, 10.4), (27.0, 8.6)], 5)], 3.6, BRASS)
+    """Its lower beak (35x14), hung on its right end."""
+    return shell([tuple(p) for p in spline([(32.0, 2.0), (18.0, 2.6), (4.6, 3.6), (9.0, 7.8), (19.0, 10.6), (32.0, 8.8)], 5)], 3.6, BRASS)
 
 
 THROAT_SIZE = (30, 22)
@@ -374,14 +398,20 @@ def tail() -> list[Part]:
 # --- its face -----------------------------------------------------------------------------------
 
 # An eye frame and its two eyes' middles: alike, as the bird is seen from both sides.
-FACE_SIZE = (32, 20)
-EYES_AT = (9.4, 22.6)
+# They fill the head: its glare is what you see first.
+FACE_SIZE = (40, 28)
+EYES_AT = (12.2, 27.4)
+EYE_AT = 16.0
 CALM, ANGRY, WILD, DAZED = range(4)
 
 
+# How far its lids hang over an eye, at its outer side and by the beak: always slanted, it glares.
+LIDS = {CALM: (4.4, 9.0), ANGRY: (4.6, 11.4)}
+
+
 def _eye(look: tuple[int, int], cx: float, near: bool, mood: int, shut: bool) -> list[Part]:
-    cy = 10.0
-    wide, high = (6.6, 7.2)
+    cy = EYE_AT
+    wide, high = (7.8, 8.6)
     white, shade = PALETTE["Bone"][2], PALETTE["Bone"][0]
     lid = PALETTE[COPPER][1]
     parts: list[Part] = [ball((cx, cy), wide, high, colour=shade), ball((cx - 0.5, cy - 0.5), wide - 0.7, high - 0.7, colour=white, seam=False)]
@@ -397,19 +427,20 @@ def _eye(look: tuple[int, int], cx: float, near: bool, mood: int, shut: bool) ->
     if shut:
         return kept(parts + [ball((cx, cy), wide, high, colour=lid, seam=False), rod((cx - wide + 1.0, cy + 2.0), (cx + wide - 1.0, cy + 2.4), 0.6, colour=OUTLINE, seam=False)])
     if mood == DAZED:
-        swirl = [(cx + (0.5 + a * 0.36) * math.cos(a), cy + (0.5 + a * 0.38) * math.sin(a)) for a in (i * 0.5 for i in range(31))]
+        swirl = [(cx + (0.5 + a * 0.46) * math.cos(a), cy + (0.5 + a * 0.5) * math.sin(a)) for a in (i * 0.5 for i in range(31))]
         return kept(parts + [rod(a, b, 0.55, colour=OUTLINE, seam=False) for a, b in zip(swirl, swirl[1:])])
-    size = 1.9 if mood == WILD else 2.6
+    size = 2.2 if mood == WILD else 3.1
     px, py = cx + look[0] * (wide - size - 1.4), cy + 1.0 + look[1] * (high - size - 2.4)
     parts.append(ball((px, py), size, size * 1.1, colour=OUTLINE, seam=False))
     parts.append(box(px - size * 0.75, py - size * 0.85, px - size * 0.75 + 1.0, py - size * 0.85 + 1.0, colour=white, seam=False))
     if mood != WILD:
         # Heavy lids: it looks down its beak at you. Angry, they meet over it.
-        left, right = (5.6, 4.6) if mood == CALM else ((7.0, 3.0) if near else (2.6, 7.4))
+        outer, inner = LIDS[mood]
+        left, right = (inner, outer) if near else (outer, inner)
         top = cy - high
-        parts.append(poly([(cx - 9.0, -1.0), (cx + 9.0, -1.0), (cx + 9.0, top + right), (cx - 9.0, top + left)], colour=lid, seam=False))
-        parts.append(poly([(cx - 9.0, -1.0), (cx + 2.0, -1.0), (cx - 3.0, top + left - 1.6), (cx - 9.0, top + left - 1.6)], colour=PALETTE[COPPER][2], seam=False))
-        parts.append(rod((cx - 9.0, top + left), (cx + 9.0, top + right), 0.6, colour=OUTLINE, seam=False))
+        parts.append(poly([(cx - 11.0, -1.0), (cx + 11.0, -1.0), (cx + 11.0, top + right), (cx - 11.0, top + left)], colour=lid, seam=False))
+        parts.append(poly([(cx - 11.0, -1.0), (cx + 2.0, -1.0), (cx - 3.0, top + left - 1.6), (cx - 11.0, top + left - 1.6)], colour=PALETTE[COPPER][2], seam=False))
+        parts.append(rod((cx - 11.0, top + left), (cx + 11.0, top + right), 0.6, colour=OUTLINE, seam=False))
     return kept(parts)
 
 
@@ -427,13 +458,16 @@ def eyes() -> Canvas:
     return sheet
 
 
-# A brow's height at its outer and its inner end for each mood (Face.Mood).
-BROWS = ((6.0, 6.6), (3.4, 3.0), (4.0, 8.6), (2.4, 10.6), (8.6, 3.6))
+# A brow's height at its outer and its inner end for each mood (Face.Mood): it lies on its lid.
+BROWS = ((7.4, 12.2), (6.4, 13.4), (4.4, 12.6), (4.6, 15.0), (11.0, 6.0))
 
 
 def _brows(mood: int) -> list[Part]:
     outer, inner = BROWS[mood]
-    return tube([(1.6, outer, 0.5), (7.6, (outer + inner) / 2.0 - 0.8, 1.7), (12.6, inner, 1.3)], COPPER) + tube([(30.4, outer, 0.5), (22.0, (outer + inner) / 2.0 - 1.0, 2.0), (14.6, inner, 1.5)], COPPER)
+    middle = (outer + inner) / 2.0 - 1.2
+    lit: Marks = lambda along, across, half: 0.1
+    left = tube([(1.6, outer, 0.6), (9.0, middle, 2.6), (17.4, inner, 2.4)], COPPER, lit)
+    return left + tube([(38.4, outer, 0.6), (30.6, middle, 2.6), (22.2, inner, 2.4)], COPPER, lit)
 
 
 def brows() -> Canvas:
@@ -451,15 +485,15 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     drawn = {
         "shaft": lambda: sr.draw(shaft(), *SHAFT_SIZE),
         "wire": lambda: sr.draw(wire(), *WIRE_SIZE),
-        "body": lambda: sr.draw(body(), *BODY_SIZE),
-        "neck": lambda: sr.draw(neck(), *NECK_SIZE),
-        "head": lambda: sr.draw(head(), *HEAD_SIZE),
-        "jaw": lambda: sr.draw(jaw(), *JAW_SIZE),
-        "throat": lambda: sr.draw(throat(), *THROAT_SIZE, outline=False),
-        "wing": lambda: sr.draw(wing(), *WING_SIZE),
-        "feather": lambda: sr.draw(feather(COPPER), *FEATHER_SIZE),
-        "feather_green": lambda: sr.draw(feather(GREEN), *FEATHER_SIZE),
-        "tail": lambda: sr.draw(tail(), *TAIL_SIZE),
+        "body": lambda: drawn_small(body(), BODY_SIZE),
+        "neck": lambda: drawn_small(neck(), NECK_SIZE),
+        "head": lambda: drawn_small(head(), HEAD_SIZE),
+        "jaw": lambda: drawn_small(jaw(), JAW_SIZE),
+        "throat": lambda: drawn_small(throat(), THROAT_SIZE, outline=False),
+        "wing": lambda: drawn_small(wing(), WING_SIZE),
+        "feather": lambda: drawn_small(feather(COPPER), FEATHER_SIZE),
+        "feather_green": lambda: drawn_small(feather(GREEN), FEATHER_SIZE),
+        "tail": lambda: drawn_small(tail(), TAIL_SIZE),
         "eyes": eyes,
         "brows": brows,
     }

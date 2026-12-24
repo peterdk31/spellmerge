@@ -23,6 +23,8 @@ extends BodyPart
 ## It is only seen as the body crows (the light in its throat).
 @export var lit_by_crow: bool = false
 
+## How much brighter a whole charge makes it: what is charged outshines the eyes.
+const CHARGED := Color(0.35, 0.6, 0.25, 0.0)
 const SHIVER_RATE: float = 13.0
 
 var _vane: VaneBody = null
@@ -43,13 +45,17 @@ func show_pose(body: BodyPose) -> void:
 		visible = lit > 0.0
 		if self_modulate.a != lit:
 			self_modulate.a = lit
+	if charge > 0:
+		var bright: Color = Color.WHITE + CHARGED * minf(_vane.charged(charge), 1.0) * (1.0 - body.daze)
+		if self_modulate != bright:
+			self_modulate = bright
 	super.show_pose(body)
 
 
 func turned_by(body: BodyPose) -> float:
 	if _vane == null:
 		return 0.0
-	var by: float = on_crow * _vane.crow() + on_open * _vane.opened() + on_pitch * _vane.pitch()
+	var by: float = on_crow * _vane.crow() + on_open * _vane.opened() + on_pitch * _vane.pitch() * (1.0 - clampf(_vane.crow(), 0.0, 1.0))
 	if charge > 0:
 		var up: float = _vane.charged(charge)
 		by += on_charge * up * (1.0 - body.daze) + shivers * up * sin((body.time * SHIVER_RATE + phase) * TAU)

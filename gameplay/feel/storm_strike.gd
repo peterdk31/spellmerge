@@ -6,7 +6,7 @@ extends Node2D
 ## that run out over the floor, and the light it throws: each wet slate by itself, with hard shadows behind what
 ## stands in it.
 ##
-## It is three draw calls while it lasts and none after: the bolt's mesh (made as it strikes, from its `key`, so
+## It is three draw calls while it lasts and none after: the bolt's mesh (made from its `key`, ahead of the strike: `prepare`, so
 ## a replay draws the same one), the floor arcs' mesh, and one quad of light. Over its life only `age` and the
 ## light's `strength` change. With the "Flashes" setting off (`flashes` false) nothing flashes: it glows, slowly.
 ##
@@ -53,8 +53,8 @@ var age: float = SECONDS
 var _bolt: MeshInstance2D = null
 var _floor: MeshInstance2D = null
 var _light: MeshInstance2D = null
-## Where the top of what it struck was as it struck, from its foot.
-var _tip: Vector2 = Vector2.ZERO
+## The key its meshes are made of.
+var _key: int = 0
 var _dice := RandomNumberGenerator.new()
 var _points := PackedVector2Array()
 var _across := PackedVector2Array()
@@ -101,17 +101,14 @@ func lies_on(inside: Rect2, slate: Vector2 = Vector2.ZERO) -> void:
 	_set_light(&"slate_from", inside.position)
 
 
-## Strike what stands at `foot` (the world) at its top, `tip` px from there, from the sky; `key` picks its shape.
-## `standing`: what else stands in its light (xy its foot in the world, z half its width, w its height; the first
-## MOST_STANDING).
-func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array = PackedVector4Array()) -> void:
-	global_position = foot
+## Make the bolt of `key` now, so that nothing is made as it strikes: while its caster still winds up. Its shape
+## is its key's alone, wherever it strikes.
+func prepare(key: int) -> void:
+	_key = key
 	_dice.seed = key
-	var top := Vector2(_dice.randf_range(60.0, 130.0) * (1.0 if key % 2 == 0 else -1.0), -SKY) + tip
-	_tip = tip
-	_bolt.position = Vector2.ZERO
+	var top := Vector2(_dice.randf_range(60.0, 130.0) * (1.0 if key % 2 == 0 else -1.0), -SKY)
 	_clear()
-	var channel: PackedVector2Array = _jagged(top, tip, STRAY, HALVED)
+	var channel: PackedVector2Array = _jagged(top, Vector2.ZERO, STRAY, HALVED)
 	_ribbon(_every(channel, 4), GLOW_WIDE, GLOW_WIDE * 0.7, Line.GLOW, 0.0, COMES, Vector2(LAST, LAST))
 	for i in BRANCHES:
 		var from: int = roundi(channel.size() * _dice.randf_range(0.3, 0.92))
@@ -119,9 +116,9 @@ func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array 
 		var way: Vector2 = Vector2.DOWN.rotated(side * _dice.randf_range(0.45, 1.25))
 		_branch(channel[mini(from, channel.size() - 1)], way, _dice.randf_range(46.0, 130.0), 1.15, 2, _along(channel, from) / COMES, BRANCH_DIES)
 	_ribbon(channel, 3.8, 2.0, Line.CHANNEL, 0.0, COMES, Vector2(LAST, LAST))
-	var lands: float = _along(channel, channel.size() - 1) / COMES
 	_bolt.mesh = _made()
 	_clear()
+	var lands: float = _along(channel, channel.size() - 1) / COMES
 	for i in FLOOR_ARCS:
 		var way := Vector2.from_angle((float(i) + _dice.randf_range(-0.45, 0.45)) / FLOOR_ARCS * TAU)
 		var line: PackedVector2Array = _jagged(way * 4.0, way * _dice.randf_range(26.0, 96.0) * FLAT, 0.2, 5)
@@ -130,6 +127,16 @@ func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array 
 		var fork: Vector2 = way.rotated(_dice.randf_range(0.5, 1.0) * (1.0 if i % 2 == 0 else -1.0))
 		_ribbon(_jagged(line[from], line[from] + fork * _dice.randf_range(12.0, 30.0) * FLAT, 0.2, 3), 0.4, 0.1, Line.FLOOR, lands + _along(line, from) / RUNS, RUNS, Vector2(_dies(line, from, ARC_DIES), ARC_DIES.y))
 	_floor.mesh = _made()
+
+
+## Strike what stands at `foot` (the world) at its top, `tip` px from there, from the sky; `key` picks its shape
+## (`prepare` it before, or it is made now). `standing`: what else stands in its light (xy its foot in the world,
+## z half its width, w its height; the first MOST_STANDING).
+func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array = PackedVector4Array()) -> void:
+	if _bolt.mesh == null or key != _key:
+		prepare(key)
+	global_position = foot
+	follow(tip)
 	var stands: Array[Vector4] = []
 	for i in mini(standing.size(), MOST_STANDING):
 		stands.append(standing[i] - Vector4(foot.x, foot.y, 0.0, 0.0))
@@ -161,7 +168,7 @@ func step(delta: float) -> bool:
 
 ## What it struck has moved: its top is now `tip` px from its foot, and the bolt stays on it.
 func follow(tip: Vector2) -> void:
-	_bolt.position = tip - _tip
+	_bolt.position = tip
 
 
 ## How bright it lights what is round it now (0 to 1): for its light on the floor, and for whoever lights the

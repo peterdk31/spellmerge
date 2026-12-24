@@ -40,11 +40,20 @@ func test_its_call_opens_its_beak_and_lights_its_throat() -> void:
 	var throat: Node2D = _part(body, "Throat")
 	var widest: float = 0.0
 	var brightest: float = 0.0
+	var steepest: float = 0.0
+	var head: Node2D = _part(body, "Head")
+	var stretched: float = 0.0
 	for tick in 150:
 		fx.run(body, 1)
+		stretched = maxf(stretched, absf((body.get_node(^"Sprite") as Node2D).scale.x - 1.0))
+		# Its beak lies along its head's own -x.
+		var beak: Vector2 = head.global_transform.basis_xform(Vector2.LEFT)
+		steepest = maxf(steepest, rad_to_deg(atan2(-beak.y, absf(beak.x))))
 		widest = maxf(widest, absf(jaw.rotation_degrees))
 		brightest = maxf(brightest, throat.modulate.a * throat.self_modulate.a if throat.visible else 0.0)
 	check(widest > 25.0, "its beak is wide (%.0f degrees)" % widest)
+	check(steepest > 40.0, "it crows at the sky (%.0f degrees)" % steepest)
+	check(stretched < 0.01, "it keeps its shape: copper does not stretch (%.2f)" % stretched)
 	check(brightest > 0.7, "and its throat is lit (%.2f)" % brightest)
 	fx.free_all()
 

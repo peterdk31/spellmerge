@@ -16,7 +16,6 @@ import wizard  # noqa: E402
 
 POSES = {
     "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
-    "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
     "snuffer.lantern": ("still", "slam", "open"),
     "favourite.king": ("still", "cast", "admire", "undone"),
@@ -43,7 +42,7 @@ class BossDesigns(unittest.TestCase):
         self.assertEqual(found, set(POSES), "POSES lists every design")
 
     def test_the_loose_parts_and_points_stay_the_same_ones_in_every_pose(self) -> None:
-        for design in ("spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.lantern"):
+        for design in ("rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.lantern"):
             still = render.made(f"{design}.still")[0]
             for pose in POSES[design]:
                 with self.subTest(f"{design}.{pose}"):
@@ -58,7 +57,7 @@ class BossDesigns(unittest.TestCase):
     def test_the_boxes_cover_their_part_and_no_pose_is_drawn_larger(self) -> None:
         # A design's solid part, and the box it is hit in: in every pose most of it is inside, and it is as large as before.
         for design, piece, box in (("rake.crown", "block", "head"), ("rake.crown", "tines", "tines"), ("shears.leaf", "blade_left", "blade_left"),
-                                   ("shears.leaf", "blade_right", "blade_right"), ("spade.stoop", "blade", "blade"), ("rod.bend", "reel", "reel"),
+                                   ("shears.leaf", "blade_right", "blade_right"), ("rod.bend", "reel", "reel"),
                                    ("snuffer.lantern", "bell", "bell")):
             areas = {}
             for pose in POSES[design]:
@@ -90,11 +89,11 @@ class BossDesigns(unittest.TestCase):
 
     def test_a_design_is_written_piece_by_piece_with_its_points(self) -> None:
         with tempfile.TemporaryDirectory() as out:
-            said = render.one((out, "spade.stoop.still", True))
+            said = render.one((out, "rod.bend.still", True))
             written = sorted(p.name.split("_", 1)[1][:-4] for p in Path(out).iterdir())
-        self.assertEqual(written, sorted(render.made("spade.stoop.still")[0].pieces))
+        self.assertEqual(written, sorted(render.made("rod.bend.still")[0].pieces))
         self.assertIn("point foot: (0, 0)", said)
-        self.assertIn("hit blade: (", said)
+        self.assertIn("hit reel: (", said)
 
     def test_every_pose_is_whole_and_in_the_palette(self) -> None:
         with ProcessPoolExecutor() as pool:

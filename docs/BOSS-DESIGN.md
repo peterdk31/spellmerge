@@ -29,7 +29,7 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 | 5 | **Has it a temper?** | Take the eyes away: the way it stands should still say something. Not every boss may have the same tired eyes |
 | 6 | **Three or four main colours, and real light and dark?** | One colour covers the most, one is the accent. Head and shaft have a lit side and a side in shadow, seen at real size |
 | 7 | **Is its power seen while it stands still?** | A still picture should tell a new player what to be afraid of |
-| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24. The Bound Three, the Crutch and the Cane keep their sizes of today too) An enemy is 30 to 50 |
+| 8 | **Is its size right beside a player?** | A player is 30 units tall. A mini boss is about 140 to 160 units tall, a boss 160 to 190, the last boss about 200 to 210. (The Broom, the Mourner and the Castaway are 90 to 130 and stay so: "Leave the sizes", the owner, 2026-12-24. The Spade, the Bound Three, the Crutch and the Cane keep their sizes of today too) An enemy is 30 to 50 |
 | 9 | **Does its body do its fight?** | The part that hits you is the biggest or the brightest part of it. Nothing appears from nowhere |
 | 10 | **Does a phase change its outline?** | Not only its colour. Told apart in black |
 | 11 | **Do you see when it can be hit?** | Its opening is a pose of its own: the shaft bends or falls, or the head gets stuck |
@@ -53,6 +53,17 @@ Ask of each attack:
 3. **How does it differ from the nearest card?** Name that card. Scatter and Relay were cut for being too close to others ([card-audit.md](milestones/card-audit.md)).
 4. **The owner says yes before it is built.** Then it comes in a PR of its own, before the fight that uses it.
 
+**The new cards the owner said yes to,** on 2026-12-24. Each is built by a session of its own, and the names are working names:
+
+| Boss | Card | What it does |
+| --- | --- | --- |
+| **Rake** | Rank, a modifier | The next spell's shots fly side by side instead of in a fan. Its Comb's gaps then stay the same all the way across the room |
+| **Snuffer** | Bell, a carrier | Drops a bell over a spot, and nobody and no shot gets in or out for a while. The owner's addition: "When hitting the bell, shockwaves comes out of it damaging nearby foes" |
+| **Favourite** | Copycat, a sigil | The staff cannot use its own cards: it casts the closest enemy's last spell |
+| **Fishing Rod** | Reel | Said in its own pull request |
+
+Two others, Stitch (for the Shears) and Breaker, are not for now.
+
 ## Every boss today, judged
 
 Judged before question 1 was written, so for their strength only. "A pole with a head on it" is no fault in itself: a thin pole with a small head is.
@@ -70,7 +81,7 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 | **The Favourite** | It is tall, gold and clean, which is right, but it is a spear with a tiny face half way up. The last boss of the game has the smallest face of all, and no part of it is vain. | Weak |
 | **The Fishing Rod** | The float is a good face, and the hook tells you what it does. But it is a pole with a ball on it, and the bend, the one thing a fishing rod has, is a small ornament at the top. | Weak |
 | **The Rake** | The crown of tines is a good start. The rest is a pole, its face is the size of a small enemy's, and nothing says that it lies in wait. | Weak |
-| **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak |
+| **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak. The owner keeps the body: livelier, and a new smack |
 | **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | The owner likes it as it is: only livelier |
 | **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". | Designed below |
 
@@ -79,17 +90,16 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 **Status, 2026-12-24:**
 
 - **Picked, the looks to build** at the sizes they are drawn: the Long Bend, the King, the Crown, the Closed Leaf and the Dead Lantern.
-- **Still open:** the Stoop. The owner wants the old Spade and the new one side by side first. Until then nobody builds the new one.
+- **The Spade keeps its old body,** exactly as drawn and livelier, with a new smack by the `hammer` card: the shovel's blade is the hammer's head. This is newer than mini-bosses.md's "has no slam". The owner saw it beside the Stoop, and the Stoop is dropped.
 - **The Castaway, the Crutch and the Cane keep today's bodies,** with new movement and effects.
 - **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, with the new movement of the branch `claude/bound-three-moves`. The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
 
-The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
+The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Stoop, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
 Each fight, joke and place stays as its own page says. Sizes are in world units. The parts are counted, not measured (a pair of eyes, lids or brows as one): every design is meant as one batch and no shader.
 
 | Boss | The staff | Size | Parts |
 | --- | --- | --- | --- |
-| **Spade: the Stoop** (`spade.stoop`, waits for the comparison) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
 | **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
@@ -106,7 +116,6 @@ Each design in the table below is a function that takes its pose and gives a `St
 
 | Design | Poses | Pieces, back to front |
 | --- | --- | --- |
-| `spade.stoop` | still, throw, open | shaft, rag, ferrule, blade, beard, nose, eyes, lids, brows, hat |
 | `rod.bend` | still, pull, open; `rod.hook.still` for the hook alone | line, rod, seat, crank, reel, eyes, lids, brows, hook |
 | `favourite.king` | still, cast, admire, undone | shaft, cloak_left, cloak_right, curl, face, eyes, lids, brows, ruff |
 | `rake.crown` | still, smack, lying, open | shaft, wrap, tines, bar, leaves, block, eyes, lids, brows, grass |
@@ -117,7 +126,6 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 | Design | Ground | Grip | Neck | Tip | Others | Hit boxes (to start from) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `spade.stoop` | 0, 6 | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -114, 6, 0; neck -16, -138, 42, -114; blade 20, -129, 72, -69 |
 | `rod.bend` | 0, 10 | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
 | `favourite.king` | 0, 0 | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -41, -199, 59, -103 |
 | `rake.crown` | 0, 4 | -16, -33 | -6, -75 | 9, -148 | face -3, -90 | shaft -21, -75, 5, 0; head -29, -112, 23, -66; tines -37, -157, 46, -97 |
@@ -141,7 +149,6 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 | Boss | Phase to phase | Its opening |
 | --- | --- | --- |
-| The Stoop | The shaft cracks: it stoops lower and digs faster | Its nose is in the ground |
 | The Long Bend | The reel runs wild, line spills out, and a second hook swings from the tip | The hook is stuck, and the rod is bent double |
 | The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
 | The Crown | It loses tines and its gold bar, and goes after you. Lying flat is a pose of its own (`rake.crown.lying`) | The smack missed: it trembles to its tines |
@@ -150,6 +157,7 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 ### Those that stay
 
+- **The Spade:** its old body, livelier, with the smack by `hammer`.
 - **The Bound Three:** today's body, livelier.
 - **The Castaway, the Crutch and the Cane:** today's bodies, with new movement and effects.
 - **The Last Mourner and the Old Broom:** nothing. They keep their designs and their sizes, and the Broom its straight handle.

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpawnStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/spawn_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+id = &"spring_glide"
+motion = &"spring"
+seconds = 0.8
+mark_end = 0.15
+close_from = 0.92
+mark_frames = 3
+close_frames = 3
+colours = &"floor"
+cue = &"bound_lands_rime"
+leaps = 44.0
+turns = 1.0
+pressed = 0.1
+biomes = Array[StringName]([])

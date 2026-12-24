@@ -232,6 +232,9 @@ func _step_bell(i: int, delta: float) -> bool:
 		var struck: int = kit.projectiles.take_struck(slot)
 		if struck != 0 and _bl_gap[i] <= 0.0:
 			_ring(i, slot, struck, kit.projectiles.struck_at_of(slot))
+		var lifter: Vector2 = kit.projectiles.heaved_at_of(slot)
+		if lifter.is_finite() and kit.projectiles.is_alive(slot):
+			_lift(i, slot, lifter)
 	if _bl_wave[i] >= 0.0:
 		_run_wave(i, delta)
 		if i >= _bl_slot.size():
@@ -240,7 +243,7 @@ func _step_bell(i: int, delta: float) -> bool:
 	return _bl_wave[i] >= 0.0 or _bl_over[i] < SpellLimits.BELL_LIFT
 
 
-## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out,
+## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out (one under the ground or in the air as it comes back: `ProjectileWalls.stand_clear`),
 ## and a boss or a body too big for it lifts it off at once.
 func _land(i: int, slot: int) -> void:
 	var at: Vector2 = _bl_at[i]
@@ -257,8 +260,13 @@ func _land(i: int, slot: int) -> void:
 	_take_place(i)
 	var lifter: Vector2 = _settle(i)
 	if lifter.is_finite():
-		_ring(i, slot, SpellRuntime.ProjectilesScript.STRUCK_OUTSIDE, lifter)
-		kit.projectiles.end_life(slot)
+		_lift(i, slot, lifter)
+
+
+## A body bell `i` cannot hold, at `from`, lifts it off: it rings once and is gone.
+func _lift(i: int, slot: int, from: Vector2) -> void:
+	_ring(i, slot, SpellRuntime.ProjectilesScript.STRUCK_OUTSIDE, from)
+	kit.projectiles.end_life(slot)
 
 
 ## A bell that stood before under bell `i` (its middle within its rim) lifts off without a ring: the
@@ -277,8 +285,7 @@ func _settle(i: int) -> Vector2:
 	if table == null:
 		return Vector2.INF
 	var at: Vector2 = _bl_at[i]
-	# Its wall's cells reach this far to either side of its rim (`RoomGrid.lay_round`).
-	var wide: float = SpellLimits.BELL_RIM + RoomGrid.WALL_CELL * (0.5 + sqrt(0.5))
+	var wide: float = ProjectileWalls.reach_of_rim(SpellLimits.BELL_RIM)
 	var room: float = _bl_radius[i] - wide
 	var found: int = projectiles.targets_near(at, _bl_radius[i] + wide, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
 	for n in found:
@@ -294,25 +301,10 @@ func _settle(i: int) -> Vector2:
 		if body < 0 or table.in_air(body):
 			continue
 		var place: Vector2 = table.places[body]
-		var to: Vector2 = _clear_of_rim(at, place, table.radii[body], room, _bl_radius[i] + wide, _bl_radius[i])
+		var to: Vector2 = projectiles.clear_of_rim(at, _bl_radius[i], SpellLimits.BELL_RIM, place, table.radii[body])
 		if to != place and kit.events != null:
 			kit.events.target_move_requested.emit(_bl_actor[i], node, to)
 	return Vector2.INF
-
-
-## Where a body `size` round at `place` stands clear of the rim (`radius`) round `at`, whose wall's
-## cells lie between `room` and `outer` pixels out: `place` itself when it is clear, just inside when
-## its middle is in, else just outside, or inside when a wall or a hole is there.
-func _clear_of_rim(at: Vector2, place: Vector2, size: float, room: float, outer: float, radius: float) -> Vector2:
-	var far: float = place.distance_to(at)
-	if far + size <= room or far - size >= outer:
-		return place
-	var way: Vector2 = at.direction_to(place) if far > 0.0 else Vector2.DOWN
-	if far >= radius:
-		var out: Vector2 = at + way * (outer + size + 0.5)
-		if not kit.projectiles.circle_blocked(out, size, true) or size > room:
-			return out
-	return at + way * maxf(minf(far, room - size - 0.5), 0.0)
 
 
 ## Bell `i` was struck (`struck`: `Manager.STRUCK_*`) at `from`: it rings, and breaks once its strength

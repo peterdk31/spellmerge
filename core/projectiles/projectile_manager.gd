@@ -1195,6 +1195,8 @@ class Solid:
 	var rim: float = 0.0
 	var struck: int = 0
 	var struck_at: Vector2 = Vector2.INF
+	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
+	var heaved_at: Vector2 = Vector2.INF
 
 ## What struck a round solid shot (`Solid.struck`): something from outside it, something from inside.
 const STRUCK_OUTSIDE: int = 1
@@ -2226,6 +2228,21 @@ func sight_point_of(node: Object) -> Vector2:
 	return _job_targets.sight_point(row) if row >= 0 else Vector2.INF
 
 
+## See `ProjectileWalls.stand_clear`.
+func stand_clear(point: Vector2, size: float, heaves: bool = false) -> Vector2:
+	return _job_walls.stand_clear(point, size, heaves) if _any_solid else point
+
+
+## Where a body the round solid shot in `slot` cannot hold came up or down in it (INF for none).
+func heaved_at_of(slot: int) -> Vector2:
+	return (_solids[slot] as Solid).heaved_at if _any_solid and _solids.has(slot) else Vector2.INF
+
+
+## See `ProjectileWalls.clear_of_rim`.
+func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
+	return _job_walls.clear_of_rim(at, radius, rim, point, size)
+
+
 ## See `ProjectileWalls.shut_in`.
 func shut_in(point: Vector2) -> float:
 	return _job_walls.shut_in(point) if _any_solid else 0.0
@@ -2234,6 +2251,11 @@ func shut_in(point: Vector2) -> float:
 ## See `ProjectileWalls.clear_past_solid`.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
 	return _job_walls.clear_past_solid(slot, from, to)
+
+
+## See `ProjectileWalls.shots_clear`.
+func shots_clear(a: int, b: int) -> bool:
+	return _job_walls.shots_clear(a, b)
 
 
 ## The next ray (`ray`, `ray_points`, `ray_curve`) was cast by the shot in `slot` (a payload's

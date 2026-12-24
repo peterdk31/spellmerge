@@ -108,6 +108,7 @@ const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
@@ -208,6 +209,7 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -627,6 +629,8 @@ var _thunderbolt_looks: ThunderboltLooksScript = null
 ## The bells (`bell_looks.gd`, the Bell card), read each frame through the spell runtime's view
 ## (`SpellsView.bells`, a `BellView`).
 var _bell_looks: BellLooksScript = null
+## The arcs between fenced shots (`fence_looks.gd`, the Electric Fence card).
+var _fence_looks: FenceLooksScript = null
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
 ## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
 var _saw_looks: SawLooksScript = null
@@ -839,6 +843,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The lines of the bodies the Reel card draws in (`reel_lines.gd`).
+var _reel_lines: ReelLinesScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
 var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
@@ -1193,6 +1199,8 @@ func _ready() -> void:
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
 	add_child(_bell_looks)
+	_fence_looks = FenceLooksScript.new()
+	add_child(_fence_looks)
 	_saw_looks = SawLooksScript.new()
 	add_child(_saw_looks)
 	_wisp_looks = WispLooksScript.new()
@@ -1214,6 +1222,8 @@ func _ready() -> void:
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
 	_tides.events = events
+	_tides.play_cue = _play_look_cue
+	_tides.wash = _wash_marks
 	# The sand a wave wets lies under the cover's water, the wave over it.
 	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
@@ -1237,6 +1247,7 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
+	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
 	# draws on top, so they come after the spectacle, whose mark layer (made whenever the setting
@@ -1262,6 +1273,8 @@ func _ready() -> void:
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
 	_fade_look.z_index = MOTE_Z
+	_fade_look.burrows.ground.z_index = MARK_Z
+	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"
@@ -1269,7 +1282,7 @@ func _ready() -> void:
 	add_child(_hover_end_look)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
 	_sweeps = SweepLookScript.new(MARK_Z)
-	_sweeps.play_cue = _play_sweep_cue
+	_sweeps.play_cue = _play_look_cue
 	add_child(_sweeps)
 	_lanes = LanesScript.new()
 	_lanes.name = "Lanes"
@@ -1425,6 +1438,7 @@ func _ready() -> void:
 	_tricks.registry = registry
 	_tricks.ramps = _spectacle.ramp_table()
 	_tricks.sound = _play
+	_tricks.icon_of = _card_icon
 	_tricks.particles_on = _spectacle.motes_on
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)
@@ -1442,6 +1456,8 @@ func _ready() -> void:
 	_unseen.pieces = _hearing
 	_unseen.near_places = _near_places
 	add_child(_unseen)
+	# The doors' and mouths' looks lie at one z with what is hidden of a bridge's landing: over it.
+	move_child(_unseen, _gather_doors.get_index())
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
@@ -1541,6 +1557,12 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_reel_lines = ReelLinesScript.new()
+	_reel_lines.name = "ReelLines"
+	_reel_lines.ramp_of = _ramp_of
+	add_child(_reel_lines)
+	if events != null:
+		_reel_lines.bind(events)
 	_hub_dark = HubDarkScript.new()
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
@@ -1747,6 +1769,8 @@ func step(real_delta: float) -> void:
 	_hit_slot = -1
 	_hit_voice = -1
 	_clock += real_delta
+	# What the bodies' looks asked for this frame, before the shake, the flashes and the motes move on.
+	LookCues.play(_play_look_cue)
 	_step_hub_dark(real_delta)
 	if _trauma > 0.0 or _kick != Vector2.ZERO or _hub_dark.shake != Vector2.ZERO or _hub_dark.shook:
 		_trauma = maxf(_trauma - preset.shake_decay * real_delta, 0.0)
@@ -1761,6 +1785,7 @@ func step(real_delta: float) -> void:
 	var seats_here: int = _job_view._seats_here()
 	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
 	party_camera.look(_actor_table(), seats_here)
+	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if _view_fades != null:
@@ -1811,6 +1836,9 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _reel_lines != null:
+		_reel_lines.combat = combat
+		_reel_lines.step(real_delta)
 	_intro_wait.settle()
 	_job_hits._step_reactions(real_delta)
 	_job_beams._step_shown_beams(real_delta)
@@ -1835,6 +1863,8 @@ func step(real_delta: float) -> void:
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:
 		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
+	if _fence_looks != null:
+		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -1870,7 +1900,9 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
-	_tides.step(real_delta)
+	_tides.step(real_delta, _actor_view(), _near_bodies)
+	if _spectacle != null and _spectacle.marks != null:
+		_spectacle.marks.step_washed(real_delta)
 	# The floor's look reads the light and lights it (docs/milestones/floor-look.md).
 	if _cover_rooms.flats_version() != _floor_readers_version:
 		_floor_readers_version = _cover_rooms.flats_version()
@@ -2112,6 +2144,11 @@ func lob_looks() -> LobLooksScript:
 ## The bells' look (tests).
 func bell_looks() -> BellLooksScript:
 	return _bell_looks
+
+
+## The fence arcs' look (tests).
+func fence_looks() -> FenceLooksScript:
+	return _fence_looks
 
 
 ## The thunderbolts' look (tests).
@@ -2668,8 +2705,8 @@ func _throw_void_motes(at: Vector2, count: int) -> void:
 	_spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 12.0, VoidTilesScript.BODY, count)
 
 
-## A sweeping body's dust (`SweepLook.play_cue`).
-func _play_sweep_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
+## What a body's look throws up (`SweepLook.play_cue`, `LookCues`, a wave that breaks on a body, `Tides`).
+func _play_look_cue(cue: StringName, actor: int, at: Vector2, way: Vector2, size: float) -> void:
 	_job_cues.play_cue(cue, actor, at, way, size)
 
 
@@ -2699,6 +2736,12 @@ func _actor_table() -> ActorsScript:
 func _moment_table() -> ActorsScript:
 	var table: ActorsScript = actors if actors != null else _moment_actors
 	return table if is_instance_valid(table) else null
+
+
+## A wave of the tide goes over `over`: it takes the floor marks along.
+func _wash_marks(over: Rect2) -> void:
+	if _spectacle != null and _spectacle.marks != null:
+		_spectacle.marks.wash(over)
 
 
 ## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view

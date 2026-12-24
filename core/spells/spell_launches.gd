@@ -80,9 +80,18 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
 			var strike: float = StaffPoses.strike_of(carrier, spell, lifetime)
 			rt._poses.start(actor, spell, tag, 0.0, strike, direction.normalized(), StaffPoses.up_side(direction), false, rt._poses.leave_rates(actor, spell, strike, false).y)
+	var way: Vector2 = direction
+	if spell.abreast > 0.0:
+		# Side by side (Broadside): the staff's spread turns the whole row, not each shot.
+		way = DMath.rotated(direction, _scattered(tag, spell))
+	var made: int
 	if rt._beds.live and _lent_as_cast(carrier):
-		return _launch_lent(carrier, spell, tag, actor, origin, direction, source, lifetime, carried, prev)
-	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
+		made = _launch_lent(carrier, spell, tag, actor, origin, way, source, lifetime, carried, prev)
+	else:
+		made = carrier.launch(spell, tag, actor, origin, way, source, lifetime, carried, prev)
+	if made > 0 and spell.abreast > 0.0:
+		Broadside.show(rt._kit, spell, tag, actor, origin, way)
+	return made
 
 
 ## True for a carrier that takes a flower bed's element where its caster stands as it is cast: what
@@ -556,8 +565,14 @@ static func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line: random, up to its staff's
 ## `spread` degrees times the spell's `spread_mult` either side, from the generator seeded per
 ## cast (so the same cast spreads the same way). With no spread (the `dev` staff, or a factor of
-## 0) it aims true and draws nothing from the generator.
+## 0) it aims true and draws nothing from the generator; nor does one of a row flying side by side,
+## which its launch has turned as a whole.
 func _staff_spread(tag: int, spell: CompiledSpell) -> float:
+	return _scattered(tag, spell) if spell.abreast <= 0.0 else 0.0
+
+
+## The next random turn off its line of a launch of `spell` (`_staff_spread`).
+func _scattered(tag: int, spell: CompiledSpell) -> float:
 	var actor: int = SpellTag.caster_of(tag)
 	var staff: int = SpellTag.staff_of(tag)
 	if not _job_casts._in_range(actor, staff):
@@ -610,6 +625,7 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	var lifecycle: bool = SpellLasting._lc_rows(spell) > 0
 	var zaps: bool = spell.zap_chance > 0.0 and spell.zap_reach > 0.0
 	var magnet: bool = spell.behaviour(ModifierBase.Behaviour.MAGNET) > 0.0
+	var fenced: bool = spell.fence_arcs > 0
 	# A shot that chains flies on from each of its hits (`SpellHits._fly_on`): it pierces a body for
 	# each jump, and its hits are its own (never merged with another shot's, which would not turn).
 	var flies_on: bool = chain > 0 and _carrier_of(spell).has(CarrierTraits.FLIES)
@@ -655,6 +671,8 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 				_zappers[rt._zapper_count] = slot
 				rt._zapper_count += 1
 				_rec_zapper[slot] = 1
+		if fenced:
+			rt._fences.join(slot, seq)
 		if magnet and _rec_magnet[slot] == 0:
 			if rt._magnet_count == _magnets.size():
 				_magnets.resize(_magnets.size() * 2)

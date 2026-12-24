@@ -32,6 +32,8 @@ extends Resource
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
+## The deepest `scale_depth`: a chamber run counts its rows through every level, a biome's map its bridges.
+const MOST_SCALE_DEPTH: int = 64
 ## The most rooms past its first a pocket world's map may hold (open-world OW13: 2 to 4 in all).
 const POCKET_MOST_ROOMS: int = 3
 ## The most a side fight's loot may be scaled (`off_way_loot`).
@@ -79,7 +81,7 @@ const SECRET_WAYS: int = 3
 @export_range(0, 32) var fights_on_way: int = 4
 ## The depth (bridges from the start room) at which the run's scaling per depth reaches its end
 ## (`RunDefinition.biome_room_scale`); a deeper room keeps the end.
-@export_range(1, 32) var scale_depth: int = 8
+@export_range(1, 64) var scale_depth: int = 8
 ## The shapes a biome's map may take, each rolled by its weight (decision 5).
 @export var styles: Array[MapStyle] = []
 ## How each secret room is reached (the owner, 2026-11-20: three ways, all good, mixed in a biome),
@@ -109,7 +111,7 @@ const SECRET_WAYS: int = 3
 ## and an outline. From this depth on (bridges from the start room; -1: never) a fight room is an
 ## elite room by `elite_chance`, and then the first of its enemies is an elite; a challenge room's
 ## (`RoomKind.FILL_ELITES`) are all elites.
-@export_range(-1, 32) var elite_depth: int = -1
+@export_range(-1, 64) var elite_depth: int = -1
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into
@@ -270,7 +272,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		if fights and not rule.dead_end and not rule.off_way:
 			fixed_fights += rule.least
 			for room: RoomBase in biome_templates(content, shapes, rule.kind, 2):
-				spine_templates[room.id] = true
+				spine_templates[room.id] = room
 		if hosts.size() * MOST_REPEATS < rule.least:
 			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), _whose(content, rule.kind), MOST_REPEATS])
 	for rule: KindRule in kinds:
@@ -303,6 +305,20 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append("%s: %d fights fixed (the least of kinds filled with enemies, not dead ends), fewer than the %d on the way to the boss (fights_on_way)." % [biome, fixed_fights, fights_on_way])
 	if spine_templates.size() * MOST_REPEATS < fights_on_way or (fights_on_way > 1 and spine_templates.size() < 2):
 		found.append("%s: %d %s rooms hosting a fight have two sockets, too few for the %d fights on the way to the boss (a room on the way has a way in and a way on, a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, spine_templates.size(), biome, fights_on_way, MOST_REPEATS])
+	var spine: Array[RoomBase] = []
+	spine.assign(spine_templates.values())
+	# Two wherever fights follow each other on the way: never two neighbours alike.
+	var abreast: int = 2 if fights_on_way > 1 else 1
+	var gap: float = RoomBase.depth_gap(spine, abreast) if spine.size() >= abreast else -1.0
+	if gap >= 0.0:
+		found.append("%s: fewer than %d rooms hosting a fight with two sockets stand just past %.2f of the way (RoomBase.depth_from, depth_to): together they take all of it." % [biome, abreast, gap])
+	for rule: KindRule in lines:
+		var hosts: Array[RoomBase] = biome_templates(content, shapes, rule.kind, 1)
+		if rule.stands_deepest() and not hosts.is_empty() and RoomBase.standing_at(hosts, 1, 1).is_empty():
+			found.append("%s: no room hosting '%s' stands at the way's end (RoomBase.depth_to 1)." % [biome, rule.kind])
+	var starts: Array[RoomBase] = biome_templates(content, shapes, start_kind, 1)
+	if not starts.is_empty() and RoomBase.standing_at(starts, 0, 1).is_empty():
+		found.append("%s: no room hosting '%s' stands at the way's start (RoomBase.depth_from 0)." % [biome, start_kind])
 	if biome_walkways(content, shapes).is_empty():
 		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, _whose_of(_walkways_from(content, false)), (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
@@ -453,8 +469,8 @@ func _biome_range_problems() -> PackedStringArray:
 		found.append("%s: rooms %d to %d; at least 1, the least first, %d at most." % [biome, rooms_min, rooms_max, MOST_ROOMS])
 	if not start_only() and (fights_on_way < 0 or fights_on_way >= rooms_max):
 		found.append("%s: fights_on_way %d; 0 to fewer than rooms_max %d (the boss is a room too)." % [biome, fights_on_way, rooms_max])
-	if scale_depth < 1 or scale_depth > MOST_ROOMS:
-		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_ROOMS])
+	if scale_depth < 1 or scale_depth > MOST_SCALE_DEPTH:
+		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_SCALE_DEPTH])
 	if styles.is_empty() and not start_only():
 		found.append("%s: no map styles: a biome's map rolls one." % biome)
 	if kinds.is_empty() and not start_only():
@@ -496,8 +512,8 @@ func level_problems(content: RunContent) -> PackedStringArray:
 		found.append("A chamber level's rules name no biome.")
 	if room_budget < 1:
 		found.append("%s: room_budget %d; at least 1." % [biome, room_budget])
-	if scale_depth < 1 or scale_depth > MOST_ROOMS:
-		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_ROOMS])
+	if scale_depth < 1 or scale_depth > MOST_SCALE_DEPTH:
+		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_SCALE_DEPTH])
 	if not (elite_chance >= 0.0 and elite_chance <= 1.0):
 		found.append("%s: elite_chance %s; 0 to 1." % [biome, elite_chance])
 	if elite_depth >= 0 and elite_chance > 0.0 and elite_cards.is_empty():

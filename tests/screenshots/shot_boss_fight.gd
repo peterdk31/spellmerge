@@ -14,9 +14,10 @@ extends "res://tests/support/screenshot.gd"
 ## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
-## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
+## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health that many times as much, as it is met deeper in a run), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
-## without the HUD and the banners), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
+## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
+## moves: cut `CLOSE` px round it), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
 ## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
 ## `clip_wakes_<id>_<n>`).
 
@@ -28,6 +29,9 @@ const ALONE: StringName = &"shot_fight_alone"
 ## How long into its fight a boss's still is taken, seconds.
 const STILL_AT: float = 8.0
 const AFTER: float = 5.0
+## Half the world px a close clip shows, and how far over its boss's feet its middle is.
+const CLOSE := Vector2i(130, 125)
+const CLOSE_UP: float = 78.0
 ## A frame slower than this is told (microseconds).
 const SLOW: int = 60000
 
@@ -45,6 +49,8 @@ var _every: int = 3
 var _clip := Vector2(-1.0, -1.0)
 var _sturdy: bool = false
 var _bare: bool = false
+var _close: bool = false
+var _close_at: Vector2 = Vector2.ZERO
 var _fell: float = -1.0
 var _wakes: bool = false
 var _bots: Array[BotScript] = []
@@ -56,6 +62,7 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+var _scale: float = 1.0
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
@@ -118,11 +125,13 @@ func take() -> void:
 			"--every": _every = maxi(value.to_int(), 1)
 			"--sturdy": _sturdy = true
 			"--bare": _bare = true
+			"--close": _close = true
 			"--fell": _fell = value.to_float()
 			"--wakes": _wakes = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
+			"--scale": _scale = value.to_float()
 			"--clip": _clip = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 	SessionRules.machine().boss_intros = 0
 	_events.player_downed.connect(_on_downed)
@@ -148,7 +157,10 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	data.biomes = [ALONE] as Array[StringName]
 	var room := template.duplicate() as RoomBase
 	room.id = StringName("%s_%s" % [ALONE, data.id])
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	# (A run of one room is at the first depth.)
+	var depth: int = data.min_depth
+	data.min_depth = 0
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	if _seed != 0:
 		seed(_seed)
 	_flow.call("start_run", 0)
@@ -164,6 +176,7 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	_flow.call("stop_run")
 	await settle(3)
 	data.biomes = kept
+	data.min_depth = depth
 
 
 func _find(id: StringName) -> bool:
@@ -195,6 +208,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			bot.wizard = _flow.call("get_wizard", seat) as Actor
 			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
 	_follow(_boss)
+	if _scale != 1.0:
+		_boss.health.max_health *= _scale
+		_boss.health.health = _boss.health.max_health
 	if _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
 		_boss.phases.begin(_from_phase)
@@ -217,6 +233,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			_red[1] += int(red > 0.5)
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
+			if _ticks % ReaderScript.LOOK_EVERY == 0:
+				_reader.look_cover(_flow.call("room_props"))
 		if not is_instance_valid(_boss) or _boss.is_dying():
 			phase = -2
 			continue
@@ -302,12 +320,29 @@ func _watch_team() -> void:
 	_both += int(big > 1)
 
 
+## The boss's middle in the middle of the screen, as the next frame is drawn (the camera's own view is back
+## after); where it stood last once it is gone.
+func _look_at_boss() -> void:
+	if is_instance_valid(_boss) and not _boss.is_dying():
+		_close_at = BodyView.drawn_of(_boss) - Vector2(0.0, CLOSE_UP)
+	var view: Transform2D = root.canvas_transform
+	view.origin = (root.get_visible_rect().size * 0.5 - view.basis_xform(_close_at)).round()
+	root.canvas_transform = view
+
+
 func _clip_to(name: String) -> void:
+	if _close and not RenderingServer.frame_pre_draw.is_connected(_look_at_boss):
+		RenderingServer.frame_pre_draw.connect(_look_at_boss)
 	if _bare:
 		for layer: Node in root.find_children("*", "CanvasLayer", true, false):
 			if (layer as CanvasLayer).layer > 0:
 				(layer as CanvasLayer).visible = false
-	save(await grab(), name)
+	var image: Image = await grab()
+	if _close:
+		var scale: int = roundi(root.canvas_transform.get_scale().x * image.get_width() / root.get_visible_rect().size.x)
+		var half: Vector2i = CLOSE * maxi(scale, 1)
+		image = image.get_region(Rect2i(image.get_size() / 2 - half, half * 2))
+	save(image, name)
 
 
 func _say_cost(spent: Array[int]) -> void:

@@ -144,6 +144,7 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 			check(false, "seed %d: a map" % seed_value)
 			continue
 		var filled: int = 0
+		var made: WorldMap = _world_of(_crypt(), seed_value)
 		for room in map.rooms():
 			var told: Array = filled_elites.get(room, [[], []])
 			var elite_cards: Array = told[0]
@@ -155,7 +156,6 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 					continue
 				elites_seen += 1
 				# Its depth in its own biome (open-world OW11b), keyed by its world-wide number.
-				var made: WorldMap = _world_of(_crypt(), seed_value)
 				var pocket: int = map.pocket_of(room)
 				var own: BiomeMap = made.biome_maps[map.biome_of(room)] if pocket < 0 else made.pocket_maps[pocket]
 				var depth: int = own.depths[room - map.first_room(map.biome_of(room))]

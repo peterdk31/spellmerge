@@ -128,6 +128,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			break
 		cursor = _pos
 	for cast in _out.casts:
+		for slot: int in cast.slots:
+			cast.cards.append(_out.cards[slot])
+			cast.card_levels.append(_out.levels[slot])
 		for slot: int in cast.wasted:
 			if not _useful.has(slot):
 				_out.wasted[slot] = true
@@ -270,7 +273,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 						with_grafts.append(graft.card as ModifierBase)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
 			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
-			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card))
+			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card), carrier_card.shots)
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
 			spell.slot = slot if _graft_depth == 0 else -1
@@ -490,8 +493,9 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 ## wind-down to a staff. `wind_up`: its carrier card's wind-up; with a
 ## charge kept on it the carrier winds up too, so a shorter wind-up counts there. `infused`: an
 ## infusion counts on it (what a spill needs, `Carrier.works`). `numbers`: the number fields its
-## carrier card uses (`Carrier.numbers_of`; -1 for its carrier's `numbers`).
-static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false, numbers: int = -1) -> Array[ModifierBase]:
+## carrier card uses (`Carrier.numbers_of`; -1 for its carrier's `numbers`). `shots`: the carrier
+## card's own (what a card for more than one shot counts with, `_fans`).
+static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false, numbers: int = -1, shots: int = 1) -> Array[ModifierBase]:
 	var used: int = on.numbers() if numbers < 0 else numbers
 	var deflects: bool = false
 	var blasts: bool = false
@@ -517,13 +521,30 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	for modifier in modifiers:
 		# With a totem the totem is held, never what it casts.
 		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour) and not totems and not on.has(CarrierTraits.REPEATING))
+	var fanned: bool = _fans(on, used, modifiers, shots, totems)
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.
-		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused, totems) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
+		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused, totems, fanned) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
 		if works or keep_wasted:
 			out.append(modifier)
 	return out
+
+
+## True when a cast of the carrier `on` (its card fires `shots` and uses the number fields `used`)
+## with `modifiers` on it sends more than one shot, or swarm, out in a fan: not one that circles
+## (Orbit), and with `totems` the shots cards add are totems instead.
+static func _fans(on: Carrier, used: int, modifiers: Array[ModifierBase], shots: int, totems: bool) -> bool:
+	if not Broadside.lines_up(on, used):
+		return false
+	var count: int = 1 if on.uses(CarrierNumbers.SWARMS) else maxi(shots, 1)
+	for modifier in modifiers:
+		if modifier.behaviour == ModifierBase.Behaviour.ORBIT and on.works(modifier.behaviour):
+			return false
+		count *= modifier.shot_mult
+		if not totems:
+			count += modifier.shot_add
+	return count > 1
 
 
 ## The infusions of `elements` that count on the carrier `on` with `modifiers` on it (every one with
@@ -572,7 +593,8 @@ static func card_works(card: SpellComponent, carrier: StringName, carrier_card: 
 	if card is ModifierBase:
 		var modifier := card as ModifierBase
 		var used: int = on.numbers_of(carrier_card) if carrier_card != null else on.numbers()
-		return on.works(modifier.behaviour, false, false) and _numbers_count(modifier, on, used, false, false, false)
+		var fanned: bool = _fans(on, used, [modifier], carrier_card.shots if carrier_card != null else 1, false)
+		return on.works(modifier.behaviour, false, false, false, fanned) and _numbers_count(modifier, on, used, false, false, false)
 	if card is ElementBase:
 		return on.takes_element(card as ElementBase, false)
 	if card is TriggerBase:
@@ -619,9 +641,10 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
-		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
+		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`), but for one steered under
+		# the ground.
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
+		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and (not on.has(CarrierTraits.MOVEMENT) or on.has(CarrierTraits.UNDER)) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true
@@ -774,6 +797,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		carrier.stretch_reach(spell, modifier.reach_mult)
 		if modifier.behaviour == ModifierBase.Behaviour.ZAP:
 			spell.zap_reach = maxf(spell.zap_reach, modifier.behaviour_reach)
+		elif modifier.behaviour == ModifierBase.Behaviour.FENCE:
+			spell.fence_reach = maxf(spell.fence_reach, modifier.behaviour_reach)
 		elif modifier.behaviour == ModifierBase.Behaviour.ORBIT:
 			spell.orbit_radius = maxf(spell.orbit_radius, modifier.behaviour_reach)
 		spell.behaviours[modifier.behaviour] = stacked(modifier.behaviour, spell.behaviours[modifier.behaviour], modifier.behaviour_strength)
@@ -833,6 +858,10 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.pierce += SpellLimits.PLOW_MOST
 	if spell.shots > 1 and spell.spread <= 0.0:
 		spell.spread = SpellLimits.SPLIT_SPREAD
+	spell.abreast = Broadside.gap_of(spell, carrier, Broadside.count_of(spell))
+	if spell.abreast > 0.0 and swarm <= 0:
+		# No fan at all (a swarm keeps its own: its wisps leave the tip in it).
+		spell.spread = 0.0
 	spell.hit = HitProfile.new()
 	spell.hit.damage = spell.damage
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK
@@ -876,9 +905,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		if spell.echo_hit != null:
 			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
-	if zap > 0.0:
+	# An arc strikes with its post's hit, so what hits nothing itself (a field) is no post.
+	spell.fence_arcs = roundi(spell.behaviour(ModifierBase.Behaviour.FENCE)) if carrier.has(CarrierTraits.HIT) else 0
+	if zap > 0.0 or spell.fence_arcs > 0:
 		# The chance each body the shot passes is zapped, once (zap cards combine as chances,
-		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot.
+		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot, and so does a fence's arc.
 		spell.zap_chance = zap
 		spell.zap_hit = zap_hit(spell.hit)
 		if spell.echo_hit != null:

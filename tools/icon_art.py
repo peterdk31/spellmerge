@@ -243,6 +243,21 @@ def leap() -> list[Part]:
     ]
 
 
+def burrow() -> list[Part]:
+    """A staff driven head first into broken floor, earth heaped round the hole and clods thrown up."""
+    return [
+        box(0.8, 11.2, 15.2, 15.2, bevel=0.5, material="Stone", surface="speckle"),
+        ball((8.0, 12.4), 4.4, 1.7, colour=OUTLINE),
+        rod((8.0, 2.6), (8.0, 11.6), 1.0, material="Wood", surface="grain"),
+        ball((8.0, 2.8), 1.7, 1.4, material="Spark", glint=True),
+        poly([(2.0, 12.6), (4.2, 9.4), (6.2, 10.6), (7.2, 13.6), (3.4, 14.2)], bevel=0.7, material="Wood"),
+        poly([(14.0, 12.6), (11.8, 9.4), (9.8, 10.6), (8.8, 13.6), (12.6, 14.2)], bevel=0.7, material="Wood"),
+        ball((3.0, 6.6), 1.2, 1.1, material="Wood"),
+        ball((12.9, 5.6), 1.4, 1.2, material="Wood"),
+        ball((11.4, 8.0), 0.8, 0.7, material="Wood"),
+    ]
+
+
 def lob() -> list[Part]:
     """A ball thrown high over a wall, the arc it flies marked in light, coming down on a ring on the floor."""
 
@@ -637,6 +652,18 @@ def staff_souls() -> list[Part]:
         poly([(3.8, 7.4), (11.0, 7.4), (11.0, 12.6), (9.6, 11.4), (8.2, 12.8), (6.8, 11.4), (5.2, 12.8), (3.8, 11.6)], bevel=0.5, material="Bone", seam=False),
         ball((6.2, 7.2), 0.8, 1.1, colour=OUTLINE),
         ball((8.8, 7.2), 0.8, 1.1, colour=OUTLINE),
+    ]
+
+
+def copycat() -> list[Part]:
+    """A cat's face in a ring, its pale double peeking out behind it: it casts what another cast."""
+    return [
+        ball((8.0, 8.0), 7.2, 7.2, material="Water"),
+        poly([(8.0, 6.6), (8.2, 2.4), (10.4, 4.0), (12.0, 4.0), (13.6, 2.8), (13.6, 7.6), (12.0, 10.0), (9.0, 10.0)], bevel=0.5, material="Ice"),
+        poly([(2.8, 8.6), (3.0, 4.4), (5.4, 6.2), (8.0, 6.2), (10.4, 4.4), (10.6, 8.6), (9.4, 12.0), (6.7, 13.2), (4.0, 12.0)], bevel=0.8, material="Fire", glint=True),
+        ball((5.0, 9.0), 0.8, 1.1, colour=OUTLINE),
+        ball((8.4, 9.0), 0.8, 1.1, colour=OUTLINE),
+        ball((6.7, 11.0), 0.7, 0.5, colour=OUTLINE),
     ]
 
 
@@ -1064,6 +1091,18 @@ def pull() -> list[Part]:
     ]
 
 
+def reel() -> list[Part]:
+    """A spool on its crank, its line out to a hook."""
+    return [
+        rod((10.6, 3.4), (10.6, 9.6), 0.4, material="Bone", seam=False),
+        ring((5.6, 5.4), 3.2, 1.3, material="Wood"),
+        rod((5.6, 5.4), (1.8, 9.6), 0.7, material="Stone"),
+        rod((8.0, 3.4), (10.6, 3.4), 0.4, material="Bone", seam=False),
+        rod((10.6, 9.6), (10.6, 12.4), 0.8, material="Stone"),
+        poly([(5.8, 10.4), (7.4, 10.4), (8.2, 12.6), (11.4, 11.6), (11.4, 13.4), (8.4, 14.6), (6.4, 13.4)], bevel=0.5, material="Stone", glint=True),
+    ]
+
+
 def reach() -> list[Part]:
     """A long arrow, far further than a shot goes."""
     return [rod((1.6, 8.0), (11.6, 8.0), 1.0, material="Ice", seam=False), _arrow([(10.6, 4.0), (15.2, 8.0), (10.6, 12.0)], "Ice")]
@@ -1116,6 +1155,14 @@ def second_look() -> list[Part]:
         ring((8.6, 11.2), 3.9, 2.3, material="Bone"),
         _shot((8.6, 11.2), 1.5, "Ice"),
     ]
+
+
+def broadside() -> list[Part]:
+    """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
+    parts: list[Part] = []
+    for y in (3.0, 8.0, 13.0):
+        parts += [rod((1.4, y), (10.0, y), 0.45, 0.8, material="Bone", seam=False), _shot((12.2, y), 2.1, "Spark")]
+    return parts
 
 
 def curl() -> list[Part]:
@@ -1193,6 +1240,20 @@ def sticky() -> list[Part]:
 def zap() -> list[Part]:
     """A small arc of lightning, crackling."""
     return [poly(_bolt(0.0, 0.0, 0.92), bevel=0.6, material="Arc", glint=True), box(12.6, 11.4, 14.0, 12.8, bevel=0.2, material="Arc")]
+
+
+def fence() -> list[Part]:
+    """Two shots standing as posts, two jagged arcs of lightning strung between them."""
+
+    def strung(y: float) -> Part:
+        top = [(3.6, y), (6.4, y - 1.5), (8.0, y + 0.6), (10.0, y - 1.3), (12.4, y)]
+        return poly(top + [(x, low + 1.5) for x, low in reversed(top)], bevel=0.4, material="Arc", glint=True)
+
+    return [
+        strung(4.8), strung(9.6),
+        rod((3.0, 2.4), (3.0, 13.8), 1.3, material="Bone", seam=False),
+        rod((13.0, 2.4), (13.0, 13.8), 1.3, material="Bone", seam=False),
+    ]
 
 
 # --- multicasts -----------------------------------------------------------------------------------
@@ -1331,6 +1392,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "chakram": (SPELLS / "carriers/chakram", chakram),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
+    "burrow": (SPELLS / "carriers/burrow", burrow),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
     "thunderbolt": (SPELLS / "carriers/thunderbolt", thunderbolt),
     "wisps": (SPELLS / "carriers/wisps", wisps),
@@ -1377,6 +1439,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "point_blank": (SPELLS / "modifiers/point_blank", point_blank),
     "possess": (SPELLS / "modifiers/possess", possess),
     "pull": (SPELLS / "modifiers/pull", pull),
+    "reel": (SPELLS / "modifiers/reel", reel),
     "taunt": (SPELLS / "modifiers/taunt", taunt),
     "totem": (SPELLS / "modifiers/totem", totem),
     "reach": (SPELLS / "modifiers/reach", reach),
@@ -1388,12 +1451,14 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "slow": (SPELLS / "modifiers/slow", slow),
     "sniper": (SPELLS / "modifiers/sniper", sniper),
     "spiral": (SPELLS / "modifiers/spiral", spiral),
+    "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),
     "plus_three": (SPELLS / "modifiers/plus_three", plus_three),
     "sticky": (SPELLS / "modifiers/sticky", sticky),
     "zap": (SPELLS / "modifiers/zap", zap),
+    "fence": (SPELLS / "modifiers/fence", fence),
     "burst": (SPELLS / "multicasts/burst", burst),
     "double": (SPELLS / "multicasts/double", double),
     "triple": (SPELLS / "multicasts/triple", triple),
@@ -1416,6 +1481,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "cast_when_full": (SIGILS / "cast_when_full", cast_when_full),
     "cast_when_drained": (SIGILS / "cast_when_drained", cast_when_drained),
     "cast_every_beat": (SIGILS / "cast_every_beat", cast_every_beat),
+    "copycat": (SIGILS / "copycat", copycat),
     "staff_souls": (SIGILS / "staff_souls", staff_souls),
     "splitting_seed": (RELICS / "splitting_seed", splitting_seed),
     "echoing_bell": (RELICS / "echoing_bell", echoing_bell),

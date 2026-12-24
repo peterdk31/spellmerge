@@ -238,6 +238,11 @@ func stretch_reach(spell: CompiledSpell, mult: float) -> void:
 		spell.ray_length *= mult
 
 
+## How far its caster steers it to where it strikes (a burrow), in pixels; 0 for one that goes its own way.
+func steered_reach(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
 ## The push its blast throws with when its carrier hits with `hit`: that hit's own.
 func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
 	return hit.knockback
@@ -252,12 +257,15 @@ func tip_way(_row: int, _born: int) -> Vector2:
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
 ## that counts on it, when `infused`; with a totem on it, when `totems`): its traits, or the blast or
 ## the totem, meet what the behaviour needs (`ModifierBase.needs`), and an infusion is there where it
-## needs one ("infused"). The carrier that runs nothing (id &"") runs no card.
-func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: bool = false) -> bool:
+## needs one ("infused"), and more than one shot in a fan where it needs that ("fanned", when
+## `fanned`). The carrier that runs nothing (id &"") runs no card.
+func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: bool = false, fanned: bool = true) -> bool:
 	if id() == &"":
 		return false
 	var need: Dictionary = ModifierBase.needs(behaviour)
 	if bool(need.get("infused", false)) and not infused:
+		return false
+	if bool(need.get("fanned", false)) and not fanned:
 		return false
 	var instead: Array = need.get("or_cards", [])
 	return _meets(need) or (blasts and instead.has(ModifierBase.Behaviour.BLAST)) or (totems and instead.has(ModifierBase.Behaviour.TOTEM))
@@ -354,7 +362,7 @@ var _slots: PackedInt32Array = PackedInt32Array()
 ## One launch of `spell` from `origin` along `direction` (`Spells._launch`): how many shots, rows or
 ## moves it made (0 when none could start). `lifetime` is the carrier's (a held one's is longer),
 ## `chain` the jumps its hits carry and `prev` the target they jump from. By default `spell.shots`
-## leave in a fan (or round a ring), each made by `shoot`. The carrier that runs nothing (id &"")
+## leave in a fan (or round a ring, or side by side: `CarrierKit.shot_origin`), each made by `shoot`. The carrier that runs nothing (id &"")
 ## makes none: the runtime falls back to it, unbound, for a carrier id no carrier has.
 ##
 ## A carrier whose shot is one pool row and nothing more (`rows_only`: the atom's flying shots, the
@@ -375,7 +383,7 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	var made: int = 0
 	for n in count:
 		var angle: float = DMath.angle(direction) + kit.fan_angle(n, count, spell) + kit.staff_spread(tag, spell)
-		made += shoot(spell, tag, actor, origin, direction, DMath.from_angle(angle), n, count, source, lifetime, chain, prev)
+		made += shoot(spell, tag, actor, kit.shot_origin(n, count, spell, origin, direction), direction, DMath.from_angle(angle), n, count, source, lifetime, chain, prev)
 	return made
 
 
@@ -400,7 +408,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 func spawn_rows(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, count: int, lifetime: float, slots: PackedInt32Array) -> void:
 	for n in count:
 		var angle: float = DMath.angle(direction) + kit.fan_angle(n, count, spell) + kit.staff_spread(tag, spell)
-		slots[n] = spawn_row(spell, tag, actor, origin, direction, DMath.from_angle(angle), n, count, lifetime)
+		slots[n] = spawn_row(spell, tag, actor, kit.shot_origin(n, count, spell, origin, direction), direction, DMath.from_angle(angle), n, count, lifetime)
 
 
 ## True when this carrier's `shoot` is its `spawn_row` set up by `land_shot` and nothing else, so a
@@ -623,6 +631,12 @@ func hit_radius(spell: CompiledSpell) -> float:
 ## `CastSense.radius`): its hit radius (`hit_radius`), by default; a cone's (a spray's) is wider out at its reach.
 func lane_radius(spell: CompiledSpell) -> float:
 	return hit_radius(spell)
+
+
+## How wide one of its shots is either side of its way when they fly side by side (Broadside: the
+## gap between two is clear of both).
+func abreast_radius(spell: CompiledSpell) -> float:
+	return spell.radius
 
 
 ## How wide a cast of `spell` by the body `body` strikes either side of its way, all along it and

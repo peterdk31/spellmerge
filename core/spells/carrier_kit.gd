@@ -217,6 +217,14 @@ func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 	return _rt._fan_angle(n, count, spell)
 
 
+## Where shot `n` of `count` of a launch of `spell` from `origin` along `direction` leaves from:
+## `origin`, or its place in the row when they fly side by side (`Broadside`).
+func shot_origin(n: int, count: int, spell: CompiledSpell, origin: Vector2, direction: Vector2) -> Vector2:
+	if spell.abreast <= 0.0:
+		return origin
+	return Broadside.origin_of(self, n, count, spell, origin, direction)
+
+
 ## Radians a shot of `spell` (cast as `tag`) leaves off its line from its staff's spread.
 func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
@@ -315,6 +323,13 @@ func ray_end() -> void:
 ## of the carrier like any other, drawn as lightning (`Spells._zap_ray`). It casts its jumps too.
 func zap(spell: CompiledSpell, tag: int, at: Vector2, aim: Vector2, chain: int, prev: int, hit: HitProfile) -> void:
 	_rt._zap_ray(spell, tag, at, aim, chain, prev, hit, -1)
+
+
+## What a zap of the live shot in `slot`, of `spell`, hits with: the shot's own (an echo's, one a bed
+## or a field changed), else its spell's.
+func shot_zap(slot: int, spell: CompiledSpell) -> HitProfile:
+	var own: HitProfile = _rt._rec_zap[slot]
+	return own if own != null else spell.zap_hit
 
 
 ## True while zaps this step have room under `SpellLimits.MAX_ZAPS_PER_STEP`.
@@ -560,6 +575,11 @@ func fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, a
 ## `every` all of them.
 func live_leave(tag: int, every: bool) -> void:
 	_rt._lc_leave(tag, every)
+
+
+## `actor`'s staff `staff` casts nothing for `seconds` from now, or for what is left of a longer wait.
+func rest_staff(actor: int, staff: int, seconds: float) -> void:
+	_rt.hold_staff(actor, staff, seconds)
 
 
 ## The entity with `key` (`request_entity`'s) of `tag` ended: its entries leave, no other's.

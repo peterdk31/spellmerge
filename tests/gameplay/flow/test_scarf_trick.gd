@@ -270,7 +270,7 @@ func test_who_leaves_keeps_nothing_and_the_others_still_win() -> void:
 ## The seed picks which of his tricks a run has, and a trial's run names its own.
 func test_a_run_has_one_of_his_tricks_by_its_seed() -> void:
 	var kind := root.get_node("Registry").call("get_resource", &"room_kinds", &"magician") as RoomKind
-	check_equal(kind.tricks, [&"hats", &"scarf"] as Array[StringName], "the two he has")
+	check_equal(kind.tricks, [&"hats", &"scarf", &"card"] as Array[StringName], "the three he has")
 	_start(1)
 	var game: Sim = Sim.found(root)
 	var was: int = game.run_seed
@@ -279,9 +279,9 @@ func test_a_run_has_one_of_his_tricks_by_its_seed() -> void:
 		game.run_seed = number * 7919
 		for id: StringName in flow.call(&"_tricks_for", PackedInt32Array([ROOM])):
 			met[id] = met.get(id, 0) + 1
-	check(met.get(&"hats", 0) > 70 and met.get(&"scarf", 0) > 70, "each in about half: %s" % met)
+	check(met.get(&"hats", 0) > 45 and met.get(&"scarf", 0) > 45 and met.get(&"card", 0) > 45, "each in about a third: %s" % met)
 	var both: Array = flow.call(&"_tricks_for", PackedInt32Array([ROOM, ROOM]))
-	check(both[0] != both[1], "a second room has the other")
+	check(both[0] != both[1], "a second room has another")
 	flow.run_id_to_play = &"scarf_trial"
 	check_equal(flow.call(&"_tricks_for", PackedInt32Array([ROOM])), [&"scarf"] as Array[StringName], "the trial's own")
 	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID

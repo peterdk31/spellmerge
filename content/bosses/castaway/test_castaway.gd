@@ -125,6 +125,7 @@ func test_its_change_of_phase_is_a_gesture_of_its_own() -> void:
 	fx.free_all()
 
 
+## Standing it looks round once in a while (`CanopyBody.IDLE_TURN`) and hangs still between.
 func test_standing_its_parasol_is_told_nothing_but_its_breath() -> void:
 	var fx := Fixture.new(root)
 	fx.players[0].set_local_place(Vector2(3000.0, 0.0))
@@ -136,13 +137,15 @@ func test_standing_its_parasol_is_told_nothing_but_its_breath() -> void:
 	var shading := _canopy(body).material as ShaderMaterial
 	var last: Vector4 = shading.get_shader_parameter(&"sway")
 	var changes: int = 0
-	for tick in 120:
+	var ticks: int = roundi(CanopyBody.IDLE_TURN.x * 60.0)
+	for tick in ticks:
 		fx.run(body, 1)
 		var now: Vector4 = shading.get_shader_parameter(&"sway")
 		if now != last:
 			changes += 1
 			last = now
-	check(changes <= 2, "its creepers hang still (%d changes in 2 s)" % changes)
+	check(changes > 0, "it looks round")
+	check(changes <= ticks / 4, "its creepers hang still between (%d changes in %d ticks)" % [changes, ticks])
 	fx.free_all()
 
 
@@ -182,3 +185,10 @@ func test_its_parasol_covers_all_of_it() -> void:
 	check(guard.stops_beams and guard.lands_past and guard.drops_dazed and guard.shut_stagger == 2.0, "as the plan has it")
 	check(guard.reach > hurt.offset.distance_to(scene.body_offset) + hurt.radius, "a ray that ends at it is off its body")
 	check(guard.turn_speed <= 45.0, "it turns slowly")
+
+
+## A spread fired into the parasol is stopped in one tick, 25 shots of it: drummed once, not once a shot (each a
+## whole cue with its sound: 40 ms and more in one frame of the web build), and a stream still patters.
+func test_a_burst_stopped_at_once_drums_once() -> void:
+	var drums: CueBase = load("res://content/cues/castaway_drums.tres") as CueBase
+	check(drums.every > 1.0 / 60.0 and drums.every <= 0.1, "%s s from one drum to the next" % drums.every)

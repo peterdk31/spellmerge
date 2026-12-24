@@ -64,6 +64,9 @@ var land_time: float = 0.0
 ## this of its caster (`CarrierMove._aim_at_target`), so its strike reaches a target that near: its
 ## `close_reach` too. 0 without.
 var home_reach: float = 0.0
+## True when its caster steers that move to its target and ends it by letting its button go (a burrow,
+## `Carrier.steered_reach`): it is `homing`, and its `home_reach` how far it can be steered.
+var steers: bool = false
 ## True when it stops other actors' shots: a carrier that blocks (a wall), or a shield or deflect
 ## on the caster or on its carriers.
 var blocks: bool = false
@@ -237,6 +240,13 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			land_radius = strike
 			land_time = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime) if spell.has_trait(CarrierTraits.DURATION) else 0.0
 			home_reach = maxf(spell.homing_range, 0.0)
+			var steered: float = carrier.steered_reach(spell)
+			if steered > 0.0:
+				steers = true
+				homing = true
+				home_reach = steered
+				land_reach = steered
+				land_time = minf(spell.lifetime, SpellLimits.BURROW_MOST)
 	if first and spell_reach > 0.0 and not drops:
 		_read_drop(spell, spell_reach)
 	var placed: float = carrier.place_reach(spell)
@@ -281,6 +291,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		if spell.homing_range > 0.0 and carrier.landing_strike(spell) > 0.0:
 			# A homing jump lands on a target anywhere in its homing reach, whatever its own length.
 			near = spell.homing_range
+		near = maxf(near, carrier.steered_reach(spell))
 	close_reach = maxf(close_reach, near if spell_reach <= 0.0 else spell_reach)
 	var hit: HitProfile = spell.hit
 	var shots: float = float(maxi(spell.shots, 1) * ways)

@@ -157,7 +157,7 @@ func _lift(body: Actor, height: float, over: float = 0.0) -> void:
 	var key: int = body.get_instance_id()
 	if not _shadows.has(key):
 		var found: Array[Node2D] = []
-		_find_shadows(body, found)
+		find_shadows(body, found)
 		_shadows[key] = found
 	var share: float = AirRules.shadow_share(height)
 	for shadow: Node2D in _shadows[key]:
@@ -172,11 +172,11 @@ func _lift(body: Actor, height: float, over: float = 0.0) -> void:
 
 
 ## The drawn shadows under `node`, into `out`.
-static func _find_shadows(node: Node, out: Array[Node2D]) -> void:
+static func find_shadows(node: Node, out: Array[Node2D]) -> void:
 	for child: Node in node.get_children():
 		if child is Node2D and child.is_in_group(LightSpot.DRAWN_SHADOW):
 			out.append(child as Node2D)
-		_find_shadows(child, out)
+		find_shadows(child, out)
 
 
 ## Forget how far the bodies that are gone, or are no longer drawn here, had risen.

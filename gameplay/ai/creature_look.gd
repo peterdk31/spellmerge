@@ -142,6 +142,12 @@ const ASKS_EVERY: int = 4
 @export var steady: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
+## What a layered body does of its own accord between its casts (null: it stands).
+@export var acts: BodyActs = null
+## The cue a hit on it shows (content/cues; empty: none), at the part it flies from (null: its middle), the way
+## the hit went: stuffing out of a torn pad. The cue says how often (`CueBase.every`).
+@export var hurt_cue: StringName = &""
+@export var hurt_from: BodyPart = null
 
 var _idle_texture: Texture2D = null
 ## The body sprite as the scene made it (a snapshot's phase is shown from it again).
@@ -153,6 +159,12 @@ var _hurt_left: float = 0.0
 var _pose: Pose = Pose.IDLE
 ## True while the telegraph (and the flash) is up.
 var _showing: bool = false
+## Whether its gesture's strike has been told, and how often its wind-up was (`_throw_up`).
+var _threw: bool = false
+var _worked: int = 0
+## Where its last strike landed, and the cue as it comes free of there.
+var _struck_at: Vector2 = Vector2.ZERO
+var _frees: StringName = &""
 ## The actor's Face (null without one), the sprite's own offset, and the time hopped.
 var _face: Face = null
 var _sprite_offset: Vector2 = Vector2.ZERO
@@ -174,6 +186,8 @@ var _phase_motes: Node2D = null
 var _change: BodyGesture = null
 var _change_seconds: float = 0.0
 var _change_into: float = 0.0
+## The way what the phase brings comes from (none: nothing is brought).
+var _change_way: Vector2 = Vector2.ZERO
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -205,6 +219,8 @@ var _moved_from: Vector2 = Vector2.ZERO
 ## Its head at rest from the tip it stands on (halfway from its eyes to its top: over the eyes, INF for
 ## a body not TALL), that tip, and how the body stands about it now.
 var _head: Vector2 = Vector2.INF
+## The heads of its parts (`HeadPart`): its wind-up is drawn at the one that casts.
+var _heads: Array[HeadPart] = []
 var _tip: Vector2 = Vector2.ZERO
 var _stands: Transform2D = Transform2D.IDENTITY
 ## Whether a cast was pressed and has not left yet, and how far its wind-up was last seen (below 0: none).
@@ -219,6 +235,9 @@ var _waits: bool = false
 var _ask_in: int = 0
 var _dazed: bool = false
 var _owed: float = 0.0
+## What it does of its own accord (null: nothing), and the partner it hears.
+var _acting: ActPlayer = null
+var _beside: Actor = null
 
 
 func setup(owner_actor: Actor) -> void:
@@ -257,11 +276,18 @@ func setup(owner_actor: Actor) -> void:
 		_set_motion()
 		_measure()
 	_put_on_page()
+	if acts != null and _layered and _acting == null:
+		_acting = ActPlayer.new(acts)
 	_loose = _layered and _motion != null and _parts.all(func(part: BodyPart) -> bool: return part is StaffPart or part is TurnedPart)
 	_held.clear()
+	_heads.clear()
 	for part in _parts:
+		if part is HeadPart:
+			_heads.append(part as HeadPart)
 		if part is TurnedPart:
 			_held.append(part as TurnedPart)
+	if not _heads.is_empty():
+		actor.take_drawn(seen.drawn_tall, self)
 	if _loose and _springs == null:
 		_springs = StaffSprings.new()
 		for part in _parts:
@@ -313,6 +339,12 @@ func _measure() -> void:
 
 ## From its hand to its head as it leans now.
 func cast_rise() -> Vector2:
+	var caster: HeadPart = null
+	for head in _heads:
+		if head.casting() > (caster.casting() if caster != null else 0.0):
+			caster = head
+	if caster != null:
+		return caster.to_global(caster.middle()) - actor.global_position - actor.hand_offset
 	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 
@@ -436,9 +468,12 @@ func step(delta: float) -> void:
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta
-			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
+			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0), _change_way)
+		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
+			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
+		_throw_up()
 		for part in _parts:
 			part.show_pose(_body)
 		if _face != null:
@@ -454,6 +489,62 @@ func _hold() -> bool:
 	for part in _held:
 		part.show_pose(_body)
 	return _body.guard > 0.0 and _body.guard < 1.0
+
+
+## What it does of its own accord moves on, `busy` with its casts or not. True while it does something.
+func _act(delta: float, busy: bool) -> bool:
+	var beside: Actor = seen.partner()
+	if beside != _beside:
+		_hear_partner(beside)
+	var from_it := Vector2.INF
+	if beside != null and is_instance_valid(beside):
+		from_it = beside.seen.place_seen() - seen.place_seen()
+	_acting.step(delta, not busy and not _dazed and not seen.is_dashing(), seen.velocity.length_squared() < HOP_SPEED * HOP_SPEED, seen.aim, from_it)
+	if _acting.act != null and _acting.act.begins_wound and _acting.is_new():
+		_body.take_up(_acting.act, _acting.way)
+	return _acting.act != null
+
+
+## It minds the hits on `beside` from now on (null: on nobody).
+func _hear_partner(beside: Actor) -> void:
+	if _beside != null and is_instance_valid(_beside):
+		ViewLater.unhear(_beside.damaged, _on_partner_damaged)
+	_beside = beside
+	if beside != null:
+		ViewLater.hear(beside.damaged, _on_partner_damaged)
+
+
+func _on_partner_damaged(_by: int, _amount: float, _element: StringName) -> void:
+	if _acting != null and _beside != null and is_instance_valid(_beside):
+		_acting.partner_hit((_beside.seen.place_seen() - seen.place_seen()).normalized())
+
+
+## The cue of a hit that went `way`.
+func _show_hurt(way: Vector2) -> void:
+	if hurt_cue == &"" or not _layered or actor.events == null or not actor.is_inside_tree():
+		return
+	var from: Vector2 = hurt_from.global_position if hurt_from != null else seen.place_seen() + actor.body_offset
+	actor.events.cue_shown.emit(actor.id, hurt_cue, from, way if not way.is_zero_approx() else Vector2.UP, 0.0, Color.WHITE, 0)
+
+
+## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`, `free_cue`).
+func _throw_up() -> void:
+	var one: BodyGesture = _body.acting
+	var strikes: bool = _body.struck > 0.0
+	if _body.strikes and not _threw:
+		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at
+		_frees = one.free_cue
+		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.thrust)
+	if _threw and not strikes:
+		LookCues.ask(_frees, actor.id, _struck_at, -_body.strikes_way, 0.0)
+		_frees = &""
+	_threw = strikes
+	var worked: int = 0
+	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
+		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
+	if worked > _worked:
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+	_worked = worked
 
 
 ## The gesture of the staff that winds up (null: it has none).
@@ -495,6 +586,8 @@ func sync() -> void:
 	_wound = -1.0
 	_ask_in = 0
 	_change = null
+	if _acting != null:
+		_acting.forget()
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
@@ -579,6 +672,7 @@ func _ride_part() -> void:
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
+	_face.asleep = _face_part.face_sleeps()
 
 
 ## Its motion moves on, by what its row says it does.
@@ -769,13 +863,18 @@ func _show_strip(strip: Texture2D) -> void:
 
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
+	_change_way = Vector2.ZERO
 	_show_phase(phase)
 	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
 		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
 		return
+	_change_way = (seen.partner_fell_at() - seen.place_seen()).normalized()
+	var comes_for: float = phase.transition * phase.look.brought_by
+	if _face != null:
+		_face.glance(_change_way, comes_for)
 	for part in _parts:
 		if StringName(part.name) == phase.look.brought:
-			part.bring(seen.partner_fell_at(), phase.transition)
+			part.bring(seen.partner_fell_at(), comes_for)
 
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
@@ -840,6 +939,7 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 		# (Asked at once whether the hit froze it.)
 		_ask_in = 0
 		_motion.struck(way)
+	_show_hurt(way)
 
 
 ## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).

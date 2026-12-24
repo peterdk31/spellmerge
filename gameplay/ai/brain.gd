@@ -123,6 +123,8 @@ const CLOSE_ENOUGH: float = 1.0
 const DETOUR_PROBE: float = 40.0
 ## Within this of a way's point (`plan_via`) it walks on as it was going until its next decision.
 const VIA_NEAR: float = 4.0
+## A body that burrows comes up once its target is this near over it (`_steer_under`).
+const UP_NEAR: float = 12.0
 ## A way found is kept from one decision to the next (`walk_round`) until its point is within
 ## WAY_REACHED, is no longer walked to in a line, or the goal has moved more than WAY_GOAL_MOVE, or
 ## WAY_GOAL_SHARE of the way to it, from where the way was found for.
@@ -199,6 +201,8 @@ const PLACE_COVER_REACH: float = 240.0
 const PLANNED: int = 1 << 30
 ## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
 const PLANS_REACH: float = 0.85
+## How wide the band is a body keeps that only `stands_off` (px).
+const STANDS_OFF: float = 12.0
 const PLACE_STEP_IN: float = 0.85
 ## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
@@ -519,6 +523,9 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_track_target()
 	_look_hazards()
 	intent.move = Vector2.ZERO
+	if actor.fade != null and actor.fade.is_tunnelling():
+		_steer_under(intent)
+		return
 	if actor.fade != null and actor.fade.is_fading():
 		var used: RelicPlan = _plan_of(_relic_used)
 		if used != null:
@@ -606,7 +613,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if profile.most_below > 0.0 or profile.has_rest():
+	if profile.most_below > 0.0 or profile.has_rest() or AIStation.goes_next(self):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)
@@ -648,7 +655,22 @@ func _steer_glow(delta: float, intent: ActorIntent) -> void:
 		if plan != null:
 			_landing = _land(plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds)
 	if _landing.is_finite():
-		intent.move = ((_landing - actor.place()) / maxf(actor.fade.move.steer_speed * delta, 0.0001)).limit_length(1.0)
+		intent.move = ((_landing - actor.place()) / maxf(actor.fade.gone_speed * delta, 0.0001)).limit_length(1.0)
+
+
+## While a card has it under the ground (`Tunnel`): it goes for its target's feet and comes up there, letting the
+## button go. A body that dodged goes the way it dodged, for as long as it can stay down, when its target is too far.
+func _steer_under(intent: ActorIntent) -> void:
+	var staff: int = actor.fade.tunnel.staff()
+	var up: bool = false
+	if target != null:
+		var way: Vector2 = Actor.place_of(target) - actor.place()
+		if not plan_urgent or not actor.is_gone() or way.length() <= actor.fade.reach_left():
+			up = actor.is_gone() and way.length_squared() <= UP_NEAR * UP_NEAR
+			intent.move = Vector2.ZERO if up else way.normalized()
+		else:
+			intent.move = _way_now()
+	intent.hold(staff, not up)
 
 
 ## Where a relic used by `plan` takes it, at most `reach` pixels off and `seconds` until it is back: its
@@ -685,7 +707,7 @@ func casts_now() -> bool:
 func is_telegraphing() -> bool:
 	# Read from the cast itself, so the warning ends the step the cast leaves.
 	if state == State.ATTACK or state == State.CIRCLE:
-		return warns() and actor.caster != null and _planned_winding() >= 0
+		return warns() and actor.caster != null and (_planned_winding() >= 0 or _digging() >= 0.0)
 	return state == State.WINDUP and warns() and actor.caster != null and actor.caster.is_winding(chosen)
 
 
@@ -695,6 +717,8 @@ func telegraph_progress() -> float:
 		return 0.0
 	if state == State.ATTACK or state == State.CIRCLE:
 		var at: int = _planned_winding()
+		if at < 0:
+			return maxf(_digging(), 0.0)
 		var whole: float = windup_for(at)
 		return clampf(1.0 - actor.caster.wind_left(at) / whole, 0.0, 1.0) if whole > 0.0 else 0.0
 	if windup_time <= 0.0:
@@ -710,6 +734,15 @@ func telegraph_staff() -> int:
 	if chosen >= 0:
 		return chosen
 	return maxi(plan_staff, 0)
+
+
+## How far an attack that only digs has wound up (0 to 1), below 0 while none does.
+func _digging() -> float:
+	var plan: AttackPlan = AIAttackPlans.current(self) if state == State.ATTACK else null
+	if plan == null or plan.digs == null or not plan.staffs.is_empty() or plan.digs_for <= 0.0:
+		return -1.0
+	var share: float = attack_since() / plan.digs_for
+	return share if share < 1.0 else -1.0
 
 
 ## The hand that winds up now of a planned attack, its own or its leader's (`AICircle`), or -1.
@@ -991,6 +1024,9 @@ func lands_on(sense: CastSense) -> bool:
 	if target == null or sense == null or not sense.lands:
 		return false
 	var from: Vector2 = actor.place()
+	if sense.steers and (not _is_rested_under() or not _ground_clear_now()):
+		# Its way under the ground is a walk: not into a wall, a pit or a prop.
+		return false
 	if sense.home_reach > 0.0:
 		# One that homes sets it down by the target: not where that is in a hazard that hurts it.
 		return from.distance_to(Actor.place_of(target)) <= sense.home_reach * 0.95 and move_clear(sense, from, Actor.place_of(target))
@@ -1272,7 +1308,7 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_gone()
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden()
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -1503,6 +1539,9 @@ func _read_staffs() -> void:
 		if plans_reach > 0.0 and band_max > plans_reach:
 			band_max = plans_reach
 			band_min = minf(band_min, band_max * 0.75)
+	elif profile.stands_off > 0.0:
+		band_min = profile.stands_off
+		band_max = band_min + STANDS_OFF
 
 
 # --- deciding ---
@@ -1822,8 +1861,12 @@ func begin_attack(seconds: float) -> void:
 
 ## One step of the attack under way; over, it lets go and the next is due after the pause.
 func _attack(delta: float, intent: ActorIntent) -> void:
-	_state_left -= delta * _pace()
 	var plan: AttackPlan = AIAttackPlans.current(self)
+	if plan.burrows != null and actor.fade.is_fading():
+		# It goes under the ground first; it aims anew as it is up.
+		_aim_attack()
+		return
+	_state_left -= delta * _pace()
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		_let_go()
 		if casts_now() and _sees_out(intent):
@@ -1915,7 +1958,7 @@ func _aim_attack() -> void:
 		return
 	if AIAttackPlans.current(self).on_wave > 0.0:
 		_locked_aim = look_tide().way
-	elif AIAttackPlans.current(self).by_circle:
+	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()
 	else:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)
@@ -2250,6 +2293,8 @@ func _ready_mover() -> int:
 ## it is cast, staffs A6a), or, homing, the target's feet when they are nearer, short of the first
 ## wall either way.
 func move_ends_well(at: int, way: Vector2) -> bool:
+	if not _is_rested_under() and _sense_of(at) != null and _sense_of(at).steers:
+		return false
 	if way == Vector2.ZERO:
 		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
@@ -2261,9 +2306,14 @@ func move_ends_well(at: int, way: Vector2) -> bool:
 		return true
 	var from: Vector2 = actor.place()
 	var end: Vector2 = move_end(sense, way)
-	if holes and actor.would_fall_at(end):
+	if holes and not sense.steers and actor.would_fall_at(end):
 		return false
 	return within_leash(end) and move_clear(sense, from, end)
+
+
+## Whether a burrow would take it under now: one so soon after another only strikes where it stands (`FadeAway.tired`).
+func _is_rested_under() -> bool:
+	return actor.fade == null or actor.fade.tired <= 0.0
 
 
 ## Behaviours ask: where a move of its own of `sense` (`CastSense.moves_caster`) pressed now along
@@ -2448,6 +2498,9 @@ func _find_target() -> Node2D:
 		if can_target(_turn_to):
 			return _turn_to
 		_turn_to = null
+	if _target_actor != null and can_target(_target_actor) and _target_actor.is_gone():
+		# It follows the earth of one that burrows: nothing else finds it there.
+		return _target_actor
 	var found: Node2D = nearest_foe(actor, entities)
 	return _parted(found) if profile.parts_targets and found != null and not actor.partners.is_empty() else found
 
@@ -2515,13 +2568,13 @@ static func is_shunned(node: Node2D) -> bool:
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down
-## actor, one that is dying, one that has faded out (`FadeAway`) and one out of the world (a totem that ended) are no targets.
+## actor, one that is dying, one that has vanished (`Actor.is_hidden`; a Burrow's earth shows its way) and one out of the world (a totem that ended) are no targets.
 static func can_target(node: Variant) -> bool:
 	if TreeLater.is_gone(node):
 		return false
 	if node is Actor:
 		var other: Actor = node as Actor
-		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying() and not other.is_gone()
+		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying() and not other.is_hidden()
 	return not (node.has_method("is_downed") and node.is_downed())
 
 

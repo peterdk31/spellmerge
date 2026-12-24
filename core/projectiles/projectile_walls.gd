@@ -208,6 +208,44 @@ func _way_to_rim(solid: Manager.Solid, origin: Vector2, direction: Vector2, turn
 	return Vector2.INF
 
 
+## Where a body `size` round that comes up or down at `point` (out of the ground, out of the air) while
+## round solid shots stand there stands: `point`, or clear of the rim it would be in (`clear_of_rim`). One
+## that `heaves` (a boss's), or is too big for the one it is in, is noted there (`Manager.Solid.heaved_at`)
+## for its carrier, and stays where it is.
+func stand_clear(point: Vector2, size: float, heaves: bool) -> Vector2:
+	for slot: int in _solids:
+		var solid: Manager.Solid = _solids[slot]
+		if solid.rim <= 0.0 or not solid.at.is_finite():
+			continue
+		if point.distance_to(solid.at) < solid.radius and (heaves or size > solid.radius - reach_of_rim(solid.rim)):
+			solid.heaved_at = point
+			continue
+		point = clear_of_rim(solid.at, solid.radius, solid.rim, point, size)
+	return point
+
+
+## How far to either side of its radius the cells of a round wall `rim` thick reach (`RoomGrid.lay_round`).
+static func reach_of_rim(rim: float) -> float:
+	return rim + Manager.WALL_CELL * (0.5 + sqrt(0.5))
+
+
+## Where a body `size` round at `point` stands clear of a round wall, `radius` round `at` and `rim` thick:
+## `point` itself when it is clear, just inside when its middle is in, else just outside, or inside when a
+## wall or a hole is there and it fits.
+func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
+	var room: float = radius - reach_of_rim(rim)
+	var outer: float = radius + reach_of_rim(rim)
+	var far: float = point.distance_to(at)
+	if far + size <= room or far - size >= outer:
+		return point
+	var way: Vector2 = at.direction_to(point) if far > 0.0 else Vector2.DOWN
+	if far >= radius:
+		var out: Vector2 = at + way * (outer + size + 0.5)
+		if size > room or not _room_grid.circle_blocked(out, size, true):
+			return out
+	return at + way * maxf(minf(far, room - size - 0.5), 0.0)
+
+
 ## How far off the wall of a round solid shot round `point` is at most, whichever way one strikes: of
 ## the nearest such round it; 0 when none shuts it in.
 func shut_in(point: Vector2) -> float:
@@ -256,6 +294,23 @@ func _step_solid(slot: int, solid: Manager.Solid) -> void:
 		_job_moves._place_at(slot, _prev[slot])
 	solid.across = DMath.rotated(solid.across_from, _job_moves._turned(slot))
 	_lay_solid(slot, solid)
+
+
+## True when no wall stands between the shots in `a` and `b`, neither being one itself: a solid shot
+## is not in the way of a line that starts or ends in it (Electric Fence's arcs).
+func shots_clear(a: int, b: int) -> bool:
+	var solid_a: Manager.Solid = _solids.get(a)
+	var solid_b: Manager.Solid = _solids.get(b)
+	if solid_a != null:
+		_mark_solid(solid_a, -1)
+	if solid_b != null:
+		_mark_solid(solid_b, -1)
+	var clear: bool = _room_grid.line_clear(_pos[a], _pos[b])
+	if solid_a != null:
+		_mark_solid(solid_a, 1)
+	if solid_b != null:
+		_mark_solid(solid_b, 1)
+	return clear
 
 
 ## Lay the solid shot in `slot` into the wall grid where it is now: every cell whose centre is

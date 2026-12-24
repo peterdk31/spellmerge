@@ -12,7 +12,7 @@ extends RefCounted
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the claws' rakes as swing trails (`rakes`, a
 ##   `SwingView` of their own, `CarrierClaws.read_view`), the Pulse's rings (`pulses`, a `PulseView`),
 ##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the bells (`bells`, a `BellView`), the saw discs rolling (`saws`, a `SawView`),
-##   the wisps (`wisps`, a `WispView`),
+##   the wisps (`wisps`, a `WispView`), the arcs between fenced shots (`fences`, a `FenceView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
 ## - **The staffs' numbers**, by actor and staff, under the runtime's own names: `is_winding`,
@@ -101,6 +101,7 @@ var _bolts: ThunderboltView = ThunderboltView.new()
 var _bells: BellView = BellView.new()
 var _saws: SawView = SawView.new()
 var _wisps: WispView = WispView.new()
+var _fences: FenceView = FenceView.new()
 var _stand_ins: StandInView = StandInView.new()
 ## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
 ## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`),
@@ -264,6 +265,7 @@ func hand() -> void:
 		_saw_rows.read_view(_saws)
 	if _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
+	_rt._fences.read_view(_fences)
 	_rt.read_stand_ins(_stand_ins)
 	_poses_seen.copy_from(_rt.poses(), _rt._clock, _rt._aim_dir)
 	_move_goal.clear()
@@ -357,6 +359,9 @@ func trade() -> void:
 	var wisps: WispView = _wisps
 	_wisps = b._wisps
 	b._wisps = wisps
+	var fences: FenceView = _fences
+	_fences = b._fences
+	b._fences = fences
 	var stand_ins: StandInView = _stand_ins
 	_stand_ins = b._stand_ins
 	b._stand_ins = stand_ins
@@ -482,6 +487,13 @@ func wisps() -> WispView:
 	if not detached and _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
 	return _wisps
+
+
+## The arcs between fenced shots: read now (attached), or as the last hand-over held them.
+func fences() -> FenceView:
+	if not detached and _rt != null:
+		_rt._fences.read_view(_fences)
+	return _fences
 
 
 ## The swings and slams no staff holds (`SpellRuntime.read_stand_ins`): read now (attached), or as

@@ -363,6 +363,10 @@ var woke_from: PropBase = null
 ## the views draw it (a thread between the two, gameplay/feel/threads.gd). State.
 var tied_to: int = ActorsScript.NONE
 var tied_element: StringName = &""
+## Where the body that called it stood as it did (global; INF: nobody called it), set by Flow as it stands
+## it. Nothing in the game follows from it: the views draw a piece springing out of it (the spawn motion
+## `spring`). State.
+var called_from: Vector2 = Vector2.INF
 ## The body it circles (its actor id; `Actors.NONE`: nobody) and its place on that circle, for an add that
 ## does; how many adds circle this body, and how many of them have not reached their places yet. Set by
 ## Flow's `AddsCircles`; the AI plays by them (`AttackPlan.by_circle`). State.
@@ -449,6 +453,8 @@ var phases: Phases = null
 ## Its vanishing (`FadeAway`): a wizard's from its scene, an enemy's added by the actor when it wears
 ## relics; null otherwise.
 var fade: FadeAway = null
+## The props it dug (`Digs`; null: none of its attacks digs).
+var digs: Digs = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -1459,11 +1465,13 @@ func move(delta: float) -> void:
 	# ground and the holes, and its ground is looked at again once it has landed.
 	# So does one gliding (`Mover.glide_to`): it comes to its place past props and over holes.
 	# And one coming down off a prop its hover ended over (`Mover.settling`): whatever lies past its edge.
-	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling
+	# Under the ground it is on the floor whatever holds it up (`FadeAway.goes_under`).
+	var under: bool = goes_under()
+	var flying: bool = not under and ((mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling)
 	# One that hovers crosses what lies on the floor however it is moved, and falls into nothing.
 	var held_up: bool = hovers()
 	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
-	var void_walk: bool = mover.walks_void
+	var void_walk: bool = mover.walks_void and not under
 	if flying and grid != null:
 		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths(), void_walk)
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
@@ -1717,6 +1725,25 @@ func is_gone() -> bool:
 	return fade != null and fade.is_gone()
 
 
+## True while it is gone and nobody knows where (`FadeAway.is_hidden`): a Burrow's earth shows its way.
+func is_hidden() -> bool:
+	return fade != null and fade.is_hidden()
+
+
+## True while it walks under the ground (`FadeAway.goes_under`).
+func goes_under() -> bool:
+	return fade != null and fade.goes_under()
+
+
+## Its `FadeAway`, made now for a body whose scene and data gave it none (a card may take any body under the ground).
+func vanisher() -> FadeAway:
+	if fade == null:
+		fade = FadeAway.new()
+		_add_component(fade, "FadeAway")
+		fade.setup(self)
+	return fade
+
+
 ## True while a daze or a freeze holds it still.
 func is_held() -> bool:
 	return combat != null and combat.own_pace(self, id) <= 0.0
@@ -1725,6 +1752,16 @@ func is_held() -> bool:
 ## True while nothing reaches it and it reaches nothing: in the air, or gone.
 func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
+
+
+## It comes back to the floor, out of the ground or the air: never in the wall of a bell that fell there
+## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
+func stand_clear() -> void:
+	if projectiles == null:
+		return
+	var at: Vector2 = projectiles.stand_clear(place(), wall_radius(), data != null and (data.boss or data.is_mini_boss()))
+	if at != place():
+		set_place(at)
 
 
 ## True while it stands in play where it is: not down, falling or spawning in, and not gone. What
@@ -1800,9 +1837,9 @@ func _touch() -> void:
 			other.touched.emit(id)
 
 
-## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed.
+## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed or under the ground.
 func hovers() -> bool:
-	return mover != null and mover.is_held_up() and not is_downed()
+	return mover != null and mover.is_held_up() and not is_downed() and not goes_under()
 
 
 ## Whether it will still hover HOVER_AHEAD seconds on: what an AI goes by as it plans a way over a pit
@@ -2391,6 +2428,8 @@ func _find_components() -> void:
 		elif child is FadeAway:
 			# A wizard's (its scene's); an enemy's is added by its data (`_apply_data`).
 			fade = _first(fade, child) as FadeAway
+		elif child is Digs:
+			digs = _first(digs, child) as Digs
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2427,7 +2466,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2461,10 +2500,14 @@ func _apply_data() -> void:
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
 		_add_component(phases, "Phases")
-	if hooks == null and data.profiles().any(func(one: AIProfile) -> bool: return one.hooks_any()):
+	var plays: Array[AIProfile] = data.profiles()
+	if hooks == null and plays.any(func(one: AIProfile) -> bool: return one.hooks_any()):
 		hooks = Hooks.new()
 		_add_component(hooks, "Hooks")
-	if not data.relics.is_empty() and fade == null:
+	if digs == null and plays.any(func(one: AIProfile) -> bool: return one.digs_any()):
+		digs = Digs.new()
+		_add_component(digs, "Digs")
+	if fade == null and (not data.relics.is_empty() or plays.any(func(one: AIProfile) -> bool: return one.burrows_any())):
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
 	if is_elite() and _elite_look() == null:

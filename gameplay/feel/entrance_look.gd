@@ -291,6 +291,8 @@ func _draw() -> void:
 ## The cracks with the light in them, the hole and the earth pushed up round it.
 func _draw_ground(ground: Ground) -> void:
 	var passage: GroundPassage = ground.passage
+	if passage.ground <= 0.0:
+		return
 	var down: bool = passage.goes_down()
 	var broken: float = smoothstep(0.0, 1.0, passage.share(passage.breaks_in, ground.into)) if passage.breaks_in != &"" else smoothstep(0.0, BROKEN_BY, ground.into / passage.seconds)
 	var closing: float = smoothstep(0.0, 1.0, ground.left)

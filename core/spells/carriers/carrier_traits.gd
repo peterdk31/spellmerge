@@ -89,7 +89,12 @@ const SKY: int = 1 << 20
 
 ## It shuts a place in where it fell (a bell): it neither moves nor grows once it stands, or it would
 ## run into what is in it and round it, so orbit and growth do nothing on it.
-const SHUTS: int = 1 << 21
+const SHUTS: int = 1 << 22
+
+## What it moves is under the ground while it lasts (a burrow): it is out of reach there and casts nothing, and the
+## button that cast it brings it up. So `on hurt`, `on any cast` and `on recast` hear nothing on it
+## (`TriggerBase.NEEDS`), nor while it digs itself in, though it can be hurt then.
+const UNDER: int = 1 << 21
 
 ## Every tag.
-const ALL: int = (1 << 22) - 1
+const ALL: int = (1 << 23) - 1

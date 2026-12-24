@@ -23,7 +23,7 @@ const BELOW: float = 5.0
 const BAR_WIDTH: float = 16.0
 const BAR_HEIGHT: float = 1.0
 ## The daze's sparks: how many, how far round the head (an ellipse, times the body's size), how far
-## over its hurt shape's top (or, with none, over the feet of a 32 px body, times its size), and turns
+## over its top (`BodyView.top`: over a staff's eyes; or, with none, over the feet of a 32 px body, times its size), and turns
 ## a second. A spark is a plus `SPARK` pixels across times the body's size (whole, at most 3 times),
 ## outlined, so it reads on any body.
 const SPARKS: int = 4
@@ -123,7 +123,7 @@ func step(delta: float) -> void:
 		var size: float = body.seen.size if body != null else 1.0
 		_bar[row] = 0 if told else 1
 		_feet[row] = BodyView.drawn_of(node)
-		var top: float = body.seen.hurt_top() if body != null else -INF
+		var top: float = body.seen.top() if body != null else -INF
 		_head[row] = -(top + DAZE_OVER) if is_finite(top) else DAZE_TOP * size
 		_size[row] = size
 		_shows[row] = body.seen.fade_shown() if body != null else 1.0
@@ -151,6 +151,11 @@ func bar_alpha_of(row: int) -> float:
 
 func daze_alpha_of(row: int) -> float:
 	return _daze[row] if _shown_at[row] >= 0 else 0.0
+
+
+## The height the daze goes round at over the feet of the body in `row` (y, up is negative; 0 with none).
+func daze_height_of(row: int) -> float:
+	return _head[row] if _shown_at[row] >= 0 else 0.0
 
 
 func fill_of(row: int) -> float:

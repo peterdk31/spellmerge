@@ -112,6 +112,59 @@ func test_it_rises_by_its_whole_height() -> void:
 		check(Motion.body_height(body) >= -top, "%s: %f px, its art reaches %f up" % [data.id, Motion.body_height(body), -top])
 
 
+## What sits over a staff goes by how tall it is drawn, not by its hurt circle: its eyes stay clear.
+func test_what_sits_over_it_clears_its_eyes() -> void:
+	_world = Fixture.new(root, 1)
+	for data in _in_parts():
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
+		var face := body.get_node(^"Face") as Face
+		var eyes: float = -(face.position.y + face.anchor.y) * body.seen.size
+		check(body.seen.drawn_tall > 0.0, "%s: its look tells how tall it is drawn" % data.id)
+		check(body.seen_back.drawn_tall == body.seen.drawn_tall and body.seen_back.cast_look == body.seen.cast_look, "%s: both its view rows are told, as they trade places" % data.id)
+		check(body.seen.top() >= maxf(eyes, body.seen.hurt_top()), "%s: its top (%.1f) is over its eyes (%.1f)" % [data.id, body.seen.top(), eyes])
+		var number: float = body.place().y - body.damage_numbers.start_position().y
+		check(number > eyes, "%s: its numbers start %.1f up, over its eyes" % [data.id, number])
+
+
+## A tall staff's wind-up is drawn at its head, over its eyes, and goes with it as it leans; a short one's
+## stays at its hand, and so does every cast.
+func test_a_tall_staff_winds_up_at_its_head() -> void:
+	_world = Fixture.new(root, 1)
+	var tall: int = 0
+	for data in _in_parts():
+		var body: Actor = _world.enemy(data.scene, data, Vector2(-300.0, 0.0))
+		var look := body.get_node(^"CreatureLook") as CreatureLook
+		var face := body.get_node(^"Face") as Face
+		check_equal(body.aim_pivot(), body.place() + body.hand_offset, "%s: it casts from its hand" % data.id)
+		if body.seen.drawn_tall < CreatureLook.TALL:
+			check_equal(body.seen.cast_rise(), Vector2.ZERO, "%s: short, it winds up at its hand" % data.id)
+			continue
+		tall += 1
+		var most: float = 0.0
+		# (Its parts settle on their springs first.)
+		_world.run_all(10)
+		for i in 40:
+			_world.run_all(1)
+			var up: float = -(body.hand_offset + body.seen.cast_rise()).y
+			var eyes: float = -(face.position.y + face.anchor.y + face.body_offset.y)
+			most = maxf(most, absf(up - eyes))
+			if up < eyes - 3.0 or up > body.seen.top() * 1.2 + 4.0:
+				check(false, "%s: its wind-up is %.1f up, its eyes %.1f, its top %.1f" % [data.id, up, eyes, body.seen.top()])
+				break
+		check(look.motion() != null and most < 16.0, "%s: it goes with its head (%.1f px from its eyes at most)" % [data.id, most])
+		# Knocked over, its head goes over with it, and so does its wind-up.
+		look.motion().struck(Vector2.RIGHT)
+		var least: float = INF
+		var farthest: float = -INF
+		for i in 20:
+			_world.run_all(1)
+			var over: float = body.seen.cast_rise().x
+			least = minf(least, over)
+			farthest = maxf(farthest, over)
+		check(look.planted or farthest - least > 3.0, "%s: its wind-up goes over with it (%.1f px)" % [data.id, farthest - least])
+	check(tall > 5, "most staffs are tall: %d" % tall)
+
+
 func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 	_world = Fixture.new(root, 1)
 	for data in _in_parts():

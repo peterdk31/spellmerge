@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="1_bed"]
+
+[node name="Bed" type="Node2D"]
+
+[node name="Soil" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(80, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_bed")

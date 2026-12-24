@@ -338,7 +338,7 @@ func is_glancing() -> bool:
 	return _glance_left > 0.0
 
 
-## Its eyes drawn over the hub's dark (Feel's `hub_dark.gd`, hub awakening HA5): the eye layer at
+## Its eyes drawn over the dark (Feel's `hub_dark.gd`, hub awakening HA5, and `dark_halls.gd`): the eye layer at
 ## the absolute `z` (over the light) in `tint`, until `lower_eyes`. Only drawn: nothing reads it.
 func lift_eyes(z: int, tint: Color) -> void:
 	if _eyes == null:

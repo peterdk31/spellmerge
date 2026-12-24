@@ -672,6 +672,10 @@ func step(delta: float) -> void:
 		if _wp_caster[at] >= 0 and kit.live_caster_shot(_wp_caster[at], _wp_caster_seq[at]) < 0:
 			_wp_caster[at] = SpellRuntime.CASTER_POINT
 		kit.cast_as(_wp_caster[at], _wp_caster_seq[at])
+		if kit.beds().live:
+			var given: CompiledSpell = kit.beds().lent_at(_wp_spell[at], _wp_at[at])
+			_wp_hit[at] = kit.beds().hit_as(_wp_spell[at], given, _wp_hit[at])
+			_wp_spell[at] = given
 		_touch(at)
 		if _wp_on[at] == LIVE and _wp_age[at] >= _wp_life[at]:
 			_spend(at, true)

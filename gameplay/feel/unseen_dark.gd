@@ -99,6 +99,8 @@ const FPS: float = 24.0
 const BLOCK: int = 8
 ## Each stage's black square at a block's middle, from lit (0) to unvisited (the last: BLOCK, solid).
 const BLOCK_SIDES: PackedInt32Array = [0, 2, 4, 6, 8]
+## A stage's side in the picture of them all: the largest cell drawn from it.
+const STAGE_SIDE: int = LIFT_CELL
 ## How deep a band of a secret room's bridge builds in at a time (pixels from the room it leaves).
 const BAND: float = 32.0
 ## The black over a neighbour's floor in what it covers whole (`_landing_rects`): over the pieces'
@@ -146,8 +148,9 @@ var _quiet_turns: int = 0
 var asks_every_frame: bool = false
 var _as_stands: bool = false
 var _textures: Array[ImageTexture] = []
-## The dim's stages' tiles (`dim_texture`: DIM squares on white, multiplied).
-var _dim_textures: Array[ImageTexture] = []
+## Every stage in one picture (`stages_texture`), the void's black and the dim.
+var _dark_stages: ImageTexture = null
+var _dim_stages: ImageTexture = null
 ## By place: whether it is a secret room (a hidden way's far end: the void until opened).
 var _secret_room: PackedByteArray = PackedByteArray()
 ## By place (rooms only): its dim's lift (HIDDEN: dim whole; else frames since it began, up to
@@ -207,8 +210,8 @@ func _ready() -> void:
 	_landings.z_index = LANDING_Z
 	_landings.draw.connect(_draw_landings)
 	add_child(_landings)
-	for stage in BLOCK_SIDES.size():
-		_dim_textures.append(dim_texture(BLOCK_SIDES[stage]))
+	_dark_stages = stages_texture(DARK, Color(0, 0, 0, 0))
+	_dim_stages = stages_texture(DIM, Color.WHITE)
 	_dim = Node2D.new()
 	_dim.name = "Dim"
 	_dim.z_as_relative = false
@@ -246,17 +249,19 @@ static func block_texture(side: int) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-## A BLOCK × BLOCK texture to tile for the dim, a DIM square of side `side` at its middle on white
-## (multiplied: white leaves the pixel as it is); null for none and for solid, as `block_texture`.
-static func dim_texture(side: int) -> ImageTexture:
-	if side <= 0 or side >= BLOCK:
-		return null
-	var image := Image.create(BLOCK, BLOCK, false, Image.FORMAT_RGBA8)
-	var low: int = (BLOCK - side) / 2
-	for y in BLOCK:
-		for x in BLOCK:
-			var inside: bool = x >= low and x < low + side and y >= low and y < low + side
-			image.set_pixel(x, y, DIM if inside else Color.WHITE)
+## Every stage side by side, each STAGE_SIDE square: BLOCK px blocks, a `block`-coloured square of the
+## stage's side at each one's middle on `ground`.
+static func stages_texture(block: Color, ground: Color) -> ImageTexture:
+	var image := Image.create(STAGE_SIDE * BLOCK_SIDES.size(), STAGE_SIDE, false, Image.FORMAT_RGBA8)
+	image.fill(ground)
+	# The nearest colour a picture holds (it cuts off what is over a 255th), as a plain rectangle's is.
+	var nearest := Color8(roundi(block.r * 255.0), roundi(block.g * 255.0), roundi(block.b * 255.0), roundi(block.a * 255.0))
+	for stage in BLOCK_SIDES.size():
+		var side: int = BLOCK_SIDES[stage]
+		var low: int = (BLOCK - side) / 2
+		for y in range(0, STAGE_SIDE, BLOCK):
+			for x in range(0, STAGE_SIDE, BLOCK):
+				image.fill_rect(Rect2i(stage * STAGE_SIDE + x + low, y + low, side, side), nearest)
 	return ImageTexture.create_from_image(image)
 
 
@@ -745,26 +750,25 @@ func _draw() -> void:
 func _draw_dim() -> void:
 	var last: int = BLOCK_SIDES.size() - 1
 	for place in _rects.size():
-		if _room[place] == 0 or covers_whole(place):
-			continue
-		var lift: int = _lift[place]
-		if lift == HIDDEN:
+		if _room[place] != 0 and _lift[place] == HIDDEN and not covers_whole(place):
 			_dim.draw_rect(_rects[place], DIM)
-			continue
-		if lift >= _lift_at[place]:
+	for place in _rects.size():
+		var lift: int = _lift[place]
+		if _room[place] == 0 or lift == HIDDEN or lift >= _lift_at[place] or covers_whole(place):
 			continue
 		var rect: Rect2 = _rects[place]
 		var columns: int = _lift_columns[place]
 		var bands: PackedInt32Array = _lift_bands[place]
 		for index in bands.size():
 			var stage: int = clampi(last - (lift - bands[index]), 0, last)
-			if stage <= 0:
-				continue
-			var cell := Rect2(rect.position + Vector2(index % columns, index / columns) * float(LIFT_CELL), Vector2(LIFT_CELL, LIFT_CELL)).intersection(rect)
-			if stage >= last:
-				_dim.draw_rect(cell, DIM)
-			elif _dim_textures[stage] != null:
-				_dim.draw_texture_rect(_dim_textures[stage], cell, true)
+			if stage > 0:
+				_draw_cell(_dim, _dim_stages, stage, Rect2(rect.position + Vector2(index % columns, index / columns) * float(LIFT_CELL), Vector2(LIFT_CELL, LIFT_CELL)).intersection(rect))
+
+
+## `cell` (at most STAGE_SIDE square) at stage `stage`, out of the picture of every stage: cells of
+## all stages are one draw call, where a plain rectangle beside a texture's is one each.
+static func _draw_cell(on: Node2D, stages: Texture2D, stage: int, cell: Rect2) -> void:
+	on.draw_texture_rect_region(stages, cell, Rect2(Vector2(stage * STAGE_SIDE, 0.0), cell.size))
 
 
 ## A secret room's bridge: whole while hidden, else cell by cell as it builds.
@@ -779,10 +783,7 @@ func _draw_bridge(place: int) -> void:
 		if stage <= 0:
 			continue
 		var cell := Rect2(rect.position + Vector2(index % columns, index / columns) * float(BLOCK), Vector2(BLOCK, BLOCK)).intersection(rect)
-		if BLOCK_SIDES[stage] >= BLOCK:
-			draw_rect(cell, DARK)
-		elif _textures[stage] != null:
-			draw_texture_rect(_textures[stage], cell, true)
+		_draw_cell(self, _dark_stages, stage, cell)
 
 
 ## The world laid last (Feel's room hearing's count; 0 without it).

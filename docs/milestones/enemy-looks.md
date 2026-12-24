@@ -35,7 +35,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 ## The shared pieces
 
-- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `springing` (wide and jumpy), `winding` (draws itself down a long way, and throws itself back), `rickety` (loose bones: slow to settle), `scuttling` (low and quick), `bearer` (slow, a load before it). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
+- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `springing` (wide and jumpy), `winding` (draws itself down a long way, and throws itself back), `rickety` (loose bones: slow to settle), `hopping` (small and quick, on its tip), `bearer` (slow, a load before it). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
 - **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`). What the cast throws is thrown as the wind-up ends, not at its press.
 - **`FlamePart`** (flame_part.gd): a `StaffPart` that is a flame. It licks by itself (`lick`), flares with the wind-up (`swells`), sinks in a daze, keeps its red in the glow, and goes out where it burnt as its body dies (flame_leaving.gd).
@@ -65,7 +65,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
 | any other part at a death | it flies off by its `fling` |
 
-**Room for art:** each place has a texture page of its own, 2048 px square (`TexturePage`); art met in two places is on both. `tests/core/test_shared_pages.gd` fails before a page is full. A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 3,044 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material. The Pallbearer's slab is one: 48 ways round by 5 stages down, about 115 frames cropped tight.
+**Room for art:** each place has a texture page of its own, 2048 px square (`TexturePage`); art met in two places is on both. `tests/core/test_shared_pages.gd` fails before a page is full. A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 2,400 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material. The Pallbearer's slab is one: 48 ways round by 5 stages down, about 115 frames cropped tight.
 
 | Place | Free for its foes | For each foe, at most |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 
 Rules:
 
+- **An enemy is a staff first** (the owner, 2026-12-24): a long slim shaft, at least about half of its height, with a place to grip it (a band, a pair of rings, bare wood) and a tip (its ferrule) it stands on, and at its top the head it was made for, about as wide as it is hit. It may be taller than its cell. No arms, legs or animal bodies: what would be one is part of the head, or a side branch of the shaft. That it was thrown away is told by its shape alone: no worn grip cloth, price tag, mending or dirt added to say so.
 - **Its outline tells it at a glance**, still and in motion, and it is drawn about as wide as it is hit (`tests/content/enemies/test_loose_parts.gd`).
 - **What grows as it winds up stays close to the body:** it hides no shot, lane or wizard.
 - **Parts, not frames:** three to nine parts, all on one page with the face; frames only for what no part can do, within the room above.
@@ -94,20 +95,20 @@ Rules:
 
 **Done to the full:**
 
-- **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
+- **Splinter** (`light`): a plain long staff, its upper third split down the middle. The two halves, raw wood inside, are jaws that gape as it winds up and snap at the cast; a snapped twig flaps at its side; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
-- **Cinder Rod** (`ember_imp`, `stray`): an iron brazier. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
-- **Storm Fork** (`storm_fork`, `springing`): two prongs like raised arms on a burl. They spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
-- **Spitter** (`spitter`, `winding`): a pitcher plant with a beak. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, its ruff shaking.
-- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul with a gravestone for a head, yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its collar as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
-- **Bone Husk** (`rickety`): a great skull loose on a thin spine. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib at its shoulder is its katana: lowered wide of its pale skull as it winds up, whipped up through with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
-- **Bone Scepter** (`stray`): two tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The upper of its three knuckles turns loose, and wisps of void rise off it.
-- **Crypt Mite** (`scuttling`): a small beetle of splints strapped together, one eye under a coat of quills. Its legs patter as it rocks; it bunches up, legs braced and its bone splint out wide, and springs. Three parts, for it comes in crowds.
+- **Cinder Rod** (`ember_imp`, `stray`): a torch, a small brazier on a long iron-shod rod, no wider than it is hit. Three flames stir over its coals, lean behind it as it walks, flare with the wind-up, sink to embers in a daze and go out as it dies; embers fly as its cast leaves.
+- **Storm Fork** (`storm_fork`, `springing`): a long staff whose head is a tuning fork, a bolt for its tip. Its two prongs spring apart as it winds up and arcs leap between them, one over the other; they clap together at the cast.
+- **Spitter** (`spitter`, `winding`): a snake staff. A horned viper is wound up a tall wooden shaft and rears off its top. It draws its head back, its throat swells with acid and its jaw drops; it spits itself back, the rattle of its tail shaking low on the shaft.
+- **Tomb Cudgel** (`tomb_cudgel`, `heavy`): a maul on a long, stout haft, its head a small gravestone yoked in wood, the haft driven through it. It rocks as it stands. The stone tips back off its haft as it winds up, its carving lights and its shackle swings; it slams over with the cast, and stone chips fly.
+- **Bone Husk** (`rickety`): a skull on a staff of one long thigh bone. It lolls and its jaw, hung from one hinge, rattles after it (the face rides the skull: `carries_face`). A long rib lies along the shaft and is its katana: swung out wide of it as it winds up, whipped back in with the cut. Bone crumbs fall from its neck; its skull flies furthest as it dies.
+- **Bone Scepter** (`stray`): a slim ivory shaft with rings of void, and at its head two small tusks round a drop of the void, which its eyes look out of. As it winds up the tusks draw apart and the void flares behind it; they clap shut at the cast. The knuckle under its head turns loose, and wisps of void rise off it.
+- **Crypt Mite** (`hopping`): the end of a staff, snapped off: a short stick on its ferrule, one eye in a knot of the wood under the splints of its break. It hops on its tip; it bunches up, its bone splint out wide, and springs. Three parts, for it comes in crowds.
 - **Fallen Flame**, **Fallen Frost**, **Fallen Storm** (`planted`): wizards' staffs, broken and grown together again by grave roots, each lashed its own way (coiled, an arch, one long root to a side). Each comes out of its mound folded over its break and rises on a spring; as it winds up it strains off the break, its roots stretching, its stone lights, and flames stand up, ice grows or the gap in its ring closes in lightning. At rest it is the very picture of its stuck staff: both are drawn by `tools/graveyard_art.py` (`fallen`, `stuck`).
 - **Grave Lantern** (`hovering`): much of it was good and is kept: the crook, the lantern, the cold flame. The lantern now hangs on its crook and swings behind it, its flame and its light on it; its glass floods with light as a mending bolt comes.
 - **Pallbearer** (`bearer`): its slab, its hat and its bulk are kept. The body behind the slab leans into it, stoops as it sets it down, and throws two root arms up over its head before the hammer comes down.
 - **Paddle** (`heavy`): an oar, its pale blade hauled back as it winds up while a wave crests over it; the rope at its neck swings after it.
 - **Blowpipe** (`winding`): a bamboo tube that swells with breath, leans its mouth at its aim and slides its dart out, then whips back as it blows; a tuft of red feathers stirs at its side.
-- **Rain Stick** (`stray`): strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
+- **Rain Stick** (`stray`): a storm-blue drum on a long shaft of the same. Strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
 
 Every ordinary enemy is done.

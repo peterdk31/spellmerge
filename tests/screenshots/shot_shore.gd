@@ -45,6 +45,7 @@ func take() -> void:
 	menu.call("move", Vector2i.DOWN)
 	menu.call("move", Vector2i.DOWN)
 	menu.call("accept")
+	pick_dev_row(menu, TRIAL)
 	await shot("shore_menu")
 	menu.call("accept")
 	if not await wait_for(func() -> bool: return _in_trial(), 900):

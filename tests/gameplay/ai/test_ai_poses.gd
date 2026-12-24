@@ -53,6 +53,8 @@ func _body(layered: bool, data: EnemyBase = null, at: Vector2 = Vector2.ZERO, fa
 		var sprite := body.get_node("Sprite") as Sprite2D
 		sprite.texture = null
 		sprite.hframes = 1
+		# On the head made here, wherever the imp's own head is.
+		(body.get_node("Face") as Face).anchor = Vector2(-5.0, -14.0)
 		var head := BodyPart.new()
 		head.name = "Head"
 		head.texture = ArtDetail.mark(_art(Vector2i(16, 8) * detail, 2), detail)

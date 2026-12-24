@@ -119,7 +119,7 @@ func _touch(slot: int, actor: int) -> void:
 	var tag: int = kit.projectiles.get_tag_of(slot)
 	var spell: CompiledSpell = kit.spell_of(tag)
 	if spell != null:
-		kit.touch_floor(spell, actor, kit.projectiles.get_position_of(slot), spell.radius, tag)
+		kit.touch_floor(spell, actor, kit.projectiles.get_position_of(slot), spell.radius, tag, slot)
 
 
 ## Takes row `i` off (the last row takes its place).

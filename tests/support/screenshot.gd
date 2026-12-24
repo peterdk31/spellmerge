@@ -160,6 +160,14 @@ func settle(frames: int = -1) -> void:
 		await process_frame
 
 
+## Moves the picked row of developer menu `menu` (hud/dev_menu, open on the list) down to the one of `id`.
+func pick_dev_row(menu: Node, id: StringName) -> void:
+	for i in (menu.call("rows") as Array).size():
+		if menu.call("picked").get("id", &"") == id:
+			return
+		menu.call("move", Vector2i.DOWN)
+
+
 ## Waits until `condition` returns true, at most `frames` frames. Returns whether it did. Faster
 ## than settling for a fixed count.
 func wait_for(condition: Callable, frames: int = 120) -> bool:

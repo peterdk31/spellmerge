@@ -98,7 +98,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 # enemy pool is every enemy that names the biome, a boss pool every boss that does (`RunContent`),
 # so an enemy joins runs by its own data and deleting it touches no other file.
 
-## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies).
+## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies). A mini boss's first is its
+## home (`home_biome`).
 @export var biomes: Array[StringName] = []
 ## How it spawns in (spawn styles AS2, docs/milestones/spawn-styles.md): a style's id
 ## (content/spawn_styles), which wins over its room's biome's (`SpawnStyle.pick`). Empty: its room's.
@@ -164,16 +165,23 @@ static func scaled_health(most: float, share: float, players: int, scale: float)
 	return most * scale * (1.0 + share * float(maxi(players, 1) - 1))
 
 
-## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's lair
-## (`RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
+## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's room
+## (a lair, a chamber level's middle room: `RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
 ## room, whatever its `boss`.
 const MINI_BOSS: StringName = &"mini_boss"
 
 
-## True for a mini boss (its `stagger` is MINI_BOSS): a lair's foe, kept out of the enemy and boss
+## True for a mini boss (its `stagger` is MINI_BOSS): a mini boss's room's foe, kept out of the enemy and boss
 ## pools (`RunContent`).
 func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
+
+
+## The biome it belongs to, the first it names (empty: none). In a room that takes the biome's own
+## (`RoomKind.home_first`) a mini boss stands in for a biome it names later only where none of that
+## biome's own fights yet; no two mini bosses share a home.
+func home_biome() -> StringName:
+	return biomes[0] if not biomes.is_empty() else &""
 
 
 ## True when it shows a bar in the HUD: a boss, or a foe that `shows_bar`.

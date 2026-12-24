@@ -104,6 +104,7 @@ var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
 var _circled: bool = false
 var _tied_element: StringName = &""
+var _called_from: Vector2 = Vector2.INF
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -441,6 +442,11 @@ func partner_fell_at() -> Vector2:
 	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
 
 
+## Where the body that called it stood then (`Actor.called_from`; INF: nobody did).
+func called_from() -> Vector2:
+	return _called_from if _of != null and _of.detached else _body.called_from
+
+
 ## Whether adds circle it, all of them in their places (`Actor.is_circled`).
 func circled() -> bool:
 	return _circled if _of != null and _of.detached else _body.is_circled()
@@ -712,6 +718,7 @@ func _take_cold(body: Actor) -> void:
 	_partner_fell_at = body.partner_fell_at
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
+	_called_from = body.called_from
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

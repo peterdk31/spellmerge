@@ -2401,6 +2401,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true, RoomGrid.NO_PLACE, [], entry, prop.prop if prop != null else null)
 	if add == null:
 		return null
+	add.called_from = Actor.place_of(caller)
 	if prop != null:
 		_replace_prop(caller.id, prop)
 	adds.track(add, caller, key, entry.stays)

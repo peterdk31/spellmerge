@@ -131,7 +131,7 @@ static func height_from(body: Actor, top_of_size: float) -> float:
 	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 	var top: float = top_of_size
 	if sprite != null:
-		top = maxf(top, -_reach_of(sprite, sprite.get_transform(), -1.0) * absf(body.seen.size))
+		top = maxf(top, -BodyPart.reach_of(sprite, sprite.get_transform(), -1.0) * absf(body.seen.size))
 	return maxf(ceilf(top + HEIGHT_MARGIN), MIN_HEIGHT)
 
 
@@ -141,21 +141,7 @@ static func body_bottom(body: Actor) -> float:
 	var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 	if sprite == null:
 		return 0.0
-	return maxf(ceilf(_reach_of(sprite, sprite.get_transform(), 1.0) * absf(body.seen.size)), 0.0)
-
-
-## The lowest (`way` 1) or highest (`way` -1) y that `sprite`'s art and its parts' reach, `to_feet` being
-## its place from the body's feet: its hidden parts' too, as they may come while the body does.
-static func _reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> float:
-	var reach: float = -INF
-	if sprite.texture != null:
-		var rect: Rect2 = to_feet * sprite.get_rect()
-		reach = way * (rect.end.y if way > 0.0 else rect.position.y)
-	for i in sprite.get_child_count():
-		var part := sprite.get_child(i) as BodyPart
-		if part != null:
-			reach = maxf(reach, way * _reach_of(part, to_feet * part.get_transform(), way))
-	return way * reach
+	return maxf(ceilf(BodyPart.reach_of(sprite, sprite.get_transform(), 1.0) * absf(body.seen.size)), 0.0)
 
 
 ## `body`'s `body_height`, its `size_top` as kept for `key` (its instance id): worked out the first

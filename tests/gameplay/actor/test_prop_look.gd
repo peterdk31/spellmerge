@@ -506,6 +506,35 @@ func test_a_layer_sways_bobs_and_breathes_round_its_feet() -> void:
 	check(not _look(still).is_processing(), "a look that does not move runs nothing")
 
 
+## Far past every view only the clocks run: the layers are left as they were, and the frame the prop comes
+## into view they are where they would have been. A strip that comes to rest out of sight rests on its last.
+func test_out_of_sight_only_the_clocks_run() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.sway = 4.0
+	layer.motion_seconds = 1.0
+	look.layers = [layer]
+	data.looks = [look]
+	var shown: Rect2 = root.get_canvas_transform().affine_inverse() * root.get_visible_rect()
+	var seen: Actor = _barrel(data, shown.get_center())
+	var far: Actor = _barrel(data, shown.end + Vector2(PropLook.SEEN_MARGIN + 64.0, 0.0))
+	check(SeenWorld.shows(root, shown.end + Vector2(PropLook.SEEN_MARGIN - 1.0, 0.0), PropLook.SEEN_MARGIN), "within the margin counts as shown")
+	var sprite := far.get_node("Sprite") as Sprite2D
+	_look(seen)._process(0.25)
+	_look(far)._process(0.25)
+	check(is_equal_approx((seen.get_node("Sprite") as Sprite2D).rotation, deg_to_rad(4.0)), "in view: leant")
+	check(is_zero_approx(sprite.rotation), "out of sight: left as it was")
+	check(_look(far).is_processing(), "its clock runs on")
+	root.canvas_transform = Transform2D(0.0, -far.global_position + shown.size * 0.5)
+	SeenWorld.forget()
+	_look(far)._process(0.0)
+	check(is_equal_approx(sprite.rotation, deg_to_rad(4.0)), "come into view: where it would have been")
+	root.canvas_transform = Transform2D.IDENTITY
+	SeenWorld.forget()
+
+
 ## A look's fade (`PropStateLook.fade`): as its state is entered, what the look before showed fades out
 ## over it and its own layers past the body fade in; once the fade is done nothing of the look before
 ## is left; a look only shown (a snapshot's state given back) shows whole at once.

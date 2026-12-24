@@ -41,9 +41,12 @@ func step(actor_table: ActorsScript, lights: RefCounted, delta: float) -> void:
 	lifted = 0
 	var most: float = maxf(delta, 0.0) / EASE_SECONDS
 	var count: int = table.open_ids(_ids)
+	# The columns read once: most of a world's bodies are props, passed with one read each.
+	var teams: PackedInt32Array = table.teams()
+	var flags: PackedByteArray = table.body_flags
 	for n in count:
 		var id: int = _ids[n]
-		if table.team_of(id) == ActorsScript.TEAM_WORLD or table.body_flags[id] & ActorsScript.FLAG_FALLING != 0:
+		if teams[id] == ActorsScript.TEAM_WORLD or flags[id] & ActorsScript.FLAG_FALLING != 0:
 			continue
 		var body := table.node_of(id) as Actor
 		if body == null:

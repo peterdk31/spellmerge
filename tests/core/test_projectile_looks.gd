@@ -96,7 +96,7 @@ func test_set_look_takes_a_live_shot_and_a_valid_look_only() -> void:
 	check(mgr.set_look(slot, look | ManagerScript.LOOK_CLOD) and mgr.get_look_of(slot) == look | ManagerScript.LOOK_CLOD, "and a clod's flag over them")
 	mgr.set_look(slot, look)
 	check(not mgr.set_look(slot, -1), "a negative look is refused")
-	check(not mgr.set_look(slot, 1 << (ManagerScript.LOOK_COUNT - 1)), "a bit for a kind that does not exist is refused")
+	check(not mgr.set_look(slot, 1 << ManagerScript.LOOK_COUNT), "a bit for a kind that does not exist is refused")
 	check(not mgr.set_look(-1, look) and not mgr.set_look(999999, look), "a slot out of range is refused")
 	check_equal(mgr.get_look_of(slot), look, "a refused look changes nothing")
 
@@ -751,11 +751,12 @@ func test_the_carriers_look_shaders_sample_art_pixels() -> void:
 	check(beam.contains("float band = floor(-u.e / size);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge, scaled across by a grown beam's size)")
 
 
-## A clod (LOOK_CLOD) is a look a shot keeps, and one the motes' births leave out: a float holds no bit that high.
-func test_a_shot_keeps_its_clod_flag_and_its_motes_do_not() -> void:
-	var look: int = ManagerScript.pack_look(PackedInt32Array([1, ManagerScript.LOOK_SLICK])) | ManagerScript.LOOK_CLOD
+## A clod (LOOK_CLOD) is a look a shot keeps, and a float holds it whole with every layer: the native tails write a
+## shot's look as it is (review finding: at bit 27 its low layers were rounded away there).
+func test_a_clods_flag_rides_with_every_layer() -> void:
+	var look: int = (1 << ManagerScript.LOOK_COUNT) - 1
 	var c: Color = ManagerScript.look_color(0, 1, look)
 	check_equal(ManagerScript.look_of_channels(c.g, c.b, c.a), look, "the instance colour carries it")
-	check_equal(int(ManagerScript.birth_look(look)), look & ~ManagerScript.LOOK_CLOD, "a birth's look is its layers")
-	var palette: String = FileAccess.get_file_as_string("res://core/projectiles/shot_palette.gdshaderinc")
-	check(palette.contains("const float CLOD = %d.0;" % (roundi(log(float(ManagerScript.LOOK_CLOD)) / log(2.0)) + 1)), "the shader's kind is the flag's bit")
+	check_equal(int(PackedFloat32Array([float(look)])[0]), look, "a float holds it")
+	check_equal(int(ManagerScript.birth_look(look)), look, "and a birth's look is a shot's own")
+	check_equal(ManagerScript.LOOK_CLOD, 1 << (ManagerScript.LOOK_COUNT - 1), "the kind past the last, as the shader's CLOD is")

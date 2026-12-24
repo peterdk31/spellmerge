@@ -30,6 +30,7 @@ strike = 0.0
 quiver = 0.9
 lands = 0.24
 bends = 30.0
+slams = 0.1
 follows = 0.6
 
 [sub_resource type="Resource" id="Gesture_throw"]
@@ -146,7 +147,7 @@ region_rect = Rect2(0, 41, 44, 42)
 script = ExtResource("11_plain")
 fling = 0.6
 comes = &"rise"
-bends = 0.5
+bend_share = 0.5
 buried = 1.0
 slump_turn = 20.0
 sway = 1.0
@@ -162,7 +163,7 @@ region_rect = Rect2(0, 0, 44, 41)
 script = ExtResource("11_plain")
 fling = 0.6
 comes = &"rise"
-bends = 0.5
+bend_share = 0.5
 buried = 1.0
 slump_turn = 34.0
 sway = 1.6

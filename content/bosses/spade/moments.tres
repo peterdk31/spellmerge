@@ -39,6 +39,14 @@ cue = &"spade_heave"
 wind_up = 1.0
 aim = Vector2(0.1, 1)
 
+[sub_resource type="Resource" id="Moment_smack_up"]
+script = ExtResource("body_moment")
+id = &"smack_up"
+seconds = 1.8
+cue = &"spade_heave"
+wind_up = 1.0
+aim = Vector2(0, -1)
+
 [sub_resource type="Resource" id="Moment_throw"]
 script = ExtResource("body_moment")
 id = &"throw"
@@ -91,4 +99,4 @@ script = ExtResource("body_moments")
 body = ExtResource("body")
 looks = Array[ExtResource("look")]([SubResource("Look_more")])
 change_seconds = 1.0
-moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_smack_right"), SubResource("Moment_smack_left_down"), SubResource("Moment_smack_down"), SubResource("Moment_throw"), SubResource("Moment_scoop"), SubResource("Moment_rises"), SubResource("Moment_digs"), SubResource("Moment_dazed"), SubResource("Moment_second_half")])
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_smack_right"), SubResource("Moment_smack_left_down"), SubResource("Moment_smack_down"), SubResource("Moment_smack_up"), SubResource("Moment_throw"), SubResource("Moment_scoop"), SubResource("Moment_rises"), SubResource("Moment_digs"), SubResource("Moment_dazed"), SubResource("Moment_second_half")])

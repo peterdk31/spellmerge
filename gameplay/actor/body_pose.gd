@@ -157,6 +157,10 @@ var _press_speed: float = 0.0
 var _lift_speed: float = 0.0
 var _throw_speed: Vector2 = Vector2.ZERO
 var _bend_speed: float = 0.0
+## How much shorter it looks as a blow that `lands` falls away up the picture, where a turn alone shows nothing (a share
+## of its height).
+var away: float = 0.0
+const AWAY: float = 0.45
 ## Where the blow that `lands` began (degrees); NAN while none falls.
 var _falls_from: float = NAN
 ## Which way it lies then (degrees): it stays there, wherever its body looks meanwhile.
@@ -361,15 +365,18 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
 		landed = pow(into_blow, 1.3)
 		_lies_at = _way_to_aim()
+		away = AWAY * sin(PI * landed) * pow(maxf(-aim.y, 0.0), 2.0)
 		tipped = lerpf(_falls_from, _lies_at, landed)
 		_tip_speed = 0.0
 	elif one == null and _through_left > 0.0 and _through.lands > 0.0:
 		# The floor holds it.
 		landed = 1.0
+		away = 0.0
 		tipped = _lies_at
 		_tip_speed = 0.0
 	else:
 		landed = move_toward(landed, 0.0, delta * LETS_GO)
+		away = 0.0
 	_spins = spins
 	if not spins and spun != 0.0:
 		# (A whole turn is upright again.)

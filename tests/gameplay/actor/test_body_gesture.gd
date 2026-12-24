@@ -53,3 +53,11 @@ func test_one_cut_short_falls_on_nothing() -> void:
 		pose.gesture(null, STEP)
 		check(_off(pose) > 60.0, "it only comes upright again")
 	check(is_zero_approx(pose.landed), "it was never down")
+
+
+## Aimed up the picture it ends as it stands, so it is seen to fall away: shorter on the way, whole as it lies.
+func test_one_aimed_up_falls_away() -> void:
+	var one: BodyGesture = _smack()
+	check(_wound(Vector2.UP, one, 52).away > 0.2, "shorter half way down")
+	check(_wound(Vector2.UP, one, 60).away < 0.05, "whole as it lies")
+	check_equal(_wound(Vector2.RIGHT, one, 52).away, 0.0, "to the side its turn shows it")

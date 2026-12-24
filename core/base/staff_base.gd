@@ -74,6 +74,9 @@ extends Resource
 @export var throws_clods: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
+## A hammer it swings (`CarrierHammer`) strikes along its whole length, from its hand to its head: whoever stands
+## close is hit by the shaft (a staff that is its own hammer).
+@export var strikes_along: bool = false
 
 ## The body while this staff is shown (a player's floating staff): a sheet of 48x48 frames, one
 ## column per direction (16, clockwise from pointing right), one row per ramp (the player

@@ -234,17 +234,30 @@ func _slam_guard(at: int, reach: float) -> void:
 
 
 ## Hammer `at`'s head's end, `reach` round the impact: it strikes each body under it it has not struck yet, outward
-## from the impact (`Spells._strike`), and keeps what it hit with.
+## from the impact (`Spells._strike`), and keeps what it hit with. One that `strikes_along` does the same at every
+## `reach` back along its shaft to the hand.
 func _slam_cast(at: int, reach: float) -> void:
 	if reach <= 0.0:
 		return
 	var spell: CompiledSpell = _sl_spell[at]
 	var tag: int = _sl_tag[at]
+	var impact: Vector2 = _sl_impact[at]
+	var back: Vector2 = _sl_origin[at] - impact
+	var steps: int = ceili(back.length() / reach) if spell.strikes_along else 0
+	for n in steps + 1:
+		_strike_round(at, impact + back * (float(n) / float(maxi(steps, 1))), reach)
+		if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
+			return
+
+
+## Hammer `at` strikes what is within `reach` of `middle`.
+func _strike_round(at: int, middle: Vector2, reach: float) -> void:
+	var spell: CompiledSpell = _sl_spell[at]
 	var source: Node = kit.spared(spell, _sl_source[at] if is_instance_valid(_sl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_sl_actor[at], _sl_impact[at], _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
 	if found == 0:
 		return
-	kit.strike(spell, tag, _sl_actor[at], found, _sl_struck[at], _sl_impact[at], _sl_chain[at], _sl_prev[at], _sl_hit[at])
+	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at])
 
 
 ## Hammer `at` is over. With `finished` (its strike is done), its `blast` and `on expire` payload happen

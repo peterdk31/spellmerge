@@ -207,7 +207,9 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 ## death's own sound, `Feel._sound_instead`, is never waiting here: `FeelHits._death` sets it and
 ## plays its cue at once.)
 func play_impact(card: StringName, caster: int, ramp: int, at: Vector2, dir: Vector2, core: Color, bits: int, tag: int, unsprayed: bool) -> void:
-	_break_clod(caster, at, dir, bits, tag)
+	if bits & FeelScript.ProjectileManagerScript.LOOK_CLOD != 0 and not (feel._hit_flash and _job_flashes._hit_flashes_full()) and _carrier_card_cues_of(card)[FeelScript.CUE_END] == &"":
+		# (One whose card has an end cue breaks there, once.)
+		_break_clod(caster, at, dir, bits, tag)
 	var kept: Variant = _impact_looks.get(card)
 	var of: CuePlanScript.HitLook = kept if kept != null else _impact_look_of(card)
 	if of.plan != _cue_plans.get(of.cue):

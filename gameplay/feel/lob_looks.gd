@@ -62,6 +62,11 @@ const CARRIER: StringName = &"lob"
 ## The ramps' slot for a caster past the actors' table (`_ramp_for`).
 const SPARE: int = ProjectilesScript.ACTORS
 
+## A clod's colours: its grass's shades, its earth and the pebble in it.
+var _grass: PackedColorArray = Palette.shades_of(&"leaf")
+var _earth: Color = Palette.shades_of(&"oil")[1].lightened(0.12)
+var _pebble: Color = Palette.shades_of(&"stone")[2]
+
 ## The smoke plumes its balls trail (Feel's spectacle's; null: none).
 var plumes: PlumesScript = null
 ## The lobs drawn this frame (the view read in `step`; the empty one for none).
@@ -275,6 +280,10 @@ func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) 
 func _draw() -> void:
 	for r in _view.lobs:
 		var tint: Color = _colour[r]
+		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+			# A clod is earth, its warning its caster's (`_ramp_for` asked it this frame).
+			var caster: int = _view.caster[r]
+			tint = _ramp_colour[caster if caster >= 0 and caster < SPARE else SPARE]
 		var share: float = _view.share[r]
 		var wide: float = _view.radius[r] * lerpf(MARK_FROM, 1.0, share)
 		var mark := Color(tint.r, tint.g, tint.b, MARK_ALPHA * smoothstep(0.0, 0.35, share))
@@ -308,12 +317,17 @@ func _draw_clod(at: Vector2, ball: float, tint: Color, turn: float) -> void:
 	var knob: Vector2 = Vector2(wide * 0.55, wide * 0.25).rotated(turn)
 	for blade in 4:
 		var way: Vector2 = Vector2.UP.rotated(turn + (blade - 1.5) * 0.35)
-		_balls.draw_line(at + way * wide * 0.6, at + way * wide * 1.6, Palette.shades_of(&"leaf")[1 + blade % 2], 1.0, false)
-	var earth: Color = Palette.shades_of(&"oil")[1].lightened(0.12)
-	for part: Array in [[0.5, Palette.OUTLINE, Vector2.ZERO], [0.0, tint, Vector2.ZERO], [-0.5, earth, Vector2(0.5, 0.5)]]:
-		_balls.draw_circle(at + part[2], wide + part[0], part[1], true, -1.0, false)
-		_balls.draw_circle(at + knob + part[2], wide * 0.6 + part[0], part[1], true, -1.0, false)
-	_balls.draw_circle(at + knob * 0.6, 0.8, Palette.shades_of(&"stone")[2], true, -1.0, false)
+		_balls.draw_line(at + way * wide * 0.6, at + way * wide * 1.6, _grass[1 + blade % 2], 1.0, false)
+	_draw_lump(at, knob, wide, 0.5, Palette.OUTLINE)
+	_draw_lump(at, knob, wide, 0.0, tint.lightened(0.25))
+	_draw_lump(at + Vector2(0.5, 0.5), knob, wide, -0.5, _earth)
+	_balls.draw_circle(at + knob * 0.6, 0.8, _pebble, true, -1.0, false)
+
+
+## A clod's two rounds, `more` px wider than they are.
+func _draw_lump(at: Vector2, knob: Vector2, wide: float, more: float, colour: Color) -> void:
+	_balls.draw_circle(at, wide + more, colour, true, -1.0, false)
+	_balls.draw_circle(at + knob, wide * 0.6 + more, colour, true, -1.0, false)
 
 
 ## The radius lob `r`'s ball is drawn at: BALL times its size (`LobView.grown`), as its burst is.

@@ -27,7 +27,7 @@ extends Resource
 ## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
 ## `bends` are then taken away from the side it comes down on.
 @export_range(0.0, 0.5, 0.01) var lands: float = 0.0
-## How far its staff bends back like a spring by the wind-up's end (degrees, over all its `BodyPart.bends`); it
+## How far its staff bends back like a spring by the wind-up's end (degrees, over all its `BodyPart.bend_share`); it
 ## straightens as the cast leaves, and quivers.
 @export var bends: float = 0.0
 ## How far the whole body is drawn back from its aim meanwhile, and thrown after it as the cast leaves (px).

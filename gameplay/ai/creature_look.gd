@@ -318,7 +318,8 @@ func sync() -> void:
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
 	for part in _parts:
-		part.texture = _part_art.get(part, part.texture) as Texture2D
+		part.brought_already()
+		part.wear(_part_art.get(part, part.texture) as Texture2D)
 		part.forget_phases()
 	_drop_phase_motes()
 	if _face != null:
@@ -462,6 +463,12 @@ func _show_strip(strip: Texture2D) -> void:
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
+	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
+		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
+		return
+	for part in _parts:
+		if StringName(part.name) == phase.look.brought:
+			part.bring(seen.partner_fell_at(), phase.transition)
 
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:

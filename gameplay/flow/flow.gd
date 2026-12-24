@@ -1757,6 +1757,12 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
+	var fallen := enemy as Actor
+	if fallen != null and not fallen.partners.is_empty():
+		# Its partners fight on: they hear of it, and the last of them brings the payoff.
+		finished = []
+		for partner: Actor in fallen.partners:
+			partner.partner_fell(fallen)
 	if not finished.is_empty() and events != null:
 		# The last piece of a burst fell: the payoff its body's death held back is due.
 		var data: EnemyBase = _enemy_data_of(finished[1] as StringName)
@@ -2164,7 +2170,34 @@ func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool =
 	enemy.enter_play(parent, _actor_services())
 	enemy.find_room()
 	_enemies.append(enemy)
+	if not data.partners.is_empty():
+		_stand_partners(enemy, home)
 	return enemy
+
+
+## The partners of the boss `lead` stand beside it (`EnemyBase.partners`), each a foe of the room as it is
+## (`home`), and all of them know each other. They are its line (`bursts`): the fight's payoff comes as the
+## last of them all falls.
+func _stand_partners(lead: Actor, home: int) -> void:
+	var together: Array[Actor] = [lead]
+	for at in lead.data.partners.size():
+		var data: EnemyBase = _enemy_data_of(lead.data.partners[at])
+		if data == null or data.scene == null or not data.partners.is_empty():
+			push_warning("Flow: '%s' has a partner '%s' that cannot stand beside it." % [lead.name, lead.data.partners[at]])
+			continue
+		var radius: float = _body_radius_of(data)
+		var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
+		var spot: Vector2 = RoomAdds.beside(lead.local_place(), at, radius, slide)
+		if projectiles != null:
+			spot = _world_local(projectiles.grid().nearest_ground(_world_global(spot), radius))
+		var partner: Actor = _stand_enemy(world, data, spot, false, &"", false, home)
+		if partner != null:
+			together.append(partner)
+			bursts.track(partner, lead.id, lead.data.id)
+	for body in together:
+		for other in together:
+			if other != body:
+				body.partners.append(other)
 
 
 ## The services a body Flow makes in the tick's steps is handed (`Actor.enter_play`): Flow's own.

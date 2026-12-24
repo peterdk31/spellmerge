@@ -97,6 +97,18 @@ func test_the_parts_fly_apart_land_lie_and_fade() -> void:
 	check_equal(remnants.count(), 0, "then gone")
 
 
+## A part its partner takes up (`BodyPart.taken_up`) is left only by the last of them.
+func test_a_part_a_partner_takes_up_is_not_left() -> void:
+	var remnants := _remnants()
+	var body := _body(Vector2(200.0, 100.0))
+	var sprite := body.get_node("Sprite") as Sprite2D
+	(body.get_node("Sprite/Head") as BodyPart).taken_up = true
+	remnants.leave(sprite, Vector2(200.0, 88.0), 100.0, Transform2D.IDENTITY, null, true)
+	check_equal(remnants.count(), 1, "while partners stand, only the part nobody takes up is left")
+	remnants.leave(sprite, Vector2(200.0, 88.0), 100.0)
+	check_equal(remnants.count(), 3, "falling last, it leaves both")
+
+
 func test_a_body_of_one_sprite_leaves_none_and_a_room_clears_them() -> void:
 	var remnants := _remnants()
 	var plain := _body(Vector2(100.0, 100.0), false)

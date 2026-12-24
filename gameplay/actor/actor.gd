@@ -206,7 +206,7 @@ const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_b
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
-const REFS: Array[StringName] = [&"controller"]
+const REFS: Array[StringName] = [&"controller", &"partners"]
 ## The most seconds of ticks its looks catch up at once (`step_looks_due`): a body back on screen
 ## after a long while off it plays a moment, not all of it.
 const LOOK_TIME_MOST: float = 0.25
@@ -373,6 +373,13 @@ var circled_coming: int = 0
 ## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
 ## (`burst_paid`). State.
 var bursting: bool = false
+## The bodies it fights beside that still stand (`EnemyBase.partners`; Flow puts them together), how many
+## of them fell, and where the last one did. State.
+var partners: Array[Actor] = []
+var partners_fallen: int = 0
+var partner_fell_at: Vector2 = Vector2.ZERO
+## Seconds nothing hurts it as a partner falls, so its phase for it starts before anything else can end it.
+const PARTNER_FALL_PROTECTION: float = 0.1
 
 ## It is tied to the body `to` (`Actors.NONE`: to nobody any more), lending it the element card `element`.
 func tie(to: int, element: StringName) -> void:
@@ -393,6 +400,18 @@ func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0
 
 
+## Its partner `body` fell.
+func partner_fell(body: Actor) -> void:
+	if not partners.has(body):
+		return
+	partners.erase(body)
+	partners_fallen += 1
+	partner_fell_at = body.place()
+	view_due = true
+	if health != null:
+		health.protect(PARTNER_FALL_PROTECTION)
+
+
 ## A moment of its own is shown and heard where it stands (`cue_shown`; none for `&""`).
 func show_cue(cue: StringName) -> void:
 	if cue != &"" and events != null:
@@ -408,8 +427,11 @@ func begin_burst(on: bool) -> void:
 
 
 ## The sound its burst's crumble sounds (its phase's `EnemyPhase.burst_sound`; `&""`: the death cue's
-## own): read as its death is told (Feel's death moment).
+## own), or its own `death_sound` as it falls before its partners: read as its death is told (Feel's death
+## moment).
 func burst_sound() -> StringName:
+	if not partners.is_empty():
+		return data.death_sound if data != null else &""
 	if phases == null or phases.current < 0 or phases.current >= phases.list.size() or phases.list[phases.current] == null:
 		return &""
 	return phases.list[phases.current].burst_sound
@@ -1534,10 +1556,10 @@ func _off_void() -> void:
 	_fall()
 
 
-## True for a body that never falls (a boss, question 10): its walk stops at a lip, and whatever else
+## True for a body that never falls (a boss, question 10, and its partners, `EnemyBase.partners`): its walk stops at a lip, and whatever else
 ## leaves it over a hole puts it on the nearest ground.
 func never_falls() -> bool:
-	return data != null and data.boss
+	return data != null and (data.boss or partners_fallen > 0 or not partners.is_empty())
 
 
 ## True while a wizard drives it (connected biomes CB2, docs/milestones/connected-biomes.md, "Who
@@ -2025,6 +2047,9 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
+	if not partners.is_empty():
+		# Its fight goes on with those that stand: its payoff waits for the last of them.
+		begin_burst(true)
 	write_row()
 	if possessed_by != null:
 		possessed_by.end()

@@ -6,7 +6,7 @@ extends ActorComponent
 ## sees it change).
 ##
 ## Each step it checks the next phase's condition (`EnemyPhase.health_below`, a fraction of the
-## most health, or `after_seconds` since the body appeared); the first that holds starts, once,
+## most health, `after_seconds` since the body appeared, or `partner_falls`); the first that holds starts, once,
 ## in order. **Not during a possession** (boss plan OB7): a phase whose condition is met while the
 ## body is possessed starts when the possession ends, so the possessor never loses its staffs
 ## mid-cast. Starting one: its stats, when it names some, become the body's (`Stats.apply`; null
@@ -81,6 +81,9 @@ var daze_armed: bool = false
 ## Seconds left of the daze the phase in play asked for.
 var daze_left: float = 0.0
 
+## Seconds until the phase in play's transition ends and its `done_cue` shows (below 0: none due).
+var done_left: float = -1.0
+
 ## How many adds entries a phase may have: an entry's `key` is its phase's index times this, plus
 ## its own index.
 const ADDS_MOST: int = 16
@@ -95,6 +98,7 @@ func setup(owner_actor: Actor) -> void:
 func step(delta: float) -> void:
 	elapsed += delta
 	_watch_holders(delta)
+	_count_done(delta)
 	if actor.possessed_by == null:
 		_count_waves(delta)
 		_count_burst(delta)
@@ -124,6 +128,9 @@ func begin(index: int) -> void:
 	var rescaled: bool = phase.stats != null and actor.stats != null and actor.stats.apply(phase.stats)
 	if phase.transition > 0.0 and actor.health != null:
 		actor.health.protect(phase.transition)
+	if phase.heals_to > 0.0 and actor.health != null:
+		actor.health.heal(actor.health.max_health * phase.heals_to - actor.health.health)
+	done_left = maxf(phase.transition, 0.0) if phase.done_cue != &"" else -1.0
 	if rescaled and phase.staffs.is_empty() and actor.caster != null:
 		# The staffs it keeps are built again at the new size.
 		actor.caster.rebuild()
@@ -154,6 +161,16 @@ func begin(index: int) -> void:
 	_signals.started.emit(index, phase)
 	if phase.bursts and burst_left <= 0.0:
 		_burst()
+
+
+## The end of the phase in play's transition, shown as it comes.
+func _count_done(delta: float) -> void:
+	if done_left < 0.0:
+		return
+	done_left -= delta
+	if done_left <= 0.0:
+		done_left = -1.0
+		actor.show_cue(list[current].done_cue)
 
 
 ## Which adds entry `entry` of phase `phase` is, for Flow's count of those alive (`adds_requested`).
@@ -326,4 +343,6 @@ func _holds(phase: EnemyPhase) -> bool:
 	if phase.health_below > 0.0 and actor.health != null and actor.health.max_health > 0.0:
 		if actor.health.health <= actor.health.max_health * phase.health_below:
 			return true
+	if phase.partner_falls and actor.partners_fallen > 0:
+		return true
 	return phase.after_seconds > 0.0 and elapsed >= phase.after_seconds

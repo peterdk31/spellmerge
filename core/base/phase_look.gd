@@ -17,6 +17,10 @@ extends Resource
 ## A layered body's parts' art from this phase on (boss plan OB8): a texture by the part's node
 ## name (a `BodyPart` under the body's `Sprite`); a part not named keeps its art.
 @export var parts: Dictionary[StringName, Texture2D] = {}
+## The part (by its node name, one `parts` gives art) that is brought to the body as this phase starts:
+## it lies where the body's partner fell, then turns through the air to its place, there as the phase's
+## `transition` ends (`BodyPart.bring`; empty: none).
+@export var brought: StringName = &""
 ## Its strands catch fire as this phase starts (a body with a `BrushBody` part; false: out again).
 @export var sets_alight: bool = false
 ## How its canopy is from this phase on (a body with a `CanopyBody` part; null: keep).

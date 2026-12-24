@@ -73,6 +73,9 @@ extends Resource
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
 
+## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
+@export var parts_targets: bool = false
+
 @export_group("Where in its room")
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
@@ -92,6 +95,8 @@ extends Resource
 static var _fallback: AIProfile = null
 ## `planned_staffs`, worked out once: a profile is content, made whole before play.
 var _planned: int = -1
+## `attack_reach`, worked out once (below 0: not yet).
+var _attack_reach: float = -1.0
 ## `leads_circle`, worked out once: -1 not yet.
 var _leads: int = -1
 
@@ -111,6 +116,21 @@ func planned_staffs() -> int:
 			for at: int in plan.staffs if plan != null and not plan.by_circle else PackedInt32Array():
 				_planned |= 1 << at
 	return _planned
+
+
+## The farthest its target may be for it to make any of its planned attacks (`AttackPlan.within`; 0: some
+## may be made from anywhere, or it plans none).
+func attack_reach() -> float:
+	if _attack_reach < 0.0:
+		_attack_reach = 0.0
+		for plan: AttackPlan in attack_plans:
+			if plan == null or plan.covers:
+				continue
+			if plan.within <= 0.0:
+				_attack_reach = 0.0
+				break
+			_attack_reach = maxf(_attack_reach, plan.within)
+	return _attack_reach
 
 
 ## Whether the adds that circle its body play its attacks (`AttackPlan.by_circle`), and nothing else.

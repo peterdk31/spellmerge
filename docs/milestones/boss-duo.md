@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-23:** "Do we have any plans for a boss using a melee skill? Or just regular enemies?", and then a dual boss, of which "one could then be melee". The shape of the fight: a heavy one and a quick one who press you together, and when one falls the other grows stronger.
 
-**Status: a plan, with a first playable to follow in stand-in bodies.** The first draft, two staffs in service at the castle's door, was turned down by the owner on 2026-12-23: "The theme for the rest of the bosses is that they are thrown out staffs. This should also be the case for this duo boss, so rework it". The fight's shape stays. Which of the three pairs below they are is for the owner to pick.
+**Status: a plan, and a first playable in stand-in bodies (`content/bosses/pair/`, developer menu only).** The first draft, two staffs in service at the castle's door, was turned down by the owner on 2026-12-23: "The theme for the rest of the bosses is that they are thrown out staffs. This should also be the case for this duo boss, so rework it". The fight's shape stays. Which of the three pairs below they are is for the owner to pick.
 
 ## Who they are
 
@@ -26,20 +26,20 @@ The first half is a fight against two. Which one you bring down first decides th
 
 | You drop first | Who is left | How it holds it | The last phase |
 | --- | --- | --- | --- |
-| the quick one | the heavy one | lashed across its shaft, head up | its swings and its charge let cold shots loose |
-| the heavy one | the quick one | slung low across its shaft | its shots carry blows to you |
+| The quick one | The heavy one | lashed across its shaft | its swings and its charge let cold shots loose |
+| The heavy one | The quick one | slung low across its shaft | its shots carry blows to you |
 
 Each spell of a last phase is one card list, built the way a player builds one: the heavy one's kind of blow (a blade, a flail, a hammer, a charge) and the quick one's bolts, joined by a trigger. What you see on the floor is what your own staff could do with those cards.
 
-**The merge is a scene** (2.6 s, the one left cannot be hurt): the fallen one drops, a short pause, it lifts off the floor and turns through the air to the other, who catches it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the heavy one) or 80% (the quick one) of its health, if it has less.
+**The merge is a scene** (2.6 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other, who catches it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the heavy one) or 80% (the quick one) of its health, if it has less.
 
 ## Two that work together
 
 1. **One big attack at a time.** Each attack is marked big or small. A big one starts only while the other is not in a big one, and not in the opening after the other's. Then it is the other's turn; one that cannot take its turn (it is dazed, or you are out of its reach) loses it after 7 s.
 2. **An opening after every big attack** (1.8 to 2.4 s in the first half, 1.6 to 1.9 s in the last phase; down to 0.7 of that as it is hurt). The heavy one stands still in its own attacks, so this is when to strike.
-3. **The quick one covers it.** As the heavy one's opening begins, the quick one sends one short gust at whoever it aims at (1.2 s, its warning counted). It ends before the opening does: sidestep it, then strike.
+3. **The quick one covers it.** As the heavy one's opening begins, the quick one sends one short, cold fan at whoever it aims at (1.2 s, its warning counted). It is made only where it ends before the opening does: sidestep it, then strike.
 4. **They go for different players.** Each takes the nearest player the other is not after, while there is one. With one player left, both go for that one, and rules 1 to 3 keep it fair.
-5. **Their attacks hit each other,** as every enemy's do. The charge fills a stagger meter four times as fast as a plain hit, so a heavy one led through the quick one may daze it. The quick one's shots hurt the heavy one.
+5. **Their attacks hit each other,** as every enemy's do. The charge fills a stagger meter four times as fast as a plain hit, so a heavy one led through the quick one may daze it. The quick one's shots hurt the heavy one. In a last phase their merged shots may catch the caster itself where one ends right beside it (against a wall, or on a player at its foot), as a player's own spell may: 7 to 60 of its health a fight with the bots.
 6. **Nothing starts from off the screen.** An attack starts only with its target within a set reach (at most 300 px for a charge, whose lane shows; 230 px or less for shots). Farther off, it walks up first.
 
 ## The attacks
@@ -88,8 +88,20 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 
 - **One player:** both are after you, but only one big attack is ever under way, and an opening follows each. What to learn is which to bring down first.
 - **Two to four:** they part, so the group chooses: split and keep them apart, or bring them together so their attacks hit each other. Health grows by 0.7 of itself for each player after the first, as the Old Broom's does. The attacks do not change.
-- **First numbers:** 420 health (the heavy one), 300 (the quick one). To be set by the bots' fights.
-- **Both down in the same moment:** the fight is won, with no last phase.
+- **Numbers:** 480 health (the heavy one), 340 (the quick one), set by the bots' fights below.
+- **One blast that would take both** takes the first it strikes; the other is protected, so the merge always comes.
+
+### The bots' fights
+
+Five fights each for 1, 2 and 4 bots that read the shots, in the crypt's arena (`tests/screenshots/shot_boss_fight.gd -- --boss=pair --read --players=N --seed=11` to `15`, 2026-12-24):
+
+| Players | Won | Seconds, whole fight | Downs, all five fights | First to fall |
+| --- | --- | --- | --- | --- |
+| 1 | 4 of 5 | 50 to 71 | 1 | the heavy one, 5 times |
+| 2 | 5 of 5 | 87 to 142 | 7 | the heavy one 3 times, the quick one twice |
+| 4 | 5 of 5 | 83 to 115 | 6 | the heavy one 3 times, the quick one twice |
+
+Two big attacks were never under way at once. A bot alone lost 34 to 101 of its health; whether it is too easy or too hard is for people to say.
 
 ## Where they stand
 
@@ -97,9 +109,9 @@ The castle's front door ([third-place.md](third-place.md)). They do not guard it
 
 Until the castle is built they stand in no run (`biomes` empty) and are played from the developer menu, in whatever room you are in. A hall of their own, a plain square one with four pillars to break a charge, comes with the castle.
 
-## General pieces it needs
+## General pieces it brought
 
-What is there already: attacks in turn with pauses (`AttackPlan`), a phase with its own staffs, look, music and protected transition, a boss bar with a row for each body, and a burst's payoff that waits for the last piece. The Bound Three are one body, then three foes that know nothing of each other, so they do not cover this.
+What was there already: attacks in turn with pauses (`AttackPlan`), a phase with its own staffs, look, music and protected transition, a boss bar with a row for each body, and a burst's payoff that waits for the last piece. The Bound Three are one body, then three foes that know nothing of each other, so they do not cover this.
 
 | Piece | For |
 | --- | --- |
@@ -107,7 +119,8 @@ What is there already: attacks in turn with pauses (`AttackPlan`), a phase with 
 | A phase that starts **when a partner falls** (`EnemyPhase.partner_falls`), heals up to a share (`heals_to`) and has a cue as its transition ends (`done_cue`) | any phase |
 | Attacks that **take turns** with a partner's, one that **covers** a partner's opening, and one made only **within** a reach (`AttackPlan.takes_turn`, `covers`, `within`) | any planned attacks; `within` for a boss alone too |
 | Partners **part their targets** (`AIProfile.parts_targets`) | any pair or group |
-| A part of the body that is **brought** to it from where the partner fell (`PhaseLook.brought`) | the merge |
+| A body keeps **no farther off** than its planned attacks reach (`AIProfile.attack_reach`), and never stands waiting for a staff only its plans use | every body with planned attacks |
+| A part of the body that is **brought** to it from where the partner stood (`PhaseLook.brought`, `BodyPart.taken_up`) | the merge |
 
 All of it is data in the boss's folder; no script knows these two.
 

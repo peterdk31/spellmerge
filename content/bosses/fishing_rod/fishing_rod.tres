@@ -29,7 +29,7 @@ damage_mult = 1.0
 [sub_resource type="Resource" id="Cast"]
 script = ExtResource("4_entry")
 staff = SubResource("Cast_staff")
-cards = Array[StringName]([&"reach", &"bigger", &"whip"])
+cards = Array[StringName]([&"reel", &"reach", &"bigger", &"whip"])
 
 [sub_resource type="Resource" id="Whirl_staff"]
 script = ExtResource("3_staff")
@@ -65,14 +65,10 @@ damage_mult = 1.0
 [sub_resource type="Resource" id="Second"]
 script = ExtResource("4_entry")
 staff = SubResource("Second_staff")
-cards = Array[StringName]([&"reach", &"bigger", &"whip"])
+cards = Array[StringName]([&"reel", &"reach", &"bigger", &"whip"])
 
 [sub_resource type="Resource" id="Hook"]
 script = ExtResource("8_hook")
-bite = 0.18
-tow_speed = 300.0
-lets_go = 56.0
-longest = 1.4
 stuck_seconds = 2.5
 stuck_takes = 1.25
 bite_cue = &"rod_bite"
@@ -194,7 +190,7 @@ id = &"fishing_rod"
 display_name = "The Fishing Rod"
 lore = "It fished for a week and caught the wizard's hat. The wizard broke it over one knee."
 death_sound = &"bound_fall"
-max_health = 165.0
+max_health = 145.0
 health_per_player = 0.8
 move_speed = 40.0
 contact_damage = 0

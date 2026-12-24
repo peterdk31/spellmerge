@@ -236,6 +236,8 @@ func _ready() -> void:
 		ViewLater.hear(events.room_built, _on_room_built)
 	if events != null and not ViewLater.hears(events.cover_changed, _on_cover_changed):
 		ViewLater.hear(events.cover_changed, _on_cover_changed)
+	if events != null and not ViewLater.hears(events.floor_drained, _on_floor_drained):
+		ViewLater.hear(events.floor_drained, _on_floor_drained)
 
 
 ## Lay the cover with `kinds` instead of the registry's from the next room on (tests and
@@ -288,6 +290,25 @@ func laid_at(room_id: StringName, place: Vector2, mirror: int) -> CoverLayout:
 func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Array) -> void:
 	if room == EventsScript.FIRST_ROOM:
 		show_states(cells, states)
+
+
+## The sea draws back from the first room's floor (`floor_drained`).
+func _on_floor_drained(room: int, _element: StringName, at: PackedVector2Array) -> void:
+	if room == EventsScript.FIRST_ROOM:
+		drain(at)
+
+
+## The sea draws back from the cells under `at` (a `floor_drained`'s): their flat look goes with it.
+func drain(at: PackedVector2Array) -> void:
+	if layout == null:
+		return
+	for point in at:
+		var cell: int = layout.cell_of(point)
+		if cell < 0:
+			continue
+		for flat: CoverFlatScript in _flats:
+			if flat != null:
+				flat.drain(cell, _now)
 
 
 ## Each of `cells` shows its state of `states` (a `cover_changed`'s).

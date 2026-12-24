@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import web_budget  # noqa: E402
 from web_budget import Cost, Played  # noqa: E402
 
-BUDGET: Cost = Cost(12.0, 20.0, 5.0, 50.0)
+BUDGET: Cost = Cost(12.0, 20.0, 5.0, 50.0, 30.0)
 REPO: Path = Path(__file__).resolve().parent.parent
 FRAMES: int = 600
 BOTS: str = "BENCH: stress row bots thinking (us by drawn frame): " + " ".join(["2000"] * FRAMES)
@@ -54,11 +54,16 @@ class FakeChrome:
 class WebBudgetTest(unittest.TestCase):
     def test_a_cost_is_the_frames_median_their_p95_and_the_draws_a_frame(self) -> None:
         frames = [30.0] * 10 + [10.0] * 90
-        self.assertEqual(web_budget.played(frames, [0] * 100, 4200, 5.0), Played(Cost(10.0, 30.0, 5.0, 42.0), 0.0))
+        self.assertEqual(web_budget.played(frames, [0] * 100, 4200, 5.0), Played(Cost(10.0, 30.0, 5.0, 42.0, 40.0 / 3.0), 0.0))
 
     def test_the_bots_thinking_is_taken_out_of_the_frame_it_was_in(self) -> None:
         # The late frames are the bots': without them every frame is the game's 10 ms. Taken a frame off, half would be 30.
-        self.assertEqual(web_budget.played([30.0, 10.0] * 50, [20000, 0] * 50, 4200, 5.0), Played(Cost(10.0, 10.0, 5.0, 42.0), 10.0))
+        self.assertEqual(web_budget.played([30.0, 10.0] * 50, [20000, 0] * 50, 4200, 5.0), Played(Cost(10.0, 10.0, 5.0, 42.0, 10.0), 10.0))
+
+    def test_the_worst_second_is_the_highest_mean_of_sixty_frames_in_a_row(self) -> None:
+        blow = [10.0] * 200 + [40.0] * 60 + [10.0] * 200
+        self.assertEqual(web_budget.worst_second(blow), 40.0)
+        self.assertEqual(web_budget.worst_second([10.0, 20.0]), 15.0)
 
     def test_the_runs_median_is_each_figures_own(self) -> None:
         runs = [Cost(10.0, 30.0, 6.0, 40.0), Cost(12.0, 20.0, 5.0, 44.0), Cost(50.0, 25.0, 4.0, 42.0)]
@@ -67,7 +72,7 @@ class WebBudgetTest(unittest.TestCase):
     def test_each_figure_past_its_budget_is_named(self) -> None:
         with mock.patch.dict(web_budget.BUDGETS, {"row": BUDGET}):
             self.assertTrue(web_budget.report("row", [Played(BUDGET, 0.0)])[1])
-            for figure in ("median_ms", "p95_ms", "tick_ms", "draws"):
+            for figure in ("median_ms", "p95_ms", "tick_ms", "draws", "worst_second_ms"):
                 line, holds = web_budget.report("row", [Played(replace(BUDGET, **{figure: 1000.0}), 0.0)])
                 self.assertFalse(holds)
                 self.assertIn(f"OVER ({figure})", line)
@@ -104,7 +109,7 @@ class WebBudgetTest(unittest.TestCase):
     def test_a_row_played_within_its_budget_passes(self) -> None:
         status, out = self._main(PLAYED)
         self.assertEqual(status, 0, out)
-        self.assertIn("median 8.0 ms, p95 8.0 ms, a tick 4.3 ms, 10 draw calls (2 runs; the bots' 2.0 ms a frame left out)", out)
+        self.assertIn("median 8.0 ms, p95 8.0 ms, worst second 8.0 ms, a tick 4.3 ms, 10 draw calls (2 runs; the bots' 2.0 ms a frame left out)", out)
 
     def test_a_row_over_its_budget_fails(self) -> None:
         self.assertEqual(self._main(PLAYED, draws=600 * 51)[0], 1)

@@ -40,6 +40,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // A mote is in one infusion's colours: its look is never woven.
 #define LOOK_OWN_INFUSIONS
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 uniform sampler2D kind_table : filter_nearest;
 uniform sampler2D ramp_table : filter_nearest;
@@ -222,6 +223,7 @@ void vertex() {
 			m_at.z *= mix(1.0, clamp(2.0 - 2.0 * t / max(hot_for, 0.001), 0.0, 1.0), ground_glares);
 		}
 	}
+	TOPS_PLACE(VERTEX, MODEL_MATRIX[3].y);
 }
 
 void fragment() {
@@ -259,4 +261,5 @@ void fragment() {
 			COLOR = mix(COLOR, vec4(m_rgb * m_rgb * 0.35, 1.0) * rim, ground_glares);
 		}
 	}
+	COLOR *= tops_shown();
 }

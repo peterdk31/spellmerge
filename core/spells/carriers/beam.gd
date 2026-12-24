@@ -756,7 +756,7 @@ func _meets_body(at: int, turn: float) -> bool:
 			inner = near - width
 	# The body it is cast from is spared, unless it may come back to it off a wall.
 	var source: Node = _bm_source[at] if not bounces and is_instance_valid(_bm_source[at]) else null
-	var found: int = kit.projectiles.sweep(_bm_actor[at], centre, middle, 1, -half, half, back + far + width, SpellRuntime.HITS, source, false, inner)
+	var found: int = kit.projectiles.sweep(_bm_actor[at], centre, middle, 1, -half, half, back + far + width, SpellRuntime.HITS, source, false, inner, false)
 	var recent: RecentHits = _bm_recent[at]
 	recent.now = kit.clock()
 	for n in found:

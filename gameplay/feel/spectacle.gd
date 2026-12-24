@@ -1110,13 +1110,13 @@ func _play_motes_part(part: MotesPart, cue: CueContextScript) -> void:
 		var each: int
 		if part.share >= 0.0:
 			each = maxi(roundi(float(part.kind_count) * part.share * cue.count_times()), 1)
-			pool.throw_part(part.kind_at, at, way, surface if alone else spell, Color.WHITE if alone else core, each, 0.0, part.spread, part.up, false, true, line, life, 0 if alone else cards_look)
+			pool.throw_part(part.kind_at, at, way, surface if alone else spell, Color.WHITE if alone else core, each, 0.0, part.spread, part.up, false, true, line, life, 0 if alone else cards_look, cue.height)
 			return
 		each = -1 if part.count < 0 and cue.count_times() == 1.0 else maxi(roundi(float(part.kind_count if part.count < 0 else part.count) * cue.count_times()), 1)
 		if part.gather > 0.0 and cue.size > 0.0:
 			_gather(part, cue, at, surface if alone else spell, Color.WHITE if alone else core, part.kind_count if each < 0 else each, life, 0 if alone else cards_look)
 			return
-		pool.throw_part(part.kind_at, at, way, surface if alone else spell, Color.WHITE if alone else core, each, reach, part.spread, part.up, part.ring, part.often, line, life, 0 if alone else cards_look)
+		pool.throw_part(part.kind_at, at, way, surface if alone else spell, Color.WHITE if alone else core, each, reach, part.spread, part.up, part.ring, part.often, line, life, 0 if alone else cards_look, cue.height)
 		return
 	var kinds: PackedInt32Array = cards.motes_of(cue.tag, cue.look) if named == &"spell" else _surface_kinds
 	var count: int = part.count
@@ -1135,7 +1135,7 @@ func _play_motes_part(part: MotesPart, cue: CueContextScript) -> void:
 		var walls: bool = of_surface or (pool.kinds()[k].surface and part.colours != &"spell" and not exact)
 		var source: int = surface if walls else spell
 		if shed:
-			pool.throw_part(k, at, way, source, Color.WHITE if walls else core, maxi(roundi(float(pool.kinds()[k].count) * share), 1), 0.0, part.spread, part.up, false, true, line, life, 0 if walls else cards_look)
+			pool.throw_part(k, at, way, source, Color.WHITE if walls else core, maxi(roundi(float(pool.kinds()[k].count) * share), 1), 0.0, part.spread, part.up, false, true, line, life, 0 if walls else cards_look, cue.height)
 			continue
 		# How many of this kind: its share of the part's count (else its own count), times the power.
 		var each_share: float = float(pool.kinds()[k].count) if count < 0 else float(count) / float(kinds.size())
@@ -1145,7 +1145,7 @@ func _play_motes_part(part: MotesPart, cue: CueContextScript) -> void:
 			at_kind += 1
 			if each == 0:
 				continue
-		pool.throw_part(k, at, way, source, Color.WHITE if walls else core, each, reach, part.spread, part.up, part.ring, part.often, line, life, 0 if walls else cards_look)
+		pool.throw_part(k, at, way, source, Color.WHITE if walls else core, each, reach, part.spread, part.up, part.ring, part.often, line, life, 0 if walls else cards_look, cue.height)
 	if jet:
 		part.turn = posmod(part.turn + count, n_kinds)
 

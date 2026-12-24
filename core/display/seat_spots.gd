@@ -20,15 +20,21 @@ const META: StringName = &"seat_spots"
 ## 31) and the staff's tip held straight up (the hand 12 over the feet, a staff's tip at most 18 past
 ## it), with a little to spare.
 const OVER_FEET: float = 36.0
+## A wizard's face from its feet (world pixels): its eyes and brows, which stay there however it aims,
+## with the hover's few pixels and a little to spare (measured in the hub over every aim, 2026-12-24).
+const FACE := Rect2(-11.0, -31.0, 22.0, 22.0)
 
 ## By seat: the spot (screen pixels), valid while its bit is in `drawn`.
 var at: PackedVector2Array = PackedVector2Array()
+## By seat: how many screen pixels a world pixel is where it is drawn (0: not told, so no face).
+var zoom: PackedFloat32Array = PackedFloat32Array()
 ## The seats whose wizard is drawn now (a bit a seat).
 var drawn: int = 0
 
 
 func _init() -> void:
 	at.resize(SEATS)
+	zoom.resize(SEATS)
 
 
 ## The spots published on `viewport` (`publish`), or null with none.
@@ -62,13 +68,24 @@ func clear() -> void:
 	drawn = 0
 
 
-## Seat `seat`'s wizard is drawn with its spot at `point` (screen pixels).
-func set_spot(seat: int, point: Vector2) -> void:
+## Seat `seat`'s wizard is drawn with its spot at `point` (screen pixels), a world pixel `scale` of them.
+func set_spot(seat: int, point: Vector2, scale: float = 0.0) -> void:
 	if seat >= 0 and seat < SEATS:
 		at[seat] = point
+		zoom[seat] = scale
 		drawn |= 1 << seat
 
 
 ## True while seat `seat`'s wizard is drawn.
 func has(seat: int) -> bool:
 	return seat >= 0 and seat < SEATS and drawn & (1 << seat) != 0
+
+
+## Where the feet of the wizard whose spot is `spot` are, a world pixel `scale` screen pixels.
+static func feet_under(spot: Vector2, scale: float) -> Vector2:
+	return spot + Vector2(0.0, OVER_FEET * scale)
+
+
+## The face of the wizard whose spot is `spot`, a world pixel `scale` screen pixels (none at 0).
+static func face_under(spot: Vector2, scale: float) -> Rect2:
+	return Rect2(feet_under(spot, scale) + FACE.position * scale, FACE.size * scale)

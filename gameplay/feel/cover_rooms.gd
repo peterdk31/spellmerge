@@ -137,6 +137,8 @@ func _ready() -> void:
 		ViewLater.hear(events.room_built, _on_room_built)
 	if events != null and not ViewLater.hears(events.cover_changed, _on_cover_changed):
 		ViewLater.hear(events.cover_changed, _on_cover_changed)
+	if events != null and not ViewLater.hears(events.floor_drained, _on_floor_drained):
+		ViewLater.hear(events.floor_drained, _on_floor_drained)
 
 
 ## The first room's view (a row run's room, a biome's start room).
@@ -232,6 +234,13 @@ func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Ar
 	var view: CoverScript = view_of(room)
 	if view != null:
 		view.show_states(cells, states)
+
+
+## The sea draws back from a room's floor (`floor_drained`).
+func _on_floor_drained(room: int, _element: StringName, at: PackedVector2Array) -> void:
+	var view: CoverScript = view_of(room)
+	if view != null:
+		view.drain(at)
 
 
 ## Once a frame (`cover.gd`'s `step`, its arguments the same): the first view finds the bodies, and

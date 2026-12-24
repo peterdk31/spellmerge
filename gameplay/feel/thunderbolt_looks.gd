@@ -52,6 +52,8 @@ extends Node2D
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
+const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
+
 const VIEW_ONLY: bool = true
 
 ## Where its ground is drawn (on the floor, under every body) and its channel (over everything: it
@@ -218,6 +220,8 @@ var _core_made: int = 0
 var _light_made: int = 0
 var _flash_made: int = 0
 var _ring_made: int = 0
+## Where each bolt struck, so a tall prop it struck behind hides its channel, from the sky down.
+var _flown: FlownPointsScript = FlownPointsScript.new(Vector2(1.0, 0.0))
 ## A circle's sides' directions (CIRCLE of them, made once): x then y of each.
 var _round: PackedFloat64Array = _make_round()
 ## Whether the rows are made in the native module when it is loaded (`set_native`); the kernel (a
@@ -238,15 +242,18 @@ func _init() -> void:
 	_glow.z_index = AIR_Z
 	_glow.z_as_relative = false
 	_glow.draw.connect(_draw_glow)
+	_glow.material = _flown.plain
 	add_child(_glow)
 	_core = Node2D.new()
 	_core.name = "Core"
 	_core.z_index = AIR_Z + 1
 	_core.z_as_relative = false
 	_core.draw.connect(_draw_core)
+	_core.material = _flown.plain
 	add_child(_core)
 	_ground_light = _added(&"GroundLight", FLOOR_Z + 1, _draw_ground_light)
 	_flash = _added(&"Flash", AIR_Z - 1, _draw_flash)
+	_flash.material = _flown.added
 	_ramp.resize(SPARE + 1)
 	_ramp_frame.resize(SPARE + 1)
 	_ramp_frame.fill(-1)
@@ -318,6 +325,11 @@ func step(view: ThunderboltView, ramp_of: Callable) -> void:
 	_size_tris()
 	if _kernel == null or not _kernel.call(&"strike_tris", self, _view):
 		_tris()
+	if _view.bolts > 0:
+		_flown.clear()
+		for bolt in mini(_view.bolts, FlownPointsScript.MOST):
+			_flown.add(_view.at[bolt], _view.at[bolt].y)
+		_flown.hand()
 	queue_redraw()
 	_glow.queue_redraw()
 	_ground_light.queue_redraw()

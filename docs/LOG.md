@@ -4,7 +4,11 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-24: The web budget speaks of the game, not of its bots
 
-`tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 3.6 to 4.0 with four. The two budgets came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four players 63.0 / 95.0 to 59.7 / 88.4 (median / 95th percentile). Four players are over on draw calls, 276 to 277 of 275: since the Magician's room joined the crypt the row's seed lays another map, and its wizards fight in other rooms.
+`tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 2 with four at the Spade, 4 with four apart and 5 with four on the beach. The budgets of those rows came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four apart 63.0 / 95.0 to 59.7 / 88.4, the Spade 29.0 / 42.7 to 27.0 / 40.4 and the beach 38.0 / 56.0 to 32.9 / 50.0 (median / 95th percentile). Four players are over on draw calls, 276 to 277 of 275: since the Magician's room joined the crypt the row's seed lays another map, and its wizards fight in other rooms.
+
+## 2026-12-24: The beach's sand and sea
+
+What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
 
 ## 2026-12-24: The Lost Shore joins the chamber runs
 

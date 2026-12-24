@@ -264,3 +264,15 @@ func test_a_tip_flash_of_a_fixed_way_keeps_its_way_as_the_tip_turns() -> void:
 	check_equal(feel.flashes_of(&"arc"), 1, "the arc crackles on the tip")
 	check(Vector2(feel.flash_info(&"arc")["dir"]).is_equal_approx(Vector2.UP), "up, though the tip aims right")
 	check(Vector2(feel.flash_info(&"arc")["at"]).is_equal_approx(Vector2(40, 40)), "on the tip")
+
+
+## A clod of earth breaks apart over its card's own cue: the same end with the flag throws up more motes.
+func test_a_clod_breaks_as_it_lands() -> void:
+	var clod: int = FeelScript.ProjectileManagerScript.LOOK_CLOD
+	var thrown: Array[int] = []
+	for look: int in [0, clod]:
+		var before: int = feel.motes().next_row()
+		bus.carrier_ended.emit(0, &"lob", Vector2(10, 10), Vector2.RIGHT, 1.0, FROST, look)
+		feel.step(0.01)
+		thrown.append(posmod(feel.motes().next_row() - before, feel.motes().cap()))
+	check(thrown[1] > thrown[0], "%d motes with it, %d without" % [thrown[1], thrown[0]])

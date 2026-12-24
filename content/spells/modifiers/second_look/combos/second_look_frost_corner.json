@@ -1,7 +1,7 @@
 {
 	"id": "second_look_frost_corner",
 	"name": "Frost round the corner",
-	"does": "A frost bolt flies past the wall an imp hides behind, stops, looks back and chills it from the open side.",
+	"does": "A frost bolt that stops halfway and turns, so it can hit an enemy hiding behind cover.",
 	"casts": [{"staff": 0, "cards": ["second_look", "frost", "bolt"]}],
 	"imps": [[132, -150]],
 	"walls": [[50, -90, 30, 50]],

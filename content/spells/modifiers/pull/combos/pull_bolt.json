@@ -1,7 +1,7 @@
 {
 	"id": "pull_bolt",
 	"name": "Pull bolt",
-	"does": "A pull bolt hurts the imp it hits and pulls its caster to it.",
+	"does": "Hits an enemy and pulls you to it.",
 	"needs": "pull",
 	"casts": [{"staff": 0, "cards": ["pull", "bolt"]}],
 	"imps": [[100, 0]],

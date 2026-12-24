@@ -1,7 +1,7 @@
 {
 	"id": "black_hole_fire_pool",
 	"name": "Through the fire",
-	"does": "A fire pool lies ahead; a black hole opens at the caster's staff and drifts toward it: two imps beyond the pool are dragged back in through the flames and catch fire.",
+	"does": "Pour a fire pool ahead of you, then cast a black hole. It pulls enemies back through the fire.",
 	"casts": [
 		{
 			"staff": 0,

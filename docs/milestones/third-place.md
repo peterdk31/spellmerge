@@ -84,9 +84,9 @@ Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungl
 
 A staff that was made to hold up a beach parasol. It is as tall as a door, its stripes faded, with half the jungle growing on it (picture 08).
 
-**Its grudge.** The wizard took it on holiday, once, and went home without it. It has kept the spot ever since. Lore line: *Taken on holiday once. The wizard packed in a hurry.*
+**Its grudge.** The wizard took it on holiday, once, told it to guard the towel, went to buy ice cream, and took the boat. It guards the towel still. One-line story: *The wizard told it to guard the towel, went for ice cream, and took the boat.*
 
-**Its intro:** "Oh! A ship?" / "No. More of you." / "This is my spot. I put a towel down."
+**Its intro:** "Did the wizard send you? With the ice cream?" / "Then get your feet off my towel!"
 
 **What makes the fight its own: the parasol.** Open, it stops shots and beams from its front; swings and anything that lands from above still hit. It turns slowly, so even alone you can get round it. It must shut to lunge, and while it is shut its stagger fills twice as fast. In phase 3 it is a sail, and stops nothing.
 
@@ -99,6 +99,23 @@ A staff that was made to hold up a beach parasol. It is as tall as a door, its s
 **Its end.** One last wave lifts it, upside down, and it floats. It sails out over the edge of the picture in its own parasol, looking very pleased, and leaves the towel. In the next run it is back: it forgot the towel.
 
 Numbers to start from: 1,150 health and 0.7 of that more for each extra player, and the general attack turns the Last Mourner uses.
+
+**As built (BJ7),** `content/bosses/castaway/castaway.tres`, in its hall `content/rooms/shore/boss_castaway/`; tried from the developer menu (Tools, Trial runs, "The Castaway"):
+
+- **850 health,** not 1,150: you must walk round it, so a fight at 1,150 was a third longer than the Old Broom's.
+- **At Low Tide it stays on its towel.** Its patterns overlap in pairs of its own cards: Sunshade then Ribs (`nova plus_two slow bolt`), Twirl with Ribs through it, Rain with Coconuts, Spray with Curls.
+- **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
+- **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
+- **High Tide:** a wave about every 10 s from the left and the right in turn, over the whole hall; it lays the thickets flat. Sailing starts just before the wave reaches it.
+- **Measured,** bots that read the shots and step out of a lunge's line, the Old Broom beside it with the same bots:
+
+| Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |
+| --- | --- | --- | --- | --- | --- |
+| 1 (6 fights) | 6 | 69 to 112 s | 0 | 1.8 | 1 of 3 won, 64 to 104 s, about 13 hits a minute with its mites |
+| 2 (4) | 4 | 99 to 181 s | 0.2 | 6 | 2 of 2, 131 to 185 s |
+| 4 (4) | 4 | 88 to 130 s | 0 | 8 | 2 of 2, 71 to 90 s |
+
+What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
 ### What it borrows at first
 
@@ -128,7 +145,7 @@ A session each.
 | **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the rooms, their order by depth, and their music and sounds are made; walked through by the trial run `shore_chambers`. The place joins the runs once its boss is in: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, `biomes_held` 0, `bosses_unlock` empty, and a chamber level of its own)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
-| **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
+| **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |

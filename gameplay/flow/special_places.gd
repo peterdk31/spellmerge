@@ -162,4 +162,7 @@ static func taken_by(kind: RoomKind, places: RoomPlaces, middle: Vector2) -> Arr
 			var rect: Rect2 = places.zone(zone)
 			if rect.has_area():
 				out.append(rect.grow(KEY_OFF_ITEM))
+	if kind.fill == RoomKind.FILL_TRICK and places != null:
+		# The Magician's stage and hats.
+		out.append(places.zone(TrickLook.ZONE).grow(KEY_OFF_ITEM))
 	return out

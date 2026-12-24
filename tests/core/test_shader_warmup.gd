@@ -41,9 +41,11 @@ func _draws() -> Array[Node]:
 
 
 func test_every_shader_in_the_game_is_warmed() -> void:
-	# The areas hand theirs over when they start: the autoloads are up, the HUD's vignette made.
+	# The areas hand theirs over when they start: the autoloads are up, the HUD's vignette and
+	# the main menu's picture made.
 	check(root.has_node("Feel") and root.has_node("Entities"), "the autoloads that want shaders are up")
 	load("res://hud/panels/vignette/vignette.gd").new().free()
+	load("res://hud/menus/main_menu/picture/menu_picture.gd").new().free()
 	var found := PackedStringArray()
 	_find_shaders("res://", found)
 	check(found.size() >= 11, "the shaders are found: %d" % found.size())

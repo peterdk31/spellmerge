@@ -1,7 +1,7 @@
 {
 	"id": "quick_gust_ring",
 	"name": "Quick gust ring",
-	"does": "A quick ring of gusting bolts that flies half again as far: the imp out on the diagonal is only gusted with Faster.",
+	"does": "A ring of fast storm bolts that flies farther and pushes enemies away.",
 	"needs": "faster",
 	"casts": [{"staff": 0, "cards": ["storm", "faster", "nova", "bolt"]}],
 	"imps": [[40, 0], [0, 40], [-40, 0], [233, 233]],

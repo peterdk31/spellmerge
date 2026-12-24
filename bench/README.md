@@ -28,7 +28,7 @@ Claude only (it ships in every build and drives the game). Typed GDScript, `.tre
 
 ## Steps
 
-`play_frames_runner.gd`'s `--off=a,b` switches parts of the picture off (the developer's view's parts, `DevView`, core/display/dev_view.gd: the performance overlay's switches; since 2026-12-14 `light` is the light pass alone, and the whole spell light is `spell-light`), and its `1p hub web` row stands in the hub, so a run's rows can be told against it. Its `4p hall` rows play four in the castle's dark hall: `--hall=lit` lights every candle, `--hall=plain` plays the same room as no dark hall.
+`play_frames_runner.gd`'s `--off=a,b` switches parts of the picture off (the developer's view's parts, `DevView`, core/display/dev_view.gd: the performance overlay's switches; since 2026-12-14 `light` is the light pass alone, and the whole spell light is `spell-light`), and its `1p hub web` row stands in the hub, so a run's rows can be told against it. Its `4p hall` rows play four in the castle's dark hall: `--hall=lit` lights every candle, `--hall=plain` plays the same room as no dark hall. Its `4p castaway` rows play four against the Castaway in its hall (`boss_phase`: the phase of its data it is held in, awake at once, with health to last the row): `tools/web_budget.py build/web --only "4p castaway tide web"`.
 
 A new scenario is a row in `play_frames_runner.gd`'s `play_rows()` (or `biome_frames_runner.gd`'s); to run it by default in the shipped benchmark, add its label to `benchmark.gd`'s `DEFAULT_LABELS`.
 

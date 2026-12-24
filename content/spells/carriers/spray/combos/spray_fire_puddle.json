@@ -2,7 +2,7 @@
 	"id": "spray_fire_puddle",
 	"name": "Fire puddle",
 	"needs": "pool",
-	"does": "Where the spray's jet ends it spills a fire pool further on, so pointing the hose paints the floor with fire: the imp standing where the pool lands burns.",
+	"does": "The jet leaves pools of fire where it ends. Sweep it around to set the floor on fire.",
 	"casts": [{"staff": 0, "cards": ["on_expire", "spray", "fire", "pool"]}],
 	"imps": [[136, 0]],
 	"seconds": 2.0,

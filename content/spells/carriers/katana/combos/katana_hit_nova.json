@@ -1,7 +1,7 @@
 {
 	"id": "katana_hit_nova",
 	"name": "Katana hit nova",
-	"does": "Every imp the katana strikes sets off a frost nova, so an imp standing beside the caster, out of the arc, is chilled too.",
+	"does": "Every enemy your slash hits sends out a ring of frost bolts that slows the enemies near it.",
 	"casts": [{"staff": 0, "cards": ["on_hit", "katana", "frost", "nova", "bolt"]}],
 	"imps": [[20, 0], [10, 40]],
 	"seconds": 1.0,

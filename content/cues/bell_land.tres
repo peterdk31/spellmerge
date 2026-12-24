@@ -8,5 +8,4 @@ id = &"bell_land"
 parts = Array[Dictionary]([{"flash": &"quake", "reach": 0.9}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 26, "reach": 1.9, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"motes", "kind": &"surface", "count": 14, "reach": 1.4, "spread": 360.0, "up": 1.6}])
 shake = 0.6
 kick = 4.0
-hold = 0.05
 sound = &"bell_land"

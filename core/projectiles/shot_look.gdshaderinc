@@ -62,7 +62,9 @@ varying flat vec3 mid;
 varying flat vec3 lo;
 varying flat vec3 glow;
 // How much the ground under it glares (ground_glare.gdshaderinc), at its middle.
-varying flat float ground_glares;
+// It is the same at each of a thing's vertices, so it rides in the tops' varying and takes no slot.
+#include "res://core/projectiles/prop_tops.gdshaderinc"
+#define ground_glares tops_at.w
 // The kinds that give off particles, in order, four to a number (4 bits each), and how many.
 varying flat vec4 emits;
 

@@ -42,9 +42,9 @@ In the card lists, modifiers stand before what they change. Every list below was
 
 ## The graveyard: the Spade
 
-Lore line: *The Mourner gets the thanks. It did the digging.*
+Lore line: *After forty holes and no treasure, the wizard threw it down the last one.*
 
-The wizard wanted to dig for treasure, once. There was none, and the Spade was thrown out for it. Down here it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
+The hole went a long way down, and at the bottom it found work. docs/STORY.md says one grave is always open, and very neatly dug: this is who digs it. It is tired, it is thorough, and yours is next.
 
 **Look** (picture 01). A worn blade with its point up, heavy eyelids, mud on its chin with a little grass in it. A long shaft with a green rag, and the D-shaped handle for a foot.
 
@@ -78,9 +78,9 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *The wizard caught nothing. It was always the rod's fault.*
+Lore line: *On the last day of the holiday it finally hooked something, and it was the wizard's own hat.*
 
-It came along on the same holiday as the Castaway. The wizard fished for a week, caught nothing, and broke it over one knee. It mended itself, and it is still trying. You will do.
+It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 
 **Look** (picture 04). A red and white float for a head, with one eye wide open and a feathered fly stuck in it. A cane shaft with brass rings, a reel, and a cork grip for a foot. The tip bends over, and the hook hangs from it.
 
@@ -103,7 +103,7 @@ It came along on the same holiday as the Castaway. The wizard fished for a week,
 
 ## The gardens: the Rake
 
-Lore line: *The wizard stepped on it. Once.*
+Lore line: *The wizard trod on it on the way to a wedding, and has a purple nose in every picture.*
 
 It was left in the grass, teeth up, as one does. The wizard's nose healed in a week. The Rake went over the hedge that same minute, thrown, and has lain in the grass ever since, hoping for another go.
 

@@ -6,10 +6,12 @@ extends "res://tests/support/suite.gd"
 ## Made from the crypt's templates of `WorldHashes.PINNED_ROOMS` and enemies of `PINNED_FOES` alone, so a crypt room or enemy added later
 ## changes none of them (pinned again 2026-12-11: still water's removal changed three of
 ## those rooms and the gates' rolls; and 2026-12-15: the boss's hall's three doorways, every main join
-## leaving the near biome's boss room, and `WorldMap.tries`; and 2026-12-16: the Rune Hollow's line in the crypt's kind table, meta progression MP5c); a change to the generators' rolls or rules pins them again
+## leaving the near biome's boss room, and `WorldMap.tries`; and 2026-12-16: the Rune Hollow's line in the crypt's kind table, meta progression MP5c;
+## and 2026-12-23, the worlds of two and three biomes alone: each later biome is grown toward its
+## neighbour's doorways, for a hidden join); a change to the generators' rolls or rules pins them again
 ## (`tests/benchmark/world_make.gd --hashes`), as does a member added to `WorldMap` or `BiomeMap` (the
 ## hash reads every script member). Also: the start room `BiomeGenerator.start_rolled` foretells (what
-## `grown_toward` passes tries over by) is the one a growth places.
+## `BiomeGenerator.start_alone` finds a placement for) is the one a growth places.
 # unit-test-shards: 4
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -38,48 +40,48 @@ const ONE_BIOME: PackedStringArray = [
 	"644562827741b38dced2cf281807d49c",
 ]
 const TWO_BIOMES: PackedStringArray = [
-	"1ff6fb7dc7d858e16232431bc2811c9a",
-	"3994d820b38816c768b3edb4a49541aa",
-	"288c14e246f9d8204426450b224af378",
-	"81edb517a23578843e8d2252e849bd28",
-	"3baf1a48350d38814c1c8f8a9561f1b2",
-	"b6b48171291741dda1658db35392e75d",
-	"0feb75b953c37c45a6f4e2c90022cfc1",
-	"7a61360c359e32739c482a642f35821a",
-	"ea0f81e0bf3a87dbb96f35139349a5e0",
-	"8303a36123fb6097a6d9efaba886a5e4",
-	"3a298b51bf0bd849e1f2631bc273ddad",
-	"0ab387f72c5c46501231b36ca495c3f5",
-	"6da9742918b04b2386bc691aee3cd6df",
-	"2bd5905bd11f61ff4afea906ce8e9540",
-	"f5222e99da048788fbcc94eb7344a2b4",
-	"103a744eb92903cea2897e41369686b5",
-	"a03b930e932e8aae035d730f6dd5aa08",
-	"6d9976c296672747a601c57440b1b434",
-	"38bcd48da106a1430e0c17b09a43cb76",
-	"e4204ec239c4ac07e49e243450036dd9",
+	"64bbf9c2fd3f45840eac1b76623344dc",
+	"e260c8406a8f7d4c17ca2bed04ee3d83",
+	"f617eed0af536b25fe618a2fcf315f64",
+	"5665f52943f9c01245e72cab61f53948",
+	"69f7268c04b7a3b20515ca2fadc79a1d",
+	"0c4405ba29106c5e5b621f4841b62d55",
+	"ac65dc64b58b41a94440b96bc3090c41",
+	"c2b95dc92de9972d405a138bd2c38e46",
+	"aaaeb7135573550668e15224a2ebfcd1",
+	"d68dae9bf5158d4171ca5f42ac8ec95f",
+	"6a82c4137d922e09cafc395fb3dbf40b",
+	"986e7c6e3d19e4e333d4f644a393c771",
+	"672aa9d71a552786f754067c7460d6b7",
+	"a18b455de77caf6078a2700c0140e428",
+	"de12cf645dae119f4a4f8d186a6e186a",
+	"84d3771f1f00fc81f42bd5f43f2932d5",
+	"78949ddc0872d9d935403992150d2495",
+	"e771e4ecee31affdafc7660c8a2284ec",
+	"060eb15b8df726f98cf11590c11143e3",
+	"9f48dc6d48bd6af9200dc567dd1fbb95",
 ]
 const THREE_BIOMES: PackedStringArray = [
-	"65dc3bed17eddeec3d3c3e8c58a282b4",
-	"6c30289990322d525004980bd1cdd4bb",
-	"42b30ef67ff8496d17c00a9cd9c08e92",
-	"e03631ffabe93a4aefe8468b8d20e93c",
-	"d978eb0e071c45e7c265d9635ff680eb",
-	"9f04a7775f11bac95810638d5817a80e",
-	"4451c536ec334839196356c41ba3edc3",
-	"1639dfc46240348cd417a56d2254410a",
-	"bdf49fd413c0e6b26ab3ec0a6454e2c0",
-	"75ca45b57d05ad92371ffb0a677f40db",
-	"33cd897f912a9788809960ad5e4aa402",
-	"77450c52ddb8d9efc70955cab1f87dd1",
-	"09c7a7c1ec3c7e59565d9c63f63236a3",
-	"8a423e7b8bffc27aa5cd9b988bb914a8",
-	"33b5d7d02894c447edd022bfaf0842a8",
-	"34c441dc8fc4daa477bac9f6d7db7959",
-	"c4fcd951b6b719a7fa1cfa850b20faa1",
-	"bb4f8827be5da8573c6a8f1ea671261e",
-	"05655b50e118ca8e1d2526e86a196db0",
-	"1c993603356783ad76832fb4736140a6",
+	"b2ddb2524fb36657ba7a5cb43348f879",
+	"6152cd183bed89de69f5ecd33b937200",
+	"8a13d5ae7d44c678fca9aa33b50dba1d",
+	"2b2bfa551d95081e14f22d6d309c326f",
+	"73329420f38e41998c865b3f1fbce857",
+	"9bd4f03df887216593b83a0e1ac91cb3",
+	"718e77e459c132929c6bfb935b71d3c4",
+	"674ec82f5e5726aeede0205381e4bb7f",
+	"6dd84f5fcbdc9e3f26bc0730e3f1a590",
+	"e2550e318bfa38fab33dcd2a9e42c1b4",
+	"4b47e0a221b6907f397319440b563bf2",
+	"13bb00ce2f937207349e1fa0fef966df",
+	"81922c255538df7ab9f8440ea0fa0592",
+	"1a17ad1bc8d6cf2616ba4bf93dba3c33",
+	"6d364af6ad2f249ac3af3abb745eee1f",
+	"36b4e197f687035e6050a469af198bd0",
+	"13ee445e6c43ed3cfaacab2bec5ac149",
+	"9f17e3c81c98141709ac2b1b7088f5d7",
+	"78a4df37dbec9927de638505c8bf65c9",
+	"e7cebb73387ac9f5954f369bfccbfb05",
 ]
 
 var _crypt: RunDefinition = null

@@ -93,4 +93,4 @@ func test_the_builder_says_it() -> void:
 	var arena := ArenaScript.new(root)
 	var lines: PackedStringArray = arena.spells.component_stats(&"point_blank")
 	arena.free_all()
-	check(lines.has("Life 0.05s at most"), "its numbers line: %s" % [lines])
+	check(lines.has("Lasts 0.05s at most"), "its numbers line: %s" % [lines])

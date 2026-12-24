@@ -139,4 +139,4 @@ func _tell_opened(fresh: bool) -> void:
 	if events == null or intro == null:
 		return
 	var data: EnemyBase = (boss as Actor).data
-	events.boss_intro_opened.emit(boss_id, data.shown_name(), data.lore, intro, page, fresh)
+	events.boss_intro_opened.emit(boss_id, intro.title_or(data.shown_name()), data.lore, intro, page, fresh)

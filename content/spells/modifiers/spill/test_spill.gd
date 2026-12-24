@@ -25,7 +25,7 @@ func test_the_card() -> void:
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 	check(card.icon != null and card.icon.get_width() == 32 and ArtDetail.of(card.icon) == ArtDetail.DETAIL, "its icon at 2x detail, 32 art pixels (ART2)")
 	check(card.icon_small != null and card.icon_small.get_width() == 16, "and at 1x for the HUD's small cells")
-	check(card.description.length() <= 60, "its builder line fits")
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 
 
 func test_alone_it_is_wasted_with_an_infusion_it_is_kept() -> void:

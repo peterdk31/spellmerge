@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The atmosphere's settings in Feel (docs/milestones/atmosphere.md, "Settings"): each switch heard
 ## on its core event and making or freeing its part with nothing left over, flipped mid-room as often
 ## as wished. "Shadows" (C: the light's blockers and the bodies' shadows, the staff's drawn shadow
-## back with them off), "Fog" (F: the mist) and "Ambient particles" (B: the air's dust) need
-## "Dynamic lighting" (the spell light); "Environment interaction" (E) off reads no shot and starts no
+## back with them off), "Fog" (F: the mist) and "Dust in the air" (B: the air's dust) need
+## "Dynamic lighting" (the spell light); "Moving plants and props" (E) off reads no shot and starts no
 ## blast, the wake easing out to a still field; "Ambience volume" (D) reaches Audio from the saved
 ## choice (its bus and its easing are tests/core/audio/test_audio_buses.gd's).
 

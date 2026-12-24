@@ -24,7 +24,7 @@ extends RefCounted
 ## - **The shots near a point** (`shots_near`): the births read this frame, filed by cell, so the
 ##   room's few lights find the shots passing close (and which side) without looking at every shot.
 ##
-## **Off** (`enabled`, the "Environment interaction" setting): no shot is read and no blast starts,
+## **Off** (`enabled`, the "Moving plants and props" setting): no shot is read and no blast starts,
 ## so what was stirred eases back to rest as it would with no shots (a frame's share at a time, the
 ## blasts under way running out) and every reader is then handed a still field.
 ##
@@ -78,7 +78,7 @@ var origin: Vector2 = Vector2.ZERO
 var version: int = 0
 ## How many births were read last frame (for tests and the benchmark).
 var read: int = 0
-## Whether the shots and the blasts stir anything (the "Environment interaction" setting; see the
+## Whether the shots and the blasts stir anything (the "Moving plants and props" setting; see the
 ## top). Off, `step` reads no birth and `blast` starts nothing.
 var enabled: bool = true
 

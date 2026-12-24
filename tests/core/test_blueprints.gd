@@ -124,7 +124,7 @@ func test_a_found_blueprint_is_listed_and_built_with_runedust() -> void:
 	var row := PlaceRow.find(_registry, PLACE, &"frost") as BlueprintRow
 	var meta := RunMeta.new()
 	check(not row.shown(meta), "not found: not listed")
-	check_equal(row.apply(meta, 0), "Its blueprint is not found yet", "nor built")
+	check_equal(row.apply(meta, 0), "You haven't found its blueprint yet", "nor built")
 	meta.add(RunMeta.BLUEPRINTS, &"frost")
 	check(row.shown(meta), "found: listed")
 	var view: RowView = row.view(meta)

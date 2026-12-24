@@ -395,7 +395,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 		if not is_zero_approx(modifier.wind_down_add):
 			out.append("Delay %s%ss" % ["+" if modifier.wind_down_add > 0.0 else "", Runtime._short(modifier.wind_down_add)])
 		if modifier.lifetime_most > 0.0:
-			out.append("Life %ss at most" % Runtime._short(modifier.lifetime_most))
+			out.append("Lasts %ss at most" % Runtime._short(modifier.lifetime_most))
 		if not is_equal_approx(modifier.speed_start, 1.0) or not is_equal_approx(modifier.speed_end, 1.0):
 			out.append("Speed x%s to x%s" % [Runtime._short(modifier.speed_start), Runtime._short(modifier.speed_end)])
 		if not is_equal_approx(modifier.move_start, 1.0) or not is_equal_approx(modifier.move_end, 1.0):
@@ -405,7 +405,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 		if element.status_id != &"":
 			out.append("%s %ss" % [String(element.status_id).capitalize(), Runtime._short(element.status_duration)])
 		if element.heals:
-			out.append("Heals all it hits")
+			out.append("Heals")
 		if not is_equal_approx(element.damage_scale, 1.0):
 			out.append("Dmg x" + Runtime._short(element.damage_scale))
 	elif component is TriggerBase:
@@ -417,7 +417,7 @@ func component_stats(id: StringName, level: int = CardLevels.FIRST) -> PackedStr
 	elif component is MulticastBase:
 		var multicast: MulticastBase = component
 		if multicast.extra_draws > 0:
-			out.append("+%d carriers" % multicast.extra_draws)
+			out.append("+%d spells" % multicast.extra_draws)
 		if multicast.repeats > 1:
 			out.append("%d times" % multicast.repeats)
 		if multicast.mana_share > 0.0:

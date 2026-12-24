@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"fire"
 display_name = "Fire"
-description = "Burns what it hits. Eager, and slightly proud of it."
+description = "The next spell burns what it hits, dealing damage for a few seconds."
 complexity = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")

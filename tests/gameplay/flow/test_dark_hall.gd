@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The castle's dark hall to try (CS1, docs/milestones/wizards-castle.md; content/rooms/castle/castle_trial),
 ## on the real autoloads: the developer menu's trial run stands with its candles, all of them out until
 ## somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
-## (gameplay/feel/dark_halls.gd): every foe's eyes, and every foe's lane though "Enemy telegraphs" is off.
+## (gameplay/feel/dark_halls.gd): every foe's eyes, and every foe's lane though "Enemy attack warnings" is off.
 ## How dark it is is checked by eye (tests/screenshots/shot_castle.gd): no test says how bright a room is.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy

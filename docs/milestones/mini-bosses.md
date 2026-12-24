@@ -78,7 +78,7 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *It caught the wizard's hat. The wizard broke it in two.*
+Lore line: *It fished for a week and caught the wizard's hat. The wizard broke it over one knee.*
 
 It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 

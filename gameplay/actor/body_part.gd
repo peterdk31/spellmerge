@@ -37,7 +37,7 @@ extends Sprite2D
 ## - `comes`: the stage of its body's entrance it comes in (`BossEntrance`; empty: it is there from the
 ##   start). `buried`: how far under its place it lies until then (px; what is under the floor is not
 ##   drawn, `ground_cut.gdshader`). It neither sways nor bobs until it is up, then more and more.
-## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`), so it
+## - `goes_along`: as its body dies it goes with the part that takes the whole of it away (`FloatingOff`, `PartToppling`), so it
 ##   leaves nothing of its own.
 ## - `lights`: the stage it lights up in; until then it is `unlit`.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
@@ -91,6 +91,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var goes_along: bool = false
 ## The frame it goes in then (below 0: the one it shows).
 @export var last_frame: int = -1
+## The art it goes in then, as big as its own (null: the one it shows): its eyes shut, say, once its face is gone.
+@export var last_texture: Texture2D = null
 @export var carries_face: bool = false
 @export var over_beams: bool = false
 @export_group("Entrance")
@@ -121,6 +123,8 @@ const TAP_TIME: float = 0.14
 var rest_position: Vector2 = Vector2.ZERO
 var rest_rotation: float = 0.0
 var rest_scale: Vector2 = Vector2.ONE
+## The scene gives it no art: what it shows is given it later, by a phase's look (a fallen partner's body).
+var made_bare: bool = false
 ## Art pixels a world unit of the part it hangs from (its `position` and moves are in them):
 ## ArtDetail of the parent's texture, 1 under a plain node.
 var _parent_detail: float = 1.0
@@ -144,6 +148,7 @@ func take_rest() -> void:
 	if _rested:
 		return
 	_rested = true
+	made_bare = texture == null
 	rest_position = position
 	rest_rotation = rotation
 	# A part drawn at 2x detail (ArtDetail) is drawn at half its size: its node's scale is its
@@ -263,6 +268,18 @@ func depart() -> PartLeaving:
 	if goes_along:
 		return PartLeaving.new()
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## A copy of it as it goes when its body dies, for what takes its body away. A new node, its caller's to add.
+func last_picture() -> Sprite2D:
+	var copy := Sprite2D.new()
+	copy.texture = last_texture if last_texture != null else texture
+	copy.hframes = hframes
+	copy.vframes = vframes
+	copy.frame = last_frame if last_frame >= 0 else frame
+	copy.offset = offset
+	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return copy
 
 
 ## How far it turns besides what its numbers say (degrees), for a part that moves in a way of its own.

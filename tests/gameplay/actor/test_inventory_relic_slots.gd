@@ -192,7 +192,7 @@ func test_the_commands_wear_and_take_off_and_tell_the_hud() -> void:
 	_refused.clear()
 	_world.bus.relic_off_requested.emit(0, 1, body.key() + 1)
 	_world.run(1)
-	check_equal(_refused, ["That is no longer the body you play."] as Array[String], "for another body: refused")
+	check_equal(_refused, ["You no longer control that body."] as Array[String], "for another body: refused")
 	check_equal(body.inventory.worn_relics(), _worn("- spark_ward"), "and nothing changed")
 
 

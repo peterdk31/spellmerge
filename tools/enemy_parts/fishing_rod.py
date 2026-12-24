@@ -72,7 +72,8 @@ def _grip() -> list[Part]:
     x, y = _FOOT
     cork = relit(stretch(_ARC, 0.02, 0.13, 8.0 * _SIZE, material="Skin", surface="pores", seed=6), 0.34, 0.86)
     foot = limb([(x, y - 3 * _SIZE), (x, y + 2 * _SIZE)], [8.6 * _SIZE, 8.2 * _SIZE], **_IRON)
-    return [cork, foot, band(_ARC, 0.025, 8.0 * _SIZE, 2.0 * _SIZE, **_BRASS), band(_ARC, 0.135, 7.6 * _SIZE, 2.0 * _SIZE, **_BRASS)]
+    rings = [band(_ARC, t, r * _SIZE, 2.0 * _SIZE, **_BRASS) for t, r in ((0.025, 8.0), (0.135, 7.6))]
+    return [cork, foot, *(relit(ring_, 0.3, 0.92) for ring_ in rings)]
 
 
 def _on_reel(parts: list[Part]) -> list[Part]:

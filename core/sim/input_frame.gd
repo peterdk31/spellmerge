@@ -48,7 +48,7 @@ extends RefCounted
 ## relic slot and taken off, the owner's of 2026-12-07; 19: `dev_give_requested` and
 ## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09; 20:
 ## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12; 21:
-## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14; 22:
+## `hit_stop_requested` added, the "Pause on big hits" switched in a run, the owner's of 2026-12-14; 22:
 ## `world_shown_requested` added, a seat's machine has drawn the new world behind its loading screen,
 ## the owner's of 2026-12-15; 23: `place_act_requested` added, the one command of every hub place's
 ## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
@@ -147,7 +147,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames
 ## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
-## where this machine's seats are the host's. The "Hit stop" switched in a run (`hit_stop_requested`,
+## where this machine's seats are the host's. The "Pause on big hits" switched in a run (`hit_stop_requested`,
 ## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone.
 const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested", &"dev_run_requested"]
 

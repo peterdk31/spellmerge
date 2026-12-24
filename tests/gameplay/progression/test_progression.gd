@@ -95,6 +95,30 @@ func test_the_facts_are_counted_from_the_run_s_events() -> void:
 	check_equal(facts.value(RunFacts.BOSSES_DOWN), 2, "a foe that is no boss counts as none")
 
 
+## A boss that falls while its pieces or its partners fight on is downed as the last of them falls (a deed
+## asked for the two of a pair was done with one of them standing).
+func test_a_boss_whose_line_fights_on_is_downed_with_the_last_of_it() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	var facts: RunFacts = _progression.facts
+	_bus.room_fight_begun.emit(4, PackedInt32Array([0]))
+	var body := Actor.new()
+	body.data = EnemyBase.new()
+	body.data.id = &"bound_three"
+	body.data.boss = true
+	body.id = 7
+	body.home_room = 4
+	body.bursting = true
+	_bus.enemy_died.emit(0, body, Vector2.ZERO, 0)
+	check_equal(facts.value(RunFacts.BOSSES_DOWN), 0, "not yet")
+	facts.seat_hurt()
+	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
+	check_equal(facts.value(RunFacts.BOSSES_DOWN, &"bound_three"), 1, "with the last of its line")
+	check_equal(facts.value(RunFacts.BOSSES_UNHURT), 0, "a hit taken from its line is taken in its fight")
+	_bus.burst_paid.emit(7, body.data, 0, Vector2.ZERO)
+	check_equal(facts.value(RunFacts.BOSSES_DOWN), 1, "once")
+	body.free()
+
+
 func test_a_run_s_deeds_are_told_once_at_its_end_then_its_line() -> void:
 	_bus.run_begun.emit(&"crypt", 2)
 	_boss_down(&"old_broom")
@@ -266,7 +290,7 @@ func test_every_deed_of_the_content_asks_facts_the_run_counts() -> void:
 		problems.append_array(RunFacts.problems_of(deed))
 		check(problems.is_empty(), "%s: %s" % [deed.id, "; ".join(problems)])
 	var broom: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, &"old_broom_downed") as DeedRule
-	check(broom != null and broom.shown_name() == "Down the Old Broom", "Down the Old Broom is one")
+	check(broom != null and broom.shown_name() == "Beat the Old Broom", "Beat the Old Broom is one")
 	var bad := _deed(&"bad", [_condition(&"distinct_hats", &"", 1, -1), _condition(RunFacts.ROOMS, &"crypt", 1, -1)])
 	check_equal(RunFacts.problems_of(bad).size(), 2, "a fact that is not one and an id on a fact not counted by id are named")
 

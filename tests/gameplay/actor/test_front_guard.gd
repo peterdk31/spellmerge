@@ -253,3 +253,41 @@ func test_the_first_front_on_a_ray_s_way() -> void:
 	check_equal(fronts.live, 1, "lifted once")
 	fronts.strike(0, Vector2.ONE)
 	check_equal([fronts.take_struck(3), fronts.take_struck(3)], [Vector2.ONE, Vector2.INF], "a stop is told once")
+
+
+## Its body's own shots that come back to it (Return), by data (BJ7): caught from any side while it is up.
+func test_it_catches_its_own_that_come_home_by_data() -> void:
+	for catches: bool in [false, true]:
+		var body: Actor = _body(func(guard: FrontGuard) -> void: guard.catches_own = catches)
+		var hits: Array[int] = [0]
+		var on_hit := func(_caster: int, target: Node, _at: Vector2, _way: Vector2) -> void: hits[0] += int(target == body)
+		fx.bus.projectile_impact.connect(on_hit)
+		fx.projectiles.set_anchor(body.id, _middle(body))
+		for way: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT]:
+			var slot: int = fx.projectiles.spawn(body.id, _middle(body) + way * 24.0, way * 200.0, 1.0, 4.0, ManagerScript.LAYER_PLAYER | ManagerScript.LAYER_ENEMY, 0, SpellTag.make(body.id, 0, 0, 0))
+			check(fx.projectiles.set_return(slot), "it returns")
+		fx.run(body, 5)
+		check_equal(fx.projectiles.shots_coming_back(body.id, _middle(body), 1000.0, 0.01), 0, "none is caught on its way out")
+		fx.run(body, 25)
+		check_equal(fx.projectiles.shots_coming_back(body.id, _middle(body), 1000.0, 0.01), 0, "and none flies on")
+		fx.bus.projectile_impact.disconnect(on_hit)
+		check(hits[0] == 0 if catches else hits[0] > 0, "catches %s: %d hits on itself" % [catches, hits[0]])
+		fx.free_all()
+		fx = Fixture.new(root)
+
+
+## A shot of its own that another of its shots sent back at it: stopped from its front alone.
+func test_its_own_sent_back_at_it_is_stopped_from_its_front_by_data() -> void:
+	for catches: bool in [false, true]:
+		for front: bool in [true, false]:
+			var body: Actor = _body(func(guard: FrontGuard) -> void: guard.catches_own = catches)
+			var hits: Array[int] = [0]
+			var on_hit := func(_caster: int, target: Node, _at: Vector2, _way: Vector2) -> void: hits[0] += int(target == body)
+			fx.bus.projectile_impact.connect(on_hit)
+			var side: Vector2 = Vector2.RIGHT if front else Vector2.LEFT
+			fx.projectiles.spawn(body.id, _middle(body) + side * 120.0, -side * 150.0, 2.0, 4.0, ManagerScript.LAYER_PLAYER | ManagerScript.LAYER_ENEMY, 0, SpellTag.make(body.id, 0, 0, 0))
+			fx.run(body, 16)
+			fx.bus.projectile_impact.disconnect(on_hit)
+			check_equal(hits[0], 0 if catches and front else 1, "catches %s, from its front %s" % [catches, front])
+			fx.free_all()
+			fx = Fixture.new(root)

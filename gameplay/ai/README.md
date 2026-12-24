@@ -31,7 +31,7 @@ Shared enemy behaviours: one AI that plays whatever staffs an actor holds, steer
 - **Nothing allocates per step.** Timers slow by `Combat.pace`. Stay cheap with 100-200 enemies (`tests/benchmark/ai_step.gd`).
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Areas never call each other directly; they talk through events ([gameplay/README.md](../README.md)).
 - **Events** (defined in `core/events/events.gd`):
-  - Sends: `cover_danger_looked`, `aim_locked`, `ground_looked`, `actor_take_requested`, `entity_ended`.
+  - Sends: `cover_danger_looked`, `tide_looked`, `aim_locked`, `ground_looked`, `actor_take_requested`, `entity_ended`.
   - Listens to: `entity_spawn_requested`, `entity_end_requested`, `room_entered`, `run_ended` (Entities); `damage_dealt`, `reaction_triggered` (`DummyLook`).
 
 ## Its place in its room
@@ -57,6 +57,7 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 - **While it attacks** (`State.ATTACK`) it stands still and presses nothing else. It holds the line it began with, so a stream keeps its shape whoever moves; `follows` keeps its aim on its target instead, but for the profile's `aim_lock` last seconds of a staff's wind-up: there its lane stays put, as every enemy's does. With an `aim_lock`, an attack whose time is over sees a wind-up already begun out before it ends.
 - **`at_rest`:** made at the profile's resting place, however far its target is. A due attack waits for no clear line to its target: it is a pattern for the room. Kept off its place (a rune, a well, a fire), it makes it from beside it, or after `AIStation.GIVES_UP` seconds from where it stands.
 - **`within`:** drawn, and begun, only with its target so near (px); till then the body walks as it does between attacks, and keeps no farther off than the farthest of them reaches (`AIProfile.attack_reach`). So nothing starts from off the screen.
+- **`on_wave`** (third-place.md, BJ7): it rides the next wave of the room's tide: it begins so many seconds before the wave is where the body stands (its wind-up, so both set off together) and is aimed the way the wave runs. One already too near to catch is let go by. Drawn only while one is near, so give it a high `weight` if it is to take most of them. The brain asks when (`look_tide`, `tide_looked`), never the tide area.
 - **A staff a plan names is its plans' only:** no behaviour presses it or stands waiting for it (`AIBrain.PLANNED`), and it gives no range band. A staff no plan names is used as ever, between the attacks.
 - **Warned of** by the staffs' own wind-ups. A stream's staff `pours` (`StaffBase.pours`): it winds up once, as the attack starts, and not between its casts.
 - **Checked:** `AIProfile.attack_plan_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).

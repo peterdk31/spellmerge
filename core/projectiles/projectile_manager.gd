@@ -3193,6 +3193,16 @@ func shots_in_wedge(caster: int, origin: Vector2, direction: Vector2, side: int,
 	return _job_guards.shots_in_wedge(caster, origin, direction, side, from_angle, to_angle, reach, ahead)
 
 
+## Whether the shot in `slot` returns (`set_return`) and is on its way home.
+func is_coming_home(slot: int) -> bool:
+	return slot >= 0 and slot < _cap and _alive[slot] != 0 and (_kinds[slot] >> B_RETURN) & 1 != 0 and _flags[slot] & F_TURNED != 0
+
+
+## See `ProjectileGuards.shots_coming_back`.
+func shots_coming_back(caster: int, origin: Vector2, reach: float, ahead: float = 0.0) -> int:
+	return _job_guards.shots_coming_back(caster, origin, reach, ahead)
+
+
 ## See `ProjectileGuards.shots_on_segment`.
 func shots_on_segment(caster: int, a: Vector2, b: Vector2, width: float, first: int = 0) -> int:
 	return _job_guards.shots_on_segment(caster, a, b, width, first)

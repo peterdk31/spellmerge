@@ -16,6 +16,9 @@ var corner: Vector2 = Vector2.ZERO
 var inland: Vector2 = Vector2.RIGHT
 var along: Vector2 = Vector2.DOWN
 var lanes: int = 0
+## The room it is in, and how that is mirrored.
+var area: Rect2 = Rect2()
+var mirror: int = 0
 ## The room's cover cells, for an AI's look (`CoverSight.open`).
 var origin: Vector2 = Vector2.ZERO
 var columns: int = 0
@@ -33,6 +36,8 @@ static func of(room_tide: RoomTide, layout_root: Node) -> TideShore:
 ## (`PieceShape.MIRROR_X`, `MIRROR_Y`, both or 0).
 static func at(room_tide: RoomTide, area: Rect2, mirror: int = 0) -> TideShore:
 	var made := TideShore.new()
+	made.area = area
+	made.mirror = mirror
 	made.tide = room_tide
 	made.origin = area.position
 	made.columns = ceili(area.size.x / CELL)
@@ -55,6 +60,11 @@ static func at(room_tide: RoomTide, area: Rect2, mirror: int = 0) -> TideShore:
 		made.lanes = made.columns
 	made.corner += made.inland * room_tide.edge
 	return made
+
+
+## The shore of `other` in the same room, laid as this one is.
+func with(other: RoomTide) -> TideShore:
+	return at(other, area, mirror)
 
 
 ## How far in from the sea's edge `point` is (below 0: in the sea).

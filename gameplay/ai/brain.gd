@@ -212,7 +212,7 @@ const SKIP_AFTER: float = 2.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
-const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_any", &"_hazard_round", &"aim_tuning", &"_attack_lead"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_any", &"_hazard_round", &"aim_tuning", &"_attack_lead", &"_tide"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to", &"ward"]
 
@@ -396,6 +396,8 @@ var _face: Face = null
 var _ground: GroundSight = GroundSight.new()
 ## Where the floor round it harms (`look_harm`), made once: scratch, filled and read within one step.
 var _cover: CoverSight = CoverSight.new()
+## Scratch: the next wave as it was last looked out for (`look_tide`).
+var _tide: TideLook = TideLook.new()
 ## The side (the sign of the cross of its move and the way it turned to) it last turned off harmful
 ## floor, 0 before the first and once its way is clear again: kept while it walks round a fire, so it
 ## goes round one way and does not swing between two.
@@ -1224,6 +1226,15 @@ func look_harm(reach: float) -> CoverSight:
 	return _cover
 
 
+## When the next wave of its room's tide is where it stands, and which way it runs (`tide_looked`). Filled anew at
+## each look.
+func look_tide() -> TideLook:
+	_tide.clear()
+	if actor != null and actor.events != null:
+		actor.events.tide_looked.emit(actor.id, actor.place(), _tide)
+	return _tide
+
+
 ## Behaviours ask: take the item `item` off the ground now (`actor_take_requested`: the Items area
 ## gives it to its Inventory as the pickup rule says, if it lies in reach and there is room).
 func take_item(item: int) -> void:
@@ -1839,7 +1850,9 @@ func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:
 		return
-	if AIAttackPlans.current(self).by_circle:
+	if AIAttackPlans.current(self).on_wave > 0.0:
+		_locked_aim = look_tide().way
+	elif AIAttackPlans.current(self).by_circle:
 		_locked_aim = now.normalized()
 	else:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)

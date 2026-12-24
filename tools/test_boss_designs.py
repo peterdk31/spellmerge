@@ -19,7 +19,7 @@ POSES = {
     "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
     "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
-    "snuffer.hood": ("still", "slam", "open"), "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
     **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.DESIGNS},
 }
 
@@ -43,7 +43,7 @@ class BossDesigns(unittest.TestCase):
         self.assertEqual(found, set(POSES), "POSES lists every design")
 
     def test_the_loose_parts_and_points_stay_the_same_ones_in_every_pose(self) -> None:
-        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king"):
+        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf"):
             still = render.made(f"{design}.still")[0]
             for pose in POSES[design]:
                 with self.subTest(f"{design}.{pose}"):
@@ -54,6 +54,29 @@ class BossDesigns(unittest.TestCase):
                     self.assertEqual(set(staff.hits), set(still.hits))
                     for left, top, right, bottom in staff.hits.values():
                         self.assertTrue(left < right and top < bottom, "a hit box with nothing in it")
+
+    def test_the_boxes_cover_their_part_and_no_pose_is_drawn_larger(self) -> None:
+        # A design's solid part, and the box it is hit in: in every pose most of it is inside, and it is as large as before.
+        for design, piece, box in (("rake.crown", "block", "head"), ("rake.crown", "tines", "tines"), ("shears.leaf", "blade_left", "blade_left"),
+                                   ("shears.leaf", "blade_right", "blade_right"), ("spade.stoop", "blade", "blade"), ("rod.bend", "reel", "reel")):
+            areas = {}
+            for pose in POSES[design]:
+                staff, size = render.made(f"{design}.{pose}")
+                drawn = [(x / 2, y / 2) for y, row in enumerate(sr.draw(staff.pieces[piece], *size).pixels) for x, c in enumerate(row) if c]
+                left, top, right, bottom = staff.hits[box]
+                areas[pose] = len(drawn)
+                with self.subTest(f"{design}.{pose} {piece}"):
+                    self.assertGreater(sum(left <= x <= right and top <= y <= bottom for x, y in drawn) / len(drawn), 0.7)
+                    self.assertAlmostEqual(areas[pose] / areas["still"], 1.0, delta=0.12)
+
+    def test_each_half_of_the_shears_is_made_of_the_whole_ones_pieces(self) -> None:
+        whole = render.made("shears.leaf.still")[0]
+        for side in POSES["shears.half"]:
+            half = render.made(f"shears.half.{side}")[0]
+            self.assertLessEqual(set(half.pieces), set(whole.pieces))
+            self.assertTrue(all(name == "pin" or name.endswith(side) for name in half.pieces))
+            self.assertEqual(set(half.points), set(whole.points))
+            self.assertLessEqual(set(half.hits), set(whole.hits))
 
     def test_a_design_is_written_piece_by_piece_with_its_points(self) -> None:
         with tempfile.TemporaryDirectory() as out:

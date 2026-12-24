@@ -164,6 +164,7 @@ script = ExtResource("3_kind")
 kind = &"magician"
 first_row = 3
 last_row = -2
+weight = 5.0
 max_per_run = 1
 
 [sub_resource type="Resource" id="spawning"]

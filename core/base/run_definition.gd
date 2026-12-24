@@ -9,6 +9,9 @@ extends Resource
 ## by its own map rules, joined by its `world` rules. The game plays the first for now (OW11b lays and
 ## walks the rest).
 
+## The purpose of the rolls of the kinds met in a share of the runs (`for_sim`), keyed by the kind.
+const SHARE_PURPOSE: StringName = &"run_share"
+
 ## Unique name of the run, also its file name; the registry finds it by this.
 @export var id: StringName = &""
 ## Its name for people; empty: its id in words.
@@ -148,6 +151,30 @@ func for_pool(content: RunContent, pool: ContentPool) -> RunDefinition:
 		if level != null and level.rules != null:
 			level.leave_out_thin(content, pool)
 	return made
+
+
+## The definition the run of `sim`'s seed plays: a kind of room met in a share of the runs only
+## (`RoomKind.run_share`) keeps its line in one of the levels the run holds, or in none; every other line
+## stays. Itself when it lists no such kind.
+func for_sim(content: RunContent, sim: Sim) -> RunDefinition:
+	var made: RunDefinition = null
+	for id: StringName in content.kind_ids():
+		var share: float = content.kind(id).run_share
+		var listed := PackedInt32Array()
+		for level in world_biomes():
+			if level_rules()[level].kinds.any(func(line: KindRule) -> bool: return line.kind == id):
+				listed.append(level)
+		if share <= 0.0 or listed.is_empty():
+			continue
+		if made == null:
+			made = copied()
+		var key: int = String(id).hash()
+		var kept: int = listed[sim.chance_int(SHARE_PURPOSE, key, 1, listed.size())] if sim.chance(SHARE_PURPOSE, key, 0) < share else -1
+		for level in listed:
+			if level != kept:
+				var rules: MapRules = made.level_rules()[level]
+				rules.kinds = rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != id)
+	return made if made != null else self
 
 
 ## A copy of its own, down to every biome's rules, their kind rules and the scaling's curves (the

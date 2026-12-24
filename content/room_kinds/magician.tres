@@ -19,6 +19,7 @@ display_name = "Magician"
 fill = &"trick"
 ends = &"trick"
 trick = &"hats"
+run_share = 0.6
 shown_by = &"special_reveal"
 light = &"spark"
 light_tint = 0.1

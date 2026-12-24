@@ -96,6 +96,7 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
 		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID] as Array[StringName], "seed %d: the Graveyard's own, and the Vaults keeps its own" % seed_value)
+	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
 
 
 ## One that fights only deeper than the room stands leaves it to the stand-in; with no mini boss at all a

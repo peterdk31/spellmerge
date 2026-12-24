@@ -46,7 +46,7 @@ const LEAST_OFFERS: int = 3
 ## so every party passes it, counted as a breather's row is (below 0 from the end). 0: no mini boss.
 @export var mini_boss_row: int = 0
 ## The kind of the room in it, one filled by a mini boss (`RoomKind.FILL_MINI_BOSS`). Which one stands
-## there is the biome's own (`RunContent.mini_boss_pool`).
+## there is the biome's own (`RoomKind.home_first`, `RunContent.mini_boss_pool`).
 @export var mini_boss_kind: StringName = &"chamber_mini_boss"
 ## The kinds of room a folk's cage may stand in here (`FolkCages.chamber_for`): the boss's, which every
 ## party passes.
@@ -280,7 +280,7 @@ func _unfilled(content: RunContent, kind: RoomKind, depth: int) -> String:
 		RoomKind.FILL_BOSS:
 			pool = content.boss_pool(rules.biome, depth)
 		RoomKind.FILL_MINI_BOSS:
-			pool = content.mini_boss_pool(rules.biome, depth)
+			pool = content.mini_boss_pool(rules.biome, depth, kind.home_first)
 		_:
 			return ""
 	return "nothing to fill it ('%s') fights in %s by depth %d" % [kind.fill, rules.biome, depth] if pool.is_empty() else ""

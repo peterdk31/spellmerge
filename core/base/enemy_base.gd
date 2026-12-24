@@ -177,9 +177,9 @@ func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
 
 
-## The biome it belongs to, the first it names (empty: none). A mini boss stands in for a biome it names
-## later only where none of that biome's own fights yet (`RunContent.mini_boss_pool`), and no two mini
-## bosses share a home.
+## The biome it belongs to, the first it names (empty: none). In a room that takes the biome's own
+## (`RoomKind.home_first`) a mini boss stands in for a biome it names later only where none of that
+## biome's own fights yet; no two mini bosses share a home.
 func home_biome() -> StringName:
 	return biomes[0] if not biomes.is_empty() else &""
 

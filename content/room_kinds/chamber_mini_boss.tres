@@ -17,6 +17,7 @@ script = ExtResource("1_kind")
 id = &"chamber_mini_boss"
 display_name = "Mini Boss"
 fill = &"mini_boss"
+home_first = true
 ends = &"enemies_down"
 hosted_as = &"lair"
 rewards = &"chamber_mini_boss"

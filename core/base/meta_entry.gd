@@ -111,7 +111,7 @@ func apply(meta: RunMeta, _arg: int) -> String:
 		return why
 	var rank: int = meta.rank_of(id) + 1
 	if not meta.set_rank(id, rank):
-		return "Cannot be built"
+		return "This can't be built"
 	meta.set_runedust(meta.runedust - cost_of(rank))
 	return ""
 

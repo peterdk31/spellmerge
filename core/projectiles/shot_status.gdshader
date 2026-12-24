@@ -23,7 +23,7 @@ vec4 status(vec2 uv) {
 	vec2 d = floor(uv * size) - size * 0.5;
 	float reach = 4.0 * zoom;
 	float pulse = 0.6 + 0.4 * sin(sim_time * 6.0 + seed);
-	return vec4(glow * 0.3 * pulse * falloff(length(d), reach * 1.6) * glow_strength, 0.0);
+	return shed_light(glow * 0.3 * pulse * falloff(length(d), reach * 1.6) * glow_strength, 0.0, ground_glares);
 }
 
 void fragment() {

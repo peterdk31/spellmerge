@@ -976,7 +976,7 @@ func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	return Vector2.ZERO
 
 
-## In a chamber run, its room cleared: onto the door it votes for (`_door_wanted`), where it stands until
+## In a chamber run, its room cleared or the Magician's he waits in: onto the door it votes for (`_door_wanted`), where it stands until
 ## the party goes; in the last room into the portal home. ZERO there, and in a room not cleared.
 func _to_chamber_door(wizard: Actor, biome: BiomeWorld, gates: GatherDoors, here: int) -> Vector2:
 	var votes: ChamberDoors = _flow.get(&"chamber_doors") as ChamberDoors
@@ -986,7 +986,7 @@ func _to_chamber_door(wizard: Actor, biome: BiomeWorld, gates: GatherDoors, here
 	var goal: Rect2 = Rect2()
 	if gates.portal_open and gates.portal_room == here:
 		goal = gates.portal_area
-	elif votes != null and votes.room == here and (_flow.get(&"life") as RoomLife).has(here, RoomLife.CLEARED) and not votes.doors_here().is_empty():
+	elif votes != null and votes.room == here and _may_go_on(here) and not votes.doors_here().is_empty():
 		goal = votes.zone_of(_door_wanted(votes))
 	if not goal.has_area() or goal.grow(-DOOR_INSIDE).has_point(wizard.global_position):
 		return Vector2.ZERO
@@ -1017,6 +1017,12 @@ func _to_sleeper(wizard: Actor, biome: BiomeWorld, here: int) -> Vector2:
 		if boss != null and boss.spawn_waits and boss.room == here:
 			return _walk_to(wizard, biome.room_rect(here), here, boss.place(), boss.data.entrance.near * SLEEPER_SHARE, _route_key(ROUTE_IN_ROOM, here, here), boss.place())
 	return Vector2.ZERO
+
+
+## True when the doors of the chamber `here` take a vote: it is cleared, or the Magician waits in it
+## (a bot plays none of his tricks, and passes him by).
+func _may_go_on(here: int) -> bool:
+	return (_flow.get(&"life") as RoomLife).has(here, RoomLife.CLEARED) or (_flow.get(&"tricks") as TrickRooms).is_waiting(here)
 
 
 ## Fill `_hops` with how far each room is from the nearest goal, over open doors: with `shopping`, the

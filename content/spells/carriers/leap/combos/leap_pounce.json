@@ -1,7 +1,7 @@
 {
 	"id": "leap_pounce",
 	"name": "Pounce",
-	"does": "A homing leap lands on an imp in reach, wherever its caster walks, and strikes it.",
+	"does": "Jumps onto a nearby enemy, whichever way you are walking.",
 	"needs": "homing",
 	"moves": true,
 	"casts": [{"staff": 0, "cards": ["homing", "leap"]}],

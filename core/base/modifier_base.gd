@@ -208,7 +208,7 @@ const RULES: Dictionary = {
 	Behaviour.POSSESS: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
-	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT}},
+	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT, "not": CarrierTraits.UNDER}},
 	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A
 	# swing or a slam strikes from each point (the owner, 2026-11-30). More cards add copies.
 	Behaviour.PENTA: {"needs": {"not": CarrierTraits.MOVEMENT}},

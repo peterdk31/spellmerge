@@ -110,7 +110,7 @@ func _measure(named: String, with_tide: bool) -> void:
 				_step(0, ticks, feels, true)
 			run.clock = run.wait
 			while true:
-				var part: int = 2 if run.is_breaking(ROOM.tide) else 1
+				var part: int = 2 if run.is_breaking() else 1
 				_step(part, ticks, feels, true)
 				if run.phase == TideRun.Phase.REST:
 					break

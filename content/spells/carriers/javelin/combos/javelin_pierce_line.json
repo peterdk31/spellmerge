@@ -1,7 +1,7 @@
 {
 	"id": "javelin_pierce_line",
 	"name": "Javelin through a line",
-	"does": "The javelin's lunge pierces the two imps on its line, while the imp beside the line and the one past its reach are not touched.",
+	"does": "Stabs through every enemy in a line and knocks the last one far back.",
 	"casts": [{"staff": 0, "cards": ["javelin"]}],
 	"imps": [[20, 0], [44, 0], [24, 22], [90, 0]],
 	"seconds": 1.0,

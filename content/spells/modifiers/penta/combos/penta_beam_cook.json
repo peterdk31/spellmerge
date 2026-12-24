@@ -1,7 +1,7 @@
 {
 	"id": "penta_beam_cook",
 	"name": "Penta beam cook",
-	"does": "A bolt hits the imp ahead and five fire beams open on a ring round where it hit, all burning in at it at once, fire from every side.",
+	"does": "When the bolt hits, five fire beams burn that spot from all around it.",
 	"casts": [{"staff": 0, "cards": ["on_hit", "bolt", "penta", "fire", "beam"]}],
 	"imps": [[150, 0]],
 	"seconds": 1.0,

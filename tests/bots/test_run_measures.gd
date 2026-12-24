@@ -153,6 +153,26 @@ func test_a_boss_s_health_is_its_bodies_together() -> void:
 	check_equal(Array(_measures.boss_health), [0.0, 0.0], "a new run starts from none")
 
 
+func test_a_mini_boss_is_measured_apart() -> void:
+	var map: BiomeMap = _map()
+	map.room_kinds[1] = MeasuresScript.MINI_BOSS_KIND
+	_events.run_biome_chosen.emit(map)
+	_steps(60, [0, 0])
+	_events.room_fight_begun.emit(1, PackedInt32Array([0, 1]))
+	_events.enemy_standing.emit(_boss_body(700.0, EnemyBase.MINI_BOSS))
+	_events.enemy_standing.emit(_boss_body(900.0, EnemyBase.MINI_BOSS))
+	_steps(120, [1, 1])
+	_events.player_downed.emit(1)
+	_events.room_cleared.emit(&"arena", 1)
+	_steps(60, [0, 0])
+	var levels: Array = _measures.record(_tally(TallyScript.OUTCOME_NONE), 2, "explore")["levels"]
+	check_equal(levels[0].get("mini_boss"), {"begun": 1.0, "down": 3.0, "health": 700.0, "downs": 1}, "its fight, its first body's health, the downs there")
+	check(not levels[1].has("mini_boss"), "a level that met none has none")
+	var lines: PackedStringArray = ReportScript.table([_measures.record(_tally(TallyScript.OUTCOME_NONE), 2, "explore")] as Array[Dictionary])
+	check(lines.has("| Seconds level 1's mini boss took | 2 (2 to 2) |"), "in the table")
+	check(not "\n".join(lines).contains("level 2's mini boss"), "and no line where none was met")
+
+
 func test_a_new_run_starts_from_nothing() -> void:
 	_play()
 	_begin()

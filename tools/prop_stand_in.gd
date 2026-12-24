@@ -19,8 +19,12 @@ extends RoomPlacement
 		state = &""
 		notify_property_list_changed()
 		_show_in_editor()
-## Which of its states the editor shows (empty: the one it starts in). The game always starts it in
-## its first.
+## The state the game starts it in here (empty: its first).
+@export var starts: StringName = &"":
+	set(value):
+		starts = value
+		_show_in_editor()
+## Which of its states the editor shows (empty: the one it starts in).
 @export var state: StringName = &"":
 	set(value):
 		state = value
@@ -41,6 +45,10 @@ func placed() -> Resource:
 	return prop
 
 
+func starts_in() -> StringName:
+	return starts
+
+
 func _ready() -> void:
 	_show_in_editor()
 
@@ -51,7 +59,7 @@ func shown_state() -> StringName:
 		return &""
 	if state != &"" and prop.states.state_at(state) >= 0:
 		return state
-	return prop.states.list[0].state_id
+	return starts if starts != &"" and prop.states.state_at(starts) >= 0 else prop.states.list[0].state_id
 
 
 ## Draw the prop's look in `shown_state()` as sprites of this node's own (made anew; internal, so

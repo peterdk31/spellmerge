@@ -1,7 +1,7 @@
 {
 	"id": "lob_skipping_stone",
 	"name": "Skipping stone",
-	"does": "A bouncing lob bursts where it lands, then hops on and bursts again further along: both imps are hurt.",
+	"does": "The shot explodes where it lands, then bounces on and explodes again.",
 	"needs": "bounce",
 	"casts": [{"staff": 0, "cards": ["bounce", "lob"]}],
 	"imps": [[118, 0], [186, 0]],

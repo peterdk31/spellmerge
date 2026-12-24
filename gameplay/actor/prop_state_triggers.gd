@@ -230,6 +230,12 @@ func enter(state_id: StringName) -> bool:
 	return true
 
 
+## Before it is in play: it starts in `state_id`, unentered as its first would be.
+func start_in(state_id: StringName) -> void:
+	var at: int = states.state_at(state_id) if states != null else -1
+	state = maxi(at, 0)
+
+
 ## Whether entering `state_id` now would close it on nobody: it is walked through there, or solid already, or no
 ## body that walks stands on its ground.
 func closes_on_nobody(state_id: StringName) -> bool:

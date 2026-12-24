@@ -627,7 +627,7 @@ below."). A dash can be hurt on its way, a teleport is there at once and a leap 
   strikes where it stands. So nobody lives below.
 - **Several at once** (a mirrored one's two) are one way under, each striking where it comes up.
 - **What does nothing on it,** and is marked: `on hurt`, `on any cast`, `on recast` (its button brings it up), `on near`, `on block`,
-  a shield and a deflect, Homing (its caster steers it) and what a move never took (Plow, Chain).
+  a shield and a deflect, Pull (a body coming up is not moved), Homing (its caster steers it) and what a move never took (Plow, Chain).
 - **An enemy** steers to its target and comes up under it (gameplay/ai/README.md, "A burrow").
 
 ## Flower beds: a bed lends its element to what crosses it

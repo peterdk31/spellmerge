@@ -1,7 +1,7 @@
 {
 	"id": "dash_and_fire",
 	"name": "Dash and fire",
-	"does": "Dash with one staff, then a fire bolt from another: the imp burns.",
+	"does": "Dash with one staff, then set an enemy on fire with another.",
 	"casts": [
 		{"staff": 0, "cards": ["dash"]},
 		{"staff": 1, "cards": ["fire", "bolt"], "at": 0.1}

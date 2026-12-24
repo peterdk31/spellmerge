@@ -228,6 +228,8 @@ var _next_offer: int = 0
 ## The rooms due a roll since the last step (`room_rewards_due`) and the table each rolls from.
 var _due_rooms: PackedInt32Array = PackedInt32Array()
 var _due_tables: Array[StringName] = []
+## The seats each is rolled for, a bit each (every seat's, but a trick's: `trick_rewards_due`).
+var _due_seats: PackedInt32Array = PackedInt32Array()
 ## And where each seat's reward item lies in it (SEATS a room, one after the other; Vector2.INF: none).
 var _due_spots: PackedVector2Array = PackedVector2Array()
 ## The fountains: each one's room, pool, healing left and most, by the same index.
@@ -322,6 +324,7 @@ func _ready() -> void:
 		push_warning("Rewards: the Events autoload is missing, so nobody is rewarded.")
 		return
 	events.room_rewards_due.connect(_on_room_rewards_due)
+	events.trick_rewards_due.connect(_on_trick_rewards_due)
 	events.room_dust_due.connect(_on_room_dust_due)
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
@@ -374,12 +377,14 @@ func step(delta: float) -> void:
 	if not _due_rooms.is_empty():
 		var rooms: PackedInt32Array = _due_rooms.duplicate()
 		var tables: Array[StringName] = _due_tables.duplicate()
+		var seats: PackedInt32Array = _due_seats.duplicate()
 		var spots: PackedVector2Array = _due_spots.duplicate()
 		_due_rooms.clear()
 		_due_tables.clear()
+		_due_seats.clear()
 		_due_spots.clear()
 		for at in rooms.size():
-			_roll_clear(rooms[at], tables[at], spots.slice(at * SEATS, at * SEATS + SEATS))
+			_roll_clear(rooms[at], tables[at], spots.slice(at * SEATS, at * SEATS + SEATS), seats[at])
 		_say_rewards_left(false)
 	for seat in SEATS:
 		if _funded & (1 << seat) == 0 and actors.home_of_seat(seat) != ActorsScript.NONE:
@@ -605,9 +610,24 @@ func rebuild_derived() -> void:
 ## The room `room` was cleared and its kind rewards it from `table`, each seat's reward item to lie
 ## at its spot of `spots` (by seat): rolled for at the next step.
 func _on_room_rewards_due(room: int, table: StringName, spots: PackedVector2Array) -> void:
+	_owe(room, table, spots, ALL_SEATS)
+
+
+## A trick is over (Flow's `trick_rewards_due`, the Magician): the seats that won it each roll an offer of
+## their own, and each seat takes its coins into its own stack.
+func _on_trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array) -> void:
+	if seats != 0:
+		_owe(room, table, spots, seats)
+	for seat in mini(SEATS, coins.size()):
+		_add_coins(seat, coins[seat])
+
+
+## Room `room`'s clear is rolled at the next step from `table`, for the seats of `seats` (a bit each).
+func _owe(room: int, table: StringName, spots: PackedVector2Array, seats: int) -> void:
 	if not _due_rooms.has(room):
 		_due_rooms.append(room)
 		_due_tables.append(table)
+		_due_seats.append(seats)
 		for seat in SEATS:
 			_due_spots.append(spots[seat] if seat < spots.size() else Vector2.INF)
 		_say_rewards_left(false)
@@ -620,10 +640,10 @@ func _on_room_dust_due(room: int, pile: int, deeper: int) -> void:
 	shrines.due(room, _pool().meta_rules().depth_pile(pile, deeper))
 
 
-## Room `room`'s clear: every seat with a wizard rolls its own offer from the table `table_id`; one
+## Room `room`'s clear: every seat of `seats` with a wizard rolls its own offer from the table `table_id`; one
 ## whose wizard is there has it lie as an item at its spot of `spots` (the owner's ask of
 ## 2026-11-19), one who is not finds it waiting.
-func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> void:
+func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array, seats: int) -> void:
 	# A Rune Hollow's clear (MP5c): every seat's offer lies at its shrine, a pile of Runedust beside its
 	# power rewards (none in a dev run); -1: an ordinary chest. Taken first, so a clear that rolls
 	# nothing leaves no pile due for another room of its number.
@@ -650,7 +670,7 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		copies += maxi(roundi(_party_stat(table.first_bonus)), 0)
 	for seat in SEATS:
 		var body: Actor = _wizard_of(seat)
-		if body == null:
+		if body == null or seats & (1 << seat) == 0:
 			continue
 		for copy in copies:
 			var first: StringName = ItemKinds.SIGIL if _sigil_given & (1 << seat) == 0 else &""

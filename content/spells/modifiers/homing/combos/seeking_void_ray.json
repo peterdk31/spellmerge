@@ -1,7 +1,7 @@
 {
 	"id": "seeking_void_ray",
 	"name": "Seeking void ray",
-	"does": "A ray that turns toward an imp a little off the aim and hexes it.",
+	"does": "A beam that turns toward an enemy and makes it take more damage.",
 	"casts": [{"staff": 0, "cards": ["void", "homing", "beam"]}],
 	"imps": [[150, 40]],
 	"seconds": 1.0,

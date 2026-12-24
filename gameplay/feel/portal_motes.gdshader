@@ -121,6 +121,7 @@ float lens_width(float n, float wide) {
 }
 
 void vertex() {
+	ground_glares = 0.0;
 	int quad = int(floor(UV.x * 0.5));
 	vec2 corner = vec2(mod(floor(UV.x), 2.0), UV.y > 0.5 ? 1.0 : 0.0);
 	int code = int(floor(COLOR.b * 255.0 + 0.5));
@@ -191,6 +192,7 @@ void vertex() {
 		float detail = max(light_of.z, 1.0);
 		vec2 pixel = floor(seen * detail);
 		float shade_from = sway.z;
+		ground_glares = glare_at(seen);
 		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
 		float frames = max(shape.x, 1.0);
 		float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
@@ -210,6 +212,15 @@ void vertex() {
 		m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);
 		m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
 		m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
+		if (ground_glares > 0.0) {
+			// On ground that glares its full colour, as much as it glares: never so pale it is lost, nor so
+			// dark it is a burn.
+			m_hot = mix(m_hot, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade, 1)), ground_glares);
+			m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, 2), ground_glares);
+			// Its rim (and its glow) fades out over the last of its hot shades, never gone at a step.
+			float hot_for = life * (2.0 - shade_from) / (4.0 - shade_from);
+			m_at.z *= mix(1.0, clamp(2.0 - 2.0 * t / max(hot_for, 0.001), 0.0, 1.0), ground_glares);
+		}
 	}
 }
 
@@ -235,5 +246,17 @@ void fragment() {
 			discard;
 		}
 		COLOR = vec4(m_rgb * m_at.z * 0.5 * reached, 0.0);
+		if (ground_glares > 0.0) {
+			// On ground that glares a thin dark rim round its shape in the glow's place.
+			float beside = 0.0;
+			for (int i = 0; i < 4; i++) {
+				vec2 n = q + (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0));
+				if (abs(n.x) <= half_size && abs(n.y) <= half_size) {
+					beside = max(beside, texelFetch(shape_atlas, ivec2(m_cell_turn.xy + n + half_size), 0).r);
+				}
+			}
+			float rim = beside > 0.25 ? min(m_at.z * 3.0, 1.0) : 0.0;
+			COLOR = mix(COLOR, vec4(m_rgb * m_rgb * 0.35, 1.0) * rim, ground_glares);
+		}
 	}
 }

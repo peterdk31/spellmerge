@@ -1,7 +1,7 @@
 {
 	"id": "flail_comes_round",
 	"name": "Flail comes round again",
-	"does": "An imp in the flail's ring is struck again each time its head comes round: two turns, two hits.",
+	"does": "The spiked ball goes around you twice and hits everyone near you both times.",
 	"casts": [{"staff": 0, "cards": ["flail"]}],
 	"imps": [[0, -34]],
 	"seconds": 1.8,

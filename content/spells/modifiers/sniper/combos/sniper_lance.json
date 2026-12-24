@@ -1,7 +1,7 @@
 {
 	"id": "sniper_lance",
 	"name": "Sniper lance",
-	"does": "A true, piercing bolt that runs through two imps in a line.",
+	"does": "A very accurate bolt that goes through the first enemy it hits.",
 	"casts": [{"staff": 0, "cards": ["sniper", "pierce", "bolt"]}],
 	"imps": [[60, 0], [140, 0]],
 	"seconds": 1.5,

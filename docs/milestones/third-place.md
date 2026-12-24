@@ -41,7 +41,7 @@ Answered with the question selector.
 
 - **In the crypt you use the room's shape. In the graveyard you use up your cover. Here the cover grows back, and the floor will not keep still.**
 - **The tide** (beach rooms). Every 20 s or so a line of foam runs up the sand and shows how far the wave will come. Two seconds later the wave follows. It pushes everyone it meets a few steps inland, foes too, washes shots off the sand and puts out fire. Then it is gone, and the sand is soaked for a while.
-- **The soaked sand is the game's own.** It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
+- **The soaked sand is the game's own.** The sea draws back from it after some 7 s (`RoomTide.stands`), so the beach is mostly sand. It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
 - **Thickets** (jungle rooms). A wall of green that blocks feet and shots. Fire burns it down, and the fire spreads along it. Hits wear it down slowly. After some 20 s it sends up shoots, which block nothing, and then it closes again. **Water makes it grow at once.**
 - **A thicket never closes on anyone:** it stays shoots while a body stands in it. And no spot is ever closed in: every ring and wall of thicket keeps a gap, so nobody is locked in and a downed friend can always be reached.
 - **The sea is an edge,** like the void round the other places. Nobody swims, and it is no pool to walk round.

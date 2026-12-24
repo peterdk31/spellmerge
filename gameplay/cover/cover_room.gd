@@ -13,6 +13,9 @@ extends RefCounted
 ## after a restore), what is worked out from the state with them (`_harming`, `_gives`, `_danger`, `_danger_bits`), and what this
 ## machine's view was told (`_said`).
 
+## `drain_cells`: how much later than its touch a cell may have come into the state (its way there: a
+## floor wets over a quarter of a second), in seconds.
+const SETTLES: float = 1.0
 const CoverMoves := preload("res://gameplay/cover/cover_moves.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
@@ -366,6 +369,25 @@ func touch_cells(elements: Array[StringName], at: PackedVector2Array, actors: Pa
 			_enter(cell, to, actors[t], tags[t])
 		elif renew_table[index] != 0:
 			_renew(cell, actors[t], tags[t])
+
+
+## What `element` left on the cells under `at` `since` seconds ago goes: each in a state that element
+## renews (it is of it), and in it since then, moves on as if its seconds were up.
+func drain_cells(element_name: StringName, at: PackedVector2Array, since: float) -> void:
+	var element: int = _moves.element(element_name)
+	if element < 0:
+		return
+	for point in at:
+		var cell: int = layout.cell_of(point)
+		if cell < 0 or layout.cells[cell] == 0:
+			continue
+		var row: int = (layout.cells[cell] - 1) * _moves.width + _state[cell]
+		if _moves.renew_table[row * _moves.elements.size() + element] == 0 or _moves.after_count[row] == 0:
+			continue
+		if _age[cell] < since - SETTLES:
+			continue
+		var on: int = _active_index(cell)
+		_enter(cell, _moves.after_to[_moves.after_first[row]], _active_actor[on], _active_tag[on])
 
 
 ## The cells not at rest count on (README, "The step", 2), rolling with `game` keyed by the room's

@@ -350,6 +350,7 @@ speed = 320.0
 depth = 56.0
 push = 190.0
 flattens = &"flat"
+stands = 0.0
 
 [sub_resource type="Resource" id="Tide_right"]
 script = ExtResource("tide")
@@ -364,6 +365,7 @@ speed = 320.0
 depth = 56.0
 push = 190.0
 flattens = &"flat"
+stands = 0.0
 
 [sub_resource type="Resource" id="Phase_jungle"]
 script = ExtResource("phase")

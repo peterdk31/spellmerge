@@ -28,7 +28,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const BREAKS: StringName = &"tide_breaks"
 const LEAST: float = 8.0
 ## Seconds the wet sand takes to dry once the wave is past (its shader's `dry`).
-const DRY: float = 18.0
+const DRY: float = 12.0
 
 ## The bus (Feel's).
 var events: EventsScript = null

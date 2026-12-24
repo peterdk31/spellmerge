@@ -141,17 +141,17 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 | | Where it stands | Grows there, for two | Health to start from | In the room, for two |
 | --- | --- | --- | --- | --- |
-| the Bound Three | halfway through the first place | 1.43 | 295 in all (measured since: 208, below) | 675, 45 s |
-| **the Spade** | halfway through the second | 2.15 | **180** | 620, 41 s |
+| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
+| **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
 | **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 21, and 1.1 for a second player. After row 21 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 23, and 1.1 for a second player. After row 23 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
-**The Bound Three, measured (2026-12-24):** two bots do 13 to 14 damage a second there, so the guess was close. With 140 for the bound staff and 19, 21 and 28 for the three let loose (208 in all) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
+**The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
 
 The rest are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
@@ -237,4 +237,4 @@ The owner saw the pictures on 2026-12-24 and said yes to all three:
 - **The gardens' small Rake becomes a Hoe** ([castle-gardens.md](castle-gardens.md)).
 - **The beach's small Long Line is dropped** ([third-place.md](third-place.md)).
 
-**Still open:** may the Bound Three go from about 630 health in all to 208? It is built so, by the bots' numbers above; the hidden lair's fight gets shorter with it.
+**Still open:** may the Bound Three go from about 630 health in all to 138? It is built so, by the bots' numbers above; the hidden lair's fight gets shorter with it.

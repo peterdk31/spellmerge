@@ -354,6 +354,8 @@ var went_last: bool = false
 var opening_until: float = -INF
 var turn_since: float = 0.0
 ## When (its `clock`) its attacks last held each hand's staff.
+## Whom its attack under way has aimed at (`key_of`), a staff each (`AttackPlan.each_another`).
+var attack_aimed: PackedInt64Array = PackedInt64Array()
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 
 var _chosen_sense: CastSense = null
@@ -1261,7 +1263,7 @@ func _track_target() -> void:
 		_looked = true
 		var before: int = _target_id
 		target = _find_target()
-		_target_id = _key_of(target)
+		_target_id = key_of(target)
 		_target_actor = target as Actor
 		if _target_id != before:
 			_decide_now = true
@@ -1269,7 +1271,7 @@ func _track_target() -> void:
 
 ## The identity of the body `body` (online-ready N5): its actor's key (`Actors.key_of`), NO_KEY for a
 ## body that is no open actor, 0 for none.
-func _key_of(body: Node2D) -> int:
+func key_of(body: Node2D) -> int:
 	if body == null:
 		return 0
 	var as_actor: Actor = body as Actor
@@ -1786,6 +1788,8 @@ func begin_attack(seconds: float) -> void:
 	_note_aimed()
 	_attack_lead = aim_lead()
 	_aim_locked = false
+	attack_aimed.clear()
+	attack_aimed.append(_target_id)
 	_aim_attack()
 
 
@@ -1800,10 +1804,35 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		AIAttackPlans.finish(self)
 		_attack_over()
 		return
+	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
+		_aim_at_another()
 	if plan.follows and target != null and not _attack_locked():
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## Whether every staff of its attack that has aimed has let its cast go: a wind-up keeps whom it aims at.
+func _leaves_none() -> bool:
+	var plan: AttackPlan = AIAttackPlans.current(self)
+	for n in attack_aimed.size():
+		var hand: int = AIAttackPlans.hand_of(self, plan.staffs[n])
+		if hand >= 0 and actor.caster.is_winding(hand):
+			return false
+	return true
+
+
+## The next staff of its attack starts: at a player it has not aimed at yet, if there is one.
+func _aim_at_another() -> void:
+	var other: Actor = AIAttackPlans.another(self, attack_aimed)
+	if other != null:
+		# Kept till its next attack begins, whoever is nearer.
+		_turn_to = other
+		target = other
+		_target_actor = other
+		_target_id = key_of(other)
+	attack_aimed.append(_target_id)
+	_aim_attack()
 
 
 ## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking

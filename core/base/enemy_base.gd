@@ -213,6 +213,15 @@ func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArr
 	return found
 
 
+## Every profile it plays by, its own and its phases'.
+func profiles() -> Array[AIProfile]:
+	var found: Array[AIProfile] = []
+	for one: AIProfile in [profile] + phases.map(func(phase: EnemyPhase) -> AIProfile: return phase.profile if phase != null else null):
+		if one != null:
+			found.append(one)
+	return found
+
+
 ## The profile it plays by.
 func profile_or_fallback() -> AIProfile:
 	return profile if profile != null else AIProfile.fallback()

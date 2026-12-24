@@ -140,6 +140,11 @@ func leads_circle() -> bool:
 	return _leads == 1
 
 
+## Whether an attack of it hooks (`AttackPlan.hooks`).
+func hooks_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)
+
+
 ## True when it has a resting place.
 func has_rest() -> bool:
 	return rest_at.x >= 0.0 and rest_at.y >= 0.0

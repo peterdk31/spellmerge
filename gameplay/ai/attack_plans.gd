@@ -182,6 +182,8 @@ static func begin(brain: AIBrain) -> bool:
 			if other != null:
 				other.went_last = false
 	brain.begin_attack(plan.seconds)
+	if brain.actor.hooks != null:
+		brain.actor.hooks.line = plan.hooks
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
@@ -221,6 +223,23 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 			brain.chosen = hand
 		intent.hold(hand, true)
 		brain.attack_used[hand] = brain.clock
+
+
+## The player the staff that starts now aims at (`AttackPlan.each_another`): the nearest standing one of its
+## room not yet in `aimed` (their keys); null with none left.
+static func another(brain: AIBrain, aimed: PackedInt64Array) -> Actor:
+	var actor: Actor = brain.actor
+	var found: Actor = null
+	if actor.actors == null:
+		return null
+	for seat in actor.actors.SEATS:
+		var id: int = actor.actors.actor_of_seat(seat)
+		var body := actor.actors.node_of(id) as Actor if id >= 0 else null
+		if body == null or body == actor or body.room != actor.room or body.is_down() or aimed.has(brain.key_of(body)):
+			continue
+		if found == null or actor.place().distance_squared_to(body.place()) < actor.place().distance_squared_to(found.place()):
+			found = body
+	return found
 
 
 ## The hand whose staff of the attack under way winds up now, the soonest to leave, or -1.

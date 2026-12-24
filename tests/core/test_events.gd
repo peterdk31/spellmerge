@@ -205,6 +205,7 @@ const EVENTS: Dictionary = {
 	&"prop_swallowed": [["caster", TYPE_INT], ["prop", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["health", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"hub_dark_shown": [["shown", TYPE_BOOL]],
 	&"possess_requested": [["caster", TYPE_INT], ["target", TYPE_INT], ["seconds", TYPE_FLOAT], ["tag", TYPE_INT]],
+	&"lash_struck": [["caster", TYPE_INT], ["struck", TYPE_OBJECT], ["at", TYPE_VECTOR2]],
 	&"carry_ended": [["caster", TYPE_INT], ["target", TYPE_OBJECT], ["carrier", TYPE_INT], ["way", TYPE_VECTOR2], ["pinned", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"possess_started": [["caster", TYPE_INT], ["actor", TYPE_INT]],
 	&"possess_ended": [["caster", TYPE_INT], ["actor", TYPE_INT]],

@@ -19,6 +19,8 @@ const RANGE := Vector2(120.0, 170.0)
 ## This tick's shots of the wizards' foes (x, y, radius) by slot, and the live beams' (from, to, width) by row.
 var shots: Dictionary[int, Vector3] = {}
 var beams: Dictionary[int, PackedFloat32Array] = {}
+## Where their lobs come down, as their rings on the floor show: x, y, radius, and the ticks until then.
+var marks: Array[Vector4] = []
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
 const LANE_LASTS: int = 60
@@ -34,6 +36,7 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	_beams_last = beams
 	shots = {}
 	beams = {}
+	marks.clear()
 	var team: PackedInt32Array = PackedInt32Array(projectiles.get("_team"))
 	var radius: PackedFloat32Array = projectiles.get("_radius")
 	for slot in int(projectiles.get("_high")):
@@ -47,6 +50,11 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 					var from: Vector2 = carrier._bm_points[row * carrier._bm_stride]
 					var to: Vector2 = carrier._bm_end[row]
 					beams[row] = PackedFloat32Array([from.x, from.y, to.x, to.y, carrier._beam_width(row)])
+		if &"_lb_on" in carrier:
+			for at in carrier._lb_on.size():
+				if carrier._lb_on[at] != 0 and projectiles.get_node(^"/root/Actors").team_of(carrier._lb_actor[at]) != ActorsScript.TEAM_WIZARDS:
+					var to: Vector2 = carrier.lob_landing(at)
+					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
 	if mover != null:
 		_look_lane(mover, spells)
 
@@ -108,6 +116,10 @@ func _gap_at(at: Vector2, ticks: float) -> float:
 		var last: Vector3 = _shots_last.get(slot, now)
 		var there := Vector2(now.x + (now.x - last.x) * ticks, now.y + (now.y - last.y) * ticks)
 		gap = minf(gap, there.distance_to(at) - now.z)
+	for mark: Vector4 in marks:
+		# It hurts as it lands, and nowhere before.
+		if absf(clampf(mark.w, STEP, AHEAD * STEP) - ticks) <= STEP:
+			gap = minf(gap, Vector2(mark.x, mark.y).distance_to(at) - mark.z)
 	for row: int in beams:
 		var beam: PackedFloat32Array = beams[row]
 		var last: PackedFloat32Array = _beams_last.get(row, beam)

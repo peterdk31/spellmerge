@@ -14,7 +14,7 @@ extends "res://tests/support/screenshot.gd"
 ## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
-## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--clip=FROM,TO` (every `--every`-th frame,
+## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health that many times as much, as it is met deeper in a run), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
 ## AFTER seconds past its end), `--wakes` (a clip of its entrance from the moment it stirs, as
@@ -56,6 +56,7 @@ var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
 var _seed: int = 0
+var _scale: float = 1.0
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
@@ -123,6 +124,7 @@ func take() -> void:
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
 			"--seed": _seed = value.to_int()
+			"--scale": _scale = value.to_float()
 			"--clip": _clip = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 	SessionRules.machine().boss_intros = 0
 	_events.player_downed.connect(_on_downed)
@@ -148,7 +150,10 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	data.biomes = [ALONE] as Array[StringName]
 	var room := template.duplicate() as RoomBase
 	room.id = StringName("%s_%s" % [ALONE, data.id])
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	# (A run of one room is at the first depth.)
+	var depth: int = data.min_depth
+	data.min_depth = 0
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	if _seed != 0:
 		seed(_seed)
 	_flow.call("start_run", 0)
@@ -164,6 +169,7 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	_flow.call("stop_run")
 	await settle(3)
 	data.biomes = kept
+	data.min_depth = depth
 
 
 func _find(id: StringName) -> bool:
@@ -195,6 +201,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			bot.wizard = _flow.call("get_wizard", seat) as Actor
 			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
 	_follow(_boss)
+	if _scale != 1.0:
+		_boss.health.max_health *= _scale
+		_boss.health.health = _boss.health.max_health
 	if _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
 		_boss.phases.begin(_from_phase)

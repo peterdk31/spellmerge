@@ -207,8 +207,12 @@ func _end_launch(launch: Runtime.PendingLaunch) -> void:
 ## that body has moved since (`PendingLaunch.anchor`), any other where it was scheduled.
 func _moved_origin(launch: Runtime.PendingLaunch) -> Vector2:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	if not launch.anchor.is_finite() or projectiles == null:
+	if projectiles == null:
 		return launch.origin
+	if not launch.anchor.is_finite():
+		# What a body gone under the ground would have fired leaves from where it is up again.
+		var up: Vector2 = projectiles.get_anchor(Runtime.body_of(launch.caster, launch.actor)) if launch.landing else Vector2.INF
+		return up if up.is_finite() else launch.origin
 	var now: Vector2 = projectiles.get_anchor(Runtime.body_of(launch.caster, launch.actor))
 	return launch.origin + (now - launch.anchor if now.is_finite() else Vector2.ZERO)
 

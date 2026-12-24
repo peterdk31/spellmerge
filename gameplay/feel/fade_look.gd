@@ -12,7 +12,8 @@ extends Node2D
 ## and stagger bar each read `fade_shown`). No member of a body's node is written.
 ##
 ## One that goes under the ground (`BodyView.is_under`) leaves no glimmers: its parts sink by themselves (`BodyPart`), and
-## the earth heaves where it comes up (`burrow_look.gd`).
+## the earth heaves where it comes up (`burrow_look.gd`). One with no such parts (a wizard's staff) is sunk by
+## `sink_look.gd`.
 ##
 ## Feel steps it once a frame over the bodies near the views. View only.
 
@@ -22,6 +23,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const BodyDissolveScript := preload("res://gameplay/feel/body_dissolve.gd")
 const BurrowLookScript := preload("res://gameplay/feel/burrow_look.gd")
+const SinkLookScript := preload("res://gameplay/feel/sink_look.gd")
 const GlimmerSwarmScript := preload("res://gameplay/feel/glimmer_swarm.gd")
 
 const VIEW_ONLY: bool = true
@@ -42,12 +44,15 @@ var _drawn: Dictionary[int, Fading] = {}
 var _left: Array[GlimmerSwarmScript] = []
 ## The earth where a body that went under the ground comes up.
 var burrows := BurrowLookScript.new()
+## The bodies on their way into the ground or out of it.
+var sinks := SinkLookScript.new()
 
 
 func _init() -> void:
 	top_level = true
 	_ids.resize(ActorsScript.ACTORS)
 	ShaderWarmupScript.want(BodyDissolveScript.SHADER, ShaderWarmupScript.RECT)
+	add_child(burrows.ground)
 
 
 ## Draw every fading body of `actor_table` as it is now, and put back the ones whole again; with `near`,
@@ -64,11 +69,14 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 			if body == null or not body.is_inside_tree():
 				continue
 			if body.seen.is_under():
-				burrows.follow(body)
+				burrows.follow(body, ProjectileManagerScript.ramp_light(table.ramp_of(ids[n])))
+				sinks.follow(body)
 			if not _is_fading(body):
 				continue
 			fading += 1
 			_step_body(table, body, delta)
+	sinks.step()
+	var stirred: bool = burrows.is_drawn()
 	burrows.step(delta)
 	if _drawn.size() > fading:
 		_put_back()
@@ -76,7 +84,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 		_left[at].step(_left[at].feet, delta)
 		if _left[at].is_out():
 			_left.remove_at(at)
-	if had or not _drawn.is_empty():
+	if had or stirred or not _drawn.is_empty():
 		queue_redraw()
 
 
@@ -127,6 +135,7 @@ func _draw() -> void:
 		_drawn[key].swarm.draw(self)
 	for swarm in _left:
 		swarm.draw(self)
+	burrows.draw_lights(self)
 
 
 ## What `body` is drawn through now as it comes apart (null: it is whole), for the pieces it leaves.

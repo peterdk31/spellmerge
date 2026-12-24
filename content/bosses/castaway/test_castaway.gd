@@ -185,3 +185,10 @@ func test_its_parasol_covers_all_of_it() -> void:
 	check(guard.stops_beams and guard.lands_past and guard.drops_dazed and guard.shut_stagger == 2.0, "as the plan has it")
 	check(guard.reach > hurt.offset.distance_to(scene.body_offset) + hurt.radius, "a ray that ends at it is off its body")
 	check(guard.turn_speed <= 45.0, "it turns slowly")
+
+
+## A spread fired into the parasol is stopped in one tick, 25 shots of it: drummed once, not once a shot (each a
+## whole cue with its sound: 40 ms and more in one frame of the web build), and a stream still patters.
+func test_a_burst_stopped_at_once_drums_once() -> void:
+	var drums: CueBase = load("res://content/cues/castaway_drums.tres") as CueBase
+	check(drums.every > 1.0 / 60.0 and drums.every <= 0.1, "%s s from one drum to the next" % drums.every)

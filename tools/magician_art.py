@@ -8,7 +8,8 @@ He is a black wand with white ends and a thin gold ring at each; his face is the
 (gameplay/actor/face.gd). Two white gloves with nobody in them do the acting, five shapes each for
 left and right, side by side in one strip (`gloves@2x.png`, `GLOVES` names its frames). His hat is
 black with a gold band, brim down (`hat`) or mouth up (`hat_up`). A gold star and a rabbit go under
-it. The knots of his scarf are bows, one a silk (`knots`, `SILKS`). His stage is posts, a back cloth, swags and boards with brass footlights (`stage`), and one half of its
+it. The knots of his scarf are bows, one a silk (`knots`, `SILKS`). For the card trick his hat
+stands on a small table (`table`) and what may come out is painted on a board (`board`). His stage is posts, a back cloth, swags and boards with brass footlights (`stage`), and one half of its
 curtain in CURTAIN frames from closed to tied back with its cord (`curtain`; the other is it mirrored).
 
 Drawn by tools/sprite_rules.py, as tools/folk_art.py draws the folk; the stage and its cloth per pixel.
@@ -56,6 +57,9 @@ SIDE = 20
 HALF_W = STAGE_W // 2 - SIDE
 GATHERED = 76
 CURTAIN = 12
+# The card trick's board with its easel in art pixels, and one of its six pictures.
+CELL_W, CELL_H = 24, 28
+BOARD_W, BOARD_H = CELL_W * 3 + 12, 94
 
 
 def _own(colours: tuple[str, ...]) -> dict:
@@ -186,6 +190,16 @@ def star() -> list[Part]:
     return [poly(points, bevel=1.1, material="Spark")]
 
 
+def table() -> list[Part]:
+    """The small round table his hat stands on in the card trick, a white cloth over it with a scalloped edge."""
+    lip = [(1.4 + 22.2 * i / 10, 14.2 if i % 2 else 10.8) for i in range(11)]
+    return [
+        rod((12.5, 11), (12.5, 20), 1.7, 1.9), box(5.2, 19, 19.8, 21.6, corner=0.6),
+        poly([(0.9, 4), (24.1, 4), *reversed(lip)], bevel=0.8, **WHITE),
+        ball((12.5, 4.2), 12, 3.4, lean=0.7, **WHITE),
+    ]
+
+
 # --- The stage, per pixel -----------------------------------------------------------------------
 
 
@@ -259,6 +273,70 @@ def stage() -> Canvas:
     return on
 
 
+def _card(on: Canvas, x: int, y: int, gem: str) -> None:
+    """A card of the board's, its corner at (x, y): bone paper with a gem of its colour."""
+    paper, shades = PALETTE["Bone"], PALETTE[gem]
+    _rect(on, x, y, x + 10, y + 14, paper[1])
+    _line(on, x, y, x + 10, y, paper[2])
+    _line(on, x, y, x, y + 14, paper[2])
+    _line(on, x + 10, y + 1, x + 10, y + 14, paper[0])
+    _line(on, x + 1, y + 14, x + 10, y + 14, paper[0])
+    for dy, half in enumerate((1, 2, 3, 3, 2, 1)):
+        for dx in range(-half, half + 1):
+            on.pixels[y + 5 + dy][x + 5 + dx] = shades[2 if dx + dy < 1 else 0 if dx + dy > 5 else 1]
+
+
+def board() -> Canvas:
+    """The card trick's board on its easel: what may come out of the hat, six pictures alike in size
+    (`TrickLook.Way`'s order): the rabbit, a card, another; a rarer one, two of one, one a level up."""
+    on = Canvas(BOARD_W, BOARD_H)
+    wood, brass, slate, paper = PALETTE["Wood"], PALETTE["Spark"], LACQUER, PALETTE["Bone"]
+    for x, out in ((14, -8), (BOARD_W - 18, 8)):
+        for y in range(66, BOARD_H):
+            at = x + round(out * (y - 66) / (BOARD_H - 66))
+            edge = y == BOARD_H - 1
+            for dx in range(6):
+                on.pixels[y][at + dx] = OUTLINE if edge or dx in (0, 5) else wood[(2, 1, 1, 0)[dx - 1]]
+    high = CELL_H * 2 + 13
+    _rect(on, 0, 0, BOARD_W - 1, high, OUTLINE)
+    _rect(on, 1, 1, BOARD_W - 2, high - 1, wood[1])
+    _line(on, 1, 1, BOARD_W - 2, 1, wood[2])
+    _line(on, 1, 1, 1, high - 1, wood[2])
+    _line(on, 2, high - 1, BOARD_W - 2, high - 1, wood[0])
+    _line(on, BOARD_W - 2, 2, BOARD_W - 2, high - 1, wood[0])
+    _rect(on, 4, 4, BOARD_W - 5, high - 4, OUTLINE)
+    _rect(on, 5, 5, BOARD_W - 6, high - 5, slate[0])
+    for x in (5 + CELL_W, 6 + CELL_W * 2):
+        _line(on, x, 7, x, high - 7, slate[2])
+    _line(on, 7, 6 + CELL_H, BOARD_W - 8, 6 + CELL_H, slate[2])
+    left, middle, right = 5, 6 + CELL_W, 7 + CELL_W * 2
+    low = 7 + CELL_H
+    # The rabbit.
+    for ear in (left + 7, left + 14):
+        _rect(on, ear, 9, ear + 2, 18, paper[1])
+        _line(on, ear, 9, ear, 18, paper[2])
+    _disc(on, left + 12, 22, 6.4, lambda u, v: paper[2] if u + v < -0.55 else paper[0] if u + v > 0.9 else paper[1])
+    for eye in (left + 9, left + 14):
+        _rect(on, eye, 21, eye + 1, 22, OUTLINE)
+    _rect(on, left + 11, 25, left + 12, 25, PALETTE["Skin"][1])
+    _card(on, middle + 6, 11, "Ice")
+    _card(on, right + 6, 11, "Void")
+    # A rarer card, a gold arrow up beside it.
+    _card(on, left + 2, low + 7, "Spark")
+    for step in range(4):
+        _line(on, left + 18 - step, low + 8 + step, left + 18 + step, low + 8 + step, brass[2])
+    _rect(on, left + 17, low + 12, left + 19, low + 20, brass[1])
+    # The card and its copy, and the card with the two dots of a level up.
+    _card(on, middle + 2, low + 4, "Ice")
+    _rect(on, middle + 9, low + 8, middle + 21, low + 24, slate[0])
+    _card(on, middle + 10, low + 9, "Ice")
+    _card(on, right + 6, low + 9, "Ice")
+    for dot in (right + 7, right + 13):
+        _rect(on, dot, low + 4, dot + 2, low + 6, brass[1])
+        on.pixels[low + 4][dot] = brass[2]
+    return on
+
+
 def swags() -> Canvas:
     """The valance over the stage and its curtain: six swags with a gold hem, under the beam."""
     on = Canvas(STAGE_W, 48)
@@ -320,6 +398,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "rabbit": lambda: sr.draw(rabbit(), 14, 16),
         "knots": knots,
         "star": lambda: sr.draw(star(), 14, 14),
+        "table": lambda: sr.draw(table(), 25, 22),
+        "board": board,
         "stage": stage,
         "swags": swags,
         "curtain": curtain,

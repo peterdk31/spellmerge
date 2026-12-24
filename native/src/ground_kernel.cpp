@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // See ground_kernel.h. Mirrors gameplay/feel/ground/ (ground_noise.gd, ground_geometry.gd,
-// ground_material.gd, ground_walls.gd, ground_drawing.gd) line by line: a GDScript `float` is a
+// ground_material.gd, ground_walls.gd, ground_drawing.gd), to the byte; line by line but where a comment
+// says how it gets the same numbers with less work. A GDScript `float` is a
 // double, a PackedFloat32Array single precision (the crack widths, `t`, the glow's sums: read as a
 // double, stored rounded to a float), a JSON number a double. GDScript's `int()` truncates, `floori`
 // floors, `%` on whole numbers truncates as C++ does, and `posmod`/`fposmod` are written out. The
@@ -55,7 +56,8 @@ double noise2(double x, double y, double scale, int64_t seed) {
 	return (a * (1.0 - tx) + b * tx) * (1.0 - ty) + (c * (1.0 - tx) + d * tx) * ty;
 }
 
-// `noise2` at one scale and seed over a w by h room's pixels, read at (x + offset, y + offset): its
+// `noise2` at one scale and seed over w by h points, read at (x * every + offset, y * every + offset),
+// a room's pixels (`every` 1) or a coarser map's: its
 // cells' corners, and each column's and row's cell and smoothed fraction, worked out once. The same
 // numbers, read back (a material asks it of every pixel; the frame of every pixel near its edge).
 struct Lattice {
@@ -66,10 +68,10 @@ struct Lattice {
 	std::vector<int64_t> col_at, row_at;
 	std::vector<double> col_t, row_t;
 
-	Lattice(double scale, int64_t seed, int64_t w, int64_t h, double offset = 0.0) {
+	Lattice(double scale, int64_t seed, int64_t w, int64_t h, double offset = 0.0, int64_t every = 1) {
 		const int64_t ix0 = floori(offset / scale), iy0 = floori(offset / scale);
-		cols = floori(((double)(w - 1) + offset) / scale) + 2 - ix0;
-		const int64_t rows = floori(((double)(h - 1) + offset) / scale) + 2 - iy0;
+		cols = floori(((double)((w - 1) * every) + offset) / scale) + 2 - ix0;
+		const int64_t rows = floori(((double)((h - 1) * every) + offset) / scale) + 2 - iy0;
 		corners.resize(cols * rows);
 		for (int64_t r = 0; r < rows; r++) {
 			for (int64_t c = 0; c < cols; c++) {
@@ -79,7 +81,7 @@ struct Lattice {
 		col_at.resize(w);
 		col_t.resize(w);
 		for (int64_t x = 0; x < w; x++) {
-			const double fx = ((double)x + offset) / scale;
+			const double fx = ((double)(x * every) + offset) / scale;
 			const int64_t ix = floori(fx);
 			col_at[x] = ix - ix0;
 			col_t[x] = smooth(fx - (double)ix);
@@ -87,14 +89,14 @@ struct Lattice {
 		row_at.resize(h);
 		row_t.resize(h);
 		for (int64_t y = 0; y < h; y++) {
-			const double fy = ((double)y + offset) / scale;
+			const double fy = ((double)(y * every) + offset) / scale;
 			const int64_t iy = floori(fy);
 			row_at[y] = (iy - iy0) * cols;
 			row_t[y] = smooth(fy - (double)iy);
 		}
 	}
 
-	// `noise2(x + offset, y + offset, scale, seed)` at the pixel (x, y).
+	// `noise2(x * every + offset, y * every + offset, scale, seed)` at the point (x, y).
 	double at(int64_t x, int64_t y) const {
 		const double tx = col_t[x], ty = row_t[y];
 		const int64_t i = row_at[y] + col_at[x];
@@ -117,11 +119,11 @@ double fbm2_of(int64_t x, int64_t y, const std::vector<Lattice> &octaves) {
 	return total / weight;
 }
 
-// `fbm2`'s octaves over a w by h room's pixels (at x + offset, y + offset), for `fbm2_of`.
-std::vector<Lattice> octaves_of(const std::vector<double> &scales, int64_t seed, int64_t w, int64_t h, double offset = 0.0) {
+// `fbm2`'s octaves over w by h points (`Lattice`'s), for `fbm2_of`.
+std::vector<Lattice> octaves_of(const std::vector<double> &scales, int64_t seed, int64_t w, int64_t h, double offset = 0.0, int64_t every = 1) {
 	std::vector<Lattice> octaves;
 	for (size_t i = 0; i < scales.size(); i++) {
-		octaves.emplace_back(scales[i], seed + (int64_t)i, w, h, offset);
+		octaves.emplace_back(scales[i], seed + (int64_t)i, w, h, offset, every);
 	}
 	return octaves;
 }
@@ -153,10 +155,14 @@ struct Bytes {
 	uint8_t *data = nullptr;
 	int64_t count = 0;
 
-	void assign(int64_t n, uint8_t value) {
+	// `n` bytes of anything, for one who writes them all.
+	void resize(int64_t n) {
 		array.resize(n);
 		data = n > 0 ? array.ptrw() : nullptr;
 		count = n;
+	}
+	void assign(int64_t n, uint8_t value) {
+		resize(n);
 		for (int64_t i = 0; i < n; i++) {
 			data[i] = value;
 		}
@@ -170,6 +176,18 @@ inline void put(Bytes &image, int64_t p, int64_t rgb, int64_t alpha = 255) {
 	image[p * 4 + 1] = (uint8_t)((rgb >> 8) & 0xFF);
 	image[p * 4 + 2] = (uint8_t)(rgb & 0xFF);
 	image[p * 4 + 3] = (uint8_t)alpha;
+}
+
+// `put` of `count` colours from the pixel p on, in one loop the compiler does several pixels at a time.
+inline void put_run(Bytes &image, int64_t p, const int32_t *colours, int64_t count) {
+	uint8_t *into = image.data + p * 4;
+	for (int64_t i = 0; i < count; i++) {
+		const uint32_t rgb = (uint32_t)colours[i];
+		into[i * 4] = (uint8_t)(rgb >> 16);
+		into[i * 4 + 1] = (uint8_t)(rgb >> 8);
+		into[i * 4 + 2] = (uint8_t)rgb;
+		into[i * 4 + 3] = 255;
+	}
 }
 
 // The column and row of the pixel p of a w wide image, by one division of 32 bits (an image has
@@ -454,6 +472,29 @@ struct Geometry {
 
 // -- GroundMaterial --
 
+// `unit3`'s and `unit4`'s hashes over a run of a row, (from .. to - 1, y), before they are divided by
+// HASHES: a share is asked of them times HASHES, a power of two, so by the same numbers. One loop with
+// nothing else in it, which the compiler does several pixels at a time.
+constexpr double HASHES = 4294967296.0;
+
+inline void hash_run(int64_t from, int64_t to, int64_t y, int64_t c, std::vector<uint32_t> &out) {
+	out.resize((size_t)(to - from));
+	uint32_t *into = out.data();
+	const uint32_t count = (uint32_t)(to - from), first = (uint32_t)from;
+	for (uint32_t i = 0; i < count; i++) {
+		into[i] = (uint32_t)finish(fnv(fnv(fnv(2166136261u, first + i), y), c));
+	}
+}
+
+inline void hash_run(int64_t from, int64_t to, int64_t y, int64_t c, int64_t d, std::vector<uint32_t> &out) {
+	out.resize((size_t)(to - from));
+	uint32_t *into = out.data();
+	const uint32_t count = (uint32_t)(to - from), first = (uint32_t)from;
+	for (uint32_t i = 0; i < count; i++) {
+		into[i] = (uint32_t)finish(fnv(fnv(fnv(fnv(2166136261u, first + i), y), c), d));
+	}
+}
+
 struct Material {
 	int64_t base = 0, cols = 0, detail = 1;
 	std::vector<double> patch_map;
@@ -462,6 +503,8 @@ struct Material {
 	double patch_above = 2.0;
 	std::vector<int64_t> speckle_colours;
 	std::vector<double> speckle_shares;
+	// No hash past this is a speckle (`colour_run`).
+	double speckle_most = 0.0;
 	std::vector<int64_t> grain_tops, grain_unders;
 	std::vector<double> grain_shares;
 	int64_t seed = 0;
@@ -483,21 +526,23 @@ struct Material {
 	double stroke_spacing = 10.0, stroke_share = 0.4, stroke_inner = 24.0;
 	double centre_x = 0.0, centre_y = 0.0;
 	// Every slab cell the room's pixels look at, worked out once (its jittered middle and its tone,
-	// by the same expressions `slab` used per pixel): cells cell_x0.. and cell_y0.., row by row.
+	// by the GDScript's own expressions): cells cell_x0.. and cell_y0.., row by row.
 	std::vector<double> cell_px, cell_py;
 	std::vector<int64_t> cell_tone;
 	int64_t cell_x0 = 0, cell_y0 = 0, cell_cols = 0;
-	// Each column's slab cell (`slab`'s cx0).
+	// Each column's slab cell (the GDScript's `cx0`).
 	std::vector<int64_t> col_cell;
 	// The grit toward the edge's noise (`edge_scales`, seed + 77), and the worn light's of a fine
 	// slab (6 a detail, seed + 5), read back (`Lattice`).
 	std::vector<Lattice> grit_octaves, light_octave;
 
-	// What `slab` reads of one row of pixels, worked out once a row: the first of the three cell rows
-	// it looks at, and the `dy` and its square of each of their cells at this row (`slab_row`).
+	// One row of pixels as a material reads it, a thread's own: the first of the three cell rows its slabs
+	// look at, the `dy` and its square of each of their cells at this row (`begin_row`), and its hashes
+	// of the run being coloured, this row's and the row above's (`colour_run`).
 	struct Row {
 		int64_t y = 0, cy0 = 0;
 		std::vector<double> dy, dy2;
+		std::vector<uint32_t> rolls, above;
 	};
 
 	Material(const Dictionary &spec, int64_t index, int64_t room_seed, int64_t w, int64_t h, double cx, double cy, const Dictionary &palette,
@@ -515,21 +560,26 @@ struct Material {
 			for (double &v : scales) {
 				v *= d;
 			}
-			patch_map.assign(rows * cols, 0.0);
+			const std::vector<Lattice> octaves = octaves_of(scales, patch_seed, cols, rows, 0.0, STEP);
+			patch_map.resize(rows * cols);
 			for (int64_t y = 0; y < rows; y++) {
 				for (int64_t x = 0; x < cols; x++) {
-					patch_map[y * cols + x] = fbm2((double)(x * STEP), (double)(y * STEP), scales, patch_seed);
+					patch_map[y * cols + x] = fbm2_of(x, y, octaves);
 				}
 			}
 			patch_colour = colour_of(patches["colour"], palette);
 			patch_above = num(patches, "above", 0.5);
 		}
 		const Array speckle = arr(spec, "speckle");
+		double share_sum = 0.0;
 		for (int64_t i = 0; i < speckle.size(); i++) {
 			const Array pair = speckle[i];
 			speckle_colours.push_back(colour_of(pair[0], palette));
 			speckle_shares.push_back(at(pair, 1) / d);
+			share_sum += speckle_shares.back();
+			speckle_most = maxf(speckle_most, share_sum);
 		}
+		speckle_most = (speckle_most + 1e-9) * HASHES;
 		if (detail > 1) {
 			const Array grains = arr(dict(spec, "fine"), "grains");
 			for (int64_t i = 0; i < grains.size(); i++) {
@@ -606,13 +656,13 @@ struct Material {
 		}
 	}
 
-	// The row `y`'s cells as `slab` reads them (`Row`).
-	void slab_row(int64_t y, Row &row) const {
+	// The row `y`'s cells as `slab_column` reads them (`Row`).
+	void begin_row(int64_t y, Row &row) const {
+		row.y = y;
 		if (!has_slabs) {
 			return;
 		}
 		const double s = slab_size, sq = slab_squash;
-		row.y = y;
 		row.cy0 = floori(((double)y + 0.5) / (s * sq));
 		row.dy.resize(3 * cell_cols);
 		row.dy2.resize(3 * cell_cols);
@@ -626,83 +676,214 @@ struct Material {
 		}
 	}
 
-	// The colour at (x, y), `row` being the row y's (`slab_row`).
-	int64_t colour_at(int64_t x, int64_t y, double edge_distance, const Row &row) const {
-		int64_t rgb = base;
+	// The colours at (from .. to - 1, the row's y), written to `out`: what the GDScript works out pixel by
+	// pixel, here one layer of the material after another over the run (a pixel asks nothing of its
+	// neighbours, so the order is no matter). `edge_steps` is the run's `Drawing::from_edge`
+	// (null: no material reaches a pixel in from the edge).
+	void colour_run(int64_t from, int64_t to, const uint16_t *edge_steps, Row &row, int32_t *out) const {
+		const int64_t y = row.y, count = to - from;
 		if (has_slabs) {
-			rgb = slab(x, row);
+			slab_run(from, to, row, out);
+		} else {
+			std::fill(out, out + count, (int32_t)base);
 		}
-		if (has_patches && bilinear((double)x / (double)STEP, (double)y / (double)STEP) > patch_above) {
-			rgb = patch_colour;
+		if (has_patches) {
+			patch_run(from, to, y, out);
 		}
 		if (has_strokes) {
-			rgb = stroke(x, y, rgb);
-		}
-		for (size_t i = 0; i < grain_shares.size(); i++) {
-			if (unit4(x, y, seed, 4061 + (int64_t)i) < grain_shares[i]) {
-				rgb = grain_tops[i];
-			} else if (unit4(x, y - 1, seed, 4061 + (int64_t)i) < grain_shares[i]) {
-				rgb = grain_unders[i];
+			for (int64_t i = 0; i < count; i++) {
+				out[i] = (int32_t)stroke(from + i, y, out[i]);
 			}
 		}
-		double roll = unit3(x, y, 4041);
-		for (size_t i = 0; i < speckle_shares.size(); i++) {
-			if (roll < speckle_shares[i]) {
-				rgb = speckle_colours[i];
-				break;
-			}
-			roll -= speckle_shares[i];
-		}
-		if (has_edge && edge_distance < edge_reach) {
-			const double near = 1.0 - edge_distance / edge_reach;
-			const double grit = fbm2_of(x, y, grit_octaves);
-			const double share = minf(edge_most, maxf(0.0, near * 1.6 * grit - 0.25));
-			if (share > 0.08) {
-				rgb = mix(rgb, edge_colour, share);
+		for (size_t g = 0; g < grain_shares.size(); g++) {
+			const double most = grain_shares[g] * HASHES;
+			hash_run(from, to, y, seed, 4061 + (int64_t)g, row.rolls);
+			hash_run(from, to, y - 1, seed, 4061 + (int64_t)g, row.above);
+			for (int64_t i = 0; i < count; i++) {
+				if ((double)row.rolls[i] < most) {
+					out[i] = (int32_t)grain_tops[g];
+				} else if ((double)row.above[i] < most) {
+					out[i] = (int32_t)grain_unders[g];
+				}
 			}
 		}
-		return rgb;
+		if (!speckle_shares.empty()) {
+			hash_run(from, to, y, 4041, row.rolls);
+			for (int64_t i = 0; i < count; i++) {
+				// Most rolls are past every share: told at once, by a hair more than their sum.
+				if ((double)row.rolls[i] > speckle_most) {
+					continue;
+				}
+				double roll = (double)row.rolls[i] / HASHES;
+				for (size_t k = 0; k < speckle_shares.size(); k++) {
+					if (roll < speckle_shares[k]) {
+						out[i] = (int32_t)speckle_colours[k];
+						break;
+					}
+					roll -= speckle_shares[k];
+				}
+			}
+		}
+		if (has_edge && edge_steps != nullptr) {
+			for (int64_t i = 0; i < count; i++) {
+				const double edge_distance = (double)edge_steps[i] - 1.0;
+				if (edge_steps[i] == 0 || edge_distance >= edge_reach) {
+					continue;
+				}
+				const double near = 1.0 - edge_distance / edge_reach;
+				const double grit = fbm2_of(from + i, y, grit_octaves);
+				const double share = minf(edge_most, maxf(0.0, near * 1.6 * grit - 0.25));
+				if (share > 0.08) {
+					out[i] = (int32_t)mix(out[i], edge_colour, share);
+				}
+			}
+		}
 	}
 
-	// The slab at (x, y), its row's cells read from `row` (`slab_row`): the nearest jittered middle
-	// and the second nearest, in the order the GDScript looks at them, by the same sums.
-	int64_t slab(int64_t x, const Row &row) const {
-		const int64_t cx0 = col_cell[x];
-		const double here = (double)x + 0.5;
-		double best = 1e18, second = 1e18, best_dy = 0.0;
-		int64_t best_at = 0;
+	// The patches over a run: a square of the map whose corners all lie one side of `patch_above` (by more
+	// than a sum's rounding) is told by them, any other pixel by pixel (`bilinear`).
+	void patch_run(int64_t from, int64_t to, int64_t y, int32_t *out) const {
+		for (int64_t x = from; x < to;) {
+			const int64_t next = mini(to, (x / STEP + 1) * STEP);
+			const double *top = &patch_map[y / STEP * cols + x / STEP];
+			const double *under = top + cols;
+			const double least = minf(minf(top[0], top[1]), minf(under[0], under[1]));
+			const double most = maxf(maxf(top[0], top[1]), maxf(under[0], under[1]));
+			if (most < patch_above - 1e-9) {
+				x = next;
+				continue;
+			}
+			const bool all = least > patch_above + 1e-9;
+			for (; x < next; x++) {
+				if (all || bilinear((double)x / (double)STEP, (double)y / (double)STEP) > patch_above) {
+					out[x - from] = (int32_t)patch_colour;
+				}
+			}
+		}
+	}
+
+	// The slabs at (from .. to - 1), the row's cells read from `row`: at each pixel the nearest jittered
+	// middle of the nine cells round it, and how near the second is (`slab_column`, a cell's width at a
+	// time: its pixels ask the same nine).
+	void slab_run(int64_t from, int64_t to, Row &row, int32_t *out) const {
+		if (detail > 1) {
+			hash_run(from, to, row.y, seed, 4049, row.rolls);
+		}
+		for (int64_t x = from; x < to;) {
+			int64_t next = x + 1;
+			while (next < to && col_cell[next] == col_cell[x]) {
+				next++;
+			}
+			slab_column(x, next, row, out + (x - from), detail > 1 ? row.rolls.data() + (x - from) : nullptr);
+			x = next;
+		}
+	}
+
+	// `slab_run`'s pixels (from .. to - 1), all in one cell column. Only a pixel near its slab's edge asks how
+	// near: within a slab, the pixels up to where its edge may come within `inner` are its tone at once.
+	//
+	// How far that is: along a row, the square of the distance to one middle less the square to another
+	// goes up or down evenly, and the distance to a middle curves upward. So the margin
+	//     far^2 - near^2 - inner * (inner + 2 * near)
+	// (above 0: the far middle is over `inner` further off than the near one) curves downward, and lies
+	// above the straight line between its values at the pixel stood on and at the run's last. (Two middles
+	// exactly as near make a joint, whichever is called the nearest, so the order looked at is no matter.)
+	void slab_column(int64_t from, int64_t to, const Row &row, int32_t *out, const uint32_t *rolls) const {
+		// A hair more than any distance asked of (`fine_slab`, `slab_pixel`), and than the sums' rounding.
+		constexpr double HAIR = 1.0 + 1e-9;
+		const double inner = maxf(joint_width, joint_width + light_width) * (1.0 + 1e-6);
+		const double first = (double)from + 0.5, last = (double)(to - 1) + 0.5;
+		double middle[9], dy[9], dy2[9], at_last[9], least[9], margin_at_last[9];
+		int64_t cell[9];
+		// The middles that may be the nearest or the second anywhere here: no other is as near as the second
+		// least of the furthest each of them gets.
+		double most = 1e18, second_most = 1e18;
+		int64_t count = 0;
 		for (int64_t r = 0; r < 3; r++) {
 			const int64_t cells = (row.cy0 - 1 + r - cell_y0) * cell_cols - cell_x0;
 			const int64_t at_row = r * cell_cols - cell_x0;
-			for (int64_t cx = cx0 - 1; cx < cx0 + 2; cx++) {
-				const double dx = here - cell_px[cells + cx];
-				const double d = dx * dx + row.dy2[at_row + cx];
+			for (int64_t cx = col_cell[from] - 1; cx < col_cell[from] + 2; cx++, count++) {
+				cell[count] = cells + cx;
+				middle[count] = cell_px[cells + cx];
+				dy[count] = row.dy[at_row + cx];
+				dy2[count] = row.dy2[at_row + cx];
+				const double a = first - middle[count], b = last - middle[count];
+				const double a2 = a * a, b2 = b * b;
+				at_last[count] = b2 + dy2[count];
+				least[count] = (a < 0.0 && b > 0.0 ? 0.0 : minf(a2, b2)) + dy2[count];
+				const double far = maxf(a2, b2) + dy2[count];
+				second_most = far < most ? most : minf(second_most, far);
+				most = minf(most, far);
+			}
+		}
+		count = 0;
+		for (int64_t k = 0; k < 9; k++) {
+			if (least[k] <= second_most * HAIR) {
+				cell[count] = cell[k];
+				middle[count] = middle[k];
+				dy[count] = dy[k];
+				dy2[count] = dy2[k];
+				at_last[count] = at_last[k];
+				margin_at_last[count] = inner * (inner + 2.0 * std::sqrt(at_last[k])) * HAIR;
+				count++;
+			}
+		}
+		for (int64_t x = from; x < to;) {
+			const double here = (double)x + 0.5;
+			double squares[9], best = 1e18, second = 1e18;
+			int64_t near = 0;
+			for (int64_t k = 0; k < count; k++) {
+				const double dx = here - middle[k];
+				const double d = dx * dx + dy2[k];
+				squares[k] = d;
 				if (d < best) {
 					second = best;
 					best = d;
-					best_at = cells + cx;
-					best_dy = row.dy[at_row + cx];
+					near = k;
 				} else if (d < second) {
 					second = d;
 				}
 			}
+			const double root = std::sqrt(best);
+			const double edge = std::sqrt(second) - root;
+			const int64_t tone = cell_tone[cell[near]];
+			out[x - from] = (int32_t)(detail > 1 ? fine_slab(x, row.y, edge, tone, dy[near], rolls[x - from]) : slab_pixel(edge, tone, dy[near]));
+			x++;
+			if (edge <= inner || x >= to) {
+				continue;
+			}
+			const double margin = inner * (inner + 2.0 * root) * HAIR;
+			double free = (double)(to - x);
+			for (int64_t k = 0; k < count; k++) {
+				const double then = at_last[k] - at_last[near] - margin_at_last[near];
+				if (k == near || then > 0.0) {
+					continue;
+				}
+				const double now = squares[k] - best - margin;
+				free = now > 0.0 ? minf(free, (last - here) * now / (now - then) - 1e-6) : 0.0;
+			}
+			const int64_t stop = x + (int64_t)maxf(0.0, free);
+			std::fill(out + (x - from), out + (stop - from), (int32_t)tone);
+			if (detail > 1) {
+				for (; x < stop; x++) {
+					if ((double)rolls[x - from] < 0.004 * HASHES) {
+						out[x - from] = (int32_t)mix(tone, joint, 0.35);
+					}
+				}
+			}
+			x = stop;
 		}
-		const double edge = std::sqrt(second) - std::sqrt(best);
-		if (detail > 1) {
-			return fine_slab(x, row.y, edge, cell_tone[best_at], best_dy);
-		}
+	}
+
+	int64_t slab_pixel(double edge, int64_t tone, double dy) const {
 		if (edge < joint_width) {
 			return joint;
 		}
-		int64_t rgb = cell_tone[best_at];
-		if (has_light && edge < joint_width + light_width && best_dy < 0.0) {
-			rgb = light;
-		}
-		return rgb;
+		return has_light && edge < joint_width + light_width && dy < 0.0 ? light : tone;
 	}
 
-	// A slab's pixel at a finer detail (ground_material.gd `_fine_slab`).
-	int64_t fine_slab(int64_t x, int64_t y, double edge, int64_t tone, double dy) const {
+	// A slab's pixel at a finer detail (ground_material.gd `_fine_slab`), `roll` being its hash.
+	int64_t fine_slab(int64_t x, int64_t y, double edge, int64_t tone, double dy, uint32_t roll) const {
 		const double jw = joint_width;
 		if (edge < jw * 0.5) {
 			return joint;
@@ -715,7 +896,7 @@ struct Material {
 				return light;
 			}
 		}
-		if (unit4(x, y, seed, 4049) < 0.004) {
+		if ((double)roll < 0.004 * HASHES) {
 			return mix(tone, joint, 0.35);
 		}
 		return tone;
@@ -956,6 +1137,9 @@ struct Drawing {
 	PackedInt32Array rim_sides, drip_sides;
 	PackedStringArray drip_colours;
 	std::vector<int32_t> band;
+	// How many steps over land each pixel lies from the ground's edge, and one (the edge's own 1); 0 further
+	// in than anything asks, and off the land (`spread_from_edge`).
+	std::vector<uint16_t> from_edge;
 	std::vector<int64_t> seam;
 	std::vector<std::vector<int64_t>> rim_paths;
 	std::vector<int64_t> rim_every, rim_path_sides;
@@ -1030,7 +1214,7 @@ struct Drawing {
 				t[p] = (float)minf(1.0, maxf(0.0, ((double)near[p] - 1.5) / (full - 1.5)));
 			}
 		}
-		floor_image.assign(n * 4, 0);
+		floor_image.resize(n * 4);
 		under.assign(n * 4, 0);
 		band.assign(n, -1);
 		draw_floor();
@@ -1042,40 +1226,35 @@ struct Drawing {
 		draw_wall_art();
 	}
 
-	template <typename T>
-	std::vector<T> upsampled(const std::vector<T> &mask, int64_t d) const {
-		const int64_t wide = w * d;
-		std::vector<T> out(wide * h * d);
+	// `mask` at DETAIL pixels a pixel.
+	std::vector<uint8_t> upsampled(const std::vector<uint8_t> &mask) const {
+		std::vector<uint8_t> out, row(w * DETAIL);
+		out.reserve(w * h * DETAIL * DETAIL);
 		for (int64_t y = 0; y < h; y++) {
-			// One row made wide, then copied to the d rows it is.
-			T *first = out.data() + y * d * wide;
-			const T *from = mask.data() + y * w;
-			if (d == 2) {
-				for (int64_t x = 0; x < w; x++) {
-					first[x * 2] = from[x];
-					first[x * 2 + 1] = from[x];
-				}
-			} else {
-				for (int64_t x = 0; x < w; x++) {
-					for (int64_t k = 0; k < d; k++) {
-						first[x * d + k] = from[x];
-					}
+			const uint8_t *from = mask.data() + y * w;
+			uint8_t *into = row.data();
+			for (int64_t x = 0; x < w; x++) {
+				for (int64_t k = 0; k < DETAIL; k++) {
+					into[x * DETAIL + k] = from[x];
 				}
 			}
-			for (int64_t k = 1; k < d; k++) {
-				for (int64_t x = 0; x < wide; x++) {
-					first[k * wide + x] = first[x];
-				}
+			for (int64_t k = 0; k < DETAIL; k++) {
+				out.insert(out.end(), row.begin(), row.end());
 			}
 		}
 		return out;
 	}
 
-	// The same ground drawn again at `d` art pixels a world pixel on this one's outline (ground_drawing.gd
+	// The 1x drawing, whose `side`, `t`, `band`, `pit` and `crack` a fine one reads (read at few of its
+	// pixels, so never copied at its size), at `whole_at` its pixel (x, y).
+	const Drawing &whole() const { return coarse != nullptr ? *coarse : *this; }
+	int64_t whole_at(int64_t x, int64_t y) const { return detail == 1 ? y * w + x : y / detail * (w / detail) + x / detail; }
+
+	// The same ground drawn again at DETAIL art pixels a world pixel on this one's outline (ground_drawing.gd
 	// `_fine`): its floor, edges, rock face and walls' art.
-	void draw_fine(Drawing &into, int64_t d) const {
+	void draw_fine(Drawing &into) const {
 		Drawing *out = &into;
-		out->detail = d;
+		out->detail = DETAIL;
 		out->coarse = this;
 		out->threads = threads;
 		out->shape = shape;
@@ -1089,18 +1268,18 @@ struct Drawing {
 		out->grounds = grounds;
 		out->mirror_x = mirror_x;
 		out->mirror_y = mirror_y;
-		out->w = w * d;
-		out->h = h * d;
-		out->land = upsampled(land, d);
-		out->pit = upsampled(pit, d);
-		out->material = upsampled(material, d);
-		out->solid = upsampled(solid, d);
-		out->side = upsampled(side, d);
-		out->crack = upsampled(crack, d);
-		out->t = upsampled(t, d);
-		out->band = upsampled(band, d);
-		out->floor_image.assign(out->w * out->h * 4, 0);
-		out->under.assign(out->w * out->h * 4, 0);
+		out->w = w * DETAIL;
+		out->h = h * DETAIL;
+		out->land = upsampled(land);
+		out->material = upsampled(material);
+		out->solid = upsampled(solid);
+		out->floor_image.resize(out->w * out->h * 4);
+		out->under.resize(out->w * out->h * 4);
+		uint8_t *under_rows = out->under.data;
+		const int64_t row_bytes = out->w * 4;
+		jobs::for_spans(out->h, ROWS_A_SPAN, threads, [&](int64_t, int64_t y_from, int64_t y_to) {
+			std::fill(under_rows + y_from * row_bytes, under_rows + y_to * row_bytes, (uint8_t)0);
+		});
 		out->draw_floor();
 		out->draw_edges();
 		out->draw_under();
@@ -1348,58 +1527,99 @@ struct Drawing {
 				reach = maxi(reach, (int64_t)mats.back().edge_reach);
 			}
 		}
-		std::vector<int32_t> edge_distance;
-		if (reach > 0) {
-			edge_distance.assign(w * h, (int32_t)(reach + 1));
-			std::vector<int64_t> frontier, next;
-			for (int64_t y = 0, p = 0; y < h; y++) {
-				for (int64_t x = 0; x < w; x++, p++) {
-					if (is_edge_at(x, y, p)) {
-						frontier.push_back(p);
-						edge_distance[p] = 0;
-					}
-				}
-			}
-			for (int64_t d = 1; d < reach + 1; d++) {
-				next.clear();
-				for (const int64_t q : frontier) {
-					int64_t x, y;
-					xy_of(q, w, x, y);
-					for (int64_t way = 0; way < 4; way++) {
-						const int64_t nx = x + WAY_X[way], ny = y + WAY_Y[way];
-						if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
-							const int64_t r = ny * w + nx;
-							if (land[r] != 0 && edge_distance[r] > d) {
-								edge_distance[r] = (int32_t)d;
-								next.push_back(r);
-							}
-						}
-					}
-				}
-				frontier.swap(next);
-			}
-		}
+		// As far as the materials ask, and the lips after them (`draw_edges`).
+		spread_from_edge(maxi(reach + 1, lip_reach()));
+		const Drawing &base = whole();
 		jobs::for_spans(h, ROWS_A_SPAN, threads, [&](int64_t, int64_t y_from, int64_t y_to) {
-			// Each material's slab cells of the row (`Material::slab_row`), this span's own.
+			// Each material's row (`Material::Row`) and a run's colours, this span's own.
 			std::vector<Material::Row> rows(mats.size());
+			std::vector<int32_t> colours(w);
 			for (int64_t y = y_from; y < y_to; y++) {
 				for (size_t k = 0; k < mats.size(); k++) {
-					mats[k].slab_row(y, rows[k]);
+					mats[k].begin_row(y, rows[k]);
 				}
-				for (int64_t x = 0; x < w; x++) {
-					const int64_t p = y * w + x;
-					if (solid[p] == 0) {
-						continue;
-					}
+				const int64_t row = y * w;
+				for (int64_t x = 0; x < w;) {
+					const int64_t p = row + x;
 					if (land[p] == 0) {
-						put(floor_image, p, deeps[side[p]]);
+						put(floor_image, p, solid[p] != 0 ? deeps[base.side[whole_at(x, y)]] : 0, solid[p] != 0 ? 255 : 0);
+						x++;
 						continue;
 					}
-					const double ed = edge_distance.empty() ? 1e9 : (double)edge_distance[p];
-					put(floor_image, p, mats[material[p]].colour_at(x, y, ed, rows[material[p]]));
+					// A run of one material's ground.
+					const uint8_t k = material[p];
+					int64_t to = x + 1;
+					while (to < w && land[row + to] != 0 && material[row + to] == k) {
+						to++;
+					}
+					mats[k].colour_run(x, to, reach > 0 ? &from_edge[p] : nullptr, rows[k], colours.data());
+					put_run(floor_image, p, colours.data(), to - x);
+					x = to;
 				}
 			}
 		});
+	}
+
+	// The steps from the edge the lips reach (`draw_edges`).
+	int64_t lip_reach() const {
+		return (maxi(inum(dict(styles[0], "lip"), "width", 0), inum(dict(styles[1], "lip"), "width", 0)) + 1) * detail;
+	}
+
+	// `from_edge` up to `most`: the edge's pixels found row by row, then step by step inward.
+	void spread_from_edge(int64_t most) {
+		from_edge.assign(w * h, 0);
+		std::vector<std::vector<int64_t>> found(jobs::spans_of(h, ROWS_A_SPAN));
+		jobs::for_spans(h, ROWS_A_SPAN, threads, [&](int64_t span, int64_t y_from, int64_t y_to) {
+			std::vector<uint8_t> edge(w + 8, 0);
+			for (int64_t y = y_from; y < y_to; y++) {
+				// `is_edge_at` of the row's inner pixels, in one loop the compiler does many at a time.
+				const uint8_t *row = land.data() + y * w;
+				const uint8_t *above = y > 0 ? row - w : row, *below = y + 1 < h ? row + w : row;
+				uint8_t *into = edge.data();
+				for (int64_t x = 1; x < w - 1; x++) {
+					into[x] = (uint8_t)((row[x] != 0) & ((row[x - 1] == 0) | (row[x + 1] == 0) | (above[x] == 0) | (below[x] == 0)));
+				}
+				into[0] = is_edge_at(0, y, y * w);
+				into[w - 1] = is_edge_at(w - 1, y, y * w + w - 1);
+				if (y == 0 || y + 1 == h) {
+					for (int64_t x = 0; x < w; x++) {
+						into[x] = is_edge_at(x, y, y * w + x);
+					}
+				}
+				for (int64_t x = 0; x < w; x++) {
+					uint64_t eight;
+					std::memcpy(&eight, into + x, sizeof(eight));
+					if (eight == 0) {
+						x += 7;
+					} else if (into[x] != 0) {
+						found[span].push_back(y * w + x);
+						from_edge[y * w + x] = 1;
+					}
+				}
+			}
+		});
+		std::vector<int64_t> frontier, next;
+		for (const std::vector<int64_t> &mine : found) {
+			frontier.insert(frontier.end(), mine.begin(), mine.end());
+		}
+		for (int64_t d = 2; d <= most && !frontier.empty(); d++) {
+			next.clear();
+			for (const int64_t q : frontier) {
+				int64_t x, y;
+				xy_of(q, w, x, y);
+				for (int64_t way = 0; way < 4; way++) {
+					const int64_t nx = x + WAY_X[way], ny = y + WAY_Y[way];
+					if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+						const int64_t r = ny * w + nx;
+						if (land[r] != 0 && from_edge[r] == 0) {
+							from_edge[r] = (uint16_t)d;
+							next.push_back(r);
+						}
+					}
+				}
+			}
+			frontier.swap(next);
+		}
 	}
 
 	std::vector<int64_t> moore(int64_t sx, int64_t sy) const {
@@ -1562,10 +1782,9 @@ struct Drawing {
 		}
 	}
 
-	// The seam's three shades at `p` (`read_seams`); false where it has none.
-	bool seam_colour(int64_t p, const int32_t *&ramp) const {
-		const int32_t b = band[p];
-		const std::vector<int32_t> &ramps = seam_ramps[side[p]];
+	// The seam's three shades in the band `b` of `at_side` (`read_seams`); false where it has none.
+	bool seam_colour(int32_t b, int64_t at_side, const int32_t *&ramp) const {
+		const std::vector<int32_t> &ramps = seam_ramps[at_side];
 		if (b < 0 || (size_t)b * 3 + 3 > ramps.size()) {
 			return false;
 		}
@@ -1584,55 +1803,28 @@ struct Drawing {
 			}
 			lip_widths[i] = inum(lip, "width", 0);
 		}
-		const int64_t lip_most = maxi(lip_widths[0], lip_widths[1]);
-		const int64_t k = detail;
+		const int64_t k = detail, most = lip_reach();
 		read_seams();
-		std::vector<uint8_t> dist(w * h, 0);
-		std::vector<int64_t> frontier, next;
-		for (int64_t y = 0, p = 0; y < h; y++) {
-			for (int64_t x = 0; x < w; x++, p++) {
-				if (is_edge_at(x, y, p)) {
-					frontier.push_back(p);
-					dist[p] = 1;
-				}
-			}
-		}
-		for (int64_t d = 2; d < (lip_most + 1) * k + 1; d++) {
-			next.clear();
-			for (const int64_t q : frontier) {
-				int64_t x, y;
-				xy_of(q, w, x, y);
-				for (int64_t way = 0; way < 4; way++) {
-					const int64_t nx = x + WAY_X[way], ny = y + WAY_Y[way];
-					if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
-						const int64_t r = ny * w + nx;
-						if (land[r] != 0 && dist[r] == 0) {
-							dist[r] = (uint8_t)d;
-							next.push_back(r);
-						}
-					}
-				}
-			}
-			frontier.swap(next);
-		}
+		const Drawing &base = whole();
 		std::vector<int64_t> edge_pixels;
 		const int32_t *ramp = nullptr;
 		for (int64_t p = 0; p < w * h; p++) {
-			const int64_t d = dist[p];
-			if (d == 0) {
+			const int64_t d = from_edge[p];
+			if (d == 0 || d > most) {
 				continue;
 			}
-			const int64_t at_side = side[p];
-			const double tp = (double)t[p];
 			int64_t px, py;
 			xy_of(p, w, px, py);
+			const int64_t at = whole_at(px, py);
+			const int64_t at_side = base.side[at];
+			const double tp = (double)base.t[at];
 			double roll = unit3(px, py, 5051);
 			if (d == 1) {
 				edge_pixels.push_back(p);
 			}
 			const bool seamed = this->seamed[at_side];
 			if (d <= k && seamed) {
-				if (!seam_colour(p, ramp)) {
+				if (!seam_colour(base.band[at], at_side, ramp)) {
 					continue;
 				}
 				if (k > 1) {
@@ -1656,7 +1848,6 @@ struct Drawing {
 				}
 			}
 		}
-		const Drawing &placed = coarse != nullptr ? *coarse : *this;
 		for (int64_t at_side = 0; at_side < 2; at_side++) {
 			const Dictionary &style = styles[at_side];
 			const Dictionary lip = dict(style, "lip");
@@ -1671,7 +1862,7 @@ struct Drawing {
 					}
 					pebbles_at[at_side] = pebble_places(pebbles, mine);
 				}
-				draw_pebbles(pebbles, placed.pebbles_at[at_side]);
+				draw_pebbles(pebbles, base.pebbles_at[at_side]);
 			}
 			const Dictionary rubble = dict(lip, "rubble");
 			if (!rubble.is_empty()) {
@@ -1684,7 +1875,7 @@ struct Drawing {
 					}
 					stones_at[at_side] = rubble_places(rubble, mine);
 				}
-				draw_rubble(rubble, placed.stones_at[at_side]);
+				draw_rubble(rubble, base.stones_at[at_side]);
 			}
 			const Dictionary face = dict(style, "face");
 			if (!face.is_empty() && face.has("foot") && at_side == 0) {
@@ -1813,8 +2004,13 @@ struct Drawing {
 	void draw_foot(const Array &foot) {
 		const int64_t shade = colour_of(foot[0], palette);
 		const int64_t rows = (int64_t)at(foot, 1) * detail;
+		const Drawing &base = whole();
 		for (int64_t p = w; p < w * h; p++) {
-			if (land[p] == 0 || land[p - w] != 0 || pit[p - w] != 0 || (double)crack[p - w] > 0.0) {
+			if (land[p] == 0 || land[p - w] != 0) {
+				continue;
+			}
+			const int64_t above = whole_at(p % w, p / w - 1);
+			if (base.pit[above] != 0 || (double)base.crack[above] > 0.0) {
 				continue;
 			}
 			for (int64_t k = 0; k < rows; k++) {
@@ -1857,6 +2053,7 @@ struct Drawing {
 			int64_t x, y, edge;
 		};
 		std::vector<Bottom> bottoms;
+		const Drawing &base = whole();
 		// The rock's shading noise, read back (`Lattice`).
 		const Lattice shading(7.0 * (double)fk, seed + 1, w, h);
 		// The GDScript draws the rock column by column, top down; each column's rock and roots lie in
@@ -1868,13 +2065,13 @@ struct Drawing {
 				if (solid[p] == 0 || solid[p + w] != 0) {
 					continue;
 				}
-				const int64_t below_side = side[p + w];
+				const int64_t below_side = base.side[whole_at(x, y + 1)];
 				const Rock &rock = rocks[below_side];
 				if (!rock.has) {
 					continue;
 				}
 				const int64_t deep = deeps[below_side];
-				const double tp = (double)t[p];
+				const double tp = (double)base.t[whole_at(x, y)];
 				const int64_t depth = (int64_t)((rock.lo + (rock.hi - rock.lo) * std::pow(noise1((double)x / (14.0 * (double)fk), seed), 1.8)) * tp * (double)fk);
 				int64_t bottom = y;
 				const double sway = noise1((double)x / (9.0 * (double)fk), seed + 2) * 18.0;
@@ -2002,7 +2199,7 @@ struct Drawing {
 				if (style_of_side[side[p]] != style_of_side[at_side]) {
 					continue;
 				}
-				if (!seam_colour(p, ramp)) {
+				if (!seam_colour(band[p], side[p], ramp)) {
 					continue;
 				}
 				const double k = std::pow((double)t[p], 1.5);
@@ -2046,9 +2243,12 @@ struct Drawing {
 			return;
 		}
 		std::vector<uint8_t> wall(w * h, 0);
-		for (int64_t p = 0; p < w * h; p++) {
-			if (solid[p] == 0 && (double)crack[p] == 0.0 && pit[p] == 0) {
-				wall[p] = 1;
+		const Drawing &base = whole();
+		for (int64_t y = 0, p = 0; y < h; y++) {
+			for (int64_t x = 0; x < w; x++, p++) {
+				if (solid[p] == 0 && (double)base.crack[whole_at(x, y)] == 0.0 && base.pit[whole_at(x, y)] == 0) {
+					wall[p] = 1;
+				}
 			}
 		}
 		wall_art = walls_draw(w, h, solid, wall, style, palette, inum(shape, "seed", 0) + 61, detail);
@@ -2095,7 +2295,7 @@ Dictionary GroundKernel::draw(const Dictionary &spec) const {
 	out["drip_colours"] = drawing.drip_colours;
 	// At 2x (ArtDetail): the floor, rock face and walls' art drawn again on the same outline.
 	Drawing fine;
-	drawing.draw_fine(fine, DETAIL);
+	drawing.draw_fine(fine);
 	out["detail"] = fine.detail;
 	out["fine_floor"] = fine.floor_image.array;
 	out["fine_under"] = fine.under.array;

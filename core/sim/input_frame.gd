@@ -53,8 +53,9 @@ extends RefCounted
 ## the owner's of 2026-12-15; 23: `place_act_requested` added, the one command of every hub place's
 ## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
 ## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21; 25:
-## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md).
-const VERSION: int = 25
+## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md; 26:
+## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md).
+const VERSION: int = 26
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -113,6 +114,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"place_act_requested",
 	&"staff_equip_moving_requested",
 	&"dev_run_requested",
+	&"card_give_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -143,6 +145,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"ssi",
 	"iii",
 	"s",
+	"si",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

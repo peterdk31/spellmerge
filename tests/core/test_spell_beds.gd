@@ -17,7 +17,7 @@ const UNDER: Rect2 = Rect2(-32.0, -32.0, 48.0, 64.0)
 const EVERYWHERE: Rect2 = Rect2(-320.0, -320.0, 960.0, 960.0)
 ## The carriers that hurt nothing in this row: an Atom's hits are each less than a point of harm (it is asked
 ## below by its chill), the rest move their caster or stand for others (each has a test of its own here).
-const NO_HARM: Array[String] = ["atom", "dash", "field", "leap", "portal", "teleport"]
+const NO_HARM: Array[String] = ["atom", "burrow", "dash", "field", "leap", "portal", "teleport"]
 const CHILL: StringName = &"chill"
 const BURN: StringName = &"burn"
 

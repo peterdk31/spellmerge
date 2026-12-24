@@ -7,3 +7,4 @@ script = ExtResource("1_base")
 id = &"crutch_takes"
 sound = &"crutch_takes"
 duck = -6.0
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"sweep_dust", "radius": 26.0, "seconds": 0.5}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 20, "radius": 40.0, "spread": 360.0}, {"part": &"light", "radius": 130.0, "strength": 0.6, "seconds": 1.6, "color": Color(0.93, 0.9, 0.87, 1)}])

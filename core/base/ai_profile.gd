@@ -72,6 +72,8 @@ extends Resource
 ## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
+## Seconds before the first of its attacks as this profile begins: its fight opens before it does.
+@export_range(0.0, 10.0, 0.1) var attack_first_wait: float = 0.0
 
 ## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
 @export var parts_targets: bool = false

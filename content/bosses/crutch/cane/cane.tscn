@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -21,6 +21,10 @@
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/eyes@2x.png" id="art_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/brows@2x.png" id="art_brows"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/cane/crook_asleep@2x.png" id="art_asleep"]
+[ext_resource type="Script" path="res://gameplay/actor/body_acts.gd" id="body_acts"]
+[ext_resource type="Script" path="res://gameplay/actor/phased_part.gd" id="phased_part"]
+[ext_resource type="Script" path="res://gameplay/actor/ribbon_part.gd" id="ribbon_part"]
+[ext_resource type="Script" path="res://gameplay/actor/swung_trace.gd" id="swung_trace"]
 
 [sub_resource type="Resource" id="FaceArt"]
 script = ExtResource("face_art")
@@ -34,40 +38,149 @@ dazed_row = 2
 [sub_resource type="Resource" id="Gesture_cane_tap"]
 script = ExtResource("body_gesture")
 cue = &"cane_tap"
-back = 8.0
-strike = 22.0
-follows = 0.2
+back = 10.0
+strike = 16.0
+lift = 15.0
+gathers = -0.12
+slams = 0.22
+follows = 0.22
+strikes_with = &"cane_taps"
 
 [sub_resource type="Resource" id="Gesture_cane_ice"]
 script = ExtResource("body_gesture")
 cue = &"cane_ice"
-lift = 10.0
 strike = 0.0
-quiver = 0.8
-follows = 0.3
+lift = 22.0
+twirls = 2.0
+twirl_at = 36.0
+twirl_in = Vector2(0.05, 0.85)
+gathers = -0.06
+slams = 0.28
+follows = 0.35
+strikes_with = &"cane_frosts"
 
 [sub_resource type="Resource" id="Gesture_cane_point"]
 script = ExtResource("body_gesture")
 cue = &"cane_point"
-back = 14.0
-strike = 30.0
-draw = 5.0
-follows = 0.3
+back = 28.0
+strike = 66.0
+draw = 12.0
+thrust = 12.0
+quiver = 0.7
+gathers = 0.08
+slams = -0.1
+follows = 0.5
+strikes_with = &"cane_ticks"
+strikes_at = 20.0
 
 [sub_resource type="Resource" id="Gesture_cane_crook"]
 script = ExtResource("body_gesture")
 cue = &"cane_crook"
-back = 30.0
-strike = 46.0
-lift = 2.0
-follows = 0.4
+back = 40.0
+strike = 88.0
+draw = 8.0
+thrust = 10.0
+lift = 3.0
+gathers = 0.06
+slams = 0.1
+follows = 0.5
+strikes_with = &"cane_hooks"
+strikes_at = 24.0
 
 [sub_resource type="Resource" id="Gesture_cane_after"]
 script = ExtResource("body_gesture")
 cue = &"cane_after"
-back = -10.0
-strike = 18.0
+back = -22.0
+strike = 20.0
+lift = 7.0
+twirls = 1.0
+twirl_at = 36.0
+twirl_in = Vector2(0.3, 1.0)
+slams = 0.12
+follows = 0.22
+strikes_with = &"cane_ticks"
+
+[sub_resource type="Resource" id="Gesture_crutch_binds"]
+script = ExtResource("body_gesture")
+cue = &"crutch_binds"
+back = 0.0
+strike = 0.0
+rock = 9.0
+rocks = 4.0
+gathers = 0.18
+slams = 0.26
+lift = 5.0
+follows = 0.5
+
+[sub_resource type="Resource" id="Act_opening"]
+script = ExtResource("body_gesture")
+begins_wound = true
+seconds = 0.7
+back = -26.0
+draw = -10.0
+strike = 0.0
+gathers = 0.0
+slams = -0.1
+follows = 0.15
+
+[sub_resource type="Resource" id="Act_spin"]
+script = ExtResource("body_gesture")
+seconds = 0.7
+lift = 10.0
+twirls = 1.0
+twirl_at = 36.0
+gathers = -0.05
+slams = 0.16
 follows = 0.2
+strikes_with = &"cane_ticks"
+
+[sub_resource type="Resource" id="Act_ticks"]
+script = ExtResource("body_gesture")
+seconds = 0.18
+times = 2
+lift = 7.0
+slams = 0.12
+follows = 0.14
+strikes_with = &"cane_ticks"
+
+[sub_resource type="Resource" id="Act_bow"]
+script = ExtResource("body_gesture")
+seconds = 0.8
+back = -30.0
+gathers = 0.1
+slams = -0.08
+follows = 0.3
+
+[sub_resource type="Resource" id="Act_beside_hit"]
+script = ExtResource("body_gesture")
+seconds = 0.2
+back = 26.0
+lift = 12.0
+strike = 10.0
+slams = 0.14
+follows = 0.3
+
+[sub_resource type="Resource" id="Act_passing"]
+script = ExtResource("body_gesture")
+seconds = 0.5
+lift = 30.0
+twirls = 1.0
+twirl_at = 36.0
+slams = 0.18
+follows = 0.2
+strikes_with = &"cane_vaults"
+
+[sub_resource type="Resource" id="Acts"]
+script = ExtResource("body_acts")
+opening = SubResource("Act_opening")
+idle = Array[ExtResource("body_gesture")]([SubResource("Act_spin"), SubResource("Act_ticks"), SubResource("Act_bow")])
+idle_every = 1.7
+beside_hit = SubResource("Act_beside_hit")
+passing = SubResource("Act_passing")
+passing_near = 58.0
+
+[sub_resource type="CanvasItemMaterial" id="Shine"]
+blend_mode = 1
 
 [node name="Cane" type="Node2D"]
 script = ExtResource("actor")
@@ -98,12 +211,15 @@ radius = 8.0
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("ai")
 
-[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite", "hurt_from")]
 script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_cane_tap"), SubResource("Gesture_cane_ice"), SubResource("Gesture_cane_point"), SubResource("Gesture_cane_crook"), SubResource("Gesture_cane_after"), SubResource("Gesture_crutch_binds")])
+acts = SubResource("Acts")
+hurt_cue = &"cane_chips"
+hurt_from = NodePath("../Sprite/Shaft/Crook")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -120,16 +236,43 @@ shudder = 2.0
 topples = 0.0
 taken_up = true
 
+[node name="GlowFire" type="Sprite2D" parent="Sprite/Shaft"]
+script = ExtResource("phased_part")
+material = SubResource("Shine")
+show_behind_parent = true
+position = Vector2(14, -60)
+comes_in = Vector2(2.2, 3.3)
+fades_in = true
+breathes = 0.6
+breath_rate = 0.45
+phase = 0.0
+goes_along = true
+
+[node name="GlowFrost" type="Sprite2D" parent="Sprite/Shaft"]
+script = ExtResource("phased_part")
+material = SubResource("Shine")
+show_behind_parent = true
+position = Vector2(0, -96)
+comes_in = Vector2(2.2, 3.3)
+fades_in = true
+breathes = 0.6
+breath_rate = 0.45
+phase = 0.5
+goes_along = true
+
 [node name="Taken" type="Sprite2D" parent="Sprite/Shaft"]
-script = ExtResource("body_part")
+script = ExtResource("phased_part")
 use_parent_material = true
 show_behind_parent = true
 position = Vector2(0, -56)
 rotation = -1.0
-sway = 2.5
-sway_rate = 0.4
+hframes = 3
+sway = 2.0
+sway_rate = 0.5
 shudder = 1.0
 goes_along = true
+last_frame = 0
+comes_in = Vector2(2.3, 3.1)
 
 [node name="Tail" type="Sprite2D" parent="Sprite/Shaft"]
 script = ExtResource("staff_part")
@@ -167,9 +310,42 @@ last_texture = ExtResource("art_asleep")
 goes_along = true
 taken_up = true
 
+[node name="Wound" type="Sprite2D" parent="Sprite/Shaft"]
+script = ExtResource("phased_part")
+use_parent_material = true
+position = Vector2(0, -52)
+rotation = 0.0
+hframes = 18
+comes_in = Vector2(1.75, 2.75)
+goes_along = true
+
+[node name="Bandage" type="Sprite2D" parent="Sprite/Shaft"]
+script = ExtResource("ribbon_part")
+use_parent_material = true
+position = Vector2(-3, -44)
+length = 24.0
+phase = 0.2
+light = Color(0.945, 0.925, 0.965, 1)
+dark = Color(0.698, 0.678, 0.792, 1)
+outline = Color(0.102, 0.071, 0.149, 1)
+goes_along = true
+unrolls = 24.0
+winds = 5.0
+winds_in = Vector2(1.7, 2.8)
+winds_wide = Vector2(26, 12)
+
+[node name="Hook" type="Sprite2D" parent="Sprite/Shaft/Crook"]
+script = ExtResource("swung_trace")
+material = SubResource("Shine")
+position = Vector2(37, -38)
+colour = Color(0.55, 0.86, 1, 0.85)
+wide = 9.0
+seconds = 0.2
+goes_along = true
+
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("face")
-style = 2
+style = 0
 resting_mood = 0
 anchor = Vector2(-12, -66)
 middle = Vector2(12, 9)

@@ -103,13 +103,36 @@ func test_each_wind_up_is_told_by_how_the_body_moves() -> void:
 		check_equal(data.death_cue, &"crutch_rests", "whichever falls last lies down in the same dust")
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite"), parts)
-		check(parts.size() <= 6, "%s: few moving parts (%d)" % [data.id, parts.size()])
+		var moving: Array[BodyPart] = parts.filter(func(part: BodyPart) -> bool: return part.texture != null or part is RibbonPart)
+		check(moving.size() <= 6, "%s: few moving parts (%d)" % [data.id, moving.size()])
 		for part in parts:
 			# Hung from a part that topples, by nothing that stays.
 			var up := part
 			while up != null and up.topples < 0.0 and up.goes_along:
 				up = up.get_parent() as BodyPart
 			check(up != null and up.topples >= 0.0, "%s: %s falls with the rest of it" % [data.id, part.name])
+
+
+## What they do beside their casts is there to be shown: each cue is the registry's, with its sound, and holds
+## nobody still (a look shows it, not the game); the parts its last form brings are its own.
+func test_what_they_do_of_their_own_accord_is_whole() -> void:
+	var registry: Node = root.get_node("Registry")
+	for data: EnemyBase in _both():
+		var body: Node = own(data.scene.instantiate())
+		var look := body.get_node(^"CreatureLook") as CreatureLook
+		check(look.acts.opening != null and look.acts.beside_hit != null and look.acts.passing != null and look.acts.idle.size() >= 3, "%s: it opens, minds the other and idles" % data.id)
+		check(look.acts.opening.seconds + look.acts.opening.follows < data.profile.attack_first_wait, "%s: it opens before its first attack" % data.id)
+		check(look.hurt_from != null, "%s: a hit has a part to fly from" % data.id)
+		var cues: Array[StringName] = [look.hurt_cue]
+		for one: BodyGesture in look.gestures + look.acts.idle + ([look.acts.opening, look.acts.beside_hit, look.acts.passing] as Array[BodyGesture]):
+			cues.append(one.strikes_with)
+		for id: StringName in cues:
+			var cue := registry.call("get_resource", &"cues", id) as CueBase if id != &"" else null
+			check(id == &"" or cue != null, "%s: the cue '%s' is there" % [data.id, id])
+			check(cue == null or (cue.hold == 0.0 and cue.hold_target == 0.0 and cue.stop_game == 0.0), "'%s' holds nobody" % id)
+			check(cue == null or cue.sound == &"" or registry.call("get_sound", cue.sound) != null, "'%s' sounds" % id)
+		for part: StringName in data.phases[0].look.parts:
+			check(body.get_node_or_null("Sprite/%s/%s" % ["Frame" if data == CRUTCH else "Shaft", part]) is PhasedPart, "%s: %s is a part of it" % [data.id, part])
 
 
 ## What a blow no staff holds is swung by (a merged spell's): the whole body, without the one it carries.
@@ -198,7 +221,7 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		await physics_frame
 		check(taken.is_brought() and taken.texture != null, "it takes the other's staff")
 		check(absf(taken.global_position.x - fell.x) < 2.0 and taken.global_position.y < fell.y, "from where it stood: %s, %s" % [taken.global_position, fell])
-		for i in 60 * 3:
+		for i in 60 * 4:
 			await physics_frame
 		check(not taken.is_brought(), "and wears it")
 		check(taken.global_position.distance_to(left.global_position) < 100.0, "%s: on its body: %s, %s" % [left.data.id, taken.global_position, left.global_position])

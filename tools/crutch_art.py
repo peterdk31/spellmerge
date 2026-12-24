@@ -261,24 +261,52 @@ def _whole(parts: dict[str, LoosePart], names: list[str]) -> list[Part]:
     return [shape for name in names for shape in parts[name].shapes]
 
 
-def _across(shapes: list[Part], wrap: tuple[float, float], height: int) -> Canvas:
-    """`shapes`, a body, lying with its top to the right, tied round with the bandage where it is held
-    (`wrap`: how wide and how high): its foot on the left edge."""
-    long = 92
-    lying = [moved(part, 2.0 + FOOT[1], height / 2.0 - FOOT[0], 1.0, math.pi / 2.0) for part in shapes]
-    middle, (wide, high) = long / 2.0, wrap
-    lying += [rod((middle - wide + i * 2.7, height / 2.0 - high), (middle - wide + 0.8 + i * 2.7, height / 2.0 + high), 1.7, seed=i, **_BANDAGE) for i in range(int(wide / 1.35) + 1)]
-    return sr.draw(lying, long, height)
+# A held one's frames (`PhasedPart`): its eyes shut as it is picked up, half open, then awake and furious.
+WAKES = ((SHUT, 0), (CALM, 1), (ANGRY, 3))
+
+
+def _across(shapes: list[Part], face: Look, middle: Point, size: float, long: int, height: int) -> Canvas:
+    """`shapes`, a body, lying with its top to the right and its foot at the left, a frame for each of WAKES."""
+    sheet = Canvas(long * sr.DETAIL * len(WAKES), height * sr.DETAIL)
+    for at, (mood, brow) in enumerate(WAKES):
+        lying = [moved(part, 2.0 + FOOT[1] * size, height / 2.0 - FOOT[0] * size, size, math.pi / 2.0) for part in shapes + _worn(face, middle, mood, brow)]
+        sheet.blit(sr.draw(lying, long, height), at * long * sr.DETAIL, 0)
+    return sheet
 
 
 def held_cane() -> Canvas:
-    """The Cane as the Crutch holds it, its eyes shut."""
-    return _across(_whole(CANE, ["shaft", "crook"]) + _worn(FINE, HEAD, SHUT, 0), (4.0, 3.4), 52)
+    """The Cane as the Crutch wears it: larger than it walked, its brass rubbed bright."""
+    bright = [rod((14.8, -8.0), (14.8, 0.0), 0.5, colour=PALETTE["Spark"][1], seam=False), rod((14.9, 11.0), (14.9, 18.0), 0.5, colour=PALETTE["Spark"][1], seam=False)]
+    return _across(_whole(CANE, ["shaft", "crook"]) + bright, FINE, HEAD, 1.25, 108, 64)
 
 
 def held_crutch() -> Canvas:
-    """The Crutch as the Cane carries it, its eyes shut."""
-    return _across(_whole(CRUTCH, ["frame", "tuft", "pad"]) + _worn(OLD, PAD, SHUT, 0), (4.0, 5.0), 56)
+    """The Crutch as the Cane carries it."""
+    return _across(_whole(CRUTCH, ["frame", "tuft", "pad"]), OLD, PAD, 1.0, 92, 56)
+
+
+# How often the bandage goes round the two, and the frames it is wound in.
+ROUNDS = 6
+WINDING = 18
+
+
+def wound(wide: float, high: float) -> Canvas:
+    """The bandage wound round the two where they cross, `wide` and `high` (world units) each way: a strip that
+    ends with all of it on, its rounds laid across each other one after another."""
+    width, height = int(wide * 2.0) + 8, int(high * 2.0) + 8
+    sheet = Canvas(width * sr.DETAIL * WINDING, height * sr.DETAIL)
+    for frame in range(1, WINDING):
+        shapes: list[Part] = []
+        for turn in range(ROUNDS):
+            share = min(max((frame / (WINDING - 1)) * ROUNDS - turn, 0.0), 1.0)
+            if share <= 0.0:
+                continue
+            up = -1.0 if turn % 2 else 1.0
+            y = height / 2.0 + (turn - (ROUNDS - 1) / 2.0) * (high * 1.1 / ROUNDS)
+            start, end = (width / 2.0 - up * wide, y - high * 0.42), (width / 2.0 + up * wide, y + high * 0.42)
+            shapes.append(rod(start, (start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share), 1.9, seed=turn, **_BANDAGE))
+        sheet.blit(sr.draw(shapes, width, height), frame * width * sr.DETAIL, 0)
+    return sheet
 
 
 # --- their portrait -----------------------------------------------------------------------------
@@ -330,6 +358,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
             drawn[folder / f"{name}@2x.png"] = lambda n=name, p=parts: enemy_parts.cut(n, p).picture
     drawn |= {
         FOLDER / "held_cane@2x.png": held_cane,
+        FOLDER / "wound@2x.png": lambda: wound(15.0, 9.0),
+        FOLDER / "cane/wound@2x.png": lambda: wound(8.0, 11.0),
         FOLDER / "pad_asleep@2x.png": lambda: _asleep(CRUTCH, "pad", OLD, PAD),
         FOLDER / "eyes@2x.png": lambda: eyes(OLD),
         FOLDER / "brows@2x.png": lambda: brows(OLD),

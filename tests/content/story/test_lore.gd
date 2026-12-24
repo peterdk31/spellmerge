@@ -73,7 +73,7 @@ func test_an_enemys_lore() -> void:
 	check_equal(StoryValidator.check_lore(ENEMY, "", false).size(), 0, "a stray without lore is fine")
 	check_equal(_rules(StoryValidator.check_lore(ENEMY, "", true)), ["missing-lore"] as Array[String], "a boss without lore only warns")
 	check_equal(StoryValidator.check_lore(ENEMY, "Swept up, and sour about it.", true).size(), 0, "a short line passes")
-	var long: Array[Dictionary] = StoryValidator.check_lore(ENEMY, "x".repeat(StoryValidator.MAX_LORE_CHARS + 1), false)
+	var long: Array[Dictionary] = StoryValidator.check_lore(ENEMY, "x".repeat(StoryValidator.MAX_STORY_CHARS + 1), false)
 	check_equal(_rules(long), ["text-too-long"] as Array[String], "a stray's lore keeps the limit too")
 	check(long.size() == 1 and str(long[0]["field"]) == "lore" and str(long[0]["file"]) == ENEMY, "named by its file and field")
 
@@ -89,7 +89,7 @@ func test_the_story_check_reads_every_enemys_lore() -> void:
 			if enemy == null:
 				continue
 			var kept: String = enemy.lore
-			enemy.lore = "x".repeat(StoryValidator.MAX_LORE_CHARS + 1)
+			enemy.lore = "x".repeat(StoryValidator.MAX_STORY_CHARS + 1)
 			var named: bool = false
 			for problem: Dictionary in registry.validate_story():
 				if problem["rule"] == "text-too-long" and problem["file"] == enemy.resource_path and problem["field"] == "lore":

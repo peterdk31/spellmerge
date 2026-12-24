@@ -5,4 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"crutch_rests"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 50, "radius": 80.0, "spread": 360.0, "up": 1.2}, {"part": &"light", "radius": 150.0, "strength": 0.7, "seconds": 1.2, "color": Color(1, 0.953, 0.651, 1)}])
+shake = 0.3
+kick = 4.0
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"sweep_dust", "radius": 30.0, "seconds": 0.9}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 50, "radius": 80.0, "spread": 360.0, "up": 1.2}, {"part": &"motes", "kind": &"stuffing", "count": 26, "radius": 70.0, "color": Color(0.93, 0.9, 0.87, 1), "spread": 360.0, "up": 2.0}, {"part": &"motes", "kind": &"surface", "count": 14, "radius": 60.0, "spread": 360.0, "up": 1.4}, {"part": &"light", "radius": 150.0, "strength": 0.8, "seconds": 1.2, "color": Color(1, 0.953, 0.651, 1)}])

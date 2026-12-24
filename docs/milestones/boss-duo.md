@@ -6,7 +6,7 @@
 
 ## Who they are
 
-**A crutch and a cane the wizard threw out together, once the leg was better.** *The leg got better. Nobody needed them after that.* They were the only two who ever carried anybody, and they still go everywhere as a pair. When one falls, the other picks it up and holds it: that is why their spells merge.
+**A crutch and a cane the wizard threw out together, once the leg was better.** *The day the leg healed, the wizard danced all night. They watched from the umbrella stand.* They were the only two who ever carried anybody, and they still go everywhere as a pair. When one falls, the other picks it up and holds it: that is why their spells merge.
 
 | | Its body | Its face | How it fights |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ The first half is a fight against two. Which one you bring down first decides th
 
 Each spell of a last phase is one card list, built the way a player builds one: the Crutch's kind of blow (a blade, a flail, a hammer, a charge) and the Cane's bolts, joined by a trigger. What you see on the floor is what your own staff could do with those cards.
 
-**The merge is a scene** (2.6 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other, who catches it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the Crutch) or 80% (the Cane) of its health, if it has less.
+**The merge is a scene** (3.4 s, the one left cannot be hurt): the fallen one topples and lies there a moment, then goes up off the floor and turns through the air to the other. The bandage winds round both, turn by turn; the fallen one's eyes open, furious; a warm and a cold glow come up round them, the two spells' colours; one stamp ends it with a ring of light, and the first merged attack winds up. The one left heals to 70% (the Crutch) or 80% (the Cane) of its health, if it has less.
 
 ## Two that work together
 
@@ -81,11 +81,11 @@ Every attack winds up with a lane or a ring on the floor, as wide as it strikes.
 | **Knock, Knock** | `plus_two on_expire slow curl bolt · bigger hammer` | 3.4 s, 1.7 s | three bending shots, a blow where each ends: walk against the bend |
 | Tap, Tap and Spry | as before | | |
 
-**Every attack of either has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is; the Crutch's big ones with the Cane's Tap, Tap on top as well: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). The one exception is Shove Off, the small price of standing on the Crutch's toes: from there it takes a dash, and costs about 2 health a rake. A charge is checked by its lane's width, and what it ends in from where it stops. It is why the three round swings warn for 1.1 s: at 0.9 s a wizard at the Crutch's toes could not always walk out of the ring.
+**Every attack of either has a way through by walking alone,** from its toes or from its range, with the aim locked as late as it is; the Crutch's big ones with the Cane's Tap, Tap on top as well: worked out by the solver over the whole floor (`test_crutch_ways.gd`, `WayThrough`). The one exception is Shove Off, the small price of standing on the Crutch's toes: from there it takes a dash, and costs about 2 health a rake. A charge is checked by its lane's width, and what it ends in from where it stops. It is why the three round swings warn for 1.1 s: at 0.9 s a player at the Crutch's toes could not always walk out of the ring.
 
 ## The intro and the end
 
-**The intro** names them both, over one picture of the two, weary and then furious: "You walk well. On your own, I see." "So did the leg, in the end." "Out of our way. We are going home." In the dark before it, two walk up in step: a rubber foot, a tap.
+**The intro** names them both, over one picture of the two, weary and then furious: "Eleven months I held that wizard up. Eleven!" "And I found the dry side of every puddle, if you please." "Do mind your knees, dear. My friend swings low." The one-line story stands under their name, on two lines where it needs them. In the dark before it, two walk up in step: a rubber foot, a tap.
 
 **The end:** the last one tips over with the other still tied to it, and they lie there together, their eyes shut. Only then is the boss downed, for its coins and for the deeds.
 
@@ -127,13 +127,29 @@ What was there already: attacks in turn with pauses (`AttackPlan`), a phase with
 | Attacks that **take turns** with a partner's, one that **covers** a partner's opening, and one made only **within** a reach (`AttackPlan.takes_turn`, `covers`, `within`) | any planned attacks; `within` for a boss alone too |
 | Partners **part their targets** (`AIProfile.parts_targets`) | any pair or group |
 | A body keeps **no farther off** than its planned attacks reach (`AIProfile.attack_reach`), and never stands waiting for a staff only its plans use | every body with planned attacks |
+| What a body does **of its own accord**: as its fight opens, while it stands, as its partner is hit, as they pass (`BodyActs`, `ActPlayer`) | any layered body |
+| A gesture may **twirl**, gather and **slam**, and strike with a cue (`BodyGesture`); a hit throws a cue from a part (`CreatureLook.hurt_cue`) | any layered body |
+| A **ribbon** on a chain of points (`RibbonPart`), the **light a swing leaves** (`SwungTrace`), a part a phase brings **a little at a time** (`PhasedPart`) | any layered body |
+| A fight's first attack **waits** (`AIProfile.attack_first_wait`) | every body with planned attacks |
 | A part of the body that is **brought** to it from where the partner stood (`PhaseLook.brought`, `BodyPart.taken_up`) | the merge |
 
 All of it is data in the boss's folder; no script knows these two.
 
 ## Their bodies
 
-Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they come to hold; they move by the living staffs' springs (`StaffManner`, the presets `heavy` and `light`), and each wind-up has a gesture of its own (`BodyGesture`), so an attack is told by how the body moves before its warning is read. Nothing is drawn or stepped for them that an enemy's look does not have. `moments.tres` lists what each can be seen doing.
+Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they come to hold; they move by the living staffs' springs (`StaffManner`, the presets `heavy` and `light`), and each wind-up has a gesture of its own (`BodyGesture`), so an attack is told by how the body moves before its warning is read. What they have beside an enemy's look (the loose bandage, the arc of light, the glows, what they do of their own accord) is theirs alone, drawn on them, and is in no run without them. `moments.tres` lists what each can be seen doing.
+
+## Their moves and effects
+
+Asked for by the owner, 2026-12-24: "please build the bosses with a high level of VFX and good animations!" Everything here is drawn only: nothing in the fight waits for it or reads it, and a wind-up ends any of it at once, so no warning is ever hidden.
+
+- **Every attack has a pose of its own,** with the whole body in it, a strike with weight (it squashes, goes past and swings back) and a cue as it lands. The Crutch rocks, leans far back, tips over and kicks; its foot cracks the floor and throws dust. The Cane twirls before Black Ice and After You, and swings its crook in By the Crook.
+- **The Cane's crook draws an arc of light** as it swings, and nothing while it stands.
+- **Loose bandage** hangs from both as a ribbon: it trails, whips round with a swing, and unrolls a little in a wind-up. Stuffing flies from the Crutch's pad when it is hit, chips of ice from the Cane.
+- **They act as a pair.** They are found leaning on each other: the Crutch stamps, the floor cracks, they come apart, and only then does the first attack begin (1.7 s). One starts when the other is hit. Where they pass close, the Cane vaults over in a twirl and the Crutch ducks. Between attacks each has three small habits.
+- **The end:** both go down in the same dust, still tied together, the glow going out with them.
+
+`tests/screenshots/shot_crutch_moves.gd` films each of these as a strip in the game.
 
 ## What it costs
 

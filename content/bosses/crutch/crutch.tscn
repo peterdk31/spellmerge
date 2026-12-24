@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
@@ -22,6 +22,9 @@
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/eyes@2x.png" id="art_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/brows@2x.png" id="art_brows"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/pad_asleep@2x.png" id="art_asleep"]
+[ext_resource type="Script" path="res://gameplay/actor/body_acts.gd" id="body_acts"]
+[ext_resource type="Script" path="res://gameplay/actor/phased_part.gd" id="phased_part"]
+[ext_resource type="Script" path="res://gameplay/actor/ribbon_part.gd" id="ribbon_part"]
 
 [sub_resource type="Resource" id="FaceArt"]
 script = ExtResource("face_art")
@@ -35,50 +38,149 @@ dazed_row = 2
 [sub_resource type="Resource" id="Gesture_crutch_shove"]
 script = ExtResource("body_gesture")
 cue = &"crutch_shove"
-back = 10.0
-strike = 16.0
-draw = 5.0
-thrust = 10.0
-follows = 0.25
+back = 16.0
+strike = 22.0
+draw = 13.0
+thrust = 26.0
+gathers = 0.17
+slams = -0.1
+follows = 0.3
+strikes_with = &"crutch_shoves"
 
 [sub_resource type="Resource" id="Gesture_crutch_sweep"]
 script = ExtResource("body_gesture")
 cue = &"crutch_sweep"
-back = 16.0
-strike = 30.0
+back = 30.0
+strike = 62.0
+draw = 6.0
 lift = -3.0
-quiver = 0.8
-follows = 0.5
+quiver = 1.0
+gathers = 0.1
+slams = 0.12
+follows = 0.6
+strikes_with = &"crutch_sweeps"
+strikes_at = 46.0
 
 [sub_resource type="Resource" id="Gesture_crutch_hobble"]
 script = ExtResource("body_gesture")
 cue = &"crutch_hobble"
-back = 6.0
-strike = 38.0
-lift = 4.0
-rock = 9.0
+back = 4.0
+strike = 34.0
+lift = 13.0
+rock = 15.0
 rocks = 3.0
-follows = 0.35
+gathers = -0.08
+slams = 0.26
+follows = 0.4
+strikes_with = &"crutch_stamp"
 
 [sub_resource type="Resource" id="Gesture_crutch_kick"]
 script = ExtResource("body_gesture")
 cue = &"crutch_kick"
-back = -14.0
-strike = -34.0
-draw = 8.0
-thrust = 16.0
+back = -30.0
+strike = -64.0
+draw = 12.0
+thrust = 20.0
+lift = 5.0
 quiver = 0.6
-follows = 0.35
+gathers = 0.14
+slams = -0.08
+follows = 0.45
+strikes_with = &"crutch_kicks"
+strikes_at = 40.0
 
 [sub_resource type="Resource" id="Gesture_crutch_swing"]
 script = ExtResource("body_gesture")
 cue = &"crutch_swing"
-back = 22.0
-strike = 26.0
-rock = 5.0
+back = 36.0
+strike = 74.0
+rock = 6.0
 rocks = 2.0
-lift = 3.0
-follows = 0.6
+lift = 4.0
+gathers = 0.16
+slams = 0.1
+follows = 0.7
+strikes_with = &"crutch_swings"
+strikes_at = 20.0
+
+[sub_resource type="Resource" id="Gesture_crutch_binds"]
+script = ExtResource("body_gesture")
+cue = &"crutch_binds"
+back = 0.0
+strike = 0.0
+rock = 7.0
+rocks = 4.0
+gathers = 0.16
+slams = 0.24
+lift = 6.0
+follows = 0.5
+
+[sub_resource type="Resource" id="Act_opening"]
+script = ExtResource("body_gesture")
+begins_wound = true
+seconds = 0.7
+back = -19.0
+strike = -8.0
+gathers = 0.08
+slams = 0.24
+follows = 0.5
+strikes_with = &"crutch_stamp"
+
+[sub_resource type="Resource" id="Act_rub"]
+script = ExtResource("body_gesture")
+seconds = 1.0
+rock = 8.0
+rocks = 3.0
+gathers = 0.05
+slams = -0.05
+follows = 0.2
+
+[sub_resource type="Resource" id="Act_sigh"]
+script = ExtResource("body_gesture")
+seconds = 1.1
+gathers = 0.16
+back = 9.0
+slams = -0.1
+follows = 0.3
+
+[sub_resource type="Resource" id="Act_shift"]
+script = ExtResource("body_gesture")
+seconds = 0.4
+lift = 9.0
+back = 8.0
+slams = 0.16
+follows = 0.25
+strikes_with = &"crutch_shifts"
+
+[sub_resource type="Resource" id="Act_beside_hit"]
+script = ExtResource("body_gesture")
+seconds = 0.2
+back = 20.0
+lift = 7.0
+strike = 16.0
+slams = 0.12
+follows = 0.35
+
+[sub_resource type="Resource" id="Act_passing"]
+script = ExtResource("body_gesture")
+seconds = 0.24
+back = -14.0
+gathers = 0.16
+strike = 0.0
+slams = -0.12
+follows = 0.3
+
+[sub_resource type="Resource" id="Acts"]
+script = ExtResource("body_acts")
+opening = SubResource("Act_opening")
+idle = Array[ExtResource("body_gesture")]([SubResource("Act_rub"), SubResource("Act_sigh"), SubResource("Act_shift")])
+idle_every = 2.6
+beside_hit = SubResource("Act_beside_hit")
+passing = SubResource("Act_passing")
+passing_near = 58.0
+
+[sub_resource type="CanvasItemMaterial" id="Shine"]
+blend_mode = 1
 
 [node name="Crutch" type="Node2D"]
 script = ExtResource("actor")
@@ -109,12 +211,15 @@ radius = 13.0
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("ai")
 
-[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite", "hurt_from")]
 script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
 steady = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_kick"), SubResource("Gesture_crutch_swing")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_crutch_shove"), SubResource("Gesture_crutch_sweep"), SubResource("Gesture_crutch_hobble"), SubResource("Gesture_crutch_kick"), SubResource("Gesture_crutch_swing"), SubResource("Gesture_crutch_binds")])
+acts = SubResource("Acts")
+hurt_cue = &"crutch_stuffing"
+hurt_from = NodePath("../Sprite/Frame/Pad")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -130,6 +235,30 @@ gestures = true
 shudder = 1.4
 topples = 0.0
 taken_up = true
+
+[node name="GlowFire" type="Sprite2D" parent="Sprite/Frame"]
+script = ExtResource("phased_part")
+material = SubResource("Shine")
+show_behind_parent = true
+position = Vector2(-6, -92)
+comes_in = Vector2(2.2, 3.3)
+fades_in = true
+breathes = 0.6
+breath_rate = 0.45
+phase = 0.0
+goes_along = true
+
+[node name="GlowFrost" type="Sprite2D" parent="Sprite/Frame"]
+script = ExtResource("phased_part")
+material = SubResource("Shine")
+show_behind_parent = true
+position = Vector2(20, -60)
+comes_in = Vector2(2.2, 3.3)
+fades_in = true
+breathes = 0.6
+breath_rate = 0.45
+phase = 0.5
+goes_along = true
 
 [node name="Tail" type="Sprite2D" parent="Sprite/Frame"]
 script = ExtResource("staff_part")
@@ -183,18 +312,58 @@ goes_along = true
 taken_up = true
 
 [node name="Taken" type="Sprite2D" parent="Sprite/Frame"]
-script = ExtResource("body_part")
+script = ExtResource("phased_part")
 use_parent_material = true
-position = Vector2(0, -88)
-rotation = -0.3
+position = Vector2(26, -80)
+rotation = -0.92
+hframes = 3
 sway = 2.0
 sway_rate = 0.5
 shudder = 1.0
 goes_along = true
+last_frame = 0
+comes_in = Vector2(2.3, 3.1)
+
+[node name="Wound" type="Sprite2D" parent="Sprite/Frame"]
+script = ExtResource("phased_part")
+use_parent_material = true
+position = Vector2(0, -54)
+rotation = 0.0
+hframes = 18
+comes_in = Vector2(1.75, 2.75)
+goes_along = true
+
+[node name="Bandage" type="Sprite2D" parent="Sprite/Frame"]
+script = ExtResource("ribbon_part")
+use_parent_material = true
+position = Vector2(17, -94)
+length = 30.0
+phase = 0.0
+light = Color(0.945, 0.925, 0.965, 1)
+dark = Color(0.698, 0.678, 0.792, 1)
+outline = Color(0.102, 0.071, 0.149, 1)
+goes_along = true
+unrolls = 22.0
+winds = 5.0
+winds_in = Vector2(1.7, 2.8)
+winds_wide = Vector2(30, 12)
+winds_round = Vector2(-8, 20)
+
+[node name="BandageShort" type="Sprite2D" parent="Sprite/Frame"]
+script = ExtResource("ribbon_part")
+use_parent_material = true
+position = Vector2(-15, -88)
+length = 16.0
+phase = 0.4
+light = Color(0.945, 0.925, 0.965, 1)
+dark = Color(0.698, 0.678, 0.792, 1)
+outline = Color(0.102, 0.071, 0.149, 1)
+goes_along = true
+unrolls = 10.0
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("face")
-style = 2
+style = 3
 resting_mood = 0
 anchor = Vector2(-17, -90)
 middle = Vector2(17, 11)

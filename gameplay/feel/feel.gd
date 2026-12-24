@@ -1853,7 +1853,8 @@ func step(real_delta: float) -> void:
 		_stagger_bars.step(real_delta)
 	if _status_looks != null:
 		_status_looks.combat = combat
-		_status_looks.step(real_delta, _clock, _spectacle.view_boxes())
+		var table: ActorsView = _actor_view()
+		_status_looks.step(real_delta, _clock, _spectacle.view_boxes(), table.drawn if table != null else null)
 	if _reel_lines != null:
 		_reel_lines.combat = combat
 		_reel_lines.step(real_delta)

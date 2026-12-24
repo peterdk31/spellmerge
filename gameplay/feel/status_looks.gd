@@ -14,8 +14,8 @@ extends Node2D
 ## - **Where:** along the body as it is drawn (`StatusBodies`), a boss's or a flying one's alike.
 ## - **Cost:** a batch a shader (`Batches.multimesh()`), a row a body; a body out of every view writes
 ##   none. In a crowd the shaders draw less (`detail`, from FULL_ROWS rows down to nothing extra at
-##   CROWD_ROWS), and below ROUGH of it a body is measured and its rows written every other frame, and
-##   the rows only moved along with it in between. Nothing is allocated a frame, but a batch that must grow.
+##   CROWD_ROWS), and below ROUGH of it a body is measured and its rows written every TURNS frames, and
+##   the rows only moved along with it in between (one that comes or goes is written every frame). Nothing is allocated a frame, but a batch that must grow.
 ##
 ## A child of Feel, top level (world space). View only.
 
@@ -45,8 +45,9 @@ const MIDDLE_STEPS: float = 2.0
 const FULL_ROWS: float = 10.0
 const CROWD_ROWS: float = 40.0
 const DETAIL_RATE: float = 1.5
-## The detail under which a body is measured every other frame.
+## The detail under which a body is measured only every TURNS frames.
 const ROUGH: float = 0.5
+const TURNS: int = 4
 ## How fast the strength drawn follows the status's (a second), what is loose follows the body's
 ## speed (a share a second), and the speed it trails fully at (px/s).
 const STRENGTH_RATE: float = 2.5
@@ -83,6 +84,8 @@ var _used: PackedInt32Array = PackedInt32Array()
 var _at: PackedInt32Array = PackedInt32Array()
 var _st: PackedInt32Array = PackedInt32Array()
 var _body: PackedInt64Array = PackedInt64Array()
+## Its body's actor id (-1: no actor).
+var _actor: PackedInt32Array = PackedInt32Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _gone: PackedFloat32Array = PackedFloat32Array()
 var _strength: PackedFloat32Array = PackedFloat32Array()
@@ -91,6 +94,8 @@ var _left: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
 var _hit: PackedFloat32Array = PackedFloat32Array()
 var _blow: PackedFloat32Array = PackedFloat32Array()
+## The time that passed since it was last written (s).
+var _owed: PackedFloat32Array = PackedFloat32Array()
 var _health: PackedFloat32Array = PackedFloat32Array()
 var _lean: PackedFloat32Array = PackedFloat32Array()
 ## Where it was last drawn: the body's feet, its line's ends and half its width; how much of it shows.
@@ -129,9 +134,9 @@ var _bodies: StatusBodiesScript = StatusBodiesScript.new()
 
 func _init() -> void:
 	name = "StatusLooks"
-	for each: PackedInt32Array in [_at, _st, _stamp, _kind, _front_row, _floor_row]:
+	for each: PackedInt32Array in [_at, _st, _stamp, _kind, _actor, _front_row, _floor_row]:
 		each.resize(MOST)
-	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _blow, _health, _lean, _radius, _widest, _seen, _small]:
+	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _blow, _owed, _health, _lean, _radius, _widest, _seen, _small]:
 		each.resize(MOST)
 	for each: PackedVector2Array in [_feet, _tail, _head]:
 		each.resize(MOST)
@@ -244,8 +249,11 @@ func leave_world() -> void:
 			_drop(i)
 
 
-## Once a frame, `delta` seconds on, at Feel's `clock`, seen through `views`.
-func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
+## Once a frame, `delta` seconds on, at Feel's `clock`, seen through `views`, the actors standing where `drawn`
+## says. In a crowd the most of them are only moved along: the row an entry had last frame is its own still if
+## it would take it now (they are written in the entries' order), so it is moved as its body was, with
+## nothing asked of the body (the most of this drawer's cost).
+func step(delta: float, clock: float, views: ViewBoxesScript, drawn: DrawnPlaces = null) -> void:
 	if _looks.is_empty():
 		return
 	_clock = clock
@@ -255,15 +263,33 @@ func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
 	_frame += 1
 	_used.fill(0)
 	_bodies.begin_frame(count)
+	var rough: bool = _detail < ROUGH and drawn != null
+	var places: PackedVector2Array = drawn.at if rough else PackedVector2Array()
+	var nodes: PackedInt64Array = drawn.node_ids if rough else PackedInt64Array()
+	var turn: int = _frame % TURNS
 	var i: int = 0
 	while i < count:
-		if not _pass_time(i, delta):
+		_owed[i] += delta
+		var actor: int = _actor[i]
+		if rough and actor >= 0 and actor % TURNS != turn and _at[i] >= 0 and _shown[i] >= 1.0 and nodes[actor] == _body[i]:
+			var front: int = _front_of[_st[i]]
+			var under: int = _floor_of[_st[i]]
+			if (front < 0 or _front_row[i] == _used[front]) and (under < 0 or _floor_row[i] == _used[under]):
+				var by: Vector2 = ((places[actor] - _feet[i]) * MIDDLE_STEPS).round() / MIDDLE_STEPS
+				if by != Vector2.ZERO:
+					_feet[i] += by
+				if front >= 0:
+					_shift(front, by)
+				if under >= 0:
+					_shift(under, by)
+				i += 1
+				continue
+		var passed: float = _owed[i]
+		_owed[i] = 0.0
+		if not _pass_time(i, passed):
 			_drop(i)
 			continue
-		if _detail < ROUGH and _at[i] >= 0 and _row_at(i) % 2 == _frame % 2 and _follow(i):
-			i += 1
-			continue
-		if not _place(i, delta):
+		if not _place(i, passed):
 			_drop(i)
 			continue
 		var margin: float = MARGIN + _head[i].distance_to(_tail[i])
@@ -364,6 +390,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_st[i] = st
 	_entry[at] = i
 	_body[i] = node.get_instance_id()
+	_actor[i] = (node as Actor).id if node is Actor else -1
 	_shown[i] = 0.0
 	_gone[i] = 0.0
 	_strength[i] = 0.0
@@ -371,6 +398,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_whole[i] = 0.0
 	_hit[i] = 0.0
 	_blow[i] = 0.0
+	_owed[i] = 0.0
 	_health[i] = -INF
 	_lean[i] = 0.0
 	_seen[i] = 0.0
@@ -434,32 +462,15 @@ func _place(i: int, delta: float) -> bool:
 	return true
 
 
-## Entry `i`'s rows of the last frame, moved along with its body; false when they are not where they
-## would be written now: it is placed and written anew then. (The rows
-## are written in the entries' order, so a row this entry had last frame and would take now is its own.)
-func _follow(i: int) -> bool:
-	var st: int = _st[i]
-	var front: int = _front_of[st]
-	var under: int = _floor_of[st]
-	if (front >= 0 and _front_row[i] != _used[front]) or (under >= 0 and _floor_row[i] != _used[under]):
-		return false
-	var node: Node2D = instance_from_id(_body[i]) as Node2D
-	if node == null or not node.is_inside_tree():
-		return false
-	var by: Vector2 = ((BodyView.drawn_of(node) - _feet[i]) * MIDDLE_STEPS).round() / MIDDLE_STEPS
-	if front >= 0:
-		_shift(front, by)
-	if under >= 0:
-		_shift(under, by)
-	return true
-
-
 ## The next row of `batch` is kept, `by` further on.
 func _shift(batch: int, by: Vector2) -> void:
-	var at: int = _used[batch] * STRIDE
-	_rows[batch][at + 3] += by.x
-	_rows[batch][at + 7] += by.y
+	var at: int = _used[batch] * STRIDE + 3
 	_used[batch] += 1
+	if by != Vector2.ZERO:
+		var rows: PackedFloat32Array = _rows[batch]
+		rows[at] += by.x
+		rows[at + 4] += by.y
+		_rows[batch] = rows
 
 
 func _drop(i: int) -> void:
@@ -471,6 +482,7 @@ func _drop(i: int) -> void:
 	_at[i] = _at[count]
 	_st[i] = _st[count]
 	_body[i] = _body[count]
+	_actor[i] = _actor[count]
 	_stamp[i] = _stamp[count]
 	_shown[i] = _shown[count]
 	_gone[i] = _gone[count]
@@ -480,6 +492,7 @@ func _drop(i: int) -> void:
 	_whole[i] = _whole[count]
 	_hit[i] = _hit[count]
 	_blow[i] = _blow[count]
+	_owed[i] = _owed[count]
 	_health[i] = _health[count]
 	_lean[i] = _lean[count]
 	_feet[i] = _feet[count]

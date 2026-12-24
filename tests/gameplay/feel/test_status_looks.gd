@@ -196,32 +196,39 @@ func test_more_statuses_than_there_is_room_for_are_left_out() -> void:
 	check_equal(_looks.count, StatusLooksScript.MOST, "at most MOST")
 
 
-## In a crowd a body is measured every other frame, and its rows moved along in between: each row stays
+## In a crowd a body is measured every few frames, and its rows moved along in between: each row stays
 ## its own body's, as they move and as some are gone from among them.
 func test_a_crowds_looks_stay_on_their_bodies() -> void:
-	var bodies: Array[Node2D] = []
+	var bodies: Array[Actor] = []
 	for i in 50:
-		bodies.append(_body())
-		bodies[i].position = Vector2(20.0 * float(i), 7.0 * float(i))
+		bodies.append(_world.actor(Vector2(20.0 * float(i), 7.0 * float(i)), [&"health", &"hurtbox"]))
 		_world.combat.apply_status(0, bodies[i], CombatScript.SOAK, 9.0, 1.0)
 	_run(3.0)
 	check(_looks._detail < StatusLooksScript.ROUGH, "a crowd")
+	var drawn: DrawnPlaces = _world.table.view.drawn
 	var floor_batch: int = _looks._floor_of[CombatScript.STATUS_AT[CombatScript.SOAK]]
-	for frame in 6:
-		for i in bodies.size():
-			bodies[i].position += Vector2(3.0, -2.0 if i % 2 == 0 else 4.0)
-		if frame == 3:
+	var kept: int = 0
+	for frame in 12:
+		if frame == 5:
 			bodies[10].free()
 			bodies.remove_at(10)
-		_looks.step(0.016, 0.0, null)
+		for i in bodies.size():
+			bodies[i].set_place(bodies[i].place() + Vector2(3.0, -2.0 if i % 2 == 0 else 4.0))
+			drawn.at[bodies[i].id] = bodies[i].place()
+			drawn.now[bodies[i].id] = bodies[i].place()
+			drawn.node_ids[bodies[i].id] = bodies[i].get_instance_id()
+		_looks.step(0.016, 0.0, null, drawn)
+		for i in _looks.count:
+			kept += 1 if _looks._owed[i] > 0.0 else 0
 		var rows: PackedFloat32Array = _looks._rows[floor_batch]
 		var strays: int = 0
-		for i in bodies.size():
+		for body in bodies:
 			var near: float = INF
 			for n in _looks._used[floor_batch]:
-				near = minf(near, bodies[i].position.distance_to(Vector2(rows[n * StatusLooksScript.STRIDE + 3], rows[n * StatusLooksScript.STRIDE + 7])))
+				near = minf(near, BodyView.drawn_of(body).distance_to(Vector2(rows[n * StatusLooksScript.STRIDE + 3], rows[n * StatusLooksScript.STRIDE + 7])))
 			strays += 1 if near > 1.0 else 0
 		check_equal(strays, 0, "frame %d: a puddle under every body" % frame)
+	check(kept > 200, "most of them only moved along (%d)" % kept)
 
 
 ## Every enemy and boss as its scene has it: its outline is measured from its art, and the box the looks

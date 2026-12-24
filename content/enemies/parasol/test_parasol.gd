@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
-## The Parasol (content/enemies/README.md): it flies at you shut, stands up, opens, and lets a ring of storm
-## go that shoves whoever is by it. Its choice: get out of its ring while it opens, or be thrown.
+## The Parasol (content/enemies/README.md): it flies at you shut, stands up and shakes, and bursts open as a ring of storm
+## goes that shoves whoever is by it. Its choice: get out of its ring while it shakes, or be thrown.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const FOE: EnemyBase = preload("res://content/enemies/parasol/parasol.tres")
 const PACE: float = 60.0
@@ -26,9 +26,9 @@ func test_its_gust_shoves_who_stays_and_misses_who_leaves() -> void:
 	var stayed: Vector3 = _one_gust(false)
 	check(stayed.x > 0.0, "it hits who stays (%.0f)" % stayed.x)
 	check(stayed.y > 100.0, "and shoves them (%.0f px a second)" % stayed.y)
-	check(stayed.z >= 0.8, "told by its opening for %.2f s before" % stayed.z)
+	check(stayed.z >= 0.8, "told by its wind-up for %.2f s before" % stayed.z)
 	var left: Vector3 = _one_gust(true)
-	check_equal(left.x, 0.0, "who walks off as it opens is out of its ring")
+	check_equal(left.x, 0.0, "who walks off as it shakes is out of its ring")
 
 
 ## One gust at a wizard by it, who walks off as it winds up (`leaves`) or not: the health it cost, how hard

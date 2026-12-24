@@ -52,6 +52,8 @@ extends Resource
 @export var flies_at: float = 14.0
 ## How far wound up it is brought upright (1: all the way).
 @export_range(0.0, 1.0, 0.01) var rears_up: float = 1.0
+## How long it stays so once its cast has left (s).
+@export var stays_up: float = 0.0
 ## It rises and sinks this far (px), this many times a second.
 @export var bobs: float = 1.5
 @export var bobs_rate: float = 0.5

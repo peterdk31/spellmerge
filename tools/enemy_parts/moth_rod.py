@@ -3,7 +3,7 @@
 """The Moth Rod: a dark rod with a moth for a head, pale wings with an eye on each. It flies lying down, head first, both
 wings beating above it and its shaft swinging behind."""
 
-from sprite_rules import OUTLINE, Part, ball, box, poly, rod
+from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, rod
 
 from . import LoosePart
 
@@ -23,7 +23,15 @@ def _wing(side: int) -> list[Part]:
 
     fore = [(17.6, -4.6), (21.0, -9.4), (26.0, -12.6), (29.6, -12.4), (29.4, -8.4), (27.0, -3.6), (22.4, -1.0), (17.8, -1.2)]
     hind = [(17.6, -2.4), (22.6, -1.8), (26.6, 1.0), (26.0, 4.6), (23.4, 7.2), (20.6, 4.6), (17.8, 0.8)]
+
+    def rim(points: list[tuple[float, float]]) -> Part:
+        """A thin cold edge round a wing, so that it stands out in the graveyard's dark."""
+        x, y = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
+        return poly([at(x + (p[0] - x) * 1.13, y + (p[1] - y) * 1.13) for p in points], material="Ice", colour=PALETTE["Ice"][2], seam=False)
+
     return [
+        rim(hind),
+        rim(fore),
         poly([at(*p) for p in hind], material="Bone", surface="pores", bevel=0.8, seed=4),
         ball(at(23.4, 2.6), 2.0, 2.0, material="Void"),
         poly([at(*p) for p in fore], material="Bone", surface="pores", bevel=0.9, seed=7),
@@ -43,7 +51,7 @@ def _feeler(side: int) -> list[Part]:
 PARTS = {
     "shaft": LoosePart(
         [
-            rod((16.0, 0.0), (16.0, 26.8), 1.7, 1.5, seed=5, **_WOOD),
+            rod((16.0, 0.0), (16.0, 26.8), 1.9, 1.7, seed=12, **_WOOD),
             box(13.7, 6.6, 18.3, 8.0, corner=0.4, material="Stone", surface="rivets"),
             box(13.7, 12.4, 18.3, 13.8, corner=0.4, material="Stone", surface="rivets"),
             poly([(14.4, 26.2), (17.6, 26.2), (16.0, 30.6)], material="Bone", glint=True),

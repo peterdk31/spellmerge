@@ -68,6 +68,82 @@ func test_it_rears_up_to_cast_and_hangs_dazed_and_stands_as_it_comes() -> void:
 		check(absf(motion.flight.over()) < 0.3, "%s: dazed it hangs from its head" % data.id)
 
 
+## Level, both wings beat above it: the one that would hang under it is folded past its body. Every frame,
+## a little at a time. (They are drawn at half their art's size.)
+func test_its_wings_beat_above_it_both_ways() -> void:
+	var world := Fixture.new(root)
+	var body: Actor = world.enemy(FLYERS[0].scene, FLYERS[0], world.players[0].place() + Vector2(90.0, 0.0))
+	world.run_all(2)
+	var motion := StaffMotion.new((body.get_node(^"CreatureLook") as CreatureLook).manner)
+	var springs := StaffSprings.new()
+	var wings: Array[FlightPart] = [body.get_node(^"Sprite/WingLeft") as FlightPart, body.get_node(^"Sprite/WingRight") as FlightPart]
+	for wing in wings:
+		wing.swing_in(springs)
+	for way: float in [1.0, -1.0]:
+		_fly(motion, Vector2(way * 50.0, 0.0), 2.0)
+		var shortest: float = INF
+		var longest: float = 0.0
+		var last: float = wings[0].scale.x
+		for i in 60:
+			_fly(motion, Vector2(way * 50.0, 0.0), DT)
+			for wing in wings:
+				wing.move_by(motion)
+			springs.swing(0, 2, motion.row, way)
+			check(not motion.slow, "it is stepped every frame")
+			for wing in wings:
+				var out: Vector2 = Vector2(wing.side * 12.0 * wing.scale.x, 0.0).rotated(wing.rotation + deg_to_rad(motion.flight.turn))
+				check(out.y < -2.0, "to %.0f: %s points up (%s)" % [way, wing.name, out])
+			if i > 0:
+				check(absf(wings[0].scale.x - last) < 0.06, "a little at a time (%.2f)" % absf(wings[0].scale.x - last))
+			last = wings[0].scale.x
+			shortest = minf(shortest, absf(last))
+			longest = maxf(longest, absf(last))
+		check(longest - shortest > 0.12, "to %.0f: it beats (%.2f to %.2f)" % [way, shortest, longest])
+	world.free_all()
+
+
+## Its shaft swings behind as it turns round.
+func test_its_shaft_trails() -> void:
+	var motion: StaffMotion = _motion(FLYERS[0])
+	var body: Node = own(FLYERS[0].scene.instantiate()) as Node
+	var shaft := body.get_node(^"Sprite/Shaft") as FlightPart
+	var springs := StaffSprings.new()
+	shaft.swing_in(springs)
+	_fly(motion, Vector2(50.0, 0.0), 2.0)
+	var most: float = 0.0
+	for i in 60:
+		_fly(motion, Vector2(-50.0, 0.0), DT)
+		shaft.move_by(motion)
+		most = maxf(most, springs.rows[StaffSprings.Part.EXTRA])
+	check(most > 10.0, "it lags as the body turns to the left (%.1f degrees)" % most)
+
+
+## Shut and tight while it gathers, wide open as its cast leaves and for a moment after, then shut again.
+func test_the_parasol_bursts_open_as_its_cast_leaves() -> void:
+	var world := Fixture.new(root)
+	var body: Actor = world.enemy(FLYERS[1].scene, FLYERS[1], world.players[0].place() + Vector2(90.0, 0.0))
+	world.run_all(40)
+	var gore := body.get_node(^"Sprite/GoreFarLeft") as FlightPart
+	var motion := StaffMotion.new((body.get_node(^"CreatureLook") as CreatureLook).manner)
+	var springs := StaffSprings.new()
+	gore.swing_in(springs)
+	var turned: Callable = func(seconds: float, progress: float) -> float:
+		for i in roundi(seconds / DT):
+			_fly(motion, Vector2.ZERO, DT, progress)
+			gore.move_by(motion)
+			springs.swing(0, 1, motion.row, 1.0)
+		return rad_to_deg(gore.rotation)
+	var shut: float = turned.call(1.0, -1.0)
+	var tight: float = turned.call(0.8, 0.9)
+	check(tight < shut, "it draws tighter as it gathers (%.1f, %.1f)" % [tight, shut])
+	motion.release(Vector2.RIGHT)
+	check(turned.call(0.07, -1.0) > 45.0, "it is wide open as its cast leaves")
+	check(turned.call(0.3, -1.0) > 45.0, "and stays so a moment")
+	check(absf(motion.flight.over()) < 0.3, "upright all the while")
+	check(turned.call(1.5, -1.0) < shut + 4.0, "then it is shut again")
+	world.free_all()
+
+
 func test_a_hits_push_does_not_turn_it_round() -> void:
 	for data in FLYERS:
 		var motion: StaffMotion = _motion(data)

@@ -75,7 +75,7 @@ New, each in a folder of its own:
 | **Paddle** | An oar. Splashes a cone of water, and swats whoever comes close | `water spray`; `overcharge hammer` | Stay dry, or let it soak the floor for your lightning |
 | **Blowpipe** | A bamboo tube at the back. Takes aim, then one fast dart | `faster sniper bolt` | Leave a thicket standing between you |
 | **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `on_expire homing water lob`, casting `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
-| **Parasol** (done) | Flies at you shut and lying down, stands up, opens, and gusts: a small relative of the Castaway | `storm pulse` | Get out of its ring while it opens, above all by a wall |
+| **Parasol** (done) | Flies at you shut and lying down, stands up, shakes, and gusts as it bursts open: a small relative of the Castaway | `storm pulse` | Get out of its ring while it shakes, above all by a wall |
 | **Coconut Club** | Lobs a coconut that bursts in a ring | `on_expire slow lob nova slow bolt` | Step in, not back |
 
 Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungle, one that ties the two together. The Coconut Club can follow. (A small fishing rod, the Long Line, was dropped on 2026-12-24: the place's mini boss is that idea done in full, [mini-bosses.md](mini-bosses.md).)

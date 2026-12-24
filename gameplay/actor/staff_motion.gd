@@ -209,9 +209,15 @@ func step(delta: float, velocity: Vector2, aim: Vector2, progress: float, dazed:
 	StaffSprings.step(row, numbers, delta, velocity, aim, progress, does)
 	if flight != null:
 		# Upright as it comes in, wound up (soon: that is its warning) and dazed, when it hangs from its head.
-		var up: float = maxf(1.0 - awake, maxf(manner.rears_up * smoothstep(0.0, 0.6, charge), daze))
+		var reared: float = 1.0 if since_cast() < manner.stays_up else smoothstep(0.0, 0.6, charge)
+		var up: float = maxf(1.0 - awake, maxf(manner.rears_up * reared, daze))
 		flight.step(delta, velocity, aim, up, time)
 		slow = slow and flight.slow()
+
+
+## Seconds since its last cast left (INF: none has).
+func since_cast() -> float:
+	return row[StaffSprings.Body.SINCE_CAST] if casts > 0 else INF
 
 
 ## Its turn and its bend as drawn (radians), as of its last step.

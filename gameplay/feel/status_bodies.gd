@@ -25,12 +25,25 @@ var speed: PackedVector2Array = PackedVector2Array()
 ## The box its eyes are drawn in (empty: it has none).
 var eyes: Array[Rect2] = []
 var outlines: BodyOutlinesScript = BodyOutlinesScript.new()
-## The row of each body this frame, by its node's id, and what shows each body's eyes.
-var _row: Dictionary[int, int] = {}
-var _faces: Dictionary[int, Node2D] = {}
-## The kind each body is (`BodyOutlines.row_of`'s key).
-var _kinds: Dictionary[int, int] = {}
+## What was found of each body the first time it was asked for, by its node's id.
+var _known: Dictionary[int, Known] = {}
+var _frame: int = 0
 var _count: int = 0
+
+
+## A body's parts, found once: what is asked of it each frame is asked of these.
+class Known:
+	extends RefCounted
+	var body: Actor = null
+	var sprite: Sprite2D = null
+	## What shows its eyes (`_face_of`).
+	var bearer: Node2D = null
+	## Its kind (`_kind_of`), and whether it is a player's staff, whose sheet has a frame a direction.
+	var kind: int = 0
+	var points: bool = false
+	## The row it is in, in the frame it was last asked for.
+	var row: int = 0
+	var frame: int = -1
 
 
 func _init() -> void:
@@ -43,49 +56,58 @@ func _init() -> void:
 
 
 func begin_frame() -> void:
-	if _count == 0 and not _faces.is_empty():
+	if _count == 0 and not _known.is_empty():
 		# Nobody has a status: what was found of the last ones is let go.
-		_faces.clear()
-		_kinds.clear()
+		_known.clear()
 		outlines.tidy()
-	_row.clear()
+	_frame += 1
 	_count = 0
 
 
 ## The row `node` is in this frame.
 func line_of(node: Node2D) -> int:
-	var id: int = node.get_instance_id()
-	var at: int = _row.get(id, -1)
-	if at >= 0:
-		return at
-	at = mini(_count, MOST - 1)
+	var known: Known = _known.get(node.get_instance_id())
+	if known == null:
+		known = _find(node)
+		_known[node.get_instance_id()] = known
+	if known.frame == _frame:
+		return known.row
+	known.frame = _frame
+	known.row = mini(_count, MOST - 1)
 	_count += 1
-	_row[id] = at
-	_measure(at, id, node)
-	_find_eyes(at, id, node)
-	return at
+	_measure(known.row, known, node)
+	_find_eyes(known.row, known, node)
+	return known.row
 
 
-func _find_eyes(at: int, id: int, node: Node2D) -> void:
-	if not _faces.has(id):
-		_faces[id] = _face_of(node)
+func _find(node: Node2D) -> Known:
+	var known := Known.new()
+	known.body = node as Actor
+	known.sprite = node.get_node_or_null(^"Sprite") as Sprite2D
+	known.bearer = _face_of(node)
+	known.kind = _kind_of(node, known.sprite)
+	known.points = known.sprite != null and known.sprite.hframes == StaffLook.DIRECTIONS and known.sprite.vframes == StaffLook.RAMPS
+	return known
+
+
+func _find_eyes(at: int, known: Known, node: Node2D) -> void:
 	eyes[at] = Rect2()
-	var bearer: Node2D = _faces[id]
-	if bearer == null or not is_instance_valid(bearer):
+	if not is_instance_valid(known.bearer):
 		return
 	var box: Rect2 = Rect2()
-	if bearer is Face:
-		box = (bearer as Face).eyes_box()
-		box.position += bearer.position
+	var face := known.bearer as Face
+	if face != null:
+		box = face.eyes_box()
+		box.position += face.position
 	else:
-		var part := bearer as BodyPart
+		var part := known.bearer as BodyPart
 		var picture: Rect2 = part.get_rect()
 		box = Rect2(picture.position + part.eyes.position * picture.size, part.eyes.size * picture.size)
 		var up: Node2D = part
 		while up != null and up != node:
 			box = up.transform * box
 			up = up.get_parent() as Node2D
-		box.position.y -= (node as Actor).seen.air_height() if node is Actor else 0.0
+		box.position.y -= known.body.seen.air_height() if known.body != null else 0.0
 	if box.has_area():
 		eyes[at] = Rect2(feet[at] + box.position * node.scale.y, box.size * node.scale.y)
 
@@ -103,8 +125,8 @@ func _face_of(node: Node2D) -> Node2D:
 	return null
 
 
-func _measure(at: int, id: int, node: Node2D) -> void:
-	var body := node as Actor
+func _measure(at: int, known: Known, node: Node2D) -> void:
+	var body: Actor = known.body
 	var stands: Vector2 = BodyView.drawn_of(node)
 	var up: float = 0.0
 	feet[at] = stands
@@ -114,14 +136,15 @@ func _measure(at: int, id: int, node: Node2D) -> void:
 		shown[at] = body.seen.fade_shown() * (1.0 - body.seen.fall_share())
 		speed[at] = body.seen.velocity
 		up = body.seen.air_height()
-	var sprite := node.get_node_or_null(^"Sprite") as Sprite2D
+	var sprite: Sprite2D = known.sprite
 	if not node.is_visible_in_tree() or (sprite != null and not sprite.visible):
 		shown[at] = 0.0
-	# A player's staff points where it aims: its sheet has a frame a direction.
+	# A player's staff points where it aims.
 	var way := Vector2.ZERO
-	if sprite != null and sprite.hframes == StaffLook.DIRECTIONS and sprite.vframes == StaffLook.RAMPS:
+	if known.points:
 		way = Vector2.from_angle(float(sprite.frame_coords.x) * TAU / float(StaffLook.DIRECTIONS))
-	var kind_of: int = _kind_of(id, node, sprite, way.x < 0.0)
+	# (Facing left its hook is drawn on the other side: a kind of its own.)
+	var kind_of: int = known.kind * 2 + (1 if way.x < 0.0 else 0)
 	var row: int = outlines.row_of(kind_of)
 	if row < 0:
 		row = outlines.measure(kind_of, sprite, way)
@@ -141,13 +164,11 @@ func _measure(at: int, id: int, node: Node2D) -> void:
 	widest[at] = outlines.widest[row] * tall
 
 
-## The kind `node` is: its scene, its sprite's own picture and how many parts it shows as it is first
-## asked, and for a player's staff which side it faces (its hook is drawn on the other side then).
-func _kind_of(id: int, node: Node2D, sprite: Sprite2D, faces_left: bool) -> int:
-	if not _kinds.has(id):
-		var parts: int = 0
-		if sprite != null:
-			for child in sprite.get_children():
-				parts += 1 if child is BodyPart and (child as BodyPart).visible else 0
-		_kinds[id] = hash([node.scene_file_path, sprite.texture.get_instance_id() if sprite != null and sprite.texture != null else 0, parts])
-	return _kinds[id] * 2 + (1 if faces_left else 0)
+## The kind `node` is (`BodyOutlines.row_of`'s key, all but the way it faces): its scene, its sprite's
+## own picture and how many parts it shows as it is first asked.
+func _kind_of(node: Node2D, sprite: Sprite2D) -> int:
+	var parts: int = 0
+	if sprite != null:
+		for child in sprite.get_children():
+			parts += 1 if child is BodyPart and (child as BodyPart).visible else 0
+	return hash([node.scene_file_path, sprite.texture.get_instance_id() if sprite != null and sprite.texture != null else 0, parts])

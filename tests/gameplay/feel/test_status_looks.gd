@@ -156,6 +156,34 @@ func test_more_statuses_than_there_is_room_for_are_left_out() -> void:
 
 ## Every enemy and boss as its scene has it: its outline is measured from its art, and the box the looks
 ## keep clear holds its eyes.
+## In a crowd a body is measured every other frame, and its rows moved along in between: each row stays
+## its own body's, as they move and as some are gone from among them.
+func test_a_crowds_looks_stay_on_their_bodies() -> void:
+	var bodies: Array[Node2D] = []
+	for i in 50:
+		bodies.append(_body())
+		bodies[i].position = Vector2(20.0 * float(i), 7.0 * float(i))
+		_world.combat.apply_status(0, bodies[i], CombatScript.SOAK, 9.0, 1.0)
+	_run(3.0)
+	check(_looks._detail < StatusLooksScript.ROUGH, "a crowd")
+	var floor_batch: int = _looks._floor_of[CombatScript.STATUS_AT[CombatScript.SOAK]]
+	for frame in 6:
+		for i in bodies.size():
+			bodies[i].position += Vector2(3.0, -2.0 if i % 2 == 0 else 4.0)
+		if frame == 3:
+			bodies[10].free()
+			bodies.remove_at(10)
+		_looks.step(0.016, 0.0, null)
+		var rows: PackedFloat32Array = _looks._rows[floor_batch]
+		var strays: int = 0
+		for i in bodies.size():
+			var near: float = INF
+			for n in _looks._used[floor_batch]:
+				near = minf(near, bodies[i].position.distance_to(Vector2(rows[n * StatusLooksScript.STRIDE + 3], rows[n * StatusLooksScript.STRIDE + 7])))
+			strays += 1 if near > 1.0 else 0
+		check_equal(strays, 0, "frame %d: a puddle under every body" % frame)
+
+
 func test_every_body_is_measured() -> void:
 	for folder: StringName in [&"enemies", &"bosses"]:
 		for one: Resource in _world.registry.get_all(folder):

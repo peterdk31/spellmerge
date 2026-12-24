@@ -109,6 +109,6 @@ Rules:
 - **Pallbearer** (`bearer`): its slab, its hat and its bulk are kept. The body behind the slab leans into it, stoops as it sets it down, and throws two root arms up over its head before the hammer comes down.
 - **Paddle** (`heavy`): an oar, its pale blade hauled back as it winds up while a wave crests over it; the rope at its neck swings after it.
 - **Blowpipe** (`winding`): a bamboo tube that swells with breath, leans its mouth at its aim and slides its dart out, then whips back as it blows; a tuft of red feathers stirs at its side.
-- **Rain Stick** (`stray`): strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
+- **Rain Stick** (`stray`): a storm-blue drum on a long shaft of the same. Strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
 
 Every ordinary enemy is done.

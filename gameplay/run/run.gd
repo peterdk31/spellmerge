@@ -253,7 +253,7 @@ func _on_run_foreseen(run_id: StringName, players: int) -> void:
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	if definition == null or definition.is_chambers() or frames == null or not WorldAhead.can():
 		return
-	var sim: Sim = Sim.seeded(frames.seed_ahead())
+	var sim: SimApart = SimApart.of_seed(frames.seed_ahead())
 	sim.unlocks = frames.next_run_unlocks()
 	sim.meta = frames.next_run_meta()
 	sim.meta_content = registry

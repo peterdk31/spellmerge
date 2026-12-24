@@ -10,7 +10,7 @@ extends RefCounted
 ## machine, replay and snapshot plays the same world, made ahead there or not.
 ##
 ## The thread writes nothing but its own world, and reads what nobody changes meanwhile: the rules, the
-## content and the templates' shapes (gathered on the caller's thread), and a sim of its own.
+## content and the templates' shapes (gathered on the caller's thread), and a sim of its own (`SimApart`).
 ##
 ## One world at a time: a second one asked for while the first is still being made is not made ahead.
 
@@ -22,19 +22,19 @@ var _made: WorldMap = null
 ## What it is made from: the run, its players, and a sim of its seed, unlocks and meta.
 var _run_id: StringName = &""
 var _players: int = 0
-var _sim: Sim = null
+var _sim: SimApart = null
 
 
 ## Whether this machine makes worlds ahead: a build with threads and a core to spare (the web's cores are
-## not known, so one with threads does), and no test watching the sim's doors, which are one thread's.
+## not known, so one with threads does).
 static func can() -> bool:
-	return OS.has_feature("threads") and (OS.has_feature("web") or OS.get_processor_count() > 1) and not Sim.doors_watched
+	return OS.has_feature("threads") and (OS.has_feature("web") or OS.get_processor_count() > 1)
 
 
 ## Make the world of run `run_id` for `players` players, of `played`, `content` and `shapes` by the chance
 ## of `sim` (its own from now on), beside the game. False when it is not made ahead (`can`, or one is
 ## still being made).
-func begin(run_id: StringName, played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> bool:
+func begin(run_id: StringName, played: RunDefinition, content: RunContent, shapes: Dictionary, sim: SimApart, players: int) -> bool:
 	if not can() or (_task >= 0 and not WorkerThreadPool.is_task_completed(_task)):
 		return false
 	forget()
@@ -45,7 +45,7 @@ func begin(run_id: StringName, played: RunDefinition, content: RunContent, shape
 	return true
 
 
-func _make(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> void:
+func _make(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: SimApart, players: int) -> void:
 	_made = WorldGenerator.generate(played, content, shapes, sim, players)
 
 

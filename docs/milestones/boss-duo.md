@@ -102,9 +102,9 @@ Five fights each for 2 and 4 bots that read the shots, six for one alone, in the
 
 | Players | Won | Seconds, whole fight | Downs, all of them | First to fall |
 | --- | --- | --- | --- | --- |
-| 1 | 3 of 6 | 60 to 76 | 3 | the Crutch 5 times, the Cane once |
-| 2 | 5 of 5 | 96 to 155 | 6 | the Crutch, 5 times |
-| 4 | 5 of 5 | 98 to 121 | 6 | the Crutch, 5 times |
+| 1 | 2 of 6 | 64 to 83 | 4 | the Crutch, in all 4 that came so far |
+| 2 | 5 of 5 | 100 to 138 | 7 | the Crutch, 5 times |
+| 4 | 5 of 5 | 103 to 133 | 9 | the Crutch 4 times, the Cane once |
 
 Two big attacks were never under way at once. The bots strike whoever is nearest, which is why the Crutch is nearly always first.
 
@@ -153,7 +153,7 @@ Asked for by the owner, 2026-12-24: "please build the bosses with a high level o
 
 ## What it costs
 
-Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 38 ms a frame (median; 54.5 at the 95th percentile), 11.6 ms a tick and 129 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 394 (a row for them made for the measuring and not kept; 2026-12-24). Four pairs at once with a crowd of 40, which no room has, is 3% over in time (65.2, 95.2, 29.4) and within the draw calls (281).
+Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 33 ms a frame (median; 51 at the 95th percentile), 10.6 ms a tick and 131 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 275. The pick-up played by both at once, again and again, every six seconds, takes no more: 27 and 39 ms, 8.2 ms a tick, 132 draw calls. (Rows made for the measuring and not kept; 2026-12-24.)
 
 ## Left out for now
 

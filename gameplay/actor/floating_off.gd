@@ -112,7 +112,7 @@ static func _along(canopy: CanopyBody) -> Array[BodyPart]:
 		root = root.get_parent()
 	var all: Array[BodyPart] = []
 	BodyPart.parts_of(root.get_parent() if root.get_parent() != null else root, all)
-	return all.filter(func(part: BodyPart) -> bool: return part.texture != null and (part == canopy or part.goes_along))
+	return all.filter(func(part: BodyPart) -> bool: return part.has_picture() and (part == canopy or part.goes_along))
 
 
 static func _copy_of(part: BodyPart) -> Sprite2D:

@@ -17,6 +17,7 @@ const CRUTCH: EnemyBase = preload("res://content/bosses/crutch/crutch.tres")
 const CANE: EnemyBase = preload("res://content/bosses/crutch/cane/cane.tres")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const COPY_ID: StringName = &"test_crutch_copy"
+const CRUTCH_OPENS: StringName = &"crutch_stamp"
 const LAIR: StringName = &"test_crutch_lair"
 
 
@@ -104,6 +105,7 @@ func test_each_wind_up_is_told_by_how_the_body_moves() -> void:
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite"), parts)
 		var moving: Array[BodyPart] = parts.filter(func(part: BodyPart) -> bool: return part.texture != null or part is RibbonPart)
+		check(parts.size() <= 11, "%s: and few that come later (%d)" % [data.id, parts.size()])
 		check(moving.size() <= 6, "%s: few moving parts (%d)" % [data.id, moving.size()])
 		for part in parts:
 			# Hung from a part that topples, by nothing that stays.
@@ -211,6 +213,18 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 				falls = body
 			else:
 				left = body
+		# What they do of their own accord is shown in the game: the opening's stamp, and what a hit throws.
+		var shown: Array[StringName] = []
+		var hear := func(_id: int, cue: StringName, _at: Vector2, _aim: Vector2, _size: float, _colour: Color, _more: int) -> void: shown.append(cue)
+		events.cue_shown.connect(hear)
+		for i in 90:
+			await physics_frame
+		check(shown.has(CRUTCH_OPENS), "they open: %s" % [shown])
+		combat.call("hit", -1, left, 1.0)
+		for i in 5:
+			await physics_frame
+		events.cue_shown.disconnect(hear)
+		check(shown.has(&"crutch_stuffing" if left.data.id != CANE.id else &"cane_chips"), "a hit throws its own: %s" % [shown])
 		var fell: Vector2 = falls.global_position
 		combat.call("hit", -1, falls, 100000.0)
 		left.phases.step(0.01)

@@ -15,6 +15,8 @@ extends BodyPart
 
 ## The most places it keeps.
 const PLACES: int = 24
+## Farther than this in one step it was moved, not swung (px).
+const MOVED: float = 90.0
 
 var _at: PackedVector2Array = PackedVector2Array()
 var _when: PackedFloat32Array = PackedFloat32Array()
@@ -40,6 +42,10 @@ func show_pose(body: BodyPose) -> void:
 	_now = body.time
 	var place: Vector2 = global_position
 	var bright: float = 0.0
+	if _newest >= 0 and place.distance_to(_at[_newest]) > MOVED:
+		# Moved there, not swung (a blink): no light across the room.
+		_kept = 0
+		_newest = -1
 	if _newest >= 0 and delta > 0.0 and body.acting != null:
 		bright = smoothstep(speeds.x, speeds.y, place.distance_to(_at[_newest]) / delta)
 	_newest = (_newest + 1) % PLACES

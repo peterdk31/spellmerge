@@ -126,27 +126,44 @@ func _wind(tie: Vector2, time: float) -> void:
 		_at[i] = _at[i].lerp(to, clampf(hold * 1.6, 0.0, 1.0) * along)
 
 
+func has_picture() -> bool:
+	return not _at.is_empty()
+
+
+## It goes down with its body as it hung.
+func last_picture() -> Sprite2D:
+	var copy := Sprite2D.new()
+	var hung: PackedVector2Array = global_transform.affine_inverse() * _at
+	copy.draw.connect(_draw_strip.bind(copy, hung, wide, light, dark, outline))
+	return copy
+
+
 func _draw() -> void:
 	if _at.size() < 2:
 		return
 	draw_set_transform_matrix(global_transform.affine_inverse())
-	for i in range(1, _at.size()):
-		draw_line(_at[i - 1], _at[i] + (_at[i] - _at[i - 1]).normalized(), outline, _wide_at(i) + 2.0)
-	for i in range(1, _at.size()):
-		var way: Vector2 = _at[i] - _at[i - 1]
+	_draw_strip(self, _at, wide, light, dark, outline)
+
+
+## The strip along `places`, drawn on `on`: shared with what it leaves, which outlives it.
+static func _draw_strip(on: CanvasItem, places: PackedVector2Array, broad: float, lit_colour: Color, dark_colour: Color, edge_colour: Color) -> void:
+	for i in range(1, places.size()):
+		on.draw_line(places[i - 1], places[i] + (places[i] - places[i - 1]).normalized(), edge_colour, _wide_at(i, places.size(), broad) + 2.0)
+	for i in range(1, places.size()):
+		var way: Vector2 = places[i] - places[i - 1]
 		if way.length_squared() < 0.01:
 			continue
 		# A piece lying one way is lit, the other way shaded: it reads as turning over.
 		var lit: float = 0.5 + 0.5 * sin(way.angle() * 2.0 + float(i) * 0.9)
 		var along: Vector2 = way.normalized()
-		var broad: float = _wide_at(i)
-		draw_line(_at[i - 1], _at[i] + along * 0.5, dark, broad)
+		var across: float = _wide_at(i, places.size(), broad)
+		on.draw_line(places[i - 1], places[i] + along * 0.5, dark_colour, across)
 		if lit > 0.3:
 			# Lit along its upper edge, over more of it the more it faces up.
-			var edge: Vector2 = along.orthogonal() * (-1.0 if along.x < 0.0 else 1.0) * broad * (0.5 - 0.35 * lit)
-			draw_line(_at[i - 1] + edge, _at[i] + edge, light, broad * 0.7 * lit)
+			var edge: Vector2 = along.orthogonal() * (-1.0 if along.x < 0.0 else 1.0) * across * (0.5 - 0.35 * lit)
+			on.draw_line(places[i - 1] + edge, places[i] + edge, lit_colour, across * 0.7 * lit)
 
 
-## How wide its piece `i` is: it frays towards its free end.
-func _wide_at(i: int) -> float:
-	return wide * (1.0 - 0.45 * pow(float(i) / float(joints), 3.0))
+## How wide its piece `i` of so many places is: it frays towards its free end.
+static func _wide_at(i: int, many: int, broad: float) -> float:
+	return broad * (1.0 - 0.45 * pow(float(i) / float(many - 1), 3.0))

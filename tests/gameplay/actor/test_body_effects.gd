@@ -57,6 +57,47 @@ func test_a_twirl_cut_short_comes_round() -> void:
 	check(rad_to_deg(most) <= BodyPose.SPIN_HOME * STEP + 0.01, "in no jump (%s)" % rad_to_deg(most))
 
 
+func test_a_twirl_goes_on_the_way_it_began() -> void:
+	var body := BodyPose.new()
+	body.aim = Vector2.RIGHT
+	var last: float = 0.0
+	var most: float = 0.0
+	for i in 60:
+		if i == 30:
+			body.aim = Vector2.LEFT
+		body.gesture(_twirl(), STEP, float(i + 1) / 60.0)
+		most = maxf(most, absf(body.spun - last))
+		last = body.spun
+	check(most < 40.0 and last > 0.0, "nobody turns it back by crossing over it (%s in one step)" % most)
+
+
+func test_a_stagger_late_in_a_wind_up_strikes_nothing() -> void:
+	var body := BodyPose.new()
+	body.aim = Vector2.RIGHT
+	for i in 54:
+		body.gesture(_twirl(), STEP, float(i + 1) / 60.0)
+	body.daze = 0.1
+	body.gesture(null, STEP)
+	check(not body.strikes and body.acting == null, "nothing")
+	body.daze = 0.0
+	body.gesture(null, STEP)
+	check(not body.strikes, "nor once it is over")
+
+
+func test_a_ribbon_goes_down_with_what_it_hangs_from() -> void:
+	var post := BodyPart.new()
+	post.topples = 0.0
+	post.texture = ImageTexture.create_from_image(Image.create_empty(8, 40, false, Image.FORMAT_RGBA8))
+	var ribbon := RibbonPart.new()
+	ribbon.goes_along = true
+	post.add_child(ribbon)
+	_hung(post)
+	ribbon.show_pose(BodyPose.new())
+	var going := own(post.depart()) as PartToppling
+	check_equal(going.get_child_count(), 1, "it is taken along")
+	check(going.get_child(0).get_signal_connection_list(&"draw").size() == 1, "and drawn")
+
+
 func test_a_ribbon_hangs_from_its_tie_no_longer_than_it_is() -> void:
 	var ribbon := RibbonPart.new()
 	ribbon.length = 40.0
@@ -90,6 +131,15 @@ func test_light_is_left_only_by_what_swings() -> void:
 		over.position.x += 12.0
 		trace.show_pose(body)
 	check(trace.is_bright(), "light as it swings")
+	over.position.x += 300.0
+	body.time += STEP
+	trace.show_pose(body)
+	check(not trace.is_bright(), "none across a blink")
+	for i in 5:
+		body.time += STEP
+		over.position.x += 12.0
+		trace.show_pose(body)
+	check(trace.is_bright(), "and it swings on from there")
 	for i in 30:
 		body.time += STEP
 		trace.show_pose(body)

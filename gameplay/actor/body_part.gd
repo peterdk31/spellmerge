@@ -233,6 +233,11 @@ func depart() -> PartLeaving:
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
 
 
+## Whether there is anything of it to see (`last_picture`): its art, or what it draws without any.
+func has_picture() -> bool:
+	return texture != null
+
+
 ## A copy of it as it goes when its body dies, for what takes its body away. A new node, its caller's to add.
 func last_picture() -> Sprite2D:
 	var copy := Sprite2D.new()

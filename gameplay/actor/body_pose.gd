@@ -138,6 +138,12 @@ var _point_side: float = 1.0
 var _through: BodyGesture = null
 var _through_side: float = 0.0
 var _through_way: Vector2 = Vector2.ZERO
+## Whether it is followed through along its aim (it was done no other way).
+var _through_aims: bool = true
+## Whether it twirled in the last step, and from and to where (degrees).
+var _spins: bool = false
+var _spins_from: float = 0.0
+var _spins_to: float = 0.0
 var _through_left: float = 0.0
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
@@ -252,22 +258,30 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		press = one.gathers * far
 		if one.twirls != 0.0:
 			spins = true
+			if not _spins:
+				# It goes on the way it began, whoever crosses over it, and from however far round it still was.
+				_spins_to = 360.0 * one.twirls * (-1.0 if toward.x < 0.0 else 1.0)
+				_spins_from = spun
 			spun_at = one.twirl_at
-			spun = 360.0 * one.twirls * (-1.0 if toward.x < 0.0 else 1.0) * smoothstep(one.twirl_in.x, one.twirl_in.y, share)
+			spun = lerpf(_spins_from, _spins_to, smoothstep(one.twirl_in.x, one.twirl_in.y, share))
 		dig = one.digs * far
 		_through = one
 		_through_side = side
 		_through_way = toward
+		_through_aims = way.is_zero_approx()
 		# One cut short (a stagger) struck nothing: only a wind-up at its end is followed through.
 		_through_left = one.follows if share >= CAST_AT else 0.0
 		acting = one
 		acted = share
+	elif daze > 0.0:
+		# Cut short late, it strikes nothing either.
+		_through_left = 0.0
 	elif _through_left > 0.0 and _through != null:
 		strikes = _through_left >= _through.follows
 		strikes_way = _through_way
 		_through_left -= delta
 		tip = _way_to_aim() if _through.points else _through.strike * _through_side
-		throw = _through_way * _through.thrust
+		throw = (aim if _through_aims else _through_way) * _through.thrust
 		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
@@ -284,6 +298,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		_press_speed += ((press - pressed) * PRESS.x - _press_speed * PRESS.y) * dt
 		pressed += _press_speed * dt
 		left -= dt
+	_spins = spins
 	if not spins and spun != 0.0:
 		# (A whole turn is upright again.)
 		spun = move_toward(fmod(spun, 360.0), 0.0 if absf(fmod(spun, 360.0)) < 180.0 else 360.0 * signf(spun), SPIN_HOME * delta)

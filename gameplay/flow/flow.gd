@@ -3160,7 +3160,7 @@ func _trick_rooms(rules: Array[HatsTrickBase]) -> PackedInt32Array:
 ## The Magician's tricks played on: one that ends clears its room and pays each player by how many
 ## rounds it had right.
 func _step_tricks(delta: float) -> void:
-	for room: int in tricks.step(delta, _driven_bodies(), Sim.found(self)):
+	for room: int in tricks.step(delta, _driven_bodies(true), Sim.found(self)):
 		if life.has(room, RoomLife.CLEARED):
 			continue
 		_clear_biome_room(room)

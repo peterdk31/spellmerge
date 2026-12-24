@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-24:** "An ideas for a boss is "The Magician" - a classic black wand with white ends - maybe moved by a hand in white gloves. It needs cool effects like confetti and it shows classical magical tricks." Asked then whether he is a boss or a character, the owner chose a character first and a boss later: "You meet him in a side room with a small stage, where he plays a trick with you for a reward. After you have met him a few times, he wants his grand finale: a boss fight."
 
-**Status: a plan with pictures. Nothing here is built.** The owner looks at the pictures first. After a yes, step MG1 builds his room, him in it and the three hats.
+**Status: a plan with pictures. Nothing here is built.** The owner on the pictures, 2026-12-24: "Yes, exactly like this". So he, his gloves, the hat and the stage stay as drawn, and the three hats come first (MG1). The same day the owner said of the bosses, "build [them] with a high level of VFX and good animations!", so he is to be a showman: see "How he plays to the room".
 
 The pictures are on the branch `shots/claude/magician`. All but the first are at the size of play. "What the pictures staged", at the end, says what in them is real.
 
@@ -17,11 +17,11 @@ The pictures are on the branch `shots/claude/magician`. All but the first are at
 
 ## Who he is
 
-A wand is a very short staff, and the wizard threw him out like the rest. He used to do the tricks at dinner. One evening he made the dinner vanish and could not get it back. The wizard's old white gloves went down the hole with him, and they have kept him company since. He put up a stage where he landed. Hardly anybody has come.
+A wand is a staff made for tricks, and the wizard threw him out like the rest. He used to do the tricks at dinner. One evening he made the dinner vanish and could not get it back. The wizard's old white gloves went down the hole with him, and they have kept him company since. He put up a stage where he landed. Hardly anybody has come.
 
 He is glad to see you. He talks like a showman who has not had an audience for years: too eager, a little out of practice, and he forgets which part he is at.
 
-- **His lore line:** *Made the wizard's dinner vanish and is still looking for it.*
+- **His lore line:** *The wizard loved the trick with the vanishing dinner, until it was time to eat.*
 - **What he says** (a line at a time in one box over him, as the Runekeeper's speech; it stops nothing, and any player can move it on):
 
 | When | Line |
@@ -36,7 +36,7 @@ He is glad to see you. He talks like a showman who has not had an audience for y
 | After a trick | You can clap, you know. Knock something together. |
 | He asks for his finale | There's one big trick left, and I've never got to the end. |
 
-The wording follows the new rules for the game's texts, which another session is writing. The lines are checked against them before they go in. He goes into docs/STORY.md with MG1.
+The lines follow the owner's new rules for the game's texts of the same day ("How the characters talk", in docs/STORY.md on the branch `claude/plain-texts` until it is merged). He goes into that file with MG1: *talks like a showman without an audience; notices whether you are watching.*
 
 ## His look
 
@@ -44,8 +44,18 @@ The wording follows the new rules for the game's texts, which another session is
 - **His face** is the game's own: two heavy-lidded eyes and two brows, floating in front of the wand, with no mouth.
 - **The gloves** have nobody in them. They float beside him, trail him a little when he moves, and do all the acting: they wave, point, present, hold the hat, pull the scarf and push the hats about. Five hand shapes, each drawn for left and right, make every gesture. A glove turns and eases into the next shape through one frame between, so nothing pops.
 - **The hat** is a black top hat with a gold band. He never wears it, because it would hide his white end.
-- **The stage** is his own and looks the same wherever he stands: boards, a dark red curtain tied back with gold cord, brass footlights. Only the room's light changes on it. The curtain opens when the first player comes near and closes when the trick is over.
-- No player colour is used on any of it.
+- **The stage** is his own and looks the same wherever he stands: boards, a dark red curtain tied back with gold cord, brass footlights. Only the room's light changes on it.
+- No player colour is used on any of it. The only player colours in the room are the small lamps that show who picked which hat.
+
+### How he plays to the room
+
+- **The curtain** opens as the first player comes near, and falls when the trick is over and he has bowed.
+- **The gloves** tap each hat before it moves, push the hats about, and applaud at the end.
+- **The limelights,** soft pools of light on the floor, follow the hats that change places, one for each hat that moves. They never single out the star's hat, and they lie under everything else.
+- **The end has a flourish:** the hats lift one after another, then the confetti.
+- **He reacts to what happened.** If somebody found the star, he throws up his gloves and claps. If nobody did, he covers his eyes with one glove, and then claps anyway, because it was a good try.
+- **Sounds** are made by code, as the game's others are: a tap, a hat sliding, a drum roll, a chord for a win and a sadder one for a miss, the cannons.
+- Every one of these eases from one state to the next, and none of it runs once the trick is over.
 
 ### Confetti
 
@@ -58,16 +68,16 @@ It comes when a trick ends, won or lost, and at no other time.
 
 ## His room
 
-A room kind of its own, `magician`, with a top hat as its sign on the map and over a door. There are no foes in it, it never seals, and you can leave in the middle of a trick.
+A room kind of its own, `magician`, with a top hat as its sign on the map and over a door. There are no enemies in it, it never seals, and you can leave in the middle of a trick.
 
-- **Size:** about 480 by 352 units, one template for the crypt and one for the graveyard. The whole room then fits one view, so nobody loses sight of the hats and the camera needs nothing new. The stage stands against the north wall, so the doorways are west, east and south.
+- **Size:** about 480 by 352 units, one template for the crypt and one for the graveyard. The whole room then fits one view, so nobody loses sight of the hats and the camera needs nothing new. The map lays every room template mirrored both ways, so the stage may not lean on one wall. It stands free, and it and the hats fill one zone in the exact middle of the room. The zone is the same whichever way the room is laid, and the stage always faces down the screen.
 - **In the world run:** a dead end off the way to the boss, on top of the other rooms, so it takes no fight's place and you can pass it by. At most one a biome, at a chance of 0.5. A first world holds two biomes, so a party that looks everywhere meets him about once a run.
-- **In the chamber run:** one of the two or three doors, from the level's third row on and at most once a level. Never the only door: a room of one door never leads to him.
-- **One trick a visit.** A bell stands at the front of the stage. The first player who strikes it, or steps up and presses A, starts the trick. After that he takes his bow and the room is cleared.
+- **In the chamber run:** one of the two or three doors, from the level's third row on and at most once a level. A chamber level picks its rooms by weight. His gets a weight of 1 against about 10 for the others, which is a door to him in roughly half the levels, to be measured with the map maker. He is never the only door: that is a new rule for the map maker. **The doors stay dark while a trick runs,** or half the party could carry the other half off in the middle of it. Before and after it they are lit, so a party can walk straight on.
+- **One trick a visit.** A bell stands at the front of the stage. A player steps up to it and presses A. A shot never rings it. The drum roll before the trick is 3 seconds when every standing player is in the room, and 10 when somebody is still on the way. After the trick he takes his bow, and the room counts as cleared: a new way for a room to end, `trick`.
 
 ### Rules for every trick
 
-1. **Nobody waits.** Each player plays for their own reward. A player who stands aside, arrives late or is downed holds nothing up, because every choice ends on a clock.
+1. **Nobody waits.** A player who stands aside, arrives late, is downed or is in another room holds nothing up: only standing players in the room count, and every choice ends on a clock. A latecomer joins at the next round.
 2. **What you see is what happens.** The star really is under the hat it is under, and the odds on the board are the odds that are rolled.
 3. **You lose nothing you did not stake.** Only the card trick takes a stake.
 4. **Another trick each time,** in a fixed order: hats, card, scarf, and round again. The first three meetings show all three.
@@ -85,13 +95,13 @@ A gold star goes under one of three hats on the floor in front of the stage. The
 | 3 | 9 | 0.32 | now and then all three move in a ring |
 
 - **It is a game of looking, never of luck.** Every swap is a full path along the floor that you can follow. No hat jumps, none is hidden, and the star never changes hats.
-- **Picking:** stand at a hat. A small lamp in your colour lights on it, as at a chamber door. The hats lift when every standing player has been at a hat for a second, or after 6 seconds. Players may share a hat, and four can play as easily as one.
+- **Picking:** stand at a hat. A small lamp in your colour lights on it, as at a chamber door. The hats lift when every standing player in the room has been at a hat for a second, or after 6 seconds. If nobody picks at all in a round, he takes his bow at once. Players may share a hat, and four can play as easily as one.
 - **What it gives, each player their own:** three right is a pick from his table (below), two right 15 coins, one right 5 coins, none only the confetti. A blind guess gets all three once in 27 tries.
 - **The whole trick** takes about 40 seconds.
 
 ### 2. A card in the hat
 
-You give one card, and something comes out. The board beside the hat shows the six things it can be, **each exactly one in six**, before you give anything:
+You give one card, and something comes out. The board beside the hat shows six pictures, **each exactly one in six**, before you give anything. Two of the six are the same:
 
 | On the board | What comes out |
 | --- | --- |
@@ -103,36 +113,36 @@ You give one card, and something comes out. The board beside the hat shows the s
 
 - **Is it fair?** It leans to the player. By the shop's own prices, what comes out is worth on average 1.6 times a common card and about 1.3 times the dearest. One time in six you lose the card.
 - **How you play it:** step up to the hat and press A. Your card bag opens, and you pick the card. The board then shows the six results for that very card, and A gives it. B walks away with everything you had. Only cards in the bag can be given, never one on a staff.
-- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once.
-- **Edges:** a card at the top level comes back twice in place of a level up. A card of the highest rarity gives another of its own in place of a higher one. Where the save has unlocked no other card of that rarity, that picture shows your own card coming back. The board always shows what is true for the card you hold.
+- **One card a player a visit.** Each player has a turn of their own, in any order, and two may choose at once. The trick ends when every standing player in the room has had a turn, or 20 seconds after the last card was given or the bell rung. An open card bag holds that clock for 20 seconds more at most.
+- **Edges:** a card at the top level comes back twice in place of a level up. A card of the highest rarity gives another of its own in place of a higher one. Where the save has unlocked no fitting card for a picture, of the same rarity or of a higher one, that picture shows your own card coming back. The board always shows what is true for the card you hold.
 - **The cards come from the run's own pool,** as every drop does, so nothing locked can come out.
 
 ### 3. The endless scarf
 
 My own, and the one you play with spells. He pulls a scarf out of the hat, and it does not end. It runs out through the room, tied in knots. **Any hit of any spell opens a knot.** Open them all before he runs out of scarf.
 
-- **30 seconds.** The gloves pull hand over hand, and each pull brings three more knots into the room. One player gets 9 knots, and each further player adds 4.
+- **30 seconds.** The gloves pull hand over hand, and each pull brings three more knots into the room. One player gets 9 knots, and each further player in the room adds 3, one pull more.
 - **Strength does not matter,** so a weak staff can win. Aim, spread and quick feet do. Every kind of carrier works, melee too.
 - **The knots stand still, and the cloth sways between them.** A scarf that slides about under the shots would need moving bodies. That can come later, if this is too easy.
-- **What it gives:** all of them is a pick from his table for each player who opened at least one. At least half is 15 coins each.
+- **What it gives:** this one is played together. If all the knots are open, each player who opened at least one gets a pick from his table. If at least half are, each of them gets 15 coins.
 - At the end the last knot turns out to be tied to the rabbit.
 
 Left for later: a coin that vanishes, and a box you put a friend in.
 
 ### What you win
 
-A pick is one of three, each player's own, as at a chest. It rolls from a table of his own, `magician`: a card at level 2, a rare or very rare staff, a ward or another relic, two reward rerolls, and sigils for a third of its weight, as in every chest. Its worth is that of a treasure room's chest, since this too is a room off the way. The coins drop as coins do.
+A pick is one of three, each player's own, as at a chest. It rolls from a table of his own, `magician`: a card at level 2, a rare or very rare staff, a ward or another relic, two reward rerolls, and sigils for a third of its weight, as in every chest. That is worth more than a treasure room's chest and about as much as a challenge room's, since you have to earn it. The coins drop as coins do.
 
 ## What remembers that you have met him
 
 - **One number in the save: how many of his tricks this party has played to the end.** It is kept as a rank, the way a boon at the hub is (`SaveMeta`, `ranks`), under his own id. So the save's format does not change. In a run it comes from the host's save with everything else (`RunMeta`), so replays and online play hold it already.
 - It is counted as the trick ends, whether the run is then won or lost. A room you looked into and left does not count, nor does a run made with the developer menu.
 - The number picks the trick (its place in the order above) and his greeting. A second meeting in the same run counts on from the first.
-- **From the fourth meeting on he asks for his finale.** You have then seen all three tricks once, after about three or four runs. A fully unlocked save starts there, so the finale can be tried at once.
+- **From the fourth meeting on he asks for his finale.** You have then seen all three tricks once, after about three or four runs. He is meta content with three ranks, as the boons are, so the fully unlocked save starts there and the finale can be tried at once. The map is made as a run begins, so a fourth meeting inside one run is still a trick, and the finale comes with the next run.
 
 ## The grand finale (a sketch)
 
-When a run's map is made and the save has his three tricks, a larger room stands where his would: the same stage and sign, with a crown over the hat. Its door is a gather door, as a challenge room's, so a party chooses the fight and nobody walks into it by mistake. Passing it by costs nothing. He is an extra boss, and never the last boss of any place.
+When a run's map is made and the save has his three tricks, a larger room stands where his would in every other run: the same stage and sign, with a crown over the hat. In the runs between he still plays his tricks, so passing the fight by costs nothing. In the world run its door is a gather door, as a challenge room's, so nobody walks into it by mistake. In the chamber run it is a door like any other, marked with its sign, and the party's vote decides. He is an extra boss, and never the last boss of any place.
 
 He grows to twice his size with the gloves to match. Each phase is a trick, cast from cards a player can hold. All these card lists were run through the game's staff compiler, and none wastes a card.
 
@@ -162,7 +172,7 @@ I would build four of these, not six: the fan, the hats, the saw and the vanish.
 | The stage | part of the room's art; the curtain is one sprite | the curtain's frames as it opens and closes |
 | Three hats | none | 3 hats, 3 shadows, a star: a few numbers of state a tick |
 | A card in the hat | none | the board and the hat; one roll a player |
-| The scarf | none | one strip of cloth of about 100 points, and at most 9 knots in the room at once, each an ordinary breakable prop |
+| The scarf | none | one strip of cloth of about 100 points, and at most 9 knots in the room at once, each a breakable prop that any hit opens |
 | Confetti | none | 12 motes a frame for 40 frames, 480 at most alive. A frame may write 256, with 128 kept for moments like this. It thins with the "Particle amount" setting |
 
 These are counts from the design, not measurements. MG1 measures the room with the benchmark before and after.
@@ -171,12 +181,13 @@ These are counts from the design, not measurements. MG1 measures the room with t
 
 | Piece | Where | Modelled on |
 | --- | --- | --- |
-| A room fill `trick`: which trick, who has picked what, when it is over | `gameplay/flow/trick_rooms.gd`, each trick a small class of its own | the puzzle rooms (`PuzzleRooms`) |
+| A room fill `trick` and an end `trick`: which trick, who has picked what, when it is over | `gameplay/flow/trick_rooms.gd`, each trick a small class of its own | the puzzle rooms (`PuzzleRooms`) |
 | A trick as data: its numbers, its lines, its rewards | `content/tricks/<id>/` | a puzzle's rules, a folk's lines |
 | How he and his gloves are drawn | `gameplay/feel/` | the hub folk |
 | Confetti: a mote kind, and its layer at the floor | `content/motes/confetti.tres`, `gameplay/feel/` | the motes there are |
 | A menu that gives one card and shows six results | `hud/` | the Spellmerger's menu |
 | His count in the save | a rank under his id | the boons |
+| Never the only door; doors dark while a trick runs | the chamber map maker, `ChamberDoors` | |
 
 A fourth trick is then a class and a folder. No existing trick, and nothing in the room, changes for it.
 
@@ -186,10 +197,10 @@ All of a trick is simulation state: it is hashed, saved in snapshots and the sam
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **MG1** | His room in the crypt's light, him with his gloves and lines, the three hats, the confetti and his table. Played from the developer menu (Tools, Trial runs) and in no run yet | the owner's yes to the pictures |
+| **MG1** | His room in the crypt's light, him with his gloves and lines, the three hats, the confetti, his sounds and his table. Played from the developer menu (Tools, Trial runs) first; in the runs as above once a test shows that a party with a downed, absent or idle player always gets through and out. Until MG4 the graveyard borrows the crypt's room, as it does for its puzzles, and he plays the hats at every visit | the owner's yes to the pictures: given |
 | **MG2** | The endless scarf | MG1 played |
 | **MG3** | A card in the hat, with its menu | MG1 played |
-| **MG4** | The graveyard's room, his count in the save, his places in both kinds of run, his sounds | MG2, MG3 |
+| **MG4** | The graveyard's room, his count in the save | MG2, MG3 |
 | **MG5** | The grand finale, planned on its own first | MG4, and the piece shared with the Shears |
 
 The scarf comes before the card because it needs no new menu, and it shows whether playing tricks with spells is fun.
@@ -200,10 +211,9 @@ The scarf comes before the card because it needs no new menu, and it shows wheth
 
 | # | Question | I would |
 | --- | --- | --- |
-| 1 | Is this him: the wand, the gloves, the stage? | build him as in the pictures |
-| 2 | Is it fine that the card trick can take a card for good, one time in six? | **Yes.** The board says so before you give anything, and without it there is no gamble |
-| 3 | Two or more players, three hats: may they see each other's pick before the hats lift? | **Yes.** Talking about it is half the fun |
-| 4 | How often should he turn up? | **About once a run** if you look everywhere, so the finale comes after three or four runs |
+| 1 | Is it fine that the card trick can take a card for good, one time in six? | **Yes.** The board says so before you give anything, and without it there is no gamble |
+| 2 | Two or more players, three hats: may they see each other's pick before the hats lift? | **Yes.** Talking about it is half the fun |
+| 3 | How often should he turn up? | **About once a run** if you look everywhere, so the finale comes after three or four runs |
 
 ## What the pictures staged
 
@@ -212,4 +222,4 @@ The running game drew all six, from a throwaway script that is not in the reposi
 - **Real:** the rooms, the light, the wizards and their shots, the confetti's flight, the Saw and the fan of bolts.
 - **Borrowed:** the rooms are the two fountain rooms and the crypt's challenge room. His own is not drawn. In the graveyard, some graves and a lantern behind the stage were hidden.
 - **The view** was moved up or down a little to show the stage, and the players' panels were hidden.
-- **Not shown right:** `02` has no bell, and the confetti in `03` is still drawn over bodies, though it touches nobody there. In `06` a hidden foe cast the shots, which is why they are not in the enemies' ochre, and the halves are the small art doubled.
+- **Not shown right:** `02` has no bell, and the confetti in `03` is still drawn over bodies, though it touches nobody there. In `06` a hidden stand-in cast the shots, which is why they are not in the enemies' ochre, and the halves are the small art doubled.

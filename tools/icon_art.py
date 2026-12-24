@@ -1050,6 +1050,18 @@ def pull() -> list[Part]:
     ]
 
 
+def reel() -> list[Part]:
+    """A spool on its crank, its line out to a hook."""
+    return [
+        rod((10.6, 3.4), (10.6, 9.6), 0.4, material="Bone", seam=False),
+        ring((5.6, 5.4), 3.2, 1.3, material="Wood"),
+        rod((5.6, 5.4), (1.8, 9.6), 0.7, material="Stone"),
+        rod((8.0, 3.4), (10.6, 3.4), 0.4, material="Bone", seam=False),
+        rod((10.6, 9.6), (10.6, 12.4), 0.8, material="Stone"),
+        poly([(5.8, 10.4), (7.4, 10.4), (8.2, 12.6), (11.4, 11.6), (11.4, 13.4), (8.4, 14.6), (6.4, 13.4)], bevel=0.5, material="Stone", glint=True),
+    ]
+
+
 def reach() -> list[Part]:
     """A long arrow, far further than a shot goes."""
     return [rod((1.6, 8.0), (11.6, 8.0), 1.0, material="Ice", seam=False), _arrow([(10.6, 4.0), (15.2, 8.0), (10.6, 12.0)], "Ice")]
@@ -1363,6 +1375,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "point_blank": (SPELLS / "modifiers/point_blank", point_blank),
     "possess": (SPELLS / "modifiers/possess", possess),
     "pull": (SPELLS / "modifiers/pull", pull),
+    "reel": (SPELLS / "modifiers/reel", reel),
     "taunt": (SPELLS / "modifiers/taunt", taunt),
     "totem": (SPELLS / "modifiers/totem", totem),
     "reach": (SPELLS / "modifiers/reach", reach),

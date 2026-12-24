@@ -150,6 +150,9 @@ enum Behaviour {
 	## Stops half way for `behaviour_strength` seconds, turns once to the nearest foe within
 	## `SpellLimits.SECOND_LOOK_REACH` and flies a whole flight on (`Projectiles.set_second_look`).
 	SECOND_LOOK,
+	## Whatever the carrier hits is drawn in all the way to its caster (`CombatReels`): a body of a mass up to
+	## `behaviour_strength` (more cards add), a heavier one that share of the way; a boss and a prop stay.
+	REEL,
 }
 
 
@@ -209,6 +212,8 @@ const RULES: Dictionary = {
 	Behaviour.DEFLECT: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	# A blast's hits move nothing (rules R4 F2: a pull at every arrival would never end).
 	Behaviour.PULL: {"needs": {"any": CarrierTraits.HIT}},
+	# Pull's mirror: the hit body moves, not its caster.
+	Behaviour.REEL: {"needs": {"any": CarrierTraits.HIT}},
 	# A dash, teleport or leap moves its caster: nothing of it leaves from a point of a ring. A
 	# swing or a slam strikes from each point (the owner, 2026-11-30). More cards add copies.
 	Behaviour.PENTA: {"needs": {"not": CarrierTraits.MOVEMENT}},

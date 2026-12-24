@@ -130,6 +130,8 @@ const KIND_SHOT: StringName = &"shot"
 ## looks (content/cues; S6, item 13).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 const PULL_CUE: StringName = &"pull"
+## The line a body newly drawn in by Reel hangs on, from it to its caster.
+const REEL_CUE: StringName = &"reel"
 ## A body pulled within this many steps of its last pull is still caught: no new PULL_CUE (a
 ## magnet that pulls every other step, `SpellLimits.MAX_PULLS_PER_STEP`, catches it once). Tuned at 60
 ## ticks a second (`Tick.at_rate`).
@@ -245,6 +247,8 @@ var hit_stop: HitStop = HitStop.new()
 ## Combat tells it what fills a meter (a hit's damage, a shove, a freeze) and steps it with the
 ## statuses; it breaks a winding cast at its mark and dazes a body that dazes when it is full.
 var stagger: CombatStagger = CombatStagger.new()
+## The bodies the Reel card draws in to its casters (`reels.gd`).
+var reels: CombatReels = CombatReels.new()
 ## The actor table. Null uses the projectile manager's, else the `Actors` autoload, else one
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
@@ -531,6 +535,8 @@ func setup() -> void:
 		events.floor_strike_requested.connect(_on_floor_strike_requested)
 	if not events.carry_ended.is_connected(_on_carry_ended):
 		events.carry_ended.connect(_on_carry_ended)
+	if not events.reel_requested.is_connected(_on_reel_requested):
+		events.reel_requested.connect(_on_reel_requested)
 	if not events.crumble_requested.is_connected(_on_crumble_requested):
 		events.crumble_requested.connect(_on_crumble_requested)
 	if not events.burst_paid.is_connected(_on_burst_paid):
@@ -1090,6 +1096,35 @@ func tow(caster: int, body: Node2D, velocity: Vector2) -> void:
 	_last_by[row] = caster
 	_last_kind[row] = KIND_PULL
 	_last_name[row] = ""
+
+
+## Reel (`reel_requested`): the body `target` a card of the actor `caster` hit is drawn in to it (`CombatReels`).
+func _on_reel_requested(caster: int, target: Node, strength: float, tint: Color, look: int) -> void:
+	var row: int = _row_of(target)
+	if row == ActorsScript.NONE or _body[row] != BODY_ACTOR or row == caster or _air[row] != 0:
+		return
+	var to: Vector2 = _place_of_row(caster)
+	var body := _nodes[row] as Actor
+	var caught: bool = reels.holds(row) and reels.caster_of(row) == caster
+	if not to.is_finite() or not reels.take(row, body, caster, to, strength, not ActorsScript.is_foe(_team(caster), _team(row))):
+		return
+	if not caught and events != null:
+		var at: Vector2 = body.place() + _hurt_offset[row]
+		events.cue_shown.emit(caster, REEL_CUE, at, at.direction_to(to), at.distance_to(to), tint, look)
+
+
+## A step of the body on `row` on its way in (`CombatReels`): asked with its other clocks, every step.
+func _reel_in(row: int, delta: float) -> void:
+	var caster: int = reels.caster_of(row)
+	var body := _nodes[row] as Actor
+	tow(caster, body, reels.velocity_of(row, body, _place_of_row(caster), projectiles.grid() if projectiles != null else null, delta))
+
+
+## Where the body on `row` stands; INF for a row with none.
+func _place_of_row(row: int) -> Vector2:
+	if row < 0 or row >= ACTORS or _body[row] == BODY_NONE or not is_instance_valid(_nodes[row]):
+		return Vector2.INF
+	return _position_of(_nodes[row])
 
 
 ## The pull of `caster` at `strength` (pixels per second, before mass) along `toward` takes the
@@ -2356,6 +2391,8 @@ func _tick(row: int, delta: float) -> void:
 		_react_wait[row] = maxf(_react_wait[row] - delta, 0.0)
 	# The stagger meter drains, or its daze counts down (`CombatStagger.tick`).
 	stagger.tick(row, delta)
+	if reels.holds(row):
+		_reel_in(row, delta)
 
 
 ## A carry ended (Plow, boss plan OB11, `carry_ended`): the body `target` carried by the card `tag`
@@ -2794,6 +2831,7 @@ func _clear_state(row: int) -> void:
 	_pin_tag[row] = 0
 	_pin_push[row] = 0.0
 	_carried_by[row] = ActorsScript.NONE
+	reels.let_go(row)
 	# The meter empties, its kind kept (`CombatStagger.empty`); `_free_row` forgets its kind.
 	stagger.empty(row)
 

@@ -75,7 +75,7 @@ def bend(pose: str = "still") -> Staff:
         # The line hangs from the tip, behind everything; the hook hangs before it.
         hooked = (tip[0], tip[1] + 34)
         pieces = {"line": _line(tip, hooked)} | pieces | {"hook": _hook(hooked, 1.05) + _fly((hooked[0] - 1, hooked[1] + 1), 0.5, 0.85, 1) + _fly((hooked[0] - 1, hooked[1] + 1), -0.5, 0.85, -1)}
-    points = {"foot": line[0], "grip": along(line, 0.2)[0], "neck": (sx, sy), "tip": (tip[0], tip[1] + 1), "reel": c}
+    points = {"foot": line[0], "ground": (line[0][0], line[0][1] + 11), "grip": along(line, 0.2)[0], "neck": (sx, sy), "tip": (tip[0], tip[1] + 1), "reel": c}
     hits = {"shaft": (min(p[0] for p in line[:4]) - 7, sy, line[0][0] + 7, line[0][1]), "reel": around(c, 50, 50)}
     return Staff(pieces, points, hits).grown(0.88)
 

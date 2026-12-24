@@ -130,7 +130,7 @@ def braid(pose: str = "still") -> Staff:
         necks = [("flare", (x - 33, y - 20), 0.84, -0.1, 5.2), ("rime", (x + 32, y - 22), 0.82, 0.12, 5.2), ("cairn", (x - 1, y - 44), 0.98, 0.04, 6.0)]
     pieces: dict[str, list[Part]] = {}
     foot = axis[0]
-    points = {"foot": foot, "grip": along(axis, 0.45)[0], "neck": top}
+    points = {"foot": foot, "ground": (foot[0], foot[1] + 9), "grip": along(axis, 0.45)[0], "neck": top}
     for i, (name, to, size, turn, r) in enumerate(necks):
         side = to[0] - x
         bend = (x + side * 0.72, y - 2 + (to[1] - y) * (0.2 if name != "cairn" else 0.5))

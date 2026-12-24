@@ -81,7 +81,7 @@ Each fight, joke and place stays as its own page says. Sizes are in world units.
 
 ### Building one
 
-Each picked design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points`, and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
+Each picked design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points` and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
 
 `python3 tools/boss_designs/render.py --pieces <folder> bound.braid.still spade.stoop.still`
 
@@ -92,16 +92,18 @@ Each picked design is a function that takes its pose and gives a `Staff` (`tools
 | `rod.bend` | still, pull, open; `rod.hook.still` for the hook alone | line, rod, seat, crank, reel, eyes, lids, brows, hook |
 | `favourite.king` | still, cast, admire, undone | shaft, cloak_left, cloak_right, curl, face, eyes, lids, brows, ruff |
 
-In world units from the foot, x to the right and y down, in the still pose. A box is left, top, right, bottom:
+In world units from the `foot` (the end of the shaft, 0, 0), x to the right and y down, in the still pose. `ground` is what stands on the floor: the drawing reaches a little below the foot. A box is left, top, right, bottom:
 
-| Design | Grip | Neck | Tip | Others | Hit boxes (to start from) |
-| --- | --- | --- | --- | --- | --- |
-| `bound.braid` | 6, -38 | 7, -84 | 6, -122 | flare -22, -101; rime 34, -103; cairn 6, -122 | shaft -10, -84, 17, 0; flare -36, -116, -7, -87; rime 20, -118, 49, -89; cairn -9, -137, 21, -108 |
-| `spade.stoop` | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -132, 6, 0; blade 20, -129, 72, -69 |
-| `rod.bend` | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
-| `favourite.king` | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -33, -193, 51, -109 |
+| Design | Ground | Grip | Neck | Tip | Others | Hit boxes (to start from) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bound.braid` | 0, 8 | 6, -38 | 7, -84 | 6, -122 | flare -22, -101; rime 34, -103; cairn 6, -122 | shaft -10, -84, 17, 0; flare -36, -116, -7, -87; rime 20, -118, 49, -89; cairn -9, -137, 21, -108 |
+| `spade.stoop` | 0, 6 | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -114, 6, 0; neck -16, -138, 42, -114; blade 20, -129, 72, -69 |
+| `rod.bend` | 0, 10 | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
+| `favourite.king` | 0, 0 | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -41, -199, 59, -103 |
 
-- **The hit boxes are a suggestion**, drawn from the outline and tried in no fight.
+- **The hit boxes are a suggestion**: plain boxes laid round the shaft and the head by eye, and tried in no fight. The Long Bend's upper arc and the King's cloak are left out on purpose, as thin or loose things that should not be hit.
+- **The Long Bend's `line` and `hook`** are pieces of the still pose only. Thrown or stuck, the fight's own line runs from `tip` to the hook (`rod.hook.still`).
+- **`bound.apart` and `rod.hook`** are plain drawings with no pieces or points. The three alone are the same three heads (`bound.flare`, `bound.rime`, `bound.cairn`), each on a shaft of its own.
 - **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring, a cord or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.

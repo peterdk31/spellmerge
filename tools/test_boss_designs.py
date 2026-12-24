@@ -4,6 +4,7 @@
 import importlib
 import inspect
 import sys
+import tempfile
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -49,9 +50,18 @@ class BossDesigns(unittest.TestCase):
                     staff = render.made(f"{design}.{pose}")[0]
                     self.assertLessEqual(set(staff.pieces), set(still.pieces))
                     self.assertEqual(set(staff.points), set(still.points))
-                    self.assertLessEqual({"foot", "grip", "neck", "tip"}, set(staff.points))
+                    self.assertLessEqual({"foot", "ground", "grip", "neck", "tip"}, set(staff.points))
+                    self.assertEqual(set(staff.hits), set(still.hits))
                     for left, top, right, bottom in staff.hits.values():
                         self.assertTrue(left < right and top < bottom, "a hit box with nothing in it")
+
+    def test_a_design_is_written_piece_by_piece_with_its_points(self) -> None:
+        with tempfile.TemporaryDirectory() as out:
+            said = render.one((out, "spade.stoop.still", True))
+            written = sorted(p.name.split("_", 1)[1][:-4] for p in Path(out).iterdir())
+        self.assertEqual(written, sorted(render.made("spade.stoop.still")[0].pieces))
+        self.assertIn("point foot: (0, 0)", said)
+        self.assertIn("hit blade: (", said)
 
     def test_every_pose_is_whole_and_in_the_palette(self) -> None:
         with ProcessPoolExecutor() as pool:

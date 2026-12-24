@@ -25,7 +25,7 @@ def stoop(pose: str = "still") -> Staff:
     if pose == "throw":
         line, at, turn = [(66, 168), (60, 136), (50, 104), (46, 72), (60, 46), (84, 46)], (85.0, 48.0), -0.8
     elif pose == "open":
-        line, at, turn = [(58, 168), (50, 140), (46, 112), (58, 82), (84, 70), (106, 84)], (106.0, 88.0), 0.1
+        line, at, turn = [(58, 168), (50, 140), (46, 114), (56, 92), (82, 84), (106, 98)], (106.0, 102.0), 0.1
     x, y = line[0]
     grip = along(line, 0.49)[0]
     gx, gy = along(line, 0.54)[0]
@@ -38,8 +38,9 @@ def stoop(pose: str = "still") -> Staff:
         "ferrule": [band(line, 0.9, 6.6, 2.0, material="Stone")],
     }
     pieces |= {name: turned(piece, (0, 0), turn, at, 0.84) for name, piece in _face(pose == "open", pose == "throw").items()}
-    points = {"foot": (x, y), "grip": grip, "neck": at, "tip": spot((0, 76), turn, at, 0.84), "face": spot((0, 24), turn, at, 0.84)}
-    return Staff(pieces, points, {"shaft": (min(p[0] for p in line) - 6, min(p[1] for p in line), x + 6, y), "blade": around(spot((0, 36), turn, at, 0.84), 52, 60)})
+    points = {"foot": (x, y), "ground": (x, y + 6), "grip": grip, "neck": at, "tip": spot((0, 76), turn, at, 0.84), "face": spot((0, 24), turn, at, 0.84)}
+    left, top = (min(p[i] for p in line) - 6 for i in (0, 1))
+    return Staff(pieces, points, {"shaft": (left, top + 24, x + 6, y), "neck": (left, top, at[0], top + 24), "blade": around(spot((0, 36), turn, at, 0.84), 52, 60)})
 
 
 def _face(dazed: bool, awake: bool) -> dict[str, list[Part]]:

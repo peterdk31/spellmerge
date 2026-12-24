@@ -238,7 +238,8 @@ class Staff:
     """One pose of a design, for whoever draws or builds it.
 
     `pieces` are its loose parts by name, in the order they are drawn. `points` are places on it: always
-    `foot`, `grip`, `neck` and `tip`, and the design's own. `hits` are the boxes it could be hit in (left,
+    `foot` (the end of the shaft, which it turns and grows about), `ground` (what stands on the floor), `grip`,
+    `neck` and `tip`, and the design's own. `hits` are the boxes it could be hit in (left,
     top, right, bottom): a suggestion. All in the design's own coordinates, in world units, y down."""
 
     pieces: dict[str, list[Part]]

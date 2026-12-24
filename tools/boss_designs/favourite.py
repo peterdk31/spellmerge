@@ -127,5 +127,5 @@ def king(pose: str = "still") -> Staff:
     pieces["ruff"] = held(_ruff((neck[0], neck[1] + 1), undone), 0.86)
     up = lambda dy: spot((0, dy), turn, neck, 0.87)  # noqa: E731
     foot = (line[0][0], FLOOR)
-    points = {"foot": foot, "grip": along(line, 0.62)[0], "neck": neck, "tip": up(-92), "face": up(-48)}
-    return Staff(pieces, points, {"shaft": (min(p[0] for p in line) - 8, neck[1], max(p[0] for p in line) + 8, FLOOR), "head": around(up(-48), 84, 84)})
+    points = {"foot": foot, "ground": foot, "grip": along(line, 0.62)[0], "neck": neck, "tip": up(-92), "face": up(-48)}
+    return Staff(pieces, points, {"shaft": (min(p[0] for p in line) - 8, neck[1], max(p[0] for p in line) + 8, FLOOR), "head": around(up(-48), 100, 96)})

@@ -121,20 +121,25 @@ void fragment() {
 		COLOR = vec4(last ? hot : (rim ? hi : mid), 1.0);
 	} else if (at < 0.0 || at > len) {
 		COLOR = vec4(0.0);
-	} else if (glare > 0.0 && brk <= 0.0 && side == lane + 0.5 && mod(at, 6.0) < 4.0) {
-		// On ground that glares its edges are dashes in a dark shade, a line of its colour inside them.
-		COLOR = mix(vec4(0.0), vec4((last || beat > 0.0 ? hot : mid) * fade, fade), glare);
-	} else if (glare > 0.0 && brk <= 0.0 && side == lane - 0.5) {
-		COLOR = mix(vec4(0.0), vec4(bright * fade, fade), glare);
-	} else if (side == lane + 0.5 && mod(at, 3.0) < 1.0) {
-		// The lane's edges, dotted, so the hit width reads.
-		COLOR = vec4((beat > 0.0 ? hot : mid) * fade, fade);
 	} else {
+		// On dark ground its edges are dotted, so the hit width reads, round a faint light: no line down
+		// its middle (the owner, 2026-11-18), its edges and its arrowhead say enough.
 		float inside = side <= lane + 0.5 ? 1.0 : falloff(side - lane, 3.0);
-		// No line down its middle (the owner, 2026-11-18): its edges and its arrowhead say enough.
-		float lit = inside * (0.05 + 0.1 * p + 0.4 * beat);
-		float cover = inside * (0.12 + 0.2 * p + 0.35 * beat) * fade;
-		COLOR = mix(vec4(glow * lit * fade, 0.0), vec4(bright * cover, cover), glare);
+		bool edge = side == lane + 0.5;
+		if (edge && mod(at, 3.0) < 1.0) {
+			COLOR = vec4((beat > 0.0 ? hot : mid) * fade, fade);
+		} else {
+			COLOR = vec4(glow * inside * (0.05 + 0.1 * p + 0.4 * beat) * fade, 0.0);
+		}
+		if (glare > 0.0) {
+			// On ground that glares they are dashes in a dark shade, a line of its colour inside them, round
+			// a wash of it.
+			float cover = inside * (0.12 + 0.2 * p + 0.35 * beat) * fade;
+			vec4 on_glare = vec4(bright * cover, cover);
+			on_glare = side == lane - 0.5 ? vec4(bright * fade, fade) : on_glare;
+			on_glare = edge && mod(at, 6.0) < 4.0 ? vec4((last || beat > 0.0 ? hot : mid) * fade, fade) : on_glare;
+			COLOR = mix(COLOR, on_glare, glare);
+		}
 	}
 	if (brk > 0.0) {
 		// Grey, fading, with its gaps open (premultiplied: the whole colour scales).

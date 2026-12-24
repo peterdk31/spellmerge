@@ -250,6 +250,9 @@ void vertex() {
 					// dark it is a burn.
 					m_hot = mix(m_hot, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade, 1)), ground_glares);
 					m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, 2), ground_glares);
+					// Its rim (and its glow) fades out over the last of its hot shades, never gone at a step.
+					float hot_for = life * (2.0 - shade_from) / (4.0 - shade_from);
+					m_at.z *= mix(1.0, clamp(2.0 - 2.0 * t / max(hot_for, 0.001), 0.0, 1.0), ground_glares);
 				}
 			} else {
 				// In through its shades and out again: its first shade at the middle of its life.
@@ -298,7 +301,8 @@ void fragment() {
 					beside = max(beside, texelFetch(shape_atlas, ivec2(m_cell_turn.xy + n + half_size), 0).r);
 				}
 			}
-			COLOR = mix(COLOR, beside > 0.25 ? vec4(m_rgb * m_rgb * 0.35, 1.0) : vec4(0.0), ground_glares);
+			float rim = beside > 0.25 ? min(m_at.z * 3.0, 1.0) : 0.0;
+			COLOR = mix(COLOR, vec4(m_rgb * m_rgb * 0.35, 1.0) * rim, ground_glares);
 		}
 	}
 }

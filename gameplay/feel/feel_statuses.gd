@@ -52,7 +52,7 @@ func _show_note(text: String, position: Vector2, tint: Color, seconds: float) ->
 	feel._next_reaction = (feel._next_reaction + 1) % FeelScript.REACTION_SLOTS
 	var label: Label = _labels[slot]
 	label.text = text
-	label.modulate = tint
+	label.modulate = feel.letters_at(tint, position)
 	_label_start[slot] = position + Vector2(-label.get_minimum_size().x * 0.5, -22.0)
 	label.global_position = _label_start[slot]
 	label.visible = true

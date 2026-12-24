@@ -101,7 +101,7 @@ void vertex() {
 			// On ground that glares it is a comet in its ramp (`glare_ball`): the way it flies beside it.
 			k1 = vec4(pull ? VOID_LIGHT : L.hi, fly.x);
 			k2 = vec4(pull ? VOID_BASE : L.mid, fly.y);
-			k3 = vec4(pull ? OUTLINE : L.lo, speck ? 1.6 : (2.6 + 0.9 * z) * (lightning ? 0.75 + 0.35 * flicker : 1.0));
+			k3 = vec4(pull ? OUTLINE : L.lo, speck ? 1.6 : (2.6 + 0.9 * z) * (lightning ? min(0.7 + 0.3 * flicker, 1.0) : 1.0));
 		} else {
 			// The bead: its body's radius in art pixels (a speck's is its middle pixel and the
 			// three right and down of it, one world pixel), its rays to as far as the old `+` reached;

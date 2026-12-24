@@ -2,8 +2,8 @@ class_name GroundGlare
 extends RefCounted
 ## How bright the ground is, by place, for the shots' looks (docs/milestones/third-place.md, "Bright
 ## sand"): light added to pale sand is not seen, so where the ground glares the shot shaders and the
-## motes lay their light down as a deep colour instead (`shed_light`,
-## core/projectiles/ground_glare.gdshaderinc).
+## motes are drawn by shape and colour instead
+## (`glare_ball`, `glare_burst`, `shed_light`: core/projectiles/ground_glare.gdshaderinc).
 ##
 ## - **Worked out, never written down:** from each laid piece's own shape (`RoomBase.ground_shape`) and
 ##   the colours of the materials it names (content/grounds), mirrored as it is laid. A new bright

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy5yn7uy6g4k3"
-path="res://.godot/imported/ruff@2x.png-f4b713a1c1a1a67200cb460b8e598417.ctex"
+uid="uid://dcbn3k5c0sb1f"
+path="res://.godot/imported/shaft@2x.png-e3404e3855f601187f34525ba59eb52c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/spitter/ruff@2x.png"
-dest_files=["res://.godot/imported/ruff@2x.png-f4b713a1c1a1a67200cb460b8e598417.ctex"]
+source_file="res://content/enemies/bone_scepter/shaft@2x.png"
+dest_files=["res://.godot/imported/shaft@2x.png-e3404e3855f601187f34525ba59eb52c.ctex"]
 
 [params]
 

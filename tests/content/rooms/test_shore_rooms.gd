@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## tests/gameplay/run/test_rooms_by_depth.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BIOME: StringName = &"shore"
 const THICKET: StringName = &"thicket"
 const FIGHT_LEAST := Vector2(704.0, 416.0)
@@ -119,3 +121,26 @@ func _walked(solid: Array[Rect2], from: Vector2, size: Vector2) -> Dictionary:
 				found[to] = true
 				next.append(to)
 	return found
+
+
+## What lies on the sand is part of the floor: baked with it, under all that stands, inside the room.
+func test_what_lies_on_the_sand_is_baked_into_the_floor() -> void:
+	var dressed: int = 0
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room == null or room.biome != &"shore" or room.scene == null:
+			continue
+		var layout: Node = own(room.build())
+		var lying := layout.get_node_or_null(NodePath(BakeScript.LYING)) as Node2D
+		if lying == null:
+			continue
+		dressed += 1
+		GroundArtScript.wear_now(layout, _registry)
+		check(BakeScript.bakeable(layout), "%s: its floor bakes" % room.id)
+		check_equal(BakeScript.lying(layout).size(), lying.get_child_count(), "%s: all that lies there with it" % room.id)
+		check_equal(lying.z_index, RoomBase.FLOOR_Z, "%s: at the floor's own height" % room.id)
+		var within := Rect2(Vector2.ZERO, room.places().size).grow(-16.0)
+		for thing: Sprite2D in BakeScript.lying(layout):
+			if not String(thing.name).begins_with("PalmShade"):
+				check(within.encloses(thing.transform * thing.get_rect()), "%s: %s lies inside the room" % [room.id, thing.name])
+	check(dressed >= 5, "the beach's rooms are dressed (%d)" % dressed)

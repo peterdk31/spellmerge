@@ -179,6 +179,35 @@ float depth_at(ivec2 px, int side, ivec2 size, vec4 here) {
 	return max(mix(mix(v[0], v[1], t.x), mix(v[2], v[3], t.x), t.y), 0.0);
 }
 
+// Whether the cell `cell` (texel `here`, shrinking in state `s`) goes as one of many beside it that began
+// at other moments (a wave's water let go row by row): a neighbour in the same state since another time,
+// or one that has just left it.
+bool staggered(int s, ivec2 cell, ivec2 size, vec4 here) {
+	bool found = false;
+	for (int k = 0; k < 4; k++) {
+		vec4 other = cell_at(cell + ivec2(k == 0 ? 1 : (k == 1 ? -1 : 0), k == 2 ? 1 : (k == 3 ? -1 : 0)), size);
+		bool same = state_of(other) == s && other.g != here.g;
+		bool left = int(other.b + 0.5) == s && !drawn(state_of(other)) && other.g > here.g;
+		found = found || same || left;
+	}
+	return found;
+}
+
+// Where such water stands longest at art pixel `px` (0 to 1): pools and the necks between them, each cell
+// alike whatever row it is of, so the rows go as one sheet that breaks up.
+float pools(ivec2 px, int d) {
+	float deep = 0.0;
+	for (int k = 0; k < 2; k++) {
+		vec2 p = vec2(px) / (float(d) * (k == 0 ? 26.0 : 9.0));
+		ivec2 c = ivec2(floor(p));
+		vec2 f = fract(p);
+		f = f * f * (3.0 - 2.0 * f);
+		vec4 at = vec4(uvec4(pixel_hash(c, 31), pixel_hash(c + ivec2(1, 0), 31), pixel_hash(c + ivec2(0, 1), 31), pixel_hash(c + ivec2(1, 1), 31)) % 256u) / 255.0;
+		deep += mix(mix(at.x, at.y, f.x), mix(at.z, at.w, f.x), f.y) * (k == 0 ? 0.72 : 0.28);
+	}
+	return deep;
+}
+
 // How far (art px; below 0: not yet or no longer there) pixel `px` lies inside the front of state
 // `s`'s motion, `age` seconds after its cell (texel `here`) began to show it, its motion `most` cells
 // deep at its deepest: GROW spreads from the middle out, SHRINK shrinks from the outer edge in,
@@ -190,6 +219,13 @@ int front(int s, float age, ivec2 px, int side, ivec2 size, vec4 here, float mos
 	int frame = frame_of(s, age);
 	if (frame >= frames - 1) {
 		return kind == 2 ? -1 : 9999;
+	}
+	if (kind == 2 && staggered(s, px / ivec2(side), size, here)) {
+		// Smoothly by the seconds, not by the frames: each row is at another moment of the same going.
+		float gone = clamp(age * motions[s].z / float(frames - 1), 0.0, 1.0);
+		int in_from = int(floor((pools(px, d) - gone * 1.1) * float(side)));
+		// Far from where it breaks up the sheet is as it was.
+		return in_from > 4 * d ? 9999 : in_from;
 	}
 	// Past the deepest pixel, its wobble taken in.
 	float deepest = most * float(side) + float(2 * d) + 1.0;
@@ -369,14 +405,35 @@ bool wisp(ivec2 px, int rise, int share, int d) {
 	return px.x - bx * w == x && ly >= y0 && ly < y0 + len;
 }
 
+// The swells on open water at art pixel `px` (-1 to 1): two long waves, each bent by the other, drifting
+// a few world pixels a second.
+float swells(ivec2 px, int d) {
+	vec2 p = vec2(px) / float(d);
+	float time = shimmer ? cover_view_time : 0.0;
+	float bent = p.y * 0.034 + 1.5 * sin(p.x * 0.021 + time * 0.16);
+	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
+}
+
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
 // and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
-// catches the light; ripples shimmer on it.
+// catches the light; ripples shimmer on it. Away from its banks slow swells of light and shade pass over
+// it, as wide as several cells, so a sea is no flat sheet and a small puddle keeps its one colour.
 vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
 	if (dist <= d) {
 		return low ? light : shadow;
 	}
-	return ripple(px, t, d) ? light : base;
+	if (ripple(px, t, d)) {
+		return light;
+	}
+	float in_from = clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0);
+	if (in_from <= 0.0) {
+		return base;
+	}
+	float swell = swells(px, d);
+	if (swell > 1.75 - in_from) {
+		return mix(base, light, swell > 2.0 - in_from ? 0.3 : 0.16);
+	}
+	return swell < in_from - 1.7 ? mix(base, shadow, 0.3) : base;
 }
 
 // Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px

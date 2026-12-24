@@ -291,6 +291,22 @@ func test_the_sea_takes_its_water_back() -> void:
 	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "standing 0 it lasts as long as any water")
 
 
+func test_the_farthest_water_goes_first() -> void:
+	_data.every = 20.0
+	_data.stands = 3.0
+	_through()
+	var near := Vector2(40.0, 80.0)
+	var far: Vector2 = near
+	while _floor_state(far + Vector2(16.0, 0.0)) == &"wet":
+		far.x += 16.0
+	check(far.x > near.x + 32.0, "the wave wet several rows (%s)" % far)
+	for tick in 400:
+		if _floor_state(far) != &"wet":
+			break
+		_step(1)
+	check(_floor_state(far) != &"wet" and _floor_state(near) == &"wet", "inland it goes, by the sea it stands")
+
+
 func test_it_puts_out_fire() -> void:
 	_world.bus.floor_touched.emit(0, &"oil", Vector2(140.0, 80.0), 24.0, 0)
 	_step(30)

@@ -38,8 +38,8 @@ const LEAVE: float = 1.4
 @export_range(0.0, 600.0, 5.0) var push: float = 180.0
 ## What it leaves the floor touched by, as a spell of that element does (empty: nothing).
 @export var element: StringName = &"water"
-## Seconds after the wave came over it that the floor lets that go again, the sea drawing back (0: as
-## long as the element's own lasts). Every row must have let go before the next foam.
+## Seconds after the wave sets out that the floor begins to let that go again, the farthest in first, the
+## sea drawing back (0: as long as the element's own lasts). Every row must have let go before the next foam.
 @export_range(0.0, 60.0, 0.5) var stands: float = 7.0
 
 

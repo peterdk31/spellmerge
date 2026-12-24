@@ -28,7 +28,7 @@ func test_only_pale_ground_glares() -> void:
 	for item: Array in [["sand", 0.9], ["wet_sand", 0.8]]:
 		var bright: float = _glare.picture_of({"ground": item[0], "size": [32, 32]}, Vector2i.ZERO).get_pixel(0, 0).r
 		check(bright >= float(item[1]), "%s glares (%.2f)" % [item[0], bright])
-	for dark: String in ["turf", "earth", "flagstone", "landing_square", "grave_earth", "shallows"]:
+	for dark: String in ["turf", "earth", "flagstone", "landing_square", "grave_earth", "landing_path"]:
 		check(_glare.picture_of({"ground": dark, "size": [32, 32]}, Vector2i.ZERO) == null, "%s does not: its shots are as they were" % dark)
 
 
@@ -67,10 +67,11 @@ func test_a_room_laid_by_the_game_sets_the_shaders_map() -> void:
 	check(glare.map == null, "a new, dark world: none")
 
 
-## Every shot, mote and warning shader that adds light over the floor hands it to `shed_light`.
+## Every shot, mote and warning shader that adds light over the floor goes by how much the ground glares.
 func test_the_shaders_light_goes_by_the_ground() -> void:
 	for path: String in ["core/projectiles/shot_head.gdshaderinc", "core/projectiles/shot_beam.gdshaderinc", "core/projectiles/shot_arc.gdshader", "core/projectiles/shot_blast.gdshader", "core/projectiles/shot_flash.gdshader", "core/projectiles/shot_swing.gdshaderinc", "core/projectiles/shot_still.gdshader", "core/projectiles/shot_status.gdshader", "content/spells/carriers/beam/beam.gdshader", "content/spells/carriers/pool/pool.gdshader", "content/spells/carriers/rocket/rocket.gdshader", "gameplay/feel/mote.gdshader", "gameplay/feel/portal_motes.gdshader", "gameplay/feel/telegraph.gdshader", "gameplay/feel/telegraph_ring.gdshader"]:
-		check(FileAccess.get_file_as_string("res://" + path).contains("shed_light("), "%s sheds its light" % path)
+		var code: String = FileAccess.get_file_as_string("res://" + path)
+		check(["shed_light(", "glare_ball(", "glare_burst(", "ground_glares > 0.0", "glare_at(world)"].any(func(way: String) -> bool: return code.contains(way)), "%s goes by the ground's glare" % path)
 
 
 func test_the_map_covers_the_laid_rooms_and_goes_with_the_world() -> void:
@@ -84,6 +85,10 @@ func test_the_map_covers_the_laid_rooms_and_goes_with_the_world() -> void:
 	check(_glare.map != null and _glare.map_rect.encloses(Rect2(laid.position, Vector2(1024.0, 576.0))), "the shore's map covers it where it stands")
 	check(_at(laid.position + Vector2(400.0, 300.0)) > 0.9, "its dry sand glares")
 	check(_at(laid.position + Vector2(860.0, 300.0)) == 0.0, "its moss does not")
+	var dark := Color(0.1, 0.1, 0.5)
+	check(_glare.letters(dark, laid.position + Vector2(400.0, 300.0)).get_luminance() > 0.65, "a dark word is light over the sand")
+	check_equal(_glare.letters(dark, laid.position + Vector2(860.0, 300.0)), dark, "and its own colour over the moss")
+	check_equal(_glare.letters(dark, laid.position - Vector2(9000.0, 0.0)), dark, "and off the map")
 	_glare.lay(4, null, laid)
 	_glare.step()
 	check(_glare.map == null, "a dark room laid in its place takes it away")

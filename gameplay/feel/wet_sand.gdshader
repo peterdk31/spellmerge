@@ -44,9 +44,14 @@ void fragment() {
 	// Wet as the front passes, and whole until the water over it has drained (most of `dry`); then dry
 	// from the far line back, the ground's lumps first.
 	float dried = (clock - past) / dry + 0.08 * p.x / max(area.x, 1.0) + 0.08 * (noise(p * 0.05) - 0.5);
-	float wet = (1.0 - smoothstep(0.76, 0.96, dried)) * smoothstep(0.0, 24.0, front - p.x) * smoothstep(0.0, 4.0, end - p.x);
+	float wet = (1.0 - smoothstep(0.76, 0.96, dried)) * smoothstep(0.0, 24.0, front - p.x) * smoothstep(0.0, 1.5, end - p.x);
 	// The sky in it: thin streaks along the shore that slide as it drains.
 	float streak = noise(vec2(p.x * 0.3 + clock * 0.4, p.y * 0.05)) * 0.65 + noise(vec2(p.x * 0.7, p.y * 0.13 + clock * 0.25)) * 0.35;
-	vec4 sand = mix(WET, GLEAM, smoothstep(0.66, 0.8, streak));
+	vec4 sand = mix(WET, GLEAM, smoothstep(0.7, 0.76, streak));
+	// Sharp glints that wink in it, and a thin bright line at its edge, where the water has just left.
+	float wink = hash(floor(p * 0.5) + floor(clock * 3.0 + hash(floor(p * 0.5)) * 7.0));
+	sand = wink > 0.996 ? vec4(1.0, 1.0, 0.94, 0.95) : sand;
+	float edge = end - p.x;
+	sand = edge > 1.0 && edge < 2.6 ? vec4(1.0, 0.99, 0.93, 0.85) : sand;
 	COLOR = vec4(sand.rgb, sand.a * wet);
 }

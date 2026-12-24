@@ -108,7 +108,8 @@ func reaction(caster: int, reaction_id: StringName, position: Vector2, tag: int,
 	var shown: String = _reaction_names[reaction_id] as String
 	if label.text != shown:
 		label.text = shown
-	label.modulate = cue.color if cue != null and cue.color.a > 0.0 else Color.WHITE
+	var tint: Color = cue.color if cue != null and cue.color.a > 0.0 else Color.WHITE
+	label.modulate = feel.letters_at(tint, position)
 	_label_start[slot] = position + Vector2(-label.get_minimum_size().x * 0.5, -18.0)
 	label.global_position = _label_start[slot]
 	label.visible = true

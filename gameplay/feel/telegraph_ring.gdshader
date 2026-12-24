@@ -29,8 +29,6 @@ uniform float ring_cloud = 0.0;
 
 // The pixel's place in the world: the glare is read there (a long lane may cross sand and shade).
 varying vec2 world;
-// On ground that glares the wash is a stain, not a light: this much of it says enough.
-const float WASH_ON_GLARE = 0.4;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -38,12 +36,12 @@ void vertex() {
 
 void fragment() {
 	float glare = glare_at(world);
-	float wash = mix(1.0, WASH_ON_GLARE, glare);
 	vec3 mid = ramp_base.rgb;
 	vec3 hi = ramp_light.rgb;
 	vec3 hot = mix(hi, vec3(1.0), 0.5);
 	vec3 glow = mix(mid, hi, 0.35);
 	// On ground that glares the marks go the other way: the nearer the cast, the darker.
+	vec3 bright = full_hue(mix(mid, hi, 0.25));
 	vec3 full = mid / max(dot(mid, vec3(0.299, 0.587, 0.114)), 0.2);
 	mid = mix(mid, min(mid, full * 0.26), glare);
 	hi = mix(hi, min(hi, full * 0.18), glare);
@@ -70,9 +68,10 @@ void fragment() {
 		float d = far / edge;
 		float lump = 0.8 + 0.2 * sin(at.x * 0.35 + at.y * 0.2) * sin(at.y * 0.3 - at.x * 0.15);
 		float shade = clamp(ring_cloud, 0.0, 1.0) * p * (1.0 - d * d * d) * 0.85 * lump;
-		COLOR = shed_light(wash * glow * lit * (1.0 - shade), shade, glare);
+		float cover = 0.12 + 0.2 * p + 0.35 * beat;
+		COLOR = mix(vec4(glow * lit * (1.0 - shade), shade), vec4(bright * cover * (1.0 - shade), max(cover, shade)), glare);
 	} else {
 		float out_by = max(1.0 - (far - edge) / 3.0, 0.0);
-		COLOR = shed_light(wash * glow * out_by * out_by * (0.05 + 0.1 * p + 0.4 * beat), 0.0, glare);
+		COLOR = mix(vec4(glow * out_by * out_by * (0.05 + 0.1 * p + 0.4 * beat), 0.0), vec4(0.0), glare);
 	}
 }

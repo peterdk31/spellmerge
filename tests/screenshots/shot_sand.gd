@@ -3,6 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## - `sand_calm`: four wizards on it at rest, coins and a card on the ground;
 ## - `sand_fight`: a full fight: four wizards casting, twelve foes with their warnings shown;
+## - `sand_close`: the middle of it, twice as big;
 ## - `sand_boss`: the Castaway standing on it, with rings of every kind of foe's bolt, a beam and a slam;
 ## - `sand_wave`: the wet sand a wave leaves, gleaming as it dries, moment by moment.
 
@@ -106,6 +107,9 @@ func _fight() -> void:
 			_spells.call("cast_staff", _wizards[seat].id, 1, _wizards[seat].global_position, Vector2.from_angle(TAU * (0.25 * seat + 0.09 * beat)), 100.0)
 		await settle(9)
 	await shot("sand_fight")
+	var near: Image = crop_round(await grab(), on_screen(MIDDLE + Vector2(-20.0, -10.0)), Vector2i(160, 90))
+	near.resize(near.get_width() * 2, near.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	save(near, "sand_close")
 	EventBus.of(root).enemy_telegraphs_changed.emit(false)
 
 

@@ -246,9 +246,10 @@ void vertex() {
 				m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
 				m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
 				if (ground_glares > 0.0) {
-					// On ground that glares a shade deeper, as much as it glares (a pale pixel is lost on pale sand).
-					m_hot = mix(m_hot, m_rgb, ground_glares);
-					m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade + 1, 3)), ground_glares);
+					// On ground that glares its full colour, as much as it glares: never so pale it is lost, nor so
+					// dark it is a burn.
+					m_hot = mix(m_hot, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade, 1)), ground_glares);
+					m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, 2), ground_glares);
 				}
 			} else {
 				// In through its shades and out again: its first shade at the middle of its life.
@@ -287,6 +288,17 @@ void fragment() {
 		if (m_at.z * reached <= 0.0) {
 			discard;
 		}
-		COLOR = shed_light(m_rgb * m_at.z * 0.5 * reached, 0.0, ground_glares);
+		COLOR = vec4(m_rgb * m_at.z * 0.5 * reached, 0.0);
+		if (ground_glares > 0.0) {
+			// On ground that glares a thin dark rim round its shape in the glow's place.
+			float beside = 0.0;
+			for (int i = 0; i < 4; i++) {
+				vec2 n = q + (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0));
+				if (abs(n.x) <= half_size && abs(n.y) <= half_size) {
+					beside = max(beside, texelFetch(shape_atlas, ivec2(m_cell_turn.xy + n + half_size), 0).r);
+				}
+			}
+			COLOR = mix(COLOR, beside > 0.25 ? vec4(m_rgb * m_rgb * 0.35, 1.0) : vec4(0.0), ground_glares);
+		}
 	}
 }

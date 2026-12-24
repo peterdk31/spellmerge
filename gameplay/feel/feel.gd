@@ -2134,6 +2134,11 @@ func _on_effect_slots_changed(slots: int) -> void:
 	_job_flashes.set_effect_slots(slots)
 
 
+## `tint` for a word over the ground at `point` (`GroundGlare.letters`).
+func letters_at(tint: Color, point: Vector2) -> Color:
+	return _ground_layout.glare.letters(tint, point) if _ground_layout != null and _ground_layout.glare != null else tint
+
+
 # --- The spectacle (spectacle.gd): forwards for the tests, the benchmarks and the menus ---------
 
 ## The spectacle node.

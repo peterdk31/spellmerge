@@ -67,8 +67,6 @@ float falloff(float x, float reach) {
 
 // The pixel's place in the world: the glare is read there (a long lane may cross sand and shade).
 varying vec2 world;
-// On ground that glares the wash is a stain, not a light: this much of it says enough.
-const float WASH_ON_GLARE = 0.4;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -76,12 +74,12 @@ void vertex() {
 
 void fragment() {
 	float glare = glare_at(world);
-	float wash = mix(1.0, WASH_ON_GLARE, glare);
 	vec3 mid = ramp_base.rgb;
 	vec3 hi = ramp_light.rgb;
 	vec3 hot = mix(hi, vec3(1.0), 0.5);
 	vec3 glow = mix(mid, hi, 0.35);
 	// On ground that glares the marks go the other way: the nearer the cast, the darker.
+	vec3 bright = full_hue(mix(mid, hi, 0.25));
 	vec3 full = mid / max(dot(mid, vec3(0.299, 0.587, 0.114)), 0.2);
 	mid = mix(mid, min(mid, full * 0.26), glare);
 	hi = mix(hi, min(hi, full * 0.18), glare);
@@ -123,6 +121,11 @@ void fragment() {
 		COLOR = vec4(last ? hot : (rim ? hi : mid), 1.0);
 	} else if (at < 0.0 || at > len) {
 		COLOR = vec4(0.0);
+	} else if (glare > 0.0 && brk <= 0.0 && side == lane + 0.5 && mod(at, 6.0) < 4.0) {
+		// On ground that glares its edges are dashes in a dark shade, a line of its colour inside them.
+		COLOR = mix(vec4(0.0), vec4((last || beat > 0.0 ? hot : mid) * fade, fade), glare);
+	} else if (glare > 0.0 && brk <= 0.0 && side == lane - 0.5) {
+		COLOR = mix(vec4(0.0), vec4(bright * fade, fade), glare);
 	} else if (side == lane + 0.5 && mod(at, 3.0) < 1.0) {
 		// The lane's edges, dotted, so the hit width reads.
 		COLOR = vec4((beat > 0.0 ? hot : mid) * fade, fade);
@@ -130,7 +133,8 @@ void fragment() {
 		float inside = side <= lane + 0.5 ? 1.0 : falloff(side - lane, 3.0);
 		// No line down its middle (the owner, 2026-11-18): its edges and its arrowhead say enough.
 		float lit = inside * (0.05 + 0.1 * p + 0.4 * beat);
-		COLOR = shed_light(wash * glow * lit * fade, 0.0, glare);
+		float cover = inside * (0.12 + 0.2 * p + 0.35 * beat) * fade;
+		COLOR = mix(vec4(glow * lit * fade, 0.0), vec4(bright * cover, cover), glare);
 	}
 	if (brk > 0.0) {
 		// Grey, fading, with its gaps open (premultiplied: the whole colour scales).

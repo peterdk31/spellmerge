@@ -26,8 +26,10 @@ const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const MAP: StringName = &"ground_glare"
 const MAP_AT: StringName = &"ground_glare_at"
 ## The luminance (0-1) of a material's base from which it glares, and from which it glares whole.
-const GLARE_FROM: float = 0.42
-const GLARE_WHOLE: float = 0.6
+const GLARE_FROM: float = 0.4
+const GLARE_WHOLE: float = 0.46
+## The luminance letters have at least on ground that glares.
+const LETTERS_LIGHT: float = 0.72
 ## A cell's side (world px; doubled for a world wider than MOST cells).
 const CELL: float = 16.0
 const MOST: int = 1024
@@ -35,6 +37,8 @@ const MOST: int = 1024
 ## The map as last made (null: none, nothing in the world glares) and the world it covers. Read only.
 var map: ImageTexture = null
 var map_rect: Rect2 = Rect2()
+## The map's pixels, for `at`.
+var _image: Image = null
 
 var _registry: RegistryScript = null
 ## Each piece's picture by its number (null: it does not glare) and its box in the world.
@@ -82,11 +86,27 @@ func step() -> void:
 		return
 	_stale = false
 	map = null
+	_image = null
 	map_rect = Rect2()
 	if not _boxes.is_empty():
 		_paint()
 	RenderingServer.global_shader_parameter_set(MAP, map)
 	RenderingServer.global_shader_parameter_set(MAP_AT, map_at())
+
+
+## How much the ground at the world point `point` glares, 0 to 1 (the shaders' `glare_at`, unsmoothed).
+func at(point: Vector2) -> float:
+	if _image == null or not map_rect.has_point(point):
+		return 0.0
+	var cell := Vector2i((point - map_rect.position) / map_rect.size * Vector2(_image.get_size()))
+	return _image.get_pixelv(cell.min(_image.get_size() - Vector2i.ONE)).r
+
+
+## `colour` for letters over the ground at `point`: as light as LETTERS_LIGHT at least where it glares
+## (their rim is dark, so dark letters would run into it), itself anywhere else.
+func letters(colour: Color, point: Vector2) -> Color:
+	var short: float = LETTERS_LIGHT - colour.get_luminance()
+	return colour.lerp(Color.WHITE, short / (1.0 - colour.get_luminance()) * at(point)) if short > 0.0 else colour
 
 
 ## What `ground_glare_at` is for the map there is.
@@ -175,5 +195,6 @@ func _paint() -> void:
 			picture = picture.duplicate() as Image
 			picture.resize(maxi(1, roundi(float(picture.get_width()) * CELL / cell)), maxi(1, roundi(float(picture.get_height()) * CELL / cell)), Image.INTERPOLATE_BILINEAR)
 		image.blit_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), Vector2i(((_boxes[number].position - corner) / cell).round()))
+	_image = image
 	map = ImageTexture.create_from_image(image)
 	map_rect = Rect2(corner, Vector2(cells) * cell)

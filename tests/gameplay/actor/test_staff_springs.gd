@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 const MANNERS: String = "res://content/enemies/manners/"
 const STEPS: int = 900
 const PARTS: int = 5
+## A frame's lengths: mostly those of play, now and then a late one, or one longer than a part catches up.
+const DELTAS: Array[float] = [1.0 / 120.0, 1.0 / 120.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 30.0, 1.0 / 30.0, 0.09, 0.25]
 
 
 func after_each() -> void:
@@ -57,7 +59,7 @@ func _run(manner: StaffManner, planted: bool, with_module: bool) -> Array[Packed
 	var velocity := Vector2.ZERO
 	var aim := Vector2.RIGHT
 	for step in STEPS:
-		var delta: float = [1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0, 0.09, 0.25][mini(rng.randi_range(0, 30), 4)] as float
+		var delta: float = DELTAS[rng.randi_range(0, DELTAS.size() - 1)]
 		if rng.randf() < 0.05:
 			velocity = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 260.0) if rng.randf() < 0.7 else Vector2.ZERO
 			aim = Vector2.from_angle(rng.randf() * TAU) if rng.randf() < 0.9 else Vector2.DOWN
@@ -112,13 +114,17 @@ func test_the_kernel_takes_only_rows_that_fit() -> void:
 	var kernel: Object = StaffSprings.kernel()
 	var row := PackedFloat64Array()
 	row.resize(StaffSprings.Body.SIZE - 1)
+	var part := PackedFloat64Array([1.0])
+	# As bytes: a copy of an array shares its buffer, which the kernel writes.
+	var row_was: PackedByteArray = row.to_byte_array()
+	var part_was: PackedByteArray = part.to_byte_array()
 	var numbers: PackedFloat64Array = StaffSprings.numbers_of(StaffManner.new())
 	check(not kernel.call(&"staff_step", row, numbers, 0.1, Vector2.ZERO, Vector2.ZERO, -1.0, 0), "a short body's row")
+	check(row.to_byte_array() == row_was, "nothing written to it")
 	row.resize(StaffSprings.Body.SIZE)
-	var before: PackedFloat64Array = row.duplicate()
-	check(not kernel.call(&"staff_swing", PackedFloat64Array([1.0]), PackedInt64Array([0]), 0, 1, row, 1.0), "a short part's row")
+	check(not kernel.call(&"staff_swing", part, PackedInt64Array([0]), 0, 1, row, 1.0), "a short part's row")
+	check(part.to_byte_array() == part_was, "nothing written to it")
 	check(not kernel.call(&"staff_swing", PackedFloat64Array(), PackedInt64Array(), 0, 1, row, 1.0), "parts there are not")
-	check(row == before, "nothing written")
 
 
 func test_other_numbers_are_refused() -> void:

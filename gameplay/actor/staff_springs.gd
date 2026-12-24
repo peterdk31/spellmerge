@@ -54,7 +54,8 @@ const VIEW_ONLY: bool = true
 
 ## False runs the twins with the module loaded (tests compare the two).
 static var native: bool = true
-## The kernel that has these springs (null: none), and whether it was asked for.
+## The kernel that has these springs (null: none), and whether the module's was looked at (one switched off
+## for a while is looked at later).
 static var _kernel: Object = null
 static var _asked: bool = false
 
@@ -65,10 +66,10 @@ var nodes: PackedInt64Array = PackedInt64Array()
 
 ## The native module's kernel, when it is loaded, has the springs and has the same numbers as here.
 static func kernel() -> Object:
-	if not _asked:
+	var found: Object = WallSlide.kernel() if native and not _asked else null
+	if found != null:
 		_asked = true
-		var found: Object = WallSlide.kernel()
-		if found != null and found.has_method(&"staff_configure"):
+		if found.has_method(&"staff_configure"):
 			if found.call(&"staff_configure", NUMBERS):
 				_kernel = found
 			else:

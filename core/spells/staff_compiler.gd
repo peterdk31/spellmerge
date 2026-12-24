@@ -128,6 +128,9 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 			break
 		cursor = _pos
 	for cast in _out.casts:
+		for slot: int in cast.slots:
+			cast.cards.append(_out.cards[slot])
+			cast.card_levels.append(_out.levels[slot])
 		for slot: int in cast.wasted:
 			if not _useful.has(slot):
 				_out.wasted[slot] = true
@@ -638,9 +641,10 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
-		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
+		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`), but for one steered under
+		# the ground.
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
+		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and (not on.has(CarrierTraits.MOVEMENT) or on.has(CarrierTraits.UNDER)) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true
@@ -793,6 +797,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		carrier.stretch_reach(spell, modifier.reach_mult)
 		if modifier.behaviour == ModifierBase.Behaviour.ZAP:
 			spell.zap_reach = maxf(spell.zap_reach, modifier.behaviour_reach)
+		elif modifier.behaviour == ModifierBase.Behaviour.FENCE:
+			spell.fence_reach = maxf(spell.fence_reach, modifier.behaviour_reach)
 		elif modifier.behaviour == ModifierBase.Behaviour.ORBIT:
 			spell.orbit_radius = maxf(spell.orbit_radius, modifier.behaviour_reach)
 		spell.behaviours[modifier.behaviour] = stacked(modifier.behaviour, spell.behaviours[modifier.behaviour], modifier.behaviour_strength)
@@ -899,9 +905,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		if spell.echo_hit != null:
 			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
-	if zap > 0.0:
+	# An arc strikes with its post's hit, so what hits nothing itself (a field) is no post.
+	spell.fence_arcs = roundi(spell.behaviour(ModifierBase.Behaviour.FENCE)) if carrier.has(CarrierTraits.HIT) else 0
+	if zap > 0.0 or spell.fence_arcs > 0:
 		# The chance each body the shot passes is zapped, once (zap cards combine as chances,
-		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot.
+		# `stacked`); a zap hits like a ray, at ZAP_DAMAGE of the shot, and so does a fence's arc.
 		spell.zap_chance = zap
 		spell.zap_hit = zap_hit(spell.hit)
 		if spell.echo_hit != null:

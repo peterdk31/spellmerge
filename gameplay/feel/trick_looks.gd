@@ -16,6 +16,7 @@ const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
 const HatsShowScript := preload("res://gameplay/feel/hats_show.gd")
 const ScarfShowScript := preload("res://gameplay/feel/scarf_show.gd")
+const CardShowScript := preload("res://gameplay/feel/card_show.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -35,6 +36,8 @@ var registry: RegistryScript = null
 var ramps: RampTableScript = null
 ## Plays a sound (Feel's `_play`: its id, where, volume, pitch; none given: silent).
 var sound: Callable = Callable()
+## A card's icon by its id (Feel's; none given: none).
+var icon_of: Callable = Callable()
 ## The players' settings: whether particles are drawn, and how many of each burst.
 var particles_on: Callable = Callable()
 var density: Callable = Callable()
@@ -57,6 +60,7 @@ func bind(events: EventBus) -> void:
 	if events != null:
 		ViewLater.hear(events.trick_shown, _on_trick_shown)
 		ViewLater.hear(events.scarf_shown, _on_scarf_shown)
+		ViewLater.hear(events.card_given, _on_card_given)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.piece_laid, _on_piece_laid)
 		ViewLater.hear(events.piece_unlaid, _on_piece_unlaid)
@@ -78,7 +82,7 @@ func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, 
 		var rules := registry.get_resource(TrickBase.FOLDER, trick) as TrickBase if registry != null else null
 		if rules == null:
 			return
-		on = ScarfShowScript.new() if rules is ScarfTrickBase else HatsShowScript.new()
+		on = _new_show(rules)
 		on.name = "Trick%d" % room
 		on.setup(rules, room, middle)
 		on.sound = sound
@@ -88,6 +92,22 @@ func _on_trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, 
 		on.visible = not _unlaid.has(room)
 		_make_motes()
 	on.tell(phase, seconds, round_number, star, moves, picks, right, played)
+
+
+static func _new_show(rules: TrickBase) -> TrickShowScript:
+	if rules is ScarfTrickBase:
+		return ScarfShowScript.new()
+	return CardShowScript.new() if rules is CardTrickBase else HatsShowScript.new()
+
+
+func _on_card_given(player: int, room: int, card: StringName, level: int, way: int, got: StringName, got_level: int, count: int, at: Vector2) -> void:
+	var on := _shows.get(room) as CardShowScript
+	if on != null:
+		on.tell_card(player, _icon(card), level, way, _icon(got), got_level, count, at)
+
+
+func _icon(card: StringName) -> Texture2D:
+	return icon_of.call(card) as Texture2D if icon_of.is_valid() and card != &"" else null
 
 
 func _on_scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray, openers: PackedInt32Array) -> void:

@@ -27,12 +27,22 @@ const NEAR: float = 40.0
 
 ## The phases, in order: waiting for somebody on the star; the drum roll; the hats' own: the star put under
 ## its hat, the shuffle, the pick, the hats lifted (then the next round's HIDE, or the end); the scarf's one;
-## his things gone back to him; over, what it gives lying there. The view plays the last two as one, its bow
+## the card trick's one; his things gone back to him; over, what it gives lying there. The view plays the last two as one, its bow
 ## after the end.
-enum Phase { WAITING, ROLL, HIDE, SHUFFLE, PICK, REVEAL, SCARF, FINALE, OVER }
+enum Phase { WAITING, ROLL, HIDE, SHUFFLE, PICK, REVEAL, SCARF, CARD, FINALE, OVER }
 
 ## A knot of the scarf (`scarf_shown`): not out yet, tied, or open.
 enum Knot { TO_COME, TIED, OPEN }
+
+## What may come of a card given him, as his board has them, row by row, each one in six (`card_given`):
+## nothing, another card of the same rarity (twice), one a rarity higher, the card and a copy of it, the card
+## a level up.
+enum Way { RABBIT, OTHER, OTHER_TOO, RARER, TWICE, LEVEL_UP }
+const WAYS: int = 6
+## Where the hat of the card trick stands on the boards, and where one stands to give it a card: on the floor
+## before it, wide enough for four side by side (both from the zone's middle).
+const HAT: Vector2 = Vector2(52.0, -7.0)
+const HAT_AREA: Rect2 = Rect2(10.0, 14.0, 84.0, 44.0)
 
 ## A move of the shuffle: two places' hats change places (their pair, `PAIRS`), or all three go one
 ## place on (to the right) or back.
@@ -78,6 +88,11 @@ static func pick_spot(place: int) -> Vector2:
 ## True when feet at `at` are on the star that starts him.
 static func on_star(at: Vector2, middle: Vector2) -> bool:
 	return at.distance_to(middle + PLACES[MIDDLE]) <= REACH
+
+
+## True when feet at `at` are before the card trick's hat, near enough to give it a card.
+static func at_hat(at: Vector2, middle: Vector2) -> bool:
+	return HAT_AREA.has_point(at - middle)
 
 
 ## True when feet at `at` are near enough to take part.

@@ -5,7 +5,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 ## Contract
 
 - **One folder each:** `<id>/` with `<id>.tres` (a `SigilBase`, `core/base/sigil_base.gd`), its `icon@2x.svg` (32 by 32 art pixels, `icon`) and `icon.svg` (16 by 16, `icon_small` for the HUD's small cells; both drawn by `tools/icon_art.py`), its `assets.json` and its own test `test_<id>.gd` (on `tests/support/sigil_rig.gd`: it holds and does not hold, at its staff's own pace, and its clocks come back through a snapshot). Deleting one is deleting its folder (and its lines in the reward tables and any enemy's staff entry).
-- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; a summoning sigil's whole line). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
+- **`SigilBase`** (an `ItemContent`): `id` (the folder name), `display_name`, `description`, `icon`, `when` (a condition of `SigilBase.WHENS`: `hurt`, `close`, `kill`, `still`, `move`, `full`, `drained`, `beat`, `souls`, `copy`), `amount` (its bounds and meaning by condition in `SigilBase.AMOUNTS`: a share of its holder's most health for `hurt` or of its staff's pool for `drained`, pixels for `close`, seconds for `kill`, `still`, `move` and `beat`, seconds between its souls for `souls`, how far it copies in pixels for `copy`, unused for `full`), `tier` (its rarity, `LootTier`: 1 uncommon, the default, or 2 rare) and `words` (what the HUD says after "By itself"; the whole line of a sigil that summons or copies, `says_own_line()`). `problems()` must be empty. A new condition is a name in `WHENS`, its bounds in `AMOUNTS` and a line in `Caster.sigil_holds` (a summoning one: `Caster._step_souls`; a copying one: `Caster._step_copies`); a condition that needs a clock keeps it in the Caster (`_kill_since`, `_move_since`, `_still_for`, `_beat_since`: state, run only while a staff holds a sigil).
 
 | Sigil | Its staff casts by itself while |
 | --- | --- |
@@ -23,6 +23,18 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 | Sigil | Its staff |
 | --- | --- |
 | `staff_souls` | calls a soul every 2.5 s, up to 4 per staff, which cast it; its holder never does (rare) |
+
+**A sigil that copies** (`when` `copy`, `SigilBase.COPIES`, `copies()`; the owner, 2026-12-24: "the staff can't use its own cards, but instead it will cast the last spell cast from the closest enemy") puts its staff's own cards to sleep: the staff casts the last spell (all the cards of one cast, with their levels) of the closest foe within `amount` pixels and in sight that has cast one its whole pool can pay.
+
+- **The copy is its holder's own spell:** built on the holder's staff with its relics, so its owner, side, damage, mana, spread, wind-up and cooldown are what a player's build of those cards has. Only cards are copied, never a boss's own rules; elements lent to the holder (`Caster.lend`) are not added to it. The spell may be longer than the staff has slots.
+- **What it holds:** the closest foe's spell, following the closest one now; with no such foe near, the last one it held. Before the first, a press fizzles for free. It lets go as the staff leaves the hand or loses the sigil; its own cards then wake.
+- **When it changes:** `Caster` looks once someone has cast since its last look (one int compared a step, `Spells.casts_told`; every `Caster.COPY_EVERY` at most) and every `Caster.COPY_HOLD` (1 s) for a foe that came closer. A spell taken stays that second at least, so among several foes there is time to see it and cast it, and a press casts the spell held, never one it has just taken over it. No change while the staff is in a cast, nor while a new build would end shots of it still alive.
+- **A copy is never copied** (`CompiledStaff.copied`): a caster's last own cast stands (`Spells.last_cast`). Several may copy one foe. An enemy or a boss with the sigil copies the closest wizard's.
+- **With the others:** a sigil that casts by itself casts the copy, and does nothing before the first; with `staff_souls` the souls cast the copy (none comes before the first) and its holder still casts nothing.
+
+| Sigil | Its staff |
+| --- | --- |
+| `copycat` | casts the last spell of the closest enemy within 320 px, not its own cards (rare) |
 
 ## Allowed files
 

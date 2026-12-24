@@ -267,7 +267,7 @@ func test_every_caption_passes_the_story_validator() -> void:
 		var line: String = shown.caption_at(at)
 		if line != "" and not seen.has(line):
 			seen[line] = true
-			for problem: Dictionary in StoryValidator.check_line("gameplay/flow/intro.gd", "caption", line):
+			for problem: Dictionary in StoryValidator.check_line("gameplay/flow/intro.gd", "caption", line, StoryValidator.MAX_SPEECH_CHARS):
 				check(false, StoryValidator.format(problem))
 		at += STEP
 	check(seen.has("Merge spells and climb back up."), "the last line is read")

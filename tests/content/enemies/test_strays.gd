@@ -1,7 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The strays (living staffs H5, docs/milestones/M2-living-staffs.md, "The strays"): the Cinder
-## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter and the Tomb Cudgel are actors
-## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray style (one eye on the Splinter and the Spitter), angry at rest, its eyes in its
+## Rod (`ember_imp`), the Splinter, the Storm Fork, the Rime Crook, the Bone Scepter, the Spitter, the Tomb Cudgel
+## and the beach's three (the Paddle, the Blowpipe and the Rain Stick) are actors
+## whose art is one 32 px body, or loose parts (`StaffPart`) as large; each wears the shared Face in a stray
+## style (one eye on the Splinter, the Spitter and the Blowpipe), angry at rest, its eyes in its
 ## element's colour, and the face goes furious while it winds up; each has the telegraph parts;
 ## each staff compiles from player cards and its first cast is affordable on full mana; and they
 ## hop on their tips while they walk (the face goes with the body) and sway on them while they stand.
@@ -15,9 +17,12 @@ const STRAYS: Array[EnemyBase] = [
 	preload("res://content/enemies/bone_scepter/bone_scepter.tres"),
 	preload("res://content/enemies/spitter/spitter.tres"),
 	preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres"),
+	preload("res://content/enemies/paddle/paddle.tres"),
+	preload("res://content/enemies/blowpipe/blowpipe.tres"),
+	preload("res://content/enemies/rain_stick/rain_stick.tres"),
 ]
 ## Each stray's face style and eye glow (its element's light shade, docs/STYLE.md).
-const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY]
+const STYLES: Array[Face.Style] = [Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY, Face.Style.STRAY, Face.Style.STRAY_ONE, Face.Style.STRAY]
 const GLOWS: Array[Color] = [
 	Color(1, 0.635, 0.235, 1),
 	Color(1, 0.635, 0.235, 1),
@@ -26,6 +31,9 @@ const GLOWS: Array[Color] = [
 	Color(0.878, 0.541, 0.847, 1),
 	Color(1, 0.953, 0.651, 1),
 	Color(1, 0.953, 0.651, 1),
+	Color(0.769, 0.965, 0.949, 1),
+	Color(1, 0.635, 0.235, 1),
+	Color(0.769, 0.965, 0.949, 1),
 ]
 ## The cards of each stray's staffs, staff by staff, in the same order. Four strays hold a second
 ## staff for a role (enemy AI L7, the owner's picks of 2026-11-27), and the Tomb Cudgel a small one
@@ -38,6 +46,9 @@ const CARDS: Array[Array] = [
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],
 	[[&"spray"]],
 	[[&"on_expire", &"slow", &"reach", &"homing", &"leap", &"nova", &"slow", &"bolt"], [&"leap", &"leap"]],
+	[[&"water", &"spray"], [&"overcharge", &"hammer"]],
+	[[&"faster", &"sniper", &"bolt"]],
+	[[&"on_expire", &"homing", &"water", &"lob", &"skyfall", &"plus_two", &"slow", &"water", &"bolt"]],
 ]
 const FRAME: int = 32
 

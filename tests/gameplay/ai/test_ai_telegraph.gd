@@ -991,6 +991,23 @@ func test_a_boss_kind_follows_the_boss_setting() -> void:
 	check(_lane(boss) == null, "and ends with boss telegraphs off")
 
 
+## An enemy whose data `shows_lanes` keeps its lane with both settings off, up or yet to come.
+func test_a_foe_that_shows_its_lanes_follows_no_setting() -> void:
+	var data: EnemyBase = Fixture.ImpData.duplicate() as EnemyBase
+	data.shows_lanes = true
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var foe: Actor = fx.imp(Vector2.ZERO, data)
+	fx.with_feel().call(&"set_enemy_telegraphs", false)
+	fx.feel.call(&"set_boss_telegraphs", false)
+	foe.step(Fixture.STEP)
+	fx.run(foe, 3)
+	check(_lane(foe) != null and _lane(foe).visible, "its lane shows with both settings off")
+	fx.feel.call(&"set_enemy_telegraphs", false)
+	fx.feel.call(&"set_boss_telegraphs", false)
+	fx.run(foe, 5)
+	check(_lane(foe) != null and _lane(foe).visible, "and turning them off ends it not")
+
+
 func test_boss_kinds_and_mixed_lanes_turn_off_apart() -> void:
 	check(TelegraphLanes.is_boss_kind(&"boss") and TelegraphLanes.is_boss_kind(&"mini_boss"), "boss and mini boss are boss kinds")
 	check(not TelegraphLanes.is_boss_kind(&"enemy") and not TelegraphLanes.is_boss_kind(&"elite"), "enemy and elite are not")

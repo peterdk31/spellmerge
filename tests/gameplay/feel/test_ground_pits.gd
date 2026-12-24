@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const PitsScript := preload("res://gameplay/feel/ground/ground_pits.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 const MIRRORINGS: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 ## The most the opening may stray from its cells' sides, in art pixels (`GroundPits.CORNER`).
@@ -132,6 +133,12 @@ func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64], "pits": [{}]}, "styles": [{}, {}]}), art), "a style with no shaft")
 
 
+## A pit drawn as an outline has no `centre` of its own: one naming nothing in its shaft needs none.
+func test_an_outlined_pit_with_nothing_in_its_shaft_is_drawn() -> void:
+	var shape: Dictionary = {"size": [64, 64], "pits": [{"points": [[8, 8], [40, 8], [40, 40]]}]}
+	check_equal(PitsScript._things_of(shape, 64, 64, false, false), [] as Array[Array], "nothing in it, and no error")
+
+
 func test_no_two_holes_are_alike() -> void:
 	# Each names what sticks out of its shaft.
 	var kinds: Array[String] = ["beam", "stair", "roots", "pillar"]
@@ -140,13 +147,13 @@ func test_no_two_holes_are_alike() -> void:
 		var here: Dictionary = {}
 		for pit: Dictionary in (room.ground_shape.data as Dictionary)["pits"]:
 			var things: Array = pit.get("shaft", [])
-			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit["centre"]])
+			check(not things.is_empty(), "%s: its pit at %s has something of its own" % [room.id, pit.get("centre", [])])
 			for thing: Dictionary in things:
 				check(String(thing["kind"]) in kinds, "%s: %s is a thing a shaft can have" % [room.id, thing["kind"]])
 				check(int(thing["at"]) > 0 and int(thing["at"]) < 100, "%s: its %s stands inside its pit" % [room.id, thing["kind"]])
 			check(not here.has(things), "%s: its holes differ from each other" % room.id)
 			here[things] = true
-			var named: String = "%s %s %s" % [things, pit["radii"], pit["seed"]]
+			var named: String = "%s %s %s" % [things, pit.get("radii", pit.get("points")), pit.get("seed", 0)]
 			check(not seen.has(named), "%s: no other room's hole is this one" % room.id)
 			seen[named] = true
 
@@ -167,3 +174,52 @@ func test_what_sticks_out_of_a_shaft_is_drawn_in_its_own_pit_in_every_mirroring(
 			var without: Dictionary = PitsScript.draw(_plain_floor(size, pit), ShapeScript.spec(bare, room.scene, _shared, mirror))
 			check(with_them["fine_floor"] == without["fine_floor"], "%s %s: the floor is as it was" % [room.id, mirror])
 			check(with_them["fine_under"] != without["fine_under"], "%s %s: they are seen in the shaft" % [room.id, mirror])
+			_check_each_thing_drawn(room, bare, mirror)
+
+
+## Each thing alone, on the room's own ground with the void round it, where one with no floor over it is
+## left out without a word.
+func _check_each_thing_drawn(room: RoomBase, bare: Dictionary, mirror: Vector2i) -> void:
+	if not NativeScript.loaded():
+		return
+	var spec: Dictionary = ShapeScript.spec(bare, room.scene, _shared, mirror)
+	var ground: Dictionary = NativeScript.ground_kernel().call(&"draw", spec)
+	var none: Dictionary = PitsScript.draw(ground.duplicate(true), spec)
+	var pits: Array = (room.ground_shape.data as Dictionary)["pits"]
+	for i in pits.size():
+		for thing: Dictionary in (pits[i] as Dictionary).get("shaft", []):
+			var one: Dictionary = spec.duplicate()
+			one["shape"] = bare.duplicate(true)
+			one["shape"]["pits"][i]["shaft"] = [thing]
+			check(PitsScript.draw(ground.duplicate(true), one)["fine_under"] != none["fine_under"], "%s %s: its %s at %s is drawn" % [room.id, mirror, thing["kind"], thing["at"]])
+
+
+## The floor laid where a pit runs past its hole cells (the twin of `LayTest`, tools/test_ground_shape.py):
+## `.` void, `#` floor, `o` pit; the two left cells are the hole.
+func test_floor_is_laid_only_against_the_rooms_own() -> void:
+	var rows: Array[String] = [
+		# Beside a hole: a seam of nothing before the floor.         A crumb of floor by the void: left.
+		"ooooooooooo.####", "oooooooooooo####", "ooooooooo.######", "ooooooooooo#####", "ooooooooooo#####", "ooooooooooo#####", "ooooooooooo#####", "ooooooooooo#####",
+		"oooooooo.o......", "oooooooo.o......", "oooooooo.o......", "oooooooo.o......", "oooooooo.oo##...", "oooooooo.oo##...", "oooooooo..###...", "oooooooo........",
+	]
+	var pits := PitsScript.new()
+	pits._w = 32
+	pits._h = 32
+	pits._tones = PackedInt64Array([0xFF102030])
+	pits._floor = PackedByteArray()
+	pits._floor.resize(16 * 16 * 4)
+	pits._fine = PackedByteArray()
+	pits._fine.resize(32 * 32 * 4)
+	pits._under = pits._fine.duplicate()
+	var pit := PackedByteArray()
+	pit.resize(16 * 16)
+	for y in 16:
+		for x in 16:
+			pit[y * 16 + x] = int(rows[y][x] == "o")
+			if rows[y][x] == "#":
+				pits._floor.encode_u32((y * 16 + x) * 4, 0xFF000001)
+	pits._lay(pit, {Vector2i(0, 0): true, Vector2i(0, 1): true})
+	for y in 16:
+		for x in 16:
+			var laid: bool = y < 8 and x >= 8 and rows[y][x] != "#"
+			check_equal(pits._floor.decode_u32((y * 16 + x) * 4), 0xFF102030 if laid else (0xFF000001 if rows[y][x] == "#" else 0), "%d, %d" % [x, y])

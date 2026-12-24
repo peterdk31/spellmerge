@@ -35,6 +35,8 @@ const GONE: int = 2
 ## How near a portal's middle a wizard's place must be to go through it, in world pixels (its floor:
 ## the look's ring, `gameplay/feel/pocket_portal_looks.gd`).
 const PORTAL_REACH: float = 12.0
+## How far a portal stands from its room's spot, in pixels (`portal_spot`).
+const PORTAL_RISE: float = 56.0
 ## Where a way out sets a wizard down: this far below the entrance's middle (out of its reach).
 const STEP_OUT: Vector2 = Vector2(0.0, 30.0)
 
@@ -114,6 +116,15 @@ func pockets() -> int:
 ## True while pocket `pocket` is open.
 func is_open(pocket: int) -> bool:
 	return pocket >= 0 and pocket < states.size() and states[pocket] == OPEN
+
+
+## Where a pocket's portal stands in a room of rectangle `rect` and places `places` with no portal zone:
+## PORTAL_RISE from the spot nearest its middle (`MapTeleport.spot_in`), clear of a chest's rewards laid
+## round the middle: up from a spot at or below the middle, down from one above it, so a room mirrored
+## top to bottom has it mirrored too and never in its wall.
+static func portal_spot(places: RoomPlaces, rect: Rect2) -> Vector2:
+	var spot: Vector2 = MapTeleport.spot_in(places, rect)
+	return spot + Vector2(0.0, PORTAL_RISE if spot.y < rect.get_center().y else -PORTAL_RISE)
 
 
 ## Pocket `pocket`'s rooms in `map`: [its first room, one past its last].

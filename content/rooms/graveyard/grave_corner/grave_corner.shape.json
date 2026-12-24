@@ -138,7 +138,7 @@
 	],
 	"pits": [
 		{
-			"points": [
+			"centre": [548, 60], "shaft": [{"kind": "roots", "at": 72}], "points": [
 				[
 					528.0,
 					32.0

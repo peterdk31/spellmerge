@@ -203,6 +203,30 @@ func test_walking_in_and_out_and_no_shard_inside_a_pocket() -> void:
 	check(walk.map.pocket_of(_wizard().room) < 0, "and it stays out")
 
 
+## The way out of every room a pocket may take stands on its floor, however the room is mirrored (a
+## room mirrored top to bottom had it in its wall, and nobody could leave by it).
+func test_a_way_out_stands_on_the_floor_of_every_room_in_every_mirroring() -> void:
+	var looked: int = 0
+	for item: Resource in root.get_node("Registry").call(&"get_all", &"rooms"):
+		var room := item as RoomBase
+		if room == null or room.walkway or not (room.hosts(&"fight") or room.hosts(&"pocket_chest")) or room.places().player_spawns.is_empty():
+			continue
+		var shape: PieceShape = PieceShape.of_room(room)
+		var layout: Node = own(room.scene.instantiate())
+		var solid: Array[Rect2] = RoomPlaces.wall_rects(layout) + RoomPlaces.hole_rects(layout)
+		for mirror: int in PieceShape.MIRRORINGS:
+			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, shape.size)
+			var zone: Rect2 = places.zone(&"portal")
+			var spot: Vector2 = zone.get_center() if zone.has_area() else PocketWorlds.portal_spot(places, Rect2(Vector2.ZERO, shape.size))
+			check(Rect2(Vector2.ZERO, shape.size).grow(-32.0).has_point(spot), "%s mirrored %d: its way out at %s is inside its walls" % [room.id, mirror, spot])
+			# The same spot in the room as drawn, among its own walls and holes.
+			var drawn := Vector2(shape.size.x - spot.x if mirror & PieceShape.MIRROR_X else spot.x, shape.size.y - spot.y if mirror & PieceShape.MIRROR_Y else spot.y)
+			for rect: Rect2 in solid:
+				check(not rect.grow(6.0).has_point(drawn), "%s mirrored %d: its way out at %s is on clear floor" % [room.id, mirror, spot])
+			looked += 1
+	check(looked > 40, "the rooms were found: %d" % looked)
+
+
 func test_it_closes_once_cleared_and_empty_dropping_what_is_left() -> void:
 	var walk: WorldWalk = _begin()
 	check(walk != null, "the world starts")

@@ -63,6 +63,19 @@ func test_a_pocket_is_two_to_four_rooms_ending_in_its_chest() -> void:
 			check_equal(BiomeGenerator.rule_problems(map, rules, _content, _shapes), PackedStringArray(), "seed %d pocket %d keeps its rules" % [seed_value, pocket])
 
 
+## A pocket closes for good, so none of its rooms has an island across a gap (`MapRules.with_isles`).
+func test_no_room_of_a_pocket_has_an_island() -> void:
+	var looked: int = 0
+	for seed_value in range(1, 25):
+		var world: WorldMap = _world(_crypt, seed_value)
+		for pocket: BiomeMap in world.pocket_maps:
+			for id: StringName in pocket.room_templates:
+				var room := _registry.get_resource(&"rooms", id) as RoomBase
+				check(not room.places().zone(IsleKind.ZONE_ISLE).has_area(), "seed %d: a pocket's room %s has an island" % [seed_value, id])
+				looked += 1
+	check(looked > 40, "pockets' rooms were looked at: %d" % looked)
+
+
 func test_about_one_secret_room_in_four_holds_a_portal() -> void:
 	var secrets: int = 0
 	var portals: int = 0

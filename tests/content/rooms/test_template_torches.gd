@@ -17,6 +17,7 @@ var torches: Array[Node] = []
 var other_lights: Dictionary[StringName, int] = {}
 ## The templates that are dark halls, by id.
 var dark_halls: Array[StringName] = []
+var in_daylight: Array[StringName] = []
 ## Each torch's room id, by the torch, so a failure names the room (every room has a Torch1).
 var room_of: Dictionary[Node, StringName] = {}
 
@@ -27,6 +28,7 @@ func before_each() -> void:
 	by_room.clear()
 	other_lights.clear()
 	dark_halls.clear()
+	in_daylight.clear()
 	torches.clear()
 	room_of.clear()
 	for room in RoomScan.templates(registry):
@@ -39,6 +41,8 @@ func before_each() -> void:
 		by_room[room.id] = found
 		if room.dark_hall:
 			dark_halls.append(room.id)
+		if room.biome == &"shore" and room.ambient >= 1.0:
+			in_daylight.append(room.id)
 		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
 		for torch in found:
 			room_of[torch] = room.id
@@ -80,8 +84,9 @@ func _lit_props(room: RoomBase) -> int:
 func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
-		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`).
-		if dark_halls.has(id):
+		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`), and the beach, in
+		# full day (`RoomBase.ambient` 1), is lit all over.
+		if dark_halls.has(id) or in_daylight.has(id):
 			continue
 		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)
 

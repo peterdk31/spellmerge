@@ -1,0 +1,167 @@
+extends "res://tests/support/suite.gd"
+## The gardens' four (CG4, docs/milestones/castle-gardens.md, "Enemies"), by their own data in a room with a
+## bed: the Dibber shoots across it, the Hoe creaks before it leaps, the Watering Can brings a burnt bed
+## back, and the Topiary is a bush till you pass, turns shots back, and burns well.
+const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const EntitiesScript := preload("res://gameplay/ai/entities.gd")
+const CoverScript := preload("res://gameplay/cover/cover.gd")
+const FIRE_BED: CoverKind = preload("res://content/cover/fire_bed/fire_bed.tres")
+const FROST_BED: CoverKind = preload("res://content/cover/frost_bed/frost_bed.tres")
+const DIBBER: EnemyBase = preload("res://content/enemies/dibber/dibber.tres")
+const HOE: EnemyBase = preload("res://content/enemies/hoe/hoe.tres")
+const CAN: EnemyBase = preload("res://content/enemies/watering_can/watering_can.tres")
+const TOPIARY: EnemyBase = preload("res://content/enemies/topiary/topiary.tres")
+const ALL: Array[EnemyBase] = [DIBBER, HOE, CAN, TOPIARY]
+const TOUGH: float = 100000.0
+
+var _world: AiFixture
+var _cover: CoverScript = null
+
+
+func before_each() -> void:
+	_world = AiFixture.new(root)
+	_world.entities = own(EntitiesScript.new()) as EntitiesScript
+	_world.entities.events = _world.bus
+	_world.entities.projectiles = _world.projectiles
+	root.add_child(_world.entities)
+	_wizard().health.max_health = TOUGH
+	_wizard().health.health = TOUGH
+
+
+func after_each() -> void:
+	_world.free_all()
+	_cover = null
+
+
+func _wizard() -> Actor:
+	return _world.players[0]
+
+
+func _foe(data: EnemyBase, at: Vector2) -> Actor:
+	var body: Actor = _world.enemy(data.scene, data, at)
+	AiFixture.ai(body).profile = data.profile
+	AiFixture.ai(body).started(body)
+	return body
+
+
+## A bed of `kind` over `over`, laid and entered.
+func _bed(kind: CoverKind, over: Rect2) -> void:
+	var layout := own(Node2D.new()) as Node2D
+	var field := CoverField.new()
+	field.kind = kind.id
+	field.offset_left = over.position.x
+	field.offset_top = over.position.y
+	field.offset_right = over.end.x
+	field.offset_bottom = over.end.y
+	layout.add_child(field)
+	_cover = own(CoverScript.new()) as CoverScript
+	_cover.events = _world.bus
+	_cover.actors = _world.actors
+	_cover.registry = _world.registry
+	_cover.projectiles = _world.projectiles
+	_cover.sim = Sim.seeded(7)
+	_cover.use_kinds([kind] as Array[CoverKind])
+	root.add_child(_cover)
+	_world.bus.room_built.emit(&"none", 0, layout)
+	_world.bus.room_entered.emit(&"none", 0)
+	_cover.step(AiFixture.STEP)
+
+
+func _run(count: int) -> void:
+	for i in count:
+		_world.run_all(1)
+		if _cover != null:
+			_cover.step(AiFixture.STEP)
+
+
+func test_their_data_is_sound_and_told_in_time() -> void:
+	for data in ALL:
+		check_equal(data.problems(), PackedStringArray(), "%s is sound" % data.id)
+		check_equal(data.biomes, [&"gardens"] as Array[StringName], "%s lives in the gardens alone" % data.id)
+		for entry in data.staffs:
+			check(entry.staff.wind_up >= 0.5, "%s: %.2f s to read" % [entry.staff.display_name, entry.staff.wind_up])
+
+
+## What the elements of the hits the wizard took were, by a Dibber with or without a bed beside them.
+func _shot_with(bed: bool) -> Array[StringName]:
+	if bed:
+		_bed(FIRE_BED, Rect2(160.0, 176.0, 128.0, 32.0))
+	_wizard().set_local_place(Vector2(300.0, 100.0))
+	_foe(DIBBER, Vector2(150.0, 100.0))
+	var with: Array[StringName] = []
+	_wizard().damaged.connect(func(_by: int, _amount: float, element: StringName) -> void:
+		if element != &"":
+			with.append(element))
+	_run(240)
+	return with
+
+
+func test_the_dibbers_shots_take_the_beds_element() -> void:
+	check(_shot_with(true).has(&"fire"), "it went to where the fire bed is on its line")
+
+
+func test_the_dibber_fights_without_a_bed() -> void:
+	check_equal(_shot_with(false), [] as Array[StringName], "plain shots")
+	check(_wizard().health.health < TOUGH, "that hit")
+
+
+func test_the_hoe_creaks_then_is_on_you() -> void:
+	_wizard().set_local_place(Vector2(200.0, 100.0))
+	var body: Actor = _foe(HOE, Vector2(100.0, 100.0))
+	var told: int = -1
+	var hurt: int = -1
+	for tick in 400:
+		_run(1)
+		if told < 0 and AiFixture.ai(body).brain.is_telegraphing():
+			told = tick
+		if _wizard().health.health < TOUGH:
+			hurt = tick
+			break
+	check(told >= 0 and hurt >= 0, "it hacks")
+	check(float(hurt - told) * AiFixture.STEP >= 0.5, "half a second after it creaks (%.2f s)" % (float(hurt - told) * AiFixture.STEP))
+
+
+## The seconds till a burnt bed has an open flower again, with the Can near it or not.
+func _back_after(watered: bool) -> float:
+	_bed(FROST_BED, Rect2(160.0, 160.0, 96.0, 48.0))
+	_wizard().set_local_place(Vector2(330.0, 100.0))
+	_world.bus.floor_touched.emit(0, &"fire", Vector2(208.0, 184.0), 80.0, 0)
+	_run(4)
+	check_equal(_open(), 0, "burnt")
+	if watered:
+		_foe(CAN, Vector2(200.0, 60.0))
+	var took: float = 0.0
+	while _open() == 0 and took < 20.0:
+		_run(1)
+		took += AiFixture.STEP
+	return took
+
+
+func _open() -> int:
+	return _world.entities.floors[0].open
+
+
+func test_the_can_brings_a_burnt_bed_back() -> void:
+	var watered: float = _back_after(true)
+	after_each()
+	before_each()
+	var alone: float = _back_after(false)
+	check(watered < alone * 0.6, "%.1f s with it, %.1f s alone" % [watered, alone])
+
+
+func test_the_topiary_is_a_bush_till_you_pass() -> void:
+	_foe(DIBBER, Vector2(0.0, 400.0)).health.max_health = TOUGH
+	_wizard().set_local_place(Vector2(300.0, 100.0))
+	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
+	_run(120)
+	check(AiFixture.ai(body).is_lying() and body.position == Vector2(100.0, 100.0), "a bush")
+	_wizard().set_local_place(Vector2(160.0, 100.0))
+	_run(120)
+	check(not AiFixture.ai(body).is_lying(), "no bush")
+	check(_wizard().health.health < TOUGH, "its ring hits who stays")
+
+
+func test_fire_hurts_the_topiary_double() -> void:
+	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
+	check_equal([body.health.weak_to, body.health.weak_takes], [&"fire", 2.0], "as its data says")
+	check_equal(_foe(HOE, Vector2(0.0, 0.0)).health.weak_to, &"", "and nobody else")

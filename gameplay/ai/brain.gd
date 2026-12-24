@@ -123,6 +123,8 @@ const CLOSE_ENOUGH: float = 1.0
 const DETOUR_PROBE: float = 40.0
 ## Within this of a way's point (`plan_via`) it walks on as it was going until its next decision.
 const VIA_NEAR: float = 4.0
+## A body that burrows comes up once its target is this near over it (`_steer_under`).
+const UP_NEAR: float = 12.0
 ## A way found is kept from one decision to the next (`walk_round`) until its point is within
 ## WAY_REACHED, is no longer walked to in a line, or the goal has moved more than WAY_GOAL_MOVE, or
 ## WAY_GOAL_SHARE of the way to it, from where the way was found for.
@@ -509,6 +511,9 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_track_target()
 	_look_hazards()
 	intent.move = Vector2.ZERO
+	if actor.fade != null and actor.fade.is_tunnelling():
+		_steer_under(intent)
+		return
 	if actor.fade != null and actor.fade.is_fading():
 		var used: RelicPlan = _plan_of(_relic_used)
 		if used != null:
@@ -638,7 +643,22 @@ func _steer_glow(delta: float, intent: ActorIntent) -> void:
 		if plan != null:
 			_landing = _land(plan, actor.fade.reach_left(), actor.fade.left + actor.fade.move.in_seconds)
 	if _landing.is_finite():
-		intent.move = ((_landing - actor.place()) / maxf(actor.fade.move.steer_speed * delta, 0.0001)).limit_length(1.0)
+		intent.move = ((_landing - actor.place()) / maxf(actor.fade.gone_speed * delta, 0.0001)).limit_length(1.0)
+
+
+## While a card has it under the ground (`Tunnel`): it goes for its target's feet and comes up there, letting the
+## button go. A body that dodged goes the way it dodged, for as long as it can stay down, when its target is too far.
+func _steer_under(intent: ActorIntent) -> void:
+	var staff: int = actor.fade.tunnel.staff()
+	var up: bool = false
+	if target != null:
+		var way: Vector2 = Actor.place_of(target) - actor.place()
+		if not plan_urgent or not actor.is_gone() or way.length() <= actor.fade.reach_left():
+			up = actor.is_gone() and way.length_squared() <= UP_NEAR * UP_NEAR
+			intent.move = Vector2.ZERO if up else way.normalized()
+		else:
+			intent.move = _way_now()
+	intent.hold(staff, not up)
 
 
 ## Where a relic used by `plan` takes it, at most `reach` pixels off and `seconds` until it is back: its
@@ -992,6 +1012,9 @@ func lands_on(sense: CastSense) -> bool:
 	if target == null or sense == null or not sense.lands:
 		return false
 	var from: Vector2 = actor.place()
+	if sense.steers and not _ground_clear_now():
+		# Its way under the ground is a walk: not into a wall, a pit or a prop.
+		return false
 	if sense.home_reach > 0.0:
 		# One that homes sets it down by the target: not where that is in a hazard that hurts it.
 		return from.distance_to(Actor.place_of(target)) <= sense.home_reach * 0.95 and move_clear(sense, from, Actor.place_of(target))
@@ -1264,7 +1287,7 @@ func _track_target() -> void:
 	var lost: bool = false
 	if _target_id != 0:
 		if _target_actor != null:
-			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_gone()
+			lost = TreeLater.is_gone(_target_actor) or _target_actor.is_down() or _target_actor.is_dying() or _target_actor.is_hidden()
 		else:
 			lost = not _is_valid_target(target)
 	if _retarget_left <= 0.0 or lost or not _looked:
@@ -2200,7 +2223,7 @@ func move_ends_well(at: int, way: Vector2) -> bool:
 		return true
 	var from: Vector2 = actor.place()
 	var end: Vector2 = move_end(sense, way)
-	if holes and actor.would_fall_at(end):
+	if holes and not sense.steers and actor.would_fall_at(end):
 		return false
 	return within_leash(end) and move_clear(sense, from, end)
 
@@ -2387,6 +2410,9 @@ func _find_target() -> Node2D:
 		if can_target(_turn_to):
 			return _turn_to
 		_turn_to = null
+	if _target_actor != null and can_target(_target_actor) and _target_actor.is_gone():
+		# It follows the earth of one that burrows: nothing else finds it there.
+		return _target_actor
 	var found: Node2D = nearest_foe(actor, entities)
 	return _parted(found) if profile.parts_targets and found != null and not actor.partners.is_empty() else found
 
@@ -2454,13 +2480,13 @@ static func is_shunned(node: Node2D) -> bool:
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down
-## actor, one that is dying, one that has faded out (`FadeAway`) and one out of the world (a totem that ended) are no targets.
+## actor, one that is dying, one that has vanished (`Actor.is_hidden`; a Burrow's earth shows its way) and one out of the world (a totem that ended) are no targets.
 static func can_target(node: Variant) -> bool:
 	if TreeLater.is_gone(node):
 		return false
 	if node is Actor:
 		var other: Actor = node as Actor
-		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying() and not other.is_gone()
+		return TreeLater.in_play(other) and not other.is_down() and not other.is_dying() and not other.is_hidden()
 	return not (node.has_method("is_downed") and node.is_downed())
 
 

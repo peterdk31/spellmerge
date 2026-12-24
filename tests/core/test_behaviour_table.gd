@@ -69,7 +69,7 @@ func test_a_bolt_runs_every_behaviour() -> void:
 func test_chain_is_wasted_where_nothing_flies() -> void:
 	# The owner, 2026-12-18: Chain flies on the thing that hit; a carrier with nothing that flies (and
 	# a blast, whose hits fly nowhere) has nothing to chain, and the builder says so.
-	for carrier: String in ["katana", "hammer", "claws", "whip", "flail", "scythe", "javelin", "spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap"]:
+	for carrier: String in ["katana", "hammer", "claws", "whip", "flail", "scythe", "javelin", "spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap", "burrow"]:
 		check(_staff(["chain", carrier]).wasted.has(0), "chain on a %s is listed as wasted" % carrier)
 	check(_staff(["chain", "blast", "field"]).wasted.has(0), "and on a field with a blast")
 	for carrier: String in ["bolt", "atom", "swap", "rocket", "saw", "wisps", "chakram", "lob", "beam"]:

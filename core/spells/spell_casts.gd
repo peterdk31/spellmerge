@@ -425,7 +425,7 @@ func recast_staff(actor: int, staff: int) -> int:
 			continue
 		var spell: CompiledSpell = _profiles.get(tag)
 		var trigger: CompiledSpell.Trigger = _job_lasting._lc_trigger_of(i, spell)
-		if trigger == null or trigger.event != TriggerBase.Event.RECAST or not _job_lasting._lc_follow(i):
+		if trigger == null or trigger.event != TriggerBase.Event.RECAST or spell.has_trait(CarrierTraits.UNDER) or not _job_lasting._lc_follow(i):
 			continue
 		_job_lasting._lc_fire(i, trigger.payload, _lc_at[i])
 		fired += 1
@@ -445,7 +445,7 @@ func _any_cast(actor: int, heard: int) -> int:
 			continue
 		var spell: CompiledSpell = _profiles.get(tag)
 		var trigger: CompiledSpell.Trigger = _job_lasting._lc_trigger_of(i, spell)
-		if trigger == null or trigger.event != TriggerBase.Event.ANY_CAST or not _job_lasting._lc_follow(i):
+		if trigger == null or trigger.event != TriggerBase.Event.ANY_CAST or spell.has_trait(CarrierTraits.UNDER) or not _job_lasting._lc_follow(i):
 			continue
 		_job_lasting._lc_fire(i, trigger.payload, _lc_at[i])
 		fired += 1

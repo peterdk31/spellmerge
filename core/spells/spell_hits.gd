@@ -281,7 +281,8 @@ func _on_hurt(actor: int, _amount: float, position: Vector2, _tag: int, _kind: S
 		var body: int = _lc_ref[i] if _lc_kind[i] == Runtime.LC_ACTOR else SpellTag.caster_of(tag)
 		if trigger == null or trigger.event != TriggerBase.Event.HURT or body != actor or _hurt_firing.has(tag):
 			continue
-		if not _job_lasting._lc_follow(i):
+		# (A burrow's caster can be hurt as it digs in: `TriggerBase.NEEDS` says it hears none of it.)
+		if spell.has_trait(CarrierTraits.UNDER) or not _job_lasting._lc_follow(i):
 			continue
 		_hurt_firing.append(tag)
 		# It starts on the hurt body, so it spares that body until it has left it (`_launch`).

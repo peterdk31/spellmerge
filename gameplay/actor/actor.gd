@@ -1457,11 +1457,13 @@ func move(delta: float) -> void:
 	# ground and the holes, and its ground is looked at again once it has landed.
 	# So does one gliding (`Mover.glide_to`): it comes to its place past props and over holes.
 	# And one coming down off a prop its hover ended over (`Mover.settling`): whatever lies past its edge.
-	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling
+	# Under the ground it is on the floor whatever holds it up (`FadeAway.goes_under`).
+	var under: bool = goes_under()
+	var flying: bool = not under and ((mover.is_moving() and mover.is_airborne()) or mover.gliding or mover.settling)
 	# One that hovers crosses what lies on the floor however it is moved, and falls into nothing.
 	var held_up: bool = hovers()
 	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
-	var void_walk: bool = mover.walks_void
+	var void_walk: bool = mover.walks_void and not under
 	if flying and grid != null:
 		to = grid.fly_body(from, motion, wall_radius(), grid.has_mouths() and passes_mouths(), void_walk)
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
@@ -1715,6 +1717,25 @@ func is_gone() -> bool:
 	return fade != null and fade.is_gone()
 
 
+## True while it is gone and nobody knows where (`FadeAway.is_hidden`): a Burrow's earth shows its way.
+func is_hidden() -> bool:
+	return fade != null and fade.is_hidden()
+
+
+## True while it walks under the ground (`FadeAway.goes_under`).
+func goes_under() -> bool:
+	return fade != null and fade.goes_under()
+
+
+## Its `FadeAway`, made now for a body whose scene and data gave it none (a card may take any body under the ground).
+func vanisher() -> FadeAway:
+	if fade == null:
+		fade = FadeAway.new()
+		_add_component(fade, "FadeAway")
+		fade.setup(self)
+	return fade
+
+
 ## True while a daze or a freeze holds it still.
 func is_held() -> bool:
 	return combat != null and combat.own_pace(self, id) <= 0.0
@@ -1798,9 +1819,9 @@ func _touch() -> void:
 			other.touched.emit(id)
 
 
-## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed.
+## Whether it hovers, over props and pits (`Mover.is_held_up`): never while it is downed or under the ground.
 func hovers() -> bool:
-	return mover != null and mover.is_held_up() and not is_downed()
+	return mover != null and mover.is_held_up() and not is_downed() and not goes_under()
 
 
 ## Whether it will still hover HOVER_AHEAD seconds on: what an AI goes by as it plans a way over a pit

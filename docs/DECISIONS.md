@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-24: Burrow, a carrier that takes its caster under the ground (owner decision)
+
+- **The owner said yes to:** "You go under the ground, steer for up to about a second and a half while nothing can hit you, and come up and hit whatever is there. Enemies see the earth move, and you can't cast below.", with "a long wait between uses, so it isn't too safe" and "The Spade uses it too". It came from the Spade, the graveyard's mini boss.
+- **What follows from it:** it can be hit as it digs in (0.25 s) and as it comes up; its whole way is 1.6 s and never over 2.2 s; its staff rests at least 1.5 s after it, whatever cards it wears; it goes only where its body could walk.
+- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade still goes by its own doors (`BurrowMove`) until it is moved onto the card.
+- docs/CARRIERS.md, "Burrow".
+
 ## 2026-12-11: still water and the water gate removed (owner decision)
 
 - **The owner:** water pools in rooms aren't walkable, which feels wrong. "We already have the water infusion, that soaks the floor. So it is weird that there is two behaviours. So remove the water pools and gates!"

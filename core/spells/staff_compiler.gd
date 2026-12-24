@@ -619,9 +619,10 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
-		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
+		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`), but for one steered under
+		# the ground.
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
+		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and (not on.has(CarrierTraits.MOVEMENT) or on.has(CarrierTraits.UNDER)) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true

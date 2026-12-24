@@ -95,6 +95,8 @@ const ALLY_AT: Vector2 = Vector2(-40.0, 40.0)
 const BACK_AT: float = 30.0
 ## How far off the line the side target stands, and the second target off the first.
 const SIDE: float = 30.0
+## The steps a carrier that goes under the ground is steered between, long enough to tell its speed by.
+const UNDER_WALK := Vector2i(20, 28)
 ## How long the wizard of a `step_back` scene walks back, from the step after its carrier's
 ## wind-up: at a wizard's walk (90 a second) well past `on near`'s arming distance
 ## (SpellLimits.NEAR_ARM_DISTANCE) from a carrier its reach ahead.
@@ -460,6 +462,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"leap":
 			# Where it lands: a leap strikes round there, as wide as its `radius`.
 			return carrier_card.ray_length + carrier_card.radius * 0.5
+		&"burrow":
+			# Beside it: a caster nobody steers comes up where it went under, striking as wide as its `radius`.
+			return carrier_card.radius * 0.6
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
 			return carrier_card.ray_length
@@ -1022,6 +1027,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	if scene.get("step_back", false):
 		var from: int = ceili(carrier_card.wind_up / World.STEP) + 1
 		world.walk_at(from, from + ceili(STEP_BACK_SECONDS / World.STEP), Vector2.LEFT)
+	if Carriers.of(carrier_card.carrier).has(CarrierTraits.UNDER):
+		# One steered under the ground is steered a little: how fast it goes shows in where it comes up.
+		world.walk_at(UNDER_WALK.x, UNDER_WALK.y, Vector2.RIGHT)
 	if scene.get("circling", false):
 		var watch: Callable = _watch_circling.bind(world)
 		for step in range(0, int(ceilf(seconds / World.STEP)), World.SAMPLE_EVERY):

@@ -1246,6 +1246,8 @@ func _ready() -> void:
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
 	_fade_look.z_index = MOTE_Z
+	_fade_look.burrows.ground.z_index = MARK_Z
+	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"

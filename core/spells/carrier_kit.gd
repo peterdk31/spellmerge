@@ -539,6 +539,11 @@ func live_leave(tag: int, every: bool) -> void:
 	_rt._lc_leave(tag, every)
 
 
+## `actor`'s staff `staff` casts nothing for `seconds` from now, or for what is left of a longer wait.
+func rest_staff(actor: int, staff: int, seconds: float) -> void:
+	_rt.hold_staff(actor, staff, seconds)
+
+
 ## The entity with `key` (`request_entity`'s) of `tag` ended: its entries leave, no other's.
 func live_leave_key(tag: int, key: int) -> void:
 	_rt._lc_leave_key(tag, key)

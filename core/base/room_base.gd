@@ -9,6 +9,9 @@ extends Resource
 ## in it is the run's map's (RG3: rooms hold layout only). M3 extends it with the door rules and with
 ## rooms built from pieces.
 
+## The grounds (content/grounds/) laid in slabs (`floor_is_slabs`).
+const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"causeway", &"causeway_ns", &"landing_square"]
+
 ## Unique name of the room, also its file name; the registry finds it by this.
 @export var id: StringName = &""
 ## Its name for people (a menu lists it by this); empty: its id in words.
@@ -266,6 +269,11 @@ func surface_colors(dress: Callable = Callable()) -> PackedColorArray:
 			dress.call(layout)
 		_surface = ArtPixels.three(sample_surface(layout))
 	return _surface
+
+
+## Whether its floor is laid in slabs, which lift where something goes under them, or is loose and heaps up.
+func floor_is_slabs() -> bool:
+	return ground_shape != null and ground_shape.data is Dictionary and SLABS.has(StringName(String((ground_shape.data as Dictionary).get("ground", ""))))
 
 
 ## The colours of its floor, lightest first (light, base, shadow; always three, a colour repeated

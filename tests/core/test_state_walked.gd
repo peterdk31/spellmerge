@@ -23,6 +23,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const STEPS: int = 120
 ## Steps into the leap scene: its wizard in the air, a press of two staffs and a payload waiting.
 const LEAP_STEPS: int = 16
+const BURROW_STEPS: int = 10
 ## The steps each card's world is walked at: as it casts, in flight, as it lands and after.
 const CARD_WALKS: Array[int] = [1, 12, 40, 75]
 ## How long each card's world runs (seconds); the wizard keeps casting, so channels, repeats and
@@ -42,6 +43,11 @@ func test_a_spell_storm_walks_without_problems() -> void:
 ## `Caster._waits`, a `PendingLaunch` marked `landing`).
 func test_a_leap_with_casts_waiting_walks_without_problems() -> void:
 	_check_scene(&"leap", LEAP_STEPS)
+
+
+## Walked while its wizard is under the ground, a press waiting.
+func test_a_burrow_walks_without_problems() -> void:
+	_check_scene(&"burrow", BURROW_STEPS)
 
 
 ## Every card of content/spells, cast alone (a carrier) or on

@@ -167,6 +167,12 @@ func test_a_jump_is_known_by_its_landing() -> void:
 		check(homing.lands and homing.homing and homing.home_reach > 100.0, "a homing %s knows its homing reach: %s" % [card, homing.home_reach])
 		check(is_equal_approx(homing.close_reach, homing.home_reach), "and reaches that far: %s" % homing.close_reach)
 	check(_sense(["homing", "dash"]).home_reach == 0.0, "a homing dash is no jump")
+	# A burrow is steered by its caster: how far, within its cap, digging in left out.
+	var burrow: CastSense = _sense(["burrow"])
+	check(burrow.lands and burrow.steers and burrow.homing and not leap.steers, "a burrow is steered to where it strikes")
+	check(is_equal_approx(burrow.home_reach, 150.0 * (1.6 - SpellLimits.BURROW_DIG)), "as far as its time takes it: %s" % burrow.home_reach)
+	check(is_equal_approx(_sense(["reach", "burrow"]).land_time, burrow.land_time), "a reach card takes it farther, not longer")
+	check(is_equal_approx(_sense(["slow", "burrow"]).land_time, SpellLimits.BURROW_MOST), "a slow one is up by its cap")
 
 
 func test_a_rune_and_a_wall_are_placed_ahead() -> void:

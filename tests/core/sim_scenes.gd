@@ -13,6 +13,8 @@ extends RefCounted
 ##   (1.6 s in the air), and up there its two other staffs are pressed (a bolt, another Leap). So in
 ##   the air a press of each waits for the landing and the timer's payloads with them (a body in the
 ##   air casts nothing until it lands; the owner, 2026-12-01), then they are made and it jumps again.
+## - `burrow`: that world too: the wizard steers a Burrow with a Timer on it to the right, its button held, and lets go
+##   (BURROW_HOLDS), a bolt's press and the timer's payload waiting till it is up; then it goes under again, never held.
 ## - `uses`: three wizards in a hover for a while (the owner, 2026-12-22): the first's ends over a stone, which
 ##   it comes down off, the second's over a pit, into which it falls, and the third vanishes and steers its glow out over
 ##   the pit, where its hover ends too and it falls. Their walk is the scene's input,
@@ -27,7 +29,7 @@ extends RefCounted
 const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const StageScript := preload("res://tests/clips/stage.gd")
 
-const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed", &"leap"]
+const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed", &"leap", &"burrow"]
 ## The uses scene's walks, by wizard, the seconds each hovers and the tick both begin at.
 const USES_WAYS: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.1)]
 const USES_SECONDS: Array[float] = [0.6, 0.7, 0.9]
@@ -35,6 +37,10 @@ const USES_AT: int = 2
 ## The leap scene's staffs (card ids by slot, a row a staff) and its presses: tick -> the staff.
 const LEAP_STAFFS: Array = [["slow", "timer", "leap", "bolt"], ["bolt"], ["leap"]]
 const LEAP_PRESSES: Dictionary = {0: 0, 8: 1, 10: 2}
+## The burrow scene's, and the ticks its first button is held for.
+const BURROW_STAFFS: Array = [["timer", "burrow", "bolt"], ["bolt"], ["burrow"]]
+const BURROW_PRESSES: Dictionary = {0: 0, 8: 1, 60: 2}
+const BURROW_HOLDS: int = 18
 ## The fight's staffs (card ids by slot, one row a staff).
 const FIGHT_STAFFS: Array = [["fire", "bolt"], ["frost", "nova", "bolt"]]
 ## How long the possessed scene's possessions last (past its ticks).
@@ -97,14 +103,15 @@ func _init(root: Node, scene: StringName) -> void:
 			_fight.projectiles.grid().set_footprint(200, Vector2(130.0, 40.0), Vector2(120.0, 48.0), 0.0)
 			for i in _fight.players.size():
 				_fight.players[i].set_local_place(Vector2(40.0, 40.0 + 120.0 * i))
-		&"leap":
+		&"leap", &"burrow":
 			_fight = AIFixture.new(root, 1)
 			var wizard: Actor = _fight.players[0]
 			wizard.set_local_place(Vector2.ZERO)
 			wizard.aim = Vector2.RIGHT
-			for at in LEAP_STAFFS.size():
+			var staffs: Array = LEAP_STAFFS if scene == &"leap" else BURROW_STAFFS
+			for at in staffs.size():
 				var cards: Array[StringName] = []
-				for id: String in LEAP_STAFFS[at]:
+				for id: String in staffs[at]:
 					cards.append(StringName(id))
 				wizard.caster.set_staff(at, cards)
 		&"storm":
@@ -117,11 +124,15 @@ func _init(root: Node, scene: StringName) -> void:
 
 ## One tick of the scene.
 func step() -> void:
-	if _fight != null and name == &"leap":
+	if _fight != null and (name == &"leap" or name == &"burrow"):
 		var wizard: Actor = _fight.players[0] if not _fight.players.is_empty() else null
 		if is_instance_valid(wizard) and wizard.is_inside_tree():
-			if LEAP_PRESSES.has(_ticks):
-				wizard.caster.cast(LEAP_PRESSES[_ticks])
+			var presses: Dictionary = LEAP_PRESSES if name == &"leap" else BURROW_PRESSES
+			if presses.has(_ticks):
+				wizard.caster.cast(presses[_ticks])
+			if name == &"burrow":
+				wizard.intent.move = Vector2.RIGHT
+				wizard.intent.hold(0, _ticks < BURROW_HOLDS)
 			wizard.step(AIFixture.STEP)
 			wizard.move(AIFixture.STEP)
 		_ticks += 1

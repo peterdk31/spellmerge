@@ -1,7 +1,7 @@
 class_name BurrowMove
-extends FadeMove
+extends UnderMove
 ## Going under the ground at one prop and coming up at another (`AttackPlan.burrows`; docs/milestones/mini-bosses.md,
-## the Spade's graves): a `FadeMove` nobody steers. The doors are the props its body dug (`Digs`) that are in the
+## the Spade's graves): an `UnderMove` nobody steers. The doors are the props its body dug (`Digs`) that are in the
 ## state `door`. While it is under, one is drawn; the ground there shakes for `warns` seconds, then it is up. A door shut
 ## meanwhile is changed for another, warned of as long. With none left it is stuck: it comes up where it is, dazed.
 
@@ -19,8 +19,6 @@ extends FadeMove
 ## The moments (content/cues) as the ground starts to shake, and as it comes up stuck (none: nothing).
 @export var warn_cue: StringName = &""
 @export var stuck_cue: StringName = &""
-## The palette's material the earth is of where it comes up (`Palette.shades_of`; none: the floor's own).
-@export var earth: StringName = &""
 
 
 func problems() -> PackedStringArray:
@@ -29,6 +27,4 @@ func problems() -> PackedStringArray:
 		found.append("it names no state that is a door.")
 	if not is_finite(warns) or warns > glow_seconds:
 		found.append("it warns for %s s, but is under for %s." % [warns, glow_seconds])
-	if earth != &"" and not Palette.has(earth):
-		found.append("its earth '%s' is no material of the palette." % earth)
 	return found

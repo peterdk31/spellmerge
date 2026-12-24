@@ -17,6 +17,7 @@ const HIGH: float = 5.0
 const CRUMBS: int = 16
 const HOP: float = 2.0
 const FLAT: float = 0.34
+const THROWN: int = 18
 
 ## How wide it is broken each way (px), the floor's shades (light, base, shadow), how far it is broken
 ## (0 to 1), how much the body stirs it (0 to 1).
@@ -28,6 +29,8 @@ var broken: float = 0.0
 var stirred: float = 0.0
 ## How much of it is left once the body stands (1: all); set to go on whenever it is not `held`.
 var left: float = 1.0
+## Seconds since clods were thrown out of it (under 0: none were).
+var thrown: float = -1.0
 var held: bool = true
 var _clock: float = 0.0
 
@@ -42,6 +45,8 @@ func follow(share: float, style: SpawnStyle) -> void:
 ## False once it is all settled.
 func step(delta: float) -> bool:
 	_clock += delta
+	if thrown >= 0.0:
+		thrown += delta
 	if not held:
 		stirred = 0.0
 		left -= delta / SETTLES
@@ -71,11 +76,27 @@ func _draw() -> void:
 		x += 0.5
 	for n in CRUMBS / 2:
 		_crumb(self, Vector2.ZERO, n * 2, much)
+	if thrown >= 0.0:
+		_draw_thrown()
 
 
-## The hole behind the body and the crumbs up round it, on `on`.
-func draw_back(on: CanvasItem) -> void:
-	var much: float = amount()
+## The clods thrown out of it: each flies its arc, lies where it fell and goes as the earth settles.
+func _draw_thrown() -> void:
+	for n in THROWN:
+		var flies: float = lerpf(0.3, 0.55, EntranceLook.roll(n, 31))
+		var t: float = minf(thrown / flies, 1.0)
+		var way: float = TAU * (float(n) + EntranceLook.roll(n, 32)) / THROWN
+		var far: float = wide * lerpf(0.8, 2.3, EntranceLook.roll(n, 33))
+		var high: float = lerpf(9.0, 26.0, EntranceLook.roll(n, 34)) * 4.0 * t * (1.0 - t)
+		var at := Vector2(cos(way) * far * t, sin(way) * far * 0.5 * t - high)
+		var size: float = roundf(lerpf(1.5, 4.0, EntranceLook.roll(n, 35)) * smoothstep(0.0, 0.6, left) * 2.0) * 0.5
+		if size > 0.0:
+			EntranceLook.clod(self, (at * 2.0).round() * 0.5, size, shades)
+
+
+## The hole behind the body, `open` of the way (0 to 1), and the crumbs up round it, on `on`.
+func draw_back(on: CanvasItem, open: float = 1.0) -> void:
+	var much: float = amount() * open
 	if much <= 0.0:
 		return
 	var across: float = wide * 0.85 * much

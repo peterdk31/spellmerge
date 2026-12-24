@@ -123,6 +123,9 @@ func test_its_sounds_are_its_own() -> void:
 	for id in ids:
 		var stream := registry.call("get_sound", id) as AudioStream
 		check(stream != null and stream.resource_path.begins_with("res://content/bosses/spade/sounds/"), "%s is the Spade's own" % id)
+	var staged := func(stage: Resource) -> StringName: return stage.get("cue")
+	check_equal(spade.entrance.stages.map(staged), [&"spade_shakes", &"spade_up"], "its entrance shakes the ground and bursts out of it")
+	check_equal(spade.burial.stages.map(staged), [&"spade_under", &"spade_filled"], "its burial takes it down and shuts the grave")
 	for layer in spade.music.layers:
 		check(str(layer).begins_with("boss_spade") and registry.call("get_sound", layer) != null, "the music %s is its own" % layer)
 

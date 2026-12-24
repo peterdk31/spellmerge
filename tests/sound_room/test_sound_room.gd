@@ -212,11 +212,12 @@ func test_waiting_music_is_heard_and_not_used_yet() -> void:
 
 
 ## The one-shots Feel plays by its own constant (not from data) are named by `SoundNames.feel_names`:
-## regression for MP7's `islet_rise` and MP8's `folk_freed`, which came with their files but were
+## regression for MP7's `islet_rise`, MP8's `folk_freed` and the chamber doors' `door_lit` and
+## `door_vote` (chamber runs CH3), which came with their files but were
 ## left out of that list, so their rows were red ("no data names it").
 func test_feels_own_one_shots_are_named_rows() -> void:
 	_open()
-	for id: StringName in [&"islet_rise", &"folk_freed"]:
+	for id: StringName in [&"islet_rise", &"folk_freed", &"door_lit", &"door_vote"]:
 		var row: SoundRoomScript.Row = room.row_of.get(id) as SoundRoomScript.Row
 		check(row != null and row.state == SoundRoomScript.State.HEARD, "%s is named and has its file" % id)
 		check(row != null and row.kind == SoundNames.Kind.ONE_SHOT, "%s is a one-shot row" % id)

@@ -141,7 +141,6 @@ func test_the_dust_flick_goes_where_its_lane_shows() -> void:
 	# owner's playtest of 2026-11-18 ("It can fire faster bullets more often"): plain bolts, not slow
 	# ones, about every 1.2 s.
 	var flick: StaffCards = BROOM.staffs[FLICK]
-	check(not flick.cards.has(&"scatter"), "no scatter: it ignored the aim")
 	check(flick.cards.has(&"triple") and flick.cards.count(&"bolt") == 3 and not flick.cards.has(&"slow"), "a Triple of bolts at their full speed")
 	check(flick.staff.cooldown <= 1.2 and flick.staff.wind_up >= 0.5, "often, and still telegraphed (every %s s, a %s s wind-up)" % [flick.staff.cooldown, flick.staff.wind_up])
 	check(BROOM.phases[RUG].staffs.has(flick), "phase 2 keeps the same flick")

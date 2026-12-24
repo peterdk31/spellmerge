@@ -339,6 +339,11 @@ func test_the_map_teleports_nobody() -> void:
 	var rooms: Array = []
 	var hear := func(_seat: int, to: PackedInt32Array, _at_places: PackedVector2Array) -> void: rooms.append(to)
 	events.teleport_rooms_shown.connect(hear)
+	var whys: Array = []
+	var hear_why := func(seat: int, why: StringName) -> void: whys.append([seat, why])
+	events.teleport_reason_shown.connect(hear_why)
+	flow.teleports.forget()
+	whys.clear()
 	_at(0, TO_FIGHT)
 	_until_in(ChamberMaps.FIGHT, 3 * SECOND)
 	_ticks(SECOND)
@@ -346,8 +351,10 @@ func test_the_map_teleports_nobody() -> void:
 	events.map_teleport_requested.emit(0, ChamberMaps.START)
 	_ticks(SECOND / 2)
 	events.teleport_rooms_shown.disconnect(hear)
+	events.teleport_reason_shown.disconnect(hear_why)
 	check_equal(_wizard(0).room, ChamberMaps.FIGHT, "it stays")
-	check(rooms.is_empty(), "and no seat is offered a room")
+	check(rooms.all(func(to: PackedInt32Array) -> bool: return to.is_empty()), "and no seat is offered a room")
+	check_equal(whys, [[0, &"doors"], [1, &"doors"], [2, &"doors"], [3, &"doors"]], "each told why, once")
 
 
 ## The state's hash `ticks` on from now.

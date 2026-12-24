@@ -46,8 +46,8 @@ func test_the_content_locks_all_but_the_core_set() -> void:
 		check_equal(rule.cost, 0, "%s: its tier's price" % item.get(&"id"))
 		if rule.deed != &"":
 			by_deed[StringName(str(item.get(&"id")))] = rule.deed
-	check_equal(locked, {&"card": 92, &"relic": 10, &"sigil": 7}, "92 cards, 10 relics, 7 sigils start locked: 109 items")
-	check_equal(by_deed, DEEDS, "4 by the plan's deeds; the other 105 by blueprints")
+	check_equal(locked, {&"card": 90, &"relic": 10, &"sigil": 7}, "90 cards, 10 relics, 7 sigils start locked: 107 items")
+	check_equal(by_deed, DEEDS, "4 by the plan's deeds; the other 103 by blueprints")
 	for item_id: StringName in DEEDS:
 		check(_registry.get_resource(RegistryScript.META_FOLDER, DEEDS[item_id]) is DeedRule, "the deed %s is data in content/meta/deeds/" % DEEDS[item_id])
 	check_equal(_registry.validate_meta(), PackedStringArray(), "every rule's deed exists; the meta content is sound")
@@ -63,7 +63,7 @@ func test_a_new_save_s_pools_are_the_core_set_and_everything_is_everything() -> 
 		ids.append(sigil.id)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	check_equal(ids, CORE, "a new save's run rolls from the core set alone")
-	check_equal(pool.blueprints_unfound().size(), 105, "105 blueprints to find (the 4 deed items are not found)")
+	check_equal(pool.blueprints_unfound().size(), 103, "103 blueprints to find (the 4 deed items are not found)")
 	check(not pool.blueprints_unfound().has(&"portal") and pool.blueprints_unfound().has(&"frost"), "a deed's item has no blueprint to find")
 	var whole: ContentPool = ContentPool.of(_registry, RunMeta.everything())
 	check(whole.is_whole() and whole.blueprints_unfound().is_empty(), "a meta of everything (tests, bots): nothing locked, nothing to find")
@@ -103,7 +103,7 @@ func test_a_blueprint_s_price_is_its_tier_s_or_its_own() -> void:
 
 func test_the_table_has_a_row_for_each_blueprint_that_drops() -> void:
 	var rows: Array[PlaceRow] = PlaceRow.rows_at(_registry, PLACE)
-	check_equal(rows.size(), 105, "one row a blueprint (the deeds' items are not built there)")
+	check_equal(rows.size(), 103, "one row a blueprint (the deeds' items are not built there)")
 	var last: int = -1
 	var ok: bool = true
 	for row: PlaceRow in rows:

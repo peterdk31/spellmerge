@@ -41,7 +41,7 @@ func before_each() -> void:
 	_chests.clear()
 	_world.bus.dust_taken.connect(func(seat: int, amount: int) -> void: _taken.append([seat, amount]))
 	_world.bus.rune_shrine_changed.connect(func(room: int, at: Vector2, waiting: int, shown: bool) -> void: _shrines.append([room, at, waiting, shown]))
-	_world.bus.reward_item_changed.connect(func(_player: int, offer: int, _at: Vector2, _lying: bool, _tier: int) -> void: _chests.append(offer))
+	_world.bus.reward_item_changed.connect(func(_player: int, offer: int, _at: Vector2, _lying: bool, _tier: int, _table: StringName) -> void: _chests.append(offer))
 
 
 func after_each() -> void:

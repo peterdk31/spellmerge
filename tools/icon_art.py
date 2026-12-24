@@ -1060,11 +1060,6 @@ def recoil() -> list[Part]:
     return [_arrow([(1.0, 8.0), (5.4, 4.0), (5.4, 6.6), (9.0, 6.6), (9.0, 9.4), (5.4, 9.4), (5.4, 12.0)], "Spark"), _shot((12.4, 8.0), 2.6, "Ice")]
 
 
-def relay() -> list[Part]:
-    """A shot handing on to an arrow beyond it."""
-    return [_shot((4.0, 8.0), 2.8, "Ice"), _arrow([(8.0, 6.8), (11.4, 6.8), (11.4, 4.6), (15.0, 8.0), (11.4, 11.4), (11.4, 9.2), (8.0, 9.2)], "Spark")]
-
-
 def return_() -> list[Part]:
     """An arc turning back on itself: it comes home."""
     arc = [(8.0 + 6.2 * math.cos(a), 8.0 + 6.2 * math.sin(a)) for a in [math.pi * (0.75 + i * 0.15) for i in range(11)]]
@@ -1200,11 +1195,6 @@ def double() -> list[Part]:
         rod((4.6, 1.6), (4.6, 10.0), 0.9, material="Bone", seam=False), _arrow([(2.4, 10.0), (6.8, 10.0), (4.6, 14.8)], "Bone"),
         rod((11.4, 1.6), (11.4, 10.0), 0.9, material="Bone", seam=False), _arrow([(9.2, 10.0), (13.6, 10.0), (11.4, 14.8)], "Bone"),
     ]
-
-
-def scatter() -> list[Part]:
-    """Shots flung every way."""
-    return [_shot((3.0, 3.4), 1.6), _shot((12.4, 4.4), 1.6), _shot((6.2, 12.6), 1.6), _shot((12.8, 11.6), 1.4), _shot((8.4, 7.6), 1.3)]
 
 
 def triple() -> list[Part]:
@@ -1377,7 +1367,6 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "totem": (SPELLS / "modifiers/totem", totem),
     "reach": (SPELLS / "modifiers/reach", reach),
     "recoil": (SPELLS / "modifiers/recoil", recoil),
-    "relay": (SPELLS / "modifiers/relay", relay),
     "return": (SPELLS / "modifiers/return", return_),
     "shield": (SPELLS / "modifiers/shield", shield),
     "siphon": (SPELLS / "modifiers/siphon", siphon),
@@ -1393,7 +1382,6 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "zap": (SPELLS / "modifiers/zap", zap),
     "burst": (SPELLS / "multicasts/burst", burst),
     "double": (SPELLS / "multicasts/double", double),
-    "scatter": (SPELLS / "multicasts/scatter", scatter),
     "triple": (SPELLS / "multicasts/triple", triple),
     "on_any_cast": (SPELLS / "triggers/on_any_cast", on_any_cast),
     "on_block": (SPELLS / "triggers/on_block", on_block),

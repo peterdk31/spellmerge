@@ -380,8 +380,8 @@ func team_of(id: int) -> int:
 
 
 ## Aim's one rule: whether a body of team `them` is a foe of team `us`, to aim at (homing, a chain's
-## jump, a zap, the AI's target, a touch's damage, a discharge). Another team than ours, and never
-## the world's (props W4: nobody's foe, hit only by accident); a body of no team is everyone's foe,
+## jump, a zap, the AI's target, a touch's damage; a discharge jumps to anyone). Another team than
+## ours, and never the world's (props W4: nobody's foe, hit only by accident); a body of no team is everyone's foe,
 ## and with no team of our own (NONE) every team but the world's is ours to aim at. Never asked for
 ## whether a hit lands: every hit does.
 static func is_foe(us: int, them: int) -> bool:

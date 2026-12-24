@@ -92,3 +92,34 @@ func _play(kind: StringName) -> void:
 	_events.shelf_buy_requested.disconnect(hear)
 	check_equal(bought, [] as Array[int], "nothing bought from across")
 	check_equal(_fell, [] as Array[int], "nobody fell")
+
+
+## A dash is pressed only where the way the bot truly walks ends on floor: the brain asked of the way it
+## wanted, and the bot's own route, or the move keys' eight ways, may have turned it since (a bot dashed
+## into arena_08's gap so, 2026-12-24).
+func test_a_dash_the_bots_own_way_turns_over_the_gap_is_held() -> void:
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0], [&"arena_08", BiomeMaps.MIDDLE, &"arena_07"] as Array[StringName])
+	_bot = BotScript.new()
+	check(_bot.join(0, BotScript.Mode.FIGHTER, _input, _flow), "the bot takes seat 0")
+	check(_flow.start_biome(0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome starts")
+	for _i in 60:
+		_tick.run(DT)
+	var wizard := _flow.get_wizard(0) as Actor
+	var isles: Isles = _flow.isles
+	var isle: int = isles.isle_of(isles.room_of(0))
+	# At the bridge's near end, facing the island: a dash of its reach the other way ends on floor.
+	var toward: Vector2 = Vector2(signf(isles.plate_of(isle).x - isles.bridge_of(isle).get_center().x), 0.0)
+	var bridge: Rect2 = isles.bridge_of(isle)
+	wizard.set_local_place(Vector2(bridge.position.x - 40.0 if toward.x > 0.0 else bridge.end.x + 40.0, bridge.get_center().y))
+	_tick.run(DT)
+	var dash: int = -1
+	for at in _bot.brain.staff_count:
+		var sense: CastSense = _bot.brain.senses[at]
+		if sense != null and sense.moves_caster:
+			dash = at
+	check(dash >= 0, "it has a dash")
+	var wanted := ActorIntent.new()
+	wanted.move = toward
+	check_equal(_bot.held_moves(1 << dash, wanted), 0, "a dash into the gap is held")
+	wanted.move = -toward
+	check_equal(_bot.held_moves(1 << dash, wanted), 1 << dash, "one away from it goes")

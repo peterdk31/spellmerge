@@ -673,7 +673,7 @@ func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
 	mgr.update_draw(1.0)
 	check(is_equal_approx(mgr.particle_share, 0.5), "and then by it: %.2f" % mgr.particle_share)
 	mgr.events.tailless_motes_changed.emit(6)
-	check_equal(mgr.tailless_particle_cap, 6, "the Tailless motes slider's event sets the pool")
+	check_equal(mgr.tailless_particle_cap, 6, "the Particles without tails slider's event sets the pool")
 	mgr.update_draw(1.0)
 	check_equal(mgr.particle_share, 1.0, "and the births thin by it")
 

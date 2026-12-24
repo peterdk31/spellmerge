@@ -14,7 +14,9 @@ extends RefCounted
 ## line each of at most `MAX_SPEECH_CHARS`, at most `BossIntro.MAX_LINES` of them. What a guide says
 ## (`GuideLines`, a prop's `lines`: hub awakening HA-N) is speech too (`check_guide`).
 
-const MAX_LORE_CHARS: int = 60
+## A boss's one-line story, at most two lines in its intro, the narrowest place that shows one
+## (tests/hud/test_boss_intro.gd checks every one there).
+const MAX_LORE_CHARS: int = 90
 ## A card's description: one or two whole sentences (docs/STORY.md, "What a card says"). The builder's
 ## note is the narrowest place that shows one (tests/hud/test_radial_builder.gd checks every card there).
 const MAX_DESCRIPTION_CHARS: int = 90
@@ -24,7 +26,7 @@ const MAX_SPEECH_CHARS: int = 60
 
 ## The problem with one line of text shown to players (`file`, `field` say where it is), of at most
 ## `most` characters, or none.
-static func check_line(file: String, field: String, line: String, most: int = MAX_LORE_CHARS) -> Array[Dictionary]:
+static func check_line(file: String, field: String, line: String, most: int) -> Array[Dictionary]:
 	var problems: Array[Dictionary] = []
 	if line.strip_edges().is_empty():
 		problems.append(_problem("empty-text", file, field, "Write one sentence."))
@@ -43,7 +45,7 @@ static func check_lore(file: String, lore: String, boss: bool) -> Array[Dictiona
 		if not boss:
 			return [] as Array[Dictionary]
 		return [_problem("missing-lore", file, "lore", "Give the boss its line of lore: why it fights, one line of at most %d characters." % MAX_LORE_CHARS)] as Array[Dictionary]
-	return check_line(file, "lore", lore)
+	return check_line(file, "lore", lore, MAX_LORE_CHARS)
 
 
 ## The problems with what a boss says in its intro (`BossIntro.lines`, in the file `file`), or none:

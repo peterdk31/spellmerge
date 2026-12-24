@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## `pause` again close it and the game goes on; Settings is one
 ## page of tabs (owner, 2026-11-18): Graphics (Fullscreen, Dynamic lighting, Shadows, Fog, Ambient
 ## particles, Environment interaction, Floor marks), Performance (Effect slots, Particles, Particle
-## amount, Tailless motes, Max shots, and on a desktop "Simulation thread (experimental)", which
+## amount, Particles without tails, Max shots, and on a desktop "Simulation thread (experimental)", which
 ## is saved, sent nowhere and changes nothing in the run it is set in), Audio (Music, Sound, Ambience and UI volume) and Interface (Screen shake, Damage
 ## numbers, Show FPS, and the switches of the builder and of where the staff rows show the reload),
 ## LB and RB (Z and C) paging them round from either end with their glyphs at the row's ends, a switch
@@ -21,7 +21,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## The settings' switches (Screen shake, Damage numbers, Floor marks, Dynamic lighting, Shadows, Fog,
 ## Ambient particles, Environment interaction) and sliders (Effect slots, Particles, Particle amount,
-## Max shots, Tailless motes, and the four volumes) behave alike, so each of
+## Max shots, Particles without tails, and the four volumes) behave alike, so each of
 ## those behaviours is one test over every switch or every slider (`_switches()`, `_sliders()`).
 ##
 ## Each test builds what it needs with `_setup`: the HUD (hud/panels/panels.tscn) on a bus, input
@@ -1689,7 +1689,7 @@ func test_show_fps_flips_back_off_saved() -> void:
 
 # --- The sliders -------------------------------------------------------------------------------
 # Effect slots, Particles (spell spectacle P1a: Minimal to High, no Off since S3), Particle amount
-# (P1b: None to Double), Max shots, Tailless motes (S5 step 4: a dev slider) and Ambience volume
+# (P1b: None to Double), Max shots, Particles without tails (S5 step 4: a dev slider) and Ambience volume
 # (atmosphere, "Settings": 0% to 100%) start at their
 # default (the platform's cap for Particles and Max shots) and send nothing; left and right step
 # through the stops, keep the focus and tell feel or the projectile manager, the ends do not move;

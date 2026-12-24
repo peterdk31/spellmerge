@@ -68,6 +68,7 @@ const SIGNAL_OF: Dictionary = {
 	"FloorMarks": &"floor_marks_changed",
 	"EnemyTelegraphs": &"enemy_telegraphs_changed",
 	"BossTelegraphs": &"boss_telegraphs_changed",
+	"DimHalls": &"dark_halls_dim_changed",
 	"HitStop": &"hit_stop_changed",
 	"SimRate": &"sim_rate_changed",
 	"SpellLight": &"spell_light_changed",
@@ -89,7 +90,7 @@ const TAB_ROWS: Dictionary = {
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "TextSize", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
-	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"],
+	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "DimHalls", "HitStop", "SimRate"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -359,7 +360,7 @@ func test_the_focus_ring_eases_from_row_to_row() -> void:
 ## Every switch is a segmented Off | On choice, the lists their words, the sliders a track.
 func test_switches_are_segmented_and_sliders_have_a_track() -> void:
 	_settings()
-	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"]:
+	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "DimHalls", "HitStop", "SimRate"]:
 		check_equal(_menu().button(switch).call("choices"), ["Off", "On"] as Array[String], "%s: Off | On" % switch)
 	check_equal(_menu().button("TextSize").call("choices"), TextSize.WORDS, "Text size: Normal | Large")
 	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
@@ -1384,6 +1385,7 @@ func _switches() -> Array[Dictionary]:
 		{"row": "FloorMarks", "words": "Floor marks", "key": &"floor_marks", "field": "floor_marks", "start": FloorMarks.default_on()},
 		{"row": "EnemyTelegraphs", "words": "Enemy telegraphs", "key": &"enemy_telegraphs", "field": "enemy_telegraphs", "start": TelegraphLanes.DEFAULT_ENEMIES},
 		{"row": "BossTelegraphs", "words": "Boss telegraphs", "key": &"boss_telegraphs", "field": "boss_telegraphs", "start": TelegraphLanes.DEFAULT_BOSSES},
+		{"row": "DimHalls", "words": "Dim dark halls", "key": &"dark_halls_dim", "field": "dark_halls_dim", "start": DarkHallsSetting.DEFAULT_DIM},
 		{"row": "HitStop", "words": "Hit stop", "key": &"hit_stop", "field": "hit_stop", "start": HitStopSetting.DEFAULT},
 		{"row": "SpellLight", "words": "Dynamic lighting", "key": &"spell_light", "field": "spell_light", "start": SpellLightSetting.default_on()},
 		{"row": "Shadows", "words": "Shadows", "key": &"shadows", "field": "shadows", "start": ShadowsSetting.default_on()},

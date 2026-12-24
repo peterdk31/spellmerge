@@ -11,7 +11,7 @@ body:
         - Infusion (fire, frost, storm, void, ...)
         - Modifier (split, pierce, homing, chain, nova, orbit, ...)
         - Trigger (on hit, on expire, timer, ...)
-        - Multicast (double, scatter, burst, ...)
+        - Multicast (double, triple, burst, ...)
         - A combo of existing cards
     validations:
       required: true

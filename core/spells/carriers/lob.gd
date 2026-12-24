@@ -249,7 +249,10 @@ func _lob_step(at: int, delta: float) -> void:
 ## Lob `at` lands: it bursts there; with a hop left it is
 ## thrown on from there, then, with a Return, home to its caster; else it is over.
 func _land(at: int) -> void:
-	var spell: CompiledSpell = _lb_spell[at]
+	# In the air it crosses no flower bed: it takes what the one it lands in lends.
+	var spell: CompiledSpell = kit.beds().lent_at(_lb_spell[at], _lb_to[at])
+	_lb_hit[at] = kit.beds().hit_as(_lb_spell[at], spell, _lb_hit[at])
+	_lb_spell[at] = spell
 	var tag: int = _lb_tag[at]
 	var actor: int = _lb_actor[at]
 	var spot: Vector2 = _lb_to[at]

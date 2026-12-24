@@ -62,7 +62,14 @@ extends Resource
 ## on; at most 1.0 (light only brightens past it). Its own part of a world: where the next room's
 ## differs, the one runs softly into the other (gameplay/feel/room_lights.gd; so `shade`; `air` mixes
 ## there). Not read of a walkway, which is lit as the room it is nearest.
-@export_range(0.3, 1.0, 0.05) var ambient: float = 1.0
+@export_range(0.0, 1.0, 0.002) var ambient: float = 1.0
+## A hall so dark that only what is in light shows (docs/milestones/wizards-castle.md, "Your light"), its
+## `ambient` near 0: eyes, the players' rings and warnings are drawn over its dark, small foes' lanes show
+## whatever the "Enemy telegraphs" setting (gameplay/feel/dark_halls.gd, lanes.gd), and "Dim dark halls"
+## lightens it (`DarkHallsSetting`). Drawn only: no rule reads it, so nothing in such a room may do harm
+## without a warning (no pits). Light falls twice as strong there (`light_fall`), as the dark adds nothing
+## to it: a lit candle's floor is as light as another room's. Off (the default): a room as any other.
+@export var dark_hall: bool = false
 ## The colour of the room's dark (docs/milestones/atmosphere.md, A): where no spell or torch lights
 ## it, a pixel is its art times `ambient` times this, channel by channel, so warm light falls on a
 ## cool dark. White (the default) is an even dark, as `ambient` alone. Drawn only with spell light.
@@ -152,6 +159,12 @@ var _surface: PackedColorArray = PackedColorArray()
 var _surface_sampled: bool = false
 var _floor: PackedColorArray = PackedColorArray()
 var _places: RoomPlaces = null
+
+
+## How light falls in it, for the light's pass (gameplay/feel/light_apply.gdshaderinc): `soft_light`, and in a
+## dark hall 1 more, which is no softer but twice as strong.
+func light_fall() -> float:
+	return soft_light + (1.0 if dark_hall else 0.0)
 
 
 ## Its name for people: `display_name`, else its id in words.

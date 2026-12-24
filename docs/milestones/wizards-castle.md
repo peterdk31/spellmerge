@@ -310,7 +310,7 @@ A session each.
 | **CS1** | **A dark test room you can try:** one black hall, candles by fire, by walking up and put out by void, floor marks, rings and small foes' lanes over the dark, black or dim, rough art, foes from today. Measured with 24 candles, and in a web build | nothing |
 | **CS2** | The art: floor, carpet, walls, windows, candles, armour, tables, shelves | your yes to CS1 |
 | **CS3** | Candlestick, Feather Duster, Polished Cane and Halberd, with the one piece of AI | your yes to CS1 |
-| **CS4** | Eight fight rooms and the rest room; the tests for open eyes, for no pits, and that every room can be walked through | CS2, CS3 |
+| **CS4** | Eight fight rooms and the rest room; the tests for open eyes, for no pits, and that every room can be walked through. Eyes, rings and landing warnings eased at a dark hall's edge (below) | CS2, CS3 |
 | **CS5** | The Snuffer: body, room, fight, intro | CS2, CS3 (going for the nearest candle) |
 | **CS6** | The Favourite's three looks and the wizard's, for you to review alone | your answers to questions 1 and 6 |
 | **CS7** | **Casting your cards,** in a test room: play any build, and meet it. Every card on every carrier through the rules, and the same on two machines | PR #1598 |
@@ -318,6 +318,11 @@ A session each.
 | **CS9** | The wizard's room, the whole fight, the ending and the credits | CS6, CS7, CS8 |
 | **CS10** | Music, sounds, night air; docs/STORY.md | CS9 |
 | **CS11** | A playtest and tuning with you, alone and with four; the benchmark | CS10 |
+
+**For CS4, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
+
+- The eyes and the players' rings over the dark go on and off at once at the hall's edge. They must fade.
+- The landing warnings are raised over the dark in the whole world while a player of this machine stands in a dark hall. With a split screen, a lit room then shows them over its bodies too. They must be raised only in the hall.
 
 CS1 can start now, and CS7 beside it once PR #1598 is merged. They are the two ideas that must be fun before the rest is worth building.
 

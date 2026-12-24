@@ -123,6 +123,8 @@ var _census: bool = false
 var _census_taken: bool = false
 ## The frames drawn since the measured window began (`--census`: the GPU census's uploads a frame).
 var _census_frames: int = 0
+## The run the rows play unless they name one.
+const CRYPT: StringName = &"crypt"
 const SHOTS_DIR: String = "user://biome_frames"
 ## A summary of each scenario measured, in the order run (`_report_more`): `label`, the frame's
 ## `frame_ms`, `p95_ms` and `worst_ms`, and a frame's mean `sim_ms` (the Tick's steps), `feel_ms`
@@ -202,9 +204,14 @@ func _start_play(scenario: Dictionary) -> void:
 	_replay_seed = int(scenario.get("seed", SEEDS[0]))
 	if _feel != null and _feel.has_method(&"set_split_mode"):
 		_feel.call(&"set_split_mode", int(scenario.get("split", SplitScreenSetting.DYNAMIC)))
-	_flow.set(&"run_id_to_play", &"crypt")
+	_flow.set(&"run_id_to_play", _run_of(scenario))
 	# The run of this replay seed, as the 4-bot test plays one: the map and its fights are the seed's.
 	_record_run(_replay_seed)
+
+
+## The run a row plays: the crypt's, or its "run".
+func _run_of(scenario: Dictionary) -> StringName:
+	return StringName(scenario.get("run", CRYPT))
 
 
 func _scenario_started(scenario: Dictionary) -> void:
@@ -212,7 +219,7 @@ func _scenario_started(scenario: Dictionary) -> void:
 	if map == null:
 		_failures.append("%s: no biome map" % scenario["label"])
 		return
-	if map.rooms() < ROOMS_WANTED:
+	if map.rooms() < ROOMS_WANTED and _run_of(scenario) == CRYPT:
 		print("BENCH: biome frames %s: the map has %d rooms, not %d" % [scenario["label"], map.rooms(), ROOMS_WANTED])
 	# A row's "room": "largest" fight rooms (the default), the "smallest", or "start": the wizards
 	# left where the run put them (the start room, the rooms round it not yet entered).

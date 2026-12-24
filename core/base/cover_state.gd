@@ -99,6 +99,13 @@ enum FlatSurface { PLAIN, WATER, ICE, STEAM, OIL, FIRE, SCORCH }
 @export var strike_element: StringName = &""
 @export var strike_damage: float = 0.0
 
+@export_group("Lends")
+## The element it lends every spell that crosses it (&"fire": a flower bed's open tulips; a card id):
+## the spell takes it on top of what it has (docs/milestones/castle-gardens.md, "The flower beds").
+## Empty: it lends nothing (nearly every state). Played by Spells (`SpellBeds`) from the room's map of
+## them (`FloorLends`), which the cover area fills.
+@export var lends: StringName = &""
+
 @export_group("Spread")
 ## The element it touches its four neighbours with (&"fire": burning grass lights the grass beside
 ## it). Empty: it spreads nothing.
@@ -147,3 +154,11 @@ func on_element(element: StringName) -> StringName:
 		if row != null and row.when == CoverTrigger.When.ELEMENT and row.element == element:
 			return row.then
 	return &""
+
+
+## True when its trigger on `element` waits for one that lands (`CoverTrigger.landing`).
+func on_landing_only(element: StringName) -> bool:
+	for row in triggers:
+		if row != null and row.when == CoverTrigger.When.ELEMENT and row.element == element:
+			return row.landing
+	return false

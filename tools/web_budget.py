@@ -93,7 +93,7 @@ BUDGETS: dict[str, Cost] = {
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
     "1p far web": Cost(25.0, 39.0, 9.2, 99),
-    "4p apart equal web": Cost(63.0, 95.0, 29.0, 394),
+    "4p apart equal web": Cost(63.0, 95.0, 29.0, 275),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

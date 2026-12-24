@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_trial/castle_trial.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/castle/castle_trial/castle_trial.shape.json" id="shape"]
+
+[resource]
+script = ExtResource("base")
+id = &"castle_trial"
+display_name = "The castle's dark hall"
+biome = &"castle"
+kinds = Array[StringName]([&"start"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+dark_hall = true
+ambient = 0.012
+soft_light = 1.0
+kind_tint = 0.0
+shade = Color(0.62, 0.66, 1, 1)

@@ -179,8 +179,11 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 		return _rec_own_hit[slot]
 	# A ray (a beam, a swing, a zap, a jump of any) has no slot: it hits with what the
 	# one being sent carries (an echo's half, a zap's share, a jump's parent hit).
-	if rt._ray.hit != null and tag == rt._ray.tag:
-		return rt._ray.hit
+	# A beam past a flower bed: what it hits with there (`RayHit.hit_now`).
+	if tag == rt._ray.tag:
+		var ray_hit: HitProfile = rt._ray.hit_now(projectiles)
+		if ray_hit != null:
+			return ray_hit
 	return spell.hit
 
 

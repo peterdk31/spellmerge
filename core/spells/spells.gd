@@ -224,7 +224,7 @@ var _combo_source: Node = null
 const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_beds", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -593,6 +593,9 @@ var _plow: Plow = null
 var _skyfall: Skyfall = null
 ## The circling modifier (core/spells/orbit.gd).
 var _orbit: Orbit = null
+## The flower beds the floor has, and what a spell that crosses one becomes (core/spells/spell_beds.gd).
+## Not state (DERIVED).
+var _beds: SpellBeds = null
 ## The runtime's code by job (core/README.md, "The spell runtime"): plain objects this runtime makes,
 ## links and frees; each works on this runtime's members, its arrays through aliases of its own
 ## (`_link_jobs`). Not state (DERIVED).
@@ -615,6 +618,7 @@ func _init() -> void:
 	_plow = Plow.new(_kit)
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
+	_beds = SpellBeds.new(self)
 	_carriers = Carriers.make_all()
 	# Totem: no card names it, so it is made here, beside the carriers it steps, ends and clears with.
 	_carriers[Totem.KIND] = Totem.new()
@@ -795,6 +799,7 @@ func bind(manager: ProjectilesScript, bus: EventsScript) -> void:
 		events.floor_strike_requested.disconnect(_job_hits._on_floor_strike)
 		events.reaction_struck.disconnect(_job_hits._on_reaction_struck)
 		events.prop_swallowed.disconnect(_on_prop_swallowed)
+		events.floor_lends_told.disconnect(_beds.told)
 	projectiles = manager
 	events = bus
 	if projectiles != null:
@@ -815,6 +820,7 @@ func bind(manager: ProjectilesScript, bus: EventsScript) -> void:
 		events.caster_move_finished.connect(_moves.finished)
 		events.room_left.connect(_on_room_left)
 		events.prop_swallowed.connect(_on_prop_swallowed)
+		events.floor_lends_told.connect(_beds.told)
 
 
 ## A prop fell into a well (`prop_swallowed`, a black hole's H8): the carrier of the spell `tag` keeps
@@ -1772,6 +1778,7 @@ func take_rules(rules: SessionRules) -> void:
 func begin_run() -> void:
 	clear()
 	SimFresh.renew(self)
+	_beds.forget()
 	_link_jobs()
 
 
@@ -1805,6 +1812,7 @@ func _notification(what: int) -> void:
 		_job_lasting.free()
 		_job_zaps.free()
 		_job_hits.free()
+		_beds.free()
 
 
 ## Forgets every registered spell and shot count (a new run, and tests).

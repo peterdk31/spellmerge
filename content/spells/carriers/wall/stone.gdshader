@@ -23,6 +23,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_particle.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
@@ -57,6 +58,7 @@ void vertex() {
 	axis = length(MODEL_MATRIX[0].xy) > 0.0001 ? normalize(MODEL_MATRIX[0].xy) : vec2(1.0, 0.0);
 	piece = vec4(1.0 - k * k, fade, 0.0, dot(at, axis));
 	pal = palette_floats(L.core, L.bits);
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 vec4 body_look(vec2 uv) {
@@ -123,4 +125,5 @@ vec4 body_look(vec2 uv) {
 
 void fragment() {
 	COLOR = body_look(UV);
+	COLOR *= tops_shown();
 }

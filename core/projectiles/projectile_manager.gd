@@ -2286,12 +2286,12 @@ func ground_clear(from: Vector2, to: Vector2) -> bool:
 	return _room_grid.ground_clear(from, to)
 
 
-## True when no hit shape of the world's (a prop's: a pillar's whole body, a crate) lies within
-## `width` of the segment from `from` to `to`: where a shot that wide along it would not be spent on
-## a prop first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its
-## tall hurt box, not only by its ground (`ground_clear`): what an AI's line of fire asks. Only the
-## world's rows are looked at (`_world_rows`, filled with the grid: props are few, whatever the
-## number of bodies); nothing is allocated.
+## True when no hit shape of the world's (a prop's: a pillar's foot, a crate) lies within `width` of
+## the segment from `from` to `to`: where a shot that wide along it would not be spent on a prop
+## first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its hurt
+## box (`PropBase.hurt_rect`), not only by its ground (`ground_clear`): what an AI's line of fire
+## asks. Only the world's rows are looked at (`_world_rows`, filled with the grid: props are few,
+## whatever the number of bodies); nothing is allocated.
 func props_clear(from: Vector2, to: Vector2, width: float = 0.0) -> bool:
 	if not from.is_finite() or not to.is_finite():
 		return true

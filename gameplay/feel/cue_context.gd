@@ -29,6 +29,9 @@ var surface: int = -1
 ## The own colour of the body the cue is of (a dying enemy's `EnemyBase.hit_color`), for its
 ## `body` flashes; alpha 0 for none.
 var body: Color = Color(0.0, 0.0, 0.0, 0.0)
+## How high over its ground point its motes show at birth (a cue at the top of a tall prop,
+## `PropTops.height_on`; below 0: each kind's own).
+var height: float = -1.0
 ## The tag of the spell it is of (its cards' motes and marks, `card_kinds.gd`; 0 for none).
 var tag: int = 0
 ## The body it follows (`Feel.play_cue`'s `follow`; null: it stays where it played): its flashes
@@ -68,6 +71,7 @@ func copy_from(other: RefCounted) -> void:
 	shot = from.shot
 	surface = from.surface
 	body = from.body
+	height = from.height
 	tag = from.tag
 	follow = from.follow
 	anchor = from.anchor

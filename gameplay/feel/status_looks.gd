@@ -96,6 +96,8 @@ var _hit: PackedFloat32Array = PackedFloat32Array()
 var _blow: PackedFloat32Array = PackedFloat32Array()
 ## The time that passed since it was last written (s).
 var _owed: PackedFloat32Array = PackedFloat32Array()
+## 1: its body floats over a prop and is drawn over it (`DrawnPlaces.sort_lower`).
+var _over: PackedInt32Array = PackedInt32Array()
 var _health: PackedFloat32Array = PackedFloat32Array()
 var _lean: PackedFloat32Array = PackedFloat32Array()
 ## Where it was last drawn: the body's feet, its line's ends and half its width; how much of it shows.
@@ -125,6 +127,10 @@ var _asked: int = 0
 ## Those on as it was last asked (`_found`'s), and the next of them to ask after.
 var _told: int = 0
 var _next: int = 0
+## A status was put on since the last step.
+var _new: bool = false
+## What was on as that was looked for (scratch).
+var _newest: PackedInt32Array = PackedInt32Array()
 var _wait: float = 0.0
 var _detail: float = 1.0
 var _frame: int = 0
@@ -134,7 +140,7 @@ var _bodies: StatusBodiesScript = StatusBodiesScript.new()
 
 func _init() -> void:
 	name = "StatusLooks"
-	for each: PackedInt32Array in [_at, _st, _stamp, _kind, _actor, _front_row, _floor_row]:
+	for each: PackedInt32Array in [_at, _st, _stamp, _kind, _actor, _over, _front_row, _floor_row]:
 		each.resize(MOST)
 	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _blow, _owed, _health, _lean, _radius, _widest, _seen, _small]:
 		each.resize(MOST)
@@ -146,6 +152,7 @@ func _init() -> void:
 	_most.resize(ActorsScript.ACTORS)
 	_eyes.resize(MOST)
 	_found.resize(MOST)
+	_newest.resize(MOST)
 	_entry.resize(ActorsScript.ACTORS * CombatScript.STATUS_COUNT)
 	_entry.fill(-1)
 
@@ -226,9 +233,9 @@ func _add_batch(look: StatusLook, shader: Shader, z: int) -> int:
 	return _nodes.size() - 1
 
 
-## A status was just put on: what is on is asked at the next step.
+## A status was just put on: what is new is begun at the next step, however far the asking has come.
 func ask_now() -> void:
-	_wait = 0.0
+	_new = true
 
 
 ## Nothing drawn (a new world).
@@ -292,6 +299,8 @@ func step(delta: float, clock: float, views: ViewBoxesScript, drawn: DrawnPlaces
 		if not _place(i, passed):
 			_drop(i)
 			continue
+		if actor >= 0 and _at[i] >= 0:
+			_over[i] = 1 if drawn != null and drawn.node_ids[actor] == _body[i] and drawn.lower[actor] > 0.0 else 0
 		var margin: float = MARGIN + _head[i].distance_to(_tail[i])
 		if _seen[i] > 0.0 and (views == null or views.is_empty() or views.has_point(_feet[i], margin)):
 			_write(i)
@@ -307,6 +316,11 @@ func step(delta: float, clock: float, views: ViewBoxesScript, drawn: DrawnPlaces
 func _ask(view: CombatView) -> void:
 	if view == null:
 		_told = 0
+	elif _new:
+		for n in view.afflicted(_newest):
+			if _entry[_newest[n]] < 0:
+				_take(view, _newest[n])
+	_new = false
 	if _next >= _told:
 		if _wait > 0.0:
 			return
@@ -317,42 +331,47 @@ func _ask(view: CombatView) -> void:
 	var from: int = _next
 	_next = mini(_next + ASKED_A_FRAME, _told)
 	for n in range(from, _next):
-		var at: int = _found[n]
-		var st: int = at % CombatScript.STATUS_COUNT
-		var look: StatusLook = _looks[st]
-		if look == null:
-			continue
-		var row: int = floori(float(at) / float(CombatScript.STATUS_COUNT))
-		var node: Node2D = view.node_of_row(row)
-		if node == null:
-			continue
-		var i: int = _entry[at]
-		if i >= 0 and _body[i] != node.get_instance_id():
-			_let_go(i)
-			i = -1
-		# (It may have ended since it was told.)
-		var told: Vector3 = view.status_row(at)
-		if told.x <= 0.0:
-			continue
-		if i < 0:
-			if count >= MOST:
-				continue
-			i = _begin(at, st, node)
-		_stamp[i] = _asked
-		if told.x > _left[i] + POLL:
-			_whole[i] = told.x
-		_left[i] = told.x
-		_wanted[i] = look.share_of(told.y, told.z)
-		var health: float = view.health_of(row)
-		if health < _health[i]:
-			_blow[i] = 1.0
-		_health[i] = health
+		_take(view, _found[n])
 	if _next < _told:
 		return
 	for i in count:
 		if _at[i] >= 0 and _stamp[i] != _asked:
 			_let_go(i)
 	_rank()
+
+
+## Status `at` of `view` as it is now: its entry begun, or its numbers.
+func _take(view: CombatView, at: int) -> void:
+	var st: int = at % CombatScript.STATUS_COUNT
+	var look: StatusLook = _looks[st]
+	if look == null:
+		return
+	var row: int = floori(float(at) / float(CombatScript.STATUS_COUNT))
+	var node: Node2D = view.node_of_row(row)
+	if node == null:
+		return
+	var i: int = _entry[at]
+	if i >= 0 and _body[i] != node.get_instance_id():
+		_let_go(i)
+		i = -1
+	# (It may have ended since it was told.)
+	var told: Vector3 = view.status_row(at)
+	if told.x <= 0.0:
+		return
+	if i < 0:
+		if count >= MOST:
+			return
+		i = _begin(at, st, node)
+	_stamp[i] = _asked
+	if told.x > _left[i] + POLL:
+		_whole[i] = told.x
+	# (What it is owed is taken off as it is written.)
+	_left[i] = told.x + _owed[i]
+	_wanted[i] = look.share_of(told.y, told.z)
+	var health: float = view.health_of(row)
+	if health < _health[i]:
+		_blow[i] = 1.0
+	_health[i] = health
 
 
 ## Which of those on one body are drawn small: with CROWDED or more on it, all but the strongest (what
@@ -399,6 +418,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_hit[i] = 0.0
 	_blow[i] = 0.0
 	_owed[i] = 0.0
+	_over[i] = 0
 	_health[i] = -INF
 	_lean[i] = 0.0
 	_seen[i] = 0.0
@@ -412,6 +432,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 func _let_go(i: int) -> void:
 	_entry[_at[i]] = -1
 	_at[i] = -1
+	_owed[i] = 0.0
 	_shown[i] *= _seen[i]
 	_seen[i] = 1.0
 
@@ -433,7 +454,7 @@ func _pass_time(i: int, delta: float) -> bool:
 		_strength[i] = move_toward(_strength[i], _wanted[i], STRENGTH_RATE * delta)
 	_small[i] = move_toward(_small[i], float(_lesser[i]), delta / SMALL_SECONDS)
 	_blow[i] = maxf(_blow[i] - delta / HIT_SECONDS, 0.0)
-	_hit[i] = move_toward(_hit[i], _blow[i], delta / HIT_RISES)
+	_hit[i] = move_toward(_hit[i], _blow[i], minf(delta / HIT_RISES, 0.5))
 	return true
 
 
@@ -493,6 +514,7 @@ func _drop(i: int) -> void:
 	_hit[i] = _hit[count]
 	_blow[i] = _blow[count]
 	_owed[i] = _owed[count]
+	_over[i] = _over[count]
 	_health[i] = _health[count]
 	_lean[i] = _lean[count]
 	_feet[i] = _feet[count]
@@ -562,7 +584,7 @@ func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2, 
 	rows[at + 7] = middle.y
 	var shown: float = _shown[i] * _seen[i]
 	rows[at + 8] = float(_kind[i]) * 16.0 + eyes
-	rows[at + 9] = float((_body[i] >> 3) % 32) * 64.0 + roundf((_lean[i] + 1.0) * 31.5)
+	rows[at + 9] = float((_body[i] >> 3) % 16 + _over[i] * 16) * 64.0 + roundf((_lean[i] + 1.0) * 31.5)
 	rows[at + 10] = roundf((1.0 + maxf(_gone[i], 0.033) if _gone[i] > 0.0 else shown) * 31.0) * 32.0 + roundf(_hit[i] * 3.0) * 8.0 + roundf(_small[i] * 7.0)
 	rows[at + 11] = roundf(_strength[i] * 31.0) * 64.0 + roundf(look.share_left(_left[i], _whole[i]) * 63.0)
 	rows[at + 12] = one.x

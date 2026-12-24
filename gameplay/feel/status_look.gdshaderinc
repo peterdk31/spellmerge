@@ -83,7 +83,7 @@ Body status_body(vec2 tail, vec2 head, vec4 row, vec2 wide) {
 	b.eye_half = vec2(0.0);
 	b.ground = 0.0;
 	b.k = scale_of(b.tall, b.radius);
-	b.seed = floor(row.y / 64.0) / 32.0;
+	b.seed = mod(floor(row.y / 64.0), 16.0) / 16.0;
 	b.lean = mod(row.y, 64.0) / 31.5 - 1.0;
 	float phase = floor(row.z / 32.0) / 31.0;
 	b.shown = min(phase, 1.0);

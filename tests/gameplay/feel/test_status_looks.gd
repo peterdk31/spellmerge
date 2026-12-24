@@ -113,6 +113,41 @@ func test_a_look_let_go_early_never_fills_out() -> void:
 	check_equal(_looks.count, 0, "and is gone")
 
 
+## A new status is shown at the next step in a crowd too, however far the asking has come, and those
+## asked after later are not let go meanwhile.
+func test_a_new_status_shows_at_once_in_a_crowd() -> void:
+	for i in 60:
+		_world.combat.apply_status(0, _body(), CombatScript.BURN, 9.0, 1.0)
+	_run(1.0)
+	for i in 20:
+		if _looks._next < _looks._told:
+			break
+		_looks.step(STEP, 0.0, null)
+	check(_looks._next < _looks._told, "the asking is under way")
+	var body: Node2D = _body()
+	_world.combat.apply_status(0, body, CombatScript.HEX, 3.0, 25.0)
+	_looks.ask_now()
+	_looks.step(STEP, 0.0, null)
+	check(_looks.shows(body, CombatScript.HEX), "shown at the next step")
+	for i in 20:
+		_looks.step(STEP, 0.0, null)
+		check_equal(_looks.count, 61, "none let go")
+
+
+## What a crowd's look is owed on its body is not taken for time it has been leaving.
+func test_a_look_let_go_in_a_crowd_leaves_from_the_start() -> void:
+	_world.combat.apply_status(0, _body(), CombatScript.HEX, 9.0, 25.0)
+	_run(1.0)
+	check_equal(_looks.count, 1, "it shows")
+	_world.combat._status_left.fill(0.0)
+	for i in 20:
+		if _looks._at[0] < 0:
+			break
+		_looks._owed[0] = 0.05
+		_looks.step(STEP, 0.0, null)
+	check(_looks._gone[0] <= STEP / _looks._looks[_looks._st[0]].leaves + 0.001, "a frame gone (%s)" % _looks._gone[0])
+
+
 ## Another picture on the same body (a player's staff swapped) is measured anew.
 func test_a_swapped_picture_is_measured_anew() -> void:
 	var body: Node2D = _body()
@@ -207,6 +242,7 @@ func test_a_crowds_looks_stay_on_their_bodies() -> void:
 	check(_looks._detail < StatusLooksScript.ROUGH, "a crowd")
 	var drawn: DrawnPlaces = _world.table.view.drawn
 	var floor_batch: int = _looks._floor_of[CombatScript.STATUS_AT[CombatScript.SOAK]]
+	var front_batch: int = _looks._front_of[CombatScript.STATUS_AT[CombatScript.SOAK]]
 	var kept: int = 0
 	for frame in 12:
 		if frame == 5:
@@ -228,6 +264,13 @@ func test_a_crowds_looks_stay_on_their_bodies() -> void:
 				near = minf(near, BodyView.drawn_of(body).distance_to(Vector2(rows[n * StatusLooksScript.STRIDE + 3], rows[n * StatusLooksScript.STRIDE + 7])))
 			strays += 1 if near > 1.0 else 0
 		check_equal(strays, 0, "frame %d: a puddle under every body" % frame)
+		var fronts: PackedFloat32Array = _looks._rows[front_batch]
+		var apart: int = 0
+		for n in _looks._used[front_batch]:
+			var off := Vector2(fronts[n * StatusLooksScript.STRIDE + 3] - rows[n * StatusLooksScript.STRIDE + 3], fronts[n * StatusLooksScript.STRIDE + 7] - rows[n * StatusLooksScript.STRIDE + 7])
+			off -= Vector2(fronts[3] - rows[3], fronts[7] - rows[7])
+			apart += 1 if off.length() > 1.0 else 0
+		check_equal(apart, 0, "frame %d: its drops over its puddle" % frame)
 	check(kept > 200, "most of them only moved along (%d)" % kept)
 
 

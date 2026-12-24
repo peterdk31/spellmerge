@@ -23,7 +23,7 @@ func take() -> void:
 	if not await _start(preload("res://content/rooms/shore/shore_trial/shore_trial.tres")):
 		return
 	var rod: Actor = _foe(ROD, OPEN)
-	await settle(150)
+	await settle(30)
 	await _far(rod)
 	_rows.append(await _frames(rod, 7, 9))
 	await _cast(rod, 0)
@@ -34,7 +34,7 @@ func take() -> void:
 	_rows.append(await _windup_of(rod, 1, 2) + await _frames(rod, 6, 7))
 	var log: Actor = PropBody.make(DRIFT)
 	_wizard.get_parent().add_child(log)
-	log.set_place(rod.place() + Vector2(104.0, 8.0))
+	log.set_place(OPEN + Vector2(104.0, 8.0))
 	await _far(rod)
 	await _cast(rod, 0)
 	await wait_for(func() -> bool: return rod.seen.hook_state(0) == Hooks.State.STUCK, 240)

@@ -13,6 +13,8 @@ const HUSK: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.tres"
 const POST: AIProfile = preload("res://content/enemies/profiles/post.tres")
 const FRAMES: int = 8
 const ZOOM: int = 5
+## Its body in the square of `PartsPicture`.
+const FRAME: Rect2i = Rect2i(64, 32, 64, 96)
 const MOMENT: Vector2i = Vector2i(84, 64)
 
 var _flow: Node = null
@@ -38,8 +40,19 @@ func take() -> void:
 
 
 func _sheet() -> void:
-	var body: Image = (load("res://content/enemies/grave_lantern/idle@2x.png") as Texture2D).get_image()
-	var flame: Image = (load("res://content/enemies/grave_lantern/flame@2x.png") as Texture2D).get_image()
+	var foe: Node = LANTERN.scene.instantiate()
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(foe.get_node(^"Sprite"), parts)
+	for part in parts:
+		part.take_rest()
+	# Its parts at rest, laid over each other, and where the flame's frame goes on them.
+	var body: Image = PartsPicture.of(foe.get_node(^"Sprite") as Sprite2D).get_image().get_region(FRAME)
+	var glass := foe.get_node(^"Sprite/Crook/Lantern/Flame") as Sprite2D
+	var lantern := glass.get_parent() as BodyPart
+	var flame: Image = glass.texture.get_image()
+	var lick := Vector2i(flame.get_width() / FRAMES, flame.get_height())
+	var at := Vector2i((lantern.get_parent() as BodyPart).position * 2.0 + lantern.position + lantern.offset + glass.offset) + Vector2i.ONE * PartsPicture.SIDE / 2 - FRAME.position - lick / 2
+	foe.free()
 	var size: Vector2i = body.get_size()
 	var sheet: Image = Image.create_empty(size.x * (FRAMES + 1), size.y, false, Image.FORMAT_RGBA8)
 	sheet.fill(Color("26303a"))
@@ -48,7 +61,7 @@ func _sheet() -> void:
 	for i in FRAMES + 1:
 		sheet.blend_rect(body, Rect2i(Vector2i.ZERO, size), Vector2i(size.x * i, 0))
 		if i > 0:
-			sheet.blend_rect(flame, Rect2i(Vector2i(size.x * (i - 1), 0), size), Vector2i(size.x * i, 0))
+			sheet.blend_rect(flame, Rect2i(Vector2i(lick.x * (i - 1), 0), lick), Vector2i(size.x * i, 0) + at)
 	sheet.resize(sheet.get_width() * ZOOM, sheet.get_height() * ZOOM, Image.INTERPOLATE_NEAREST)
 	save(sheet, "grave_lantern_sheet")
 

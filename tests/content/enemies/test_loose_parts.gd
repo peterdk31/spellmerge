@@ -8,8 +8,6 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How much wider or narrower than what is hit a body in parts may be drawn (a share).
 const WIDTH_SLACK: float = 0.35
-## The ordinary enemies that stand stiff, and why.
-const STIFF: Array[StringName] = [&"pallbearer"]  # Its slab stops shots where it is drawn (docs/milestones/enemy-looks.md, set 3).
 
 var _world: Fixture = null
 
@@ -48,12 +46,12 @@ func test_every_ordinary_enemy_has_a_manner() -> void:
 		if look == null or not (body.get_node_or_null(^"Face") is Face):
 			continue
 		seen_any += 1
-		check((look.manner != null) != STIFF.has(data.id), "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
+		check(look.manner != null, "%s: a manner on its CreatureLook (content/enemies/manners/)" % data.id)
 	check(seen_any >= 13, "%d enemies looked at" % seen_any)
 
 
 func test_each_part_is_where_the_tool_drew_it() -> void:
-	check(_in_parts().size() >= 2, "the Splinter and the Rime Crook at least")
+	check(_in_parts().size() >= 7, "the Splinter, the Rime Crook and the graveyard's five at least")
 	for data in _in_parts():
 		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/enemies/%s/places.json" % data.id))
 		var body: Node = own(data.scene.instantiate()) as Node
@@ -61,6 +59,9 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 		BodyPart.parts_of(body.get_node(^"Sprite") as Sprite2D, parts)
 		var shown: Dictionary = {}
 		for part in parts:
+			if part is TurnedPart:
+				# Held out before the body, a sheet of its own (the Pallbearer's slab).
+				continue
 			var art: String = part.texture.resource_path.get_file().trim_suffix("@2x.png")
 			var place: Dictionary = places.get(art, {})
 			check(not place.is_empty(), "%s: %s is one of its drawn parts" % [data.id, part.name])
@@ -85,6 +86,8 @@ func test_a_body_in_parts_is_one_page_and_as_wide_as_it_is_hit() -> void:
 		var page: Texture2D = null
 		var box := Rect2()
 		for part in look.parts():
+			if part is TurnedPart:
+				continue
 			var region := part.texture as AtlasTexture
 			check(region != null, "%s: %s on a page" % [data.id, part.name])
 			if region == null:
@@ -120,7 +123,8 @@ func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 		for i in 30:
 			_world.run_all(1)
 			ring.step(1.0 / 60.0)
-		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts()
+		# What it holds out before itself (a `TurnedPart`) wears none.
+		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
 		check_equal(ring.stage(), EliteLook.STAGES, "%s: whole" % data.id)
 		check_equal(ring.rings().size(), parts.size(), "%s: a ring a part" % data.id)
 		check(ring.show_behind_parent, "%s: behind the body" % data.id)

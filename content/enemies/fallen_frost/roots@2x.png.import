@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbob3f6rv4r3q"
-path="res://.godot/imported/idle@2x.png-6e6f0e69138e05f533e6d7cfd3010a93.ctex"
+uid="uid://bieqrhlmcyxkj"
+path="res://.godot/imported/roots@2x.png-52cc7e79f17d739823d8409b403191ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/grave_lantern/idle@2x.png"
-dest_files=["res://.godot/imported/idle@2x.png-6e6f0e69138e05f533e6d7cfd3010a93.ctex"]
+source_file="res://content/enemies/fallen_frost/roots@2x.png"
+dest_files=["res://.godot/imported/roots@2x.png-52cc7e79f17d739823d8409b403191ac.ctex"]
 
 [params]
 

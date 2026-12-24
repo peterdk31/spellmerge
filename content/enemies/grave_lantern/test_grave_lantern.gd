@@ -138,6 +138,29 @@ func test_its_flame_burns_low_while_its_staff_recharges() -> void:
 	check(is_equal_approx(flame.lamp.level, flame.level) and is_equal_approx(flame.flame.self_modulate.a, flame.level), "its light goes with it")
 
 
+## Its lantern swings on its hook, behind its crook, and its flame and the light it throws go with it.
+func test_its_light_swings_with_its_lantern() -> void:
+	var body: Actor = _lantern(Vector2.ZERO)
+	var lantern := body.get_node(^"Sprite/Crook/Lantern") as StaffPart
+	var flame := body.get_node(^"StaffFlame") as StaffFlame
+	fx.run(body, 60)
+	check(flame.lamp.get_parent() == lantern and flame.flame.get_parent() == lantern, "both hang in it")
+	var rest: Vector2 = flame.lamp.global_position - body.global_position
+	fx.combat.hit(fx.players[0].id, body, 0.5, Vector2.LEFT, 40.0)
+	var swung: float = 0.0
+	var moved: float = 0.0
+	var apart: float = 0.0
+	for i in 60:
+		fx.run(body, 1)
+		swung = maxf(swung, absf(rad_to_deg(lantern.rotation)))
+		moved = maxf(moved, (flame.lamp.global_position - body.global_position).distance_to(rest))
+		# The flame's frame is laid round the lantern's own middle, the lamp a little under it.
+		apart = maxf(apart, flame.lamp.global_position.distance_to(lantern.global_transform * Vector2(0.0, 24.0)))
+	check(swung > 15.0, "it swings: %f degrees" % swung)
+	check(moved > 3.0, "its light sways: %f px" % moved)
+	check(apart < 0.01, "in the glass all the while: %f px" % apart)
+
+
 func test_a_bot_ends_a_fight_whose_last_two_foes_are_lanterns() -> void:
 	_fight([LANTERN.id, LANTERN.id])
 

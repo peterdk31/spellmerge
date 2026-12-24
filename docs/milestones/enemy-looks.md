@@ -35,13 +35,15 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 ## The shared pieces
 
-- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`. A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
+- **`StaffManner`** (gameplay/actor/staff_manner.gd): how a staff carries itself, as numbers. `CreatureLook.manner` names one of the presets in `content/enemies/manners/`: `stray`, `light` (small, quick), `heavy` (iron and stone), `planted` (stuck in the ground: it only bends), `hovering`, `bearer` (slow, a load before it). A new kind of carriage is a new `.tres`. With none, a look stands stiff as before (the bosses).
 - **`StaffMotion`** (staff_motion.gd): the whole body's springs. `CreatureLook` steps one and draws its `Sprite` and its face by it.
 - **`StaffPart`** (staff_part.gd): a loose part, a `BodyPart` on a spring of its own. It can hang plumb (`hang`), lag (`whip`), open with the wind-up (`opens`), be thrown by the cast (`snap`) or a hit (`flinch`), stir (`flutter`), and grow or fade in with the wind-up (`grows`, `fades`).
+- **`CreatureLook.carried`:** the part the springs move, when not the whole `Sprite`. What hangs beside it stays put: the Pallbearer's slab, a `TurnedPart`, is drawn where it blocks, whatever the body behind it does.
+- **`MendedPart`** (mended_part.gd): the upper half of something broken, a `StaffPart` that gets up as its body has come in (`folded`), slumps dazed (`slumps`) and strains off its break as it winds up (`lifts`).
 - **Death:** a body in parts leaves them (`fling` says how far each flies); one picture breaks into its manner's `pieces` (gameplay/feel/remnants.gd).
 - **An elite's ring** goes round every part (gameplay/actor/elite_look.gd), and a body in parts rises out of the floor by its whole height (gameplay/feel/spawn_motions/).
 
-**Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one but the Pallbearer.
+**Every enemy with a manner has the whole table above already**, with its old picture. That is every ordinary one.
 
 **What it costs:** the looks of 48 strays and 4 wizards take about 2.9 ms a frame against 1.6 ms before (`tests/benchmark/looks_cost.gd`, headless, one core of a cloud machine): some 15 µs a body and 2 to 3 µs a loose part that swings. Keep a body to about six parts, and leave a part that need not swing at zeros: it costs next to nothing. Every part is on the shared page, so a crowd is still drawn from one texture. The springs of all bodies in one pass would suit the native module (`StaffMotion.step`, `StaffPart.show_pose`), should a crowd need it.
 
@@ -49,7 +51,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 
 How to draw an enemy in parts (copy the Splinter or the Rime Crook):
 
-1. Describe its parts in `tools/enemy_parts/<id>.py`, in world units on its 32×32 cell, each with the point it turns about. The file is found by itself. Take its old function out of `tools/enemy_art.py`.
+1. Describe its parts in `tools/enemy_parts/<id>.py`, in world units on its 32×32 cell (a taller one says its `room`), each with the point it turns about. The file is found by itself. Take its old function out of `tools/enemy_art.py`.
 2. `python3 tools/enemy_art.py <id>` writes `content/enemies/<id>/<part>@2x.png`, each cut to what it draws, and `places.json`, the place of each.
 3. In the scene, an empty `Sprite` holds a `StaffPart` a part, with the `position` and `offset` of `places.json` and `use_parent_material` on. The order of the nodes is the order they are drawn in.
 4. List each picture in `assets.json`; delete the old picture.
@@ -67,6 +69,9 @@ Rules:
 
 - **Splinter** (`light`): a split shard, drawn as large as it is hit. Its two prongs are jaws that gape as it winds up and snap at the cast; twigs flap at its sides; it comes apart by its split.
 - **Rime Crook** (`stray`): a crook on a burl. Icicles swing in its curl; as it winds up, frost creeps over it and ice grows out of it, gone once the cast has left.
+- **Fallen Flame**, **Fallen Frost**, **Fallen Storm** (`planted`): wizards' staffs, broken and grown together again by grave roots, each lashed its own way (coiled, an arch, one long root to a side). Each comes out of its mound folded over its break and rises on a spring; as it winds up it strains off the break, its roots stretching, its stone lights, and flames stand up, ice grows or the gap in its ring closes in lightning. At rest it is the very picture of its stuck staff: both are drawn by `tools/graveyard_art.py` (`fallen`, `stuck`).
+- **Grave Lantern** (`hovering`): much of it was good and is kept: the crook, the lantern, the cold flame. The lantern now hangs on its crook and swings behind it, its flame and its light on it; its glass floods with light as a mending bolt comes.
+- **Pallbearer** (`bearer`): its slab, its hat and its bulk are kept. The body behind the slab leans into it, stoops as it sets it down, and throws two root arms up over its head before the hammer comes down.
 
 **Left, by set** (each enemy is its own folder and its own file in `tools/enemy_parts/`, so the sets share no file but the lines each takes out of `tools/enemy_art.py`):
 
@@ -82,9 +87,3 @@ Set 2, the bones:
 - **Bone Husk** (`bone_husk`): a skull loose on its stick. It lolls and rattles, its jaw drops as it winds up; it falls off first as it dies.
 - **Bone Scepter** (`bone_scepter`): a glow in its hollow head, void motes drawn into it as it winds up, its knuckles turning one by one.
 - **Crypt Mite** (`crypt_mite`): a bundle of splints on a strap. It scuttles, its legs patter, and it bunches up to spring.
-
-Set 3, the graveyard (the Fallen Staffs and the Grave Lantern drawn by `tools/graveyard_art.py`; the props that look like the Fallen Staffs must stay their very picture):
-
-- **Fallen Flame**, **Fallen Frost**, **Fallen Storm** (`fallen_fire`, `fallen_frost`, `fallen_storm`): the earth round the foot cracks and crumbs fall as it strains to pull free; the stone in its head smoulders, frosts over or sparks as it winds up, over the old break in its shaft.
-- **Pallbearer** (`pallbearer`): it has a body of parts and a slab already, and no manner: its slab stops shots where it is drawn, so its body may lean and bend but the slab must stay in its place. It strains as it lifts, sinks when it sets the slab down, and is bowled over backwards by what goes past it.
-- **Grave Lantern** (`grave_lantern`): its lantern swings on its hook with its flame and its light; the crook bends under it.

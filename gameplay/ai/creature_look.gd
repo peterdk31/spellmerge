@@ -100,6 +100,8 @@ const FREEZE: StringName = &"freeze"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
 ## are the rest).
 const POSE_STRETCH: float = 0.5
+## How much lower a body stands halfway through lifting what it holds before it (a share of its height).
+const STOOP: float = 0.13
 ## Where a face's middle is from its anchor, for how it goes with its body (px).
 const FACE_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
@@ -119,6 +121,10 @@ const FACE_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 @export var planted: bool = false
 ## How it carries itself (see the class doc; null: stiff).
 @export var manner: StaffManner = null
+## The part of a layered body its manner moves, with all it holds (null: the whole `sprite`); what else
+## hangs from the sprite stays where the body stands (the Pallbearer's slab, which stops shots where it is
+## drawn). It stoops as what the body holds before it goes down or comes up (`FrontGuard`).
+@export var carried: BodyPart = null
 ## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
 ## would hardly show one).
 @export var steady: bool = false
@@ -167,6 +173,10 @@ var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
 var _stretched: Vector2 = Vector2.ONE
+## What `_motion` moves, its place at rest in the body's frame, and where the node it hangs from stands there.
+var _moved: Sprite2D = null
+var _moved_rest: Vector2 = Vector2.ZERO
+var _moved_from: Vector2 = Vector2.ZERO
 
 
 func setup(owner_actor: Actor) -> void:
@@ -221,6 +231,12 @@ func _set_motion() -> void:
 	if _motion == null:
 		_motion = StaffMotion.new(manner)
 		_body.motion = _motion
+		_moved = sprite
+		_moved_rest = _sprite_position
+		if carried != null:
+			_moved = carried
+			_moved_from = _sprite_position
+			_moved_rest = _sprite_position + carried.rest_position
 	if not _layered:
 		sprite.set_meta(BREAKS, manner.pieces)
 
@@ -414,8 +430,13 @@ func _hop(delta: float, dir: Vector2) -> void:
 
 ## The face goes with the part it rides (its lift too, through the sprite it hangs from).
 func _ride_part() -> void:
-	var anchor: Vector2 = _face.position + _face.anchor
-	var shown: Vector2 = (_in_actor(_face_part) * (_face_rest * anchor) - anchor).round()
+	var at: Vector2 = _face.position + _face.anchor
+	if _motion != null:
+		# A part on a spring turns far: the face goes by its middle, so its eyes stay in their sockets.
+		at += FACE_MIDDLE
+	var shown: Vector2 = _in_actor(_face_part) * (_face_rest * at) - at
+	if _motion == null:
+		shown = shown.round()
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
@@ -452,20 +473,23 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.slide * _motion.awake + _motion.trembling()
 	var turn: float = _motion.turn_drawn(planted)
 	var skewed: float = _motion.bend_drawn(planted)
+	if carried != null:
+		var stoop: float = STOOP * sin(_body.guard * PI)
+		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
 	# It stands on its tip, straight under its sprite at the body's feet.
-	var tip := Vector2(_sprite_position.x, 0.0)
-	var place: Vector2 = tip + StaffMotion.place(_sprite_position - tip, turn, skewed, stretch) + at
-	if sprite.position != place:
-		sprite.position = place
-	if sprite.rotation != turn:
-		sprite.rotation = turn
-	if sprite.skew != skewed:
-		sprite.skew = skewed
+	var tip := Vector2(_moved_rest.x, 0.0)
+	var place: Vector2 = tip + StaffMotion.place(_moved_rest - tip, turn, skewed, stretch) + at - _moved_from
+	if _moved.position != place:
+		_moved.position = place
+	if _moved.rotation != turn:
+		_moved.rotation = turn
+	if _moved.skew != skewed:
+		_moved.skew = skewed
 	if stretch != _stretched or stretch != Vector2.ONE:
 		_stretched = stretch
-		var drawn: Vector2 = stretch * ArtDetail.draw_scale(sprite.texture)
-		if sprite.scale != drawn:
-			sprite.scale = drawn
+		var drawn: Vector2 = stretch * ArtDetail.draw_scale(_moved.texture)
+		if _moved.scale != drawn:
+			_moved.scale = drawn
 	if _face == null:
 		return
 	if _face_part != null:

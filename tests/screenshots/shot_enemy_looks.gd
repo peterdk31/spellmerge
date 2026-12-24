@@ -9,20 +9,30 @@ extends "res://tests/support/screenshot.gd"
 ## `-- --enemies=splinter,rime_crook` takes those alone (default: DONE, the ones done to the full),
 ## `--no-crowd` leaves the crowds out, `--tag=old` puts a tag on each name (old beside new).
 
-const DONE: PackedStringArray = ["splinter", "rime_crook"]
+const DONE: PackedStringArray = ["splinter", "rime_crook", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer"]
+## Stands and does nothing, on its team's board.
+const POST: AIProfile = preload("res://content/enemies/profiles/post.tres")
 const DAZE_LEFT: int = 60
 const COLUMNS: int = 10
 const HALF: Vector2i = Vector2i(24, 24)
+const MIDDLE: Vector2 = Vector2(0.0, -14.0)
+## The frame of one half a cell taller, and the kinds that are.
+const TALL_HALF: Vector2i = Vector2i(32, 32)
+const TALL_MIDDLE: Vector2 = Vector2(0.0, -22.0)
+const TALL: PackedStringArray = ["fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer"]
 const ZOOM: int = 2
 ## The crowds' kinds, by biome, and how many stand in each.
 const CROWDS: Dictionary = {
 	&"crypt": ["splinter", "rime_crook", "ember_imp", "crypt_mite", "bone_husk", "storm_fork", "splinter", "crypt_mite", "spitter", "bone_scepter", "tomb_cudgel", "splinter"],
-	&"graveyard": ["rime_crook", "bone_husk", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "tomb_cudgel", "rime_crook", "crypt_mite"],
+	&"graveyard": ["rime_crook", "bone_husk", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer", "tomb_cudgel", "rime_crook", "crypt_mite"],
 }
 const CROWD: int = 24
 
 var _flow: Node = null
 var _tag: String = ""
+## The frame cut out round a body.
+var _half: Vector2i = HALF
+var _middle: Vector2 = MIDDLE
 
 
 func _init() -> void:
@@ -81,6 +91,8 @@ func _sheet_of(id: String, wizard: Actor) -> void:
 	if data == null:
 		fail("no enemy %s" % id)
 		return
+	_half = TALL_HALF if TALL.has(id) else HALF
+	_middle = TALL_MIDDLE if TALL.has(id) else MIDDLE
 	var side: Vector2 = wizard.global_position + Vector2(-96.0, -30.0)
 	var rows: Array = []
 	# Standing.
@@ -100,7 +112,8 @@ func _sheet_of(id: String, wizard: Actor) -> void:
 	var at: Vector2 = body.global_position
 	root.get_node("Combat").call("hit", wizard.id, body, data.max_health * 10.0, Vector2.LEFT, 40.0)
 	var dying: Array[Image] = await _strip_at(at, 5)
-	await settle(90)
+	# Until its pieces are gone.
+	await settle(170)
 	# Walking to the right, then its first wind-up and cast.
 	body = _foe(data, side + Vector2(-20.0, 0.0), true)
 	if data.move_speed > 0.0:
@@ -112,10 +125,18 @@ func _sheet_of(id: String, wizard: Actor) -> void:
 	body.queue_free()
 	await settle(40)
 	body = _foe(data, side)
+	# One that only mends casts at a hurt one of its own.
+	var hurt_one: Actor = _foe(_data("bone_husk"), side + Vector2(-70.0, 0.0), false, POST) if not data.staffs.is_empty() and data.staffs[0].uses == ([StaffUses.HEAL_ALLY] as Array[StringName]) else null
+	if hurt_one != null:
+		body.mover.speed = 0.0
+		await settle(40)
+		hurt_one.health.take(hurt_one.health.max_health * 0.7)
 	if await wait_for(func() -> bool: return body.seen.is_telegraphing(), 900):
 		rows.append(await _windup(body))
 	else:
 		print("SHOT: %s wound nothing up" % id)
+	if hurt_one != null:
+		hurt_one.queue_free()
 	rows.append_array([hurt, dazed, dying])
 	body.queue_free()
 	await settle(60)
@@ -139,7 +160,7 @@ func _strip(body: Actor, every: int) -> Array[Image]:
 	var frames: Array[Image] = []
 	for i in COLUMNS:
 		if is_instance_valid(body):
-			frames.append(crop_round(await grab(), on_screen(body.global_position + Vector2(0.0, -14.0)), HALF))
+			frames.append(crop_round(await grab(), on_screen(body.global_position + _middle), _half))
 		await settle(maxi(every - 1, 1))
 	return frames
 
@@ -147,7 +168,7 @@ func _strip(body: Actor, every: int) -> Array[Image]:
 func _strip_at(at: Vector2, every: int) -> Array[Image]:
 	var frames: Array[Image] = []
 	for i in COLUMNS:
-		frames.append(crop_round(await grab(), on_screen(at + Vector2(0.0, -14.0)), HALF))
+		frames.append(crop_round(await grab(), on_screen(at + _middle), _half))
 		await settle(maxi(every - 1, 1))
 	return frames
 
@@ -158,10 +179,10 @@ func _windup(body: Actor) -> Array[Image]:
 	for i in 6:
 		var share: float = [0.05, 0.25, 0.45, 0.65, 0.82, 0.95][i]
 		await wait_for(func() -> bool: return not body.seen.is_telegraphing() or body.seen.telegraph_progress() >= share, 90)
-		frames.append(crop_round(await grab(), on_screen(body.global_position + Vector2(0.0, -14.0)), HALF))
+		frames.append(crop_round(await grab(), on_screen(body.global_position + _middle), _half))
 	await wait_for(func() -> bool: return not body.seen.is_telegraphing(), 90)
 	for i in 4:
-		frames.append(crop_round(await grab(), on_screen(body.global_position + Vector2(0.0, -14.0)), HALF))
+		frames.append(crop_round(await grab(), on_screen(body.global_position + _middle), _half))
 		await settle(3)
 	return frames
 
@@ -196,12 +217,14 @@ func _crowd(biome: StringName) -> void:
 	await settle(30)
 
 
-## The enemy `data` at `at`; `idle`: nobody plays it, so it only stands.
-func _foe(data: EnemyBase, at: Vector2, idle: bool = false) -> Actor:
+## The enemy `data` at `at`; `idle`: nobody plays it, so it only stands; `profile`: it plays by that.
+func _foe(data: EnemyBase, at: Vector2, idle: bool = false, profile: AIProfile = null) -> Actor:
 	var body := data.scene.instantiate() as Actor
 	body.data = data
 	if idle:
 		body.get_node(^"AIController").free()
+	elif profile != null:
+		(body.get_node(^"AIController") as AIController).profile = profile
 	root.add_child(body)
 	body.set_place(at)
 	return body

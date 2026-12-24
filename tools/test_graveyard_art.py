@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import enemy_parts  # noqa: E402
 import graveyard_art as ga  # noqa: E402
 import pixel_grid  # noqa: E402
 import sprite_rules as sr  # noqa: E402
@@ -50,14 +51,20 @@ class GraveyardArtTest(unittest.TestCase):
                         self.assertTrue(closed, f"{path}: ({x}, {y}) closed in by its outline, inside its frame")
 
     def test_a_fallen_staff_is_drawn_as_the_stuck_one(self) -> None:
-        """Any stuck staff might be a foe (graveyard.md): not a pixel tells them apart."""
-        for name, head in ga.FALLEN.items():
-            self.assertEqual(ga.picture(ga.ENEMIES / name / "idle@2x.png").pixels, ga.picture(ga.PROPS / f"broken_{head}_stuck/still@2x.png").pixels, name)
+        """Any stuck staff might be a foe (graveyard.md): its parts at rest are the decor's picture (the game's
+        own are held to it by tests/content/enemies/test_fallen_staffs.gd)."""
+        for name, head in (("fallen_fire", "crook"), ("fallen_frost", "claw"), ("fallen_storm", "ring")):
+            parts = enemy_parts.enemies()[name]
+            self.assertEqual(enemy_parts.composed(parts, ["roots", "foot", "head"], ga.STAFF_W, ga.STAFF_H).pixels, ga.picture(ga.PROPS / f"broken_{head}_stuck/still@2x.png").pixels, name)
 
-    def test_the_bodies_take_no_stone_shadow(self) -> None:
-        for name in ga.FALLEN:
-            colours = {c for row in ga.picture(ga.ENEMIES / name / "idle@2x.png").pixels for c in row}
-            self.assertNotIn(sr.PALETTE["Stone"][0], colours, f"{name}: no Stone shadow (the floor's)")
+    def test_the_bodies_take_no_stone_shadow_nor_a_player_colour(self) -> None:
+        for name in ("fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer"):
+            parts = enemy_parts.enemies()[name]
+            for part in parts:
+                colours = {c for row in enemy_parts.cut(part, parts).picture.pixels for c in row} - {None}
+                self.assertTrue(colours <= set(pixel_grid.palette()), f"{name}, {part}: palette colours only")
+                self.assertFalse(colours & PLAYER, f"{name}, {part}: no player colour")
+                self.assertNotIn(sr.PALETTE["Stone"][0], colours, f"{name}, {part}: no Stone shadow (the floor's)")
 
     def test_each_staff_has_a_head_of_its_own(self) -> None:
         shapes = {head: tuple(tuple(c is not None for c in row) for row in sr.draw(ga._shift(draw(), 16.0, 20.0), 32, 24).pixels) for head, (draw, _keepsake) in ga.HEADS.items()}

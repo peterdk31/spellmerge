@@ -7,8 +7,9 @@
 - **Broken staffs** (`content/props/broken_<head>_<pose>/`): each was somebody once, so each is a whole
   staff first (a head of its own, a burl with its eyes shut, a wrap or a keepsake on its shaft) and
   broken after. A head is drawn once (`HEADS`) and posed: stuck in the ground, lying, leaning.
-- **The Fallen Staffs** (`content/enemies/fallen_<element>/`) are the stuck staffs, by the same
-  function: `stuck()` draws both files, so a foe in the ground can't be told from a dead one. Their
+- **The Fallen Staffs** (`content/enemies/fallen_<element>/`) are the stuck staffs, drawn in
+  the parts they move by (`fallen()`, written by tools/enemy_art.py): `stuck()` lays those parts over
+  each other, so a foe in the ground can't be told from a dead one. Their
   shut eyes are where the game's `Face` opens its own.
 - **Tombstones** (`content/props/tombstone_<shape>/`): a shape is its parts (`STONES`); how it cracks,
   loses its corner and falls is one set of cuts through any of them (`_broken`), each stage starting
@@ -34,8 +35,10 @@ from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import enemy_parts  # noqa: E402
 import prop_art as pa  # noqa: E402
 import sprite_rules as sr  # noqa: E402
+from enemy_parts import LoosePart  # noqa: E402
 from prop_art import STONE, line, mound, spine, tilted  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
@@ -129,6 +132,11 @@ def dull(part: Part) -> Part:
 def tarnished(part: Part) -> Part:
     """`part` a shade down all over (gold gone brown): a bright head would read as loot."""
     return _faced(part, (None, _AWAY, _FLAT))
+
+
+def unshadowed(part: Part) -> Part:
+    """`part` never in the shadow shade: a foe's iron, whose shadow would be the floor's own."""
+    return Part(part.test, part.material, part.surface, part.colour, part.seam, part.glint, part.cracks, part.seed, raised=False)
 
 
 def about(parts: list[Part], pivot: Point, dx: float = 0.0, dy: float = 0.0, turn: float = 0.0) -> list[Part]:
@@ -369,15 +377,115 @@ def _earth(cx: float, base: float, rx: float, height: float, seed: int) -> list[
     ]
 
 
-def stuck(head: str) -> list[Part]:
-    """The staff of `head` stuck in the ground, broken halfway up its shaft and still hanging on: the
-    decor's, and the body of the Fallen Staff that waits among them (`FALLEN`)."""
-    turn, slip = KINK[head]
+# The roots of the grave that hold a broken staff up, each kind its own way: green with moss, nothing on them shines.
+ROOTS = dict(material="Leaf", surface="grain")
+
+
+def _root(points: list[Point], r0: float, r1: float, seed: int) -> Part:
+    return dull(spine(points, r0, r1, seed=seed, **ROOTS))  # type: ignore[arg-type]
+
+
+def _roots(head: str) -> list[Part]:
+    """The roots come up out of the earth behind the break: they stretch as the staff strains."""
+    if head == "crook":
+        # Two that wind round each other.
+        return [
+            _root([(12.0, 45.6), (9.6, 41.6), (12.2, 38.6), (17.6, 36.0), (19.0, 32.6), (16.0, 29.0)], 1.25, 0.8, 301),
+            _root([(20.2, 45.6), (22.4, 41.4), (19.6, 38.2), (14.0, 35.8), (12.6, 32.8), (15.0, 29.4)], 1.25, 0.8, 302),
+        ]
+    if head == "claw":
+        # Three that stand up straight and close on it like a hand.
+        return [
+            _root([(12.0, 45.6), (9.8, 40.6), (12.0, 35.6), (14.6, 31.0)], 1.3, 0.7, 303),
+            _root([(20.4, 45.6), (23.2, 39.6), (21.8, 34.2), (18.8, 30.4)], 1.3, 0.7, 304),
+            _root([(16.0, 45.0), (16.0, 38.0), (16.4, 31.0)], 1.3, 0.9, 305),
+        ]
+    # One thick one, up one side.
     return [
-        *about(_shift(_upper(head), BREAK[0], BREAK[1] - UPPER), BREAK, slip, 0.0, turn),
-        *_lower(BREAK[1] - 2.2, GROUND[1]),
-        *_earth(16.0, 46.2, 7.4, 4.2, 50 + len(head)),
+        _root([(12.4, 45.8), (9.4, 41.8), (11.6, 38.4), (13.2, 34.4), (15.0, 29.6)], 1.9, 1.0, 306),
+        _root([(10.0, 41.2), (7.2, 38.8), (7.0, 36.4)], 0.8, 0.45, 307),
     ]
+
+
+def _grip_of_roots(head: str) -> list[Part]:
+    """The roots' ends round the staff above its break, on its own (0, 0): what mends it."""
+    if head == "crook":
+        return [
+            _root([(-2.6, 14.0), (0.0, 13.2), (2.8, 11.8), (2.4, 10.6)], 1.0, 0.7, 311),
+            _root([(2.6, 14.6), (0.0, 12.0), (-2.8, 10.8), (-2.6, 9.6)], 1.0, 0.6, 312),
+        ]
+    if head == "claw":
+        return [
+            _root([(-2.8, 15.6), (-2.7, 12.4), (-0.6, 9.4)], 1.0, 0.6, 313),
+            _root([(3.0, 15.4), (2.7, 11.6), (0.9, 9.8)], 1.0, 0.6, 314),
+        ]
+    return [_root([(-3.0, 15.2), (-2.6, 12.8), (0.6, 13.2), (2.8, 12.0), (2.6, 10.8)], 1.2, 0.7, 315)]
+
+
+# How far up the parts of a tall foe are drawn over a stray's cell (tools/enemy_parts), and the room
+# they take past it.
+RAISED = STAFF_H - 32
+TALL_ROOM = 18
+
+
+def raised(shapes: list[Part], pivot: Point, under: str = "") -> LoosePart:
+    """A part of a foe `STAFF_H` tall, its shapes and its pivot told in its own 32 by 48 cell."""
+    return LoosePart(_shift(shapes, 0.0, -float(RAISED)), (pivot[0], pivot[1] - RAISED), under, TALL_ROOM)
+
+
+# A Fallen Staff's stone alight: its points and its crack (its head's own, as `_dead_gem`'s), and what
+# grows out of it as it winds up, on the head's (0, 0) with the point it grows from.
+def _lit_gem(head: str) -> list[Part]:
+    points, material, crack = {
+        "crook": ([(3.4, -10.0), (6.0, -7.4), (3.6, -3.8), (0.9, -7.2)], "Fire", [(3.2, -9.0), (4.1, -7.6), (3.3, -6.4), (3.8, -5.0)]),
+        "claw": ([(0.2, -15.0), (3.2, -10.6), (2.6, -4.4), (-1.6, -3.8), (-2.8, -9.4)], "Ice", [(0.6, -13.0), (-0.4, -10.6), (1.4, -8.6), (0.4, -5.6)]),
+        "ring": ([(-0.4, -12.2), (2.4, -8.8), (0.3, -4.6), (-2.6, -8.0)], "Arc", [(-0.6, -11.0), (0.8, -9.2), (-0.8, -8.2), (0.4, -6.0)]),
+    }[head]
+    return [poly(points, bevel=0.6, material=material, colour=PALETTE[material][1]), strokes([crack], PALETTE[material][2], 0.55)]
+
+
+def _growth(head: str) -> tuple[list[Part], Point]:
+    if head == "crook":
+        # A lick of flame off its curl.
+        return [
+            poly([(1.0, -12.2), (0.6, -14.8), (2.2, -17.4), (2.6, -20.4), (4.4, -17.6), (5.6, -14.8), (5.0, -12.2)], bevel=0.0, material="Fire", colour=PALETTE["Fire"][0]),
+            poly([(2.2, -12.4), (2.0, -14.6), (3.0, -17.0), (4.2, -14.6), (4.0, -12.4)], bevel=0.0, material="Fire", colour=PALETTE["Fire"][1], seam=False),
+        ], (3.0, -12.5)
+    if head == "claw":
+        # A tooth of ice where a prong was.
+        return [poly([(4.6, -5.0), (5.0, -9.2), (7.0, -13.6), (8.4, -9.0), (7.8, -5.0)], bevel=0.8, material="Ice", surface="streak", glint=True)], (6.0, -5.0)
+    # A spark across the gap in its ring.
+    return [poly([(1.6, -14.8), (4.2, -14.4), (3.8, -12.6), (7.0, -11.8), (5.6, -10.4), (6.8, -8.6), (3.8, -10.2), (4.8, -11.4), (1.8, -12.6)], bevel=0.0, material="Arc", colour=PALETTE["Arc"][2])], (2.0, -13.5)
+
+
+def fallen(head: str) -> dict[str, LoosePart]:
+    """The staff of `head` stuck in the ground, broken halfway up and held together by grave roots, in
+    the parts its Fallen Staff moves by (back to front); at rest the decor's stuck staff is their very
+    picture (`stuck`)."""
+    turn, slip = KINK[head]
+
+    def upper(shapes: list[Part]) -> list[Part]:
+        """Told on the upper half's own (0, 0), put where it hangs."""
+        return about(_shift(shapes, BREAK[0], BREAK[1] - UPPER), BREAK, slip, 0.0, turn)
+
+    def place(at: Point) -> Point:
+        x, y = at[0], at[1] - UPPER
+        there = (BREAK[0] + slip + x * math.cos(turn) - y * math.sin(turn), BREAK[1] + x * math.sin(turn) + y * math.cos(turn))
+        return (round(there[0] * 2.0) / 2.0, round(there[1] * 2.0) / 2.0)
+
+    growth, root = _growth(head)
+    return {
+        "roots": raised(_roots(head), (16.0, 45.0)),
+        "foot": raised([*_lower(BREAK[1] - 2.2, GROUND[1]), *_earth(16.0, 46.2, 7.4, 4.2, 50 + len(head))], (16.0, 46.0)),
+        "head": raised(upper([*_upper(head), *_grip_of_roots(head)]), BREAK),
+        "stone": raised(upper(_lit_gem(head)), place((0.0, -8.0)), "head"),
+        "growth": raised(upper(growth), place(root), "head"),
+    }
+
+
+def stuck(head: str) -> Canvas:
+    """The decor's stuck staff: the Fallen Staff that waits among them at rest."""
+    return enemy_parts.composed(fallen(head), ["roots", "foot", "head"], STAFF_W, STAFF_H)
 
 
 def _shift(parts: list[Part], dx: float, dy: float) -> list[Part]:
@@ -883,50 +991,56 @@ def lantern_flame(frame: int) -> list[Part]:
 # --- the Grave Lantern --------------------------------------------------------------------------
 
 # Where its lantern hangs, and its burl (its sprite's units, STAFF_W by STAFF_H).
-HUNG: Point = (22.6, 12.4)
+HUNG: Point = (21.6, 12.4)
 LANTERN_BURL: Point = (10.4, 25.0)
+# A frame of its flame, cut to it.
+FLAME_W, FLAME_H = 8, 12
 
 
-def grave_lantern() -> list[Part]:
+def grave_lantern() -> dict[str, LoosePart]:
     """A foe: a shepherd's crook that walked its flock home by night, whole to its worn tip, the
-    lantern still on it. Its burl is bare: the game's `Face` opens its eyes there."""
+    lantern still on it, in the parts it moves by. Its burl is bare: the game's `Face` opens its eyes there."""
     x = LANTERN_BURL[0]
-    return [
-        spine([(x, 41.4), (x, 13.0)] + _arc((x + 6.1, 10.6), 6.1, 180.0, 356.0, 14), 2.1, 1.3, seed=251, **WOOD),  # type: ignore[arg-type]
-        poly([(x - 1.9, 40.6), (x + 1.9, 40.6), (x + 0.5, 45.8), (x - 0.5, 45.8)], bevel=0.6, **IRON),  # type: ignore[arg-type]
-        ball(LANTERN_BURL, 5.2, 3.7, lean=0.7, material="Wood"),
-        *_shift(_ribbon(), x, 26.0),
-        *_lantern(*HUNG),
-    ]
+    ribbon = _shift(_ribbon(), x, 26.0)
+    return {
+        "crook": raised([
+            spine([(x, 24.0), (x, 13.0)] + _arc((x + 5.6, 10.6), 5.6, 180.0, 368.0, 14), 2.1, 1.3, seed=251, **WOOD),  # type: ignore[arg-type]
+            # Rings of iron it was mended with, and the hook its lantern swings on.
+            *about(_band(0.0, "Stone"), (0.0, 0.0), x, 16.0),
+        ], (10.5, 22.0)),
+        "lantern": raised([unshadowed(part) for part in _lantern(*HUNG)], (21.5, 10.5), "crook"),
+        "glare": raised([poly([(HUNG[0] - 3.4, 17.0), (HUNG[0] + 3.4, 17.0), (HUNG[0] + 3.4, 27.8), (HUNG[0] - 3.4, 27.8)], bevel=0.0, material="Ice", colour=PALETTE["Ice"][1])], (21.5, 22.5), "lantern"),
+        "tails": raised(ribbon[:2], (12.5, 35.0)),
+        "pole": raised([
+            rod((x, 24.0), (x, 41.4), 2.1, 2.0, seed=252, **WOOD),  # type: ignore[arg-type]
+            unshadowed(poly([(x - 1.9, 40.6), (x + 1.9, 40.6), (x + 0.5, 45.8), (x - 0.5, 45.8)], bevel=0.6, **IRON)),  # type: ignore[arg-type]
+            ball(LANTERN_BURL, 5.3, 3.9, lean=0.7, material="Wood"),
+            ribbon[2],
+        ], (10.5, 46.0)),
+    }
 
 
 def grave_lantern_flame(frame: int) -> list[Part]:
     """The flame in its glass: a layer of its own, which burns low while its staff recharges."""
-    return _cold_flame(frame, HUNG[0], HUNG[1] + 14.6)
+    return _cold_flame(frame, FLAME_W / 2.0, FLAME_H - 1.0)
 
 
 # --- the files ----------------------------------------------------------------------------------
 
-# Each Fallen Staff (its folder) and the stuck staff it is.
-FALLEN: dict[str, str] = {"fallen_fire": "crook", "fallen_frost": "claw", "fallen_storm": "ring"}
-
-Look = tuple[Callable[[int], list[Part]], int, int, int]
+Look = tuple[Callable[[int], list[Part] | Canvas], int, int, int]
 
 
 def looks() -> dict[Path, Look]:
-    """Every file: its parts by frame, its frames, and one frame's size in world units."""
+    """Every file: its parts by frame (or the frame, drawn), its frames, and one frame's size in world units."""
     out: dict[Path, Look] = {}
 
-    def still(path: Path, draw: Callable[[], list[Part]], w: int, h: int) -> None:
+    def still(path: Path, draw: Callable[[], list[Part] | Canvas], w: int, h: int) -> None:
         out[path] = (lambda _frame: draw(), 1, w, h)
 
     for head in KINK:
         still(PROPS / f"broken_{head}_stuck/still@2x.png", lambda h=head: stuck(h), STAFF_W, STAFF_H)
         still(PROPS / f"broken_{head}_lying/still@2x.png", lambda h=head: lying(h), LYING_W, LYING_H)
-    for name, head in FALLEN.items():
-        still(ENEMIES / name / "idle@2x.png", lambda h=head: stuck(h), STAFF_W, STAFF_H)
-    still(ENEMIES / "grave_lantern/idle@2x.png", grave_lantern, STAFF_W, STAFF_H)
-    out[ENEMIES / "grave_lantern/flame@2x.png"] = (grave_lantern_flame, LANTERN_FRAMES, STAFF_W, STAFF_H)
+    out[ENEMIES / "grave_lantern/flame@2x.png"] = (grave_lantern_flame, LANTERN_FRAMES, FLAME_W, FLAME_H)
     for head, lean in LEAN.items():
         still(PROPS / f"broken_{head}_leaning/still@2x.png", lambda h=head, a=lean: leaning(h, a), LEANING_W, LEANING_H)
     for shape in STONES:
@@ -976,7 +1090,8 @@ def _draw(path: Path) -> Canvas:
     draw, count, w, h = looks()[path]
     out = Canvas(w * sr.DETAIL * count, h * sr.DETAIL)
     for i in range(count):
-        out.blit(sr.draw(draw(i), w, h, outline=path not in LIGHTS), i * w * sr.DETAIL, 0)
+        frame = draw(i)
+        out.blit(frame if isinstance(frame, Canvas) else sr.draw(frame, w, h, outline=path not in LIGHTS), i * w * sr.DETAIL, 0)
     return out
 
 

@@ -170,7 +170,28 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 - **Its chest:** a rare or very rare relic or staff. A fight's chest is less, the boss's is more (fabled too).
 - **The world run** keeps its hidden lair as it was, but for the Bound Three's health, which is one number for both.
 
-**Measured:** the runs with two bots, before and after, are still being played; their table comes here.
+**Measured (2026-12-24)** as CH5 was: two bots, healed every half second, seeds 11 to 15, on main at ff1c73c7 without and with the mini boss. A figure is the median, with the least and the most.
+
+| Measure | `chambers` before | with the mini boss | `chambers_long` before | with the mini boss |
+| --- | --- | --- | --- | --- |
+| Runs: won, lost (each at the last boss) | 0, 5 | 1, 4 | 2, 3 | 2, 3 |
+| Fights before each boss, the mini boss's among them | 6 | 7 | 11 | 11 |
+| Minutes to the Vaults' mini boss | none | 1.7 (1.5 to 1.8) | none | 2.7 (2.7 to 2.9) |
+| Seconds it took | none | 30 (26 to 37) | none | 28 (23 to 29) |
+| Minutes to the Vaults' boss | 3.7 (3.6 to 4.1) | 4.4 (4.2 to 4.6) | 6.6 (6.5 to 7.4) | 6.9 (6.6 to 7.5) |
+| Minutes to the Graveyard's mini boss | none | 10.2 (9.6 to 11.0) | none | 14.6 (13.6 to 15.1) |
+| Seconds it took | none | 35 (30 to 41) | none | 43 (34 to 52) |
+| Minutes to the last boss | 12.6 (12.3 to 19.5) | 14.0 (13.4 to 15.2) | 20.3 (19.0 to 20.9) | 20.5 (20.0 to 21.2) |
+| Minutes, a run won | none | 21.3 (one run) | 28.4 (27.6 and 29.3) | 28.9 (27.9 and 29.8) |
+| Downs at the mini bosses | none | 0 | none | 0 |
+| Cards a wizard got before the last boss | 9 (8 to 10) | 11 (6 to 12) | 18 (10 to 21) | 14 (10 to 20) |
+
+- **How much longer a run gets:** about a minute and a half in the short run, by the median way to the last boss. The long run stays as long, since its mini boss takes a fight's place.
+- **The Bound Three's health** was 640, and 85, 95 and 130 for the three let loose. At that, two bots took about two minutes at the first and more than two and a half at the second. It is 140, and 19, 21 and 28 now, for the 30 to 45 seconds asked for. Tried alone on four seeds a level: 30% of the old health gave 37 to 45 s and 53 to 71 s, 22% gave 29 to 34 s and 34 to 49 s. No other boss is changed.
+- **Falls, not healed in its room:** none in four fights in the Vaults; five in four fights in the Graveyard, each fight won.
+- **Its scaling is fair at both rows.** Its health follows the depth as a fight's does (for two bots 313 in the Vaults, 474 in the Graveyard, before the three let loose), and the curve still ends at the last boss, so both bosses keep the health they had. The Graveyard's takes longer for bots, who never put a card they find on a staff; a person's build has grown by then.
+- **When the Spade is there,** the Bound Three stand only in the Vaults, and may have a little more: 30% of the old health gave 37 to 45 s there.
+- **Not said by this:** how one player alone or four fare. Only pairs of bots were measured.
 
 ## What the players see
 

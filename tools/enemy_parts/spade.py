@@ -17,9 +17,8 @@ _IRON = dict(material="Stone", surface="speckle")
 _TALL = 72
 
 
-# Just inside the blade's left edge, and its right one mirrored.
+# Just inside the blade's left edge, the side the light comes from.
 _RIM = [(15.6, -63.6), (11.6, -60.4), (9.2, -57.0), (8.4, -53.4), (6.2, -53.2), (4.6, -50.2), (3.8, -41.6), (3.8, -36.4)]
-_RIM_RIGHT = [(4.6, -50.2), (3.8, -41.6), (3.8, -36.4)]
 
 
 def _edge(a: tuple[float, float], b: tuple[float, float], r: float):
@@ -82,11 +81,10 @@ PARTS = {
         "shaft",
         room=_TALL,
     ),
-    # The cold light on it: its eyes, and a thin rim down both edges.
+    # The cold light on it: its eyes, and a thin rim down its lit edge.
     "gleam": LoosePart(
         [
-            *[_edge(a, b, 0.5) for a, b in pairwise(_RIM)],
-            *[_edge((32.0 - a[0], a[1]), (32.0 - b[0], b[1]), 0.5) for a, b in pairwise(_RIM_RIGHT)],
+            *[rod(a, b, 0.5, material="Stone", seam=False) for a, b in pairwise(_RIM)],
             *[shape for x in (11.0, 21.0) for shape in _eye(x)[:2]],
         ],
         (16.0, -26.0),

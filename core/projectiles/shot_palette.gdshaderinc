@@ -72,6 +72,9 @@ const float KIND_COUNT = 23.0;
 // it is nearest), at the top of the look's 30 (LOOK_ENEMY_RAMP in projectile_manager.gd).
 const float ENEMY_RAMP = 29.0;
 const float EXACT = 30.0;
+// The shot is a clod of earth (LOOK_CLOD in projectile_manager.gd).
+const float CLOD = 28.0;
+const vec3 CLOD_GRASS = vec3(0.627, 0.678, 0.333);
 // A look channel's bits (green, blue, alpha of the instance colour, n / LOOK_CHANNEL; LOOK_CHANNEL_BITS
 // in projectile_manager.gd).
 const float LOOK_CHANNEL = 1023.0;

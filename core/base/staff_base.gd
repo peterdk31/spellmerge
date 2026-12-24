@@ -69,6 +69,11 @@ extends Resource
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
 ## (`ranges()`); the rolls of biome 1 keep it within 0.5 to 2 (content/staff_rolls).
 @export var damage_mult: float = 1.0
+## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
+## that infuses them still colours them.
+@export var throws_clods: bool = false
+## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
+@export var breaks_own: bool = false
 
 ## The body while this staff is shown (a player's floating staff): a sheet of 48x48 frames, one
 ## column per direction (16, clockwise from pointing right), one row per ramp (the player

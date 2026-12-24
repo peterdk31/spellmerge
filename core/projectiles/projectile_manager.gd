@@ -539,6 +539,10 @@ const LOOK_CHANNEL_MAX: int = (1 << LOOK_CHANNEL_BITS) - 1
 ## any ramp that is not a hat ramp (0-3): the shader's ramp field is two bits and this flag;
 ## kind 30 is Feel's EXACT.
 const LOOK_ENEMY_RAMP: int = 1 << 28
+## Another flag (kind 28 of the shader, CLOD): the shot is a clod of earth with grass on it (`StaffBase.throws_clods`),
+## and the colour of one no card infuses: the palette's Oil light, whose ramp is earth's.
+const LOOK_CLOD: int = 1 << 27
+const CLOD_TINT: Color = Color("b88a3e")
 ## A shot is drawn in a quad of LOOK_GRID x zoom screen pixels across: a rune's is
 ## square round its centre, a bolt's LOOK_LENGTH x zoom long with the shot
 ## LOOK_GRID / 2 x zoom from its front, for its tail (48 px at zoom 1), the particles it gives off
@@ -2808,7 +2812,7 @@ func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
 	var carrier_card: StringName = launch.carrier_card
 	var core_ok: bool = is_finite(color.r) and is_finite(color.g) and is_finite(color.b)
 	var core: Color = Color(color.r, color.g, color.b, 1.0)
-	var look_ok: bool = look >= 0 and look < 1 << (LOOK_COUNT - 1)
+	var look_ok: bool = look >= 0 and look & ~LOOK_CLOD < 1 << (LOOK_COUNT - 1)
 	var kind: int = clampi(launch.body, 0, _body_shaders.size())
 	for n in count:
 		var slot: int = slots[n]
@@ -2852,7 +2856,7 @@ func _set_body(slot: int, body: int) -> void:
 ## off and what its head shows (`shot_head.gdshader`). Returns false for an empty slot or a look with a
 ## bit for a kind that does not exist.
 func set_look(slot: int, look: int) -> bool:
-	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look >= 1 << (LOOK_COUNT - 1):
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or look < 0 or look & ~LOOK_CLOD >= 1 << (LOOK_COUNT - 1):
 		return false
 	_look[slot] = look
 	return true
@@ -4164,11 +4168,12 @@ func _give_off_spark(slot: int, fraction: float, span: float) -> bool:
 ## A birth's look float holds its layers only: a float keeps whole numbers to 2^24, and the look's
 ## flags (the enemy ramp, Feel's EXACT) sit at bits 28 and 29 since the look widened to 30. Its
 ## flags ride in its ramp float instead, `ramp + SPARK_FLAG_STEP x flags` (`birth_ramp`), read back
-## by `birth_ramp_of` and `birth_look_of` (the motes, in GDScript and natively).
+## by `birth_ramp_of` and `birth_look_of` (the motes, in GDScript and natively). A clod's flag (LOOK_CLOD) is
+## no mote's: it is left out.
 const SPARK_FLAG_STEP: int = 16
 ## The look's first flag's bit (LOOK_ENEMY_RAMP's).
 const SPARK_FLAG_SHIFT: int = 28
-const SPARK_LAYER_MASK: int = (1 << SPARK_FLAG_SHIFT) - 1
+const SPARK_LAYER_MASK: int = ((1 << SPARK_FLAG_SHIFT) - 1) & ~LOOK_CLOD
 
 
 ## A birth's ramp float: `ramp` (-1 to 7) and the flags of `look`.

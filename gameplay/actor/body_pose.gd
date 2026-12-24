@@ -139,6 +139,8 @@ var _throw_speed: Vector2 = Vector2.ZERO
 var _bend_speed: float = 0.0
 ## Where the blow that `lands` began (degrees); NAN while none falls.
 var _falls_from: float = NAN
+## Which way it lies then (degrees): it stays there, wherever its body looks meanwhile.
+var _lies_at: float = 0.0
 var _point_side: float = 1.0
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
@@ -271,7 +273,11 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		acted = share
 	elif _through_left > 0.0 and _through != null:
 		_through_left -= delta
-		tip = _way_to_aim() if _through.points or _through.lands > 0.0 else _through.strike * _through_side
+		tip = _through.strike * _through_side
+		if _through.lands > 0.0:
+			tip = _lies_at
+		elif _through.points:
+			tip = _way_to_aim()
 		throw = aim * _through.thrust
 		bend = _through.bends * BEND_OVER * _through_side * (1.0 if struck > 0.75 else 0.0)
 		acting = _through
@@ -296,12 +302,13 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 	if falls:
 		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
 		landed = pow(into_blow, 1.3)
-		tipped = lerpf(_falls_from, _way_to_aim(), landed)
+		_lies_at = _way_to_aim()
+		tipped = lerpf(_falls_from, _lies_at, landed)
 		_tip_speed = 0.0
 	elif one == null and _through_left > 0.0 and _through.lands > 0.0:
 		# The floor holds it.
 		landed = 1.0
-		tipped = _way_to_aim()
+		tipped = _lies_at
 		_tip_speed = 0.0
 	else:
 		landed = move_toward(landed, 0.0, delta * LETS_GO)

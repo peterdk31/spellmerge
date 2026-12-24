@@ -306,3 +306,29 @@ func test_standing_close_it_smacks() -> void:
 		tick.run(STEP)
 	check(struck.size() == 1, "it strikes once, not %d times" % struck.size())
 	EventBus.of(root).carrier_shown.disconnect(hear)
+
+
+## Its throws take nothing from its own heap; its smack does, and the grave is shut with it.
+func test_only_its_smack_breaks_its_own_heap() -> void:
+	_begin(1, Vector2(0.0, 200.0))
+	check(_until(func() -> bool: return not _open().is_empty(), 20.0) >= 0.0, "a grave stands open")
+	var heap: Actor = _open()[0]
+	var at: Vector2 = heap.place() + heap.hurtbox.offset
+	var whole: float = heap.health.health
+	var wizard := flow.get_wizard(0) as Actor
+	for staff: int in [0, 3]:
+		# It aims at the wizard, who hides behind the heap; the blade lands 76 px ahead of it (its staff's
+		# `cast_cue_ahead`).
+		boss.set_place(at + Vector2(-76.0, 0.0))
+		wizard.set_place(at + Vector2(40.0, 0.0))
+		tick.run(STEP)
+		boss.spells.cast_staff(boss.id, staff, boss.place(), Vector2.RIGHT, 1000.0)
+		for i in 90:
+			boss.set_place(at + Vector2(-76.0, 0.0))
+			wizard.set_place(at + Vector2(40.0, 0.0))
+			tick.run(STEP)
+		var left: float = heap.health.health if is_instance_valid(heap) and heap.health != null else 0.0
+		if staff == 0:
+			check_equal(left, whole, "a throw takes nothing from it")
+		else:
+			check(left < whole, "a smack does (%.0f of %.0f left)" % [left, whole])

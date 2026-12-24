@@ -1206,7 +1206,7 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 				element = _warded_element(row, profile, elements)
 	if profile != null and _body[row] == BODY_ACTOR:
 		kept *= _weakness(row, profile)
-	if by >= 0 and _spares(row, by):
+	if by >= 0 and not (profile != null and profile.breaks_own) and _spares(row, by):
 		kept = 0.0
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)

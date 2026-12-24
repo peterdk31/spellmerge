@@ -238,7 +238,8 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 - **It digs anywhere there is clear ground,** not at six pegged plots. The grave there as you come in is decor, not a door.
 - **The pit is flat and walked over,** like the graveyard's other open graves. Only the heap blocks. So nothing it digs can shut anybody in: there is always free ground all round a heap, wider than a wizard (`tests/gameplay/flow/test_diggings.gd`).
 - **Its own shots take nothing from its heaps.** They stop on them. Otherwise it shut its own doors.
-- **It smacks with its own blade** (the owner, 2026-12-24: "a melee smack attack with the shovel head"): the `hammer` card, for whoever stands within 105 px. It bends back like a spring for a second, is held, and the blade comes down flat on the warned lane. Like its other blows it takes nothing from its heaps.
+- **It smacks with its own blade** (the owner, 2026-12-24: "a melee smack attack with the shovel head"): the `hammer` card, for whoever stands within 105 px. It bends back like a spring for a second, is held, and the blade comes down flat on the warned lane. It is the one blow that breaks its own heaps too (`StaffBase.breaks_own`; the lane lies over the heap it will take): hide behind one from close by, and your cover goes and the grave is shut.
+- **What it throws is earth** (`StaffBase.throws_clods`): brown clods with grass on them that break apart where they land. Its warnings stay in the enemies' own colour.
 - **Every attack is wound up in its own way,** by the whole body (its `BodyGesture`s): it swings and flings, scoops, treads itself into the turf to dig, rocks loose as it comes up. Dazed, it wilts. From half health on, the cold light of its graves seeps from its blade.
 - **Its face is lit** (`gleam@2x.png`: its eyes and a thin rim of light over the same drawing), so it reads in the graveyard's dark.
 - **At its end** it sinks where it stands, and every grave is filled in.

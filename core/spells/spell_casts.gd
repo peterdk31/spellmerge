@@ -154,7 +154,9 @@ func cast_staff(actor: int, staff: int, origin: Vector2, direction: Vector2, man
 			var first_spell: CompiledSpell = cast.group.spells[0]
 			# A staff may name its own (a barrel's fuse; props W6): it plays in place of the card's.
 			var staff_cue: StringName = compiled.staff.wind_cue if compiled.staff != null else &""
-			rt.events.cast_winding.emit(actor, staff, first_spell.carrier_card_id, origin, aim, wind_up, first_spell.tint, first_spell.look, SpellTag.make(actor, staff, first_spell.node, _current[index]), staff_cue, cast.group.wind_look_cards, cast.group.wind_look_seconds)
+			# A warning is in its caster's colour unless a card infuses it, whatever its shots are made of (`StaffBase.throws_clods`).
+			var warns_in: Color = first_spell.tint if first_spell.element_id != &"" else Color.WHITE
+			rt.events.cast_winding.emit(actor, staff, first_spell.carrier_card_id, origin, aim, wind_up, warns_in, first_spell.look, SpellTag.make(actor, staff, first_spell.node, _current[index]), staff_cue, cast.group.wind_look_cards, cast.group.wind_look_seconds)
 		return 0.0
 	_walk_turn[actor] = turn
 	if not _leave(index, compiled, cast, origin, aim):

@@ -43,6 +43,9 @@ const AIR_Z: int = ProjectilesScript.DRAW_Z - 1
 ## drawn as many times as big as its spell grew (`LobView.grown`), as its burst is, and its shadow too.
 const BALL: float = 3.5
 const BALL_CORE: float = 1.5
+## A clod's width over a ball's, and how far it turns from throw to landing (radians).
+const CLOD_WIDE: float = 1.25
+const CLOD_TURN: float = 2.4
 ## Its shadow at full size (on the floor): its width and height, and how dark.
 const SHADOW_SIZE: Vector2 = Vector2(7.0, 3.0)
 const SHADOW_ALPHA: float = 0.6
@@ -290,9 +293,27 @@ func _draw_balls() -> void:
 		var at: Vector2 = ball_at(_view, r)
 		var grown: float = _view.grown[r]
 		var ball: float = ball_radius(_view, r)
+		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+			_draw_clod(at, ball, _colour[r], (_view.share[r] - 0.5) * CLOD_TURN)
+			continue
 		_balls.draw_circle(at, ball + 0.5 * grown, Palette.OUTLINE, true, -1.0, false)
 		_balls.draw_circle(at, ball, _colour[r], true, -1.0, false)
 		_balls.draw_circle(at + Vector2(-0.5, -0.5) * grown, BALL_CORE * grown, Palette.WHITE_HOT, true, -1.0, false)
+
+
+## A clod of earth in the air (`StaffBase.throws_clods`) at `at`, as wide as the ball it stands for, turned by `turn`:
+## a lump of two, dark round it, its lit edge in its own colour, and grass on one side.
+func _draw_clod(at: Vector2, ball: float, tint: Color, turn: float) -> void:
+	var wide: float = ball * CLOD_WIDE
+	var knob: Vector2 = Vector2(wide * 0.55, wide * 0.25).rotated(turn)
+	for blade in 4:
+		var way: Vector2 = Vector2.UP.rotated(turn + (blade - 1.5) * 0.35)
+		_balls.draw_line(at + way * wide * 0.6, at + way * wide * 1.6, Palette.shades_of(&"leaf")[1 + blade % 2], 1.0, false)
+	var earth: Color = Palette.shades_of(&"oil")[1].lightened(0.12)
+	for part: Array in [[0.5, Palette.OUTLINE, Vector2.ZERO], [0.0, tint, Vector2.ZERO], [-0.5, earth, Vector2(0.5, 0.5)]]:
+		_balls.draw_circle(at + part[2], wide + part[0], part[1], true, -1.0, false)
+		_balls.draw_circle(at + knob + part[2], wide * 0.6 + part[0], part[1], true, -1.0, false)
+	_balls.draw_circle(at + knob * 0.6, 0.8, Palette.shades_of(&"stone")[2], true, -1.0, false)
 
 
 ## The radius lob `r`'s ball is drawn at: BALL times its size (`LobView.grown`), as its burst is.

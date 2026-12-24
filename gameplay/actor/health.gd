@@ -60,7 +60,7 @@ var protecting: bool = false
 var invincible: bool = false
 
 ## The actor whose hits take nothing from it (-1: nobody's), though they land: what digs a prop does not shoot its own
-## down (Combat's `_hit` reads it).
+## down (Combat's `_hit` reads it; a staff that `breaks_own` does).
 var spared_by: int = -1
 
 ## True while something holds the body unhurt, for as long as it says (`hold`; a boss its adds hold).

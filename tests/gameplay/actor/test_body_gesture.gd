@@ -37,9 +37,11 @@ func test_its_head_lies_along_the_aim_as_the_cast_leaves() -> void:
 		pose = _wound(aim, one, 58)
 		check(_off(pose) < 0.5, "%s: it lies there before the cast leaves (%.1f degrees off)" % [aim, _off(pose)])
 		check(pose.landed > 0.99, "%s: and is down" % aim)
+		var lies: float = pose.tipped
 		for tick in 24:
+			pose.aim = pose.aim.rotated(0.1)
 			pose.gesture(null, STEP)
-			check(_off(pose) < 0.5, "%s: the floor holds it through its follow-through" % aim)
+			check(absf(pose.tipped - lies) < 0.5, "%s: the floor holds it through its follow-through, wherever it looks" % aim)
 		for tick in 120:
 			pose.gesture(null, STEP)
 		check(absf(pose.tipped) < 1.0 and absf(pose.bent) < 1.0 and is_zero_approx(pose.landed), "%s: and it stands again" % aim)

@@ -9,6 +9,8 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
+const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
 
@@ -96,6 +98,54 @@ func test_its_data_is_sound() -> void:
 		for plan: AttackPlan in profile.attack_plans:
 			if plan.digs != null:
 				check_equal(plan.digs.prop_problems(grave), PackedStringArray(), "its graves")
+
+
+func test_its_lore_is_one_short_line() -> void:
+	check(spade.lore != "", "it has its line")
+	check_equal(StoryValidator.check_lore(spade.resource_path, spade.lore, true).size(), 0, "within the story's rules")
+
+
+func test_its_staffs_waste_no_card_and_warn() -> void:
+	var registry: Node = root.get_node("Registry")
+	var spells := own(SpellsScript.new()) as SpellsScript
+	spells.registry = registry
+	for entry: StaffCards in spade.staffs:
+		var called: String = entry.staff.display_name
+		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s is a sound staff" % called)
+		var view: Dictionary = spells.staff_view(entry.cards, entry.staff)
+		check(not bool(view.get("empty", true)), "%s casts" % called)
+		check_equal(view.get("wasted"), {}, "%s wastes no card" % called)
+	for profile: AIProfile in spade.profiles():
+		for plan: AttackPlan in profile.attack_plans:
+			if plan.burrows != null:
+				for cue: StringName in [plan.burrows.warn_cue, plan.burrows.stuck_cue]:
+					check(registry.call("get_resource", &"cues", cue) is CueBase, "the cue '%s'" % cue)
+
+
+func test_the_earth_heaves_where_it_comes_up() -> void:
+	_begin(1)
+	var look := own(FadeLookScript.new()) as FadeLookScript
+	root.add_child(look)
+	var highest: float = 0.0
+	var seen: int = 0
+	for i in roundi(20.0 / STEP):
+		tick.run(STEP)
+		look.step(boss.actors, null, STEP)
+		var earth: BrokenEarth = look.burrows.earth_of(boss)
+		if boss.fade.is_gone() and boss.fade.stirs() > 0.0:
+			check(earth != null, "there is earth where it comes up")
+			if earth == null:
+				return
+			check(earth.broken >= highest - 0.001, "it only rises")
+			highest = earth.broken
+			seen += 1
+		elif seen > 0:
+			break
+		else:
+			check(earth == null, "and none before")
+	check(seen >= roundi(0.85 / STEP), "all through its warning (%d steps)" % seen)
+	check(highest > 0.7, "high as it breaks out (%.2f)" % highest)
+	check_equal(look.drawn(), 0, "and it leaves no glimmers")
 
 
 func test_it_opens_with_a_grave_and_comes_up_out_of_another() -> void:

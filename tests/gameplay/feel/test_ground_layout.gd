@@ -24,8 +24,8 @@ const WallClock := preload("res://tests/support/wall_clock.gd")
 const ROOMS: StringName = &"rooms"
 ## The most a crypt room's ground may take to draw at layout with the native module, in native
 ## references (`WallClock.native_reference`, the engine's C++ on one thread; about 6 ms on a quiet
-## 4-core container, 2026-11-20): a few frames at most (the largest room takes about 7 there, 10 on
-## one thread, so a machine whose other cores are busy stays within it too).
+## 4-core container, 2026-11-20): a few frames at most (the largest room, `castle_trial`, takes about
+## 12 there, and 16 with everything on one core, so a busy machine stays within it too).
 const MOST_REFERENCES: float = 24.0
 ## What the crypt rooms' grounds drawn on one thread cost, in native references a megapixel of
 ## ground, on that machine (each room's fastest of ONE_THREAD_RUNS in references, summed over every
@@ -35,8 +35,10 @@ const MOST_REFERENCES: float = 24.0
 ## pixels, its slab cells and grit noise worked out once a material: 8.8 megapixels of world in
 ## 3.9 s; 27.6 for the same rooms of 2026-11-27 after #972's kernel work, each slab row's and noise's
 ## sums worked out once a row or column, the slivers found as runs, the images written in place:
-## 2.1 s); the limit is ONE_THREAD_SLACK times that, so the kernel before that work (51) fails.
-const ONE_THREAD_USUAL: float = 27.6
+## 2.1 s; 18.0 for the 72 rooms of 2026-12-24, 18.1 megapixels in 2.7 s, a slab's middle filled at once,
+## the sands' patches read from a lattice, the 2x masks copied only where read all over: 25.4 to 27.4
+## before); the limit is ONE_THREAD_SLACK times that.
+const ONE_THREAD_USUAL: float = 18.0
 const ONE_THREAD_SLACK: float = 1.5
 const ONE_THREAD_RUNS: int = 2
 ## A room laid out again this many times (fresh layouts), in turn with the reference, for

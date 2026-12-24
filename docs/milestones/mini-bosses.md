@@ -78,11 +78,16 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *It caught the wizard's hat. The wizard broke it in two.*
+Lore line: *It fished for a week and caught the wizard's hat. The wizard broke it over one knee.*
 
 It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 
-**Look** (picture 04). A red and white float for a head, with one eye wide open and a feathered fly stuck in it. A cane shaft with brass rings, a reel, and a cork grip for a foot. The tip bends over, and the hook hangs from it.
+**Look** (the Long Bend, which the owner picked on 2026-12-24 in place of picture 04; docs/BOSS-DESIGN.md). One great arc of cane from its foot to its tip, 104 x 152 units, with a brass ring at every joint and a cork grip. In the crook of it sits a brass reel as big as a shield, with the face on its line and a feathered fly for a brow. The hook hangs from the tip.
+
+- **The bend is its meter:** the nearer the hook has come, the more the whole arc bends. Stuck in driftwood it is bent double, jerks and quivers, and its eyes are rings.
+- **The face spins** with the line as it runs out and is wound in, and the crank with it.
+- **From half its health** the reel runs wild: it spins free, loops of line spill out of it and hang there, and the second hook swings from the tip.
+- **Before the fight** it dozes in the sand up to its eyes, its arc over it.
 
 **Its idea: the hook takes the first thing in its way.** If that is you, you are pulled across the sand to it. If something solid stands between you, the hook is stuck in that, the rod bends double, and it cannot do a thing.
 
@@ -177,7 +182,7 @@ min_depth = 2
 | | Loose parts | Art, in 64×64 frames | Most shots at once | Shared with others |
 | --- | --- | --- | --- | --- |
 | the Spade | 4: blade, shaft, rag, foot | at most 5, and 2 for the heap | about 20 | the open grave's picture, the lob, the ring |
-| the Fishing Rod | 5: float, tip, shaft, reel, hook | at most 7, and 3 for the driftwood | 0 | the whip and the flail, the tide |
+| the Fishing Rod | 12: six lengths of the arc, the reel and what is wound on it, the crank, the brow, two looks of its eyes; and its hooks | at most 7, and 3 for the driftwood | 0 | the whip and the flail, the tide |
 | the Rake | 4: tines, neck, shaft, wrap | at most 8, and 4 lying | 36 (two Combs) | the beds' rule |
 
 - **Few draw calls.** Their parts lie on the shared picture page of their place, as the small foes' do, so they are drawn in the same batch. The page has room: the graveyard's had about 220 frames free when the foes were redrawn ([enemy-looks.md](enemy-looks.md)). No shader of their own.

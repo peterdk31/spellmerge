@@ -656,11 +656,11 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = fade.shown()
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
-	if body.hooks != null:
-		_take_hooks(body.hooks)
 		_under = fade.is_under()
 		_stirs = fade.stirs()
 		_burrow_earth = fade.earth()
+	if body.hooks != null:
+		_take_hooks(body.hooks)
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

@@ -26,12 +26,13 @@ ROOM = 8
 @dataclass(eq=False)
 class LoosePart:
     """`shapes` (back to front), turning about `pivot` (whole art pixels: halves); hung from the part named `under` (none: the body);
-    `room`: how far past the cell it may reach."""
+    `room`: how far past the cell it may reach; `outlined`: with the dark line round it (not for light on another part)."""
 
     shapes: list[Part]
     pivot: tuple[float, float]
     under: str = ""
     room: int = ROOM
+    outlined: bool = True
 
 
 def upright(points: list[tuple[float, float]], **kw: object) -> Part:
@@ -69,7 +70,7 @@ def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
 
 def _cut(part: LoosePart, parts: dict[str, LoosePart]) -> Cut:
     room = part.room
-    whole = sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room)
+    whole = sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room, outline=part.outlined)
     rows = [y for y, row in enumerate(whole.pixels) if any(row)]
     columns = [x for x in range(whole.width) if any(row[x] for row in whole.pixels)]
     x0, x1, y0, y1 = columns[0], columns[-1] + 1, rows[0], rows[-1] + 1

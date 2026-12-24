@@ -33,6 +33,8 @@ extends Resource
 ## move of it is stopped by a wall (`caster_move_finished` walled, boss plan OB12). Feel plays them
 ## (drawn only).
 @export var cast_cue: StringName = &""
+## How far ahead along the aim `cast_cue` plays (px): where a blow that strikes ahead lands.
+@export_range(0.0, 200.0, 1.0) var cast_cue_ahead: float = 0.0
 @export var move_cue: StringName = &""
 @export var wall_cue: StringName = &""
 ## Seconds the staff waits after the last cast of its cycle, after that cast's wind-down, before

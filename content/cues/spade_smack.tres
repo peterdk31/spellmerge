@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"spade_smack"
+sound = &"crutch_slam"
+duck = -4.0
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"surface", "count": 34, "radius": 40.0, "spread": 360.0, "up": 3.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"grit", "count": 40, "radius": 52.0, "spread": 360.0, "up": 2.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dust", "count": 18, "radius": 46.0, "spread": 360.0, "up": 0.3, "color": Color(0.290196, 0.215686, 0.160784, 1)}])

@@ -99,6 +99,11 @@ var lifted: float = 0.0
 var quivers: float = 0.0
 ## Where it has it thrown from its place, and how deep driven into the floor (px).
 var thrown: Vector2 = Vector2.ZERO
+## How far its staff is bent (degrees, `BodyGesture.bends`), on a loose spring of its own.
+var bent: float = 0.0
+## How much of the way a blow that `lands` is down (0 to 1), held through its follow-through: what its body leans by
+## the while is taken back, so it lies where it strikes.
+var landed: float = 0.0
 var dug: float = 0.0
 ## The gesture taken up or followed through now (null: none), how far its wind-up is (0 to 1) and how much of
 ## its follow-through is left (1 as the cast leaves, 0 while it winds up).
@@ -109,6 +114,14 @@ var struck: float = 0.0
 const GESTURE: Vector2 = Vector2(210.0, 15.0)
 ## The same for where it throws the body: a stab is quicker than a turn.
 const THROW: Vector2 = Vector2(620.0, 36.0)
+## The same for its bend: it quivers a few times before it is still.
+const BEND: Vector2 = Vector2(900.0, 13.0)
+## The share of its bend a staff whips over to the other side as the cast leaves.
+const BEND_OVER: float = 0.8
+## The share of its fall by which a blow that `lands` is down: before the cast leaves, as the strike's stop holds it there.
+const LANDED: float = 0.75
+## How fast `landed` is let go of (shares a second).
+const LETS_GO: float = 5.0
 ## The shares of a wind-up a body that points turns its head in, and how far round (degrees) it goes on by the
 ## side it came by, so an aim about straight down does not flip it from one side to the other.
 const POINTS_IN: Vector2 = Vector2(0.25, 0.8)
@@ -123,6 +136,9 @@ const FLINCH: float = 0.25
 var _tip_speed: float = 0.0
 var _lift_speed: float = 0.0
 var _throw_speed: Vector2 = Vector2.ZERO
+var _bend_speed: float = 0.0
+## Where the blow that `lands` began (degrees); NAN while none falls.
+var _falls_from: float = NAN
 var _point_side: float = 1.0
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
@@ -221,6 +237,9 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 	var quiver: float = 0.0
 	var throw := Vector2.ZERO
 	var dig: float = 0.0
+	var bend: float = 0.0
+	var falls: bool = false
+	var straightens: bool = false
 	var fresh: bool = acting == null
 	acting = null
 	acted = 0.0
@@ -229,14 +248,21 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		var far: float = smoothstep(0.0, 0.7, share)
 		var side: float = clampf(aim.x * 1.6, -1.0, 1.0)
 		tip = -one.back * side * far + one.rock * sin(share * one.rocks * TAU) * far
-		if one.points and fresh and not is_zero_approx(aim.x):
+		if (one.points or one.lands > 0.0) and fresh and not is_zero_approx(aim.x):
 			_point_side = signf(aim.x)
+		if one.lands > 0.0:
+			_way_to_aim()
+			side = _point_side
+			tip = -one.back * side * far
+			falls = share >= 1.0 - one.lands
+			straightens = share >= 1.0 - one.lands * 0.6
 		if one.points:
 			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
 		quiver = one.quiver * smoothstep(0.35, 1.0, share)
 		throw = -aim * one.draw * far
 		dig = one.digs * far
+		bend = -one.bends * side * far if not straightens else 0.0
 		_through = one
 		_through_side = side
 		# One cut short (a stagger) struck nothing: only a wind-up at its end is followed through.
@@ -245,10 +271,15 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		acted = share
 	elif _through_left > 0.0 and _through != null:
 		_through_left -= delta
-		tip = _way_to_aim() if _through.points else _through.strike * _through_side
+		tip = _way_to_aim() if _through.points or _through.lands > 0.0 else _through.strike * _through_side
 		throw = aim * _through.thrust
+		bend = _through.bends * BEND_OVER * _through_side * (1.0 if struck > 0.75 else 0.0)
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
+	if not falls:
+		_falls_from = NAN
+	elif is_nan(_falls_from):
+		_falls_from = tipped
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
 	var left: float = delta
 	while left > 0.0:
@@ -257,9 +288,23 @@ func gesture(one: BodyGesture, delta: float, share: float = progress) -> void:
 		tipped += _tip_speed * dt
 		_lift_speed += ((lift - lifted) * GESTURE.x - _lift_speed * GESTURE.y) * dt
 		lifted += _lift_speed * dt
+		_bend_speed += ((bend - bent) * BEND.x - _bend_speed * BEND.y) * dt
+		bent += _bend_speed * dt
 		_throw_speed += ((throw - thrown) * THROW.x - _throw_speed * THROW.y) * dt
 		thrown += _throw_speed * dt
 		left -= dt
+	if falls:
+		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
+		landed = pow(into_blow, 1.3)
+		tipped = lerpf(_falls_from, _way_to_aim(), landed)
+		_tip_speed = 0.0
+	elif one == null and _through_left > 0.0 and _through.lands > 0.0:
+		# The floor holds it.
+		landed = 1.0
+		tipped = _way_to_aim()
+		_tip_speed = 0.0
+	else:
+		landed = move_toward(landed, 0.0, delta * LETS_GO)
 	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
 	if dug < 0.05 and dig == 0.0:
 		dug = 0.0

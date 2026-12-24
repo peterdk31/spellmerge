@@ -23,6 +23,13 @@ extends Resource
 ## True: its head is turned to point along its aim by the wind-up's end, and held there as the cast leaves (a
 ## lance levelled, whichever way that is).
 @export var points: bool = false
+## Its head comes down on the floor along its aim, whichever way that is, straight and faster and faster, in this last
+## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
+## `bends` are then taken away from the side it comes down on.
+@export_range(0.0, 0.5, 0.01) var lands: float = 0.0
+## How far its staff bends back like a spring by the wind-up's end (degrees, over all its `BodyPart.bends`); it whips the
+## other way as the cast leaves, and quivers out.
+@export var bends: float = 0.0
 ## How far the whole body is drawn back from its aim meanwhile, and thrown after it as the cast leaves (px).
 @export var draw: float = 0.0
 @export var thrust: float = 0.0

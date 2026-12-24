@@ -291,3 +291,18 @@ func test_killed_half_in_the_ground_it_goes_on_down() -> void:
 		check(pose.came(&"rise") <= last + 0.001, "it never stands up again, %.2f s in" % (i * STEP))
 		last = pose.came(&"rise")
 	check(last < 0.05, "and is all gone at the end (%.2f)" % last)
+
+
+## Its smack answers standing close: wound up, it comes down on the spot before it, once.
+func test_standing_close_it_smacks() -> void:
+	_begin(1, Vector2(70.0, 30.0))
+	var struck: Array[Vector2] = []
+	var hear := func(_actor: int, card: StringName, at: Vector2, _dir: Vector2, _size: float, _tint: Color, _look: Variant) -> void:
+		if card == &"hammer":
+			struck.append(at)
+	EventBus.of(root).carrier_shown.connect(hear)
+	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	for i in 90:
+		tick.run(STEP)
+	check(struck.size() == 1, "it strikes once, not %d times" % struck.size())
+	EventBus.of(root).carrier_shown.disconnect(hear)

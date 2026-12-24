@@ -704,6 +704,11 @@ func telegraph_staff() -> int:
 	return maxi(plan_staff, 0)
 
 
+## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
+func winds_by() -> StringName:
+	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
+
+
 ## How far an attack that only digs has wound up (0 to 1), below 0 while none does.
 func _digging() -> float:
 	var plan: AttackPlan = AIAttackPlans.current(self) if state == State.ATTACK else null

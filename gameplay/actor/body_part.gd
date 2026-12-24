@@ -96,6 +96,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var taken_up: bool = false
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
+## Its share of how far its body's staff bends (`BodyGesture.bends`): the pieces of a shaft, each hung from the one below,
+## bend it together.
+@export var bends: float = 0.0
 @export var goes_along: bool = false
 ## The frame it goes in then (below 0: the one it shows).
 @export var last_frame: int = -1
@@ -311,10 +314,11 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze + turned_by(body)
 	if lies != 0.0:
 		degrees += lies * (1.0 - heaved(body.came(comes)))
+	degrees += body.bent * bends
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if gestures:
-		degrees += body.tipped
+		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
 		at.y += body.dug - body.lifted
 		at += body.thrown
 		if body.quivers > 0.05:

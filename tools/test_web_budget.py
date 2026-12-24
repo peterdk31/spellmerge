@@ -20,18 +20,22 @@ REPO: Path = Path(__file__).resolve().parent.parent
 ## A row's lines as the benchmark writes them.
 PLAYED: list = [("error", "Error while registering service worker"), web_budget.READY,
                 "BENCH: biome frames row measuring", "BENCH: biome frames row frame: avg 10 ms",
-                     ("error", "WARNING: a mote source gives off nothing"), "BENCH: stress row tick parts (ms a tick over 780 ticks, total 4.303): Flow.Flow 0.909", "BENCHMARK DONE: 1 scenarios"]
+                     ("error", "WARNING: a mote source gives off nothing"), "BENCH: stress row tick parts (ms a tick over 780 ticks, total 4.303): Flow.Flow 0.909", "Spellmerge benchmark\nNote: Speed is the game's time a second of real time.\n",
+                "BENCHMARK DONE: 1 scenarios"]
 
 
 class FakeChrome:
-    """A browser whose page writes `lines` (a line, or its type and the line) and counted `seen`."""
+    """A browser whose page writes `lines` (a line, its type and the line, or None: an exception) and counted `seen`."""
 
     lines: list = []
     seen: dict = {}
 
     def __init__(self, binary: str, profile: str) -> None:
-        self.events = [{"method": "Runtime.consoleAPICalled", "params": {"type": kind, "args": [{"value": line}]}}
-                       for kind, line in (each if isinstance(each, tuple) else ("log", each) for each in self.lines)]
+        self.events = [{"method": "Runtime.exceptionThrown", "params": {}} if each is None else self._line(*(each if isinstance(each, tuple) else ("log", each)))
+                       for each in self.lines]
+
+    def _line(self, kind: str, line: str) -> dict:
+        return {"method": "Runtime.consoleAPICalled", "params": {"type": kind, "args": [{"value": line}]}}
 
     def send(self, method: str, params: dict | None = None, session: str | None = None) -> dict:
         if method == "Runtime.evaluate":
@@ -77,7 +81,9 @@ class WebBudgetTest(unittest.TestCase):
         for words in ("%s measuring\"", "%s frame: avg", web_budget.NOT_SPLIT):
             self.assertIn(words, biome)
         self.assertIn("tick parts (ms a tick over %d ticks, total %.3f)", (REPO / "bench" / "stress_runner.gd").read_text())
-        self.assertIn('"%s DONE: %d scenarios"', (REPO / "bench" / "benchmark.gd").read_text())
+        table = (REPO / "bench" / "benchmark.gd").read_text()
+        for words in ('"%s DONE: %d scenarios"', f'"{web_budget.NOTE}" + reason', f'"{web_budget.SLOW_NOTE} '):
+            self.assertIn(words, table)
 
     def _main(self, lines: list, frames: int = 600, draws: int = 6000) -> tuple[int, str]:
         fake = type("Fake", (FakeChrome,), {"lines": lines, "seen": {"frames": [10.0] * frames, "draws": draws}})
@@ -100,10 +106,13 @@ class WebBudgetTest(unittest.TestCase):
             (PLAYED[:4] + [("error", "SCRIPT ERROR: Invalid access")] + PLAYED[4:], 600, 6000),
             (PLAYED[:4] + ["BENCH WARNING: biome frames row: the wizards stood apart but most frames drew other than 4 views"] + PLAYED[4:], 600, 6000),
             (PLAYED[:4], 600, 6000), (PLAYED[:4] + PLAYED[6:], 600, 6000), (PLAYED, 600, 0), (PLAYED, 3, 30),
+            (PLAYED[:6] + ["Spellmerge benchmark\nNote: bot 1 never cast a spell while measured\n"] + PLAYED[7:], 600, 6000),
+            ([("error", "SCRIPT ERROR: a card's file is broken")] + PLAYED, 600, 6000), ([None] + PLAYED, 600, 6000),
         ]:
             status, out = self._main(lines, frames, draws)
             self.assertEqual(status, 1, out)
             self.assertIn("NOT MEASURED", out)
+            self.assertNotIn("holds", out)
 
 
 if __name__ == "__main__":

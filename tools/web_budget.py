@@ -63,7 +63,11 @@ MEASURED: str = " frame:"
 TICK: re.Pattern[str] = re.compile(r" tick parts \(ms a tick over \d+ ticks, total ([\d.]+)\)")
 NOT_SPLIT: str = "the wizards stood apart but"
 DONE: str = "BENCHMARK DONE"
-## An error of the game's on the console's error channel, which carries its warnings too.
+## A note under its closing table: something went wrong, but for the one that a row was drawn slowly.
+NOTE: str = "Note: "
+SLOW_NOTE: str = "Note: Speed is"
+## An error of the game's on the console's error channel, which carries its warnings too, and a line of the
+## page's own as its service worker sets up.
 ERROR: str = "ERROR:"
 ## The fewest frames a row is told by (it measures ten seconds of game, 600 frames).
 MIN_FRAMES: int = 300
@@ -195,23 +199,26 @@ def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
     return cost_of(seen["frames"], seen["draws"], tick_ms)
 
 
+def _fault(text: str) -> str | None:
+    """What the benchmark's closing table says went wrong in it (no bot cast, foes missing, builds refused:
+    such a row is cheap because it is broken), else None."""
+    return next((line for line in text.splitlines() if line.startswith(NOTE) and not line.startswith(SLOW_NOTE)), None)
+
+
 def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
-    """The benchmark started from the menu and heard to its end; a tick's time as it told it (ms). Errors
-    count from the menu on: before it the page writes one of its own while its service worker sets up."""
+    """The benchmark started from the menu and heard to its end; a tick's time as it told it (ms)."""
     tick_ms: float | None = None
-    playing = False
     last = "nothing"
     while time.monotonic() < deadline and (event := chrome.poll(deadline)) is not None:
         params = event.get("params", {})
-        if playing and event.get("method") == "Runtime.exceptionThrown":
+        if event.get("method") == "Runtime.exceptionThrown":
             raise NotMeasured(f"uncaught exception: {params.get('exceptionDetails', {})}")
         if event.get("method") != "Runtime.consoleAPICalled":
             continue
         last = websmoke._console_text(params)
-        if (playing and params.get("type") == "error" and ERROR in last) or NOT_SPLIT in last:
-            raise NotMeasured(last)
+        if (params.get("type") == "error" and ERROR in last) or NOT_SPLIT in last or _fault(last):
+            raise NotMeasured(_fault(last) or last)
         if READY in last:
-            playing = True
             time.sleep(SETTLE_SECONDS)
             web_profile.press(chrome, session, list(START_KEYS))
         elif told := TICK.search(last):
@@ -247,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"WEB BUDGET: {row}: NOT MEASURED: {problem}")
                 holds = False
                 break
-        if costs:
+        if len(costs) == args.runs:
             line, held = report(row, costs)
             print(line)
             holds = holds and held

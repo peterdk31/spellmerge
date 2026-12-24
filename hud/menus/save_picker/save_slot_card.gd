@@ -17,7 +17,7 @@ const EMPTY_SPEED: float = 4.0
 const BAR_HEIGHT: float = 3.0
 const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
 ## The card's size in layout pixels.
-const SIZE: Vector2 = Vector2(360, 44)
+const SIZE: Vector2 = Vector2(236, 40)
 ## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
 const UNLOCKED_TAG: String = "Unlocked"
 ## The month names a played date is worded with.
@@ -56,10 +56,12 @@ func _make_words() -> Label:
 	var label: Label = Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.offset_left = 8
+	label.offset_left = 10
 	label.offset_right = -8
 	label.offset_bottom = -BAR_HEIGHT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.theme_type_variation = &"ThinSub"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(label)
 	return label

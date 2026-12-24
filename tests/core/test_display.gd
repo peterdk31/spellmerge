@@ -87,6 +87,27 @@ func test_the_picture_is_stretched_by_whole_numbers_unless_they_leave_the_screen
 	check_equal(int(root_window.content_scale_stretch), int(DisplayScript.stretch_for(Vector2(root_window.size), Vector2(root_window.content_scale_size))), "the game's window follows the rule")
 
 
+func test_a_filled_window_has_no_bars_and_pixels_as_large_as_before() -> void:
+	var picture := Vector2(1280.0, 720.0)
+	check_equal(DisplayScript.filled_size(Vector2(3840.0, 2160.0), picture), Vector2i(1280, 720), "4K: the picture itself, three times")
+	check_equal(DisplayScript.filled_size(Vector2(1366.0, 768.0), picture), Vector2i(1366, 768), "a laptop: its thin borders filled, once")
+	check_equal(DisplayScript.filled_size(Vector2(3440.0, 1440.0), picture), Vector2i(1720, 720), "ultrawide: wider, twice")
+	check_equal(DisplayScript.filled_size(Vector2(1920.0, 1080.0), picture), Vector2i(1280, 720), "a fraction: left to the engine, which grows it to the shape")
+
+
+func test_filling_the_window_is_put_back_as_it_was() -> void:
+	var display: DisplayScript = _display()
+	root.add_child(display)
+	var was: Vector2i = root.content_scale_size
+	var aspect: int = root.content_scale_aspect
+	display.fill_window(true)
+	check_equal(int(root.content_scale_aspect), int(Window.CONTENT_SCALE_ASPECT_EXPAND), "the picture takes the window's shape")
+	display.fill_window(true)
+	display.fill_window(false)
+	check_equal(root.content_scale_size, was, "the picture's size again")
+	check_equal(int(root.content_scale_aspect), aspect, "and its shape, asked twice or not")
+
+
 ## The frame rate (`FrameCap`; the owner, 2026-12-14): 60 on the web and the display's rate on the
 ## desktop by default, a saved choice taken as the game starts (`take_saved_frame_cap`) as
 ## `Engine.max_fps`, and the menu's as it changes (`set_frame_cap`); an unknown saved mode: the default.

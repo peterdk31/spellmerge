@@ -139,6 +139,8 @@ var _walked: float = 0.0
 var _there: int = 0
 ## True while a drop it wants lies by a nearer wizard and its wait is not over (`_decide`).
 var _waiting_on_drop: bool = false
+## The islands with no bridge yet (`isle_shown`): their boxes by island. Nothing on one is an errand.
+var _unbridged: Dictionary[int, Rect2] = {}
 ## The walk-over pickups lying, as they are shown: by `pickup_key` (a pile's or a sheet's number),
 ## where each lies.
 var _pickups: Dictionary[int, Vector2] = {}
@@ -160,6 +162,7 @@ func use_events(seat: int, events: EventBus) -> void:
 		return
 	if not events.is_connected(&"merger_shown", _on_merger_shown):
 		events.connect(&"merger_shown", _on_merger_shown)
+		events.connect(&"isle_shown", _on_isle_shown)
 		events.connect(&"merger_near_changed", _on_merger_near_changed)
 		events.connect(&"shelf_near_changed", _on_shelf_near_changed)
 		events.connect(&"card_merged", _on_card_merged)
@@ -189,6 +192,23 @@ func reset() -> void:
 	_done_mergers.clear()
 	_fills.clear()
 	_since = RETRY
+
+
+func _on_isle_shown(isle: int, _room: int, _kind: StringName, stage: int, area: Rect2, _middle: Vector2, _plate: Vector2, _bridge: Rect2) -> void:
+	if isle < 0:
+		_unbridged.clear()
+	elif stage == Isles.Stage.BRIDGED:
+		_unbridged.erase(isle)
+	else:
+		_unbridged[isle] = area
+
+
+## Whether `at` is on an island with no bridge yet.
+func _is_across(at: Vector2) -> bool:
+	for isle: int in _unbridged:
+		if _unbridged[isle].has_point(at):
+			return true
+	return false
 
 
 func _on_merger_shown(room: int, at: Vector2, shown: bool) -> void:
@@ -656,7 +676,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var coins: int = int(rewards.call(&"coins_of", _seat))
 	var items: Array[Dictionary] = []
 	for item: Dictionary in rewards.call(&"shelf"):
-		if int(item["room"]) == room:
+		if int(item["room"]) == room and not _is_across(item["at"]):
 			var choice: Dictionary = item["choice"]
 			items.append({"number": item["number"], "altar": item["altar"], "price": item["price"], "kind": choice.get("kind", &""), "id": choice.get("id", &""), "at": item["at"]})
 	var capacity: int = inventory.capacity_of(CARD_BAG)
@@ -674,7 +694,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var selling: bool = pick_sale(inventory.stacks_in(CARD_BAG), full, _cards, held, _given_up) >= 0
 	var reroll: int = pick_reroll(items, altars, coins, BOT_RESERVE, fits, rerolls, ALTAR_REROLL_COINS, _rerolled_altars, _bought_altars, _given_up, not full or selling)
 	if reroll >= 0:
-		var spot: Vector2 = _altar_spot(rewards, room, feet, reroll, _bad_spots)
+		var spot: Vector2 = _altar_spot(rewards, room, feet, reroll, _bad_spots, _unbridged.values())
 		if spot != Vector2.INF:
 			_start(Kind.REROLL, reroll, spot)
 			return
@@ -693,7 +713,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var bag: Array[ItemStack] = inventory.stacks_in(CARD_BAG)
 	at = pick_sale(bag, full, _cards, held, _given_up)
 	if at >= 0:
-		var spot: Vector2 = _altar_spot(rewards, room, feet, -1, _bad_spots)
+		var spot: Vector2 = _altar_spot(rewards, room, feet, -1, _bad_spots, _unbridged.values())
 		if spot != Vector2.INF:
 			_start(Kind.SELL, -1, spot)
 			card = bag[at].id
@@ -709,13 +729,13 @@ static func stone_side(stone: Vector2, feet: Vector2) -> Vector2:
 
 ## The nearest spot to `feet` of an altar of room `room` (`Rewards.altars_view`; of altar `only`, -1:
 ## any), INF for none.
-static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1, bad: PackedVector2Array = PackedVector2Array()) -> Vector2:
+static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1, bad: PackedVector2Array = PackedVector2Array(), unbridged: Array = []) -> Vector2:
 	var found: Vector2 = Vector2.INF
 	for altar: Dictionary in rewards.call(&"altars_view"):
 		if int(altar["room"]) != room or (only >= 0 and int(altar["number"]) != only):
 			continue
 		for spot: Vector2 in altar["spots"]:
-			if bad.has(spot):
+			if bad.has(spot) or unbridged.any(func(isle: Rect2) -> bool: return isle.has_point(spot)):
 				continue
 			if found == Vector2.INF or feet.distance_squared_to(spot) < feet.distance_squared_to(found):
 				found = spot

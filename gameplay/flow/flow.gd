@@ -413,6 +413,9 @@ var build_gates: BuildGates = BuildGates.new()
 ## each room of a puzzle kind, rolled as the biome begins; its state is Flow's, its boards laid from the
 ## map. A puzzle solved clears its room (its reward: a sigil or a relic, `room_rewards_due`).
 var puzzles: PuzzleRooms = PuzzleRooms.new()
+## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
+## is cleared, then open to whoever can cross, then bridged for everyone.
+var isles: Isles = Isles.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## The short fade round every far move of a wizard (the owner, 2026-12-13, `MoveFade`): its view dark
@@ -521,6 +524,7 @@ func _ready() -> void:
 	passed_gates.events = events
 	build_gates.events = events
 	puzzles.events = events
+	isles.events = events
 	teleports.events = events
 	fades.events = events
 	boss_joins.events = events
@@ -2740,6 +2744,7 @@ func _clear_run() -> void:
 	locks.clear()
 	build_gates.lay(null, null, null)
 	puzzles.forget()
+	isles.forget()
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2948,6 +2953,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	var puzzle_rules: Array[PuzzleRules] = []
 	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
+	isles.begin(biome, projectiles.grid() if projectiles != null else null, game, _isle_kinds())
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -3279,6 +3285,7 @@ func _retell_grid() -> void:
 		build_gates.relay(grid)
 		world_joins.lay(biome, grid)
 		puzzles.relay(grid, biome.laid_set())
+		isles.relay(grid, biome.laid_set())
 		return
 	life.tell_seals(grid)
 	life.tell_awake(grid)
@@ -3288,6 +3295,8 @@ func _retell_grid() -> void:
 	world_joins.lay(biome, grid)
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(grid, biome.laid_set())
+	# The islands' wards and bridges, in the rooms laid (docs/milestones/across-the-void.md).
+	isles.relay(grid, biome.laid_set())
 
 
 ## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
@@ -3450,6 +3459,7 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
+	_step_isles()
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
 		_step_chamber_doors(delta)
@@ -3464,6 +3474,59 @@ func _step_biome(delta: float) -> bool:
 		TreeLater.lay(_lay_pieces)
 	_count_laying()
 	return false
+
+
+## The islands' plates (`Isles.step`): a bridge raised is told, and laid at the tick's close.
+func _step_isles() -> void:
+	var risen: PackedInt32Array = isles.step(_driven_bodies())
+	if risen.is_empty():
+		return
+	TreeLater.lay(_lay_isle_bridges)
+	if events != null:
+		for room: int in risen:
+			events.isle_bridged.emit(room)
+
+
+func _lay_isle_bridges() -> void:
+	if projectiles != null and biome.map != null:
+		isles.lay_bridges(projectiles.grid(), biome.laid_set())
+
+
+## The kinds of thing an island may hold (content/isles).
+func _isle_kinds() -> Array[IsleKind]:
+	var found: Array[IsleKind] = []
+	if registry != null:
+		for id: StringName in registry.get_ids(IsleKind.FOLDER):
+			var kind := registry.get_resource(IsleKind.FOLDER, id) as IsleKind
+			if kind != null:
+				found.append(kind)
+	return found
+
+
+## The kind of room `room`'s island, null with none.
+func _isle_kind_of(room: int) -> IsleKind:
+	var isle: int = isles.isle_of(room)
+	return registry.get_resource(IsleKind.FOLDER, isles.kinds[isle]) as IsleKind if isle >= 0 and registry != null and isles.kinds[isle] != &"" else null
+
+
+## Room `room`'s island's shop, if that is what it holds, stocked as the room is first entered: any
+## shop's (`special_room_opened`), its wares in sight from the start.
+func _open_isle_shop(room: int) -> void:
+	var kind: IsleKind = _isle_kind_of(room)
+	if kind == null or kind.holds != IsleKind.HOLDS_SHOP or events == null:
+		return
+	var middle: Vector2 = isles.middle_of(isles.isle_of(room))
+	events.special_room_opened.emit(room, RoomKind.FILL_SHOP, kind.table, Rect2(), kind.spots(middle), IsleKind.sign_spot(middle, isles.plate_of(isles.isle_of(room))))
+
+
+## Room `room`'s island's gifts told to the Rewards area: as the room is first entered (its chests, in
+## sight from the start) and as its ward goes (`open`: a seat come since gets its chest, and the
+## pedestals' items are laid, so no foe ever goes for them).
+func _tell_isle_gifts(room: int, open: bool) -> void:
+	var kind: IsleKind = _isle_kind_of(room)
+	if kind == null or kind.holds == IsleKind.HOLDS_SHOP or events == null:
+		return
+	events.isle_gifts_due.emit(room, kind.holds, kind.table, kind.spots(isles.middle_of(isles.isle_of(room))), open)
 
 
 ## A chamber run's doors counted, and the party taken through the one it chose (`ChamberDoors`), its
@@ -3632,6 +3695,8 @@ func _enter_biome_room(room: int) -> void:
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)
+	_open_isle_shop(room)
+	_tell_isle_gifts(room, false)
 	if puzzles.puzzle_of(room) >= 0:
 		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
 		return
@@ -3773,6 +3838,8 @@ func _clear_biome_room(room: int) -> void:
 		if kind != null and kind.rewards != &"":
 			# Each player's reward (connected biomes CB11): however its foes left it.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
+	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
+		_tell_isle_gifts(room, true)
 	_drop_keys(room)
 	_follow_joins()
 	if world_joins.joins() == 0:
@@ -4254,6 +4321,7 @@ func _rebuild_biome() -> void:
 	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
+	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_retell_grid()

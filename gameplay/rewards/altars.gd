@@ -208,7 +208,7 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 		_fill(at, table, held, count, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines, true, relic_lean)
 		shop_rolls[shop] += 1
 		shop_staff_rolls[shop] = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, shop_staff_rolls[shop])
-		_put(at, held, lines, cards)
+		_put(at, held, lines, cards, table.price_share)
 	sign_numbers[shop] = next_number
 	next_number += 1
 
@@ -435,7 +435,7 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 			remove_item(item)
 		else:
 			item += 1
-	_put(at, fresh, lines, cards)
+	_put(at, fresh, lines, cards, table.price_share)
 	return true
 
 
@@ -465,8 +465,8 @@ func _fill(at: int, table: RewardTable, offer: RewardOffer, count: int, sim: Sim
 
 ## The items of `stock` (each its line of `lines`, by the same index) put on altar `at`'s spots that
 ## hold nothing, in order, each priced: a card by its complexity among `cards`, a rolled staff by its
-## worth (`StaffLines.price_of`), anything else its line's.
-func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardCards) -> void:
+## worth (`StaffLines.price_of`), anything else its line's; times its table's `share` of the usual price.
+func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardCards, share: float) -> void:
 	var number: int = altar_numbers[at]
 	var given: int = 0
 	for spot in spot_at.size():
@@ -488,10 +488,10 @@ func _put(at: int, stock: RewardOffer, lines: Array[RewardEntry], cards: RewardC
 		# `RewardRoll` gives one line an item, in order (each item's line by the same index).
 		assert(given < lines.size(), "Altars: an item with no line")
 		if stack != null and kind == ItemKinds.STAFF:
-			item_prices.append(StaffLines.price_of(stack, cards))
+			item_prices.append(scaled(StaffLines.price_of(stack, cards), share))
 		else:
 			var level: int = stack.level if stack != null else CardLevels.FIRST
-			item_prices.append(card_price(cards.complexities[card], level) if card >= 0 else (lines[given].price if given < lines.size() else 1))
+			item_prices.append(scaled(card_price(cards.complexities[card], level) if card >= 0 else (lines[given].price if given < lines.size() else 1), share))
 		item_altars.append(number)
 		item_stacks.append(stack)
 		given += 1

@@ -267,6 +267,50 @@ border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
 
+[node name="Isle" type="ReferenceRect" parent="Zones"]
+offset_left = 408.0
+offset_top = 40.0
+offset_right = 568.0
+offset_bottom = 192.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle"
+
+[node name="IsleGifts" type="ReferenceRect" parent="Zones"]
+offset_left = 496.0
+offset_top = 88.0
+offset_right = 512.0
+offset_bottom = 104.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_gifts"
+
+[node name="IslePlate" type="ReferenceRect" parent="Zones"]
+offset_left = 440.0
+offset_top = 168.0
+offset_right = 456.0
+offset_bottom = 184.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_plate"
+
+[node name="IsleBridge" type="ReferenceRect" parent="Zones"]
+offset_left = 432.0
+offset_top = 184.0
+offset_right = 464.0
+offset_bottom = 264.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_bridge"
+
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 160)
 script = ExtResource("cb_socket")

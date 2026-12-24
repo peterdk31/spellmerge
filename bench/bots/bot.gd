@@ -549,10 +549,13 @@ func _on_starter_picked(seat: int, picked: StringName) -> void:
 func _on_rewards_waiting_changed(seat: int, offers: Array[Dictionary]) -> void:
 	if seat != player:
 		return
-	if offers.size() != _waiting.size():
+	# A chest across a gap (docs/milestones/across-the-void.md) is none of its until the bridge is up.
+	var reached: Array[Dictionary] = []
+	reached.assign(offers.filter(func(offer: Dictionary) -> bool: return not bool(offer.get("across", false))))
+	if reached.size() != _waiting.size():
 		# Taken or a new one: whatever was given up may fit now (a bag freed).
 		_given_up.clear()
-	_waiting = offers.duplicate()
+	_waiting = reached
 
 
 ## Forget what it asked (a new wizard: a new run numbers its offers afresh).

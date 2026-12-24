@@ -7,6 +7,8 @@ extends FadeMove
 
 ## The state a dug prop is a door in.
 @export var door: StringName = &""
+## How many doors there are at least as it goes under, so there is another to come up at.
+@export_range(1, 8) var least_doors: int = 2
 ## Where it goes under and comes up, from the prop's feet (px).
 @export var beside: Vector2 = Vector2.ZERO
 ## Seconds the ground shakes where it comes up.

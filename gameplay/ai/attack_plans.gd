@@ -94,7 +94,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
 		return false
-	if plan.burrows != null and door_of(brain, plan) == AIBrain.ActorsScript.NONE:
+	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false

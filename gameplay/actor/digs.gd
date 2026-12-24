@@ -15,10 +15,10 @@ var fills: Array[StringName] = []
 var drawn: int = 0
 
 
-## Flow stood the prop `id` for `dig`; those that are gone are forgotten.
+## Flow stood the prop `id` for `dig`; those that are gone or filled in are forgotten.
 func add(id: int, dig: PropDig) -> void:
 	for at in range(ids.size() - 1, -1, -1):
-		if ids[at] == id or _prop(ids[at]) == null:
+		if ids[at] == id or _prop(ids[at]) == null or _prop(ids[at]).state_triggers.state_id() == fills[at]:
 			ids.remove_at(at)
 			fills.remove_at(at)
 	ids.append(id)
@@ -48,6 +48,14 @@ func is_door(id: int, move: BurrowMove) -> bool:
 	if prop == null or prop.state_triggers.state_id() != move.door or prop.room != actor.room or actor.projectiles == null:
 		return false
 	return not actor.projectiles.grid().circle_blocked(prop.place() + move.beside, actor.wall_radius(), true)
+
+
+## Whether there are doors enough to go under by `move`.
+func may_go(move: BurrowMove) -> bool:
+	var doors: int = 0
+	for id: int in ids:
+		doors += int(is_door(id, move))
+	return doors >= move.least_doors
 
 
 ## Where the door `id` lets the body down and up.

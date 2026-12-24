@@ -2626,6 +2626,8 @@ func _on_prop_dig_requested(actor: int, dig: PropDig, toward: Vector2) -> void:
 	if dug != null:
 		dug.find_room()
 		caller.digs.add(dug.id, dig)
+		if dug.health != null:
+			dug.health.spared_by = actor
 
 
 ## The body `dead` fell: what it dug is filled in.

@@ -24,28 +24,12 @@ func _room(id: StringName) -> RoomBase:
 	return _registry.get_resource(&"rooms", id) as RoomBase
 
 
-## The crypt's run with its third level in the beach and jungle, led by the crypt's boss for now (the
-## place's own is made in a PR of its own).
+## The crypt's run with its third level alone, the beach and jungle.
 func _world_run() -> RunDefinition:
 	var run: RunDefinition = (_registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
-	var rules: MapRules = run.biomes[2]
-	rules.biome = PLACE
-	rules.borrows = [&"crypt"] as Array[StringName]
-	run.biomes = [rules] as Array[MapRules]
+	run.biomes = [run.biomes[2]] as Array[MapRules]
 	run.world = null
 	return run
-
-
-## The place's own boss, stood in for by the crypt's.
-func _with_a_boss(content: RunContent) -> void:
-	if content.boss_pool(PLACE, 32).is_empty():
-		var boss := (content.boss_pool(&"crypt", 32)[0] as EnemyBase).duplicate() as EnemyBase
-		boss.biomes = [PLACE] as Array[StringName]
-		content.enemies.append(boss)
-	if content.mini_boss_pool(PLACE, 32).is_empty():
-		var lair := (content.mini_boss_pool(&"crypt", 32)[0] as EnemyBase).duplicate() as EnemyBase
-		lair.biomes = [PLACE] as Array[StringName]
-		content.enemies.append(lair)
 
 
 func test_a_room_takes_its_share_of_the_way() -> void:
@@ -96,7 +80,6 @@ func test_a_chamber_run_walks_from_the_beach_into_the_jungle() -> void:
 
 
 func test_a_biomes_map_walks_from_the_beach_into_the_jungle() -> void:
-	_with_a_boss(_content)
 	var run: RunDefinition = _world_run()
 	var shapes: Dictionary = _registry.run_shapes(run)
 	check_equal(run.biome_problems(_content, shapes), PackedStringArray(), "the level can be made")
@@ -128,7 +111,6 @@ func test_a_row_no_room_stands_in_is_named() -> void:
 ## `_content` with the rooms `which` picks each changed by `change`, on copies.
 func _with(which: Callable, change: Callable) -> RunContent:
 	var content: RunContent = _registry.run_content()
-	_with_a_boss(content)
 	for at in content.rooms.size():
 		if which.call(content.rooms[at]):
 			content.rooms[at] = content.rooms[at].duplicate() as RoomBase
@@ -160,3 +142,12 @@ func test_a_start_room_stands_first() -> void:
 	shapes[second.id] = shapes[&"shore_rest"]
 	var hosts: Array[RoomBase] = BiomeGenerator.start_hosts(MapLookups.new(run.biomes[0], content, shapes), false)
 	check(hosts.has(_room(&"shore_rest")) and not hosts.has(second), "a rest that stands late is no start")
+
+
+## The beach's own boss ends it and its own mini boss stands halfway, never one of another place.
+func test_the_beach_is_led_by_its_own() -> void:
+	for pair: Array in [[_content.boss_pool(PLACE, 32), &"castaway"], [_content.mini_boss_pool(PLACE, 32), &"fishing_rod"]]:
+		var ids: Array[StringName] = []
+		for foe: EnemyBase in pair[0]:
+			ids.append(foe.id)
+		check(ids.has(pair[1]), "%s among %s" % [pair[1], ids])

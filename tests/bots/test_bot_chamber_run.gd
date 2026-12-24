@@ -80,7 +80,7 @@ func _on_freed(_seat: int, folk: StringName, _at: Vector2) -> void:
 	_freed.append(folk)
 
 
-func test_two_levels_from_the_start_room_to_the_summary() -> void:
+func test_every_level_from_the_start_room_to_the_summary() -> void:
 	for seat in 2:
 		var bot := BotScript.new()
 		check(bot.join(seat, BotScript.Mode.FIGHTER, input, flow), "bot %d joins" % seat)
@@ -95,7 +95,7 @@ func test_two_levels_from_the_start_room_to_the_summary() -> void:
 	if map == null:
 		check(false, "a chamber map")
 		return
-	var bosses := PackedInt32Array([map.first_room(1) - 1, map.rooms() - 1])
+	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1])
 	check_equal(run.get(&"cage_room"), bosses[0], "the Wright waits in the first boss's room")
 	var rooms := PackedInt32Array()
 	var caged: bool = false
@@ -118,12 +118,12 @@ func test_two_levels_from_the_start_room_to_the_summary() -> void:
 	var rows := PackedInt32Array()
 	for room: int in rooms:
 		rows.append(map.depths[room])
-	check_equal(rows, PackedInt32Array(range(map.depths[bosses[1]] + 1)), "a room of every row of both levels, in order")
-	check(rooms.has(bosses[0]) and rooms.has(bosses[1]), "both bosses' among them")
-	check_equal(map.room_kinds[map.first_room(1)], &"rest", "a rest room after the first boss")
+	check_equal(rows, PackedInt32Array(range(map.depths[bosses[2]] + 1)), "a room of every row of every level, in order")
+	check(Array(bosses).all(func(boss: int) -> bool: return rooms.has(boss)), "every boss's among them")
+	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)]], [&"rest", &"rest"], "a rest room after each boss but the last")
 	check(caged, "the cage stood in the first boss's room")
 	check_equal(_freed, [&"wright"] as Array[StringName], "and the Wright is freed")
-	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "both bosses down: the unlock, once")
+	check_equal(_flags, [] as Array[StringName], "every place is in the first run: nothing to unlock")
 	check_equal(_summary.size(), 2, "a summary a player")
 	for row: Dictionary in _summary:
 		check_equal([row["run"], row["victory"]], [ChamberMaps.RUN, true], "naming the run, won")

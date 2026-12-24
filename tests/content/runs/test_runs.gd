@@ -51,3 +51,21 @@ func test_the_room_kinds_are_not_rooms() -> void:
 		check(item is RoomBase, "%s under rooms is a room" % item.resource_path)
 	check(_registry.get_resource(&"room_kinds", &"fight") is RoomKind, "the fight kind is found")
 	check(_registry.get_resource(&"room_kinds", &"boss") is RoomKind, "the boss kind is found")
+
+
+## The beach and jungle is the third place of every kind of run (docs/milestones/third-place.md, BJ4),
+## with the Castaway in its hall and the Fishing Rod halfway or in its lair.
+func test_every_run_goes_on_to_the_lost_shore() -> void:
+	var content: RunContent = _registry.run_content()
+	for id: StringName in [&"crypt", &"chambers", &"chambers_long"]:
+		var played := _registry.get_resource(&"runs", id) as RunDefinition
+		check_equal(played.world_biomes(), 3, "%s: three places" % id)
+		var rules: MapRules = played.level_rules()[2]
+		check_equal([rules.biome, rules.display_name], [&"shore", "The Lost Shore"], "%s: the last the beach" % id)
+		var shapes: Dictionary = _registry.run_shapes(played)
+		check(rules.biome_templates(content, shapes, &"boss", 1).any(func(room: RoomBase) -> bool: return room.id == &"boss_castaway"), "%s: its boss's hall" % id)
+		if played.is_chambers():
+			check(played.chambers[2].mini_boss_row > 0, "%s: a mini boss halfway" % id)
+			check_equal(rules.scale_depth, played.chambers[0].rows * 3 - 1, "%s: the scaling ends at the last boss" % id)
+	for pair: Array in [[&"castaway", &"boss"], [&"fishing_rod", &"mini boss"]]:
+		check((_registry.get_resource(&"bosses", pair[0]) as EnemyBase).biomes.has(&"shore"), "%s is the beach's %s" % pair)

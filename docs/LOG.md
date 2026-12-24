@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The Lost Shore joins every run
+
+The beach and jungle is the third place of the world run and of both chamber runs, from the first run on (docs/milestones/third-place.md, BJ4). The Castaway ends it; the Fishing Rod stands halfway in a chamber run and in its lair in the world run. The Lower Vaults and their unlock are gone. In a chamber run foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood.
+
 ## 2026-12-24: A room lays only the ground cover it has
 
 Every room's cover view made a batch (or a flat look) for every cover kind of the game, also those the room has no cell of; the flower beds' six new kinds made that up to 8 batches a room instead of 2, each empty one still handed the bodies near and gone through every frame. Now `gameplay/feel/cover.gd` lays a kind only where the room has a cell of it, so a new kind costs nothing where it does not grow. The picture is the same.

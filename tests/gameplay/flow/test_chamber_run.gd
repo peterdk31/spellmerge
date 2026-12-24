@@ -181,13 +181,13 @@ func test_the_hand_made_map_is_laid_and_played() -> void:
 	check(not flow.life.has(2, RoomLife.SEALED), "the other room's does not")
 
 
-func test_both_bosses_down_earn_the_worlds_unlock() -> void:
+func test_every_boss_down_earns_nothing() -> void:
 	if not _start():
 		return
 	var map := run.get(&"map") as ChamberMap
-	var bosses := PackedInt32Array([map.first_room(1) - 1, map.rooms() - 1])
-	check_equal(run.get(&"unlock_bosses"), bosses, "each level's boss is watched")
-	events.room_cleared.emit(map.room_templates[bosses[0]], bosses[0])
-	check_equal(_flags, [] as Array[StringName], "one down: not yet")
-	events.room_cleared.emit(map.room_templates[bosses[1]], bosses[1])
-	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "both down: the unlock")
+	check_equal(map.world_biomes(), 3, "the Vaults, the Graveyard and the Lost Shore")
+	check_equal(run.get(&"unlock_flag"), &"", "every place is in the first run: nothing is watched")
+	for boss: int in [map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1]:
+		check_equal(map.room_kinds[boss], &"boss", "room %d ends its level" % boss)
+		events.room_cleared.emit(map.room_templates[boss], boss)
+	check_equal(_flags, [] as Array[StringName], "and nothing earned")

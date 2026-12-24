@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## A debug picture of a run's world as data (open-world OW11a, `WorldGenerator`, `WorldMap`): not a
-## game screen (nothing is laid yet: OW11b), the crypt's world of three biomes (the Vaults, the Deep
-## Vaults and the Lower Vaults) drawn as rectangles in one world space, each biome's rooms in a colour
+## game screen (nothing is laid yet: OW11b), the crypt's world of three biomes (the Vaults, the
+## Graveyard and the Lost Shore) drawn as rectangles in one world space, each biome's rooms in a colour
 ## of its own, its bridges darker, each main join white, each hidden join magenta, each rest room
 ## ringed in gold and the start room ringed white.
 ##

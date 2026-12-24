@@ -142,7 +142,7 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the rooms, their order by depth, and their music and sounds are made; walked through by the trial run `shore_chambers`. The place joins the runs once its boss is in: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, `biomes_held` 0, `bosses_unlock` empty, and a chamber level of its own)* | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(done 2026-12-24: the third level of `content/runs/crypt.tres`, `chambers.tres` and `chambers_long.tres`, in every run from the first; the Fishing Rod halfway in the chamber runs and in its lair in the world run; the trial run `shore_chambers` is that level alone)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
 | **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |
@@ -151,7 +151,7 @@ A session each.
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
 | Later | Coconut Club, the mini boss Fishing Rod, special rooms of its own | BJ4 |
 
-Steps that need nothing can run side by side. Until the Castaway is ready, the Old Broom can list the place.
+Steps that need nothing can run side by side. 
 
 ## The castle gardens (a sketch)
 

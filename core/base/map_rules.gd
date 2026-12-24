@@ -32,6 +32,8 @@ extends Resource
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
+## The deepest `scale_depth`: a chamber run counts its rows through every level, a biome's map its bridges.
+const MOST_SCALE_DEPTH: int = 64
 ## The most rooms past its first a pocket world's map may hold (open-world OW13: 2 to 4 in all).
 const POCKET_MOST_ROOMS: int = 3
 ## The most a side fight's loot may be scaled (`off_way_loot`).
@@ -79,7 +81,7 @@ const SECRET_WAYS: int = 3
 @export_range(0, 32) var fights_on_way: int = 4
 ## The depth (bridges from the start room) at which the run's scaling per depth reaches its end
 ## (`RunDefinition.biome_room_scale`); a deeper room keeps the end.
-@export_range(1, 32) var scale_depth: int = 8
+@export_range(1, 64) var scale_depth: int = 8
 ## The shapes a biome's map may take, each rolled by its weight (decision 5).
 @export var styles: Array[MapStyle] = []
 ## How each secret room is reached (the owner, 2026-11-20: three ways, all good, mixed in a biome),
@@ -467,8 +469,8 @@ func _biome_range_problems() -> PackedStringArray:
 		found.append("%s: rooms %d to %d; at least 1, the least first, %d at most." % [biome, rooms_min, rooms_max, MOST_ROOMS])
 	if not start_only() and (fights_on_way < 0 or fights_on_way >= rooms_max):
 		found.append("%s: fights_on_way %d; 0 to fewer than rooms_max %d (the boss is a room too)." % [biome, fights_on_way, rooms_max])
-	if scale_depth < 1 or scale_depth > MOST_ROOMS:
-		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_ROOMS])
+	if scale_depth < 1 or scale_depth > MOST_SCALE_DEPTH:
+		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_SCALE_DEPTH])
 	if styles.is_empty() and not start_only():
 		found.append("%s: no map styles: a biome's map rolls one." % biome)
 	if kinds.is_empty() and not start_only():
@@ -510,8 +512,8 @@ func level_problems(content: RunContent) -> PackedStringArray:
 		found.append("A chamber level's rules name no biome.")
 	if room_budget < 1:
 		found.append("%s: room_budget %d; at least 1." % [biome, room_budget])
-	if scale_depth < 1 or scale_depth > MOST_ROOMS:
-		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_ROOMS])
+	if scale_depth < 1 or scale_depth > MOST_SCALE_DEPTH:
+		found.append("%s: scale_depth %d; 1 to %d." % [biome, scale_depth, MOST_SCALE_DEPTH])
 	if not (elite_chance >= 0.0 and elite_chance <= 1.0):
 		found.append("%s: elite_chance %s; 0 to 1." % [biome, elite_chance])
 	if elite_depth >= 0 and elite_chance > 0.0 and elite_cards.is_empty():

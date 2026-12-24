@@ -2,6 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-24: every place is in every run; the third is the Lost Shore (owner decision of 2026-12-23)
+
+- **The owner,** asked how a player gets from two places to five: "All five at once". So a run holds every place that is built: the Vaults, the Graveyard and, in place of the Lower Vaults, the beach and jungle.
+- **Gone:** the Lower Vaults (the crypt again, deeper) and their unlock (decision of 2026-12-11, below). A save that has the flag `world_lower_vaults` plays the same world as one without it. The level's id stays `lower_vaults`, so nothing that names it changed.
+- docs/milestones/third-place.md, "All five from the first run".
+
 ## 2026-12-11: still water and the water gate removed (owner decision)
 
 - **The owner:** water pools in rooms aren't walkable, which feels wrong. "We already have the water infusion, that soaks the floor. So it is weird that there is two behaviours. So remove the water pools and gates!"

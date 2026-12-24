@@ -21,6 +21,7 @@ pictures are written into its folder with a `places.json`, where each part's nod
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path

@@ -739,7 +739,7 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 		_leave_remnant(body, enemy)
 		var actor := enemy as Actor
 		if actor != null and actor.data != null and actor.data.death_cue != &"" and not actor.seen.bursting():
-			_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, actor.global_position)
+			_job_cues.play_cue(actor.data.death_cue, ActorsScript.NONE, _feet_of(actor))
 	elif body != null and keep >= 0:
 		_leave_pieces(body, enemy)
 		var to_world: Transform2D = _rest_transform(body, enemy)

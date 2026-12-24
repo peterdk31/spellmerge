@@ -121,6 +121,7 @@ float lens_width(float n, float wide) {
 }
 
 void vertex() {
+	ground_glares = 0.0;
 	int quad = int(floor(UV.x * 0.5));
 	vec2 corner = vec2(mod(floor(UV.x), 2.0), UV.y > 0.5 ? 1.0 : 0.0);
 	int code = int(floor(COLOR.b * 255.0 + 0.5));
@@ -191,7 +192,9 @@ void vertex() {
 		float detail = max(light_of.z, 1.0);
 		vec2 pixel = floor(seen * detail);
 		float shade_from = sway.z;
-		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
+		ground_glares = glare_at(seen);
+		float deeper = step(0.5, ground_glares);
+		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)) + deeper, 3.0));
 		float frames = max(shape.x, 1.0);
 		float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
 		frame = mod(clamp(frame, 0.0, 1.0e6), frames);
@@ -234,6 +237,6 @@ void fragment() {
 		if (m_at.z * reached <= 0.0) {
 			discard;
 		}
-		COLOR = vec4(m_rgb * m_at.z * 0.5 * reached, 0.0);
+		COLOR = shed_light(m_rgb * m_at.z * 0.5 * reached, 0.0, ground_glares);
 	}
 }

@@ -22,6 +22,8 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 
+#include "res://core/projectiles/ground_glare.gdshaderinc"
+
 // The material's base and light shades (Fire for the imp).
 uniform vec4 ramp_base : source_color = vec4(0.878, 0.349, 0.184, 1.0);
 uniform vec4 ramp_light : source_color = vec4(1.0, 0.635, 0.235, 1.0);
@@ -63,11 +65,27 @@ float falloff(float x, float reach) {
 	return k * k;
 }
 
+// The pixel's place in the world: the glare is read there (a long lane may cross sand and shade).
+varying vec2 world;
+// On ground that glares the wash is a stain, not a light: this much of it says enough.
+const float WASH_ON_GLARE = 0.4;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
 void fragment() {
+	float glare = glare_at(world);
+	float wash = mix(1.0, WASH_ON_GLARE, glare);
 	vec3 mid = ramp_base.rgb;
 	vec3 hi = ramp_light.rgb;
 	vec3 hot = mix(hi, vec3(1.0), 0.5);
 	vec3 glow = mix(mid, hi, 0.35);
+	// On ground that glares the marks go the other way: the nearer the cast, the darker.
+	vec3 full = mid / max(dot(mid, vec3(0.299, 0.587, 0.114)), 0.2);
+	mid = mix(mid, min(mid, full * 0.26), glare);
+	hi = mix(hi, min(hi, full * 0.18), glare);
+	hot = mix(hot, full * 0.09, glare);
 	float len = max(beam_length, 1.0);
 	float at = floor(UV.x / TEXTURE_PIXEL_SIZE.x);
 	float y = floor(UV.y / TEXTURE_PIXEL_SIZE.y - 0.5 / TEXTURE_PIXEL_SIZE.y);
@@ -112,7 +130,7 @@ void fragment() {
 		float inside = side <= lane + 0.5 ? 1.0 : falloff(side - lane, 3.0);
 		// No line down its middle (the owner, 2026-11-18): its edges and its arrowhead say enough.
 		float lit = inside * (0.05 + 0.1 * p + 0.4 * beat);
-		COLOR = vec4(glow * lit * fade, 0.0);
+		COLOR = shed_light(wash * glow * lit * fade, 0.0, glare);
 	}
 	if (brk > 0.0) {
 		// Grey, fading, with its gaps open (premultiplied: the whole colour scales).

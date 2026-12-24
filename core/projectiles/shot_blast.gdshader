@@ -132,7 +132,7 @@ void vertex() {
 		shown = k > 0.0;
 		m = M_LIGHT;
 		a0 = vec4(at, reach, k);
-		k0 = vec4(L.glow, 1.0);
+		k0 = vec4(L.glow, glare_at(MODEL_MATRIX[3].xy));
 	} else if (kind == B_SHELL) {
 		// One quad, worked out per pixel (M_SHELL): a0 radius, seconds, seed.
 		shown = slot == 0.0;
@@ -218,7 +218,7 @@ void fragment() {
 	vec4 colour = vec4(0.0);
 	if (mode < M_LIGHT + 0.5) {
 		// The light: v0.w x the falloff from v0.xy over v0.z, in c0.
-		colour = vec4(c0.rgb * v0.w * falloff(length(d - v0.xy), v0.z) * glow_strength, 0.0);
+		colour = shed_light(c0.rgb * v0.w * falloff(length(d - v0.xy), v0.z) * glow_strength, 0.0, c0.a);
 	} else if (mode < M_BLOB + 0.5) {
 		// A disc round v0.xy of reach v0.z: c0 inside v1.z of it, c1 out to the rim, c2 on the
 		// rim when it has one; kept at v1.x, thinning towards the rim by v1.y, in an ordered

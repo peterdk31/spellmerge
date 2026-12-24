@@ -96,7 +96,8 @@ void vertex() {
 			q_hi = mid_world + reach;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
 			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
-			k0 = vec4(hue, 1.0);
+			// Its alpha: how much the ground under it glares.
+			k0 = vec4(hue, glare_at(head));
 		} else {
 			// The bead: its body's radius in art pixels (a speck's is its middle pixel and the
 			// three right and down of it, one world pixel), its rays to as far as the old `+` reached;
@@ -167,7 +168,7 @@ void fragment() {
 		// A round light (v0 its middle, the dark it casts and how far; v1 two falloffs).
 		float r = length(c - v0.xy);
 		float lit = v1.x * falloff(r, v1.y) + v1.z * falloff(r, v1.w);
-		colour = vec4(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w));
+		colour = shed_light(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w), c0.a);
 	} else {
 		// The bead round art pixel v0.xy, its body's radius v0.z (below 0: a speck) and its rays'
 		// reach v0.w; a line v1.xy-v1.zw (art pixels) beside it. c0 white-hot, c1 light, c2 base,

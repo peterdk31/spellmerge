@@ -165,6 +165,7 @@ vec3 mote_shade(float source, vec3 c, float s, int shade) {
 }
 
 void vertex() {
+	ground_glares = 0.0;
 	vec2 vel = MODEL_MATRIX[0].xy;
 	float born = MODEL_MATRIX[1].x;
 	float vz = MODEL_MATRIX[1].y;
@@ -196,6 +197,7 @@ void vertex() {
 			at.xy += (stir_wake(at.xy) * STIR_SHOT_PIXELS + stir_blasts_at(at.xy, sim_time) * STIR_BLAST_PIXELS) * light_of.y;
 		}
 		vec2 seen = at.xy - vec2(0.0, at.z);
+		ground_glares = glare_at(seen);
 		vec3 shine = vec3(0.0);
 		float most = 0.0;
 		if (lit_only) {
@@ -210,7 +212,9 @@ void vertex() {
 			vec2 pixel = floor(seen * detail);
 			// Cooling: evenly from its first shade down to shadow over its life.
 			float shade_from = sway.z;
-			int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
+			// On ground that glares a shade deeper (a pale pixel is lost on pale sand).
+			float deeper = lit_only ? 0.0 : step(0.5, ground_glares);
+			int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)) + deeper, 3.0));
 			// Its frame: through them over its life, round them, or its own.
 			float frames = max(shape.x, 1.0);
 			float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
@@ -280,6 +284,6 @@ void fragment() {
 		if (m_at.z * reached <= 0.0) {
 			discard;
 		}
-		COLOR = vec4(m_rgb * m_at.z * 0.5 * reached, 0.0);
+		COLOR = shed_light(m_rgb * m_at.z * 0.5 * reached, 0.0, ground_glares);
 	}
 }

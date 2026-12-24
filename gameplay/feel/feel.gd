@@ -1197,6 +1197,11 @@ func _ready() -> void:
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
+	_tides = TidesScript.new(MARK_Z)
+	_tides.name = "Tides"
+	_tides.events = events
+	# The sand a wave wets lies under the cover's water, the wave over it.
+	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
 	_cover_rooms.name = "CoverRooms"
 	_cover_rooms.events = events
@@ -1204,9 +1209,6 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
-	_tides = TidesScript.new(MARK_Z)
-	_tides.name = "Tides"
-	_tides.events = events
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"

@@ -228,7 +228,7 @@ vec4 arc(vec2 uv) {
 	lit += bright * 0.4 * falloff(fork, 4.0);
 	lit += flash * (0.9 * falloff(length(to_end), 4.0) + 0.5 * falloff(length(to_end), 11.0));
 	lit += max(1.0 - a / 0.25, 0.0) * 0.5 * falloff(length(p), 4.0);
-	return vec4(glow * lit * glow_strength, 0.0);
+	return shed_light(glow * lit * glow_strength, 0.0, ground_glares);
 }
 
 void fragment() {

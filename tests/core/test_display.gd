@@ -108,6 +108,23 @@ func test_filling_the_window_is_put_back_as_it_was() -> void:
 	check_equal(int(root.content_scale_aspect), aspect, "and its shape, asked twice or not")
 
 
+## A window grown by less than a whole factor only grows its bars, which the engine does not tell of
+## with `size_changed`: the filled picture kept its old size.
+func test_a_filled_window_grown_a_little_stays_filled() -> void:
+	var display: DisplayScript = _display()
+	root.add_child(display)
+	var was: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	display.fill_window(true)
+	root.size = Vector2i(1366, 768)
+	await process_frame
+	await process_frame
+	check_equal(root.content_scale_size, Vector2i(1366, 768), "the picture grew with it")
+	display.fill_window(false)
+	check(not display.is_processing(), "and nothing is watched once it is not filled")
+	root.size = was
+
+
 ## The frame rate (`FrameCap`; the owner, 2026-12-14): 60 on the web and the display's rate on the
 ## desktop by default, a saved choice taken as the game starts (`take_saved_frame_cap`) as
 ## `Engine.max_fps`, and the menu's as it changes (`set_frame_cap`); an unknown saved mode: the default.

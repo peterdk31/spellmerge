@@ -13,14 +13,19 @@ uniform float frame_scale = 1.0;
 
 varying vec2 at;
 varying vec4 turn;
+// The sprite's modulate alone (in the fragment stage COLOR is already the texture times it).
+varying vec4 tint;
 
 void vertex() {
+	tint = COLOR;
 	at = ((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - frame_origin) / frame_scale;
 	turn = vec4(normalize(MODEL_MATRIX[0].xy), normalize(MODEL_MATRIX[1].xy));
 }
 
 void fragment() {
 	vec4 own = texture(TEXTURE, UV);
+	// Its colours deepened: down here everything is darker than in the light of a room.
+	own.rgb *= own.rgb;
 	vec3 way = texture(facing, UV).rgb;
 	if (way.b > 0.02) {
 		vec2 flat_way = way.rg * 2.0 - 1.0;
@@ -29,5 +34,5 @@ void fragment() {
 		float level = bright(light);
 		own.rgb *= (light / level * 0.75 + 0.25) * clamp(round(level * STEPS) / STEPS, 0.5 / STEPS, 1.7);
 	}
-	COLOR = own * COLOR;
+	COLOR = own * tint;
 }

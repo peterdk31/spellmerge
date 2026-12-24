@@ -91,17 +91,33 @@ func test_a_slot_chosen_lets_them_fall_and_then_asks_for_the_hub_once() -> void:
 	picture.step(PictureScript.DROP_TIME)
 	check_equal(_hubs, [0] as Array[int], "down: the hub")
 	check_equal(picture.modulate, Color.BLACK, "in the dark")
+	check(not _backdrop.is_falling(), "and a press is the game's again, while the hub loads")
+	_backdrop.drop()
+	check_equal(_hubs.size(), 1, "never asked for twice")
+
+
+## The wall's shader writes COLOR itself, and so did not go dark with the picture.
+func test_the_shaders_of_the_picture_keep_the_nodes_own_colour() -> void:
+	check((PictureScript.WALL as Shader).code.contains("colour * COLOR.rgb"), "the wall goes dark with the picture")
+	check((PictureScript.PartsScript.SHADER as Shader).code.contains("own * tint"), "the parts are tinted, their texture once")
+
+
+func test_with_no_hub_the_menu_comes_back() -> void:
+	await _open(false)
+	_choose_a_slot()
+	var lines: Control = _menu.get_node("%Lines") as Control
+	check(not lines.visible, "gone while the hub is on its way")
+	_menu.call("_come_back")
+	check(lines.visible and (_menu.get_node("%Play") as Button).has_focus(), "no hub came: something to press")
 
 
 func test_with_flashes_off_the_spells_light_is_steady() -> void:
-	_backdrop.set("flashes", false)
-	root.add_child(own(_menu))
-	check(_backdrop.flashes, "the menu tells the picture what the settings file says (on by default)")
-	_menu.get_parent().remove_child(_menu)
-	var picture: PictureScript = own(PictureScript.new()) as PictureScript
-	root.add_child(picture)
-	picture.set_calm(true)
-	check_equal(picture.wall_material().get_shader_parameter(&"flickers"), 0.0, "no flicker")
+	var settings := SettingsFile.new()
+	var was: Variant = settings.get_setting(&"screen_flash", true)
+	settings.set_setting(&"screen_flash", false)
+	var picture: PictureScript = await _open_living()
+	settings.set_setting(&"screen_flash", was)
+	check_equal(picture.wall_material().get_shader_parameter(&"flickers"), 0.0, "the setting reaches the light")
 
 
 func test_a_press_hurries_the_fall() -> void:
@@ -127,16 +143,22 @@ func test_the_eyes_go_to_the_button_in_focus_and_back() -> void:
 
 func test_the_picture_covers_a_window_of_any_shape() -> void:
 	var was: Vector2i = root.content_scale_size
+	var aspect: Window.ContentScaleAspect = root.content_scale_aspect
+	# The shapes are given here, not by the window service.
+	_menu.set("display", own(DisplaySpy.new()))
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	var picture: PictureScript = await _open_living()
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 960), Vector2i(1680, 720), Vector2i(2560, 720), Vector2i(1366, 768)]:
 		root.content_scale_size = shape
 		await process_frame
 		var shown: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
+		check_equal(shown.size, Vector2(shape), "the window shows this shape")
 		var covered: Rect2 = picture.get_global_transform() * picture.covered()
 		check(covered.grow(0.5).encloses(shown), "%s: the wall reaches %s of %s" % [shape, covered, shown])
 		var logo: Rect2 = (_menu.get_node("%Logo") as Control).get_global_rect()
 		check(shown.encloses(logo) and logo.position.x < 60.0, "%s: the name at the window's left edge" % shape)
 	root.content_scale_size = was
+	root.content_scale_aspect = aspect
 
 
 func test_a_benchmark_started_from_the_menu_gets_the_games_own_picture() -> void:

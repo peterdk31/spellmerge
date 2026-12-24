@@ -14,8 +14,6 @@ uniform vec2 corner = vec2(-200.0, -120.0);
 uniform float hole_radius = 132.0;
 // Courses of stone fallen past so far.
 uniform float fallen = 0.0;
-// How strong the streaks of the fall are.
-uniform float rush = 1.0;
 
 const float COURSES = 13.0;
 const float TILE_COURSES = 8.0;
@@ -65,7 +63,7 @@ void fragment() {
 	float along = fract(log(r) * 0.55 + TIME * (0.55 + 0.5 * chance) + chance * 7.0);
 	float thin = step(abs(fract(round_way * 230.0) - 0.5) * r * TAU / 230.0, 0.6 + r / 700.0);
 	float streak = step(0.72, chance) * thin * smoothstep(0.80, 0.97, along) * smoothstep(1.0, 0.985, along) * smoothstep(hole_radius * 1.25, hole_radius * 2.4, r);
-	colour += vec3(0.72, 0.74, 1.0) * streak * 0.42 * rush;
+	colour += vec3(0.72, 0.74, 1.0) * streak * 0.42 * hole_on;
 	// A ring of glow about the hole and the spell, in flat steps.
 	float ring = pow(clamp(1.0 - (r - hole_radius) / 240.0, 0.0, 1.0), 2.0);
 	colour += vec3(1.0, 0.7, 0.36) * floor(ring * 8.0 + 0.5 + bayer(pixel) * 0.9) / 8.0 * 0.42 * hole_on;
@@ -74,5 +72,6 @@ void fragment() {
 	// Quiet and dark where the words are.
 	float words = smoothstep(620.0, 40.0, pixel.x);
 	colour *= 1.0 - 0.78 * floor(words * 10.0 + 0.5 + bayer(pixel) * 0.9) / 10.0;
-	COLOR = vec4(colour, 1.0);
+	// COLOR comes in as the node's modulate: the drop ends in the dark by it.
+	COLOR = vec4(colour * COLOR.rgb, 1.0);
 }

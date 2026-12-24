@@ -35,6 +35,7 @@ var _still: TextureRect = TextureRect.new()
 var _live: Node2D = null
 var _loading: bool = false
 var _falling: bool = false
+var _fallen: bool = false
 
 
 func _ready() -> void:
@@ -91,7 +92,7 @@ func look_at_control(control: Control) -> void:
 
 ## The four fall past us and it goes dark; then `dropped`. At once where nothing moves yet.
 func drop() -> void:
-	if _falling:
+	if _falling or _fallen:
 		return
 	if _live == null:
 		dropped.emit()
@@ -100,7 +101,8 @@ func drop() -> void:
 	_live.call(&"drop")
 
 
-## True from `drop` until the menu is gone.
+## True from `drop` until it is dark: presses after that are the game's again (a second pad joining while
+## the hub loads).
 func is_falling() -> bool:
 	return _falling
 
@@ -120,6 +122,12 @@ func live() -> Node2D:
 func fill_window(on: bool) -> void:
 	if display != null:
 		display.call(&"fill_window", on)
+
+
+func _on_live_dropped() -> void:
+	_falling = false
+	_fallen = true
+	dropped.emit()
 
 
 func _load() -> void:
@@ -145,7 +153,7 @@ func _take_loaded() -> void:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			var script: GDScript = ResourceLoader.load_threaded_get("res://hud/menus/main_menu/picture/menu_picture.gd") as GDScript
 			_live = script.new() as Node2D
-			_live.connect(&"dropped", dropped.emit)
+			_live.connect(&"dropped", _on_live_dropped)
 			add_child(_live)
 			move_child(_live, 0)
 			_live.call(&"set_calm", not flashes)

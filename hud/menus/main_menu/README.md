@@ -14,8 +14,8 @@ The game's first screen: its name, its buttons, and a picture of what it is abou
 
 - **The first picture waits for nothing.** The scene names only `art/menu/still.png` (the living picture's first moment at half its size) and the logo; the living picture is loaded on a thread after the first frame, and the still fades into it. Never `preload` anything of `picture/` but the backdrop from the menu.
 - **No bars.** While the menu is in the tree `Display.fill_window` gives the picture the window's own shape at the same whole factor (4K: exactly 3); the wall is drawn as far as the window goes, the menu stands at its left edge. A benchmark started here gets the game's 1280 x 720 again first.
-- **Never a wait.** Between a slot chosen and `hub_requested` the staffs fall for `DROP_TIME`; any press runs the rest `HURRY` times as fast. With no living picture (headless, or still loading) the hub is asked for at once.
-- **"Flashes" off** (the setting for photosensitivity): the spell's light burns steadily and its lightning moves slowly.
+- **Never a wait.** Between a slot chosen and `hub_requested` the staffs fall for `DROP_TIME`; any press runs the rest `HURRY` times as fast. Presses are the game's again once it is dark, and a menu nobody took away has its lines back a second later. With no living picture (headless, or still loading) the hub is asked for at once.
+- **"Flashes" off** (the setting for photosensitivity): the spell's light burns steadily and its lightning writhes slowly.
 - **Smooth, and the same every time:** no dice and no clock but its own `_time`; `step(delta)` is all that moves it, so a test or a shot steps it by hand.
 - **Cheap:** one atlas and one material for every sprite, the wall one rectangle, the dust moved by its shader. The shaders look alike on both renderers.
 - Buttons over the picture take `hud/theme/picture_theme.tres` (darker, their words at the left, the gold edge of the one in focus), here and in the save picker.

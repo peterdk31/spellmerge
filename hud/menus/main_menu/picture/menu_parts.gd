@@ -1,5 +1,5 @@
 extends RefCounted
-## The menu picture's parts (`art/menu/`, drawn by tools/menu_art.py): one atlas of colours, one of the way
+## The menu picture's parts (`art/menu/`, drawn by tools/menu_art/): one atlas of colours, one of the way
 ## each pixel faces, and where each part is in them. It hands out sprites that all share one material, so
 ## they draw as one batch and the hole and the spell light them as they turn.
 

@@ -44,6 +44,8 @@ var set_mode: Callable = DisplayServer.window_set_mode
 ## Whether the picture fills the window now (`fill_window`), and the picture's size when it does not.
 var _filling: bool = false
 var _unfilled: Vector2i = Vector2i.ZERO
+## The window's size the picture was last fitted to.
+var _fitted_to: Vector2i = Vector2i.ZERO
 
 
 func _enter_tree() -> void:
@@ -65,6 +67,7 @@ func _ready() -> void:
 	var window: Window = get_tree().root
 	window.size_changed.connect(_fit_stretch)
 	_fit_stretch()
+	set_process(_filling)
 
 
 ## Whole-number or fractional stretching for a window of `window` px showing a picture of `picture`
@@ -105,12 +108,22 @@ func fill_window(on: bool) -> void:
 	if not on:
 		window.content_scale_size = _unfilled
 	_fit_stretch()
+	set_process(on)
+
+
+## While the window is filled its size is watched: a window grown by less than a whole factor changes
+## nothing but the bars, and the engine sends no `size_changed` for those.
+func _process(_delta: float) -> void:
+	var window: Window = get_tree().root
+	if window.size != _fitted_to:
+		_fit_stretch()
 
 
 func _fit_stretch() -> void:
 	var window: Window = get_tree().root
 	var picture: Vector2 = Vector2(_unfilled if _filling else window.content_scale_size)
 	var stretch: Window.ContentScaleStretch = stretch_for(Vector2(window.size), picture)
+	_fitted_to = window.size
 	if _filling:
 		var filled: Vector2i = filled_size(Vector2(window.size), picture)
 		if window.content_scale_size != filled:

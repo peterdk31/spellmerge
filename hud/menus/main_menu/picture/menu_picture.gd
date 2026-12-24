@@ -36,6 +36,9 @@ const DROP_TIME: float = 1.15
 const HURRY: float = 8.0
 ## How long the eyes stay on a button just focused.
 const GLANCE: float = 2.4
+## How fast a watcher's eyes shut and open (of their height a second) and how fast they turn.
+const WATCH_BLINK_SPEED: float = 15.0
+const WATCH_LOOK_SPEED: float = 9.0
 const DUST_MOTES: int = 150
 
 ## The four, far to near: where, which way (from upright), how much and how fast they turn, how far they
@@ -90,7 +93,12 @@ var _bodies: Array[Sprite2D] = []
 var _faces: Array[FaceScript] = []
 var _loose: Array[Sprite2D] = []
 var _watchers: Array[Node2D] = []
-var _watch_eyes: Array[Node2D] = []
+## Each watcher's eyes, their pupils, and where those look now (they ease there, as the staffs' do).
+var _watch_eyes: Array[Array] = []
+var _watch_pupils: Array[Array] = []
+var _watch_looks: PackedVector2Array = PackedVector2Array()
+## The materials the two lights fall on (the wall's, the parts').
+var _lit: Array[ShaderMaterial] = []
 ## Real time since it opened, courses fallen, and the drop's time (below 0: not dropping).
 var _time: float = 0.0
 var _fallen: float = 0.0
@@ -111,6 +119,7 @@ func _init() -> void:
 func _ready() -> void:
 	_parts = PartsScript.new()
 	_wall = _rect(WALL, WHOLE)
+	_lit = [_wall.material as ShaderMaterial, _parts.material]
 	_wall.material.set_shader_parameter(&"stones", STONES)
 	_wall.material.set_shader_parameter(&"noise", NOISE)
 	cover(WHOLE)
@@ -141,7 +150,7 @@ func _process(delta: float) -> void:
 ## The spell's light steady and its lightning slow (`on`): "Flashes" is off.
 func set_calm(on: bool) -> void:
 	_bolts.calm = on
-	for material: ShaderMaterial in [_wall.material, _parts.material]:
+	for material: ShaderMaterial in _lit:
 		material.set_shader_parameter(&"flickers", 0.0 if on else 1.0)
 
 
@@ -156,7 +165,7 @@ func step(delta: float) -> void:
 	_glance = maxf(_glance - delta, 0.0)
 	_wall.material.set_shader_parameter(&"fallen", _fallen)
 	_step_wizard(delta)
-	_step_watchers(gone)
+	_step_watchers(delta, gone)
 	_step_loose(gone)
 	_step_staffs(delta, gone)
 	_shards.rotation = _time * -0.35
@@ -260,22 +269,28 @@ func _make_watchers() -> void:
 		# Its head is in the hole's middle.
 		body.position = Vector2(0.0, 34.0) if one.part != "foe_crypt_mite" else Vector2(0.0, 8.0)
 		watcher.add_child(body)
-		var eyes: Node2D = Node2D.new()
+		var eyes: Array[Node2D] = []
+		var pupils: Array[Node2D] = []
 		var pair: int = one.eyes
 		for k in pair:
 			var eye: Sprite2D = _parts.sprite("glow_eye")
 			eye.modulate = one.colour
 			eye.position = (one.eye as Vector2) + Vector2((k * 2 - 1) * float(one.gap), 0.0)
-			eye.add_child(_parts.sprite("slit"))
-			eyes.add_child(eye)
-		body.add_child(eyes)
+			var pupil: Sprite2D = _parts.sprite("slit")
+			eye.add_child(pupil)
+			body.add_child(eye)
+			eyes.append(eye)
+			pupils.append(pupil)
 		body.rotation = one.lean
 		add_child(watcher)
 		_watchers.append(watcher)
 		_watch_eyes.append(eyes)
+		_watch_pupils.append(pupils)
+		_watch_looks.append(Vector2.ZERO)
 
 
-func _step_watchers(gone: float) -> void:
+func _step_watchers(delta: float, gone: float) -> void:
+	var turned: float = 1.0 - exp(-WATCH_LOOK_SPEED * delta)
 	for i in _watchers.size():
 		var one: Dictionary = WATCHERS[i]
 		var watcher: Node2D = _watchers[i]
@@ -287,11 +302,13 @@ func _step_watchers(gone: float) -> void:
 		watcher.scale = Vector2.ONE * far / WATCH_SIZE_AT
 		watcher.modulate.a = smoothstep(UP_FIRST, UP_FIRST + 0.4, up) * smoothstep(UP_FIRST + UP_SPAN, UP_FIRST + UP_SPAN - 2.5, up)
 		var to: Vector2 = _glance_at if _glance > 0.0 else SPELL
-		var way: Vector2 = (to - watcher.position).normalized().rotated(-_watchers[i].get_child(1).rotation)
+		var way: Vector2 = (to - watcher.position).normalized().rotated(-float(one.lean))
 		var shut: bool = fposmod(_time * 0.31 + i * 0.37, 1.0) > 0.965
-		for eye: Node2D in _watch_eyes[i].get_children():
-			eye.scale.y = move_toward(eye.scale.y, 0.12 if shut else 1.0, 0.25)
-			(eye.get_child(0) as Node2D).position = (way * Vector2(3.0, 1.5)).round()
+		_watch_looks[i] = _watch_looks[i].lerp(way * Vector2(3.0, 1.5), turned)
+		for eye: Node2D in _watch_eyes[i]:
+			eye.scale.y = move_toward(eye.scale.y, 0.12 if shut else 1.0, WATCH_BLINK_SPEED * delta)
+		for pupil: Node2D in _watch_pupils[i]:
+			pupil.position = _watch_looks[i]
 
 
 func _make_dust() -> void:
@@ -381,7 +398,7 @@ func _dim(gone: float) -> void:
 	_hole.scale = Vector2.ONE * maxf(left, 0.001)
 	var spell_on: float = 1.0 - smoothstep(0.0, 0.45, gone)
 	var hole_on: float = 1.0 - smoothstep(0.65, 1.0, gone)
-	for material: ShaderMaterial in [_wall.material, _parts.material]:
+	for material: ShaderMaterial in _lit:
 		material.set_shader_parameter(&"spell_on", spell_on)
 		material.set_shader_parameter(&"hole_on", hole_on)
 	_wall.material.set_shader_parameter(&"hole_radius", HOLE_RADIUS * maxf(left, 0.02))
@@ -394,7 +411,7 @@ func _dim(gone: float) -> void:
 
 ## Tells the shaders where the lights are.
 func _tell_shaders() -> void:
-	for material: ShaderMaterial in [_wall.material, _parts.material]:
+	for material: ShaderMaterial in _lit:
 		material.set_shader_parameter(&"hole", HOLE)
 		material.set_shader_parameter(&"spell", SPELL)
 	(_dust.material as ShaderMaterial).set_shader_parameter(&"hole", HOLE)

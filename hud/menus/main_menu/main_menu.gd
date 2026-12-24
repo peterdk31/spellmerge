@@ -52,6 +52,8 @@ const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop
 ## of what a 16:9 window shows to the name.
 const LEFT: float = PickerScript.LEFT
 const TOP: float = 10.0
+## Seconds after `hub_requested` until the menu's lines are there again, should no hub have come.
+const LINES_BACK_AFTER: float = 1.0
 ## The "Flashes" setting's name in the settings file (the pause menu's, hud/menus/pause/).
 const FLASH_SETTING: StringName = &"screen_flash"
 
@@ -515,6 +517,15 @@ func _ask_for_hub() -> void:
 	# In the dark nobody sees the window's shape change, and the hub is built for the game's own.
 	_backdrop.fill_window(false)
 	events.hub_requested.emit(MENU_PLAYER)
+	# The loading screen or the hub covers the menu by then; if neither came, there is something to press.
+	if is_inside_tree():
+		get_tree().create_timer(LINES_BACK_AFTER).timeout.connect(_come_back)
+
+
+func _come_back() -> void:
+	if is_inside_tree() and not picker.visible and not _online.visible:
+		_show_lines()
+		_play.grab_focus()
 
 
 ## The menu's lines in the picker's place again.

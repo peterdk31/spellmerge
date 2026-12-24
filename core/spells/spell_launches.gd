@@ -1,7 +1,7 @@
 class_name SpellLaunches
 extends Object
-## A cast's carriers leaving (core/spells/spells.gd): a group fired, its fan, nova, Penta ring and
-## scatter, each carrier handed to its `Carrier` (`_launch`), the shots landed and given their
+## A cast's carriers leaving (core/spells/spells.gd): a group fired, its fan, nova and Penta
+## ring, each carrier handed to its `Carrier` (`_launch`), the shots landed and given their
 ## travel, their records (`_register_shots`), and who casts a payload (`_caster`: a shot, a body or
 ## a point). Methods working on the runtime (`rt`), whose members hold all of it (core/README.md,
 ## "The spell runtime").
@@ -10,7 +10,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_views", &"_installed", &"_rec_seq", &"_rec_chain", &"_rec_prev", &"_zappers", &"_rec_zapper", &"_rec_zap_rolls", &"_rec_zapped", &"_rec_zapped_at", &"_rec_zapped_count", &"_rec_due_body", &"_rec_due_at", &"_rec_due_count", &"_magnets", &"_rec_magnet", &"_rec_relay", &"_rec_zap", &"_cast_turn", &"_one_slot", &"_outer", &"_fl_slot", &"_fl_seq", &"_fl_body", &"_penta_rings"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_casts", &"_job_fires", &"_job_generations", &"_job_lasting", &"_job_views", &"_installed", &"_rec_seq", &"_rec_chain", &"_rec_prev", &"_zappers", &"_rec_zapper", &"_rec_zap_rolls", &"_rec_zapped", &"_rec_zapped_at", &"_rec_zapped_count", &"_rec_due_body", &"_rec_due_at", &"_rec_due_count", &"_magnets", &"_rec_magnet", &"_rec_own_hit", &"_rec_zap", &"_cast_turn", &"_one_slot", &"_outer", &"_fl_slot", &"_fl_seq", &"_fl_body", &"_penta_rings"]
 
 var rt: Runtime = null
 var _job_casts: SpellCasts = null
@@ -33,7 +33,7 @@ var _rec_due_at: PackedFloat64Array
 var _rec_due_count: PackedInt32Array
 var _magnets: PackedInt32Array
 var _rec_magnet: PackedByteArray
-var _rec_relay: Array[HitProfile]
+var _rec_own_hit: Array[HitProfile]
 var _rec_zap: Array[HitProfile]
 var _cast_turn: PackedFloat32Array
 var _one_slot: PackedInt32Array
@@ -290,8 +290,7 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 ## The shots of every spell of `group`, fired together from `origin` along `direction` by this
 ## actor's staff in its `generation` (each spell's tag names its node); returns how many were
 ## made (a Pulse counts as one). The carriers of one group leave along the same aim (only the
-## staff's `spread` sets them apart, shot by shot); a scatter group sends each in a random
-## direction instead. A burst group fires again `repeats - 1` times, `repeat_interval` seconds
+## staff's `spread` sets them apart, shot by shot). A burst group fires again `repeats - 1` times, `repeat_interval` seconds
 ## apart (at once when that is 0), reading nothing again. `source` is the target that
 ## fired the payload, or null. `from_caster` is true for a launch a body casts (the cast's own group, a body's payload), whose later
 ## firings (burst, echo) start from where the caster has moved to.
@@ -310,12 +309,7 @@ func _launch_group(group: CompiledGroup, actor: int, staff: int, generation: int
 func _fire_group(group: CompiledGroup, actor: int, staff: int, generation: int, origin: Vector2, direction: Vector2, source: Node, from_caster: bool) -> int:
 	var made: int = 0
 	for spell in group.spells:
-		var heading: Vector2 = direction
-		# A carrier that acts all round what casts it (a Pulse) or strikes from the sky onto it (a
-		# Thunderbolt) is not aimed: a scatter turns the others.
-		if group.scatter and not spell.has_trait(CarrierTraits.UNAIMED):
-			heading = DMath.rotated(direction, _scatter_roll() * TAU)
-		made += _fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, false)
+		made += _fire_spell(spell, actor, staff, generation, origin, direction, source, from_caster, false)
 	return made
 
 
@@ -556,13 +550,13 @@ func _staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return deg_to_rad(degrees) * (_scatter_roll() * 2.0 - 1.0)
 
 
-## The scatter and spread rolls from here on are those of the cast or later firing named `key`.
+## The spread rolls from here on are those of the cast or later firing named `key`.
 func _scatter_from(key: int) -> void:
 	rt._scatter_key = key
 	rt._scatter_rolls = 0
 
 
-## The next scatter or spread roll of the cast being launched, in [0, 1).
+## The next spread roll of the cast being launched, in [0, 1).
 func _scatter_roll() -> float:
 	if rt.sim == null:
 		rt.sim = Sim.found(rt)
@@ -586,8 +580,8 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	projectiles.set_looks(slots, count, _job_views._launch_look_of(spell))
 	if _rec_seq.size() < projectiles.get_cap():
 		_grow_records(projectiles.get_cap())
-	var relay: HitProfile = spell.echo_hit if spell == rt._echo_spell else null
-	var zap_relay: HitProfile = spell.echo_zap_hit if spell == rt._echo_spell else null
+	var own_hit: HitProfile = spell.echo_hit if spell == rt._echo_spell else null
+	var own_zap: HitProfile = spell.echo_zap_hit if spell == rt._echo_spell else null
 	# A payload's shot: an orbit circles the shot or body that cast it and a returning one flies back
 	# to it, or to the point it was cast from. The actor's own body is the manager's own caster.
 	var body: int = Runtime.body_of(rt._caster, SpellTag.caster_of(tag))
@@ -598,7 +592,7 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	# A shot that chains flies on from each of its hits (`SpellHits._fly_on`): it pierces a body for
 	# each jump, and its hits are its own (never merged with another shot's, which would not turn).
 	var flies_on: bool = chain > 0 and _carrier_of(spell).has(CarrierTraits.FLIES)
-	# A shot of an element touches the floor as it passes (the floor's first slice; a relay's or an
+	# A shot of an element touches the floor as it passes (the floor's first slice; an
 	# echo's hit is the spell's own elements).
 	var trails: bool = not spell.element_ids.is_empty()
 	var made: int = 0
@@ -609,8 +603,8 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 		made += 1
 		if trails:
 			projectiles.set_trail(slot, true)
-		rt._set_relay(slot, relay)
-		_rec_zap[slot] = zap_relay
+		rt._set_own_hit(slot, own_hit)
+		_rec_zap[slot] = own_zap
 		var seq: int = projectiles.get_seq_of(slot)
 		if caster_shot >= 0:
 			projectiles.set_caster_shot(slot, caster_shot)
@@ -715,7 +709,7 @@ func _grow_records(size: int) -> void:
 	_rec_due_body.resize(size * Runtime.ZAP_DUE)
 	_rec_due_at.resize(size * Runtime.ZAP_DUE)
 	_rec_due_count.resize(size)
-	_rec_relay.resize(size)
+	_rec_own_hit.resize(size)
 	_rec_zap.resize(size)
 
 

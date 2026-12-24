@@ -22,7 +22,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
 | `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray, thunderbolt (a lob too: its time in the air) |
-| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
+| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw, thunderbolt |
@@ -38,7 +38,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
-| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: a scatter turns nothing on it (`UNAIMED`, with `WAVE`). | thunderbolt |
+| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim. | thunderbolt |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -78,7 +78,7 @@ E.WALL:   {"any": PROJECTILE | RAY | TRAVEL, "not_cards": [B.GHOST]},
 ```
 
 A need may also name cards: `"or_cards"` stand in for the traits (what a blast strikes is the
-carrier's hit, rules R4 F2), `"cards"` must be on the carrier (or an infusion, where `"or_infused"`), and
+carrier's hit, rules R4 F2), `"cards"` must be on the carrier, `"infused"` asks for an infusion on it, and
 `"not_cards"` stop it where they work. A modifier's need may say `"infused": true`: it does something only with
 an infusion that counts on the carrier (Spill: an element is what touches the floor; docs/milestones/oil-spill.md).
 The compiler has no case per behaviour or trigger.
@@ -406,7 +406,7 @@ explodes where it ends).
 It is **one carrier**, `pulse` (`pulse.gd`, `CarrierPulse`; owner: "One carrier!"), with fixed
 tags like every other: it is a `HIT`, a `DURATION` and a `GUARD` whose shield stops what touches it (as
 a hammer's head), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
-aim (a scatter turns nothing there; the AI reads it as an area round its caster; Return and Ghost
+aim (the AI reads it as an area round its caster; Return and Ghost
 work on it as on a shot). Its rows are its own (as the hammer's): `launch` starts a ring, `step`
 runs it, and the looks read the `pulse_*` getters.
 
@@ -444,7 +444,7 @@ runs it, and the looks read the `pulse_*` getters.
 - **Return** grows it for half its life, then shrinks it back to its centre at the speed it had
   then, striking again what its edge crosses on the way in, its segments as when it was cast (a
   body it struck may have moved), as a returning shot flies home.
-- **Not aimed:** a Scatter turns nothing on it (`WAVE`). A Mirror casts a second ring and a Nova
+- **Not aimed** (`WAVE`): a Mirror casts a second ring and a Nova
   eight, on one another, and each strikes (the owner, 2026-11-30: "Let Mirror and Nova stack
   rings"; cards are not limited).
 - **Its end:** when its life is out (or it is home), its `blast` goes off at its centre, hitting

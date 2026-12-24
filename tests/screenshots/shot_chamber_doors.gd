@@ -3,7 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## three doors: shut in its fight (chamber_doors_shut); lit as it is cleared (chamber_doors_lit); a vote
 ## under way, two at one door and one at another, the count half run (chamber_doors_vote), and held by a
 ## revive (chamber_doors_held); the party spread out over the room (chamber_doors_spread); and
-## the held Y map in that room (chamber_map_open).
+## the held Y map in that room (chamber_map_open) and the large map, its line saying nobody teleports
+## here (chamber_map_full).
 
 const ChamberMaps := preload("res://tests/support/hand_made_chambers.gd")
 const ROOM: int = 2
@@ -68,6 +69,15 @@ func take() -> void:
 		fail("the map did not open")
 	await shot("chamber_map_open")
 	_hold_map(input, false)
+	await settle(30)
+	_hold_map(input, true)
+	await settle(3)
+	_hold_map(input, false)
+	await settle(60)
+	await shot("chamber_map_full")
+	for down: bool in [true, false]:
+		_key(input, KEY_E, down)
+	await settle(30)
 	_play_by(input, device)
 	# The fourth goes down by the two at the door: its revive holds the count.
 	_stand(flow, [at[0], at[0] + Vector2(18.0, 0.0), at[1], at[0] + Vector2(34.0, 30.0)])
@@ -91,7 +101,11 @@ func _play_by(input: Node, device: int) -> void:
 
 
 func _hold_map(input: Node, down: bool) -> void:
+	_key(input, KEY_M, down)
+
+
+func _key(input: Node, key: Key, down: bool) -> void:
 	var press := InputEventKey.new()
-	press.physical_keycode = KEY_M
+	press.physical_keycode = key
 	press.pressed = down
 	input.call("handle_event", press)

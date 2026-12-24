@@ -105,9 +105,9 @@ zone_name = &"rune"
 
 [node name="Portal" type="ReferenceRect" parent="Zones"]
 script = ExtResource("zone")
-offset_left = 260.0
+offset_left = 262.0
 offset_top = 168.0
-offset_right = 308.0
+offset_right = 310.0
 offset_bottom = 200.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)

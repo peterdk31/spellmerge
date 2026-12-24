@@ -55,7 +55,6 @@ func before_each() -> void:
 	_trigger(&"on_hit", TriggerBase.Event.HIT)
 	_trigger(&"on_expire", TriggerBase.Event.EXPIRE)
 	_multicast(&"double", 1, MulticastBase.Mode.TOGETHER)
-	_multicast(&"scatter", 2, MulticastBase.Mode.SCATTER)
 	var burst: MulticastBase = _multicast(&"burst", 0, MulticastBase.Mode.BURST)
 	burst.repeats = 3
 	burst.repeat_interval = 0.08
@@ -412,17 +411,12 @@ func test_a_multicast_that_adds_no_carrier_is_wasted() -> void:
 	check_equal(staff.casts.size(), 1, "the fire Pulse goes in the same cast")
 
 
-func test_a_burst_or_scatter_works_without_adding_a_carrier() -> void:
+func test_a_burst_works_without_adding_a_carrier() -> void:
 	var staff: CompiledStaff = _compile("burst fire pulse")
 	check(not staff.wasted.has(0), "a burst repeats the strike round the caster")
 	check_equal(staff.casts[0].group.repeats, (_fake.items[&"burst"] as MulticastBase).repeats, "the group repeats")
 	staff = _compile("burst on_hit")
 	check(staff.wasted.has(0), "a burst of a group with nothing in it is wasted: %s" % staff.wasted)
-	staff = _compile("scatter bolt")
-	check(not staff.wasted.has(0), "a scatter turns the one bolt it has")
-	check(staff.casts[0].group.scatter, "the group scatters")
-	staff = _compile("scatter fire pulse")
-	check(staff.wasted.has(0), "a scatter with only a Pulse, which is not aimed, has nothing to turn: %s" % staff.wasted)
 
 
 func test_a_multicast_in_one_payload_counts_for_that_payload_only() -> void:
@@ -450,10 +444,7 @@ func test_triggers_with_no_carrier_are_all_wasted() -> void:
 	check(staff.wasted.has(0) and staff.wasted.has(1), "both are wasted: %s" % staff.wasted)
 
 
-func test_scatter_and_burst_mark_the_group() -> void:
-	var scattered: CompiledGroup = _compile("scatter bolt bolt bolt").casts[0].group
-	check(scattered.scatter, "scatter")
-	check_equal(scattered.spells.size(), 3, "three carriers")
+func test_burst_marks_the_group() -> void:
 	var burst: CompiledGroup = _compile("burst bolt").casts[0].group
 	check_equal(burst.repeats, 3, "burst fires the group three times")
 	check_equal(burst.spells.size(), 1, "the same one carrier")
@@ -701,7 +692,7 @@ func test_a_hit_names_its_carrier_card_and_a_blast_or_zap_names_none() -> void:
 	check_equal(spell.hit.card, &"bolt", "a bolt's hit names the bolt")
 	check(spell.blast_hit != null and spell.blast_hit.card == &"", "its blast's strike names no card")
 	check(spell.zap_hit != null and spell.zap_hit.card == &"", "nor its zap's arc")
-	check_equal(spell.hit.copy().card, &"bolt", "a copy of the hit (a relay's) keeps its card")
+	check_equal(spell.hit.copy().card, &"bolt", "a copy of the hit (an infusion's) keeps its card")
 	check_equal((_compile("beam").casts[0].group.spells[0] as CompiledSpell).hit.card, &"beam", "a beam's names the beam")
 
 
@@ -717,10 +708,11 @@ func test_a_multicast_winds_up_each_carriers_look_in_turn() -> void:
 	quick.wind_look = &"spin"
 	var heavy: CarrierCard = _carrier_card(&"heavy", 1, 1)
 	heavy.wind_up = 1.0
-	var group: CompiledGroup = _compile("scatter quick_look heavy slow_look").casts[0].group
+	_multicast(&"triple", 2, MulticastBase.Mode.TOGETHER)
+	var group: CompiledGroup = _compile("triple quick_look heavy slow_look").casts[0].group
 	check_equal(group.wind_look_cards, [&"quick_look", &"", &"slow_look"] as Array[StringName], "each carrier in staff order, none for one that names no look")
 	check(group.wind_look_seconds.size() == 3 and is_equal_approx(group.wind_look_seconds[0], 0.2) and is_equal_approx(group.wind_look_seconds[1], 1.0) and is_equal_approx(group.wind_look_seconds[2], 0.6), "each its own share: %s" % [group.wind_look_seconds])
-	check(is_equal_approx(_compile("scatter quick_look heavy slow_look").casts[0].wind_up, 1.8), "the shares add up to its wind-up, as ever")
+	check(is_equal_approx(_compile("triple quick_look heavy slow_look").casts[0].wind_up, 1.8), "the shares add up to its wind-up, as ever")
 	var single: CompiledGroup = _compile("bolt").casts[0].group
 	check_equal(single.wind_look_cards, [&""] as Array[StringName], "a bolt alone: no look")
 

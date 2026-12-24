@@ -221,6 +221,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 	var outer_payload: bool = _in_payload
 	_in_payload = payload
 	var group := CompiledGroup.new()
+	var mana_before: float = _cast.mana
 	# A trigger's own wind-up starts its payload's (`wind_up`); no card changes it (a staff or a
 	# relic may, later: docs/milestones/cast-timing.md, T9).
 	group.wind_up = maxf(wind_up, 0.0)
@@ -306,26 +307,18 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 		_waste(at)
 	for at: int in kept:
 		_waste(at)
-	_take_multicasts(group, multicasts, maxi(found - asked, 0))
+	_take_multicasts(group, multicasts, maxi(found - asked, 0), _cast.mana - mana_before)
 	_in_payload = outer_payload
 	return group
 
 
-## True when `group` has a carrier a scatter turns: one that is aimed (not one that acts all round
-## what casts it, a Pulse, nor one that strikes from the sky onto its caster: `CarrierTraits.UNAIMED`).
-static func _aims(group: CompiledGroup) -> bool:
-	for spell in group.spells:
-		if not spell.has_trait(CarrierTraits.UNAIMED):
-			return true
-	return false
-
-
 ## The multicast cards of `group` (`slots`, in slot order) after it was read: `extra` carriers came
 ## beyond what the group asked for. Those carriers go to the cards in slot order, each up to its `extra_draws`. A card works when it got one of them, or for what else it does: a
-## burst repeats a group that fires anything, a scatter turns the aimed carriers it has. Any other is
+## burst repeats a group that fires anything. Any other is
 ## wasted (owner, 2026-11-06: one that adds no carrier at all; one that adds fewer than it asks for
-## still works) and costs nothing. A card that works joins the group: its cost, its mode.
-func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int) -> void:
+## still works) and costs nothing. A card that works joins the group: its cost (`MulticastBase.mana_for`:
+## `group_mana` is what the group costs without these cards), its mode.
+func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int, group_mana: float) -> void:
 	for slot: int in slots:
 		var multicast := _cards[slot] as MulticastBase
 		var got: int = mini(multicast.extra_draws, extra)
@@ -334,8 +327,6 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int)
 		match multicast.mode:
 			MulticastBase.Mode.BURST:
 				works = works or (multicast.repeats > 1 and not group.is_empty())
-			MulticastBase.Mode.SCATTER:
-				works = works or _aims(group)
 		if not works and not keep_wasted:
 			_waste(slot)
 			continue
@@ -343,12 +334,14 @@ func _take_multicasts(group: CompiledGroup, slots: PackedInt32Array, extra: int)
 		if _graft_depth == 0:
 			group.multicast_slots.append(slot)
 		_use(slot)
-		_cast.mana += multicast.mana_cost
+		var price: float = multicast.mana_for(group_mana)
+		_cast.mana += price
+		if multicast.mana_share > 0.0:
+			# A second Burst fires the first one's firings again, so it pays for them too.
+			group_mana += price
 		if not _in_payload:
 			_cast.wind_down += multicast.wind_down
 		match multicast.mode:
-			MulticastBase.Mode.SCATTER:
-				group.scatter = true
 			MulticastBase.Mode.BURST:
 				group.repeats *= maxi(multicast.repeats, 1)
 				group.repeat_interval = maxf(group.repeat_interval, multicast.repeat_interval)
@@ -905,7 +898,7 @@ static func _is_graft(card: SpellComponent, grafts: Array[Graft]) -> bool:
 
 
 ## What a zap (`arc`) of a shot that hits with `hit` does: the same hit, ray kind, at ZAP_DAMAGE of
-## its strength and knockback. Spells asks it again for a shot whose hit changed (`relay`).
+## its strength and knockback. Spells asks it again for a shot whose hit changed (`merge_hit`).
 static func zap_hit(hit: HitProfile) -> HitProfile:
 	var zap: HitProfile = hit.scaled(SpellLimits.ZAP_DAMAGE, SpellLimits.ZAP_DAMAGE)
 	zap.kind = &"ray"
@@ -916,7 +909,7 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 
 ## What a blast's strike of a carrier that hits with `hit` does: the same hit, kind `burst` (its
 ## hit-stop, shake and sound, "downed by your own Blast"): what it strikes is the carrier's hit
-## (rules R4 F2), and it feels like an explosion. Spells asks it again for a hit that changed (`relay`).
+## (rules R4 F2), and it feels like an explosion. Spells asks it again for a hit that changed (`merge_hit`).
 ## It throws with `knockback` (its carrier's `Carrier.blast_knockback`: the hit's own but a whip's).
 static func blast_hit(hit: HitProfile, knockback: float) -> HitProfile:
 	var blast: HitProfile = hit.copy()
@@ -1018,8 +1011,6 @@ func _group_text(group: CompiledGroup) -> String:
 	for spell in group.spells:
 		parts.append(_spell_text(spell))
 	var text: String = " and ".join(parts)
-	if group.scatter:
-		text += ", scattered"
 	if group.repeats > 1:
 		text += ", %d times" % group.repeats
 	return text

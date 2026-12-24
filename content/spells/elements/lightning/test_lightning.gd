@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The Lightning card (content/spells/elements/lightning/): an infusion that charges what it hits. The next hit on a charged actor
-## arcs to that actor's own foes near (gameplay/combat/combat.gd, `_discharge`): a charged enemy zaps the wizards, never its own kin.
+## arcs to one random body near it, whoever that is (gameplay/combat/combat.gd, `_discharge`; the owner, 2026-12-23): another foe,
+## or the caster.
 ## Its reactions have their own tests (tests/gameplay/combat/) and its combos show them in play.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const Actors := preload("res://core/actors/actors.gd")
@@ -29,20 +30,27 @@ func test_the_card_is_a_valid_infusion() -> void:
 
 
 func test_its_description_says_whom_a_charged_foe_zaps() -> void:
-	# It promised that a charged foe zaps "the others near", but it zaps its own foes: the caster, never the foes beside it.
 	var arena := ArenaScript.new(root)
 	var wizard: Node2D = arena.add_guard(0, Vector2.ZERO)
 	var struck: Node2D = _foe(arena, Vector2(50.0, 0.0))
 	var beside: Node2D = _foe(arena, Vector2(50.0, 40.0))
-	var health: float = arena.combat.health_of(wizard)
+	var own_hits: int = 0
+	var foe_hits: int = 0
 	arena.install_cards(0, 0, [&"lightning", &"bolt"])
-	arena.cast(0, 0)
-	arena.run(0.6)
-	check(arena.was_given(struck, &"static"), "the first bolt charges the foe it hits")
-	check_equal(arena.combat.health_of(wizard), health, "and zaps nobody")
-	arena.cast(0, 0)
-	arena.run(0.6)
-	check(arena.combat.health_of(wizard) < health, "the next hit on it zaps the wizard near")
-	check_equal(arena.lost(beside), 0, "and never the foe beside it")
+	for n in 12:
+		var health: float = arena.combat.health_of(wizard)
+		var lost: int = arena.lost(beside)
+		arena.cast(0, 0)
+		arena.run(0.6)
+		check(arena.combat.health_of(wizard) == health and arena.lost(beside) == lost, "bolt %d charges the foe it hits and zaps nobody" % n)
+		arena.cast(0, 0)
+		arena.run(0.6)
+		var hurt_self: bool = arena.combat.health_of(wizard) < health
+		var hurt_foe: bool = arena.lost(beside) > lost
+		check(hurt_self != hurt_foe, "the next hit on it zaps one of the two near (%s, %s)" % [hurt_self, hurt_foe])
+		own_hits += 1 if hurt_self else 0
+		foe_hits += 1 if hurt_foe else 0
+	check(arena.was_given(struck, &"static"), "the foe was charged")
+	check(own_hits > 0 and foe_hits > 0, "now its caster, now the foe beside (%d, %d)" % [own_hits, foe_hits])
 	arena.free_all()
-	check(_card().description.contains("zaps wizards near it"), "its description says so: %s" % _card().description)
+	check(_card().description.contains("zaps someone near, even you"), "its description says so: %s" % _card().description)

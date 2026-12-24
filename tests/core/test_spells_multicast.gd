@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
-## Tests for the multicast spread of the staffs (B2b): scatter sends each carrier its own way
-## (the same way for the same cast), burst fires a group again and again, echo fires a carrier
+## Tests for the multicast spread of the staffs (B2b): a staff's spread sends each carrier its
+## own way (the same way for the same cast), burst fires a group again and again, echo fires a carrier
 ## once more at half damage, and mirror also fires it backwards. It runs a real projectile
 ## manager and event bus, stepped by hand, with cards built in code.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
@@ -10,6 +10,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 
 const DT: float = 1.0 / 60.0
+const SPREAD: float = 20.0
 
 
 class FakeRegistry:
@@ -50,7 +51,7 @@ func before_each() -> void:
 	beam.ray_length = 300.0
 	beam.base_damage = 10
 	_multicast(&"double", MulticastBase.Mode.TOGETHER, 1)
-	_multicast(&"scatter", MulticastBase.Mode.SCATTER, 2)
+	_multicast(&"triple", MulticastBase.Mode.TOGETHER, 2)
 	var burst: MulticastBase = _multicast(&"burst", MulticastBase.Mode.BURST, 0)
 	burst.repeats = 3
 	burst.repeat_interval = 0.1
@@ -98,6 +99,13 @@ func _build(player: int, cards: Array[StringName]) -> int:
 	return _spells.current_tag(player, 0, 0)
 
 
+## `_build` on a staff with SPREAD degrees of spread.
+func _build_spread(player: int, cards: Array[StringName]) -> void:
+	var staff: StaffBase = StaffKit.plain_staff(cards.size())
+	staff.spread = SPREAD
+	_spells.install_staff(player, 0, _spells.compile_staff(cards, staff))
+
+
 func _target(position: Vector2) -> Node2D:
 	var node := Node2D.new()
 	root.add_child(node)
@@ -126,44 +134,43 @@ func _headings() -> Array[Vector2]:
 	return found
 
 
-func test_scatter_sends_each_carrier_its_own_way() -> void:
-	_build(0, [&"scatter", &"bolt", &"bolt", &"bolt"])
+func test_a_spread_staff_sends_each_carrier_its_own_way_within_its_spread() -> void:
+	_build_spread(0, [&"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
 	var headings: Array[Vector2] = _headings()
-	check_equal(headings.size(), 3, "scatter makes three carriers")
-	var fan_like: bool = true
-	for i in headings.size():
-		for j in range(i + 1, headings.size()):
-			if headings[i].angle_to(headings[j]) > 0.5:
-				fan_like = false
-	check(not fan_like, "they do not leave as a narrow fan: %s" % [headings])
+	check_equal(headings.size(), 3, "three carriers")
+	if headings.size() < 3:
+		return
+	check(not headings[0].is_equal_approx(headings[1]) and not headings[1].is_equal_approx(headings[2]), "each its own way: %s" % [headings])
+	for heading in headings:
+		check(absf(heading.angle()) <= deg_to_rad(SPREAD) + 0.001, "none further off the aim than the spread")
 
 
-func test_scatter_is_the_same_for_the_same_cast() -> void:
-	_build(0, [&"scatter", &"bolt", &"bolt", &"bolt"])
+func test_the_spread_is_the_same_for_the_same_cast() -> void:
+	_build_spread(0, [&"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
 	var first: Array[Vector2] = _headings()
 	_mgr.clear()
 	_spells.clear()
-	_build(0, [&"scatter", &"bolt", &"bolt", &"bolt"])
+	_build_spread(0, [&"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
 	var second: Array[Vector2] = _headings()
 	check_equal(first.size(), 3, "three carriers")
 	var same: bool = first.size() == second.size()
 	for i in mini(first.size(), second.size()):
 		same = same and first[i].is_equal_approx(second[i])
-	check(same, "a replay of the cast scatters the same way")
+	check(same, "a replay of the cast spreads the same way")
 
 
-func test_scatter_changes_from_cast_to_cast() -> void:
-	_build(0, [&"scatter", &"bolt", &"bolt", &"bolt"])
+func test_the_spread_changes_from_cast_to_cast() -> void:
+	_build_spread(0, [&"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
 	var first: Array[Vector2] = _headings()
 	_mgr.clear()
 	_tick(240)
 	_cast()
 	var second: Array[Vector2] = _headings()
-	check(first.size() == 3 and second.size() == 3 and not first[0].is_equal_approx(second[0]), "the next cast scatters differently")
+	check(first.size() == 3 and second.size() == 3 and not first[0].is_equal_approx(second[0]), "the next cast leaves another way")
 
 
 func test_burst_fires_the_group_again_after_its_interval() -> void:
@@ -212,13 +219,12 @@ func test_a_burst_follows_the_caster() -> void:
 	check(late >= 0 and _mgr.get_position_of(late).y > 40.0, "the later firing leaves from where the caster stands")
 
 
-func test_burst_fires_a_scatter_group_in_new_directions() -> void:
-	_build(0, [&"burst", &"scatter", &"bolt", &"bolt", &"bolt"])
+func test_burst_fires_a_whole_group_again() -> void:
+	_build(0, [&"burst", &"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
-	var first: Array[Vector2] = _headings()
+	check_equal(_mgr.get_count(), 3, "three at first")
 	_tick(7)
 	check_equal(_mgr.get_count(), 6, "two firings of three")
-	check(first.size() == 3, "three at first")
 
 
 func test_the_waiting_launches_are_never_dropped_for_room() -> void:
@@ -445,22 +451,16 @@ func test_waiting_launches_stay_with_their_own_player() -> void:
 	check_equal(_mgr.get_count(), 2, "player 0's two later firings came, player 1's did not")
 
 
-func test_scatter_works_for_a_later_player() -> void:
-	StaffKit.build(_spells, 2, 0, [&"scatter", &"bolt", &"bolt", &"bolt"])
-	_spells.cast_staff(2, 0, Vector2.ZERO, Vector2.RIGHT, 100.0)
-	check_equal(_mgr.get_count(), 3, "three carriers for player 2")
-
-
-func test_a_later_firing_scatters_the_same_whatever_else_was_cast() -> void:
-	_build(0, [&"burst", &"scatter", &"bolt", &"bolt", &"bolt"])
+func test_a_later_firing_spreads_the_same_whatever_else_was_cast() -> void:
+	_build_spread(0, [&"burst", &"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
 	_tick(7)
 	var alone: Array[Vector2] = _headings().slice(3)
 	_mgr.clear()
 	_spells.clear()
-	_build(0, [&"burst", &"scatter", &"bolt", &"bolt", &"bolt"])
+	_build_spread(0, [&"burst", &"triple", &"bolt", &"bolt", &"bolt"])
 	_cast()
-	StaffKit.build(_spells, 1, 0, [&"scatter", &"bolt", &"bolt", &"bolt"])
+	_build_spread(1, [&"triple", &"bolt", &"bolt", &"bolt"])
 	_spells.cast_staff(1, 0, Vector2.ZERO, Vector2.RIGHT, 100.0)
 	_tick(7)
 	var busy: Array[Vector2] = _headings().slice(6)

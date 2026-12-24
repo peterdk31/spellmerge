@@ -57,7 +57,7 @@ func test_a_multicast_card_is_its_own_kind() -> void:
 
 func test_every_new_enum_value_is_inside_the_validator_range() -> void:
 	var modifier := ModifierBase.new()
-	modifier.behaviour = ModifierBase.Behaviour.RELAY
+	modifier.behaviour = (ModifierBase.Behaviour.size() - 1) as ModifierBase.Behaviour
 	modifier.behaviour_strength = 1.0
 	check(modifier.range_problems().is_empty(), "the last behaviour is in range")
 	var trigger := TriggerBase.new()

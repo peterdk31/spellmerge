@@ -108,7 +108,7 @@ func _leaper(profile: AIProfile = null, big: Array = [&"slow", &"reach", &"leap"
 	if marked:
 		hop_for.append(StaffUses.HOP)
 		big_for.append(StaffUses.FIGHT)
-	return _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, hop_for), _staff(big, 50.0, 8.0, 0.9, big_for)], profile)
+	return _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, hop_for), _staff(big, 75.0, 12.0, 0.9, big_for)], profile)
 
 
 func _play(body: Actor, steps: int, walk: float = 0.0) -> void:
@@ -330,7 +330,7 @@ func test_a_staffs_uses_say_what_it_is_pressed_for() -> void:
 	check(big_hops == 0 and hits[BIG] >= 1, "the fight staff only struck (%d of %d)" % [hits[BIG], presses[BIG]])
 	# The lists the other way round win over what the AI would pick by itself (the dearer one).
 	_again(96.0)
-	var other: Actor = _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, [StaffUses.FIGHT] as Array[StringName]), _staff([&"slow", &"reach", &"leap"], 50.0, 8.0, 0.9, [StaffUses.HOP] as Array[StringName])], null)
+	var other: Actor = _body([_staff([&"leap"], 40.0, 12.0, Fixture.WIND_UP, [StaffUses.FIGHT] as Array[StringName]), _staff([&"slow", &"reach", &"leap"], 75.0, 12.0, 0.9, [StaffUses.HOP] as Array[StringName])], null)
 	_play(other, 160)
 	check_equal(Fixture.ai(other).brain.strike_staff, HOP, "marked for fighting, the plain leap is the strike")
 	check(hits[HOP] >= 1 and hits[BIG] == 0, "it struck with it (%d), and never with the one for hopping (%d)" % [hits[HOP], hits[BIG]])

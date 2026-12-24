@@ -3,7 +3,7 @@ extends RefCounted
 ## projectile manager, Spells, Combat and Entities on their own event bus, with actors built from
 ## the actor kit (health, hurtbox, mover, caster, a scripted controller), stepped by hand in the
 ## order of project.godot. A wizard stands with its hand at (0, 0) and aims along +x; the scene
-## puts enemies, walls, an enemy shooter or a donor of infusions where a probe asks.
+## puts enemies, walls, or an enemy shooter where a probe asks.
 ##
 ## Everything a player could see is written to `trace`, one line per thing, in order: every bus
 ## event that changes the game (hits with their whole profile, damage, heals, statuses, kills,
@@ -140,7 +140,7 @@ func add_ally(at: Vector2) -> Actor:
 
 
 ## An enemy whose hurt circle is centred on `at`, standing still (it is pushed by knockback and
-## pulls). With `cards` it casts them once along `aim` at the first step (a donor for relay), or
+## pulls). With `cards` it casts them once along `aim` at the first step or
 ## for the whole run when `stream` (an enemy shooter).
 func add_enemy(label: StringName, at: Vector2, health: float = HEALTH, cards: Array[StringName] = [], aim: Vector2 = Vector2.LEFT, stream: bool = false) -> Node2D:
 	var mind: ActorFixture.Scripted = null

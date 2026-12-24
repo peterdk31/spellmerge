@@ -59,7 +59,7 @@ extends PanelContainer
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
 ## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
-##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
+##   those wind-ups draw their lane, but a foe's that `shows_lanes`; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
 ##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), "Dim dark halls:
 ##   Off" (docs/milestones/wizards-castle.md: a hall that starts black drawn dim; `DarkHallsSetting`, saved
 ##   as `dark_halls_dim`, sent as `dark_halls_dim_changed`, heard by feel), and "Hit

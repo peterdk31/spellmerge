@@ -27,28 +27,35 @@ var _fold_speed: float = 0.0
 var _folds_at: float = -1.0
 
 
-func show_pose(body: BodyPose) -> void:
-	var motion: StaffMotion = body.motion
-	if motion == null:
-		super.show_pose(body)
-		return
+func swings() -> bool:
+	return true
+
+
+func swing_in(springs: StaffSprings) -> void:
+	super.swing_in(springs)
+	# (Its spring may wait a step while it gets up.)
+	springs.rows[_at + StaffSprings.Part.ALWAYS] = 1.0
+	springs.rows[_at + StaffSprings.Part.EXTRA] = folded * fold
+
+
+func moves_by_itself() -> bool:
+	return true
+
+
+func move_by(motion: StaffMotion) -> void:
+	super.move_by(motion)
 	if _folds_at < 0.0:
 		_folds_at = motion.time
 	_step_fold(minf(motion.time - _folds_at, 0.1), 1.0 if motion.awake <= 0.0 else slumps * motion.daze)
 	_folds_at = motion.time
+	if _springs != null:
+		_springs.rows[_at + StaffSprings.Part.EXTRA] = folded * fold
 	if absf(_fold_speed * folded) > SLOW:
 		# Its body is not stepped every other frame while it gets up or slumps.
 		motion.slow = false
-	super.show_pose(body)
-	# (Its spring may have waited a step.)
-	_turn_to(motion)
 	var place: Vector2 = rest_position - Vector2(0.0, lifts * motion.charge * _parent_detail)
 	if position != place:
 		position = place
-
-
-func _turned() -> float:
-	return folded * fold
 
 
 func _step_fold(left: float, goal: float) -> void:

@@ -162,8 +162,8 @@ var _end: PackedFloat32Array = PackedFloat32Array()
 var _beat: PackedFloat32Array = PackedFloat32Array()
 ## 1 for a lane whose wind-up was broken (`break_apart`): it ends by breaking apart where it is.
 var _broken: PackedByteArray = PackedByteArray()
-## 1 for a lane of a boss's cast (`play`'s `boss`), whose setting is `show_bosses`, not `show_enemies`.
-var _boss: PackedByteArray = PackedByteArray()
+## Whose each lane is (`play`'s `kind`, `TelegraphLanes.Kind`), which says the setting it follows.
+var _kind: PackedByteArray = PackedByteArray()
 ## 1 for a lane whose caster stood in a dark hall as it opened (`dark_halls`): over the dark, not on the
 ## floor under it, and shown whatever the settings below say.
 var _over_dark: PackedByteArray = PackedByteArray()
@@ -201,7 +201,7 @@ func _ready() -> void:
 	_reach.resize(MOST)
 	_beat.resize(MOST)
 	_broken.resize(MOST)
-	_boss.resize(MOST)
+	_kind.resize(MOST)
 	_over_dark.resize(MOST)
 	for i in MOST:
 		var sprite := Sprite2D.new()
@@ -223,12 +223,12 @@ func _ready() -> void:
 ## is how wide its body's pass strikes (`Spells.carrier_pass`) as it was sent; under 0 reads it now.
 ## Both are handed by a wind-up's event (`FeelCasts._winding_moment`): a wind-up that ended in the
 ## tick it began has no row in a detached view by the time its lane is played.
-func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0, boss: bool = false) -> void:
+func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, landing: Vector3 = Vector3.INF, pass_wide: float = -1.0, kind: TelegraphLanes.Kind = TelegraphLanes.Kind.ENEMY) -> void:
 	if spells == null or seconds <= 0.0 or _sprites.is_empty():
 		return
 	_seen = SpellsView.seen_of(spells)
 	var over_dark: bool = dark_halls != null and dark_halls.any and dark_halls.holds(_seen.call(&"aim_origin_of", caster) as Vector2)
-	if not over_dark and not (show_bosses if boss else show_enemies):
+	if not over_dark and not _shows(kind):
 		return
 	# A body's pass (a dash's) strikes as wide as the body all along its way, and as far past its end.
 	var wide: float = pass_wide if pass_wide >= 0.0 else float(_seen.call("carrier_pass", tag, caster))
@@ -247,16 +247,16 @@ func play(caster: int, tag: int, seconds: float, tint: Color, reach: float, land
 			_remove(i)
 	var copies: int = int(_seen.call(&"carrier_lanes", tag)) if landing.z <= 0.0 and _seen.has_method(&"carrier_lanes") else 0
 	if copies == 0:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, over_dark, 0.0, 0.0, maxf(reach, 0.0))
+		_open(caster, tag, seconds, tint, length, landing, wide, kind, over_dark, 0.0, 0.0, maxf(reach, 0.0))
 		return
 	var way: float = float(_seen.call(&"carrier_lane_way", tag))
 	for n in copies:
-		_open(caster, tag, seconds, tint, length, landing, wide, boss, over_dark, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
+		_open(caster, tag, seconds, tint, length, landing, wide, kind, over_dark, way, float(_seen.call(&"carrier_lane_turn", tag, n)))
 
 
 ## One lane of `play`, `length` pixels long; `way`, `off` and `longer` as `_round`, `_off` and
 ## `_longer` hold them.
-func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, boss: bool, over_dark: bool, way: float, off: float, longer: float = 1.0) -> void:
+func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, landing: Vector3, wide: float, kind: TelegraphLanes.Kind, over_dark: bool, way: float, off: float, longer: float = 1.0) -> void:
 	var at: int = 0
 	if count < MOST:
 		at = count
@@ -270,7 +270,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_reach[at] = length
 	_beat[at] = 0.0
 	_broken[at] = 0
-	_boss[at] = 1 if boss else 0
+	_kind[at] = kind
 	_over_dark[at] = 1 if over_dark else 0
 	_tag[at] = tag
 	_ring[at] = landing.z
@@ -544,21 +544,30 @@ func _grow(i: int, delta: float) -> void:
 	_shape(i)
 
 
-## The setting of `boss`'s lanes (bosses' or the others') is now `on`. Off, the lanes of that kind
+## True when lanes of `kind` show now: by their setting, or always.
+func _shows(kind: TelegraphLanes.Kind) -> bool:
+	match kind:
+		TelegraphLanes.Kind.ALWAYS:
+			return true
+		TelegraphLanes.Kind.BOSS:
+			return show_bosses
+	return show_enemies
+
+
+## The setting of the lanes of `kind` (ENEMY or BOSS; no setting is ALWAYS's) is now `on`. Off, the lanes of that kind
 ## on screen end as any lane ends (no pop), and one not yet drawn goes. On, the lanes that start
 ## from now on show (a wind-up already under way shows none, as it is not drawn half way). One over a
 ## dark hall's dark stays: there every lane shows.
-func set_shown(boss: bool, on: bool) -> void:
-	if boss:
+func set_shown(kind: TelegraphLanes.Kind, on: bool) -> void:
+	if kind == TelegraphLanes.Kind.BOSS:
 		show_bosses = on
 	else:
 		show_enemies = on
 	if on:
 		return
-	var want: int = 1 if boss else 0
 	var i: int = count - 1
 	while i >= 0:
-		if _boss[i] == want and _over_dark[i] == 0 and not _begin_end(i) and _end[i] <= 0.0:
+		if _kind[i] == kind and _over_dark[i] == 0 and not _begin_end(i) and _end[i] <= 0.0:
 			_remove(i)
 		i -= 1
 
@@ -712,7 +721,7 @@ func _remove(i: int) -> void:
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]
 		_broken[i] = _broken[last]
-		_boss[i] = _boss[last]
+		_kind[i] = _kind[last]
 		_over_dark[i] = _over_dark[last]
 	_broken[last] = 0
 	count = last

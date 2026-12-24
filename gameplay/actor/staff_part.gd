@@ -44,20 +44,40 @@ const SLOW: float = 90.0
 ## How far past its size it grows before it settles there.
 const PAST: float = 0.7
 
-var _swing: float = 0.0
-var _speed: float = 0.0
-var _time: float = -1.0
-var _casts: int = 0
+## The springs its row is in (`StaffSprings`: its look's, with its body's other parts, or its own), and where.
+var _springs: StaffSprings = null
+var _at: int = 0
 ## The wind-up it last grew by.
 var _charge: float = -1.0
-var _hits: int = 0
-## Whether anything turns it (a trunk, a coat of frost: nothing does).
-var _swings: bool = false
 
 
-func take_rest() -> void:
-	super.take_rest()
-	_swings = hang != 0.0 or whip != 0.0 or opens != 0.0 or snap != 0.0 or flinch != 0.0 or flutter != 0.0
+## Whether it has a spring to step (a trunk, a coat of frost: nothing turns it).
+func swings() -> bool:
+	return hang != 0.0 or whip != 0.0 or opens != 0.0 or snap != 0.0 or flinch != 0.0 or flutter != 0.0
+
+
+## Its row is in `springs` from now on (`CreatureLook`: with its body's others, stepped in one call).
+func swing_in(springs: StaffSprings) -> void:
+	var row := PackedFloat64Array()
+	row.resize(StaffSprings.Part.SIZE)
+	row[StaffSprings.Part.TIME] = -1.0
+	row[StaffSprings.Part.HANG] = hang
+	row[StaffSprings.Part.WHIP] = whip
+	row[StaffSprings.Part.OPENS] = opens
+	row[StaffSprings.Part.FROM_AIM] = 1.0 if opens_from_aim else 0.0
+	row[StaffSprings.Part.SNAP] = snap
+	row[StaffSprings.Part.FLINCH] = flinch
+	row[StaffSprings.Part.STIFFNESS] = stiffness
+	row[StaffSprings.Part.DAMPING] = damping
+	row[StaffSprings.Part.FLUTTER] = flutter
+	row[StaffSprings.Part.FLUTTER_RATE] = flutter_rate
+	row[StaffSprings.Part.PHASE] = phase
+	row[StaffSprings.Part.ODD] = float(get_index() & 1)
+	row[StaffSprings.Part.REST] = rest_rotation
+	row[StaffSprings.Part.TURN] = rotation
+	row[StaffSprings.Part.HIDDEN] = 0.0 if visible else 1.0
+	_springs = springs
+	_at = springs.add(self, row)
 
 
 ## How much of it is there (0 to 1, a little past 1 as it comes): for what grows.
@@ -72,66 +92,38 @@ func grown(charge: float) -> float:
 
 
 ## Drawn by the body's motion alone: a `BodyPart`'s own moves (`lean`, `sway`...) are for a body with none.
+## Its look draws a body's parts together instead (`move_by` those that ask for it, then their springs in one call).
 func show_pose(body: BodyPose) -> void:
-	var motion: StaffMotion = body.motion
-	if motion == null:
+	if body.motion == null:
 		super.show_pose(body)
 		return
-	var now: float = motion.time
-	if _time < 0.0:
-		# On a body that is not slow, every other part's slow steps fall between the others'.
-		_time = now - StaffMotion.SLOW_STEP * 0.5 * float(get_index() & 1)
-		_casts = motion.casts
-		_hits = motion.hits
-	if grows and motion.charge != _charge:
-		_charge = motion.charge
-		_show_grown(grown(_charge))
-	if not _swings or not visible:
-		_time = now
-		return
-	var delta: float = now - _time
-	if delta < StaffMotion.SLOW_STEP and absf(_speed) < SLOW and motion.casts == _casts and motion.hits == _hits:
-		return
-	delta = minf(delta, 0.1)
-	_time = now
-	var aimed: float = signf(body.aim.x) if opens_from_aim and absf(body.aim.x) > 0.1 else 1.0
-	if motion.casts != _casts:
-		_casts = motion.casts
-		_speed -= snap * aimed * motion.cast_kick
-	if motion.hits != _hits:
-		_hits = motion.hits
-		_speed += flinch * motion.hit_way.x
-	var goal: float = -hang * motion.lean - whip * motion.lean_speed * 0.01 + opens * aimed * motion.charge
-	if flutter != 0.0:
-		goal += flutter * sin((now * flutter_rate - phase) * TAU)
-	_speed = clampf(_speed, -MOST_SPEED, MOST_SPEED)
-	while delta > 0.0:
-		var dt: float = minf(delta, StaffMotion.LONGEST)
-		_speed += ((goal - _swing) * stiffness - _speed * damping) * dt
-		_swing += _speed * dt
-		delta -= dt
-	if absf(_swing) > MOST_SWING:
-		_swing = clampf(_swing, -MOST_SWING, MOST_SWING)
-		_speed = 0.0
-	_turn_to(motion)
+	if moves_by_itself():
+		move_by(body.motion)
+	if swings():
+		if _springs == null:
+			swing_in(StaffSprings.new())
+		_springs.swing(_at / StaffSprings.Part.SIZE, 1, body.motion.row, body.aim.x)
 
 
-## Turned as its spring has it, and by whatever else turns it (`_turned`).
-func _turn_to(motion: StaffMotion) -> void:
-	var turn: float = rest_rotation + deg_to_rad(snappedf(_swing * motion.awake + _turned(), StaffMotion.TURN_STEP))
-	if rotation != turn:
-		rotation = turn
+## True for a part that does more than swing: its look calls `move_by` every step.
+func moves_by_itself() -> bool:
+	return grows
 
 
-## How far it is turned besides its spring (degrees).
-func _turned() -> float:
-	return 0.0
+## What it does besides swinging, before its spring is stepped: it grows with the wind-up.
+func move_by(motion: StaffMotion) -> void:
+	var charge: float = motion.charge
+	if grows and charge != _charge:
+		_charge = charge
+		_show_grown(grown(charge))
 
 
 func _show_grown(share: float) -> void:
 	var there: bool = share > 0.01
 	if visible != there:
 		visible = there
+	if _springs != null:
+		_springs.rows[_at + StaffSprings.Part.HIDDEN] = 0.0 if there else 1.0
 	if fades:
 		if there and self_modulate.a != share:
 			self_modulate.a = share

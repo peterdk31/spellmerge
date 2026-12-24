@@ -135,6 +135,18 @@ public:
 			const PackedVector2Array &dir, const PackedColorArray &tint, const PackedByteArray &ended, const PackedFloat32Array &rows,
 			const PackedByteArray &state) const;
 
+	// The living staffs' springs a drawn frame (docs/milestones/enemy-looks.md; src/staff_springs.cpp):
+	// `StaffSprings.NUMBERS` compared with the kernel's; false (and the two below refuse) when one differs.
+	bool staff_configure(const Dictionary &numbers);
+	// `StaffSprings.gd_step`: a body's row `row` moved on by `delta`, by its manner's `numbers`.
+	bool staff_step(const PackedFloat64Array &row, const PackedFloat64Array &numbers, double delta, const Vector2 &velocity, const Vector2 &aim,
+			double progress, int64_t does) const;
+	// `StaffSprings.gd_swing`: its parts' springs, `count` rows of `rows` from `first`, by the body's row
+	// `row`; the part whose turn changed has its node (`nodes`, instance ids) turned. Each is false, with
+	// nothing written, when the arrays do not fit: the caller runs the GDScript.
+	bool staff_swing(const PackedFloat64Array &rows, const PackedInt64Array &nodes, int64_t first, int64_t count, const PackedFloat64Array &row,
+			double aim_x) const;
+
 	// AIWays' numbers ({"GRID_CELLS": ..., "STEP_X": [...], ...}) compared with the kernel's; false (and
 	// `way_search` refuses) when one differs.
 	bool way_configure(const Dictionary &config);
@@ -172,6 +184,7 @@ protected:
 private:
 	bool _ready = false;
 	bool _ways_ready = false;
+	bool _staff_ready = false;
 	int64_t _iterations = 0;
 	double _min_stride = 0.0;
 	// `places`' copy of the places' rectangles, kept so a tick allocates nothing (numbers only).

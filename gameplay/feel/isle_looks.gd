@@ -14,6 +14,9 @@ extends Node2D
 ##   the bridge rises; the two low stones of a pedestals' island. The chests, wares and items themselves
 ##   are drawn by their own looks.
 ##
+## **Each island is a canvas item of its own**, so a view that does not see it draws none of it (in one
+## item for all, whose box spans the world, every view drew every island near any of them).
+##
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z). An island first told
 ## (a biome laid, a restore) is drawn as it stands; a change animates every frame (Smooth), and at rest
 ## its breath is drawn at IDLE_FPS, near a view alone, as the band gates' (`gate_band_looks.gd`).
@@ -68,12 +71,16 @@ class Look:
 	## Seconds its keeper's line has been said (-1: not now).
 	var said: float = -1.0
 	var near: bool = true
+	## The item it is drawn on.
+	var art: Node2D = null
 
 
 var registry: RegistryScript = null
 ## Feel's view boxes, updated by Feel each frame before this node steps (null: every island near).
 var view_boxes: ViewBoxesScript = null
 var _looks: Array[Look] = []
+## The item being drawn on (a look's `art`), set as each draws.
+var _art: Node2D = null
 var _time: float = 0.0
 var _idle_step: int = -1
 var _void: PackedColorArray = Palette.shades_of(&"void")
@@ -106,8 +113,9 @@ func look_of(number: int) -> Look:
 
 
 func _on_isle_shown(isle: int, _room: int, kind: StringName, stage: int, area: Rect2, middle: Vector2, plate: Vector2, bridge: Rect2) -> void:
-	queue_redraw()
 	if isle < 0:
+		for gone: Look in _looks:
+			gone.art.free()
 		_looks.clear()
 		return
 	var look: Look = look_of(isle)
@@ -116,6 +124,10 @@ func _on_isle_shown(isle: int, _room: int, kind: StringName, stage: int, area: R
 		look.number = isle
 		look.opened = 0.0 if stage == Isles.Stage.WARDED else 1.0
 		look.risen = 1.0 if stage == Isles.Stage.BRIDGED else 0.0
+		look.art = Node2D.new()
+		look.art.name = "Isle%d" % isle
+		look.art.draw.connect(_draw_isle.bind(look))
+		add_child(look.art)
 		_looks.append(look)
 	elif stage == Isles.Stage.BRIDGED and look.stage != stage:
 		look.said = 0.0
@@ -125,6 +137,7 @@ func _on_isle_shown(isle: int, _room: int, kind: StringName, stage: int, area: R
 	look.middle = middle
 	look.plate = plate
 	look.bridge = bridge
+	look.art.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -136,34 +149,35 @@ func _process(delta: float) -> void:
 func advance(seconds: float) -> void:
 	_time += seconds
 	var step: int = floori(_time * IDLE_FPS)
-	var redraw: bool = false
 	var all_near: bool = view_boxes == null or view_boxes.is_empty()
 	for look: Look in _looks:
 		var near: bool = all_near or view_boxes.intersects(look.area.merge(look.bridge), NearPlacesScript.MARGIN)
 		var opened: float = move_toward(look.opened, 0.0 if look.stage == Isles.Stage.WARDED else 1.0, seconds / WARD_SECONDS)
 		var risen: float = move_toward(look.risen, 1.0 if look.stage == Isles.Stage.BRIDGED else 0.0, seconds / BRIDGE_SECONDS)
+		var redraw: bool = false
 		if look.said >= 0.0:
 			look.said += seconds
 			if look.said > LINE_SECONDS:
 				look.said = -1.0
-			redraw = redraw or near
+			redraw = near
 		redraw = redraw or near != look.near or (near and (opened != look.opened or risen != look.risen or step != _idle_step))
 		look.near = near
 		look.opened = opened
 		look.risen = risen
+		if redraw:
+			look.art.queue_redraw()
 	_idle_step = step
-	if redraw:
-		queue_redraw()
 
 
-func _draw() -> void:
-	for look: Look in _looks:
-		if not look.near:
-			continue
-		_draw_bridge(look)
-		_draw_ward(look)
-		_draw_plate(look)
-		_draw_kept(look)
+## Island `look`, on its own item (as that draws).
+func _draw_isle(look: Look) -> void:
+	if not look.near:
+		return
+	_art = look.art
+	_draw_bridge(look)
+	_draw_ward(look)
+	_draw_plate(look)
+	_draw_kept(look)
 
 
 ## A slow breath, 0 to 1.
@@ -185,18 +199,18 @@ func _draw_ward(look: Look) -> void:
 			continue
 		var light: Color = _void[2].lerp(Palette.WHITE_HOT, maxf(flare, 0.25 + 0.35 * _breath(turn * 2.0)))
 		_draw_glyph(place, at, Color(light, left * (0.7 + 0.3 * _breath(turn * 2.0))), 2.0)
-	draw_set_transform(look.middle, 0.0, Vector2(1.0, radii.y / radii.x))
-	draw_arc(Vector2.ZERO, radii.x - 7.0, 0.0, TAU, 48, Color(_void[2], left * 0.5), 1.0, false)
-	draw_set_transform(Vector2.ZERO)
+	_art.draw_set_transform(look.middle, 0.0, Vector2(1.0, radii.y / radii.x))
+	_art.draw_arc(Vector2.ZERO, radii.x - 7.0, 0.0, TAU, 48, Color(_void[2], left * 0.5), 1.0, false)
+	_art.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_plate(look: Look) -> void:
-	draw_set_transform(look.plate, 0.0, Vector2(1.0, 0.8))
-	draw_circle(Vector2(0.0, 1.5), PLATE_RADIUS + 1.0, Palette.OUTLINE)
-	draw_circle(Vector2.ZERO, PLATE_RADIUS, _stone[0].lerp(_stone[1], 0.6))
+	_art.draw_set_transform(look.plate, 0.0, Vector2(1.0, 0.8))
+	_art.draw_circle(Vector2(0.0, 1.5), PLATE_RADIUS + 1.0, Palette.OUTLINE)
+	_art.draw_circle(Vector2.ZERO, PLATE_RADIUS, _stone[0].lerp(_stone[1], 0.6))
 	var lit: Color = _void[0].lerp(_void[1].lerp(_void[2], _breath()), look.opened).lerp(_mana[2], look.risen)
-	draw_arc(Vector2.ZERO, PLATE_RADIUS - 2.5, 0.0, TAU, 24, lit, 1.0, false)
-	draw_set_transform(Vector2.ZERO)
+	_art.draw_arc(Vector2.ZERO, PLATE_RADIUS - 2.5, 0.0, TAU, 24, lit, 1.0, false)
+	_art.draw_set_transform(Vector2.ZERO)
 	_draw_glyph(look.plate, look.number, lit)
 
 
@@ -214,21 +228,21 @@ func _draw_bridge(look: Look) -> void:
 		if flat:
 			slab.size.x = reach
 			slab.position.x = look.bridge.position.x if out > 0.0 else look.bridge.end.x - reach
-			draw_rect(Rect2(Vector2(slab.position.x, slab.end.y), Vector2(slab.size.x, UNDER)), Palette.OUTLINE)
+			_art.draw_rect(Rect2(Vector2(slab.position.x, slab.end.y), Vector2(slab.size.x, UNDER)), Palette.OUTLINE)
 		else:
 			slab.size.y = reach
 			slab.position.y = look.bridge.position.y if out > 0.0 else look.bridge.end.y - reach
-		draw_rect(slab, _slab)
+		_art.draw_rect(slab, _slab)
 		var across: Vector2 = Vector2.ONE - along
 		var seam: float = SEAM
 		while seam < reach:
 			var at: Vector2 = look.bridge.position + along * (seam if out > 0.0 else length - seam)
-			draw_rect(Rect2(at, across * look.bridge.size + along), Palette.OUTLINE)
-			draw_rect(Rect2(at + along + across * 4.0, across * (look.bridge.size - across * 8.0) + along), _face)
+			_art.draw_rect(Rect2(at, across * look.bridge.size + along), Palette.OUTLINE)
+			_art.draw_rect(Rect2(at + along + across * 4.0, across * (look.bridge.size - across * 8.0) + along), _face)
 			seam += SEAM
 		var edge: Vector2 = across * (look.bridge.size - Vector2.ONE)
-		draw_rect(Rect2(slab.position, slab.size * along + across), _void[1])
-		draw_rect(Rect2(slab.position + edge, slab.size * along + across), _void[1])
+		_art.draw_rect(Rect2(slab.position, slab.size * along + across), _void[1])
+		_art.draw_rect(Rect2(slab.position + edge, slab.size * along + across), _void[1])
 	if look.opened <= 0.0:
 		return
 	var glyph: int = 0
@@ -254,23 +268,23 @@ func _draw_kept(look: Look) -> void:
 		for side: float in [-0.5, 0.5]:
 			var foot: Vector2 = look.middle + Vector2(IsleKind.PEDESTAL_STEP * side, 0.0)
 			var top := Rect2(foot - PEDESTAL * 0.5, PEDESTAL)
-			draw_rect(Rect2(top.position - Vector2.ONE, top.size + Vector2(2.0, 8.0)), Palette.OUTLINE)
-			draw_rect(Rect2(top.position + Vector2(0.0, top.size.y), Vector2(top.size.x, 6.0)), _stone[0])
-			draw_rect(top, _stone[1])
-			draw_rect(Rect2(top.position, Vector2(top.size.x, 1.0)), _stone[2])
-			draw_rect(Rect2(top.position + Vector2(3.0, top.size.y + 2.0), Vector2(top.size.x - 6.0, 1.0)), _void[1].lerp(_void[2], _breath()))
+			_art.draw_rect(Rect2(top.position - Vector2.ONE, top.size + Vector2(2.0, 8.0)), Palette.OUTLINE)
+			_art.draw_rect(Rect2(top.position + Vector2(0.0, top.size.y), Vector2(top.size.x, 6.0)), _stone[0])
+			_art.draw_rect(top, _stone[1])
+			_art.draw_rect(Rect2(top.position, Vector2(top.size.x, 1.0)), _stone[2])
+			_art.draw_rect(Rect2(top.position + Vector2(3.0, top.size.y + 2.0), Vector2(top.size.x - 6.0, 1.0)), _void[1].lerp(_void[2], _breath()))
 	if look.kind.look == null:
 		return
 	var feet: Vector2 = IsleKind.keeper_spot(look.middle)
 	var size: Vector2 = Vector2(look.kind.frame_size) * 0.5
-	draw_set_transform(feet, 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 10.0, Color(Palette.OUTLINE, 0.5))
-	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect_region(look.kind.look, Rect2(Vector2(feet.x - size.x * 0.5, feet.y - size.y + 1.0), size), look.kind.frame_rect(floori(_time * look.kind.fps)))
+	_art.draw_set_transform(feet, 0.0, Vector2(1.0, 0.4))
+	_art.draw_circle(Vector2.ZERO, 10.0, Color(Palette.OUTLINE, 0.5))
+	_art.draw_set_transform(Vector2.ZERO)
+	_art.draw_texture_rect_region(look.kind.look, Rect2(Vector2(feet.x - size.x * 0.5, feet.y - size.y + 1.0), size), look.kind.frame_rect(floori(_time * look.kind.fps)))
 	if look.said >= 0.0:
 		var fade: float = clampf(minf(look.said, LINE_SECONDS - look.said) / LINE_FADE, 0.0, 1.0)
 		# Over the island's middle, not its own: in a corner of the room the words stay on the screen.
-		FolkSpeech.draw(self, look.kind.line, Vector2(look.area.get_center().x, feet.y - LINE_OVER), fade, FONT_SIZE)
+		FolkSpeech.draw(_art, look.kind.line, Vector2(look.area.get_center().x, feet.y - LINE_OVER), fade, FONT_SIZE)
 
 
 ## Glyph `which` with its middle at `at`, each of its pixels `pixel` world pixels wide.
@@ -279,4 +293,4 @@ func _draw_glyph(at: Vector2, which: int, colour: Color, pixel: float = 1.0) -> 
 	var corner: Vector2 = at.round() - Vector2(2.0, 2.0) * pixel
 	for cell in 25:
 		if (bits >> (24 - cell)) & 1 == 1:
-			draw_rect(Rect2(corner + Vector2(cell % 5, cell / 5) * pixel, Vector2.ONE * pixel), colour)
+			_art.draw_rect(Rect2(corner + Vector2(cell % 5, cell / 5) * pixel, Vector2.ONE * pixel), colour)

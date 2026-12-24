@@ -178,7 +178,7 @@ func draw_lights(on: CanvasItem) -> void:
 		for n in SPARKS:
 			var beat: float = fposmod(_clock * lerpf(1.6, 2.4, EntranceLook.roll(n, 21)) + EntranceLook.roll(n, 22), 1.0)
 			var out: float = (EntranceLook.roll(n, 23) * 2.0 - 1.0) * stir.earth.wide * 0.8
-			var at: Vector2 = ((stir.earth.global_position + Vector2(out, -BrokenEarth.HIGH - SPARK_HOP * sin(beat * PI))) * 2.0).round() * 0.5
+			var at: Vector2 = ((stir.at + Vector2(out, 0.5 - BrokenEarth.HIGH - SPARK_HOP * sin(beat * PI))) * 2.0).round() * 0.5
 			on.draw_rect(Rect2(at.x - 0.5, at.y - 0.5, 1.5, 1.5), Color(stir.tint, stir.sparks * sin(beat * PI)))
 
 

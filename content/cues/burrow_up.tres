@@ -6,7 +6,7 @@
 script = ExtResource("1_base")
 id = &"burrow_up"
 sound = &"burrow_up"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 30, "reach": 0.9, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"motes", "kind": &"surface", "count": 46, "reach": 0.5, "spread": 360.0, "up": 2.8}, {"part": &"motes", "kind": &"spell", "count": 14, "reach": 0.5, "spread": 360.0, "up": 1.0}, {"part": &"mark", "mark": &"crack", "reach": 0.8, "rot": &"aim", "step": 8.0}, {"part": &"light", "reach": 1.0, "strength": 0.8, "seconds": 0.22}])
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 30, "reach": 0.9, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"motes", "kind": &"surface", "count": 46, "reach": 0.5, "spread": 360.0, "up": 2.8}, {"part": &"motes", "kind": &"spell", "count": 14, "reach": 0.5, "spread": 360.0, "up": 1.0}, {"part": &"light", "reach": 1.0, "strength": 0.8, "seconds": 0.22}])
 shake = 0.6
 kick = 4.0
 hold = 0.06

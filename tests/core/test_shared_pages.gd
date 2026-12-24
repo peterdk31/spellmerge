@@ -223,6 +223,10 @@ func test_a_foe_in_parts_draws_whole_from_its_place_s_page() -> void:
 				continue
 			seen += 1
 			for part: BodyPart in look.parts():
+				if part is TurnedPart and part.texture.get_height() > TexturePage.SHARED_MOST:
+					# What it holds before it, drawn from every side: more art than a foe's share of a page.
+					check_equal(TexturePage.place_of(part.texture), &"", "%s in the %s: its %s keeps its own sheet" % [foe.id, place, part.name])
+					continue
 				check_equal(TexturePage.place_of(part.texture), place, "%s in the %s: its %s" % [foe.id, place, part.name])
 			for layer: Texture2D in (body.get_node(^"Face") as Face).layer_textures():
 				check_equal(TexturePage.place_of(layer), place, "%s in the %s: its face" % [foe.id, place])

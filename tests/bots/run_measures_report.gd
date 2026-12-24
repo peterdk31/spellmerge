@@ -46,11 +46,17 @@ static func table(records: Array[Dictionary]) -> PackedStringArray:
 		["Build changes a minute, a wizard", _median_of.bind(_changes_a_minute, 1.0, 2)],
 		["Share of time in a fight, %", _median_of.bind(_fight_share, 100.0, 0)],
 	]
+	var last: int = levels - 1
 	for level in levels:
 		measures.append(["Fights cleared in level %d" % (level + 1), _median_of.bind(_level_fights.bind(level, "fights", "boss_down"), 1.0, 0)])
 		measures.append(["Fights cleared before level %d's boss" % (level + 1), _median_of.bind(_level_fights.bind(level, "fights_before_boss", "boss_begun"), 1.0, 0)])
 		measures.append(["Fight rooms on level %d's map" % (level + 1), _median_of.bind(_level_figure.bind(level, "held"), 1.0, 0)])
 		measures.append(["Minutes to level %d's boss" % (level + 1), _median_of.bind(_level_figure.bind(level, "boss_begun"), 1.0 / 60.0, 1)])
+	measures.append(["Cards a wizard got before the last boss", _median_of.bind(_cards_at.bind(last), 1.0, 0)])
+	measures.append(["Coins a wizard had left at the last boss", _median_of.bind(_at_boss.bind(last, "coins"), 1.0, 0)])
+	measures.append(["A wizard's health at the last boss, %", _median_of.bind(_at_boss.bind(last, "health"), 100.0, 0)])
+	measures.append(["The last boss's health", _median_of.bind(_boss_health.bind(last), 1.0, 0)])
+	measures.append(["Minutes the last boss took, where it fell", _median_of.bind(_boss_seconds.bind(last), 1.0 / 60.0, 1)])
 	measures.append(["Minutes, a run won", _median_of.bind(_won_seconds, 1.0 / 60.0, 1)])
 	measures.append(["Downs a run", _median_of.bind(func(r: Dictionary) -> float: return float((r["down_depths"] as Array).size()), 1.0, 0)])
 	measures.append(["Downs by depth (depth: downs)", _downs_by_depth])
@@ -109,6 +115,31 @@ static func _level_fights(run: Dictionary, level: int, key: String, moment: Stri
 static func _level_figure(run: Dictionary, level: int, key: String) -> float:
 	var levels: Array = run["levels"]
 	return float(levels[level][key]) if level < levels.size() else -1.0
+
+
+## What the party had as level `level`'s boss's fight began; -1 where it was never met, or the record
+## has no such measure.
+static func _at_boss(run: Dictionary, level: int, key: String) -> float:
+	if _level_figure(run, level, "boss_begun") < 0.0:
+		return -1.0
+	return float((run["levels"][level].get("at_boss", {}) as Dictionary).get(key, -1.0))
+
+
+static func _cards_at(run: Dictionary, level: int) -> float:
+	if _level_figure(run, level, "boss_begun") < 0.0:
+		return -1.0
+	var had: Dictionary = run["levels"][level].get("at_boss", {})
+	return float((had["changes"] as Dictionary).get("card", 0)) / float(run["players"]) if had.has("changes") else -1.0
+
+
+static func _boss_health(run: Dictionary, level: int) -> float:
+	var health: float = float(run["levels"][level].get("boss_health", 0.0)) if level < (run["levels"] as Array).size() else 0.0
+	return health if health > 0.0 else -1.0
+
+
+static func _boss_seconds(run: Dictionary, level: int) -> float:
+	var down: float = _level_figure(run, level, "boss_down")
+	return down - _level_figure(run, level, "boss_begun") if down >= 0.0 else -1.0
 
 
 static func _outcomes(runs: Array) -> String:

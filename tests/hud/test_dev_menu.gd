@@ -406,6 +406,11 @@ func test_the_tools_tab_lists_the_trial_runs_and_starts_one() -> void:
 	var rows: Array = menu.call(&"rows")
 	check(rows.any(func(row: Dictionary) -> bool: return row["id"] == &"shore_trial"), "the beach's trial is listed")
 	check(not rows.any(func(row: Dictionary) -> bool: return row["id"] == &"crypt"), "no run that is on no trial")
+	# The trials stand in the registry's order: down to the beach's, however many stand before it.
+	for _i in rows.size():
+		if menu.call(&"picked")["id"] == &"shore_trial":
+			break
+		menu.call(&"move", Vector2i(0, 1))
 	check(String(menu.call(&"action_words")).contains("Start"), "A starts it")
 	menu.call(&"accept")
 	check_equal(asked, [[0, &"shore_trial"]], "the command is sent")

@@ -20,6 +20,7 @@ func before_each() -> void:
 	_events = own(EventBus.new()) as EventBus
 	_measures = MeasuresScript.new()
 	_measures.hear(_events, func(actor: int) -> int: return actor if actor < 4 else -1)
+	_measures.look = func() -> Dictionary: return {"coins": 40.0}
 
 
 static func _map() -> BiomeMap:
@@ -97,7 +98,7 @@ func test_levels_and_downs() -> void:
 	_play()
 	var levels: Array = _measures.record(_tally(TallyScript.OUTCOME_DEFEAT), 2, "explore")["levels"]
 	check_equal(levels.size(), 2, "both levels")
-	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": 180.0, "boss_down": -1.0}, "the boss is no fight of the level, begun and not beaten")
+	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": 180.0, "boss_down": -1.0, "boss_health": 0.0, "at_boss": {"coins": 40.0, "changes": {ItemKinds.RELIC: 1, ItemKinds.STAFF: 1, ItemKinds.CARD: 1, &"merge": 1} as Dictionary[StringName, int]}}, "the boss is no fight of the level, begun and not beaten")
 	check_equal(levels[1]["fights"], 0, "the second level was never reached")
 	check_equal(_measures.down_depths, PackedInt32Array([1, 2]), "on a bridge, as deep as the room before it")
 	check_equal(_measures.down_levels, PackedInt32Array([0, 0]), "both in the first level")
@@ -116,8 +117,40 @@ func test_a_boss_beaten_and_the_next_level() -> void:
 		_events.room_cleared.emit(&"arena", room)
 	_events.room_cleared.emit(&"arena", 3)
 	var levels: Array = _measures.record(_tally(TallyScript.OUTCOME_NONE), 2, "explore")["levels"]
-	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 0, "held": 1, "boss_begun": 1.0, "boss_down": 2.0}, "the boss beaten, its level's fight after it")
-	check_equal(levels[1], {"biome": "second", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": -1.0, "boss_down": -1.0}, "the second level's own fight")
+	check_equal(levels[0], {"biome": "first", "fights": 1, "fights_before_boss": 0, "held": 1, "boss_begun": 1.0, "boss_down": 2.0, "boss_health": 0.0, "at_boss": {"coins": 40.0, "changes": {} as Dictionary[StringName, int]}}, "the boss beaten, its level's fight after it")
+	check_equal(levels[1], {"biome": "second", "fights": 1, "fights_before_boss": 1, "held": 1, "boss_begun": -1.0, "boss_down": -1.0, "boss_health": 0.0, "at_boss": {}}, "the second level's own fight")
+
+
+## A body that stands as a boss's does, with `health` health.
+func _boss_body(health: float, stagger: StringName = &"boss") -> Actor:
+	var body := own(Actor.new()) as Actor
+	body.data = EnemyBase.new()
+	body.data.stagger = stagger
+	body.health = own(Health.new()) as Health
+	body.health.max_health = health
+	return body
+
+
+func test_a_boss_s_health_is_its_bodies_together() -> void:
+	_begin()
+	_events.enemy_standing.emit(_boss_body(50.0))
+	_events.room_fight_begun.emit(2, PackedInt32Array([0, 1]))
+	var gone := _boss_body(300.0)
+	_events.enemy_standing.emit(gone)
+	_events.enemy_standing.emit(_boss_body(200.0))
+	_events.enemy_standing.emit(_boss_body(40.0, &""))
+	_steps(10, [2, 2])
+	check_equal(_measures.boss_health[0], 500.0, "both bosses, no add, none from before the fight")
+	gone.health.free()
+	gone.free()
+	_steps(10, [2, 2])
+	check_equal(_measures.boss_health[0], 500.0, "the most they had, one of them gone")
+	_events.room_cleared.emit(&"arena", 2)
+	_events.enemy_standing.emit(_boss_body(9000.0))
+	_steps(10, [0, 0])
+	check_equal(_measures.boss_health[0], 500.0, "nothing counts to a boss that is down")
+	_begin()
+	check_equal(Array(_measures.boss_health), [0.0, 0.0], "a new run starts from none")
 
 
 func test_a_new_run_starts_from_nothing() -> void:
@@ -150,6 +183,10 @@ func test_the_table() -> void:
 	won["seconds"] = 600.0
 	won["levels"][0]["boss_down"] = 300.0
 	won["levels"][0]["fights"] = 5
+	won["levels"][1]["boss_begun"] = 400.0
+	won["levels"][1]["boss_down"] = 580.0
+	won["levels"][1]["boss_health"] = 4207.0
+	won["levels"][1]["at_boss"] = {"coins": 100.0, "health": 0.5, "changes": {"card": 8}}
 	# Through JSON, as the records are saved.
 	var records: Array[Dictionary] = []
 	for record: Dictionary in [lost, won]:
@@ -162,7 +199,12 @@ func test_the_table() -> void:
 	check(lines.has("| Share of time in a fight, % | 44 (44 to 44) |"), "the share")
 	check(lines.has("| Fights cleared in level 1 | 5 (5 to 5), 1 of 2 |"), "only where the boss fell")
 	check(lines.has("| Fights cleared before level 1's boss | 1 (1 to 1) |"), "wherever the boss was met")
-	check(lines.has("| Fights cleared before level 2's boss | none |"), "and none where it never was")
+	check(lines.has("| Fights cleared before level 2's boss | 0 (0 to 0), 1 of 2 |"), "not where it never was")
+	check(lines.has("| Cards a wizard got before the last boss | 4 (4 to 4), 1 of 2 |"), "eight cards, two wizards")
+	check(lines.has("| Coins a wizard had left at the last boss | 100 (100 to 100), 1 of 2 |"), "the coins")
+	check(lines.has("| A wizard's health at the last boss, % | 50 (50 to 50), 1 of 2 |"), "the health")
+	check(lines.has("| The last boss's health | 4207 (4207 to 4207), 1 of 2 |"), "the boss's")
+	check(lines.has("| Minutes the last boss took, where it fell | 3.0 (3.0 to 3.0), 1 of 2 |"), "its fight")
 	check(lines.has("| Minutes, a run won | 10.0 (10.0 to 10.0), 1 of 2 |"), "only a run won has a whole length")
 	check(lines.has("| Downs by depth (depth: downs) | 1: 2, 2: 2 |"), "the downs of both runs")
 	check(lines.has("| Runs lost, by the depth of the last down | 2: 1 |"), "the run lost")

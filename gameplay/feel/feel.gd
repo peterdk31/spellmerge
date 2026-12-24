@@ -207,6 +207,7 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -445,6 +446,8 @@ var registry: RegistryScript = null:
 	set(value):
 		registry = value
 		_status_cards.clear()
+		if _status_looks != null:
+			_status_looks.take_looks(value)
 		if _flash_node != null:
 			_job_flashes._read_flash_kinds()
 		if _spectacle != null:
@@ -835,6 +838,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The statuses drawn on their bodies (`status_looks.gd`).
+var _status_looks: StatusLooksScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
 var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
@@ -1535,6 +1540,9 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_status_looks = StatusLooksScript.new()
+	add_child(_status_looks)
+	_status_looks.take_looks(registry)
 	_hub_dark = HubDarkScript.new()
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
@@ -1805,6 +1813,9 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _status_looks != null:
+		_status_looks.combat = combat
+		_status_looks.step(real_delta, _clock, _spectacle.view_boxes())
 	_intro_wait.settle()
 	_job_hits._step_reactions(real_delta)
 	_job_beams._step_shown_beams(real_delta)
@@ -1835,7 +1846,6 @@ func step(real_delta: float) -> void:
 		_profile_mark(PROFILE_WISPS)
 	if _portal_look != null:
 		_job_view._step_portals()
-	_job_statuses._status_motes(real_delta)
 	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
@@ -2399,6 +2409,10 @@ func away_bars() -> AwayBarsScript:
 
 
 ## The stagger meters' bars and dazes (for tests and screenshots).
+func status_looks() -> StatusLooksScript:
+	return _status_looks
+
+
 func stagger_bars() -> StaggerBarsScript:
 	return _stagger_bars
 

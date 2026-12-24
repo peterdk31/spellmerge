@@ -138,6 +138,8 @@ func arc(caster: int, from: Vector2, to: Vector2) -> void:
 func _on_status_applied(_player: int, target: Variant, _status_id: StringName, status: StringName) -> void:
 	if not is_instance_valid(target) or not target is Node or feel.combat == null:
 		return
+	if feel._status_looks != null:
+		feel._status_looks.ask_now()
 	var id: int = target.get_instance_id()
 	var known: int = _status_enemies.find(id)
 	if known >= 0:
@@ -246,13 +248,7 @@ func _pose_status(at: int) -> void:
 	if enemy == null or card.is_empty() or shown <= 0.0 or (sprite != null and not sprite.is_visible_in_tree()):
 		_end_status_effect(at)
 		return
-	var slot: int = _status_effect[at]
-	if slot >= 0 and slot < feel.effect_slots and _flash_seconds[slot] > 0.0 and _flash_follow[slot] == enemy:
-		_flash_core[slot] = _faded_status(at, shown)
-		return
-	var layer: int = card[ElementBase.STATUS_LOOK_LAYER] as int
-	var bits: int = ProjectileManagerScript.pack_look(PackedInt32Array([layer])) if layer > 0 else 0
-	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, BodyView.drawn_of(enemy), Vector2.RIGHT, _faded_status(at, shown), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
+	_status_effect[at] = 0
 
 
 ## The colour of the shown status `at`'s glow on a body of which `shown` (0 to 1) shows: the glow is
@@ -354,11 +350,6 @@ func _throw_fall_motes(at: Vector2, count: int) -> void:
 
 ## End the flash that shows status `at`, if it still shows it.
 func _end_status_effect(at: int) -> void:
-	var slot: int = _status_effect[at]
-	var enemy := instance_from_id(_status_enemies[at]) as Node2D
-	if slot >= 0 and slot < feel.effect_slots and _flash_kind[slot] == FeelScript.KIND_STATUS and _flash_follow[slot] == enemy:
-		_flash_seconds[slot] = 0.0
-		_flash_follow[slot] = null
 	_status_effect[at] = -1
 
 

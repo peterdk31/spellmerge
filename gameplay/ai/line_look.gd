@@ -15,7 +15,7 @@ extends ActorLook
 ## - **Whirling** (a flail's cast): the hook goes round on its line where the strike is.
 ## - **Coming back**: it is wound in, in a low arc, dripping if it fell in the water.
 ## - **Coming in** (`comes`, a stage of its body's `BossEntrance`): it lies in the sand up to its eyes, dozing; the
-##   stage shoves it up a little, and then it pops out as a float does, a hop off the ground.
+##   stage shoves it up a little, and then it pops out, a hop off the ground.
 ##
 ## What its line does to the ground and the air is `LineMarks`'s. Its line is drawn behind its body, so it never crosses
 ## its face; the hooks that are out, over everybody.
@@ -94,6 +94,10 @@ const RUNS_OUT: float = 2600.0
 const WINDS_IN: float = 900.0
 const COMES_BACK: float = 540.0
 const CLICKS: float = 60.0
+## How fast it is startled, and out of its doze (shares a second), and how fast its eyes turn (their whole way a second).
+const STARTLES: float = 7.0
+const WAKES: float = 16.0
+const LOOKS: float = 9.0
 ## How far its lids sink as it dozes in the sand (a share of how far they rise startled).
 const DOZES: float = 1.5
 ## The hollow round what of it is over the sand: each part's middle from its foot, half as wide, half as high (px).
@@ -128,6 +132,8 @@ var _taut: PackedFloat32Array = PackedFloat32Array()
 var _load: float = 0.0
 var _load_speed: float = 0.0
 var _startled: float = 0.0
+## Which way its eyes are turned now.
+var _looks: Vector2 = Vector2.ZERO
 var _faces: float = 1.0
 var _wants_side: float = 1.0
 var _clock: float = 0.0
@@ -226,6 +232,7 @@ func sync() -> void:
 	_load_speed = 0.0
 	_rings = 0.0
 	_reel.settle(_runs_wild())
+	_looks = _gaze()
 	_hop(null, 0.0)
 	_place_all()
 
@@ -326,21 +333,25 @@ func step(delta: float) -> void:
 	_hop(holds, hop)
 	if reel != null:
 		_reel.step(delta, turning, strains, winds_in, _runs_wild(), _reel_at())
-		startled = maxf(startled, _reel.shock())
+		if _reel.shock() > 0.0:
+			startled = maxf(startled, _reel.shock())
 	_heaved = lerpf(_heaved, heaved, minf(delta * 14.0, 1.0))
 	_rings = maxf(_rings - delta, 0.0)
 	_rise()
 	_spring(delta, wanted)
-	var gaze: Vector2 = _gaze()
-	_startled = move_toward(_startled, startled, delta * 7.0)
+	_looks = _looks.move_toward(_gaze(), delta * LOOKS)
+	if _came > SHOVED and _came < 1.0:
+		startled = 1.0
+	_startled = move_toward(_startled, startled, delta * (WAKES if _startled < 0.0 or _came < 1.0 else STARTLES))
 	_turn(delta)
 	for part in _loaded:
 		part.pulled = _load
 		part.reeled = _reel.turned
 		part.startled = _startled
-		part.gaze = gaze
+		part.gaze = _looks
 		part.heaved = _heaved
 		part.faces = _faces
+		part.take_shape()
 	for row in Hooks.MOST:
 		_move(row, delta, winds, whirled)
 	if whirled != Vector2.INF and _hook_at[0].distance_squared_to(whirled) < WHIRLS * WHIRLS:
@@ -433,8 +444,6 @@ func _rise() -> void:
 		_load_speed = -WHIPS
 		_rings = RINGS
 		_marks.land(BodyView.drawn_of(actor), 1.6)
-	if _came > SHOVED and _came < 1.0:
-		_startled = 1.0
 	for part in _loaded:
 		if part.turns_about:
 			part.sunk = _sunk(_came)

@@ -189,8 +189,20 @@ func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_roun
 	var far: Callable = func() -> bool:
 		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
 		return boss.hooks.states.has(Hooks.State.TOWS)
-	check(_until(far, 16.0) >= 0.0, "it tows")
 	var reel: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel") as LoadedPart
+	var squashed: float = 0.0
+	for i in 60 * 16:
+		far.call()
+		await physics_frame
+		if boss.hooks.states.has(Hooks.State.TOWS):
+			break
+		var stretch: Vector2 = (boss.get_node("Sprite") as Node2D).scale
+		squashed = maxf(squashed, absf(stretch.x / stretch.y - 1.0))
+		_check_round(reel, "as it winds up")
+	check(squashed > 0.02 and boss.hooks.states.has(Hooks.State.TOWS), "it crouched (%.3f), and tows" % squashed)
+	var pupils: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Pupils") as LoadedPart
+	var stunned: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Stunned") as LoadedPart
+	check(pupils.self_modulate.a == 1.0 and stunned.self_modulate.a == 0.0, "it looks out of its own eyes")
 	var spool: LoadedPart = reel.get_node("Spool") as LoadedPart
 	var early: float = -1.0
 	var late: float = 0.0
@@ -205,10 +217,14 @@ func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_roun
 		late = maxf(late, look.bent())
 		spun += absf(angle_difference(was, spool.rotation))
 		was = spool.rotation
-		var shape: Vector2 = reel.global_transform.get_scale().abs()
-		check(absf(shape.x / shape.y - 1.0) < 0.03 or absf(reel.faces) < 1.0, "its reel is round (%s)" % shape)
+		_check_round(reel, "as it tows")
 	check(early > 0.0 and late > early + 0.2, "more bent as it has reeled in more (%.2f, then %.2f)" % [early, late])
 	check(spun > PI, "its face spins as it winds in (%.1f)" % spun)
+
+
+func _check_round(reel: LoadedPart, when: String) -> void:
+	var shape: Vector2 = reel.global_transform.get_scale().abs()
+	check(absf(shape.x / shape.y - 1.0) < 0.012 or absf(reel.faces) < 1.0, "its reel is round %s (%s)" % [when, shape])
 
 
 func test_its_foot_stays_where_it_stands_as_it_winds_up() -> void:
@@ -251,12 +267,25 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 		await physics_frame
 	check(look.risen() == 0.0 and shaft.sunk > 60.0 and shaft.ground_cut() != null, "it lies in the sand up to its eyes")
 	_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+	var brow: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Brow") as LoadedPart
+	var stunned: LoadedPart = boss.get_node("Sprite/Rod1/Rod2/Reel/Spool/Stunned") as LoadedPart
+	var was: Vector2 = Vector2(brow.position.y, stunned.self_modulate.a)
+	var jump: Vector2 = Vector2.ZERO
+	var widest: float = 0.0
+	var lowest: float = 0.0
 	var highest: float = 0.0
 	for i in 60 * 4:
 		await physics_frame
 		highest = minf(highest, shaft.sunk)
+		var now: Vector2 = Vector2(brow.position.y, stunned.self_modulate.a)
+		jump = jump.max((now - was).abs())
+		was = now
+		lowest = maxf(lowest, brow.position.y - brow.rest_position.y)
+		widest = maxf(widest, now.y)
 		if not boss.is_spawning():
 			break
+	check(lowest > 8.0, "it dozed, its lids down (%.0f)" % lowest)
+	check(widest == 1.0 and jump.x < 6.0 and jump.y < 0.5, "startled out of its doze, but never in one jump (%s)" % jump)
 	check(highest < -10.0, "it hops off the ground (%.0f px)" % -highest)
 	for i in 3:
 		await physics_frame

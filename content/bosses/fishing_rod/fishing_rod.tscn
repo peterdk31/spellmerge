@@ -34,8 +34,8 @@ script = ExtResource("2_health")
 
 [node name="Hurtbox" type="Node" parent="."]
 script = ExtResource("3_hurtbox")
-size = Vector2(52, 116)
-offset = Vector2(0, -60)
+size = Vector2(76, 128)
+offset = Vector2(0, -66)
 
 [node name="Contact" type="Node" parent="."]
 script = ExtResource("4_contact")

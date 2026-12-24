@@ -56,6 +56,8 @@ var _by: PackedFloat32Array = PackedFloat32Array()
 var _lifted: Array[Node2D] = []
 var _lift_rests: PackedVector2Array = PackedVector2Array()
 var _lifts: PackedFloat32Array = PackedFloat32Array()
+## How far up each was as its body died.
+var _lifted_by: PackedFloat32Array = PackedFloat32Array()
 var _spun: Array[Node2D] = []
 ## What shows as it is startled, and what shows till then.
 var _stunned: Array[Node2D] = []
@@ -109,6 +111,7 @@ func _copy(part: Sprite2D, tip_name: StringName) -> Sprite2D:
 			_lifted.append(copy)
 			_lift_rests.append(loaded.rest_position)
 			_lifts.append(loaded.lifts)
+			_lifted_by.append(loaded.rest_position.y - loaded.position.y)
 		if loaded.spins < -0.5 or loaded.spins > 0.5:
 			_spun.append(copy)
 		if loaded.stuns != 0:
@@ -161,7 +164,7 @@ func step(delta: float) -> bool:
 		_bends[n].rotation = _rests[n] + _by[n] * _bent
 	var wide: float = smoothstep(BITES, BITES + 0.12, _age)
 	for n in _lifted.size():
-		_lifted[n].position = _lift_rests[n] - Vector2(0.0, _lifts[n] * wide)
+		_lifted[n].position = _lift_rests[n] - Vector2(0.0, lerpf(_lifted_by[n], _lifts[n], wide))
 	for one in _spun:
 		one.rotation -= (SPINS if _age >= BITES else 0.0) * delta
 	for one in _stunned:

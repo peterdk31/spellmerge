@@ -13,7 +13,8 @@ extends StaffPart
 ## - **turns about** (`turns_about`): the whole of what hangs from it is turned to face the other way, narrowed
 ##   to nothing halfway round.
 ##
-## - **never squashes** (`stiff`): it, and what hangs from it, keeps its shape as its body crouches (a round reel).
+## - **never squashes** (`stiff`, for the part that `turns_about`): the whole of what hangs from it keeps its shape as
+##   its body crouches, so a round reel stays round.
 ##
 ## - **is pulled off** (`pulled_off`): as its body dies the whole of what hangs from it gets a bite and goes out to
 ##   `sea` (`PulledAway`), its line from the part `line_from`.
@@ -81,14 +82,20 @@ func move_by(motion: StaffMotion) -> void:
 			up += (Vector2(gaze.x * signf(faces), gaze.y) * looks).rotated(-deg_to_rad(reeled)).round()
 		if position != up:
 			position = up
-	if turns_about:
-		var wide: float = faces if absf(faces) >= EDGE_ON else (EDGE_ON if faces >= 0.0 else -EDGE_ON)
-		var shape: Vector2 = Vector2(rest_scale.x * wide, rest_scale.y)
-		var over := get_parent() as Node2D
-		if stiff and over != null and not is_zero_approx(over.scale.x * over.scale.y):
-			shape /= over.scale.abs()
-		if scale != shape:
-			scale = shape
+
+
+## The shape of a part that `turns_about`: as wide as it is turned, with what its body is squashed taken back out of it
+## (`stiff`). Its look calls this once its body stands as it is drawn.
+func take_shape() -> void:
+	if not turns_about:
+		return
+	var wide: float = faces if absf(faces) >= EDGE_ON else (EDGE_ON if faces >= 0.0 else -EDGE_ON)
+	var shape: Vector2 = Vector2(rest_scale.x * wide, rest_scale.y)
+	var over := get_parent() as Node2D
+	if stiff and over != null and not is_zero_approx(over.scale.x * over.scale.y):
+		shape /= over.scale.abs()
+	if scale != shape:
+		scale = shape
 
 
 func depart() -> PartLeaving:

@@ -13,6 +13,12 @@ extends ActorLook
 ## shadow stays on the floor. Down, it lies flat on the floor (DOWN_LIFT above the feet, pointing
 ## the way it faced); a friend stands it back up.
 ##
+## It moves as a thing with weight (docs/milestones/player-looks.md): `PlayerMotion` leans it into its
+## walk, swings its head after a turn, kicks it back as a cast leaves, throws it the way a blow went
+## and drops it as it is downed, never further from its hand than `PlayerMotion.PLACE_MOST`; the loose
+## ends of its wrap trail after it (`StaffTassel`), its eyes narrow and widen (`Face.lids`), and
+## short marks say where a blow came from and that a cast could not be paid (`StaffMarks`).
+##
 ## The face (`Face`, the actor's child of that kind) is told where the body is each step
 ## (`Face.body_offset`, before the face steps: this look comes first among the actor's children)
 ## and takes the personality of the staff on show (`face_style`, `resting_mood`).
@@ -51,10 +57,9 @@ const FRAME_SIZE: int = 48
 const DIRECTIONS: int = 16
 const RAMPS: int = 4
 const GRIP: Vector2 = Vector2(24.0, 27.0)
-## The hover: the body rises and sinks by up to HOVER_BOB px, HOVER_RATE radians a second; each
-## ramp starts HOVER_PHASE radians further on.
-const HOVER_BOB: float = 1.2
-const HOVER_RATE: float = 2.5
+## The hover: the body rises and sinks by up to HOVER_BOB px (`PlayerMotion`); each ramp starts
+## HOVER_PHASE radians further on.
+const HOVER_BOB: float = PlayerMotion.BOB_IDLE
 const HOVER_PHASE: float = 1.7
 ## The poof: its seconds, the part of them at which body and face change, and how long the
 ## brows stay lifted after.
@@ -65,11 +70,82 @@ const BROW_LIFT: float = 0.25
 const DOWN_LIFT: float = 3.0
 ## Dash look: sprite stretch along the dash (a mostly vertical one swaps the axes), lean in
 ## radians, a ghost every GHOST_INTERVAL seconds, their dissolve (one per ghost) and glow.
-const DASH_STRETCH: Vector2 = Vector2(1.2, 0.85)
-const DASH_LEAN: float = 0.1
-const GHOST_INTERVAL: float = 0.04
-const GHOST_DISSOLVE: Array[float] = [0.2, 0.45, 0.7]
+const DASH_STRETCH: Vector2 = Vector2(1.4, 0.76)
+const DASH_LEAN: float = 0.12
+const GHOST_INTERVAL: float = 0.045
+const GHOST_DISSOLVE: Array[float] = [0.05, 0.3, 0.55]
 const GHOST_GLOW: float = 0.7
+## A dash ducks first, already on its way (it delays nothing): pressed to DASH_DUCK in DASH_ON seconds, then out to its
+## stretch in DASH_OUT more, eyes shut tight for DASH_SHUT. It goes in DASH_OFF, its ghosts falling apart: the staff comes
+## down in a ring of dust, pressed by DASH_SETTLE along the dash, and springs back. Its eyes trail it by DASH_TRAIL px.
+const DASH_DUCK: Vector2 = Vector2(0.8, 1.2)
+const DASH_ON: float = 0.034
+const DASH_OUT: float = 0.07
+const DASH_SHUT: float = 0.14
+## The fastest its stretch changes (a second).
+const DASH_RATE: float = 14.0
+const DASH_OFF: float = 0.14
+const DASH_SETTLE: float = 0.25
+const DASH_TRAIL: float = 3.0
+## How fast it is taken to go in a dash, for what streams behind it (px/s).
+const DASH_PACE: float = 260.0
+## Where its motion is not wholly its own: while an animation aims a cast its lean and kicks show this
+## much, coming and going at EASY_RATE a second.
+const EASY_CASTING: float = 0.8
+const EASY_RATE: float = 8.0
+## A jump of its place further than this (px) is an arrival: it comes tall and thin by ARRIVED and springs
+## back; a leap's landing presses it low and wide by LANDED, a thing picked up along its shaft by TOOK (once in
+## TOOK_EVERY s).
+const ARRIVAL: float = 40.0
+const ARRIVED: float = 0.22
+const LANDED: float = 0.22
+const TOOK: float = 0.14
+const TOOK_EVERY: float = 0.25
+## A cast or a blow of this much damage moves it with full weight; the least any does.
+const FULL_DAMAGE: float = 18.0
+const LEAST_WEIGHT: float = 0.35
+## What a cast's element leaves on the head as it has left, in its tint: it smokes, drips or crackles
+## (`StaffMarks.Kind`); any other, and none, smokes. At most once in AFTER_EVERY seconds.
+const AFTER: Dictionary[StringName, int] = {
+	&"frost": StaffMarks.Kind.DRIP,
+	&"water": StaffMarks.Kind.DRIP,
+	&"oil": StaffMarks.Kind.DRIP,
+	&"lightning": StaffMarks.Kind.CRACKLE,
+	&"storm": StaffMarks.Kind.CRACKLE,
+}
+const AFTER_EVERY: float = 0.25
+## Smoke starts over the head (px), clear of its gem.
+const SMOKES_AT: Vector2 = Vector2(0.0, -7.0)
+## How much of its swing bends it (its head keeps more upright than its shaft) rather than turns it.
+const BEND: float = 0.4
+## Below this share of its health it is weak.
+const WEAK_AT: float = 0.3
+## The eyes: how open as a cast winds up, right after a blow and while weak, the seconds they stay wide
+## and then narrow after a blow, and how fast they follow (a second).
+const LIDS_WIND: float = 0.65
+const LIDS_START: float = 1.3
+const LIDS_HURT: float = 0.6
+const LIDS_WEAK: float = 0.72
+const LIDS_EMPTY: float = 0.25
+const LIDS_SHUT: float = 0.0
+const START_TIME: float = 0.12
+const HURT_TIME: float = 0.35
+const LIDS_RATE: float = 16.0
+## How dark it lies (a share of its colours), how much of the light a friend's revive gives back before it
+## stands, and how bright it flares as it is lit again, for how long.
+const DARK: float = 0.55
+const REVIVE_LIGHT: float = 0.7
+const RELIT: float = 0.75
+const RELIT_TIME: float = 0.4
+const RELIT_RISE: float = 0.18
+## How long a form broken off takes to fall back into the staff.
+const FORM_OFF: float = 0.1
+## How long a friend's whole hold, let go, takes to leave its light and the ring.
+const HELD_OFF: float = 0.25
+## The knot of the wrap's loose ends: this far behind the grip (px).
+const KNOT: float = 3.0
+## The head's middle, as a share of the way from the grip to the tip.
+const HEAD_AT: float = 0.85
 ## The reticle: its distance from the hand and its size, in pixels.
 const RETICLE_DISTANCE: float = 38.0
 const RETICLE_SIZE: float = 4.0
@@ -81,6 +157,8 @@ const RETICLE_ARM: float = 3.0
 ## body's opacity and the ring's size while it shows.
 const INVULNERABLE_TIME: float = 2.0
 const INVULNERABLE_ALPHA: float = 0.55
+## How long its opacity and the ring take to come and go.
+const GUARD_EASE: float = 0.12
 const INVULNERABLE_RING_RADIUS: float = 15.0
 const INVULNERABLE_RING_HEIGHT: float = 14.0
 ## The revive ring over a downed staff: radius, the height of its centre above the feet and the
@@ -149,7 +227,62 @@ var _invulnerable_look: bool = false
 ## What the last draw showed, to redraw only on a change.
 var _drawn_aim: Vector2 = Vector2.ZERO
 var _drawn_down: bool = false
-var _drawn_progress: float = 0.0
+var _drawn_held: float = 0.0
+var _drawn_share: float = 0.0
+## How it moves, the loose ends of its wrap and the marks round it.
+var _motion: PlayerMotion = PlayerMotion.new()
+var _tassel: StaffTassel = null
+var _marks: StaffMarks = null
+## Whether it was down and in the air at the last step, where it stood and the column it showed.
+var _was_down: bool = false
+var _was_airborne: bool = false
+var _stood_at: Vector2 = Vector2.INF
+var _column: int = -1
+## Whether an animation has it and how far (px) that drew it from its hand, its motion aside, and where the grip was drawn as
+## it was downed: it falls from there.
+var _posed_by: Vector2 = Vector2.ZERO
+var _posed: bool = false
+## What is left (seconds of FORM_OFF) of the way home from an animation broken off or a fall cut short,
+## and the offset (px) and turn (radians) it goes home from.
+var _home_left: float = 0.0
+var _home_from: Vector2 = Vector2.ZERO
+var _home_turn: float = 0.0
+var _fell_from: Vector2 = Vector2.ZERO
+## How freely its motion shows now (`PlayerMotion.step`'s `easy`), and how far its dash look is on, the way of it.
+var _easy: float = 1.0
+var _dash_share: float = 0.0
+var _dash_way: Vector2 = Vector2.RIGHT
+var _dash_age: float = 0.0
+var _ghosts_shown: bool = false
+## Whether the last step left its eyes and its brows as they rest.
+var _eyes_rest: bool = false
+## The dash's stretch as it is drawn: it follows `_dash_scale`, so one dash runs on into the next.
+var _dash_shape: Vector2 = Vector2.ONE
+## The way the column it shows points, and how freely its animation lets its motion show (1: it plays none).
+var _way: Vector2 = Vector2.RIGHT
+var _true: float = 1.0
+## Whether its light is not as it is at rest, and seconds before a cast leaves something on its head again.
+var _lit: bool = true
+var _after_until: float = 0.0
+## Whether the last step left it all still but for its hover, and the ramp it showed then (`_stands`).
+var _resting: bool = false
+var _drawn_ramp: int = -1
+## The scale its look gives its sprite, without its art's detail (Feel's squash on a hit goes on top).
+var _stretch: Vector2 = Vector2.ONE
+## Seconds since a blow and left of being lit again and before a pickup shows again, how open its eyes are, and how
+## far its protected look is on.
+var _since_blow: float = INF
+var _relit_left: float = 0.0
+## How much of a friend's hold its light and the ring show (`BodyView.revive_progress`, eased back when the hold is
+## let go, kept as it gets up, so neither drops at once).
+var _held: float = 0.0
+var _took_until: float = 0.0
+var _lids: float = 1.0
+var _guarded: float = 0.0
+## The form last shown, falling back into the staff when its animation is broken off (1 to 0), and how the staff was drawn
+## then.
+var _form_left: float = 0.0
+var _form_drawn: Transform2D = Transform2D.IDENTITY
 
 
 func setup(owner_actor: Actor) -> void:
@@ -175,39 +308,126 @@ func setup(owner_actor: Actor) -> void:
 		_forms = StaffForms.new()
 		actor.add_child(_forms)
 		actor.move_child(_forms, _sprite.get_index() + 1)
+	# Beside this node, whose reticle is plain rects as theirs are, so the three are one draw call.
+	if _tassel == null and _sprite != null:
+		_tassel = StaffTassel.new()
+		_tassel.texture_filter = texture_filter
+		actor.add_child(_tassel)
+		actor.move_child(_tassel, get_index() + 1)
+	if _marks == null:
+		_marks = StaffMarks.new()
+		_marks.texture_filter = texture_filter
+		actor.add_child(_marks)
+		actor.move_child(_marks, get_index() + (2 if _tassel != null else 1))
+	_marks.dress(light_color(), actor.body_offset)
+	if _face != null:
+		_face.eased_blinks = true
+	_hear()
+	_settle()
 	_shown = -1
 	_poof_age = -1.0
 	_target = seen.staff_current
 	_target_base = seen.staff
 	_show_staff(_target)
-	_place_body(0.0)
+	_place_body()
+
+
+## A snapshot gave the body its state back: it lies or stands as it says, at once.
+func sync() -> void:
+	_settle()
 
 
 func step(delta: float) -> void:
 	_time += delta
+	if _resting:
+		if _stands():
+			_hover(delta)
+			return
+		_resting = false
 	var down: bool = seen.is_downed()
 	var moving: bool = not down and seen.is_moving()
-	if moving and not _dash_look:
+	if moving and not _dash_look and _dash_share <= 0.0:
 		# The ghosts start on the staff and grow out behind as the move goes on.
 		_trail.fill(actor.global_position)
 		_trail_timer = GHOST_INTERVAL
-	elif _dash_look:
+	elif _dash_look or _dash_share > 0.0:
 		_tick_trail(delta)
 	_step_poof(delta)
 	# The staff animation's aim, read once for the step (each read walks its table).
 	var dir: Vector2 = pose_dir()
-	_place_body(_time, dir)
-	apply_pose(_sprite, _face, moving or _dash_look, dir)
+	_step_motion(delta, down, moving, dir)
+	_place_body(dir)
+	# Its scale is this look's own (`_place_shape`): the animation's stretch, the dash's and its motion's in one.
+	apply_pose(_sprite, _face, true, dir)
 	if moving or _dash_look:
 		_apply_dash_look(moving)
-	_place_form(dir)
-	_update_invulnerable_look(down)
-	var progress: float = seen.revive_progress()
-	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress:
+	if moving or _dash_share > 0.0:
+		_dash_age += delta
+		_dash_share = move_toward(_dash_share, 1.0 if moving else 0.0, delta / (DASH_ON if moving else DASH_OFF))
+		_dash_shape = _dash_shape.move_toward(_dash_scale(), DASH_RATE * delta)
+	_place_shape(dir)
+	if _dash_look or _dash_share > 0.0 or _ghosts_shown:
+		_pose_ghosts()
+	_place_form(delta, dir)
+	_update_invulnerable_look(delta, down)
+	if _lit or down or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
+		_place_light(delta, down)
+	_step_face(delta, down, dir)
+	_step_tassel(delta)
+	if _motion.skidded != Vector2.ZERO:
+		_marks.skid(seen.place_seen(), _motion.skidded)
+	if _motion.hopped:
+		_marks.sparks(seen.place_seen(), _head_at())
+	if _marks.playing:
+		_marks.step(delta, seen.place_seen())
+	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
 		_drawn_aim = seen.aim
 		_drawn_down = down
-		_drawn_progress = progress
+		_drawn_held = _held
+		_drawn_share = _motion.down_share
 		queue_redraw()
+	_resting = dir == Vector2.ZERO and _motion.is_at_rest() and _is_settled()
+	_drawn_ramp = actor.ramp
+
+
+## Whether nothing of its own is under way: no dash, poof, form, flare, mark or look of its eyes.
+func _is_settled() -> bool:
+	return not _marks.playing and not _dash_look and _dash_share <= 0.0 and _poof_age < 0.0 and _home_left <= 0.0 and _form_left <= 0.0 and not _lit and _lids == 1.0 and _since_blow >= HURT_TIME and _easy == 1.0 and _sprite != null and _tassel.is_asleep() and _tassel.visible
+
+
+## Whether its body goes on standing just as the last step drew it, so that only its hover is left to do: what a
+## blow, a cast or a thing taken change is told (`_resting` ends there), all else is asked here.
+func _stands() -> bool:
+	return (
+		seen.velocity == Vector2.ZERO
+		and seen.aim.is_equal_approx(_drawn_aim)
+		and seen.staff_current == _shown
+		and seen.staff == _shown_base
+		and actor.ramp == _drawn_ramp
+		and actor.global_position == _stood_at
+		and not seen.is_downed()
+		and not seen.is_moving()
+		and not seen.is_airborne()
+		and not seen.is_protected()
+		and not seen.is_empty()
+		and not _is_weak()
+		and pose_dir() == Vector2.ZERO
+	)
+
+
+## A frame of a staff at rest: up and down, its face and its wrap's ends with it.
+func _hover(delta: float) -> void:
+	_motion.hover(delta, _phase())
+	var at: Vector2 = actor.hand_offset + _motion.place
+	_sprite.position = at
+	if _face != null:
+		_face.body_offset = at - actor.hand_offset
+	_tassel.position = at - _way * KNOT
+
+
+## What sets its hover apart from the other players' (radians).
+func _phase() -> float:
+	return float(maxi(actor.ramp, 0)) * HOVER_PHASE
 
 
 ## The staff (button) whose head shows, -1 before the first step.
@@ -304,12 +524,11 @@ func _show_staff(at: int) -> void:
 	_shown_base = staff
 	var head: Texture2D = staff.head if staff != null and staff.head != null else default_head
 	if _sprite != null and head != null:
-		# The dash's stretch kept; a pose's or a hit's squash is put on again by its own look.
-		var stretch: Vector2 = _dash_scale() if _dash_look else Vector2.ONE
 		_sprite.texture = head
 		_sprite.hframes = DIRECTIONS
 		_sprite.vframes = RAMPS
-		_fit_head(stretch)
+		# The stretch it moves with is kept; a hit's squash is put on again by its own look.
+		_fit_head(_stretch)
 	if _face != null:
 		# A staff with no face of its own (or none on show) wears the shared sheets.
 		_face.wear_art(staff.face if staff != null else null)
@@ -333,29 +552,338 @@ func _sprite_stretch() -> Vector2:
 	return _sprite.scale * float(ArtDetail.of(_sprite.texture))
 
 
-## The body on the hand (hovering), or flat on the floor while down, with the frame for the aim;
-## the face told where it went. `dir` as for `pose_offset`. The sprite is set only where it changed
+## The body on the hand as it moves (`PlayerMotion`), or on the floor while down, with the frame for the
+## aim; the face told where it went. `dir` as for `pose_offset`. The sprite is set only where it changed
 ## (each set redraws it, and a frame's tells its listeners).
-func _place_body(time: float, dir: Vector2 = UNREAD) -> void:
+func _place_body(dir: Vector2 = UNREAD) -> void:
 	if seen.aim.x < -0.01:
 		_faces_left = true
 	elif seen.aim.x > 0.01:
 		_faces_left = false
-	var at: Vector2 = Vector2(0.0, -DOWN_LIFT)
 	# Down, nothing is landed: its weapon is its own length (`_landed` sets it while it stands).
 	_drawn_longer = Vector2.ZERO
+	var at: Vector2 = _fell_from
 	if not seen.is_downed():
-		var phase: float = time * HOVER_RATE + float(maxi(actor.ramp, 0)) * HOVER_PHASE
-		at = _landed(actor.hand_offset + Vector2(0.0, roundf(sin(phase) * HOVER_BOB)) + pose_offset(_time, dir))
+		var rest: Vector2 = actor.hand_offset + _motion.place
+		at = _landed(rest + pose_offset(_time, dir) + _home_from * _home_share())
+		_posed_by = at - rest
+	at = at.lerp(Vector2(0.0, -DOWN_LIFT), _motion.fallen)
 	if _sprite != null:
 		if _sprite.position != at:
 			_sprite.position = at
 		if _sprite.texture != null:
-			var frame: Vector2i = Vector2i(_direction(dir), clampi(actor.ramp, 0, RAMPS - 1))
+			var frame: Vector2i = Vector2i(_direction(dir) if dir == UNREAD else _column, clampi(actor.ramp, 0, RAMPS - 1))
 			if _sprite.frame_coords != frame:
 				_sprite.frame_coords = frame
 	if _face != null:
 		_face.body_offset = at - actor.hand_offset
+		if _dash_share > 0.0:
+			_face.body_offset -= _dash_way * DASH_TRAIL * _dash_share
+
+
+## Its motion's step: what changed since the last one told it (a fall, a rise, a turn, a landing, an
+## arrival, an animation broken off), then its springs.
+func _step_motion(delta: float, down: bool, moving: bool, dir: Vector2) -> void:
+	var column: int = _direction(dir)
+	var turn: float = 0.0 if _column < 0 or column == _column else angle_difference(_column * TAU / DIRECTIONS, column * TAU / DIRECTIONS)
+	var posed: bool = not dir.is_zero_approx()
+	_home_left = maxf(_home_left - delta, 0.0)
+	if down != _was_down:
+		_was_down = down
+		if down:
+			# What was left of the way home (a strike broken off just before) goes on in the fall.
+			turn -= _home_turn * _home_share() * _true if _home_left > 0.0 else 0.0
+			_home_left = 0.0
+			_fell_from = _sprite.position if _sprite != null else actor.hand_offset
+			_marks.light_out(seen.place_seen(), _head_at())
+		else:
+			_relit_left = RELIT_TIME
+			# From where it fell from, if it is not on the floor yet.
+			_go_home(_fell_from - actor.hand_offset, 0.0)
+			_marks.light_in(actor.hand_offset + _tip_from_grip(column))
+		_motion.lie(down, turn)
+	elif _posed and not posed and not down:
+		_go_home(_posed_by, -turn)
+	elif turn != 0.0 and not posed:
+		_motion.turned(turn)
+	_posed = posed
+	if column != _column:
+		_column = column
+		_way = Vector2.from_angle(column * TAU / DIRECTIONS)
+	var airborne: bool = seen.is_airborne()
+	if _was_airborne and not airborne and not down:
+		_motion.bumped(LANDED * (_way.y * _way.y - _way.x * _way.x))
+	_was_airborne = airborne
+	var at: Vector2 = actor.global_position
+	if _stood_at.is_finite() and at.distance_squared_to(_stood_at) > ARRIVAL * ARRIVAL:
+		_motion.bumped(ARRIVED * (_way.x * _way.x - _way.y * _way.y))
+	_stood_at = at
+	var easy: float = 1.0
+	if posed:
+		easy = EASY_CASTING
+	if _easy != easy:
+		_easy = move_toward(_easy, easy, EASY_RATE * delta)
+	# (An animation that lands its point is true to it at once.)
+	_true = _true_share() if posed else 1.0
+	_motion.step(delta, _way, seen.velocity, minf(_easy, _true), moving, _is_weak(), seen.is_empty(), _phase())
+
+
+## It goes home over FORM_OFF seconds from `offset` (px from its hand), turning back by `turn` (radians).
+func _go_home(offset: Vector2, turn: float) -> void:
+	_home_left = FORM_OFF
+	_home_from = offset
+	_home_turn = turn
+
+
+## How much of the way home is left (1 to 0).
+func _home_share() -> float:
+	return smoothstep(0.0, FORM_OFF, _home_left)
+
+
+## What is left of its motion while its animation strikes a point or has it in a form, whose swing and
+## landing are true to the spell: none in a whole one.
+func _true_share() -> float:
+	var poses: StaffPoses = shown_poses()
+	if poses == null:
+		return 1.0
+	return (1.0 - clampf(poses.staff_land(actor.id), 0.0, 1.0)) * (1.0 - clampf(poses.staff_form(actor.id), 0.0, 1.0))
+
+
+func _is_weak() -> bool:
+	var health: float = seen.health
+	return health > 0.0 and health < seen.max_health * WEAK_AT
+
+
+## The sprite's stretch, turn and bend: the animation's, the dash's and its motion's in one, each set only
+## when it changed, so a hit's squash (Feel's, on top) is not written over.
+func _place_shape(dir: Vector2) -> void:
+	if _sprite == null:
+		return
+	var dashed: float = _dash_share
+	var stretch: Vector2 = _motion.stretch(_way)
+	if dir != Vector2.ZERO:
+		stretch *= pose_scale(dir)
+	var tilt: float = _motion.tilt
+	var turn: float = _motion.roll + _motion.spin
+	if dashed > 0.0:
+		# (In a dash its look is the dash's alone.)
+		stretch = stretch.lerp(_dash_shape, dashed)
+		tilt *= 1.0 - dashed
+		turn += _dash_lean() * dashed
+	if stretch != _stretch:
+		_stretch = stretch
+		ArtDetail.fit(_sprite, stretch)
+	var bend: float = tilt * BEND
+	var upright: float = _way.y * _way.y
+	turn += tilt - bend * upright
+	if _home_left > 0.0:
+		turn += _home_turn * _home_share() * _true
+	if _sprite.rotation != turn:
+		_sprite.rotation = turn
+	bend *= upright * 2.0 - 1.0
+	if _sprite.skew != bend:
+		_sprite.skew = bend
+
+
+## Its light: whole while it stands, going out as it falls, some of it back as a friend's hold goes on,
+## and a flare as it is lit again. The face goes dark with it.
+func _place_light(delta: float, down: bool) -> void:
+	# One last step as it is whole again puts all of it back.
+	_lit = down or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
+	_relit_left = maxf(_relit_left - delta, 0.0)
+	var progress: float = seen.revive_progress()
+	if progress >= _held:
+		_held = progress
+	elif down:
+		_held = move_toward(_held, progress, delta / HELD_OFF)
+	elif _motion.down_share <= 0.0:
+		_held = 0.0
+	var fallen: float = _motion.down_share
+	var dark: float = lerpf(1.0, lerpf(DARK, 1.0, _held * REVIVE_LIGHT), fallen)
+	dark = lerpf(dark, minf(dark, 0.8), _motion.empty)
+	# (The flare comes up over RELIT_RISE, then goes.)
+	var flare: float = _relit_left / RELIT_TIME * minf((RELIT_TIME - _relit_left) / RELIT_RISE, 1.0)
+	var light: float = dark + RELIT * flare * (1.0 - fallen)
+	var tint := Color(light, light, light, lerpf(1.0, INVULNERABLE_ALPHA, _guarded))
+	if _sprite != null and _sprite.modulate != tint:
+		_sprite.modulate = tint
+	if _face != null and _face.modulate != tint:
+		_face.modulate = tint
+
+
+## Its eyes: narrow as a cast winds up, wide at a blow and then narrow, heavy while weak, shut while nobody
+## is in it; its brows rest worried while weak.
+func _step_face(delta: float, down: bool, dir: Vector2) -> void:
+	_since_blow += delta
+	if _face == null:
+		return
+	# Most frames: nothing asks anything of its eyes, and they are as they rest.
+	if _lids == 1.0 and _eyes_rest and _since_blow >= HURT_TIME and dir == Vector2.ZERO and not _dash_look and not down and _motion.weak == 0.0 and _motion.empty == 0.0 and _motion.cough_left <= 0.0 and not seen.is_empty():
+		return
+	var open: float = 1.0 - (1.0 - LIDS_WEAK) * _motion.weak
+	if _dash_look and _dash_age < DASH_SHUT:
+		open = LIDS_SHUT
+	elif _since_blow < START_TIME:
+		open = LIDS_START
+	elif _since_blow < HURT_TIME or _motion.cough_left > 0.0:
+		open = LIDS_HURT
+	elif seen.is_empty():
+		open = LIDS_EMPTY
+	elif dir != Vector2.ZERO and _is_winding():
+		open = LIDS_WIND
+	if _lids != open:
+		# A start is a start: they open at once, and ease from there.
+		_lids = LIDS_START if open == LIDS_START else move_toward(_lids, open, LIDS_RATE * delta)
+	_face.lids = 1.0 if down else _lids
+	var resting: int = int(Face.Mood.WORRIED)
+	if _motion.weak <= 0.5 and _motion.empty <= 0.5:
+		resting = _shown_base.resting_mood if _shown_base != null else int(Face.Mood.NEUTRAL)
+	_face.resting_mood = resting as Face.Mood
+	_eyes_rest = _lids == 1.0 and not down and _motion.weak == 0.0 and _motion.empty == 0.0
+
+
+func _is_winding() -> bool:
+	return _spells_seen != null and _spells_seen.is_winding(actor.id, seen.staff_current)
+
+
+## The loose ends of its wrap, tied behind the grip as it is drawn.
+func _step_tassel(delta: float) -> void:
+	if _tassel == null:
+		return
+	var share: float = 1.0 - _motion.down_share
+	if _drawn_form.x > 0.0 or _form_left > 0.0:
+		share *= 1.0 - clampf(maxf(_drawn_form.x, _form_left), 0.0, 1.0)
+	if _guarded > 0.0:
+		share *= _sprite.modulate.a
+	_tassel.step(delta, _sprite.position - _way * KNOT, seen.velocity if not _dash_look else _dash_way * DASH_PACE, share)
+
+
+## The head's middle as the staff was last drawn, from the feet.
+func _head_at() -> Vector2:
+	return _sprite.position + (_tip_from_grip(maxi(_column, 0)) * HEAD_AT).rotated(_sprite.rotation) if _sprite != null else actor.hand_offset
+
+
+## Hears, as a view, what a staff's body answers: a blow, a cast leaving or not paid, a thing picked up,
+## a fight won.
+func _hear() -> void:
+	if not ViewLater.hears(actor.damaged, _on_damaged):
+		ViewLater.hear_at(actor.damaged, _on_damaged, _damaged_moment)
+	var events := actor.events
+	if events == null or ViewLater.hears(events.cast_left, _on_cast_left):
+		return
+	ViewLater.hear_at(events.cast_left, _on_cast_left, _cast_left_moment)
+	ViewLater.hear(events.cast_fizzled, _on_cast_fizzled)
+	ViewLater.hear(events.item_picked_up, _on_item_picked_up)
+	ViewLater.hear(events.run_ended, _on_run_ended)
+
+
+## Lies or stands at once, as the body does, with nothing left over.
+func _settle() -> void:
+	_resting = false
+	_was_down = seen.is_downed()
+	_motion.settle(_was_down)
+	_fell_from = actor.hand_offset
+	_stood_at = Vector2.INF
+	_column = -1
+	_posed_by = Vector2.ZERO
+	_posed = false
+	_home_left = 0.0
+	_relit_left = 0.0
+	_held = 0.0
+	_form_left = 0.0
+	_dash_look = false
+	_dash_share = 0.0
+	_was_airborne = seen.is_airborne()
+	_guarded = 1.0 if seen.is_protected() and not _was_down else 0.0
+	_lids = 1.0
+	_lit = true
+	_easy = 1.0
+	if _marks != null:
+		_marks.clear()
+
+
+## The moment of a blow: the way it pushed, from the body that dealt it (zero for none, or its own).
+func _damaged_moment(args: Array) -> Array:
+	var by: int = args[0] as int
+	if actor.actors == null or by == actor.id or by < 0:
+		return [Vector2.ZERO]
+	var dealer: Node2D = actor.actors.node_of(by) as Node2D
+	return [Actor.place_of(dealer).direction_to(actor.place()) if dealer != null else Vector2.ZERO]
+
+
+func _on_damaged(_by: int, amount: float, _element: StringName, push: Vector2) -> void:
+	if amount <= 0.0:
+		return
+	_resting = false
+	_since_blow = 0.0
+	_motion.struck(push, _weight(amount), Vector2.from_angle(maxi(_column, 0) * TAU / DIRECTIONS))
+	_marks.blow(-push)
+
+
+## The moment of a cast leaving: its damage and the way it leaves; null (left out) for another's.
+func _cast_left_moment(args: Array) -> Variant:
+	if args[0] as int != actor.id:
+		return null
+	var spells: Node = actor.spells
+	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells != null and spells.has_method(&"leaving_cast") else null
+	if cast == null or cast.group == null:
+		return null
+	var element: StringName = cast.infusion_cards[0] if not cast.infusion_cards.is_empty() else &""
+	return [cast.group.whole_damage(), actor.aim, spells.call(&"leaving_colours")[0], element]
+
+
+func _on_cast_left(_caster: int, _staff: int, damage: float, way: Vector2, tint: Color, element: StringName) -> void:
+	var weight: float = _weight(damage)
+	_resting = false
+	_motion.kicked(way, weight)
+	if _time < _after_until:
+		return
+	_after_until = _time + AFTER_EVERY
+	var kind: StaffMarks.Kind = AFTER.get(element, StaffMarks.Kind.RISE) as StaffMarks.Kind
+	var at: Vector2 = _head_at()
+	var origin: Vector2 = seen.place_seen()
+	var colour: Color = tint if element != &"" else light_color()
+	if kind == StaffMarks.Kind.RISE:
+		_marks.throw(origin, at + SMOKES_AT, Vector2(0.0, -26.0), 1.8, 2 + roundi(2.0 * weight), kind, StaffMarks.SMOKE, 0.7, 2.5)
+	if kind == StaffMarks.Kind.CRACKLE:
+		# Bright, all round the head, where it stays.
+		_marks.throw(origin, at, Vector2(0.0, -8.0), TAU, 3 + roundi(3.0 * weight), kind, colour.lerp(Color.WHITE, 0.5), 0.9, 2.5)
+	else:
+		_marks.throw(origin, at, Vector2(0.0, -34.0), 2.2, 2 + roundi(4.0 * weight), kind, colour, 0.85, 2.0)
+
+
+func _on_cast_fizzled(caster: int, _staff: int) -> void:
+	if caster != actor.id or seen.is_downed() or _motion.cough_left > 0.0:
+		return
+	_resting = false
+	_motion.cough()
+	_marks.cough(seen.place_seen(), _head_at())
+	if _face != null:
+		_face.show_mood(Face.Mood.WORRIED, PlayerMotion.COUGH_TIME)
+
+
+func _on_item_picked_up(by: int, _kind: StringName, _id: StringName, _at: Vector2) -> void:
+	if by != actor.id or _time < _took_until or seen.is_downed():
+		return
+	_resting = false
+	_took_until = _time + TOOK_EVERY
+	_motion.bumped(TOOK)
+	if _face != null:
+		_face.show_mood(Face.Mood.RAISED, BROW_LIFT)
+
+
+func _on_run_ended(victory: bool) -> void:
+	if not victory or seen.is_downed():
+		return
+	_resting = false
+	_motion.cheer(_shown_base.face_style if _shown_base != null else 0)
+	if _face != null:
+		_face.show_mood(Face.Mood.RAISED, _motion.cheer_left)
+
+
+## How hard a cast or a blow of `damage` moves it (LEAST_WEIGHT to 1).
+static func _weight(damage: float) -> float:
+	return clampf(damage / FULL_DAMAGE, LEAST_WEIGHT, 1.0)
 
 
 ## Where the drawn tip of the staff is, in the world: the staff's `tip` (`Actor.reach`) from the grip
@@ -424,7 +952,7 @@ func _form_amount(poses: StaffPoses, dir: Vector2 = UNREAD) -> float:
 ## column's, as the sprite is stretched and leaned), as far turned and as big as the animation's
 ## spell says, a hammer smushed while the staff is squashed, in its glow's colour. `dir` as for
 ## `pose_offset`.
-func _place_form(dir: Vector2 = UNREAD) -> void:
+func _place_form(delta: float, dir: Vector2 = UNREAD) -> void:
 	if _forms == null:
 		return
 	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
@@ -432,8 +960,11 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	_drawn_form_id = poses.staff_form_id(actor.id) if poses != null else &""
 	_drawn_form = Vector2(amount, _form_size(poses))
 	if amount <= 0.0:
-		_forms.hide_form()
+		_let_form_go(delta)
 		return
+	_form_left = amount
+	_form_drawn = _staff_drawn()
+	_forms.transform = Transform2D.IDENTITY
 	# On the drawn tip as the staff is stretched, squashed and leaned, its weapon as long as it lands
 	# (`_landed`: a grown one's longer haft).
 	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch() + _drawn_longer
@@ -445,6 +976,23 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
 	_forms.reach_to(actor.hand_offset + poses.staff_land_point(actor.id))
 	_forms.show_form(_drawn_form_id, _sprite, tip, amount, _drawn_form.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
+
+
+## Its animation is over: a form that was still on it (broken off: a dash, a down) falls back into the
+## staff over FORM_OFF seconds, going where the staff goes.
+func _let_form_go(delta: float) -> void:
+	_form_left = maxf(_form_left - delta / FORM_OFF, 0.0)
+	if _form_left <= 0.0:
+		_forms.hide_form()
+		_forms.transform = Transform2D.IDENTITY
+		return
+	_forms.transform = _staff_drawn() * _form_drawn.affine_inverse()
+	_forms.fade(_form_left)
+
+
+## Where the staff is drawn and the way it points.
+func _staff_drawn() -> Transform2D:
+	return Transform2D(_sprite.frame_coords.x * TAU / DIRECTIONS + _sprite.rotation, _sprite.position)
 
 
 ## How big its form is drawn now: as many times its size as its cards grew the spell, at least 1.
@@ -475,30 +1023,30 @@ func hammer_extent() -> float:
 
 ## Show or hide the invulnerable look when the state changes; while it shows, the closing ring is
 ## redrawn every step.
-func _update_invulnerable_look(down: bool) -> void:
+func _update_invulnerable_look(delta: float, down: bool) -> void:
 	var now: bool = seen.is_protected() and not down
-	if not now and not _invulnerable_look:
+	if not now and not _invulnerable_look and _guarded <= 0.0:
 		return
 	_invulnerable_look = now
-	var tint := Color(1.0, 1.0, 1.0, INVULNERABLE_ALPHA if now else 1.0)
-	if _sprite != null:
-		_sprite.modulate = tint
-	if _face != null:
-		_face.modulate = tint
+	_guarded = move_toward(_guarded, 1.0 if now else 0.0, delta / GUARD_EASE)
 	queue_redraw()
 
 
 ## The way of the move in progress (unit length).
 func _dash_direction() -> Vector2:
-	return seen.move_direction()
+	# (Kept after the move ends, while its look goes.)
+	if seen.is_moving() and not seen.move_direction().is_zero_approx():
+		_dash_way = seen.move_direction()
+	return _dash_way
 
 
-## The sprite scale of a dash: stretched along the dominant axis of the dash.
+## The sprite scale of a dash, along the dominant axis of it: ducked as it starts, then stretched.
 func _dash_scale() -> Vector2:
 	var way: Vector2 = _dash_direction()
+	var scale_now: Vector2 = DASH_DUCK.lerp(DASH_STRETCH, smoothstep(DASH_ON, DASH_ON + DASH_OUT, _dash_age))
 	if absf(way.x) >= absf(way.y):
-		return DASH_STRETCH
-	return Vector2(DASH_STRETCH.y, DASH_STRETCH.x)
+		return scale_now
+	return Vector2(scale_now.y, scale_now.x)
 
 
 ## Lean in radians, into the dash.
@@ -506,13 +1054,20 @@ func _dash_lean() -> float:
 	return clampf(_dash_direction().x, -1.0, 1.0) * DASH_LEAN
 
 
-## Stretch and lean the sprite along the dash, or put it back when it ends.
+## The dash look goes on or off (its stretch and its ghosts ease: `_dash_share`); as it ends the staff
+## squashes on its stop and springs back.
 func _apply_dash_look(dashing: bool) -> void:
+	if _dash_look and not dashing and not seen.is_downed():
+		var way: Vector2 = _dash_direction()
+		var along: float = way.dot(_way)
+		_motion.bumped(DASH_SETTLE * (2.0 * along * along - 1.0))
+		_marks.ring(seen.place_seen())
+	elif dashing and not _dash_look:
+		# One dash right after another goes on from the stretch it has: no second duck.
+		_dash_age = 0.0 if _dash_share <= 0.0 else DASH_ON + DASH_OUT
+		if _dash_share <= 0.0:
+			_dash_shape = Vector2.ONE
 	_dash_look = dashing
-	if _sprite != null:
-		ArtDetail.fit(_sprite, _dash_scale() if dashing else Vector2.ONE)
-		_sprite.rotation = _dash_lean() if dashing else 0.0
-	_pose_ghosts()
 
 
 ## Put the dash ghosts where the staff was (`_trail`), stretched and leaned like it, or hide them.
@@ -523,11 +1078,12 @@ func _pose_ghosts() -> void:
 		if not _dash_look:
 			return
 		_make_ghosts()
-	var light: Color = ProjectilesScript.ramp_light(actor.ramp).lerp(Color.WHITE, GHOST_LIGHT)
+	_ghosts_shown = _dash_look or _dash_share > 0.0
+	var light: Color = ProjectilesScript.ramp_light(actor.ramp)
 	for i in _ghosts.size():
 		var ghost: Sprite2D = _ghosts[i]
-		ghost.visible = _dash_look
-		if not _dash_look:
+		ghost.visible = _ghosts_shown
+		if not ghost.visible:
 			continue
 		ghost.texture = _sprite.texture
 		ghost.hframes = _sprite.hframes
@@ -538,7 +1094,10 @@ func _pose_ghosts() -> void:
 		ghost.position = _sprite.position + _trail[i] - actor.global_position
 		ghost.scale = _sprite.scale
 		ghost.rotation = _sprite.rotation
-		(ghost.material as ShaderMaterial).set_shader_parameter(&"dissolve_color", light)
+		var material_of := ghost.material as ShaderMaterial
+		material_of.set_shader_parameter(&"dissolve_color", light)
+		# They come together as it starts, and fall apart once it is over.
+		material_of.set_shader_parameter(&"dissolve", lerpf(1.0, GHOST_DISSOLVE[i], _dash_share))
 
 
 ## The ghost sprites, drawn under the staff's own sprite.
@@ -585,24 +1144,28 @@ func _draw_shadow() -> void:
 func _draw() -> void:
 	if actor == null:
 		return
-	if seen.is_downed():
-		_draw_revive_ring()
-		return
-	if seen.aim == Vector2.ZERO:
-		return
+	var fallen: float = _motion.down_share
+	# Each fades by how far it is down, so the one goes as the other comes.
+	if fallen > 0.0:
+		_draw_revive_ring(fallen)
 	_draw_invulnerable_ring()
-	_draw_reticle()
+	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
+		return
+	_draw_reticle(1.0 - fallen)
 
 
 ## The aim reticle: a chevron at the art's detail (`reticle_shape`) with its tip on the line of the
 ## shot, in the ramp's light over its base, the Outline round it.
-func _draw_reticle() -> void:
+func _draw_reticle(shown: float) -> void:
 	var aim: Vector2 = seen.aim
 	var shape: PixelShape = reticle_shape(aim)
 	var pixel: float = 1.0 / ArtDetail.DETAIL
 	_reticle_tones[PixelShape.LIGHT] = light_color()
 	_reticle_tones[PixelShape.BASE] = ProjectilesScript.ramp_color(actor.ramp)
 	_reticle_tones[PixelShape.SHADOW] = PixelShape.shadow_of(_reticle_tones[PixelShape.BASE])
+	_reticle_tones[0] = OUTLINE_COLOR
+	for tone in _reticle_tones.size():
+		_reticle_tones[tone].a = shown
 	# Its corner snapped to the art pixel in the world, not under the body, so it never stands
 	# between two.
 	var middle: Vector2 = reticle_position() - aim * (RETICLE_SIZE * 0.5)
@@ -620,26 +1183,27 @@ static func reticle_shape(aim: Vector2) -> PixelShape:
 
 ## A ring round the body that closes as the protected time runs out.
 func _draw_invulnerable_ring() -> void:
-	if not _invulnerable_look:
+	if _guarded <= 0.0:
 		return
 	var left: float = clampf(seen.protect_left() / INVULNERABLE_TIME, 0.0, 1.0)
 	var centre: Vector2 = Vector2(0.0, -INVULNERABLE_RING_HEIGHT)
 	var end: float = -PI * 0.5 + TAU * left
-	draw_arc(centre, INVULNERABLE_RING_RADIUS, -PI * 0.5, end, 24, OUTLINE_COLOR, 4.0)
-	draw_arc(centre, INVULNERABLE_RING_RADIUS, -PI * 0.5, end, 24, light_color(), 2.0)
+	draw_arc(centre, INVULNERABLE_RING_RADIUS, -PI * 0.5, end, 24, Color(OUTLINE_COLOR, _guarded), 4.0)
+	draw_arc(centre, INVULNERABLE_RING_RADIUS, -PI * 0.5, end, 24, Color(light_color(), _guarded), 2.0)
 
 
 ## The revive ring over a downed staff: a dark ring with an arc that sweeps round clockwise from
 ## the top as the hold goes on, so the progress reads from the length, not the colour. A small
 ## cross in the middle marks it as a revive.
-func _draw_revive_ring() -> void:
+func _draw_revive_ring(shown: float) -> void:
 	var centre := Vector2(0.0, -REVIVE_RING_HEIGHT)
-	var progress: float = seen.revive_progress()
-	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, OUTLINE_COLOR, 4.0)
-	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, REVIVE_RING_BACK, 2.0)
-	if progress > 0.0:
-		draw_arc(centre, REVIVE_RING_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * progress, 24, light_color(), 2.0)
-	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), OUTLINE_COLOR, 3.0)
-	draw_line(centre + Vector2(0, -2), centre + Vector2(0, 2), OUTLINE_COLOR, 3.0)
-	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), Color.WHITE, 1.0)
-	draw_line(centre + Vector2(0, -2), centre + Vector2(0, 2), Color.WHITE, 1.0)
+	var outline := Color(OUTLINE_COLOR, shown)
+	var cross := Color(Color.WHITE, shown)
+	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, outline, 4.0)
+	draw_arc(centre, REVIVE_RING_RADIUS, 0.0, TAU, 24, Color(REVIVE_RING_BACK, shown), 2.0)
+	if _held > 0.0:
+		draw_arc(centre, REVIVE_RING_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * _held, 24, Color(light_color(), shown), 2.0)
+	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), outline, 3.0)
+	draw_line(centre + Vector2(0, -2), centre + Vector2(0, 2), outline, 3.0)
+	draw_line(centre + Vector2(-2, 0), centre + Vector2(2, 0), cross, 1.0)
+	draw_line(centre + Vector2(0, -2), centre + Vector2(0, 2), cross, 1.0)

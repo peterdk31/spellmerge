@@ -488,7 +488,9 @@ func _let_go(delta: float, progress: float) -> void:
 		if _pressed and progress < _wound and left:
 			_motion.release(seen.aim)
 			_wound = -1.0
-		_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
+		if progress != _wound:
+			# Seen the same twice (its mind steps less often than its look), it still winds up at its pace.
+			_wind_pace = (progress - maxf(_wound, 0.0)) / maxf(delta, 0.001)
 		_wound = progress
 		return
 	# It is seen to end up to a step after it did.

@@ -172,6 +172,20 @@ func test_a_broken_wind_up_lets_nothing_go() -> void:
 	check_equal(look.motion().casts, 0, "it does not whip")
 
 
+## Regression (2026-12-24): its mind steps less often than its look, so the last of a wind-up is seen the
+## same twice; its pace was taken for none, and the cast left with no strike.
+func test_a_wind_up_seen_the_same_twice_still_strikes() -> void:
+	var body: Actor = _world.enemy(ROD.scene, ROD, Vector2.ZERO)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	var frame: float = 1.0 / 30.0
+	look._pressed = true
+	for progress: float in [0.8, 0.8667, 0.9333, 0.9333]:
+		look._let_go(frame, progress)
+	check_equal(look.motion().casts, 0, "not before it leaves")
+	look._let_go(frame, -1.0)
+	check_equal(look.motion().casts, 1, "it strikes as its cast leaves")
+
+
 ## Regression (2026-12-23): a part worn mirrored (a scale below 0) was laid one pixel high.
 func test_a_mirrored_part_is_whole_in_a_copy_s_picture() -> void:
 	var sprite := own(Sprite2D.new()) as Sprite2D

@@ -59,10 +59,10 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 
 ## The rim
 
-The slabs had no edge but mist. Now what is left of the crypt's walls stands along them, where nobody walks: `RoomBase.rim` names a `RoomRim` (`content/rooms/crypt/crypt_rim.tres`, shared by every crypt room but the broom's hall and the bridges), and `gameplay/feel/rim_ruins.gd` lays its pieces as a room is laid.
+The slabs had no edge but mist. Now what is left of the crypt's walls stands along them, where nobody walks: `RoomBase.rim` names a `RoomRim` (`content/rooms/crypt/crypt_rim.tres`, shared by every crypt room but the broom's hall; the bridges, corners and seams between rooms have none), and `gameplay/feel/rim_ruins.gd` lays its pieces as a room is laid.
 
 - **On the room's own lip, any way up.** The lip is read from the laid piece's edge walls, so a room mirrored top to bottom has walls on its own top lip. Pieces saved in the rooms' scenes would have ended up hanging under it. A new room has a rim by naming the file.
-- **Only where it fits:** over an even stretch of lip (8 px at most between its highest and lowest), clear of the sockets on that side, every picture once before one comes again, and one flight of steps down at most.
+- **Only where it fits:** over an even stretch of lip (8 px at most between its highest and lowest), clear of the sockets on that side, a picture seldom twice before the others have been, and one flight of steps down at most.
 - **Quieter than a body:** the pieces are drawn at the floor's depth, under the mist and in the room's dark, with no light of their own and the staffs' gems dulled.
 - **View only:** the same room always has the same rim, and nothing in the simulation reads it.
 

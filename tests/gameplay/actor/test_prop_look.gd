@@ -673,6 +673,29 @@ func test_a_pillar_s_roots_are_its_own_from_whole_to_heap() -> void:
 	check_equal(ways.size(), 4, "none, and each of three ways: %s" % [ways.keys()])
 
 
+## The roots are part of the stone's picture (`PropLayer.on_body`): what a hit does to the body's sprite, its
+## flash's material and its squash, it does to them, and at rest they are drawn as a layer of their own is.
+func test_a_pillar_s_roots_flash_and_squash_with_it() -> void:
+	var pillar: PropBase = load("res://content/props/crypt_pillar/crypt_pillar.tres") as PropBase
+	var body: Actor = _barrel(pillar)
+	for state: StringName in [&"intact", &"cracked", &"split", &"rubble"]:
+		if state != &"intact":
+			_enter(body, state)
+			ViewLater.run()
+		var stone := body.get_node("Sprite") as Sprite2D
+		var grown: Sprite2D = _look(body)._sprites[1]
+		check(grown.get_parent() == stone and grown.use_parent_material, "%s: under the stone's sprite, in its material" % state)
+		var alone := own(Sprite2D.new()) as Sprite2D
+		pillar.look_of(state).layers[1].dress(alone)
+		check((stone.transform * grown.transform).is_equal_approx(alone.transform), "%s: where its layer says, as big" % state)
+	var bad := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = pillar.look_of(&"intact").layers[1].texture
+	layer.on_body = true
+	bad.layers = [layer] as Array[PropLayer]
+	check(not bad.problems("it").is_empty(), "the body's own layer is not on the body")
+
+
 ## Which way the roots of `body` go down it: the letter in its second layer's file ("": none).
 func _way_of(body: Actor) -> String:
 	var texture: Texture2D = (_look(body)._sprites[1] as Sprite2D).texture

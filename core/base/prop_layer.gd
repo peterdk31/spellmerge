@@ -54,6 +54,10 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
 @export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
 
+## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
+## squashes with it as it is hit. It has no motion of its own and lies among the bodies.
+@export var on_body: bool = false
+
 ## A sweeping body's doing (`BodySweep`, gameplay/actor): how high it hops (pixels) as one comes down hard
 ## on the floor near it, or anywhere while it pounds the floor through a change of phase; and whether it is
 ## seen only as far as one in the room burns (embers glowing in a dust heap).
@@ -264,6 +268,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: loop_from is %d; a frame of its %d (0 loops them all)." % [owner, loop_from, frames])
 	if blend < 0.0 or blend > 1.0 or pulse < 0.0 or pulse > 1.0 or sway < 0.0 or bob < 0.0 or motion_seconds <= 0.0:
 		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
+	if on_body and (is_moving() or drawn != Drawn.AMONG_BODIES):
+		found.append("%s: a layer on the body does not move by itself and is drawn among the bodies." % owner)
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

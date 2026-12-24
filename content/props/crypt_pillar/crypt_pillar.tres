@@ -21,11 +21,13 @@
 script = ExtResource("4")
 texture = ExtResource("roots_a")
 others = Array[Texture2D]([null, null, null, ExtResource("roots_b"), ExtResource("roots_c")])
+on_body = true
 
 [sub_resource type="Resource" id="roots_falling"]
 script = ExtResource("4")
 texture = ExtResource("roots_a_falling")
 others = Array[Texture2D]([null, null, null, ExtResource("roots_b_falling"), ExtResource("roots_c_falling")])
+on_body = true
 frames = 9
 fps = 12.0
 loop_from = 8

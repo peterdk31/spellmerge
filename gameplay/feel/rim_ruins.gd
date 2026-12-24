@@ -58,7 +58,7 @@ static func lay(layout: Node2D, rim: RoomRim, place: StringName = TexturePage.AN
 	if layout == null or layout.has_node(NodePath(HOLDER)):
 		return 0
 	var mirror: int = PieceShape.mirror_of(layout)
-	var key: String = "%s#%d#%s" % [layout.scene_file_path, mirror, rim.resource_path]
+	var key: String = key_of(layout.scene_file_path, mirror, rim)
 	var spots: Array = _spots.get(key, [])
 	if spots.is_empty():
 		spots = spots_of(PieceShape.of(layout).mirrored(mirror), rim, hash(key))
@@ -80,6 +80,11 @@ static func lay(layout: Node2D, rim: RoomRim, place: StringName = TexturePage.AN
 	return pictures.size()
 
 
+## What a template's pieces are kept by and chosen by (its hash): its scene, its mirroring and its rim.
+static func key_of(scene: String, mirror: int, rim: RoomRim) -> String:
+	return "%s#%d#%s" % [scene, mirror, rim.resource_path]
+
+
 ## Where `rim`'s pieces stand on `shape` (its own pixels, as it is mirrored), chosen by `seed`: [the
 ## pictures, each one's middle].
 static func spots_of(shape: PieceShape, rim: RoomRim, seed: int) -> Array:
@@ -92,7 +97,8 @@ static func spots_of(shape: PieceShape, rim: RoomRim, seed: int) -> Array:
 
 
 ## The slab's top and bottom lip by column (CELL px wide): the y where its floor starts and ends, NONE
-## where it has none. Only the ground's edge counts (`PieceShape.edge_walls`), not a wall in the room.
+## where it has none, or where a hole or a wall of the room's own comes right up to it. The lip is the
+## ground's edge alone (`PieceShape.edge_walls`).
 static func lips_of(shape: PieceShape) -> Array[PackedFloat32Array]:
 	var w: int = ceili(shape.size.x / CELL)
 	var h: int = ceili(shape.size.y / CELL)
@@ -102,6 +108,7 @@ static func lips_of(shape: PieceShape) -> Array[PackedFloat32Array]:
 		for y in range(maxi(floori(wall.position.y / CELL), 0), mini(ceili(wall.end.y / CELL), h)):
 			for x in range(maxi(floori(wall.position.x / CELL), 0), mini(ceili(wall.end.x / CELL), w)):
 				dark[y * w + x] = 1
+	var blocked: PackedByteArray = shape.blocked_cells()
 	var top := PackedFloat32Array()
 	var bottom := PackedFloat32Array()
 	for x in w:
@@ -111,8 +118,8 @@ static func lips_of(shape: PieceShape) -> Array[PackedFloat32Array]:
 		var to: int = h
 		while to > from and dark[(to - 1) * w + x] == 1:
 			to -= 1
-		top.append(from * CELL if from < h else NONE)
-		bottom.append(to * CELL if from < h else NONE)
+		top.append(from * CELL if from < h and blocked[from * w + x] == 0 else NONE)
+		bottom.append(to * CELL if from < h and blocked[(to - 1) * w + x] == 0 else NONE)
 	return [top, bottom]
 
 
@@ -124,8 +131,8 @@ static func _sockets_on(shape: PieceShape, facing: RoomSocket.Facing) -> PackedF
 	return found
 
 
-## Walks `lip` from the left, a gap and a piece at a time, each only where it fits, at most `most`: every
-## picture once before any comes again. A lip with few pieces is walked from anywhere along it.
+## Walks `lip` from the left, a gap and a piece at a time, each only where it fits, at most `most`: a picture
+## comes again only once every one that fits has been. A lip with few pieces is walked from anywhere along it.
 static func _along(lip: PackedFloat32Array, from: Array[Texture2D], sockets: PackedFloat32Array, rim: RoomRim, seed: int, stands: bool, most: int, pictures: Array[Texture2D], places: PackedVector2Array) -> void:
 	if from.is_empty():
 		return
@@ -140,21 +147,33 @@ static func _along(lip: PackedFloat32Array, from: Array[Texture2D], sockets: Pac
 	while x < end and laid < most:
 		if bag.is_empty():
 			bag = _shuffled(from, dice, pictures.back() as Texture2D if laid > 0 else null)
-		var piece: Texture2D = bag.back()
-		var size: Vector2 = piece.get_size() / float(ArtDetail.of(piece))
-		if x + size.x > end:
-			break
+		# Past its right end a lip goes on from its left.
 		var left: float = fposmod(x, wide)
-		var at: float = _lip_under(lip, left, left + size.x, rim.uneven, stands)
-		if at == NONE or not _is_clear(left + size.x * 0.5, size.x * 0.5, sockets, rim.clear):
+		# The next picture that fits here, a wide one kept for a better place.
+		var pick: int = bag.size() - 1
+		var at: float = NONE
+		while pick >= 0:
+			var across: float = _size_of(bag[pick]).x
+			if x + across <= end and _is_clear(left + across * 0.5, across * 0.5, sockets, rim.clear):
+				at = _lip_under(lip, left, left + across, rim.uneven, stands)
+			if at != NONE:
+				break
+			pick -= 1
+		if pick < 0:
 			x += STEP
 			continue
+		var size: Vector2 = _size_of(bag[pick])
 		var middle: float = at + FOOT_IN - size.y * 0.5 if stands else at - FOOT_IN + size.y * 0.5
-		pictures.append(piece)
+		pictures.append(bag[pick])
 		places.append(Vector2(roundf(left + size.x * 0.5), roundf(middle)))
 		x = snappedf(x + size.x + dice.randf_range(rim.gap_least, rim.gap_most), 1.0)
-		bag.pop_back()
+		bag.remove_at(pick)
 		laid += 1
+
+
+## A picture's size in the world.
+static func _size_of(picture: Texture2D) -> Vector2:
+	return picture.get_size() / float(ArtDetail.of(picture))
 
 
 ## `from` in a new order, `last` not the next one taken (from the back) unless it is the only one.

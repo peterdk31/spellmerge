@@ -65,7 +65,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | a tall part that falls over its foot at a death | `BodyPart.topples` (`PartToppling`), on a `StaffPart` too |
 | any other part at a death | it flies off by its `fling` |
 
-**Room for art:** each place has a texture page of its own, 2048 px square (`TexturePage`); art met in two places is on both. `tests/core/test_shared_pages.gd` fails before a page is full. A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 3,044 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material. The Pallbearer's slab is one: 48 ways round by 5 stages down, about 115 frames cropped tight.
+**Room for art:** each place has a texture page of its own, 2048 px square (`TexturePage`); art met in two places is on both. `tests/core/test_shared_pages.gd` fails before a page is full. A frame here is 64×64 art pixels (a 32-unit cell). Parts take only the art they draw: the Splinter 2,400 art pixels with its gaps, the Rime Crook 4,248, about one frame each. Off the page, and so a draw call of its own: a picture over 1024 px wide or 512 px tall, and a part with its own material. The Pallbearer's slab is one: 48 ways round by 5 stages down, about 115 frames cropped tight.
 
 | Place | Free for its foes | For each foe, at most |
 | --- | --- | --- |

@@ -359,6 +359,14 @@ func hook_who(row: int) -> int:
 	return _body.hooks.who[row] if _body.hooks != null else ActorsScript.NONE
 
 
+## Whether one of its hooks holds the actor `id`: its own look draws the line then.
+func hooks_hold(id: int) -> bool:
+	for row in Hooks.MOST:
+		if hook_state(row) == Hooks.State.TOWS and hook_who(row) == id:
+			return true
+	return false
+
+
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
 func is_under() -> bool:
 	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())

@@ -201,7 +201,7 @@ second look lead their aim so the curve lands (`ProjectileMoves.curl_led`).
 **Reel** (`content/spells/modifiers/reel/`; `CombatReels`, `gameplay/combat/reels.gd`): Pull's mirror. Whatever
 the next carrier hits is drawn in all the way to its caster, on any carrier with a `HIT` of its own (a blast's
 hits move nothing, as with Pull: `Events.reel_requested`).
-- **The rule is a hooked body's** (`Tow`, `gameplay/combat/tow.gd`, shared with `Hooks`): straight in, held up by
+- **The rule** (`Tow`, `gameplay/combat/tow.gd`; the Fishing Rod pulls by this card, and its `Hooks` follow it): straight in, held up by
   a wall or a prop as anyone who walks, let go just before a hole, and standing still at once as it is let go.
 - **Weight:** a body of a mass up to `behaviour_strength` (more cards add) comes all the way, a heavier one that
   share of it (strength ÷ mass) at each hit. A boss stays, and so does a prop, which cannot move.

@@ -78,7 +78,7 @@ const WINDUP_FLASHES: float = 5.0
 const HURT_TIME: float = 0.25
 ## The hop: pixels high, hops a second, the speed (px/s) from which it hops, and the bob standing.
 const HOP_HEIGHT: float = 3.0
-const HOP_RATE: float = 2.5
+const HOP_RATE: float = StaffMotion.HOP_RATE
 const HOP_SPEED: float = 5.0
 const HOP_IDLE: float = 1.0
 
@@ -175,6 +175,10 @@ var _own_windup: bool = false
 ## True when its parts are all loose ones of a body with a motion (`StaffPart`, and what it holds before
 ## it, `TurnedPart`): they follow that alone, so no pose is read for them.
 var _loose: bool = false
+## Its loose parts that do more than swing, and the springs of those that swing, one row each.
+var _movers: Array[StaffPart] = []
+var _springs: StaffSprings = null
+var _swinging: int = 0
 ## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
 var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
@@ -185,6 +189,8 @@ var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
 var _stretched: Vector2 = Vector2.ONE
+var _turned: float = 0.0
+var _skewed: float = 0.0
 ## What `_motion` moves, its place at rest in the body's frame, and where the node it hangs from stands there.
 var _moved: Sprite2D = null
 var _moved_rest: Vector2 = Vector2.ZERO
@@ -243,6 +249,17 @@ func setup(owner_actor: Actor) -> void:
 	for part in _parts:
 		if part is TurnedPart:
 			_held.append(part as TurnedPart)
+	if _loose and _springs == null:
+		_springs = StaffSprings.new()
+		for part in _parts:
+			var loose := part as StaffPart
+			if loose == null:
+				continue
+			if loose.moves_by_itself():
+				_movers.append(loose)
+			if loose.swings():
+				loose.swing_in(_springs)
+				_swinging += 1
 	# Connected once, on its own actor (not the bus, where a listener per enemy was called for
 	# every hit on anyone).
 	if not ViewLater.hears(actor.damaged, _on_damaged):
@@ -377,9 +394,10 @@ func step(delta: float) -> void:
 		dir = pose_dir()
 	if _loose:
 		_body.aim = seen.aim
-		for part in _parts:
-			if not part is TurnedPart:
-				part.show_pose(_body)
+		for part in _movers:
+			part.move_by(_motion)
+		if _swinging > 0:
+			_springs.swing(0, _swinging, _motion.row, _body.aim.x)
 	elif _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
@@ -576,7 +594,7 @@ func _let_go(delta: float, progress: float) -> void:
 ## push and shake; its stretch along the aim).
 func _carry(dir: Vector2) -> void:
 	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop)
-	var stretch: Vector2 = _motion.stretch_drawn(planted)
+	var stretch: Vector2 = _motion.stretch_drawn()
 	if not dir.is_zero_approx() or _glow_material != null:
 		# The stretch is this look's to set, with its own.
 		var pushed: Vector2 = show_pose(sprite, _face, true, _motion.time, dir)
@@ -586,9 +604,9 @@ func _carry(dir: Vector2) -> void:
 	_lift = lifted
 	var at: Vector2 = lifted
 	if not planted:
-		at += _motion.slide * _motion.awake + _motion.trembling()
-	var turn: float = _motion.turn_drawn(planted)
-	var skewed: float = _motion.bend_drawn(planted)
+		at += _motion.moved_drawn()
+	var turn: float = _motion.turn_drawn()
+	var skewed: float = _motion.bend_drawn()
 	if carried != null:
 		var stoop: float = STOOP * sin(_body.guard * PI)
 		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
@@ -598,9 +616,12 @@ func _carry(dir: Vector2) -> void:
 	var place: Vector2 = about_tip * (_moved_rest - tip) - _moved_from
 	if _moved.position != place:
 		_moved.position = place
-	if _moved.rotation != turn:
+	# (Compared with what was last set: a node keeps its turn in single precision.)
+	if _turned != turn:
+		_turned = turn
 		_moved.rotation = turn
-	if _moved.skew != skewed:
+	if _skewed != skewed:
+		_skewed = skewed
 		_moved.skew = skewed
 	if stretch != _stretched or stretch != Vector2.ONE:
 		_stretched = stretch

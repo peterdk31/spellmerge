@@ -444,6 +444,9 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pose_looks", "ids", "count", "clock", "layout", "keys", "start", "wind", "strike", "lead", "blow", "from", "side",
 								 "turned", "dir", "tint", "ended", "rows", "state"),
 			&BodyKernel::pose_looks);
+	ClassDB::bind_method(D_METHOD("staff_configure", "numbers"), &BodyKernel::staff_configure);
+	ClassDB::bind_method(D_METHOD("staff_step", "row", "numbers", "delta", "velocity", "aim", "progress", "does"), &BodyKernel::staff_step);
+	ClassDB::bind_method(D_METHOD("staff_swing", "rows", "nodes", "first", "count", "row", "aim_x"), &BodyKernel::staff_swing);
 	ClassDB::bind_method(D_METHOD("way_configure", "config"), &BodyKernel::way_configure);
 	ClassDB::bind_method(D_METHOD("way_search", "grid", "grid_x", "grid_y", "columns", "rows", "stamp", "start", "end", "seen", "shut", "open_seen", "open",
 								 "cost", "came", "heap", "path"),

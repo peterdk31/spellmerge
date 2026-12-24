@@ -51,7 +51,7 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 - **Slow is stepped every other frame.** While nothing of a body goes further than a pixel or two in two frames (`StaffMotion.slow`), its motion, its parts and its face wait one frame and take both at the next. A hit, a cast's strike and a landing are stepped every frame. A body off the screen is not stepped at all (`Actor.looks_due`).
 - **A part is a sprite, and a cheap one:** some 1 µs a step, and none while it does not turn. Keep a body to about six parts, and leave a part that need not swing at zeros.
 - **Parts draw with the crowd:** every part is on the shared page of the place it stands in (`CreatureLook._share_layers`). In a room of the web's load (`bench/draw_census.gd`) the change is 2,420 canvas items and 181 draw calls to 2,450 and 189.
-- **The springs in the native module** come later, as a task of their own (`StaffMotion.step`, `StaffPart.show_pose`).
+- **The springs run in the native module** (`BodyKernel.staff_step`, `staff_swing`), one call a body and one for all its loose parts, over rows of numbers (`StaffSprings`, gameplay/actor/staff_springs.gd, which has the twins that run without it). A part that does more than swing (grows, burns, gets up) says so (`StaffPart.moves_by_itself`) and does that part in GDScript (`move_by`). A manner's and a part's numbers are read once, as its motion or its row is made: changing them later changes nothing. Measured in turn with the springs in GDScript: on the web 48 strays and 4 wizards 3.01 to 2.67 ms a frame, 12 strays 1.04 to 0.92 ms (medians of nine).
 
 **Which piece is for what** (the Old Broom's pieces beside these, gameplay/actor/README.md):
 
@@ -106,5 +106,8 @@ Rules:
 - **Fallen Flame**, **Fallen Frost**, **Fallen Storm** (`planted`): wizards' staffs, broken and grown together again by grave roots, each lashed its own way (coiled, an arch, one long root to a side). Each comes out of its mound folded over its break and rises on a spring; as it winds up it strains off the break, its roots stretching, its stone lights, and flames stand up, ice grows or the gap in its ring closes in lightning. At rest it is the very picture of its stuck staff: both are drawn by `tools/graveyard_art.py` (`fallen`, `stuck`).
 - **Grave Lantern** (`hovering`): much of it was good and is kept: the crook, the lantern, the cold flame. The lantern now hangs on its crook and swings behind it, its flame and its light on it; its glass floods with light as a mending bolt comes.
 - **Pallbearer** (`bearer`): its slab, its hat and its bulk are kept. The body behind the slab leans into it, stoops as it sets it down, and throws two root arms up over its head before the hammer comes down.
+- **Paddle** (`heavy`): an oar, its pale blade hauled back as it winds up while a wave crests over it; the rope at its neck swings after it.
+- **Blowpipe** (`winding`): a bamboo tube that swells with breath, leans its mouth at its aim and slides its dart out, then whips back as it blows; a tuft of red feathers stirs at its side.
+- **Rain Stick** (`stray`): strings of drops rattle from its cap at all it does; the cap tips back as it winds up and a great drop gathers on it.
 
 Every ordinary enemy is done.

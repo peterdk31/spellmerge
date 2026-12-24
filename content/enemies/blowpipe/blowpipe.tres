@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/blowpipe/blowpipe.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="6_stats"]
+
+[sub_resource type="Resource" id="staff_dart"]
+script = ExtResource("3_staff")
+id = &"blowpipe"
+display_name = "Blowpipe's dart"
+slots = 3
+draw = 1
+wind_up = 1.0
+cooldown = 1.5
+spread = 16.0
+max_mana = 15.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_dart"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_dart")
+cards = Array[StringName]([&"faster", &"sniper", &"bolt"])
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("6_stats")
+power = 2.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"blowpipe"
+display_name = "Blowpipe"
+max_health = 9.0
+move_speed = 38.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_dart")])
+stats = SubResource("stats")
+profile = ExtResource("5_profile")
+shows_lanes = true
+biomes = Array[StringName]([&"shore"])
+cost = 3
+min_depth = 1
+coins = 2
+coins_most = 3

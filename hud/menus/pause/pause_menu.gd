@@ -59,7 +59,7 @@ extends PanelContainer
 ##   and the mist pushed by shots and blasts). "Floor marks" (`FloorMarks`, `floor_marks`,
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
 ## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
-##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
+##   those wind-ups draw their lane, but a foe's that `shows_lanes`; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
 ##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), and "Hit
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
 ##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,

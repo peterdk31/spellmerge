@@ -259,6 +259,8 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 | a fighter and a healer | 65 s | 42, 123 s | 0 |
 | four (one of them a healer) | 38 s | 23, 55 s | 0 |
 
+**On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
+
 Its health is 200, and 30% more for each extra player. The healer of a pair hardly hits, so that pair takes longer; tuning for it would make every other fight too short.
 
 In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.

@@ -17,7 +17,6 @@ const SHADES: Dictionary[String, StringName] = {
 ## The shades of hedges in a row: the hedge, how many, and how far apart they stand.
 const ROWS: Dictionary[String, Array] = {
 	"shade_hedge_wide_2": [&"hedge_wide", 2, Vector2(128.0, 0.0)], "shade_hedge_wide_5": [&"hedge_wide", 5, Vector2(128.0, 0.0)],
-	"shade_hedge_long_2": [&"hedge_long", 2, Vector2(0.0, 128.0)],
 }
 
 var _registry: RegistryScript = null
@@ -65,6 +64,30 @@ func test_the_rake_leaves_its_lines_on_the_gravel_alone() -> void:
 			if _picture(thing).begins_with("rake"):
 				var at: Rect2 = thing.transform * thing.get_rect()
 				check(gravel.any(func(walk: Rect2) -> bool: return walk.encloses(at)), "%s: %s at %s lies on gravel" % [room.id, thing.name, at])
+
+
+## Two of them over each other would darken the ground, or draw the rake's lines, twice.
+func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
+	for room in _rooms():
+		var layout: Node = own(room.build())
+		for kind: String in ["shade_", "rake"]:
+			var taken: Dictionary[Vector2i, String] = {}
+			var twice: Dictionary[String, int] = {}
+			for thing: Sprite2D in BakeScript.lying(layout):
+				if not _picture(thing).begins_with(kind):
+					continue
+				var image: Image = thing.texture.get_image()
+				var corner := Vector2i(thing.position * 2.0) - image.get_size() / 2
+				for y in image.get_height():
+					for x in image.get_width():
+						if image.get_pixel(x, y).a == 0.0:
+							continue
+						var at: Vector2i = corner + Vector2i(x, y)
+						if taken.has(at):
+							var pair: String = "%s over %s" % [thing.name, taken[at]]
+							twice[pair] = twice.get(pair, 0) + 1
+						taken[at] = thing.name
+			check_equal(twice, {} as Dictionary[String, int], "%s: each %s alone on its ground" % [room.id, kind])
 
 
 func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_one() -> void:

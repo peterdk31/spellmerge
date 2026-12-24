@@ -28,7 +28,7 @@ func take() -> void:
 		return
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
 	var asked: String = OS.get_environment("SHOTS_PART")
-	for row in ROOMS:
+	for row: Array in ROOMS:
 		if asked == "" or asked == row[0]:
 			await _room(row[0], row[1] as RoomBase, row[2], row[3])
 

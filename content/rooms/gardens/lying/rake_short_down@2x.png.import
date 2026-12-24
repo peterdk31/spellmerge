@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://balvkfsojgfrl"
-path="res://.godot/imported/shade_hedge_long_2@2x.png-4c2bd49d2b1ab4553fb7c5f8156dfd51.ctex"
+uid="uid://voglfl1xvl1q"
+path="res://.godot/imported/rake_short_down@2x.png-1a923fb618400a8839dd056e5e1d9010.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/lying/shade_hedge_long_2@2x.png"
-dest_files=["res://.godot/imported/shade_hedge_long_2@2x.png-4c2bd49d2b1ab4553fb7c5f8156dfd51.ctex"]
+source_file="res://content/rooms/gardens/lying/rake_short_down@2x.png"
+dest_files=["res://.godot/imported/rake_short_down@2x.png-1a923fb618400a8839dd056e5e1d9010.ctex"]
 
 [params]
 

@@ -73,6 +73,24 @@
 			"prompt": "The straight lines of a rake along a gravel walk that runs north and south. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
+			"path": "content/rooms/gardens/lying/rake_short@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A short end of the straight lines of a rake along a gravel walk. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/lying/rake_short_down@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A short end of the straight lines of a rake along a gravel walk that runs north and south. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
 			"path": "content/rooms/gardens/lying/rake_square@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -116,15 +134,6 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
 			"prompt": "The long evening shade of a hedge of 32x128 units, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_hedge_long_2@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The long evening shade of two hedges of 32x128 units end to end, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
 			"path": "content/rooms/gardens/lying/shade_hedge_wide@2x.png",

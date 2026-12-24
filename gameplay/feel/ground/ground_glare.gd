@@ -8,7 +8,8 @@ extends RefCounted
 ## - **Worked out, never written down:** from each laid piece's own shape (`RoomBase.ground_shape`) and
 ##   the colours of the materials it names (content/grounds), mirrored as it is laid. A new bright
 ##   material needs no number of its own, and a room of sand and moss is bright on its sand alone.
-## - **Nothing to do in the dark:** a world with no material over GLARE_FROM (every one but the beach's)
+## - **Nothing to do in the dark:** a world with no material over GLARE_FROM (every one but the beach's and the
+##   gardens')
 ##   has no map, and its shots are drawn as they always were (the global `ground_glare_at` is 0).
 ## - A piece's picture is made once a template and mirroring, by cells of CELL px, and the world's map
 ##   again only when a piece is laid.

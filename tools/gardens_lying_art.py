@@ -211,6 +211,8 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
     found: dict[Path, Callable[[], Sheet]] = {
         LYING / "rake@2x.png": lambda: rake(64, 80, 1),
         LYING / "rake_down@2x.png": lambda: rake(64, 80, 2).turned(),
+        LYING / "rake_short@2x.png": lambda: rake(8, 80, 9),
+        LYING / "rake_short_down@2x.png": lambda: rake(8, 80, 10).turned(),
         LYING / "rake_square@2x.png": lambda: rake_square(160, 3),
         LYING / "lamp_light@2x.png": lamp_light,
         LYING / "petals_fire@2x.png": lambda: petals("Fire", 4),
@@ -227,7 +229,7 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
         TILES / "label@2x.png": label,
     }
-    for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_wide_5": (640, 32), "hedge_long": (32, 128), "hedge_long_2": (32, 256)}.items():
+    for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_wide_5": (640, 32), "hedge_long": (32, 128)}.items():
         found[LYING / f"shade_{name}@2x.png"] = lambda wide=wide, deep=deep: shade(wide, deep, TALL)
     return found
 

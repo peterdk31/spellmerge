@@ -17,7 +17,9 @@
 [ext_resource type="Resource" path="res://content/enemies/crypt_mite/crypt_mite.tres" id="crypt_mite"]
 [ext_resource type="Resource" path="res://content/enemies/storm_fork/storm_fork.tres" id="storm_fork"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake@2x.png" id="lying_rake"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short@2x.png" id="lying_rake_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_square@2x.png" id="lying_rake_square"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="lying_bed_tall"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="lying_bed_wide"]
@@ -177,53 +179,101 @@ position = Vector2(328, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake6" type="Sprite2D" parent="Lying"]
+[node name="RakeShort1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(368, 288)
+position = Vector2(364, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake")
+texture = ExtResource("lying_rake_short")
 
-[node name="Rake7" type="Sprite2D" parent="Lying"]
+[node name="RakeShort2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(372, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(380, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(388, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(396, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="Rake6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(592, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake8" type="Sprite2D" parent="Lying"]
+[node name="Rake7" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(656, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake9" type="Sprite2D" parent="Lying"]
+[node name="Rake8" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(720, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake10" type="Sprite2D" parent="Lying"]
+[node name="Rake9" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(784, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake11" type="Sprite2D" parent="Lying"]
+[node name="Rake10" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(848, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake12" type="Sprite2D" parent="Lying"]
+[node name="Rake11" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(912, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake")
 
-[node name="Rake13" type="Sprite2D" parent="Lying"]
+[node name="RakeShort6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(952, 288)
+position = Vector2(948, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake")
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort7" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(956, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort8" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(964, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort9" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(972, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort10" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(980, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
 
 [node name="RakeDown1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -237,29 +287,77 @@ position = Vector2(480, 136)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake_down")
 
-[node name="RakeDown3" type="Sprite2D" parent="Lying"]
+[node name="RakeShortDown1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(480, 176)
+position = Vector2(480, 172)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake_down")
+texture = ExtResource("lying_rake_short_down")
 
-[node name="RakeDown4" type="Sprite2D" parent="Lying"]
+[node name="RakeShortDown2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 188)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 196)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 204)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeDown3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(480, 400)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake_down")
 
-[node name="RakeDown5" type="Sprite2D" parent="Lying"]
+[node name="RakeDown4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(480, 464)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake_down")
 
-[node name="RakeDown6" type="Sprite2D" parent="Lying"]
+[node name="RakeShortDown6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(480, 504)
+position = Vector2(480, 500)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake_down")
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown7" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 508)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown8" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 516)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown9" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 524)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown10" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 532)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
 
 [node name="RakeSquare1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -377,13 +475,13 @@ texture = ExtResource("lying_shade_statue")
 
 [node name="ShadeBushCone1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(444, 132)
+position = Vector2(436, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
 [node name="ShadeBushCone2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(516, 132)
+position = Vector2(524, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
@@ -525,12 +623,12 @@ script = ExtResource("prop")
 prop = ExtResource("garden_statue")
 
 [node name="BushCone1" type="Node2D" parent="Props"]
-position = Vector2(444, 132)
+position = Vector2(436, 60)
 script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 
 [node name="BushCone2" type="Node2D" parent="Props"]
-position = Vector2(516, 132)
+position = Vector2(524, 60)
 script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 

@@ -207,3 +207,24 @@ func test_the_menu_names_nothing_of_a_network() -> void:
 	var source: String = FileAccess.get_file_as_string(MENU_SCRIPT)
 	for word: String in ["NetPlay", "NetRtc", "NetHost", "NetClient", "WebRTC", "res://net/"]:
 		check(not source.contains(word), "the main menu does not name %s" % word)
+
+
+## The longest reasons, at the largest text: Cancel stays above the prompts, the name giving way.
+func test_cancel_stays_in_view_under_a_long_reason() -> void:
+	var was: int = UiText.text_size
+	UiText.apply(TextSize.LARGE)
+	_button("Join").pressed.emit()
+	var status: Label = _menu.get_node("%OnlineStatus") as Label
+	status.text = "The two machines could not reach each other. ".repeat(8)
+	for i in 4:
+		await process_frame
+	var bottom: float = _button("Cancel").get_global_rect().end.y
+	var room: float = root.get_visible_rect().size.y
+	var named: bool = (_menu.get_node("%Logo") as Control).visible
+	status.text = "Short."
+	for i in 4:
+		await process_frame
+	var back: bool = (_menu.get_node("%Logo") as Control).visible
+	UiText.apply(was)
+	check(bottom < room - 40.0, "Cancel ends at %.0f of %.0f" % [bottom, room])
+	check(not named and back, "the name gave way, and is back with a short line")

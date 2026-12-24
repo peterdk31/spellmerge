@@ -1,10 +1,13 @@
 extends Control
-## The main menu: the name, the tagline, the build version and the Play button.
+## The main menu: the name, the tagline, the buttons and the build version, at the left of a picture
+## that fills the window (`picture/menu_backdrop.gd`; README.md in this folder).
 ## Play first opens the save picker (`hud/menus/save_picker/`, save slots, the owner's request of
 ## 2026-12-04): a slot chosen there (it sends `save_slot_chosen`), the menu only sends the intent
 ## event `hub_requested`; the flow area hears it and takes everyone to the hub, where players join
 ## and start a run from the teleporter stone (docs/milestones/online-lobby.md, L1). The picker's
-## Back brings the menu's buttons again. The menu never calls flow and never changes the scene
+## Back brings the menu's buttons again. Between a slot chosen and `hub_requested` the picture's staffs fall
+## down the hole and it goes dark (`_backdrop.drop`); any press hurries it, and with no living picture
+## (headless, or still loading) nothing is waited for. The menu never calls flow and never changes the scene
 ## itself. Play has the focus in every build, so one press opens the picker.
 ## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
 ## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
@@ -43,9 +46,18 @@ const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
-## The game's name is drawn in the title type, as a boss's is (the owner, 2026-11-27, on #975): its
-## own theme, `TitleLabel` (hud/README.md, "The theme": the project theme names no imported file).
-const TITLE_THEME: Theme = preload("res://hud/theme/title_theme.tres")
+const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop.gd")
+
+## Layout pixels from the left edge to the menu's lines and prompts (the picker's too), and from the top
+## of what a 16:9 window shows to the name.
+const LEFT: float = PickerScript.LEFT
+const TOP: float = 10.0
+## Kept free under the lines, for the row of prompts.
+const PROMPT_ROOM: float = 26.0
+## Seconds after `hub_requested` until the menu's lines are there again, should no hub have come.
+const LINES_BACK_AFTER: float = 1.0
+## The "Flashes" setting's name in the settings file (the pause menu's, hud/menus/pause/).
+const FLASH_SETTING: StringName = &"screen_flash"
 
 ## What a slot chosen in the save picker goes on to: Play's hub, or Host's code.
 const PICK_PLAY: StringName = &"play"
@@ -156,7 +168,8 @@ var runner_factory: Callable = Callable()
 ## The window service (`core/display`, the `Display` autoload); tests may set their own first.
 var display: Node = null
 
-@onready var _title: Label = $Center/Lines/Title
+@onready var _backdrop: BackdropScript = %Backdrop
+@onready var _lines: Control = %Lines
 @onready var _version: Label = %Version
 @onready var _play: Button = %Play
 @onready var _unlocked: Button = %Unlocked
@@ -191,10 +204,12 @@ func _ready() -> void:
 	# Over the world's layer, whatever draws there (a run left for the menu: its last motes fading,
 	# the spell light's multiply at its z), as a screen that covers it should be.
 	z_index = RenderingServer.CANVAS_ITEM_Z_MAX
-	# Laid out in layout pixels (640 x 360) and drawn at the picture's scale (core/display/picture_grid.gd).
-	PictureGrid.fit_control(self)
-	_title.theme = TITLE_THEME
-	_title.theme_type_variation = &"TitleLabel"
+	_place()
+	get_viewport().size_changed.connect(_place)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	_backdrop.dropped.connect(_ask_for_hub)
+	_online.minimum_size_changed.connect(_make_room_online)
+	_online.visibility_changed.connect(_make_room_online)
 	_version.text = BuildInfo.describe()
 	if events == null:
 		events = EventBus.of(self)
@@ -207,8 +222,6 @@ func _ready() -> void:
 	if registry == null:
 		registry = get_node_or_null(^"/root/Registry")
 	_benchmark.pressed.connect(_on_benchmark_pressed)
-	if display == null:
-		display = get_node_or_null(^"/root/Display")
 	_fullscreen.pressed.connect(_on_fullscreen_pressed)
 	_fullscreen.visible = display != null
 	if display != null:
@@ -226,6 +239,7 @@ func _ready() -> void:
 	set_process(false)
 	_make_picker()
 	_pad.name = "Pad"
+	_pad.row_left = LEFT
 	_pad.kind_changed.connect(_show_prompts)
 	add_child(_pad)
 	_pad.open(_menu_rows())
@@ -246,6 +260,28 @@ func _ready() -> void:
 	_start_runner(args, WALK_FRAMES_ARGUMENT, WALK_FRAMES_NODE)
 	_start_runner(args, LOAD_FRAMES_ARGUMENT, LOAD_FRAMES_NODE)
 	_start_benchmark(args)
+
+
+func _enter_tree() -> void:
+	# The backdrop reads these as it enters the tree, after this.
+	if display == null:
+		display = get_node_or_null(^"/root/Display")
+	var backdrop: BackdropScript = get_node(^"%Backdrop") as BackdropScript
+	backdrop.display = display
+	backdrop.flashes = bool(SettingsFile.new().get_setting(FLASH_SETTING, true))
+
+
+## Laid out in layout pixels (640 x 360 and more, by the window's shape) and drawn at the picture's scale
+## (core/display/picture_grid.gd): the lines at the window's left edge, as high as the picture's middle.
+func _place() -> void:
+	PictureGrid.fit_control(self)
+	_backdrop.place()
+	_lines.position = Vector2(LEFT, TOP + floorf((size.y - PictureGrid.SIZE.y) * 0.5))
+
+
+## The picture's eyes follow the focus, in the picker too.
+func _on_focus_changed(control: Control) -> void:
+	_backdrop.look_at_control(control)
 
 
 ## The menu's buttons as the pad steps them: a row each, Host and Join side by side.
@@ -274,6 +310,13 @@ func prompts() -> Array[Dictionary]:
 ## The pad (tests step it).
 func pad() -> PadScript:
 	return _pad
+
+
+## A press while the picture falls hurries it.
+func _input(event: InputEvent) -> void:
+	if _backdrop.is_falling() and event.is_pressed() and not event.is_echo() and not event is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
+		_backdrop.hurry()
 
 
 ## B (Esc) in the online box is Cancel.
@@ -349,6 +392,8 @@ func _launch(node_name: String) -> bool:
 		push_warning("Main menu: %s needs a build that includes its runner; ignored." % node_name)
 		return false
 	runner.name = node_name
+	# It measures the game's own picture, not this menu's window-wide one.
+	_backdrop.fill_window(false)
 	# On the root, so the node outlives this menu when the flow swaps the scene.
 	_add_runner.call_deferred(runner)
 	return true
@@ -451,7 +496,7 @@ func _make_picker() -> void:
 ## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
 func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
 	_picking_for = what
-	$Center.visible = false
+	_lines.visible = false
 	_pad.close()
 	_pad.visible = false
 	picker.open(title, fresh)
@@ -460,24 +505,45 @@ func _open_picker(what: StringName, title: String, fresh: Callable = Callable())
 ## A slot chosen (the picker sent `save_slot_chosen`): Play's (and Unlocked save's) hub, or Host's
 ## code.
 func _on_slot_picked(_slot: int) -> void:
-	$Center.visible = true
-	_pad.visible = true
-	_pad.open(_menu_rows())
 	var what: StringName = _picking_for
 	_picking_for = &""
 	if what == PICK_HOST:
+		_show_lines()
 		_hosting = true
 		_open_online()
 		events.online_host_requested.emit(MENU_PLAYER)
 	else:
-		events.hub_requested.emit(MENU_PLAYER)
+		_version.visible = false
+		_backdrop.drop()
+
+
+## The picture has fallen into the dark: everyone goes to the hub.
+func _ask_for_hub() -> void:
+	# In the dark nobody sees the window's shape change, and the hub is built for the game's own.
+	_backdrop.fill_window(false)
+	events.hub_requested.emit(MENU_PLAYER)
+	# The loading screen or the hub covers the menu by then; if neither came, there is something to press.
+	if is_inside_tree():
+		get_tree().create_timer(LINES_BACK_AFTER).timeout.connect(_come_back)
+
+
+func _come_back() -> void:
+	if is_inside_tree() and not picker.visible and not _online.visible:
+		_show_lines()
+		_play.grab_focus()
+
+
+## The menu's lines in the picker's place again.
+func _show_lines() -> void:
+	_lines.visible = true
+	_version.visible = true
+	_pad.visible = true
+	_pad.open(_menu_rows())
 
 
 ## Back from the picker: the menu's buttons, the focus where it was.
 func _on_picker_closed() -> void:
-	$Center.visible = true
-	_pad.visible = true
-	_pad.open(_menu_rows())
+	_show_lines()
 	var back_to: Button = _play
 	if _picking_for == PICK_HOST:
 		back_to = _host
@@ -530,10 +596,17 @@ func _set_online_open(open: bool) -> void:
 	if not picker.visible:
 		_pad.open(_online_rows() if open else _menu_rows())
 	_show_prompts()
-	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint]:
+	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint, %Tagline as Control]:
 		button.visible = not open
 	if not open:
 		_fullscreen.visible = display != null
+
+
+## The name gives way where the online box needs its room (a long reason, large text): Cancel stays in view.
+func _make_room_online() -> void:
+	var logo: Control = %Logo
+	var needed: float = logo.custom_minimum_size.y + _online.get_combined_minimum_size().y
+	logo.visible = not _online.visible or needed <= PictureGrid.SIZE.y - TOP - PROMPT_ROOM
 
 
 ## The online box says why hosting or joining failed; the HUD's online line, drawn over this menu,

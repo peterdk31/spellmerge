@@ -1,7 +1,7 @@
 {
 	"id": "claws_further_out",
 	"name": "Claws reach further each rake",
-	"does": "An imp just past the first rake's reach is struck by the later rakes, which reach further out; one well past the last is not touched.",
+	"does": "Each slash reaches farther than the one before, so the last ones hit enemies the first can't.",
 	"casts": [
 		{
 			"staff": 0,

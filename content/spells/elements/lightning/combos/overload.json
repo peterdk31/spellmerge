@@ -1,7 +1,7 @@
 {
 	"id": "overload",
 	"name": "Overload",
-	"does": "A fire bolt sets an imp burning; a lightning bolt on it sets off Overload, which also hurts the imp standing next to it.",
+	"does": "Set an enemy on fire, then hit it with lightning. This sets off Overload, which also hurts enemies near it.",
 	"casts": [
 		{"staff": 0, "cards": ["fire", "bolt"]},
 		{"staff": 1, "cards": ["lightning", "bolt"], "at": 0.3}

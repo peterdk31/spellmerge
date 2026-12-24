@@ -1,7 +1,7 @@
 {
 	"id": "teleport_away",
 	"name": "Teleport away",
-	"does": "The teleport card blinks its caster a fixed 96 px; nothing else happens.",
+	"does": "Teleports you the way you walk and hits the enemies near where you land.",
 	"casts": [{"staff": 0, "cards": ["teleport"]}],
 	"imps": [[100, 0]],
 	"seconds": 0.5,

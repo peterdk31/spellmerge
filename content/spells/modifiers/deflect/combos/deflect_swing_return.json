@@ -1,7 +1,7 @@
 {
 	"id": "deflect_swing_return",
 	"name": "Return to sender",
-	"does": "An enemy bolt flies at the caster; the deflecting swing bats it back, faster and the caster's now, and it hits the imp standing behind where it was shot from.",
+	"does": "Slash at an enemy shot to send it back.",
 	"needs": "deflect",
 	"casts": [{"staff": 0, "cards": ["deflect", "katana"]}],
 	"imps": [[150, 0]],

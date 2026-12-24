@@ -1,7 +1,7 @@
 {
 	"id": "squall_spreads_the_wet",
 	"name": "Squall spreads the wet",
-	"does": "A water bolt soaks one imp; a storm bolt on it blows the water onto the imps round it.",
+	"does": "Soak an enemy, then hit it with storm to soak the enemies around it too.",
 	"casts": [
 		{"staff": 0, "cards": ["water", "bolt"]},
 		{"staff": 1, "cards": ["storm", "bolt"], "at": 0.3}

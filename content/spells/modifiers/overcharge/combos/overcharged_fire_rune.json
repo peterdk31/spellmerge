@@ -1,7 +1,7 @@
 {
 	"id": "overcharged_fire_rune",
 	"name": "Overcharged fire rune",
-	"does": "A fire rune at the caster's feet, overcharged: twice the hit on the imp that steps on it, and it burns.",
+	"does": "A fire rune that does twice the damage to whoever steps on it.",
 	"casts": [{"staff": 0, "cards": ["overcharge", "fire", "rune"]}],
 	"imps": [[12, 0]],
 	"seconds": 2.0,

@@ -1,7 +1,7 @@
 {
 	"id": "overcharged_split_shock",
 	"name": "Overcharged split shock",
-	"does": "A fan of three overcharged lightning bolts: every bolt hits twice as hard and charges its imp with static.",
+	"does": "Three lightning bolts at once, each with twice the damage.",
 	"casts": [{"staff": 0, "cards": ["overcharge", "lightning", "plus_two", "bolt"]}],
 	"imps": [[100, -20], [100, 0], [100, 20]],
 	"seconds": 1.5,

@@ -1,7 +1,7 @@
 {
 	"id": "timer_bolt_shield",
 	"name": "Bolt that grows a shield",
-	"does": "Every tick of the bolt's timer sends a shield ring out from where the bolt is, which stops the enemy bolt flying at it head on.",
+	"does": "A bolt that sends out a ring every half second. Each ring can block an enemy shot.",
 	"needs": "shield",
 	"casts": [{"staff": 0, "cards": ["timer", "bolt", "shield", "pulse"]}],
 	"imps": [],

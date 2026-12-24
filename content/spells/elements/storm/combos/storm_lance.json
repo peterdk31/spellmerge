@@ -1,7 +1,7 @@
 {
 	"id": "storm_lance",
 	"name": "Storm lance",
-	"does": "A ray through three imps in a line.",
+	"does": "A storm beam that hits up to three enemies in a line.",
 	"casts": [{"staff": 0, "cards": ["storm", "pierce", "pierce", "beam"]}],
 	"imps": [[60, 0], [110, 0], [160, 0]],
 	"seconds": 1.0,

@@ -565,7 +565,7 @@ func _draw_name() -> void:
 			var middle := Vector2(x + advance * 0.5, height * 0.5)
 			var top: Vector2 = (middle - cell * 0.5).round()
 			top.y += roundf(fall * FALL * (1.0 + 0.25 * float(i % 3)))
-			var baseline: Vector2 = top + Vector2(0.0, _font.get_ascent(font_size))
+			var baseline: Vector2 = top + Vector2(0.0, letter_baseline(font_size))
 			var alpha: float = 1.0 - _closing_share()
 			var shadow: Color = _accent[0]
 			shadow.a = alpha
@@ -587,6 +587,19 @@ func _box() -> Rect2:
 ## The dialog box's rect now (for tests).
 func box_rect() -> Rect2:
 	return _box()
+
+
+## How far under the top of a letter's cell its baseline is, at `font_size`, so that the cell is drawn
+## where the name is laid out. Not the ascent: the title type is a picture, and its import sets every
+## cell half its height over the baseline.
+func letter_baseline(font_size: int) -> float:
+	var server: TextServer = TextServerManager.get_primary_interface()
+	var file: RID = _font.get_rids()[0]
+	var drawn: int = server.font_get_fixed_size(file)
+	if drawn <= 0:
+		return _font.get_ascent(font_size)
+	var glyph: int = server.font_get_glyph_index(file, drawn, "A".unicode_at(0), 0)
+	return -server.font_get_glyph_offset(file, Vector2i(drawn, 0), glyph).y * float(font_size) / float(drawn)
 
 
 func _name_height() -> float:

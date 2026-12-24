@@ -1,7 +1,7 @@
 {
 	"id": "rime_bolt",
 	"name": "Rime bolt",
-	"does": "A water bolt soaks the imp; a frost bolt on it then freezes it solid at once.",
+	"does": "Soak an enemy with water, then hit it with frost to freeze it at once.",
 	"casts": [
 		{"staff": 0, "cards": ["water", "bolt"]},
 		{"staff": 1, "cards": ["frost", "bolt"], "at": 0.3}

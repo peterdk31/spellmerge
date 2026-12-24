@@ -1,7 +1,7 @@
 {
 	"id": "linger_blast_mine",
 	"name": "Linger blast mine",
-	"does": "A timed bolt that stops in mid-air rings out again and again from one spot: its rings reach an imp off to the side that the moving bolt's rings fall just short of.",
+	"does": "A bolt that stops in the air for 2 seconds and sends out ring after ring.",
 	"casts": [{"staff": 0, "cards": ["timer", "linger", "bolt", "blast", "pulse"]}],
 	"imps": [[200, 57.5]],
 	"seconds": 2.5,

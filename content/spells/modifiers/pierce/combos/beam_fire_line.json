@@ -1,7 +1,7 @@
 {
 	"id": "beam_fire_line",
 	"name": "Piercing fire line",
-	"does": "A piercing fire beam burns both imps standing on its line, the far one well out of a nova's reach.",
+	"does": "A fire beam that goes through the first enemy and burns the next one too.",
 	"needs": "pierce",
 	"casts": [{"staff": 0, "cards": ["pierce", "fire", "beam"]}],
 	"imps": [[60, 0], [150, 0]],

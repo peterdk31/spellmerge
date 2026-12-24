@@ -182,6 +182,23 @@ func test_with_no_lines_a_and_fight_show_under_the_name() -> void:
 	check(intro.is_line_written(), "nothing to type")
 
 
+## The name's letters are drawn in the cells they are laid out in, so never over the story under them.
+func test_the_name_is_drawn_over_its_story() -> void:
+	_open([] as Array[String], false)
+	intro.step(DT)
+	var font: Font = intro.get_theme_font(&"font", &"TitleLabel")
+	var server: TextServer = TextServerManager.get_primary_interface()
+	var file: RID = font.get_rids()[0]
+	var cell := Vector2i(server.font_get_fixed_size(file), 0)
+	var letter: int = server.font_get_glyph_index(file, cell.x, "T".unicode_at(0), 0)
+	for font_size: int in BossIntroScript.NAME_SIZES:
+		var scaled: float = float(font_size) / float(cell.x)
+		var top: float = intro.letter_baseline(font_size) + server.font_get_glyph_offset(file, cell, letter).y * scaled
+		check_equal(top, 0.0, "size %d: a letter is drawn from its cell's top" % font_size)
+	var name_view := intro.get_node("Stage/Name") as Control
+	check(name_view.position.y + name_view.size.y <= (intro.get_node("Stage/Lore") as Control).position.y, "the story starts under the name")
+
+
 ## Every boss's story stands between its name and the slash, and "Fight" under it, in two lines at most.
 func test_every_boss_s_story_fits_over_the_slash() -> void:
 	var stories: Array[String] = ["wwwwwww ".repeat(12).left(StoryValidator.MAX_LORE_CHARS - 1) + "."]

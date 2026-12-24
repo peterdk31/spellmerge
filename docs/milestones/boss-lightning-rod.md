@@ -42,7 +42,7 @@ Its intro, three lines:
 
 *It is a wizard's staff with a weathercock for a head: a long, whole, twisted shaft, about half of its whole length, and the proud copper cockerel on top.* In black it must still read as a staff that a wizard could hold (the owner, 2026-12-24). The bar it must pass is `docs/BOSS-DESIGN.md`.
 
-About 190 units tall when it is calm, more than `docs/BOSS-DESIGN.md` allows, since the roof is its own room. A player is about 30, the Old Broom about 100. Its head must stay clear of the boss bar.
+About 165 units tall when it is calm, more than `docs/BOSS-DESIGN.md` allows, since the roof is its own room. A player is about 30, the Old Broom about 100. Its head must stay clear of the boss bar.
 
 | Part | What it does | What it tells you |
 | --- | --- | --- |

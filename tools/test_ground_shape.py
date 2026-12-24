@@ -576,6 +576,27 @@ class MarksTest(unittest.TestCase):
             self.assertTrue(all(shown(x, y) == shown(-x, y) == shown(x, -y) == shown(y, x) for x in range(61) for y in range(61)), name)
 
 
+class LayTest(unittest.TestCase):
+    """The floor laid where a pit runs past its hole cells (ground_pits.py, `_lay`)."""
+
+    def test_floor_is_laid_only_against_the_rooms_own(self) -> None:
+        # `.` void, `#` floor, `o` pit; the two left cells are the hole. Above, a seam of nothing before
+        # the floor: laid. Below, a crumb of floor by the void: left as it is.
+        rows = ["ooooooooooo.####", "oooooooooooo####", "ooooooooo.######"] + ["ooooooooooo#####"] * 5
+        rows += ["oooooooo.o......"] * 4 + ["oooooooo.oo##..."] * 2 + ["oooooooo..###...", "oooooooo........"]
+        pits = object.__new__(ground_pits.Pits)
+        pits.w = pits.h = 32
+        pits.tones = [(48, 32, 16)]
+        pits.floor, pits.fine, pits.under = bytearray(16 * 16 * 4), bytearray(32 * 32 * 4), bytearray(32 * 32 * 4)
+        for y, x in ((y, x) for y in range(16) for x in range(16) if rows[y][x] == "#"):
+            pits.floor[(y * 16 + x) * 4:(y * 16 + x) * 4 + 4] = bytes((1, 0, 0, 255))
+        pits._lay(bytearray(c == "o" for row in rows for c in row), {(0, 0), (0, 1)})
+        for y, x in ((y, x) for y in range(16) for x in range(16)):
+            found = bytes(pits.floor[(y * 16 + x) * 4:(y * 16 + x) * 4 + 4])
+            laid = y < 8 <= x and rows[y][x] != "#"
+            self.assertEqual(found, bytes((48, 32, 16, 255)) if laid else (bytes((1, 0, 0, 255)) if rows[y][x] == "#" else bytes(4)), f"{x},{y}")
+
+
 class PitLookTest(unittest.TestCase):
     """How a pit looks (`shaft`, ground_pits.py; the owner, 2026-12-23): a hole one sees is deep, its
     edge the edge one falls from."""
@@ -596,8 +617,8 @@ class PitLookTest(unittest.TestCase):
         # hang there where nothing holds them, and no overhang runs down the whole shaft.
         colours = {name: [gs.colour(c, self.drawing.mats) for c in self.shaft[name]] for name in ("cut",)}
         wall = {gs.colour(self.shaft["wall"][name], self.drawing.mats) for name in ("light", "joint")}
-        for room in ("arena_08", "arena_07", "arena_17"):
-            d = gs.Drawing(json.loads((gs.ROOT / f"content/rooms/crypt/{room}/{room}.shape.json").read_text(encoding="utf-8")))
+        for room in ("crypt/arena_07", "crypt/arena_08", "crypt/arena_09", "crypt/arena_17", "graveyard/grave_corner", "graveyard/grave_neck"):
+            d = gs.Drawing(json.loads((gs.ROOT / f"content/rooms/{room}/{room.split('/')[1]}.shape.json").read_text(encoding="utf-8")))
             fine, side, seen = d.fine, ground_pits.SIDE, 0
             cells = set(ground_pits.cells_of(d.ground.pit, d.w, d.h))
             at = lambda image, x, y: tuple(image[(y * fine.w + x) * 4:(y * fine.w + x) * 4 + 4])  # noqa: E731

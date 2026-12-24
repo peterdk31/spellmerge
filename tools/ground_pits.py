@@ -1,7 +1,7 @@
 """A room's pits, drawn over its ground (content/edges/README.md, "shaft"). Used by
 tools/ground_shape.py once the ground itself is drawn: a pass of its own, so the ground's own drawing
-(and its native twin) knows nothing of it; its game twin is gameplay/feel/ground/ground_pits.gd, line
-by line, the same bytes.
+(and its native twin) knows nothing of it; its game twin is gameplay/feel/ground/ground_pits.gd,
+the same bytes.
 
 A pit is a place where the floor has fallen in. It is drawn from its **hole cells** (the 8 px cells a
 body falls through), not from the shape's oval, so the edge one sees is the edge one falls from, to a
@@ -44,10 +44,15 @@ RAG, CRACK, THING = range(9131, 9134)
 NORTH_JUTS = (-5, -2, 0, 1, 3, 6)
 RAGGED = 2
 WALL_FROM = 6
-# How far a stone may hang over its own north side: more, and it juts from another side.
+# The most a stone may hang over its own north side: the opening starting farther below a side was closed by
+# another side, and no overhang is drawn there.
 HANG_MOST = 16
-# How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders).
+# How far in from the void a gap that runs out into it is swept clean of its lip (the most a lip wanders), and
+# how far above its column a thing in the shaft needs floor to hang from: with none it is not drawn.
 SWEPT = 8
+# How much floor of its own (world pixels of 64) a cell beside the pit needs to be laid with floor: a shape
+# round a hole leaves far more, and less is a crumb at the edge of the void.
+FLOORED = 16
 
 
 class Stone:
@@ -130,19 +135,25 @@ class Pits:
 
     def _lay(self, pit: bytearray, held: set[tuple[int, int]]) -> None:
         """Floor laid where the shape's ovals run past the hole cells: a body stands there. Not in a cell
-        with no floor of its own: that is the void a gap runs out into."""
+        with next to no floor of its own (`FLOORED`): that is the void a gap runs out into."""
         wide = self.w // DETAIL
+        # As it was before any was laid.
+        was = bytes(self.floor)
         floored: dict[tuple[int, int], bool] = {}
         at = pit.find(1)
         while at >= 0:
             x, y = at % wide, at // wide
             cell = (x // CELL, y // CELL)
             if cell not in held and cell not in floored:
-                floored[cell] = any(self.floor[((cell[1] * CELL + j) * wide + cell[0] * CELL + i) * 4 + 3] for j in range(CELL) for i in range(CELL))
+                floored[cell] = sum(was[((cell[1] * CELL + j) * wide + cell[0] * CELL + i) * 4 + 3] != 0 for j in range(CELL) for i in range(CELL)) >= FLOORED
             if floored.get(cell, False):
-                # And the seam beside it, where a side drawn by points rounds to neither floor nor pit.
-                for q in (at, at - 1, at + 1, at - wide, at + wide):
-                    if q == at or (0 <= q < len(pit) and not pit[q] and not self.floor[q * 4 + 3] and (q % wide // CELL, q // wide // CELL) not in held):
+                self._lay_on(at)
+                # And the seam between it and the floor, where a side drawn by points rounds to neither.
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    if not (0 <= x + 2 * dx < wide and 0 <= y + 2 * dy < self.h // DETAIL):
+                        continue
+                    q, past = at + dx + dy * wide, at + 2 * (dx + dy * wide)
+                    if not pit[q] and not was[q * 4 + 3] and was[past * 4 + 3] and ((x + dx) // CELL, (y + dy) // CELL) not in held:
                         self._lay_on(q)
             at = pit.find(1, at + 1)
 
@@ -543,7 +554,7 @@ class Pits:
 
     def _thing(self, kind: str, x: int, way: int) -> None:
         """What a pit names in its shaft (`shaft`), on its far wall at column x, leaning `way` (1 right,
-        -1 left)."""
+        -1 left): nothing where no floor lies over it (`SWEPT`)."""
         k = x - self.x0
         y = next((y for y in range(self.y0, self.y1) if self.base[(y - self.y0) * self.bw + k]), None)
         if y is None or self._floor_at(x, y - SWEPT) < 0:

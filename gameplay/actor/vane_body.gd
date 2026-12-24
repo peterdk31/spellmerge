@@ -12,7 +12,7 @@ extends BodyPart
 ## - **Its charge** (`BodyPose.charges`): each `VanePart` that names one rises with it, one after another.
 ## - **Its crow** (`crow`, 0 to 1): a wind-up whose gesture says so (`VaneGesture.crows`) throws its head back and
 ##   opens its beak.
-## - **Dazed** it comes loose and goes round and round its shaft, slower and slower.
+## - **Dazed** it comes loose and goes round and round its shaft, now faster and now slower.
 ##
 ## Its art faces left. Drawn only. Nothing here allocates.
 
@@ -23,6 +23,8 @@ const CROWS: Vector2 = Vector2(150.0, 14.0)
 const RISES: Vector2 = Vector2(130.0, 10.0)
 ## The most charges that rise in a second: three at once still go up one after another.
 const RISE_MOST: float = 6.0
+## How far past its place a charge springs.
+const OVER: float = 0.25
 const SPRING_STEP: float = 1.0 / 120.0
 ## How far from side on it stands with its aim straight up or down the screen (radians), and how far to a side an
 ## aim must lean before it swings over.
@@ -120,9 +122,14 @@ func opened() -> float:
 	return _crow.y
 
 
-## How far the charge `at` (1 the first) has come (0 to 1, past it as it springs up).
+## How far the charge `at` (1 the first) has come (0 to 1, past it as it springs up; at rest it is
+## at its place, however many came after it).
 func charged(at: int) -> float:
-	return clampf(_charge - float(at - 1), 0.0, 1.25)
+	var up: float = maxf(_charge - float(at - 1), 0.0)
+	if up <= 1.0:
+		return up
+	var past: float = up - 1.0
+	return 1.0 + (past if past < OVER else OVER * maxf(1.0 - (past - OVER) / (1.0 - OVER), 0.0))
 
 
 ## How far up (below 0) or down the screen it looks.

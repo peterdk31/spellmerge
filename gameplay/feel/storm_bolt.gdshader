@@ -54,7 +54,9 @@ void fragment() {
 			power = mix(power, 1.0, flash);
 		}
 		if (kind > 0.5) {
-			power *= 1.0 - smoothstep(goes - DYING, goes, age);
+			// Without flashes it goes as slowly as the channel does.
+			float ends = mix(LAST + DYING, goes, flash);
+			power *= 1.0 - smoothstep(ends - DYING, ends, age);
 		}
 		float core = thick * power;
 		if (age >= comes && core > 0.1) {

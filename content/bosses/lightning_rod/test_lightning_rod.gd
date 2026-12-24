@@ -79,6 +79,39 @@ func test_a_charge_lifts_its_own_feather() -> void:
 	fx.free_all()
 
 
+## However many charges it has, a raised feather rests in the one place.
+func test_a_raised_feather_stays_where_it_is() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(600.0, 0.0))
+	var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_fork"))
+	var vane := _part(body, "Shaft") as VaneBody
+	for charges in [1, 2, 3]:
+		_pose(body).charges = charges
+		fx.run(body, 150)
+		for at in range(1, charges + 1):
+			check(absf(vane.charged(at) - 1.0) < 0.03, "with %d charges, feather %d is at %.2f" % [charges, at, vane.charged(at)])
+	fx.free_all()
+
+
+## Mirrored, it does the same: its parts turn as much one way as the other.
+func test_it_moves_the_same_to_both_sides() -> void:
+	var seen: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+	for i in 2:
+		var fx := Fixture.new(root)
+		fx.players[0].set_local_place(Vector2(-150.0 if i == 0 else 150.0, 0.0))
+		var body: Actor = fx.enemy(MOMENTS.body, _data(&"rod_call"))
+		fx.run(body, 30)
+		for tick in 90:
+			fx.run(body, 1)
+			for named: String in ["Neck", "Jaw", "Tail"]:
+				seen[i].append(_part(body, named).rotation_degrees)
+		fx.free_all()
+	var most: float = 0.0
+	for i in seen[0].size():
+		most = maxf(most, absf(seen[0][i] - seen[1][i]))
+	check(most < 2.0, "facing right a part turns %.1f degrees otherwise than facing left" % most)
+
+
 ## At 60 frames a second, through every moment: no part turns far in one frame, and its turn from one side to the
 ## other goes through edge on.
 func test_nothing_of_it_jumps() -> void:

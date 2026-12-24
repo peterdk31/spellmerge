@@ -6,8 +6,8 @@ extends Node2D
 ## that run out over the floor, and the light it throws: each wet slate by itself, with hard shadows behind what
 ## stands in it.
 ##
-## It is three draw calls while it lasts and none after: the bolt's mesh (made from its `key`, ahead of the strike: `prepare`, so
-## a replay draws the same one), the floor arcs' mesh, and one quad of light. Over its life only `age` and the
+## It is three draw calls while it lasts and none after: the bolt's mesh (made from its `key`, so a replay draws
+## the same one, and ahead of the strike: `prepare`), the floor arcs' mesh, and one quad of light. Over its life only `age` and the
 ## light's `strength` change. With the "Flashes" setting off (`flashes` false) nothing flashes: it glows, slowly.
 ##
 ## Drawn only: the strike's place, its warning and its hit are the cast's own.
@@ -22,6 +22,8 @@ const FLOOR_Z: int = RoomBase.FLOOR_Z + 1
 const AIR_Z: int = ProjectilesScript.DRAW_Z + 2
 const SECONDS: float = 0.9
 const SKY: float = 420.0
+## How much farther up the channel goes on, plain: past the top of the farthest view.
+const ABOVE: float = 1100.0
 ## Its kinds of line, as the shader knows them.
 enum Line { CHANNEL, BRANCH, GLOW, FLOOR }
 ## What a line's width is written against (the shader's own two).
@@ -53,7 +55,9 @@ var age: float = SECONDS
 var _bolt: MeshInstance2D = null
 var _floor: MeshInstance2D = null
 var _light: MeshInstance2D = null
-## The key its meshes are made of.
+## What `prepare` made (the bolt, the floor's arcs) and of which key: drawn from the next strike on.
+var _next_bolt: ArrayMesh = null
+var _next_floor: ArrayMesh = null
 var _key: int = 0
 var _dice := RandomNumberGenerator.new()
 var _points := PackedVector2Array()
@@ -102,7 +106,7 @@ func lies_on(inside: Rect2, slate: Vector2 = Vector2.ZERO) -> void:
 
 
 ## Make the bolt of `key` now, so that nothing is made as it strikes: while its caster still winds up. Its shape
-## is its key's alone, wherever it strikes.
+## is its key's alone, wherever it strikes. A bolt still on screen stays as it is.
 func prepare(key: int) -> void:
 	_key = key
 	_dice.seed = key
@@ -116,7 +120,11 @@ func prepare(key: int) -> void:
 		var way: Vector2 = Vector2.DOWN.rotated(side * _dice.randf_range(0.45, 1.25))
 		_branch(channel[mini(from, channel.size() - 1)], way, _dice.randf_range(46.0, 130.0), 1.15, 2, _along(channel, from) / COMES, BRANCH_DIES)
 	_ribbon(channel, 3.8, 2.0, Line.CHANNEL, 0.0, COMES, Vector2(LAST, LAST))
-	_bolt.mesh = _made()
+	var high: PackedVector2Array = _jagged(top + Vector2(top.x * 0.4, -ABOVE), top, STRAY * 0.4, HALVED)
+	# There from the first moment on: the bolt is seen to come from `top`.
+	_ribbon(_every(high, 4), GLOW_WIDE, GLOW_WIDE, Line.GLOW, 0.0, INF, Vector2(LAST, LAST))
+	_ribbon(high, 3.8, 3.8, Line.CHANNEL, 0.0, INF, Vector2(LAST, LAST))
+	_next_bolt = _made()
 	_clear()
 	var lands: float = _along(channel, channel.size() - 1) / COMES
 	for i in FLOOR_ARCS:
@@ -126,15 +134,17 @@ func prepare(key: int) -> void:
 		var from: int = roundi(line.size() * _dice.randf_range(0.3, 0.7))
 		var fork: Vector2 = way.rotated(_dice.randf_range(0.5, 1.0) * (1.0 if i % 2 == 0 else -1.0))
 		_ribbon(_jagged(line[from], line[from] + fork * _dice.randf_range(12.0, 30.0) * FLAT, 0.2, 3), 0.4, 0.1, Line.FLOOR, lands + _along(line, from) / RUNS, RUNS, Vector2(_dies(line, from, ARC_DIES), ARC_DIES.y))
-	_floor.mesh = _made()
+	_next_floor = _made()
 
 
 ## Strike what stands at `foot` (the world) at its top, `tip` px from there, from the sky; `key` picks its shape
 ## (`prepare` it before, or it is made now). `standing`: what else stands in its light (xy its foot in the world,
-## z half its width, w its height; the first MOST_STANDING).
+## z half its width, w its height; the first MOST_STANDING). One strike at a time: two that overlap need two of these.
 func strike(foot: Vector2, tip: Vector2, key: int, standing: PackedVector4Array = PackedVector4Array()) -> void:
-	if _bolt.mesh == null or key != _key:
+	if _next_bolt == null or key != _key:
 		prepare(key)
+	_bolt.mesh = _next_bolt
+	_floor.mesh = _next_floor
 	global_position = foot
 	follow(tip)
 	var stands: Array[Vector4] = []

@@ -74,15 +74,29 @@ func test_no_branch_starts_loose() -> void:
 		check_equal(loose, 0, "%d of %d branches start loose" % [loose, roots])
 
 
-func test_a_prepared_strike_makes_nothing() -> void:
+func test_a_prepared_strike_is_the_same_bolt() -> void:
 	var it: StormStrike = own(StormStrike.new())
 	root.add_child(it)
 	it.prepare(7)
-	var ready: Array[Mesh] = []
 	for node: Node in it.get_children():
-		ready.append((node as MeshInstance2D).mesh)
 		check(not (node as CanvasItem).visible, "nothing is drawn before it strikes")
 	it.strike(FOOT, TIP, 7)
-	for i in ready.size():
-		check((it.get_child(i) as MeshInstance2D).mesh == ready[i], "the mesh made before is the one that strikes")
-	check(_points(it) == _points(_struck(7)), "and it is the same bolt")
+	check(_points(it) == _points(_struck(7)), "the bolt made ahead is the one its key makes")
+
+
+func test_preparing_the_next_leaves_the_one_on_screen() -> void:
+	var it: StormStrike = _struck(3)
+	it.step(0.2)
+	var before: PackedVector2Array = _points(it)
+	it.prepare(9)
+	check(_points(it) == before, "the bolt on screen keeps its shape")
+	it.strike(FOOT, TIP, 9)
+	check(_points(it) == _points(_struck(9)), "the next strike is the new one")
+
+
+func test_it_comes_from_past_the_top_of_the_view() -> void:
+	var top: float = 0.0
+	for point: Vector2 in _points(_struck(2)):
+		top = minf(top, point.y)
+	# A 1280 x 720 picture at the farthest zoom, 0.5.
+	check(top < -1440.0, "its top is out of sight (%.0f)" % top)

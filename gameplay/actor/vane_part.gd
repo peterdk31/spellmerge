@@ -28,6 +28,8 @@ const CHARGED := Color(0.35, 0.6, 0.25, 0.0)
 const SHIVER_RATE: float = 13.0
 
 var _vane: VaneBody = null
+## It is on what swings, so it is mirrored with it.
+var _swung: bool = false
 
 
 func show_pose(body: BodyPose) -> void:
@@ -52,6 +54,11 @@ func show_pose(body: BodyPose) -> void:
 	super.show_pose(body)
 
 
+## On the bird, forward is the bird's own: as much as it is turned, so nothing jumps as it goes round.
+func driven_by(body: BodyPose) -> Vector2:
+	return Vector2(body.drive.x * _vane.across(), body.drive.y) if _swung else body.drive
+
+
 func turned_by(body: BodyPose) -> float:
 	if _vane == null:
 		return 0.0
@@ -69,6 +76,7 @@ func _found() -> VaneBody:
 	while at != null:
 		if at is VaneBody:
 			return at as VaneBody
+		_swung = _swung or (at is VanePart and (at as VanePart).swings)
 		at = at.get_parent()
 	push_warning("%s: a VanePart with no VaneBody above it moves as any part." % name)
 	return null

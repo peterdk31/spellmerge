@@ -202,6 +202,8 @@ const RunSwitchSignScript := preload("res://hud/panels/run_switch_sign.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
 const UNDER_PANEL: float = 48.0
+## How far over a bottom panel its prompt's lower edge stands (its draining bar fits between).
+const OVER_PANEL: float = 8.0
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
@@ -867,13 +869,14 @@ func get_run_switch_sign() -> RunSwitchSignScript:
 	return _run_switch_sign
 
 
-## By seat, the point under its corner panel where its prompts stand (Root's pixels; the boss's
+## By seat, the point by its corner panel (under a top one, over a bottom one: no room under it) where its prompts stand (Root's pixels; the boss's
 ## invitation, `boss_join_prompts.gd`, in a picture not split). Written into one array kept.
 func _under_panels() -> PackedVector2Array:
 	_under_panel.resize(PLAYER_COUNT)
 	for player in PLAYER_COUNT:
 		var rect: Rect2 = _panels[player].get_rect()
-		_under_panel[player] = Vector2(rect.get_center().x, rect.end.y + UNDER_PANEL)
+		var below: bool = rect.end.y + UNDER_PANEL <= _panels[player].get_parent_area_size().y
+		_under_panel[player] = Vector2(rect.get_center().x, rect.end.y + UNDER_PANEL if below else rect.position.y - OVER_PANEL + BossJoinPromptsScript.LIFT)
 	return _under_panel
 
 

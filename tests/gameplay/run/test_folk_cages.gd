@@ -124,7 +124,7 @@ func test_a_chamber_run_cages_in_the_boss_rooms() -> void:
 			check(map != null, "a chamber run begun on %d" % seed_value)
 			if map == null:
 				return
-			var level: int = 0 if rescued.is_empty() else 1
+			var level: int = 0 if rescued.is_empty() else map.world_biomes() - 1
 			var boss: int = map.first_room(level + 1) - 1
 			check_equal(map.room_kinds[boss], &"boss", "a level's last room is its boss's")
 			check_equal(run.get(&"cage_room"), boss, "%d rescued: caged with level %d's boss" % [rescued.size(), level + 1])

@@ -32,9 +32,15 @@ func _carrier_card(id: StringName) -> CarrierCard:
 	return arena.registry.call("get_resource", &"spells", id) as CarrierCard
 
 
+## The cards that rest longer, by the owner's word, and how long at most: a burrow ("a long wait between uses, so it isn't
+## too safe", 2026-12-24).
+const LONG_RESTS: Dictionary[StringName, float] = {&"burrow": 5.0}
+
+
 func test_no_card_locks_its_staff_for_long() -> void:
 	for carrier_card in _carrier_cards():
-		check(carrier_card.wind_down <= LONGEST_WIND_DOWN, "%s winds down %s s, at most %s: a longer lockout is a mana cost" % [carrier_card.id, carrier_card.wind_down, LONGEST_WIND_DOWN])
+		var longest: float = LONG_RESTS.get(carrier_card.id, LONGEST_WIND_DOWN)
+		check(carrier_card.wind_down <= longest, "%s winds down %s s, at most %s: a longer lockout is a mana cost" % [carrier_card.id, carrier_card.wind_down, longest])
 
 
 func test_the_big_cards_cost_mana_instead() -> void:

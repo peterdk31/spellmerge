@@ -153,7 +153,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 23, and 1.1 for a second player. After row 23 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has about 680 there, 45 s. Its 165 is as it was measured; 145 would bring it back to 595.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".

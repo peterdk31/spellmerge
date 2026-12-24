@@ -46,8 +46,8 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const StoneBarsScript := preload("res://gameplay/feel/stone_bars.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
-## Over the floor and the cover's marks, under the bodies.
-const Z: int = 1
+## Over the floor and the cover's marks, under the bodies (the world's are drawn after Feel's at one z).
+const Z: int = 0
 ## Frames a second the changes step at, and the shimmer's loop.
 const FPS: float = 12.0
 const SHIMMER_FPS: float = 8.0

@@ -41,7 +41,7 @@ const FIRST_BUILD_AT: int = 20
 const BUILDS: Array[Array] = [
 	[&"totem", &"bolt"], [&"black_hole"], [&"possess", &"bolt"], [&"hammer"], [&"katana"], [&"teleport"],
 	[&"leap"], [&"swap"], [&"portal"], [&"pool"], [&"rune"], [&"beam"], [&"spray"], [&"pulse"],
-	[&"atom"], [&"dash"], [&"field"], [&"wall"],
+	[&"atom"], [&"dash"], [&"field"], [&"wall"], [&"burrow"],
 ]
 ## Ticks played after the last build (the taps of its staff come every two seconds).
 const TAIL_TICKS: int = 260

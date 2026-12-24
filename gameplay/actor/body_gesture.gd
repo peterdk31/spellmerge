@@ -36,13 +36,13 @@ extends Resource
 ## How deep it is driven into the floor by the wind-up's end (px): what is under the floor is not drawn, of a
 ## part that can be buried (`BodyPart.buried`).
 @export var digs: float = 0.0
-## What it throws up as it does it (cues at its feet, along its aim; `LookCues`): so often in a wind-up (0:
-## never), from this share of it on, and once as the cast leaves.
+## What it throws up as it does it (cues at its feet; `LookCues`): so often in a wind-up (0: never), from this
+## share of it on, along its aim; and once as it strikes, the way it is done.
 @export var works_cue: StringName = &""
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
 @export var strike_cue: StringName = &""
-## How far along its aim from its feet its strike lands (px): where `strike_cue`, `free_cue` and `strikes_with` play.
+## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
 @export_range(0, 6) var tugs: int = 0
@@ -70,9 +70,6 @@ extends Resource
 ## below 0: drawn out tall). It is let go of on a spring, so it overshoots.
 @export var gathers: float = 0.0
 @export var slams: float = 0.0
-
-## The cue shown on the floor as it strikes (empty: none), and how far ahead of its foot, the way it is done (px).
-@export var strikes_with: StringName = &""
 
 @export_group("Act")
 ## For what it does of its own accord (`BodyActs`), with no cast to wind up for: how long its wind-up takes, and

@@ -230,7 +230,8 @@ func test_the_chambers_run_is_made_for_any_save() -> void:
 					for room: int in ChamberGenerator.rooms_in(map, level, row):
 						if not breather.kinds.has(map.room_kinds[room]):
 							check(false, "seed %d: a '%s' in breather row %d" % [seed, map.room_kinds[room], row])
-		for line: KindRule in played.chambers[0].rules.kinds + played.chambers[1].rules.kinds:
-			check(seen.has(line.kind), "%s stands behind some door" % line.kind)
+		for level: ChamberRules in played.chambers:
+			for line: KindRule in level.rules.kinds:
+				check(seen.has(line.kind), "%s stands behind some door" % line.kind)
 		for own: StringName in OWN_ROOMS:
 			check(seen.has(own), "%s stands in some run" % own)

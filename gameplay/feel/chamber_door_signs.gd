@@ -24,6 +24,7 @@ extends CanvasLayer
 ## panels (`SeatPanels`), and nothing in the game reads it.
 
 const DoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 
@@ -234,7 +235,7 @@ func _place_view(view: int, delta: float, views: ScreenViewsScript, panels: Seat
 		if door.light <= 0.0 or looks.is_unseen(door):
 			continue
 		var key: int = _key(door.number, views.ids[view])
-		var doorway: Vector2 = views.to_screen[view] * DoorLooksScript.doorway_of(door.area, door.way)
+		var doorway: Vector2 = views.to_screen[view] * FrameScript.doorway_of(door.area, door.way)
 		var place: Vector2 = _place_of(views, view, doorway, key)
 		var half: Vector2 = _half_of(place.distance_to(doorway))
 		_take(Rect2(place + Vector2(0.0, UNDER) - half, half * 2.0))

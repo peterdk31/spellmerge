@@ -195,6 +195,7 @@ func _ready() -> void:
 	_strip.resized.connect(_fit_strip)
 	for row in _rows:
 		row.cast_seen.connect(_strip.show_staff.bind(row.staff))
+		row.plan_taken.connect(_keep_strip)
 	_quick = QuickCrossScript.new()
 	_quick.name = "QuickCross"
 	_quick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -479,9 +480,9 @@ func set_sigils_live(staff: int, on: bool) -> void:
 
 ## Show staff `staff` (0-3) as the plan of `staff_changed` says (`Spells.staff_view`), with `icons` the
 ## icon of each card by slot. A staff with no card shows a quiet empty tile.
-func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = []) -> void:
+func set_staff_plan(staff: int, plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Texture2D] = [], signs: Array[Texture2D] = []) -> void:
 	if staff >= 0 and staff < STAFF_COUNT:
-		_rows[staff].set_plan(plan, icons, sigil_icons)
+		_rows[staff].set_plan(plan, icons, sigil_icons, signs)
 		_keep_strip()
 
 

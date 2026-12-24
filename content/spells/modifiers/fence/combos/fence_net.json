@@ -1,0 +1,37 @@
+{
+	"id": "fence_net",
+	"name": "Fence net",
+	"does": "Five bolts fan out, stop far ahead and hold a net of lightning there for two seconds.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"fence",
+				"linger",
+				"plus_two",
+				"plus_two",
+				"bolt"
+			]
+		}
+	],
+	"imps": [
+		[
+			198,
+			13
+		],
+		[
+			198,
+			-13
+		]
+	],
+	"seconds": 3.0,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		}
+	]
+}

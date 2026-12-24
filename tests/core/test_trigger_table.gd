@@ -15,10 +15,10 @@ const SHOTS: Array = [&"atom", &"rune", &"swap", &"wall", &"pool"]
 const AT_ONCE: Array = [&"hammer", &"teleport", &"spray", &"javelin", &"whip", &"thunderbolt"]
 ## What meets no shot (no `CarrierTraits.GUARD`), so no block fires on it: a portal passes every
 ## shot on (owner, 2026-11-05); a spray's jet meets none; a field only gives its guards to the shots
-## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30); a
+## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30), a burrow under the ground; a
 ## black hole eats what falls in (docs/milestones/black-hole-carrier.md); a lob is in the air while
 ## it flies; a saw disc and a wisp turn no shot; a thunderbolt strikes at once and nothing meets it (docs/CARRIERS.md).
-const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps", &"thunderbolt"]
+const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"burrow", &"black_hole", &"lob", &"saw", &"wisps", &"thunderbolt"]
 
 var _items: Dictionary = {}
 var _compiler: StaffCompiler
@@ -66,12 +66,18 @@ func _expected(event: int, carrier: StringName) -> bool:
 	match event:
 		E.HURT:
 			# Nor on a leap: in the air nothing hurts what it moves (`CarrierTraits.AIRBORNE`, owner 2026-11-30).
-			return not AT_ONCE.has(carrier) and carrier != &"leap"
+			return not AT_ONCE.has(carrier) and carrier != &"leap" and carrier != &"burrow"
 		E.ANY_CAST:
 			# Nor on a leap: a body in the air casts nothing until it lands (owner, 2026-12-01), so no
 			# cast of its caster leaves while a leap lasts.
-			return not AT_ONCE.has(carrier) and carrier != &"leap"
-		E.TIMER, E.RECAST, E.NEAR:
+			return not AT_ONCE.has(carrier) and carrier != &"leap" and carrier != &"burrow"
+		E.RECAST:
+			# Nor on a burrow: its button brings it up (`CarrierTraits.UNDER`).
+			return not AT_ONCE.has(carrier) and carrier != &"burrow"
+		E.NEAR:
+			# Nor on a burrow: nothing is near what is under the ground.
+			return not AT_ONCE.has(carrier) and carrier != &"burrow"
+		E.TIMER:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
 			# Wherever a shield or deflect runs (a dash has a barrier).

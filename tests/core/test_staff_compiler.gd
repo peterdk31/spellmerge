@@ -676,7 +676,7 @@ func test_a_plain_hit_is_a_hit_with_no_effect_of_its_own() -> void:
 	check(_compile("bolt").casts[0].group.spells[0].plain_hit(), "a bolt")
 	check(_compile("shield bolt").casts[0].group.spells[0].plain_hit(), "a shield is no effect of the hit")
 	check(not _compile("blast bolt").casts[0].group.spells[0].plain_hit(), "a blast")
-	for kind: int in [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL]:
+	for kind: int in [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL]:
 		var card: ModifierBase = _modifier(StringName("effect_%d" % kind))
 		card.behaviour = kind
 		card.behaviour_strength = 1.0

@@ -1,6 +1,6 @@
 extends Node2D
 ## A chamber run's doors in the world (docs/milestones/chamber-runs.md, CH1d and CH3). A door is a stone
-## frame standing on the lip at its socket. Shut, its inside is dark. As its room is cleared the light of
+## frame standing on the lip at its socket (`chamber_door_frame.gd`). Shut, its inside is dark. As its room is cleared the light of
 ## the kind of room behind it climbs from the threshold and falls out over the floor in front, the floor
 ## a wizard votes on, whose edge it draws. The kind's symbol, the wizards' lamps and the count are on the
 ## door's sign (`chamber_door_signs.gd`, on every view), which hangs in the doorway; the floor's edge
@@ -17,24 +17,22 @@ extends Node2D
 ## **Sounds** (`sound`, Feel's): LIT_SOUND once as a room's doors light, all of them together, and
 ## VOTE_SOUND as a wizard's lamp lights at one, there. Nothing told after a restore sounds.
 ##
-## A child of Feel, top level (world space), on the floor under the bodies.
+## **Who is over whom:** the voting floor's light and lines lie on the floor, under every body, over the
+## floor's marks (Z: this node, a child of Feel, top level). A frame stands among the bodies, sorted by
+## where it stands: `see` puts each in the wizards' world, where it goes with the world or its door.
 
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 
 const ROOM_KIND_FOLDER: StringName = &"room_kinds"
-## Over the floor, under the labels, as the gather doors.
-const Z: int = 2
+## Over the floor and its marks, under the bodies: those of the world are drawn after Feel's at one z.
+const Z: int = 0
 ## A change's whole length, in seconds.
 const CHANGE_SECONDS: float = 0.4
-## A frame: how wide and tall it stands, its posts' width and how far it stands
-## in over the lip but for a door up (whose foot is on it), in pixels.
-const FRAME: Vector2 = Vector2(48.0, 52.0)
-const POST: float = 6.0
-const IN: float = 12.0
 ## The voting floor's outline, in pixels, and how strong the light on it is.
 const LINE: float = 2.0
 const WASH: float = 0.2
@@ -61,6 +59,8 @@ class Door:
 	var fill: float = 0.0
 	var lead: float = 0.0
 	var dim: float = 0.0
+	## Its frame (null: not standing yet; freed with the world it stood in).
+	var frame: FrameScript = null
 
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: everywhere).
@@ -84,7 +84,6 @@ var _hats: Array[PackedColorArray] = []
 var _as_they_stand: bool = false
 ## This room's doors were heard lighting.
 var _heard_lit: bool = false
-var _stone: PackedColorArray = Palette.shades_of(&"stone")
 var _held_shades: PackedColorArray = Palette.shades_of(&"fire")
 
 
@@ -96,6 +95,10 @@ func _init() -> void:
 func _ready() -> void:
 	top_level = true
 	z_index = Z
+
+
+func _exit_tree() -> void:
+	_free_frames()
 
 
 func bind(events: EventsScript) -> void:
@@ -110,12 +113,29 @@ func see(actor_table: ActorsScript) -> void:
 	if _doors.is_empty() or actor_table == null:
 		return
 	var table: ActorsView = actor_table.view
+	var world: Node = null
 	for seat in ActorsScript.SEATS:
 		var id: int = table.home_of_seat(seat)
 		var body := table.node_of(id) as Node2D
 		_wizards[seat] = table.place_of(body) if body != null and body.is_inside_tree() else Vector2.INF
+		if world == null and _wizards[seat].is_finite():
+			world = body.get_parent()
 		if id != ActorsScript.NONE:
 			_hats[seat] = Palette.shades_of(HATS[clampi(table.ramp_of(id), 0, ActorsScript.SEATS - 1)])
+	if world != null:
+		stand_in(world)
+
+
+## Every door's frame stands in `world`, among its bodies: one that stands nowhere yet is put there.
+func stand_in(world: Node) -> void:
+	for door: Door in _doors:
+		if is_instance_valid(door.frame):
+			continue
+		door.frame = FrameScript.new()
+		door.frame.name = "ChamberDoorFrame%d" % door.number
+		door.frame.stand(door.area, door.way, door.shades)
+		_show_frame(door)
+		world.add_child(door.frame)
 
 
 ## How many doors are drawn, how lit door `door` is, how full its count, how far held, and how bright seat `seat`'s
@@ -220,6 +240,7 @@ func _fill_wanted(door: Door) -> float:
 
 func _on_door_shown(number: int, area: Rect2, way: Vector2, kind: StringName, lit: bool, seats: int) -> void:
 	if number < 0:
+		_free_frames()
 		_doors.clear()
 		_leader = -1
 		_share = 0.0
@@ -268,53 +289,23 @@ func _on_vote_shown(number: int, share: float, held: bool) -> void:
 
 func _draw() -> void:
 	for door: Door in _doors:
-		if is_unseen(door):
-			continue
-		if door.light > 0.0:
+		if is_instance_valid(door.frame):
+			_show_frame(door)
+		if door.light > 0.0 and not is_unseen(door):
 			_draw_floor(door)
-		_draw_frame(door)
 
 
-## The frame's box: standing upright on the lip, whichever way the door leads.
-static func frame_box(area: Rect2, way: Vector2) -> Rect2:
-	var lip: Vector2 = area.get_center() + way * absf(area.size.dot(way)) * 0.5
-	var over: float = 0.0 if way.y < 0.0 else IN
-	return Rect2(lip + way * (absf(FRAME.dot(way)) * 0.5 - over) - FRAME * 0.5, FRAME)
+## `door`'s frame as it is drawn now: its light, and nothing while nobody has seen its place.
+func _show_frame(door: Door) -> void:
+	door.frame.visible = not is_unseen(door)
+	door.frame.show_light(door.light)
 
 
-## The middle of a door's doorway, where its sign hangs.
-static func doorway_of(area: Rect2, way: Vector2) -> Vector2:
-	return frame_box(area, way).get_center() + Vector2(0.0, POST * 0.5)
-
-
-func _draw_frame(door: Door) -> void:
-	var box: Rect2 = frame_box(door.area, door.way)
-	var cap := Rect2(box.position - Vector2(3.0, 0.0), Vector2(box.size.x + 6.0, POST + 2.0))
-	draw_rect(box.grow(1.0), Palette.OUTLINE)
-	draw_rect(cap.grow(1.0), Palette.OUTLINE)
-	draw_rect(box, _stone[1])
-	# Its posts' lit edges (upper left) and their joints.
-	draw_rect(Rect2(box.position, Vector2(1.0, box.size.y)), _stone[2])
-	draw_rect(Rect2(box.end.x - POST, box.position.y, 1.0, box.size.y), _stone[2])
-	for joint in 2:
-		var y: float = box.position.y + 21.0 + 15.0 * float(joint)
-		draw_rect(Rect2(box.position.x, y, POST, 1.0), _stone[0])
-		draw_rect(Rect2(box.end.x - POST, y, POST, 1.0), _stone[0])
-	var inside := Rect2(box.position + Vector2(POST, POST), box.size - Vector2(POST * 2.0, POST))
-	draw_rect(inside, Palette.OUTLINE)
-	var tall: float = roundf(inside.size.y * door.light)
-	if tall > 0.0:
-		var glow := Rect2(inside.position + Vector2(0.0, inside.size.y - tall), Vector2(inside.size.x, tall))
-		draw_rect(glow, door.shades[0])
-		draw_rect(Rect2(glow.position, Vector2(glow.size.x, 1.0)), door.shades[1])
-	# The lintel over it, its keystone in the light of what waits behind.
-	draw_rect(cap, _stone[1])
-	draw_rect(Rect2(cap.position, Vector2(cap.size.x, 1.0)), _stone[2])
-	draw_rect(Rect2(cap.position.x, cap.end.y - 1.0, cap.size.x, 1.0), _stone[0])
-	var key := Rect2(box.get_center().x - 4.0, cap.position.y - 1.0, 8.0, cap.size.y + 2.0)
-	draw_rect(key.grow(1.0), Palette.OUTLINE)
-	draw_rect(key, _stone[0].lerp(door.shades[1], door.light))
-	draw_rect(Rect2(key.position, Vector2(key.size.x, 1.0)), _stone[2].lerp(door.shades[2], door.light))
+func _free_frames() -> void:
+	for door: Door in _doors:
+		if is_instance_valid(door.frame):
+			door.frame.queue_free()
+		door.frame = null
 
 
 ## The voting floor in the door's light, its outline, and the count's share of that filled, clockwise

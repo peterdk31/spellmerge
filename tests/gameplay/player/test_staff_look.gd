@@ -128,14 +128,14 @@ func test_down_it_lies_flat_with_its_eyes_shut_and_stands_up_when_revived() -> v
 	_world.run(1, false)
 	check(body.is_down(), "it is down")
 	check(sprite.position.y < -StaffLook.DOWN_LIFT - 4.0, "it falls, never at once")
-	_world.run(ceili(StaffMotion.FALL_TIME / WizardFixture.STEP), false)
+	_world.run(ceili(PlayerMotion.FALL_TIME / WizardFixture.STEP), false)
 	check_equal(sprite.position, Vector2(0.0, -StaffLook.DOWN_LIFT), "on the floor")
 	check_equal(look.direction(), StaffLook.DIRECTIONS / 2, "lying flat the way it faced (left)")
 	check(_face(body).is_shut() and _face(body).mood() == Face.Mood.WORRIED, "eyes shut, brows worried")
 	WizardFixture.downed(body).revive(1)
 	_world.run(1, false)
 	check(not body.is_down(), "revived")
-	_world.run(ceili(StaffMotion.RISE_TIME / WizardFixture.STEP), false)
+	_world.run(ceili(PlayerMotion.RISE_TIME / WizardFixture.STEP), false)
 	check(absf(sprite.position.y - body.hand_offset.y) <= ceilf(StaffLook.HOVER_BOB), "back up on the hand")
 
 

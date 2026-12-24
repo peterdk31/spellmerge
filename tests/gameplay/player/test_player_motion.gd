@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## How a player's staff moves (docs/milestones/player-looks.md): drawn no further from its hand and no
-## further turned from its aim than `StaffMotion` says, whatever happens at once (control stays
+## further turned from its aim than `PlayerMotion` says, whatever happens at once (control stays
 ## honest); nothing jumps when states cross (a hit in a dash, a down in a cast, an animation
 ## broken off, a revive in the fall); a blow throws it the way it went and is marked on the side it
 ## came from; the wrap's ends trail and never stretch; every mark ends.
@@ -65,7 +65,7 @@ func _smooth_frames(body: Actor, count: int, what: String) -> void:
 
 
 func test_everything_at_once_never_takes_it_further_than_its_limits() -> void:
-	var motion := StaffMotion.new()
+	var motion := PlayerMotion.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var furthest: float = 0.0
@@ -79,15 +79,15 @@ func test_everything_at_once_never_takes_it_further_than_its_limits() -> void:
 			4: motion.cough()
 		motion.step(FRAME, way, Vector2.from_angle(rng.randf() * TAU) * 300.0, 1.0, false, i % 200 < 100, i % 300 < 100, 0.0)
 		furthest = maxf(furthest, motion.place.length())
-		if motion.place.length() > StaffMotion.PLACE_MOST + 0.001 or absf(motion.tilt) > StaffMotion.TILT_MOST + 0.001 or absf(motion.tall) > StaffMotion.TALL_MOST + 0.001:
-			check(false, "step %d: at %s, tilted %.2f, stretched %.2f" % [i, motion.place, motion.tilt, motion.tall])
+		if motion.place.length() > PlayerMotion.PLACE_MOST + 0.001 or absf(motion.tilt) > PlayerMotion.TILT_MOST + 0.001 or absf(motion.long) > PlayerMotion.LONG_MOST + 0.001:
+			check(false, "step %d: at %s, tilted %.2f, stretched %.2f" % [i, motion.place, motion.tilt, motion.long])
 			return
-	check(furthest > StaffMotion.PLACE_MOST * 0.9, "and it was thrown to its limit (%.1f px)" % furthest)
+	check(furthest > PlayerMotion.PLACE_MOST * 0.9, "and it was thrown to its limit (%.1f px)" % furthest)
 
 
 func test_the_limit_is_half_the_hurt_circle() -> void:
 	var body: Actor = _world.wizard(0)
-	check(StaffMotion.PLACE_MOST <= body.hurtbox.radius * 0.5, "what is hit is under what is drawn")
+	check(PlayerMotion.PLACE_MOST <= body.hurtbox.radius * 0.5, "what is hit is under what is drawn")
 
 
 func test_the_drawn_staff_keeps_to_the_limits_through_a_fight() -> void:
@@ -103,17 +103,17 @@ func test_the_drawn_staff_keeps_to_the_limits_through_a_fight() -> void:
 			_world.bus.cast_fizzled.emit(body.id, 0)
 		_frames(1)
 		var off: float = _sprite(body).position.distance_to(body.hand_offset)
-		check(off <= StaffMotion.PLACE_MOST + 0.001, "frame %d: %.2f px from the hand" % [i, off])
-		check(absf(_sprite(body).rotation) <= StaffMotion.TILT_MOST + 0.001, "frame %d: turned %.2f" % [i, _sprite(body).rotation])
+		check(off <= PlayerMotion.PLACE_MOST + 0.001, "frame %d: %.2f px from the hand" % [i, off])
+		check(absf(_sprite(body).rotation) <= PlayerMotion.TILT_MOST + 0.001, "frame %d: turned %.2f" % [i, _sprite(body).rotation])
 
 
 func test_an_animation_true_to_its_point_has_none_of_it() -> void:
-	var motion := StaffMotion.new()
+	var motion := PlayerMotion.new()
 	motion.struck(Vector2.RIGHT, 1.0, Vector2.UP)
 	motion.step(FRAME, Vector2.UP, Vector2(90.0, 0.0), 0.0, false, true, false, 0.0)
 	check_equal(motion.tilt, 0.0, "no tilt")
-	check_equal(motion.tall, 0.0, "no stretch")
-	check(absf(motion.place.x) < 0.001 and absf(motion.place.y) <= StaffMotion.BOB_IDLE, "its hover alone: %s" % motion.place)
+	check_equal(motion.long, 0.0, "no stretch")
+	check(absf(motion.place.x) < 0.001 and absf(motion.place.y) <= PlayerMotion.BOB_IDLE, "its hover alone: %s" % motion.place)
 
 
 func test_a_stop_a_start_and_a_hit_are_smooth() -> void:
@@ -153,7 +153,7 @@ func test_a_down_in_a_swing_and_a_revive_in_the_fall_are_smooth() -> void:
 	WizardFixture.downed(body).revive(1)
 	_smooth_frames(body, 40, "a revive in the fall")
 	check(not body.is_down(), "it is up")
-	check(_sprite(body).position.distance_to(body.hand_offset) <= StaffMotion.PLACE_MOST, "back on its hand")
+	check(_sprite(body).position.distance_to(body.hand_offset) <= PlayerMotion.PLACE_MOST, "back on its hand")
 	_world.hurt(body, body.health.max_health)
 	_smooth_frames(body, 60, "down again to the floor")
 	WizardFixture.downed(body).revive(1)
@@ -185,7 +185,7 @@ func test_a_strike_broken_off_comes_home_from_the_point_it_struck() -> void:
 		_frames(1)
 		check(_sprite(body).position.distance_to(at) < struck * 0.4, "frame %d: %.1f px of %.1f" % [i, _sprite(body).position.distance_to(at), struck])
 		check(absf(angle_difference(way, _points(body))) < PI * 0.5 * 0.4, "frame %d: it turns back" % i)
-	check(_sprite(body).position.distance_to(body.hand_offset) <= StaffMotion.PLACE_MOST, "home")
+	check(_sprite(body).position.distance_to(body.hand_offset) <= PlayerMotion.PLACE_MOST, "home")
 
 
 ## A friend's hold lights it a little; revived, let go or downed anew its light never drops at once.
@@ -213,7 +213,7 @@ func test_a_hold_and_a_revive_never_drop_its_light() -> void:
 
 
 func test_what_fades_with_a_fall_never_comes_back_in_its_bounce() -> void:
-	var motion := StaffMotion.new()
+	var motion := PlayerMotion.new()
 	motion.lie(true, 0.0)
 	var last: float = 0.0
 	var bounced: bool = false
@@ -230,8 +230,8 @@ func test_what_fades_with_a_fall_never_comes_back_in_its_bounce() -> void:
 
 func test_a_blow_throws_it_the_way_it_went() -> void:
 	for push: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var still := StaffMotion.new()
-		var hit := StaffMotion.new()
+		var still := PlayerMotion.new()
+		var hit := PlayerMotion.new()
 		hit.struck(push, 1.0, Vector2.RIGHT)
 		for i in 4:
 			still.step(FRAME, Vector2.RIGHT, Vector2.ZERO, 1.0, false, false, false, 0.0)
@@ -247,21 +247,21 @@ func test_a_blow_is_marked_and_the_mark_ends() -> void:
 	for child in body.get_children():
 		if child is StaffMarks:
 			marks = child as StaffMarks
-	check(marks != null and not marks.is_playing(), "nothing at rest")
+	check(marks != null and not marks.playing, "nothing at rest")
 	body.damaged.emit(foe.id, 12.0, &"")
-	check(marks.is_playing(), "a blow shows")
+	check(marks.playing, "a blow shows")
 	check(absf(angle_difference(marks._blow_angle, PI)) < 0.01, "on the left, where the foe stands")
 	_frames(ceili(StaffMarks.BLOW_TIME * 60.0) + 1)
-	check(not marks.is_playing(), "and is gone")
+	check(not marks.playing, "and is gone")
 	body.damaged.emit(-1, 12.0, &"")
-	check(not marks.is_playing(), "a blow from nobody has no side")
+	check(not marks.playing, "a blow from nobody has no side")
 
 
 func test_a_press_it_cannot_pay_coughs_once_for_its_own_body() -> void:
 	var body: Actor = _staff()
 	var other: Actor = _world.wizard(1, Vector2(300.0, 100.0))
 	_frames(3)
-	var motion: StaffMotion = WizardFixture.look(body)._motion
+	var motion: PlayerMotion = WizardFixture.look(body)._motion
 	_world.bus.cast_fizzled.emit(other.id, 0)
 	check_equal(motion.cough_left, 0.0, "not for another's")
 	_world.bus.cast_fizzled.emit(body.id, 0)
@@ -276,7 +276,7 @@ func test_a_press_it_cannot_pay_coughs_once_for_its_own_body() -> void:
 
 func test_low_health_and_an_empty_body_show_and_go() -> void:
 	var body: Actor = _staff()
-	var motion: StaffMotion = WizardFixture.look(body)._motion
+	var motion: PlayerMotion = WizardFixture.look(body)._motion
 	_frames(30)
 	check_equal(motion.weak, 0.0, "well")
 	body.health.health = body.health.max_health * 0.2
@@ -288,22 +288,128 @@ func test_low_health_and_an_empty_body_show_and_go() -> void:
 	check_equal(motion.weak, 0.0, "well again")
 
 
-func test_the_wraps_ends_trail_and_never_stretch() -> void:
+func test_the_wraps_ends_trail_and_rest() -> void:
 	var tassel := StaffTassel.new()
 	root.add_child(tassel)
-	var knot := Vector2(100.0, 100.0)
-	var longest: float = StaffTassel.LINK[0] * float(StaffTassel.POINTS - 1)
-	for i in 60:
-		tassel.step(FRAME, knot, 120.0, knot, 1.0)
-	check(absf(tassel.end_offset().x) < 3.0 and tassel.end_offset().y > longest * 0.8, "still it hangs: %s" % tassel.end_offset())
-	for i in 30:
-		knot.x += 1.5
-		tassel.step(FRAME, knot, 120.0, knot, 1.0)
-		check(tassel.reach() <= longest + 1.6, "it never stretches (%.1f)" % tassel.reach())
+	var knot := Vector2(0.0, -10.0)
+	tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 1.0)
+	check(tassel.is_asleep(), "still it hangs, and costs nothing")
+	var length: float = StaffTassel.UPPER + StaffTassel.LOWER
+	for i in 40:
+		tassel.step(FRAME, knot, Vector2(90.0, 0.0), 0.0, 1.0)
+		check(tassel.end_offset().length() <= length + 0.01, "it never stretches")
 	check(tassel.end_offset().x < -3.0, "going right it trails left: %s" % tassel.end_offset())
-	knot += Vector2(400.0, 0.0)
-	tassel.step(FRAME, knot, 520.0, knot, 1.0)
-	check(tassel.reach() <= longest + 1.6, "a jump takes it along")
-	tassel.step(FRAME, knot, 120.0, knot, 0.0)
+	var swung: float = -100.0
+	for i in 240:
+		tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 1.0)
+		swung = maxf(swung, tassel.end_offset().x)
+	check(swung > 0.5, "as it stops it swings on: %.1f px" % swung)
+	check(tassel.is_asleep(), "and rests")
+	check(tassel.end_offset().is_equal_approx(Vector2(0.0, length)), "hanging")
+	tassel.step(FRAME, knot, Vector2.ZERO, 0.0, 0.0)
 	check(not tassel.visible, "and a staff in a form has none")
 	tassel.free()
+
+
+func test_a_standing_staffs_springs_come_to_rest() -> void:
+	var motion := PlayerMotion.new()
+	motion.kicked(Vector2.RIGHT, 1.0)
+	motion.struck(Vector2.UP, 1.0, Vector2.RIGHT)
+	for i in 180:
+		motion.step(FRAME, Vector2.RIGHT, Vector2.ZERO, 1.0, false, false, false, 0.0)
+	check(motion._asleep, "nothing to step while it stands")
+	motion.turned(0.4)
+	motion.step(FRAME, Vector2.RIGHT, Vector2.ZERO, 1.0, false, false, false, 0.0)
+	check(motion.tilt < -0.2, "a turn wakes it: %.2f" % motion.tilt)
+
+
+func test_a_hard_stop_swings_past_and_skids_once_and_a_soft_one_does_not() -> void:
+	var motion := PlayerMotion.new()
+	var skids: int = 0
+	for i in 30:
+		motion.step(FRAME, Vector2.RIGHT, Vector2(90.0, 0.0), 1.0, false, false, false, 0.0)
+		skids += 1 if motion.skidded != Vector2.ZERO else 0
+	check_equal(skids, 0, "a start does not skid")
+	var most: float = 0.0
+	var least: float = 0.0
+	for i in 60:
+		motion.step(FRAME, Vector2.RIGHT, Vector2.ZERO, 1.0, false, false, false, 0.0)
+		if motion.skidded != Vector2.ZERO:
+			skids += 1
+			check(motion.skidded.x > 0.5, "on the way it went: %s" % motion.skidded)
+		most = maxf(most, motion.tilt)
+		least = minf(least, motion.tilt)
+	check_equal(skids, 1, "a hard stop skids once")
+	check(most > 0.25 and least < -0.05, "its head swings on, and back past its rest: %.2f, %.2f" % [most, least])
+	motion = PlayerMotion.new()
+	for i in 90:
+		motion.step(FRAME, Vector2.RIGHT, Vector2(90.0 * (1.0 - float(i) / 90.0), 0.0), 1.0, false, false, false, 0.0)
+		check(motion.skidded == Vector2.ZERO, "slowing down gently it does not (%d)" % i)
+
+
+func test_each_staffs_joy_is_its_own_and_ends_where_it_began() -> void:
+	var seen: Array[int] = []
+	for style in PlayerMotion.CHEERS.size():
+		var motion := PlayerMotion.new()
+		motion.cheer(style)
+		var hops: int = 0
+		var highest: float = 0.0
+		var last_spin: float = 0.0
+		for i in 150:
+			motion.step(FRAME, Vector2.RIGHT, Vector2.ZERO, 1.0, false, false, false, 0.0)
+			hops += 1 if motion.hopped else 0
+			highest = minf(highest, motion.place.y)
+			check(absf(angle_difference(last_spin, motion.spin)) < 0.6, "style %d, frame %d: it spins, never jumps" % [style, i])
+			last_spin = motion.spin
+		check(highest < -5.0, "style %d hops (%.1f px)" % [style, highest])
+		check_equal(motion.spin, 0.0, "it ends the way it pointed")
+		check(motion.place.length() <= PlayerMotion.PLACE_MOST, "on its hand")
+		seen.append(hops)
+	check_equal(seen, [3, 2, 2, 4] as Array[int], "each its own")
+
+
+## The grains are a fixed pool: a flood of them takes the oldest one's place, and every one ends.
+func test_the_marks_are_one_fixed_pool_and_all_end() -> void:
+	var marks := StaffMarks.new()
+	root.add_child(marks)
+	marks.dress(Color.WHITE, Vector2.ZERO)
+	for i in 10:
+		marks.ring(Vector2.ZERO)
+		marks.sparks(Vector2.ZERO, Vector2.ZERO)
+		marks.skid(Vector2.ZERO, Vector2.RIGHT)
+	check_equal(marks._at.size(), StaffMarks.GRAINS, "never more")
+	for i in 61:
+		marks.step(FRAME, Vector2.ZERO)
+	check(not marks.playing, "all over within a second")
+	marks.free()
+
+
+## A staff at rest is only hovered (`StaffLook._hover`): drawn just as the whole step draws it, and anything ends it.
+func test_a_staff_at_rest_only_hovers_and_anything_wakes_it() -> void:
+	var body: Actor = _staff()
+	var foe: Actor = _world.wizard(1, Vector2(60.0, 100.0))
+	var look: StaffLook = WizardFixture.look(body)
+	_frames(60)
+	check(look._resting, "it rests")
+	var sprite: Sprite2D = _sprite(body)
+	for i in 30:
+		_frames(1)
+		var at: Vector2 = sprite.position
+		look._place_body()
+		check(sprite.position.is_equal_approx(at), "frame %d: as the whole step draws it" % i)
+		check(look._resting, "and rests on")
+	var wakes: Dictionary[String, Callable] = {
+		"a blow": func() -> void: body.damaged.emit(foe.id, 12.0, &""),
+		"a cough": func() -> void: _world.bus.cast_fizzled.emit(body.id, 0),
+		"a thing taken": func() -> void: _world.bus.item_picked_up.emit(body.id, &"relic", &"x", Vector2.ZERO),
+		"a win": func() -> void: _world.bus.run_ended.emit(true),
+		"a turn": func() -> void: _world.input.send_virtual_aim(0, Vector2.UP),
+		"a step": func() -> void: _world.hold(0, &"move_right"),
+	}
+	for what in wakes:
+		wakes[what].call()
+		_frames(2)
+		check(not look._resting, "%s wakes it" % what)
+		_world.release(0, &"move_right")
+		_frames(240)
+		check(look._resting, "and after %s it rests again" % what)

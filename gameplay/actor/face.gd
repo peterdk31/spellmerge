@@ -386,7 +386,7 @@ func step(delta: float) -> void:
 	_shown_left = maxf(_shown_left - delta, 0.0)
 	_call_left = maxf(_call_left - delta, 0.0)
 	_step_habits(delta)
-	if eased_blinks or lids != _opened:
+	if lids != _opened or (eased_blinks and (_blink_left > 0.0 or _blink_in <= LID_TIME or _blink_open < 1.0)):
 		_step_lids(delta)
 	_follow(delta)
 	# `is_shut`, `look` and `mood` written out (one `is_down` for all three): every actor wears a

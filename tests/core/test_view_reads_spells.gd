@@ -61,8 +61,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# `_cue_tag` (`cue_tag`, true only as the event is sent: the moments' helper) and
 		# `_staff_shown_moment` (`current_tag`, `profile`).
 		"res://gameplay/feel/feel_cues.gd": {"_cue_tag": 1, "_staff_shown_moment": 2},
-		# How heavy the cast is that leaves (`leaving_cast`).
-		"res://gameplay/player/staff_look.gd": {"_cast_left_moment": 1},
+		# How heavy the cast is that leaves and its tint (`leaving_cast`, `leaving_colours`).
+		"res://gameplay/player/staff_look.gd": {"_cast_left_moment": 2},
 	},
 }
 

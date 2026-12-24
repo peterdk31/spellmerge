@@ -1,125 +1,109 @@
 class_name StaffTassel
 extends Node2D
-## The two loose ends of a player's grip wrap (docs/milestones/player-looks.md): short ribbons tied
-## under the grip that hang, trail behind the way the staff goes and swing on as it stops, the
-## follow-through a rigid staff has not. In the wrap's Spark with the Outline round them, behind the staff, so the
+## The loose ends of a player's grip wrap (docs/milestones/player-looks.md): a short ribbon tied under
+## the grip, forked at its end, that hangs, streams behind the way the staff goes and swings on as it
+## stops: the follow-through a rigid staff has not. In the wrap's Spark with the Outline round it, so the
 ## player's colour stays the head's alone (docs/STYLE.md).
 ##
-## Each end is a chain of POINTS joints in the world (so it trails), kept LINK pixels apart; it lies on
-## the floor when the staff does. Drawn only; nothing allocates once it is made.
+## Two links, each a node of rects drawn once: a frame only turns them (two springs), so it never
+## draws anew, joins the batch of the reticle beside it (no draw call of its own) and at rest does nothing.
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-const POINTS: int = 5
-## A link of each end (px): the ends differ, so they never lie on each other.
-const LINK: Array[float] = [2.1, 1.6]
-## How a joint falls (px/s²), what is left of its speed after a second's 60th, and the steps' length.
-const FALL: float = 330.0
-const KEPT: float = 0.9
-const STEP: float = 1.0 / 60.0
-## How many steps a frame at most.
-const STEPS_MOST: int = 4
-## A place this far from the last is a jump: the ends come along (px).
-const JUMP: float = 24.0
-## They flutter this much (px/s²), each to its own beat.
-const FLUTTER: float = 60.0
-const FLUTTER_RATE: float = 4.1
+## The links' lengths and half widths (px), and how far apart the forked ends hang (radians).
+const UPPER: float = 2.5
+const LOWER: float = 4.0
+const HALF: float = 0.5
+const FORK: float = 0.7
+const OUTLINE: float = 0.5
+## How hard a link hangs down against how hard its speed (px/s) draws it behind.
+const HANGS: float = 60.0
+## The springs of the two (the lower swings after the upper) and the longest step they take at once (s).
+const UPPER_SPRING: Vector2 = Vector2(170.0, 11.0)
+const LOWER_SPRING: Vector2 = Vector2(90.0, 6.5)
+const LONGEST: float = 1.0 / 50.0
+## Lying on the floor it lies along it (radians from hanging).
+const LAID: float = 1.35
+## Slower and nearer than this it is at rest.
+const REST: float = 0.004
 ## docs/STYLE.md: Outline, Spark base and shadow.
 const OUTLINE_COLOR: Color = Color("14121f")
 const COLOURS: Array[Color] = [Color("f2c230"), Color("b8801f")]
-const OUTLINE_WIDTH: float = 2.0
-const WIDTH: float = 1.0
 
-var _at: Array[PackedVector2Array] = []
-var _before: Array[PackedVector2Array] = []
-## The joints as drawn, in this node's frame.
-var _drawn: Array[PackedVector2Array] = []
-var _tied: Vector2 = Vector2.INF
-var _owed: float = 0.0
-var _time: float = 0.0
+var _lower: Node2D = null
+var _upper_turn: float = 0.0
+var _upper_speed: float = 0.0
+var _lower_turn: float = 0.0
+var _lower_speed: float = 0.0
+var _asleep: bool = false
 
 
 func _init() -> void:
 	name = "Tassel"
-	for end in LINK.size():
-		var joints := PackedVector2Array()
-		joints.resize(POINTS)
-		_at.append(joints)
-		_before.append(joints.duplicate())
-		_drawn.append(joints.duplicate())
+	_lower = Node2D.new()
+	_lower.name = "Ends"
+	_lower.position = Vector2(0.0, UPPER)
+	_lower.draw.connect(_draw_ends)
+	add_child(_lower)
 
 
-## `delta` seconds on, tied at `knot` and the floor under it at `floor_y` (the world's), the body it hangs
-## on drawn at `origin`; it shows by `share` (0 to 1: a staff in a form has none).
-func step(delta: float, knot: Vector2, floor_y: float, origin: Vector2, share: float) -> void:
-	_time += delta
-	modulate.a = share
-	visible = share > 0.0
-	if not _tied.is_finite():
-		_hang(knot)
-	elif _tied.distance_squared_to(knot) > JUMP * JUMP:
-		_carry(knot - _tied)
-	_owed = minf(_owed + delta, STEP * STEPS_MOST)
-	while _owed >= STEP * 0.999:
-		_owed -= STEP
-		for end in LINK.size():
-			_swing(end, knot, floor_y)
-	_tied = knot
-	if not visible:
+## `delta` seconds on, tied at `knot` (from the feet) of a staff that goes at `velocity`, lying by `fallen` (0 to 1); it
+## shows by `share` (0 to 1: a staff in a form has none).
+func step(delta: float, knot: Vector2, velocity: Vector2, fallen: float, share: float) -> void:
+	if modulate.a != share:
+		modulate.a = share
+		visible = share > 0.0
+	if position != knot:
+		position = knot
+	var target: float = 0.0
+	if fallen > 0.5:
+		target = LAID
+	elif velocity != Vector2.ZERO:
+		# Behind the way it goes, and down.
+		target = atan2(velocity.x, maxf(HANGS - velocity.y, 1.0))
+	elif _asleep:
 		return
-	for end in LINK.size():
-		# As it hangs from its knot, tied to where the knot is now, whatever part of a step is owed: on a
-		# faster screen it goes with the staff between its steps.
-		var on: Vector2 = knot - _at[end][0] - origin
-		for i in POINTS:
-			_drawn[end][i] = _at[end][i] + on
-	queue_redraw()
+	_asleep = false
+	var left: float = delta
+	while left > 0.0:
+		var dt: float = minf(left, LONGEST)
+		left -= dt
+		_upper_speed += ((target - _upper_turn) * UPPER_SPRING.x - _upper_speed * UPPER_SPRING.y) * dt
+		_upper_turn += _upper_speed * dt
+		_lower_speed += ((_upper_turn - _lower_turn) * LOWER_SPRING.x - _lower_speed * LOWER_SPRING.y) * dt
+		_lower_turn += _lower_speed * dt
+	if target == 0.0 and absf(_upper_turn) < REST and absf(_lower_turn) < REST and absf(_upper_speed) < 0.05 and absf(_lower_speed) < 0.05:
+		_asleep = true
+		_upper_turn = 0.0
+		_lower_turn = 0.0
+		_upper_speed = 0.0
+		_lower_speed = 0.0
+	rotation = _upper_turn
+	_lower.rotation = _lower_turn - _upper_turn
 
 
-## How far its longest end reaches from its knot now (px), for tests.
-func reach() -> float:
-	return _drawn[0][0].distance_to(_drawn[0][POINTS - 1])
+func is_asleep() -> bool:
+	return _asleep
 
 
-## Its longest end's last joint from its knot (px), for tests.
+## Its end from its knot (px), for tests.
 func end_offset() -> Vector2:
-	return _drawn[0][POINTS - 1] - _drawn[0][0]
-
-
-func _hang(knot: Vector2) -> void:
-	for end in LINK.size():
-		for i in POINTS:
-			_at[end][i] = knot + Vector2(0.0, LINK[end] * i)
-			_before[end][i] = _at[end][i]
-
-
-func _carry(by: Vector2) -> void:
-	for end in LINK.size():
-		for i in POINTS:
-			_at[end][i] += by
-			_before[end][i] += by
-
-
-func _swing(end: int, knot: Vector2, floor_y: float) -> void:
-	var at: PackedVector2Array = _at[end]
-	var before: PackedVector2Array = _before[end]
-	var link: float = LINK[end]
-	var push: Vector2 = Vector2(sin(_time * FLUTTER_RATE + float(end) * 1.9) * FLUTTER, FALL) * (STEP * STEP)
-	at[0] = knot
-	var above: Vector2 = knot
-	# From the knot down, so one pass has every link its length.
-	for i in range(1, POINTS):
-		var was: Vector2 = at[i]
-		var held: Vector2 = above + (was + (was - before[i]) * KEPT + push * (0.6 + 0.1 * i) - above).limit_length(link)
-		held.y = minf(held.y, floor_y)
-		before[i] = was
-		at[i] = held
-		above = held
+	return Vector2(0.0, UPPER).rotated(_upper_turn) + Vector2(0.0, LOWER).rotated(_lower_turn)
 
 
 func _draw() -> void:
-	for end in LINK.size():
-		draw_polyline(_drawn[end], OUTLINE_COLOR, OUTLINE_WIDTH)
-	for end in LINK.size():
-		draw_polyline(_drawn[end], COLOURS[end], WIDTH)
+	draw_rect(Rect2(-HALF - OUTLINE, -OUTLINE, (HALF + OUTLINE) * 2.0, UPPER + OUTLINE * 2.0), OUTLINE_COLOR)
+	draw_rect(Rect2(-HALF, 0.0, HALF * 2.0, UPPER + OUTLINE), COLOURS[0])
+
+
+## The two ends, the darker behind the other.
+func _draw_ends() -> void:
+	for end in 2:
+		_lower.draw_set_transform(Vector2.ZERO, FORK * (0.5 if end == 0 else -0.5))
+		var length: float = LOWER * (0.75 if end == 0 else 1.0)
+		_lower.draw_rect(Rect2(-HALF - OUTLINE, -OUTLINE, (HALF + OUTLINE) * 2.0, length + OUTLINE * 2.0), OUTLINE_COLOR)
+	for end in 2:
+		_lower.draw_set_transform(Vector2.ZERO, FORK * (0.5 if end == 0 else -0.5))
+		var length: float = LOWER * (0.75 if end == 0 else 1.0)
+		_lower.draw_rect(Rect2(-HALF, -OUTLINE, HALF * 2.0, length + OUTLINE), COLOURS[1 - end])

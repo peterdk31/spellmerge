@@ -10,7 +10,9 @@ extends SceneTree
 ## body's view row written at the tick's end) and also times that hand-over (`Actor.write_views`
 ## and `Actors.hand_view`), a second `BENCH:` line.
 ##
-## godot --headless --path . --script res://tests/benchmark/looks_cost.gd [-- --enemies=N --steps=N --detached]
+## `--still` has the wizards stand (they walk in circles otherwise).
+##
+## godot --headless --path . --script res://tests/benchmark/looks_cost.gd [-- --enemies=N --steps=N --detached --still]
 
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -33,6 +35,7 @@ func _initialize() -> void:
 	var steps: int = STEPS
 	var count: int = ENEMIES
 	var detached: bool = false
+	var still: bool = false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--steps="):
 			steps = arg.trim_prefix("--steps=").to_int()
@@ -40,6 +43,8 @@ func _initialize() -> void:
 			count = arg.trim_prefix("--enemies=").to_int()
 		elif arg == "--detached":
 			detached = true
+		elif arg == "--still":
+			still = true
 	var world := Fixture.new(root, 4)
 	var kinds: Array[EnemyBase] = []
 	for path in STRAYS:
@@ -47,7 +52,9 @@ func _initialize() -> void:
 	for index in 4:
 		var wizard: Actor = world.players[index]
 		Actor.set_local_place_of(wizard, Vector2(-60.0 + 40.0 * index, 0.0))
-		wizard.health.protect(1.0e9)
+		# (A guarded wizard shows its ring: with nobody to hurt it, it is not.)
+		if count > 0:
+			wizard.health.protect(1.0e9)
 		wizard.ticking = false
 	for index in count:
 		var angle: float = TAU * float(index) / float(count)
@@ -83,7 +90,7 @@ func _initialize() -> void:
 	for step in WARMUP + steps:
 		for index in world.players.size():
 			var wizard: Actor = world.players[index]
-			var next: Vector2 = Vector2.from_angle(float(step) * 0.05 + TAU * float(index) / 4.0) * 50.0
+			var next: Vector2 = Vector2.from_angle(float(0 if still else step) * 0.05 + TAU * float(index) / 4.0) * 50.0
 			wizard.velocity = (next - Actor.local_place_of(wizard)) / DT
 			Actor.set_local_place_of(wizard, next)
 			wizard.tick_step(DT, true)

@@ -418,7 +418,7 @@ func test_the_sprite_is_back_to_normal_after_the_dash() -> void:
 	check(_stretch(sprite) != Vector2.ONE, "it settles after the dash, never at once")
 	_input.send_virtual(0, &"move_right", 0.0)
 	_run(90)
-	check(_stretch(sprite).is_equal_approx(Vector2.ONE) and absf(sprite.rotation) <= StaffMotion.SWAY, "the sprite is back to normal after the dash, but for its sway: %s, %s" % [_stretch(sprite), sprite.rotation])
+	check(_stretch(sprite).is_equal_approx(Vector2.ONE) and absf(sprite.rotation) <= PlayerMotion.TILT_MOST, "the sprite is back to normal after the dash, but for its swing: %s, %s" % [_stretch(sprite), sprite.rotation])
 
 
 ## The stretch follows the dash axis and the lean follows its side, also for a sprite that faces

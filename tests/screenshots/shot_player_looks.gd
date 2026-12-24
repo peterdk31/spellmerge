@@ -27,8 +27,11 @@ const MOMENTS: Dictionary[StringName, Vector2i] = {
 	&"cast_light": Vector2i(2, 9),
 	&"cast_heavy": Vector2i(4, 9),
 	&"cast_beam": Vector2i(6, 9),
+	&"cast_fire": Vector2i(4, 9),
+	&"cast_frost": Vector2i(6, 9),
+	&"cast_lightning": Vector2i(6, 9),
 	&"cast_empty": Vector2i(2, 9),
-	&"dash": Vector2i(2, 12),
+	&"dash": Vector2i(3, 12),
 	&"hit": Vector2i(2, 9),
 	&"hit_dash": Vector2i(2, 12),
 	&"burn": Vector2i(10, 9),
@@ -40,7 +43,7 @@ const MOMENTS: Dictionary[StringName, Vector2i] = {
 	&"swap": Vector2i(2, 9),
 	&"arrive_teleport": Vector2i(2, 12),
 	&"pick_up": Vector2i(2, 9),
-	&"win": Vector2i(5, 12),
+	&"win": Vector2i(7, 12),
 	&"possess": Vector2i(4, 12),
 	&"possess_home": Vector2i(4, 12),
 	&"morph_hammer": Vector2i(3, 12),
@@ -257,6 +260,22 @@ func _cast_heavy(tick: int) -> void:
 func _cast_beam(tick: int) -> void:
 	if tick == 2:
 		_cast([&"beam"])
+
+
+## A light spell, a heavy one and a held one, each in an element of its own.
+func _cast_fire(tick: int) -> void:
+	if tick == 2:
+		_cast([&"fire", &"bolt"])
+
+
+func _cast_frost(tick: int) -> void:
+	if tick == 2:
+		_cast([&"frost", &"heavy", &"bigger", &"lob"])
+
+
+func _cast_lightning(tick: int) -> void:
+	if tick == 2:
+		_cast([&"lightning", &"beam"])
 
 
 func _cast_empty(tick: int) -> void:

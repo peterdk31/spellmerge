@@ -17,7 +17,7 @@ A fall costs what a fall costs anywhere.
 | Kind | Weight | What |
 | --- | --- | --- |
 | `chest` | 3 | Each player's own chest, a tier richer than a treasure room's. Seen from the start, opened at the chest; from any side once the bridge is up. One who joins after the clear has none there, as with any chest room. |
-| `shop` | 2 | The secret shop: the Peddler, three wares at 0.6 of a shop's prices: a rift shard (sold nowhere else), then rare staffs and cards a level or two up. Not in a pocket world. |
+| `shop` | 2 | The secret shop: the Peddler, three wares at 0.6 of a shop's prices: a rift shard (sold nowhere else), then rare staffs and cards a level or two up. |
 | `pedestal` | 2 | A relic and a rare or better staff, one of each for the party, first come. |
 
 Rolled from the run's seed under purposes of their own, so no other roll moved.

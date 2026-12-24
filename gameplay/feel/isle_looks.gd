@@ -181,7 +181,7 @@ func _draw_ward(look: Look) -> void:
 	for at in WARD_RUNES:
 		var turn: float = TAU * float(at) / float(WARD_RUNES)
 		var place: Vector2 = look.middle + Vector2(cos(turn), sin(turn)) * radii
-		if not look.area.grow(-6.0).has_point(place):
+		if not look.area.grow(-14.0).has_point(place):
 			continue
 		var light: Color = _void[2].lerp(Palette.WHITE_HOT, maxf(flare, 0.25 + 0.35 * _breath(turn * 2.0)))
 		_draw_glyph(place, at, Color(light, left * (0.7 + 0.3 * _breath(turn * 2.0))), 2.0)

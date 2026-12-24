@@ -186,7 +186,8 @@ func test_the_pages_are_packed_tightly_and_nothing_overlaps() -> void:
 					overlaps += 1
 		check_equal(overlaps, 0, "%s: no two pictures overlap" % place)
 		var share: float = filled / page.get_size().x / page.get_size().y
-		check(share > 0.8, "%s: the art fills the page it takes: %.2f of it" % [place, share])
+		# (A page with little on it yet is as tall as its tallest picture, with room left beside that.)
+		check(share > 0.8 or page.get_height() < TexturePage.SHARED_SIDE / 4, "%s: the art fills the page it takes: %.2f of it" % [place, share])
 
 
 ## A foe met in two places is drawn from the page of the one it stands in, its tinted eyes too; art asked

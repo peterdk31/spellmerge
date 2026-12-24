@@ -2379,7 +2379,7 @@
 	],
 	"pits": [
 		{
-			"points": [
+			"centre": [388, 120], "shaft": [{"kind": "pillar", "at": 32}, {"kind": "roots", "at": 70}], "points": [
 				[
 					352,
 					56

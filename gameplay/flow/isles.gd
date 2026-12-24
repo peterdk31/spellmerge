@@ -22,7 +22,7 @@ const EventsScript := preload("res://core/events/events.gd")
 
 ## Not state: the bus; each island as read from the map (its room, box, gifts' middle, plate and bridge,
 ## and the points of its floor's cells).
-const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_areas", &"_middles", &"_plates", &"_bridges", &"_floors"]
+const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_areas", &"_middles", &"_plates", &"_bridges", &"_floors", &"_risen"]
 
 enum Stage { WARDED, OPEN, BRIDGED }
 
@@ -41,6 +41,8 @@ var _middles: PackedVector2Array = PackedVector2Array()
 var _plates: PackedVector2Array = PackedVector2Array()
 var _bridges: Array[Rect2] = []
 var _floors: Array[PackedVector2Array] = []
+## The islands whose bridge rose this tick, not on the grid yet (`lay_risen`, at the tick's close).
+var _risen: PackedInt32Array = PackedInt32Array()
 
 
 ## A new biome's islands read from `world` and laid into `grid`, each warded, its kind picked among
@@ -52,7 +54,7 @@ func begin(world: BiomeWorld, grid: RoomGrid, game: Sim, among: Array[IsleKind])
 	stages.fill(Stage.WARDED)
 	for isle in _rooms.size():
 		var room: int = _rooms[isle]
-		kinds.append(pick(among, game.chance(KIND_PURPOSE, room, 0) if game != null else 0.0, world.map.pocket_of(room) >= 0))
+		kinds.append(pick(among, game.chance(KIND_PURPOSE, room, 0) if game != null else 0.0))
 	relay(grid)
 	tell_all()
 
@@ -72,18 +74,14 @@ func forget() -> void:
 	lay(null)
 
 
-## The kind `roll` (0 to 1) picks among `among` by weight (`in_pocket`: of those a pocket world may
-## have); empty with none.
-static func pick(among: Array[IsleKind], roll: float, in_pocket: bool = false) -> StringName:
+## The kind `roll` (0 to 1) picks among `among` by weight; empty with none.
+static func pick(among: Array[IsleKind], roll: float) -> StringName:
 	var total: float = 0.0
 	for kind: IsleKind in among:
-		if kind.in_pockets or not in_pocket:
-			total += kind.weight
+		total += kind.weight
 	var at: float = roll * total
 	var last: StringName = &""
 	for kind: IsleKind in among:
-		if in_pocket and not kind.in_pockets:
-			continue
 		last = kind.id
 		at -= kind.weight
 		if at < 0.0:
@@ -100,6 +98,7 @@ func _read(world: BiomeWorld) -> void:
 	_plates.resize(0)
 	_bridges.clear()
 	_floors.clear()
+	_risen.resize(0)
 	if world == null or world.map == null:
 		return
 	for room in world.map.rooms():
@@ -151,11 +150,13 @@ func relay(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
 			grid.cut(_bridges[isle])
 
 
-## The bridges up laid on `grid`, in the rooms laid: a laying's (`TreeLater.lay`), as one rises.
-func lay_bridges(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
-	for isle in _rooms.size():
-		if grid != null and stages[isle] == Stage.BRIDGED and _is_laid(isle, laid):
+## The bridges risen since the last laying laid on `grid`, in the rooms laid (Flow's `_lay_pieces`); any
+## other is on the grid with its other layers (`relay`).
+func lay_risen(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
+	for isle: int in _risen:
+		if grid != null and _is_laid(isle, laid):
 			grid.cut(_bridges[isle])
+	_risen.resize(0)
 
 
 func _is_laid(isle: int, laid: PackedByteArray) -> bool:
@@ -184,7 +185,7 @@ func open(room: int, grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) 
 
 
 ## One step: the open islands whose plate a body of `bodies` (the driven ones) stands on are bridged.
-## Returns their rooms (none, most steps); whoever steps it lays the bridges (`lay_bridges`).
+## Returns their rooms (none, most steps); whoever steps it lays the bridges (`lay_risen`).
 func step(bodies: Array[Node2D]) -> PackedInt32Array:
 	var risen := PackedInt32Array()
 	for isle in _rooms.size():
@@ -196,6 +197,7 @@ func step(bodies: Array[Node2D]) -> PackedInt32Array:
 				continue
 			stages[isle] = Stage.BRIDGED
 			risen.append(_rooms[isle])
+			_risen.append(isle)
 			_tell(isle)
 			break
 	return risen

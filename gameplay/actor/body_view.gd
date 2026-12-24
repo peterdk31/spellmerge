@@ -119,12 +119,13 @@ var _empty_at: int = -1
 var _own_reach_at: float = NAN
 
 ## What the body is made of, fixed once it is set up (`made`): whether it has a Mover (it can
-## move), a Footprint, a Health (Combat's view answers -1 for a body with none) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
+## move), a Footprint, a Health (Combat's view answers -1 for a body with none), a FadeAway (it can fade) and a boss's phases (`Actor.phases`; the phases themselves are its data's,
 ## `Actor.data.phases`, which no step writes). Plain members: read every frame for every body.
 var has_mover: bool = false
 var has_health: bool = false
 var has_footprint: bool = false
 var has_phases: bool = false
+var has_fade: bool = false
 ## True once its body found its components (`made`): the facts above hold for good from then on.
 var is_made: bool = false
 ## Its body's cold-part mark was taken into its other row since this one last took (perf plan
@@ -188,6 +189,7 @@ func made() -> void:
 	has_health = _body.health != null
 	has_footprint = _body.footprint != null
 	has_phases = _body.phases != null
+	has_fade = _body.fade != null
 	is_made = true
 
 

@@ -5,7 +5,8 @@ extends RefCounted
 ## `death_sound`, its phases' held `look.sound` and its adds' `circle_sound`, its music, a room's music and its ambience's
 ## layers and accents (and its dark bed's), and the ids Feel names itself (`feel_names`: its preset's
 ## `hit_sound` and each hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot
-## landings' by tier, the hub's blink and rune chime, an islet's rise and a freed folk's shaft) and
+## landings' by tier, the hub's blink and rune chime, an islet's rise, a freed folk's shaft and a
+## chamber's doors) and
 ## the HUD's menu sounds (`UiSounds.IDS`, played on the UI bus; sound plan AU8), which the room
 ## hands to `read`. Each id has the kind it is played as (the first that names it wins) and every
 ## place it is named; every music track and ambience is kept too, with its owner.
@@ -20,6 +21,7 @@ const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
 const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
+const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 
 ## Music finished before its place is built, and what it waits for: heard here, and no file nothing names.
@@ -45,7 +47,8 @@ var bed_owners: PackedStringArray = PackedStringArray()
 ## sound (`kind_looks`, in kind order), `cast` (Feel's `CAST_SOUND`, a carrier's with none), each
 ## kind of pickup's (`PickupSounds.ids`) and each loot tier's landing (`LootLooks.SOUNDS`, played by
 ## loot_landings.gd as a drop lands), the hub's blink and rune chime, an islet's rise
-## (`islet_rise.gd`) and a freed folk's shaft of light (`folk_beams.gd`).
+## (`islet_rise.gd`), a freed folk's shaft of light (`folk_beams.gd`) and a chamber's doors as they light
+## and as a wizard votes at one (`chamber_door_looks.gd`).
 static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	var found: Array = [[preset.hit_sound, "Feel's hit sound (its preset)"]]
 	var kinds_named: Array = preset.kind_looks.keys()
@@ -62,6 +65,8 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	found.append([RuneChimesScript.SOUND, "Feel's rune chime as a ring crosses a place (rune_chimes.gd)"])
 	found.append([IsletRiseScript.RISE_SOUND, "Feel's chord as an islet rises in the hub (islet_rise.gd)"])
 	found.append([FolkBeamsScript.SOUND, "Feel's shaft of light as a folk is freed (folk_beams.gd)"])
+	found.append([ChamberDoorLooksScript.LIT_SOUND, "Feel's light of a chamber's doors (chamber_door_looks.gd)"])
+	found.append([ChamberDoorLooksScript.VOTE_SOUND, "Feel's lamp as a wizard votes at a chamber's door (chamber_door_looks.gd)"])
 	return found
 
 

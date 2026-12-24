@@ -39,6 +39,7 @@ extends Node
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
+const GlareScript := preload("res://gameplay/feel/ground/ground_glare.gd")
 const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const FloorTilesScript := preload("res://gameplay/feel/ground/floor_tiles.gd")
@@ -80,6 +81,8 @@ var reused: int = 0
 var drawings: DrawingsScript = DrawingsScript.new()
 ## An unmirrored piece's ground art, loaded only near a view (`ground_art.gd`).
 var art: ArtScript = ArtScript.new()
+## How bright the ground is by place, for the shots' looks (`ground_glare.gd`; null: no registry).
+var glare: GlareScript = null
 ## The baked pieces kept near the picture (`keep_near`): each layout root, its room (null: none in the
 ## registry), its floor's box in the world and its state (`PIECE_*`), by the same index.
 var _pieces: Array[Node] = []
@@ -103,6 +106,8 @@ func _ready() -> void:
 	drawings.rank_of = _rank_of
 	art.registry = registry
 	art.rank_of = _art_rank_of
+	if registry != null:
+		glare = GlareScript.new(registry)
 
 
 ## The bakes drawn since they were laid are shown, and the drawings drawn ahead that are done kept
@@ -114,6 +119,8 @@ func _process(_delta: float) -> void:
 	bake.step()
 	drawings.step()
 	art.step()
+	if glare != null:
+		glare.step()
 
 
 ## A room built (a new world's first: the last world's pieces forgotten), laid as a piece is.
@@ -122,6 +129,8 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_pieces_of.clear()
 		_art_pieces_of.clear()
 		LaidPlaces.forget()
+		if glare != null:
+			glare.forget()
 	_on_piece_laid(room_id, number, layout_root)
 
 
@@ -132,6 +141,8 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	LaidPlaces.lay(number, room, layout_root)
+	if glare != null:
+		glare.lay(number, room, layout_root as Node2D)
 	MirroredArtScript.place(layout_root)
 	share_decals(layout_root, LaidPlaces.of_piece(number))
 	if room == null or not drawn_again(room, layout_root):

@@ -51,6 +51,11 @@ static func table(records: Array[Dictionary]) -> PackedStringArray:
 		measures.append(["Fights cleared in level %d" % (level + 1), _median_of.bind(_level_fights.bind(level, "fights", "boss_down"), 1.0, 0)])
 		measures.append(["Fights cleared before level %d's boss" % (level + 1), _median_of.bind(_level_fights.bind(level, "fights_before_boss", "boss_begun"), 1.0, 0)])
 		measures.append(["Fight rooms on level %d's map" % (level + 1), _median_of.bind(_level_figure.bind(level, "held"), 1.0, 0)])
+		if records.any(func(r: Dictionary) -> bool: return _mini_figure(r, level, "begun") >= 0.0):
+			measures.append(["Minutes to level %d's mini boss" % (level + 1), _median_of.bind(_mini_figure.bind(level, "begun"), 1.0 / 60.0, 1)])
+			measures.append(["Seconds level %d's mini boss took" % (level + 1), _median_of.bind(_mini_seconds.bind(level), 1.0, 0)])
+			measures.append(["Level %d's mini boss's health" % (level + 1), _median_of.bind(_mini_figure.bind(level, "health"), 1.0, 0)])
+			measures.append(["Downs at level %d's mini boss" % (level + 1), _median_of.bind(_mini_figure.bind(level, "downs"), 1.0, 0)])
 		measures.append(["Minutes to level %d's boss" % (level + 1), _median_of.bind(_level_figure.bind(level, "boss_begun"), 1.0 / 60.0, 1)])
 	measures.append(["Cards a wizard got before the last boss", _median_of.bind(_cards_at.bind(last), 1.0, 0)])
 	measures.append(["Coins a wizard had left at the last boss", _median_of.bind(_at_boss.bind(last, "coins"), 1.0, 0)])
@@ -115,6 +120,17 @@ static func _level_fights(run: Dictionary, level: int, key: String, moment: Stri
 static func _level_figure(run: Dictionary, level: int, key: String) -> float:
 	var levels: Array = run["levels"]
 	return float(levels[level][key]) if level < levels.size() else -1.0
+
+
+## Of level `level`'s mini boss (`mini_boss`: `begun`, `down`, `health`, `downs`); -1 where none was met.
+static func _mini_figure(run: Dictionary, level: int, key: String) -> float:
+	var levels: Array = run["levels"]
+	return float((levels[level].get("mini_boss", {}) as Dictionary).get(key, -1.0)) if level < levels.size() else -1.0
+
+
+static func _mini_seconds(run: Dictionary, level: int) -> float:
+	var down: float = _mini_figure(run, level, "down")
+	return down - _mini_figure(run, level, "begun") if down >= 0.0 else -1.0
 
 
 ## What the party had as level `level`'s boss's fight began; -1 where it was never met, or the record

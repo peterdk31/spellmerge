@@ -50,6 +50,7 @@ The other kind of run, tried beside the world run: rooms in rows, joined by door
 
   The rest over the world run is not the grid's: the cells are nearly as few. The mist's and the floor marks' masks are a room's each, so they do not grow with the world.
 - **The folk's cage** (CH4): in a boss's room, the Wright's in the first level's, every other folk's in the last's (`FolkCages.chamber_for`; the kinds are the level's own `ChamberRules.cage_kinds`, not the folk's).
+- **The mini boss halfway** (the owner, 2026-12-24): a level's middle row is one room, a mini boss's (`ChamberRules.mini_boss_row`, `mini_boss_kind`), so every door of the row before leads to it; the mini boss is the level's biome's own, or one that stands in (`RoomKind.home_first`, `RunContent.mini_boss_pool`).
 - **Moving a party** (CH1d's doors; the tests by hand): only once the room is laid (`Flow._ready_to_move`), as every far move. A wizard put into a room not laid yet has its first foe stood on the nearest ground there is, a room away.
 - Tests: `test_chamber_map.gd`, `test_chamber_generator.gd`, `tests/gameplay/flow/test_chamber_run.gd`, on `tests/support/chamber_maps.gd`. `tests/screenshots/shot_chamber_map.gd` draws made maps as data.
 

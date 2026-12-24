@@ -1,7 +1,7 @@
 {
 	"id": "swap_miss",
 	"name": "Swap miss",
-	"does": "A swap that hits nothing trades nobody: the charm flies out and is gone.",
+	"does": "Fires a shot that makes you trade places with what it hits. If it misses, you stay where you are.",
 	"casts": [{"staff": 0, "cards": ["swap"]}],
 	"imps": [[0, 100]],
 	"seconds": 1.0,

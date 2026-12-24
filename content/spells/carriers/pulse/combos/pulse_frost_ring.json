@@ -1,7 +1,7 @@
 {
 	"id": "pulse_frost_ring",
 	"name": "Frost ring",
-	"does": "A frost ring out from the caster chills the two imps pressing in on either side, and its caster takes nothing.",
+	"does": "A ring of frost that slows the enemies close to you.",
 	"needs": "pulse",
 	"guard": true,
 	"casts": [{"staff": 0, "cards": ["frost", "pulse"]}],

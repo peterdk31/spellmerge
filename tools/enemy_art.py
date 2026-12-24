@@ -365,6 +365,12 @@ SPRITES: dict[str, Callable[[], list[Part]]] = {
 }
 
 
+def folder(name: str) -> Path:
+    """The folder of the enemy or boss `name` drawn in loose parts."""
+    boss = ROOT / "content/bosses" / name
+    return boss if boss.is_dir() else ENEMIES / name
+
+
 def places(name: str) -> str:
     """Where the loose parts of the enemy `name` stand in its scene: `places.json`'s text."""
     parts = enemy_parts.enemies()[name]
@@ -381,7 +387,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out: dict[Path, Callable[[], Canvas]] = {}
     for enemy, loose in enemy_parts.enemies().items():
         for part in loose:
-            out[ENEMIES / enemy / f"{part}@2x.png"] = lambda p=part, all_parts=loose: enemy_parts.cut(p, all_parts).picture
+            out[folder(enemy) / f"{part}@2x.png"] = lambda p=part, all_parts=loose: enemy_parts.cut(p, all_parts).picture
     for name, parts in SPRITES.items():
         out[ENEMIES / name / "idle@2x.svg"] = lambda p=parts: sr.draw(p(), 32, 32)
     out[BOUND / "binding@2x.png"] = lambda: sr.strip([bound_binding(f) for f in range(2)], 18, 12)
@@ -427,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in enemy_parts.enemies():
         if args.names and name not in args.names:
             continue
-        path = ENEMIES / name / "places.json"
+        path = folder(name) / "places.json"
         if not args.check:
             path.write_text(places(name), encoding="utf-8")
             print(f"wrote {path.relative_to(ROOT)}")

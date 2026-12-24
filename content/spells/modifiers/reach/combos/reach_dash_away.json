@@ -1,7 +1,7 @@
 {
 	"id": "reach_dash_away",
 	"name": "Reach dash away",
-	"does": "Reach stretches the dash from 80 px to 128; nothing else happens.",
+	"does": "A longer dash.",
 	"casts": [{"staff": 0, "cards": ["reach", "dash"]}],
 	"imps": [[100, 0]],
 	"seconds": 0.8,

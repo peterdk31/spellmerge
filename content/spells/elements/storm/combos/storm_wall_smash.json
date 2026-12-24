@@ -1,7 +1,7 @@
 {
 	"id": "storm_wall_smash",
 	"name": "Wall smash",
-	"does": "A storm bolt shoves the imp back into the wall behind it, and the wall hits it too: more than the bolt alone.",
+	"does": "Pushes an enemy back. If it hits a wall, it takes more damage.",
 	"needs": "storm",
 	"casts": [{"staff": 0, "cards": ["storm", "bolt"]}],
 	"imps": [[90, 0]],

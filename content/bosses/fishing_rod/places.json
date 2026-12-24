@@ -1,0 +1,134 @@
+{
+	"shaft": {
+		"position": [
+			0.0,
+			12.0
+		],
+		"offset": [
+			0.0,
+			-60.0
+		],
+		"under": ""
+	},
+	"reel": {
+		"position": [
+			18.0,
+			-43.0
+		],
+		"offset": [
+			-2.0,
+			0.0
+		],
+		"under": "shaft"
+	},
+	"crank": {
+		"position": [
+			0.0,
+			0.0
+		],
+		"offset": [
+			9.0,
+			-5.0
+		],
+		"under": "reel"
+	},
+	"head": {
+		"position": [
+			0.0,
+			-118.0
+		],
+		"offset": [
+			0.0,
+			-25.0
+		],
+		"under": "shaft"
+	},
+	"lid": {
+		"position": [
+			12.0,
+			-42.0
+		],
+		"offset": [
+			0.0,
+			5.0
+		],
+		"under": "head"
+	},
+	"brow_left": {
+		"position": [
+			-6.0,
+			-50.0
+		],
+		"offset": [
+			-7.0,
+			1.0
+		],
+		"under": "head"
+	},
+	"brow_right": {
+		"position": [
+			6.0,
+			-46.0
+		],
+		"offset": [
+			7.0,
+			1.0
+		],
+		"under": "head"
+	},
+	"fly": {
+		"position": [
+			-24.0,
+			-41.0
+		],
+		"offset": [
+			-8.0,
+			-5.0
+		],
+		"under": "head"
+	},
+	"tip_1": {
+		"position": [
+			2.0,
+			-58.0
+		],
+		"offset": [
+			5.0,
+			-7.0
+		],
+		"under": "head"
+	},
+	"tip_2": {
+		"position": [
+			14.0,
+			-16.0
+		],
+		"offset": [
+			9.0,
+			-3.0
+		],
+		"under": "tip_1"
+	},
+	"tip_3": {
+		"position": [
+			20.0,
+			-8.0
+		],
+		"offset": [
+			13.0,
+			3.0
+		],
+		"under": "tip_2"
+	},
+	"hook": {
+		"position": [
+			30.0,
+			-62.0
+		],
+		"offset": [
+			-3.0,
+			14.0
+		],
+		"under": ""
+	}
+}

@@ -54,7 +54,7 @@ func turned_by(body: BodyPose) -> float:
 		var up: float = _vane.charged(charge)
 		by += on_charge * up * (1.0 - body.daze) + shivers * up * sin((body.time * SHIVER_RATE + phase) * TAU)
 	if swings or hangs:
-		by -= _vane.leans * _vane.facing()
+		by -= _vane.leans * _vane.across()
 	return by
 
 

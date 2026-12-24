@@ -48,3 +48,27 @@ func test_without_flashes_its_light_comes_slowly() -> void:
 			last = it.light()
 	check(most[0] > 0.2, "it flashes (%.2f a frame)" % most[0])
 	check(most[1] < 0.06, "it does not (%.2f a frame)" % most[1])
+
+
+## A branch hangs from the bolt: where it starts, the bolt is there already and not gone yet.
+func test_no_branch_starts_loose() -> void:
+	for node: Node in _struck(3).get_children():
+		var arrays: Array = (node as MeshInstance2D).mesh.surface_get_arrays(0)
+		if arrays[Mesh.ARRAY_COLOR] == null:
+			continue
+		var points: PackedVector2Array = arrays[Mesh.ARRAY_VERTEX]
+		var kinds: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var times: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var drawn: Dictionary[Vector2, Color] = {}
+		var roots: int = 0
+		var loose: int = 0
+		for i in range(0, points.size(), 2):
+			var middle: Vector2 = ((points[i] + points[i + 1]) * 0.5).snapped(Vector2(0.01, 0.01))
+			var starts: bool = i == 0 or times[i].g < times[i - 1].g - 0.002 or times[i].r > times[i - 1].r + 0.02
+			if starts and kinds[i].x == float(StormStrike.Line.BRANCH):
+				roots += 1
+				for other: Vector2 in drawn:
+					if other.distance_to(middle) < 0.05 and (drawn[other].g > times[i].g + 0.01 or drawn[other].b < times[i].b - 0.01):
+						loose += 1
+			drawn[middle] = times[i]
+		check_equal(loose, 0, "%d of %d branches start loose" % [loose, roots])

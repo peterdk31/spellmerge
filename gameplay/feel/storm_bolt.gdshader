@@ -2,12 +2,14 @@ shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 // A bolt from the sky (`StormStrike`): ribbons whose cross-section is drawn here, so one mesh and one draw call
 // hold the channel, its branches, its glow and its after-image, and only two numbers change over its life.
-// UV: x its kind (0 the channel, 1 a branch, 2 the soft glow, 3 an arc along the floor) twice over, and how far
-// along its line (0 to 1); y how far across (world px). COLOR's red: half its width there, of WIDEST for
-// the glow and of FINEST for the rest.
+// UV: x its kind (0 the channel, 1 a branch, 2 the soft glow, 3 an arc along the floor), y how far across (world
+// px). COLOR: red half its width there, of WIDEST for the glow and of FINEST for the rest; green when the bolt
+// reaches it and blue when it dies (seconds, of LAST): a branch starts and ends with what it hangs from.
 
 const float WIDEST = 40.0;
 const float FINEST = 4.0;
+const float LAST = 0.7;
+const float DYING = 0.07;
 
 uniform float age = 0.0;
 // How much of a flash there may be (the "Flashes" setting): 1 whole, 0 it only glows, slowly.
@@ -20,9 +22,13 @@ uniform vec4 after : source_color = vec4(0.435, 0.525, 0.941, 1.0);
 
 varying flat float kind;
 varying float thick;
+varying float comes;
+varying float goes;
 
 void vertex() {
-	kind = floor(UV.x * 0.5);
+	kind = floor(UV.x + 0.5);
+	comes = COLOR.g * LAST;
+	goes = COLOR.b * LAST;
 	thick = COLOR.r * (kind > 1.5 && kind < 2.5 ? WIDEST : FINEST);
 }
 
@@ -37,26 +43,21 @@ float stroke(float t) {
 
 void fragment() {
 	float across = abs(UV.y);
-	float at = UV.x - 2.0 * kind;
 	vec4 drawn = vec4(0.0);
 	float power = stroke(age);
 	if (kind > 1.5 && kind < 2.5) {
 		float soft = 1.0 - clamp(across / thick, 0.0, 1.0);
-		float glow = soft * soft * 0.5 * power * step(at, age / 0.045);
+		float glow = soft * soft * 0.5 * power * step(comes, age);
 		drawn = vec4(edge.rgb * glow, glow * 0.25);
 	} else {
-		float down = 0.045;
 		if (kind > 2.5) {
-			// It runs out along the floor, and its tail goes after it.
-			power = (1.0 - smoothstep(0.3, 0.62, age + 0.2 * at)) * step(0.03, age);
-			down = 0.16;
-		} else if (kind > 0.5) {
-			// Branches die from their ends back.
-			power *= 1.0 - smoothstep(0.05, 0.2, age + 0.12 * at);
+			power = mix(power, 1.0, flash);
 		}
-		float come = step(at, age / down);
+		if (kind > 0.5) {
+			power *= 1.0 - smoothstep(goes - DYING, goes, age);
+		}
 		float core = thick * power;
-		if (come > 0.5 && core > 0.1) {
+		if (age >= comes && core > 0.1) {
 			if (across < core) {
 				drawn = vec4(1.0);
 			} else if (across < core + 0.25 + 0.15 * core) {

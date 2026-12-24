@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its foot (30x62 world units): a twisted copper rod with an iron point, an old leather grip and two torn roof clamps. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its shaft (30x118 world units): a long twisted copper staff with an iron point, an old leather grip and the clamps that held it to a roof. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/lightning_rod/wire@2x.png",

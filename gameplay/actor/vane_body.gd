@@ -21,13 +21,16 @@ extends BodyPart
 const TURN: Vector2 = Vector2(85.0, 7.0)
 const CROWS: Vector2 = Vector2(150.0, 14.0)
 const RISES: Vector2 = Vector2(130.0, 10.0)
+## The most charges that rise in a second: three at once still go up one after another.
+const RISE_MOST: float = 6.0
 const SPRING_STEP: float = 1.0 / 120.0
 ## How far from side on it stands with its aim straight up or down the screen (radians), and how far to a side an
 ## aim must lean before it swings over.
 const QUARTER: float = 0.62
 const SWINGS_AT: float = 0.18
-## The narrowest it is drawn, edge on: a sheet of copper has a thickness.
-const EDGE: float = 0.24
+## The narrowest it is drawn, edge on: a sheet of copper has a thickness (so thin that
+## changing sides is no jump).
+const EDGE: float = 0.05
 ## Dazed, how fast it goes round (radians a second), and how far that swells and sinks.
 const LOOSE: float = 3.4
 const LOOSE_SWELL: float = 0.45
@@ -81,6 +84,7 @@ func show_pose(body: BodyPose) -> void:
 		_crow_speed += ((crow - _crow) * CROWS.x - _crow_speed * CROWS.y) * dt
 		_crow += _crow_speed * dt
 		_charge_speed += ((charge - _charge) * RISES.x - _charge_speed * RISES.y) * dt
+		_charge_speed = clampf(_charge_speed, -RISE_MOST, RISE_MOST)
 		_charge += _charge_speed * dt
 		left -= dt
 	_daze = body.daze
@@ -89,13 +93,17 @@ func show_pose(body: BodyPose) -> void:
 
 
 func turned_by(_body: BodyPose) -> float:
-	return leans * facing()
+	return leans * across()
 
 
-## How it is turned: 1 looks left as drawn, -1 right, between them edge on (never narrower than `EDGE`).
+## How it is turned: 1 looks left as drawn, -1 right, 0 edge on.
+func across() -> float:
+	return cos(_round)
+
+
+## How wide it is drawn for its turn (below 0: mirrored), never narrower than `EDGE`.
 func facing() -> float:
-	var across: float = cos(_round)
-	return across if absf(across) >= EDGE else EDGE * (1.0 if across >= 0.0 else -1.0)
+	return across() if absf(across()) >= EDGE else EDGE * (1.0 if across() >= 0.0 else -1.0)
 
 
 ## How far it crows (0 to 1, a little past it as it springs open).

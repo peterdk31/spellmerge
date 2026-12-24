@@ -210,25 +210,28 @@ def clamp(a: Point, b: Point, r: float) -> list[Part]:
 
 # --- the shaft ----------------------------------------------------------------------------------
 
-# Upright, its foot at the bottom's middle; the rig leans it.
-SHAFT_SIZE = (30, 62)
-SHAFT_FOOT = (15.0, 60.0)
-SHAFT_TOP = (15.0, 8.0)
+# Upright, its foot at the bottom's middle; the rig leans it. It is a wizard's staff first: whole, long (half of
+# all there is) and no thicker than a hand can close round; the bird is that staff's head.
+SHAFT_SIZE = (30, 118)
+SHAFT_FOOT = (15.0, 116.0)
+SHAFT_TOP = (15.0, 20.0)
 
 
 def shaft() -> list[Part]:
-    """The twisted copper rod (30x62): an iron point, a leather grip gone hard, two clamps torn off the roof."""
+    """The twisted copper staff (30x118): an iron point, a leather grip where a hand held it, and the clamps that
+    held it to the roof."""
     x = SHAFT_FOOT[0]
-    parts = tube([(x, 60.0, 0.4), (x - 0.4, 50.0, 4.6), (x - 0.4, 47.0, 4.8)], IRON)
-    parts += tube([(x - 0.4, 49.0, 4.6), (x, 36.0, 5.2), (x + 0.4, 20.0, 6.4), (x, 4.0, 8.0)], COPPER, twist(4.6))
-    parts += tube([(x - 0.2, 45.4, 5.8), (x, 34.0, 6.2), (x + 0.2, 27.4, 6.4)], LEATHER, lambda along, across, half: -0.5 if (along + across * half * 0.6) / 2.6 % 1.0 < 0.26 else 0.05)
+    parts = tube([(x, 116.0, 0.4), (x - 0.3, 107.0, 3.8), (x - 0.3, 101.0, 4.6)], IRON)
+    parts += tube([(x - 0.3, 102.0, 4.4), (x - 0.6, 84.0, 4.6), (x + 0.4, 56.0, 4.9), (x + 0.4, 32.0, 5.4), (x, 8.0, 7.4)], COPPER, twist(5.2))
+    wraps: Marks = lambda along, across, half: -0.5 if (along + across * half * 0.6) / 2.8 % 1.0 < 0.26 else 0.05
+    parts += tube([(x - 0.2, 74.0, 5.5), (x + 0.2, 62.0, 6.0), (x + 0.4, 49.0, 5.7)], LEATHER, wraps)
     # An end of the grip come loose.
-    parts += [poly([(x + 5.0, 29.0), (x + 8.8, 31.0), (x + 9.2, 35.4), (x + 7.4, 38.6), (x + 7.0, 34.0), (x + 4.6, 32.4)], bevel=0.7, material=LEATHER)]
-    parts += clamp((x - 5.4, 47.6), (x + 4.8, 49.0), 1.5)
-    for y in (12.4, 17.0):
-        parts += clamp((x - 8.4, y + 1.0), (x + 8.4, y - 1.0), 1.6)
-    parts += [ball((x - 8.8, 13.6), 1.8, 1.8, material=IRON), ball((x + 9.0, 16.0), 1.8, 1.8, material=IRON)]
-    return parts
+    parts += [poly([(x + 4.4, 68.0), (x + 7.8, 70.0), (x + 8.8, 75.0), (x + 7.2, 80.0), (x + 6.4, 75.0), (x + 4.0, 72.0)], bevel=0.7, material=LEATHER)]
+    parts += clamp((x - 5.6, 101.4), (x + 5.0, 102.4), 1.5)
+    parts += clamp((x - 6.0, 75.6), (x + 5.6, 74.8), 1.3) + clamp((x - 5.6, 48.6), (x + 6.4, 47.8), 1.3)
+    for y in (26.0, 30.6):
+        parts += clamp((x - 7.6, y + 0.8), (x + 7.6, y - 0.8), 1.5)
+    return parts + [ball((x - 8.0, 27.0), 1.7, 1.7, material=IRON), ball((x + 8.2, 29.6), 1.7, 1.7, material=IRON)]
 
 
 WIRE_SIZE = (34, 34)

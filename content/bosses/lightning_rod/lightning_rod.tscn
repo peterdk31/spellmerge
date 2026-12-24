@@ -73,8 +73,8 @@ opens = 0.8
 
 [node name="LightningRod" type="Node2D"]
 script = ExtResource("actor")
-body_offset = Vector2(0, -60)
-hand_offset = Vector2(0, -90)
+body_offset = Vector2(0, -80)
+hand_offset = Vector2(0, -130)
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("health")
@@ -114,10 +114,10 @@ texture_filter = 1
 [node name="Shaft" type="Sprite2D" parent="Sprite"]
 position = Vector2(0, 0)
 texture = ExtResource("art_shaft")
-offset = Vector2(0, -58)
+offset = Vector2(0, -114)
 script = ExtResource("vane_body")
-leans = 24.0
-lean = 7.0
+leans = 7.0
+lean = 5.0
 gestures = true
 sway = 1.2
 sway_rate = 0.23
@@ -126,7 +126,7 @@ slump_turn = 6.0
 
 [node name="Wire" type="Sprite2D" parent="Sprite/Shaft"]
 show_behind_parent = true
-position = Vector2(8, -90)
+position = Vector2(8, -172)
 texture = ExtResource("art_wire")
 offset = Vector2(26, 26)
 script = ExtResource("vane_part")
@@ -139,7 +139,7 @@ sway_rate = 0.37
 phase = 0.3
 
 [node name="Bird" type="Sprite2D" parent="Sprite/Shaft"]
-position = Vector2(0, -92)
+position = Vector2(0, -192)
 texture = ExtResource("art_body")
 offset = Vector2(-4, -54)
 script = ExtResource("vane_part")
@@ -237,6 +237,9 @@ on_crow = 20.0
 on_pitch = -10.0
 carries_face = true
 
+[node name="Crown" type="Marker2D" parent="Sprite/Shaft/Bird/Neck/Head"]
+position = Vector2(8, -58)
+
 [node name="Throat" type="Sprite2D" parent="Sprite/Shaft/Bird/Neck/Head"]
 position = Vector2(-14, 6)
 texture = ExtResource("art_throat")
@@ -270,7 +273,7 @@ swish_rate = 2.6
 script = ExtResource("face")
 style = 3
 resting_mood = 0
-anchor = Vector2(-45, -123)
+anchor = Vector2(-36, -173)
 middle = Vector2(16, 10)
 glow = Color(1, 1, 1, 1)
 art = SubResource("Resource_face")

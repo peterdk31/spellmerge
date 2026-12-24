@@ -1749,7 +1749,7 @@ func is_native() -> bool:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).detaches_views(detach_views)
+	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_laid(hand_laid).detaches_views(detach_views)
 	if events == null:
 		events = EventBus.of(self)
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
@@ -4833,6 +4833,12 @@ func hand_views() -> void:
 		shot_view.copy_from(self)
 	if shot_view.draw_log.rows >= ShotDrawLog.MOST_HELD:
 		_job_draw.take_log()
+
+
+## After a laying (`SimArea.hands_laid`): the grid's answers alone, the hits and the shots are as the
+## tick's end handed them.
+func hand_laid() -> void:
+	_room_grid.hand_view()
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

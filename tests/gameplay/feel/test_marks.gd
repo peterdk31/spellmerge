@@ -256,6 +256,36 @@ func test_a_new_room_wipes_the_layer() -> void:
 	check_equal(marks.layer_size(), Vector2i(MarksScript.MAX_SIDE, 300), "at most MAX_SIDE across")
 
 
+func test_a_wave_washes_the_marks_it_covers_away() -> void:
+	var marks: MarksScript = _layer()
+	marks.stamp(0, Vector2(10.0, 10.0), 4.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	marks.wash(Rect2(BOUNDS.position, BOUNDS.size * Vector2(0.3, 1.0)))
+	marks.step_washed(MarksScript.WASHES)
+	check(marks.sprite().visible, "a wave over a corner leaves them")
+	marks.wash(BOUNDS)
+	marks.step_washed(MarksScript.WASHES * 0.5)
+	check(marks.sprite().visible and absf(marks.sprite().modulate.a - 0.5) < 0.01, "they fade, never in a jump (%.2f)" % marks.sprite().modulate.a)
+	marks.step_washed(MarksScript.WASHES)
+	check(not marks.sprite().visible, "and are gone")
+	check_equal(marks.sprite().modulate.a, 1.0, "the next mark is whole")
+	marks.stamp(0, Vector2(10.0, 10.0), 4.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	marks.wash(BOUNDS)
+	marks.step_washed(MarksScript.WASHES * 0.5)
+	marks.enter(BOUNDS, null, 8.0)
+	check_equal(marks.sprite().modulate.a, 1.0, "nor is a room entered as they fade left faded")
+
+
+func test_water_takes_no_mark() -> void:
+	var marks: MarksScript = _layer()
+	marks.water_at = func(at: Vector2) -> bool: return at.x < 100.0
+	marks.stamp(0, Vector2(50.0, 50.0), 4.0, 0.0, 0, Color.WHITE)
+	check_equal(marks.pending(), 0, "none on the water")
+	marks.stamp(0, Vector2(150.0, 50.0), 4.0, 0.0, 0, Color.WHITE)
+	check_equal(marks.pending(), 1, "one on the sand")
+
+
 func test_the_walls_clip_the_marks() -> void:
 	var projectiles: ProjectilesScript = own(ProjectilesScript.new()) as ProjectilesScript
 	projectiles.set_bounds(BOUNDS)

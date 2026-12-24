@@ -51,7 +51,7 @@ const MIN_ZOOM: float = 0.5
 const FOLLOW_SPEED: float = 6.0
 ## The picture's top this high is the boss's health bar's (px at PictureGrid.SIZE), and how near a boss is
 ## leaned to (px round the party's box).
-const BAR: float = 44.0
+const BAR: float = 60.0
 const LEANS_NEAR: float = 260.0
 ## A camera limit this wide or more counts as "no limit" (Godot's default is 10,000,000).
 const LIMIT_UNSET: float = 1000000.0
@@ -182,17 +182,18 @@ func _aim() -> void:
 	var need: Vector2 = _party.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)
 	var floor_zoom: float = maxf(MIN_ZOOM, _min_zoom())
 	target_zoom = clampf(minf(minf(picture.x / need.x, picture.y / need.y), pull_zoom), floor_zoom, maxf(MAX_ZOOM, floor_zoom))
-	target_position = _clamp_centre(_party.get_center() - Vector2(0.0, _lean()), target_zoom)
+	target_position = _clamp_centre(_party.get_center(), target_zoom)
+	target_position = _clamp_centre(target_position - Vector2(0.0, _lean(target_position.y)), target_zoom)
 
 
-## How far up the view leans to show `lean_to` (px): never so far that the party leaves its margin.
-func _lean() -> float:
+## How far up a view with its middle at `middle` leans to show `lean_to` (px): never so far that the party
+## leaves its margin.
+func _lean(middle: float) -> float:
 	if lean_to == INF:
 		return 0.0
 	var half: float = _picture().y * 0.5 / target_zoom
-	var middle: float = _party.get_center().y
 	var wanted: float = middle - half + BAR / target_zoom - lean_to
-	var most: float = half - CAMERA_MARGIN / target_zoom - _party.size.y * 0.5
+	var most: float = middle + half - CAMERA_MARGIN / target_zoom - _party.end.y
 	return clampf(wanted, 0.0, maxf(most, 0.0))
 
 

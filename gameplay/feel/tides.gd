@@ -56,7 +56,7 @@ class Look:
 	var tide: RoomTide = null
 	var reaches: PackedFloat32Array = PackedFloat32Array()
 	var inward: Transform2D = Transform2D.IDENTITY
-	## The floor every lane of it comes over (the world), and when its front is halfway over that.
+	## The floor its lanes come over on the whole (the world), and when its front is halfway over that.
 	var over: Rect2 = Rect2()
 	var halfway: float = 0.0
 	## When the wave is past, and when nothing of it is left.
@@ -191,10 +191,10 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 		look = _made()
 		_looks[room] = look
 	var most: float = 0.0
-	var least: float = INF
+	var all: float = 0.0
 	for reach in reaches:
 		most = maxf(most, reach)
-		least = minf(least, reach)
+		all += reach
 	# The sprite's own way right is inland and its way down the shore, whichever side the sea is on.
 	look.sprite.transform = Transform2D(inland, along, corner)
 	look.sprite.region_rect = Rect2(0.0, 0.0, most, float(reaches.size() * RoomTide.CELL))
@@ -207,8 +207,10 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	look.inward = look.sprite.transform.affine_inverse()
 	look.past = tide.warn + tide.seconds_past(most)
 	look.gone = look.past + LEAVE
-	look.over = look.sprite.transform * Rect2(0.0, 0.0, least, look.sprite.region_rect.size.y)
-	look.halfway = tide.warn + least * 0.5 / tide.speed
+	# A lane before a wall is short: as far as they come on the whole.
+	var far: float = all / float(reaches.size())
+	look.over = look.sprite.transform * Rect2(0.0, 0.0, far, look.sprite.region_rect.size.y)
+	look.halfway = tide.warn + far * 0.5 / tide.speed
 	look.shading.set_shader_parameter(&"clock", seconds)
 	look.shading.set_shader_parameter(&"warn", tide.warn)
 	look.shading.set_shader_parameter(&"speed", tide.speed)

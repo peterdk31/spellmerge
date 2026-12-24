@@ -109,7 +109,7 @@ const STAMP_PAD: float = 4.0
 
 ## Seconds the marks a wave washes away take to go (`wash`), and how much of a layer it must cover.
 const WASHES: float = 0.7
-const WASHED: float = 0.7
+const WASHED: float = 0.5
 
 ## Whether the floor at a world point is under water: (at: Vector2) -> bool (`CoverRooms.water_at`). Water
 ## takes no mark: nothing burns or cracks it, and what falls on it sinks.
@@ -604,6 +604,7 @@ func clear() -> void:
 func _wipe(piece: Piece) -> void:
 	piece.marked = Rect2i()
 	piece.left = 1.0
+	_show_left(piece)
 	for tile in piece.tiles:
 		if tile == null or tile.viewport == null:
 			continue
@@ -617,7 +618,7 @@ func _wipe(piece: Piece) -> void:
 		renders += 1
 
 
-## A wave goes over `over` (world pixels): each marked layer it covers nearly all of fades over WASHES seconds
+## A wave goes over `over` (world pixels): each marked layer it covers most of fades over WASHES seconds
 ## (`step_washed`), and is wiped.
 func wash(over: Rect2) -> void:
 	for piece in _pieces:
@@ -636,9 +637,15 @@ func step_washed(delta: float) -> void:
 		if piece.left <= 0.0:
 			_washing.remove_at(at)
 			_wipe(piece)
-		for tile in piece.tiles:
-			if tile != null and tile.sprite != null:
-				tile.sprite.modulate.a = piece.left
+		else:
+			_show_left(piece)
+
+
+## Its marks as faded as they are (`Piece.left`).
+static func _show_left(piece: Piece) -> void:
+	for tile in piece.tiles:
+		if tile != null and tile.sprite != null:
+			tile.sprite.modulate.a = piece.left
 
 
 ## Stamp a mark of kind `k` at `at` (world pixels), `radius` pixels round, turned by `turn`

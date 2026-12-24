@@ -24,7 +24,7 @@ render_mode blend_mix, world_vertex_coords;
 //
 // Nothing here is a kind or a colour of its own:
 // - the kinds are data (`MarkKind`, content/marks), handed over by marks.gd as `kind_form` (form:
-//   0 blot, 1 crack, 2 rime, 3 ring, 4 rune, 5 speck; rough; fill; lines) and `kind_colour` (where
+//   0 blot, 1 crack, 2 rime, 3 ring, 4 rune, 5 speck, 6 gouge; rough; fill; lines) and `kind_colour` (where
 //   the body's colour comes from, 0 the floor, 1 what made it and 2 the surface, its shade, 0 base,
 //   1 shadow and 2 light (a crack's lit lip); the same for the edge);
 // - the floor's colours are the room's own art (`floor_ramp`: light, base, shadow;
@@ -236,7 +236,7 @@ int mark_gouge(vec2 q, float h) {
 		return 0;
 	}
 	float head = max(x - 0.55, 0.0) / 0.45;
-	float wide = k_radius * 0.24 * smoothstep(-1.0, 0.55, x) * sqrt(1.0 - head * head);
+	float wide = k_radius * 0.17 * smoothstep(-1.0, 0.55, x) * sqrt(1.0 - head * head);
 	wide *= 1.0 + k_form.y * (mark_hash(floor(q.x * 0.5), sign(q.y), 11.0) - 0.5);
 	float y = abs(q.y);
 	if (y < wide) {

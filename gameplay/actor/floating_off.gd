@@ -273,7 +273,7 @@ func _draw_foam() -> void:
 	var up: float = smoothstep(OVER * 0.7, OVER, _age)
 	var line: float = _waterline() - global_position.y
 	# Its pole's end is under the water.
-	_foam.draw_rect(Rect2(-5.0, line + 2.0, 10.0, 7.0 * up), _water[0])
+	_foam.draw_rect(Rect2(-5.0, line + 2.0, 10.0, 7.0 * up), _water[1])
 	for n in 13:
 		var x: float = (float(n) - 6.0) * 5.6
 		var high: float = (1.5 + 1.5 * sin(_age * 7.0 + n * 1.9)) * up

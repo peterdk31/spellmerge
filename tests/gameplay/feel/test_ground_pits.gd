@@ -146,7 +146,7 @@ func test_no_two_holes_are_alike() -> void:
 				check(int(thing["at"]) > 0 and int(thing["at"]) < 100, "%s: its %s stands inside its pit" % [room.id, thing["kind"]])
 			check(not here.has(things), "%s: its holes differ from each other" % room.id)
 			here[things] = true
-			var named: String = "%s %s %s" % [things, pit["radii"], pit["seed"]]
+			var named: String = "%s %s %s" % [things, pit.get("radii", pit.get("points")), pit.get("seed", 0)]
 			check(not seen.has(named), "%s: no other room's hole is this one" % room.id)
 			seen[named] = true
 

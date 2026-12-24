@@ -2460,7 +2460,9 @@
 					353,
 					120
 				]
-			]
+			],
+			"centre": [430, 222],
+			"shaft": [{"kind": "stair", "at": 50}, {"kind": "pillar", "at": 84}]
 		}
 	],
 	"areas": [

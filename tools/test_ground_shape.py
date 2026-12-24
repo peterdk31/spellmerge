@@ -591,6 +591,37 @@ class PitLookTest(unittest.TestCase):
         cls.cells = set(ground_pits.cells_of(cls.drawing.ground.pit, cls.drawing.w, cls.drawing.h))
         cls.shaft = gs.load_style("crypt_pit")["shaft"]
 
+    def test_a_gap_that_runs_out_of_its_room_opens_out_into_the_void(self) -> None:
+        # The islands' gaps (docs/milestones/across-the-void.md): no lip, no sliver of floor and no wall
+        # hang there where nothing holds them, and no overhang runs down the whole shaft.
+        colours = {name: [gs.colour(c, self.drawing.mats) for c in self.shaft[name]] for name in ("cut",)}
+        wall = {gs.colour(self.shaft["wall"][name], self.drawing.mats) for name in ("light", "joint")}
+        for room in ("arena_08", "arena_07", "arena_17"):
+            d = gs.Drawing(json.loads((gs.ROOT / f"content/rooms/crypt/{room}/{room}.shape.json").read_text(encoding="utf-8")))
+            fine, side, seen = d.fine, ground_pits.SIDE, 0
+            cells = set(ground_pits.cells_of(d.ground.pit, d.w, d.h))
+            at = lambda image, x, y: tuple(image[(y * fine.w + x) * 4:(y * fine.w + x) * 4 + 4])  # noqa: E731
+            for c, r in cells:
+                for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+                    if (c + dx, r + dy) in cells:
+                        continue
+                    out = [((c + dx) * side + i, (r + dy) * side + j) for i in range(side) for j in range(side)]
+                    if any(at(fine.floor, x, y)[3] for x, y in out):
+                        continue
+                    seen += 1
+                    x, y = c * side + side // 2 + dx * (side // 2 - 1), r * side + side // 2 + dy * (side // 2 - 1)
+                    self.assertEqual(at(fine.floor, x, y)[3], 0, f"{room}: no lip at {(x, y)}")
+                    if dy == -1:
+                        self.assertFalse({at(fine.under, x, y + k)[:3] for k in range(8)} & {*wall, *colours["cut"][:5]}, f"{room}: no wall at {(x, y)}")
+            self.assertGreater(seen, 3, room)
+            longest = 0
+            for x in range(fine.w):
+                run = 0
+                for y in range(fine.h):
+                    run = run + 1 if at(fine.under, x, y)[:3] == colours["cut"][7] and at(fine.under, x, y)[3] else 0
+                    longest = max(longest, run)
+            self.assertLessEqual(longest, ground_pits.HANG_MOST + 4, f"{room}: the dark under a stone ends")
+
     def _light(self, image: bytearray, p: int) -> int:
         return sum(image[p * 4:p * 4 + 3])
 

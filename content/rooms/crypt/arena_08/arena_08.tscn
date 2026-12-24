@@ -107,7 +107,7 @@ centered = false
 
 [node name="Look4" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(504, 44)
+position = Vector2(424, 52)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_shards")
 centered = false

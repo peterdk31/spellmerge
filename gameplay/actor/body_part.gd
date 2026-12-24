@@ -123,6 +123,8 @@ const TAP_TIME: float = 0.14
 var rest_position: Vector2 = Vector2.ZERO
 var rest_rotation: float = 0.0
 var rest_scale: Vector2 = Vector2.ONE
+## The scene gives it no art: what it shows is given it later, by a phase's look (a fallen partner's body).
+var made_bare: bool = false
 ## Art pixels a world unit of the part it hangs from (its `position` and moves are in them):
 ## ArtDetail of the parent's texture, 1 under a plain node.
 var _parent_detail: float = 1.0
@@ -146,6 +148,7 @@ func take_rest() -> void:
 	if _rested:
 		return
 	_rested = true
+	made_bare = texture == null
 	rest_position = position
 	rest_rotation = rotation
 	# A part drawn at 2x detail (ArtDetail) is drawn at half its size: its node's scale is its

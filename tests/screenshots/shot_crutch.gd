@@ -6,21 +6,26 @@ extends "res://tests/support/screenshot.gd"
 ##
 ##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_crutch.gd
 
+const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
+## The lines they say.
+const LINES: int = 3
 const TWO: Array[StringName] = [&"crutch", &"cane"]
 ## The staff of each's last form that is shown casting, and the ticks from its press to the picture.
-const MERGED: Array[Array] = [[1, 100], [4, 130]]
+const MERGED: Array[Array] = [[1, 100], [3, 114]]
 
 
 func take() -> void:
 	if not need(["Registry", "Flow", "Events", "Combat"]):
 		return
-	SessionRules.machine().boss_intros = 0
 	var flow: Node = root.get_node("Flow")
 	var bot := BotScript.new()
 	if not bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), flow):
 		fail("no player")
 		return
+	if not await _film_intro(flow):
+		return
+	SessionRules.machine().boss_intros = 0
 	flow.call("start_run", 0)
 	await settle(30)
 	var wizard := flow.call("get_wizard", 0) as Actor
@@ -54,6 +59,32 @@ func take() -> void:
 			await settle(step[1] as int)
 			await shot("%s_%s" % [TWO[left], step[0]])
 		await settle(120)
+
+
+## Their intro, as it opens when they are spawned from the developer menu: in the dark, named, and the last line.
+func _film_intro(flow: Node) -> bool:
+	SessionRules.machine().boss_intros = 1
+	flow.call("start_run", 0)
+	await settle(200)
+	var events: EventBus = EventBus.of(root)
+	events.dev_spawn_requested.emit(0, TWO[0])
+	var intro := root.get_node("Hud").call("get_boss_intro") as BossIntroScript
+	if not await wait_for(intro.is_open, 300):
+		fail("the intro did not open")
+		return false
+	for moment: Array in [["dark", BossIntro.DARK_AT - 0.1], ["named", intro.name_done_at() + 0.2]]:
+		if not await wait_for(func() -> bool: return intro.time() >= (moment[1] as float), 600):
+			fail("the intro stands still")
+			return false
+		await shot("crutch_intro_%s" % moment[0])
+	# (The bot reads on by itself.)
+	if not await wait_for(func() -> bool: return intro.shown_page() == LINES - 1 and intro.is_line_written(), 900):
+		fail("the last line was not written out")
+		return false
+	await shot("crutch_intro_line")
+	flow.call("stop_run")
+	await settle(4)
+	return true
 
 
 ## `body` presses its staff `at` towards its right (-1: none).

@@ -44,7 +44,7 @@ func test_it_is_sound() -> void:
 	check(CRUTCH.boss and CRUTCH.partners == ([CANE.id] as Array[StringName]), "the Crutch leads, the Cane is its partner")
 	check(not CANE.boss and CANE.partners.is_empty() and CANE.shows_bar, "the partner is no boss of its own, and shows a bar")
 	var intro: BossIntro = CRUTCH.boss_intro
-	check(intro != null and intro.title_or(CRUTCH.shown_name()) == "The Crutch and the Cane", "one intro, for the two of them")
+	check(intro != null and intro.title_or(CRUTCH.shown_name()) == "Crutch and Cane", "one intro, for the two of them")
 	check(CANE.boss_intro == null, "and none of the Cane's own")
 	check_equal(CANE.coins, 0, "the fight's coins are the Crutch's, paid as the last falls")
 
@@ -110,6 +110,20 @@ func test_each_wind_up_is_told_by_how_the_body_moves() -> void:
 			while up != null and up.topples < 0.0 and up.goes_along:
 				up = up.get_parent() as BodyPart
 			check(up != null and up.topples >= 0.0, "%s: %s falls with the rest of it" % [data.id, part.name])
+
+
+## What a blow no staff holds is swung by (a merged spell's): the whole body, without the one it carries.
+func test_its_copy_is_all_of_it() -> void:
+	for data: EnemyBase in _both():
+		var body: Node = own(data.scene.instantiate())
+		var sprite := body.get_node(^"Sprite") as Sprite2D
+		var taken := sprite.find_child("Taken") as BodyPart
+		taken.take_rest()
+		taken.wear(data.phases[0].look.parts[&"Taken"] as Texture2D)
+		var picture: Image = PartsPicture.of(sprite).get_image()
+		var used: Rect2i = picture.get_used_rect()
+		check(Rect2i(Vector2i.ZERO, picture.get_size()).grow(-1).encloses(used), "%s: nothing of it is cut off (%s of %s)" % [data.id, used, picture.get_size()])
+		check(used.size.x < used.size.y, "%s: nor lies its partner across it (%s)" % [data.id, used.size])
 
 
 func test_one_big_attack_at_a_time_and_an_opening_after_each() -> void:

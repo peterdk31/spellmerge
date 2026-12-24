@@ -135,6 +135,10 @@ All of it is data in the boss's folder; no script knows these two.
 
 Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they come to hold; they move by the living staffs' springs (`StaffManner`, the presets `heavy` and `light`), and each wind-up has a gesture of its own (`BodyGesture`), so an attack is told by how the body moves before its warning is read. Nothing is drawn or stepped for them that an enemy's look does not have. `moments.tres` lists what each can be seen doing.
 
+## What it costs
+
+Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 38 ms a frame (median; 54.5 at the 95th percentile), 11.6 ms a tick and 129 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 394 (a row for them made for the measuring and not kept; 2026-12-24). Four pairs at once with a crowd of 40, which no room has, is 3% over in time (65.2, 95.2, 29.4) and within the draw calls (281).
+
 ## Left out for now
 
 A hall, music of their own (they are silent but for their sounds), and a place in any run.

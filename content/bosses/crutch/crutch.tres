@@ -286,7 +286,7 @@ transition = 2.6
 
 [sub_resource type="Resource" id="Intro"]
 script = ExtResource("intro")
-title = "The Crutch and the Cane"
+title = "Crutch and Cane"
 portrait = ExtResource("portrait")
 lines = Array[String](["You walk well. On your own, I see.", "So did the leg, in the end.", "Out of our way. We are going home."])
 accent = &"fire"

@@ -127,7 +127,7 @@ func test_what_they_do_of_their_own_accord_is_whole() -> void:
 		check(look.hurt_from != null, "%s: a hit has a part to fly from" % data.id)
 		var cues: Array[StringName] = [look.hurt_cue]
 		for one: BodyGesture in look.gestures + look.acts.idle + ([look.acts.opening, look.acts.beside_hit, look.acts.passing] as Array[BodyGesture]):
-			cues.append(one.strikes_with)
+			cues.append(one.strike_cue)
 		for id: StringName in cues:
 			var cue := registry.call("get_resource", &"cues", id) as CueBase if id != &"" else null
 			check(id == &"" or cue != null, "%s: the cue '%s' is there" % [data.id, id])
@@ -217,9 +217,16 @@ func test_each_left_alone_takes_up_the_others_staff() -> void:
 		var shown: Array[StringName] = []
 		var hear := func(_id: int, cue: StringName, _at: Vector2, _aim: Vector2, _size: float, _colour: Color, _more: int) -> void: shown.append(cue)
 		events.cue_shown.connect(hear)
+		var strikes: Array[StringName] = []
 		for i in 90:
 			await physics_frame
-		check(shown.has(CRUTCH_OPENS), "they open: %s" % [shown])
+			for body: Actor in [falls, left]:
+				var pose: BodyPose = (body.get_node(^"CreatureLook") as CreatureLook)._body
+				if pose.struck > 0.0 and not strikes.has(pose.acting.strike_cue):
+					strikes.append(pose.acting.strike_cue)
+		check(strikes.has(CRUTCH_OPENS), "they open: %s" % [strikes])
+		await process_frame
+		check_equal(LookCues.waiting(), 0, "and Feel plays what their looks ask for")
 		combat.call("hit", -1, left, 1.0)
 		for i in 5:
 			await physics_frame

@@ -143,3 +143,42 @@ func test_a_canopy_asks_as_it_snaps_and_droops_and_dents_where_it_is_hit() -> vo
 	_play()
 	check_equal(_heard.size(), 1, "nor open as it comes to")
 	world.free_all()
+
+
+## Every boss's strike is shown the one way: once, where it lands, along the way it was done (not where the body
+## aims by then), and what stuck comes free there, back the way it came.
+func test_a_strike_is_shown_once_where_it_lands_the_way_it_was_done() -> void:
+	var world := Fixture.new(root)
+	var look := own(CreatureLook.new()) as CreatureLook
+	look.actor = world.players[0]
+	var body: BodyPose = look._body
+	var one := BodyGesture.new()
+	one.strike_cue = &"strikes"
+	one.strikes_at = 40.0
+	one.free_cue = &"frees"
+	var at := PackedVector2Array()
+	var ways := PackedVector2Array()
+	var step := func(share: float) -> void:
+		body.gesture(one if share > 0.0 else null, STEP, share, Vector2.DOWN)
+		look._throw_up()
+		LookCues.play(func(cue: StringName, _actor: int, place: Vector2, way: Vector2, _size: float) -> void:
+			_heard.append(cue)
+			at.append(place)
+			ways.append(way))
+	body.aim = Vector2.RIGHT
+	for tick in 30:
+		step.call(float(tick + 1) / 30.0)
+	check_equal(_heard.size(), 0, "winding up it shows no strike")
+	body.aim = Vector2.LEFT
+	for tick in 60:
+		step.call(0.0)
+	check_equal(_heard, [&"strikes", &"frees"] as Array[StringName], "once each")
+	var lands: Vector2 = BodyView.drawn_of(look.actor) + Vector2(0.0, 40.0)
+	check(at.size() == 2 and at[0].is_equal_approx(lands) and at[1].is_equal_approx(lands), "both where it lands (%s)" % [at])
+	check_equal(ways, PackedVector2Array([Vector2.DOWN, Vector2.UP]), "the way it was done, and back")
+	_heard.clear()
+	step.call(0.4)
+	for tick in 30:
+		step.call(0.0)
+	check_equal(_heard.size(), 0, "cut short it strikes nothing")
+	world.free_all()

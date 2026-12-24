@@ -117,6 +117,12 @@ The owner, 2026-12-04: a sigil that summons (`SigilBase.summons`, content/sigils
 
 Test: `tests/gameplay/ai/test_souls.gd`; the sigil's own `content/sigils/staff_souls/test_staff_souls.gd`.
 
+## A blow that comes down on one spot
+
+- **It strikes there, not at its hand.** A slam (a Hammer) misses who stands nearer than its head lands. `CastSense.strikes_from` is how far along the aim it begins to strike, from the card's own numbers (`Carrier.strikes_from`), and `burst` how much farther round there what it bursts into strikes (`Carrier.burst_past`). `CastSense.strikes_at(far, wide)` is the one question; `AIBrain.reaches` asks it for every aimed cast, foes' and bots' alike.
+- **It stands for it.** When its farthest-reaching staff is such a one, its range band ends no nearer than the middle of where the blow strikes, and begins where the blow would miss who is nearer (`_read_staffs`): crowded, it steps back. One that strikes along its whole length (`StaffBase.strikes_along`, the Spade's smack) fights as any other.
+- Test: `tests/gameplay/ai/test_ai_slam.gd`.
+
 ## Moves
 
 The owner, 2026-12-01 (docs/DECISIONS.md). A cast that moves its caster is read from its `CastSense`, never from a card.

@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The AI knows where a Hammer lands
+
+An AI with a Hammer swung at anyone between its hand and its reach, though its blow strikes only where its head comes down: at a wizard 8 to 16 px off it hit nobody, 24 swings of 24. `CastSense.strikes_at` now says where a blow and its burst strike, from the card's own numbers, and the brain stands and swings by it (gameplay/ai/README.md, "A blow that comes down on one spot"). Health three of a kind cost a bot, over twelve fights: Palm Crook 4.6 before, 5.8 after; Pallbearer 8.3, Paddle 0.7 and Tomb Cudgel (it leaps) 2.4, both. The fights of the Spade, the Bound Three and the Crutch are the same to the line.
+
 ## 2026-12-24: The Palm Crook and the Torch
 
 Two more foes of the beach, from player cards alone (docs/milestones/third-place.md). The Palm Crook (`on_expire bigger hammer nova slow bolt`; planned as the Coconut Club) slams its coconut a step before it, where it bursts: step in, not back. A Hammer that bursts in a Nova now marks a ring where it lands, not a lane that ends short of it. The Torch (`bigger fire pool`) burns the hedge you stand by, and leaves you a way; `EnemyBase.most_in_room` keeps it to one a fight room. With four of each among the twelve foes, the "4p beach web" scene had a median of 33.2 ms, against 33.9 with the older four kinds (budget 38).

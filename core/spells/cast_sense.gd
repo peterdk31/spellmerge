@@ -14,9 +14,18 @@ extends RefCounted
 ## hashes it once (core/sim/README.md).
 const FROZEN: bool = true
 
+## The share of its reach an AI counts on.
+const REACH_SURE: float = 0.95
+
 ## How far it goes along the aim (the carriers' `reach_of`, as the telegraph shows it); 0 when it
 ## is not aimed (a nova, an orbit, a totem) or does nothing.
 var reach: float = 0.0
+## How far along the aim it begins to strike: 0 for a cast that strikes all along its way, more for one that
+## comes down on one spot (a slam) and misses who stands nearer (`Carrier.strikes_from`; the nearest of its
+## carriers that hurt). `burst`: how far past `strikes_from` and `reach` what it bursts into there strikes too
+## (`Carrier.burst_past`). An AI asks `strikes_at`.
+var strikes_from: float = 0.0
+var burst: float = 0.0
 ## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit's
 ## circle, a circling beam's length past it, a swing or slam's length); for an aimed cast its `reach`.
 var close_reach: float = 0.0
@@ -126,6 +135,12 @@ func harms() -> bool:
 	return damage > 0.0 or blast > 0.0
 
 
+## True when an aimed cast strikes a body `far` along its aim, `wide` its hurt circle's radius: no farther than it
+## reaches, and no nearer than its blow comes down.
+func strikes_at(far: float, wide: float) -> bool:
+	return far <= (reach + burst) * REACH_SURE + wide and far >= strikes_from - burst - wide
+
+
 ## The summary of `cast`.
 static func of(cast: CompiledCast) -> CastSense:
 	var sense := CastSense.new()
@@ -152,12 +167,20 @@ func _read_group(group: CompiledGroup) -> void:
 	# The aimed numbers (`radius`, `speed`) are the first aimed carrier's: one that acts all round
 	# its caster (`CarrierTraits.WAVE`) is not aimed.
 	var first_carrier: bool = true
+	var from: float = INF
 	for spell: CompiledSpell in group.spells:
 		_read_spell(spell, repeats, first_carrier)
+		if spell.hit != null or spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
+			from = minf(from, Carriers.of(spell.carrier).strikes_from(spell))
+			burst = maxf(burst, Carriers.of(spell.carrier).burst_past(spell))
 		if not spell.has_trait(CarrierTraits.WAVE):
 			first_carrier = false
 	if close_reach <= 0.0:
 		close_reach = reach
+	# Cast every way at once, circling or falling, it is not aimed: judged by its `close_reach` alone.
+	strikes_from = from if reach > 0.0 and is_finite(from) else 0.0
+	if reach <= 0.0:
+		burst = 0.0
 
 
 ## What `spell`, flying `flight` along its aim, places where it ends (`drops`).

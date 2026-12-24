@@ -851,7 +851,7 @@ func reaches(sense: CastSense, other: Node2D = null) -> bool:
 			return true
 		return far <= drop_far(sense) + radius and (not sense.drop_walls or far >= sense.drop_reach + radius + PLACE_GAP)
 	if sense.reach > 0.0:
-		return far <= sense.reach * 0.95 + radius
+		return sense.strikes_at(far, radius)
 	return far <= maxf(sense.close_reach, 24.0) + radius
 
 
@@ -1495,6 +1495,8 @@ func _read_staffs() -> void:
 	laying = false
 	fight_far = 0.0
 	var best: float = 0.0
+	# Where the farthest-reaching begins to strike (`CastSense.strikes_from`).
+	var from: float = 0.0
 	var blast: float = 0.0
 	# Where a ready placing would have it stand (`lay_window`; ZERO for none): the farthest one.
 	var lay: Vector2 = Vector2.ZERO
@@ -1523,12 +1525,18 @@ func _read_staffs() -> void:
 		if ready[at] != 0 and holding[at] == 0 and lay_window(sense).y > lay.y:
 			# What its shot carries serves past its end (`drop_far`): its band, while it is ready.
 			lay = lay_window(sense)
-		best = maxf(best, reach)
+		if reach > best:
+			best = reach
+			from = sense.strikes_from
 		blast = maxf(blast, sense.blast)
 	if best > 0.0:
 		# The bolder, the nearer it fights: a slow shot from afar is easy to dodge.
 		band_max = best * (0.95 - 0.35 * profile.aggression)
 		band_min = clampf(best * (0.75 - 0.6 * profile.aggression), 0.0, band_max * 0.9)
+		if from > 0.0:
+			# A blow that comes down on one spot: it stands where that spot is the target.
+			band_max = maxf(band_max, (from + best) * 0.5)
+			band_min = clampf(from - _target_radius(), band_min, band_max * 0.9)
 		fight_far = band_max
 		if lay.y > 0.0 and (band_max > lay.y or lay.x > 0.0):
 			# A ready placing it would lay from nearer than it keeps: it steps in to lay it, and back

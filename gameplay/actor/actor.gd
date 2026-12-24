@@ -455,6 +455,8 @@ var phases: Phases = null
 var fade: FadeAway = null
 ## The props it dug (`Digs`; null: none of its attacks digs).
 var digs: Digs = null
+## How it lies in wait (`Ambush`; null: none of its attacks does).
+var ambush: Ambush = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -1948,6 +1950,8 @@ func step(delta: float) -> void:
 		front_guard.step(delta)
 	if hooks != null:
 		hooks.step(delta)
+	if ambush != null:
+		ambush.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2432,6 +2436,8 @@ func _find_components() -> void:
 			fade = _first(fade, child) as FadeAway
 		elif child is Digs:
 			digs = _first(digs, child) as Digs
+		elif child is Ambush:
+			ambush = _first(ambush, child) as Ambush
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2468,7 +2474,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs, ambush]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2512,6 +2518,9 @@ func _apply_data() -> void:
 	if fade == null and (not data.relics.is_empty() or plays.any(func(one: AIProfile) -> bool: return one.burrows_any())):
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
+	if ambush == null and plays.any(func(one: AIProfile) -> bool: return one.lies_any()):
+		ambush = Ambush.new()
+		_add_component(ambush, "Ambush")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()

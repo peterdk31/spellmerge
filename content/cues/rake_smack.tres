@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake_smack"
+sound = &"crutch_slam"
+duck = -4.0
+shake = 0.4
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"surface", "count": 50, "radius": 70.0, "spread": 360.0, "up": 3.0, "color": Color(0.360784, 0.278431, 0.2, 1)}, {"part": &"motes", "kind": &"grit", "count": 60, "radius": 90.0, "spread": 360.0, "up": 3.0, "color": Color(0.360784, 0.278431, 0.2, 1)}, {"part": &"motes", "kind": &"grit", "count": 40, "radius": 120.0, "spread": 60.0, "up": 2.2, "way": &"back", "color": Color(0.360784, 0.278431, 0.2, 1)}, {"part": &"motes", "kind": &"torn_leaf", "count": 30, "radius": 96.0, "spread": 360.0, "up": 3.2, "color": Color(0.337, 0.431, 0.2, 1)}, {"part": &"motes", "kind": &"dead_leaf", "count": 14, "radius": 80.0, "spread": 360.0, "up": 2.6, "color": Color(0.627, 0.678, 0.333, 1)}, {"part": &"motes", "kind": &"dust", "count": 18, "radius": 90.0, "spread": 70.0, "up": 0.1, "way": &"back", "color": Color(0.360784, 0.278431, 0.2, 1)}, {"part": &"motes", "kind": &"dust", "count": 12, "radius": 64.0, "spread": 360.0, "up": 0.1, "color": Color(0.360784, 0.278431, 0.2, 1)}])

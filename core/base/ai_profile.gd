@@ -146,6 +146,11 @@ func leads_circle() -> bool:
 	return _leads == 1
 
 
+## Whether an attack of it lies in wait (`AttackPlan.lies`).
+func lies_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.lies != null)
+
+
 ## Whether an attack of it hooks (`AttackPlan.hooks`).
 func hooks_any() -> bool:
 	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)

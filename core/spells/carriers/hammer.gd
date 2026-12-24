@@ -257,7 +257,8 @@ func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
 	if found == 0:
 		return
-	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at])
+	var way: Vector2 = -_sl_dir[at] if spell.flings_over else Vector2.ZERO
+	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at], way)
 
 
 ## Hammer `at` is over. With `finished` (its strike is done), its `blast` and `on expire` payload happen

@@ -100,6 +100,8 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
 		return false
+	if plan.lies != null and brain.actor.ambush == null:
+		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
 	if plan.on_wave > 0.0:
@@ -208,6 +210,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.actor.hooks.line = plan.hooks
 	if plan.burrows != null:
 		brain.actor.fade.start(plan.burrows)
+	if plan.lies != null:
+		brain.actor.ambush.lie_down(plan.lies, Actor.place_of(brain.target) - brain.actor.place())
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
 		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))

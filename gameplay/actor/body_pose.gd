@@ -69,6 +69,8 @@ var wall_dir: Vector2 = Vector2.RIGHT
 var progress: float = 0.0
 ## A living staff's whole-body motion, which its loose parts follow (`StaffPart`; null: it has none).
 var motion: StaffMotion = null
+## How it lies in wait, falls and whips up (`Ambush`; null: it never has).
+var lying: LyingPose = null
 ## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
 var hurting: bool = false
 ## How much of its health is left (0 to 1; 1 for a body with none).
@@ -234,6 +236,11 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	shut = seen.guard_shut()
 	drummed = seen.guard_stops()
 	drum_at = seen.guard_stop_at()
+	var ambush: int = seen.ambush_stage()
+	if ambush != Ambush.Stage.NONE and lying == null:
+		lying = LyingPose.new()
+	if lying != null:
+		lying.step(ambush, seen.ambush_share(), progress, seen.ambush_way(), is_dazed(actor), delta)
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
@@ -471,9 +478,15 @@ static func _has_beam(actor: Actor) -> bool:
 ## Forget the last step (after a snapshot gave the body its state back): nothing is found from
 ## where it was before.
 func forget() -> void:
+	lying = null
 	_has_last = false
 	_against = false
 	wall_left = 0.0
+
+
+## How flat it lies (0 to 1; `LyingPose`).
+func flat() -> float:
+	return lying.flat if lying != null else 0.0
 
 
 ## How much of the wall hit is left (1 as it hits, down to 0).

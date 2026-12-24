@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/bosses/rake/rake.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="7_attack"]
+[ext_resource type="Script" path="res://core/base/lie_in_wait.gd" id="8_lie"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="10_stats"]
+[ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="11_entrance"]
+[ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="13_stage"]
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="14_track"]
+
+[sub_resource type="Resource" id="Smack_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Smack"
+slots = 5
+draw = 1
+wind_up = 0.7
+wind_cue = &"rake_creaks"
+cast_cue = &"rake_smack"
+cast_cue_ahead = 90.0
+strikes_along = true
+flings_over = true
+cooldown = 1.0
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Smack"]
+script = ExtResource("4_entry")
+staff = SubResource("Smack_staff")
+cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"bigger", &"hammer"])
+
+[sub_resource type="Resource" id="Lie_1"]
+script = ExtResource("8_lie")
+down_seconds = 0.6
+most_seconds = 5.0
+up_seconds = 0.6
+treads_from = 14.0
+reach = 128.0
+shaft_half = 10.0
+head_from = 76.0
+head_half = 28.0
+miss_seconds = 2.0
+miss_takes = 1.25
+flat_cue = &"rake_lies"
+tread_cue = &"rake_trodden"
+miss_cue = &"rake_trembles"
+
+[sub_resource type="Resource" id="Smack_1"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(0)
+once = true
+lies = SubResource("Lie_1")
+seconds = 1.2
+pause = 0.6
+weight = 3.0
+
+[sub_resource type="Resource" id="Profile_1"]
+script = ExtResource("5_profile")
+name = "rake: in the grass"
+aggression = 0.6
+caution = 0.2
+lead = 0.2
+dodge = 0.0
+rest_scale = 1.0
+randomness = 0.15
+teamwork = 0.0
+attack_plans = Array[ExtResource("7_attack")]([SubResource("Smack_1")])
+parts_targets = true
+
+[sub_resource type="Resource" id="Stats"]
+script = ExtResource("10_stats")
+mass = 6.0
+resist_chill = 0.3
+resist_possess = 0.7
+
+[sub_resource type="Resource" id="Rise"]
+script = ExtResource("13_stage")
+id = &"rise"
+from = 0.5
+to = 1.6
+shake = 0.3
+
+[sub_resource type="Resource" id="Entrance"]
+script = ExtResource("11_entrance")
+near = 200.0
+seconds = 1.8
+stages = Array[ExtResource("13_stage")]([SubResource("Rise")])
+accent = &"wood"
+ground = 26.0
+breaks_in = &"rise"
+
+[sub_resource type="Resource" id="Music"]
+script = ExtResource("14_track")
+layers = Array[StringName]([&"boss_bound_three", &"boss_bound_three_burst"])
+stacked = true
+fade = 1.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake"
+display_name = "The Rake"
+lore = "The wizard trod on it on the way to a wedding, and has a purple nose in every picture."
+death_sound = &"bound_fall"
+max_health = 130.0
+health_per_player = 0.4
+move_speed = 40.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+music = SubResource("Music")
+entrance = SubResource("Entrance")
+boss = true
+coins = 12
+stats = SubResource("Stats")
+stagger = &"mini_boss"
+hit_color = Color(0.698, 0.478, 0.29, 1)
+staffs = Array[ExtResource("4_entry")]([SubResource("Smack")])
+profile = SubResource("Profile_1")
+biomes = Array[StringName]([&"gardens"])
+min_depth = 2
+cost = 1

@@ -82,6 +82,8 @@ var _throws_clods: bool = false
 var _breaks_own: bool = false
 ## Its hammers strike along their length (`StaffBase.strikes_along`).
 var _strikes_along: bool = false
+## What they strike goes back over its hand (`StaffBase.flings_over`).
+var _flings_over: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
 var _changes: Array[CardChange] = []
@@ -105,6 +107,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_damage_mult = staff.damage_mult if staff != null else 1.0
 	_breaks_own = staff != null and staff.breaks_own
 	_strikes_along = staff != null and staff.strikes_along
+	_flings_over = staff != null and staff.flings_over
 	_throws_clods = staff != null and staff.throws_clods
 	_out = CompiledStaff.new()
 	_out.staff = staff
@@ -734,6 +737,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
+	spell.flings_over = _flings_over
 	if _throws_clods:
 		spell.tint = ProjectilesScript.CLOD_TINT
 	for element in elements:

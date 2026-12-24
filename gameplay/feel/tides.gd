@@ -8,16 +8,23 @@ extends Node2D
 ## tide last told and a tick past it, so it stands still in a hit stop and is drawn where it pushes.
 ## Once the wave is past, its last water thins on the frame's time alone.
 ##
+## **The wet sand** it ran over is a second sprite (`wet_sand.gdshader`), in `wet_layer`, which whoever
+## owns this adds under the ground cover, so the water the wave leaves lies over it; it gleams and dries
+## on the frame's time alone, long after the wave is gone.
+##
 ## A room's sprite is made with its first wave and kept, hidden, between them: with no wave coming a
 ## frame costs a look at one count. Pure view: the simulation reads nothing here.
 
 const EventsScript := preload("res://core/events/events.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const SHADER: Shader = preload("res://gameplay/feel/tide.gdshader")
+const WET_SHADER: Shader = preload("res://gameplay/feel/wet_sand.gdshader")
 ## The longest tick (`SessionRules.sim_rate`), in seconds: how far a wave is drawn past the time told.
 const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
 const LEAVE: float = RoomTide.LEAVE
+## Seconds the wet sand takes to dry once the wave is past (its shader's `dry`).
+const DRY: float = 12.0
 
 ## The bus (Feel's).
 var events: EventsScript = null
@@ -25,6 +32,9 @@ var events: EventsScript = null
 var _looks: Dictionary[int, Look] = {}
 var _showing: int = 0
 var _z: int = 0
+## The wet sands' layer, its owner's to add under the ground cover.
+var wet_layer: Node2D = Node2D.new()
+var _wet_showing: int = 0
 
 
 ## One room's wave as drawn.
@@ -37,12 +47,26 @@ class Look:
 	## When the wave is past, and when nothing of it is left.
 	var past: float = 0.0
 	var gone: float = 0.0
+	## The wet sand it leaves, on a clock of its own from the wave's last telling.
+	var wet: Sprite2D = null
+	var wet_shading: ShaderMaterial = null
+	var wet_clock: float = 0.0
+	var wet_gone: float = 0.0
 
 
 ## Waves drawn at `z` (Feel's MARK_Z).
 func _init(z: int) -> void:
 	_z = z
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(WET_SHADER, ShaderWarmupScript.RECT)
+	wet_layer.name = "WetSand"
+	wet_layer.z_index = z
+
+
+## A layer nobody added goes with this.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(wet_layer) and wet_layer.get_parent() == null:
+		wet_layer.free()
 
 
 func _ready() -> void:
@@ -64,10 +88,11 @@ func look_of(room: int) -> Look:
 
 
 func step(real_delta: float) -> void:
-	if _showing == 0:
+	if _showing == 0 and _wet_showing == 0:
 		return
 	for room: int in _looks:
 		var look: Look = _looks[room]
+		_step_wet(look, real_delta)
 		if not look.sprite.visible:
 			continue
 		look.clock = maxf(look.clock + real_delta, look.told)
@@ -76,6 +101,22 @@ func step(real_delta: float) -> void:
 		look.shading.set_shader_parameter(&"clock", look.clock)
 		if look.clock >= look.gone:
 			_hide(look)
+
+
+## The wet sand's frame: with the wave while there is one, on its own time once it is past.
+func _step_wet(look: Look, real_delta: float) -> void:
+	if not look.wet.visible:
+		return
+	look.wet_clock = look.clock if look.sprite.visible else look.wet_clock + real_delta
+	look.wet_shading.set_shader_parameter(&"clock", look.wet_clock)
+	if look.wet_clock >= look.wet_gone:
+		_hide_wet(look)
+
+
+func _hide_wet(look: Look) -> void:
+	if look.wet.visible:
+		look.wet.visible = false
+		_wet_showing -= 1
 
 
 func _hide(look: Look) -> void:
@@ -90,7 +131,9 @@ func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> vo
 		return
 	for room: int in _looks:
 		_hide(_looks[room])
+		_hide_wet(_looks[room])
 		_looks[room].sprite.queue_free()
+		_looks[room].wet.queue_free()
 	_looks.clear()
 
 
@@ -104,6 +147,7 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	var look: Look = _looks.get(room)
 	if reaches.is_empty() and look != null:
 		_hide(look)
+		_hide_wet(look)
 	if tide == null or reaches.is_empty():
 		return
 	if look == null:
@@ -131,6 +175,27 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	if not look.sprite.visible:
 		look.sprite.visible = true
 		_showing += 1
+	_wet(look, tide)
+
+
+## The wet sand of the wave just told, in the wave's own place and lanes.
+func _wet(look: Look, tide: RoomTide) -> void:
+	look.wet.transform = look.sprite.transform
+	look.wet.region_rect = look.sprite.region_rect
+	look.wet.texture = look.sprite.texture
+	look.wet_clock = look.clock
+	# Dry before the sea comes again, whatever that sea's time.
+	var dry: float = minf(DRY, tide.every - tide.spread)
+	look.wet_gone = look.past + dry
+	look.wet_shading.set_shader_parameter(&"clock", look.clock)
+	look.wet_shading.set_shader_parameter(&"warn", tide.warn)
+	look.wet_shading.set_shader_parameter(&"speed", tide.speed)
+	look.wet_shading.set_shader_parameter(&"past", look.past)
+	look.wet_shading.set_shader_parameter(&"dry", dry)
+	look.wet_shading.set_shader_parameter(&"area", look.wet.region_rect.size)
+	if not look.wet.visible:
+		look.wet.visible = true
+		_wet_showing += 1
 
 
 func _made() -> Look:
@@ -150,4 +215,14 @@ func _made() -> Look:
 	look.sprite.z_index = _z
 	look.sprite.visible = false
 	add_child(look.sprite)
+	look.wet_shading = ShaderMaterial.new()
+	look.wet_shading.shader = WET_SHADER
+	look.wet = Sprite2D.new()
+	look.wet.name = "Wet"
+	look.wet.centered = false
+	look.wet.region_enabled = true
+	look.wet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	look.wet.material = look.wet_shading
+	look.wet.visible = false
+	wet_layer.add_child(look.wet)
 	return look

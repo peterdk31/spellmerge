@@ -47,6 +47,9 @@ const LAIR: StringName = &"lair"
 const PUZZLE: StringName = &"puzzle"
 ## The Rune Hollow's shrine (meta progression MP5c): two power rewards beside its pile of Runedust.
 const HOLLOW: StringName = &"rune_hollow"
+## What the Magician gives a player who found the star every time (docs/milestones/magician.md): as good as
+## a chest. No kind names it: the trick does (`TrickBase.rewards`).
+const MAGICIAN: StringName = &"magician"
 ## The staff roll tiers from the least to the most rare (content/staff_rolls).
 const STAFF_TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 
@@ -70,7 +73,7 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 func test_every_sigil_can_be_found_in_every_chest() -> void:
 	var sigils: Array[Resource] = _registry.call(&"get_all", ItemKinds.content_of(ItemKinds.SIGIL)[0])
 	check(sigils.size() >= 8, "the eight sigils (%d)" % sigils.size())
-	for id: StringName in CHESTS:
+	for id: StringName in CHESTS + ([MAGICIAN] as Array[StringName]):
 		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
 		var named: Array[StringName] = []
 		for entry: RewardEntry in table.entries:
@@ -81,7 +84,7 @@ func test_every_sigil_can_be_found_in_every_chest() -> void:
 
 
 func test_a_third_of_every_chest_is_sigils() -> void:
-	for id: StringName in CHESTS:
+	for id: StringName in CHESTS + ([MAGICIAN] as Array[StringName]):
 		var table := _registry.call(&"get_resource", RewardsScript.TABLES, id) as RewardTable
 		check(table != null, "the %s chest" % id)
 		if table == null:

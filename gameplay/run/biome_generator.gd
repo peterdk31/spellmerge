@@ -695,7 +695,8 @@ static func room_fill(map: BiomeMap, room: int, definition: RunDefinition, rules
 	var scale: float = definition.biome_room_scale(rules, depth, players)
 	var enemies: Array[StringName] = []
 	var elites: int = 0
-	var fill: StringName = content.kind(map.room_kinds[room]).fill
+	var kind: RoomKind = content.kind(map.room_kinds[room])
+	var fill: StringName = kind.fill
 	match fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
 			enemies = RoomFill.spend(content.enemy_pool(rules.biome, depth), RunScaling.scaled_budget(rules.room_budget, scale), dice, Step.FILL)
@@ -704,7 +705,7 @@ static func room_fill(map: BiomeMap, room: int, definition: RunDefinition, rules
 			elif rules.elite_depth >= 0 and depth >= rules.elite_depth and dice.roll(Step.FILL) < rules.elite_chance:
 				elites = 1
 		RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
-			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth) if fill == RoomKind.FILL_BOSS else content.mini_boss_pool(rules.biome, depth)
+			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth) if fill == RoomKind.FILL_BOSS else content.mini_boss_pool(rules.biome, depth, kind.home_first)
 			enemies = [bosses[dice.below(Step.FILL, bosses.size())].id] as Array[StringName]
 	var cards: Array[StringName] = []
 	if elites > 0 and not rules.elite_cards.is_empty():

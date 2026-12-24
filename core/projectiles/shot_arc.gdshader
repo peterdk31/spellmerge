@@ -26,6 +26,8 @@ varying flat float age;
 // `pack_point`; far off for a fork not drawn) and each spark's pixel and its tail's (`sparks`: two
 // sparks a vector, far off when there are none). Every one is a whole pixel, so it packs exactly.
 varying flat vec4 forks0;
+// The ground's glare, from corner to corner: an arc is long enough to cross from sand to shade.
+varying float arc_glares;
 varying flat vec4 forks1;
 varying flat vec4 forks2;
 varying flat vec4 sparks0;
@@ -121,6 +123,7 @@ void vertex() {
 	// the look's red byte holds 63 steps at most.
 	L.zoom = max(floor((length(MODEL_MATRIX[0].xy) - 2.0 * ARC_MARGIN) / 4.0 + 0.5), 1.0);
 	SET_LOOK(L);
+	arc_glares = glare_at((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy);
 	// As `arc` works them out from the same look.
 	float len = L.zoom * 4.0;
 	float jf = floor(sim_time * 30.0);
@@ -228,7 +231,7 @@ vec4 arc(vec2 uv) {
 	lit += bright * 0.4 * falloff(fork, 4.0);
 	lit += flash * (0.9 * falloff(length(to_end), 4.0) + 0.5 * falloff(length(to_end), 11.0));
 	lit += max(1.0 - a / 0.25, 0.0) * 0.5 * falloff(length(p), 4.0);
-	return vec4(glow * lit * glow_strength, 0.0);
+	return shed_light(glow * lit * glow_strength, 0.0, arc_glares);
 }
 
 void fragment() {

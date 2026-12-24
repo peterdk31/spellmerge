@@ -72,8 +72,10 @@ extends Resource
 ## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
-## Seconds before the first of its attacks as this profile begins: its fight opens before it does.
-@export_range(0.0, 10.0, 0.1) var attack_first: float = 0.0
+
+## Seconds before the first of these attacks as this profile comes into force (0: at once): a boss that stands up
+## into its fight leaves its name time to be read.
+@export_range(0.0, 10.0) var attack_first: float = 0.0
 
 ## It goes for another player than its body's partners do (`Actor.partners`), while there is one.
 @export var parts_targets: bool = false
@@ -142,6 +144,11 @@ func leads_circle() -> bool:
 	return _leads == 1
 
 
+## Whether an attack of it hooks (`AttackPlan.hooks`).
+func hooks_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)
+
+
 ## True when it has a resting place.
 func has_rest() -> bool:
 	return rest_at.x >= 0.0 and rest_at.y >= 0.0
@@ -169,6 +176,8 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		found.append("more than one attack plan opens.")
 	if not (attack_pause_least >= 0.1 and attack_pause_least <= 1.0):
 		found.append("attack_pause_least is %s; 0.1 to 1." % attack_pause_least)
+	if not (attack_first >= 0.0 and attack_first <= 10.0):
+		found.append("attack_first is %s; 0 to 10." % attack_first)
 	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
 		if planned_staffs() & (1 << at) == 0:
 			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])
@@ -183,6 +192,8 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)
 			continue
+		if attack_plans[at].casts_once() and Array(attack_plans[at].staffs).any(func(n: int) -> bool: return n < staffs.size() and staffs[n] != null and staffs[n].staff != null and staffs[n].staff.wind_up <= 0.0):
+			found.append("attack plan %d casts each staff once, told by its wind-up: each needs one." % at)
 		if attack_plans[at].by_circle:
 			for line: String in attack_plans[at].problems(circle, has_rest()):
 				found.append("attack plan %d, its circle's: %s" % [at, line])

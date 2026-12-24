@@ -1,7 +1,7 @@
 {
 	"id": "rocket_burning_burst",
 	"name": "Firestorm",
-	"does": "A fire rocket bursts on the first imp of a pair and sets both alight.",
+	"does": "A rocket that explodes and sets everything near it on fire.",
 	"casts": [{"staff": 0, "cards": ["fire", "rocket"]}],
 	"imps": [[150, 0], [170, 20]],
 	"seconds": 1.6,

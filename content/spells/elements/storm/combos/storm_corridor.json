@@ -1,7 +1,7 @@
 {
 	"id": "storm_corridor",
 	"name": "Gale in a corridor",
-	"does": "A storm nova in a narrow corridor throws the imps on both sides into the walls, and the walls hurt them more than the ring does.",
+	"does": "A ring of storm bolts that pushes enemies into walls for extra damage. It works best in a narrow place.",
 	"needs": "storm",
 	"casts": [{"staff": 0, "cards": ["storm", "nova", "bolt"]}],
 	"imps": [[0, -30], [0, 30]],

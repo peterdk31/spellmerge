@@ -152,6 +152,45 @@ func test_one_batch_a_kind_made_by_batches_at_the_marks_z() -> void:
 		check(batch.multimesh.instance_count > 0, "%s has tufts" % kind_id)
 
 
+## A kind the room has no cell of costs it nothing: every kind of the game is in every room's layout, so
+## a room had an empty batch for each, handed the bodies near every frame (2026-12-24: the flower beds
+## made every crypt room dearer).
+func test_a_kind_the_room_has_no_cell_of_is_not_laid() -> void:
+	var cover: CoverScript = _cover()
+	var elsewhere := _grass(&"test_marsh")
+	elsewhere.id = &"test_elsewhere"
+	var flat := _grass(&"test_marsh")
+	flat.id = &"test_flat_elsewhere"
+	flat.look = CoverKind.Look.FLAT
+	var kinds: Array[CoverKind] = [_grass(&"test_meadow"), elsewhere, flat]
+	cover.lay(CoverLayout.of(_layout(), _room(&"meadow"), kinds))
+	check_equal(cover.layout.count(&"test_elsewhere") + cover.layout.count(&"test_flat_elsewhere"), 0, "the room has none of the two")
+	check_equal(cover.batches().size(), cover.layout.kinds.size(), "a place a kind still")
+	check(cover.batch_of(&"test_grass") != null, "the kind it has is laid")
+	check(cover.batch_of(&"test_elsewhere") == null, "no batch for a kind it has no cell of")
+	check(cover.flat_of(&"test_flat_elsewhere") == null, "nor a flat look")
+	var nodes: int = 0
+	for child in cover.get_children():
+		nodes += 1 if child is MultiMeshInstance2D else 0
+	check_equal(nodes, 1, "one batch in the tree")
+	# The next room has it: laid there, and the first's no more.
+	cover.lay(CoverLayout.of(_layout(), _room(&"marsh", &"test_marsh"), kinds))
+	check(cover.batch_of(&"test_grass") == null, "in a marsh the meadow's grass is not laid")
+	check(cover.batch_of(&"test_elsewhere") != null and cover.batch_of(&"test_elsewhere").multimesh.instance_count > 0, "the marsh's is")
+
+
+## A later kind's tufts lie over an earlier's (docs/milestones/ground-cover.md), whatever the view laid
+## before: its spare batches are taken up again by any kind.
+func test_a_later_kind_is_drawn_over_an_earlier_one_laid_again() -> void:
+	var cover: CoverScript = _cover()
+	var web := _grass(&"test_meadow")
+	web.id = &"test_web"
+	var kinds: Array[CoverKind] = [_grass(&"test_meadow"), web]
+	for time in 3:
+		cover.lay(CoverLayout.of(_layout(), _room(&"meadow"), kinds))
+		check(cover.batch_of(&"test_web").get_index() > cover.batch_of(&"test_grass").get_index(), "laid %d times: the later kind over the earlier" % (time + 1))
+
+
 func test_the_shader_is_warmed() -> void:
 	_cover()
 	check(ShaderWarmupScript.shaders().has(CoverScript.SHADER), "the cover shader is warmed before the first room")

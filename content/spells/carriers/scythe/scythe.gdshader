@@ -141,7 +141,7 @@ void fragment() {
 			float w = age / WEDGE_LIFE;
 			float inside = clamp((r - line_r * (1.0 - WEDGE_IN)) / max(line_r * WEDGE_IN, 1.0), 0.0, 1.0);
 			lit += w < 1.0 ? WEDGE_LIT * (1.0 - w) * (1.0 - w) * inside * inside * smoothstep(line_r + 2.0, line_r - 2.0, r) : 0.0;
-			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
+			colour = shed_light(glow * lit * swing_glow * glow_strength, 0.0, glare_at(world));
 		}
 	} else if (on_arc && age >= 0.0 && u < 1.0) {
 		// Its shade: white-hot at its line where the tip just passed, cooling inward and with age.

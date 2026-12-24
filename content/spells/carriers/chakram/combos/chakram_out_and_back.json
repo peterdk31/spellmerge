@@ -1,7 +1,7 @@
 {
 	"id": "chakram_out_and_back",
 	"name": "Chakram out and back",
-	"does": "An imp on the chakram's way is cut as the ring flies out and again as it comes back: two hits.",
+	"does": "The ring blade hits an enemy on the way out and again on the way back.",
 	"casts": [
 		{
 			"staff": 0,

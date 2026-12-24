@@ -156,3 +156,20 @@ func test_a_pull_out_eases_out_within_the_limits_and_back() -> void:
 	for i in 120:
 		_party.step(1.0 / 60.0)
 	check(absf(_zoom(_camera) - PartyCameraScript.MAX_ZOOM) < 0.01, "and back once let go (%f)" % _zoom(_camera))
+
+
+## A scene Feel asks it to hold (the Magician's stage): the view moves over to it at the same zoom, and
+## never so far that the wizards lose their margin.
+func test_a_scene_is_held_too_as_far_as_the_party_allows() -> void:
+	_body(Vector2(1000.0, 1000.0), 0)
+	_party.scene = Rect2(890.0, 760.0, 220.0, 230.0)
+	_party.look(_table, 0b0001)
+	# The picture is 640 x 360 of the world at that zoom.
+	check_equal(_party.target_zoom, PartyCameraScript.MAX_ZOOM, "no zoom for it")
+	check(_party.target_position.y - 180.0 <= 760.0 and _party.target_position.y < 1000.0, "the stage is in the picture: %s" % _party.target_position)
+	_party.scene = Rect2(890.0, 0.0, 220.0, 230.0)
+	_party.look(_table, 0b0001)
+	check(absf(_party.target_position.y + 180.0 - 1000.0 - PartyCameraScript.CAMERA_MARGIN) < 0.1, "one far off is leaned to only as far as the wizard's margin: %s" % _party.target_position)
+	_party.scene = Rect2()
+	_party.look(_table, 0b0001)
+	check_equal(_party.target_position, Vector2(1000.0, 1000.0), "without one, on the wizard")

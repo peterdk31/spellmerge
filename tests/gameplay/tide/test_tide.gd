@@ -30,6 +30,7 @@ func before_each() -> void:
 	_data.wobble = 32.0
 	_data.every = 5.0
 	_data.spread = 1.0
+	_data.stands = 2.0
 	_layout = Node2D.new()
 	var field := CoverField.new()
 	field.kind = FLOOR.id
@@ -84,7 +85,7 @@ func _step(count: int = 1) -> void:
 ## Steps until the foam sets out, then until the wave breaks (`broken`).
 func _until(broken: bool) -> void:
 	for i in 60 * 10:
-		if _run().phase == TideRun.Phase.COMING and (not broken or _run().is_breaking(_data)):
+		if _run().phase == TideRun.Phase.COMING and (not broken or _run().is_breaking()):
 			return
 		_step()
 	check(false, "a wave came within ten seconds")
@@ -113,7 +114,7 @@ func test_a_wave_comes_after_its_wait_and_is_warned_of() -> void:
 	check(absf(float(ticks) * DT - _tide.sim.chance_range(TideScript.WAIT, 0, 0, 4.0, 6.0)) < 2.0 * DT, "the foam sets out when the wait is over")
 	check_equal(_told.size(), 1, "told once")
 	ticks = 0
-	while not _run().is_breaking(_data):
+	while not _run().is_breaking():
 		_step()
 		ticks += 1
 	check(absf(float(ticks) * DT - _data.warn) < 2.0 * DT, "the wave breaks two seconds after its foam: %d ticks" % ticks)
@@ -264,6 +265,48 @@ func test_it_leaves_the_sand_soaked() -> void:
 	check_equal(_floor_state(Vector2(100.0, 80.0)), &"live", "lightning runs through it")
 
 
+func test_the_sea_takes_its_water_back() -> void:
+	_data.every = 20.0
+	_data.stands = 3.0
+	_through()
+	_world.bus.floor_touched.emit(0, &"water", Vector2(200.0, 80.0), 4.0, 0)
+	_step(60)
+	_world.bus.floor_touched.emit(0, &"frost", Vector2(100.0, 40.0), 4.0, 0)
+	_step(20)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "it stands for a while")
+	_step(120)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"dry", "then the sea has drawn back")
+	check_equal(_floor_state(Vector2(200.0, 80.0)), &"wet", "a spell's water since then is not the sea's")
+	check_equal(_floor_state(Vector2(100.0, 40.0)), &"ice", "nor is its ice")
+	_run().clock = _run().wait
+	_through()
+	_step(60)
+	_world.bus.floor_touched.emit(0, &"lightning", Vector2(100.0, 80.0), 8.0, 0)
+	_step(290)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"dry", "nor does lightning keep the sea's water")
+	_data.stands = 0.0
+	_run().clock = _run().wait
+	_through()
+	_step(240)
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "standing 0 it lasts as long as any water")
+
+
+func test_the_sea_takes_its_water_back_while_a_body_calls_the_other_side() -> void:
+	_data.every = 20.0
+	_data.stands = 3.0
+	_through()
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"wet", "the room's own wave left its water")
+	var caller: Actor = _walker(Vector2(400.0, 80.0))
+	caller.room = 0
+	var called: RoomTide = _called(RoomTide.Shore.RIGHT)
+	called.every = 20.0
+	_world.bus.tides_called.emit(caller.id, [called] as Array[RoomTide])
+	_run().wait = 20.0
+	_step(240)
+	check(_run().phase == TideRun.Phase.REST and _run().tide == called, "the next wave is the caller's")
+	check_equal(_floor_state(Vector2(100.0, 80.0)), &"dry", "the water of the wave before it still goes, on its own side")
+
+
 func test_it_puts_out_fire() -> void:
 	_world.bus.floor_touched.emit(0, &"oil", Vector2(140.0, 80.0), 24.0, 0)
 	_step(30)
@@ -294,7 +337,7 @@ func test_an_ai_sees_the_wave_from_its_foam_until_it_has_passed() -> void:
 	check(not sight.harms(Vector2(156.0, 80.0)), "inland is the way out")
 	check(not _look(Vector2(400.0, 80.0)).harms(Vector2(400.0, 80.0)), "past its reach it is safe")
 	_until(true)
-	while _run().front(_data) < 200.0:
+	while _run().front() < 200.0:
 		_step()
 	check(not _look(Vector2(100.0, 80.0)).harms(Vector2(100.0, 80.0)), "once the wave is by, safe again")
 
@@ -324,6 +367,9 @@ func test_two_machines_run_the_same_waves() -> void:
 
 
 func test_the_data_says_what_is_wrong() -> void:
+	_data.stands = 4.0
+	check_equal(_data.problems("x").size(), 1, "its water must be gone before the next foam")
+	_data.stands = 0.0
 	check_equal(_data.problems("room"), PackedStringArray(), "sound")
 	_data.push = 300.0
 	_data.edge = 20.0
@@ -337,3 +383,95 @@ func test_the_data_says_what_is_wrong() -> void:
 func test_a_tide_at_rest_only_counts() -> void:
 	_step(10)
 	check(_run().reaches.is_empty() and _told.is_empty(), "nothing laid, nothing told")
+
+
+# --- Called waves (BJ7) ------------------------------------------------------------------
+
+## A wave from `side` that crosses the whole room, a second after the last.
+func _called(side: RoomTide.Shore, flattens: StringName = &"") -> RoomTide:
+	var tide := RoomTide.new()
+	tide.side = side
+	tide.edge = 32.0
+	tide.reach = 432.0
+	tide.wobble = 0.0
+	tide.every = 2.0
+	tide.spread = 0.0
+	tide.warn = 1.0
+	tide.push = 60.0
+	tide.element = &""
+	tide.flattens = flattens
+	return tide
+
+
+func _look_out(at: Vector2) -> TideLook:
+	var look := TideLook.new()
+	_world.bus.tide_looked.emit(0, at, look)
+	return look
+
+
+func test_a_body_calls_the_waves_from_both_sides_in_turn() -> void:
+	var caller: Actor = _walker(Vector2(240.0, 80.0))
+	caller.room = 0
+	var both: Array[RoomTide] = [_called(RoomTide.Shore.LEFT), _called(RoomTide.Shore.RIGHT)]
+	_world.bus.tides_called.emit(caller.id, both)
+	check_equal(_run().wait, RoomTide.LEAVE, "the first at once")
+	var ways := PackedVector2Array()
+	for i in 3:
+		_until(false)
+		ways.append(_look_out(Vector2(240.0, 80.0)).way)
+		_through()
+	check_equal(ways, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT, Vector2.RIGHT]), "from the left, the right, the left")
+	_world.bus.enemy_died.emit(EventsScript.NO_PLAYER, caller, caller.place(), -1)
+	check(_run().tide == _data and _run().caller == -1, "its caller dead, the sea is the room's own")
+
+
+func test_a_wave_coming_in_as_others_are_called_runs_out_first() -> void:
+	var caller: Actor = _walker(Vector2(400.0, 80.0))
+	_until(true)
+	caller.room = 0
+	_world.bus.tides_called.emit(caller.id, [_called(RoomTide.Shore.RIGHT)] as Array[RoomTide])
+	check(_run().tide == _data and _run().is_breaking(), "it is the wave it was")
+	_through()
+	check(_run().tide.side == RoomTide.Shore.RIGHT, "then theirs")
+
+
+func test_whoever_looks_out_knows_when_the_wave_is_there() -> void:
+	var at := Vector2(132.0, 80.0)
+	var look: TideLook = _look_out(at)
+	check_equal(look.way, Vector2.RIGHT, "the way it runs")
+	var steps: int = 0
+	while _run().front() < 100.0:
+		_step()
+		steps += 1
+	check(absf(steps * DT - look.until) < 0.05, "%.2f s, told %.2f" % [steps * DT, look.until])
+	check_equal(_look_out(Vector2(470.0, 80.0)).until, INF, "past its reach it never comes")
+	check_equal(_look_out(Vector2(900.0, 80.0)).until, INF, "nor in another room")
+
+
+func test_a_wave_flattens_the_props_it_comes_over() -> void:
+	var thicket: PropBase = load("res://content/props/thicket/thicket.tres")
+	var near: Actor = _world.add(PropBody.make(thicket), Vector2(100.0, 80.0))
+	var other: Actor = _world.prop(Vector2(200.0, 80.0))
+	var caller: Actor = _walker(Vector2(300.0, 80.0))
+	caller.room = 0
+	_world.bus.tides_called.emit(caller.id, [_called(RoomTide.Shore.LEFT, &"flat")] as Array[RoomTide])
+	_until(false)
+	check_equal(near.state_triggers.state_id(), &"thick", "not by the foam")
+	_through()
+	check_equal(near.state_triggers.state_id(), &"flat", "it lies flat")
+	check(is_instance_valid(other) and not other.is_dying(), "one with no such state stands")
+	_step(60 * 5)
+	check_equal(near.state_triggers.state_id(), &"flat", "and stays so")
+
+
+func test_a_boss_that_stands_up_is_told_where_the_sea_lies() -> void:
+	var boss: Actor = _world.actor(Vector2(200.0, 80.0), [&"health"] as Array[StringName], Fixture.Scripted.new())
+	boss.room = 0
+	_told.clear()
+	_world.bus.boss_shown.emit(boss.id, "", "", PackedFloat32Array(), false)
+	check_equal(_told.size(), 1, "before the first wave")
+	check(_told.size() == 1 and (_told[0][1] as PackedFloat32Array).is_empty(), "with no lanes")
+	var marks: LineMarks = own(LineMarks.new()) as LineMarks
+	var shore: TideShore = _tide.shore_of(0)
+	marks.take_tide(shore.tide, shore.corner, shore.inland, shore.along, _told[0][1], _told[0][2])
+	check(marks.is_wet(Vector2(10.0, 80.0)) and not marks.is_wet(Vector2(200.0, 80.0)), "the sea is water, the sand is not")

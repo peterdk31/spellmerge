@@ -5,7 +5,8 @@ extends Resource
 ## condition holds starts, once.
 
 ## What a phase says of what its body carries before it that stops shots (gameplay/actor `FrontGuard`): as it was,
-## open, shut for as long as the phase lasts, or gone (it stops nothing, and being shut costs nothing).
+## open, shut, or gone (it stops nothing, and being shut costs nothing), from this phase on until a later one says
+## otherwise.
 enum Front { KEEP, OPEN, SHUT, GONE }
 
 ## Starts when health falls to this fraction of the most (0: not by health).

@@ -84,8 +84,8 @@ func actor_at(row: int) -> int:
 
 ## How far along the piece `a` to `b` (0 to 1) of a ray of `team`, `width` px either side, the first front stops
 ## it (-1: none; `found` is its row). A ray that comes in from the side or from behind is inside then and is not
-## stopped as it goes out. `starts`: the ray begins at `a`, and one that begins inside is stopped there when that
-## is on the front's side. `spared` is an actor whose front it passes (-1: none).
+## stopped as it goes out. `starts`: the ray begins at `a`, and one that begins inside, on the front's side, is
+## stopped there if it goes inward. `spared` is an actor whose front it passes (-1: none).
 func cut(a: Vector2, b: Vector2, width: float, team: int, starts: bool, spared: int = -1) -> float:
 	found = -1
 	var best: float = -1.0
@@ -99,7 +99,7 @@ func cut(a: Vector2, b: Vector2, width: float, team: int, starts: bool, spared: 
 		var along: float = 0.0
 		var past: float = from.length_squared() - out * out
 		if past <= 0.0:
-			if not starts:
+			if not starts or from.dot(way) >= 0.0:
 				continue
 		else:
 			var closing: float = -from.dot(way)

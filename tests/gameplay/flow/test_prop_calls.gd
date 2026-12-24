@@ -9,6 +9,7 @@ const MOMENTS: BodyMoments = preload("res://content/bosses/castaway/moments.tres
 const LAIR: StringName = &"test_prop_calls_lair"
 const BOSS_ID: StringName = &"test_prop_calls_boss"
 const THICKET: StringName = &"thicket"
+const STAFF: StaffBase = preload("res://content/wizard/staffs/curl/curl.tres")
 const GAP: float = 0.2
 const DT: float = 1.0 / 60.0
 
@@ -119,7 +120,8 @@ func _up() -> Array[Actor]:
 
 
 func _next_phase(boss: Actor, share: float = 0.4) -> void:
-	boss.combat.call("hit", -1, boss, boss.health.health - boss.health.max_health * share)
+	# Not a hit, which would daze it.
+	boss.health.take(boss.health.health - boss.health.max_health * share)
 
 
 func test_they_come_up_one_by_one_in_its_order() -> void:
@@ -170,8 +172,17 @@ func test_the_orders() -> void:
 
 
 func test_none_closes_on_a_body() -> void:
+	_stood_on(0.0)
+
+
+func test_nor_in_a_later_round() -> void:
+	_stood_on(0.4)
+
+
+func _stood_on(every: float) -> void:
 	var entry: PhaseProps = _entry()
 	entry.gap = 0.0
+	entry.every = every
 	var boss: Actor = _begin([entry] as Array[PhaseProps])
 	var many: int = _thickets().size()
 	var one: Actor = _thickets()[1]
@@ -206,24 +217,84 @@ func test_it_leaves_what_is_in_another_state_and_ends_with_its_phase() -> void:
 	check(_up().size() == 1 and flow.prop_calls.callers.is_empty(), "none once the phase is over")
 
 
-## The boss's parasol up, a beam held at it and its call half through: put back, all goes on the same.
+func test_it_waits_with_its_caller_and_ends_with_it() -> void:
+	var boss: Actor = _begin([_entry()] as Array[PhaseProps])
+	_next_phase(boss)
+	_run(0.5)
+	var up: int = _up().size()
+	boss.possessed_by = Possession.new()
+	_run(0.6)
+	check_equal(_up().size(), up, "none while another drives it")
+	boss.possessed_by = null
+	_run(0.5)
+	check(_up().size() > up, "on again after")
+	up = _up().size()
+	boss.die(-1)
+	_run(0.6)
+	check(_up().size() == up and flow.prop_calls.callers.is_empty(), "none once it is dead")
+	await process_frame
+	check_equal((root.get_node("Projectiles").get(&"fronts") as ShotFronts).live, 0, "nor does its parasol cover anything")
+
+
+func test_a_run_s_end_forgets_them() -> void:
+	var boss: Actor = _begin([_entry()] as Array[PhaseProps])
+	_next_phase(boss)
+	_run(0.3)
+	check_equal(flow.prop_calls.callers.size(), 1, "a call is under way")
+	flow.stop_run()
+	check(flow.prop_calls.callers.is_empty(), "and gone with the run")
+
+
+## Its call half through and a beam held at the boss's parasol: put back, all goes on the same.
 func test_a_snapshot_goes_on_the_same() -> void:
+	_goes_on_the_same(true)
+
+
+## The same with a thicket held up by the wizard who stands in it.
+func test_a_snapshot_with_one_held_up() -> void:
+	_goes_on_the_same(false)
+
+
+func _goes_on_the_same(beams: bool) -> void:
 	var entry: PhaseProps = _entry()
 	entry.gap = 0.3
 	var boss: Actor = _begin([entry] as Array[PhaseProps])
 	check_equal((root.get_node("Projectiles").get(&"fronts") as ShotFronts).live, 1, "its parasol is laid")
 	_next_phase(boss)
-	_run(0.7)
+	_run(0.3)
+	var wizard := flow.get_wizard(0) as Actor
+	var spells: Node = root.get_node("Spells")
+	spells.call("install_staff", wizard.id, 1, spells.call("compile_staff", [&"beam"] as Array[StringName], STAFF))
+	var middle: Vector2 = boss.place() + boss.body_offset
+	if not beams:
+		var next: Actor = _thickets().filter(func(one: Actor) -> bool: return flow.prop_calls.to_come[0].has(one.id))[0]
+		wizard.set_place(next.place() + Vector2(0.0, -14.0))
+	var stops: Array[int] = [0]
+	var on_cue := func(by: int, cue: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		stops[0] += 1 if by == boss.id and cue == boss.front_guard.block_cue else 0
+	events.cue_shown.connect(on_cue)
+	_run(0.35 if beams else 3.0)
+	if beams:
+		wizard.set_place(middle + boss.aim * 110.0)
+		spells.call("cast_staff", wizard.id, 1, wizard.place(), -boss.aim, 100.0)
+	_run(0.05)
 	var up: int = _up().size()
 	check(up > 0 and up < _thickets().size(), "half of them are up")
+	check(beams or not flow.prop_calls.held_up[0].is_empty(), "one is held up")
 	var snapshot := Snapshot.take(tick.call(&"state_areas"), root)
 	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	stops[0] = 0
 	_run(1.0)
+	var stopped: int = stops[0]
+	check_equal(stopped > 0, beams, "the parasol stops the beam")
 	var hashes: Dictionary = SimHash.areas(tick.call(&"state_areas"), StateWalk.new())
 	check(_up().size() > up, "more came up")
 	check_equal(snapshot.restore(tick.call(&"state_areas"), root), PackedStringArray(), "restored without problems")
 	check_equal(_up().size(), up, "as many as there were")
+	stops[0] = 0
 	_run(1.0)
+	check_equal(stops[0], stopped, "as often as the first time")
+	events.cue_shown.disconnect(on_cue)
 	check_equal(SimHash.areas(tick.call(&"state_areas"), StateWalk.new()), hashes, "every area as it was the first time")
 
 

@@ -61,6 +61,7 @@ func _ray_hits(body: Actor, degrees: float, width: float = 0.0, away: float = 12
 
 func test_a_ray_ends_at_its_front_and_hits_from_round_it() -> void:
 	var body: Actor = _body()
+	check(not fx.projectiles.walks_batch(), "beams drawn together are each asked of it, so none is drawn through it")
 	for width: float in [0.0, 6.0]:
 		for degrees: float in [0.0, 45.0, -45.0]:
 			check(not _ray_hits(body, degrees, width), "%d degrees off its front, %d px wide: stopped" % [degrees, width])
@@ -68,6 +69,8 @@ func test_a_ray_ends_at_its_front_and_hits_from_round_it() -> void:
 		for degrees: float in [100.0, -100.0, 180.0]:
 			check(_ray_hits(body, degrees, width), "%d degrees off its front: it hits" % degrees)
 	check(not _ray_hits(body, 0.0, 0.0, 26.0), "one cast from inside its reach is before it still")
+	fx.projectiles.ray(fx.players[0].id, _middle(body) + Vector2(26.0, 0.0), Vector2.RIGHT, 200.0, 0, ManagerScript.LAYER_PLAYER)
+	check(absf(fx.projectiles.ray_end.x - _middle(body).x - 226.0) < 0.5, "and cast away from it goes its way")
 
 
 func test_a_slab_stops_no_ray_and_costs_the_rays_nothing() -> void:
@@ -167,7 +170,8 @@ func test_a_phase_says_how_it_is() -> void:
 	check(guard.up == 1.0 and not _ray_hits(body, 0.0), "open again")
 	check(absf(guard.turned(Vector2.RIGHT, Vector2.DOWN, Fixture.STEP).angle()) < 0.2, "turning slowly")
 	guard.take_phase(EnemyPhase.Front.GONE)
-	fx.run(body, 10)
+	fx.run(body, 1)
+	check(not guard.is_guarding(), "gone at once")
 	check(_ray_hits(body, 0.0) and guard.shut() == 0.0, "gone: it stops nothing, and is not shut")
 	check(guard.turned(Vector2.RIGHT, Vector2.DOWN, Fixture.STEP).is_equal_approx(Vector2.DOWN), "and turns as any body")
 
@@ -199,6 +203,28 @@ func test_dazed_it_drops_by_data() -> void:
 		check_equal(body.front_guard.is_guarding(), not drops, "dazed, drops: %s" % drops)
 		fx.run(body, 40)
 		check(body.front_guard.is_guarding(), "up again after")
+		fx.enemies.erase(body)
+		body.free()
+
+
+## While what shut it still works from the hand (a beam), the wind-up of another staff opens it.
+func test_it_opens_for_the_next_cast() -> void:
+	for cue: StringName in [&"test_other", SHUTS]:
+		var data: EnemyBase = Fixture.staffed([["beam"], ["bolt"]])
+		data.staffs[0].staff.wind_cue = SHUTS
+		data.staffs[0].staff.wind_up = 0.4
+		data.staffs[1].staff.wind_cue = cue
+		data.staffs[1].staff.wind_up = 2.0
+		var body: Actor = _body(func(guard: FrontGuard) -> void:
+			guard.shut_by = [SHUTS] as Array[StringName]
+			guard.open_time = 0.0, data)
+		check(body.caster.cast(0), "the cast that shuts it")
+		fx.run(body, 8)
+		check(not body.caster.is_winding(0) and body.caster.is_casting() and not body.front_guard.is_guarding(), "shut while its beam burns")
+		check(body.caster.cast(1), "another begins")
+		fx.run(body, 6)
+		check(body.caster.is_winding(1), "it winds up")
+		check_equal(body.front_guard.is_guarding(), cue != SHUTS, "%s" % cue)
 		fx.enemies.erase(body)
 		body.free()
 

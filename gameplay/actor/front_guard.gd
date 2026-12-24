@@ -15,7 +15,8 @@ extends ActorComponent
 ##   after the cast is over (or broken by a stagger), it is down and stops nothing. Going down and
 ##   coming up again each take `move_time`; it stops shots while it is more than half up. With `shut_by`
 ##   only the casts of the staffs that wind up one of those cues (`StaffBase.wind_cue`, the name a gesture
-##   goes by too) put it down.
+##   goes by too) put it down: such a staff has a wind-up. A wind-up of another staff ends that, so it opens
+##   for the next cast.
 ## - **A phase may say** (`EnemyPhase.front`): open from now on, shut, or gone (it stops nothing, and turns as any
 ##   body). A dazed body's is down with `drops_dazed`.
 ## - **Shut, its body staggers sooner:** what fills its stagger meter counts `shut_stagger` times.
@@ -85,17 +86,18 @@ func shut() -> float:
 
 ## True while it stops shots.
 func is_guarding() -> bool:
-	return up > STOPS_FROM and not actor.is_down() and not actor.is_out_of_reach()
+	return up > STOPS_FROM and mode != EnemyPhase.Front.GONE and not actor.is_down() and not actor.is_out_of_reach()
 
 
 func step(delta: float) -> void:
 	var paced: float = delta * _pace()
 	var dazed: bool = drops_dazed and actor.combat != null and actor.combat.own_dazed(actor, actor.id)
-	if _is_put_down():
+	var put_down: bool = _is_put_down()
+	if put_down:
 		open_left = open_time
 	else:
 		open_left = maxf(open_left - paced, 0.0)
-	var stays_up: bool = mode == EnemyPhase.Front.OPEN and open_left <= 0.0 and not dazed
+	var stays_up: bool = mode == EnemyPhase.Front.OPEN and not put_down and open_left <= 0.0 and not dazed
 	# A daze holds the body's own pace at 0; what it lets fall falls all the same.
 	up = move_toward(up, 1.0 if stays_up else 0.0, (delta if dazed else paced) / maxf(move_time, 0.001))
 	if shut_stagger != 1.0 and actor.combat != null:
@@ -133,20 +135,17 @@ func _is_put_down() -> bool:
 		return false
 	if shut_by.is_empty():
 		return caster.is_casting()
-	if _winds_shut(caster):
-		_by_cast = true
-	elif _by_cast and not caster.is_casting():
-		_by_cast = false
-	return _by_cast
-
-
-func _winds_shut(caster: Caster) -> bool:
+	var other: bool = false
 	for at in caster.staff_count:
 		if caster.is_winding(at):
 			var staff: StaffBase = caster.staff_of(at)
 			if staff != null and shut_by.has(staff.wind_cue):
+				_by_cast = true
 				return true
-	return false
+			other = true
+	if other or (_by_cast and not caster.is_casting()):
+		_by_cast = false
+	return _by_cast
 
 
 ## The rays' side of it: laid where it is now for the next step's beams while it is up, lifted as it goes

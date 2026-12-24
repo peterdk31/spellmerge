@@ -157,9 +157,22 @@ func test_its_parasol_shuts_to_lunge_alone_and_is_seen_shut() -> void:
 			fx.run(body, 1)
 			if not body.front_guard.is_guarding():
 				shut = true
-				check(_canopy(body).ribs().x < 1.4 or body.front_guard.up > 0.0, "what is shut is seen shut (%.2f)" % _canopy(body).ribs().x)
 		check_equal(shut, cue == &"castaway_lunge", "%s" % cue)
 		fx.free_all()
+
+
+func test_a_phase_that_shuts_its_parasol_is_seen() -> void:
+	var fx := Fixture.new(root)
+	fx.players[0].set_local_place(Vector2(150.0, 0.0))
+	var data: EnemyBase = _data(&"castaway_twirl")
+	data.staffs = [] as Array[StaffCards]
+	var body: Actor = fx.enemy(MOMENTS.body, data)
+	fx.run(body, 60)
+	var open: float = _canopy(body).ribs().x
+	body.front_guard.take_phase(EnemyPhase.Front.SHUT)
+	fx.run(body, 90)
+	check(_canopy(body).ribs().x < open * 0.6, "no gesture moves it, and it is seen shut (%.2f of %.2f)" % [_canopy(body).ribs().x, open])
+	fx.free_all()
 
 
 func test_its_parasol_covers_all_of_it() -> void:

@@ -593,6 +593,8 @@ var _poses: StaffPoses = null
 var _moves: CasterMoves = null
 ## What Plow carries (`core/spells/plow.gd`).
 var _plow: Plow = null
+## The arcs between the shots with Electric Fence (core/spells/spell_fences.gd).
+var _fences: SpellFences = null
 ## The Skyfall modifier, all of it (`core/spells/skyfall.gd`).
 var _skyfall: Skyfall = null
 ## The circling modifier (core/spells/orbit.gd).
@@ -620,6 +622,7 @@ func _init() -> void:
 	_poses = StaffPoses.new(_kit)
 	_moves = CasterMoves.new(_kit)
 	_plow = Plow.new(_kit)
+	_fences = SpellFences.new(_kit)
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
 	_beds = SpellBeds.new(self)
@@ -1404,6 +1407,7 @@ func step(delta: float) -> void:
 	_job_lasting._step_live(delta)
 	_job_zaps._step_zaps(delta)
 	_job_zaps._step_magnets()
+	_fences.step(delta)
 	_job_fires._run_pending()
 	_job_strikes._send_passed()
 
@@ -1854,6 +1858,7 @@ func clear() -> void:
 	_jq_count = 0
 	_moves.clear()
 	_plow.clear()
+	_fences.clear()
 	_caster = CASTER_BODY
 	_picks = 0
 	_outer_count = 0

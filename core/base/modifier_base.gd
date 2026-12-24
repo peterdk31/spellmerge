@@ -157,6 +157,11 @@ enum Behaviour {
 	## Whatever the carrier hits is drawn in all the way to its caster (`CombatReels`): a body of a mass up to
 	## `behaviour_strength` (more cards add), a heavier one that share of the way; a boss and a prop stay.
 	REEL,
+	## Lightning joins each shot to its nearest others with the card within `behaviour_reach` pixels,
+	## `behaviour_strength` of them (2 the card; more cards add), whoever cast them, and zaps whatever
+	## crosses it, friend or foe (owner, 2026-11-25 and 2026-12-24; docs/milestones/new-cards.md). All of
+	## it is `core/spells/spell_fences.gd`.
+	FENCE,
 }
 
 
@@ -255,6 +260,9 @@ const RULES: Dictionary = {
 	# (a swing, a lash) turns round its hand. Holes cast together open as one pack that circles its
 	# middle (H11), so a row of them would be no row.
 	Behaviour.BROADSIDE: {"needs": {"not": CarrierTraits.ATTACHED | CarrierTraits.WELL, "fanned": true}},
+	# Its posts are things in the world, and its arcs strike with their hits: a portal and a field have
+	# none. One shot alone is no waste: it is a post for the next cast's, or a friend's.
+	Behaviour.FENCE: {"needs": {"any": CarrierTraits.OBJECT, "not": CarrierTraits.GATE | CarrierTraits.GRANTS}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

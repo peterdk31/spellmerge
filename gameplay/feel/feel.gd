@@ -108,6 +108,7 @@ const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
@@ -624,6 +625,8 @@ var _lob_looks: LobLooksScript = null
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
 var _thunderbolt_looks: ThunderboltLooksScript = null
+## The arcs between fenced shots (`fence_looks.gd`, the Electric Fence card).
+var _fence_looks: FenceLooksScript = null
 ## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
 ## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
 var _saw_looks: SawLooksScript = null
@@ -1190,6 +1193,8 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
+	_fence_looks = FenceLooksScript.new()
+	add_child(_fence_looks)
 	_saw_looks = SawLooksScript.new()
 	add_child(_saw_looks)
 	_wisp_looks = WispLooksScript.new()
@@ -1844,6 +1849,8 @@ func step(real_delta: float) -> void:
 		_profile_mark(2)
 		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
+	if _fence_looks != null:
+		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -2119,6 +2126,11 @@ func stand_ins() -> StandInsScript:
 ## The lobs' look (tests).
 func lob_looks() -> LobLooksScript:
 	return _lob_looks
+
+
+## The fence arcs' look (tests).
+func fence_looks() -> FenceLooksScript:
+	return _fence_looks
 
 
 ## The thunderbolts' look (tests).

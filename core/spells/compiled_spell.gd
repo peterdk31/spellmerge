@@ -165,6 +165,10 @@ var zap_reach: float = 0.0
 var zap_hit: HitProfile = null
 ## An echoed shot's zap: `zap_hit` at ECHO_DAMAGE. Null without both `zap` and `echo`.
 var echo_zap_hit: HitProfile = null
+## `fence`: how many other posts each of its shots is joined to (0 for none) within how many pixels
+## (`SpellFences`); an arc hits with `zap_hit`.
+var fence_arcs: int = 0
+var fence_reach: float = 0.0
 
 ## The spell its staff compiled, for one that crossed a flower bed and goes on with its element
 ## (`SpellBeds.lent`); null for a spell as compiled. Same build, same tag, same cards.

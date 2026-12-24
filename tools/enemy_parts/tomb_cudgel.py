@@ -24,8 +24,8 @@ PARTS = {
     "slab": LoosePart(
         [
             # The haft is driven through the stone and stands out of its top, wedged with bone.
-            upright([(12.6, 1.0), (12.0, -6.4), (13.6, -7.6), (18.4, -7.6), (20.0, -6.4), (19.4, 1.0)], bevel=1.0, seed=15, cracks=[[(17.4, -6.6), (17.0, -4.6), (17.6, -3.2)]], material="Wood", surface="grain"),
-            box(14.6, -8.8, 17.4, -5.4, corner=0.4, material="Bone", glint=True),
+            upright([(12.6, 1.0), (12.0, -5.2), (13.6, -6.4), (18.4, -6.4), (20.0, -5.2), (19.4, 1.0)], bevel=1.0, seed=15, cracks=[[(18.4, -5.4), (18.0, -4.0), (18.6, -2.6)]], material="Wood", surface="grain"),
+            box(14.6, -7.4, 17.4, -4.2, corner=0.4, material="Bone", glint=True),
             # Grave moss hangs under its foot.
             poly([(6.0, 17.0), (12.4, 17.0), (11.0, 20.0), (9.6, 18.8), (8.2, 21.2), (7.0, 18.8)], material="Leaf", bevel=0.5),
             poly(_SLAB, bevel=0.0, material="Stone", colour=PALETTE["Stone"][2]),

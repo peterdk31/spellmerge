@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The wooden strays in loose parts (docs/milestones/enemy-looks.md, set 1): the Cinder Rod's flames lick,
 ## flare with its wind-up, sink in a daze and go out as it dies; the Storm Fork's arcs climb between its
-## opening prongs, and it comes in lit part by part; the Spitter's beak gapes over a filling throat; the
+## opening prongs, and it comes in lit part by part; the Spitter's jaw drops over a filling throat; the
 ## Tomb Cudgel's stone tips back from its aim and lights its carving. And every living staff whips into its
 ## aim as its cast leaves, not as its wind-up begins.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -117,13 +117,13 @@ func test_a_body_in_parts_materializes_by_its_parts() -> void:
 	check((place * lowest).end.y <= bottom + 0.01 and (place * lowest).position.y >= bottom - 1.01, "where it is drawn (%s)" % (place * lowest))
 
 
-func test_the_spitters_beak_gapes_over_its_throat() -> void:
+func test_the_spitters_jaw_drops_over_its_throat() -> void:
 	var look: CreatureLook = _look(SPITTER)
 	_pose(look, 30, -1.0)
 	check(not _part(look, "Throat").visible, "its throat is empty at rest")
 	_pose(look, 60, 1.0)
 	check(_part(look, "Throat").scale.x > 0.9 * _part(look, "Throat").rest_scale.x, "it fills")
-	check(_part(look, "Jaw").rotation - _part(look, "Head").rotation > 0.5, "and its beak gapes")
+	check(_part(look, "Jaw").rotation - _part(look, "Head").rotation > 0.5, "and its jaw drops")
 
 
 func test_the_tomb_cudgels_stone_tips_back_and_lights() -> void:

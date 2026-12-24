@@ -171,6 +171,8 @@ func _init() -> void:
 	_name_view.draw.connect(_draw_name)
 	_stage.add_child(_name_view)
 	_lore_label = _label("Lore", SMALL_SIZE)
+	# Wrapped as a whole from the start: no word jumps a line as it types out, and its height is known.
+	_lore_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_stage.add_child(_lore_label)
 	_line = _label("Line", LINE_SIZE)
 	_stage.add_child(_line)
@@ -474,7 +476,7 @@ func _apply() -> void:
 	_glyph.position = (box.end - _glyph.get_combined_minimum_size() - Vector2(BOX_PAD, BOX_PAD * 0.5)).round()
 	_fight.visible = lines_shown and not _has_lines()
 	_fight_glyph.visible = lit or _closing >= 0.0
-	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (SMALL_SIZE + GAP if _lore != "" else 0.0) + GAP)
+	_fight.position = Vector2(NAME_LEFT, _lore_label.position.y + (_lore_height() + GAP if _lore != "" else 0.0) + GAP)
 	_fight.modulate.a = fade
 	_portrait.queue_redraw()
 	_eyes.queue_redraw()
@@ -605,6 +607,11 @@ func _typed() -> int:
 	if _line_done:
 		return _line.text.length()
 	return clampi(int((_time - _line_from) * BossIntro.TYPE_RATE), 0, _line.text.length())
+
+
+## The height of the whole lore line, wrapped to its width (all its lines, typed out or not).
+func _lore_height() -> float:
+	return _lore_label.get_minimum_size().y
 
 
 func _typed_lore() -> int:

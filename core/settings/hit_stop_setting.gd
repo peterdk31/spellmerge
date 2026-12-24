@@ -1,6 +1,6 @@
 class_name HitStopSetting
 extends RefCounted
-## The "Hit stop" setting (the owner, 2026-12-14): whether hits hold their bodies and shots still
+## The "Pause on big hits" setting (the owner, 2026-12-14): whether hits hold their bodies and shots still
 ## for a moment and a downed wizard or a boss's death stops the whole game (`HitStop`, Combat's).
 ## Unlike the view's settings it changes the game, so it is one of the run's rules
 ## (`SessionRules.hit_stop`): the pause menu (hud) saves it and sends it (`hit_stop_changed`), the

@@ -23,8 +23,8 @@ const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 
 const FULL: Rect2 = Rect2(0.0, 0.0, 640.0, 360.0)
 const QUARTER: Rect2 = Rect2(320.0, 180.0, 320.0, 180.0)
-## A card's builder line as long as a card's may be (StoryValidator.MAX_LORE_CHARS).
-const LONG_LINE: String = "Splits into a ring of frostfire shards that seek the nearest."
+## A card's builder line as long as a card's may be (StoryValidator.MAX_DESCRIPTION_CHARS).
+const LONG_LINE: String = "Splits into a ring of frostfire shards that seek the nearest enemy, then burst once more."
 
 var _bus: EventsScript
 var _input: InputManagerScript

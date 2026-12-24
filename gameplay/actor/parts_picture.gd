@@ -3,10 +3,11 @@ extends RefCounted
 ## One picture of a body in loose parts (docs/milestones/enemy-looks.md), for what copies a body as one
 ## sprite: a totem's and a stand-in's staff (`CopyLook`). Its parts as they rest, laid over each other in
 ## the order they are drawn, in the middle of a square: a sprite of it stands where the body's own `Sprite`
-## does. What only grows with a wind-up, and what it holds out before it (`TurnedPart`), is left out. Laid
-## once a kind of body and kept.
+## does. What only grows with a wind-up, what it holds out before it (`TurnedPart`) and what a phase puts on it
+## (`BodyPart.made_bare`: a fallen partner it carries) is left out. Laid once a kind of body and kept.
 
-## The square's side (art pixels at 2x detail: 48 world units each way from the `Sprite`).
+## The square's side (art pixels at 2x detail: 48 world units each way from the `Sprite`), but for a body that
+## reaches farther: its square holds all of it.
 const SIDE: int = 192
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
@@ -27,10 +28,35 @@ static func of(sprite: Sprite2D) -> Texture2D:
 		# A body no look has set up yet has taken no rest; the picture is kept, so it must not be laid without.
 		for part in parts:
 			part.take_rest()
-		var square := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-		_lay(sprite, Transform2D(0.0, Vector2.ONE * float(ArtDetail.DETAIL), 0.0, Vector2.ONE * SIDE * 0.5), square)
+		var scaled := Transform2D(0.0, Vector2.ONE * float(ArtDetail.DETAIL), 0.0, Vector2.ZERO)
+		var most: Vector2 = Vector2.ONE * SIDE * 0.5
+		var reach: Vector2 = _reach(sprite, scaled, most).ceil()
+		var half: float = maxf(reach.x, reach.y)
+		if half > SIDE * 0.5:
+			half += 1.0
+		var side: int = int(half) * 2
+		var square := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+		scaled.origin = Vector2.ONE * half
+		_lay(sprite, scaled, square)
 		_pictures[key] = ArtDetail.mark(ImageTexture.create_from_image(square), ArtDetail.DETAIL)
 	return _pictures[key]
+
+
+## Whether `part` is in the picture.
+static func _is_laid(part: BodyPart) -> bool:
+	return part != null and part.texture != null and not part is TurnedPart and not part.made_bare and not (part is StaffPart and (part as StaffPart).grows)
+
+
+## How far the art of the parts under `node`, at `place` from the middle, reaches from it each way, `most` at least.
+static func _reach(node: Node, place: Transform2D, most: Vector2) -> Vector2:
+	for child in node.get_children():
+		var part := child as BodyPart
+		if not _is_laid(part):
+			continue
+		var at: Transform2D = place * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
+		var size: Vector2 = TexturePage.source_of(part.texture).get_size() * Vector2(at.x.x, at.y.y).abs()
+		most = _reach(part, at, most.max((at * part.offset).abs() + size * 0.5))
+	return most
 
 
 ## The parts under `node`, `to_square` being its place in the square, laid on it (their turns at rest
@@ -38,7 +64,7 @@ static func of(sprite: Sprite2D) -> Texture2D:
 static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 	for child in node.get_children():
 		var part := child as BodyPart
-		if part == null or part.texture == null or part is TurnedPart or (part is StaffPart and (part as StaffPart).grows):
+		if not _is_laid(part):
 			continue
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
 		var art: Image = TexturePage.source_of(part.texture).get_image()

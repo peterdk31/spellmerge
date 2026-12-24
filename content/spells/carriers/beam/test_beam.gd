@@ -119,4 +119,4 @@ func test_its_description_promises_the_first_foe_only() -> void:
 	_target(Vector2(120.0, 0.0))
 	_cast_carrier(&"beam", 0, Vector2.ZERO)
 	check_equal(_hit_targets(), [first] as Array, "a bare beam hits the first in line")
-	check(_card(&"beam").description.contains("first foe"), "and its description says so: %s" % _card(&"beam").description)
+	check(_card(&"beam").description.contains("first enemy"), "and its description says so: %s" % _card(&"beam").description)

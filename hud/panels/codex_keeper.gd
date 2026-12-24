@@ -41,7 +41,7 @@ const SEATS: int = 4
 ## A toast's words for an entry first seen, and for a milestone reached.
 const NEW_TEXT: String = "New in the codex: %s"
 const MILESTONE_TEXT: String = "Codex: %s, %d found"
-const FULL_TEXT: String = "Codex: %s, every one found"
+const FULL_TEXT: String = "Codex: %s, all found"
 
 ## An entry first seen on this save: its seen id (`CodexPage.seen_id`), for the save keeper.
 signal entry_seen(id: StringName)

@@ -159,7 +159,7 @@ func _ready() -> void:
 		if arg.begins_with("--seconds="):
 			seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
 		elif arg == "--no-hit-stop":
-			# The run's "Hit stop" rule off (`SessionRules.hit_stop`): no body or shot held.
+			# The run's "Pause on big hits" rule off (`SessionRules.hit_stop`): no body or shot held.
 			SessionRules.machine().hit_stop = 0
 		elif arg.begins_with("--cap="):
 			# The run takes this machine's rules at its start (online-ready N11).

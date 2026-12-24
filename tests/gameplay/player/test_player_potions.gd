@@ -45,7 +45,7 @@ func test_a_potion_does_what_it_says_only_when_drunk() -> void:
 	_world.run(2)
 	check_equal(wizard.health.max_health, 100.0, "held, it does nothing")
 	_drink(wizard, &"healing")
-	check_equal(_refused, ["You are already whole."] as Array[String], "a heal while whole is refused")
+	check_equal(_refused, ["You are already at full health."] as Array[String], "a heal while whole is refused")
 	check_equal(wizard.inventory.count_of(POTIONS, &"healing"), 1, "and kept")
 	_drink(wizard, &"max_health")
 	check_equal([wizard.health.max_health, wizard.health.health], [110.0, 110.0], "drunk: 10 more most health, healed too")
@@ -62,7 +62,7 @@ func test_what_is_not_a_potion_or_not_held_is_refused() -> void:
 	_drink(wizard, CoinBase.ID, COINS)
 	_drink(wizard, &"bolt", &"cards")
 	_drink(wizard, &"healing")
-	check_equal(_refused, ["That cannot be used.", "That cannot be used.", "You do not have that."] as Array[String], "coins and cards are not drunk; a potion not held is not there")
+	check_equal(_refused, ["You can't use that.", "You can't use that.", "You don't have that."] as Array[String], "coins and cards are not drunk; a potion not held is not there")
 	check_equal(wizard.inventory.count_of(COINS, CoinBase.ID), 5, "nothing taken")
 
 
@@ -72,11 +72,11 @@ func test_a_stale_body_or_a_downed_one_keeps_its_potion() -> void:
 	_world.run(1)
 	_world.bus.bag_use_requested.emit(0, POTIONS, &"max_health", wizard.key() + 1)
 	_world.run(1)
-	check_equal(_refused, ["That is no longer the body you play."] as Array[String], "another body's key")
+	check_equal(_refused, ["You no longer control that body."] as Array[String], "another body's key")
 	_world.hurt(wizard, 100000)
 	check(wizard.is_down(), "down")
 	_drink(wizard, &"max_health")
-	check_equal(_refused.back(), "You cannot do that while down.", "refused while down")
+	check_equal(_refused.back(), "You can't do that while downed.", "refused while down")
 	check_equal(wizard.inventory.count_of(POTIONS, &"max_health"), 1, "kept both times")
 
 

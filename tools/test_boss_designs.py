@@ -15,7 +15,6 @@ import sprite_rules as sr  # noqa: E402
 import wizard  # noqa: E402
 
 POSES = {
-    "bound.braid": ("still", "slam", "open"), "bound.apart": ("still",),
     "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
     "spade.stoop": ("still", "throw", "open"),
     "rake.crown": ("still", "smack", "lying", "open"), "shears.leaf": ("still", "snip", "open"), "shears.half": ("left", "right"),
@@ -44,7 +43,7 @@ class BossDesigns(unittest.TestCase):
         self.assertEqual(found, set(POSES), "POSES lists every design")
 
     def test_the_loose_parts_and_points_stay_the_same_ones_in_every_pose(self) -> None:
-        for design in ("bound.braid", "spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.lantern"):
+        for design in ("spade.stoop", "rod.bend", "favourite.king", "rake.crown", "shears.leaf", "snuffer.lantern"):
             still = render.made(f"{design}.still")[0]
             for pose in POSES[design]:
                 with self.subTest(f"{design}.{pose}"):

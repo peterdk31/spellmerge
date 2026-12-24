@@ -38,6 +38,21 @@ A design passes when every line is a yes. Look at it at the real size of play (o
 
 The face: the main head's eyes at least 7 units across, sitting *in* the head (under a brow, a brim or a lid that belongs to the object), never floating on it. No mouth is drawn, but a part of the object may do a mouth's work.
 
+## Showing it to the owner
+
+**Put the old body beside the new one,** at the same size, in the same picture, and moving where there is movement. The Braid was picked from a board that showed only itself, and fell when the owner saw it move. A board of a new body also needs: a wizard holding it, a player beside it, its strongest attack and its opening.
+
+## Designing its attacks: would a new card make it better?
+
+A step of its own, before a boss's attacks are settled. The owner, on 2026-12-24, for all bosses: "When designing attacks for the bosses, please make sure to consider if new cards (any type, carrier, modifier etc) would allow for a better boss".
+
+Ask of each attack:
+
+1. **Would a new card make this attack better** than the cards there are? Try to build it from those first (`content/spells/`). A "no" is a good answer.
+2. **What does the card do in a player's hands?** There are player cards only, none for enemies alone ([DECISIONS.md](DECISIONS.md)). It must be worth a place in a player's staff without the boss.
+3. **How does it differ from the nearest card?** Name that card. Scatter and Relay were cut for being too close to others ([card-audit.md](milestones/card-audit.md)).
+4. **The owner says yes before it is built.** Then it comes in a PR of its own, before the fight that uses it.
+
 ## Every boss today, judged
 
 Judged before question 1 was written, so for their strength only. "A pole with a head on it" is no fault in itself: a thin pole with a small head is.
@@ -56,38 +71,40 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 | **The Fishing Rod** | The float is a good face, and the hook tells you what it does. But it is a pole with a ball on it, and the bend, the one thing a fishing rod has, is a small ornament at the top. | Weak |
 | **The Rake** | The crown of tines is a good start. The rest is a pole, its face is the size of a small enemy's, and nothing says that it lies in wait. | Weak |
 | **The Spade** | Tired eyes in a mud beard: a good joke, too small to see. A narrow blade on a straight pole looks like an ordinary enemy that was stretched. | Weak |
-| **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | Weakest |
+| **The Bound Three** | Three staffs tied together is a good story and a fan is a clear shape. But it is no bigger than ordinary enemies, only the middle one has a real face, and the cord, which is the story, is the smallest thing in it. | The owner likes it as it is: only livelier |
 | **The Snuffer** | It has never been in the game: there is only its fight and "two pink eyes". | Designed below |
 
 ## The new designs
 
-**Status, 2026-12-24:** the owner has picked all seven: the Braid, the Stoop, the Long Bend, the King, the Crown, the Closed Leaf and the Dead Lantern. They are the looks to build, at the sizes they are drawn.
+**Status, 2026-12-24:**
 
-The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
+- **Picked, the looks to build** at the sizes they are drawn: the King, the Crown, the Closed Leaf and the Dead Lantern.
+- **Open again:** the Stoop, the Long Bend, the Castaway, and the Crutch and the Cane. The owner wants the old body and the new one side by side first. Until then nobody builds the new ones.
+- **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, "with better movement". The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
+
+The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
 
 Each fight, joke and place stays as its own page says. Sizes are in world units. The parts are counted, not measured (a pair of eyes, lids or brows as one): every design is meant as one batch and no shader.
 
 | Boss | The staff | Size | Parts |
 | --- | --- | --- | --- |
-| **Bound Three: the Braid** (`bound.braid`, picked) | Three staffs tied together so long ago that they have grown into one twisted shaft. Whoever's turn it is leans out of the top | 98 x 152 | 9 |
-| **Spade: the Stoop** (`spade.stoop`, picked) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
-| **Fishing Rod: the Long Bend** (`rod.bend`, picked) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
+| **Spade: the Stoop** (`spade.stoop`, waits for the comparison) | The shaft has bent over like an old back, and the blade hangs from it, looking for the next one to dig for | 113 x 149 | 10 |
+| **Fishing Rod: the Long Bend** (`rod.bend`, waits for the comparison) | One great arc from foot to tip, and in its crook a brass reel as big as a shield, with the face in it | 104 x 152 | 9 |
 | **Favourite: the King** (`favourite.king`, picked) | The players' own curl as it would dream of itself: all gold, a powdered face, a short cloak with an ermine edge | 118 x 210 | 9 |
 | **Rake: the Crown** (`rake.crown`, picked) | A springy staff with a crown of tines, that lies in the grass until somebody treads on it | 95 x 156 | 10 |
 | **Shears: the Closed Leaf** (`shears.leaf`, picked) | Closed, its two handles are one long shaft and its blades one great leaf of steel, with an eye on each half | 44 x 155 | 10 |
 | **Snuffer: the Dead Lantern** (`snuffer.lantern`, picked) | A street lamp that puts lights out: under its bell, where the light was, sits the dark | 69 x 166 | 8 |
 
-**Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The picked ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
+**Against [mini-bosses.md](milestones/mini-bosses.md):** that page says a mini boss is 88 to 104 units, half of it shaft, and smaller than its place's boss. The new ones keep the shaft but are about 150 units tall, more than the Old Broom, the Last Mourner and the Castaway are today. For the look and the size of the picked ones, this page goes first.
 
 ### Building one
 
-Each picked design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points` and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
+Each design is a function that takes its pose and gives a `Staff` (`tools/boss_designs/shapes.py`): its loose `pieces` by name, in the order they are drawn, its `points` and its `hits`, for each pose. This writes every piece as a picture of its own on one canvas, two art pixels a unit, and prints the points and boxes of that pose:
 
-`python3 tools/boss_designs/render.py --pieces <folder> bound.braid.still spade.stoop.still`
+`python3 tools/boss_designs/render.py --pieces <folder> favourite.king.still rake.crown.still`
 
 | Design | Poses | Pieces, back to front |
 | --- | --- | --- |
-| `bound.braid` | still, slam, open; `bound.apart.still` for the three alone | neck_flare, neck_rime, neck_cairn, shaft, cord, head_flare, head_rime, head_cairn, ends |
 | `spade.stoop` | still, throw, open | shaft, rag, ferrule, blade, beard, nose, eyes, lids, brows, hat |
 | `rod.bend` | still, pull, open; `rod.hook.still` for the hook alone | line, rod, seat, crank, reel, eyes, lids, brows, hook |
 | `favourite.king` | still, cast, admire, undone | shaft, cloak_left, cloak_right, curl, face, eyes, lids, brows, ruff |
@@ -99,7 +116,6 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 | Design | Ground | Grip | Neck | Tip | Others | Hit boxes (to start from) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `bound.braid` | 0, 8 | 6, -38 | 7, -84 | 6, -122 | flare -22, -101; rime 34, -103; cairn 6, -122 | shaft -10, -84, 17, 0; flare -36, -116, -7, -87; rime 20, -118, 49, -89; cairn -9, -137, 21, -108 |
 | `spade.stoop` | 0, 6 | -9, -84 | 42, -129 | 51, -66 | face 45, -109 | shaft -16, -114, 6, 0; neck -16, -138, 42, -114; blade 20, -129, 72, -69 |
 | `rod.bend` | 0, 10 | -11, -39 | -4, -110 | 70, -99 | reel 20, -99 | shaft -20, -110, 6, 0; reel -2, -121, 42, -77 |
 | `favourite.king` | 0, 0 | 2, -74 | 7, -109 | 10, -189 | face 9, -151 | shaft -8, -109, 15, 0; head -41, -199, 59, -103 |
@@ -111,11 +127,11 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 - **The hit boxes are a suggestion**: plain boxes laid round the shaft and the head by eye, and tried in no fight. The Long Bend's upper arc and the King's cloak are left out on purpose, as thin or loose things that should not be hit.
 - **The Long Bend's `line` and `hook`** are pieces of the still pose only. Thrown or stuck, the fight's own line runs from `tip` to the hook (`rod.hook.still`).
-- **`bound.apart` and `rod.hook`** are plain drawings with no pieces or points. The three alone are the same three heads (`bound.flare`, `bound.rime`, `bound.cairn`), each on a shaft of its own.
+- **`rod.hook`** is a plain drawing with no pieces or points.
 - **The Crown lying down** is stretched along the floor, so its boxes lie flat too. `grass` is a piece of that pose only (and of the Closed Leaf's `open`).
 - **The Closed Leaf** loses its `wrap` when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
 - **The Dead Lantern throws its bell** (`bell` and `wax`): `slam` is the bell in the air, on its way down, and `open` is the bell landed over a candle. Its box, its `tip` and the point `bell` (the middle of the rim) go with it. This is how it does what [wizards-castle.md](milestones/wizards-castle.md) calls lowering its cap: it sets the bell over the candle, and cannot turn until it has it back. The rest of that fight is unchanged. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
-- **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring, a cord or the rag over each joint.
+- **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.
 
@@ -123,7 +139,6 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 | Boss | Phase to phase | Its opening |
 | --- | --- | --- |
-| The Braid | At half health it springs open, and the three fight on alone, each a whole staff (`bound.apart`) | The heads knock together |
 | The Stoop | The shaft cracks: it stoops lower and digs faster | Its nose is in the ground |
 | The Long Bend | The reel runs wild, line spills out, and a second hook swings from the tip | The hook is stuck, and the rod is bent double |
 | The King | Your cards are pinned on its cloak; then the curl comes undone, the cloak tears, and there is plain wood under the paint | It shuts its eyes to be admired |
@@ -133,6 +148,7 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 
 ### Those that stay
 
-- **The Castaway:** nothing.
+- **The Bound Three:** today's body, livelier.
+- **The Castaway:** waits for the comparison.
 - **The Last Mourner and the Old Broom:** nothing. They keep their designs and their sizes, and the Broom its straight handle.
-- **The Crutch and the Cane:** proposed, not decided: the same parts, heavier (`12_crutch_and_cane_heavier.png`, `tools/boss_designs/pair.py`): posts and shaft about twice as thick, a wider sagging pad, a thicker crook, an old bent back. 105 x 120 and 75 x 128.
+- **The Crutch and the Cane:** wait for the comparison. Proposed: the same parts, heavier (`12_crutch_and_cane_heavier.png`, `tools/boss_designs/pair.py`): posts and shaft about twice as thick, a wider sagging pad, a thicker crook, an old bent back. 105 x 120 and 75 x 128.

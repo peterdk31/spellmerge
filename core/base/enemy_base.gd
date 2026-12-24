@@ -165,20 +165,21 @@ static func scaled_health(most: float, share: float, players: int, scale: float)
 	return most * scale * (1.0 + share * float(maxi(players, 1) - 1))
 
 
-## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's lair
-## (`RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
+## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's room
+## (a lair, a chamber level's middle room: `RoomKind.FILL_MINI_BOSS`, `RunContent.mini_boss_pool`), never in a fight's budget or the boss's
 ## room, whatever its `boss`.
 const MINI_BOSS: StringName = &"mini_boss"
 
 
-## True for a mini boss (its `stagger` is MINI_BOSS): a lair's foe, kept out of the enemy and boss
+## True for a mini boss (its `stagger` is MINI_BOSS): a mini boss's room's foe, kept out of the enemy and boss
 ## pools (`RunContent`).
 func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
 
 
 ## The biome it belongs to, the first it names (empty: none). A mini boss stands in for a biome it names
-## later only while that biome has none of its own (`RunContent.mini_boss_pool`).
+## later only where none of that biome's own fights yet (`RunContent.mini_boss_pool`), and no two mini
+## bosses share a home.
 func home_biome() -> StringName:
 	return biomes[0] if not biomes.is_empty() else &""
 

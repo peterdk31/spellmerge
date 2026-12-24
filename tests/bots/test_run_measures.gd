@@ -170,7 +170,7 @@ func test_a_mini_boss_is_measured_apart() -> void:
 	check(not levels[1].has("mini_boss"), "a level that met none has none")
 	var lines: PackedStringArray = ReportScript.table([_measures.record(_tally(TallyScript.OUTCOME_NONE), 2, "explore")] as Array[Dictionary])
 	check(lines.has("| Seconds level 1's mini boss took | 2 (2 to 2) |"), "in the table")
-	check(lines.has("| Seconds level 2's mini boss took | none |"), "and none where none was met")
+	check(not "\n".join(lines).contains("level 2's mini boss"), "and no line where none was met")
 
 
 func test_a_new_run_starts_from_nothing() -> void:

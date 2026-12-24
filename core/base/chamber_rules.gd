@@ -81,7 +81,8 @@ static func _is_thin(kind: RoomKind, content: RunContent, pool: ContentPool) -> 
 	return table != null and table.different_offers(pool.cards()) < LEAST_OFFERS
 
 
-## The breather row that is the level's row `row` (null: the kind table's, the first room's or the boss's).
+## The breather row that is the level's row `row` (null: the kind table's, the first room's,
+## the mini boss's or the boss's).
 func breather_at(row: int) -> BreatherRow:
 	for breather: BreatherRow in breather_rows:
 		if breather != null and KindRule.row_at(breather.row, rows) == row:

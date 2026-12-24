@@ -848,6 +848,11 @@ signal floor_touched(caster: int, element: StringName, at: Vector2, radius: floa
 ## lightning shot passes over is lit, open-world OW5b, `BuildGates`); a lock or a secret rock opens to
 ## `floor_touched`, never to a shot passing.
 signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array)
+## Sender: gameplay/tide. What `element` left on the floor of room `number` `since` seconds ago goes from
+## the cell under each of `at` (the sea draws back from a row of cells its wave came over). A cell
+## touched by that element again since keeps it, and one that is something else by now (ice, live)
+## stays as it is. The array is the tide's own: read it while it is sent. Heard by the cover area, at once.
+signal floor_drained(number: int, element: StringName, at: PackedVector2Array, since: float)
 ## Sender: core/spells (open-world OW5b). A spell that shoves (a modifier of `GateRule.PUSH_BEHAVIOURS`
 ## or a hit's knockback of `GateRule.PUSH_LEAST` or more) went off within `radius` of `at`, by the
 ## actor `caster` with the spell of `tag`: wherever its elements would touch the floor

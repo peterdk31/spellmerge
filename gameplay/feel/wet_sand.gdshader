@@ -10,7 +10,7 @@ uniform float warn = 2.0;
 uniform float speed = 260.0;
 // When the wave is past its farthest lane, and how long the sand takes to dry then.
 uniform float past = 4.0;
-uniform float dry = 18.0;
+uniform float dry = 12.0;
 uniform vec2 area = vec2(256.0, 256.0);
 
 const float DETAIL = 2.0;

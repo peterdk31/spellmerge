@@ -21,7 +21,7 @@ The game's part of a room's ground cover ([docs/milestones/ground-cover.md](../.
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Uses `core/` only (the bus, the actor table, the registry, `CoverLayout`, `Sim`, the projectile manager's grid); knows nothing of Spells, Combat, the HUD, the AI or `net/`, and calls none.
 - **Events** (`core/events/events.gd` owns the definitions; this list matches it and the table in [gameplay/README.md](../README.md)):
   - Sends: `cover_changed`, `floor_lends_told`, `status_requested`, `floor_strike_requested`.
-  - Listens to: `room_built` and `room_entered` (flow), `floor_touched` and `floor_passed` (core/spells), `cover_danger_looked` (ai).
+  - Listens to: `room_built` and `room_entered` (flow), `floor_touched` and `floor_passed` (core/spells), `floor_drained` (tide: water the sea takes back, `CoverRoom.drain_cells`), `cover_danger_looked` (ai).
 
 ## The step
 

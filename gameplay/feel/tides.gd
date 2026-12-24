@@ -24,7 +24,7 @@ const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
 const LEAVE: float = RoomTide.LEAVE
 ## Seconds the wet sand takes to dry once the wave is past (its shader's `dry`).
-const DRY: float = 18.0
+const DRY: float = 12.0
 
 ## The bus (Feel's).
 var events: EventsScript = null

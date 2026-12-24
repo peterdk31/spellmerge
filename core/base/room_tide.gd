@@ -38,6 +38,9 @@ const LEAVE: float = 1.4
 @export_range(0.0, 600.0, 5.0) var push: float = 180.0
 ## What it leaves the floor touched by, as a spell of that element does (empty: nothing).
 @export var element: StringName = &"water"
+## Seconds after the wave came over it that the floor lets that go again, the sea drawing back (0: as
+## long as the element's own lasts). The next foam ends it, so shorter than `every`.
+@export_range(0.0, 60.0, 0.5) var stands: float = 7.0
 
 
 ## Seconds a wave takes to run `far` pixels in and be past it.
@@ -54,6 +57,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: its tide reaches %s less up to %s; at least a cell, the wobble under it." % [owner, reach, wobble])
 	if not (every > 0.0) or spread < 0.0 or every - spread < LEAVE or not (warn > 0.0):
 		found.append("%s: its tide comes every %s s, give or take %s, warned %s s before; at least %s s between two, the warning above 0." % [owner, every, spread, warn, LEAVE])
+	if stands < 0.0:
+		found.append("%s: what its tide leaves stands %s s; 0 or more." % [owner, stands])
 	if not (depth > 0.0) or push < 0.0 or speed < push + MIN_LEAD:
 		found.append("%s: its wave is %s deep at %s px a second pushing at %s; it must outrun what it pushes by %s." % [owner, depth, speed, push, MIN_LEAD])
 	return found

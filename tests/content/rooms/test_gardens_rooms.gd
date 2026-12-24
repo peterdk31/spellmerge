@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The castle gardens' rooms (docs/milestones/castle-gardens.md, CG3), found by their biome: what lies there
 ## is baked into the floor, every shade starts at the thing that casts it, no two shades darken one place
-## twice, and a hedge of any length is one kind of hedge. Each template's own rules are
+## twice, nobody starts inside what stands there, and a hedge of any length is one kind of hedge. Each template's own rules are
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -18,6 +18,9 @@ const SHADES: Dictionary[String, StringName] = {
 const ROWS: Dictionary[String, Array] = {
 	"shade_hedge_wide_2": [&"hedge_wide", 2, Vector2(128.0, 0.0)], "shade_hedge_wide_5": [&"hedge_wide", 5, Vector2(128.0, 0.0)],
 }
+
+## How far from what stands there a body starts, in pixels.
+const CLEAR: float = 10.0
 
 var _registry: RegistryScript = null
 
@@ -118,6 +121,25 @@ func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_o
 		for i in props.size():
 			if SHADES.values().has((props[i] as PropBase).id):
 				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])
+
+
+## Nobody starts inside a lamp, a bush or a hedge: every spawn and every enemy placed stands `CLEAR` or
+## more from what stands there.
+func test_nobody_starts_inside_what_stands_there() -> void:
+	for room in _rooms():
+		var places: RoomPlaces = room.places()
+		var starts: PackedVector2Array = places.placed_at_of(EnemyBase)
+		for spot in own(room.build()).find_children("*", "Marker2D", true, false):
+			if spot.get_parent().name.ends_with("Spawns"):
+				starts.append((spot as Marker2D).position)
+		check(starts.size() > 0, "%s: somebody starts in it" % room.id)
+		var props: Array[Resource] = places.placed_of(PropBase)
+		var at: PackedVector2Array = places.placed_at_of(PropBase)
+		for i in props.size():
+			var ground: Rect2 = (props[i] as PropBase).ground_rect()
+			ground.position += at[i]
+			for start in starts:
+				check(not ground.grow(CLEAR).has_point(start), "%s: %s starts clear of the %s at %s" % [room.id, start, (props[i] as PropBase).id, at[i]])
 
 
 func test_a_hedge_of_any_length_is_one_kind_of_hedge() -> void:

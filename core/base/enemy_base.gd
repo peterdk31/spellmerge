@@ -98,7 +98,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 # enemy pool is every enemy that names the biome, a boss pool every boss that does (`RunContent`),
 # so an enemy joins runs by its own data and deleting it touches no other file.
 
-## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies).
+## The biomes it fights in (`RoomBase.biome`). Empty: no run's (the dummies). A mini boss's first is its
+## home (`home_biome`).
 @export var biomes: Array[StringName] = []
 ## How it spawns in (spawn styles AS2, docs/milestones/spawn-styles.md): a style's id
 ## (content/spawn_styles), which wins over its room's biome's (`SpawnStyle.pick`). Empty: its room's.
@@ -174,6 +175,12 @@ const MINI_BOSS: StringName = &"mini_boss"
 ## pools (`RunContent`).
 func is_mini_boss() -> bool:
 	return stagger == MINI_BOSS
+
+
+## The biome it belongs to, the first it names (empty: none). A mini boss stands in for a biome it names
+## later only while that biome has none of its own (`RunContent.mini_boss_pool`).
+func home_biome() -> StringName:
+	return biomes[0] if not biomes.is_empty() else &""
 
 
 ## True when it shows a bar in the HUD: a boss, or a foe that `shows_bar`.

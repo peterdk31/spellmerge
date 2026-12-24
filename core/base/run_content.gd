@@ -105,10 +105,13 @@ func boss_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
 
 
 ## The mini bosses (`EnemyBase.is_mini_boss`) that fight in biome `biome` from depth `depth` on, in id
-## order: what a lair (`RoomKind.FILL_MINI_BOSS`) is filled from. A mini boss is in no other pool.
+## order: what a mini boss's room (`RoomKind.FILL_MINI_BOSS`) is filled from. The biome's own come first
+## (`EnemyBase.home_biome`): only while none of them fights at the depth does another's stand in. A mini
+## boss is in no other pool.
 func mini_boss_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for enemy: EnemyBase in enemies:
 		if enemy.is_mini_boss() and enemy.fights_in(biome, depth):
 			found.append(enemy)
-	return found
+	var own: Array[EnemyBase] = found.filter(func(enemy: EnemyBase) -> bool: return enemy.home_biome() == biome)
+	return own if not own.is_empty() else found

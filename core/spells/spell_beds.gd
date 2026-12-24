@@ -96,6 +96,14 @@ func crossings(from: Vector2, to: Vector2) -> int:
 	return count
 
 
+## True while some flower is open: with none, no way needs looking at.
+func any_open() -> bool:
+	for lends in _maps:
+		if lends.open > 0:
+			return true
+	return false
+
+
 # --- What a spell takes ----------------------------------------------------------------
 
 ## The one rule for a spell that has an element already (docs/milestones/castle-gardens.md, question 1):

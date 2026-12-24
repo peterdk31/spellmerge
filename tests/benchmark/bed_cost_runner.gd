@@ -16,8 +16,13 @@ const FOE: EnemyBase = preload("res://content/enemies/splinter/splinter.tres")
 const ROOM: RoomBase = preload("res://content/rooms/gardens/gardens_trial/gardens_trial.tres")
 const STAFF: StaffBase = preload("res://content/wizard/staffs/dev/dev.tres")
 
-## [the cards, how many of it are held alive].
-const LOADS: Array[Array] = [[&"bolt", 600], [&"bolt", 2000], [&"beam", 40], [&"katana", 40]]
+## [the cards, how many of it are held alive, the ways]. The fire bolts are what shots with an element cost
+## with no bed: what the beds' own work is told from.
+const LOADS: Array[Array] = [
+	[[&"bolt"], 600, WAYS], [[&"fire", &"bolt"], 600, [&"none"]],
+	[[&"bolt"], 2000, WAYS], [[&"fire", &"bolt"], 2000, [&"none"]],
+	[[&"beam"], 40, WAYS], [[&"katana"], 40, WAYS],
+]
 const WAYS: Array[StringName] = [&"none", &"closed", &"open"]
 const FOES: int = 24
 const SETTLE: int = 120
@@ -32,6 +37,8 @@ var _feel: FeelScript = null
 var _spells: SpellsScript = null
 var _bot: BotScript = null
 var _dice := RandomNumberGenerator.new()
+## `--only="bolt 600"`: that load alone.
+var _only: String = ""
 
 
 func _ready() -> void:
@@ -40,6 +47,9 @@ func _ready() -> void:
 	_flow = root.get_node("Flow") as FlowScript
 	_feel = root.get_node("Feel") as FeelScript
 	_spells = root.get_node("Spells") as SpellsScript
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=")
 	_bot = BotScript.new()
 	if not _bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), _flow):
 		_finish("the bot could not take its virtual device")
@@ -49,7 +59,9 @@ func _ready() -> void:
 
 func _run() -> void:
 	for load: Array in LOADS:
-		for way: StringName in WAYS:
+		if _only != "" and _only != "%s %d" % ["+".join(load[0]), load[1]]:
+			continue
+		for way: StringName in load[2]:
 			_flow.run_id_to_play = PinnedRun.pin(get_tree().root.get_node("Registry"), ROOM, &"", RoomKind.FILL_NONE)
 			if not _flow.start_run(0):
 				_finish("the room did not start")
@@ -66,7 +78,7 @@ func _run() -> void:
 				await get_tree().physics_frame
 			_tick.set_physics_process(false)
 			_feel.set_process(false)
-			_measure(load[0], load[1], way)
+			_measure(Array(load[0], TYPE_STRING_NAME, &"", null), load[1], way)
 			_tick.set_physics_process(true)
 			_feel.set_process(true)
 			_flow.stop_run()
@@ -84,10 +96,10 @@ func _stand_foes() -> void:
 		foe.health.health = FOREVER
 
 
-func _measure(card: StringName, wanted: int, way: StringName) -> void:
+func _measure(cards: Array[StringName], wanted: int, way: StringName) -> void:
 	_dice.seed = 7007
 	var wizard := _flow.get_wizard(0) as Actor
-	var cards: Array[StringName] = [card]
+	var card: StringName = cards[-1]
 	var build: CompiledStaff = _spells.compile_staff(cards, STAFF)
 	_spells.install_staff(wizard.id, 3, build)
 	var beds: FloorLends = (_spells._beds as SpellBeds)._maps[0]
@@ -115,7 +127,7 @@ func _measure(card: StringName, wanted: int, way: StringName) -> void:
 			ticks.append(middle - start)
 			feels.append(Time.get_ticks_usec() - middle)
 			alive += _alive(card)
-	print("BENCH: beds %s %d (%d alive), %s: tick %s; feel %s" % [card, wanted, alive / TICKS, way, _shown(ticks), _shown(feels)])
+	print("BENCH: beds %s %d (%d alive), %s: tick %s; feel %s" % ["+".join(cards), wanted, alive / TICKS, way, _shown(ticks), _shown(feels)])
 
 
 func _alive(card: StringName) -> int:
@@ -132,7 +144,7 @@ static func _shown(times: PackedInt64Array) -> String:
 	var total: int = 0
 	for time in times:
 		total += time
-	return "avg %.3f ms p95 %.3f ms max %.3f ms" % [float(total) / times.size() / 1000.0, times[int(times.size() * 0.95)] / 1000.0, times[-1] / 1000.0]
+	return "median %.3f ms avg %.3f ms p95 %.3f ms max %.3f ms" % [times[times.size() / 2] / 1000.0, float(total) / times.size() / 1000.0, times[int(times.size() * 0.95)] / 1000.0, times[-1] / 1000.0]
 
 
 func _finish(problem: String) -> void:

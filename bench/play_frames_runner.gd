@@ -18,6 +18,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **Np together** (2 to 4): the party in one fight room among a few foes, one picture;
 ##  - **Np apart dynamic / equal**: each wizard in a fight room of its own with a few foes, the
 ##    split screen in each mode;
+##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
+##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
+##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run).
 ##
@@ -76,6 +79,12 @@ static func play_rows() -> Array[Dictionary]:
 	var small: Dictionary = _row("1p small far web", 1, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	small["room"] = "smallest"
 	out.append(small)
+	for label: String in ["1p beds web", "1p beds off web"]:
+		var beds: Dictionary = _row(label, 1, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		beds["run"] = &"gardens_trial"
+		beds["room"] = "start"
+		beds["beds_off"] = label == "1p beds off web"
+		out.append(beds)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -197,6 +206,8 @@ func _start_hub(scenario: Dictionary) -> void:
 ## A hub row's wizard stays where the hub put it (no biome map, no rooms to fight in); a run's row
 ## is placed as the biome frames place it.
 func _scenario_started(scenario: Dictionary) -> void:
+	if bool(scenario.get("beds_off", false)):
+		_events.emit_signal("floor_lends_told", 0, null)
 	if not bool(scenario.get("hub", false)):
 		super(scenario)
 		return

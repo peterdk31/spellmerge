@@ -214,18 +214,24 @@ func _trail_shots() -> void:
 	if projectiles == null:
 		return
 	var beds: SpellBeds = rt._beds
+	var open: bool = beds.live and beds.any_open()
 	for n in projectiles.trail_count():
 		var slot: int = projectiles.trail_slot(n)
 		if not projectiles.is_alive(slot):
 			continue
 		var tag: int = projectiles.get_tag_of(slot)
-		if beds.live:
-			beds.cross_shot(slot, tag, projectiles.get_prev_of(slot), projectiles.get_position_of(slot))
+		var from: Vector2 = projectiles.get_prev_of(slot)
+		var to: Vector2 = projectiles.get_position_of(slot)
+		if open:
+			beds.cross_shot(slot, tag, from, to)
+		if beds.live and rt._rec_own_hit[slot] == null:
+			# Most of what a world with beds hands back: a shot of no element, with nothing to leave.
+			var spell: CompiledSpell = rt._profiles.get(tag)
+			if spell == null or spell.element_ids.is_empty():
+				continue
 		var hit: HitProfile = rt.hit_profile(tag, slot)
-		if hit == null:
-			continue
-		var actor: int = projectiles.get_actor_of(slot)
-		_add_way(actor, tag, hit.element_ids, projectiles.get_prev_of(slot), projectiles.get_position_of(slot))
+		if hit != null and not hit.element_ids.is_empty():
+			_add_way(projectiles.get_actor_of(slot), tag, hit.element_ids, from, to)
 
 
 ## Each element of `spell` passes over the floor along `from` to `to` (a dash's way, a swing's tip,

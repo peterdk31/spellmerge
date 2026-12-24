@@ -124,7 +124,7 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the rooms, their order by depth, and their music and sounds are made; walked through by the trial run `shore_chambers`. The place joins the runs once its boss is in: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, `biomes_held` 0, `bosses_unlock` empty, and a chamber level of its own)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
 | **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |

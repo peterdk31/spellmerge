@@ -1,5 +1,5 @@
 {
-	"about": "A fight room of the beach (docs/milestones/third-place.md, BJ4): a spit of sand with the sea on both sides, so the room is long and thin; the wave comes over it from one of them. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_spit_ground.tscn and its art from this.",
+	"about": "A fight room of the beach (docs/milestones/third-place.md, BJ4): a spit of sand with the sea on both sides, so the room is long and thin; the wave comes over it from one of them. A bar of sand leads off through the other. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_spit_ground.tscn and its art from this.",
 	"size": [
 		896,
 		448
@@ -445,6 +445,55 @@
 				448,
 				46
 			]
+		},
+		{
+			"ground": "sand",
+			"points": [
+				[
+					401,
+					16
+				],
+				[
+					397,
+					54
+				],
+				[
+					396,
+					93
+				],
+				[
+					405,
+					132
+				],
+				[
+					402,
+					170
+				],
+				[
+					494,
+					170
+				],
+				[
+					501,
+					132
+				],
+				[
+					497,
+					93
+				],
+				[
+					493,
+					54
+				],
+				[
+					500,
+					16
+				]
+			],
+			"centre": [
+				448,
+				93
+			]
 		}
 	],
 	"frame": {
@@ -472,6 +521,12 @@
 				192,
 				896,
 				256
+			],
+			[
+				416,
+				0,
+				480,
+				40
 			]
 		],
 		"clear": {

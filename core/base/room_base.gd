@@ -28,6 +28,13 @@ extends Resource
 ## The room kinds it can host (`RoomKind` ids: `fight`, `boss`), as a template a run's map picks for
 ## a room of that kind. Empty: it is offered for no run (the hub).
 @export var kinds: Array[StringName] = []
+## How deep in its level it stands (docs/milestones/third-place.md, "Rooms that know how deep they
+## stand"): from and to which share of the way from the level's first room (0) to its deepest, the
+## boss's (1), counted in bridges, or in rows in a chamber run. So a place can change as it is walked: a
+## beach first, a jungle last. The rooms that host a kind must share out the whole way between them
+## (`depth_gap`).
+@export_range(0.0, 1.0, 0.01) var depth_from: float = 0.0
+@export_range(0.0, 1.0, 0.01) var depth_to: float = 1.0
 ## True for a walkway (connected biomes CB2, docs/milestones/connected-biomes.md, decision 2): a
 ## template that spans the dark between two rooms' sockets in a biome (a bridge), its own sockets
 ## (`RoomSocket`) on its edge at its ends. It hosts no room kind and is no room of a run's map.
@@ -177,6 +184,29 @@ func hosts(kind_id: StringName) -> bool:
 	return kinds.has(kind_id)
 
 
+## True when it may stand `depth` bridges (or rows) deep in a level whose deepest room stands `end` deep.
+func stands_at(depth: int, end: int) -> bool:
+	var share: float = float(depth) / float(maxi(end, 1))
+	return share >= depth_from and share <= depth_to
+
+
+## Those of `rooms` that may stand `depth` deep of `end` (`stands_at`), in their order.
+static func standing_at(rooms: Array[RoomBase], depth: int, end: int) -> Array[RoomBase]:
+	return rooms.filter(func(room: RoomBase) -> bool: return room.stands_at(depth, end))
+
+
+## The first share of the way none of `rooms` takes (-1: together they take all of it).
+static func depth_gap(rooms: Array[RoomBase]) -> float:
+	var sorted: Array[RoomBase] = rooms.duplicate()
+	sorted.sort_custom(func(a: RoomBase, b: RoomBase) -> bool: return a.depth_from < b.depth_from)
+	var reached: float = 0.0
+	for room: RoomBase in sorted:
+		if room.depth_from > reached:
+			return reached
+		reached = maxf(reached, room.depth_to)
+	return reached if reached < 1.0 else -1.0
+
+
 ## What is wrong with it as a run's template, one line each (empty when it is fine): kinds with no
 ## biome, a kind twice, a kind not in `known` (the room kinds there are).
 func template_problems(known: Array[StringName]) -> PackedStringArray:
@@ -188,6 +218,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 			found.append("%s: kind '%s' twice." % [id, kinds[at]])
 		elif not known.has(kinds[at]):
 			found.append("%s: kind '%s' is no room kind." % [id, kinds[at]])
+	if depth_from > depth_to:
+		found.append("%s stands from %.2f to %.2f of the way (depth_from, depth_to): the first is the lesser." % [id, depth_from, depth_to])
 	if music != null:
 		found.append_array(music.problems(String(id)))
 	if ambience != null:

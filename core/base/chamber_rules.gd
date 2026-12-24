@@ -122,10 +122,15 @@ func templates(content: RunContent, shapes: Dictionary, kind_id: StringName, soc
 	return rules.biome_templates(content, shapes, content.host_kind(kind_id), sockets)
 
 
-## The most sockets a template that may stand as a room of kind `kind_id` has (0: none may).
-func most_sockets(content: RunContent, shapes: Dictionary, kind_id: StringName) -> int:
+## Those of them that may stand in the level's row `row` (`RoomBase.stands_at`).
+func templates_at(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int, row: int) -> Array[RoomBase]:
+	return RoomBase.standing_at(templates(content, shapes, kind_id, sockets), row, rows - 1)
+
+
+## The most sockets a template that may stand in row `row` as a room of kind `kind_id` has (0: none may).
+func most_sockets(content: RunContent, shapes: Dictionary, kind_id: StringName, row: int) -> int:
 	var most: int = 0
-	for room: RoomBase in templates(content, shapes, kind_id, 1):
+	for room: RoomBase in templates_at(content, shapes, kind_id, 1, row):
 		most = maxi(most, (shapes[room.id] as PieceShape).sockets())
 	return most
 
@@ -219,11 +224,13 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 			var why: String = _unfilled(content, content.kind(kind_id), depth + row)
 			if why != "":
 				found.append("%s: kind '%s' in row %d: %s." % [name, kind_id, row, why])
+			# Its entrance and its doors; the boss's room leads on by one door (to the next level).
+			var sockets: int = 2 if row == rows - 1 else doors_least + 1
+			if templates_at(content, shapes, kind_id, sockets, row).is_empty() and not templates(content, shapes, kind_id, sockets).is_empty():
+				found.append("%s: no room hosting '%s' with %d sockets stands in row %d (RoomBase.depth_from, depth_to)." % [name, content.host_kind(kind_id), sockets, row])
 			if asked.has(kind_id):
 				continue
 			asked.append(kind_id)
-			# Its entrance and its doors; the boss's room leads on by one door (to the next level).
-			var sockets: int = 2 if row == rows - 1 else doors_least + 1
 			if templates(content, shapes, kind_id, sockets).is_empty():
 				found.append("%s: no room of %s with %d sockets hosts '%s' (its entrance and its doors)." % [name, " or ".join(PackedStringArray(rules.rooms_from(content, content.host_kind(kind_id)))), sockets, content.host_kind(kind_id)])
 	return found

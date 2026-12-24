@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shore_rest/shore_rest.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/shore/shore_rest/shore_rest.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/shore/beach_ambience.tres" id="ambience"]
+[ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 
 [resource]
 script = ExtResource("base")
@@ -17,5 +18,6 @@ ambient = 1.0
 soft_light = 1.0
 kind_tint = 0.0
 ambience = ExtResource("ambience")
+music = ExtResource("music")
 floor_mark_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
 debris_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)

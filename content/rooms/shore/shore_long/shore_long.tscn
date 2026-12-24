@@ -18,20 +18,6 @@
 
 [node name="Decor" type="Node2D" parent="."]
 
-[node name="Sun1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(268, 256)
-metadata/light_tint = Color(1, 0.96, 0.84, 1)
-metadata/light_reach = 200.0
-metadata/light_strength = 0.1
-metadata/light_flicker = 0.0
-
-[node name="Sun2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(627, 256)
-metadata/light_tint = Color(1, 0.96, 0.84, 1)
-metadata/light_reach = 200.0
-metadata/light_strength = 0.1
-metadata/light_flicker = 0.0
-
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Palm1" type="Node2D" parent="Props"]

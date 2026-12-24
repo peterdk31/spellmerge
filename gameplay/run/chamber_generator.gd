@@ -12,7 +12,8 @@ extends RefCounted
 ##    has another. A row is never wider than the doors the row before it can hold.
 ## 2. **The doors**: how many each room has, and which rooms of the next row they lead to: every room of
 ##    a row is led to, and a room's doors show as many kinds as they can (two alike are no choice).
-## 3. **The templates**: a room's hosts its kind and has a socket for its entrance and each door; one
+## 3. **The templates**: a room's hosts its kind, stands in its row (`RoomBase.stands_at`) and has a
+##    socket for its entrance and each door; one
 ##    not used in the level yet before any repeat, then the least used, in a mirroring it has not had,
 ##    and never the template of a room it is joined to while another fits. The entrance is the west
 ##    doorway and the doors the others (east first), so a party always comes in from the left.
@@ -141,11 +142,12 @@ static func _template_problems(map: ChamberMap, rules: ChamberRules, level: int,
 	var had: Dictionary = {}
 	for room in range(map.first_room(level), map.first_room(level + 1)):
 		var fitting: Array[StringName] = []
-		for host: RoomBase in rules.templates(content, shapes, map.room_kinds[room], _sockets_for(map, room)):
+		var row: int = map.depths[room] - map.depths[map.first_room(level)]
+		for host: RoomBase in rules.templates_at(content, shapes, map.room_kinds[room], _sockets_for(map, room), row):
 			fitting.append(host.id)
 		var template: StringName = map.room_templates[room]
 		if not fitting.has(template):
-			found.append("room %d (%s) does not host '%s' with %d sockets." % [room, template, map.room_kinds[room], _sockets_for(map, room)])
+			found.append("room %d (%s) does not host '%s' with %d sockets in row %d." % [room, template, map.room_kinds[room], _sockets_for(map, room), row])
 		if used.has(template):
 			for free: StringName in fitting:
 				if not used.has(free):
@@ -216,7 +218,7 @@ static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before:
 		for other in at:
 			if leads[other].has(first + at):
 				beside.append(map.room_templates[first + other])
-		var template: StringName = _rolled_template(rules.templates(content, shapes, kinds[at], sockets), used, beside, dice)
+		var template: StringName = _rolled_template(rules.templates_at(content, shapes, kinds[at], sockets, row), used, beside, dice)
 		used[template] = int(used.get(template, 0)) + 1
 		var mirror: int = _rolled_mirror(int(had.get(template, 0)), dice)
 		had[template] = int(had.get(template, 0)) | (1 << mirror)
@@ -240,7 +242,7 @@ static func _rolled_rows(rules: ChamberRules, level: int, content: RunContent, s
 		var dice := MapDice.new(sim, ROWS_PURPOSE, _key(level, row), 1)
 		var room: int = 0
 		for kind: StringName in rows[row - 1]:
-			room += _most_doors(rules, kind, content, shapes)
+			room += _most_doors(rules, kind, row - 1, content, shapes)
 		var width: int = mini(rules.doors_least + dice.below(0, rules.doors_most - rules.doors_least + 1), room)
 		var breather: BreatherRow = rules.breather_at(row)
 		var kinds: Array[StringName] = []
@@ -272,9 +274,9 @@ static func _rolled_kind(lines: Array[KindRule], held: Array[StringName], counts
 	return from[dice.pick(0, weights)].kind
 
 
-## The most doors a room of `kind` may have: `doors_most`, or its templates' sockets past the entrance.
-static func _most_doors(rules: ChamberRules, kind: StringName, content: RunContent, shapes: Dictionary) -> int:
-	return mini(rules.doors_most, rules.most_sockets(content, shapes, kind) - 1)
+## The most doors a room of `kind` in row `row` may have: `doors_most`, or its templates' sockets past the entrance.
+static func _most_doors(rules: ChamberRules, kind: StringName, row: int, content: RunContent, shapes: Dictionary) -> int:
+	return mini(rules.doors_most, rules.most_sockets(content, shapes, kind, row) - 1)
 
 
 ## Step 2: by room of row `row` (its rooms' kinds `kinds`), the rooms of the next row (kinds `next`) its
@@ -285,7 +287,7 @@ static func _rolled_doors(rules: ChamberRules, level: int, row: int, kinds: Arra
 	var most := PackedInt32Array()
 	var counts := PackedInt32Array()
 	for kind: StringName in kinds:
-		most.append(mini(_most_doors(rules, kind, content, shapes), next.size()))
+		most.append(mini(_most_doors(rules, kind, row, content, shapes), next.size()))
 		var least: int = mini(rules.doors_least, most[-1])
 		counts.append(least + dice.below(0, most[-1] - least + 1))
 	var ways: Array = _ways_covering(counts, next)

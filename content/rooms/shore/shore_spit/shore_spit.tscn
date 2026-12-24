@@ -16,20 +16,6 @@
 
 [node name="Decor" type="Node2D" parent="."]
 
-[node name="Sun1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(268, 224)
-metadata/light_tint = Color(1, 0.96, 0.84, 1)
-metadata/light_reach = 200.0
-metadata/light_strength = 0.1
-metadata/light_flicker = 0.0
-
-[node name="Sun2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(627, 224)
-metadata/light_tint = Color(1, 0.96, 0.84, 1)
-metadata/light_reach = 200.0
-metadata/light_strength = 0.1
-metadata/light_flicker = 0.0
-
 [node name="Props" type="Node2D" parent="."]
 
 [node name="BeachRock1" type="Node2D" parent="Props"]
@@ -43,7 +29,7 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("beach_rock")
 
 [node name="Palm1" type="Node2D" parent="Props"]
-position = Vector2(448, 200)
+position = Vector2(356, 196)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("palm")
 
@@ -102,7 +88,7 @@ position = Vector2(340, 350)
 position = Vector2(560, 350)
 
 [node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(448, 120)
+position = Vector2(560, 150)
 
 [node name="Zones" type="Node2D" parent="."]
 
@@ -126,6 +112,11 @@ facing = 3
 position = Vector2(864, 224)
 script = ExtResource("socket")
 facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(448, 32)
+script = ExtResource("socket")
+facing = 0
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")

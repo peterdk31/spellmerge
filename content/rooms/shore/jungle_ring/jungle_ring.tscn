@@ -191,12 +191,12 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("fern")
 
 [node name="Fern3" type="Node2D" parent="Props"]
-position = Vector2(400, 110)
+position = Vector2(470, 116)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("fern")
 
 [node name="BroadLeaves3" type="Node2D" parent="Props"]
-position = Vector2(340, 112)
+position = Vector2(330, 112)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("broad_leaves")
 
@@ -259,6 +259,11 @@ facing = 3
 position = Vector2(768, 256)
 script = ExtResource("socket")
 facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(416, 32)
+script = ExtResource("socket")
+facing = 0
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")

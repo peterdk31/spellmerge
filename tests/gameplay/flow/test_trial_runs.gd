@@ -42,8 +42,8 @@ func _ask(id: StringName) -> void:
 	events.apply_command(&"dev_run_requested", [0, id])
 
 
-func _enter() -> void:
-	_ask(TRIAL)
+func _enter(id: StringName = TRIAL) -> void:
+	_ask(id)
 	for i in 900:
 		if flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING:
 			return
@@ -96,6 +96,16 @@ func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it
 	check(flow.mode == FlowScript.MODE_HUB and flow.get_wizard(0) != null, "and the party in the hub")
 
 
+## A boss on trial (BJ7): its run is its hall alone, the boss in it asleep.
+func test_a_boss_on_trial_waits_in_its_hall() -> void:
+	await _enter(&"castaway_trial")
+	check_equal(flow.mode, FlowScript.MODE_RUN, "in the run")
+	check(flow.biome.map != null and flow.biome.map.room_templates[0] == &"boss_castaway", "in its hall")
+	check_equal(flow.entrances.bodies.size(), 1, "one boss")
+	var boss := flow.entrances.bodies[0] as Actor
+	check(boss.data.id == &"castaway" and boss.is_spawning(), "the Castaway, asleep")
+
+
 ## A snapshot taken with the wave on the sand and foes in it, then played on twice: the same game.
 func test_a_snapshot_in_the_middle_of_a_wave_plays_on_the_same() -> void:
 	await _enter()
@@ -104,7 +114,7 @@ func test_a_snapshot_in_the_middle_of_a_wave_plays_on_the_same() -> void:
 	for i in 180:
 		tick.run(DT)
 	var tide: RoomTide = (root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase).tide
-	check(run.is_breaking(tide) and run.wetted > 0, "the wave is on the sand")
+	check(run.is_breaking() and run.wetted > 0, "the wave is on the sand")
 	var snapshot := Snapshot.take(tick.state_areas(), root)
 	check_equal(snapshot.problems, PackedStringArray(), "it is taken whole")
 	var first: Array[int] = _hashes(120)

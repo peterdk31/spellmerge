@@ -1,7 +1,7 @@
 {
 	"id": "plus_three_beam_crown",
 	"name": "Crown of six",
-	"does": "+2 and +3 together fan a beam into six from the staff: the outer imps on either side are caught.",
+	"does": "Fires six beams, spread out in front of you. They stay until you cast that staff again.",
 	"casts": [{"staff": 0, "cards": ["hold", "plus_two", "plus_three", "beam"]}],
 	"imps": [[150, -38], [150, 38]],
 	"seconds": 1.0,

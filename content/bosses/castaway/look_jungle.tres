@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseLook" format=3]
+
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="Script" path="res://core/base/canopy_look.gd" id="canopy_look"]
+
+[sub_resource type="Resource" id="Canopy_jungle"]
+script = ExtResource("canopy_look")
+ribs = Vector2(1.5, 0.42)
+grown = 1.05
+torn = 0.4
+
+[resource]
+script = ExtResource("phase_look")
+face_row = 1
+canopy = SubResource("Canopy_jungle")
+change = &"castaway_grows"

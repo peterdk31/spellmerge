@@ -22,6 +22,7 @@ extends RefCounted
 ## - **The views' copy** (`hands_views`): called at each tick's end, after the steps and before the
 ##   views hear what the tick told (`ViewLater.run`): it hands the views what they read of the
 ##   area, so a drawn frame reads none of what a tick writes (perf plan T4-10).
+## - **After a laying** (`hands_laid`): only what a laying may change of the area is handed over again.
 ## - **The views detached** (`detaches_views`): the area's views read copies of their own from now
 ##   on, filled by its `hands_views` alone (`Tick.detach_views`, perf plan T4-11h: a test's mode of
 ##   the game today, the tick's own thread's later).
@@ -62,6 +63,8 @@ var fresh_otherwise: String = ""
 var take_rules: Callable = Callable()
 ## Hands the views what they read of the area at a tick's end (no arguments), or invalid for none.
 var hand_views: Callable = Callable()
+## Hands the views again only what a laying may change of the area (`hands_laid`), or invalid for nothing.
+var hand_laid: Callable = Callable()
 ## The back buffers' writer and their trade (`hands_back`), or none.
 var hand_back: Callable = Callable()
 var trade_views: Callable = Callable()
@@ -118,6 +121,14 @@ func takes_rules(call: Callable) -> SimArea:
 ## A tick's end calls `call`: the area hands the views what they read of it.
 func hands_views(call: Callable) -> SimArea:
 	hand_views = call
+	return self
+
+
+## After a laying at the tick's boundary (`TreeLater.lay`) the Tick calls `call`: the area hands the
+## views again only what a laying may change of it (the room grid's answers). An area without it is
+## handed over again only when the laying opened or closed an id.
+func hands_laid(call: Callable) -> SimArea:
+	hand_laid = call
 	return self
 
 

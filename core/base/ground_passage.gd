@@ -15,6 +15,9 @@ const MAX_SECONDS: float = 8.0
 @export var accent: StringName = &"ice"
 ## How wide the ground breaks round it (px each way).
 @export var ground: float = 30.0
+## The ground is loose sand: it opens as a crater of wet, darker sand with a raised rim, with no cracks and no
+## light in it.
+@export var crater: bool = false
 ## The stage the wisps are drawn in over (empty: none), and from how far.
 @export var wisps_in: StringName = &""
 @export var wisps_from: float = 110.0

@@ -41,7 +41,7 @@ Answered with the question selector.
 
 - **In the crypt you use the room's shape. In the graveyard you use up your cover. Here the cover grows back, and the floor will not keep still.**
 - **The tide** (beach rooms). Every 20 s or so a line of foam runs up the sand and shows how far the wave will come. Two seconds later the wave follows. It pushes everyone it meets a few steps inland, foes too, washes shots off the sand and puts out fire. Then it is gone, and the sand is soaked for a while.
-- **The soaked sand is the game's own.** It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
+- **The soaked sand is the game's own.** The sea draws back from it after some 7 s (`RoomTide.stands`), so the beach is mostly sand. It is the floor a water spell leaves: lightning runs through it, frost makes ice of it and fire dries it.
 - **Thickets** (jungle rooms). A wall of green that blocks feet and shots. Fire burns it down, and the fire spreads along it. Hits wear it down slowly. After some 20 s it sends up shoots, which block nothing, and then it closes again. **Water makes it grow at once.**
 - **A thicket never closes on anyone:** it stays shoots while a body stands in it. And no spot is ever closed in: every ring and wall of thicket keeps a gap, so nobody is locked in and a downed friend can always be reached.
 - **The sea is an edge,** like the void round the other places. Nobody swims, and it is no pool to walk round.
@@ -50,11 +50,11 @@ Answered with the question selector.
 
 Daylight at last, after two dark places: the reward for getting out of the ground. It darkens again as you walk in.
 
-- **Beach** (the first rooms): pale sand, dark where it is wet, under a long late sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
+- **Beach** (the first rooms): pale sand, dark and gleaming where it is wet, under a noon sun. Palms, driftwood, shells, a sandcastle, a towel somebody left.
 - **Jungle** (the deep rooms): moss, roots and trodden paths in green shade, with shafts of sun. Great trunks with creepers, big leaves, ferns, thickets.
 - **In between,** rooms have both: sand at the bottom, trees at the top.
 
-**Bullets on bright sand** are the risk. Most shots are bright too, and glows show less in the sun. The sand is kept a step darker than a real beach, and BJ1 tests every element on it before any art is made.
+**Bright sand** (the owner, 2026-12-24: "Bright, sunny sand"). The sand is pale and warm under a noon sun, darker and gleaming where the wave went back. Most shots are bright too, and light added to pale sand is not seen, so there shape and colour carry a shot instead of light: a bolt is a solid comet in its element's colours with a thin, hard, dark rim, sparks are small solid pixels (rimmed while they glow), a burst goes from white-hot to a coloured edge, a beam has a dark rim, and a warning lane is filled in its colour between dashed edges. The game works out where by itself, from each room's shape and its grounds' colours (`gameplay/feel/ground/ground_glare.gd`): nothing changes on dark ground, and a room of sand and moss is bright on its sand alone. Checked by `tests/screenshots/shot_ground_contrast.gd` (every element's bolt, beam and slam, measured) and `shot_sand.gd` (a full fight, the boss).
 
 ### Rooms
 
@@ -84,9 +84,9 @@ Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungl
 
 A staff that was made to hold up a beach parasol. It is as tall as a door, its stripes faded, with half the jungle growing on it (picture 08).
 
-**Its grudge.** The wizard took it on holiday, once, and went home without it. It has kept the spot ever since. Lore line: *Taken on holiday once. The wizard packed in a hurry.*
+**Its grudge.** The wizard took it on holiday, once, told it to guard the towel, went to buy ice cream, and took the boat. It guards the towel still. One-line story: *The wizard told it to guard the towel, went for ice cream, and took the boat.*
 
-**Its intro:** "Oh! A ship?" / "No. More of you." / "This is my spot. I put a towel down."
+**Its intro:** "Did the wizard send you? With the ice cream?" / "Then get your feet off my towel!"
 
 **What makes the fight its own: the parasol.** Open, it stops shots and beams from its front; swings and anything that lands from above still hit. It turns slowly, so even alone you can get round it. It must shut to lunge, and while it is shut its stagger fills twice as fast. In phase 3 it is a sail, and stops nothing.
 
@@ -99,6 +99,23 @@ A staff that was made to hold up a beach parasol. It is as tall as a door, its s
 **Its end.** One last wave lifts it, upside down, and it floats. It sails out over the edge of the picture in its own parasol, looking very pleased, and leaves the towel. In the next run it is back: it forgot the towel.
 
 Numbers to start from: 1,150 health and 0.7 of that more for each extra player, and the general attack turns the Last Mourner uses.
+
+**As built (BJ7),** `content/bosses/castaway/castaway.tres`, in its hall `content/rooms/shore/boss_castaway/`; tried from the developer menu (Tools, Trial runs, "The Castaway"):
+
+- **850 health,** not 1,150: you must walk round it, so a fight at 1,150 was a third longer than the Old Broom's.
+- **At Low Tide it stays on its towel.** Its patterns overlap in pairs of its own cards: Sunshade then Ribs (`nova plus_two slow bolt`), Twirl with Ribs through it, Rain with Coconuts, Spray with Curls.
+- **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
+- **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
+- **High Tide:** a wave about every 10 s from the left and the right in turn, over the whole hall; it lays the thickets flat. Sailing starts just before the wave reaches it.
+- **Measured,** bots that read the shots and step out of a lunge's line, the Old Broom beside it with the same bots:
+
+| Players | Won | Time to beat | Downs a fight | Hits by it a minute, all players | The Old Broom |
+| --- | --- | --- | --- | --- | --- |
+| 1 (6 fights) | 6 | 69 to 112 s | 0 | 1.8 | 1 of 3 won, 64 to 104 s, about 13 hits a minute with its mites |
+| 2 (4) | 4 | 99 to 181 s | 0.2 | 6 | 2 of 2, 131 to 185 s |
+| 4 (4) | 4 | 88 to 130 s | 0 | 8 | 2 of 2, 71 to 90 s |
+
+What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
 ### What it borrows at first
 
@@ -128,7 +145,7 @@ A session each.
 | **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
-| **BJ7** | The fight, its entrance, intro and end | BJ4, BJ5, BJ6 |
+| **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |

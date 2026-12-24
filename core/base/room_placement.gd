@@ -16,3 +16,8 @@ extends Node2D
 ## The data of what stands here (a `PropBase`, an `EnemyBase`, ...); null: nothing picked yet.
 func placed() -> Resource:
 	return null
+
+
+## The state it stands in from the start (a prop's, `PropState.state_id`); empty: its first.
+func starts_in() -> StringName:
+	return &""

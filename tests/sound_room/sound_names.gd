@@ -22,6 +22,7 @@ const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
 const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 
 ## Music finished before its place is built, and what it waits for: heard here, and no file nothing names.
@@ -67,6 +68,8 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	found.append([FolkBeamsScript.SOUND, "Feel's shaft of light as a folk is freed (folk_beams.gd)"])
 	found.append([ChamberDoorLooksScript.LIT_SOUND, "Feel's light of a chamber's doors (chamber_door_looks.gd)"])
 	found.append([ChamberDoorLooksScript.VOTE_SOUND, "Feel's lamp as a wizard votes at a chamber's door (chamber_door_looks.gd)"])
+	for id: StringName in TrickShowScript.SOUNDS:
+		found.append([id, "Feel's sound of the Magician's tricks (trick_show.gd)"])
 	return found
 
 

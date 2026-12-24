@@ -118,16 +118,59 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 	_job_fires._cast_jumps()
 
 
+## Where the front a body of another team holds up (`ShotFronts`) stops what `actor` shot, `width` px either
+## side, on its way from `from` to `to`; INF for none. For a carrier's own flying thing that is no shot of the
+## manager's (a saw disc, a wisp, a chakram's ring, a jet): its body is told, as of a ray.
+func _front_stop(actor: int, from: Vector2, to: Vector2, width: float) -> Vector2:
+	var fronts: ShotFronts = rt.projectiles.fronts if rt.projectiles != null else null
+	if fronts == null or fronts.live == 0:
+		return Vector2.INF
+	var along: float = fronts.cut(from, to, width, rt._team(actor), true)
+	if along < 0.0:
+		return Vector2.INF
+	var at: Vector2 = from.lerp(to, along)
+	fronts.strike(fronts.found, at)
+	return at
+
+
+## Whether `body` holds a front up at what `actor` strikes with from `from` (`ShotFronts.covers`, `beyond` as
+## there); it is told then, as of a ray.
+func _behind_front(actor: int, from: Vector2, body: Node, beyond: bool) -> bool:
+	var fronts: ShotFronts = rt.projectiles.fronts
+	for row in fronts.live:
+		if rt.projectiles.actor_table().node_of(fronts.actor_at(row)) == body:
+			if not fronts.covers(row, rt._team(actor), from, beyond):
+				return false
+			fronts.strike(row, fronts.edge(row, from))
+			return true
+	return false
+
+
+## Adds to `struck` those of the first `found` bodies of the last sweep behind a front toward `from`
+## (`_behind_front`), so the strike from there passes over them.
+func _spare_fronts(actor: int, from: Vector2, found: int, struck: Array, beyond: bool) -> void:
+	if rt.projectiles.fronts.live == 0:
+		return
+	for i in found:
+		var body: Node = rt.projectiles.sweep_nodes[i]
+		if not struck.has(body) and _behind_front(actor, from, body, beyond):
+			struck.append(body)
+
+
 ## The carrier `spell` with `tag` strikes every body within `reach` of `at` at once (`_strike`),
 ## with `hit` (null: its own): a teleport where it lands, a blast. It strikes
 ## every body there, its caster's own too, but `spare` (a melee carrier's body, `CarrierKit.spared`:
-## a teleport's, which lands with it), and a wall hides none (owner, 2026-11-06).
-func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null) -> void:
+## a teleport's, which lands with it), and a wall hides none (owner, 2026-11-06). `fronts`: a front a body holds
+## up toward `at` does (an explosion).
+func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null, fronts: bool = false) -> void:
 	var found: int = rt.projectiles.sweep(actor, at, way, 1, -PI, PI, reach, Runtime.HITS, spare, false)
 	if found > 0:
+		var struck: Array = []
+		if fronts:
+			_spare_fronts(actor, at, found, struck, true)
 		# Nothing of a strike all round flies on: its hits never chain (a lob that chains flies on
 		# itself, `CarrierLob._chain_on`).
-		_strike(spell, tag, actor, found, [], at, 0, 0, hit)
+		_strike(spell, tag, actor, found, struck, at, 0, 0, hit)
 
 
 ## A `blast` at the end point `at` of the carrier with `tag`: its explosion (`cue_shown`, the cue
@@ -146,7 +189,7 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 	_touch_floor(spell, actor, at, radius, tag, shot)
 	var was: bool = rt._blasting
 	rt._blasting = true
-	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, _own_hit(spell, null) if spell.unlent != null and shot < 0 else rt.hit_profile(tag, shot)))
+	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, _own_hit(spell, null) if spell.unlent != null and shot < 0 else rt.hit_profile(tag, shot)), null, true)
 	rt._blasting = was
 
 

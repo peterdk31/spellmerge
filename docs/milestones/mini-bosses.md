@@ -78,7 +78,7 @@ So each heap is a choice: keep it to hide behind, or spend it to close a door.
 
 ## The beach and jungle: the Fishing Rod
 
-Lore line: *On the last day of the holiday it finally hooked something, and it was the wizard's own hat.*
+Lore line: *It caught the wizard's hat. The wizard broke it in two.*
 
 It came along on the same holiday as the Castaway. The wizard fished for a week, caught the hat, and broke the rod over one knee. It mended itself, and it is still trying. You will do.
 
@@ -141,17 +141,19 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 | | Where it stands | Grows there, for two | Health to start from | In the room, for two |
 | --- | --- | --- | --- | --- |
-| the Bound Three | halfway through the first place | 1.43 | 295 in all | 675, 45 s |
-| **the Spade** | halfway through the second | 2.15 | **180** | 620, 41 s |
-| **the Fishing Rod** | the third place or later | 2.48 | **150** | 595, 40 s |
+| the Bound Three | halfway through the first place | 1.40 | 138 in all, measured (first guess: 295) | 300, 29 to 34 s |
+| **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
+| **the Fishing Rod** | the third place or later | 2.48 | **165** (150 planned; 30 to 35 s by bots with a starter build at the first depth, one, two and four) | 595, 40 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 21, and 1.1 for a second player. After row 21 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.25 at row 23, and 1.1 for a second player. After row 23 it stays there today. If the runs of three places and more let it grow further, the last three numbers go down.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
-These are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
+**The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
+
+The rest are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
 ## How a place names its mini boss
 
@@ -165,7 +167,7 @@ min_depth = 2
 
 - **The first place it lists is its home.** A new mini boss is a new folder with that one line, and no run's file is touched.
 - **In a chamber run,** the halfway room takes the mini boss whose home is that place. If none has its home there, it takes any that lists the place. So the Bound Three stand in until a place has its own.
-- **In the world run,** the hidden lair draws from every mini boss that lists the place, as today (`RunContent.mini_boss_pool`). So the graveyard's lair may hold the Spade or the Bound Three.
+- **In the world run,** the hidden lair draws from every mini boss that lists the place, as today (`RunContent.mini_boss_pool`; the halfway room's kind says `home_first`, the lair's does not). So the graveyard's lair may hold the Spade or the Bound Three.
 - **`min_depth`** must be no deeper than the halfway row.
 
 **The room:** each of the three needs its own kind of floor: plots, driftwood, flower beds. So each brings one room of its own, laid the way the halfway room is.
@@ -207,8 +209,8 @@ Small pieces, each general, none for one boss alone.
 | --- | --- | --- |
 | first | The halfway room in the chamber run, with the Bound Three standing in (branch `claude/chamber-mini-boss`) | nothing |
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
-| **MB2** | The Bound Three's health, measured before and after | nothing |
-| **MB3** | The Fishing Rod | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
+| **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
+| **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
 | **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
@@ -235,4 +237,4 @@ The owner saw the pictures on 2026-12-24 and said yes to all three:
 - **The gardens' small Rake becomes a Hoe** ([castle-gardens.md](castle-gardens.md)).
 - **The beach's small Long Line is dropped** ([third-place.md](third-place.md)).
 
-**Still open:** may the Bound Three go from about 630 health in all to 295? I would, if they are to stand halfway in every run.
+**Still open:** may the Bound Three go from about 630 health in all to 138? It is built so, by the bots' numbers above; the hidden lair's fight gets shorter with it.

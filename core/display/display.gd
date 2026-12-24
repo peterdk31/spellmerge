@@ -17,7 +17,9 @@ extends Node
 ## largest factor that fits, its aspect kept and its pixels hard (nearest), so a 1920 x 1080 screen
 ## shows it 1.5 times, each picture pixel 1 or 2 screen pixels. A 2560 x 1440 or 3840 x 2160 screen
 ## stays at 2 and 3. `stretch_for(window, picture)` decides, every time the window's size changes.
-## View only: nothing in the game reads it.
+## View only: nothing in the game reads it. A screen whose picture goes on past 16:9 (the main menu's)
+## asks for the whole window with `fill_window(true)`: the picture then grows to the window's own shape at
+## the same factor, with no bars, until `fill_window(false)`.
 ##
 ## It also makes the game's pixel font every theme's default as the game starts (`PixelFont.install`),
 ## sets the HUD's thin text roles on the project theme (`UiText.install`), and applies the "Text
@@ -39,6 +41,11 @@ const FILL_LEAST: float = 0.85
 ## How the window mode is read and set; tests swap them for fakes (headless has no window).
 var get_mode: Callable = DisplayServer.window_get_mode
 var set_mode: Callable = DisplayServer.window_set_mode
+## Whether the picture fills the window now (`fill_window`), and the picture's size when it does not.
+var _filling: bool = false
+var _unfilled: Vector2i = Vector2i.ZERO
+## The window's size the picture was last fitted to.
+var _fitted_to: Vector2i = Vector2i.ZERO
 
 
 func _enter_tree() -> void:
@@ -60,6 +67,7 @@ func _ready() -> void:
 	var window: Window = get_tree().root
 	window.size_changed.connect(_fit_stretch)
 	_fit_stretch()
+	set_process(_filling)
 
 
 ## Whole-number or fractional stretching for a window of `window` px showing a picture of `picture`
@@ -77,9 +85,49 @@ static func stretch_for(window: Vector2, picture: Vector2) -> Window.ContentScal
 	return Window.CONTENT_SCALE_STRETCH_INTEGER if filled >= FILL_LEAST else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 
 
+## The size of the picture that fills a window of `window` px with no bars, its pixels as large as
+## `stretch_for` makes a `picture`'s: `picture` itself where a fraction stretches it (the engine then
+## grows it to the window's shape), else as many whole pixels as the window has room for.
+static func filled_size(window: Vector2, picture: Vector2) -> Vector2i:
+	if stretch_for(window, picture) == Window.CONTENT_SCALE_STRETCH_FRACTIONAL or picture.x <= 0.0 or picture.y <= 0.0:
+		return Vector2i(picture)
+	var whole: float = maxf(floorf(minf(window.x / picture.x, window.y / picture.y) + 0.0001), 1.0)
+	return Vector2i((window / whole).floor())
+
+
+## Shows the picture over the whole window, wider or taller than 16:9 where the window is (`on`), or in
+## its own shape with bars again.
+func fill_window(on: bool) -> void:
+	if on == _filling:
+		return
+	_filling = on
+	var window: Window = get_tree().root
+	if on:
+		_unfilled = window.content_scale_size
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if on else Window.CONTENT_SCALE_ASPECT_KEEP
+	if not on:
+		window.content_scale_size = _unfilled
+	_fit_stretch()
+	set_process(on)
+
+
+## While the window is filled its size is watched: a window grown by less than a whole factor changes
+## nothing but the bars, and the engine sends no `size_changed` for those.
+func _process(_delta: float) -> void:
+	var window: Window = get_tree().root
+	if window.size != _fitted_to:
+		_fit_stretch()
+
+
 func _fit_stretch() -> void:
 	var window: Window = get_tree().root
-	var stretch: Window.ContentScaleStretch = stretch_for(Vector2(window.size), Vector2(window.content_scale_size))
+	var picture: Vector2 = Vector2(_unfilled if _filling else window.content_scale_size)
+	var stretch: Window.ContentScaleStretch = stretch_for(Vector2(window.size), picture)
+	_fitted_to = window.size
+	if _filling:
+		var filled: Vector2i = filled_size(Vector2(window.size), picture)
+		if window.content_scale_size != filled:
+			window.content_scale_size = filled
 	if window.content_scale_stretch != stretch:
 		window.content_scale_stretch = stretch
 

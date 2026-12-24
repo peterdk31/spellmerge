@@ -1,7 +1,7 @@
 {
 	"id": "hammer_squash",
 	"name": "Hammer squash",
-	"does": "The hammer comes down on the imp under its head and squashes it, while the imps beside the impact and the one behind the caster are not touched (no ring).",
+	"does": "The hammer hits only what is right under its head.",
 	"casts": [{"staff": 0, "cards": ["hammer"]}],
 	"imps": [[34, 0], [20, 14], [20, -14], [-20, 0]],
 	"seconds": 1.0,

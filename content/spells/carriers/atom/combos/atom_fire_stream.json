@@ -1,7 +1,7 @@
 {
 	"id": "atom_fire_stream",
 	"name": "Firemote stream",
-	"does": "Ten fire atoms in a second: each speck does 0.3 of a point, so the imp loses whole points as they add up, and every speck keeps its burn going.",
+	"does": "A fast stream of tiny fire shots. Each does very little damage, but the enemy keeps burning.",
 	"casts": [
 		{"staff": 0, "cards": ["fire", "atom"]},
 		{"staff": 0, "cards": ["fire", "atom"], "at": 0.1},

@@ -95,8 +95,11 @@ static func of(canopy: CanopyBody) -> FloatingOff:
 		going._boat.add_child(copy)
 	going._shade = going._canopy.material as ShaderMaterial
 	if going._shade != null:
-		going._shape = going._shade.get_shader_parameter(&"shape")
-		going._sway = going._shade.get_shader_parameter(&"sway")
+		# None yet for a body gone before its first frame was drawn: the shader's own.
+		var shape: Variant = going._shade.get_shader_parameter(&"shape")
+		var sway: Variant = going._shade.get_shader_parameter(&"sway")
+		going._shape = shape if shape is Vector4 else Vector4(1.5, 0.55, 0.42, 0.0)
+		going._sway = sway if sway is Vector4 else Vector4.ZERO
 		going._shade.set_shader_parameter(&"state", Vector4.ZERO)
 	going._put_face_on(canopy)
 	going._foam = Node2D.new()

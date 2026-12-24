@@ -440,6 +440,69 @@ func test_a_puzzle_room_in_play_restored_plays_on_the_same() -> void:
 	input.leave(0)
 
 
+## The Magician's tricks through a snapshot (docs/milestones/magician.md): taken in a shuffle, or with the scarf's
+## knots standing, played on, restored and played on again: the same trick and the same state each tick.
+func test_a_trick_restored_plays_on_the_same() -> void:
+	_check_trick_restored(&"hats", TrickLook.Phase.SHUFFLE)
+
+
+func test_a_scarf_restored_plays_on_the_same() -> void:
+	_check_trick_restored(&"scarf", TrickLook.Phase.SCARF)
+
+
+func _check_trick_restored(id: StringName, phase: int) -> void:
+	var input: Node = root.get_node("PlayerInput")
+	var flow: Node = root.get_node("Flow")
+	var tick: Node = root.get_node("Tick")
+	flow.set(&"world_parent", root)
+	input.add_virtual_device(0)
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0] as Array[int], [BiomeMaps.FIRST, BiomeMaps.MIDDLE, &"crypt_magician"] as Array[StringName], [&"fight", &"start", &"magician"] as Array[StringName])
+	check(flow.call(&"start_biome", 0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome with his room starts")
+	tick.call(&"run", 1.0 / 60.0)
+	var tricks: TrickRooms = flow.get(&"tricks") as TrickRooms
+	var rules := root.get_node("Registry").call(&"get_resource", TrickBase.FOLDER, id) as TrickBase
+	tricks.begin(flow.get(&"biome") as BiomeWorld, root.get_node("Projectiles").call(&"grid") as RoomGrid, PackedInt32Array([2]), [rules] as Array[TrickBase])
+	Actor.set_local_place_of(flow.call(&"get_wizard", 0) as Actor, tricks.middle_of(0) + TrickLook.PLACES[TrickLook.MIDDLE])
+	for _i in 1200:
+		if tricks.phases[0] == phase and tricks.seconds[0] > 1.0:
+			break
+		tick.call(&"run", 1.0 / 60.0)
+	check_equal(int(tricks.phases[0]), phase, "in the trick")
+	var areas: Dictionary = tick.call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	var hashes := PackedInt64Array()
+	if id == &"scarf":
+		# One knot open as it is taken, the wizard shooting at the next.
+		tricks.scarf.hit(tricks, tricks.scarf.bodies[0], 0)
+		check(tricks.scarf.has_knots(), "knots stand")
+		input.send_virtual_aim(0, Vector2(1.0, -0.4).normalized())
+		input.send_virtual(0, &"staff_1", 1.0)
+		# Held as it is taken: a press after it would be no press the second time.
+		tick.call(&"run", 1.0 / 60.0)
+		snapshot = Snapshot.take(tick.call(&"state_areas"), root)
+		check_equal(snapshot.problems, PackedStringArray(), "taken without problems, knots and all")
+	# The areas anew each tick: the scarf's knots come and go.
+	for _i in 900:
+		tick.call(&"run", 1.0 / 60.0)
+		hashes.append(SimHash.whole(SimHash.areas(tick.call(&"state_areas"), walk)))
+	var ended: Array = [tricks.phases[0], tricks.play_of(0).round_of(0), tricks.rights_of(0)]
+	check_equal(snapshot.restore(tick.call(&"state_areas"), root), PackedStringArray(), "restored without problems")
+	check_equal(int(tricks.phases[0]), phase, "back in it")
+	for at in 900:
+		tick.call(&"run", 1.0 / 60.0)
+		var now: int = SimHash.whole(SimHash.areas(tick.call(&"state_areas"), walk))
+		if now != hashes[at]:
+			check_equal(now, hashes[at], "tick %d: the same state" % at)
+			break
+	check_equal([tricks.phases[0], tricks.play_of(0).round_of(0), tricks.rights_of(0)], ended, "the same trick")
+	flow.call(&"stop_run")
+	flow.set(&"world_parent", null)
+	input.leave(0)
+
+
 ## A run started by `start` with `bots` fighter bots and `scripted` scripted players, recorded with a
 ## snapshot after SNAPSHOT_AT, then resumed from it in a fresh game: the two agree from there on.
 func _check_resumed(start: StringName, bots: int, scripted: int) -> void:

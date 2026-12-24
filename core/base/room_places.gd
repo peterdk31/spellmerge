@@ -39,6 +39,8 @@ var joiner_spawns: PackedVector2Array = PackedVector2Array()
 ## What stands in it: each placement's data and where, in the tree's order.
 var placed: Array[Resource] = []
 var placed_at: PackedVector2Array = PackedVector2Array()
+## The state each stands in from the start (`RoomPlacement.starts_in`; empty: its first).
+var placed_in_state: Array[StringName] = []
 ## Its zones: a name, a rectangle and its data each, in the tree's order (a zone with data may
 ## have no name: &""; a plain zone's data is null).
 var zone_names: Array[StringName] = []
@@ -92,6 +94,7 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 	for point in joiner_spawns:
 		out.joiner_spawns.append(_flip(point, mirror, extent) + at)
 	out.placed = placed.duplicate()
+	out.placed_in_state = placed_in_state.duplicate()
 	for point in placed_at:
 		out.placed_at.append(_flip(point, mirror, extent) + at)
 	out.zone_names = zone_names.duplicate()
@@ -180,6 +183,11 @@ func placed_of(kind: Script) -> Array[Resource]:
 	return found
 
 
+## The state what is placed at `i` stands in from the start (empty: its first).
+func starts_in(i: int) -> StringName:
+	return placed_in_state[i] if i < placed_in_state.size() else &""
+
+
 ## Where the placed data of class `kind` stand, in order.
 func placed_at_of(kind: Script) -> PackedVector2Array:
 	var found := PackedVector2Array()
@@ -235,6 +243,9 @@ func _walk(node: Node, at: Vector2, path: String, bent: String) -> void:
 			else:
 				placed.append(data)
 				placed_at.append(here)
+				placed_in_state.append((child as RoomPlacement).starts_in())
+				if data is PropBase and placed_in_state[-1] != &"" and ((data as PropBase).states == null or (data as PropBase).states.state_at(placed_in_state[-1]) < 0):
+					_problems.append("%s starts in the state '%s', which its prop has not." % [named, placed_in_state[-1]])
 			continue
 		if child is RoomSocket:
 			socket_at.append(here)

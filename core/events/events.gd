@@ -575,7 +575,9 @@ signal burst_requested(actor: int, phase: int)
 ## Sender: flow. The last of the pieces the body `actor` burst into has fallen (`killer` its killer,
 ## at `position`): the burst's line is finished, and the payoff the body's death held back is due,
 ## as its data `data` says (its coins, kept by rewards as it burst; its death's stop, combat's; its
-## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst. Heard by rewards, combat and feel.
+## death sound and boss death cue, feel's). Its loot, keys and staffs dropped at the burst.
+## A boss with partners is paid the same way, as the last of them falls (`EnemyBase.partners`). Heard by rewards,
+## combat, feel and progression (the boss counts as downed from here).
 signal burst_paid(actor: int, data: EnemyBase, killer: int, position: Vector2)
 ## Sender: rewards (connected biomes CB11: a fountain's draw) and player (a potion drunk from the
 ## inventory, `bag_use_requested`; the owner, 2026-11-19). The actor `actor`
@@ -592,8 +594,8 @@ signal health_gift_requested(actor: int, heal: float, more_most: float)
 ## heard by the HUD (the boss bar and the entrance banner) and feel (the `boss_intro` cue).
 signal boss_shown(actor: int, boss_name: String, lore: String, marks: PackedFloat32Array, has_intro: bool)
 ## Sender: flow (`BossIntroHold`, docs/milestones/boss-intro.md, rule 2). The boss `actor`'s intro is
-## open: the game stands stopped on the room's tick until its last page is turned. `boss_name` and
-## `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
+## open: the game stands stopped on the room's tick until its last page is turned. `boss_name`
+## its title (`BossIntro.title_or`), `lore` as `boss_shown`'s, `intro` its data, `page` the page it is on. `fresh` true as it opens (the
 ## HUD plays the timeline from the start), false when a snapshot restored it open (the HUD shows that
 ## page already revealed). View only; heard by the HUD and feel.
 signal boss_intro_opened(actor: int, boss_name: String, lore: String, intro: BossIntro, page: int, fresh: bool)

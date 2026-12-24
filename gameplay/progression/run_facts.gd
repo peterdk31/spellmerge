@@ -14,7 +14,7 @@ extends RefCounted
 ## | `won` | 1 if the run was won, else 0 |
 ## | `players` | the seats the run began with |
 ## | `rooms` | the rooms the party cleared, each room once |
-## | `bosses_down` | bosses downed (by the boss's enemy id) |
+## | `bosses_down` | bosses downed (by the boss's enemy id): one that bursts into pieces or has partners, as the last of them falls |
 ## | `bosses_unhurt` | bosses downed in a fight in which no seat's wizard took a hit (by the boss's enemy id; MP13b, the owner's "No damage vs boss") |
 ## | `reactions_found` | distinct reactions the seats' spells fired (by the reaction's id) |
 ## | `seats_downed` | distinct seats downed at least once |
@@ -63,6 +63,10 @@ var rooms_cleared: PackedInt32Array = PackedInt32Array()
 ## The bosses downed: their ids, and how many of each (`boss_counts`, the same places).
 var boss_ids: Array[StringName] = []
 var boss_counts: PackedInt32Array = PackedInt32Array()
+## The bosses fallen whose line still fights (a burst's pieces, a partner): their actor ids, and the rooms of
+## their fights (the same places). Each is downed as the last of its line falls (`line_down`).
+var lines_on: PackedInt32Array = PackedInt32Array()
+var line_rooms: PackedInt32Array = PackedInt32Array()
 ## The bosses downed in a fight no seat's wizard took a hit in: their ids and counts (MP13b).
 var unhurt_ids: Array[StringName] = []
 var unhurt_counts: PackedInt32Array = PackedInt32Array()
@@ -153,6 +157,24 @@ func seat_hurt() -> void:
 	for room in fights_on:
 		if not hurt_rooms.has(room):
 			hurt_rooms.append(room)
+
+
+## The boss `actor` fell in the fight of room `room` while its line fights on: not downed yet.
+func boss_fell(actor: int, room: int) -> void:
+	if counting() and not lines_on.has(actor):
+		lines_on.append(actor)
+		line_rooms.append(room)
+
+
+## The last of the line of the boss `actor`, of the enemy id `id`, fell: it is downed now.
+func line_down(actor: int, id: StringName) -> void:
+	var at: int = lines_on.find(actor)
+	if at < 0:
+		return
+	var room: int = line_rooms[at]
+	lines_on.remove_at(at)
+	line_rooms.remove_at(at)
+	boss_down(id, room)
 
 
 ## A boss of the enemy id `id` downed, in the fight of room `room` (its home room): counted among the

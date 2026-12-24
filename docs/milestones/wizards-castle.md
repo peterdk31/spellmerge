@@ -35,25 +35,26 @@ The pictures are on the branch `shots/claude/castle-plan` (not for merging). Wha
 
 | In the dark | Shown? |
 | --- | --- |
-| **Eyes,** a foe's and a player's | always, at full brightness |
+| **Eyes,** a foe's and a player's | always, at full brightness, unless a wall, pillar or shelf stands in front |
 | **Shots,** everybody's | always. They glow, and light the floor they fly over |
 | **Warnings:** lanes, rings, marks on the floor | always, at full brightness |
 | **You:** your ring in your colour, and a small light round you | always |
 | **What to pick up,** and the doors | always |
 | Bodies, pillars, tables, the floor | only in light |
 
-So you always see **what can hurt you**. What the dark hides is who it is, how many they are, and what stands between you.
+So you always see **what can hurt you**. What the dark hides is which foe it is, and what stands between you.
 
 ### The candles
 
-| What touches a candle | Out | Lit |
+| What touches a candle | If it is out | If it is lit |
 | --- | --- | --- |
 | **Fire,** anybody's | lights it | nothing |
 | **A player who walks up to it** | lights it | nothing |
 | **Frost or water,** anybody's | nothing | puts it out |
 | **Void,** anybody's | nothing | puts it out |
 
-- **No card is needed.** Walking up is enough, and it costs no time. Fire only does it from afar.
+- **No card is needed.** Walking up is enough, and it costs no time. Fire just lets you do it from a distance.
+- **Walking up means stepping close, on your feet.** A player who already stands there when the candle goes out must step away and back. A downed player lights nothing.
 - **The castle's staffs put them out:** the Feather Duster and the Snuffer, with void spells. Your own void spells do it too.
 - **One candle by the door you came in by is lit** when you enter, so no room starts at nothing.
 - **When the room is won, every candle lights by itself.** You never search a black room for the way out.
@@ -62,7 +63,7 @@ So you always see **what can hurt you**. What the dark hides is who it is, how m
 ### Is it fair?
 
 - **The dark is only drawn.** No rule reads it. The foes see you just as well in light and dark, and so do homing shots. So light helps you, and never them.
-- **No hidden harm.** Dark rooms have no pits, no spikes and nothing that hurts without a warning.
+- **No hidden harm.** Rooms that start black have no pits, no spikes and nothing that hurts without a warning.
 - **Every foe in a dark room has open eyes.** A test holds it for each foe the castle may send, today's too.
 - **Pillars and tables** show faintly in your own small light, so you do not walk into them blind.
 - **Not every room is dark.** About half of the fight rooms start black. The rest room, the Snuffer's room and the last fight start lit.
@@ -82,13 +83,13 @@ Nearly all of it is there already. The hub starts in the same near-black.
 | How dark a room is | a number on each room (`RoomBase.ambient`, `shade`). The hub's dark uses 0.012, picture 01 too |
 | A candle that lights and goes out | the fire pit's states: fire lights it, frost or water puts it out. Data only |
 | Eyes over the dark | the hub's own (`Face.lift_eyes`) |
-| Your small light | every wizard carries one (`carried_lights.gd`) |
+| Your small light | every wizard carries one (`carried_lights.gd`), but it did not show in this plan's test hall. CS1 finds out why |
 | Pillars that throw a shade | the light has it, 32 at most in view |
 | **Lit by a player walking up** | **new, small:** a prop hears anybody who walks near; it must hear players only |
 | **Rings and marks on the floor, over the dark** | **new, small:** today they lie under the light, so a black hall would hide them. Lanes already show |
 | **Your ring, over the dark** | **new, small** |
 
-**Both renderers.** On a graphics card the light is worked out there. On the web and on OpenGL the processor does it, with the same look. The castle needs no new shader.
+**Both renderers.** On a graphics card the light is worked out there. On the web and on OpenGL the processor does it, and is made to look the same. The castle should need no new shader. Only OpenGL was tried here, so CS1 checks the other.
 
 **What it costs.** The same hall with four players, once with 1 candle lit and once with 10, in turns, three times. This was the web's way of drawing, on a 4-core machine with no graphics card.
 
@@ -127,7 +128,7 @@ Cost is how much of a fight's budget one takes.
 
 ## The front door: two at once
 
-Two thrown-out staffs stand at the castle's front door and want to be let back in. It opens when every other boss is down. **Their plan is [boss-duo.md](boss-duo.md),** and which pair it is, is still your choice there. For the castle it means one room, a square hall with four pillars, fully lit, laid together with the castle.
+Two thrown-out staffs stand at the castle's front door and want to be let back in. It opens when every boss outside the castle is down. **Their plan is [boss-duo.md](boss-duo.md),** and which pair it is, is still your choice there. For the castle it means one room, a square hall with four pillars, fully lit, laid together with the castle.
 
 ## The mini boss: the Snuffer
 
@@ -143,6 +144,8 @@ The wizard learned to clap the lights out, and dropped it. It came back in throu
 | **When it is caught** | While it stands over a candle it cannot turn. That is your opening |
 | **Attacks** | **Puff,** a wide ring of void, `bigger void pulse`: it hurts, and puts out what it touches. **Smoke,** `nova void slow bolt`. **Cap,** a slow slam, `bigger heavy hammer` |
 | **All dark** | With no candle lit it grows bold: it leaves the round and hunts you, and only its two pink eyes show. **Light any candle and it goes straight back to work** |
+
+**Its intro:** three lines at most, written in CS5.
 
 So every candle is a leash. Nothing is lost for good, and you always know what to do. **Alone,** it waits a little longer over each candle. **With four,** it does not go faster; it has more health.
 
@@ -176,13 +179,22 @@ Numbers to start from: 1,600 health, plus 70% for each extra player.
 
 **Which staff:** for each player, the one they cast most in phase 1, of those that can hurt something. A staff with only `dash` is not counted. With a tie, the first button's.
 
+**When:** once, as phase 2 starts, for each player in the game at that moment.
+
+| A player who... | Then |
+| --- | --- |
+| cast nothing that hurts in phase 1 | it plays their starter build |
+| is down | their list is made all the same |
+| leaves | their turn is dropped |
+| joins later | they get no turn in this fight |
+
 **How a list is made ready,** always in this order:
 
-1. **Take out the cards a boss may never use** (below).
+1. **Take out the cards a boss may never use** (below). What stood behind a trigger that goes stays in the row, and is cast by itself.
 2. **Check the rest** with `BuildCheck`, the checker the elites' staffs already use (PR #1598), and one new check: at most 12 shots a cast.
-3. **If something is wrong, take out one card,** the one that leaves the fewest problems, and check again. With a tie, the last such card in the row.
+3. **If something is wrong, take out one card,** the one whose removal leaves the fewest problems, and check again. With a tie, the last such card in the row.
 4. **If nothing is left,** it plays that player's starter build, a bit too well.
-5. **Set the damage** (below).
+5. **Set the damage** (below) **and the speed:** no shot faster than 500 units a second.
 
 | Never used | Cards | Why |
 | --- | --- | --- |
@@ -199,16 +211,16 @@ This is a mark on the card, not a list in the boss. A test asks that every new c
 | **silly:** cards that do nothing, or that hurt their own caster | `BuildCheck` finds it, and the card goes |
 | **harmless:** only a dash, only a field | the same, and at the end the starter build |
 | **unfair:** hundreds of shots | the limit of 12 shots a cast |
-| **unfair:** shots too fast to see | the copy's shots fly at most 500 units a second, the elites' rule |
+| **unfair:** shots too fast to see | the limit of 500 units a second, the elites' rule |
 | **unfair:** one huge hit | the damage is set, below |
 | **slow:** too dear for its mana | cannot happen, it is the boss's own staff |
 
 ### The damage is the fight's
 
-**One cast takes about 14 of a wizard's 100 health if all of it hits,** whatever the build. `BuildCheck` already works out how much one cast may take of one body. The boss's number is 14 divided by that, and never more than 3.
+**One cast takes at most about 14 of a wizard's 100 health, even if all of it hits.** `BuildCheck` already works out how much one cast may take of one body. The copy's damage is multiplied by 14 divided by that, and never by more than 3.
 
 - **A strong build is not punished.** It looks as wild as yours, and hurts like any other boss attack.
-- **A weak one stays a little weaker.** Without the limit of 3, one tiny bolt would hit like a hammer.
+- **A weak one stays weaker.** Without the limit of 3, one tiny bolt would hit like a hammer. Many builds meet this limit: 42% of the lists tested below.
 - **To be tested in CS7:** pools, beams and other spells that hurt for as long as you stand in them. The sum counts one hit, so they need a limit for each second too.
 
 ### How you read it
@@ -238,8 +250,7 @@ Tested with a rough version of the rules above, on lists only. No copy has been 
 
 - **A build that makes sense comes through nearly whole.** The random ones are far worse than anybody's staff.
 - **Nothing left** is mostly lists of only `teleport`, `swap`, `portal`, `wall`, `field` or `thunderbolt`. Today's checker also turns down a field, as harmless, and a thunderbolt, as hurting its own caster. Real builds with those two deserve a second look in CS7.
-- **The damage limit matters:** for 42% of the combo lists, 14 would need more than 3 times their damage.
-- **Time:** one check takes 0.4 to 0.8 ms, and a combo list needs 1.4 on average, 34 at most. So a list is ready in about half a second at worst.
+- **Time:** one check takes 0.4 to 0.8 ms, and a combo list needs 1.4 checks on average, 34 at most. So a list is ready in about half a second at worst.
 
 ## Rooms
 
@@ -257,28 +268,28 @@ Eight fight rooms, each with one idea (picture 06):
 | **The Stairs** | lit | Three wide steps, one gap to go up through |
 
 - **The rest room, the Broom Cupboard.** One hook on the wall is empty and has a name under it. It is the Old Broom's.
-- **The rest are borrowed** from the crypt at first, as the Graveyard did.
+- **The special rooms** (shop, fountain and so on) are borrowed from the crypt at first, as the Graveyard did. They are lit.
 - Picture 06 draws every room with only the door's candle lit, so that the candles can be told apart.
 
 How many rooms a run gets here is still decided after the playtest, for all places at once.
 
 ## The last gate and the ending
 
-**The last gate is the door of the wizard's room.** It opens when every boss but the Favourite is down, and brings every standing wizard, as today's does.
+**The last gate is the door of the wizard's room.** It opens when the pair at the front door is down, and so every boss outside. The Snuffer need not be: it is a mini boss, and you may walk past its room. The gate brings every standing wizard, as today's does.
 
-**The wizard's room** (picture 05): a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
+**The wizard's room** (picture 05): a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle's own rooms, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
 
 **The wizard never fights, never turns round and never notices.** Nothing you cast touches wizard, desk or bed. A shot near the desk may turn a page.
 
 **The ending, as [STORY.md](../STORY.md) has it:**
 
-1. The Favourite drops to the floor. The wizard, still writing, feels for it with one hand and finds **the player who stands nearest**.
+1. The Favourite drops to the floor. Three seconds later the wizard, still writing, feels for it with one hand, and finds **the player who stands nearest the desk**.
 2. The wizard looks at you. "Huh. Still works."
-3. A foot pushes the Favourite, and it falls down the hole.
+3. The wizard drops the Favourite down the hole.
 4. The credits roll over it falling. The next run starts at the bottom of the same hole.
 
 - **No vote, and nobody waits.** With a tie, the lowest seat. The others stand round the desk as the picture closes.
-- **If all are down** when the Favourite falls, the run is still won, and the wizard picks up whoever lies nearest.
+- **If all are down** when the Favourite falls, the run is still won, and the wizard picks up whoever lies nearest the desk.
 
 ## Look, light and sound
 
@@ -296,37 +307,37 @@ A session each.
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **CS1** | **A dark test room you can try:** one black hall, candles by fire, by walking up and put out by void, floor marks and rings over the dark, black or dim, rough art, foes from today. Measured with 24 candles, and in a web build | nothing |
+| **CS1** | **A dark test room you can try:** one black hall, candles by fire, by walking up and put out by void, floor marks, rings and small foes' lanes over the dark, black or dim, rough art, foes from today. Measured with 24 candles, and in a web build | nothing |
 | **CS2** | The art: floor, carpet, walls, windows, candles, armour, tables, shelves | your yes to CS1 |
 | **CS3** | Candlestick, Feather Duster, Polished Cane and Halberd, with the one piece of AI | your yes to CS1 |
 | **CS4** | Eight fight rooms and the rest room; the tests for open eyes, for no pits, and that every room can be walked through | CS2, CS3 |
-| **CS5** | The Snuffer: body, room, fight, intro | CS2, and your yes to CS1 |
-| **CS6** | The Favourite's three looks and the wizard's, for you to review alone | your answer to question 1 |
+| **CS5** | The Snuffer: body, room, fight, intro | CS2, CS3 (going for the nearest candle) |
+| **CS6** | The Favourite's three looks and the wizard's, for you to review alone | your answers to questions 1 and 6 |
 | **CS7** | **Casting your cards,** in a test room: play any build, and meet it. Every card on every carrier through the rules, and the same on two machines | PR #1598 |
 | **CS8** | The castle last in every run: the front door with its hall, the last gate moved, the fifth place | CS4, CS5, the duo boss, and the gardens in every run (CG5) |
 | **CS9** | The wizard's room, the whole fight, the ending and the credits | CS6, CS7, CS8 |
 | **CS10** | Music, sounds, night air; docs/STORY.md | CS9 |
 | **CS11** | A playtest and tuning with you, alone and with four; the benchmark | CS10 |
 
-CS1 and CS7 can start first, side by side. They are the two ideas that must be fun before the rest is worth building.
+CS1 can start now, and CS7 beside it once PR #1598 is merged. They are the two ideas that must be fun before the rest is worth building.
 
 ## Open questions for the owner
 
 | # | Question | I would |
 | --- | --- | --- |
-| 1 | You said the bosses are thrown-out staffs. The Favourite is the one that was **never dropped**. May it be the exception? | **Yes.** It is thrown out too, in the last second of the game, and by you. That makes it the end of your rule and not a break of it. If no: see below |
+| 1 | You said the bosses are thrown-out staffs. The Favourite is the one that was **never dropped**. May it be the exception? | **Yes.** It is thrown out too, in the last second of the game, because you beat it. That makes it the end of your rule and not a break of it. If no: see below |
 | 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Never fought.** A wizard who does not even notice is funnier, and the ending needs a wizard who holds no grudge |
 | 3 | How dark is a dark hall: **black,** with only eyes, shots and warnings, or **dim**? | **Black,** as in picture 01, with dim as a setting for those who want it |
 | 4 | Warning lanes of small foes are **off** today unless a player turns them on. In a black hall, always show them? | **Yes, in the dark only.** Without them you would be hit by something you had no way to see |
-| 5 | In the ending the wizard picks up **whoever stands nearest.** Is that right, or should it be the one who did the most? | **Nearest.** No vote, no score between friends, and you can race for it |
+| 5 | In the ending the wizard picks up **whoever stands nearest the desk.** Is that right, or should it be the one who did the most? | **Nearest.** No vote, no score between friends, and you can race for it |
 | 6 | Do we see the **whole wizard** from behind, or only a hat over the desk? | **The whole wizard,** never turning until the end. A hand must hold out the new cards and pick you up |
 
-**If the answer to 1 is no,** the last boss becomes **the Former Favourite:** *It was the favourite. For nine days.* It was thrown out last week, and fights at the wizard's door to prove it was a mistake. The fight stays nearly the same:
+**If the answer to 1 is no,** the last boss becomes **the Former Favourite:** *It was the favourite. For nine days.* It was thrown out last week, and fights in the wizard's room to prove it was a mistake. The fight stays nearly the same:
 
-- **Phase 1** is the same.
+- **Phase 1** is the same. The intro gets new lines.
 - **Phase 2:** nobody hands it anything. It has watched you all the way up, and says so: "I was all of you first."
 - **Phase 3** is the same, with old scratches under the polish.
-- **The ending:** the new favourite lies asleep on the desk through it all. The wizard takes you, and drops that one down the hole.
+- **The ending:** a new favourite sleeps on the desk the whole time. The wizard picks you up, and drops the new one down the hole. The Former Favourite watches, and is quite happy.
 
 What it loses is the joke that the smug one has never been dropped. What it costs is one more staff to draw.
 

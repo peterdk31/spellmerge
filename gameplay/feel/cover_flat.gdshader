@@ -52,8 +52,8 @@ const float CELL = 16.0;
 const int STATES = 20;
 // The most seconds between two neighbouring cells the same wave lets go of.
 const float SEA_APART = 0.5;
-// Seconds the light and shade on new water take to come out to where they lie.
-const float SWELL_IN = 2.0;
+// Cells a texel of `open_water` (OpenWater.PITCH).
+const float OPEN_PITCH = 3.0;
 // A cell's drawn neighbours, by bit (CoverFlat.NEIGHBOURS).
 const int NB_L = 1;
 const int NB_R = 2;
@@ -94,6 +94,8 @@ uniform sampler2D cells : filter_nearest;
 // Each cell's distance from its puddle's edge (red, cells at its middle; -0.5 not drawn) and its
 // puddle's most (green), worked out by cover_flat.gd as what is drawn changes.
 uniform sampler2D depths : filter_nearest;
+// How open the water is round each place (open_water.gd).
+uniform sampler2D open_water : filter_linear, repeat_disable;
 uniform vec4 fills[STATES];
 uniform vec4 edges[STATES];
 uniform vec4 glints[STATES];
@@ -434,42 +436,10 @@ float swells(ivec2 px, int d) {
 	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
 }
 
-// How far the water of a cell (its texel) counts as open, 0 to 1: it comes slowly as water stands on it
-// and goes while that leaves or freezes, never at once.
-float open_cell(vec4 texel) {
-	int s = int(texel.r + 0.5);
-	int was = int(texel.b + 0.5);
-	bool had = was >= 0 && was < STATES && drawn(was) && !moving(was) && int(surfaces[was].x + 0.5) == SURFACE_WATER;
-	float age = max(cover_view_time - texel.g, 0.0);
-	if (!drawn(s)) {
-		return 0.0;
-	}
-	if (moving(s)) {
-		return had ? 1.0 - clamp(age * motions[s].z / max(motions[s].y, 1.0), 0.0, 1.0) : 0.0;
-	}
-	if (int(surfaces[s].x + 0.5) != SURFACE_WATER) {
-		return 0.0;
-	}
-	return had ? 1.0 : smoothstep(0.0, SWELL_IN, age);
-}
-
-// How open the water is round art pixel `px`: every other cell within four of it, the near ones most
-// (a cubic spline's weights, so it has no corners). Past the grid's edge the water goes on.
+// How open the water is round art pixel `px`, 0 to 1: one read (open_water.gd).
 float openness(ivec2 px, int d) {
-	ivec2 last = textureSize(cells, 0) - ivec2(1);
-	vec2 at = ((vec2(px) + 0.5) / (CELL * float(d)) - 0.5) * 0.5;
-	ivec2 from = ivec2(floor(at));
-	vec2 f = at - vec2(from);
-	float sum = 0.0;
-	for (int k = 0; k < 16; k++) {
-		ivec2 to = ivec2(k % 4 - 1, k / 4 - 1);
-		vec2 off = abs(vec2(to) - f);
-		vec2 near = max(1.0 - off, vec2(0.0));
-		vec2 far = max(2.0 - off, vec2(0.0));
-		vec2 weight = (far * far * far - 4.0 * near * near * near) / 6.0;
-		sum += weight.x * weight.y * open_cell(texelFetch(cells, clamp(2 * (from + to), ivec2(0), last), 0));
-	}
-	return sum;
+	vec2 at = (vec2(px) + 0.5) / (CELL * float(d) * OPEN_PITCH) + 0.5;
+	return textureLod(open_water, at / vec2(textureSize(open_water, 0)), 0.0).r;
 }
 
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`

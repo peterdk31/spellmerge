@@ -66,6 +66,9 @@ var _depths: Image = null
 var _depths_upload: TextureUpload = TextureUpload.new()
 var _depths_texture: ImageTexture = null
 var _shape_dirty: bool = false
+## How open its water is round each place, and that picture's texture.
+var _open: OpenWater = OpenWater.new()
+var _open_texture: ImageTexture = null
 ## The cells it can draw in (the GPU's fill, the owner's report of 2026-12-13: a room's whole rect was
 ## shaded for a few puddles). A cell never written since the lay shows the rest state, with no mark
 ## and no drawn neighbour, and `cover_flat.gdshader` discards all of it (a cell not drawn draws only a
@@ -166,6 +169,9 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_shape_dirty = false
 	_depths_texture = _depths_upload.hand(_depths)
 	ViewReadersScript.set_uniform(made, &"depths", _depths_texture)
+	_open.lay(_columns, rows, _is_open(0), now)
+	_open_texture = _open.hand(now)
+	ViewReadersScript.set_uniform(made, &"open_water", _open_texture)
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
 	material = made
@@ -260,6 +266,8 @@ func show_cell(cell: int, columns: int, state: int, now: float) -> void:
 	_since[cell] = now
 	_write(cell)
 	_fresh[cell] = 1
+	if _is_open(state) != _is_open(was):
+		_open.change(cell, _is_open(state))
 	if _is_moving(state):
 		_shape_dirty = true
 	if _is_drawn(state) != _is_drawn(was):
@@ -302,6 +310,11 @@ func _is_moving(state: int) -> bool:
 
 func _shrinks(state: int) -> bool:
 	return state >= 0 and state < _shrinking.size() and _shrinking[state] != 0
+
+
+## Whether `state` is water that stands: neither coming nor going.
+func _is_open(state: int) -> bool:
+	return _is_drawn(state) and not _is_moving(state) and kind.states[state].flat_surface == CoverState.FlatSurface.WATER
 
 
 func _is_drawn(state: int) -> bool:
@@ -543,6 +556,10 @@ func hand(now: float) -> void:
 		if shaped != _depths_texture:
 			_depths_texture = shaped
 			ViewReadersScript.set_uniform(material as ShaderMaterial, &"depths", shaped)
+	var opened: ImageTexture = _open.hand(now)
+	if opened != _open_texture:
+		_open_texture = opened
+		ViewReadersScript.set_uniform(material as ShaderMaterial, &"open_water", opened)
 	if _box_moved:
 		_fit_region()
 	if _dirty:

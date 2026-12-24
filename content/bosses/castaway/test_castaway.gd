@@ -144,3 +144,28 @@ func test_standing_its_parasol_is_told_nothing_but_its_breath() -> void:
 			last = now
 	check(changes <= 2, "its creepers hang still (%d changes in 2 s)" % changes)
 	fx.free_all()
+
+
+## Its parasol (`FrontGuard`, BJ6): which of its casts it stays open for, what it stops, and what it looks like.
+func test_its_parasol_shuts_to_lunge_alone_and_is_seen_shut() -> void:
+	for cue: StringName in [&"castaway_lunge", &"castaway_twirl"]:
+		var fx := Fixture.new(root)
+		fx.players[0].set_local_place(Vector2(150.0, 0.0))
+		var body: Actor = fx.enemy(MOMENTS.body, _data(cue))
+		var shut: bool = false
+		for tick in 60:
+			fx.run(body, 1)
+			if not body.front_guard.is_guarding():
+				shut = true
+				check(_canopy(body).ribs().x < 1.4 or body.front_guard.up > 0.0, "what is shut is seen shut (%.2f)" % _canopy(body).ribs().x)
+		check_equal(shut, cue == &"castaway_lunge", "%s" % cue)
+		fx.free_all()
+
+
+func test_its_parasol_covers_all_of_it() -> void:
+	var scene: Actor = own(MOMENTS.body.instantiate()) as Actor
+	var guard := scene.get_node(^"FrontGuard") as FrontGuard
+	var hurt := scene.get_node(^"Hurtbox") as Hurtbox
+	check(guard.stops_beams and guard.lands_past and guard.drops_dazed and guard.shut_stagger == 2.0, "as the plan has it")
+	check(guard.reach > hurt.offset.distance_to(scene.body_offset) + hurt.radius, "a ray that ends at it is off its body")
+	check(guard.turn_speed <= 45.0, "it turns slowly")

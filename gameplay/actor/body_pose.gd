@@ -80,6 +80,8 @@ var beaming: bool = false
 var faded: float = 0.0
 ## How far up what it carries before it is (0 to 1; `FrontGuard.up`).
 var guard: float = 1.0
+## How far shut that is (0 to 1; `FrontGuard.shut`).
+var shut: float = 0.0
 ## How it comes in or is buried, and how many seconds into that it is (`GroundPassage`; null: it stands).
 var passage: GroundPassage = null
 var into: float = 0.0
@@ -172,6 +174,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	beaming = _has_beam(actor)
 	faded = 1.0 - seen.fade_shown()
 	guard = seen.guard_up()
+	shut = seen.guard_shut()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

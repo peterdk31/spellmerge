@@ -20,6 +20,8 @@ extends BodyPart
 ##   `CHANGE_SECONDS`; after a snapshot it is worn so at once (its ribs still spring there).
 ## - **Its side:** it is tipped to the way its body aims, so far as its guard is up (`BodyPose.guard`): what it
 ##   covers is seen by how it leans.
+## - **Shut by its body's front guard** (`BodyPose.shut`) it is shut for as long as that is, so what stops shots is
+##   what is seen open.
 ## - **A cast's** is its gesture's (`CanopyGesture`).
 ## - **Its entrance:** shut until the stage `opens`.
 ## - **Its end:** with `floats_off` the whole body floats away in it (`FloatingOff`); without, it flies off as
@@ -223,11 +225,13 @@ func _ask(body: BodyPose) -> void:
 		_act(body, own)
 	elif body.pose == BodyPose.Pose.WALL:
 		_to_ribs = look.ribs + Vector2(0.2, 1.2) * body.wall_share()
+	# A dazed one droops, whatever its guard does (above).
+	var shut: float = body.shut * (1.0 - body.daze)
 	if opens != &"":
-		var shut: float = 1.0 - smoothstep(0.0, 0.35, body.came(opens))
-		if shut > 0.0:
-			_to_ribs = _to_ribs.lerp(SHUT, shut)
-			_to_tip = _to_tip.lerp(Vector4(HIGH, SHUT_FURL, 0.0, TURNED), shut)
+		shut = maxf(shut, 1.0 - smoothstep(0.0, 0.35, body.came(opens)))
+	if shut > 0.0:
+		_to_ribs = _to_ribs.lerp(SHUT, shut)
+		_to_tip = _to_tip.lerp(Vector4(HIGH, SHUT_FURL, 0.0, TURNED), shut)
 
 
 func _act(body: BodyPose, own: CanopyGesture) -> void:

@@ -12,6 +12,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
+const NotePlacesScript := preload("res://hud/panels/note_places.gd")
 const IntroBoss := preload("res://tests/support/intro_boss.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const DT: float = 1.0 / 60.0
@@ -148,7 +149,7 @@ func test_each_seat_s_note_follows_its_own_wizard() -> void:
 			var hint: Control = prompts.prompt_of(seat)
 			var foot: Vector2 = hint.position + Vector2(hint.size.x * 0.5, hint.size.y)
 			var want: Vector2 = layer * spots.at[seat]
-			check(hint.visible and absf(foot.x - want.x) <= 1.0 and foot.y < want.y and foot.y >= want.y - BossJoinPromptsScript.NOTE_GAP - 1.0, "seat %d's note over its wizard at step %d (%s, wizard %s)" % [seat, step, foot, want])
+			check(hint.visible and absf(foot.x - want.x) <= 1.0 and foot.y < want.y and foot.y >= want.y - NotePlacesScript.GAP - 1.0, "seat %d's note over its wizard at step %d (%s, wizard %s)" % [seat, step, foot, want])
 
 
 ## Regression: an item hint showed "Take" while A joined the boss (or started the run at the lit stone),

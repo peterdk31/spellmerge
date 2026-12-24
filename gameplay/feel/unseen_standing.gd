@@ -28,6 +28,10 @@ var _hid: PackedInt64Array = PackedInt64Array()
 ## How many bodies it has hidden now.
 var _hidden_count: int = 0
 var _ids: PackedInt32Array = PackedInt32Array()
+## The mask's changes and the near bodies' (`NearBodies.changes`) every near body was last asked for (-1: not
+## yet): while neither changes, a still prop stays as it is and only the movers are asked.
+var _asked_mask: int = -1
+var _asked_near: int = -1
 ## The mask's changes and the mists' count the mists were switched for (-1: not yet).
 var _mists_laid: int = -1
 var _mists_count: int = -1
@@ -63,8 +67,19 @@ func _step_bodies(mask: UnseenMaskScript, actor_table: ActorsScript, near: NearB
 	# Only the bodies near the views while the mask hides anything (one far away is found again as it
 	# comes near); every body once it hides nothing, so each one it hid is shown again.
 	var by_near: bool = near != null and not mask.is_empty()
-	var ids: PackedInt32Array = near.ids if by_near else _ids
-	var open: int = near.count if by_near else table.open_ids(_ids)
+	var ids: PackedInt32Array = _ids
+	var open: int = 0
+	if not by_near:
+		_asked_near = -1
+		open = table.open_ids(_ids)
+	elif mask.changes == _asked_mask and near.changes == _asked_near:
+		ids = near.movers
+		open = near.mover_count
+	else:
+		_asked_mask = mask.changes
+		_asked_near = near.changes
+		ids = near.ids
+		open = near.count
 	for at in open:
 		var id: int = ids[at]
 		var body := table.node_of(id) as Node2D

@@ -51,8 +51,8 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 	var had: bool = not _drawn.is_empty() or not _left.is_empty()
 	var fading: int = 0
 	if table != null:
-		var ids: PackedInt32Array = near.ids if near != null else _ids
-		var count: int = near.count if near != null else table.open_ids(_ids)
+		var ids: PackedInt32Array = near.movers if near != null else _ids
+		var count: int = near.mover_count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
 			if body == null or not _is_fading(body):

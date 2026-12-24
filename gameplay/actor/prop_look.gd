@@ -47,7 +47,9 @@ extends ActorLook
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
 ## A still prop is never stepped, so its animated layers run on `_process` (the rule in
-## `ActorLook`). View only: nothing in the game reads it.
+## `ActorLook`). Out of sight (SEEN_MARGIN past every view) only its clocks and its light run: its
+## layers are functions of the clocks, so the frame it comes near they are where they would have been.
+## View only: nothing in the game reads it.
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
 const BODY_SPRITE: StringName = &"Sprite"
@@ -56,6 +58,9 @@ const BODY_SPRITE: StringName = &"Sprite"
 const OWN_HIT: StringName = &"prop_own_hit"
 ## The share of its spawn from which a prop's light comes up (it stands lit).
 const LIGHTS_FROM: float = 0.4
+## How far past a view a prop's layers are still moved (world px): past the widest prop's art and a
+## frame of the fastest camera.
+const SEEN_MARGIN: float = 256.0
 
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
@@ -155,6 +160,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	var before: Array[PropLayer] = []
 	var frames_before: PackedInt32Array = PackedInt32Array()
 	if shown != null and entered:
+		# Out of sight its sprites were left behind its clocks (`_process`).
+		_show_layers()
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
@@ -413,15 +420,25 @@ func _process(delta: float) -> void:
 	if _next != &"" and _clock + PropLayer.FRAME_SLACK >= shown.settle_seconds():
 		show_state(_next, true)
 		return
-	_show_frames()
+	var moves: bool = _animated()
+	# The last frame is always shown: nothing shows it later.
+	if not moves or SeenWorld.shows(get_viewport(), seen.place_seen(), SEEN_MARGIN):
+		_show_layers()
+	_show_light()
 	# Every strip held on its last frame and the light settled: nothing moves any more.
-	set_process(_animated())
+	set_process(moves)
 
 
-## Each animated layer's frame at its clock (`PropLayer.frame_at`), and the light in its window.
+## The look as it is at its clocks: its layers and its light.
 func _show_frames() -> void:
 	if shown == null:
 		return
+	_show_layers()
+	_show_light()
+
+
+## Each animated layer's frame at its clock (`PropLayer.frame_at`).
+func _show_layers() -> void:
 	for i in _sprites.size():
 		var layer: PropLayer = shown.layers[i] if i < shown.layers.size() else null
 		var blend: Sprite2D = _blends[i] if i < _blends.size() else null
@@ -436,6 +453,10 @@ func _show_frames() -> void:
 			if layer.is_animated():
 				_sprites[i].frame = layer.frame_at(_layer_clock(i))
 			_smooth_layer(i, layer, blend)
+
+
+## The light in its window, as bright as the prop has come.
+func _show_light() -> void:
 	var shine: bool = shown.light_reach > 0.0
 	if shine and not _rested:
 		shine = _clock + PropLayer.FRAME_SLACK >= shown.light_after and (shown.light_until <= 0.0 or _clock < shown.light_until)

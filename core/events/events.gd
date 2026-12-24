@@ -989,6 +989,18 @@ signal gate_passed(room: int, gate: StringName)
 ## `CAUSE_NONE` as it is laid or restored). Puzzle -1 (the rest empty): every puzzle forgotten. For
 ## the view only. Heard by feel (`puzzle_looks.gd`).
 signal puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int)
+## Sender: flow (the Magician, docs/milestones/magician.md; `TrickRooms`). The trick `trick` of room
+## `room` as it stands: its zone's `middle` (world pixels; `TrickLook` says where the stage and the
+## hats stand from it), its `phase` (`TrickLook.Phase`) and the `seconds` in it, its `round_number`, the
+## place the `star` went under as the round began, the round's `moves`, by seat the place it stands at
+## (`picks`, `TrickLook.NONE` for none) and how many rounds it had `right`. Sent as it is laid, restored,
+## and as its phase, a move or a pick changes; room -1 (the rest empty): every trick forgotten. For the
+## view only. Heard by feel (`trick_looks.gd`).
+signal trick_shown(room: int, trick: StringName, middle: Vector2, phase: int, seconds: float, round_number: int, star: int, moves: PackedByteArray, picks: PackedInt32Array, right: PackedByteArray)
+## Sender: flow (`TrickRooms`). Room `room`'s trick is over, its room just cleared: each seat of `seats`
+## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
+## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
+signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

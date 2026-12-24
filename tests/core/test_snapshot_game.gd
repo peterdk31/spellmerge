@@ -440,6 +440,48 @@ func test_a_puzzle_room_in_play_restored_plays_on_the_same() -> void:
 	input.leave(0)
 
 
+## The Magician's trick through a snapshot (docs/milestones/magician.md): taken in a shuffle, the wizard at a
+## hat, played on to its end, restored and played on again: the same trick and the same state each tick.
+func test_a_trick_restored_plays_on_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	var flow: Node = root.get_node("Flow")
+	var tick: Node = root.get_node("Tick")
+	flow.set(&"world_parent", root)
+	input.add_virtual_device(0)
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0] as Array[int], [BiomeMaps.FIRST, BiomeMaps.MIDDLE, &"crypt_magician"] as Array[StringName], [&"fight", &"start", &"magician"] as Array[StringName])
+	check(flow.call(&"start_biome", 0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]), "the biome with his room starts")
+	tick.call(&"run", 1.0 / 60.0)
+	var tricks: TrickRooms = flow.get(&"tricks") as TrickRooms
+	Actor.set_local_place_of(flow.call(&"get_wizard", 0) as Actor, tricks.middle_of(0) + TrickLook.PLACES[TrickLook.MIDDLE])
+	for _i in 1200:
+		if tricks.phases[0] == TrickLook.Phase.SHUFFLE and tricks.seconds[0] > 1.0:
+			break
+		tick.call(&"run", 1.0 / 60.0)
+	check_equal(int(tricks.phases[0]), TrickLook.Phase.SHUFFLE, "in the shuffle")
+	var areas: Dictionary = tick.call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	var hashes := PackedInt64Array()
+	for _i in 900:
+		tick.call(&"run", 1.0 / 60.0)
+		hashes.append(SimHash.whole(SimHash.areas(areas, walk)))
+	var ended: Array = [tricks.phases[0], tricks.rounds[0], tricks.rights_of(0)]
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	check_equal(int(tricks.phases[0]), TrickLook.Phase.SHUFFLE, "back in the shuffle")
+	for at in 900:
+		tick.call(&"run", 1.0 / 60.0)
+		var now: int = SimHash.whole(SimHash.areas(areas, walk))
+		if now != hashes[at]:
+			check_equal(now, hashes[at], "tick %d: the same state" % at)
+			break
+	check_equal([tricks.phases[0], tricks.rounds[0], tricks.rights_of(0)], ended, "the same trick")
+	flow.call(&"stop_run")
+	flow.set(&"world_parent", null)
+	input.leave(0)
+
+
 ## A run started by `start` with `bots` fighter bots and `scripted` scripted players, recorded with a
 ## snapshot after SNAPSHOT_AT, then resumed from it in a fresh game: the two agree from there on.
 func _check_resumed(start: StringName, bots: int, scripted: int) -> void:

@@ -6,7 +6,8 @@ extends RefCounted
 ## it.
 ##
 ## - **The party is in one room** (`room`). Its doors (`ChamberMap.doors_from`) are shut until the room
-##   is cleared (`RoomLife.CLEARED`: a room with no fight as it is entered), then lit, all at once.
+##   is cleared (`RoomLife.CLEARED`: a room with no fight as it is entered), then lit, all at once. The
+##   Magician's are lit while his trick waits too (`step`'s `passable`), and dark while it is played.
 ## - **At a door** is on its zone: the floor just inside the lip at the door's socket, the mouth wide and
 ##   ZONE_DEPTH deep. A wizard's own body counts, where it stands (a seat driving another body too), and
 ##   only while present (`Actor.is_present`). **Standing** is not downed: a wizard falling, materializing
@@ -128,10 +129,11 @@ func may_end_in(room_cleared: int) -> bool:
 
 
 ## One tick in the party's room: the wizards at its doors read, the count moved on by `delta`, the view
-## told. The door the party is to go through now, or NONE.
-func step(delta: float, party: Array[Node2D], life: RoomLife) -> int:
+## told. The door the party is to go through now, or NONE. `passable`: the party may go on though the room
+## is not cleared.
+func step(delta: float, party: Array[Node2D], life: RoomLife, passable: bool = false) -> int:
 	clock += 1
-	var lit: bool = life.has(room, RoomLife.CLEARED)
+	var lit: bool = passable or life.has(room, RoomLife.CLEARED)
 	var standing: int = 0
 	var gathered: int = 0
 	var held: bool = false

@@ -211,6 +211,18 @@ func test_it_bends_the_more_the_further_it_has_reeled_in_and_its_reel_stays_roun
 	check(spun > PI, "its face spins as it winds in (%.1f)" % spun)
 
 
+func test_its_foot_stays_where_it_stands_as_it_winds_up() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var foot: LoadedPart = boss.get_node("Sprite/Rod1") as LoadedPart
+	var most: float = 0.0
+	for i in 60 * 8:
+		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		await physics_frame
+		if boss.caster.is_winding(0):
+			most = maxf(most, absf((foot.global_transform * Vector2(0.0, 18.0)).x - BodyView.drawn_of(boss).x))
+	check(most > 0.0 and most < 9.0, "its foot is over its shadow as it winds up (%.1f px off)" % most)
+
+
 func test_its_reel_runs_wild_in_its_second_half() -> void:
 	var reel := LineReel.new()
 	for i in 30:

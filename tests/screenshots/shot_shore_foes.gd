@@ -15,7 +15,7 @@ const TRIAL: RoomBase = preload("res://content/rooms/shore/shore_trial/shore_tri
 const SAND_AT: Vector2 = Vector2(480.0, 396.0)
 const GAPS: Dictionary[StringName, Array] = {&"paddle": [70.0, 26.0], &"blowpipe": [110.0], &"rain_stick": [80.0]}
 ## Frames after the cast each later cell is taken.
-const AFTER: Array[int] = [3, 9, 24, 50]
+const AFTER: Array[int] = [2, 8, 16, 45]
 const HALF := Vector2i(90, 50)
 const GAP: int = 4
 
@@ -70,7 +70,7 @@ func _strip(data: EnemyBase, staff: int) -> void:
 	foe.caster.cast_done.connect(func(at: int, _origin: Vector2, _way: Vector2) -> void: cast[0] = cast[0] or at == staff)
 	var frames: int = int(data.staffs[staff].staff.wind_up * 60.0)
 	for part in 4:
-		await settle(maxi(frames / 4 - 2, 1))
+		await settle(maxi(frames / 4 - 5, 1))
 		images.append(await _cell(middle))
 	await wait_for(func() -> bool: return cast[0], 200)
 	var gone: int = 0

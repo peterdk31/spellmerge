@@ -13,7 +13,7 @@ id = &"blowpipe"
 display_name = "Blowpipe's dart"
 slots = 3
 draw = 1
-wind_up = 1.4
+wind_up = 1.0
 cooldown = 1.5
 spread = 16.0
 max_mana = 15.0
@@ -26,7 +26,7 @@ cards = Array[StringName]([&"faster", &"sniper", &"bolt"])
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("6_stats")
-power = 1.4
+power = 2.0
 
 [resource]
 script = ExtResource("1_base")

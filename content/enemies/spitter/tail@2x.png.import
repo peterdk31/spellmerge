@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hmvvvrq6iwqy"
-path="res://.godot/imported/legs@2x.png-6c465e69171873e32f77233ccf85924f.ctex"
+uid="uid://cntpurib5rqmf"
+path="res://.godot/imported/tail@2x.png-5c05129f3220a7d73c20e45a87d90080.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/enemies/crypt_mite/legs@2x.png"
-dest_files=["res://.godot/imported/legs@2x.png-6c465e69171873e32f77233ccf85924f.ctex"]
+source_file="res://content/enemies/spitter/tail@2x.png"
+dest_files=["res://.godot/imported/tail@2x.png-5c05129f3220a7d73c20e45a87d90080.ctex"]
 
 [params]
 

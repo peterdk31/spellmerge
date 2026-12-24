@@ -170,13 +170,23 @@ func setup(owner_actor: Actor) -> void:
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
-## kind's (`TexturePage`), so the body and the face are one draw call and a crowd of its kind one too
-## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well; a
-## layered body, a boss's phases or a face of its own keep their art.
+## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
+## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well. A body of
+## several sprites, or with a face of its own, has no page of its kind's: each of its pictures that is on
+## the shared page of the place is drawn from there. A boss (phases) shares its face's
+## sheets alone, and a face's own art keeps its files.
 func _put_on_page() -> void:
-	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or seen.has_phases:
+	if sprite == null:
 		return
-	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D])
+	var place: StringName = page_place()
+	if seen.has_phases:
+		_share_face(place)
+		return
+	_share_layers(place)
+	if sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null:
+		_share_body(place)
+		return
+	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D], place)
 	if paged.size() != 5 or not (paged[0] is AtlasTexture):
 		return
 	if sprite.texture == _idle_texture:
@@ -186,6 +196,41 @@ func _put_on_page() -> void:
 	windup_texture = paged[1]
 	hurt_texture = paged[2]
 	_face.wear_sheets(paged[3], paged[4])
+
+
+## The sprites its body's holds (a flame, a layered body's parts) drawn from the shared page of `place`,
+## those on it: the same pixels. One the scene gives a material, its own or the one it takes from its
+## parent, keeps its art (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
+## reads a region right, on the body and on its parts alike.
+func _share_layers(place: StringName) -> void:
+	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
+		var layer := node as Sprite2D
+		var from: CanvasItem = layer
+		while from.use_parent_material and from.get_parent() is CanvasItem:
+			from = from.get_parent() as CanvasItem
+		if from.material != null or layer.region_enabled:
+			continue
+		layer.texture = TexturePage.shared_of(layer.texture, place)
+		if _part_art.has(layer):
+			_part_art[layer] = layer.texture
+
+
+## The body sprite's own art, its poses' strips and its face from the shared page of `place`, those on it.
+func _share_body(place: StringName) -> void:
+	if sprite.material == null and not sprite.region_enabled:
+		_scene_texture = TexturePage.shared_of(_scene_texture, place)
+		windup_texture = TexturePage.shared_of(windup_texture, place)
+		hurt_texture = TexturePage.shared_of(hurt_texture, place)
+		if sprite.texture == _idle_texture:
+			sprite.texture = _scene_texture
+		_idle_texture = _scene_texture
+	_share_face(place)
+
+
+## The shared face's sheets from the shared page of `place` (a face of its own art keeps it).
+func _share_face(place: StringName) -> void:
+	if _face != null and _face.art == null:
+		_face.wear_sheets(TexturePage.shared_of(Face.EYES_SHEET, place), TexturePage.shared_of(Face.BROWS_SHEET, place))
 
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.

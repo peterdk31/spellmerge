@@ -698,6 +698,11 @@ func _keep_wizards_up() -> void:
 		_downs[index].protect(1.0)
 
 
+## The data of the next foe of the crowd (a runner with a crowd of many kinds says its own).
+func _next_enemy_data() -> EnemyBase:
+	return _enemy_data
+
+
 func _top_up_enemies() -> void:
 	var alive: int = 0
 	for i in range(_enemies.size() - 1, -1, -1):
@@ -711,10 +716,11 @@ func _top_up_enemies() -> void:
 		return
 	var add: int = mini(_target_enemies - alive, SPAWN_PER_FRAME)
 	for i in add:
-		var enemy := _enemy_data.scene.instantiate() as Actor
+		var data: EnemyBase = _next_enemy_data()
+		var enemy := data.scene.instantiate() as Actor
 		if enemy == null:
 			continue
-		enemy.data = _enemy_data
+		enemy.data = data
 		enemy.position = _enemy_spot()
 		world.add_child(enemy)
 		_enemies.append(enemy)

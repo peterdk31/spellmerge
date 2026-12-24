@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Bound Three, two directions, on the same three heads (which are also the three staffs once the cord snaps)."""
+"""The Bound Three: three long staffs bound into one, two directions, on the same three heads (which are
+also the three staffs once the cord snaps)."""
 from __future__ import annotations
 import math
 from shapes import *  # noqa: F403
 
-SIZE = (162, 148)
+SIZE = (170, 184)
+FLOOR = 177.0
 WOOD = dict(material="Wood", surface="grain")
 CORD = dict(material="Oil", surface="twist")
 
@@ -79,114 +81,107 @@ def put(name: str, at: Point, scale: float, turn: float = 0.0, mood: str = "") -
     return turned(HEADS[name](mood), (0.0, 0.0), turn, at, scale)
 
 
-# --- the Huddle: the cord grown into a body ---------------------------------------------------------
-
-def _body(cx: float, cy: float, wide: float, high: float) -> list[Part]:
-    """Rope wound round and round itself, each turn lying on the one below it."""
+def _ends(at: Point, blown: float) -> list[Part]:
+    """The cord's two loose ends, flying from its knot."""
     out: list[Part] = []
-    turns = 4
-    for k in range(turns):
-        # From the top down; a turn as long as the ball is wide there, the lower the darker.
-        y = cy - high + (k + 0.5) * high * 2.0 / turns
-        w = wide * math.sqrt(1.0 - 0.72 * ((y - cy) / high) ** 2) - 4.0
-        r = high / turns * 1.22
-        line = [(cx - w, y + r * 0.7), (cx - w * 0.4, y + r * 0.45), (cx + w * 0.35, y - r * 0.2), (cx + w, y - r * 0.9)]
-        coil = relit(limb(line, [r, r * 1.06, r], seed=k, **CORD), 0.05 + 0.09 * k, 0.46 + 0.09 * k)
-        out.append(tone(coil, lambda x, y, k=k: (x - cx) / wide + (k - 1.5) * 0.14 > 0.44 + 0.05 * math.sin(y), 1))
-    # One turn the other way, over the rest, and the knot it is tied in.
-    out.append(_rope([(cx - wide * 0.52, cy - high * 0.86), (cx - wide * 0.2, cy - high * 0.3), (cx + wide * 0.1, cy + high * 0.3), (cx + wide * 0.42, cy + high * 0.9)], high * 0.19))
-    return out + _knot(cx - wide * 0.24, cy - high * 0.3, high / 27)
-
-
-def _knot(cx: float, cy: float, k: float) -> list[Part]:
-    """A fat granny knot, its two frayed ends hanging."""
-    out: list[Part] = []
-    # Both ends blown back, the way it leans from.
-    for end in ([(cx - 5 * k, cy), (cx - 16 * k, cy - 3 * k), (cx - 25 * k, cy + 5 * k), (cx - 36 * k, cy + 1 * k)], [(cx - 4 * k, cy + 4 * k), (cx - 13 * k, cy + 10 * k), (cx - 21 * k, cy + 19 * k), (cx - 30 * k, cy + 19 * k)]):
-        x, y = end[-1]
-        for lean in (-4.0, -1.2, 1.6, 4.4):
-            out.append(rod((x + 2 * k, y), (x - 7 * k, y + lean * k), 1.1 * k, 0.5 * k, material="Oil", seam=False))
-        out.append(_rope(end, 2.9 * k))
-    out += [_rope([(cx - 7 * k, cy + 5 * k), (cx - 5 * k, cy - 6 * k), (cx + 5 * k, cy - 7 * k), (cx + 8 * k, cy + 2 * k)], 4.4 * k), _rope([(cx - 6 * k, cy - 2 * k), (cx + 1 * k, cy + 4 * k), (cx + 8 * k, cy + 6 * k)], 4.6 * k)]
+    x, y = at
+    for end in ([(x, y), (x - 12, y - 3 - blown), (x - 22, y + 5 - blown), (x - 34, y + 1 - blown * 1.6)], [(x, y + 3), (x - 9, y + 10), (x - 17, y + 17 - blown), (x - 27, y + 16 - blown)]):
+        ex, ey = end[-1]
+        out += [rod((ex + 2, ey), (ex - 6, ey + lean), 1.0, 0.4, material="Oil", seam=False) for lean in (-3.4, -1.0, 1.4, 3.8)]
+        out.append(_rope(end, 2.7))
+    out += [_rope([(x - 6, y + 4), (x - 4, y - 5), (x + 5, y - 5), (x + 7, y + 3)], 3.8), _rope([(x - 6, y - 1), (x + 1, y + 3), (x + 7, y + 5)], 3.9)]
     return out
 
 
-def huddle(pose: str = "still") -> list[Part]:
+def _braid(axis: list[Point], wide: float, r: float, turns: float) -> list[Part]:
+    """Three shafts wound round each other along `axis`, foot first, each over the next in turn."""
+    chunks: list[tuple[float, Part]] = []
+    steps = 60
+    for strand in range(3):
+        shift = strand * 2 * math.pi / 3
+        count = int(turns) + 2
+        for n in range(-1, count):
+            pts = []
+            for k in range(9):
+                phase = 2 * math.pi * n + math.radians(-112 + 28 * k)
+                t = (phase - shift) / (2 * math.pi * turns)
+                if 0 <= t <= 1:
+                    (x, y), (dx, dy) = along(axis, round(t * steps) / steps)
+                    off = math.sin(phase) * wide
+                    pts.append((x - dy * off, y + dx * off))
+            if len(pts) >= 2:
+                chunks.append(((2 * math.pi * n - shift) / turns, limb(pts, [r, r], seed=strand * 3 + 2, **WOOD)))
+    return [part for _, part in sorted(chunks, key=lambda c: c[0])]
+
+
+# --- the Braid: grown into one another ------------------------------------------------------------------
+
+def braid(pose: str = "still") -> list[Part]:
+    """One thick twisted staff that parts at the top into three, and whoever's turn it is leans out."""
     dz = "dazed" if pose == "open" else ""
-    cx, cy = 74.0, 92.0
-    legs = []
-    for a, b, c, tip in (((58, 108), (46, 122), (38, 134), "Fire"), ((90, 108), (104, 120), (113, 134), "Ice"), ((74, 112), (76, 124), (74, 136), "Stone")):
-        legs += [limb([a, b, c], [6.0, 5.2, 4.0], seed=3, **WOOD), ball((c[0], c[1] - 1), 4.6, 3.6, material=tip, glint=True)]
+    axis: list[Point] = {"slam": [(70, 172), (64, 138), (72, 104), (86, 78)], "open": [(80, 172), (89, 138), (79, 106), (85, 84)]}.get(pose, [(76, 172), (85, 138), (77, 104), (84, 74)])
+    top = axis[-1]
+    x, y = top
     if pose == "slam":
-        # Its own turn: the stone head comes down, the two others are thrown back.
-        back = [limb([(60, 74), (44, 58), (32, 42)], [6, 5.2, 5], seed=2, **WOOD)] + put("flare", (30, 32), 0.92, -0.35)
-        back += [limb([(78, 70), (76, 50), (68, 36)], [6, 5.2, 5], seed=5, **WOOD)] + put("rime", (66, 24), 0.82, -0.3)
-        front = [limb([(86, 78), (106, 66), (124, 78), (126, 96)], [8, 7.4, 7, 7], seed=9, **WOOD)] + put("cairn", (124, 116), 1.12, 0.22)
-        return sized(legs + back + _body(cx, cy, 34, 27) + front, 0.86, (75, 138))
-    if pose == "open":
-        # Pulled so tight that the heads knock together.
-        tight = [limb([(62, 78), (52, 62), (54, 50)], [6, 5, 5], **WOOD)] + put("flare", (52, 44), 0.9, 0.3, dz)
-        tight += [limb([(88, 78), (100, 64), (98, 52)], [6, 5, 5], **WOOD)] + put("rime", (96, 48), 0.86, -0.2, dz)
-        return sized(legs + tight + _body(cx, cy + 4, 27, 24) + [limb([(74, 78), (74, 66)], [7, 7], **WOOD)] + put("cairn", (75, 58), 0.95, -0.12, dz), 0.86, (75, 138))
-    back = [limb([(58, 78), (42, 64), (34, 44)], [6.4, 5.4, 5], seed=2, **WOOD)] + put("flare", (36, 34), 1.0, -0.06)
-    back += [limb([(90, 76), (104, 60), (102, 42)], [6.4, 5.4, 5], seed=5, **WOOD)] + put("rime", (108, 40), 1.0, 0.1)
-    front = [limb([(74, 84), (72, 72), (74, 60)], [8, 7.4, 7], seed=9, **WOOD)] + put("cairn", (76, 50), 1.05, 0.05)
-    return sized(legs + back + front[:1] + _body(cx, cy, 34, 27) + front[1:], 0.86, (75, 138))
-
-
-# --- the Wheel: they take turns -----------------------------------------------------------------------
-
-def _fallen() -> list[Part]:
-    """The wheel fallen flat: its hub run out, two heads on the floor and the stone one on top of it all."""
-    out = [limb([(74, 116), (56, 104), (40, 108), (30, 120)], [8, 8, 7, 6], seed=3, **WOOD), limb([(78, 116), (94, 102), (110, 106), (118, 116)], [8, 8, 7, 6], seed=4, **WOOD)]
-    out += put("flare", (34, 122), 0.92, -0.75, "dazed") + put("rime", (124, 118), 0.92, 0.7, "dazed")
-    for k, (y, w) in enumerate(((112, 24), (120, 30), (128, 34))):
-        out.append(relit(limb([(74 - w, y + 1), (74, y + 3), (74 + w, y - 1)], [5.0, 5.4, 5.0], seed=k, **CORD), 0.05 + 0.06 * k, 0.44 + 0.06 * k))
-    out.append(_rope([(48, 130), (34, 135), (24, 131), (14, 134)], 3.2))
-    out += [limb([(74, 112), (80, 98), (76, 86)], [8, 7.4, 7], seed=5, **WOOD)] + put("cairn", (76, 78), 1.0, 0.24, "dazed")
-    return sized(out, 0.86, (75, 138))
-
-
-def wheel(pose: str = "still") -> list[Part]:
-    if pose == "open":
-        return _fallen()
-    cx, cy = 74.0, 78.0
-    order, first = ["flare", "rime", "cairn"], -1.25 if pose == "still" else 0.55
-    if pose == "slam":
-        order = ["cairn", "flare", "rime"]
-    arms: list[Part] = []
+        necks = [("flare", (x - 24, y - 26), 0.82, -0.4, 5.4), ("rime", (x + 0, y - 40), 0.8, -0.2, 5.4), ("cairn", (x + 42, y + 14), 1.06, 0.3, 6.4)]
+    elif pose == "open":
+        necks = [("flare", (x - 30, y - 6), 0.82, 0.5, 5.2), ("rime", (x + 29, y - 2), 0.8, 0.5, 5.2), ("cairn", (x + 1, y - 36), 0.92, -0.25, 5.8)]
+    else:
+        necks = [("flare", (x - 33, y - 20), 0.84, -0.1, 5.2), ("rime", (x + 32, y - 22), 0.82, 0.12, 5.2), ("cairn", (x - 1, y - 44), 0.98, 0.04, 6.0)]
+    out: list[Part] = []
     heads: list[Part] = []
-    for i, name in enumerate(order):
-        a = first + i * 2 * math.pi / 3
-        # Each arm swept back against the turn, so a still picture already rolls.
-        def at(r: float, late: float, a: float = a) -> Point:
-            return cx + math.cos(a - late) * r, cy + math.sin(a - late) * r
-        lively = i == 0
-        out_to = 49 if lively else 47
-        arms.append(limb([at(6, 1.6), at(21, 1.15), at(34, 0.62), at(out_to - 6, 0.1)], [8.0, 8.4, 7.4, 6.0], seed=i + 3, **WOOD))
-        for r, late in ((25, 0.98), (29.4, 0.8)):
-            p, q = at(r - 6.4, late + 0.24), at(r + 6.4, late - 0.18)
-            arms.append(_rope([p, q], 2.7))
-        heads += put(name, at(out_to, 0.0), 1.36 if lively else 0.86, (0.3 if pose == "slam" and lively else 0.0))
-    # The hub: the cord coiled flat like a snail, its loose end flying behind the turn.
-    hub: list[Part] = []
-    coil = [(cx + math.cos(t) * (21 - t * 1.18), cy + math.sin(t) * (21 - t * 1.18)) for t in [n * 0.32 for n in range(52)]]
-    tail = [(cx + 21, cy), (cx + 25, cy + 14), (cx + 17, cy + 28), (cx + 21, cy + 38)]
-    for lean in (-4.0, -1.2, 1.6, 4.4):
-        hub.append(rod((tail[-1][0], tail[-1][1] - 2), (tail[-1][0] + lean + 1, tail[-1][1] + 7), 1.1, 0.5, material="Oil", seam=False))
-    hub.append(_rope(tail, 3.4))
-    hub.append(relit(ball((cx, cy), 21, 21, material="Oil"), 0.9, 2.0))
-    for k in range(0, 51, 6):
-        hub.append(relit(limb(coil[k:k + 8], [4.3, 4.3], smooth=False, **CORD), 0.3, 0.78))
-    return sized(arms + hub + heads, 0.86, (75, 138))
+    for i, (name, to, size, turn, r) in enumerate(necks):
+        side = to[0] - x
+        bend = (x + side * 0.72, y - 2 + (to[1] - y) * (0.2 if name != "cairn" else 0.5))
+        out.append(limb([(x + (i - 0.5) * 4 - 2, y + 8), bend, to], [6.0, r, r * 0.92], seed=i + 2, **WOOD))
+        heads += put(name, to, size, turn, dz)
+    out += _braid(axis, 5.2, 4.9, 2.3)
+    foot = axis[0]
+    out += [limb([(foot[0] - 1, foot[1] - 5), (foot[0], foot[1] + 1)], [8.6, 7.0], material="Stone"), band(axis, 0.07, 8.4, 2.0, material="Spark")]
+    # The cord: three windings, the topmost tied.
+    for t, n in ((0.3, 2), (0.9, 3)):
+        out += [relit(band(axis, t + 0.036 * k, 9.8, 2.8, 2.0, **CORD), 0.0, 0.42) for k in range(n)]
+    knot = along(axis, 0.94)[0]
+    return grown(out + heads + _ends((knot[0] - 4, knot[1]), 6 if pose == "slam" else 0), 0.86, foot)
+
+
+# --- the Sheaf: carried off under one arm ----------------------------------------------------------------
+
+def sheaf(pose: str = "still") -> list[Part]:
+    """Three straight old staffs of three lengths, side by side, one cord wound round them all the way down."""
+    dz = "dazed" if pose == "open" else ""
+    lean = {"slam": 0.5, "open": -0.16}.get(pose, 0.17)
+    lifts = {"slam": (0.0, 0.0, -10.0)}.get(pose, (0.0, 0.0, 0.0))
+    foot = 174.0
+    x = 80.0
+    staffs = (("rime", x + 11, 84.0, 0.84, lifts[0], 5.0), ("flare", x - 11, 62.0, 0.88, lifts[1], 5.0), ("cairn", x, 32.0, 1.02, lifts[2], 6.0))
+    out: list[Part] = []
+    heads: list[Part] = []
+    for i, (name, sx, top, size, lift, r) in enumerate(staffs):
+        out.append(limb([(sx * 0.4 + x * 0.6, foot - abs(sx - x) * 0.5), (sx, 130), (sx + (sx - x) * 0.25, top + lift)], [r * 0.9, r, r * 0.95], seed=i * 3 + 2, cracks=[[(sx - 1, 130), (sx + 1, 118)]], **WOOD))
+        away = {"rime": 14, "flare": -10, "cairn": 0}[name]
+        heads += put(name, (sx + away, top + lift - 6), size, {"rime": 0.2, "flare": -0.12, "cairn": 0.0}[name], dz)
+    axis = [(x, foot), (x, 100.0)]
+    out.append(limb([(x, foot - 4), (x, foot + 1)], [8.4, 6.6], material="Stone"))
+    if pose != "open":
+        for k in range(9):
+            y = 148 - k * 5.0
+            w = 13.0 + k * 0.4
+            out.append(_rope([(x - w, y + 3.4), (x, y + 1), (x + w, y - 3.4)], 2.3))
+    else:
+        for k in range(4):
+            y = 146 - k * 5.0
+            out.append(_rope([(x - 12, y + 3), (x, y + 1), (x + 12, y - 3)], 2.3))
+    parts = out + heads + _ends((x - 5, 101 if pose != "open" else 124), 5 if pose == "slam" else 0)
+    return grown(turned(parts, (x, foot), lean, (x - {"slam": 20, "open": -6}.get(pose, 8), foot)), 0.85, (x - {"slam": 20, "open": -6}.get(pose, 8), foot))
 
 
 def apart(pose: str = "still") -> list[Part]:
-    """After the cord: the three alone."""
+    """After the cord: the three alone, each a whole staff."""
     out: list[Part] = []
-    for name, x in (("flare", 38.0), ("rime", 80.0), ("cairn", 132.0)):
-        lean = {"flare": -5, "rime": 6, "cairn": 0}[name]
-        out += [limb([(x + lean, 134), (x - lean * 0.4, 112), (x, 90)], [3.4, 4.6, 5.0], seed=4, **WOOD)]
-        out += put(name, (x + (2 if name != "rime" else 8), 80 if name != "rime" else 76), 0.88)
-        out += [_rope([(x - 6, 104), (x + 6, 102)], 2.4), _rope([(x - 6, 109), (x + 6, 107)], 2.4), _rope([(x + 5, 106), (x + 12, 112), (x + 9, 121)], 1.5)]
+    for name, x, top in (("flare", 36.0, 74.0), ("rime", 80.0, 66.0), ("cairn", 128.0, 78.0)):
+        lean = {"flare": -4, "rime": 5, "cairn": 0}[name]
+        out += [limb([(x + lean, FLOOR - 4), (x - lean * 0.5, 128), (x, top + 8)], [3.6, 4.6, 5.0], seed=4, **WOOD)]
+        out += put(name, (x + (2 if name != "rime" else 8), top), 0.86)
+        out += [_rope([(x - 6, 124), (x + 6, 122)], 2.2), _rope([(x - 6, 129), (x + 6, 127)], 2.2), _rope([(x + 5, 126), (x + 12, 132), (x + 9, 141)], 1.5)]
     return out

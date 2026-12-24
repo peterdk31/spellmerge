@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Favourite: a mirror that likes what it sees, in a sun of gold, with its gift bow still on."""
+"""The Favourite: the one staff the wizard still holds, two directions."""
 from __future__ import annotations
 import math
 from shapes import *  # noqa: F403
 
-FLOOR = 164.0
+FLOOR = 213.0
 
 
 def _sun(c: Point, spread: float, bent: bool) -> list[Part]:
@@ -76,75 +76,43 @@ def _bow(x: float, y: float, torn: bool) -> list[Part]:
     return parts
 
 
-def _shaft(points: list[Point], worn: bool) -> list[Part]:
-    """White lacquer and gold, chest out; under it, plain wood like everybody's."""
-    line = curve(points)
-    n = len(line)
-    parts = [relit(limb(points, [9.0, 9.8, 8.0, 7.0, 6.4], material="Bone"), 0.34, 0.66)]
+def _shaft(line: list[Point], worn: bool) -> list[Part]:
+    """White lacquer wound with gold from the neck to a gold foot; under it, plain wood like everybody's."""
+    radii = [6.6, 6.8, 7.0, 7.4]
+    parts = [relit(limb(line, radii, material="Bone"), 0.34, 0.66)]
     if worn:
-        flaked = lambda px, py: math.sin(px * 0.5 + py * 0.23) + math.sin(py * 0.37 - px * 0.2) > 0.35  # noqa: E731
-        parts.append(clip(limb(points, [9.0, 9.8, 8.0, 7.0, 6.4], material="Wood", surface="grain", seed=3), flaked))
-    # Gold wound round it all the way down.
-    for i in range(3, n - 3, 4):
-        a, b = line[i], line[min(n - 1, i + 1)]
-        if worn and i % 12 == 3:
+        flaked = lambda px, py: math.sin(px * 0.5 + py * 0.23) + math.sin(py * 0.37 - px * 0.2) > 0.3  # noqa: E731
+        parts.append(clip(limb(line, radii, material="Wood", surface="grain", seed=3), flaked))
+    held = limb(line, [r + 0.9 for r in radii]).test
+    for i in range(9):
+        if worn and i % 3 == 1:
             continue
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        size = math.hypot(dx, dy) or 1
-        w = 9.6
-        parts.append(limb([(a[0] - dy / size * w, a[1] + dx / size * w - 2.4), (a[0], a[1]), (a[0] + dy / size * w, a[1] - dx / size * w + 2.4)], [1.6, 1.9, 1.6], material="Spark"))
-        parts[-1] = clip(parts[-1], lambda px, py, h=limb(points, [9.8, 10.6, 8.8, 7.8, 7.2]).test: h(px, py) is not None)
-    x, y = points[-1]
-    parts += [relit(mass([(x - 8, y - 4), (x + 8, y - 4), (x + 12, y + 4), (x + 20, y + 11), (x - 20, y + 11), (x - 12, y + 4)], rim=3, lean=0.8, smooth=False, material="Spark"), 0.35, 0.8), ball((x, y - 5), 9.6, 4.4, material="Spark", glint=True)]
+        parts.append(clip(band(line, 0.13 + i * 0.085, 9.0, 1.7, 5.0, material="Spark"), lambda px, py: held(px, py) is not None))
+    # Where the wizard's hand goes, and its foot, never once put down hard.
+    parts += [stretch(line, 0.52, 0.66, 8.2, material="Void", surface="wrap"), band(line, 0.51, 8.6, 2.2, material="Spark"), band(line, 0.67, 8.6, 2.2, material="Spark")]
+    x, y = line[0]
+    parts += [ball((x, y - 13), 10.4, 5.0, material="Spark", glint=True), relit(mass([(x - 8, y - 11), (x + 8, y - 11), (x + 6, y - 2), (x + 2.4, y + 8), (x, y + 12), (x - 2.4, y + 8), (x - 6, y - 2)], rim=3, lean=0.8, smooth=False, material="Spark"), 0.35, 0.8)]
     return parts
 
 
 def mirror(pose: str = "still") -> list[Part]:
-    x = 90.0
-    if pose == "cast":
-        head, neck, shaft, spread, turn = (104.0, 54.0), (96.0, 92.0), [(94, 88), (106, 106), (96, 126), (80, 140), (86, 152)], 1.25, 0.2
-    elif pose == "admire":
-        head, neck, shaft, spread, turn = (80.0, 53.0), (88.0, 92.0), [(86, 88), (106, 106), (101, 126), (86, 140), (90, 152)], 0.9, -0.24
-    elif pose == "cracked":
-        head, neck, shaft, spread, turn = (102.0, 60.0), (95.0, 96.0), [(93, 92), (84, 110), (94, 126), (86, 140), (90, 152)], 0.9, 0.24
-    else:
-        head, neck, shaft, spread, turn = (88.0, 53.0), (91.0, 92.0), [(89, 88), (103, 106), (97, 126), (84, 140), (90, 152)], 1.0, -0.06
+    """A long white staff, a hand mirror in a gold sun for its head, the gift bow tied under it."""
+    line, turn, spread = {
+        "cast": ([(78, 201), (86, 168), (92, 134), (104, 100)], 0.22, 1.2),
+        "admire": ([(96, 201), (98, 168), (94, 134), (88, 100)], -0.2, 0.9),
+        "cracked": ([(84, 201), (98, 168), (88, 134), (100, 102)], 0.28, 0.9),
+    }.get(pose, ([(88, 201), (94, 168), (90, 134), (95, 100)], 0.05, 1.0))
     torn = pose == "cracked"
-    bow = _bow(*neck, torn)
-    top = turned(_sun(head, spread, torn) + _mirror(head, {"still": "smug"}.get(pose, pose)), head, turn)
-    return turned(bow[:2] + _shaft(shaft, torn) + top + bow[2:], (x, FLOOR), 0.0, (110, 214), 1.18)
+    neck = line[-1]
+    head = (neck[0], neck[1] - 42)
+    bow = turned(_bow(neck[0], neck[1] - 1, torn), neck, turn * 0.6, None, 0.72)
+    top = turned(_sun(head, spread, torn) + _mirror(head, {"still": "smug"}.get(pose, pose)), neck, turn, None, 0.88)
+    return bow[:2] + _shaft(line, torn) + top + bow[2:]
 
 
 # --- the King: the players' own curl, as it would dream of itself ----------------------------------------
 
 VELVET = dict(material="Mana")
-
-
-def _curl(c: Point, limp: bool) -> list[Part]:
-    """A great gold curl round one stone: a player's staff, seven times as tall."""
-    parts: list[Part] = []
-    if limp:
-        line = [(c[0] - 10, c[1] + 54), (c[0] - 30, c[1] + 24), (c[0] - 22, c[1] - 14), (c[0] + 12, c[1] - 30), (c[0] + 44, c[1] - 12), (c[0] + 58, c[1] + 22), (c[0] + 52, c[1] + 50)]
-        parts.append(relit(limb(line, [13, 13, 12.4, 11, 9, 7, 5], material="Spark"), 0.36, 0.8))
-        gem = (c[0] + 50, c[1] + 62)
-    else:
-        spiral = [(c[0] + math.cos(t) * r, c[1] + math.sin(t) * r) for t, r in ((2.3 + i * 0.36, 47 - i * 1.9) for i in range(17))]
-        line = [(c[0] - 14, c[1] + 62), (c[0] - 30, c[1] + 48)] + spiral
-        # Its leaves, on the outside of the curl, like curls of hair.
-        for i in range(3, 13, 2):
-            (px, py) = spiral[i - 1]
-            a = math.atan2(py - c[1], px - c[0])
-            at = (px + math.cos(a) * 9, py + math.sin(a) * 9)
-            leaf = [mass([(-3, 5), (2, -6), (14, -11), (24, -5), (19, 0), (17, -4), (10, 0), (6, 7)], rim=3, lean=0.6, material="Spark")]
-            parts += turned(leaf, (0, 0), a + 0.55, at, 0.95)
-        parts.append(relit(limb(line, [13, 13.4, 13, 12.4, 11.4, 10.2, 8.6, 6.6, 4.6], material="Spark"), 0.36, 0.8))
-        gem = c
-        for i in (1, 4, 7, 10):
-            (px, py) = spiral[i]
-            parts += [ball((px, py), 4.0, 4.0, material="Void", glint=True)]
-    parts += [ball(gem, 14.6, 14.6, material="Spark"), relit(poly([(gem[0] + math.cos(k * math.pi / 4 + 0.39) * 12, gem[1] + math.sin(k * math.pi / 4 + 0.39) * 12) for k in range(8)], material="Ice", bevel=6.0), 0.45, 0.66)]
-    parts.append(poly([(gem[0] - 5, gem[1] - 6), (gem[0] + 1, gem[1] - 7), (gem[0] - 2, gem[1] - 1)], colour="#f4f1ea", seam=False))
-    return parts
 
 
 def _porcelain(c: Point, mood: str) -> list[Part]:
@@ -167,58 +135,74 @@ def _porcelain(c: Point, mood: str) -> list[Part]:
     return parts
 
 
-def _ruff(c: Point, wide: float, flat: bool) -> list[Part]:
+def _curl(c: Point, limp: bool) -> list[Part]:
+    """The great gold curl, sprung from the neck and round the face; undone, it hangs."""
     parts: list[Part] = []
-    for i in range(9):
-        k = (i - 4) / 4
-        drop = (abs(k) ** 2) * (-4 if not flat else 10)
-        parts.append(relit(ball((c[0] + k * wide, c[1] + drop + (3 if i % 2 else 0)), 9.0, 11.0 if not flat else 8.0, material="Bone"), 0.36, 0.76))
-        parts.append(ball((c[0] + k * wide, c[1] + drop + 3 + (3 if i % 2 else 0)), 3.4, 5.0, colour="#a39fb8", seam=False))
+    x, y = c
+    if limp:
+        line = [(x - 2, y + 40), (x - 32, y + 26), (x - 42, y - 6), (x - 22, y - 38), (x + 16, y - 44), (x + 42, y - 22), (x + 50, y + 8), (x + 46, y + 28)]
+        gem = (x + 45, y + 36)
+        parts.append(relit(limb(line, [9, 10, 10, 9.6, 8.6, 7.4, 6, 4.6], material="Spark"), 0.36, 0.8))
+    else:
+        spiral = [(x + math.cos(t) * r, y + math.sin(t) * r) for t, r in ((2.2 + i * 0.36, 43 - i * 0.55) for i in range(16))]
+        line = [(x - 1, y + 46), (x - 12, y + 42)] + spiral
+        for i in range(3, 13, 2):
+            px, py = spiral[i - 1]
+            a = math.atan2(py - y, px - x)
+            leaf = [mass([(-3, 5), (2, -6), (14, -11), (24, -5), (19, 0), (17, -4), (10, 0), (6, 7)], rim=3, lean=0.6, material="Spark")]
+            parts += turned(leaf, (0, 0), a + 0.55, (px + math.cos(a) * 7, py + math.sin(a) * 7), 0.95)
+        parts.append(relit(limb(line, [9, 10, 10.4, 10.2, 9.6, 8.8, 7.8, 6.6, 5.0], material="Spark"), 0.36, 0.8))
+        parts += [ball(spiral[i], 3.4, 3.4, material="Void", glint=True) for i in (1, 4, 9)]
+        gem = spiral[6]
+    parts += [ball(gem, 10.6, 10.6, material="Spark"), relit(poly([(gem[0] + math.cos(k * math.pi / 4 + 0.39) * 8.6, gem[1] + math.sin(k * math.pi / 4 + 0.39) * 8.6) for k in range(8)], material="Ice", bevel=4.4), 0.45, 0.66)]
     return parts
 
 
-def _cloak(x: float, y: float, fling: float, torn: bool) -> list[list[Part]]:
-    """Night blue velvet with an ermine edge: what lies behind the shaft, and the two halves before it."""
-    f = FLOOR_KING
-    back = [relit(mass([(x - 30, y), (x + 30, y), (x + 44 + fling * 0.5, y + 34), (x + 50 + fling, f - 4), (x, f), (x - 60 - fling, f - 2), (x - 48 - fling * 0.4, y + 32)], rim=5, lean=0.5, smooth=False, **VELVET), 0.62, 2.0)]
-    halves = []
-    for side in (-1, 1):
-        train = 34 if side < 0 else 12
-        hem = f + 1
-        outer = [(x + side * 8, y - 4), (x + side * 30, y - 2), (x + side * (43 + fling * 0.6), y + 24), (x + side * (50 + fling), y + 52), (x + side * (58 + train + fling), hem - 4)]
-        inner = [(x + side * (32 + fling * 0.8), hem), (x + side * (28 + fling * 0.7), y + 52), (x + side * (20 + fling * 0.3), y + 24)]
-        shape = outer + inner
+def _cape(x: float, y: float, fling: float, torn: bool) -> list[Part]:
+    """A short cloak of night blue velvet with an ermine edge, off its shoulders: the shaft goes on below it."""
+    f = fling
+    left = [(x - 4, y - 3), (x - 22, y - 1), (x - 31 - f * 0.4, y + 16), (x - 40 - f, y + 40), (x - 25 - f * 0.8, y + 46), (x - 14 - f * 0.5, y + 40), (x - 8, y + 18)]
+    right = [(x + 4, y - 3), (x + 22, y - 1), (x + 29 - f * 0.1, y + 16), (x + 36 - f * 0.3, y + 38), (x + 23 - f * 0.2, y + 45), (x + 13, y + 39), (x + 8, y + 18)]
+    if torn:
+        right = [(x + 4, y - 3), (x + 22, y - 1), (x + 27, y + 12), (x + 22, y + 13), (x + 24, y + 24), (x + 16, y + 17), (x + 10, y + 26), (x + 8, y + 12)]
+    out: list[Part] = []
+    for side, shape in ((-1, left), (1, right)):
+        a, b = shape[1], shape[3]
+        out.append(relit(mass(shape, rim=5, lean=0.9, smooth=False, cracks=[[(x + side * 16, y + 6), ((a[0] + b[0]) / 2 - side * 2, y + 24), (b[0] - side * 6, b[1] - 2)]], **VELVET), 0.4, 0.8))
         if torn and side > 0:
-            shape = [(x + 8, y - 4), (x + 30, y - 2), (x + 41, y + 20), (x + 50, y + 34), (x + 42, y + 36), (x + 45, y + 48), (x + 35, y + 42), (x + 30, y + 54), (x + 26, y + 38), (x + 19, y + 24)]
-        cloth = relit(mass(shape, rim=6, lean=0.9, smooth=False, cracks=[[(x + side * 26, y + 8), (x + side * (36 + fling * 0.6), y + 30), (x + side * (44 + fling), hem - 14)]], **VELVET), 0.40, 0.8)
-        halves.append(cloth)
-        # Gold suns sewn on it.
-        if not (torn and side > 0):
-            for px, py in ((31, 16), (39, 38), (52 + train * 0.4, 58)):
-                at = (x + side * (px + fling * 0.6), y + py)
-                halves += [poly([(at[0] + math.cos(k * math.pi / 5) * (4.8 if k % 2 == 0 else 2.0), at[1] + math.sin(k * math.pi / 5) * (4.8 if k % 2 == 0 else 2.0)) for k in range(10)], material="Spark", bevel=1.2)]
-            fur = [(x + side * 12, y + 4), (x + side * (21 + fling * 0.3), y + 24), (x + side * (29 + fling * 0.7), y + 48), (x + side * (36 + fling * 0.8), hem - 5), (x + side * (58 + train + fling), hem - 5)]
-            halves.append(relit(limb(fur, [5.0, 6.0, 6.6, 7.0, 6.0], material="Bone"), 0.34, 0.74))
-            line = curve(fur)
-            for i in range(3, len(line) - 1, 5):
-                halves.append(limb([line[i], (line[i][0] - 0.6, line[i][1] + 4)], [1.5, 0.6], colour=OUTLINE, seam=False))
-    return [back, halves]
+            continue
+        for k in (0.4, 0.8):
+            at = (a[0] + (b[0] - a[0]) * k - side * 5, a[1] + (b[1] - a[1]) * k)
+            out.append(poly([(at[0] + math.cos(n * math.pi / 5) * (4.2 if n % 2 == 0 else 1.8), at[1] + math.sin(n * math.pi / 5) * (4.2 if n % 2 == 0 else 1.8)) for n in range(10)], material="Spark", bevel=1.2))
+        fur = [shape[6], shape[5], shape[4], shape[3]]
+        out.append(relit(limb(fur, [3.6, 4.4, 4.8, 4.4], material="Bone"), 0.34, 0.74))
+        edge = curve(fur)
+        out += [limb([edge[i], (edge[i][0] - 0.4, edge[i][1] + 3)], [1.3, 0.5], colour=OUTLINE, seam=False) for i in range(3, len(edge) - 1, 5)]
+    return out
 
 
-FLOOR_KING = 214.0
+def _ruff(c: Point, flat: bool) -> list[Part]:
+    parts: list[Part] = []
+    for i in range(7):
+        k = (i - 3) / 3
+        drop = k * k * (7 if flat else -3)
+        parts.append(relit(ball((c[0] + k * 24, c[1] + drop + (2 if i % 2 else 0)), 6.6, 8.4, material="Bone"), 0.36, 0.76))
+        parts.append(ball((c[0] + k * 24, c[1] + drop + 2 + (2 if i % 2 else 0)), 2.4, 3.6, colour="#a39fb8", seam=False))
+    return parts
 
 
 def king(pose: str = "still") -> list[Part]:
-    x, y = 110.0, 142.0
-    fling = {"cast": 16.0}.get(pose, 0.0)
+    """The gold curl with a powdered face in it, a ruff and a short cloak, on a long white staff."""
+    line, turn, fling = {
+        "cast": ([(78, 201), (86, 168), (92, 134), (102, 104)], 0.2, 14.0),
+        "admire": ([(96, 201), (98, 168), (94, 134), (90, 104)], -0.18, 0.0),
+        "undone": ([(84, 201), (98, 168), (88, 134), (98, 106)], 0.2, 0.0),
+    }.get(pose, ([(88, 201), (94, 168), (90, 134), (95, 104)], 0.04, 0.0))
     undone = pose == "undone"
-    back, halves = _cloak(x, y, fling, undone)
-    shaft = _shaft([(x - 2, y), (x + 9, y + 20), (x - 4, y + 42), (x, y + 60)], undone)
-    c, face = (x + 3, y - 86), (x - 1, y - 29)
-    top = _curl(c, undone) + _ruff((x, y - 1), 41, undone) + _porcelain(face, pose)
-    lean = {"cast": 0.16, "admire": -0.16, "undone": 0.12}.get(pose, 0.05)
-    return turned(back + shaft + halves + turned(top, (x, y), lean), (x, FLOOR_KING), 0.0, (x + 14, 226), 0.87)
+    neck = line[-1]
+    c = (neck[0], neck[1] - 48)
+    head = turned(_curl(c, undone) + turned(_porcelain(c, pose), c, 0.0, None, 0.98), neck, turn, None, 0.87)
+    return _shaft(line, undone) + _cape(neck[0], neck[1] + 5, fling, undone) + head + turned(_ruff((neck[0], neck[1] + 1), undone), neck, turn, None, 0.86)
 
 
-SIZE = (240, 236)
-SIZES = {"mirror": (220, 224)}
+SIZE = (190, 220)

@@ -217,3 +217,33 @@ def tuft(at: Point, size: float, turn: float = 0.0, blades: int = 4, material: s
 def sized(parts: list[Part], scale: float, at: Point) -> list[Part]:
     """`parts` drawn `scale` as big about `at` (its foot), so a design can be drawn large and set to size."""
     return turned(parts, at, 0.0, at, scale)
+
+
+def along(points: list[Point], t: float) -> tuple[Point, Point]:
+    """The point at share `t` of a bent line, and which way the line runs there."""
+    line = curve(points)
+    i = min(len(line) - 2, max(0, int(t * (len(line) - 1))))
+    (ax, ay), (bx, by) = line[i], line[i + 1]
+    size = math.hypot(bx - ax, by - ay) or 1.0
+    return line[i], ((bx - ax) / size, (by - ay) / size)
+
+
+def band(points: list[Point], t: float, r: float, thick: float = 2.0, slant: float = 0.0, **kw: object) -> Part:
+    """A ring round a shaft bent along `points`, at share `t`, reaching `r` to each side."""
+    (x, y), (dx, dy) = along(points, t)
+    return limb([(x - dy * r + dx * slant, y + dx * r + dy * slant), (x, y), (x + dy * r - dx * slant, y - dx * r - dy * slant)], [thick, thick * 1.1, thick], **kw)
+
+
+def stretch(points: list[Point], a: float, b: float, r: float, **kw: object) -> Part:
+    """A sleeve on a shaft from share `a` to share `b`: a grip, a wrap."""
+    return limb([along(points, a + (b - a) * k / 4)[0] for k in range(5)], [r, r], **kw)
+
+
+def about(p: Point, k: float, foot: Point) -> Point:
+    """Where `p` goes when a staff is drawn `k` times as large on the same foot."""
+    return foot[0] + (p[0] - foot[0]) * k, foot[1] + (p[1] - foot[1]) * k
+
+
+def grown(parts: list[Part], k: float, foot: Point) -> list[Part]:
+    """The whole staff `k` times as large, on the same foot."""
+    return turned(parts, foot, 0.0, None, k)

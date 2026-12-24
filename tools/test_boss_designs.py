@@ -11,14 +11,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "boss_designs"))
 import render  # noqa: E402
 import sprite_rules as sr  # noqa: E402
+import wizard  # noqa: E402
 
 POSES = {
-    "bound.huddle": ("still", "slam", "open"), "bound.wheel": ("still", "slam", "open"), "bound.apart": ("still",),
-    "rod.catch": ("still", "pull", "open"), "rod.angler": ("still", "pull", "open"), "rod.hook": ("still",),
-    "spade.undertaker": ("still", "throw", "open"), "spade.grave": ("still", "throw", "open"),
+    "bound.braid": ("still", "slam", "open"), "bound.sheaf": ("still", "slam", "open"), "bound.apart": ("still",),
+    "rod.lure": ("still", "pull", "open"), "rod.bend": ("still", "pull", "open"), "rod.hook": ("still",),
+    "spade.gravedigger": ("still", "throw", "open"), "spade.stoop": ("still", "throw", "open"),
     "rake.scorpion": ("still", "smack", "lying", "open"), "shears.heron": ("still", "snip", "open"), "shears.half": ("left", "right"),
     "snuffer.night": ("still", "slam", "open"), "favourite.mirror": ("still", "cast", "admire", "cards", "cracked"),
     "favourite.king": ("still", "cast", "admire", "undone"), "pair.crutch": ("still",), "pair.cane": ("still",),
+    **{f"wizard.{design.replace('.', '_')}": ("still",) for design in wizard.HELD},
 }
 
 

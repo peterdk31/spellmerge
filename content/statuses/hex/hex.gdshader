@@ -18,10 +18,12 @@ void fragment() {
 	Body b = STATUS_BODY;
 	vec4 drawn = rune_ring(b, b.p - mix(b.tail, b.head, 0.3), 1.0);
 	// The eye: two arcs that meet in points, its lids open as it comes and as it is struck, shut as it
-	// goes; it blinks more the less is left.
+	// goes; it blinks at every beat once little is left, else at every third.
 	float open = smoothstep(0.35, 1.0, b.shown) * (1.0 - smoothstep(0.0, 0.7, b.gone));
-	float beat = fract(sim_time * mix(1.1, 0.45, b.left) + b.seed);
-	open *= 1.0 - 0.95 * smoothstep(0.86, 0.9, beat) * (1.0 - smoothstep(0.94, 1.0, beat));
+	float beat = sim_time * 1.1 + b.seed;
+	float blinks = mod(floor(beat), 3.0) < 0.5 ? 1.0 : 1.0 - smoothstep(0.35, 0.65, b.left);
+	beat = fract(beat);
+	open *= 1.0 - 0.95 * blinks * smoothstep(0.86, 0.9, beat) * (1.0 - smoothstep(0.94, 1.0, beat));
 	float here = smoothstep(0.0, 0.35, b.shown) * (1.0 - smoothstep(0.7, 1.0, b.gone));
 	float big = b.k * mix(1.0, 0.65, b.small);
 	float wide = 7.5 * big * here;

@@ -80,13 +80,54 @@ func test_a_status_put_on_shows_on_its_body_and_goes_with_it() -> void:
 	check_equal(_looks.count, 0, "and is gone")
 
 
-func test_every_status_at_once_is_drawn() -> void:
-	var body: Node2D = _body()
-	for id: StringName in [CombatScript.CHILL, CombatScript.GUST, CombatScript.HEX]:
-		_world.combat.apply_status(0, body, id, 3.0, 25.0)
-	_run(0.3)
-	for id: StringName in [CombatScript.CHILL, CombatScript.GUST, CombatScript.HEX]:
+func test_every_status_is_drawn() -> void:
+	for id in CombatScript.STATUSES:
+		var body: Node2D = _body()
+		# (A body freezes by its third chill.)
+		for n in 3 if id == CombatScript.FREEZE else 1:
+			_world.combat.apply_status(0, body, CombatScript.CHILL if id == CombatScript.FREEZE else id, 3.0, 25.0)
+		_run(0.3)
 		check(_looks.shows(body, id), "%s shows" % id)
+		var st: int = CombatScript.STATUS_AT[id]
+		for batch: int in [_looks._front_of[st], _looks._floor_of[st]]:
+			check(batch < 0 or _looks._used[batch] > 0, "%s is drawn" % id)
+
+
+## A look let go while it still comes goes back the way it came: it is never all there for a frame.
+func test_a_look_let_go_early_never_fills_out() -> void:
+	var body: Node2D = _body()
+	_world.combat.apply_status(0, body, CombatScript.HEX, 3.0, 25.0)
+	_looks.step(0.016, 0.0, null)
+	_looks.step(0.1, 0.0, null)
+	_world.combat._status_left.fill(0.0)
+	var front: int = _looks._front_of[CombatScript.STATUS_AT[CombatScript.HEX]]
+	var was: float = 1.0
+	for i in 60:
+		_looks.ask_now()
+		_looks.step(0.016, 0.0, null)
+		if _looks.count == 0:
+			break
+		var phase: float = floorf(_looks._rows[front][10] / 32.0)
+		check(phase <= was * 31.0 + 1.0 and phase < 31.0, "as drawn it only shrinks (%s)" % phase)
+		was = phase / 31.0
+	check_equal(_looks.count, 0, "and is gone")
+
+
+## Another picture on the same body (a player's staff swapped) is measured anew.
+func test_a_swapped_picture_is_measured_anew() -> void:
+	var body: Node2D = _body()
+	var sprite := Sprite2D.new()
+	sprite.name = "Sprite"
+	body.add_child(sprite)
+	var bodies := StatusBodiesScript.new()
+	var kinds: PackedInt32Array = PackedInt32Array()
+	for size: Vector2i in [Vector2i(8, 40), Vector2i(30, 40)]:
+		var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		image.fill(Color.WHITE)
+		sprite.texture = ImageTexture.create_from_image(image)
+		bodies.begin_frame(1)
+		kinds.append(bodies.kind[bodies.line_of(body)])
+	check(kinds[0] != kinds[1], "its outline is the new one's")
 
 
 func test_a_look_comes_and_never_jumps() -> void:
@@ -203,6 +244,7 @@ func test_every_body_is_measured() -> void:
 			check(eyes.has_area() or data.id in NO_EYES, "%s: its eyes are found" % data.id)
 			# (As `status_look.gdshaderinc` makes it of the half width it is handed.)
 			var kept: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0) * 2.0
+			check(not eyes.has_area() or absf(eyes.get_center().x - (bodies.tail[at].x + bodies.head[at].x) * 0.5) < 63.0, "%s: its eyes near enough its line to be told" % data.id)
 			check(kept * 2.0 >= eyes.size.x and kept * 0.5 + 3.0 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
 
 

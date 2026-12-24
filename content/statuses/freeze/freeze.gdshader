@@ -4,7 +4,7 @@ render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 
 // Freeze: the whole body in a rough block of ice, frozen to the floor. Its sides are uneven, broad at the
 // foot with lumps round it, its faces broken and cloudy with air caught in them, snow on its top. It grows
-// up from the foot; a glint runs over it; it cracks as it is struck and as it runs out, and bursts into
+// up from the foot; a glint runs over it; it lights up as it is struck, cracks as it runs out and bursts into
 // shards that fall and slide. The body is seen through it, its eyes too.
 
 #include "res://gameplay/feel/status_look.gdshaderinc"
@@ -108,8 +108,9 @@ void fragment() {
 			if (from_top < snow && from_side > 0.4) {
 				drawn = solid(from_top > snow - 0.9 ? shades[2] : WHITE_HOT, 1.0);
 			}
-			// Cracks from where it is weakest: longer the less of it is left, and as it is struck.
-			float broken = max(1.0 - b.left * 1.5, b.hit * 0.55);
+			drawn = lay(drawn, solid(WHITE_HOT, 0.35 * b.hit));
+			// Cracks from where it is weakest: longer the less of it is left.
+			float broken = 1.0 - b.left * 1.5;
 			vec2 c = p - middle - reach * vec2(0.25 * (b.seed - 0.5), 0.1);
 			for (int i = 0; i < CRACKS && broken > 0.0; i++) {
 				float turn = (float(i) + 0.7 * hash1(float(i) + b.seed * 23.0)) * 6.2832 / float(CRACKS);

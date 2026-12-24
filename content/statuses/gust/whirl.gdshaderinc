@@ -27,7 +27,8 @@ vec4 whirl(Body b, vec2 p, float near_half) {
 		}
 	}
 	for (int i = 0; i < LEAVES; i++) {
-		if ((detail < 0.4 || b.small > 0.5) && i > 2) {
+		float here = i > 2 ? smoothstep(0.2, 0.6, detail) * (1.0 - b.small) : 1.0;
+		if (here < 0.05) {
 			break;
 		}
 		float n = float(i) + b.seed * 27.0;
@@ -39,7 +40,7 @@ vec4 whirl(Body b, vec2 p, float near_half) {
 		}
 		vec2 q = p - at - vec2(b.lean * h * 6.0 * b.k, 0.0);
 		float tumble = turn * 1.7 + n;
-		q = vec2(q.x * cos(tumble) + q.y * sin(tumble), q.y * cos(tumble) - q.x * sin(tumble)) / (sqrt(b.k) * max(shown, 0.05));
+		q = vec2(q.x * cos(tumble) + q.y * sin(tumble), q.y * cos(tumble) - q.x * sin(tumble)) / (sqrt(b.k) * max(shown * here, 0.05));
 		// A leaf: two arcs meeting, its rib light; every third only dust.
 		if (i % 3 == 2) {
 			if (max(abs(q.x), abs(q.y)) < 0.6) {

@@ -14,5 +14,5 @@ void vertex() {
 
 void fragment() {
 	Body b = STATUS_FLOOR;
-	COLOR = whirl(b, b.p, -1.0);
+	COLOR = whirl(b, b.p - vec2(b.tail.x, 0.0), -1.0);
 }

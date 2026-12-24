@@ -33,8 +33,8 @@ void fragment() {
 			drawn = solid(shades[1], 0.4);
 		}
 	}
-	int most = int(mix(4.0, clamp(9.0 * b.k * b.k, 9.0, float(DROPS)), detail) * mix(0.6, 1.0, b.strength) * mix(1.0, 0.4, b.small) + 0.5);
-	for (int i = 0; i < most; i++) {
+	float many = mix(4.0, clamp(9.0 * b.k * b.k, 9.0, float(DROPS)), detail) * mix(0.6, 1.0, b.strength) * mix(1.0, 0.4, b.small);
+	for (int i = 0; i < DROPS && float(i) < many; i++) {
 		float n = float(i) + b.seed * 43.0;
 		float beat = sim_time * mix(0.6, 0.95, hash1(n)) + hash1(n + 1.0);
 		float life = fract(beat);
@@ -50,7 +50,7 @@ void fragment() {
 		float fall = clamp((life - 0.55) / 0.35, 0.0, 1.0);
 		vec2 hangs = on_body(b, max(high - 0.3 * run * run, 0.0), side);
 		vec2 at = vec2(hangs.x + b.lean * fall * 7.0, mix(hangs.y, max(b.ground, hangs.y), fall * fall));
-		float r = DROP * swell * shown * (0.7 + 0.3 * hash1(turn + 2.0));
+		float r = DROP * swell * shown * (0.7 + 0.3 * hash1(turn + 2.0)) * min(many - float(i), 1.0);
 		vec2 p = b.p - at;
 		if (life < 0.9) {
 			// Round below, drawn out to a point above; a thin wet trail over one that runs.

@@ -34,8 +34,8 @@ void fragment() {
 	// (On a big body the flames are more, and somewhat bigger.)
 	float size = mix(1.0, b.k, 0.8) * mix(0.8, 1.15, b.strength) * mix(1.0, 0.6, b.small) * alive;
 	float flame = -1.0;
-	int most = int(mix(5.0, clamp(9.0 * b.k * b.k, 9.0, float(TONGUES)), detail) * mix(1.0, 0.5, b.small) + 0.5);
-	for (int i = 0; i < most && size > 0.05; i++) {
+	float many = mix(5.0, clamp(9.0 * b.k * b.k, 9.0, float(TONGUES)), detail) * mix(1.0, 0.5, b.small);
+	for (int i = 0; i < TONGUES && float(i) < many && size > 0.05; i++) {
 		float n = float(i) + b.seed * 37.0;
 		// Each licks up and sinks back, then stands somewhere else.
 		float beat = sim_time * mix(1.2, 1.8, hash1(n)) + hash1(n + 3.0);
@@ -52,7 +52,7 @@ void fragment() {
 		}
 		vec2 root = on_body(b, u, side);
 		float grown = i < 3 ? 0.8 + 0.2 * sin(beat * 6.2832) : sin(3.1416 * sqrt(life));
-		grown *= mix(0.35, 1.0, off_eyes(b, root - vec2(0.0, 5.0 * size)));
+		grown *= min(many - float(i), 1.0) * mix(0.35, 1.0, off_eyes(b, root - vec2(0.0, 5.0 * size)));
 		float tall = size * (i == 0 ? 19.0 : 11.0 + 13.0 * hash1(turn + 1.0)) * grown;
 		float wide = size * (i == 0 ? 5.5 : 4.2 + 2.2 * hash1(turn + 2.0)) * sqrt(grown);
 		float sway = b.lean * tall * 0.95 + sin(sim_time * 8.0 + n * 2.0 + b.p.y * 0.25) * 2.0 * size;
@@ -80,14 +80,14 @@ void fragment() {
 		drawn = solid(colour, flame > 0.4 ? 1.0 : 0.92);
 	}
 	// Embers go up over it.
-	for (int i = 0; i < EMBERS && detail > 0.3; i++) {
+	for (int i = 0; i < EMBERS && detail > 0.2; i++) {
 		float n = float(i) * 5.0 + b.seed * 91.0;
 		float beat = sim_time * 0.8 + hash1(n);
 		float life = fract(beat);
 		float turn = floor(beat) + n;
 		vec2 at = on_body(b, hash1(turn), (hash1(turn + 1.0) - 0.5) * 2.0) + vec2(b.lean * life * 20.0 + sin(life * 9.0 + n) * 2.0, -life * 24.0 * b.k);
 		vec2 away = abs(b.p - at);
-		if (max(away.x, away.y) < (life < 0.5 ? 0.8 : 0.5) && hash1(turn + 2.0) < size) {
+		if (max(away.x, away.y) < (life < 0.5 ? 0.8 : 0.5) * smoothstep(0.2, 0.6, detail) && hash1(turn + 2.0) < size) {
 			drawn = solid(life < 0.35 ? shades[5] : (life < 0.7 ? shades[2] : shades[1]), 1.0);
 		}
 	}

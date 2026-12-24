@@ -15,5 +15,5 @@ void vertex() {
 
 void fragment() {
 	Body b = STATUS_BODY;
-	COLOR = eyes_clear(b, whirl(b, b.p - vec2(b.tail.x, max(b.tail.y, b.head.y)), 1.0));
+	COLOR = eyes_clear(b, whirl(b, b.p - vec2(b.tail.x, b.ground), 1.0));
 }

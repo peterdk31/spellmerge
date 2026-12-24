@@ -70,11 +70,11 @@ void fragment() {
 		}
 	}
 	// Its breath: a puff every so often, out ahead of its face and up, wider and thinner as it goes.
-	if (detail > 0.2 && b.small < 0.5) {
+	if (detail > 0.2 && b.small < 0.95) {
 		float beat = sim_time * 0.7 + b.seed * 9.0;
 		float life = fract(beat);
 		vec2 from = b.eyes + vec2(max(b.eye_half.x, b.radius) + 2.0 + 9.0 * b.k * sqrt(life), -5.0 * life * b.k);
-		float thin = shown * smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.45, 0.85, life));
+		float thin = shown * smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.45, 0.85, life)) * smoothstep(0.2, 0.6, detail) * (1.0 - b.small);
 		for (int i = 0; i < 3; i++) {
 			vec2 puff = from + vec2(float(i) * 2.6, sin(float(i) * 2.1 + beat) * 1.6) * b.k;
 			float r = (1.3 + 2.6 * life + 0.6 * float(i)) * b.k;

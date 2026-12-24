@@ -19,9 +19,9 @@ Each status (`Combat.STATUSES`) is a thing on or round the body that has it (the
 |---|---|---|---|
 | `burn` | damage over time | fire along the body's outline, tongues rooted on it that lean away from where it goes, embers (its smoke: content/plumes, `burn_smoke`) | the flames sink |
 | `chill` | slows; three stacks freeze | ledges of snow with icicles, from the foot to the crown, more with each stack; cold breath; hoarfrost on the floor | the ledges shrink |
-| `freeze` | holds still | a rough block of ice frozen to the floor, with lumps at its foot, clouds and air in it and snow on it; the body seen through it | cracks spread, also as it is struck; it bursts into shards |
+| `freeze` | holds still | a rough block of ice frozen to the floor, with lumps at its foot, clouds and air in it and snow on it; the body seen through it | cracks spread; it bursts into shards |
 | `soak` | puts fire out, conducts, boosts heals | small drops that run down the body and fall, a wet shine, a puddle | the puddle shrinks |
-| `static` | the next hit jumps to someone near | arcs leaping over the body, round its eyes, and to the floor; its fibres stand up; splinters hover | fewer, fainter |
+| `static` | the next hit jumps to someone near | arcs leaping over the body, round its eyes, and to the floor; its fibres stand up; splinters hover | fewer arcs |
 | `gust` | shoves throw it further | a whirl of wind and leaves round its foot | the whirl calms |
 | `hex` | hits hurt more and pull it | an ill eye over its head that looks at it and blinks; a ring of runes that keeps drawing in | the eye blinks more |
 

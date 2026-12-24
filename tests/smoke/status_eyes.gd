@@ -15,7 +15,8 @@ const STRENGTHS: Dictionary[StringName, float] = {&"burn": 6.0, &"chill": 40.0, 
 
 var _combat: Node = null
 var _view: SubViewport = null
-var _seen: int = 0
+## What was found wrong, each told at the end.
+var _wrong: PackedStringArray = PackedStringArray()
 
 
 func _init() -> void:
@@ -58,8 +59,8 @@ func take() -> void:
 		for body in bodies:
 			await _look_at(body, one)
 		await settle(130)
-	if _seen == 0:
-		fail("no look was drawn at all")
+	for one in _wrong:
+		fail(one)
 	if not _failed:
 		print("STATUS EYES OK")
 
@@ -67,9 +68,11 @@ func take() -> void:
 ## The looks alone round `body`, its eyes' box in the middle of the view.
 func _look_at(body: Actor, ids: Array) -> void:
 	var looks: Node = root.get_node("Feel").call("status_looks") as Node
-	var bodies := StatusBodiesScript.new()
+	# (Feel's own: the rows name the kinds as it counts them.)
+	var bodies := looks.get("_bodies") as StatusBodiesScript
+	var drawn: int = 0
+	var worst: int = 0
 	for frame in ceili(float(FRAMES) / 4.0):
-		bodies.begin_frame()
 		var at: int = bodies.line_of(body)
 		var box: Rect2 = bodies.eyes[at]
 		if not box.has_area():
@@ -87,12 +90,13 @@ func _look_at(body: Actor, ids: Array) -> void:
 				for n in batch.visible_instance_count:
 					if floori(batch.get_instance_color(n).r / 16.0) != bodies.kind[at]:
 						batch.set_instance_transform_2d(n, Transform2D(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO))
+					else:
+						drawn += 1
 				copy.multimesh = batch
 				copy.material = from.material
 				_view.add_child(copy)
 		await frame_drawn()
 		var image: Image = _view.get_texture().get_image()
-		_seen += 1 if not image.is_invisible() else 0
 		var half: Vector2 = box.size
 		var over: int = 0
 		for y in range(ceili(VIEW * 0.5 - half.y), floori(VIEW * 0.5 + half.y)):
@@ -101,6 +105,8 @@ func _look_at(body: Actor, ids: Array) -> void:
 				over += 1 if maxf(pixel.a, maxf(pixel.r, maxf(pixel.g, pixel.b))) > 0.02 else 0
 		for child in _view.get_children():
 			child.free()
-		if over > 0:
-			fail("%s: %d pixels over the eyes of %s" % [ids, over, body.name])
-			return
+		worst = maxi(worst, over)
+	if worst > 0:
+		_wrong.append("%s: %d pixels over the eyes of %s" % [ids, worst, body.name])
+	elif drawn == 0:
+		_wrong.append("%s: nothing drawn on %s to look at" % [ids, body.name])

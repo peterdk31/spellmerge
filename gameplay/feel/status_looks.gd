@@ -8,7 +8,8 @@ extends Node2D
 ##   every POLL seconds and at once after a `status_applied` (`ask_now`). It keeps nothing the
 ##   simulation reads.
 ## - **Smooth** (docs/STYLE.md): a look comes over its `arrives` seconds, eases to its strength, is
-##   seen to run out, and goes over its `leaves`, where its body last stood if that is gone (a frozen
+##   seen to run out, and goes over its `leaves` (one let go before it was all there
+##   goes back the way it came), where its body last stood if that is gone (a frozen
 ##   body's ice bursts as it dies).
 ## - **Where:** along the body as it is drawn (`StatusBodies`), a boss's or a flying one's alike.
 ## - **Cost:** a batch a shader (`Batches.multimesh()`), a row a body; a body out of every view writes
@@ -49,8 +50,11 @@ const ROUGH: float = 0.5
 const STRENGTH_RATE: float = 2.5
 const LEAN_RATE: float = 6.0
 const LEAN_FULL: float = 130.0
+## How far what trails a body at its full speed reaches past the rest of its look (px, times its size).
+const TRAIL: float = 14.0
 ## How long a blow shows on a look (s).
 const HIT_SECONDS: float = 0.3
+const HIT_RISES: float = 0.06
 ## With this many on one body, all but the strongest are drawn in their smallest form; the seconds to
 ## come to it and back.
 const CROWDED: int = 3
@@ -84,6 +88,7 @@ var _wanted: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
 var _hit: PackedFloat32Array = PackedFloat32Array()
+var _blow: PackedFloat32Array = PackedFloat32Array()
 var _health: PackedFloat32Array = PackedFloat32Array()
 var _lean: PackedFloat32Array = PackedFloat32Array()
 ## Where it was last drawn: the body's feet, its line's ends and half its width; how much of it shows.
@@ -121,7 +126,7 @@ func _init() -> void:
 	name = "StatusLooks"
 	for each: PackedInt32Array in [_at, _st, _stamp, _kind, _front_row, _floor_row]:
 		each.resize(MOST)
-	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _health, _lean, _radius, _widest, _seen, _small]:
+	for each: PackedFloat32Array in [_shown, _gone, _strength, _wanted, _left, _whole, _hit, _blow, _health, _lean, _radius, _widest, _seen, _small]:
 		each.resize(MOST)
 	for each: PackedVector2Array in [_feet, _tail, _head]:
 		each.resize(MOST)
@@ -244,13 +249,13 @@ func step(delta: float, clock: float, views: ViewBoxesScript) -> void:
 		_ask(view)
 	_frame += 1
 	_used.fill(0)
-	_bodies.begin_frame()
+	_bodies.begin_frame(count)
 	var i: int = 0
 	while i < count:
 		if not _pass_time(i, delta):
 			_drop(i)
 			continue
-		if _detail < ROUGH and (_body[i] >> 3) % 2 == _frame % 2 and _follow(i):
+		if _detail < ROUGH and _at[i] >= 0 and _row_at(i) % 2 == _frame % 2 and _follow(i):
 			i += 1
 			continue
 		if not _place(i, delta):
@@ -297,7 +302,7 @@ func _ask(view: CombatView) -> void:
 		_wanted[i] = look.share_of(told.y, told.z)
 		var health: float = view.health_of(row)
 		if health < _health[i]:
-			_hit[i] = 1.0
+			_blow[i] = 1.0
 		_health[i] = health
 	for i in count:
 		if _at[i] >= 0 and _stamp[i] != _asked:
@@ -319,7 +324,8 @@ func _rank() -> void:
 			_on_it[row] += 1
 			_most[row] = maxf(_most[row], _weight(i))
 	for i in count:
-		_lesser[i] = 1 if _at[i] >= 0 and _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
+		if _at[i] >= 0:
+			_lesser[i] = 1 if _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
 
 
 ## The row of Combat's that entry `i` is on.
@@ -345,6 +351,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_left[i] = 0.0
 	_whole[i] = 0.0
 	_hit[i] = 0.0
+	_blow[i] = 0.0
 	_health[i] = -INF
 	_lean[i] = 0.0
 	_seen[i] = 0.0
@@ -358,12 +365,18 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 func _let_go(i: int) -> void:
 	_entry[_at[i]] = -1
 	_at[i] = -1
+	_shown[i] *= _seen[i]
+	_seen[i] = 1.0
 
 
 ## Entry `i` comes, holds or goes a little further; false once it has gone.
 func _pass_time(i: int, delta: float) -> bool:
 	var look: StatusLook = _looks[_st[i]]
-	if _at[i] < 0:
+	if _at[i] < 0 and _shown[i] < 1.0:
+		_shown[i] -= delta / look.arrives
+		if _shown[i] <= 0.0:
+			return false
+	elif _at[i] < 0:
 		_gone[i] += delta / look.leaves
 		if _gone[i] >= 1.0:
 			return false
@@ -372,7 +385,8 @@ func _pass_time(i: int, delta: float) -> bool:
 		_left[i] = maxf(_left[i] - delta, 0.0)
 		_strength[i] = move_toward(_strength[i], _wanted[i], STRENGTH_RATE * delta)
 	_small[i] = move_toward(_small[i], float(_lesser[i]), delta / SMALL_SECONDS)
-	_hit[i] = maxf(_hit[i] - delta / HIT_SECONDS, 0.0)
+	_blow[i] = maxf(_blow[i] - delta / HIT_SECONDS, 0.0)
+	_hit[i] = move_toward(_hit[i], _blow[i], delta / HIT_RISES)
 	return true
 
 
@@ -380,13 +394,16 @@ func _pass_time(i: int, delta: float) -> bool:
 func _place(i: int, delta: float) -> bool:
 	var going: bool = _at[i] < 0
 	# What holds its body still stays round it as it was put on; what goes stays where it was let go.
-	if going and _seen[i] > 0.0 and _looks[_st[i]].still:
+	if going and _looks[_st[i]].still:
 		return true
 	var node: Node2D = instance_from_id(_body[i]) as Node2D
 	if node == null or not node.is_inside_tree():
 		return going
 	var line: int = _bodies.line_of(node)
-	_seen[i] = _bodies.shown[line]
+	if going and _bodies.shown[line] <= 0.0:
+		return true
+	if not going:
+		_seen[i] = _bodies.shown[line]
 	_feet[i] = _bodies.feet[line]
 	_tail[i] = _bodies.tail[line]
 	_head[i] = _bodies.head[line]
@@ -399,13 +416,13 @@ func _place(i: int, delta: float) -> bool:
 
 
 ## Entry `i`'s rows of the last frame, moved along with its body; false when they are not where they
-## would be written now, or it stays where it was let go: it is placed and written anew then. (The rows
+## would be written now: it is placed and written anew then. (The rows
 ## are written in the entries' order, so a row this entry had last frame and would take now is its own.)
 func _follow(i: int) -> bool:
 	var st: int = _st[i]
 	var front: int = _front_of[st]
 	var under: int = _floor_of[st]
-	if _at[i] < 0 or (front >= 0 and _front_row[i] != _used[front]) or (under >= 0 and _floor_row[i] != _used[under]):
+	if (front >= 0 and _front_row[i] != _used[front]) or (under >= 0 and _floor_row[i] != _used[under]):
 		return false
 	var node: Node2D = instance_from_id(_body[i]) as Node2D
 	if node == null or not node.is_inside_tree():
@@ -443,6 +460,7 @@ func _drop(i: int) -> void:
 	_left[i] = _left[count]
 	_whole[i] = _whole[count]
 	_hit[i] = _hit[count]
+	_blow[i] = _blow[count]
 	_health[i] = _health[count]
 	_lean[i] = _lean[count]
 	_feet[i] = _feet[count]
@@ -474,7 +492,7 @@ func _write(i: int) -> void:
 	if _front_of[st] >= 0:
 		var drop: float = clampf(roundf((_feet[i].y - maxf(tail.y, head.y)) * 0.5), 0.0, 15.0)
 		var middle: Vector2 = ((tail + head) * MIDDLE_STEPS * 0.5).round() / MIDDLE_STEPS
-		var size := Vector2(absf(way.x) + 2.0 * (_widest[i] + look.aside * k), absf(way.y) + (look.above + look.below) * k + drop * 2.0)
+		var size := Vector2(absf(way.x) + 2.0 * (_widest[i] + (look.aside + absf(_lean[i]) * TRAIL) * k), absf(way.y) + (look.above + look.below) * k + drop * 2.0)
 		var centre := middle + Vector2(0.0, drop + (look.below - look.above) * k * 0.5)
 		var eyes: Rect2 = _eyes[i]
 		var half: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0)

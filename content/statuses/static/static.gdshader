@@ -3,8 +3,8 @@ shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 
 // Static: a charge that wants out. Jagged arcs leap over the body and down to the floor, a few at a
-// time; its loose fibres stand on end at its head; splinters hang in the air round it. It crackles
-// harder the stronger it is.
+// time; its loose fibres stand on end at its head; splinters hang in the air round it. Its arcs are
+// thicker the stronger it is.
 
 #include "res://gameplay/feel/status_look.gdshaderinc"
 
@@ -30,9 +30,7 @@ void fragment() {
 	// The fibres: thin, no two alike, each bent and twitching, here and gone.
 	bool by_head = distance(b.p, b.head) < 18.0 * b.k;
 	for (int i = 0; i < HAIRS && by_head; i++) {
-		if (detail < 0.4 && i % 2 == 1) {
-			continue;
-		}
+		float here = i % 2 == 1 ? smoothstep(0.2, 0.6, detail) : 1.0;
 		float n = float(i) + b.seed * 19.0;
 		float twitch = floor(sim_time * 11.0 + n * 3.0);
 		if (hash1(n + twitch * 1.3) > 0.72) {
@@ -42,35 +40,36 @@ void fragment() {
 		vec2 out_way = vec2(sin(fan), -cos(fan));
 		vec2 root = b.head + vec2(sin(fan) * min(b.radius * 0.6, 5.0 * b.k), 1.5);
 		vec2 bent = vec2(out_way.y, -out_way.x) * (hash1(n + twitch) - 0.5) * 4.0 * b.k;
-		float far = (3.0 + 8.0 * hash1(n + 1.0)) * b.k * shown;
+		float far = (3.0 + 8.0 * hash1(n + 1.0)) * b.k * shown * here;
 		vec2 elbow = root + out_way * far * 0.5 + bent;
 		float t;
 		float off = min(line_distance(b.p, root, elbow, t), line_distance(b.p, elbow, root + out_way * far, t));
-		if (off < 0.4 && shown > 0.1) {
+		if (off < 0.4 && shown * here > 0.1) {
 			drawn = solid(hash1(n + twitch * 2.1) > 0.6 ? WHITE_HOT : shades[1], 1.0);
 		}
 	}
 	// Splinters hang round it, shivering.
-	for (int i = 0; i < 5 && detail > 0.3 && b.small < 0.5; i++) {
+	float hang = smoothstep(0.2, 0.6, detail) * (1.0 - b.small) * shown;
+	for (int i = 0; i < 5 && hang > 0.05; i++) {
 		float n = float(i) * 3.0 + b.seed * 29.0;
 		float side = i % 2 == 0 ? 1.0 : -1.0;
 		vec2 at = mix(b.tail, b.head, hash1(n) * 0.7) + vec2(side * (b.radius + (4.0 + 5.0 * hash1(n + 1.0)) * b.k), sin(sim_time * 2.0 + n) * 1.5 + (1.0 - shown) * 6.0);
 		at += vec2(sin(sim_time * 43.0 + n), cos(sim_time * 37.0 + n)) * 0.5;
 		vec2 q = b.p - at;
 		q = vec2(q.x * 0.8 + q.y * 0.6 * side, q.y * 0.8 - q.x * 0.6 * side);
-		if (abs(q.x) < 0.7 && abs(q.y) < 1.8 && shown > 0.2) {
+		if (abs(q.x) < 0.7 * hang && abs(q.y) < 1.8 * hang) {
 			drawn = solid(shades[4], 1.0);
 		}
 	}
 	// The arcs: each strikes from one side of it to the other or to the floor, holds and fades.
 	float near = 1000.0;
 	float bright = 0.0;
-	int most = int(mix(2.0, float(ARCS), detail) * mix(1.0, 0.4, b.small) + 0.5);
-	for (int i = 0; i < most; i++) {
-		float beat = sim_time * mix(3.4, 5.2, b.strength) + float(i) * 0.37 + b.seed * 7.0;
+	float many = mix(2.0, float(ARCS), detail) * mix(1.0, 0.4, b.small) * mix(0.4, 1.0, smoothstep(0.0, 0.5, b.left));
+	for (int i = 0; i < ARCS && float(i) < many; i++) {
+		float beat = sim_time * 4.3 + float(i) * 0.37 + b.seed * 7.0;
 		float life = fract(beat);
 		float turn = floor(beat) * 11.0 + float(i) * 3.0 + b.seed * 53.0;
-		float live = (1.0 - smoothstep(0.45, 0.85, life)) * shown;
+		float live = (1.0 - smoothstep(0.45, 0.85, life)) * shown * min(many - float(i), 1.0);
 		if (live <= 0.02 || hash1(turn + 9.0) > 0.88) {
 			continue;
 		}
@@ -103,6 +102,7 @@ void fragment() {
 			last = next;
 		}
 	}
+	near /= mix(0.8, 1.2, b.strength);
 	if (near < 0.5 * sqrt(b.k)) {
 		drawn = solid(WHITE_HOT, 1.0);
 	} else if (near < 1.2 * sqrt(b.k)) {

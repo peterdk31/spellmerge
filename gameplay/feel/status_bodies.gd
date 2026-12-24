@@ -9,6 +9,8 @@ extends RefCounted
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BodyOutlinesScript := preload("res://gameplay/feel/body_outlines.gd")
 
+## So many more known than are drawn on, and what was found of them is let go.
+const KNOWN_SPARE: int = 64
 ## The most bodies in a frame.
 const MOST: int = ActorsScript.ACTORS
 
@@ -36,6 +38,8 @@ class Known:
 	extends RefCounted
 	var body: Actor = null
 	var sprite: Sprite2D = null
+	## The picture its sprite had then: another (a staff swapped) and it is found anew.
+	var art: Texture2D = null
 	## What shows its eyes (`_face_of`).
 	var bearer: Node2D = null
 	## Its kind (`_kind_of`), and whether it is a player's staff, whose sheet has a frame a direction.
@@ -55,10 +59,11 @@ func _init() -> void:
 	eyes.resize(MOST)
 
 
-func begin_frame() -> void:
-	if _count == 0 and not _known.is_empty():
-		# Nobody has a status: what was found of the last ones is let go.
+## A new frame, with things on at most `on` bodies.
+func begin_frame(on: int = 0) -> void:
+	if _known.size() > on + KNOWN_SPARE or (on == 0 and not _known.is_empty()):
 		_known.clear()
+	if on == 0:
 		outlines.tidy()
 	_frame += 1
 	_count = 0
@@ -67,7 +72,7 @@ func begin_frame() -> void:
 ## The row `node` is in this frame.
 func line_of(node: Node2D) -> int:
 	var known: Known = _known.get(node.get_instance_id())
-	if known == null:
+	if known == null or (known.sprite != null and known.sprite.texture != known.art):
 		known = _find(node)
 		_known[node.get_instance_id()] = known
 	if known.frame == _frame:
@@ -84,6 +89,7 @@ func _find(node: Node2D) -> Known:
 	var known := Known.new()
 	known.body = node as Actor
 	known.sprite = node.get_node_or_null(^"Sprite") as Sprite2D
+	known.art = known.sprite.texture if known.sprite != null else null
 	known.bearer = _face_of(node)
 	known.kind = _kind_of(node, known.sprite)
 	known.points = known.sprite != null and known.sprite.hframes == StaffLook.DIRECTIONS and known.sprite.vframes == StaffLook.RAMPS

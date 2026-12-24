@@ -77,6 +77,11 @@ func test_a_daze_fades_in_over_the_head_and_out_as_it_ends() -> void:
 	for i in 30:
 		_bars.step(FRAME)
 	check(_bars.daze_alpha_of(imp.id) > 0.95, "then shows whole")
+	# Over all of it that is drawn: a staff stands far over what is hit of it.
+	var low: float = _bars.daze_height_of(imp.id)
+	imp.take_drawn(imp.seen.hurt_top() + 20.0, null)
+	_bars.step(FRAME)
+	check_equal(_bars.daze_height_of(imp.id), low - 20.0, "over the head of a tall body")
 	_world.run(ceili(_rules().daze_seconds / Fixture.STEP) + 1)
 	check(not _world.combat.stagger.is_dazed(imp.id), "the daze ended")
 	_bars.step(FRAME)

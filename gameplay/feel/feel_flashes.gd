@@ -461,6 +461,7 @@ func _place_on_tip(slot: int) -> void:
 	var way: Vector2 = seen.call("aim_of", actor)
 	if not tip.is_finite() or not way.is_finite() or way.is_zero_approx():
 		return
+	tip = feel._job_casts.drawn_tip(actor, tip)
 	_flash_at[slot] = (tip + feel._flash_offset[slot].rotated(way.angle())).round()
 	var turns: int = _flash_tip_way[slot]
 	if turns == TIP_ALONG:

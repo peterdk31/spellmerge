@@ -676,8 +676,7 @@ func _tell_controllers_entering() -> void:
 			controller_child.entering_play()
 
 
-## Each controller among its children hears it leaves the play it entered in the steps, its node never
-## in the tree (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
+## Each controller among its children hears it leaves play in the steps (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
 func _tell_controllers_leaving() -> void:
 	for child in get_children():
 		var controller_child := child as ActorController
@@ -713,6 +712,9 @@ func leave_play() -> void:
 		TreeLater.remove(self)
 		return
 	_left_early = true
+	# Now, not as its node leaves the tree after the steps: an entity's body leaving then has its
+	# parent (Entities) busy, so what it had out itself (a soul's totem) could not leave.
+	_tell_controllers_leaving()
 	_leave()
 	TreeLater.remove(self)
 

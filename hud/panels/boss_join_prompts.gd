@@ -32,6 +32,7 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
+const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 
 const PLAYER_COUNT: int = 4
 ## The words after the glyph.
@@ -53,6 +54,9 @@ const NOTE_GAP: float = 2.0
 const EDGE: float = 4.0
 
 var _input: InputManagerScript = null
+## Fades the notes a teammate's open map covers (`panels.gd`'s; null: none are). Never an invitation: its
+## time runs out.
+var covers: MapCoversScript = null
 ## By seat: its prompt, null until first wanted.
 var _hints: Array[ItemHintScript] = [null, null, null, null]
 ## By seat: how far its prompt is faded in (0 hidden, 1 full).
@@ -186,6 +190,8 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 			_spot_known |= 1 << player
 		if _showing[player] == NOTE and _spot_known & (1 << player) != 0:
 			_place_over_wizard(hint, player, views if split else null, layer)
+			if covers != null:
+				hint.modulate.a = _shown[player] * covers.seen(hint)
 			continue
 		var place: Vector2 = corners[player] if player < corners.size() else layer * (get_viewport_rect().size * 0.5) - Vector2(0.0, OVER)
 		var stack: int = 0

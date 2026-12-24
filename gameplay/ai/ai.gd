@@ -137,8 +137,8 @@ func entering_play() -> void:
 		entities = EntitiesScript.found as EntitiesScript
 
 
-## Its body leaves the play it entered in the steps, its node never in the tree: it forgets its body's
-## entities now, as its node leaving the tree would.
+## Its body leaves play in the steps, before its node leaves the tree (or enters it): it forgets its
+## body's entities now, as its node leaving the tree would.
 func leaving_play() -> void:
 	_entered_early = false
 	_forget_entities()

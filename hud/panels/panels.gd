@@ -203,6 +203,7 @@ const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const MapFullScript := preload("res://hud/panels/map_full.gd")
+const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## The registry folder of the run definitions (content/runs).
@@ -354,6 +355,8 @@ var _online_line: OnlineLineScript = null
 ## Every player's hint over the item in reach (items I6), and by player whether a menu hides it
 ## (filled each frame in place).
 var _item_hints: ItemHintsScript = null
+## The open maps' cover over the hints and notes of the seats beside them.
+var _map_covers: MapCoversScript = MapCoversScript.new()
 ## The "<glyph> to begin" prompts over the hub's lit stone.
 var _stone_prompts: StonePromptsScript = null
 ## The circle's line: the pacts on, at the hub's stone (MP13).
@@ -600,6 +603,8 @@ func _ready() -> void:
 	_item_hints.registry = get_node_or_null(^"/root/Registry")
 	_item_hints.card_data = _card_data
 	_item_hints.bind(events, input, spells)
+	_item_hints.covers = _map_covers
+	_map_covers.bind(events)
 	# The run starter's prompts: over the lit stone, with the hints.
 	_stone_prompts = StonePromptsScript.new()
 	_stone_prompts.name = "StonePrompts"
@@ -622,6 +627,7 @@ func _ready() -> void:
 	root_control.add_child(_boss_join_prompts)
 	root_control.move_child(_boss_join_prompts, _stone_prompts.get_index() + 1)
 	_boss_join_prompts.bind(events, input)
+	_boss_join_prompts.covers = _map_covers
 	# The speech box: in the world's picture with the hints, over them.
 	_speech = SpeechBoxScript.new()
 	_speech.name = "SpeechBox"
@@ -762,6 +768,7 @@ func step_hints(delta: float) -> void:
 		menus[player] = not _in_room or _has_menu(player) or (_pause_menu != null and _pause_menu.is_open())
 	var viewport: Viewport = get_viewport()
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
+	_map_covers.step(delta, transform.affine_inverse())
 	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
 	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden

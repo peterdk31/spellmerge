@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## the HUD's corner panels and of each other, and never jumping.
 
 const LooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const FrameScript := preload("res://gameplay/feel/chamber_door_frame.gd")
 const SignsScript := preload("res://gameplay/feel/chamber_door_signs.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FRAME: float = 1.0 / 60.0
@@ -40,7 +41,7 @@ func before_each() -> void:
 ## Door `door` lit, its doorway's middle at `at`, leading `way`.
 func _light(door: int, at: Vector2, way: Vector2) -> void:
 	var area := Rect2(Vector2.ZERO, Vector2(40.0, 64.0) if way.x != 0.0 else Vector2(64.0, 40.0))
-	area.position = at - LooksScript.doorway_of(area, way)
+	area.position = at - FrameScript.doorway_of(area, way)
 	_bus.chamber_door_shown.emit(door, area, way, &"fight", true, 0)
 
 

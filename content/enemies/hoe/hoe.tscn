@@ -1,50 +1,155 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
-[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
-[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
-[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
-[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
-[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
-[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
-[ext_resource type="Resource" path="res://content/enemies/manners/stray.tres" id="20_manner"]
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/winding.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/tails@2x.png" id="art_tails"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/neck@2x.png" id="art_neck"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/throat@2x.png" id="art_throat"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/jaw@2x.png" id="art_jaw"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/blade@2x.png" id="art_blade"]
+[ext_resource type="Texture2D" path="res://content/enemies/hoe/collar@2x.png" id="art_collar"]
 
 [node name="Hoe" type="Node2D"]
-script = ExtResource("1_actor")
+script = ExtResource("actor")
 
 [node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
+script = ExtResource("health")
 
 [node name="Hurtbox" type="Node" parent="."]
-script = ExtResource("3_hurtbox")
-radius = 11.0
+script = ExtResource("hurtbox")
+radius = 14.0
 
 [node name="Contact" type="Node" parent="."]
-script = ExtResource("4_contact")
+script = ExtResource("contact")
 
 [node name="Mover" type="Node" parent="."]
-script = ExtResource("5_mover")
+script = ExtResource("mover")
 
 [node name="Caster" type="Node" parent="."]
-script = ExtResource("6_caster")
+script = ExtResource("caster")
 
 [node name="AIController" type="Node" parent="."]
-script = ExtResource("7_ai")
+script = ExtResource("ai")
 
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
-script = ExtResource("8_look")
+script = ExtResource("look")
 sprite = NodePath("../Sprite")
-manner = ExtResource("20_manner")
+manner = ExtResource("manner")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
 
+[node name="Tails" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-2.5, 4.5)
+texture = ExtResource("art_tails")
+offset = Vector2(-3, 6)
+script = ExtResource("staff_part")
+hang = 0.7
+whip = 18.0
+flinch = 300.0
+stiffness = 80.0
+damping = 5.0
+flutter = 5.0
+flutter_rate = 0.6
+fling = 1.6
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -14)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="Neck" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -6)
+texture = ExtResource("art_neck")
+offset = Vector2(-7, -13)
+script = ExtResource("staff_part")
+opens = -20.0
+opens_from_aim = true
+whip = 3.0
+snap = -420.0
+flinch = 160.0
+stiffness = 150.0
+damping = 9.0
+flutter = 1.4
+flutter_rate = 0.3
+fling = 1.2
+
+[node name="Throat" type="Sprite2D" parent="Sprite/Neck"]
+use_parent_material = true
+position = Vector2(-15, -26)
+texture = ExtResource("art_throat")
+offset = Vector2(16, -10)
+script = ExtResource("staff_part")
+opens = -34.0
+opens_from_aim = true
+whip = 3.0
+snap = -560.0
+flinch = 160.0
+stiffness = 150.0
+damping = 9.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.2
+fling = 1.3
+
+[node name="Jaw" type="Sprite2D" parent="Sprite/Neck/Throat"]
+use_parent_material = true
+position = Vector2(20, 4)
+texture = ExtResource("art_jaw")
+offset = Vector2(14, 7)
+script = ExtResource("staff_part")
+opens = 44.0
+whip = 4.0
+snap = 620.0
+flinch = 240.0
+stiffness = 230.0
+damping = 10.0
+flutter = 2.2
+flutter_rate = 0.45
+fling = 1.8
+
+[node name="Blade" type="Sprite2D" parent="Sprite/Neck/Throat"]
+use_parent_material = true
+position = Vector2(31, -13)
+texture = ExtResource("art_blade")
+offset = Vector2(2, 8)
+script = ExtResource("staff_part")
+opens = 14.0
+whip = 4.0
+snap = -200.0
+flinch = 160.0
+stiffness = 210.0
+damping = 10.0
+fling = 1.6
+carries_face = true
+
+[node name="Collar" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -6.5)
+texture = ExtResource("art_collar")
+offset = Vector2(0, 0)
+script = ExtResource("staff_part")
+fling = 0.9
+
 [node name="Face" type="Node2D" parent="."]
-script = ExtResource("9_face")
+script = ExtResource("face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-5, -31)
-glow = Color(0.769, 0.965, 0.949, 1)
+anchor = Vector2(5, -37)
+glow = Color(1, 1, 1, 1)

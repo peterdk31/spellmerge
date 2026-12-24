@@ -77,6 +77,19 @@ static func _place(brain: AIBrain, at: int) -> Vector2:
 	return Actor.place_of(brain.target) + DMath.rotated(Vector2.RIGHT, TAU * float(at % WAYS) / float(WAYS)) * brain.band_max * SHARES[at / WAYS]
 
 
+## The element a plain shot of its takes on its way to its target now, &"" for none: the last bed's it crosses.
+static func lent(brain: AIBrain) -> StringName:
+	if brain.target == null or not is_instance_valid(brain.target):
+		return &""
+	var found: StringName = &""
+	for floor_map in brain.floors():
+		var many: int = floor_map.crossed(brain.actor.aim_pivot(), _middle(brain.target), _shares, _numbers)
+		for at in many:
+			if _numbers[at] != 0:
+				found = floor_map.elements[_numbers[at] - 1]
+	return found
+
+
 static func _crosses(brain: AIBrain, from: Vector2, to: Vector2) -> bool:
 	for floor_map in brain.floors():
 		if floor_map.crossed(from, to, _shares, _numbers) > 0:

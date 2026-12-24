@@ -22,6 +22,8 @@ extends Resource
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
 @export var scene: PackedScene
+## Its scene as an elite, where that has a look of its own (null: `scene`, as most): the same body but for its look.
+@export var elite_scene: PackedScene = null
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false

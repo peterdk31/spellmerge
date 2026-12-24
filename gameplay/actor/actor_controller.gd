@@ -128,6 +128,18 @@ func is_transitioning() -> bool:
 	return false
 
 
+## True while its body lies in wait, a thing of the place's to the eye (an AI's `AIProfile.wakes_within`;
+## `BodyView.is_lying`). The base never does.
+func is_lying() -> bool:
+	return false
+
+
+## The element that floor lends to what it winds up now, on its way to what it aims at (a flower bed the body
+## shoots across, `AIProfile.seeks_beds`; `BodyView.lent`): &"" for none. The base's is none.
+func lent() -> StringName:
+	return &""
+
+
 ## A boss's phase began on `actor`, the actor it drives (`Phases`): an AI stands through the
 ## transition and takes the phase's profile. The base does nothing.
 func phase_started(_actor: Actor, _phase: EnemyPhase) -> void:

@@ -45,9 +45,9 @@ var _gone_for: int = LOOK_AGAIN
 
 
 ## A new body for the placed data `data` (not yet in the tree; its position is the caller's): a
-## prop's (`PropBody.make`) or an enemy's scene with its data; null, with a warning, for data of a
+## prop's (`PropBody.make`) or an enemy's scene (an `elite`'s own, where it has one) with its data; null, with a warning, for data of a
 ## class nothing makes.
-static func make_body(data: Resource) -> Node2D:
+static func make_body(data: Resource, elite: bool = false) -> Node2D:
 	if is_item(data):
 		# An item lies on the ground, no body (items I6): the Items area lays it (`room_items_placed`).
 		return null
@@ -55,7 +55,8 @@ static func make_body(data: Resource) -> Node2D:
 		return PropBody.make(data as PropBase)
 	if data is EnemyBase:
 		var enemy := data as EnemyBase
-		var node: Node = enemy.scene.instantiate() if enemy.scene != null else null
+		var scene: PackedScene = enemy.elite_scene if elite and enemy.elite_scene != null else enemy.scene
+		var node: Node = scene.instantiate() if scene != null else null
 		var body := node as Actor
 		if body == null:
 			push_warning("RoomContents: the enemy '%s' has no actor scene, so it is not stood." % enemy.id)

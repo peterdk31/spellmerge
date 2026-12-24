@@ -116,6 +116,8 @@ const STOOP: float = 0.13
 const TALL: float = 40.0
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
+## How far it has got up from lying in wait as its face begins to show (a share).
+const FACE_FROM: float = 0.55
 
 ## Optional poses for the sprite: strips of square frames (width / height frames).
 @export var windup_texture: Texture2D = null
@@ -144,6 +146,9 @@ const ASKS_EVERY: int = 4
 @export var gestures: Array[BodyGesture] = []
 ## What a layered body does of its own accord between its casts (null: it stands).
 @export var acts: BodyActs = null
+## The cue as it gets up from lying in wait (`BodyView.is_lying`; empty: none), at its feet. What it lies as and
+## what it is are its `MomentPart`s; its face comes last.
+@export var wake_cue: StringName = &""
 ## The cue a hit on it shows (content/cues; empty: none), at the part it flies from (null: its middle), the way
 ## the hit went: stuffing out of a torn pad. The cue says how often (`CueBase.every`).
 @export var hurt_cue: StringName = &""
@@ -209,6 +214,9 @@ var _detail: float = 1.0
 var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
 var _arriving: bool = false
+## Whether it lay in wait at the last step, and how much of its face shows.
+var _lay: bool = false
+var _face_shows: float = 1.0
 var _stretched: Vector2 = Vector2.ONE
 var _turned: float = 0.0
 var _skewed: float = 0.0
@@ -584,6 +592,10 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
+		# Up or lying as it is now: nothing gets up again.
+		_lay = seen.is_lying()
+		_motion.rise(0.0, _lay)
+		_show_face(_motion.risen)
 	_pressed = false
 	_wound = -1.0
 	_ask_in = 0
@@ -679,7 +691,16 @@ func _ride_part() -> void:
 
 ## Its motion moves on, by what its row says it does.
 func _step_motion(delta: float, progress: float) -> void:
-	var arriving: bool = seen.is_spawning()
+	# Lying in wait it stands as still as one that comes in, and springs up as it does.
+	var lying: bool = seen.is_lying()
+	if _lay and not lying:
+		LookCues.ask(wake_cue, actor.id, BodyView.drawn_of(actor), Vector2.UP)
+	_lay = lying
+	if lying or _motion.risen < 1.0:
+		_motion.rise(delta, lying)
+		_show_face(_motion.risen)
+	_motion.lent = seen.lent() if progress >= 0.0 else &""
+	var arriving: bool = lying or seen.is_spawning()
 	if _arriving and not arriving:
 		_motion.land()
 	_arriving = arriving
@@ -694,6 +715,16 @@ func _step_motion(delta: float, progress: float) -> void:
 		# A frozen body is held as it stands.
 		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
+
+
+## Its face comes with the last of its getting up (`risen`).
+func _show_face(risen: float) -> void:
+	var shows: float = smoothstep(FACE_FROM, 1.0, risen)
+	if _face == null or shows == _face_shows:
+		return
+	_face_shows = shows
+	_face.visible = shows > 0.0
+	_face.modulate.a = shows
 
 
 ## A cast pressed leaves as its wind-up ends (at once with none, or none that is told): its body whips
@@ -945,5 +976,7 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 
 
 ## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).
-func _on_cast_done(_at: int, _origin: Vector2, _direction: Vector2) -> void:
+func _on_cast_done(at: int, _origin: Vector2, _direction: Vector2) -> void:
 	_pressed = true
+	if _motion != null:
+		_motion.staff = at

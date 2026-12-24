@@ -182,6 +182,54 @@ func test_the_topiary_is_a_bush_till_you_pass() -> void:
 	check(_wizard().health.health < TOUGH, "its ring hits who stays")
 
 
+## Asleep nothing drawn tells it from a bush but what its look says on purpose: no eyes, no elite's ring.
+func test_nothing_tells_a_sleeping_topiary() -> void:
+	_foe(DIBBER, Vector2(0.0, 400.0)).health.max_health = TOUGH
+	_wizard().set_local_place(Vector2(400.0, 100.0))
+	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
+	var ring := EliteLook.new()
+	body.add_child(ring)
+	ring.setup(body)
+	_run(60)
+	ring.step(AiFixture.STEP)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	var face := body.get_node(^"Face") as Face
+	check(body.seen.is_lying() and not face.visible and ring.stage() == 0, "a bush")
+	check(look.sprite.position.is_equal_approx(Vector2(0.0, -14.0)) and is_zero_approx(look.sprite.rotation), "it does not sway")
+	for part in look.parts():
+		if part is MomentPart and (part as MomentPart).there == MomentPart.There.UP:
+			check(not part.visible, "%s is not there" % part.name)
+	_wizard().set_local_place(Vector2(160.0, 100.0))
+	for i in 60:
+		_run(1)
+		ring.step(AiFixture.STEP)
+	check(face.visible and is_equal_approx(face.modulate.a, 1.0) and ring.stage() == EliteLook.STAGES, "up, it has both")
+
+
+## An elite's own scene is the same body in the simulation: only its look is another.
+func test_an_elites_scene_is_the_same_body() -> void:
+	var plain: Node = own(RoomContents.make_body(TOPIARY)) as Node
+	var elite: Node = own(RoomContents.make_body(TOPIARY, true)) as Node
+	check_equal(plain.scene_file_path, TOPIARY.scene.resource_path, "an ordinary one's scene")
+	check_equal(elite.scene_file_path, TOPIARY.elite_scene.resource_path, "an elite's own")
+	check_equal(own(RoomContents.make_body(HOE, true)).scene_file_path, HOE.scene.resource_path, "one with none wears its own")
+	check_equal(_told(elite), _told(plain), "the same parts, with the same numbers")
+
+
+## Each part of `body` but its looks: its name, its script and what its scene sets on it.
+static func _told(body: Node) -> Dictionary:
+	var told: Dictionary = {}
+	for child in body.get_children():
+		if child is Node2D:
+			continue
+		var numbers: Dictionary = {}
+		for property in child.get_property_list():
+			if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and int(property["usage"]) & PROPERTY_USAGE_STORAGE:
+				numbers[property["name"]] = var_to_str(child.get(property["name"]))
+		told[String(child.name)] = [(child.get_script() as Script).resource_path, numbers]
+	return told
+
+
 func test_fire_hurts_the_topiary_double() -> void:
 	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
 	check_equal([body.health.weak_to, body.health.weak_takes], [&"fire", 2.0], "as its data says")

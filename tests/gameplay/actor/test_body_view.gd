@@ -50,6 +50,12 @@ class Winding:
 	func is_transitioning() -> bool:
 		return transition
 
+	func is_lying() -> bool:
+		return transition
+
+	func lent() -> StringName:
+		return &"fire" if winding else &""
+
 
 var _world: ActorFixture
 var _wizards: WizardFixture
@@ -122,7 +128,7 @@ func _answers(seen: BodyView) -> Array:
 		seen.telegraph_progress(), seen.is_transitioning(), seen.is_possessed(), seen.possess_left(),
 		seen.possess_seconds(), seen.possess_bars(),
 		seen.has_footprint, seen.foot_solid(), seen.foot_box_at(Vector2(3.0, 4.0)), seen.hurt_radius(), seen.hurt_top(),
-		seen.state_id(), seen.revive_progress(), seen.possess_ramp(), seen.stagger_kind(),
+		seen.state_id(), seen.revive_progress(), seen.possess_ramp(), seen.stagger_kind(), seen.is_lying(), seen.lent(),
 	]
 
 
@@ -139,6 +145,7 @@ const CHANGED: Dictionary[int, String] = {
 	26: "foot_radius", 27: "wall_radius", 28: "is_protected", 29: "protect_left", 31: "aim_pivot", 32: "muzzle_position",
 	33: "is_telegraphing", 34: "telegraph_progress", 35: "is_transitioning", 36: "is_possessed", 37: "possess_left",
 	38: "possess_seconds", 39: "possess_bars", 42: "foot_box_at", 47: "possess_ramp",
+	49: "is_lying", 50: "lent",
 }
 
 

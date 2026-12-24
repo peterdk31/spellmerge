@@ -31,13 +31,23 @@ func _enemies() -> Array[EnemyBase]:
 	return found
 
 
-## The enemies whose look is a `CreatureLook` (the dummies are props) with loose parts.
+## The enemies whose look is a `CreatureLook` (the dummies are props) with loose parts, and those with a look
+## of their own as an elite (`EnemyBase.elite_scene`) once more with that.
 func _in_parts() -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for data in _enemies():
-		if FileAccess.file_exists("res://content/enemies/%s/places.json" % data.id):
+		if FileAccess.file_exists(_folder(data).path_join("places.json")):
 			found.append(data)
+		if data.elite_scene != null:
+			var elite := data.duplicate() as EnemyBase
+			elite.scene = data.elite_scene
+			found.append(elite)
 	return found
+
+
+## The folder its scene and its parts' art are in.
+static func _folder(data: EnemyBase) -> String:
+	return data.scene.resource_path.get_base_dir()
 
 
 func test_every_ordinary_enemy_has_a_manner() -> void:
@@ -55,7 +65,7 @@ func test_every_ordinary_enemy_has_a_manner() -> void:
 func test_each_part_is_where_the_tool_drew_it() -> void:
 	check(_in_parts().size() >= 7, "the Splinter, the Rime Crook and the graveyard's five at least")
 	for data in _in_parts():
-		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/enemies/%s/places.json" % data.id))
+		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_folder(data).path_join("places.json")))
 		var body: Node = own(data.scene.instantiate()) as Node
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite") as Sprite2D, parts)
@@ -63,6 +73,10 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 		for part in parts:
 			if part is TurnedPart:
 				# Held out before the body, a sheet of its own (the Pallbearer's slab).
+				continue
+			if part.texture.resource_path.get_base_dir() != _folder(data):
+				# A thing of the place's own picture (what a Topiary lies in wait as).
+				check(not part.stands(), "%s: %s, not its own art, is no part of its standing body" % [data.id, part.name])
 				continue
 			var art: String = part.texture.resource_path.get_file().trim_suffix("@2x.png")
 			var place: Dictionary = places.get(art, {})
@@ -181,8 +195,8 @@ func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 		for i in 30:
 			_world.run_all(1)
 			ring.step(1.0 / 60.0)
-		# What it holds out before itself (a `TurnedPart`) wears none.
-		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
+		# What it holds out before itself (a `TurnedPart`) and what is there in some moments only wear none.
+		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return part.stands() and not part is TurnedPart)
 		check_equal(ring.stage(), EliteLook.STAGES, "%s: whole" % data.id)
 		check_equal(ring.rings().size(), parts.size(), "%s: a ring a part" % data.id)
 		check(ring.show_behind_parent, "%s: behind the body" % data.id)
@@ -247,7 +261,14 @@ func test_a_face_stays_on_the_part_it_rides() -> void:
 				continue
 			seen_any += 1
 			var middle: Vector2 = face.position + face.anchor + face.middle_drawn()
-			var at_rest: Vector2 = Transform2D(0.0, Vector2.ONE / float(ArtDetail.DETAIL), 0.0, Vector2(0.0, -14.0) + part.rest_position).affine_inverse() * middle
+			# (Hung from another part, its place is in that one's art pixels.)
+			var rest := Vector2.ZERO
+			var hung: BodyPart = part
+			while hung != null:
+				var above: BodyPart = hung.get_parent() as BodyPart
+				rest += hung.rest_position / (float(ArtDetail.DETAIL) if above != null else 1.0)
+				hung = above
+			var at_rest: Vector2 = Transform2D(0.0, Vector2.ONE / float(ArtDetail.DETAIL), 0.0, Vector2(0.0, -14.0) + rest).affine_inverse() * middle
 			var furthest: float = 0.0
 			look.motion().struck(Vector2.LEFT)
 			for i in 40:

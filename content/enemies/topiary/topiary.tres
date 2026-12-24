@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/lurker.tres" id="5_profile"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="6_stats"]
+[ext_resource type="PackedScene" path="res://content/enemies/topiary/elite/topiary_elite.tscn" id="7_elite"]
 
 [sub_resource type="Resource" id="staff_ring"]
 script = ExtResource("3_staff")
@@ -14,6 +15,8 @@ display_name = "Topiary's ring"
 slots = 2
 draw = 1
 wind_up = 0.9
+wind_cue = &"topiary_bristles"
+cast_cue = &"topiary_sheds"
 cooldown = 1.0
 spread = 0.0
 max_mana = 20.0
@@ -38,6 +41,7 @@ contact_damage = 0
 weak_to = &"fire"
 weak_takes = 2.0
 scene = ExtResource("2_scene")
+elite_scene = ExtResource("7_elite")
 stats = SubResource("stats")
 staffs = Array[ExtResource("4_entry")]([SubResource("entry_ring")])
 profile = ExtResource("5_profile")

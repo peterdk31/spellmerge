@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"topiary_wakes"
+every = 1.0
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"torn_leaf", "count": 16, "color": Color(0.627, 0.722, 0.325, 1), "radius": 44.0, "spread": 360.0, "up": 1.2}, {"part": &"motes", "kind": &"torn_leaf", "count": 6, "color": Color(0.36, 0.478, 0.22, 1), "radius": 30.0, "spread": 360.0, "up": 1.5}, {"part": &"motes", "kind": &"chip", "count": 9, "color": Color(0.698, 0.396, 0.29, 1), "radius": 34.0, "spread": 360.0, "up": 1.0}])

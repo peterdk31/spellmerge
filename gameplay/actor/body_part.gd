@@ -497,6 +497,12 @@ func ground_cut() -> Material:
 	return _cut
 
 
+## Whether it is there as its body stands (false: only in a moment of its own, `MomentPart`), so a copy of the body
+## and an elite's ring go by it.
+func stands() -> bool:
+	return true
+
+
 ## True while the face that rides this part sleeps, its eyes shut (`carries_face`).
 func face_sleeps() -> bool:
 	return false

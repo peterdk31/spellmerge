@@ -12,6 +12,10 @@ extends RefCounted
 ##
 ## Every decision is a pure function of what it sees (the static `pick_*` below), so the same run gives
 ## the same bot. In this order, one errand at a time:
+## - **Heal** (`wants_pool`; a fountain room's pool, the rest room's campfire): hurt below HEAL_BELOW in
+##   a room whose pool has healing left (`fountain_changed`, as the pool's look is shown), it stands in
+##   the pool until it is whole or the pool is dry. It makes no detour for one: both rooms lie on a
+##   biome's way (its entrance and the room before its boss).
 ## - **Gather** (`pick_pickup`; meta progression MP15): a pile of Runedust or a blueprint lying in its
 ##   room (`dust_pile_changed`, `blueprint_changed`, as the piles' and sheets' looks are shown), the
 ##   nearest first: it walks over it, as a player does, and the first wizard whose feet reach it takes
@@ -41,7 +45,7 @@ extends RefCounted
 ## counts a fight still to come; the room is done once it stood there SETTLE ticks with nothing left
 ## to do. A Spellmerger is wanted again only once what it could merge changed.
 
-enum Kind { NONE, TAKE, BUY, MERGE, SELL, REROLL, GATHER }
+enum Kind { NONE, TAKE, BUY, MERGE, SELL, REROLL, GATHER, HEAL }
 
 const AltarsScript := preload("res://gameplay/rewards/altars.gd")
 
@@ -74,6 +78,11 @@ const APPROACH: float = RoomGrid.WALL_CELL * 2.0
 ## How far from a Spellmerger's stone's middle it walks to (pixels; with REACH, inside its reach, 20 px).
 const STONE_SIDE: float = 6.0
 
+## The share of its health below which it stops at a pool.
+const HEAL_BELOW: float = 0.95
+## How far inside a pool's edge it stands to draw on it (pixels: past its last step's overshoot).
+const POOL_INSIDE: float = 6.0
+
 const CARD_BAG: StringName = &"cards"
 ## The bag a wizard's coins and reward rerolls are in.
 const COIN_BAG: StringName = &"currency"
@@ -96,6 +105,8 @@ var merges: int = 0
 var sales: int = 0
 var altar_rerolls: int = 0
 var gathers: int = 0
+## The times it stood in a pool to heal.
+var heals: int = 0
 
 var _seat: int = 0
 var _events: EventBus = null
@@ -128,9 +139,14 @@ var _walked: float = 0.0
 var _there: int = 0
 ## True while a drop it wants lies by a nearer wizard and its wait is not over (`_decide`).
 var _waiting_on_drop: bool = false
+## The islands with no bridge yet (`isle_shown`): their boxes by island. Nothing on one is an errand.
+var _unbridged: Dictionary[int, Rect2] = {}
 ## The walk-over pickups lying, as they are shown: by `pickup_key` (a pile's or a sheet's number),
 ## where each lies.
 var _pickups: Dictionary[int, Vector2] = {}
+## The pools as they are shown, by room: where each lies, and the healing left in it.
+var _pool_areas: Dictionary[int, Rect2] = {}
+var _pool_left: Dictionary[int, float] = {}
 ## Its room's rectangle this step (where it gathers).
 var _area: Rect2 = Rect2()
 ## The registry's room kinds' fills, read once a map (`fill_of`).
@@ -146,6 +162,8 @@ func use_events(seat: int, events: EventBus) -> void:
 		return
 	if not events.is_connected(&"merger_shown", _on_merger_shown):
 		events.connect(&"merger_shown", _on_merger_shown)
+		# Told at the tick's close, as a view hears it: it only keeps boxes for the next think.
+		ViewLater.hear(events.isle_shown, _on_isle_shown)
 		events.connect(&"merger_near_changed", _on_merger_near_changed)
 		events.connect(&"shelf_near_changed", _on_shelf_near_changed)
 		events.connect(&"card_merged", _on_card_merged)
@@ -153,12 +171,15 @@ func use_events(seat: int, events: EventBus) -> void:
 		events.connect(&"altar_reroll_refused", _on_altar_reroll_refused)
 		events.connect(&"dust_pile_changed", _on_dust_pile_changed)
 		events.connect(&"blueprint_changed", _on_blueprint_changed)
+		events.connect(&"fountain_changed", _on_fountain_changed)
 
 
 ## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
 func reset() -> void:
 	_drop_errand()
 	_pickups.clear()
+	_pool_areas.clear()
+	_pool_left.clear()
 	_waiting_on_drop = false
 	_waited.clear()
 	_tries.clear()
@@ -172,6 +193,23 @@ func reset() -> void:
 	_done_mergers.clear()
 	_fills.clear()
 	_since = RETRY
+
+
+func _on_isle_shown(isle: int, _room: int, _kind: StringName, stage: int, area: Rect2, _middle: Vector2, _plate: Vector2, _bridge: Rect2) -> void:
+	if isle < 0:
+		_unbridged.clear()
+	elif stage == Isles.Stage.BRIDGED:
+		_unbridged.erase(isle)
+	else:
+		_unbridged[isle] = area
+
+
+## Whether `at` is on an island with no bridge yet.
+func _is_across(at: Vector2) -> bool:
+	for isle: int in _unbridged:
+		if _unbridged[isle].has_point(at):
+			return true
+	return false
 
 
 func _on_merger_shown(room: int, at: Vector2, shown: bool) -> void:
@@ -211,6 +249,20 @@ func _on_dust_pile_changed(pile: int, at: Vector2, _amount: int, lying: bool) ->
 
 func _on_blueprint_changed(sheet: int, at: Vector2, _item_id: StringName, _tier: int, lying: bool) -> void:
 	_show_pickup(pickup_key(true, sheet), at, lying)
+
+
+func _on_fountain_changed(room: int, area: Rect2, left: float, _most: float) -> void:
+	if room < 0:
+		_pool_areas.clear()
+		_pool_left.clear()
+	else:
+		_pool_areas[room] = area
+		_pool_left[room] = left
+
+
+## True when a wizard at `share` of its health (0 to 1) stops at a pool with `left` healing in it. Pure.
+static func wants_pool(share: float, left: float) -> bool:
+	return left > 0.0 and share < HEAL_BELOW
 
 
 func _show_pickup(key: int, at: Vector2, lying: bool) -> void:
@@ -283,6 +335,9 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 	if errand == Kind.GATHER and not _pickups.has(target):
 		# Taken (by its feet or another's), or gone with its world.
 		gathers += 1
+		_drop_errand()
+	if errand == Kind.HEAL and (float(_pool_left.get(target, 0.0)) <= 0.0 or wizard.health.health >= wizard.health.max_health):
+		# Whole, or the pool ran dry.
 		_drop_errand()
 	if errand != Kind.NONE:
 		_walked += delta
@@ -593,8 +648,12 @@ func _count_waits(drops: Array[Dictionary], feet: Vector2, others: PackedVector2
 			_waited.erase(number)
 
 
-## Choose the next errand: take, buy, merge, sell, in that order.
+## Choose the next errand, in the class doc's order.
 func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, others: PackedVector2Array, rewards: Node) -> void:
+	if wizard.health != null and wants_pool(wizard.health.health / wizard.health.max_health, float(_pool_left.get(room, 0.0))) and not _given_up.has(_key_of(Kind.HEAL, room, &"", CardLevels.FIRST)):
+		_waiting_on_drop = false
+		_start(Kind.HEAL, room, _pool_areas[room].get_center())
+		return
 	var pickup: int = pick_pickup(_pickups, _area, feet, _given_up)
 	if pickup >= 0:
 		_waiting_on_drop = false
@@ -618,7 +677,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var coins: int = int(rewards.call(&"coins_of", _seat))
 	var items: Array[Dictionary] = []
 	for item: Dictionary in rewards.call(&"shelf"):
-		if int(item["room"]) == room:
+		if int(item["room"]) == room and not _is_across(item["at"]):
 			var choice: Dictionary = item["choice"]
 			items.append({"number": item["number"], "altar": item["altar"], "price": item["price"], "kind": choice.get("kind", &""), "id": choice.get("id", &""), "at": item["at"]})
 	var capacity: int = inventory.capacity_of(CARD_BAG)
@@ -636,7 +695,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var selling: bool = pick_sale(inventory.stacks_in(CARD_BAG), full, _cards, held, _given_up) >= 0
 	var reroll: int = pick_reroll(items, altars, coins, BOT_RESERVE, fits, rerolls, ALTAR_REROLL_COINS, _rerolled_altars, _bought_altars, _given_up, not full or selling)
 	if reroll >= 0:
-		var spot: Vector2 = _altar_spot(rewards, room, feet, reroll, _bad_spots)
+		var spot: Vector2 = _altar_spot(rewards, room, feet, reroll, _bad_spots, _unbridged.values())
 		if spot != Vector2.INF:
 			_start(Kind.REROLL, reroll, spot)
 			return
@@ -655,7 +714,7 @@ func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, 
 	var bag: Array[ItemStack] = inventory.stacks_in(CARD_BAG)
 	at = pick_sale(bag, full, _cards, held, _given_up)
 	if at >= 0:
-		var spot: Vector2 = _altar_spot(rewards, room, feet, -1, _bad_spots)
+		var spot: Vector2 = _altar_spot(rewards, room, feet, -1, _bad_spots, _unbridged.values())
 		if spot != Vector2.INF:
 			_start(Kind.SELL, -1, spot)
 			card = bag[at].id
@@ -671,13 +730,13 @@ static func stone_side(stone: Vector2, feet: Vector2) -> Vector2:
 
 ## The nearest spot to `feet` of an altar of room `room` (`Rewards.altars_view`; of altar `only`, -1:
 ## any), INF for none.
-static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1, bad: PackedVector2Array = PackedVector2Array()) -> Vector2:
+static func _altar_spot(rewards: Node, room: int, feet: Vector2, only: int = -1, bad: PackedVector2Array = PackedVector2Array(), unbridged: Array = []) -> Vector2:
 	var found: Vector2 = Vector2.INF
 	for altar: Dictionary in rewards.call(&"altars_view"):
 		if int(altar["room"]) != room or (only >= 0 and int(altar["number"]) != only):
 			continue
 		for spot: Vector2 in altar["spots"]:
-			if bad.has(spot):
+			if bad.has(spot) or unbridged.any(func(isle: Rect2) -> bool: return isle.has_point(spot)):
 				continue
 			if found == Vector2.INF or feet.distance_squared_to(spot) < feet.distance_squared_to(found):
 				found = spot
@@ -714,6 +773,14 @@ func _drop_errand() -> void:
 ## Walk to the errand's point, or send its command once in reach of what it is for.
 func _act(wizard: Actor, items: Node, rewards: Node) -> Vector2:
 	match errand:
+		Kind.HEAL:
+			if _pool_areas[target].grow(-POOL_INSIDE).has_point(wizard.global_position):
+				# In it: it stands there while it draws (`step` ends the errand).
+				_walked = 0.0
+				if _there == 0:
+					_there = 1
+					heals += 1
+				return wizard.global_position
 		Kind.TAKE:
 			if items != null and int(items.call(&"near_of", _seat)) == target:
 				_send(&"item_take_requested", [_seat, target])

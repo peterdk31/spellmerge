@@ -41,6 +41,7 @@ import prop_art as pa  # noqa: E402
 ROOT = sr.ROOT
 FOLK = ROOT / "content/folk"
 CAGE = ROOT / "content/props/folk_cage"
+PEDDLER = ROOT / "content/isles/shop"
 
 W, H = 32, 48
 CAGE_W, CAGE_H = 32, 48
@@ -221,6 +222,27 @@ def steward(frame: int) -> list[Part]:
     return parts
 
 
+def peddler(frame: int) -> list[Part]:
+    """The Peddler (content/isles/shop, an island's secret shop, no hub folk): a sack as big as itself on
+    its back, patched and tied with rope, a small lantern hung off its bent top."""
+    sway = SWAY[frame % FRAMES]
+    x = _head_x(frame)
+    # The sack behind it, its neck tied over its shoulder.
+    parts: list[Part] = [
+        ball((_x_at(33.0, sway) + 1.6, 34.0), 9.4, 9.0, lean=0.9, material="Void", seed=61),
+        ball((_x_at(25.0, sway) + 5.6, 25.2), 3.4, 2.6, lean=0.9, material="Void", seed=62),
+        rod((_x_at(27.0, sway) + 3.0, 27.0), (_x_at(27.0, sway) + 8.4, 27.6), 0.6, material="Bone", seam=True),
+        poly([(x + 6.4, 33.0), (x + 10.0, 32.4), (x + 10.4, 36.4), (x + 6.8, 36.8)], bevel=0.3, material="Fire"),
+    ]
+    parts += body(frame, "Fire")
+    parts.append(pa.spine([(x, 18.0), (x - 0.6, 11.0), (x - 2.6, 7.4), (x - 6.4, 7.6)], 1.4, 0.9, **WOOD))  # type: ignore[arg-type]
+    lx = x - 6.6 + sway * 0.6
+    parts.append(rod((lx, 7.8), (lx, 9.6), 0.3, colour=PALETTE["Stone"][0], seam=False))
+    parts.append(box(lx - 2.0, 9.6, lx + 2.0, 15.0, bevel=0.4, corner=0.5, material="Stone", raised=True))
+    parts.append(box(lx - 1.1, 10.6, lx + 1.1, 14.0, bevel=0.0, colour=PALETTE["Spark"][2], seam=True))
+    return parts
+
+
 LOOKS: dict[str, Callable[[int], list[Part]]] = {
     "wright": wright,
     "scribe": scribe,
@@ -344,6 +366,7 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Ca
 
 def files() -> dict[Path, Callable[[], Canvas]]:
     out: dict[Path, Callable[[], Canvas]] = {FOLK / name / "look@2x.png": _strip(look, FRAMES, W, H) for name, look in LOOKS.items()}
+    out[PEDDLER / "look@2x.png"] = _strip(peddler, FRAMES, W, H)
     out[CAGE / "caged@2x.png"] = _strip(cage_caged, len(RUNE_BREATH), CAGE_W, CAGE_H)
     out[CAGE / "opening@2x.png"] = _strip(cage_opening, OPENING, CAGE_W, CAGE_H)
     out[CAGE / "open@2x.png"] = lambda: sr.draw(cage_open(), CAGE_W, CAGE_H)

@@ -82,8 +82,8 @@ func step(delta: float, table: ActorsView, near: NearBodiesScript) -> void:
 	for i in count:
 		_seen[i] = 0
 	if table != null:
-		for n in near.count:
-			_tie(near.ids[n], table, delta)
+		for n in near.mover_count:
+			_tie(near.movers[n], table, delta)
 		# One whose tied body is far out of every view hangs on all the same.
 		for at in count:
 			if _seen[at] == 0 and _snapped[at] <= 0.0:

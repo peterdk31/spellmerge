@@ -45,7 +45,7 @@ extends BodyPart
 
 ## Where it is drawn: on the spell light's height (Feel's `Spectacle.LIGHT_Z`; a test holds the two
 ## together), where the world, after Feel in the tree, is drawn over the light.
-const LIT_Z: int = 15
+const LIT_Z: int = RoomBase.LIT_Z
 
 ## How fast each look comes and goes (shares a second): a ghost form in about 0.6 s, a flinch at once.
 const BEAM_RATE: float = 2.5

@@ -15,6 +15,7 @@ What the floor of a room's ground is made of, as data (hub rework, [docs/milesto
 | `slabs` | Optional: irregular flagstones from a seeded cell pattern, never a tile: their `size` (pixels), how far each slab's middle strays (`jitter`, 0 to 1), how much flatter than wide (`squash`), a colour each slab's tone leans toward by chance (`tone`, up to `vary`), the joints' colour and width (`joint`, `joint_width`) and a lit upper edge (`light`, `light_width`). |
 | `toward_edge` | Optional: a colour mixed in by noise, more of it the nearer the floor's edge, a wall's or a pit's alike (dust and grit: a material, not a shadow): within `reach` pixels, at most `most` of a pixel, its noise's `scales`. |
 | `strokes` | Optional: faint broken arcs going round the area's middle (`centre`; the room's middle for its floor) in `colour`: rings `spacing` pixels apart, a pixel wide, wavering with the angle, `share` of each ring drawn in pieces about 40 px long, from `inner` pixels out (a broom's sweeping, round and round). |
+| `marks` | A floor material's own: the colours of what a room's `marks` leave on it ("Marks"): `stone` (its flagstones' tone: anything darker than seven eighths of it is a joint), `worn` (a path's stones, its joints), `edge` (lit, shaded), `earth` (a missing stone's bed, crumbs last), `inlay` (dark, pale, groove), `root` (lit, bark), and one for each thing a stain is `of`. |
 | `about` | A line saying what it is (optional). |
 
 A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's grounds may go past docs/STYLE.md's palette (the owner, 2026-11-16). A floor under ground cover is darker than the cover's tufts, so they show over it.
@@ -27,12 +28,27 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `grave_earth` | the graveyard's worn patches and paths | `earth`, darker and greyer |
 | `earth` | areas (clearings, paths) | trodden earth in Wood's shades, flecked with pebbles |
 | `flagstone` | the crypt's floor | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |
+| `setts` | areas (old or mended paving) | small worn setts, closer jointed and a shade darker than the flagstones |
+| `flagstone_broad` | areas (where a room mattered) | broad slabs, half as wide again as the flagstones, a little paler |
 | `dust` | areas (drifts) | dust and grit lying thick enough to hide the stone, a shade darker than the swept stone, in soft patches, heaped a little paler toward the floor's edge (`toward_edge`) |
 | `swept` | areas (the broom's ring) | flagstones swept clean, the strokes of a broom round the area's middle |
 | `causeway` | the crypt's west-east walkways (connected biomes CB12) | narrow dressed stones laid across the walkway in courses, smaller and more even than the flagstones, each lit along its upper joint, grit toward its sides |
 | `causeway_ns` | the crypt's north-south walkways and a corner walkway's north arm (connected biomes CB13) | the causeway laid the other way: the same stones, each wider than tall, so the courses still run across the walkway; the light still from the upper left |
+| `sand`, `wet_sand`, `shallows` | the beach's trial room (docs/milestones/third-place.md, BJ1) | rough, to be redrawn in BJ2: sand two steps darker than a real beach, so shots and glows show on it (`tests/screenshots/shot_shore.gd` puts every element on it beside the crypt's floor); the strip the sea keeps wet; the shallows |
 
 How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
+
+## Marks
+
+What time and hands left on a room's floor (the owner, 2026-12-23), named in its shape file's `marks`, drawn in order by `tools/ground_marks.py` and in the game by the native module (`native/src/ground_marks.cpp`), whose reference is `gameplay/feel/ground/ground_marks.gd`, the same bytes (change one and you change all three), over the finished floor and before its pits. The room's own floor (its `ground`) must have the `marks` colours above, and a paving's stones must be lighter than its joints' limit. Drawing only. Each has a `kind` and its points `at` (world pixels); they only tint the floor, so its joints show through and it stays quieter than any shot. No two rooms are alike (`tests/gameplay/feel/test_ground_marks.gd`).
+
+| `kind` | What it is |
+|---|---|
+| `path` | Where feet went: along the points `at`, `width` across; stones a little paler, joints filled with dust. |
+| `stain` | Something soaked in, round its point: its `radii`, and what it is `of` (`damp`, `soot`, `wine`, `moss`). |
+| `sunk`, `lifted`, `gone` | The flagstone at each point: sunk, lifted, or missing, earth in its bed. A point on a joint takes the nearest stone it finds (a mirrored room's own stones lie elsewhere). Name them before a path, whose dust hides the joints. |
+| `inlay` | A worn pattern let into the floor, `radius` out from its point: `star`, `moon`, `squares`, `cross`, `sun` or `rosette`, where a room has a middle. |
+| `roots` | A root from the first point toward the second, thinning, finer ones off it. |
 
 ## Allowed files
 

@@ -93,6 +93,8 @@ const STAGE_TOLD: int = 4
 ## The side of a bucket of the boxes, in world pixels.
 const BUCKET: float = 1024.0
 const NONE: int = -1
+## No reach (`_near_reach`): nothing was looked for yet, or what it was found for changed.
+const NOT_FOUND: float = -1.0
 
 ## Not state: the boxes and the bridges' rooms (the map's), the buckets worked out from them, and
 ## scratch.
@@ -101,7 +103,7 @@ const NONE: int = -1
 ## (`_follow_counts`: its hash, `_counts_hash`, not the one this left), and the pieces near (`_near_list`,
 ## `_near_count`) with `_near`.
 ## `laid_whole` is a measure, never read by the game.
-const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept", &"_laid", &"_counts_hash", &"_near_list", &"_near_count", &"_walk", &"laid_whole"]
+const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept", &"_laid", &"_counts_hash", &"_near_list", &"_near_count", &"_near_points", &"_near_reach", &"_near_inner", &"_walk", &"laid_whole"]
 
 ## By piece: ticks out of reach while asleep (UNLAY_TICKS or more: unlaid).
 var out_ticks: PackedInt32Array = PackedInt32Array()
@@ -143,6 +145,11 @@ var _counts_hash: int = 0
 ## walk (the laid and the near, lowest first).
 var _near_list: PackedInt32Array = PackedInt32Array()
 var _near_count: int = 0
+## What `_find_near` last looked for (the points, the reaches; `_near_reach` NOT_FOUND: nothing): the
+## same asked again, a party standing still, is answered already.
+var _near_points: PackedVector2Array = PackedVector2Array()
+var _near_reach: float = NOT_FOUND
+var _near_inner: float = 0.0
 var _walk: PackedInt32Array = PackedInt32Array()
 
 
@@ -177,6 +184,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	_near.fill(0)
 	_near_list.resize(rects.size())
 	_near_count = 0
+	_near_reach = NOT_FOUND
 	_walk.resize(rects.size())
 	_relist()
 	_buckets.clear()
@@ -210,6 +218,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 ## placed, told or built ahead (a laying lets its layout go).
 func hold(held: PackedByteArray) -> bool:
 	_held = held.duplicate()
+	_near_reach = NOT_FOUND
 	var changed: bool = false
 	for piece in mini(_held.size(), out_ticks.size()):
 		if _held[piece] != 0 and out_ticks[piece] < unlay_ticks():
@@ -491,12 +500,15 @@ func reach_count(points: PackedVector2Array, reach: float) -> int:
 ## `_near` set to the pieces within `reach` (at most LAY_DISTANCE and EARLY: the buckets hold them) of
 ## any of the first `count` of `points` (-1: all): 1, or 2 where one is within `inner` too (0: none).
 func _find_near(points: PackedVector2Array, reach: float, count: int = -1, inner: float = 0.0) -> void:
+	var asked: int = points.size() if count < 0 else mini(count, points.size())
+	if _found_already(points, asked, reach, inner):
+		return
 	for at in _near_count:
 		_near[_near_list[at]] = 0
 	_near_count = 0
 	if _columns == 0:
 		return
-	for at in (points.size() if count < 0 else mini(count, points.size())):
+	for at in asked:
 		var point: Vector2 = points[at]
 		var x: int = floori((point.x - _origin.x) / BUCKET)
 		var y: int = floori((point.y - _origin.y) / BUCKET)
@@ -509,6 +521,23 @@ func _find_near(points: PackedVector2Array, reach: float, count: int = -1, inner
 				_near_list[_near_count] = piece
 				_near_count += 1
 			_near[piece] = 2 if inner > 0.0 and reaches(point, _rects[piece], inner) else 1
+
+
+## True when `_near` answers this already: the same `asked` first `points` and the same reaches as it
+## was last found for; else they are kept as what it is found for now.
+func _found_already(points: PackedVector2Array, asked: int, reach: float, inner: float) -> bool:
+	var same: bool = _near_reach == reach and _near_inner == inner and _near_points.size() == asked
+	for at in asked:
+		if not same:
+			break
+		same = _near_points[at] == points[at]
+	if not same:
+		_near_points.resize(asked)
+		for at in asked:
+			_near_points[at] = points[at]
+		_near_reach = reach
+		_near_inner = inner
+	return same
 
 
 ## A bridge laid keeps both its rooms laid (a room's count never above its bridges'). True when a

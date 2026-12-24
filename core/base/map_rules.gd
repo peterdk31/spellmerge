@@ -124,6 +124,10 @@ const SECRET_WAYS: int = 3
 ## place it (an element is met by its own card alone; `gate_needs`).
 @export_range(1, 16) var gate_need_least: int = 1
 
+## Whether its rooms may be ones with an island across a gap (`IsleKind.ZONE_ISLE`, content/isles). False
+## for a pocket world: it closes for good, so a bridge, a secret shop or a chest left there is lost.
+@export var with_isles: bool = true
+
 @export_group("Pocket worlds")
 ## How likely a secret room of the biome holds a pocket world's portal (open-world OW13, the owner's
 ## answer J: about one secret room in four), rolled with the world (`PocketMaker`, purpose
@@ -559,6 +563,18 @@ func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
+## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind (or a bridge,
+## or a seam) this biome has none of its own for.
+func may_hold(content: RunContent, room: RoomBase) -> bool:
+	if room.biome == biome:
+		return true
+	if not borrows.has(room.biome):
+		return false
+	if room.walkway:
+		return _walkways_from(content, room.seam).has(room.biome)
+	return room.kinds.any(func(kind_id: StringName) -> bool: return rooms_from(content, kind_id).has(room.biome))
+
+
 ## The biomes the pieces `is_such` (a room, true for one of the sort asked) come from: this one when it
 ## has such a piece of its own, or borrows nothing, else those it `borrows` from.
 func _sources(content: RunContent, is_such: Callable) -> Array[StringName]:
@@ -595,12 +611,15 @@ func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
 
 
 ## The room templates (not walkways) that host `kind_id` in the biome (its own, or borrowed ones:
-## `rooms_from`) and have `sockets` sockets at least, by their shapes in `shapes`, in id order.
+## `rooms_from`) and have `sockets` sockets at least, by their shapes in `shapes`, in id order; none with an island where
+## the rules say so (`with_isles`).
 func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	var from: Array[StringName] = rooms_from(content, kind_id)
 	for room: RoomBase in content.rooms:
 		if room.walkway or not room.hosts(kind_id) or not from.has(room.biome):
+			continue
+		if not with_isles and room.places().zone(IsleKind.ZONE_ISLE).has_area():
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
 		if shape != null and shape.sockets() >= sockets:

@@ -9,6 +9,9 @@ extends Sprite2D
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
+## The floor under its body (the world's y), told by who steps it; INF: not told.
+var feet: float = INF
+
 
 ## Draw it `delta` seconds of Feel's clock on. False once it is over.
 func step(_delta: float) -> bool:

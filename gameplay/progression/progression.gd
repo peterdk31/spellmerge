@@ -97,7 +97,7 @@ const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors"
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
 ## The commands that make a run a dev run (the owner's answer 18; the orchestrator's decision of
 ## 2026-12-16: the hub's cheats and the Y map's teleport too).
-const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"all_cards_requested", &"map_teleport_requested"]
+const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"dev_run_requested", &"all_cards_requested", &"map_teleport_requested"]
 ## The events that start a run (a new recording: the hub's landing; `Replay.STARTS`).
 const STARTS: Array[StringName] = [&"hub_requested", &"play_requested"]
 ## The hub's currency a pile of Runedust adds to (`currency_changed`).

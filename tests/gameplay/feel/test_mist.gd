@@ -97,6 +97,18 @@ func test_the_crypt_has_a_cool_mist_the_boss_hall_a_thicker_one() -> void:
 	check((registry.get_resource(&"rooms", &"hub") as RoomBase).mist == null, "the hub has none")
 
 
+func test_no_mist_gathers_over_a_pit_one_can_fall_down() -> void:
+	# Greyed, a shaft reads as floor: the crypt's holes (2026-12-23), then the graveyard's gaps round its islands.
+	var seen: int = 0
+	for item: Resource in registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room == null or room.mist == null or room.ground_shape == null or not (room.ground_shape.data as Dictionary).has("pits"):
+			continue
+		seen += 1
+		check(room.mist.pit_share == 0.0, "%s: none gathers over its pits" % room.id)
+	check(seen >= 10, "the rooms with pits and mist are looked at: %d" % seen)
+
+
 # --- Where it lies --------------------------------------------------------------------------------
 
 func test_the_mask_thickens_toward_the_edge_and_the_pit_not_a_low_wall() -> void:

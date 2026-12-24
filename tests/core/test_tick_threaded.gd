@@ -28,8 +28,9 @@ extends "res://tests/support/thread_guard_games.gd"
 ## and run by hand without it, where a slow frame catches up with several ticks.
 ##
 ## Where a build has no threads (the web) the thread is never made: the tests say so and pass.
-# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
-# unit-test-heavy
+# A long file, in processes of its own (tests/README.md): 613 s in one on a quiet machine (2026-12-23),
+# too near the runner's 900 s with other tests beside it.
+# unit-test-shards: 4
 
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const FreshGame := preload("res://tests/support/fresh_game.gd")

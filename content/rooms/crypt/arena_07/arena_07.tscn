@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/arena_07/arena_07_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
@@ -13,6 +13,15 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_side@2x.png" id="cl_skull_side"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_flag@2x.png" id="cl_rubble_flag"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/drain@2x.png" id="cl_drain"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_put_away@2x.png" id="cl_staff_put_away"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_heap@2x.png" id="cl_staff_heap"]
 
 [node name="Arena07" type="Node2D"]
 
@@ -30,6 +39,36 @@ position = Vector2(384, 336)
 script = ExtResource("10_prop_stand_in")
 prop = ExtResource("13_cracked")
 
+[node name="Look1" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(244, 44)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_papers")
+centered = false
+
+[node name="Look2" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(144, 44)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_drain")
+centered = false
+
+[node name="Look3" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(548, 44)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_staff_put_away")
+centered = false
+
+[node name="Look4" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(672, 376)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_staff_heap")
+centered = false
+
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
@@ -46,7 +85,7 @@ centered = false
 texture_filter = 1
 position = Vector2(680, 120)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("7_rubble")
+texture = ExtResource("cl_rubble_flag")
 centered = false
 
 [node name="Skull1" type="Sprite2D" parent="Decor"]
@@ -60,7 +99,7 @@ centered = false
 texture_filter = 1
 position = Vector2(552, 184)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("8_skull")
+texture = ExtResource("cl_skull_side")
 centered = false
 
 [node name="Candles1" parent="Decor" instance=ExtResource("3_candles")]
@@ -74,7 +113,7 @@ frame = 5
 speed_scale = 1.1
 frame = 2
 
-[node name="Candles2" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles2" parent="Decor" instance=ExtResource("cl_candles_skull")]
 position = Vector2(576, 168)
 
 [node name="Core" parent="Decor/Candles2" index="1"]
@@ -85,7 +124,7 @@ frame = 2
 speed_scale = 0.9
 frame = 5
 
-[node name="Candles3" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stand")]
 position = Vector2(272, 328)
 
 [node name="Core" parent="Decor/Candles3" index="1"]
@@ -96,7 +135,7 @@ frame = 4
 speed_scale = 1.2
 frame = 1
 
-[node name="Candles4" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stubs")]
 position = Vector2(480, 328)
 
 [node name="Core" parent="Decor/Candles4" index="1"]
@@ -136,7 +175,7 @@ position = Vector2(512, 128)
 position = Vector2(128, 400)
 
 [node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(640, 400)
+position = Vector2(640, 296)
 
 [node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(384, 96)
@@ -182,6 +221,50 @@ mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
+
+[node name="Isle" type="ReferenceRect" parent="Zones"]
+offset_left = 576.0
+offset_top = 360.0
+offset_right = 744.0
+offset_bottom = 488.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle"
+
+[node name="IsleGifts" type="ReferenceRect" parent="Zones"]
+offset_left = 668.0
+offset_top = 424.0
+offset_right = 684.0
+offset_bottom = 440.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_gifts"
+
+[node name="IslePlate" type="ReferenceRect" parent="Zones"]
+offset_left = 608.0
+offset_top = 432.0
+offset_right = 624.0
+offset_bottom = 448.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_plate"
+
+[node name="IsleBridge" type="ReferenceRect" parent="Zones"]
+offset_left = 528.0
+offset_top = 424.0
+offset_right = 608.0
+offset_bottom = 456.0
+mouse_filter = 2
+script = ExtResource("rz_zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_bridge"
 
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 256)

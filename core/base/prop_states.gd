@@ -9,6 +9,10 @@ extends Resource
 
 ## The states; the first is the one a body starts in.
 @export var list: Array[PropState] = []
+## True: a body with timer rows is stepped only in the states that have one, and is still in the others,
+## costing nothing (a thicket standing). False: it is stepped in every state, so its staffs' pools
+## always refill.
+@export var rests: bool = false
 
 
 ## A set of `states` (tests and code-made props).

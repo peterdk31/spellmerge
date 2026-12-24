@@ -29,6 +29,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import ground_marks  # noqa: E402
+import ground_pits  # noqa: E402
 import ground_shape as gs  # noqa: E402
 
 ISLAND = {
@@ -533,6 +535,181 @@ class HallTest(unittest.TestCase):
             self.assertNotEqual(gs.inputs_hash(path), first)
 
 
+class MarksTest(unittest.TestCase):
+    """What time and hands left on a floor (`marks`, ground_marks.py)."""
+
+    # Several, since one on a joint marks nothing.
+    ODD = [[72, 66], [100, 52], [130, 60], [90, 110], [170, 100], [200, 130]]
+    MARKS = [{"kind": "path", "width": 24, "at": [[40, 60], [150, 60]]}, {"kind": "stain", "of": "damp", "at": [[60, 100]], "radii": [20, 14]},
+             {"kind": "roots", "at": [[40, 40], [90, 80]]}, {"kind": "inlay", "pattern": "star", "at": [[96, 70]], "radius": 30},
+             {"kind": "gone", "at": ODD}, {"kind": "sunk", "at": ODD}, {"kind": "lifted", "at": ODD}]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.shape = {k: v for k, v in HALL.items() if k not in ("pits", "cracks", "pit_edge", "areas")}
+        cls.plain = gs.Drawing(cls.shape, [], HALL_CLEAR)
+
+    def test_each_mark_is_seen_on_the_floor_and_the_floor_stays_where_it_is(self) -> None:
+        for mark in self.MARKS:
+            d = gs.Drawing({**self.shape, "marks": [mark]}, [], HALL_CLEAR)
+            self.assertGreater(sum(1 for p in range(0, len(d.fine.floor), 4) if d.fine.floor[p:p + 4] != self.plain.fine.floor[p:p + 4]), 150, mark["kind"])
+            self.assertEqual(d.fine.floor[3::4], self.plain.fine.floor[3::4], f"{mark['kind']}: no floor opened, none laid")
+            self.assertNotEqual(d.floor, self.plain.floor, f"{mark['kind']}: on the 1x floor too")
+            self.assertEqual(d.solid, self.plain.solid)
+
+    def test_an_unknown_mark_or_pattern_is_refused(self) -> None:
+        for mark in ({"kind": "puddle", "at": [[60, 60]]}, {"kind": "inlay", "pattern": "nosuch", "at": [[96, 70]], "radius": 30}):
+            with self.assertRaises(ValueError):
+                gs.Drawing({**self.shape, "marks": [mark]}, [], HALL_CLEAR)
+
+    def test_every_paving_reads_as_stone(self) -> None:
+        # A joint is known by its dark: a paving darker than that would be marked as one great joint.
+        for name in ("flagstone", "flagstone_broad", "setts"):
+            area = {"ground": name, "centre": [160, 112], "radii": [200, 160], "seed": 3}
+            floor = gs.Drawing({**self.shape, "areas": [area]}, [], HALL_CLEAR).fine
+            green = [floor.floor[(y * floor.w + x) * 4 + 1] for y in range(160, 280) for x in range(200, 420)]
+            self.assertLess(sum(1 for g in green if g * 8 < 70 * 7), len(green) * 0.25, name)
+
+    def test_the_inlays_outlines_are_the_same_all_round_but_the_moons(self) -> None:
+        for name in ("star", "cross", "sun", "rosette"):
+            shown = lambda x, y: ground_marks._pattern(name, x, y, 60) > 0  # noqa: E731
+            self.assertTrue(all(shown(x, y) == shown(-x, y) == shown(x, -y) == shown(y, x) for x in range(61) for y in range(61)), name)
+
+
+class LayTest(unittest.TestCase):
+    """The floor laid where a pit runs past its hole cells (ground_pits.py, `_lay`)."""
+
+    def test_floor_is_laid_only_against_the_rooms_own(self) -> None:
+        # `.` void, `#` floor, `o` pit; the two left cells are the hole. Above, a seam of nothing before
+        # the floor: laid. Below, a crumb of floor by the void: left as it is.
+        rows = ["ooooooooooo.####", "oooooooooooo####", "ooooooooo.######"] + ["ooooooooooo#####"] * 5
+        rows += ["oooooooo.o......"] * 4 + ["oooooooo.oo##..."] * 2 + ["oooooooo..###...", "oooooooo........"]
+        pits = object.__new__(ground_pits.Pits)
+        pits.w = pits.h = 32
+        pits.tones = [(48, 32, 16)]
+        pits.floor, pits.fine, pits.under = bytearray(16 * 16 * 4), bytearray(32 * 32 * 4), bytearray(32 * 32 * 4)
+        for y, x in ((y, x) for y in range(16) for x in range(16) if rows[y][x] == "#"):
+            pits.floor[(y * 16 + x) * 4:(y * 16 + x) * 4 + 4] = bytes((1, 0, 0, 255))
+        pits._lay(bytearray(c == "o" for row in rows for c in row), {(0, 0), (0, 1)})
+        for y, x in ((y, x) for y in range(16) for x in range(16)):
+            found = bytes(pits.floor[(y * 16 + x) * 4:(y * 16 + x) * 4 + 4])
+            laid = y < 8 <= x and rows[y][x] != "#"
+            self.assertEqual(found, bytes((48, 32, 16, 255)) if laid else (bytes((1, 0, 0, 255)) if rows[y][x] == "#" else bytes(4)), f"{x},{y}")
+
+
+class PitLookTest(unittest.TestCase):
+    """How a pit looks (`shaft`, ground_pits.py; the owner, 2026-12-23): a hole one sees is deep, its
+    edge the edge one falls from."""
+
+    # The most the drawn opening may stray from the cells a body falls through, in art pixels: a corner.
+    STRAY = 8
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.shape = {k: v for k, v in HALL.items() if k != "cracks"}
+        cls.drawing = gs.Drawing(cls.shape, [], HALL_CLEAR)
+        cls.fine = cls.drawing.fine
+        cls.cells = set(ground_pits.cells_of(cls.drawing.ground.pit, cls.drawing.w, cls.drawing.h))
+        cls.shaft = gs.load_style("crypt_pit")["shaft"]
+
+    def test_a_gap_that_runs_out_of_its_room_opens_out_into_the_void(self) -> None:
+        # The islands' gaps (docs/milestones/across-the-void.md): no lip, no sliver of floor and no wall
+        # hang there where nothing holds them, and no overhang runs down the whole shaft.
+        colours = {name: [gs.colour(c, self.drawing.mats) for c in self.shaft[name]] for name in ("cut",)}
+        wall = {gs.colour(self.shaft["wall"][name], self.drawing.mats) for name in ("light", "joint")}
+        for room in ("crypt/arena_07", "crypt/arena_08", "crypt/arena_09", "crypt/arena_17", "graveyard/grave_corner", "graveyard/grave_neck"):
+            d = gs.Drawing(json.loads((gs.ROOT / f"content/rooms/{room}/{room.split('/')[1]}.shape.json").read_text(encoding="utf-8")))
+            fine, side, seen = d.fine, ground_pits.SIDE, 0
+            cells = set(ground_pits.cells_of(d.ground.pit, d.w, d.h))
+            at = lambda image, x, y: tuple(image[(y * fine.w + x) * 4:(y * fine.w + x) * 4 + 4])  # noqa: E731
+            for c, r in cells:
+                for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+                    if (c + dx, r + dy) in cells:
+                        continue
+                    out = [((c + dx) * side + i, (r + dy) * side + j) for i in range(side) for j in range(side)]
+                    if any(at(fine.floor, x, y)[3] for x, y in out):
+                        continue
+                    seen += 1
+                    x, y = c * side + side // 2 + dx * (side // 2 - 1), r * side + side // 2 + dy * (side // 2 - 1)
+                    self.assertEqual(at(fine.floor, x, y)[3], 0, f"{room}: no lip at {(x, y)}")
+                    if dy == -1:
+                        self.assertFalse({at(fine.under, x, y + k)[:3] for k in range(8)} & {*wall, *colours["cut"][:5]}, f"{room}: no wall at {(x, y)}")
+            self.assertGreater(seen, 3, room)
+            longest = 0
+            for x in range(fine.w):
+                run = 0
+                for y in range(fine.h):
+                    run = run + 1 if at(fine.under, x, y)[:3] == colours["cut"][7] and at(fine.under, x, y)[3] else 0
+                    longest = max(longest, run)
+            self.assertLessEqual(longest, ground_pits.HANG_MOST + 4, f"{room}: the dark under a stone ends")
+
+    def _light(self, image: bytearray, p: int) -> int:
+        return sum(image[p * 4:p * 4 + 3])
+
+    def test_the_drawn_edge_is_the_edge_one_falls_from(self) -> None:
+        side, fine, stray = ground_pits.SIDE, self.fine, self.STRAY
+        held = {(c * gs.CELL, r * gs.CELL) for c, r in self.cells}
+        holes = {(x + i, y + j) for x, y, w, h in self.drawing.holes for i in range(0, w, gs.CELL) for j in range(0, h, gs.CELL)}
+        self.assertEqual(held, holes, "drawn from the hole's own cells")
+        left, right = min(c for c, _ in self.cells) - 1, max(c for c, _ in self.cells) + 2
+        top, bottom = min(r for _, r in self.cells) - 1, max(r for _, r in self.cells) + 2
+        for y in range(top * side, bottom * side):
+            for x in range(left * side, right * side):
+                hole = (x // side, y // side) in self.cells
+                near = {((x + dx) // side, (y + dy) // side) in self.cells for dx in (-stray, 0, stray) for dy in (-stray, 0, stray)}
+                p = y * fine.w + x
+                if near == {hole}:
+                    self.assertEqual(fine.floor[p * 4 + 3], 0 if hole else 255, f"{x},{y}: a hole is drawn open, floor as floor")
+                self.assertEqual(fine.under[p * 4 + 3] == 0, fine.floor[p * 4 + 3] != 0, f"{x},{y}: floor or shaft, never neither or both")
+
+    def test_the_shaft_goes_down_into_the_dark(self) -> None:
+        fine, side = self.fine, ground_pits.SIDE
+        columns = sorted({c for c, _ in self.cells})
+        x = columns[len(columns) // 2] * side + 3
+        run = [y for y in range(fine.h) if fine.under[(y * fine.w + x) * 4 + 3]]
+        lights = [self._light(fine.under, y * fine.w + x) for y in run]
+        self.assertGreater(max(lights[:4]), 300, "the slab's cut edge is lit")
+        half = len(lights) // 2
+        self.assertLess(sum(lights[half:]) * 2, sum(lights[:half]), "the lower half is far darker than the wall")
+        deep = gs.colour(self.shaft["deep"], self.drawing.mats)
+        dark = sum(1 for p in range(fine.w * fine.h) if fine.under[p * 4 + 3] and self._light(fine.under, p) <= sum(deep) + 90)
+        self.assertGreater(dark * 100, len(self.cells) * side * side * 35, "over a third of the pit is dark")
+
+    def test_the_near_lip_is_lit_and_there_is_no_outline(self) -> None:
+        fine = self.fine
+        light = gs.colour(self.shaft["lip"]["light"], self.drawing.mats)
+        lit = {"above": 0, "below": 0}
+        for p in range(fine.w, fine.w * (fine.h - 1)):
+            if fine.floor[p * 4 + 3] and tuple(fine.floor[p * 4:p * 4 + 3]) == light:
+                lit["below"] += fine.under[(p - fine.w) * 4 + 3] != 0
+                lit["above"] += fine.under[(p + fine.w) * 4 + 3] != 0
+        self.assertGreater(lit["below"], 40, "the south lip catches the light")
+        self.assertLess(lit["above"] * 2, lit["below"], "the north one does not: a drop, not an outline")
+        self.assertFalse(any(self.drawing.glow[3::4]), "no glow round it: it is never a warning")
+
+    def test_the_1x_floor_is_open_where_the_2x_one_is(self) -> None:
+        d, fine = self.drawing, self.fine
+        for y in range(d.h):
+            for x in range(d.w):
+                self.assertEqual(d.floor[(y * d.w + x) * 4 + 3], fine.floor[(y * 2 * fine.w + x * 2) * 4 + 3], f"{x},{y}")
+
+    def test_what_a_pit_names_sticks_out_of_its_shaft_alone(self) -> None:
+        pit = self.shape["pits"][0]
+        for kind in ("beam", "stair", "roots", "pillar"):
+            with_it = gs.Drawing({**self.shape, "pits": [{**pit, "shaft": [{"kind": kind, "at": 40}]}]}, [], HALL_CLEAR).fine
+            self.assertEqual(with_it.floor, self.fine.floor, f"{kind}: the floor and its edge as they were")
+            changed = [p for p in range(self.fine.w * self.fine.h) if with_it.under[p * 4:p * 4 + 4] != self.fine.under[p * 4:p * 4 + 4]]
+            self.assertGreater(len(changed), 60, f"{kind}: seen in the shaft")
+            self.assertTrue(all(self.fine.under[p * 4 + 3] for p in changed), f"{kind}: in the opening alone")
+
+    def test_no_pit_or_no_shaft_draws_nothing(self) -> None:
+        magic = gs.Drawing({**self.shape, "pit_edge": "magic"}, [], HALL_CLEAR)
+        for p in range(magic.w * magic.h):
+            self.assertEqual(magic.floor[p * 4 + 3] != 0, bool(magic.solid[p]), "a style with no shaft: the ground's own drawing alone")
+        dry = gs.Drawing({k: v for k, v in self.shape.items() if k != "pits"}, [], HALL_CLEAR)
+        self.assertFalse(any(dry.fine.under[3::4]), "no pit: no shaft")
+
+
 class FloatingHallTest(unittest.TestCase):
     """A floating crypt room (crypt rework CR-G, `crypt_edge`): a slab of floor hanging in the dark,
     its edge an invisible wall."""
@@ -571,7 +748,7 @@ class FloatingHallTest(unittest.TestCase):
                 hung += 1
         self.assertGreater(hung, (d.w - 128) * 0.9, "the rock hangs under the south edge")
         self.assertGreaterEqual(rock["depth"][1], 32, "deep enough to read as a slab's underside")
-        self.assertNotIn("glow", gs.load_style("crypt_edge"), "no glow along the slab's edge (only its pit's)")
+        self.assertNotIn("glow", gs.load_style("crypt_edge"), "no glow along the slab's edge")
 
     def test_dust_falls_off_its_edge(self) -> None:
         d = self.drawing
@@ -610,6 +787,8 @@ class FineArtTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.hall = gs.Drawing(HALL, [], HALL_CLEAR)
+        # A pit with a shaft has an outline of its own at 2x, its cells' (PitLookTest holds it).
+        cls.pitless = gs.Drawing({k: v for k, v in HALL.items() if k not in ("pits", "cracks", "pit_edge")}, [], HALL_CLEAR)
         cls.island = gs.Drawing(ISLAND)
 
     def _alpha_matches(self, coarse: bytearray, fine: bytearray, d: "gs.Drawing", what: str) -> None:
@@ -620,7 +799,7 @@ class FineArtTest(unittest.TestCase):
                                  f"{what} at {x},{y}: opaque exactly where its 1x pixel is")
 
     def test_the_same_outline_at_2x(self) -> None:
-        for d in (self.hall, self.island):
+        for d in (self.pitless, self.island):
             self.assertEqual((d.fine.w, d.fine.h), (d.w * gs.DETAIL, d.h * gs.DETAIL))
             self._alpha_matches(d.floor, d.fine.floor, d, "the floor")
         self._alpha_matches(self.hall.wall_art, self.hall.fine.wall_art, self.hall, "the wall art")
@@ -640,10 +819,10 @@ class FineArtTest(unittest.TestCase):
                 self.assertGreater(mixed, drawn * 0.05, f"{name}: many world pixels hold more than one colour at 2x")
 
     def test_the_rock_face_hangs_as_deep(self) -> None:
-        for d in (self.hall, self.island):
-            coarse = sum(1 for a in d.under[3::4] if a)
-            fine = sum(1 for a in d.fine.under[3::4] if a)
-            self.assertAlmostEqual(fine / (coarse * gs.DETAIL * gs.DETAIL), 1.0, delta=0.2, msg="the 2x rock face covers what the 1x one does")
+        d = self.island
+        coarse = sum(1 for a in d.under[3::4] if a)
+        fine = sum(1 for a in d.fine.under[3::4] if a)
+        self.assertAlmostEqual(fine / (coarse * gs.DETAIL * gs.DETAIL), 1.0, delta=0.2, msg="the 2x rock face covers what the 1x one does")
 
     def test_the_scene_shows_the_2x_art_at_its_size(self) -> None:
         d = self.hall

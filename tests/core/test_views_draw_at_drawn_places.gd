@@ -22,6 +22,8 @@ const FIX: String = "draw it at `BodyView.drawn_of(node)` (a body's drawn place,
 const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/body_view.gd": [2, "the row's own fallbacks: no table, and a node that is no body"],
 	"res://gameplay/actor/body_pose.gd": [2, "a wall met: the body's move over its own steps against its velocity, both the ticks'"],
+	"res://gameplay/actor/body_part.gd": [1, "which side of its own parent part a part lies on as it is brought: a part's sprite, no body"],
+	"res://gameplay/actor/floating_off.gd": [2, "a dying body's parts against each other, once, as its copies are made: sprites, no body"],
 	"res://gameplay/actor/spirit_leaving.gd": [1, "an afterimage of a dead body, where it stood"],
 	"res://gameplay/feel/mouth_symbols.gd": [2, "which wizard is near a mouth and the place it stands on: a test of reach, worked only on change"],
 	"res://gameplay/feel/feel_hits.gd": [3, "a body part's sprite (no body), a moment's place against the node's, a dead body's feet (it stands)"],

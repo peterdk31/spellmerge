@@ -1,0 +1,40 @@
+{
+  "assets": [
+    {
+      "path": "art/grounds/crypt_floor/runner@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A long worn cloth runner lying on the floor, its hem frayed and holed. (128x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/floor_ring@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A great ring carved into the floor, marks round it, worn away in places. (160x160 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/medallion@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A round carved flagstone with a staff in it, cracked. (64x64 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/nest@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A nest of rags, straw and bones, trodden flat. (96x72 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    }
+  ]
+}

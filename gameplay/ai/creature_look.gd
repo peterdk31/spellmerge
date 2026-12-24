@@ -118,6 +118,11 @@ var _sprite_position: Vector2 = Vector2.ZERO
 ## node giving off the phase's motes (null for none).
 var _part_art: Dictionary = {}
 var _phase_motes: Node2D = null
+## What the body does through the change into its phase (`PhaseLook.change`; null: nothing of its own), how
+## long that lasts and how far into it it is (s).
+var _change: BodyGesture = null
+var _change_seconds: float = 0.0
+var _change_into: float = 0.0
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -170,13 +175,23 @@ func setup(owner_actor: Actor) -> void:
 
 
 ## A body of one sprite wearing the shared face puts its art and its face's sheets on one page, its
-## kind's (`TexturePage`), so the body and the face are one draw call and a crowd of its kind one too
-## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well; a
-## layered body, a boss's phases or a face of its own keep their art.
+## kind's (`TexturePage`; in play the shared page of the place it stands in), so the body and the face are one draw call and a crowd of its kind one too
+## (the owner's choice of 2026-11-21, after #900). Its poses' strips go on the page as well. A body of
+## several sprites, or with a face of its own, has no page of its kind's: each of its pictures that is on
+## the shared page of the place is drawn from there. A boss (phases) shares its face's
+## sheets alone, and a face's own art keeps its files.
 func _put_on_page() -> void:
-	if sprite == null or sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null or seen.has_phases:
+	if sprite == null:
 		return
-	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D])
+	var place: StringName = page_place()
+	if seen.has_phases:
+		_share_face(place)
+		return
+	_share_layers(place)
+	if sprite.texture == null or not _parts.is_empty() or _face == null or _face.art != null:
+		_share_body(place)
+		return
+	var paged: Array[Texture2D] = TexturePage.regions_of([_scene_texture, windup_texture, hurt_texture, Face.EYES_SHEET, Face.BROWS_SHEET] as Array[Texture2D], place)
 	if paged.size() != 5 or not (paged[0] is AtlasTexture):
 		return
 	if sprite.texture == _idle_texture:
@@ -186,6 +201,41 @@ func _put_on_page() -> void:
 	windup_texture = paged[1]
 	hurt_texture = paged[2]
 	_face.wear_sheets(paged[3], paged[4])
+
+
+## The sprites its body's holds (a flame, a layered body's parts) drawn from the shared page of `place`,
+## those on it: the same pixels. One the scene gives a material, its own or the one it takes from its
+## parent, keeps its art (a shader may read its UVs); what a body wears in play (a hit's flash, its glow)
+## reads a region right, on the body and on its parts alike.
+func _share_layers(place: StringName) -> void:
+	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
+		var layer := node as Sprite2D
+		var from: CanvasItem = layer
+		while from.use_parent_material and from.get_parent() is CanvasItem:
+			from = from.get_parent() as CanvasItem
+		if from.material != null or layer.region_enabled:
+			continue
+		layer.texture = TexturePage.shared_of(layer.texture, place)
+		if _part_art.has(layer):
+			_part_art[layer] = layer.texture
+
+
+## The body sprite's own art, its poses' strips and its face from the shared page of `place`, those on it.
+func _share_body(place: StringName) -> void:
+	if sprite.material == null and not sprite.region_enabled:
+		_scene_texture = TexturePage.shared_of(_scene_texture, place)
+		windup_texture = TexturePage.shared_of(windup_texture, place)
+		hurt_texture = TexturePage.shared_of(hurt_texture, place)
+		if sprite.texture == _idle_texture:
+			sprite.texture = _scene_texture
+		_idle_texture = _scene_texture
+	_share_face(place)
+
+
+## The shared face's sheets from the shared page of `place` (a face of its own art keeps it).
+func _share_face(place: StringName) -> void:
+	if _face != null and _face.art == null:
+		_face.wear_sheets(TexturePage.shared_of(Face.EYES_SHEET, place), TexturePage.shared_of(Face.BROWS_SHEET, place))
 
 
 ## Draw the actor after this step: the telegraph and flash from its AI's windup, then the pose.
@@ -218,7 +268,10 @@ func step(delta: float) -> void:
 		_body.progress = progress
 		_body.hurting = is_hurt()
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
-		if not gestures.is_empty():
+		if transition and _change != null:
+			_change_into += delta
+			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0))
+		elif not gestures.is_empty():
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		for part in _parts:
 			part.show_pose(_body)
@@ -230,10 +283,14 @@ func step(delta: float) -> void:
 ## The gesture of the staff that winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	var staff: StaffBase = seen.staff
-	if staff != null:
-		for one: BodyGesture in gestures:
-			if one.cue == staff.wind_cue:
-				return one
+	return _gesture_of(staff.wind_cue) if staff != null else null
+
+
+## Its gesture of the cue `cue` (null: none).
+func _gesture_of(cue: StringName) -> BodyGesture:
+	for one: BodyGesture in gestures:
+		if one.cue == cue:
+			return one
 	return null
 
 
@@ -256,11 +313,13 @@ func parts() -> Array[BodyPart]:
 ## from the scene's on), and forget where the body was.
 func sync() -> void:
 	_body.forget()
+	_change = null
 	_idle_texture = _scene_texture
 	if sprite != null and _pose == Pose.IDLE and _parts.is_empty():
 		sprite.texture = _idle_texture
 	for part in _parts:
-		part.texture = _part_art.get(part, part.texture) as Texture2D
+		part.brought_already()
+		part.wear(_part_art.get(part, part.texture) as Texture2D)
 		part.forget_phases()
 	_drop_phase_motes()
 	if _face != null:
@@ -322,7 +381,7 @@ func _hop(delta: float, dir: Vector2) -> void:
 			_face.body_offset = _lift
 	if _face != null and _face_part != null:
 		# The face rides its part (its lift too, through the sprite it hangs from).
-		var anchor: Vector2 = _face.position + _face.anchor
+		var anchor: Vector2 = _face.position + _face.anchor + _face.middle
 		var shown: Vector2 = (_in_actor(_face_part) * (_face_rest * anchor) - anchor).round()
 		if _face.body_offset != shown:
 			_face.body_offset = shown
@@ -404,10 +463,17 @@ func _show_strip(strip: Texture2D) -> void:
 ## A boss's phase began: its look's body sprite, parts' art and motes (see the class doc).
 func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 	_show_phase(phase)
+	if phase.look == null or phase.look.brought == &"" or seen.partner_fell_at() == Vector2.ZERO:
+		# Nothing to bring, or no partner fell (a phase begun by its health): it is worn at once.
+		return
+	for part in _parts:
+		if StringName(part.name) == phase.look.brought:
+			part.bring(seen.partner_fell_at(), phase.transition)
 
 
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
+	_change = null
 	if look == null or sprite == null:
 		return
 	if look.texture != null and _parts.is_empty():
@@ -416,6 +482,10 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 			sprite.texture = _idle_texture
 	for part in _parts:
 		part.take_phase(look, at_once)
+	if look.change != &"":
+		_change = _gesture_of(look.change)
+	_change_seconds = phase.transition
+	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

@@ -5,27 +5,27 @@
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27; redrawn for smoother motion, 2026-12-17)",
-			"prompt": "Five 24x48 frames, played once and held on the last: a crack runs down the stacked-block pillar from under its cap, its cap's corner and its foot cracking as it goes, from whole to cracked. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-			"tier": "good"
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The block pillar cracking, 5 frames side by side from whole. (24x48 units, 5 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/cracked_pillar/intact@2x.svg",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27)",
-			"prompt": "A square stone pillar, 24x48 units: a lit capital slab, a shaft of four stacked raised-Stone blocks with dark joints, pitted, lit down its left and shaded down its right, a plinth at its foot. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, about its 1x silhouette, size and frames, part by part, each a rod, a ball, a bevelled box or polygon, a barrel's drum, a column or a heap: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one (wood grain and boards, bone and stone pores, water streaks, a flame's bright core, rivets, a glint in the material's own light shade), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-			"tier": "good"
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "A pillar of square blocks laid one on another, each a little out of line, a mason's mark on one. (24x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/cracked_pillar/rubble@2x.svg",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; ART3's redraw at 2x detail, 2026-11-27; redrawn for smoother motion, 2026-12-17)",
-			"prompt": "Seven 24x48 frames, played once and held on the last: the cracked pillar breaks along its joints, its cap thrown off and its blocks falling and turning, slowing as they land, to a low heap of three broken blocks and a chip at its foot. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
-			"tier": "good"
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The block pillar falling, 7 frames side by side from cracked: its blocks slide out of line into a low heap. (24x48 units, 7 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

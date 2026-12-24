@@ -137,12 +137,12 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("iron_lantern")
 
 [node name="Grave1" type="Node2D" parent="Props"]
-position = Vector2(620, 150)
+position = Vector2(680, 248)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("open_grave")
 
 [node name="Tree1" type="Node2D" parent="Props"]
-position = Vector2(680, 108)
+position = Vector2(700, 436)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("bare_tree")
 
@@ -240,6 +240,50 @@ mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
+
+[node name="Isle" type="ReferenceRect" parent="Zones"]
+offset_left = 576.0
+offset_top = 24.0
+offset_right = 744.0
+offset_bottom = 152.0
+mouse_filter = 2
+script = ExtResource("zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle"
+
+[node name="IsleGifts" type="ReferenceRect" parent="Zones"]
+offset_left = 668.0
+offset_top = 72.0
+offset_right = 684.0
+offset_bottom = 88.0
+mouse_filter = 2
+script = ExtResource("zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_gifts"
+
+[node name="IslePlate" type="ReferenceRect" parent="Zones"]
+offset_left = 608.0
+offset_top = 64.0
+offset_right = 624.0
+offset_bottom = 80.0
+mouse_filter = 2
+script = ExtResource("zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_plate"
+
+[node name="IsleBridge" type="ReferenceRect" parent="Zones"]
+offset_left = 528.0
+offset_top = 56.0
+offset_right = 608.0
+offset_bottom = 88.0
+mouse_filter = 2
+script = ExtResource("zone")
+border_color = Color(0.61, 0.46, 0.94, 1)
+border_width = 2.0
+zone_name = &"isle_bridge"
 
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 352)

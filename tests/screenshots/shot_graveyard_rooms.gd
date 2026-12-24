@@ -1,5 +1,6 @@
 extends "res://tests/support/screenshot.gd"
-## Every room of the graveyard (docs/milestones/graveyard.md, GY8), found by its biome:
+## Every room of a biome, the graveyard's unless `-- --biome=<id>` names another (docs/milestones/graveyard.md, GY8;
+## docs/milestones/crypt-looks.md):
 ##
 ## - `<id>_rest`: the whole room with nobody fighting in it, the camera held out to show all of it, and
 ##   the chests of a room that holds some (its kind's, a treasure or a secret room's) lying in it;
@@ -13,7 +14,6 @@ extends "res://tests/support/screenshot.gd"
 ## pictures `<id>_rest_<percent>`, for a choice between looks. A fight is played from one seed, so two
 ## runs of a room show the same moment.
 
-const BIOME: StringName = &"graveyard"
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
 const FIGHT_FRAMES: int = 240
@@ -23,6 +23,7 @@ const ELITE_CARDS: Array[StringName] = [&"faster", &"bigger", &"pierce", &"homin
 
 ## What `--ambient` named (-1: the rooms' own light), and the end of the pictures' names for it.
 var _ambient: float = -1.0
+var _biome: StringName = &"graveyard"
 var _named: String = ""
 
 var _flow: Node = null
@@ -44,12 +45,14 @@ func take() -> void:
 	var only: PackedStringArray = []
 	for word: String in OS.get_cmdline_user_args():
 		only = word.trim_prefix("--room=").split(",") if word.begins_with("--room=") else only
+		if word.begins_with("--biome="):
+			_biome = StringName(word.trim_prefix("--biome="))
 		if word.begins_with("--ambient="):
 			_ambient = word.trim_prefix("--ambient=").to_float()
 			_named = "_%d" % roundi(_ambient * 100.0)
 	for item: Resource in root.get_node("Registry").call("get_all", &"rooms"):
 		var room := item as RoomBase
-		if room == null or room.biome != BIOME or room.kinds.is_empty() or String(room.id).begins_with(PinnedRun.PREFIX):
+		if room == null or room.biome != _biome or room.kinds.is_empty() or String(room.id).begins_with(PinnedRun.PREFIX):
 			continue
 		if not only.is_empty() and not only.has(String(room.id)):
 			continue

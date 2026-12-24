@@ -1,0 +1,6 @@
+{
+	"about": "The sea's edge (docs/milestones/third-place.md, BJ1), rough: water a wizard may wade in, in Water's shades.",
+	"base": "#146058",
+	"patches": {"colour": "#1a7a6d", "scales": [60, 22, 9], "above": 0.52},
+	"speckle": [["water.base", 0.012], ["water.light", 0.003]]
+}

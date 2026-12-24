@@ -115,6 +115,21 @@ func look_of(state_id: StringName) -> PropStateLook:
 	return every
 
 
+## True when one of its looks, or of the ways into them, talks (`PropStateLook.talks`): the only props
+## whose look hears the speech box.
+func talks() -> bool:
+	for look in looks:
+		if look == null:
+			continue
+		if look.talks():
+			return true
+		for k in look.passages.size():
+			var passage: PropStateLook = look.passage_at(k)
+			if passage != null and passage.talks():
+				return true
+	return false
+
+
 ## True when a black hole swallows it (docs/milestones/black-hole-carrier.md H8): a breakable prop, one
 ## hits hurt (not `invincible`) and the game's rules know nothing of (no `role`): a crate, a jar, a
 ## barrel, a pillar that crumbles. The fountain, the hub's stones and every invincible prop stay.

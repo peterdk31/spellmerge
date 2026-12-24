@@ -206,7 +206,7 @@ const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_b
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
-const REFS: Array[StringName] = [&"controller"]
+const REFS: Array[StringName] = [&"controller", &"partners"]
 ## The most seconds of ticks its looks catch up at once (`step_looks_due`): a body back on screen
 ## after a long while off it plays a moment, not all of it.
 const LOOK_TIME_MOST: float = 0.25
@@ -373,6 +373,13 @@ var circled_coming: int = 0
 ## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
 ## (`burst_paid`). State.
 var bursting: bool = false
+## The bodies it fights beside that still stand (`EnemyBase.partners`; Flow puts them together), how many
+## of them fell, and where the last one did. State.
+var partners: Array[Actor] = []
+var partners_fallen: int = 0
+var partner_fell_at: Vector2 = Vector2.ZERO
+## Seconds nothing hurts it as a partner falls, so its phase for it starts before anything else can end it.
+const PARTNER_FALL_PROTECTION: float = 0.1
 
 ## It is tied to the body `to` (`Actors.NONE`: to nobody any more), lending it the element card `element`.
 func tie(to: int, element: StringName) -> void:
@@ -393,6 +400,18 @@ func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0
 
 
+## Its partner `body` fell.
+func partner_fell(body: Actor) -> void:
+	if not partners.has(body):
+		return
+	partners.erase(body)
+	partners_fallen += 1
+	partner_fell_at = body.place()
+	view_due = true
+	if health != null:
+		health.protect(PARTNER_FALL_PROTECTION)
+
+
 ## A moment of its own is shown and heard where it stands (`cue_shown`; none for `&""`).
 func show_cue(cue: StringName) -> void:
 	if cue != &"" and events != null:
@@ -408,8 +427,11 @@ func begin_burst(on: bool) -> void:
 
 
 ## The sound its burst's crumble sounds (its phase's `EnemyPhase.burst_sound`; `&""`: the death cue's
-## own): read as its death is told (Feel's death moment).
+## own), or its own `death_sound` as it falls before its partners: read as its death is told (Feel's death
+## moment).
 func burst_sound() -> StringName:
+	if not partners.is_empty():
+		return data.death_sound if data != null else &""
 	if phases == null or phases.current < 0 or phases.current >= phases.list.size() or phases.list[phases.current] == null:
 		return &""
 	return phases.list[phases.current].burst_sound
@@ -676,13 +698,12 @@ func _tell_controllers_entering() -> void:
 			controller_child.entering_play()
 
 
-## Each controller among its children hears it leaves the play it entered in the steps, its node never
-## in the tree (`ActorController.leaving_play`). Its children are the body's own, out of the tree.
-func _tell_controllers_leaving() -> void:
-	for child in get_children():
-		var controller_child := child as ActorController
-		if controller_child != null:
-			controller_child.leaving_play()
+## Its own controller hears it leaves play (`ActorController.leaving_play`). Read from the member, never the
+## tree: this runs on the tick's thread. One that moved on as its body died (`die`, `moving_on`) let go of
+## its body's entities then, so hearing this too does nothing.
+func _tell_controller_leaving() -> void:
+	if home_controller != null and is_instance_valid(home_controller):
+		home_controller.leaving_play()
 
 
 ## Its node could not join the tree after the steps (`TreeLater.run`: its parent gone, or it was put
@@ -702,6 +723,9 @@ func tree_refused() -> void:
 func leave_play() -> void:
 	_end_rest()
 	if not TreeLater.held() or not TreeLater.in_play(self):
+		if is_inside_tree():
+			# Before its node leaves, for the reason below.
+			_tell_controller_leaving()
 		TreeLater.remove(self)
 		return
 	if _entered_early:
@@ -713,6 +737,9 @@ func leave_play() -> void:
 		TreeLater.remove(self)
 		return
 	_left_early = true
+	# Now, not as its node leaves the tree: an entity's body leaving has its parent (Entities) busy
+	# then, so what it had out itself (a soul's totem) could not leave.
+	_tell_controller_leaving()
 	_leave()
 	TreeLater.remove(self)
 
@@ -743,8 +770,8 @@ func _exit_tree() -> void:
 ## tree (`_exit_tree`), or as it leaves play in the steps (`leave_play`).
 func _leave() -> void:
 	if _entered_early:
-		# Its node never entered the tree, so its controllers' own exit will not run.
-		_tell_controllers_leaving()
+		# Its node never entered the tree, so its controller's own exit will not run.
+		_tell_controller_leaving()
 	_leaving = true
 	_end_possessions()
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):
@@ -1529,10 +1556,10 @@ func _off_void() -> void:
 	_fall()
 
 
-## True for a body that never falls (a boss, question 10): its walk stops at a lip, and whatever else
+## True for a body that never falls (a boss, question 10, and its partners, `EnemyBase.partners`): its walk stops at a lip, and whatever else
 ## leaves it over a hole puts it on the nearest ground.
 func never_falls() -> bool:
-	return data != null and data.boss
+	return data != null and (data.boss or partners_fallen > 0 or not partners.is_empty())
 
 
 ## True while a wizard drives it (connected biomes CB2, docs/milestones/connected-biomes.md, "Who
@@ -2020,6 +2047,9 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
+	if not partners.is_empty():
+		# Its fight goes on with those that stand: its payoff waits for the last of them.
+		begin_burst(true)
 	write_row()
 	if possessed_by != null:
 		possessed_by.end()

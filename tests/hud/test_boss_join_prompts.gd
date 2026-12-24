@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const MapCoversScript := preload("res://hud/panels/map_covers.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
 
@@ -85,6 +86,37 @@ func test_the_bar_stands_still_while_the_game_is_paused() -> void:
 	check_equal(_prompts.bar_of(0), before, "two seconds paused: the bar as it was")
 	_frames(60)
 	check(_prompts.bar_of(0) < before, "unpaused: it drains again")
+
+
+## Regression (2026-12-23): a seat's "Open reward" stood over a teammate's open large map.
+func test_a_note_fades_under_a_teammates_open_map() -> void:
+	var covers := MapCoversScript.new()
+	covers.bind(_bus)
+	_prompts.covers = covers
+	var spots := SeatSpots.new()
+	spots.at[0] = Vector2(300.0, 200.0)
+	spots.drawn |= 1
+	var frames := func(count: int) -> void:
+		for i in count:
+			covers.step(DT, Transform2D.IDENTITY)
+			_prompts.step(DT, NO_MENUS, null, Transform2D.IDENTITY, PackedVector2Array(), false, spots)
+	_prompts.set_note(0, "Open", "reward")
+	frames.call(30)
+	var prompt: ItemHintScript = _prompts.prompt_of(0)
+	check_equal(prompt.modulate.a, 1.0, "shown over its wizard")
+	_bus.map_frame_shown.emit(1, Rect2i(100, 50, 400, 300), true)
+	frames.call(2)
+	check(prompt.modulate.a > 0.0 and prompt.modulate.a < 1.0, "it fades, never in a jump")
+	frames.call(30)
+	check_equal(prompt.modulate.a, 0.0, "none over the map")
+	_bus.map_frame_shown.emit(1, Rect2i(700, 50, 400, 300), true)
+	frames.call(30)
+	check_equal(prompt.modulate.a, 1.0, "a map beside it covers nothing")
+	_bus.map_frame_shown.emit(1, Rect2i(100, 50, 400, 300), true)
+	frames.call(30)
+	_bus.map_frame_shown.emit(1, Rect2i(), false)
+	frames.call(30)
+	check_equal(prompt.modulate.a, 1.0, "back as the map shuts")
 
 
 ## Regression (2026-12-16): A did something lying nowhere in the world (an offer rolled while away, the

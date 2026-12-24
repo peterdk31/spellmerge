@@ -122,7 +122,7 @@ func newest() -> Vector2:
 
 
 func _follow(sweep: BodySweep) -> void:
-	var body: Actor = _body_over(sweep)
+	var body: Actor = sweep.body()
 	if body == null or not body.is_visible_in_tree():
 		return
 	var key: int = sweep.get_instance_id()
@@ -226,10 +226,3 @@ func _wear(delta: float) -> void:
 	if any:
 		multimesh.buffer = _rows
 	visible = any
-
-
-static func _body_over(sweep: Node) -> Actor:
-	var above: Node = sweep.get_parent()
-	while above != null and not above is Actor:
-		above = above.get_parent()
-	return above as Actor

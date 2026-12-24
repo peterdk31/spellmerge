@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/isles/shop/look@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; docs/milestones/across-the-void.md, 2026-12-23)",
+			"prompt": "The Peddler, keeper of the secret shop on an island across a gap: a small living staff 32x48 units on two root-feet, as the hub folk, a patched Void sack as big as itself on its back, tied with a Bone rope, a small lantern hung off its bent top, a band of Fire. Four idle frames that loop: its top sways a pixel left and right, and it blinks in the last. Drawn at 2x detail for a top-down pixel game: lit from the top-left in three shades of its material, a dark seam between parts and a one-pixel dark outline. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

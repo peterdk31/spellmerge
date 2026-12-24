@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The rules of the game, in 13 sub-areas: `actor` (the shared body kit), `player`, `combat`, `feel`, `coop`, `ai`, `items`, `cover`, `run`, `flow`, `rewards`, `difficulty` and `progression`. Each has its own README (docs/PLAN.md, "Gameplay sub-areas"). This file holds the text they share.
+The rules of the game, in 14 sub-areas: `actor` (the shared body kit), `player`, `combat`, `feel`, `coop`, `ai`, `items`, `cover`, `tide`, `run`, `flow`, `rewards`, `difficulty` and `progression`. Each has its own README (docs/PLAN.md, "Gameplay sub-areas"). This file holds the text they share.
 
 ## Contract shared by every sub-area
 
@@ -88,11 +88,14 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `gather_door_shown` | `flow` | `feel` |
 | `chamber_door_shown`, `chamber_vote_shown` (view only) | `flow` | `feel` |
 | `room_left` | `flow` | `core/spells` |
-| `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel` |
-| `room_built` | `flow` | `feel`, `cover` |
+| `room_entered` | `flow` | `ai`, `coop`, `difficulty`, `hud`, `rewards`, `feel`, `tide` |
+| `room_built` | `flow` | `feel`, `cover`, `tide` |
 | `floor_touched` | `core/spells` | `cover`, `flow`, `feel` |
-| `floor_passed` | `core/spells` | `cover` |
+| `floor_passed` | `core/spells`, `tide` | `cover` |
 | `cover_changed` | `cover` | `feel` |
+| `tide_told`, `tide_moved` | `tide` | `feel` |
+| `body_washed` | `tide` | `combat` |
+| `dev_run_requested` | HUD (a command) | `flow`, `progression` |
 | `status_requested` | `core/spells`, `cover` | `combat` |
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
@@ -186,7 +189,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `merger_shown` | `rewards` | `feel` |
 | `relics_changed` | `actor` (an Inventory: its relics' summary, `RelicEffects`) | `combat` (wards, passes), `hud` (the corner panel's icons) |
 | `relics_asked` | `combat` | `actor` (each Inventory) |
-| `cover_danger_looked` | `ai` | `cover` |
+| `cover_danger_looked` | `ai` | `cover`, `tide` |
 | `ground_looked`, `actor_take_requested` | `ai` | `items` |
 | `ground_item_changed` | `items` | `feel` |
 | `item_near_changed`, `item_refused` | `items` | `hud` |

@@ -92,6 +92,9 @@ func _spots_round_pits(room: RoomBase) -> PackedVector2Array:
 	var holes: Array[Rect2] = RoomPlaces.hole_rects(layout)
 	var blocked: Array[Rect2] = RoomPlaces.wall_rects(layout) + holes
 	var places: RoomPlaces = room.places()
+	# No fight is ever on an island: it is warded till the room is cleared (docs/milestones/across-the-void.md).
+	if places.zone(IsleKind.ZONE_ISLE).has_area():
+		blocked.append(places.zone(IsleKind.ZONE_ISLE))
 	for i in places.of_kind(PropBase):
 		var prop: PropBase = places.placed[i] as PropBase
 		if prop.footprint_size.x > 0.0:

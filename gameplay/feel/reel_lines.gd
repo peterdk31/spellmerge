@@ -39,6 +39,10 @@ var _alpha: PackedFloat32Array = PackedFloat32Array()
 var _body_end: PackedVector2Array = PackedVector2Array()
 var _caster_end: PackedVector2Array = PackedVector2Array()
 var _color: PackedColorArray = PackedColorArray()
+## Who holds each row's line, and how far its far end still is from that staff: a body caught by another caster
+## on its way has its line slide over, never jump.
+var _by: PackedInt32Array = PackedInt32Array()
+var _slide: PackedVector2Array = PackedVector2Array()
 ## The colour of each caster's last spell that drew somebody in.
 var _spell_color: PackedColorArray = PackedColorArray()
 var _run: float = 0.0
@@ -55,6 +59,8 @@ func _init() -> void:
 	_body_end.resize(rows)
 	_caster_end.resize(rows)
 	_color.resize(rows)
+	_by.resize(rows)
+	_slide.resize(rows)
 	_spell_color.resize(rows)
 	_spell_color.fill(LIGHT_COLOR)
 	_found.resize(rows)
@@ -83,7 +89,7 @@ func step(delta: float) -> void:
 		return
 	for i in found:
 		var row: int = _found[i]
-		if _shown_at[row] < 0 and _place_ends(view, row):
+		if _shown_at[row] < 0 and _place_ends(view, row, 1.0):
 			_shown_at[row] = count
 			_rows[count] = row
 			count += 1
@@ -93,7 +99,7 @@ func step(delta: float) -> void:
 	var at: int = 0
 	while at < count:
 		var row: int = _rows[at]
-		var held: bool = _place_ends(view, row)
+		var held: bool = _place_ends(view, row, ease_by)
 		_alpha[row] = lerpf(_alpha[row], 1.0 if held else 0.0, ease_by)
 		if not held and _alpha[row] < 0.02:
 			_drop(at)
@@ -113,8 +119,9 @@ func ends_of(row: int) -> PackedVector2Array:
 
 
 ## Puts the ends of the line of `row` where its body and its caster's staff tip are drawn. False when nobody draws it now:
-## the ends stay where they were, for the line to fade there.
-func _place_ends(view: CombatView, row: int) -> bool:
+## the ends stay where they were, for the line to fade there. A change of caster or colour is eased by `ease_by`
+## (1: a new line, there at once).
+func _place_ends(view: CombatView, row: int, ease_by: float) -> bool:
 	var caster: int = view.reeler_of(row) if view != null else ActorsScript.NONE
 	if caster == ActorsScript.NONE:
 		return false
@@ -124,8 +131,13 @@ func _place_ends(view: CombatView, row: int) -> bool:
 		return false
 	_body_end[row] = _tied_to(body)
 	var staff := by as Actor
-	_caster_end[row] = staff.seen.muzzle_position().round() if staff != null else _tied_to(by)
-	_color[row] = _spell_color[caster]
+	var tip: Vector2 = staff.seen.muzzle_position().round() if staff != null else _tied_to(by)
+	if caster != _by[row]:
+		_by[row] = caster
+		_slide[row] = _caster_end[row] - tip
+	_slide[row] = _slide[row].lerp(Vector2.ZERO, ease_by)
+	_caster_end[row] = tip + _slide[row]
+	_color[row] = _color[row].lerp(_spell_color[caster], ease_by)
 	return true
 
 
@@ -155,7 +167,9 @@ func _draw() -> void:
 		var shows: float = _alpha[row]
 		draw_line(from, to, Color(OUTLINE_COLOR, shows), 3.0)
 		draw_line(from, to, Color(_color[row], shows), 1.0)
-		var along: float = _run
+		# From behind the body's end, so a light grows out of it.
+		var along: float = _run - LIGHT_GAP
 		while along < far:
-			draw_line(from + way * along, from + way * minf(along + LIGHT_LONG, far), Color(LIGHT_COLOR, shows), 1.0)
+			if along + LIGHT_LONG > 0.0:
+				draw_line(from + way * maxf(along, 0.0), from + way * minf(along + LIGHT_LONG, far), Color(LIGHT_COLOR, shows), 1.0)
 			along += LIGHT_GAP

@@ -2778,7 +2778,8 @@ func _follow_dormancy(table: ActorsScript) -> void:
 		at += 1
 
 
-## Forget the row: its target, its node and, if Combat opened it, its actor id. O(1).
+## Forget the row: its target, its node and, if Combat opened it, its actor id. O(1), but
+## while Reel draws somebody in (this body may be the caster).
 func _free_row(row: int) -> void:
 	var node: Variant = _nodes[row]
 	if projectiles != null and is_instance_valid(node):
@@ -2813,9 +2814,10 @@ func _free_row(row: int) -> void:
 	_clear_state(row)
 	stagger.clear(row)
 	# Nobody is drawn on to a body that takes the id next.
-	for other: int in _live:
-		if reels.caster_of(other) == row:
-			_drop_reel(other)
+	if reels.count > 0:
+		for other: int in _live:
+			if reels.caster_of(other) == row:
+				_drop_reel(other)
 
 
 ## Statuses, push, barrier, reaction wait, slam and pin off.

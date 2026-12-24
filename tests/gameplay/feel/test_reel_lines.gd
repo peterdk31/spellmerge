@@ -49,6 +49,28 @@ func test_a_line_comes_with_the_draw_and_fades_after_it() -> void:
 	check_equal(_lines.count, 0, "then it is gone")
 
 
+func test_another_caster_takes_the_line_over_without_a_jump() -> void:
+	var first: Actor = _body(Vector2(50.0, 50.0))
+	var second: Actor = _body(Vector2(250.0, 250.0))
+	var foe: Actor = _body(Vector2(250.0, 50.0))
+	_world.combat.events.reel_requested.emit(first.id, foe, 1.0, Color.RED, 0)
+	for i in 30:
+		_lines.step(FRAME)
+	var before: Vector2 = _lines.ends_of(foe.id)[1]
+	_world.combat.events.reel_requested.emit(second.id, foe, 1.0, Color.BLUE, 0)
+	check_equal(_world.combat.reels.count, 1, "one body on its way still")
+	_lines.step(FRAME)
+	var after: Vector2 = _lines.ends_of(foe.id)[1]
+	check(after != before and after.distance_to(before) < 100.0, "its far end slides over: %s to %s" % [before, after])
+	check(_lines._color[foe.id].r > 0.5, "and its colour turns")
+	for i in 60:
+		_lines.step(FRAME)
+	check(_lines.ends_of(foe.id)[1].distance_to(second.muzzle_position()) < 2.0, "to the staff that draws it now")
+	check(_lines._color[foe.id].is_equal_approx(Color.BLUE), "in its colour")
+	_world.combat.unregister_actor(second)
+	check(_world.combat.reels.count == 0 and not _world.combat.reels.holds(foe.id), "a caster that is gone lets go")
+
+
 func test_a_plain_spells_line_takes_its_casters_ramp() -> void:
 	var caster: Actor = _body(Vector2(50.0, 50.0))
 	var foe: Actor = _body(Vector2(250.0, 50.0))

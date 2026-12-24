@@ -212,9 +212,7 @@ void vertex() {
 			vec2 pixel = floor(seen * detail);
 			// Cooling: evenly from its first shade down to shadow over its life.
 			float shade_from = sway.z;
-			// On ground that glares a shade deeper (a pale pixel is lost on pale sand).
-			float deeper = lit_only ? 0.0 : step(0.5, ground_glares);
-			int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)) + deeper, 3.0));
+			int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
 			// Its frame: through them over its life, round them, or its own.
 			float frames = max(shape.x, 1.0);
 			float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
@@ -247,6 +245,11 @@ void vertex() {
 			if (!lit_only) {
 				m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
 				m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
+				if (ground_glares > 0.0) {
+					// On ground that glares a shade deeper, as much as it glares (a pale pixel is lost on pale sand).
+					m_hot = mix(m_hot, m_rgb, ground_glares);
+					m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade + 1, 3)), ground_glares);
+				}
 			} else {
 				// In through its shades and out again: its first shade at the middle of its life.
 				float rise = min((1.0 - abs(2.0 * t / life - 1.0)) * RISE_SPEED, 1.0);

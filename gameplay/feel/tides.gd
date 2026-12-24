@@ -147,6 +147,7 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	var look: Look = _looks.get(room)
 	if reaches.is_empty() and look != null:
 		_hide(look)
+		_hide_wet(look)
 	if tide == null or reaches.is_empty():
 		return
 	if look == null:

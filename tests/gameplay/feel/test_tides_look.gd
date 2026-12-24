@@ -70,3 +70,4 @@ func test_a_restore_to_a_sea_at_rest_takes_it_away() -> void:
 	_tell()
 	_bus.tide_told.emit(0, _tide, Vector2.ZERO, Vector2.LEFT, Vector2.DOWN, PackedFloat32Array(), 0.0)
 	check_equal(_tides.showing(), 0, "no wave stands still on the sand")
+	check(not _tides.look_of(0).wet.visible, "and it wets none")

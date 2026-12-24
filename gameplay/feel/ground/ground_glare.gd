@@ -16,6 +16,7 @@ extends RefCounted
 ## View only: nothing in the game reads it. `GroundLayout` owns it, tells it each piece laid and steps
 ## it once a frame.
 
+const GeometryScript := preload("res://gameplay/feel/ground/ground_geometry.gd")
 const NoiseScript := preload("res://gameplay/feel/ground/ground_noise.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
@@ -107,29 +108,46 @@ func picture_of(shape: Dictionary, mirror: Vector2i) -> Image:
 		glares.append(_glare_of_material(area.get("ground", "")))
 	if Array(glares).max() <= 0.0:
 		return null
-	var size: Array = shape["size"]
-	var columns: int = ceili(float(size[0]) / CELL)
-	var rows: int = ceili(float(size[1]) / CELL)
-	var image: Image = Image.create_empty(columns, rows, false, Image.FORMAT_R8)
-	image.fill(Color(glares[0], 0.0, 0.0))
-	for k in areas.size():
-		var points := PackedVector2Array()
-		for point: Array in (areas[k] as Dictionary)["points"]:
-			points.append(Vector2(point[0], point[1]))
-		var box := Rect2(points[0], Vector2.ZERO)
-		for point: Vector2 in points:
-			box = box.expand(point)
-		var from := Vector2i((box.position / CELL).floor()).maxi(0)
-		var to := Vector2i((box.end / CELL).ceil()).min(Vector2i(columns, rows))
-		for y in range(from.y, to.y):
-			for x in range(from.x, to.x):
-				if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5) * CELL, points):
-					image.set_pixel(x, y, Color(glares[k + 1], 0.0, 0.0))
+	var size := Vector2(shape["size"][0], shape["size"][1])
+	var cells := Vector2i((size / CELL).ceil())
+	var land: Array[PackedVector2Array] = _polygons(shape.get("outlines", []))
+	if shape.has("frame"):
+		var inside: Rect2 = Rect2(Vector2.ZERO, size).grow(-float(shape["frame"].get("inset", 0)))
+		land.append(PackedVector2Array([inside.position, Vector2(inside.end.x, inside.position.y), inside.end, Vector2(inside.position.x, inside.end.y)]))
+	var pits: Array[PackedVector2Array] = _polygons(shape.get("pits", []))
+	var painted: Array[PackedVector2Array] = _polygons(areas)
+	var image: Image = Image.create_empty(cells.x, cells.y, false, Image.FORMAT_R8)
+	for y in cells.y:
+		for x in cells.x:
+			var at: Vector2 = Vector2(x + 0.5, y + 0.5) * CELL
+			# Its rock and its pits are dark, whatever its ground.
+			if (land.is_empty() or _last_with(land, at) >= 0) and _last_with(pits, at) < 0:
+				image.set_pixel(x, y, Color(glares[_last_with(painted, at) + 1], 0.0, 0.0))
 	if mirror.x != 0:
 		image.flip_x()
 	if mirror.y != 0:
 		image.flip_y()
 	return image
+
+
+## The outlines `specs` (a shape's `outlines`, `areas` or `pits`) as polygons.
+static func _polygons(specs: Array) -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+	for spec: Dictionary in specs:
+		var flat: PackedFloat64Array = GeometryScript.outline_points(spec, CELL * 0.5)
+		var points := PackedVector2Array()
+		for k in range(0, flat.size(), 2):
+			points.append(Vector2(flat[k], flat[k + 1]))
+		found.append(points)
+	return found
+
+
+## The last of `polygons` that holds `at` (the one drawn on top); -1: none.
+static func _last_with(polygons: Array[PackedVector2Array], at: Vector2) -> int:
+	for k in range(polygons.size() - 1, -1, -1):
+		if Geometry2D.is_point_in_polygon(at, polygons[k]):
+			return k
+	return -1
 
 
 func _glare_of_material(id: String) -> float:

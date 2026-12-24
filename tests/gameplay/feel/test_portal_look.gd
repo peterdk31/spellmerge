@@ -231,7 +231,7 @@ func test_the_motes_shader_is_the_looks_and_the_motes() -> void:
 	for part: String in ["vec3 mote_shade(", "void fragment() {", "float glow_radius("]:
 		check(_block(code, part) != "" and _block(code, part) == _block(mote, part), "%s is mote.gdshader's" % part)
 	check(mote.contains("float lit = shade <= 1 && !lit_only ? motion.w * glow_strength : 0.0;") and code.contains("float lit = shade <= 1 ? motion.w * glow_strength : 0.0;"), "the mote's glow (one not lit-only)")
-	for line: String in ["reach = lit > 0.0 ? reach + GLOW_REACH * detail : sway.w;", "int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)) + deeper, 3.0));", "float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));", "m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);", "ground.x += sway.x * (sin(tm * sway.y + phase) - sin(phase));"]:
+	for line: String in ["reach = lit > 0.0 ? reach + GLOW_REACH * detail : sway.w;", "int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));", "m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade + 1, 3)), ground_glares);", "float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));", "m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);", "ground.x += sway.x * (sin(tm * sway.y + phase) - sin(phase));"]:
 		var mine: String = line.replace("ground.x += sway.x * (sin(tm", "seen.x += sway.x * (sin(t")
 		check(mote.contains(line) and code.contains(mine), "the mote's look: %s" % mine)
 	var look_code: String = FileAccess.get_file_as_string("res://gameplay/feel/portal_look.gd")

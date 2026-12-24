@@ -39,6 +39,40 @@ func test_a_room_glares_on_its_sand_alone_mirrored_as_it_is_laid() -> void:
 	check(turned.get_pixel(1, 1).r == 0.0 and turned.get_pixel(6, 1).r > 0.9, "and the other half in a mirrored room")
 
 
+func test_its_rock_and_its_pits_are_dark() -> void:
+	var framed: Dictionary = {"ground": "sand", "size": [256, 256], "frame": {"inset": 32}, "pits": [{"centre": [128, 128], "radii": [40, 40]}], "areas": [{"ground": "turf", "centre": [64, 64], "radii": [24, 24]}]}
+	var picture: Image = _glare.picture_of(framed, Vector2i.ZERO)
+	check(picture.get_pixel(0, 8).r == 0.0 and picture.get_pixel(15, 15).r == 0.0, "the rock round it")
+	check(picture.get_pixel(8, 8).r == 0.0, "a pit in it")
+	check(picture.get_pixel(4, 4).r == 0.0, "a round patch of turf")
+	check(picture.get_pixel(12, 4).r > 0.9, "but not its sand")
+	var island: Image = _glare.picture_of({"ground": "sand", "size": [256, 256], "outlines": [{"centre": [128, 128], "radii": [60, 60]}]}, Vector2i.ZERO)
+	check(island.get_pixel(8, 8).r > 0.9 and island.get_pixel(1, 1).r == 0.0, "an island's void is dark")
+
+
+## Through the ground's own part of Feel: a room laid is told, stepped and let go.
+func test_a_room_laid_by_the_game_sets_the_shaders_map() -> void:
+	var ground: Node = root.get_node("Feel").find_child("Ground", true, false)
+	var bus: EventBus = EventBus.of(root)
+	var laid: Node = own(SHORE.build()) as Node
+	root.add_child(laid)
+	bus.room_built.emit(SHORE.id, 0, laid)
+	ground._process(0.0)
+	var glare: GlareScript = ground.get("glare") as GlareScript
+	check(glare.map != null and glare.map_at() != Vector4.ZERO, "the shore laid: its map")
+	var dark: Node = own(Node2D.new()) as Node
+	root.add_child(dark)
+	bus.room_built.emit(&"none_such", 0, dark)
+	ground._process(0.0)
+	check(glare.map == null, "a new, dark world: none")
+
+
+## Every shot, mote and warning shader that adds light over the floor hands it to `shed_light`.
+func test_the_shaders_light_goes_by_the_ground() -> void:
+	for path: String in ["core/projectiles/shot_head.gdshaderinc", "core/projectiles/shot_beam.gdshaderinc", "core/projectiles/shot_arc.gdshader", "core/projectiles/shot_blast.gdshader", "core/projectiles/shot_flash.gdshader", "core/projectiles/shot_swing.gdshaderinc", "core/projectiles/shot_still.gdshader", "core/projectiles/shot_status.gdshader", "content/spells/carriers/beam/beam.gdshader", "content/spells/carriers/pool/pool.gdshader", "content/spells/carriers/rocket/rocket.gdshader", "gameplay/feel/mote.gdshader", "gameplay/feel/portal_motes.gdshader", "gameplay/feel/telegraph.gdshader", "gameplay/feel/telegraph_ring.gdshader"]:
+		check(FileAccess.get_file_as_string("res://" + path).contains("shed_light("), "%s sheds its light" % path)
+
+
 func test_the_map_covers_the_laid_rooms_and_goes_with_the_world() -> void:
 	_glare.step()
 	check_equal(_glare.map_at(), Vector4.ZERO, "no room laid: no map")

@@ -193,8 +193,7 @@ void vertex() {
 		vec2 pixel = floor(seen * detail);
 		float shade_from = sway.z;
 		ground_glares = glare_at(seen);
-		float deeper = step(0.5, ground_glares);
-		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)) + deeper, 3.0));
+		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
 		float frames = max(shape.x, 1.0);
 		float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
 		frame = mod(clamp(frame, 0.0, 1.0e6), frames);
@@ -213,6 +212,11 @@ void vertex() {
 		m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);
 		m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
 		m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
+		if (ground_glares > 0.0) {
+			// On ground that glares a shade deeper, as much as it glares (a pale pixel is lost on pale sand).
+			m_hot = mix(m_hot, m_rgb, ground_glares);
+			m_rgb = mix(m_rgb, mote_shade(source, INSTANCE_CUSTOM.rgb, s, min(shade + 1, 3)), ground_glares);
+		}
 	}
 }
 

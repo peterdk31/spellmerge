@@ -96,6 +96,18 @@ func test_nothing_jumps_and_the_glow_dies_away() -> void:
 	_near(_head.self_modulate.r, 1.0, 0.001, "and is gone")
 
 
+func test_only_the_head_that_casts_draws_the_wind_up() -> void:
+	_show(1)
+	check(not _head.casts(), "at rest: none")
+	_cast(&"other")
+	_pose.acted = 0.5
+	_show(5)
+	check(not _head.casts(), "in another's cast: not it")
+	_cast(&"mine")
+	_show(1)
+	check(_head.casts(), "in its own, from the first frame")
+
+
 func test_a_straight_strike_is_there_in_its_time() -> void:
 	_limb.leans[0].strikes_in = 0.034
 	_cast(&"mine")

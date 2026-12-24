@@ -44,6 +44,16 @@ func shows_windup() -> bool:
 	return true
 
 
+## True from its own cast's wind-up on, until it has let go of it: the wind-up is drawn at its `middle` (in its
+## own space).
+func casts() -> bool:
+	return _charge > 0.0
+
+
+func middle() -> Vector2:
+	return offset
+
+
 ## True in its own cast.
 func is_fierce() -> bool:
 	return _charge > BURNS_FROM

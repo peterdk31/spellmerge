@@ -292,6 +292,30 @@ func _check_whole(what: String, cuts: Array[BodyPart], at: Array[Vector2], middl
 	check_equal(rows.size(), int(size.y), "%s: every row of it is shown" % what)
 
 
+## The wind-up's ring and glow are drawn at the head that casts (`ActorLook.cast_rise`), wherever it leans.
+func test_its_wind_up_is_drawn_at_the_head_that_casts() -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-640.0, -360.0, 1280.0, 720.0))
+	var bound: Actor = fx.enemy(BOUND.scene, BOUND, Vector2.ZERO)
+	fx.players[0].set_local_place(Vector2(110.0, 10.0))
+	var seen: Dictionary[StringName, bool] = {}
+	var farthest: float = 0.0
+	for i in 60 * 14:
+		fx.run(bound, 1)
+		var casting: Array[Node] = bound.find_children("*Head", "Sprite2D", true, false).filter(func(node: Node) -> bool: return (node as HeadPart).casts())
+		var rise: Vector2 = bound.seen.cast_rise()
+		if casting.is_empty():
+			check_equal(rise, Vector2.ZERO, "none casts: at its hand")
+			continue
+		var head := casting[0] as HeadPart
+		seen[head.name] = true
+		var off: float = (bound.global_position + bound.hand_offset + rise).distance_to(head.to_global(head.middle()))
+		farthest = maxf(farthest, off)
+	check(farthest < 0.1, "on the head's middle (%s px off)" % farthest)
+	check(seen.size() >= 2, "more than one head cast: %s" % [seen.keys()])
+	fx.free_all()
+
+
 ## On the real autoloads: it alone in a lair of its own; under half health it strains, protected,
 ## then snaps into its three free staffs, which rise round it (spawning: nothing hits them yet); its
 ## payoff is told once, as the last falls, and the room is cleared only then.

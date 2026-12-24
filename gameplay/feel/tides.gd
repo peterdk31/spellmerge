@@ -17,7 +17,7 @@ const SHADER: Shader = preload("res://gameplay/feel/tide.gdshader")
 ## The longest tick (`SessionRules.sim_rate`), in seconds: how far a wave is drawn past the time told.
 const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
-const LEAVE: float = 1.4
+const LEAVE: float = RoomTide.LEAVE
 
 ## The bus (Feel's).
 var events: EventsScript = null
@@ -101,9 +101,11 @@ func _on_tide_moved(room: int, seconds: float) -> void:
 
 
 func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, along: Vector2, reaches: PackedFloat32Array, seconds: float) -> void:
+	var look: Look = _looks.get(room)
+	if reaches.is_empty() and look != null:
+		_hide(look)
 	if tide == null or reaches.is_empty():
 		return
-	var look: Look = _looks.get(room)
 	if look == null:
 		look = _made()
 		_looks[room] = look

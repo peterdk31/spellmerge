@@ -1301,6 +1301,7 @@ func _on_hub_requested(player: int) -> void:
 	# wizard with everything it held.
 	if state == State.RUNNING and mode == MODE_HUB:
 		stop_run()
+		_leave_trial()
 	if state != State.IDLE:
 		_hub_stands()
 		return

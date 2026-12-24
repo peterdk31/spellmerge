@@ -59,3 +59,9 @@ func test_a_new_world_takes_it_away() -> void:
 	_tell()
 	_bus.room_built.emit(&"none", EventsScript.FIRST_ROOM, null)
 	check_equal(_tides.showing(), 0, "the last world's wave is gone")
+
+
+func test_a_restore_to_a_sea_at_rest_takes_it_away() -> void:
+	_tell()
+	_bus.tide_told.emit(0, _tide, Vector2.ZERO, Vector2.LEFT, Vector2.DOWN, PackedFloat32Array(), 0.0)
+	check_equal(_tides.showing(), 0, "no wave stands still on the sand")

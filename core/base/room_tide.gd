@@ -17,6 +17,8 @@ enum Shore { LEFT, TOP, RIGHT, BOTTOM }
 const CELL: int = CoverLayout.CELL
 ## The least a wave outruns the bodies it pushes, in pixels a second: it always passes them.
 const MIN_LEAD: float = 40.0
+## Seconds a wave's last water takes to thin on the sand as drawn: the next foam never comes sooner.
+const LEAVE: float = 1.4
 
 @export var side: Shore = Shore.LEFT
 ## How far inside the room's side the sea ends and the floor begins, in pixels (whole cells).
@@ -50,8 +52,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: its tide's edge is %s; 0 or more, in whole cells of %d." % [owner, edge, CELL])
 	if reach < float(CELL) or wobble < 0.0 or wobble >= reach:
 		found.append("%s: its tide reaches %s less up to %s; at least a cell, the wobble under it." % [owner, reach, wobble])
-	if not (every > 0.0) or spread < 0.0 or spread >= every or not (warn > 0.0):
-		found.append("%s: its tide comes every %s s, give or take %s, warned %s s before; the first and last above 0, the spread under the first." % [owner, every, spread, warn])
+	if not (every > 0.0) or spread < 0.0 or every - spread < LEAVE or not (warn > 0.0):
+		found.append("%s: its tide comes every %s s, give or take %s, warned %s s before; at least %s s between two, the warning above 0." % [owner, every, spread, warn, LEAVE])
 	if not (depth > 0.0) or push < 0.0 or speed < push + MIN_LEAD:
 		found.append("%s: its wave is %s deep at %s px a second pushing at %s; it must outrun what it pushes by %s." % [owner, depth, speed, push, MIN_LEAD])
 	return found

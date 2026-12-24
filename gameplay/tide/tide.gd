@@ -29,8 +29,6 @@ const BEND: StringName = &"tide_bend"
 const BEND_LONG: float = 23.0
 const BEND_SHORT: float = 9.0
 const BEND_LONG_SHARE: float = 0.7
-## A flying shot is looked for once in this many ticks: a wave is over a still one for more than ten.
-const SHOT_STRIDE: int = 3
 ## A push stops being given this many pixels before it could carry a body over a hole's lip.
 const LIP: float = 6.0
 ## How finely the way before a body is looked along for a hole: a cell of the room grid.
@@ -58,10 +56,9 @@ var sim: Sim = null
 var _shores: Dictionary[int, TideShore] = {}
 ## The tides in play, in the order their rooms were laid.
 var _runs: Array[TideRun] = []
-## Ticks stepped with a wave in: which slots this tick looks at.
-var _turn: int = 0
 var _ids: PackedInt32Array = PackedInt32Array()
-## A row's touches (`floor_passed`), kept as big as the widest shore.
+## A row's touches (`floor_passed`), as long as the last row's: made longer or shorter only where a
+## row has another number of cells.
 var _wet_casters: PackedInt32Array = PackedInt32Array()
 var _wet_tags: PackedInt64Array = PackedInt64Array()
 var _wet_elements: Array[StringName] = []
@@ -164,11 +161,11 @@ func _on_room_entered(_room_id: StringName, number: int) -> void:
 		at += 1
 
 
-## After a snapshot was restored: a wave on its way in is told again, from where it is.
+## After a snapshot was restored: each wave on its way in is told again, from where it is, and each sea
+## at rest with no lanes, so the view lets go of a wave the restore undid.
 func rebuild_derived() -> void:
 	for run in _runs:
-		if run.phase == TideRun.Phase.COMING:
-			_tell(run)
+		_tell(run)
 
 
 ## An actor looks at the floor round it: the cells a wave on its way will come over are danger until it
@@ -300,19 +297,16 @@ static func _meets_hole(grid: RoomGrid, at: Vector2, way: Vector2, far: float, r
 	return false
 
 
-## The flying shots in the wave go, whoever cast them, with no last blast: a share of the slots a tick.
+## The flying shots in the wave go, whoever cast them, with no last blast. Every slot, each
+## tick of a wave: a fast one is over its width in a few.
 func _wash_shots(run: TideRun, shore: TideShore, front: float) -> void:
-	_turn = (_turn + 1) % SHOT_STRIDE
 	if projectiles == null:
 		return
-	var slot: int = _turn
-	var high: int = projectiles.get_high()
-	while slot < high:
+	for slot in projectiles.get_high():
 		if projectiles.motion_of(slot) == ProjectileManagerScript.MOTION_STRAIGHT:
 			var at: Vector2 = projectiles.get_position_of(slot)
 			if run.holds(shore.lane_of(at), shore.far_of(at), front, shore.tide.depth):
 				projectiles.swallow(slot)
-		slot += SHOT_STRIDE
 
 
 ## Each row of cells the front has come over since the last tick is touched by the wave's element.
@@ -324,17 +318,23 @@ func _wet(run: TideRun, shore: TideShore, front: float) -> void:
 		if middle > front or middle > run.most:
 			return
 		run.wetted += 1
-		_wet_at.resize(0)
+		var cells: int = 0
+		for reach in run.reaches:
+			cells += 1 if reach >= middle else 0
+		if cells == 0:
+			continue
+		if _wet_at.size() != cells:
+			_wet_at.resize(cells)
+			_wet_casters.resize(cells)
+			_wet_casters.fill(EventsScript.NO_PLAYER)
+			_wet_tags.resize(cells)
+			_wet_tags.fill(0)
+			_wet_elements.resize(cells)
+		var at: int = 0
 		for lane in run.reaches.size():
 			if run.reaches[lane] >= middle:
-				_wet_at.append(shore.point_at(lane, middle))
-		if _wet_at.is_empty():
-			continue
-		var cells: int = _wet_at.size()
-		_wet_casters.resize(cells)
-		_wet_casters.fill(EventsScript.NO_PLAYER)
-		_wet_tags.resize(cells)
-		_wet_elements.resize(cells)
+				_wet_at[at] = shore.point_at(lane, middle)
+				at += 1
 		_wet_elements.fill(shore.tide.element)
 		events.floor_passed.emit(_wet_casters, _wet_tags, _wet_elements, _wet_at)
 

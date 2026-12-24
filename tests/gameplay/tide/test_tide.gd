@@ -186,11 +186,53 @@ func test_nobody_is_carried_into_a_wall_or_a_prop() -> void:
 		check(not _world.projectiles.grid().circle_blocked(body.place(), 4.0), "it stands clear at %s" % body.place())
 
 
-func test_it_lets_be_who_is_in_the_air_or_down() -> void:
+func test_it_lets_be_who_is_down() -> void:
 	var down: Actor = _walker(Vector2(80.0, 40.0))
 	down.set_down(true)
 	_through()
 	check_equal(down.place(), Vector2(80.0, 40.0), "down: it lies where it lay")
+
+
+func test_it_lets_be_who_is_in_the_air() -> void:
+	var up: Actor = _walker(Vector2(80.0, 40.0))
+	var washed: Array[Node] = []
+	_world.bus.body_washed.connect(func(target: Node, _way: Vector2, _speed: float) -> void: washed.append(target))
+	_until(true)
+	_world.table.body_flags[up.id] |= _world.table.FLAG_AIR
+	for i in 60:
+		_tide.step(DT)
+	check(washed.is_empty(), "in the air: over the wave")
+	_world.table.body_flags[up.id] &= ~_world.table.FLAG_AIR
+
+
+## Several shores' waves at once each wash every shot in them, fast ones flying at them too.
+func test_three_seas_at_once_leave_no_shot() -> void:
+	for number in [1, 2] as Array[int]:
+		_tide.lay_shore(number, TideShore.at(_data, Rect2(0.0, 200.0 * number, 480.0, 160.0)))
+	_until(false)
+	for number in 3:
+		var run: TideRun = _tide.run_of(number)
+		run.clock = run.wait if run.phase == TideRun.Phase.REST else 0.0
+	_step()
+	for number in 3:
+		_tide.run_of(number).clock = _data.warn + 0.4
+	var slots: Array[int] = []
+	for number in 3:
+		for i in 9:
+			# Seaward from past the front, far faster than the wave.
+			slots.append(_world.projectiles.spawn(0, Vector2(200.0 + float(i) * 4.0, 200.0 * number + 16.0 + float(i) * 14.0), Vector2(-1200.0, 0.0), 20.0))
+	_step(6)
+	for slot in slots:
+		check(not _world.projectiles.is_alive(slot), "shot %d is gone" % slot)
+
+
+func test_a_restore_tells_the_sea_as_it_is() -> void:
+	_tide.rebuild_derived()
+	check(_told.size() == 1 and (_told[0][1] as PackedFloat32Array).is_empty(), "at rest: no lanes")
+	_until(true)
+	_told.clear()
+	_tide.rebuild_derived()
+	check(_told.size() == 1 and _told[0][2] == _run().clock and not (_told[0][1] as PackedFloat32Array).is_empty(), "coming in: from where it is")
 
 
 func test_it_washes_the_shots_off_the_sand() -> void:
@@ -287,6 +329,9 @@ func test_the_data_says_what_is_wrong() -> void:
 	_data.edge = 20.0
 	_data.warn = 0.0
 	check_equal(_data.problems("room").size(), 3, "a wave slower than its push, an edge off the cells, no warning")
+	_data.warn = 2.0
+	_data.spread = _data.every - 1.0
+	check_equal(_data.problems("room").size(), 3, "a wave before the last one's water is gone")
 
 
 func test_a_tide_at_rest_only_counts() -> void:

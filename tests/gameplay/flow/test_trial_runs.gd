@@ -59,6 +59,14 @@ func test_only_a_run_on_trial_starts_so() -> void:
 	check(flow.departure.is_under_way() and flow.run_id_to_play == TRIAL, "the trial: the party leaves for it")
 
 
+func test_a_hub_started_anew_on_the_way_forgets_it() -> void:
+	_ask(TRIAL)
+	events.hub_requested.emit(0)
+	flow.step(DT)
+	check_equal(flow.run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the circle starts its own run")
+	check(not flow.departure.is_under_way(), "and nobody is leaving")
+
+
 func test_the_switch_never_offers_one() -> void:
 	check(not RunSwitch.choices(root.get_node("Registry")).has(TRIAL), "no trial among the switch's runs")
 

@@ -30,6 +30,8 @@ extends Carrier
 
 ## Not state: scratch, filled before every use (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_near", &"_near_centres", &"_near_radii", &"_hit_nodes", &"_hit_points", &"_hit_heads"]
+## The cards whose bells something other than the caster casts.
+const ELSEWHERE: Array[int] = [ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.TOTEM]
 ## No ring running (`_bl_wave`), never struck (`_bl_struck`), still standing or falling (`_bl_over`).
 const NONE: float = -1.0
 
@@ -139,9 +141,15 @@ func landing_radius(spell: CompiledSpell) -> float:
 	return 0.0 if spell.homing_range > 0.0 or spell.nova_ways() > 1 else spell.radius
 
 
-## Not one that homes, falls through a hole (Skyfall) or goes all round (Nova): none of them is aimed.
+## Not one that homes, goes all round (Nova), or that something else casts (a hole of Skyfall's, a ring
+## of Penta's, a totem).
 func drops_on_caster(spell: CompiledSpell) -> bool:
-	return spell.homing_range <= 0.0 and spell.nova_ways() <= 1 and spell.behaviour(ModifierBase.Behaviour.SKYFALL) <= 0.0
+	if spell.homing_range > 0.0 or spell.nova_ways() > 1:
+		return false
+	for kind in ELSEWHERE:
+		if spell.behaviour(kind) > 0.0:
+			return false
+	return true
 
 
 func pass_length(spell: CompiledSpell) -> float:
@@ -201,7 +209,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 
 ## Whether bell `n` of a cast falls onto its caster (the class doc): the first of an unaimed one.
 func _on_caster(spell: CompiledSpell, actor: int, n: int) -> bool:
-	return n == 0 and kit.is_unaimed(actor) and drops_on_caster(spell) and kit.feet_of(actor).is_finite()
+	return n == 0 and kit.is_unaimed(spell, actor) and drops_on_caster(spell) and kit.feet_of(actor).is_finite()
 
 
 ## Bell `i`, falling onto its caster, goes where they stand now; it falls where it was once they are

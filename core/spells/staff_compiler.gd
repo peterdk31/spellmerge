@@ -399,7 +399,7 @@ func _read_trigger(spell: CompiledSpell, trigger: TriggerBase, trigger_slot: int
 		fires.interval = held.wind_up if paced else 0.0
 		if trigger.event == TriggerBase.Event.NEAR:
 			fires.reach = CastSense.reach_of(held)
-		fires.payload = held
+		fires.payload = _as_payload(held)
 		fires.slot = trigger_slot
 		spell.triggers.append(fires)
 
@@ -455,7 +455,7 @@ func _read_graft(spell: CompiledSpell, graft: Graft, carrier_card: CarrierCard, 
 	fires.interval = held.wind_up if paced else 0.0
 	if trigger.event == TriggerBase.Event.NEAR:
 		fires.reach = CastSense.reach_of(held)
-	fires.payload = held
+	fires.payload = _as_payload(held)
 	fires.relic = graft.relic
 	spell.triggers.append(fires)
 	spell.grafts.append(trigger.id)
@@ -687,6 +687,13 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 		if used & CarrierNumbers.PIERCE != 0:
 			return true
 	return not any
+
+
+## `held`, each of its spells marked as a payload's (`CompiledSpell.in_payload`).
+func _as_payload(held: CompiledGroup) -> CompiledGroup:
+	for spell in held.spells:
+		spell.in_payload = true
+	return held
 
 
 ## A compiled spell of the carrier `on` from its carrier card and the cards that attach to it; those of

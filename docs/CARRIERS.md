@@ -382,8 +382,8 @@ closes all the way round a spot, and is there to be struck.
   shield"): the first bell of a player's own cast, going along with them until it lands. Not aiming is
   the right stick at rest (its hold over), walking or not; the mouse always aims, but with its pointer on
   the body; a keyboard alone aims by its walk (`LocalInput`, `InputFrame.unaimed`). A dashed ring round
-  the wizard shows it before the cast (`SpellRuntime.drop_radius`). With Homing, Nova or Skyfall, from a
-  trigger or another carrier, and for a bot or a foe it falls as ever.
+  the wizard shows it before the cast (`SpellRuntime.drop_radius`). With Homing, Nova, Skyfall, Penta
+  or Totem, from a trigger or another carrier, a Mirror's second, and for a bot or a foe it falls as ever.
 - **Its landing** hurts nobody. A body under its rim is put in or out, whichever is nearer. A boss's or
   a mini boss's (`Actors.FLAG_BOSS`), or one too big to fit, lifts it off: it rings once and is gone. A bell that
   stood on that spot before lifts off for it, so held or cast again it stands on and never piles up.

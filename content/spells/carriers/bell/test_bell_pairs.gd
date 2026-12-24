@@ -241,6 +241,12 @@ func test_unaimed_it_lands_on_its_caster() -> void:
 	check(_unaimed_cast([&"nova", &"bell"]).distance_to(RINGER) > RADIUS, "a Nova's all round, as ever")
 
 
+func test_a_mirrors_second_falls_behind() -> void:
+	check(_unaimed_cast([&"mirror", &"bell"]).distance_to(RINGER) < 1.0, "the first on the wizard")
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	check(bells.bell_count() == 2 and bells.bell_at(1).distance_to(RINGER) > RADIUS, "the other not")
+
+
 func test_it_goes_along_with_a_wizard_who_walks_until_it_lands() -> void:
 	_hands(true)
 	_run(0.05)
@@ -254,7 +260,7 @@ func test_it_goes_along_with_a_wizard_who_walks_until_it_lands() -> void:
 
 ## From another carrier, and for one nobody ever told of an aim (a foe, a bot), it falls as ever.
 func test_a_payloads_bell_and_a_foes_fall_as_ever() -> void:
-	for cards: Array in [[&"bolt", &"on_expire", &"bell"], [&"dash", &"on_expire", &"bell"]]:
+	for cards: Array in [[&"bolt", &"on_expire", &"bell"], [&"dash", &"on_expire", &"bell"], [&"bolt", &"on_cast", &"bell"], [&"penta", &"bell"], [&"totem", &"bell"]]:
 		var at: Vector2 = _unaimed_cast(cards)
 		var spoke: Vector2 = _unaimed_cast(cards, false)
 		check_equal(at, spoke, "%s: the same aimed or not" % [cards])
@@ -275,8 +281,26 @@ func test_the_ring_round_the_wizard_says_so() -> void:
 	ringer.intent.unaimed = false
 	check_equal(ringer.seen.drop_ring, 0.0, "aimed: none")
 	ringer.intent.unaimed = true
+	for cards: Array in [[&"penta", &"bell"], [&"totem", &"bell"], [&"nova", &"bell"], [&"homing", &"bell"], [&"skyfall", &"bell"], [&"bolt", &"on_cast", &"bell"]]:
+		ringer.caster.set_staff(0, _ids(cards))
+		check_equal(ringer.seen.drop_ring, 0.0, "%s falls elsewhere: none" % [cards])
 	ringer.caster.set_staff(0, _ids([&"bolt"]))
 	check_equal(ringer.seen.drop_ring, 0.0, "no bell on any staff: none")
+
+
+## It comes to its full width, for a wider bell too, and is gone again with the aim: never left between.
+func test_that_ring_runs_to_its_end() -> void:
+	var look := ringer.find_children("*", "StaffLook", true, false)[0] as StaffLook
+	ringer.intent.unaimed = true
+	for cards: Array in [[&"bell"], [&"bigger", &"bell"]]:
+		ringer.caster.set_staff(0, _ids(cards))
+		for i in 40:
+			look.step(STEP)
+		check(look._is_drop_settled() and look._drop_wide == ringer.seen.drop_ring and look._drop_shown == 1.0, "%s: %.1f px of %.1f" % [cards, look._drop_wide, ringer.seen.drop_ring])
+	ringer.intent.unaimed = false
+	for i in 40:
+		look.step(STEP)
+	check_equal(look._drop_shown, 0.0, "aimed: gone")
 
 
 func test_reel_drags_nobody_through_its_wall() -> void:

@@ -144,8 +144,10 @@ func step() -> void:
 				_fight.players[i].mover.hover_for(USES_SECONDS[i])
 			_fight.players[2].fade.start(FadeMove.new())
 		for i in _fight.players.size():
-			var frames: Node = _root.get_node("Frames")
-			(frames.call(&"frame_of", i) as InputFrame).set_move(USES_WAYS[i])
+			var frame := _root.get_node("Frames").call(&"frame_of", i) as InputFrame
+			# Nothing of what a test before left in it (its aim, `unaimed`).
+			frame.clear()
+			frame.set_move(USES_WAYS[i])
 			_fight.players[i].tick_step(AIFixture.STEP)
 		_ticks += 1
 		_fight.run_all(1)

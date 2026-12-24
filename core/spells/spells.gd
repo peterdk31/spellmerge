@@ -1648,8 +1648,13 @@ func is_unaimed(actor: int) -> bool:
 ## How wide the next cast of `actor`'s staff `staff` lands round `actor` itself when nobody aims it
 ## (`Carrier.drops_on_caster`); 0 for one that goes along the aim.
 func drop_radius(actor: int, staff: int) -> float:
-	var spell: CompiledSpell = _job_casts._next_carrier(actor, staff)
-	return spell.radius if spell != null and _job_launches._carrier_of(spell).drops_on_caster(spell) else 0.0
+	var cast: CompiledCast = _job_casts._next_cast(actor, staff, INF)
+	if cast == null:
+		return 0.0
+	for spell in cast.group.spells:
+		if _job_launches._carrier_of(spell).drops_on_caster(spell):
+			return spell.radius
+	return 0.0
 
 
 ## `actor`'s wizard holds nothing any more (down, or gone): its beams end.

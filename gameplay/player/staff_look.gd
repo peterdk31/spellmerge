@@ -429,7 +429,7 @@ func _stands() -> bool:
 		and not seen.is_empty()
 		and not seen.is_under()
 		and not _is_weak()
-		and _drop_shown == (1.0 if seen.drop_ring > 0.0 else 0.0)
+		and _is_drop_settled()
 		and pose_dir() == Vector2.ZERO
 	)
 
@@ -1178,22 +1178,27 @@ func _draw() -> void:
 	_draw_invulnerable_ring()
 	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
 		return
-	_draw_reticle((1.0 - fallen) * (seen.fade_shown() if seen.is_under() else 1.0))
+	var shown: float = (1.0 - fallen) * (seen.fade_shown() if seen.is_under() else 1.0)
+	_draw_reticle(shown)
 	if _drop_shown > 0.0:
-		_draw_drop_ring(1.0 - fallen)
+		_draw_drop_ring(shown)
 
 
 ## The ring round the body comes and goes with the aim, widening to its place as it comes.
 func _step_drop_ring(delta: float, down: bool) -> void:
-	var wide: float = seen.drop_ring if not down else 0.0
-	if wide <= 0.0 and _drop_shown <= 0.0:
+	if _is_drop_settled():
 		return
+	var wide: float = seen.drop_ring if not down else 0.0
+	queue_redraw()
 	if wide > 0.0:
 		_drop_wide = wide if _drop_shown <= 0.0 else move_toward(_drop_wide, wide, DROP_WIDENS * delta)
-	var goal: float = 1.0 if wide > 0.0 else 0.0
-	if _drop_shown != goal or (wide > 0.0 and _drop_wide != wide):
-		queue_redraw()
-	_drop_shown = move_toward(_drop_shown, goal, delta / DROP_EASE)
+	_drop_shown = move_toward(_drop_shown, 1.0 if wide > 0.0 else 0.0, delta / DROP_EASE)
+
+
+## Whether that ring is all there, as wide as it is, or all gone.
+func _is_drop_settled() -> bool:
+	var wide: float = seen.drop_ring if not seen.is_downed() else 0.0
+	return _drop_shown <= 0.0 if wide <= 0.0 else (_drop_shown >= 1.0 and _drop_wide == wide)
 
 
 ## Where a spell nobody aims would land: a dashed ring round the feet in the ramp's light, as wide as

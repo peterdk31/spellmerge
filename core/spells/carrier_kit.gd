@@ -106,10 +106,10 @@ func feet_of(actor: int) -> Vector2:
 	return _rt.projectiles.get_anchor(actor)
 
 
-## True when the launch being fired is `actor`'s own cast (no trigger's, no other carrier's) and its
-## player aims at nothing (`SpellRuntime.is_unaimed`).
-func is_unaimed(actor: int) -> bool:
-	return caster() == SpellRuntime.CASTER_BODY and _rt.is_unaimed(actor)
+## True when `spell` as it is launched is `actor`'s own cast (no trigger's, `on cast` too, no other
+## carrier's, no mirror's copy) and its player aims at nothing (`SpellRuntime.is_unaimed`).
+func is_unaimed(spell: CompiledSpell, actor: int) -> bool:
+	return caster() == SpellRuntime.CASTER_BODY and not spell.in_payload and not is_mirrored() and _rt.is_unaimed(actor)
 
 
 ## What a carrier does from here to the matching `cast_done` is cast by `caster` (a value as

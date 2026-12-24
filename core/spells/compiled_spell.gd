@@ -197,6 +197,8 @@ var triggers: Array[Trigger] = []
 var payload: CompiledGroup:
 	get:
 		return triggers[0].payload if not triggers.is_empty() else null
+## True for one a trigger's payload holds (`Trigger.payload`), false for one its caster casts itself.
+var in_payload: bool = false
 ## Index in `CompiledStaff.nodes`; the tag of this spell's shots carries it.
 var node: int = -1
 ## The carrier's slot in the staff.

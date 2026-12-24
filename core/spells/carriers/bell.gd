@@ -230,11 +230,12 @@ func _step_bell(i: int, delta: float) -> bool:
 		_bl_radius[i] = kit.projectiles.get_radius_of(slot)
 		_bl_gap[i] = maxf(_bl_gap[i] - delta, 0.0)
 		var struck: int = kit.projectiles.take_struck(slot)
-		if struck != 0 and _bl_gap[i] <= 0.0:
-			_ring(i, slot, struck, kit.projectiles.struck_at_of(slot))
 		var lifter: Vector2 = kit.projectiles.heaved_at_of(slot)
-		if lifter.is_finite() and kit.projectiles.is_alive(slot):
+		if lifter.is_finite():
+			# One ring, whatever struck it in the same step.
 			_lift(i, slot, lifter)
+		elif struck != 0 and _bl_gap[i] <= 0.0:
+			_ring(i, slot, struck, kit.projectiles.struck_at_of(slot))
 	if _bl_wave[i] >= 0.0:
 		_run_wave(i, delta)
 		if i >= _bl_slot.size():
@@ -243,8 +244,8 @@ func _step_bell(i: int, delta: float) -> bool:
 	return _bl_wave[i] >= 0.0 or _bl_over[i] < SpellLimits.BELL_LIFT
 
 
-## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out (one under the ground or in the air as it comes back: `ProjectileWalls.stand_clear`),
-## and a boss or a body too big for it lifts it off at once.
+## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out (one
+## under the ground, in the air, falling or spawning in as it comes back: `Actor.stand_clear`), and a boss or a body too big for it lifts it off at once.
 func _land(i: int, slot: int) -> void:
 	var at: Vector2 = _bl_at[i]
 	# It falls over no flower bed: it takes what the one it lands in lends, and rings with it.
@@ -304,7 +305,20 @@ func _settle(i: int) -> Vector2:
 		var to: Vector2 = projectiles.clear_of_rim(at, _bl_radius[i], SpellLimits.BELL_RIM, place, table.radii[body])
 		if to != place and kit.events != null:
 			kit.events.target_move_requested.emit(_bl_actor[i], node, to)
+	_settle_downed(i, table)
 	return Vector2.INF
+
+
+## Those lying downed under its rim are no targets, but are put clear of it too.
+func _settle_downed(i: int, table: SpellRuntime.ActorsScript) -> void:
+	const HELD: int = SpellRuntime.ActorsScript.FLAG_SPAWNING | SpellRuntime.ActorsScript.FLAG_FALLING | SpellRuntime.ActorsScript.FLAG_DYING
+	for body in SpellRuntime.ActorsScript.ACTORS:
+		if table.body_flags[body] & (SpellRuntime.ActorsScript.FLAG_DOWN | HELD) != SpellRuntime.ActorsScript.FLAG_DOWN:
+			continue
+		var place: Vector2 = table.places[body]
+		var to: Vector2 = kit.projectiles.clear_of_rim(_bl_at[i], _bl_radius[i], SpellLimits.BELL_RIM, place, table.radii[body])
+		if to != place and kit.events != null:
+			kit.events.target_move_requested.emit(_bl_actor[i], table.node_of(body), to)
 
 
 ## Bell `i` was struck (`struck`: `Manager.STRUCK_*`) at `from`: it rings, and breaks once its strength

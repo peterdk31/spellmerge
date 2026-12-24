@@ -11,6 +11,8 @@ const RADIUS: float = 26.0
 
 var fx: Fixture
 var ringer: Actor
+## Where each move's card was told its body came up or down.
+var _told: PackedVector2Array = PackedVector2Array()
 
 
 func before_each() -> void:
@@ -18,6 +20,8 @@ func before_each() -> void:
 	fx.projectiles.set_bounds(Rect2(0.0, 0.0, 640.0, 480.0))
 	ringer = _wizard(0, RINGER)
 	ringer.aim = Vector2.RIGHT
+	_told.clear()
+	fx.bus.caster_move_finished.connect(func(_c: int, _mode: StringName, at: Vector2, _tag: int, _w: bool) -> void: _told.append(at))
 
 
 func after_each() -> void:
@@ -62,6 +66,14 @@ func _cast_bell() -> Vector2:
 	return bells.bell_at(0) if bells.bell_count() > 0 else Vector2.INF
 
 
+## What its card was told is clear of the wall too, and on the side `inside` says.
+func _check_told(inside: bool, spot: Vector2, words: String) -> void:
+	check_equal(_told.size(), 1, "%s: its card is told once" % words)
+	for at in _told:
+		check(not fx.projectiles.circle_blocked(at, 6.0), "%s: told a clear place, %.1f px off" % [words, at.distance_to(spot)])
+		check_equal(at.distance_to(spot) < RADIUS, inside, "%s: on the side it was" % words)
+
+
 ## `body` stands clear of the wall of a bell on `spot`.
 func _check_clear(body: Actor, spot: Vector2, words: String) -> void:
 	check(not fx.projectiles.circle_blocked(body.place(), body.wall_radius() - 0.5), "%s: %.1f px from its middle" % [words, body.place().distance_to(spot)])
@@ -73,7 +85,7 @@ func test_whoever_is_under_the_ground_never_comes_up_in_its_rim() -> void:
 	for off: float in [0.0, 14.0, 20.0, 25.0, 27.0, 34.0, 44.0]:
 		after_each()
 		before_each()
-		var foe: Actor = _foe(spot + Vector2(0.0, off))
+		var foe: Actor = _wizard(1, spot + Vector2(0.0, off))
 		_run(0.1)
 		foe.vanisher().go_under(0.0, 1.6, SpellTag.make(foe.caster_number(), 0, 0, 0))
 		_run(0.3)
@@ -86,6 +98,7 @@ func test_whoever_is_under_the_ground_never_comes_up_in_its_rim() -> void:
 		check(CarrierBell.of(fx.spells).bell_stands(0), "%.0f px: the bell stands" % off)
 		_check_clear(foe, spot, "%.0f px" % off)
 		check_equal(foe.place().distance_to(spot) < RADIUS, under < RADIUS, "%.0f px: on the side it was" % off)
+		_check_told(under < RADIUS, spot, "%.0f px" % off)
 
 
 func test_a_leaper_never_lands_in_its_rim() -> void:
@@ -103,6 +116,8 @@ func test_a_leaper_never_lands_in_its_rim() -> void:
 		_run(0.6)
 		check(not leaper.is_airborne(), "%.0f px: down again" % off)
 		_check_clear(leaper, spot, "%.0f px" % off)
+		# Its wall stops a leap still on its way, so it comes down on the side it had reached.
+		_check_told(leaper.place().distance_to(spot) < RADIUS, spot, "%.0f px" % off)
 
 
 func test_a_boss_that_comes_up_in_it_lifts_it_off() -> void:
@@ -119,6 +134,59 @@ func test_a_boss_that_comes_up_in_it_lifts_it_off() -> void:
 	_run(1.2)
 	check(not boss.is_gone(), "the boss is up")
 	check(CarrierBell.of(fx.spells).bell_count() == 0 or not CarrierBell.of(fx.spells).bell_stands(0), "and the bell is off it")
+
+
+## Downed in its leap, lying there as it lands, and spawning in under it: none is left in its wall.
+func test_nobody_downed_or_spawning_in_is_left_in_its_rim() -> void:
+	var spot: Vector2 = _cast_bell()
+	for how: String in ["downed", "downed in the air", "spawning"]:
+		after_each()
+		before_each()
+		var there: Vector2 = spot + Vector2(0.0, 24.0)
+		var body: Actor = _wizard(1, there) if how != "spawning" else _foe(there)
+		_run(0.05)
+		match how:
+			"downed":
+				body._down = true
+				body.write_row()
+			"spawning":
+				body.spawn(1.2, &"")
+			"downed in the air":
+				fx.bus.caster_move_requested.emit(body.caster_number(), &"leap", Vector2(0.0, 0.1), 1.2, SpellTag.make(body.caster_number(), 0, 0, 0))
+		_run(0.05)
+		check(ringer.caster.cast(0), "a bell")
+		_run(0.75)
+		check(CarrierBell.of(fx.spells).bell_stands(0), "%s: it stands" % how)
+		if how == "downed in the air":
+			check(body.is_airborne(), "in the air as it lands")
+			body._down = true
+		_run(0.8)
+		_check_clear(body, spot, how)
+
+
+func test_who_is_put_clear_of_a_rim_is_put_in_no_other_wall() -> void:
+	var spot: Vector2 = _cast_bell()
+	_run(0.6)
+	# As if a second bell's rim, 40 px off, crossed the first one's: each place about it is cleared of both.
+	var second: Vector2 = spot + Vector2(40.0, 0.0)
+	for turn in 16:
+		for size: float in [6.0, 20.0]:
+			var from: Vector2 = second + Vector2.from_angle(TAU * float(turn) / 16.0) * RADIUS
+			var to: Vector2 = fx.projectiles.clear_of_rim(second, RADIUS, SpellLimits.BELL_RIM, from, size)
+			check(not fx.projectiles.circle_blocked(to, size), "%d, %.0f px: clear at %s" % [turn, size, to])
+
+
+func test_who_returns_from_a_fall_is_not_put_in_its_rim() -> void:
+	var spot: Vector2 = _cast_bell()
+	_run(0.6)
+	var body: Actor = _wizard(1, spot + Vector2(0.0, 90.0))
+	body.ground = spot + Vector2(0.0, 24.0)
+	body.has_ground = true
+	var told: Array[Vector2] = []
+	fx.bus.body_returned.connect(func(_id: int, at: Vector2) -> void: told.append(at))
+	body._land()
+	_check_clear(body, spot, "back from its fall")
+	check_equal(told, [body.place()] as Array[Vector2], "and told where it is")
 
 
 func test_reel_drags_nobody_through_its_wall() -> void:

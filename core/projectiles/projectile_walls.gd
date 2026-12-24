@@ -231,7 +231,8 @@ static func reach_of_rim(rim: float) -> float:
 
 ## Where a body `size` round at `point` stands clear of a round wall, `radius` round `at` and `rim` thick:
 ## `point` itself when it is clear, just inside when its middle is in, else just outside, or inside when a
-## wall or a hole is there and it fits.
+## wall or a hole is there and it fits. Where that is in another wall (a room's, a second bell's), the
+## nearest ground clear of them all.
 func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: float) -> Vector2:
 	var room: float = radius - reach_of_rim(rim)
 	var outer: float = radius + reach_of_rim(rim)
@@ -241,9 +242,10 @@ func clear_of_rim(at: Vector2, radius: float, rim: float, point: Vector2, size: 
 	var way: Vector2 = at.direction_to(point) if far > 0.0 else Vector2.DOWN
 	if far >= radius:
 		var out: Vector2 = at + way * (outer + size + 0.5)
-		if size > room or not _room_grid.circle_blocked(out, size, true):
+		if not _room_grid.circle_blocked(out, size, true):
 			return out
-	return at + way * maxf(minf(far, room - size - 0.5), 0.0)
+	var spot: Vector2 = at + way * maxf(minf(far, room - size - 0.5), 0.0)
+	return spot if size <= room and not _room_grid.circle_blocked(spot, size) else _room_grid.nearest_ground(point, size)
 
 
 ## How far off the wall of a round solid shot round `point` is at most, whichever way one strikes: of

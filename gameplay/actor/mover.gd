@@ -207,6 +207,7 @@ func step(delta: float) -> void:
 		_count = 0
 		_stepped = 0
 		if flew:
+			actor.stand_clear()
 			actor.air_changed()
 		_homings.fill(null)
 		_moved = Vector2.ZERO

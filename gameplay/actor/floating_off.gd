@@ -107,6 +107,7 @@ static func of(canopy: CanopyBody) -> FloatingOff:
 		going._shape = shape if shape is Vector4 else Vector4(1.5, 0.55, 0.42, 0.0)
 		going._sway = sway if sway is Vector4 else Vector4.ZERO
 		going._shade.set_shader_parameter(&"state", Vector4.ZERO)
+		going._shade.set_shader_parameter(&"dents", PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
 	going._put_face_on(canopy)
 	going._foam = Node2D.new()
 	going._foam.draw.connect(going._draw_foam)

@@ -466,12 +466,13 @@ func _hold() -> bool:
 func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
 	var strikes: bool = _body.struck > 0.0
-	if one != null and strikes and not _threw:
+	if one != null and strikes and not _threw and _body.daze <= 0.0:
 		_struck_at = BodyView.drawn_of(actor) + _body.aim * one.strikes_at
 		_frees = one.free_cue
 		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.aim, one.thrust)
 	if _threw and not strikes:
 		LookCues.ask(_frees, actor.id, _struck_at, -_body.aim, 0.0)
+		_frees = &""
 	_threw = strikes
 	var worked: int = 0
 	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:

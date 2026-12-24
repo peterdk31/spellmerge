@@ -156,26 +156,3 @@ func test_a_pull_out_eases_out_within_the_limits_and_back() -> void:
 	for i in 120:
 		_party.step(1.0 / 60.0)
 	check(absf(_zoom(_camera) - PartyCameraScript.MAX_ZOOM) < 0.01, "and back once let go (%f)" % _zoom(_camera))
-
-
-func test_it_leans_up_to_a_tall_boss_and_never_off_the_party() -> void:
-	_camera.limit_left = 0
-	_camera.limit_top = 0
-	_camera.limit_right = 1600
-	_camera.limit_bottom = 1088
-	_body(Vector2(800.0, 500.0), 0)
-	_party.look(_table, 0b0001)
-	var level: Vector2 = _party.target_position
-	_party.lean_to = 400.0
-	_party.look(_table, 0b0001)
-	check_equal(_party.target_position, level, "a head in the picture already: no lean")
-	var half: float = _party.visible_rect().size.y * 0.5
-	_party.lean_to = level.y - half
-	_party.look(_table, 0b0001)
-	check(is_equal_approx(level.y - _party.target_position.y, PartyCameraScript.BAR / _party.target_zoom), "a head at the edge comes out from under the bar (%s)" % _party.target_position)
-	_party.lean_to = -5000.0
-	_party.look(_table, 0b0001)
-	check(500.0 <= _party.target_position.y + half - PartyCameraScript.CAMERA_MARGIN / _party.target_zoom + 0.01, "the wizard keeps its margin (%s)" % _party.target_position)
-	_party.lean_to = INF
-	_party.look(_table, 0b0001)
-	check_equal(_party.target_position, level, "no boss: level")

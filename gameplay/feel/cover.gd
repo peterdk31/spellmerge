@@ -380,9 +380,14 @@ func shown_state(cell: int) -> int:
 	return _shown[cell] if cell >= 0 and cell < _shown.size() else 0
 
 
+## Whether its layout covers the world point `at`.
+func lies_at(at: Vector2) -> bool:
+	return layout != null and layout.rect().has_point(at)
+
+
 ## Whether the floor at the world point `at` shows as water (a state whose flat surface is WATER).
 func water_at(at: Vector2) -> bool:
-	if layout == null or not layout.rect().has_point(at):
+	if not lies_at(at):
 		return false
 	var cell: int = layout.cell_of(at)
 	var kind: CoverKind = layout.kind_at(cell)

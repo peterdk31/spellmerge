@@ -129,5 +129,9 @@ func test_a_canopy_asks_as_it_snaps_and_droops_and_dents_where_it_is_hit() -> vo
 	pose.daze = 1.0
 	show.call(30)
 	_play()
-	check_equal(_heard.count(&"droop"), 1, "dazed it droops once")
+	check_equal(_heard, [&"droop"] as Array[StringName], "dazed it droops once, and snaps neither shut")
+	pose.daze = 0.0
+	show.call(60)
+	_play()
+	check_equal(_heard.size(), 1, "nor open as it comes to")
 	world.free_all()

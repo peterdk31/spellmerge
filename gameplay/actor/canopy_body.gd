@@ -77,6 +77,8 @@ const DENTS: int = 3
 const DENT_RUNS: float = 95.0
 const DENT_SECONDS: float = 0.55
 const DRUMS: Vector2 = Vector2(-1.6, 1.3)
+## Seconds between two knocks at least.
+const DRUM_EVERY: float = 0.09
 ## How open it is (its ribs' two angles together) past which it snapped open, and under which shut.
 const SNAPS: Vector2 = Vector2(0.9, 1.6)
 ## Standing, it is turned a little every so many seconds, for this share of them, this fast (turns a second).
@@ -134,6 +136,8 @@ var _thrown: float = 0.0
 var _dents: PackedVector4Array = PackedVector4Array()
 var _next_dent: int = 0
 var _denting: bool = false
+var _drooping: bool = false
+var _drum_rests: float = 0.0
 var _drummed: int = 0
 var _last_at: Vector2 = Vector2.ZERO
 var _last_time: float = 0.0
@@ -321,7 +325,10 @@ func _swing(body: BodyPose, delta: float) -> void:
 
 ## A shot stopped since the last step knocks it and leaves a ripple; the ripples run on.
 func _ripple(body: BodyPose, delta: float) -> void:
-	if body.drummed != _drummed:
+	_drum_rests -= delta
+	if body.drummed != _drummed and _drum_rests <= 0.0:
+		# A beam held on it stops every step: it knocks it no faster than DRUM_EVERY.
+		_drum_rests = DRUM_EVERY
 		_drummed = body.drummed
 		var way: Vector2 = (body.drum_at - (global_position + Vector2(0.0, rib_long))).normalized()
 		_ribs_speed.y += DRUMS.x
@@ -354,12 +361,18 @@ func _throw_up(body: BodyPose, delta: float) -> void:
 	if body.daze > 0.3 and not _dazed:
 		LookCues.ask(daze_cue, on.id, hem, body.aim, rib_long)
 	_dazed = body.daze > 0.3
+	# Dazed it droops: neither snaps shut nor, as it comes to, open.
+	_drooping = _dazed or (_drooping and body.acting == null and open <= SNAPS.y)
+	if _drooping:
+		return
 	if _was_open and open < SNAPS.x:
 		_was_open = false
 		LookCues.ask(shut_cue, on.id, hem, body.aim, rib_long)
 	elif not _was_open and open > SNAPS.y:
 		_was_open = true
-		LookCues.ask(open_cue, on.id, hem, body.aim, rib_long)
+		if body.passage == null:
+			# As it comes in, its entrance's stage has a cue of its own.
+			LookCues.ask(open_cue, on.id, hem, body.aim, rib_long)
 	if absf(_spin) > 1.0 and _was_open:
 		_thrown += absf(_spin) * delta * 3.0
 		if _thrown >= 1.0:

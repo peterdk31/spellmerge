@@ -144,7 +144,6 @@ const CuePlanScript := preload("res://gameplay/feel/cue_plan.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
-const TallBossesScript := preload("res://gameplay/feel/tall_bosses.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
 const LootLandingsScript := preload("res://gameplay/feel/loot_landings.gd")
@@ -692,8 +691,6 @@ var _fade_look: FadeLookScript = null
 var _hover_end_look: HoverEndLookScript = null
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
 var party_camera: PartyCameraScript = PartyCameraScript.new()
-## The bosses that show, whose heads the party's camera leans up to.
-var _tall_bosses: TallBossesScript = TallBossesScript.new()
 ## The telegraph lanes of casts winding up (`lane` cue parts; docs/milestones/cast-timing.md, T6b).
 var _lanes: LanesScript = null
 ## What dead layered bodies leave: their parts flying apart (boss plan OB8, `remnants.gd`).
@@ -1205,7 +1202,6 @@ func _ready() -> void:
 	_tides.events = events
 	_tides.play_cue = _play_look_cue
 	_tides.wash = _wash_marks
-	_tall_bosses.bind(events)
 	# The sand a wave wets lies under the cover's water, the wave over it.
 	add_child(_tides.wet_layer)
 	_cover_rooms = CoverRoomsScript.new(MARK_Z)
@@ -1742,7 +1738,6 @@ func step(real_delta: float) -> void:
 	var seats_here: int = _job_view._seats_here()
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
-	party_camera.lean_to = _tall_bosses.top(bodies, party_camera.party(), PartyCameraScript.LEANS_NEAR) if bodies != null else INF
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if _view_fades != null:
@@ -2672,15 +2667,16 @@ func _moment_table() -> ActorsScript:
 	return table if is_instance_valid(table) else null
 
 
-## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view
-## (`Actors.view`, core/actors/actors_view.gd), the table's own arrays or, with the tick on a thread
-## of its own, the copy the tick's end hands over. Only a moment (`ViewLater.hear_at`, made in the
-## tick's steps) reads the table itself (`_moment_table`).
+## A wave of the tide goes over `over`: it takes the floor marks along.
 func _wash_marks(over: Rect2) -> void:
 	if _spectacle != null and _spectacle.marks != null:
 		_spectacle.marks.wash(over)
 
 
+## What the drawn frame and the kept calls read of the actor table (perf plan T4-10c): its view
+## (`Actors.view`, core/actors/actors_view.gd), the table's own arrays or, with the tick on a thread
+## of its own, the copy the tick's end hands over. Only a moment (`ViewLater.hear_at`, made in the
+## tick's steps) reads the table itself (`_moment_table`).
 func _actor_view() -> ActorsView:
 	var table: ActorsScript = _actor_table()
 	return table.view if table != null else null

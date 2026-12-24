@@ -114,7 +114,9 @@ func setup(owner_actor: Actor) -> void:
 		ViewLater.hear(actor.state_triggers.entered, _on_entered)
 	if not ViewLater.hears(actor.damaged, _on_damaged):
 		ViewLater.hear(actor.damaged, _on_damaged)
-	if actor.events != null and not ViewLater.hears(actor.events.speech_changed, _on_speech_changed):
+	# Only a prop that talks hears the bus: each hearing looks through every one before it, and a world
+	# stands hundreds of props at its start (over a second of a 3-biome start, 2026-12-23).
+	if actor.events != null and actor.prop != null and actor.prop.talks():
 		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
 	sync()
 

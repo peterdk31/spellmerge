@@ -148,3 +148,9 @@ func test_a_bot_walks_over_runedust_and_blueprints() -> void:
 	check_equal(ShopScript.pick_pickup(lying, area, FEET, {}), pile, "then the next; never one outside its room")
 	var given_up: Dictionary = {ShopScript._key_of(ShopScript.Kind.GATHER, pile, &"", CardLevels.FIRST): true}
 	check_equal(ShopScript.pick_pickup(lying, area, FEET, given_up), -1, "one it could not reach is given up")
+
+
+func test_a_bot_stops_at_a_pool_only_hurt_and_while_it_holds_healing() -> void:
+	check(ShopScript.wants_pool(0.4, 100.0), "hurt, by a pool with healing left")
+	check(not ShopScript.wants_pool(1.0, 100.0), "whole: it walks on")
+	check(not ShopScript.wants_pool(0.4, 0.0), "a dry pool is no use")

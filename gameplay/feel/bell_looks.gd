@@ -1,6 +1,6 @@
 extends Node2D
-## The bells (the Bell card, content/spells/carriers/bell/; the owner, 2026-12-24: "Drops a bell over a
-## spot, and for 3 seconds nobody and no shot gets in or out", "When hitting the bell, shockwaves comes
+## The bells (the Bell card, content/spells/carriers/bell/; the owner, 2026-12-24: "for 3 seconds
+## nobody and no shot gets in or out", "When hitting the bell, shockwaves comes
 ## out of it"), drawn by Feel from one typed read of them a frame (`SpellsView.bells`, a `BellView`):
 ## nothing here is simulated, and the game plays the same without it.
 ##
@@ -61,6 +61,9 @@ const MARK_FROM: float = 1.5
 ## The rings of sound: how far behind the first each comes, its line's width and its strength.
 const RINGS_BACK: PackedFloat32Array = [0.0, 5.0, 9.0]
 const RINGS_WIDE: PackedFloat32Array = [2.0, 1.0, 0.5]
+## How much wider each bell stacked on it makes them, and how wide at most.
+const RINGS_STACK: float = 0.35
+const RINGS_MOST: float = 2.0
 const RINGS_ALPHA: PackedFloat32Array = [1.0, 0.7, 0.45]
 const RING_POINTS: int = 72
 
@@ -187,12 +190,13 @@ func _bell(item: Node2D, r: int, alpha: float) -> void:
 ## Bell `r`'s rings of sound: the first as far out as it hurts, two fainter close behind it.
 func _rings(r: int) -> void:
 	var fade: float = 1.0 - _view.wave_share[r] * _view.wave_share[r]
+	var more: float = minf(1.0 + RINGS_STACK * float(_view.stack[r] - 1), RINGS_MOST)
 	for n in RINGS_BACK.size():
 		var wide: float = _view.wave[r] - RINGS_BACK[n]
 		if wide < _view.radius[r]:
 			return
 		var tint: Color = _colour[r].lerp(Palette.WHITE_HOT, 0.6 * (1.0 - _view.wave_share[r])) if n == 0 else _colour[r]
-		_over.draw_arc(_view.at[r], wide, 0.0, TAU, RING_POINTS, Color(tint, fade * RINGS_ALPHA[n]), RINGS_WIDE[n], false)
+		_over.draw_arc(_view.at[r], wide, 0.0, TAU, RING_POINTS, Color(tint, fade * RINGS_ALPHA[n]), RINGS_WIDE[n] * more, false)
 
 
 ## How many bells it drew this frame (tests).

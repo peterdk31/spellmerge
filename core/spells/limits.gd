@@ -208,10 +208,8 @@ const RUNE_ARM: float = 1.0
 ## nothing and touches no floor until then (`CarrierPool`). Its look waits as long (`ARRIVE` in
 ## content/spells/carriers/pool/pool.gdshader, and its card's motes' `start`).
 const POOL_LAND: float = 0.25
-## The Bell (`CarrierBell`): how far ahead it is put down when its card says nothing, seconds it falls
-## before it lands (its shadow is everyone's warning, whoever cast it), and half its wall's thickness
-## (pixels).
-const BELL_REACH: float = 44.0
+## The Bell (`CarrierBell`): seconds it falls before it lands (its shadow is everyone's warning, whoever
+## cast it), and half its wall's thickness (pixels).
 const BELL_FALL: float = 0.5
 const BELL_RIM: float = 2.0
 ## Struck, it rings: at most once every BELL_GAP seconds, a ring of sound that runs out to BELL_RING

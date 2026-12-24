@@ -8,7 +8,7 @@ extends RefCounted
 ## `id`), and no other file changes.
 
 ## The folder of the carrier scripts. Each script here whose class extends `Carrier` and has an id
-## is a carrier (the bases, `Carrier`, `CarrierMove` and `CarrierEntity`, have none).
+## is a carrier (the bases, `Carrier`, `CarrierMove`, `CarrierSky` and `CarrierEntity`, have none).
 const FOLDER: String = "res://core/spells/carriers/"
 
 ## Not state: the carriers made once per script, shared by every runtime (core/sim/README.md).

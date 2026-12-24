@@ -82,9 +82,9 @@ const STAYS: int = 1 << 18
 ## hand (a swing, a javelin's lunge, a spray's jet).
 const FLIES: int = 1 << 19
 
-## It comes down from above onto a spot (a thunderbolt): it meets no wall and flies nowhere, but
-## Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the
-## owner, 2026-12-20).
+## It comes down from above onto a spot, its caster's own unless a card says otherwise (a thunderbolt, a
+## bell: `CarrierSky`): it meets no wall and flies nowhere, but Chain sends another down on the next foe
+## (docs/milestones/thunderbolt.md; the owner, 2026-12-20).
 const SKY: int = 1 << 20
 
 ## It shuts a place in where it fell (a bell): it neither moves nor grows once it stands, or it would

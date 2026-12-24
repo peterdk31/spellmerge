@@ -1,0 +1,42 @@
+{
+  "id": "bell_trap",
+  "name": "Trapped",
+  "does": "A bell drops over the nearest enemy; your bolt rings it, and hurts the one shut in and the one beside it.",
+  "needs": "homing",
+  "casts": [
+    {
+      "staff": 0,
+      "cards": [
+        "homing",
+        "bell"
+      ]
+    },
+    {
+      "staff": 1,
+      "cards": [
+        "bolt"
+      ],
+      "at": 0.8
+    }
+  ],
+  "imps": [
+    [
+      70,
+      0
+    ],
+    [
+      74,
+      46
+    ]
+  ],
+  "seconds": 1.8,
+  "checks": [
+    {
+      "kind": "damaged",
+      "imps": [
+        0,
+        1
+      ]
+    }
+  ]
+}

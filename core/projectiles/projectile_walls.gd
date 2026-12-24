@@ -261,16 +261,25 @@ func shut_in(point: Vector2) -> float:
 	return nearest if is_finite(nearest) else 0.0
 
 
-## True when no wall but the solid shot in `slot` itself is between `from` and `to` (its cells lifted
-## while it looks): what its ring reaches, what may strike it.
+## True when no wall but the solid shot in `slot` itself, and any round one about the same spot, is
+## between `from` and `to` (their cells lifted while it looks): what its ring reaches, what may strike it.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
 	var solid: Manager.Solid = _solids.get(slot)
 	if solid != null:
-		_mark_solid(solid, -1)
+		_mark_about(solid, -1)
 	var clear: bool = _room_grid.shot_hit(from, to, false) < 0.0
 	if solid != null:
-		_mark_solid(solid, 1)
+		_mark_about(solid, 1)
 	return clear
+
+
+## `_mark_solid` of `solid` and of every other round one with the same middle (two bells of one cast on
+## one body stand in one another).
+func _mark_about(solid: Manager.Solid, by: int) -> void:
+	for slot: int in _solids:
+		var other: Manager.Solid = _solids[slot]
+		if other == solid or (solid.rim > 0.0 and other.rim > 0.0 and other.at.is_finite() and other.at.distance_to(solid.at) < 1.0):
+			_mark_solid(other, by)
 
 
 ## Half the row of the solid shot in `slot`: from its middle to its last stone's centre.

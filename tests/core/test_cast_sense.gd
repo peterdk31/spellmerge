@@ -205,3 +205,17 @@ func test_a_shot_that_carries_a_placing_to_its_end() -> void:
 	check(is_equal_approx(falling.drop_reach, bolt.reach - SpellLimits.EXPIRE_BACKOFF), "one that falls lands where the bolt ends: %s" % falling.drop_reach)
 	check(not _sense(["on_hit", "bolt", "frost", "wall"]).drops, "a wall cast on a hit is not carried to the shot's end")
 	check(not _sense(["on_expire", "sticky", "bolt", "frost", "pool"]).drops, "nor one a sticky shot sets off on what it hit")
+
+
+## What comes down from the sky does so on its caster, but for a homing one: a bell on itself is cover, no
+## attack; a homing one traps a foe anywhere in Homing's reach.
+func test_a_bell_is_cover_and_a_homing_one_a_trap() -> void:
+	var sense: CastSense = _sense(["bell"])
+	check(sense.blocks and not sense.harms() and not sense.places, "cover on itself")
+	check_equal(sense.reach, 0.0, "not aimed")
+	check(_sense(["blast", "bell"]).blast_on_caster, "its blast goes off on its caster")
+	var homing: CastSense = _sense(["homing", "bell"])
+	check(homing.harms() and homing.from_above, "a homing one is for a foe")
+	check_equal(homing.close_reach, _spell(["homing", "bell"]).homing_range, "as far as homing reaches")
+	check(not _sense(["nova", "homing", "bell"]).from_above, "a Nova's goes round its caster")
+	check(_sense(["homing", "thunderbolt"]).close_reach > _sense(["thunderbolt"]).close_reach, "and so a thunderbolt's")

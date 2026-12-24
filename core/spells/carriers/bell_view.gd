@@ -33,6 +33,8 @@ var tag: PackedInt64Array = PackedInt64Array()
 var look: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
 var grown: PackedFloat32Array = PackedFloat32Array()
+## How many bells of one cast it is, stacked and drawn as one.
+var stack: PackedInt32Array = PackedInt32Array()
 
 
 ## Room for `wanted` bells: grows, never shrinks.
@@ -57,3 +59,4 @@ func hold(wanted: int) -> void:
 	look.resize(room)
 	core.resize(room)
 	grown.resize(room)
+	stack.resize(room)

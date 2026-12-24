@@ -92,6 +92,8 @@ var drop_creep: float = 0.0
 var drop_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
+## True when it comes down on its target from above, wherever the walls are (a homing thunderbolt or bell).
+var from_above: bool = false
 ## True when it makes a body of its own that stays (a totem).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
@@ -218,13 +220,18 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		blast = maxf(blast, spell.behaviour(ModifierBase.Behaviour.BLAST))
 		# Round its cast point, or ending nearer than its own blast (Point Blank): it catches its caster.
 		var blast_of: float = spell.behaviour(ModifierBase.Behaviour.BLAST)
-		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell_reach > 0.0 and spell_reach < blast_of)):
+		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell.has_trait(CarrierTraits.SHUTS) and spell.homing_range <= 0.0) or (spell_reach > 0.0 and spell_reach < blast_of)):
 			blast_on_caster = true
 			_ward_caster(spell)
 	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0:
 		_ward_caster(spell)
 	if spell.homing_range > 0.0:
 		homing = true
+	# A strike from the sky comes down on its caster but for one that homes, on a foe in its reach.
+	var sky_reach: float = spell.homing_range * spell.reach_scale if spell.has_trait(CarrierTraits.SKY) and ways <= 1 else 0.0
+	from_above = from_above or sky_reach > 0.0
+	# What shuts a place in (a bell) on its caster is cover: it catches nobody, and hurts nobody by itself.
+	var covers: bool = spell.has_trait(CarrierTraits.SHUTS) and sky_reach <= 0.0
 	# Totem: a move it casts moves the totem, never its caster.
 	if spell.has_trait(CarrierTraits.MOVEMENT) and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0:
 		moves_caster = true
@@ -291,7 +298,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		if spell.homing_range > 0.0 and carrier.landing_strike(spell) > 0.0:
 			# A homing jump lands on a target anywhere in its homing reach, whatever its own length.
 			near = spell.homing_range
-		near = maxf(near, carrier.steered_reach(spell))
+		near = maxf(near, maxf(carrier.steered_reach(spell), sky_reach))
 	close_reach = maxf(close_reach, near if spell_reach <= 0.0 else spell_reach)
 	var hit: HitProfile = spell.hit
 	var shots: float = float(maxi(spell.shots, 1) * ways)
@@ -300,7 +307,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			# A heal does nothing else (owner 2026-11-12): no damage, and its infusions' statuses never land.
 			heals = true
 		else:
-			if spell.has_trait(CarrierTraits.HIT):
+			if spell.has_trait(CarrierTraits.HIT) and not covers:
 				damage += hit.damage * shots * repeats
 			if hit.status_id != &"":
 				status = true

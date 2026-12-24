@@ -142,11 +142,11 @@ func test_what_lands_takes_it_only_where_it_lands() -> void:
 ## A bell takes it from the bed it lands in, and rings with it: here struck by a plain sweep.
 func test_a_bell_rings_with_what_it_landed_in() -> void:
 	for beside: bool in [false, true]:
-		var spot := Vector2(44.0, 0.0)
+		var spot := Vector2.ZERO
 		_beds([[Rect2(spot.x - 16.0, 96.0 if beside else -16.0, 32.0, 32.0), &"frost"]])
 		var imp: Node2D = _arena.add_imp(spot + Vector2(0.0, 48.0))
 		_cast(["bell"], 1.0)
-		_arena.projectiles.sweep(0, Vector2.ZERO, Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
+		_arena.projectiles.sweep(0, Vector2(-44.0, 0.0), Vector2.RIGHT, 1, -0.2, 0.2, 40.0)
 		_arena.run(0.5)
 		check(_arena.lost(imp) > 0, "it rings")
 		check_equal(_given(imp), ([] if beside else [CHILL]) as Array[StringName], "%s the bed" % ("beside" if beside else "in"))

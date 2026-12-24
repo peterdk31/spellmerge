@@ -1,7 +1,7 @@
 {
 	"id": "magnet_pull_bolt",
 	"name": "Magnet pull bolt",
-	"does": "A magnet bolt flies past an imp off to the side, drags it into its path and hits it.",
+	"does": "A bolt that pulls nearby enemies into its path and hits them.",
 	"casts": [{"staff": 0, "cards": ["magnet", "bolt"]}],
 	"imps": [[130, 40]],
 	"pushed": true,

@@ -262,6 +262,7 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	if body == null:
 		return null
 	body.position = places.placed_at[i]
+	PropBody.start_in(body as Actor, places.starts_in(i))
 	_enter(world, body, services)
 	_check_ground(body, places)
 	return body

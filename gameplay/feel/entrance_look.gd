@@ -31,6 +31,12 @@ const HOLE: float = 0.42
 ## The light on the floor round it: how bright its middle is, and how far it reaches at least (px).
 const GLOW_STRENGTH: float = 0.4
 const GLOW_LEAST: float = 27.0
+## A crater in loose sand: how far in its rim goes (a share of it), how high the rim stands (px), and how much
+## darker than the floor its slope and its wet middle are.
+const RIM: float = 0.8
+const RIM_HIGH: float = 2.0
+const SLOPE_DARK: float = 0.22
+const WET_DARK: float = 0.42
 ## The floor is seen from above and in front: what lies on it is this much lower than wide.
 const FLAT: float = 0.5
 ## The share of the entrance by which the ground is all broken, and the seconds it closes in after.
@@ -293,6 +299,9 @@ func _draw_ground(ground: Ground) -> void:
 	var wide: float = passage.ground * lerpf(0.0 if down else ASLEEP_BROKEN, 1.0, broken) * closing
 	if wide < 1.0 and not down:
 		return
+	if passage.crater:
+		_draw_crater(ground, wide, broken * closing)
+		return
 	var light: PackedColorArray = Palette.shades_of(passage.accent)
 	var breath: float = 0.5 - 0.5 * cos(_clock * TAU / BREATH)
 	var glow: float = lerpf(0.0 if down else 0.55 + 0.45 * breath, 1.0, broken) * closing
@@ -322,6 +331,22 @@ func _draw_ground(ground: Ground) -> void:
 	var hole: float = maxf(wide * HOLE, 2.0)
 	_oval(ground.at, hole, floor_shades[2].darkened(SpawnLook.MARK_DARKEN + 0.2))
 	_oval(ground.at, hole * 0.6, Color(light[0].lerp(light[2], fed * 0.8), lerpf(0.55, 0.95, fed) * glow))
+	_draw_clods(ground, hole, broken, closing)
+
+
+## A crater in loose sand, `wide` px each way, `much` of it dug: its rim thrown up all round, the sand in it wet.
+func _draw_crater(ground: Ground, wide: float, much: float) -> void:
+	var up := Vector2(0.0, -RIM_HIGH * much)
+	_oval(ground.at + Vector2(0.0, 1.0), wide, floor_shades[2])
+	_oval(ground.at + up * 0.5, wide * 0.98, floor_shades[1])
+	_oval(ground.at + up, wide * 0.95, floor_shades[0])
+	_oval(ground.at + up * 0.5, wide * RIM, floor_shades[1].darkened(SLOPE_DARK))
+	_oval(ground.at + Vector2(0.0, 1.0), wide * RIM * 0.72, floor_shades[1].darkened(WET_DARK))
+	_draw_clods(ground, wide * 0.92, much, smoothstep(0.0, 1.0, ground.left))
+
+
+## The earth pushed up on the edge of a hole `hole` px wide each way.
+func _draw_clods(ground: Ground, hole: float, broken: float, closing: float) -> void:
 	for clod in CLODS:
 		var turn: float = (float(clod) + roll(clod, 1) * 0.8) / float(CLODS) * TAU
 		var far: float = hole * (1.0 + 0.35 * roll(clod, 2)) + 0.5

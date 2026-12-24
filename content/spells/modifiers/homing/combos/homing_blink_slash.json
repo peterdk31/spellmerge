@@ -1,7 +1,7 @@
 {
 	"id": "homing_blink_slash",
 	"name": "Blink and slash",
-	"does": "A homing teleport blinks to the imp and strikes it, then its end swings the staff where it landed.",
+	"does": "Teleports you to an enemy and slashes.",
 	"needs": "homing",
 	"moves": true,
 	"casts": [{"staff": 0, "cards": ["on_expire", "homing", "teleport", "katana"]}],

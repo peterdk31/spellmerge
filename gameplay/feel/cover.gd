@@ -12,9 +12,9 @@ extends Node2D
 ## (`show_state`); a view made with the bus (a test's) hears the first room's itself. A restore into
 ## the room shown sends nothing and needs nothing: the tufts are still the room's.
 ##
-## **One batch a kind** (made by `Batches.multimesh()`; its box its room's, `Batches.box_of`, so a view
-## that does not show the room never draws it), its rows the tufts of every
-## cell of that kind, scattered by `CoverTufts` (the editor's preview draws the same ones), drawn by
+## **One batch a kind the room has cells of** (made by `Batches.multimesh()`; its box its room's,
+## `Batches.box_of`, so a view that does not show the room never draws it), a later kind's over an
+## earlier's, its rows the tufts of every cell of that kind, scattered by `CoverTufts` (the editor's preview draws the same ones), drawn by
 ## `cover.gdshader` with the kind's sheet. The node is at the floor marks' z (`RoomBase.FLOOR_Z + 1`)
 ## and before the marks' layer in Feel's tree, so the marks lie over the cover and every body (z 0)
 ## over both.
@@ -116,10 +116,11 @@ var layout: CoverLayout = null
 ## The motes its cells give off in the states that name some (burning grass's embers and smoke,
 ## GC8). Read only, but for its `ramp_table` (Feel's spectacle's, set once).
 var motes: CoverMotesScript = CoverMotesScript.new()
-## Each laid kind's batch, in the layout's kinds' order (a kind with no sheet has none: null).
+## Each laid kind's batch, in the layout's kinds' order (null for a kind with no sheet, a flat one, and
+## one the room has no cell of).
 var _batches: Array[MultiMeshInstance2D] = []
 ## Each kind's flat look (`CoverKind.Look.FLAT`: the floor's water and ice, `cover_flat.gd`), by its
-## index; null for a kind drawn in tufts.
+## index; null for a kind drawn in tufts, and one the room has no cell of.
 var _flats: Array[CoverFlatScript] = []
 ## How many times flat looks were laid (a new room's or none), so whoever hands their materials to the
 ## light knows when to again (`flat_materials`). Read only.
@@ -341,8 +342,11 @@ func lay(laid: CoverLayout) -> void:
 		_rows.append(PackedFloat32Array())
 		_slot_row.append(PackedInt32Array())
 		_slot_rolls.append(PackedInt64Array())
-		_flats.append(_lay_flat(index))
-		_batches.append(_lay_kind(index) if _flats[index] == null else null)
+		# A kind the room has no cell of costs it nothing: no batch, no flat look (every kind of the game
+		# is in every layout, and an empty batch is still handed the bodies and gone through each frame).
+		var grows: bool = laid.cells.has(index + 1)
+		_flats.append(_lay_flat(index) if grows else null)
+		_batches.append(_lay_kind(index) if grows and _flats[index] == null else null)
 	flats_laid += 1
 	motes.lay(laid)
 	if on_laid.is_valid():
@@ -370,7 +374,7 @@ func rows_of(kind_id: StringName) -> PackedFloat32Array:
 	return PackedFloat32Array()
 
 
-## Every batch of the room laid, in its kinds' order (null for a kind with no sheet).
+## Every batch of the room laid, in its kinds' order (null for a kind with none: `_batches`).
 func batches() -> Array[MultiMeshInstance2D]:
 	return _batches
 
@@ -378,6 +382,21 @@ func batches() -> Array[MultiMeshInstance2D]:
 ## The state cell `cell` shows (its index in its kind's states; 0 at rest).
 func shown_state(cell: int) -> int:
 	return _shown[cell] if cell >= 0 and cell < _shown.size() else 0
+
+
+## Whether its layout covers the world point `at`.
+func lies_at(at: Vector2) -> bool:
+	return layout != null and layout.rect().has_point(at)
+
+
+## Whether the floor at the world point `at` shows as water (a state whose flat surface is WATER).
+func water_at(at: Vector2) -> bool:
+	if not lies_at(at):
+		return false
+	var cell: int = layout.cell_of(at)
+	var kind: CoverKind = layout.kind_at(cell)
+	var state: int = shown_state(cell)
+	return kind != null and state < kind.states.size() and kind.states[state].flat_surface == CoverState.FlatSurface.WATER
 
 
 ## The cell of the layout's grid the shader reads a tuft's walk from, for its foot `foot` (world
@@ -964,6 +983,8 @@ func _lay_kind(index: int) -> MultiMeshInstance2D:
 	_slot_rolls[index] = rolls
 	var row: int = tufts
 	var batch: MultiMeshInstance2D = _batch()
+	# Over the kinds laid before it, whichever kind a spare one was last laid for.
+	move_child(batch, -1)
 	batch.name = "Cover_%s" % kind.id
 	batch.texture = kind.sheet
 	var material := batch.material as ShaderMaterial

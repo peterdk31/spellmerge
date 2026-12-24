@@ -119,7 +119,7 @@ void fragment() {
 		if (on_slash && age < LIGHT_LIFE) {
 			float f = 1.0 - age / LIGHT_LIFE;
 			float lit = 0.35 * f * f * falloff(off, 5.0);
-			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
+			colour = shed_light(glow * lit * swing_glow * glow_strength, 0.0, glare_at(world));
 		}
 	} else if (on_slash && u < 1.0) {
 		// A hairline where it began, thicker through its middle while fresh, to a point at its end.

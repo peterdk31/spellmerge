@@ -67,11 +67,19 @@ var _hover_age: float = 0.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
+## Its hooks (`Hooks`), a row each (empty: it has none).
+var _hook_states: PackedByteArray = PackedByteArray()
+var _hook_ages: PackedFloat32Array = PackedFloat32Array()
+var _hook_at: PackedVector2Array = PackedVector2Array()
+var _hook_high: PackedFloat32Array = PackedFloat32Array()
+var _hook_who: PackedInt32Array = PackedInt32Array()
 var _under: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
+var _guard_stops: int = 0
+var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
 var _dashing: bool = false
 var _move_direction: Vector2 = Vector2.ZERO
@@ -103,6 +111,7 @@ var _bursting: bool = false
 var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
+var _partner: Actor = null
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _called_from: Vector2 = Vector2.INF
@@ -318,6 +327,38 @@ func is_gone() -> bool:
 	return _gone if _of != null and _of.detached else (_body.fade != null and _body.fade.is_gone())
 
 
+## What its hook `row` does (`Hooks.State`; NONE for a body with none), for how long already (s), and where it is.
+func hook_state(row: int) -> int:
+	if _of != null and _of.detached:
+		return _hook_states[row] if row < _hook_states.size() else Hooks.State.NONE
+	return _body.hooks.states[row] if _body.hooks != null else Hooks.State.NONE
+
+
+func hook_age(row: int) -> float:
+	if _of != null and _of.detached:
+		return _hook_ages[row] if row < _hook_ages.size() else 0.0
+	return _body.hooks.ages[row] if _body.hooks != null else 0.0
+
+
+func hook_at(row: int) -> Vector2:
+	if _of != null and _of.detached:
+		return _hook_at[row] if row < _hook_at.size() else Vector2.ZERO
+	return _body.hooks.at[row] if _body.hooks != null else Vector2.ZERO
+
+
+## How high over the floor that hook is (px), and the id of whom it holds (`Actors.NONE`: nobody).
+func hook_high(row: int) -> float:
+	if _of != null and _of.detached:
+		return _hook_high[row] if row < _hook_high.size() else 0.0
+	return _body.hooks.high[row] if _body.hooks != null else 0.0
+
+
+func hook_who(row: int) -> int:
+	if _of != null and _of.detached:
+		return _hook_who[row] if row < _hook_who.size() else ActorsScript.NONE
+	return _body.hooks.who[row] if _body.hooks != null else ActorsScript.NONE
+
+
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
 func is_under() -> bool:
 	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
@@ -341,6 +382,15 @@ func guard_up() -> float:
 ## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
 func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
+## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
+func guard_stops() -> int:
+	return _guard_stops if _of != null and _of.detached else (_body.front_guard.stops if _body.front_guard != null else 0)
+
+
+func guard_stop_at() -> Vector2:
+	return _guard_stop_at if _of != null and _of.detached else (_body.front_guard.stop_at if _body.front_guard != null else Vector2.ZERO)
 
 
 ## `Mover.on_void`: a Void Step's wearer standing over the void (false with no Mover).
@@ -436,6 +486,13 @@ func burst_sound() -> StringName:
 ## card it lends (`Actor.tied_to`, `tied_element`).
 func tied_to() -> int:
 	return _tied_to if _of != null and _of.detached else _body.tied_to
+
+
+## The body it fights beside, one that stands (`Actor.partners`; null: none).
+func partner() -> Actor:
+	if _of != null and _of.detached:
+		return _partner
+	return _body.partners[0] if not _body.partners.is_empty() else null
 
 
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
@@ -632,9 +689,13 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_under = fade.is_under()
 		_stirs = fade.stirs()
 		_burrow_earth = fade.earth()
+	if body.hooks != null:
+		_take_hooks(body.hooks)
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
+		_guard_stops = body.front_guard.stops
+		_guard_stop_at = body.front_guard.stop_at
 	var life: Health = body.health
 	if life != null:
 		_health = life.health
@@ -658,6 +719,22 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_winds_by = driver.winds_by() if _telegraphing else &""
 	_transitioning = driver != null and driver.is_transitioning()
+
+
+## The rows of its hooks, number by number (a copy of a list would be made anew every tick).
+func _take_hooks(hooks: Hooks) -> void:
+	if _hook_states.size() != Hooks.MOST:
+		_hook_states.resize(Hooks.MOST)
+		_hook_ages.resize(Hooks.MOST)
+		_hook_at.resize(Hooks.MOST)
+		_hook_high.resize(Hooks.MOST)
+		_hook_who.resize(Hooks.MOST)
+	for row in Hooks.MOST:
+		_hook_states[row] = hooks.states[row]
+		_hook_ages[row] = hooks.ages[row]
+		_hook_at[row] = hooks.at[row]
+		_hook_high[row] = hooks.high[row]
+		_hook_who[row] = hooks.who[row]
 
 
 ## The staff part (`take_changed`), `shown` being the staff on show (`Caster.staff_of` its current).
@@ -722,6 +799,7 @@ func _take_cold(body: Actor) -> void:
 	_burst_sound = body.burst_sound() if body.bursting else &""
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
+	_partner = body.partners[0] if not body.partners.is_empty() else null
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	_called_from = body.called_from

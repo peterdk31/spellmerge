@@ -47,7 +47,7 @@ static func of(part: BodyPart, over_floor: float) -> PartToppling:
 static func _take_along(from: BodyPart, onto: Sprite2D) -> void:
 	for child: Node in from.get_children():
 		var part := child as BodyPart
-		if part == null or not part.goes_along or part.texture == null or not part.visible:
+		if part == null or not part.goes_along or not part.has_picture() or not part.visible:
 			continue
 		var copy: Sprite2D = part.last_picture()
 		copy.transform = part.transform

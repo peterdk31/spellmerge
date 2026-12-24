@@ -1,7 +1,7 @@
 {
 	"id": "growth_slow_orb",
 	"name": "Growth slow orb",
-	"does": "A slow lightning orb that keeps growing and catches an imp well off its line.",
+	"does": "A slow lightning bolt that keeps getting bigger and hits enemies well off its path.",
 	"casts": [{"staff": 0, "cards": ["slow", "growth", "lightning", "bolt"]}],
 	"imps": [[180, 26]],
 	"seconds": 3.5,

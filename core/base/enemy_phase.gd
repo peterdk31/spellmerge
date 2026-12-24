@@ -28,6 +28,9 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 @export var adds: Array[EnemyAdds] = []
 ## The room's props it sets, each entry a kind, a state, an order and a time (`PhaseProps`).
 @export var props: Array[PhaseProps] = []
+## The waves of its room from this phase on, in place of the room's own, one after another in turn, the first as it
+## starts (`RoomTide`; empty: as they were). Only in a room that has a tide.
+@export var tides: Array[RoomTide] = []
 ## What the body carries before it from this phase on.
 @export var front: Front = Front.KEEP
 ## The intensity of the body's music from this phase on (boss plan OB15, `MusicTrack`: how many of

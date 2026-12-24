@@ -47,7 +47,7 @@ static func leap(style: SpawnStyle, share: float, from: Vector2, middle: Vector2
 func apply(body: Actor, share: float, style: SpawnStyle) -> void:
 	var size: float = maxf(absf(body.seen.size), 0.01)
 	var called: Vector2 = body.seen.called_from()
-	var from: Vector2 = (called - body.global_position) / size if called.is_finite() else Vector2.ZERO
+	var from: Vector2 = (called - BodyView.drawn_of(body)) / size if called.is_finite() else Vector2.ZERO
 	var by: Transform2D = leap(style, share, from, body.body_offset / size)
 	_drawn[body.get_instance_id()] = PackedInt32Array([roundi(by.origin.x), roundi(by.origin.y), roundi(rad_to_deg(by.get_rotation())), roundi(by.y.length() * 1000.0)])
 	for i in body.get_child_count():

@@ -192,6 +192,8 @@ const ROOM_KIND_FOLDER: StringName = &"room_kinds"
 ## generator rolls every made map's, open-world OW4).
 const SPELLS_FOLDER: StringName = &"spells"
 const SECRET_PURPOSE: StringName = &"secret_element"
+## The roll of which trick a run's first Magician's room plays (`_tricks_for`).
+const TRICK_PURPOSE: StringName = &"trick_kind"
 ## The run's chance the biome's keys are counted under, and each key's room is picked under (keyed by
 ## the key).
 const KEY_COUNT_PURPOSE: StringName = &"key_count"
@@ -410,6 +412,9 @@ var build_gates: BuildGates = BuildGates.new()
 ## each room of a puzzle kind, rolled as the biome begins; its state is Flow's, its boards laid from the
 ## map. A puzzle solved clears its room (its reward: a sigil or a relic, `room_rewards_due`).
 var puzzles: PuzzleRooms = PuzzleRooms.new()
+## The Magician's rooms (docs/milestones/magician.md, `TrickRooms`): his trick's state is Flow's, its
+## stage laid from the map. A trick played clears its room and pays each player (`trick_rewards_due`).
+var tricks: TrickRooms = TrickRooms.new()
 ## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
 ## is cleared, then open to whoever can cross, then bridged for everyone.
 var isles: Isles = Isles.new()
@@ -523,6 +528,9 @@ func _ready() -> void:
 	passed_gates.events = events
 	build_gates.events = events
 	puzzles.events = events
+	tricks.events = events
+	tricks.scarf.stand = _stand_knot
+	tricks.scarf.let_go = _let_go_knot
 	isles.events = events
 	teleports.events = events
 	fades.events = events
@@ -569,6 +577,7 @@ func _ready() -> void:
 	events.burst_requested.connect(_on_burst_requested)
 	events.prop_state_changed.connect(_on_prop_state_changed)
 	events.props_raise_requested.connect(_on_props_raise_requested)
+	events.hit_landed.connect(_on_hit_landed)
 	events.props_set_requested.connect(_on_props_set_requested)
 	events.prop_dig_requested.connect(_on_prop_dig_requested)
 	events.floor_touched.connect(_on_floor_touched)
@@ -2794,6 +2803,7 @@ func _clear_run() -> void:
 	locks.clear()
 	build_gates.lay(null, null, null)
 	puzzles.forget()
+	tricks.forget()
 	isles.forget()
 	passed_gates.clear()
 	runes.clear()
@@ -3003,6 +3013,8 @@ func _begin_locks(map: BiomeMap) -> void:
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	var puzzle_rules: Array[PuzzleRules] = []
 	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
+	var trick_rooms: PackedInt32Array = _trick_rooms()
+	tricks.begin(biome, projectiles.grid() if projectiles != null else null, trick_rooms, _trick_rules(_tricks_for(trick_rooms)))
 	isles.begin(biome, projectiles.grid() if projectiles != null else null, game, _isle_kinds())
 	locks.tell_all()
 	runes.tell_all(map, locks)
@@ -3177,6 +3189,84 @@ func _puzzle_rooms(rules: Array[PuzzleRules] = []) -> PackedInt32Array:
 	return rooms
 
 
+## The rooms of the biome's map of a trick kind (`RoomKind.FILL_TRICK`), in order.
+func _trick_rooms() -> PackedInt32Array:
+	var rooms := PackedInt32Array()
+	if biome.map == null or registry == null:
+		return rooms
+	for room in biome.map.rooms():
+		var kind: RoomKind = _kind_of(room)
+		if kind != null and kind.fill == RoomKind.FILL_TRICK:
+			rooms.append(room)
+	return rooms
+
+
+## The trick each of `rooms` plays: the run's own (`RunDefinition.trick`), else its kind's by the run's seed,
+## each further room the next one.
+func _tricks_for(rooms: PackedInt32Array) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var run: RunDefinition = registry.get_resource(&"runs", run_id_to_play) as RunDefinition if registry != null else null
+	var sim: Sim = Sim.found(self)
+	for at in rooms.size():
+		var of_kind: Array[StringName] = _kind_of(rooms[at]).tricks
+		var first: int = sim.chance_int(TRICK_PURPOSE, 0, 0, of_kind.size()) if sim != null else 0
+		ids.append(run.trick if run != null and run.trick != &"" else of_kind[(first + at) % of_kind.size()])
+	return ids
+
+
+func _trick_rules(ids: Array[StringName]) -> Array[TrickBase]:
+	var rules: Array[TrickBase] = []
+	for id: StringName in ids:
+		rules.append(registry.get_resource(TrickBase.FOLDER, id) as TrickBase if registry != null else null)
+	return rules
+
+
+## The Magician's tricks played on: one that ends clears its room and pays each player by how they did.
+func _step_tricks(delta: float) -> void:
+	for room: int in tricks.step(delta, _driven_bodies(true), Sim.found(self)):
+		if life.has(room, RoomLife.CLEARED):
+			continue
+		_clear_biome_room(room)
+		var trick: int = tricks.trick_of(room)
+		var rules: TrickBase = tricks.rules_of(trick)
+		var seats: int = 0
+		var coins := PackedInt32Array()
+		for seat in PLAYER_SLOTS:
+			var gift: int = tricks.gives(trick, seat)
+			seats |= (1 << seat) if gift == TrickPlay.A_PICK else 0
+			coins.append(maxi(gift, 0))
+		if events != null:
+			var spots: PackedVector2Array = SpecialPlaces.reward_spots(null, tricks.middle_of(trick))
+			events.trick_rewards_due.emit(room, rules.rewards, seats, coins, spots)
+
+
+## A knot of the Magician's scarf stands in room `room` at `at` (world pixels), on the nearest ground: its
+## actor id (`ScarfPlay.stand`).
+func _stand_knot(room: int, at: Vector2) -> int:
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, ScarfPlay.KNOT_PROP) as PropBase if registry != null else null
+	if data == null or world == null:
+		push_warning("Flow: no prop '%s', so the scarf has no knot." % ScarfPlay.KNOT_PROP)
+		return ActorsScript.NONE
+	var knot := contents.stand_prop(world, data, _on_ground(at, data.radius), _places_for(room), _actor_services()) as Actor
+	return knot.id if knot != null else ActorsScript.NONE
+
+
+## The knot `actor` is open, or pulled back: its body goes (`ScarfPlay.let_go`).
+func _let_go_knot(actor: int) -> void:
+	events.prop_state_requested.emit(actor, ScarfPlay.LOOSE)
+
+
+## A hit landed: a seat's spell (its wizard's, or a body it drives) opens the scarf's knot it hit.
+func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
+	if kind == &"heal" or not tricks.scarf.has_knots():
+		return
+	var knot := target as Actor
+	if knot == null or knot.prop == null or knot.prop.id != ScarfPlay.KNOT_PROP or actors == null:
+		return
+	var home: int = actors.home_seat_of(caster)
+	tricks.scarf.hit(tricks, knot.id, home if home != ActorsScript.NONE else actors.seat_of(caster))
+
+
 ## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step
 ## (open-world OW5b, `BuildGates`).
 func _on_floor_shoved(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
@@ -3338,6 +3428,7 @@ func _retell_grid() -> void:
 		build_gates.relay(grid)
 		world_joins.lay(biome, grid)
 		puzzles.relay(grid, biome.laid_set())
+		tricks.relay(grid, biome.laid_set())
 		isles.relay(grid, biome.laid_set())
 		return
 	life.tell_seals(grid)
@@ -3348,6 +3439,7 @@ func _retell_grid() -> void:
 	world_joins.lay(biome, grid)
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(grid, biome.laid_set())
+	tricks.relay(grid, biome.laid_set())
 	# The islands' wards and bridges, in the rooms laid (docs/milestones/across-the-void.md).
 	isles.relay(grid, biome.laid_set())
 
@@ -3512,6 +3604,7 @@ func _step_biome(delta: float) -> bool:
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
+	_step_tricks(delta)
 	_step_isles()
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
@@ -3581,7 +3674,7 @@ func _tell_isle_gifts(room: int, open: bool) -> void:
 ## views dark and the next room laid first, as every far move's. The seats waiting to join come along.
 func _step_chamber_doors(delta: float) -> void:
 	var ahead: int = chamber_doors.ahead
-	var door: int = chamber_doors.step(delta, _wizards, life)
+	var door: int = chamber_doors.step(delta, _wizards, life, tricks.is_waiting(chamber_doors.room))
 	if door == ChamberDoors.NONE:
 		# Nobody left standing in the dark: the move is off, its next room held again.
 		if ahead != ChamberDoors.NONE and laying.hold(_held_pieces()):
@@ -3747,6 +3840,9 @@ func _enter_biome_room(room: int) -> void:
 	_tell_isle_gifts(room, false)
 	if puzzles.puzzle_of(room) >= 0:
 		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
+		return
+	if tricks.trick_of(room) >= 0:
+		# The Magician's: no enemies, never sealed; cleared when his trick is over.
 		return
 	var fight: RoomFight = life.fights[room]
 	if not fight.has_enemies():
@@ -4369,6 +4465,7 @@ func _rebuild_biome() -> void:
 	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
+	tricks.lay(biome, _trick_rooms(), _trick_rules(tricks.ids))
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()

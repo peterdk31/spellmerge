@@ -1753,7 +1753,7 @@ func is_native() -> bool:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).detaches_views(detach_views)
+	SimArea.join(self, &"Projectiles").steps(&"Projectiles", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_laid(hand_laid).detaches_views(detach_views)
 	if events == null:
 		events = EventBus.of(self)
 	if events != null and not events.tailless_motes_changed.is_connected(set_tailless_pool):
@@ -3195,6 +3195,16 @@ func block_shot(slot: int, by: int, by_tag: int, carrier: StringName = &"") -> b
 ## See `ProjectileGuards.shots_in_wedge`.
 func shots_in_wedge(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, ahead: float = 0.0) -> int:
 	return _job_guards.shots_in_wedge(caster, origin, direction, side, from_angle, to_angle, reach, ahead)
+
+
+## Whether the shot in `slot` returns (`set_return`) and is on its way home.
+func is_coming_home(slot: int) -> bool:
+	return slot >= 0 and slot < _cap and _alive[slot] != 0 and (_kinds[slot] >> B_RETURN) & 1 != 0 and _flags[slot] & F_TURNED != 0
+
+
+## See `ProjectileGuards.shots_coming_back`.
+func shots_coming_back(caster: int, origin: Vector2, reach: float, ahead: float = 0.0) -> int:
+	return _job_guards.shots_coming_back(caster, origin, reach, ahead)
 
 
 ## See `ProjectileGuards.shots_on_segment`.
@@ -4838,6 +4848,12 @@ func hand_views() -> void:
 		shot_view.copy_from(self)
 	if shot_view.draw_log.rows >= ShotDrawLog.MOST_HELD:
 		_job_draw.take_log()
+
+
+## After a laying (`SimArea.hands_laid`): the grid's answers alone, the hits and the shots are as the
+## tick's end handed them.
+func hand_laid() -> void:
+	_room_grid.hand_view()
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

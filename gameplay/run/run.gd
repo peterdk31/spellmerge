@@ -215,6 +215,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	content.cards = sim.pool_of(registry).cards()
 	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
 	played = played.for_pool(content, sim.pool_of(registry))
+	# A kind of room met only in some runs is in this one or not by its seed (`RoomKind.run_share`).
+	played = played.for_sim(content, sim)
 	var shapes: Dictionary = registry.run_shapes(played)
 	var chambers: bool = played.is_chambers()
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one

@@ -199,6 +199,8 @@ const PLACE_COVER_REACH: float = 240.0
 const PLANNED: int = 1 << 30
 ## The share of its planned attacks' reach (`AIProfile.attack_reach`) it keeps within.
 const PLANS_REACH: float = 0.85
+## How wide the band is a body keeps that only `stands_off` (px).
+const STANDS_OFF: float = 12.0
 const PLACE_STEP_IN: float = 0.85
 ## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
@@ -212,7 +214,7 @@ const SKIP_AFTER: float = 2.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
-const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_any", &"_hazard_round", &"aim_tuning", &"_attack_lead"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_any", &"_hazard_round", &"aim_tuning", &"_attack_lead", &"_tide"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to", &"ward"]
 
@@ -353,6 +355,11 @@ var attack_waits: PackedInt32Array = PackedInt32Array()
 var went_last: bool = false
 var opening_until: float = -INF
 var turn_since: float = 0.0
+## Whom its attack under way has aimed at (`key_of`), a staff each (`AttackPlan.each_another`).
+var attack_aimed: PackedInt64Array = PackedInt64Array()
+## Which staffs of that attack have begun to wind up, a bit each by their place in it: one that waits (its cooldown)
+## has not left yet.
+var attack_wound: int = 0
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 
@@ -396,6 +403,8 @@ var _face: Face = null
 var _ground: GroundSight = GroundSight.new()
 ## Where the floor round it harms (`look_harm`), made once: scratch, filled and read within one step.
 var _cover: CoverSight = CoverSight.new()
+## Scratch: the next wave as it was last looked out for (`look_tide`).
+var _tide: TideLook = TideLook.new()
 ## The side (the sign of the cross of its move and the way it turned to) it last turned off harmful
 ## floor, 0 before the first and once its way is clear again: kept while it walks round a fire, so it
 ## goes round one way and does not swing between two.
@@ -1240,6 +1249,15 @@ func look_harm(reach: float) -> CoverSight:
 	return _cover
 
 
+## When the next wave of its room's tide is where it stands, and which way it runs (`tide_looked`). Filled anew at
+## each look.
+func look_tide() -> TideLook:
+	_tide.clear()
+	if actor != null and actor.events != null:
+		actor.events.tide_looked.emit(actor.id, actor.place(), _tide)
+	return _tide
+
+
 ## Behaviours ask: take the item `item` off the ground now (`actor_take_requested`: the Items area
 ## gives it to its Inventory as the pickup rule says, if it lies in reach and there is room).
 func take_item(item: int) -> void:
@@ -1277,7 +1295,7 @@ func _track_target() -> void:
 		_looked = true
 		var before: int = _target_id
 		target = _find_target()
-		_target_id = _key_of(target)
+		_target_id = key_of(target)
 		_target_actor = target as Actor
 		if _target_id != before:
 			_decide_now = true
@@ -1285,7 +1303,7 @@ func _track_target() -> void:
 
 ## The identity of the body `body` (online-ready N5): its actor's key (`Actors.key_of`), NO_KEY for a
 ## body that is no open actor, 0 for none.
-func _key_of(body: Node2D) -> int:
+func key_of(body: Node2D) -> int:
 	if body == null:
 		return 0
 	var as_actor: Actor = body as Actor
@@ -1494,6 +1512,9 @@ func _read_staffs() -> void:
 		if plans_reach > 0.0 and band_max > plans_reach:
 			band_max = plans_reach
 			band_min = minf(band_min, band_max * 0.75)
+	elif profile.stands_off > 0.0:
+		band_min = profile.stands_off
+		band_max = band_min + STANDS_OFF
 
 
 # --- deciding ---
@@ -1800,8 +1821,14 @@ func begin_attack(seconds: float) -> void:
 	state = State.ATTACK
 	_state_left = seconds
 	_note_aimed()
+	if AIAttackPlans.current(self).each_another:
+		# The first staff keeps whom it starts at as the next do, whoever is nearer.
+		_turn_to = target
 	_attack_lead = aim_lead()
 	_aim_locked = false
+	attack_aimed.clear()
+	attack_wound = 0
+	attack_aimed.append(_target_id)
 	_aim_attack()
 
 
@@ -1817,13 +1844,56 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_let_go()
 		if casts_now() and _sees_out(intent):
 			return
+		if plan.each_another:
+			# The next attack is drawn for who is nearest now, not for the last one it took.
+			_turn_to = null
+			_retarget_left = 0.0
+			_track_target()
 		AIAttackPlans.finish(self)
 		_attack_over()
 		return
+	if plan.casts_once():
+		_note_wound(plan)
+	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
+		_aim_at_another()
 	if plan.follows and target != null and not _attack_locked():
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## The staffs of its attack that wind up now, noted.
+func _note_wound(plan: AttackPlan) -> void:
+	for n in plan.staffs.size():
+		var hand: int = AIAttackPlans.hand_of(self, plan.staffs[n])
+		if hand >= 0 and actor.caster.is_winding(hand):
+			attack_wound |= 1 << n
+
+
+## Whether every staff of its attack that has aimed has let its cast go: one that has still to wind up, or winds
+## up now, keeps whom it aims at.
+func _leaves_none() -> bool:
+	var plan: AttackPlan = AIAttackPlans.current(self)
+	for n in attack_aimed.size():
+		if attack_wound & (1 << n) == 0:
+			return false
+		var hand: int = AIAttackPlans.hand_of(self, plan.staffs[n])
+		if hand >= 0 and actor.caster.is_winding(hand):
+			return false
+	return true
+
+
+## The next staff of its attack starts: at a player it has not aimed at yet, if there is one.
+func _aim_at_another() -> void:
+	var other: Actor = AIAttackPlans.another(self, attack_aimed)
+	if other != null:
+		# Kept till its next attack begins, whoever is nearer.
+		_turn_to = other
+		target = other
+		_target_actor = other
+		_target_id = key_of(other)
+	attack_aimed.append(_target_id)
+	_aim_attack()
 
 
 ## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking
@@ -1859,7 +1929,9 @@ func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:
 		return
-	if AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
+	if AIAttackPlans.current(self).on_wave > 0.0:
+		_locked_aim = look_tide().way
+	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()
 	else:
 		_locked_aim = _aim_for(actor.caster.next_cast_sense(maxi(AIAttackPlans.hand_of(self, AIAttackPlans.current(self).staffs[0]), 0)), now, _attack_lead)

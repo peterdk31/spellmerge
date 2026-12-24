@@ -1,7 +1,7 @@
 {
 	"id": "on_near_bolt_fuse",
 	"name": "Proximity fuse",
-	"does": "A bolt flies past an imp beside its path without touching it; as it comes near, it bursts into a ring of fire round itself that burns the imp.",
+	"does": "A bolt that sends out a ring of fire when it comes near an enemy.",
 	"needs": "on_near",
 	"casts": [{"staff": 0, "cards": ["on_near", "bolt", "fire", "pulse"]}],
 	"imps": [[110, 34]],

@@ -67,10 +67,10 @@ func _count_named(node_name: String) -> int:
 	return count
 
 
-func test_the_title_is_drawn_in_the_title_type() -> void:
-	var title: Label = _menu.get_node("Center/Lines/Title") as Label
-	check(title.get_theme_font(&"font") == preload("res://art/ui/fonts/title.svg"), "the game's name in the title type, as a boss's")
-	check_equal(title.get_theme_font_size(&"font_size"), 32, "at the title type's 2×, a whole-number scale")
+func test_the_name_is_the_drawn_logo_at_whole_pixels() -> void:
+	var logo: TextureRect = _menu.get_node("%Logo") as TextureRect
+	check_equal(logo.texture.resource_path, "res://art/menu/logo@2x.png", "the game's name is its logo")
+	check_equal(logo.custom_minimum_size * PictureGrid.PICTURE_SCALE, logo.texture.get_size(), "a picture pixel for each of its own")
 
 
 func test_entering_the_menu_without_the_argument_adds_no_runner() -> void:

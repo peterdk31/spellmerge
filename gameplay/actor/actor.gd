@@ -319,6 +319,8 @@ var inventory: Inventory = null
 var footprint: Footprint = null
 ## What it carries before it that stops shots, and how slowly it turns (null: neither).
 var front_guard: FrontGuard = null
+## The hooks it has out (`Hooks`; null: none of its attacks hooks).
+var hooks: Hooks = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
@@ -1909,6 +1911,8 @@ func step(delta: float) -> void:
 		caster.step(delta)
 	if front_guard != null:
 		front_guard.step(delta)
+	if hooks != null:
+		hooks.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2382,6 +2386,8 @@ func _find_components() -> void:
 			footprint = _first(footprint, child) as Footprint
 		elif child is FrontGuard:
 			front_guard = _first(front_guard, child) as FrontGuard
+		elif child is Hooks:
+			hooks = _first(hooks, child) as Hooks
 		elif child is Stats:
 			stats = _first(stats, child) as Stats
 		elif child is PropStateTriggers:
@@ -2427,7 +2433,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, inventory, state_triggers, fade, digs]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2462,6 +2468,9 @@ func _apply_data() -> void:
 		phases = Phases.new()
 		_add_component(phases, "Phases")
 	var plays: Array[AIProfile] = data.profiles()
+	if hooks == null and plays.any(func(one: AIProfile) -> bool: return one.hooks_any()):
+		hooks = Hooks.new()
+		_add_component(hooks, "Hooks")
 	if digs == null and plays.any(func(one: AIProfile) -> bool: return one.digs_any()):
 		digs = Digs.new()
 		_add_component(digs, "Digs")

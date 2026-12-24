@@ -14,6 +14,10 @@ const LEAN: float = 0.6
 ## Seconds a body waits for a partner to take its turn before it takes another itself: one that is dazed,
 ## frozen or finds nobody within reach never stops the fight.
 const TURN_PATIENCE: float = 7.0
+## The most seconds a body holds back for a wave it means to ride (`AttackPlan.on_wave`).
+const WAVE_PATIENCE: float = 3.0
+## The most seconds later than `on_wave` that it still catches the wave; one nearer is let go by.
+const WAVE_LATE: float = 0.2
 
 
 ## The plan under way, or the next one; null for a body with none, or whose first is not drawn yet.
@@ -25,7 +29,7 @@ static func current(brain: AIBrain) -> AttackPlan:
 ## Starts its attacks afresh (its profile is new): the one that opens is next, else one is drawn as it
 ## comes to begin.
 static func restart(brain: AIBrain) -> void:
-	brain.attack_due = brain.clock
+	brain.attack_due = brain.clock + (brain.profile.attack_first if brain.profile != null else 0.0)
 	brain.attack_waits.clear()
 	brain.attack_next = -1
 	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])
@@ -86,7 +90,7 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 
 
 ## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
-## alone while none do; its target within its reach, and its body's turn among partners.
+## alone while none do; its target within its reach, its body's turn among partners, and a wave to ride near.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
@@ -98,6 +102,10 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
+	if plan.on_wave > 0.0:
+		var until: float = brain.look_tide().until
+		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
+			return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
 
 
@@ -177,6 +185,9 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.by_circle and brain.actor.circled_coming > 0:
 		# Its circle is still closing.
 		return false
+	if plan.on_wave > 0.0 and brain.look_tide().until > plan.on_wave:
+		# The wave is on its way.
+		return false
 	for hand in brain.actor.caster.staff_count:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
@@ -193,6 +204,8 @@ static func begin(brain: AIBrain) -> bool:
 			if other != null:
 				other.went_last = false
 	brain.begin_attack(plan.seconds)
+	if brain.actor.hooks != null:
+		brain.actor.hooks.line = plan.hooks
 	if plan.burrows != null:
 		brain.actor.fade.start(plan.burrows)
 	if plan.digs != null and brain.actor.events != null:
@@ -229,14 +242,37 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 	for n in plan.staffs.size():
 		if plan.seconds - left < plan.gap * n:
 			continue
+		if plan.each_another and n >= brain.attack_aimed.size():
+			# It has not aimed yet: the one before it still winds up.
+			continue
 		var hand: int = hand_of(brain, plan.staffs[n])
 		if hand < 0:
+			continue
+		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
+			# It has cast.
 			continue
 		if not intent.is_held(hand):
 			intent.press(hand)
 			brain.chosen = hand
 		intent.hold(hand, true)
 		brain.attack_used[hand] = brain.clock
+
+
+## The player the staff that starts now aims at (`AttackPlan.each_another`): the nearest standing one of its
+## room not yet in `aimed` (their keys); null with none left.
+static func another(brain: AIBrain, aimed: PackedInt64Array) -> Actor:
+	var actor: Actor = brain.actor
+	var found: Actor = null
+	if actor.actors == null:
+		return null
+	for seat in actor.actors.SEATS:
+		var id: int = actor.actors.actor_of_seat(seat)
+		var body := actor.actors.node_of(id) as Actor if id >= 0 else null
+		if body == null or body == actor or body.room != actor.room or body.is_down() or aimed.has(brain.key_of(body)):
+			continue
+		if found == null or actor.place().distance_squared_to(body.place()) < actor.place().distance_squared_to(found.place()):
+			found = body
+	return found
 
 
 ## The hand whose staff of the attack under way winds up now, the soonest to leave, or -1.

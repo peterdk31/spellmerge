@@ -52,6 +52,8 @@ extends Sprite2D
 ## Where a part `over_beams` is drawn: over Feel's beams, under its lanes, the shots and the flashes (a
 ## test holds them together).
 const OVER_BEAMS_Z: int = 19
+## How much wider a body pressed down is, for each share it is lower (`BodyPose.pressed`).
+const PRESSED_WIDER: float = 0.8
 ## What a part wears while it comes up out of the ground.
 const GROUND_CUT: Shader = preload("res://gameplay/actor/ground_cut.gdshader")
 ## It comes up in this many heaves (each as strong as this), trembling so far to the sides (px), and is
@@ -201,6 +203,45 @@ static func reach_of(sprite: Sprite2D, to_feet: Transform2D, way: float) -> floa
 	return way * reach
 
 
+## The part of each picture that shows (its opaque pixels' box, as `Sprite2D.get_rect` counts), read once.
+static var _opaque: Dictionary[Texture2D, Rect2] = {}
+
+
+## The box `sprite`'s art shows in, its clear margins left out (a strip of frames: its frame's whole box).
+static func opaque_rect(sprite: Sprite2D) -> Rect2:
+	var whole: Rect2 = sprite.get_rect()
+	if sprite.hframes > 1 or sprite.vframes > 1 or sprite.region_enabled:
+		return whole
+	if not _opaque.has(sprite.texture):
+		var image: Image = sprite.texture.get_image()
+		if image != null and image.is_compressed():
+			image.decompress()
+		_opaque[sprite.texture] = Rect2(image.get_used_rect()) if image != null and not image.is_empty() else Rect2(Vector2.ZERO, whole.size)
+	var used: Rect2 = _opaque[sprite.texture]
+	return Rect2(whole.position + used.position, used.size)
+
+
+## Its place on its parent for `drawn_box`: where it is drawn, or will be once it is out of the ground.
+func stands_at() -> Transform2D:
+	return get_transform()
+
+
+## The box `sprite`'s art and its shown parts' are drawn in now, `place` being where it stands (empty: none is).
+static func drawn_box(sprite: Sprite2D, place: Transform2D) -> Rect2:
+	var box := Rect2()
+	if not sprite.visible:
+		return box
+	if sprite.texture != null:
+		box = place * opaque_rect(sprite)
+	for i in sprite.get_child_count():
+		var part := sprite.get_child(i) as BodyPart
+		if part != null:
+			var one: Rect2 = drawn_box(part, place * part.stands_at())
+			if one.has_area():
+				box = box.merge(one) if box.has_area() else one
+	return box
+
+
 ## Every `BodyPart` under `root` (itself left out), parents before their parts, in the tree's order,
 ## added to `into`.
 static func parts_of(root: Node, into: Array[BodyPart]) -> void:
@@ -241,6 +282,11 @@ func depart() -> PartLeaving:
 	if goes_along:
 		return PartLeaving.new()
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## Whether there is anything of it to see (`last_picture`): its art, or what it draws without any.
+func has_picture() -> bool:
+	return texture != null
 
 
 ## A copy of it as it goes when its body dies, for what takes its body away. A new node, its caller's to add.
@@ -321,6 +367,11 @@ func show_pose(body: BodyPose) -> void:
 		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
 		at.y += body.dug - body.lifted
 		at += body.thrown
+		if body.spun != 0.0:
+			# Round a point of its own: its foot goes round that.
+			var middle := Vector2(0.0, -body.spun_at)
+			at += (middle - middle.rotated(deg_to_rad(body.spun))).rotated(deg_to_rad(degrees))
+			degrees += body.spun
 		if body.quivers > 0.05:
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
 	if bob != 0.0:
@@ -332,6 +383,8 @@ func show_pose(body: BodyPose) -> void:
 	if tap > 0.0 and taps > 0 and tap_every > 0.0 and body.pose == BodyPose.Pose.IDLE:
 		at.y -= tap * (1.0 - body.going) * tap_lift(body.time)
 	var stretch: Vector2 = Vector2(1.0 + squash * body.going, 1.0 - squash * body.going)
+	if gestures and body.pressed != 0.0:
+		stretch *= Vector2(1.0 + PRESSED_WIDER * body.pressed, 1.0 - body.pressed)
 	var wall: float = body.wall_share()
 	if wall > 0.0 and wall_squash > 0.0:
 		# Squashed along the way it hit, then stretched, dying away.
@@ -359,7 +412,7 @@ func show_pose(body: BodyPose) -> void:
 			var over := get_parent() as Node2D
 			var side: float = -1.0 if over.global_position.x > _lay_at.x else 1.0
 			var lying: float = -PI * 0.5 + side * PI * 0.5 * _fallen(through / BRING_FALLS)
-			var half: float = 0.5 * float(texture.get_width()) / float(ArtDetail.of(texture)) if texture != null else 0.0
+			var half: float = 0.5 * float(texture.get_width()) / float(hframes * ArtDetail.of(texture)) if texture != null else 0.0
 			var lay: Vector2 = over.global_transform.affine_inverse() * (_lay_at + half * Vector2.from_angle(lying))
 			place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
 			turn = lerpf(lying - over.global_rotation, turn + side * TAU, way)
@@ -423,6 +476,12 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 		_own_shared = use_parent_material
 		use_parent_material = false
 	_cut.set_shader_parameter(&"floor_y", floor_line + FLOOR_UNDER)
+
+
+## Hold it back at the floor's line `floor_line` (the world's y) while `on`, for a look that brings its body up out of
+## the ground itself (`LineLook`).
+func hold_at_floor(on: bool, floor_line: float) -> void:
+	_cut_at_floor(on, floor_line)
 
 
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).

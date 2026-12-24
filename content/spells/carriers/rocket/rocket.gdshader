@@ -105,7 +105,7 @@ void vertex() {
 			q_hi = lamp + reach;
 			a0 = vec4(lamp, 0.0, 6.0);
 			a1 = vec4(0.8, 3.0 + z, 0.35, reach);
-			k0 = vec4(L.glow, 1.0);
+			k0 = vec4(L.glow, glare_at(head));
 		} else {
 			// Its box: its flame's tip (its flicker at most 2 x zoom) or a fin's, whichever is further.
 			float half_size = (long_half + (LOOK_FLAME + 2.0) * z + 2.0) / ART_DETAIL;
@@ -148,7 +148,7 @@ void fragment() {
 		// A round light (v0 its middle, the dark it casts and how far; v1 two falloffs).
 		float r = length(c - v0.xy);
 		float lit = v1.x * falloff(r, v1.y) + v1.z * falloff(r, v1.w);
-		colour = vec4(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w));
+		colour = shed_light(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w), c0.a);
 	} else {
 		// The rocket round art pixel v0.xy, v0.z art pixels from its middle to its nose and as far
 		// to its fins, v0.w its body's half-width; v1.xy its nose's way, v1.z its flame's flicker, v1.w

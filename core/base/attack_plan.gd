@@ -25,6 +25,19 @@ extends Resource
 ## its wind-up is longer than their rise.
 @export_range(0, 16) var raises: int = 0
 
+## It rides the next wave of its room's tide (`RoomTide`): it begins so many seconds before the wave's front is where
+## the body stands, aimed the way the wave runs and not at its target (0: it knows no wave). Drawn only while one
+## is near.
+@export_range(0.0, 5.0) var on_wave: float = 0.0
+## Its staffs' lashes hook what they strike first (`HookLine`; null: they do not).
+@export var hooks: HookLine = null
+## Each staff after the first aims, as it starts, at the next player it has not aimed at in this attack, the
+## nearest first; with none left (one plays alone) at the same one again. Give the staffs a `gap` as long as a
+## wind-up, so each is seen to aim.
+@export var each_another: bool = false
+## Each of its staffs casts one time, though its cooldown ends before the attack does (a daze in the middle of one
+## holds the attack, not the cooldown). One of `each_another` always does.
+@export var once: bool = false
 ## The prop it puts into its room as it starts (`PropDig`; null: none). It is drawn only while there may be another.
 ## With no staffs its body winds up for `digs_for` seconds, as the prop comes.
 @export var digs: PropDig = null
@@ -80,6 +93,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	if hooks != null:
+		for line: String in hooks.problems():
+			found.append("hooks: %s" % line)
+	if by_circle and (hooks != null or each_another):
+		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
+	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
+		found.append("each_another needs two staffs or more, and a gap.")
 	for part: Array in [["digs", digs], ["burrows", burrows]]:
 		if part[1] != null:
 			for line: String in part[1].problems():
@@ -100,6 +120,10 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("it both takes a turn and covers a partner's.")
 	if not is_finite(within) or within < 0.0:
 		found.append("within %s; 0 or more." % within)
+	if not is_finite(on_wave) or on_wave < 0.0:
+		found.append("on_wave %s; 0 or more." % on_wave)
+	elif on_wave > 0.0 and (follows or by_circle):
+		found.append("it rides a wave (on_wave), so it neither follows its target nor is its circle's.")
 	if raises < 0:
 		found.append("raises %d; 0 or more." % raises)
 	if at_rest and not has_rest:
@@ -107,3 +131,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if not (weight > 0.0) or not is_finite(weight) or not (absf(far_lean) <= 1.0):
 		found.append("weight %s (above 0), far_lean %s (-1 to 1)." % [weight, far_lean])
 	return found
+
+
+## Whether each of its staffs casts one time at most.
+func casts_once() -> bool:
+	return once or each_another

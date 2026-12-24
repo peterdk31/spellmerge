@@ -1,7 +1,7 @@
 {
 	"id": "zap_nova_trap",
 	"name": "Zap nova trap",
-	"does": "Runes that may zap the imp near them (50% each), and a zap sets off a nova from that imp which hits the one behind it.",
+	"does": "Runes with a 50% chance to zap an enemy that comes near. A zap sends out a ring of bolts from that enemy.",
 	"casts": [
 		{"staff": 0, "cards": ["zap", "on_hit", "rune", "nova", "bolt"]},
 		{"staff": 0, "cards": ["zap", "on_hit", "rune", "nova", "bolt"], "at": 2.5},

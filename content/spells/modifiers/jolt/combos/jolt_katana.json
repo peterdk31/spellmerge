@@ -1,7 +1,7 @@
 {
 	"id": "jolt_katana",
 	"name": "Jolting katana",
-	"does": "A jolted katana hits the imp in front of the caster for its plain damage and staggers it to its interrupt mark, where a plain katana falls short.",
+	"does": "A slash that is 4 times as good at interrupting enemies.",
 	"casts": [{"staff": 0, "cards": ["jolt", "katana"]}],
 	"imps": [[20, 0, 40]],
 	"seconds": 1.0,

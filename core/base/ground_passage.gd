@@ -16,6 +16,9 @@ const MAX_SECONDS: float = 8.0
 ## How wide the ground breaks round it (px each way; 0: it does not, and nothing is drawn of it: a body that
 ## lies on the floor).
 @export var ground: float = 30.0
+## The ground is loose sand: it opens as a crater of wet, darker sand with a raised rim, with no cracks and no
+## light in it.
+@export var crater: bool = false
 ## The stage the wisps are drawn in over (empty: none), and from how far.
 @export var wisps_in: StringName = &""
 @export var wisps_from: float = 110.0
@@ -51,7 +54,8 @@ func share(id: StringName, into: float) -> float:
 
 ## How much of what a part names the stage `id` for is there, `into` seconds in.
 func came(id: StringName, into: float) -> float:
-	return share(id, into)
+	var one: EntranceStage = stage(id)
+	return one.came(into) if one != null else 1.0
 
 
 ## How freely what is there by the stage `id` floats.

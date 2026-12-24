@@ -92,6 +92,7 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 ## A level's own mini boss stands in it, and another's only while it has none.
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
+	_only_the_stand_in()
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
@@ -102,10 +103,25 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 ## One that fights only deeper than the room stands leaves it to the stand-in; with no mini boss at all a
 ## level names it.
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
+	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
 	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
+
+
+## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
+## has none of its own.
+func _only_the_stand_in() -> void:
+	var left: Array[EnemyBase] = []
+	for foe: EnemyBase in _content.enemies:
+		if foe.id == &"bound_three":
+			var guest := foe.duplicate() as EnemyBase
+			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
+			left.append(guest)
+		elif not foe.is_mini_boss():
+			left.append(foe)
+	_content.enemies = left
 
 
 ## The mini bosses of `map`, level by level.
@@ -129,6 +145,59 @@ func test_a_party_always_has_a_choice_of_doors() -> void:
 				for room: int in ChamberGenerator.rooms_in(map, level, row):
 					var leads: PackedInt32Array = map.leads_to(room)
 					check(leads.size() >= rules.doors_least and leads.size() <= rules.doors_most, "seed %d: room %d has %d doors" % [seed_value, room, leads.size()])
+
+
+## The Magician's room (docs/milestones/magician.md) is one a run at most, in his kind's share of the runs
+## (`RoomKind.run_share`), and never the only way on: a party that wants no trick takes another door.
+func test_the_magician_is_met_now_and_then_and_never_the_only_door() -> void:
+	var met: int = 0
+	for seed_value in SEEDS:
+		var sim: Sim = Sim.seeded(seed_value * 7919 + 13)
+		var played: RunDefinition = _run.for_sim(_content, sim)
+		var map: ChamberMap = ChamberGenerator.generate(played, _content, _shapes, sim)
+		check_equal(ChamberGenerator.rule_problems(map, played, _content, _shapes), PackedStringArray(), "seed %d: its rules kept" % seed_value)
+		var here: int = map.room_kinds.count(&"magician")
+		check(here <= 1, "seed %d: met once at most (%d)" % [seed_value, here])
+		met += here
+		for room in map.rooms():
+			var leads: PackedInt32Array = map.leads_to(room)
+			if leads.size() == 1:
+				check(map.room_kinds[leads[0]] != &"magician", "seed %d: room %d leads to him alone" % [seed_value, room])
+	check(met > SEEDS / 4 and met < SEEDS * 4 / 5, "in some runs and not in others: %d of %d" % [met, SEEDS])
+
+
+## A kind of a `run_share` keeps its line in one level or none, the same for the same seed; the definition
+## itself is left as it is, and one with no such kind is played as it is.
+func test_a_share_of_the_runs_holds_a_kind_in_one_level() -> void:
+	var share: float = _content.kind(&"magician").run_share
+	var levels_met: Dictionary = {}
+	var runs: int = 400
+	var with: int = 0
+	for seed_value in runs:
+		var lines: Array[int] = _levels_with(_run.for_sim(_content, Sim.seeded(seed_value)), &"magician")
+		check_equal(_levels_with(_run.for_sim(_content, Sim.seeded(seed_value)), &"magician"), lines, "the same seed, the same")
+		check(lines.size() <= 1, "one level at most")
+		with += lines.size()
+		for level: int in lines:
+			levels_met[level] = true
+	check(absf(float(with) / runs - share) < 0.08, "about its share: %d of %d" % [with, runs])
+	check_equal(levels_met.size(), 2, "either level")
+	check_equal(_levels_with(_run, &"magician"), [0, 1] as Array[int], "the definition is left alone")
+	for level: ChamberRules in _run.chambers:
+		level.rules.kinds = level.rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"magician")
+	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nothing to leave out: itself")
+	# An empty entry is left for the definition's own problems to name.
+	_run.chambers[0].rules.kinds.append(null)
+	_run.chambers[1].rules = null
+	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nor does an empty entry break it")
+
+
+func _levels_with(run: RunDefinition, kind: StringName) -> Array[int]:
+	var found: Array[int] = []
+	for level in run.level_rules().size():
+		if run.level_rules()[level].kinds.any(func(line: KindRule) -> bool: return line.kind == kind):
+			found.append(level)
+	return found
 
 
 func test_the_kinds_behind_a_rooms_doors_differ() -> void:

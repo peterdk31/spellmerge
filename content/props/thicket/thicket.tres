@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://content/props/thicket/burnt@2x.png" id="burnt"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut@2x.png" id="cut"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/flames@2x.png" id="flames"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/rustle@2x.png" id="rustle"]
 
 [sub_resource type="Resource" id="embers"]
 script = ExtResource("motes")
@@ -93,9 +94,17 @@ fps = 8.0
 loop_from = 3
 blend = 0.6
 
+[sub_resource type="Resource" id="rustle_flare"]
+script = ExtResource("layer")
+texture = ExtResource("rustle")
+frames = 5
+fps = 24.0
+loop_from = 4
+
 [sub_resource type="Resource" id="thick_look"]
 script = ExtResource("look")
 state_id = &"thick"
+flare = SubResource("rustle_flare")
 layers = Array[ExtResource("layer")]([SubResource("thick_body")])
 fade = 0.3
 
@@ -143,6 +152,12 @@ state_id = &"closing"
 layers = Array[ExtResource("layer")]([SubResource("closing_body")])
 fade = 0.2
 
+[sub_resource type="Resource" id="flat_look"]
+script = ExtResource("look")
+state_id = &"flat"
+layers = Array[ExtResource("layer")]([SubResource("cut_body")])
+fade = 0.5
+
 [resource]
 script = ExtResource("base")
 id = &"thicket"
@@ -154,4 +169,4 @@ offset = Vector2(0, -20)
 footprint_size = Vector2(32, 32)
 footprint_offset = Vector2(0, -16)
 states = ExtResource("states")
-looks = Array[ExtResource("look")]([SubResource("thick_look"), SubResource("catching_look"), SubResource("burning_look"), SubResource("burnt_look"), SubResource("cut_look"), SubResource("shoots_look"), SubResource("closing_look")])
+looks = Array[ExtResource("look")]([SubResource("thick_look"), SubResource("catching_look"), SubResource("burning_look"), SubResource("burnt_look"), SubResource("cut_look"), SubResource("shoots_look"), SubResource("closing_look"), SubResource("flat_look")])

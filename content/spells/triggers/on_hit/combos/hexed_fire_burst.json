@@ -1,7 +1,7 @@
 {
 	"id": "hexed_fire_burst",
 	"name": "Hexed fire burst",
-	"does": "A void ring hexes the imps in front of you; each hexed imp bursts into a ring of fire that burns the imps beside it.",
+	"does": "A ring of void bolts. Every enemy they hit sends out a ring of fire bolts.",
 	"casts": [{"staff": 0, "cards": ["void", "on_hit", "nova", "bolt", "fire", "nova", "bolt"]}],
 	"imps": [[33, 0], [33, 45], [-33, 0], [-33, 45]],
 	"seconds": 2.0,

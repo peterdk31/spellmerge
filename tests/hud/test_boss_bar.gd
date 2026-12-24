@@ -40,6 +40,31 @@ func test_nothing_shows_with_no_boss() -> void:
 	check(not hud.get_boss_banner().visible, "no banner")
 
 
+func test_the_banner_keeps_off_the_boss() -> void:
+	var banner: BossBannerScript = hud.get_boss_banner()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_drawn.emit(7, Rect2(0.45, 0.05, 0.2, 0.4))
+	banner.step(0.05)
+	check(banner.is_low(), "a boss in the upper middle: its words stand low")
+	for i in 30:
+		banner.step(1.0 / 60.0)
+	check_equal(banner.modulate.a, 1.0, "read there")
+	check(absf(banner.position.y - banner.get_parent_area_size().y * BossBannerScript.DROP_LOW) < 1.0, "its place is truly the lower one (%s)" % banner.position)
+	bus.boss_drawn.emit(7, Rect2(0.45, 0.6, 0.2, 0.3))
+	var low: bool = banner.is_low()
+	for i in 30:
+		var seen: float = banner.modulate.a
+		banner.step(1.0 / 60.0)
+		check(absf(banner.modulate.a - seen) < 0.2, "it fades over")
+		if banner.is_low() != low:
+			check(seen < 0.01, "it goes to its other place unseen")
+			low = banner.is_low()
+	check(not low and banner.modulate.a == 1.0, "a boss below: they stand high")
+	bus.boss_drawn.emit(7, Rect2(0.0, 0.0, 1.0, 1.0))
+	banner.step(1.0 / 60.0)
+	check(not banner.is_low() and banner.modulate.a == 1.0, "a boss over both: they stay")
+
+
 func test_a_boss_shown_fills_the_bar_and_its_health_follows() -> void:
 	var bar: BossBarScript = hud.get_boss_bar()
 	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
@@ -302,3 +327,47 @@ func test_the_online_and_pad_lines_slide_under_the_docked_bar() -> void:
 		last = online.position.y
 	check(online.position.y >= bar.size.y, "the online line under the bar: %s, %s" % [online.position.y, bar.size.y])
 	check(pad.position.y >= online.position.y + online.size.y, "the pad line under both")
+
+
+func test_a_boss_behind_the_bar_is_seen_through_it() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bar.step(1.0)
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.5, 0.2, 0.3))
+	bar.step(1.0)
+	check_equal(bar.clearness(), 0.0, "one down in the picture leaves it whole")
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(BossBarScript.CLEARS * 0.5)
+	check(bar.clearness() > 0.3 and bar.clearness() < 0.7, "one behind it: it fades, never in a jump (%.2f)" % bar.clearness())
+	bar.step(1.0)
+	check_equal(bar.clearness(), 1.0, "all it goes")
+	var edge: float = (bar.position.y + bar.size.y + BossBarScript.CLEAR_OF * 0.5) / bar.get_parent_area_size().y
+	bus.boss_drawn.emit(7, Rect2(0.4, edge, 0.2, 0.3))
+	bar.step(1.0)
+	check_equal(bar.clearness(), 1.0, "just under it, it does not flicker")
+	bus.boss_drawn.emit(7, Rect2())
+	bar.step(1.0)
+	check_equal(bar.clearness(), 0.0, "gone from there, it is whole")
+	bus.boss_drawn.emit(9, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(1.0)
+	check_equal(bar.clearness(), 0.0, "a body with no bar is not its")
+
+
+func test_the_next_bar_comes_in_whole() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(1.0)
+	bus.boss_hidden.emit(7)
+	bar.step(BossBarScript.FADE_OUT * 0.5)
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bar.step(1.0)
+	check_equal(bar.clearness(), 0.0, "back before it was gone: not where it was")
+	bus.boss_drawn.emit(7, Rect2(0.4, 0.0, 0.2, 0.3))
+	bar.step(1.0)
+	bus.boss_hidden.emit(7)
+	bar.step(BossBarScript.FADE_OUT + 0.1)
+	bar.step(0.0)
+	bus.boss_shown.emit(8, "The Next", "A line.", MARKS, false)
+	bar.step(0.01)
+	check_equal(bar.clearness(), 0.0, "one that died behind it leaves nothing to the next")

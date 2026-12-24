@@ -1,7 +1,7 @@
 {
 	"id": "sticky_plant_nova",
 	"name": "Sticky planted nova",
-	"does": "A bolt sticks in the imp it hits and, a second later, rings out a nova from inside it: the imp takes the bolt and the whole ring.",
+	"does": "The bolt sticks to an enemy, then sends out a ring of bolts a second later.",
 	"casts": [{"staff": 0, "cards": ["sticky", "on_expire", "bolt", "nova", "bolt"]}],
 	"imps": [[100, 0]],
 	"seconds": 2.0,

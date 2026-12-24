@@ -1,7 +1,7 @@
 {
 	"id": "teleport_and_fire",
 	"name": "Teleport and fire",
-	"does": "Blink with one staff, then a fire bolt from another: the imp burns.",
+	"does": "Teleport with one staff, then set an enemy on fire with another.",
 	"casts": [
 		{"staff": 0, "cards": ["teleport"]},
 		{"staff": 1, "cards": ["fire", "bolt"], "at": 0.1}

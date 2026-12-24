@@ -27,8 +27,16 @@ const BLOCKED: float = 14.0
 ## The row a charge's lane is kept in among the beams, the ticks it is minded after its wind-up, and it now.
 const LANE_ROW: int = -1
 const LANE_LASTS: int = 60
+## The row a strike's lane is kept in, and how long before it goes it is stepped out of (seconds).
+const THRUST_ROW: int = -2
+const THRUST_SEEN: float = 0.6
+## What standing at the back of a body that stops shots from its front is worth (pixels of clearance).
+const OFF_FRONT: float = 30.0
 var _lane := PackedFloat32Array()
 var _lane_left: int = 0
+## Which way a body with something before it faces, and where it stands (ZERO: nothing up before it).
+var _faces := Vector2.ZERO
+var _stands := Vector2.ZERO
 var _shots_last: Dictionary[int, Vector3] = {}
 var _beams_last: Dictionary[int, PackedFloat32Array] = {}
 
@@ -58,8 +66,12 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 				if carrier._lb_on[at] != 0 and projectiles.get_node(^"/root/Actors").team_of(carrier._lb_actor[at]) != ActorsScript.TEAM_WIZARDS:
 					var to: Vector2 = carrier.lob_landing(at)
 					marks.append(Vector4(to.x, to.y, carrier._lb_spell[at].radius, maxf(carrier._lb_time[at] - carrier._lb_age[at], 0.0) * 60.0))
+	_faces = Vector2.ZERO
 	if mover != null:
 		_look_lane(mover, spells)
+		if mover.front_guard != null and mover.front_guard.is_guarding():
+			_faces = mover.aim
+			_stands = mover.place()
 
 
 ## `props`: the room's (`Flow.room_props`); those that stand in the way of a shot now are its cover.
@@ -77,7 +89,10 @@ func _look_lane(mover: Actor, spells: Node) -> void:
 	_lane_left -= 1
 	for hand in mover.caster.staff_count:
 		var sense: CastSense = mover.caster.next_cast_sense(hand) if mover.caster.is_winding(hand) else null
-		if sense == null or not sense.moves_along:
+		if sense == null:
+			continue
+		if not sense.moves_along:
+			_look_thrust(mover, hand, sense)
 			continue
 		var tag: int = SpellTag.make(mover.id, hand, 0, int(spells.get("_current")[mover.id * SpellLimits.STAFFS + hand]))
 		var wide: float = float(spells.call("carrier_pass", tag, mover.id))
@@ -87,6 +102,15 @@ func _look_lane(mover: Actor, spells: Node) -> void:
 		_lane_left = LANE_LASTS
 	if _lane_left > 0:
 		beams[LANE_ROW] = _lane
+
+
+## The lane an aimed strike that is there at once shows (a Javelin's line), as it is about to go.
+func _look_thrust(mover: Actor, hand: int, sense: CastSense) -> void:
+	if sense.speed > 0.0 or sense.area or sense.reach <= 0.0 or not (sense.damage > 0.0) or mover.caster.wind_left(hand) > THRUST_SEEN:
+		return
+	var from: Vector2 = mover.place() + mover.body_offset
+	var to: Vector2 = from + mover.aim.normalized() * sense.reach
+	beams[THRUST_ROW] = PackedFloat32Array([from.x, from.y, to.x, to.y, sense.radius])
 
 
 ## Where `wizard` walks to: of standing and walking WAYS ways, the one that keeps farthest from all it sees
@@ -111,7 +135,7 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 				spoilt += 1.0 / ticks
 		var end: Vector2 = feet + going * 36.0
 		var far: float = end.distance_to(heart)
-		var worth: float = clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
+		var worth: float = _off_front(end) + clear - spoilt * 400.0 - maxf(RANGE.x - far, 0.0) * 0.2 - maxf(far - RANGE.y, 0.0) * 0.1
 		if not floor_box.has_point(end):
 			worth -= 30.0
 		if not cover.is_empty() and _is_blocked(end, heart):
@@ -122,6 +146,14 @@ func way_out(wizard: Actor, heart: Vector2, floor_box: Rect2) -> Vector2:
 			best_worth = worth
 			best = feet + going * 12.0
 	return best
+
+
+## What standing at `end` is worth for being round the front a body carries before it (`FrontGuard`), where shots
+## reach it: up to OFF_FRONT at its back.
+func _off_front(end: Vector2) -> float:
+	if _faces == Vector2.ZERO or end == _stands:
+		return 0.0
+	return OFF_FRONT * absf(_faces.angle_to(end - _stands)) / PI
 
 
 func _is_blocked(from: Vector2, heart: Vector2) -> bool:

@@ -1079,6 +1079,19 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 	_give_scratch()
 
 
+## The actor `caster` has `body` on a line (`Hooks`): it goes at `velocity` this step, in place of what pushed it,
+## whatever it weighs. Asked every step; it arms no slam.
+func tow(caster: int, body: Node2D, velocity: Vector2) -> void:
+	var row: int = _row_of_node(body)
+	if row == ActorsScript.NONE:
+		return
+	_knock[row] = velocity
+	_slam[row] = 0
+	_last_by[row] = caster
+	_last_kind[row] = KIND_PULL
+	_last_name[row] = ""
+
+
 ## The pull of `caster` at `strength` (pixels per second, before mass) along `toward` takes the
 ## body on `row` (its middle at `body`), unless a stronger pull took it already this step: the one
 ## compare every pull shares, so the answer never depends on which is sent first but for a tie, which

@@ -1,6 +1,6 @@
 # The castle gardens
 
-**Status: a proposal, 2026-12-24. The place, its place in the order and the Shears are decided ([third-place.md](third-place.md)). Everything else here is a first draft for the owner to say yes to.** The open questions are at the end.
+**Status: a proposal, 2026-12-24. The place and its turn in the order are decided ([third-place.md](third-place.md)). The Shears and everything else here are a first draft for the owner to say yes to.** The open questions are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -26,14 +26,14 @@ The pictures are on the branch `shots/claude/gardens-plan` (not for merging). Wh
 | Beach and jungle | cover that grows back, and a floor that moves |
 | **Gardens** | **where you stand decides what your spell is** |
 
-Nothing else in the game changes your spell from outside your staff. In the gardens a plain bolt can be a fire bolt, if you stand behind the right flowers. So can the enemy's.
+No other place changes your spell. In the gardens a plain bolt can be a fire bolt, if you stand behind the right flowers. So can the enemy's.
 
 ## The flower beds
 
 **The rule in one sentence: a shot that crosses a flower bed takes the bed's element, on top of what it has.** It is one rule for players and foes (picture 02).
 
 - **The shot keeps its own element.** A frost bolt through tulips is frost and fire, and sets off the reaction those two already have. The same element twice does nothing more. Two beds in a row give both.
-- **It keeps the element until it ends.**
+- **It keeps what it took until it ends,** and may collect all three. It wears the flames or frost of each, and the colour of its own first element.
 - **Three beds to start:** fire, frost and lightning.
 
 ### Which spells take it
@@ -52,16 +52,21 @@ The rule follows the tags of [CARRIERS.md](../CARRIERS.md), so a new carrier fit
 
 ### What happens to a bed
 
-**What flies over a bed never hurts it. Only what lands in it does.** With four players shooting, a bed that every fire bolt burned would be gone in seconds.
+**What flies over a bed never hurts it. Only what lands in it does.** With four players shooting, a bed that every fire bolt burned would be gone in seconds. A spell lands where it touches the floor: a lob, a blast, a pool, a rune, or a bolt that hits a foe standing in the flowers.
 
-| What lands | The bed | For how long (first numbers) |
-| --- | --- | --- |
-| Fire | burns, then is bare soil and lends nothing. Buds come, then flowers | 12 s bare, 3 s buds |
-| Frost | freezes and lends nothing. Fire thaws it at once | 6 s |
-| Water | grows back at once. In an open bed, the buds on the rim open too, so it is one step wider | 10 s wider |
-| Feet | bends and springs back. This is only how it looks | |
+| What lands | On an open bed | On a burnt bed | On a frozen bed |
+| --- | --- | --- | --- |
+| **Fire** | burns: bare soil for 12 s, then 3 s of buds, then flowers | nothing | thaws it, no more |
+| **Frost** | freezes it for 6 s | nothing | freezes it for 6 s again |
+| **Water** | the buds on the rim open: one square wider for 10 s | grows back at once | nothing |
+| **Lightning, void, plain** | nothing | nothing | nothing |
 
-A fire bed does not burn, and a frost bed does not freeze. So burning the enemy's bed is a real move, and so is watering your own.
+- **Only open flowers lend.** Bare soil, buds and frozen flowers lend nothing.
+- **A bed's own element never hurts it.** Fire does not burn a fire bed, frost does not freeze a frost bed.
+- **Feet** bend the flowers, and they spring back. This is only how it looks.
+- **Taking comes first.** A fire lob that lands in a lightning bed is fire and lightning, and then the bed burns.
+
+So burning the bed an enemy shoots across is a real move, and so is watering the one you use. The times are first numbers.
 
 ### How you see it before you cast
 
@@ -83,12 +88,12 @@ The shape, the label and the icon work without seeing colour.
 
 ## The engine work
 
-**The surprise: the shots' hot loop does not have to change.** The sketch in third-place.md expected that. But the two halves are already in the game.
+**The surprise: the shots' hot loop does not have to change.** The sketch in third-place.md expected it would. But the two halves are already in the game.
 
-1. **Knowing that a shot entered a new square.** Shots with an element already leave a trail on the floor, and the native code already hands back each one that enters a new 16-unit square (`ShotKernel.trail_pass`, read in `SpellStrikes`). In a room with beds, plain shots join that list.
+1. **Knowing that a shot entered a new square.** Shots with an element already leave a trail on the floor, and the native code already hands back each one that enters a new 16-unit square (`ShotKernel.trail_pass`, read in `SpellStrikes`). In a room with beds, plain shots are marked for that list too. The walk goes along the shot's way in steps of 16 units, so a fast shot cannot jump over a bed.
 2. **Giving a flying shot an element.** Portals and fields do it today (`CarrierKit.infuse_shot`).
 
-So for shots that fly, a bed is one look-up on a small map of the room. The shot takes the element one step after it enters.
+So for shots that fly, a bed is one look-up on a small map of the room. The shot takes the element one step after it enters (1/60 s), so a foe right at the bed's near edge may still be hit by the plain shot. The rough version below worked this way, with the native code as it is.
 
 | Piece | Where |
 | --- | --- |
@@ -111,29 +116,31 @@ Measured with a rough version of the rule for bolts, in plain GDScript with no n
 | about 2,000 | 0.10 to 0.11 ms | 0.45 to 0.46 ms | 1.8 ms |
 
 - **In a room without beds:** nothing runs but one check of whether the room has any. By design, not measured.
-- **To keep:** the merged hits must be kept and used again, a handful a room. Without that the worst step was 3 to 4 ms at 2,000 shots.
-- **Not measured:** beams, swings and the rest; the flowers being drawn; the web build. CG1 measures the first two, and a playtest build the third.
+- **One thing it must do:** a shot with a new element needs new hit data. Make each kind once and use it again; the test needed four kinds. Without that, the worst step was 3 to 4 ms at 2,000 shots.
+- **Not measured:** beams, swings and the rest; the flowers being drawn; the web build. CG1 measures the flowers, CG2 the beams and swings, and a playtest build the web.
 
-**The cheaper rule is the first step.** Bolts and the other shots that fly are most of the play, and cost the least work. CG1 builds only them. The rest follows in CG2, once the idea has shown it is fun.
+**Build the cheap part first.** Bolts and the other shots that fly are most of the play, and cost the least work. CG1 builds only them. The rest follows in CG2, once the idea has shown it is fun.
 
 ## Hedges
 
 - **A tall hedge is a wall.** It stops feet and shots, and makes the long lanes.
-- **Hits cut it down to a low hedge.** A low hedge stops feet, but shots fly over. A hedge is never quite gone.
+- **Hits cut it down to a low hedge.** A low hedge stops feet, but shots fly over. So you cut a line of fire, not a way to walk. A hedge is never quite gone.
 - **Fire does it double harm** but does not spread along it. That is the jungle's trick.
 - **What was cut lies there as clippings,** and clippings burn.
 - **Water grows it tall again,** and waits while a body stands there. Without water it stays low for the rest of the fight.
 - **Every room can be walked through with all its hedges tall.** A test holds this for every room, as one does today for props that grow.
 
-First number: 50 health. A low hedge is only data, since a prop that stops feet and not shots exists. The jungle's thicket (BJ1) brings regrowing.
+First number: 50 health. A low hedge is only data, since a prop that stops feet and not shots exists. Growing back is built the way the jungle's thicket does it.
 
 ## Enemies
 
 **Most of them shoot plain shots, on purpose.** The bed gives them their element, so taking the bed away makes them weaker.
 
+Cost is how much of a fight's budget one takes.
+
 | Enemy | Cost, health | Does | Cards | Your choice |
 | --- | --- | --- | --- | --- |
-| **Dibber** (new). Makes holes for bulbs | 2, 11 | Puts a bed between you and it, so its three shots arrive burning or cold | `plus_two bolt` | Burn its bed, step off the line, or shoot back through it |
+| **Dibber** (new). Makes holes for bulbs | 2, 11 | Walks until a bed is between you, so its three shots arrive with that element | `plus_two bolt` | Spoil the bed (burn or freeze it), step off the line, or shoot back through it |
 | **Rake.** The melee one | 3, 14 | Lies flat in the gravel. Step near, and it is up, hooks you and drags you in | `pull claws` | Look before you walk, or shoot it while it lies |
 | **Watering Can** | 3, 16 | Slow shots that follow you. Waters burnt beds and cut hedges | `homing slow water bolt`; `slow water lob` | Break it first, or see your work undone |
 | **Topiary.** A staff in a clipped bush | 4, 30 | Only a bush, until you pass it. Its ring turns shots back. Fire hurts it double | `deflect pulse` | Hold your fire when it breathes in, or go close |
@@ -149,7 +156,7 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 - **Watering Can** has a second spell, so that watering is something it does, and you can stop it.
 - **Dibber** is new: without it, no foe used the beds.
 
-**It needs two small pieces of AI:** lie still until somebody is near (Rake, Topiary), and stand so that a bed is between you and the target (Dibber).
+**It needs three small pieces of AI:** lie still until somebody is near (Rake, Topiary), stand so that a bed is between it and its target (Dibber), and pick a burnt bed or a cut hedge to water (Watering Can).
 
 **Fair:** the Rake's teeth always show, and it creaks for half a second before it is up. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
 
@@ -165,7 +172,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 2. "The wizard wanted a view. I had made a hedge."
 3. "I will start at the top."
 
-**What makes the fight its own: it cuts your cover, and the hall opens.** You start among tall hedges and end on an open lawn. It never cuts the flowers, not even when angry. So the beds are what you have left.
+**What makes the fight its own: it cuts your cover, and the hall opens.** You start among tall hedges and end with nothing to hide behind: every shot flies over what is left. It never cuts the flowers, not even when angry. So the beds are what you have left.
 
 | Phase | Health | What happens | Attacks |
 | --- | --- | --- | --- |
@@ -173,11 +180,11 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 | **2. In Two** | 60 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
 | **3. Nothing Left Standing** | 25 to 0% | Together again, loosely. It spins once round the hall, and every hedge left is cut low | **Mow:** `reach bigger heavy scythe`. **Both blades:** `mirror slow bigger chakram`. **Clippings:** `nova slow chakram`. The clippings on the ground burn, for you and for it |
 
-**Alone:** in phase 2 only one half attacks at a time, and the other walks. **With four:** both attack, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
+**Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them the last hedge falls, and there is the castle against the sunset. It is a good view.
 
-Numbers to start from: 1,300 health, and 0.7 of that more for each extra player. The Castaway's draft has 1,150.
+Numbers to start from: 1,300 health, plus 70% for each extra player. The Castaway's draft has 1,150.
 
 **What it is built from**
 
@@ -187,7 +194,7 @@ Numbers to start from: 1,300 health, and 0.7 of that more for each extra player.
 | A phase that sets the room's props ("all hedges low") | PR #1604, open |
 | One health bar for two bodies | **new, small** |
 | An attack that cuts the props it meets | **new, small** |
-| The front that stops shots (PR #1604) | not used. Its cuts turn shots back with the Deflect card |
+| The front that stops shots (PR #1604) | not used. The Shears turns shots back with the Deflect card |
 
 ## Rooms
 
@@ -197,25 +204,25 @@ Eight fight rooms, each with one idea (picture 06):
 | --- | --- |
 | **The Long Walk** | One long lane with two beds right across it. Teaches the rule |
 | **The Crossing** | A statue in the middle, and a bed on each way in |
-| **The Small Maze** | Tall hedges. Walk round, or cut your own way |
-| **The Avenue** | Two rows of bushes. Some of them are not |
+| **The Small Maze** | Tall hedges. Walk round, or cut your own line of fire |
+| **The Avenue** | Two rows of bushes. Two of them are Topiaries |
 | **The Kitchen Garden** | Many small beds in rows: line up two and get both |
 | **The Knot** | Low hedges only: every shot passes, no feet do |
-| **The Blind Corner** | Short sight, and Rakes in the gravel |
+| **The Blind Corner** | Tall hedges hide what is next, and Rakes lie in the gravel |
 | **The Round Pond** | Water in the middle: shots cross it, feet go round |
 
 - **The rest room, the Gardener's Bench:** a lamp, a bench, and one of each bed to try your staff on in peace.
 - **The boss's hall, the Great Lawn:** tall hedges on every side. Behind the ones to the north is the view.
 - **Statues** of the wizard stop everything and cannot be broken. Each one is a little more flattering than the last.
 - **The fountain room** is the first special room of its own: a stone wizard pouring water from a hat.
-- **The rest are borrowed** from the crypt at first, as the Graveyard did. A secret room behind a hedge you must cut, and a potting shed as the shop, can follow.
+- **The rest are borrowed** from the crypt at first, as the Graveyard did. A potting shed as the shop, and a secret room behind a dead hedge that burns away for good, can follow.
 
 How many rooms a run gets here is still decided after the playtest, for all places at once.
 
 ## Look, light and sound
 
 - **Look.** Straight lines everywhere, unlike every place before. Three quiet materials: striped lawn, raked gravel, dark hedge. The flowers are the only strong colours on the ground, so you find them at once.
-- **Light.** Low sun from the west: long shadows and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
+- **Light.** Low sun from the west: long shadows, painted into the room's floor, and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
 - **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
 - **Music.** Written as a score and made by the game's own tool (`tools/sound_score.py`). A slow, polite dance in three-time: plucked strings and a small music box, a little too neat. A fight adds low strings and a ticking snip on the beat. The Shears's music loses its neat beat when it splits in two.
 - **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Rake, a soft chime when a shot takes an element, one for each element. Evening insects behind it all.
@@ -228,18 +235,18 @@ A session each.
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **CG1** | The bed rule for shots that fly, three beds and one hedge, in a test room with rough art. Every element over every bed. Measured. **You try it before any room or real art is made** | nothing |
+| **CG1** | The bed rule for shots that fly, three beds, and one hedge with all it does (cut, clippings, water), in a test room with rough art. Every element over every bed. Measured. **You try it before any room or place art is made** | nothing |
 | **CG2** | The rule for beams, swings, spray, dash, lobs and things placed; the glow on your aim line | your yes to CG1 |
-| **CG3** | Lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | CG1 |
-| **CG4** | Dibber, Rake, Watering Can and Topiary, with the two pieces of AI | CG1 |
-| **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG3** | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk | your yes to CG1 |
+| **CG4** | Dibber, Rake, Watering Can and Topiary, with the three pieces of AI | your yes to CG1 |
+| **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |
 | **CG9** | Music, sounds, evening air; docs/STORY.md | CG8 |
 | **CG10** | A playtest and tuning with you; the benchmark | CG9 |
 
-CG1 and CG6 can start side by side.
+CG1 and CG6 can start side by side: the Shears is a boss with or without the beds.
 
 ## Open questions for the owner
 

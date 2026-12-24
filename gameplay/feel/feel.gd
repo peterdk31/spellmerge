@@ -207,6 +207,7 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -835,6 +836,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The lines of the bodies the Reel card draws in (`reel_lines.gd`).
+var _reel_lines: ReelLinesScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
 var _drawn_bosses: DrawnBossesScript = DrawnBossesScript.new()
 ## Its settings, read through Feel (read only; their `set_*` below).
@@ -1538,6 +1541,12 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_reel_lines = ReelLinesScript.new()
+	_reel_lines.name = "ReelLines"
+	_reel_lines.ramp_of = _ramp_of
+	add_child(_reel_lines)
+	if events != null:
+		_reel_lines.bind(events)
 	_hub_dark = HubDarkScript.new()
 	_hub_dark.name = "HubDark"
 	add_child(_hub_dark)
@@ -1809,6 +1818,9 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _reel_lines != null:
+		_reel_lines.combat = combat
+		_reel_lines.step(real_delta)
 	_intro_wait.settle()
 	_job_hits._step_reactions(real_delta)
 	_job_beams._step_shown_beams(real_delta)

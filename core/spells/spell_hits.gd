@@ -123,6 +123,9 @@ func _on_hit_effects(spell: CompiledSpell, tag: int, actor: int, target: Node, p
 	if not rt._blasting:
 		if spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0:
 			pulled = rt._moves.pull(spell, tag, actor, position, slot, spent)
+		var reel: float = spell.behaviour(ModifierBase.Behaviour.REEL)
+		if reel > 0.0 and rt.events != null and is_instance_valid(target):
+			rt.events.reel_requested.emit(actor, target, reel, spell.tint, spell.look)
 		if spell.behaviour(ModifierBase.Behaviour.PLOW) > 0.0:
 			rt._plow.carry(spell, tag, actor, target, slot, _job_launches._carrier_of(spell).carry_reach(spell, actor, slot))
 		_job_launches._carrier_of(spell).on_hit(spell, tag, actor, target, position, slot)

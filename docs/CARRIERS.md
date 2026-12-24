@@ -63,6 +63,7 @@ are `CarrierTraits`), as a support card names what it supports:
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
+B.REEL:   {"any": HIT},
 B.CURL:   {"any": PROJECTILE | RAY | GRANTS},
 B.SECOND_LOOK: {"any": PROJECTILE | GRANTS},
 B.BROADSIDE: {"not": ATTACHED | WELL, "fanned": true},
@@ -193,6 +194,20 @@ field that lets its shots go, or a copy out of a portal (`Projectiles.take_way_o
 foe in sight steers instead, a returning shot flies straight home, a circling one circles (Orbit), a
 falling shot turns only as far as it still falls and a falling beam not at all; a chain jump and a
 second look lead their aim so the curve lands (`ProjectileMoves.curl_led`).
+
+**Reel** (`content/spells/modifiers/reel/`; `CombatReels`, `gameplay/combat/reels.gd`): Pull's mirror. Whatever
+the next carrier hits is drawn in all the way to its caster, on any carrier with a `HIT` of its own (a blast's
+hits move nothing, as with Pull: `Events.reel_requested`).
+- **The rule is a hooked body's** (`Tow`, `gameplay/combat/tow.gd`, shared with `Hooks`): straight in, held up by
+  a wall or a prop as anyone who walks, let go just before a hole, and standing still at once as it is let go.
+- **Weight:** a body of a mass up to `behaviour_strength` (more cards add) comes all the way, a heavier one that
+  share of it (strength ÷ mass) at each hit. A boss stays, and so does a prop, which cannot move.
+- **A friend** the spell reaches comes too, at half the pace, unharmed by it.
+- **It takes the place of any other push** on the body while it lasts: a Heavy hit's shove and its slam into a wall
+  do not happen with it. A caster that goes down, and a body that goes out of reach, end it.
+- **Its look:** a flash and motes along the way as it catches, then a thin taut line in the spell's colour for as
+  long as it draws, which fades as it lets go (`gameplay/feel/reel_lines.gd`).
+- **With Pull** both move, and they meet on the way: the hit body is let go in front of where its caster is now.
 
 **Second Look** (`content/spells/modifiers/second_look/`; the owner, 2026-12-22): the next shot stops
 half way along its path for `behaviour_strength` seconds (added to Linger's: one stop), turns once to

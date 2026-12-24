@@ -210,7 +210,7 @@ var graft_relics: Array[StringName] = []
 ## echo card in the staff only waits longer).
 var echoes: int = 1
 ## The behaviours that make a hit not plain (`plain_hit`), and its answer once worked out (-1 not yet).
-const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW]
+const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.REEL]
 var _plain_hit: int = -1
 
 

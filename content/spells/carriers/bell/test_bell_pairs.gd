@@ -330,3 +330,17 @@ func test_copycat_casts_a_bell() -> void:
 	for i in bells.bell_count():
 		its += 1 if bells._bl_actor[i] == ringer.id else 0
 	check_equal(its, 1, "a bell of the wizard's own falls")
+
+
+## Whatever is cast by who stands in one rings it, though its wall cuts that short of its rim.
+func test_every_weapon_rings_it_from_inside() -> void:
+	for weapon: StringName in [&"hammer", &"whip", &"javelin", &"chakram", &"spray", &"flail", &"claws", &"katana", &"pulse"]:
+		for sized: bool in [false, true]:
+			after_each()
+			before_each()
+			var bells: CarrierBell = _cast_going([&"bigger", &"bell"] if sized else [&"bell"])
+			ringer.caster.set_staff(0, _ids([weapon]))
+			_run(0.05)
+			check(ringer.caster.cast(0), "%s is cast" % weapon)
+			_run(1.2)
+			check(bells.bell_count() == 0 or bells.bell_strength(0) < SpellLimits.BELL_STRENGTH, "%s rings %s from inside" % [weapon, "a bigger one" if sized else "it"])

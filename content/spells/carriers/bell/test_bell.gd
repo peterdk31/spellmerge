@@ -303,6 +303,20 @@ func test_homing_drops_it_on_the_nearest_foe_and_bigger_makes_it_wider() -> void
 
 
 ## Added shots and a Mirror's second fall on the same spot: one bell, whose ring hits once for each.
+## The bell's look draws them all as one: the shots' own drawing has none of them.
+func test_no_shot_of_a_stack_is_drawn() -> void:
+	var arena: ArenaScript = _arena(["plus_two", "bell"])
+	arena.cast(0, 0)
+	for seconds: float in [0.2, 0.6]:
+		arena.run(seconds)
+		check_equal(arena.projectiles.get_count(), 3, "three bells' shots")
+		arena.projectiles.update_draw()
+		var drawn: int = 0
+		for count: int in arena.projectiles._batch_counts:
+			drawn += count
+		check_equal(drawn, 0, "none drawn as a shot")
+
+
 func test_the_extra_bells_of_a_cast_stack() -> void:
 	var one: float = _rung(["bell"], 1)
 	check(one > 0.0, "one bell's ring hurts")

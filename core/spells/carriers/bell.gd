@@ -165,8 +165,8 @@ func _drop_onto(spell: CompiledSpell, tag: int, actor: int, spot: Vector2, onto:
 	var slot: int = _fall(spell, tag, actor, spot, lifetime)
 	if slot < 0:
 		return 0
-	if on < 0:
-		kit.projectiles.set_round_solid(slot, SpellLimits.BELL_RIM)
+	# One stacked is no wall of its own.
+	kit.projectiles.set_round_solid(slot, SpellLimits.BELL_RIM, on < 0)
 	var seq: int = kit.projectiles.get_seq_of(slot)
 	var made: int = kit.land_shot(slot, spell, tag, source, chain, prev)
 	if made <= 0 or not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != seq:
@@ -282,7 +282,7 @@ func _step_under(i: int, slot: int) -> bool:
 		kit.projectiles.end_life(slot)
 	elif _bl_landed[i] == 0:
 		if _bl_landed[on] != 0:
-			_bl_landed[i] = 1
+			_touch_down(i, slot)
 			_chain_on(i)
 		else:
 			_follow(i, slot)
@@ -349,12 +349,9 @@ func _cast_by(i: int) -> void:
 ## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out (one
 ## under the ground, in the air, falling or spawning in as it comes back: `Actor.stand_clear`), and a boss or a body too big for it lifts it off at once.
 func _land(i: int, slot: int) -> void:
+	_touch_down(i, slot)
 	var at: Vector2 = _bl_at[i]
-	# It falls over no flower bed: it takes what the one it lands in lends, and rings with it.
-	var spell: CompiledSpell = kit.beds().lent_at(_bl_spell[i], at)
-	_bl_hit[i] = kit.beds().hit_as(_bl_spell[i], spell, _bl_hit[i])
-	_bl_spell[i] = spell
-	_bl_landed[i] = 1
+	var spell: CompiledSpell = _bl_spell[i]
 	if kit.events != null:
 		kit.set_cue_tag(_bl_tag[i])
 		kit.events.carrier_shown.emit(_bl_actor[i], spell.carrier_card_id, at, Vector2.DOWN, _bl_radius[i], spell.tint, spell.look)
@@ -365,6 +362,16 @@ func _land(i: int, slot: int) -> void:
 	var lifter: Vector2 = _settle(i)
 	if lifter.is_finite():
 		_lift(i, slot, lifter)
+
+
+## Bell `i` is on the floor: it takes what the flower bed it lands in lends (it fell over none), for its
+## rings and for what its shot does at its end.
+func _touch_down(i: int, slot: int) -> void:
+	_bl_landed[i] = 1
+	kit.lend_shot(slot, _bl_tag[i], _bl_at[i])
+	var spell: CompiledSpell = kit.beds().lent_at(_bl_spell[i], _bl_at[i])
+	_bl_hit[i] = kit.beds().hit_as(_bl_spell[i], spell, _bl_hit[i])
+	_bl_spell[i] = spell
 
 
 ## A body bell `i` cannot hold, at `from`, lifts it off: it rings once and is gone.
@@ -492,7 +499,7 @@ func _run_wave(i: int, delta: float) -> void:
 	if not _hit_nodes.is_empty():
 		_cast_by(i)
 		_bl_wave_hit[i].append_array(_hit_nodes)
-		# Each bell stacked on it hits them too, while the bell is there (a revoked build, a clear).
+		# Each bell stacked on it hits them too, unless a hit of the last one cleared every bell.
 		for n in _bl_stack[i]:
 			if i < _bl_tag.size() and _bl_tag[i] == tag:
 				kit.strike_bodies(_bl_spell[i], tag, _bl_actor[i], _hit_nodes, _hit_points, _hit_heads, _hit_nodes.size(), [], at, 0, 0, _bl_hit[i])

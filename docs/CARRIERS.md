@@ -540,6 +540,7 @@ runs it, and the looks read the `pulse_*` getters.
   (`SpellLasting.NEAR_ARMED_AT_ONCE`, `WAVE`; the owner, 2026-12-14: "Arm at once on a pulse"), not
   once its caster has stepped away as elsewhere: a ring round its caster is over before they could.
   Its bolt is cast by its centre, so it may hit its caster standing there, as a timer's does.
+  A bell too (`SHUTS`): it shuts its caster in with it, so they could never step away.
 - **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 

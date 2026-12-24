@@ -148,6 +148,8 @@ func _struck() -> void:
 func _guard() -> void:
 	await _set_up()
 	var foe: Vector2 = _at + Vector2(68.0, -26.0)
+	# Its own mind would aim elsewhere.
+	_foe.drive(ActorController.new())
 	Actor.set_place_of(_foe, foe)
 	Actor.set_place_of(_wizard, _at)
 	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at, Vector2.RIGHT)

@@ -82,7 +82,7 @@ PARTS = {
     "head": LoosePart(
         [
             box(12.6, -32.6, 19.4, -29.0, corner=0.8, **_BRASS),
-            poly(_half(False), material="Bone", bevel=4.5),
+            poly(_half(False), material="Bone", bevel=2.2),
             poly(_half(True), material="Fire", bevel=4.5),
             box(2.8, -46.2, 29.2, -44.4, corner=0.4, material="Bone", colour="#f4f1ea", seam=False),
             *_eye(10.6, 5.6, 1.0),
@@ -98,7 +98,7 @@ PARTS = {
         "head",
         room=_TALL,
     ),
-    "brow_left": LoosePart([rod((4.4, -55.2), (14.6, -56.4), 1.5, seed=21, **_CANE)], (13.0, -56.0), "head", room=_TALL),
+    "brow_left": LoosePart([rod((4.4, -55.2), (14.6, -56.4), 1.5, seed=25, **_CANE)], (13.0, -56.0), "head", room=_TALL),
     "brow_right": LoosePart([rod((17.4, -54.4), (27.4, -52.8), 1.5, seed=22, **_CANE)], (19.0, -54.0), "head", room=_TALL),
     "fly": LoosePart(
         [

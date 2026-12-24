@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The web budget speaks of the game, not of its bots
+
+`tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 3.6 to 4.0 with four. The two budgets came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four players 63.0 / 95.0 to 59.7 / 88.4 (median / 95th percentile). Four players are over on draw calls, 276 to 277 of 275: since the Magician's room joined the crypt the row's seed lays another map, and its wizards fight in other rooms.
+
 ## 2026-12-24: The Lost Shore joins the chamber runs
 
 The beach and jungle is the third place of both chamber runs (docs/milestones/third-place.md, BJ4), the Fishing Rod halfway and the Castaway at its end. Foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.

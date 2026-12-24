@@ -89,13 +89,14 @@ class Cost:
 ## of three runs seen that night for one build, and 10% over the draw calls. That machine's speed drifts:
 ## one build's hub took 6.8 ms in one set and 9.3 in another. So a time over its budget is a large slip, and
 ## a small one is told only by playing two builds in turn. Lowered as a change makes a row cheaper; raised
-## only with the reason.
+## only with the reason. Later that day the bots' share was taken out of the frames, and out of the two rows
+## whose bots fight (the median of three runs, median and p95): 1.0 and 1.2 ms of one, 3.3 and 6.6 of four.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
-    "1p far web": Cost(25.0, 39.0, 9.2, 99),
-    "4p apart equal web": Cost(63.0, 95.0, 29.0, 275),
+    "1p far web": Cost(24.0, 37.8, 9.2, 99),
+    "4p apart equal web": Cost(59.7, 88.4, 29.0, 275),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

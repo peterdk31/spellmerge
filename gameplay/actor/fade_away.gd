@@ -24,6 +24,10 @@ extends ActorComponent
 ## All of it is state but nothing here is drawn: the views read `shown` and `glow` through the body's
 ## view row (`BodyView.fade_shown`, `fade_glow`).
 
+##
+## **Under the ground** (`BurrowMove`, an attack's: `AttackPlan.burrows`): nobody steers it. It is moved to a door its
+## body dug (`Digs`), the ground shaking there before it is up; with none left it comes up where it is, dazed.
+
 enum Stage { NONE, OUT, GONE, IN }
 
 var stage: Stage = Stage.NONE
@@ -32,6 +36,9 @@ var move: FadeMove = null
 var left: float = 0.0
 ## The way whoever drives the body steers its glow this step (its walk, at most 1 long).
 var steer: Vector2 = Vector2.ZERO
+## The door it went under at and the one it comes up at, by their actor ids (NONE: none yet).
+var went_by: int = Digs.ActorsScript.NONE
+var door: int = Digs.ActorsScript.NONE
 
 
 ## True when it could start `asked` now. Not while a card moves it, nor while it
@@ -47,6 +54,8 @@ func start(asked: FadeMove) -> bool:
 	if not ready_for(asked):
 		return false
 	move = asked
+	door = Digs.ActorsScript.NONE
+	went_by = actor.digs.nearest(asked as BurrowMove) if asked is BurrowMove and actor.digs != null else Digs.ActorsScript.NONE
 	_enter(Stage.OUT, asked.out_seconds)
 	_let_go()
 	if actor.data != null:
@@ -76,6 +85,32 @@ func drop() -> void:
 ## True while the body is nowhere: from when it is faded out until it starts to fade in.
 func is_gone() -> bool:
 	return stage == Stage.GONE
+
+
+## Whether its move is one under the ground: it sinks and rises, and no glow shows where it is.
+func is_under() -> bool:
+	return stage != Stage.NONE and move is BurrowMove
+
+
+## Under the ground: the door it comes up at is drawn as its warning is due, and drawn again if that is shut. Returns
+## true when there is none left: it came up where it is, stuck.
+func _seek_door() -> bool:
+	var under := move as BurrowMove
+	if door != Digs.ActorsScript.NONE and actor.digs.is_door(door, under):
+		return false
+	if door == Digs.ActorsScript.NONE and left > under.warns:
+		return false
+	door = actor.digs.draw(under, went_by)
+	if door == Digs.ActorsScript.NONE:
+		end_here()
+		if actor.combat != null:
+			actor.combat.daze(actor, under.stuck_seconds, under.stuck_takes)
+		actor.show_cue(under.stuck_cue)
+		return true
+	left = maxf(left, under.warns)
+	actor.set_place(actor.digs.spot(door, under))
+	actor.show_cue(under.warn_cue)
+	return false
 
 
 ## The velocity its glow goes at now.
@@ -109,7 +144,7 @@ func step(delta: float) -> void:
 	if stage == Stage.OUT and actor.is_down():
 		cancel()
 		return
-	steer = actor.intent.move.limit_length(1.0) if is_gone() else Vector2.ZERO
+	steer = actor.intent.move.limit_length(1.0) if is_gone() and not is_under() else Vector2.ZERO
 	actor.intent.clear()
 	if stage == Stage.OUT:
 		# A cast that was still winding up may let one out.
@@ -118,6 +153,8 @@ func step(delta: float) -> void:
 	if stage == Stage.OUT and actor.combat != null:
 		pace = 0.0 if actor.combat.own_dazed(actor, actor.id) else actor.combat.own_pace(actor, actor.id)
 	left -= delta * pace
+	if is_gone() and is_under() and _seek_door():
+		return
 	if left > 0.0:
 		return
 	match stage:

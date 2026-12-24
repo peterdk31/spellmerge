@@ -213,6 +213,15 @@ func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArr
 	return found
 
 
+## Every profile it plays by, its own and its phases'.
+func profiles() -> Array[AIProfile]:
+	var found: Array[AIProfile] = []
+	for one: AIProfile in [profile] + phases.map(func(phase: EnemyPhase) -> AIProfile: return phase.profile if phase != null else null):
+		if one != null:
+			found.append(one)
+	return found
+
+
 ## The profile it plays by.
 func profile_or_fallback() -> AIProfile:
 	return profile if profile != null else AIProfile.fallback()
@@ -263,6 +272,11 @@ func problems() -> PackedStringArray:
 	if profile != null:
 		for line: String in profile.relic_plan_problems(relics) + profile.place_problems(move_speed) + profile.attack_plan_problems(staffs, MAX_STAFFS):
 			found.append("%s: %s" % [id, line])
+	if profiles().any(func(one: AIProfile) -> bool: return one.burrows_any()):
+		if move_speed <= 0.0:
+			found.append("%s: an attack of it goes under at a door, but it does not walk to one." % id)
+		if not profiles().any(func(one: AIProfile) -> bool: return one.digs_any()):
+			found.append("%s: an attack of it goes under the ground, but none digs a door." % id)
 	if move_speed > 0.0:
 		# Only a body that does not walk hops (gameplay/ai/README.md, "Moves"): on one that walks
 		# the use would never be asked, and a staff for nothing else would never be pressed.

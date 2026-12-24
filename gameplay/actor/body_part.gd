@@ -343,7 +343,7 @@ func _under_ground(body: BodyPose) -> Vector2:
 	_cut_at_floor(true, body.floor_y)
 	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
 	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
-	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
+	return Vector2(tremble, (buried + (body.passage.below() if body.passage != null else 0.0)) * (1.0 - up))
 
 
 ## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material of its

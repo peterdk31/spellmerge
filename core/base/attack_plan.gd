@@ -25,6 +25,15 @@ extends Resource
 ## its wind-up is longer than their rise.
 @export_range(0, 16) var raises: int = 0
 
+## The prop it puts into its room as it starts (`PropDig`; null: none). It is drawn only while there may be another.
+## With no staffs its body winds up for `digs_for` seconds, as the prop comes.
+@export var digs: PropDig = null
+@export_range(0.0, 5.0) var digs_for: float = 0.8
+## It goes under the ground at one of the doors its body dug and comes up at another first (`BurrowMove`; null: it
+## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
+## only while there is one.
+@export var burrows: BurrowMove = null
+
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
 ## the adds' own list (`EnemyAdds.staffs`). Each casts straight out from the body, or at a player who
@@ -60,7 +69,7 @@ extends Resource
 ## as many in theirs (`by_circle`); `has_rest`: and a resting place.
 func problems(held: int, has_rest: bool) -> PackedStringArray:
 	var found := PackedStringArray()
-	if staffs.is_empty() or staffs.size() > EnemyBase.MAX_STAFFS:
+	if (staffs.is_empty() and digs == null) or staffs.size() > EnemyBase.MAX_STAFFS:
 		found.append("it names %d staffs; 1 to %d." % [staffs.size(), EnemyBase.MAX_STAFFS])
 	for at in staffs.size():
 		if staffs[at] < 0 or staffs[at] >= held:
@@ -71,6 +80,14 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("seconds %s (above 0), pause %s, gap %s (0 or more)." % [seconds, pause, gap])
 	elif gap * (staffs.size() - 1) >= seconds:
 		found.append("its last staff would start after it is over (gap %s, seconds %s)." % [gap, seconds])
+	for part: Array in [["digs", digs], ["burrows", burrows]]:
+		if part[1] != null:
+			for line: String in part[1].problems():
+				found.append("%s: %s" % [part[0], line])
+	if by_circle and (digs != null or burrows != null):
+		found.append("its circle casts it (by_circle), so it digs nothing and goes nowhere.")
+	if burrows != null and (at_rest or takes_turn or covers):
+		found.append("it goes under at a door, so it is not made at a resting place, nor in turn with a partner.")
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:

@@ -11,6 +11,8 @@ extends Node2D
 ## What else is drawn at a body fades with it where it is drawn (its shadow, carried light, status, shell
 ## and stagger bar each read `fade_shown`). No member of a body's node is written.
 ##
+## One that goes under the ground (`BodyView.is_under`) is not drawn here: its parts sink by themselves (`BodyPart`).
+##
 ## Feel steps it once a frame over the bodies near the views. View only.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -70,7 +72,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 
 
 static func _is_fading(body: Actor) -> bool:
-	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
+	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
 
 
 func _step_body(table: ActorsView, body: Actor, delta: float) -> void:

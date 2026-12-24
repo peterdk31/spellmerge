@@ -67,6 +67,7 @@ var _hover_age: float = 0.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
+var _under: bool = false
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _moving: bool = false
@@ -305,6 +306,11 @@ func fade_glow() -> float:
 
 func is_gone() -> bool:
 	return _gone if _of != null and _of.detached else (_body.fade != null and _body.fade.is_gone())
+
+
+## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
+func is_under() -> bool:
+	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
 
 
 ## How far up what it carries before it is (`FrontGuard.up`; 1 for a body that carries nothing).
@@ -583,6 +589,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = fade.shown()
 		_fade_glow = fade.glow()
 		_gone = fade.is_gone()
+		_under = fade.is_under()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

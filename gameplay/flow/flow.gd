@@ -570,6 +570,7 @@ func _ready() -> void:
 	events.prop_state_changed.connect(_on_prop_state_changed)
 	events.props_raise_requested.connect(_on_props_raise_requested)
 	events.props_set_requested.connect(_on_props_set_requested)
+	events.prop_dig_requested.connect(_on_prop_dig_requested)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
@@ -1785,6 +1786,7 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	contents.forget(enemy)
 	_leave_prop(enemy as Actor)
 	_dig_grave(enemy as Actor)
+	_fill_in(enemy as Actor)
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
@@ -2599,6 +2601,39 @@ func _on_props_set_requested(actor: int, props: PhaseProps, phase: int) -> void:
 	var caller: Actor = _enemy_of(actor) if props != null and world != null and state != State.IDLE else null
 	if caller != null:
 		prop_calls.add(caller, props, phase, _room_at(caller.place()))
+
+
+## The body `actor` digs the prop `dig` names near `toward`: where there is ground to walk all round it, clear of what
+## its room lays out as it is cleared, of every body and of the others (`Diggings`); nothing with no such place.
+func _on_prop_dig_requested(actor: int, dig: PropDig, toward: Vector2) -> void:
+	var caller: Actor = _enemy_of(actor) if dig != null and world != null and state != State.IDLE else null
+	var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, dig.prop) as PropBase if caller != null and registry != null else null
+	if data == null or caller.digs == null or projectiles == null:
+		return
+	var grid: RoomGrid = projectiles.grid()
+	var room: int = _room_at(caller.place())
+	var off: Array[Rect2] = _laid_out(room)
+	for id: int in caller.digs.ids:
+		var other := actors.node_of(id) as Actor
+		if other != null and other.prop != null and not other.is_dying():
+			off.append(Rect2(_world_local(other.place()), Vector2.ZERO).grow(Diggings.reach(data, dig)))
+	var is_clear: Callable = func(at: Vector2) -> bool:
+		return _room_at(at) == room and SpecialPlaces.clear_of(_world_local(at), off) and Diggings.fits(at, data, dig, grid) and grid.line_clear(caller.place(), at) and _nobody_on(Rect2(at + data.ground_rect().position, data.ground_rect().size))
+	var at: Vector2 = Graves.spot(toward.floor(), is_clear)
+	if at == Vector2.INF:
+		return
+	var dug := contents.stand_prop(world, data, _world_local(at), _places_for(room), _actor_services()) as Actor
+	if dug != null:
+		dug.find_room()
+		caller.digs.add(dug.id, dig)
+
+
+## The body `dead` fell: what it dug is filled in.
+func _fill_in(dead: Actor) -> void:
+	if dead == null or dead.digs == null:
+		return
+	for n in dead.digs.ids.size():
+		events.prop_state_requested.emit(dead.digs.ids[n], dead.digs.fills[n])
 
 
 ## The broken props' step, while their rooms' fights last: the due ones rise in the order they broke, no more

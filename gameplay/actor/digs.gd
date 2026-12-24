@@ -1,0 +1,87 @@
+class_name Digs
+extends ActorComponent
+## The props a body dug (`AttackPlan.digs`, `PropDig`), by their actor ids: how many of them are there, and which are
+## doors it goes under by (`BurrowMove`). The actor adds it itself for a body whose attacks dig (`AIProfile.digs_any`);
+## Flow tells it of each it stood (`add`) and asks it, as the body dies, which are to be filled in. A few ids, asked only as
+## an attack is drawn or made: nothing is stepped.
+
+const ActorsScript := preload("res://core/actors/actors.gd")
+## The purpose of its rolls (core/sim/README.md, "Chance").
+const DOOR: StringName = &"burrow_door"
+
+## State: the props, the state each is filled in by, and how many doors were drawn.
+var ids: PackedInt32Array = PackedInt32Array()
+var fills: Array[StringName] = []
+var drawn: int = 0
+
+
+## Flow stood the prop `id` for `dig`; those that are gone are forgotten.
+func add(id: int, dig: PropDig) -> void:
+	for at in range(ids.size() - 1, -1, -1):
+		if ids[at] == id or _prop(ids[at]) == null:
+			ids.remove_at(at)
+			fills.remove_at(at)
+	ids.append(id)
+	fills.append(dig.fills)
+
+
+## How many props of `dig` are there.
+func count(dig: PropDig) -> int:
+	var many: int = 0
+	for id: int in ids:
+		var prop: Actor = _prop(id)
+		many += int(prop != null and prop.prop.id == dig.prop and dig.counts.has(prop.state_triggers.state_id()))
+	return many
+
+
+## Whether `dig` may add another with those now in play.
+func may_add(dig: PropDig) -> bool:
+	var players: int = 0
+	for seat in ActorsScript.SEATS:
+		players += int(actor.actors.home_of_seat(seat) != ActorsScript.NONE)
+	return count(dig) < dig.most_with(players)
+
+
+## Whether the prop `id` is a door of `move` now: in its state, with room for the body there.
+func is_door(id: int, move: BurrowMove) -> bool:
+	var prop: Actor = _prop(id)
+	if prop == null or prop.state_triggers.state_id() != move.door or prop.room != actor.room or actor.projectiles == null:
+		return false
+	return not actor.projectiles.grid().circle_blocked(prop.place() + move.beside, actor.wall_radius(), true)
+
+
+## Where the door `id` lets the body down and up.
+func spot(id: int, move: BurrowMove) -> Vector2:
+	return _prop(id).place() + move.beside
+
+
+## The door of `move` nearest to the body, or NONE.
+func nearest(move: BurrowMove) -> int:
+	var best: int = ActorsScript.NONE
+	var least: float = INF
+	for id: int in ids:
+		if is_door(id, move):
+			var far: float = spot(id, move).distance_squared_to(actor.place())
+			if far < least:
+				least = far
+				best = id
+	return best
+
+
+## A door of `move` by a roll, another than `but` unless it is the only one; NONE with none.
+func draw(move: BurrowMove, but: int) -> int:
+	var doors := PackedInt32Array()
+	for id: int in ids:
+		if id != but and is_door(id, move):
+			doors.append(id)
+	if doors.is_empty():
+		return but if but != ActorsScript.NONE and is_door(but, move) else ActorsScript.NONE
+	drawn += 1
+	var game: Sim = actor.sim if actor.sim != null else Sim.found(actor)
+	return doors[game.chance_int(DOOR, actor.actors.key_of(actor.id), drawn, doors.size()) if game != null else 0]
+
+
+## The prop `id` it dug, or null once that is gone.
+func _prop(id: int) -> Actor:
+	var prop := actor.actors.node_of(id) as Actor if actor.actors != null else null
+	return prop if prop != null and prop.prop != null and prop.state_triggers != null and not prop.is_dying() else null

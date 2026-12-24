@@ -2,7 +2,7 @@
 
 **Asked for by the owner, 2026-12-24:** "Any lightning themed boss or mini boss?" The owner then chose "A full boss" and "On the castle's roof", with sketches first.
 
-**Status: a plan with pictures. Nothing is built.** The owner, 2026-12-24, on the first pictures: "Change the look. It needs to be much much better looking", and it must be beaten to reach the wizard. The fight's ideas stand. **The look starts again:** three new directions and a new roof are in the folder `look2/` of the pictures' branch, for the owner to pick from. "How it looks" and the pictures below are the first look, and are rewritten once one is picked.
+**Status: a plan with pictures. Nothing is built.** The owner, 2026-12-24, on the first pictures: "Change the look. It needs to be much much better looking", and it must be beaten to reach the wizard. The fight's ideas stand. **The look starts again:** three new directions and a new roof are in the folder `look3/` of the pictures' branch, for the owner to pick from. "How it looks" and the pictures below are the first look, and are rewritten once one is picked.
 
 It waits for the owner's yes. Every number is a guess to start from, unless it says "measured".
 
@@ -265,7 +265,7 @@ Then you play it, alone and with others.
 
 | # | Question | I would |
 | --- | --- | --- |
-| 1 | **Which look:** A the giant, B the storm wears it, or C the cockerel (`look2/`)? | **C, the cockerel.** You know what it is at once, it belongs on a roof, and its crow is the call for the strike |
+| 1 | **Which look:** A the giant, B the storm wears it, or C the cockerel (`look3/`)? | **C, the cockerel.** You know what it is at once, it belongs on a roof, and its crow is the call for the strike |
 | 2 | **Its line:** *It was thrown out for humming at night, and the storm went down the hole after it.* Is this the one? It needs a longer limit for bosses' lines, 90 characters where all lines have 60 | **Yes, with the longer limit for bosses only.** The short one in picture 07 loses the hole |
 | 3 | **The roof's edge:** a wall all round, so nobody can fall, or a gap you can be pushed through? | **A wall all round.** Fences, strikes and water are enough to watch. The view gives the height |
 

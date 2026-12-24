@@ -94,6 +94,7 @@ struct Pits {
 	int64_t gone = 0, sinks = 0, loose_share = 0, most = 0, shade = 0;
 	std::vector<std::vector<uint32_t>> faces;
 	std::vector<uint32_t> lights, joints;
+	bool fades_sound = true;
 	int64_t x0 = 0, y0 = 0, x1 = 0, y1 = 0, bw = 0;
 	std::vector<uint8_t> open, base;
 	std::vector<Thing> things;
@@ -104,26 +105,27 @@ struct Pits {
 	}
 
 	void read(const Dictionary &spec, const Dictionary &palette) {
-		const Dictionary lip = spec["lip"], wall = spec["wall"], below = spec["below"], stuff = spec["things"];
-		const auto one = [&](const Dictionary &from, const char *name) { return word_of(colour_of(from[name], palette)); };
-		tones = words_of(lip["tones"], palette);
+		const Dictionary lip = dict(spec, "lip"), wall = dict(spec, "wall"), below = dict(spec, "below"), stuff = dict(spec, "things");
+		const auto one = [&](const Dictionary &from, const char *name) { return word_of(colour_of(from.get(name, ""), palette)); };
+		tones = words_of(arr(lip, "tones"), palette);
 		lip_light = one(lip, "light");
 		lip_dark = one(lip, "dark");
 		sunk = one(lip, "sunk");
-		stone_length = whole_numbers(lip["length"]);
-		stone_depth = whole_numbers(lip["depth"]);
+		stone_length = whole_numbers(arr(lip, "length"));
+		stone_depth = whole_numbers(arr(lip, "depth"));
 		gone = inum(lip, "gone", 0);
 		sinks = inum(lip, "sinks", 0);
 		loose_share = inum(lip, "loose", 0);
 		deep = one(spec, "deep");
-		cut = words_of(spec["cut"], palette);
-		courses = whole_numbers(wall["courses"]);
-		missing = whole_numbers(wall["missing"]);
-		block = whole_numbers(wall["block"]);
-		std::vector<int64_t> fades = whole_numbers(wall["fade"]);
+		cut = words_of(arr(spec, "cut"), palette);
+		courses = whole_numbers(arr(wall, "courses"));
+		missing = whole_numbers(arr(wall, "missing"));
+		block = whole_numbers(arr(wall, "block"));
+		std::vector<int64_t> fades = whole_numbers(arr(wall, "fade"));
 		fades.push_back(100);
-		const std::vector<uint32_t> plain = words_of(wall["faces"], palette);
+		const std::vector<uint32_t> plain = words_of(arr(wall, "faces"), palette);
 		for (int64_t fade : fades) {
+			fades_sound = fades_sound && fade >= 0 && fade <= 100;
 			std::vector<uint32_t> faded;
 			for (uint32_t face : plain) {
 				faded.push_back(mix_words(face, deep, fade));
@@ -134,11 +136,25 @@ struct Pits {
 		}
 		most = inum(wall, "most", 0);
 		shade = inum(wall, "shade", 0);
-		glows = words_of(below["glow"], palette);
-		rubble = words_of(below["rubble"], palette);
+		glows = words_of(arr(below, "glow"), palette);
+		rubble = words_of(arr(below, "rubble"), palette);
 		wood = words_of(arr(stuff, "wood"), palette);
 		stuff_stone = words_of(arr(stuff, "stone"), palette);
 		stuff_root = words_of(arr(stuff, "root"), palette);
+	}
+
+	// Whether the style has all that is read of it, each number where it makes sense: a list too short or a
+	// range upside down is an error in the GDScript, and would be a crash here.
+	bool sound() const {
+		const auto range = [](const std::vector<int64_t> &list) { return list.size() == 2 && list[0] >= 1 && list[1] >= list[0]; };
+		if (tones.empty() || cut.size() < 8 || glows.size() < 3 || rubble.size() < 2 || wood.size() < 3 || stuff_stone.size() < 3 || stuff_root.size() < 2) {
+			return false;
+		}
+		// At most 16 courses: `_shaft` numbers its blocks by them.
+		if (courses.empty() || courses.size() > 16 || missing.size() < courses.size() || faces.size() < courses.size() || faces[0].empty()) {
+			return false;
+		}
+		return range(stone_length) && range(stone_depth) && range(block) && fades_sound;
 	}
 
 	// `_things_of`.
@@ -148,7 +164,8 @@ struct Pits {
 			if (!pit.has("shaft")) {
 				continue;
 			}
-			const std::vector<int64_t> centre = whole_numbers(pit["centre"]);
+			const std::vector<int64_t> centre = whole_numbers(arr(pit, "centre"));
+			ERR_CONTINUE_MSG(centre.size() != 2, "Ground: a pit with a shaft names no centre, so nothing sticks out of it.");
 			Cell cell = { centre[0] / CELL, centre[1] / CELL };
 			if (mirror_x) {
 				cell.x = w / SIDE - 1 - cell.x;
@@ -160,7 +177,8 @@ struct Pits {
 			for (int64_t k = 0; k < shaft.size(); k++) {
 				const Dictionary thing = shaft[k];
 				const int64_t at = inum(thing, "at", 0);
-				things.push_back({ cell, thing["kind"], mirror_x ? 100 - at : at });
+				ERR_CONTINUE_MSG(at <= 0 || at >= 100, "Ground: what sticks out of a pit's shaft stands within it, 1 to 99 per cent along.");
+				things.push_back({ cell, thing.get("kind", ""), mirror_x ? 100 - at : at });
 			}
 		}
 	}
@@ -920,9 +938,12 @@ struct Pits {
 
 Dictionary GroundKernel::draw_pits(Dictionary art, const Dictionary &spec) const {
 	const Array pits = arr(dict(spec, "shape"), "pits");
-	const Dictionary shaft = dict(arr(spec, "styles")[1], "shaft");
+	const Array styles = arr(spec, "styles");
+	const Dictionary shaft = styles.size() > 1 ? dict(styles[1], "shaft") : Dictionary();
 	if (!pits.is_empty() && !shaft.is_empty()) {
+		ERR_FAIL_COND_V_MSG((int64_t)art["width"] % CELL != 0 || (int64_t)art["height"] % CELL != 0, art, "Ground: a room is whole cells of 8 px, so its pits are not drawn.");
 		Pits drawing(art, spec, shaft);
+		ERR_FAIL_COND_V_MSG(!drawing.sound(), art, "Ground: the pits' style lacks something of its shaft (content/edges/README.md), so they are not drawn.");
 		drawing.run(pits, spec.has("mirror_x") && (bool)spec["mirror_x"], spec.has("mirror_y") && (bool)spec["mirror_y"]);
 	}
 	return art;

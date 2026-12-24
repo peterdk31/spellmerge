@@ -5,8 +5,8 @@
 		224
 	],
 	"seed": 23,
-	"edge": "magic",
-	"ground": "black",
+	"edge": "landing",
+	"ground": "landing_moss",
 	"void": "hole",
 	"outlines": [
 		{
@@ -49,12 +49,12 @@
 	],
 	"cracks": [],
 	"field": {
-		"about": "As the hub's (content/rooms/hub/hub.shape.json): its place's four rings of tiny runes and the motes.",
+		"about": "As the hub's (content/rooms/hub/hub.shape.json): its place's ring of tiny runes and the motes.",
 		"seed": 123,
 		"mote_every": 6,
 		"ring_gap": 7,
 		"rune_every": 4.5,
-		"rings": 3,
+		"rings": 1,
 		"dim_toward_floor": 50
 	},
 	"places": [

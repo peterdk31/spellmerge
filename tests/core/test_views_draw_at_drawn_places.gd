@@ -38,6 +38,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/foe_markers.gd": [1, "the room a foe stands in (`place_at`)"],
 	"res://gameplay/feel/room_hearing.gd": [1, "the room a body stands in (`place_at`)"],
 	"res://gameplay/feel/hub_dark.gd": [1, "its face node's reach to the front (a face, no body)"],
+	"res://gameplay/feel/hub_life.gd": [4, "the hub's scenery (the heap, lanterns, the washing, the wardrobe): plain sprites that stand, no bodies"],
 	"res://gameplay/feel/body_sounds.gd": [1, "whether a body's music is heard: a sound"],
 	"res://gameplay/feel/source_motes.gd": [1, "a source that is no body"],
 	"res://gameplay/feel/near_bodies.gd": [1, "which bodies are near the views: a cull, with a margin"],

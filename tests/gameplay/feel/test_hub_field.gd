@@ -19,6 +19,7 @@ const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const FieldLook := preload("res://gameplay/feel/field_look.gd")
 const FieldGlow := preload("res://gameplay/feel/field_glow.gd")
 const FieldSpells := preload("res://gameplay/feel/field_spells.gd")
+const HubShape := preload("res://content/rooms/hub/hub.shape.json")
 const FieldLow := preload("res://gameplay/feel/field_low.gd")
 const KEEPER: PropBase = preload("res://content/props/runekeeper/runekeeper.tres")
 
@@ -125,18 +126,15 @@ func _glow() -> FieldGlow:
 	return glow
 
 
-## A small mask (`width` by `height` at 2x from the origin), every pixel bare floor, the glow field at rest.
+## A small mask (`width` by `height` at 2x from the origin), every pixel free floor, the glow field at rest.
 func _mask(width: int, height: int) -> FieldLook.Mask:
 	var mask := FieldLook.Mask.new()
 	mask.width = width
 	mask.height = height
 	mask.grey_alpha.resize(width * height * 2)
-	mask.floor_rgba.resize(width * height * 4)
 	for i in width * height:
-		mask.floor_rgba[i * 4] = FieldLook.FLOOR.r8
-		mask.floor_rgba[i * 4 + 1] = FieldLook.FLOOR.g8
-		mask.floor_rgba[i * 4 + 2] = FieldLook.FLOOR.b8
-		mask.floor_rgba[i * 4 + 3] = 255
+		mask.grey_alpha[i * 2] = FieldLook.KIND_FREE
+		mask.grey_alpha[i * 2 + 1] = 255
 	mask.glow_width = ceili(width / 8.0)
 	mask.glow_height = ceili(height / 8.0)
 	mask.glow.resize(mask.glow_width * mask.glow_height)
@@ -225,7 +223,7 @@ func test_nothing_is_left_lit_after_rings_1_and_2() -> void:
 		for x in 120:
 			var p := Vector2i(x, y)
 			var behind: float = rings.radius - mask.world_of(p).distance_to(rings.centre)
-			if behind > FieldLook.FRONT_HALF and FieldLook.kind_of(mask.grey(p)) != FieldLook.KIND_NOTHING:
+			if behind > FieldLook.FRONT_HALF and FieldLook.kind_of(mask.grey(p)) in [FieldLook.KIND_MOTE, FieldLook.KIND_RUNE]:
 				checked += 1
 				if FieldLook.pixel_colour(mask, rings, p).a > 0.0:
 					check(false, "dark behind ring 2's front at %s" % p)
@@ -289,10 +287,8 @@ func test_an_excited_mote_lights_one_empty_neighbour_a_level_dimmer() -> void:
 	rings.reached = 2
 	check_equal(FieldLook.pixel_colour(mask, rings, mote + Vector2i(1, 0)), FieldLook.colour_of(FieldLook.FLARE, true, 3, 0), "a rune's pixel keeps its own look")
 	_put(mask, mote + Vector2i(1, 0), FieldLook.KIND_NOTHING, 0, 0)
-	var i: int = ((mote.y) * mask.width + mote.x + 1) * 4
-	mask.floor_rgba[i] = 40
-	check_equal(FieldLook.pixel_colour(mask, rings, mote + Vector2i(1, 0)).a, 0.0, "never off the island (not the bare floor)")
-	mask.floor_rgba[i] = FieldLook.FLOOR.r8
+	check_equal(FieldLook.pixel_colour(mask, rings, mote + Vector2i(1, 0)).a, 0.0, "never off the island (not the free floor)")
+	_put(mask, mote + Vector2i(1, 0), FieldLook.KIND_FREE, 0, 255)
 	# Two lighting one pixel: the higher wins (the one on its right in a flared texel of its own).
 	var other := mote + Vector2i(2, 0)
 	_put(mask, other, FieldLook.KIND_MOTE, 0, _phase(2))
@@ -346,7 +342,8 @@ func test_a_runes_dim_is_the_floors_painted_one() -> void:
 				check_equal(FieldLook.colour_of(FieldLook.DIM, true, family, 0).to_html(false), painted.to_html(false), "family %d: the shader's dim for a rune is the floor's painted one" % family)
 		p += step
 	check(seen.size() >= 3, "runes of several families found (%d)" % seen.size())
-	check_equal(FieldLook.FLOOR.to_html(false), "0d0b16", "the bare floor is the black ground's")
+	var ground: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/grounds/%s/ground.json" % HubShape.data["ground"]))
+	check_equal("#" + FieldLook.FLOOR.to_html(false), ground["base"], "the floor's colour is the hub's ground material's")
 
 
 func test_the_reach_table_matches_the_staffs() -> void:

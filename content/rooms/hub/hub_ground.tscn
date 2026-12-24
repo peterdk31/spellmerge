@@ -17,7 +17,7 @@ band_length = 420
 [sub_resource type="Resource" id="MoteSource_drip1"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 0.8
+rate = 0.7
 from = 1
 colours = Array[StringName]([&"ice"])
 
@@ -31,63 +31,63 @@ colours = Array[StringName]([&"ice"])
 [sub_resource type="Resource" id="MoteSource_drip3"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 10.2
+rate = 9.8
 from = 1
 colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip4"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 3.3
+rate = 3.2
 from = 1
 colours = Array[StringName]([&"ice"])
 
 [sub_resource type="Resource" id="MoteSource_drip5"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 1.0
+rate = 0.9
 from = 1
 colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip6"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 2.5
+rate = 2.1
 from = 1
 colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip7"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 5.3
+rate = 6.2
 from = 1
 colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip8"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 5.1
+rate = 5.7
 from = 1
 colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip9"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 3.6
+rate = 3.9
 from = 1
 colours = Array[StringName]([&"arc"])
 
 [sub_resource type="Resource" id="MoteSource_drip10"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 3.3
+rate = 3.7
 from = 1
 colours = Array[StringName]([&"spark"])
 
 [sub_resource type="Resource" id="MoteSource_drip11"]
 script = ExtResource("4_motes")
 kind = &"rim_drip"
-rate = 2.6
+rate = 2.5
 from = 1
 colours = Array[StringName]([&"spark"])
 
@@ -279,7 +279,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "07109dc59aba2fc4"
+metadata/ground_inputs = "aba44e56b0b1d339"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -704,55 +704,55 @@ metadata/mote_source = SubResource("MoteSource_rim1")
 
 [node name="Drip1" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(481.5, 755, 477.5, 739, 473.5, 736, 469.5, 737)
+points = PackedVector2Array(480.5, 764, 477.5, 752, 473.5, 749, 469.5, 752)
 metadata/mote_source = SubResource("MoteSource_drip1")
 
 [node name="Drip2" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(510.5, 792, 506.5, 772, 502.5, 770, 498.5, 784)
+points = PackedVector2Array(536.5, 851, 535.5, 855, 531.5, 863, 527.5, 863, 523.5, 865, 519.5, 864, 515.5, 851)
 metadata/mote_source = SubResource("MoteSource_drip2")
 
 [node name="Drip3" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(676.5, 861, 674.5, 871, 670.5, 872, 666.5, 857, 662.5, 841, 658.5, 834, 654.5, 836, 650.5, 845, 646.5, 854, 642.5, 854, 638.5, 847, 634.5, 839, 630.5, 834, 626.5, 825, 622.5, 810, 618.5, 803, 614.5, 802, 610.5, 804, 606.5, 806, 602.5, 805, 598.5, 802, 594.5, 797, 590.5, 794, 586.5, 793, 582.5, 795, 578.5, 797, 574.5, 798, 570.5, 802, 566.5, 815, 562.5, 829, 558.5, 829, 554.5, 815, 550.5, 801, 546.5, 794, 542.5, 799, 538.5, 816, 534.5, 834, 530.5, 837, 526.5, 837, 522.5, 837, 518.5, 835, 514.5, 820)
+points = PackedVector2Array(675.5, 891, 671.5, 900, 667.5, 885, 663.5, 864, 659.5, 852, 655.5, 854, 651.5, 863, 647.5, 875, 643.5, 878, 639.5, 871, 635.5, 861, 631.5, 854, 627.5, 846, 623.5, 829, 619.5, 817, 615.5, 814, 611.5, 816, 607.5, 819, 603.5, 821, 599.5, 818, 595.5, 811, 591.5, 806, 587.5, 805, 583.5, 807, 579.5, 809, 575.5, 812, 571.5, 815, 567.5, 829, 563.5, 847, 559.5, 853, 555.5, 840, 551.5, 822, 547.5, 810, 543.5, 813, 539.5, 831)
 metadata/mote_source = SubResource("MoteSource_drip3")
 
 [node name="Drip4" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(717.5, 877, 714.5, 886, 710.5, 880, 706.5, 868, 702.5, 858, 698.5, 852, 694.5, 839, 690.5, 826, 686.5, 821, 682.5, 827, 678.5, 847)
+points = PackedVector2Array(717.5, 900, 713.5, 912, 709.5, 902, 705.5, 886, 701.5, 876, 697.5, 869, 693.5, 851, 689.5, 838, 685.5, 835, 681.5, 846)
 metadata/mote_source = SubResource("MoteSource_drip4")
 
 [node name="Drip5" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(748.5, 851, 746.5, 840, 742.5, 834, 738.5, 833, 734.5, 833, 730.5, 832, 726.5, 832)
+points = PackedVector2Array(747.5, 859, 746.5, 853, 742.5, 846, 738.5, 845, 734.5, 845, 730.5, 845, 726.5, 845)
 metadata/mote_source = SubResource("MoteSource_drip5")
 
 [node name="Drip6" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(818.5, 864, 816.5, 854, 812.5, 845, 808.5, 845, 804.5, 845, 800.5, 844, 796.5, 842, 792.5, 842, 788.5, 843, 784.5, 845, 780.5, 845, 776.5, 844, 772.5, 844, 768.5, 846, 764.5, 864)
+points = PackedVector2Array(817.5, 874, 814.5, 861, 810.5, 859, 806.5, 859, 802.5, 858, 798.5, 857, 794.5, 856, 790.5, 857, 786.5, 858, 782.5, 859, 778.5, 859, 774.5, 858, 770.5, 858, 766.5, 868)
 metadata/mote_source = SubResource("MoteSource_drip6")
 
 [node name="Drip7" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(912.5, 867, 911.5, 872, 907.5, 870, 903.5, 853, 899.5, 839, 895.5, 836, 891.5, 836, 887.5, 837, 883.5, 839, 879.5, 846, 875.5, 860, 871.5, 878, 867.5, 884, 863.5, 880, 859.5, 873, 855.5, 870, 851.5, 864, 847.5, 850, 843.5, 840, 839.5, 839, 835.5, 851)
+points = PackedVector2Array(912.5, 894, 911.5, 900, 907.5, 898, 903.5, 876, 899.5, 858, 895.5, 854, 891.5, 854, 887.5, 855, 883.5, 856, 879.5, 864, 875.5, 881, 871.5, 902, 867.5, 909, 863.5, 904, 859.5, 895, 855.5, 890, 851.5, 883, 847.5, 866, 843.5, 853, 839.5, 852, 835.5, 867)
 metadata/mote_source = SubResource("MoteSource_drip7")
 
 [node name="Drip8" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1038.5, 810, 1035.5, 814, 1031.5, 810, 1027.5, 804, 1023.5, 800, 1019.5, 801, 1015.5, 803, 1011.5, 805, 1007.5, 807, 1003.5, 802, 999.5, 797, 995.5, 793, 991.5, 792, 987.5, 790, 983.5, 789, 979.5, 790, 975.5, 795, 971.5, 804, 967.5, 812, 963.5, 811, 959.5, 802, 955.5, 796, 951.5, 795, 947.5, 791, 943.5, 787, 939.5, 788, 935.5, 791, 931.5, 793, 927.5, 795, 923.5, 796, 919.5, 805)
+points = PackedVector2Array(1038.5, 832, 1035.5, 838, 1031.5, 832, 1027.5, 824, 1023.5, 820, 1019.5, 821, 1015.5, 823, 1011.5, 826, 1007.5, 827, 1003.5, 822, 999.5, 815, 995.5, 810, 991.5, 809, 987.5, 807, 983.5, 805, 979.5, 806, 975.5, 812, 971.5, 823, 967.5, 832, 963.5, 831, 959.5, 820, 955.5, 812, 951.5, 810, 947.5, 805, 943.5, 800, 939.5, 800, 935.5, 804, 931.5, 805, 927.5, 807, 923.5, 808, 919.5, 819)
 metadata/mote_source = SubResource("MoteSource_drip8")
 
 [node name="Drip9" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1112.5, 767, 1111.5, 771, 1107.5, 785, 1103.5, 785, 1099.5, 777, 1095.5, 769, 1091.5, 768, 1087.5, 762, 1083.5, 753, 1079.5, 749, 1075.5, 753, 1071.5, 753, 1067.5, 753, 1063.5, 755, 1059.5, 757, 1055.5, 758, 1051.5, 759, 1047.5, 762, 1043.5, 777)
+points = PackedVector2Array(1112.5, 789, 1111.5, 794, 1107.5, 809, 1103.5, 809, 1099.5, 799, 1095.5, 789, 1091.5, 787, 1087.5, 779, 1083.5, 767, 1079.5, 763, 1075.5, 766, 1071.5, 766, 1067.5, 766, 1063.5, 767, 1059.5, 769, 1055.5, 770, 1051.5, 771, 1047.5, 774, 1043.5, 792)
 metadata/mote_source = SubResource("MoteSource_drip9")
 
 [node name="Drip10" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1178.5, 684, 1177.5, 689, 1173.5, 700, 1169.5, 709, 1165.5, 717, 1161.5, 722, 1157.5, 722, 1153.5, 720, 1149.5, 722, 1145.5, 723, 1141.5, 718, 1137.5, 711, 1133.5, 712, 1129.5, 720, 1125.5, 733, 1121.5, 743)
+points = PackedVector2Array(1178.5, 705, 1177.5, 711, 1173.5, 722, 1169.5, 732, 1165.5, 741, 1161.5, 745, 1157.5, 745, 1153.5, 741, 1149.5, 742, 1145.5, 742, 1141.5, 734, 1137.5, 725, 1133.5, 725, 1129.5, 734, 1125.5, 748, 1121.5, 760)
 metadata/mote_source = SubResource("MoteSource_drip10")
 
 [node name="Drip11" type="Line2D" parent="." groups=["mote_source"]]
 visible = false
-points = PackedVector2Array(1229.5, 576, 1227.5, 581, 1223.5, 594, 1219.5, 600, 1215.5, 605, 1211.5, 610, 1207.5, 616, 1203.5, 619, 1199.5, 620, 1195.5, 620, 1191.5, 621, 1187.5, 626, 1183.5, 642)
+points = PackedVector2Array(1229.5, 589, 1228.5, 592, 1224.5, 604, 1220.5, 610, 1216.5, 616, 1212.5, 621, 1208.5, 628, 1204.5, 633, 1200.5, 633, 1196.5, 632, 1192.5, 632, 1188.5, 636, 1184.5, 651)
 metadata/mote_source = SubResource("MoteSource_drip11")

@@ -4,6 +4,11 @@ extends Resource
 ## what it changes. The `Phases` component (gameplay/actor) runs them in order: the first whose
 ## condition holds starts, once.
 
+## What a phase says of what its body carries before it that stops shots (gameplay/actor `FrontGuard`): as it was,
+## open, shut, or gone (it stops nothing, and being shut costs nothing), from this phase on until a later one says
+## otherwise.
+enum Front { KEEP, OPEN, SHUT, GONE }
+
 ## Starts when health falls to this fraction of the most (0: not by health).
 @export_range(0.0, 1.0) var health_below: float = 0.0
 ## Starts this many seconds after the body appeared (0: not by time).
@@ -21,6 +26,10 @@ extends Resource
 ## The adds it brings (boss plan OB13, `EnemyAdds`): a burst as it starts, then waves while it
 ## lasts, asked of Flow by the body's `Phases` (`adds_requested`).
 @export var adds: Array[EnemyAdds] = []
+## The room's props it sets, each entry a kind, a state, an order and a time (`PhaseProps`).
+@export var props: Array[PhaseProps] = []
+## What the body carries before it from this phase on.
+@export var front: Front = Front.KEEP
 ## The intensity of the body's music from this phase on (boss plan OB15, `MusicTrack`: how many of
 ## its layers play, or which entry or mix): 0, one more than the phase before (the body starts at 1).
 @export_range(0, 4) var intensity: int = 0

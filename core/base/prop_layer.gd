@@ -26,7 +26,8 @@ extends Resource
 @export var texture: Texture2D = null
 ## The same strip in other drawings, each as big as `texture` with as many frames: a prop shows one of
 ## them all its life, picked by where it stands (`drawing_at`), so two of a kind side by side seldom
-## look alike. Every state's layer lists its drawings in the same order. Empty: `texture` alone.
+## look alike. Every state's layer lists its drawings in the same order. An empty place among them: a prop
+## that picks it goes without this layer (a pillar no roots grow down). Empty: `texture` alone.
 @export var others: Array[Texture2D] = []
 ## Where its bottom middle stands from the prop's feet, in pixels.
 @export var offset: Vector2 = Vector2.ZERO
@@ -52,6 +53,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var pulse: float = 0.0
 @export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
 @export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
+
+## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
+## squashes with it as it is hit. It has no motion of its own and lies among the bodies.
+@export var on_body: bool = false
 
 ## A sweeping body's doing (`BodySweep`, gameplay/actor): how high it hops (pixels) as one comes down hard
 ## on the floor near it, or anywhere while it pounds the floor through a change of phase; and whether it is
@@ -210,7 +215,7 @@ func lean(sprite: Sprite2D, motion: Vector3) -> void:
 const DRAWING_ALONG: Vector2 = Vector2(0.161, 0.122)
 
 
-## The drawing a prop standing at `place` shows: `texture`, or one of its `others`.
+## The drawing a prop standing at `place` shows: `texture`, or one of its `others` (null: it goes without).
 func drawing_at(place: Vector2) -> Texture2D:
 	if others.is_empty():
 		return texture
@@ -251,8 +256,10 @@ func problems(owner: String) -> PackedStringArray:
 	elif ArtDetail.of(texture) > 1 and (frame_px().x % ArtDetail.of(texture) != 0 or frame_px().y % ArtDetail.of(texture) != 0):
 		found.append("%s: its %s px frames at %dx detail are not whole world units." % [owner, frame_px(), ArtDetail.of(texture)])
 	for other in others:
-		if other == null or texture == null or other.get_size() != texture.get_size() or ArtDetail.of(other) != ArtDetail.of(texture):
-			found.append("%s: each of its others is a picture as big as its texture." % owner)
+		if other == null:
+			continue
+		if texture == null or other.get_size() != texture.get_size() or ArtDetail.of(other) != ArtDetail.of(texture):
+			found.append("%s: each of its others is empty or a picture as big as its texture." % owner)
 	if frames < 1:
 		found.append("%s: frames is %d; at least 1." % [owner, frames])
 	if fps < 0.0:
@@ -261,6 +268,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: loop_from is %d; a frame of its %d (0 loops them all)." % [owner, loop_from, frames])
 	if blend < 0.0 or blend > 1.0 or pulse < 0.0 or pulse > 1.0 or sway < 0.0 or bob < 0.0 or motion_seconds <= 0.0:
 		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
+	if on_body and (is_moving() or drawn != Drawn.AMONG_BODIES):
+		found.append("%s: a layer on the body does not move by itself and is drawn among the bodies." % owner)
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

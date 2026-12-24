@@ -97,17 +97,32 @@ struct Marks {
 		earth = named("earth");
 		root = named("root");
 		inlay = named("inlay");
-		dark = (int64_t)((stone[0] >> 8) & 0xFF) * 7;
+		dark = stone.empty() ? 0 : (int64_t)((stone[0] >> 8) & 0xFF) * 7;
 	}
 
-	std::vector<uint32_t> named(const Variant &name) const { return looks.has(name) ? words_of(looks[name], palette) : std::vector<uint32_t>(); }
+	std::vector<uint32_t> named(const Variant &name) const { return words_of(looks.get(name, Array()), palette); }
 
 	bool dark_enough(int64_t p) const { return (int64_t)fine.green(p) * 8 >= dark; }
 	void set_floor(int64_t x, int64_t y, uint32_t word) { floor.set(y / DETAIL * (w / DETAIL) + x / DETAIL, word); }
 
+	// Whether the ground's marks have every colour a mark reads.
+	bool sound() const { return !stone.empty() && worn.size() >= 2 && edge.size() >= 2 && earth.size() >= 2 && root.size() >= 2 && inlay.size() >= 3; }
+
+	// Whether `mark` says all that its kind is drawn from, with places enough.
+	bool sound(const Dictionary &mark, const String &kind) const {
+		const int64_t places = arr(mark, "at").size();
+		if (kind == "stain") {
+			const Array radii = arr(mark, "radii");
+			return places >= 1 && radii.size() == 2 && whole(radii[0]) > 0 && whole(radii[1]) > 0 && mark.has("of") && !named(mark["of"]).empty();
+		}
+		return places >= (kind == "roots" ? 2 : 1);
+	}
+
 	void run(const Array &marks, bool mirror_x, bool mirror_y) {
 		for (int64_t index = 0; index < marks.size(); index++) {
 			const Dictionary mark = marks[index];
+			const String kind = mark.get("kind", "");
+			ERR_CONTINUE_MSG(!sound(mark, kind), "Ground: a mark lacks its places, radii or colour, so it is not drawn.");
 			const int64_t key = hash3(seed, index, SLAB);
 			std::vector<Point> points;
 			const Array places = arr(mark, "at");
@@ -116,7 +131,6 @@ struct Marks {
 				const int64_t x = whole(place[0]) * DETAIL, y = whole(place[1]) * DETAIL;
 				points.push_back({ mirror_x ? w - 1 - x : x, mirror_y ? h - 1 - y : y });
 			}
-			const String kind = mark["kind"];
 			if (kind == "path") {
 				path(points, inum(mark, "width", 0) * DETAIL / 2, key);
 			} else if (kind == "stain") {
@@ -132,7 +146,7 @@ struct Marks {
 					}
 				}
 			} else if (kind == "inlay") {
-				draw_inlay(points[0], inum(mark, "radius", 0) * DETAIL, pattern_of(mark["pattern"]), key);
+				draw_inlay(points[0], inum(mark, "radius", 0) * DETAIL, pattern_of(mark.get("pattern", "")), key);
 			} else if (kind == "roots") {
 				draw_roots(points[0], points[1], key);
 			}
@@ -484,6 +498,7 @@ Dictionary GroundKernel::draw_marks(Dictionary art, const Dictionary &spec) cons
 	const Array marks = arr(dict(spec, "shape"), "marks");
 	if (!marks.is_empty()) {
 		Marks drawing(art, spec);
+		ERR_FAIL_COND_V_MSG(!drawing.sound(), art, "Ground: its marks lack colours (content/grounds/README.md), so none is drawn.");
 		drawing.run(marks, spec.has("mirror_x") && (bool)spec["mirror_x"], spec.has("mirror_y") && (bool)spec["mirror_y"]);
 	}
 	return art;

@@ -18,11 +18,11 @@ BLIGHT = set(sr.PALETTE["Blight"])
 # Each look's frame in world units (its 1x art's size) and its frames: they never change.
 SIZES = {
     "arc_lodestone": (24, 32, 1), "exploding_barrel": (24, 32, 1),
-    "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
-    "armory_stand": (32, 32, 1), "run_switch": (24, 32, 1),
+    "fountain": (32, 32, 1), "fire_pit": (48, 56, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
+    "run_switch": (44, 48, 1), "armory_stand/idle": (44, 48, 1), "training_dummy": (52, 66, 1),
 }
-FRAMES = {"flames": 8, "spark": 6, "spout": 8, "ripples": 8,
-          "exploding_barrel/broken": 7, "armory_stand/runes": 1, "puff": 7, "crackle": 6,
+FRAMES = {"flames": 8, "spark": 6, "spout": 8, "ripples": 8, "exploding_barrel/broken": 7,
+          "emblem": 8, "dummy": 9, "washing": 4, "mouse": 6, "lost": 4, "wardrobe": 5, "puff": 7, "crackle": 6,
           "smoulder": 8, "pulse_1": 5, "stirred": 8, "pulse_2": 5, "roused": 8, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
           "flare_dim": 6}
@@ -51,7 +51,8 @@ class PropArtTest(unittest.TestCase):
                         for dx in (-1, 0, 1):
                             ny, nx = y + dy, x + dx
                             inside = 0 <= ny < picture.height and 0 <= nx < picture.width
-                            self.assertTrue(inside and p[ny][nx] is not None, f"{path.name}: ({x}, {y}) closed in")
+                            if not inside or p[ny][nx] is None:
+                                self.fail(f"{path.name}: ({x}, {y}) not closed in")
 
     def test_each_look_is_its_1x_size_at_twice_the_pixels(self) -> None:
         for path, draw in prop_art.files().items():
@@ -65,8 +66,9 @@ class PropArtTest(unittest.TestCase):
             frames = FRAMES.get(f"{path.parent.name}/{stem}", FRAMES.get(stem, 1))
             self.assertEqual(picture.width % (frames * sr.DETAIL), 0, f"{path.name}: {frames} frames of whole world units")
             self.assertEqual(picture.height % sr.DETAIL, 0, path.name)
-            if path.parent.name in SIZES:
-                w, h = SIZES[path.parent.name][:2]
+            size = SIZES.get(f"{path.parent.name}/{stem}", SIZES.get(path.parent.name))
+            if size is not None:
+                w, h = size[:2]
                 self.assertEqual((picture.width // frames, picture.height), (w * sr.DETAIL, h * sr.DETAIL), path.name)
 
     def test_the_dust_heaps_puff_starts_on_the_heap_and_ends_clear(self) -> None:

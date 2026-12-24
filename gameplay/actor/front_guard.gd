@@ -1,20 +1,28 @@
 class_name FrontGuard
 extends ActorComponent
 ## Something a body carries before it that stops shots from its front, and only from there (the
-## Pallbearer's slab, docs/milestones/graveyard.md): its sides and its back are open.
+## Pallbearer's slab, docs/milestones/graveyard.md; the Castaway's parasol, docs/milestones/third-place.md):
+## its sides and its back are open.
 ##
 ## - **What it stops:** the shots of other teams that come into the wedge `half_arc` degrees either
 ##   side of the body's aim, within `reach` of its middle (`Actor.body_offset`), each as a shield
-##   stops one (`Projectiles.block_shot`), with no charges to spend. Only shots: a beam, a swing, a
-##   slam or a pool is none and passes, as with every shield on a shot.
+##   stops one (`Projectiles.block_shot`), with no charges to spend. A swing, a slam or a pool is none
+##   and passes, as with every shield on a shot. With `stops_beams` a ray (a beam, a zap, a chain's jump)
+##   ends at it too (`ShotFronts`, laid each step it is up); with `lands_past` what falls from above does not.
 ## - **It turns the body slowly:** the aim follows what the controller asks at `turn_speed` degrees a
 ##   second (`turned`), whoever drives the body, so walking round it works.
 ## - **It is put down to cast:** from the moment the body winds up a cast until `open_time` seconds
 ##   after the cast is over (or broken by a stagger), it is down and stops nothing. Going down and
-##   coming up again each take `move_time`; it stops shots while it is more than half up.
+##   coming up again each take `move_time`; it stops shots while it is more than half up. With `shut_by`
+##   only the casts of the staffs that wind up one of those cues (`StaffBase.wind_cue`, the name a gesture
+##   goes by too) put it down: such a staff has a wind-up. A wind-up of another staff ends that, so it opens
+##   for the next cast.
+## - **A phase may say** (`EnemyPhase.front`): open from now on, shut, or gone (it stops nothing, and turns as any
+##   body). A dazed body's is down with `drops_dazed`.
+## - **Shut, its body staggers sooner:** what fills its stagger meter counts `shut_stagger` times.
 ##
 ## The aim and the clocks run at the body's pace: a chill slows them, a freeze holds them.
-## Its look is a `TurnedPart` (`BodyView.guard_up`).
+## Its look is a `TurnedPart` (`BodyView.guard_up`) or a `CanopyBody` (`BodyView.guard_shut` too).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## Up enough to stop a shot.
@@ -33,16 +41,31 @@ const STEPS_AHEAD: float = 10.0
 ## Seconds it stays down after a cast, and seconds it takes to go down or come up.
 @export var open_time: float = 1.0
 @export var move_time: float = 0.3
+## It stops beams too.
+@export var stops_beams: bool = false
+## What falls from above (Skyfall) lands past it.
+@export var lands_past: bool = false
+## The wind-up cues of the staffs whose casts put it down (none: every cast does).
+@export var shut_by: Array[StringName] = []
+## It is down while its body is dazed.
+@export var drops_dazed: bool = false
+## How many times over a stagger fills while it is down.
+@export_range(1.0, 10.0) var shut_stagger: float = 1.0
 ## The cue shown where it stops a shot.
 @export var block_cue: StringName = &"shield_block"
 
 ## How far up it is (1 up, 0 down), and the seconds it stays down yet.
 var up: float = 1.0
 var open_left: float = 0.0
+## What its body's phase says of it, and whether a cast that puts it down still works from the hand.
+var mode: EnemyPhase.Front = EnemyPhase.Front.OPEN
+var _by_cast: bool = false
 
 
 ## The aim after `delta` seconds of turning from `from` toward `wanted` (any length above 0).
 func turned(from: Vector2, wanted: Vector2, delta: float) -> Vector2:
+	if mode == EnemyPhase.Front.GONE:
+		return wanted.normalized()
 	var off: float = DMath.angle_to(from, wanted)
 	var most: float = deg_to_rad(turn_speed) * delta * _pace()
 	if absf(off) <= most:
@@ -50,20 +73,45 @@ func turned(from: Vector2, wanted: Vector2, delta: float) -> Vector2:
 	return DMath.rotated(from, signf(off) * most).normalized()
 
 
+## The phase that begins says how it is from now on.
+func take_phase(front: EnemyPhase.Front) -> void:
+	if front != EnemyPhase.Front.KEEP:
+		mode = front
+
+
+## How far shut it is (0 open or gone, 1 shut), for its look.
+func shut() -> float:
+	return 0.0 if mode == EnemyPhase.Front.GONE else 1.0 - up
+
+
 ## True while it stops shots.
 func is_guarding() -> bool:
-	return up > STOPS_FROM and not actor.is_down() and not actor.is_out_of_reach()
+	return up > STOPS_FROM and mode != EnemyPhase.Front.GONE and not actor.is_down() and not actor.is_out_of_reach()
 
 
 func step(delta: float) -> void:
 	var paced: float = delta * _pace()
-	if actor.caster != null and actor.caster.is_casting():
+	var dazed: bool = drops_dazed and actor.combat != null and actor.combat.own_dazed(actor, actor.id)
+	var put_down: bool = _is_put_down()
+	if put_down:
 		open_left = open_time
 	else:
 		open_left = maxf(open_left - paced, 0.0)
-	up = move_toward(up, 0.0 if open_left > 0.0 else 1.0, paced / maxf(move_time, 0.001))
-	if is_guarding():
+	var stays_up: bool = mode == EnemyPhase.Front.OPEN and not put_down and open_left <= 0.0 and not dazed
+	# A daze holds the body's own pace at 0; what it lets fall falls all the same.
+	up = move_toward(up, 1.0 if stays_up else 0.0, (delta if dazed else paced) / maxf(move_time, 0.001))
+	if shut_stagger != 1.0 and actor.combat != null:
+		actor.combat.set_stagger_rate(actor, shut_stagger if mode != EnemyPhase.Front.GONE and up <= STOPS_FROM else 1.0)
+	var guards: bool = is_guarding()
+	if guards:
 		_stop_shots(delta)
+	if stops_beams and actor.projectiles != null and actor.id != ActorsScript.NONE:
+		_stop_beams(guards)
+
+
+func detach() -> void:
+	if stops_beams and actor.projectiles != null and is_instance_valid(actor.projectiles):
+		actor.projectiles.fronts.lift(actor.id)
 
 
 ## The body grew or shrank by `factor` (`Actor.set_size`).
@@ -72,11 +120,51 @@ func scale_by(factor: float) -> void:
 
 
 func at_rest() -> bool:
-	return up >= 1.0 and open_left <= 0.0
+	return up >= 1.0 and open_left <= 0.0 and mode == EnemyPhase.Front.OPEN and not _by_cast
 
 
 func _pace() -> float:
 	return actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0
+
+
+## Whether a cast of its body's puts it down now: any, or with `shut_by` one of those, from its wind-up until
+## nothing of it works from the hand any more.
+func _is_put_down() -> bool:
+	var caster: Caster = actor.caster
+	if caster == null:
+		return false
+	if shut_by.is_empty():
+		return caster.is_casting()
+	var other: bool = false
+	for at in caster.staff_count:
+		if caster.is_winding(at):
+			var staff: StaffBase = caster.staff_of(at)
+			if staff != null and shut_by.has(staff.wind_cue):
+				_by_cast = true
+				return true
+			other = true
+	if other or (_by_cast and not caster.is_casting()):
+		_by_cast = false
+	return _by_cast
+
+
+## The rays' side of it: laid where it is now for the next step's beams while it is up, lifted as it goes
+## down; and the moment of a beam it stopped since.
+func _stop_beams(guards: bool) -> void:
+	var fronts: ShotFronts = actor.projectiles.fronts
+	var middle: Vector2 = actor.place() + actor.body_offset
+	var struck: Vector2 = fronts.take_struck(actor.id)
+	if struck.is_finite():
+		_show_stop(struck, middle)
+	if guards:
+		fronts.lay(actor.id, actor.team(), middle, actor.aim, deg_to_rad(half_arc), reach)
+	else:
+		fronts.lift(actor.id)
+
+
+func _show_stop(at: Vector2, middle: Vector2) -> void:
+	if actor.events != null:
+		actor.events.cue_shown.emit(actor.id, block_cue, at, (at - middle).normalized(), 0.0, Color.WHITE, 0)
 
 
 func _stop_shots(delta: float) -> void:
@@ -89,11 +177,13 @@ func _stop_shots(delta: float) -> void:
 	var arc: float = deg_to_rad(half_arc)
 	for i in actor.projectiles.shots_in_wedge(actor.id, middle, actor.aim, 1, -arc, arc, reach, delta):
 		var slot: int = actor.projectiles.guard_slots[i]
+		if lands_past and is_finite(actor.projectiles.get_floor_of(slot)):
+			continue
 		var at: Vector2 = actor.projectiles.get_position_of(slot)
 		if not _comes_from_front(at - middle, actor.projectiles.get_velocity_of(slot), actor.projectiles.get_radius_of(slot)):
 			continue
-		if actor.projectiles.block_shot(slot, actor.id, 0) and actor.events != null:
-			actor.events.cue_shown.emit(actor.id, block_cue, at, (at - middle).normalized(), 0.0, Color.WHITE, 0)
+		if actor.projectiles.block_shot(slot, actor.id, 0):
+			_show_stop(at, middle)
 
 
 ## True when a shot `from` the body's middle, flying at `velocity`, meets the reach from the front: by

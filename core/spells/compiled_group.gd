@@ -29,5 +29,14 @@ var wind_look_cards: Array[StringName] = []
 var wind_look_seconds: PackedFloat32Array = PackedFloat32Array()
 
 
+## The damage of its spells together, a hit of each: how heavy a cast looks as it leaves (a player's
+## staff kicks back by it).
+func whole_damage() -> float:
+	var out: float = 0.0
+	for spell: CompiledSpell in spells:
+		out += spell.damage
+	return out
+
+
 func is_empty() -> bool:
 	return spells.is_empty()

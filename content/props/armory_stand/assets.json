@@ -1,21 +1,21 @@
 {
 	"assets": [
 		{
-			"path": "content/props/armory_stand/idle@2x.svg",
+			"path": "content/props/armory_stand/idle@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; run loop RL8, 2026-12-03; redrawn for smoother motion, 2026-12-17)",
-			"prompt": "The Armory's stand: a low worn stone plinth, its top tilted to the light, a joint across its front with three small runes carved dark along it, and at its back a wooden rack of two posts and a crossbar with three pegs, where a starter build's staffs are shown (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "A starter build's stand: a chest of drawers with a dented pot on it as an umbrella tub for the build's staffs (44x48). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		},
 		{
-			"path": "content/props/armory_stand/runes@2x.svg",
+			"path": "content/props/armory_stand/sock@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; prop animation pass, 2026-12-17)",
-			"prompt": "The three runes on the Armory stand's front alight in Ice, laid over their carving; the layer breathes in the game (32x32 units). Light, not a thing: flat palette colours laid over the prop's own art, with no outline of its own, drawn at 2x detail (two art pixels a world unit). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "A striped sock hanging out of the chest's drawer, a layer of its own that sways (12x16). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
 			"tier": "good"
 		}
 	]

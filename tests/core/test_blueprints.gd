@@ -148,4 +148,4 @@ func test_the_table_s_place_is_the_wright_s_and_has_its_look() -> void:
 	check(table != null and table.place == PLACE and table.look != null, "content/meta/blueprint_table.tres: the place and its look")
 	var wright: Resource = _registry.get_resource(&"folk", &"wright")
 	check(wright != null and wright.get(&"place") == PLACE, "the Wright keeps the blueprint table (MP8)")
-	check(table.look.get_width() == 72 and table.look.get_height() == 56, "its look at 2x detail (36 × 28 world pixels)")
+	check(table.look.get_width() == 144 and table.look.get_height() == 104, "its look at 2x detail (72 × 52 world pixels)")

@@ -44,7 +44,8 @@ A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb
 
 | Style | Used by | Look |
 |---|---|---|
-| `magic` | the hub | the elements' light in long bands round the coast, a thin dark stone lip with pebbles, a banded stone face with roots, embers rising and drips falling (`rim_ember`, `rim_drip`) |
+| `landing` | the hub and its islets (docs/milestones/hub-look.md) | `magic`'s seam and motes, a broad mossy stone lip with pebbles and rubble, a deep lit rock face |
+| `magic` | none now (the hub until its new look) | the elements' light in long bands round the coast, a thin dark stone lip with pebbles, a banded stone face with roots, embers rising and drips falling (`rim_ember`, `rim_drip`) |
 | `crypt_wall` | the crypt's halls (`edge`) | a ragged masonry edge, its face of stone courses, a rough top falling into the dark, rubble along its foot; no seam, glow, rock face or motes |
 | `crypt_edge` | the crypt's floating rooms (`edge`; the owner's second round, crypt rework CR-G) | a slab of floor hanging in the dark: a broken flagstone lip with stones and grit fallen along it, the slab's rock underside hanging under its south edges with roots, dust falling off its edge (`pit_dust`); no masonry, no top or face, no seam or glow. The shape's `void` stays `"wall"`, so its edge is an invisible wall |
 | `crypt_pit` | the crypt's holes (`pit_edge`) | the floor fallen in: thick flagstones broken off, their south and east lips lit, the shaft's far wall going down in courses into the dark, cold light on the storey far below, a few stones sunk or lifted round it, dust falling in (`pit_dust`); no seam, no glow, no cracks |

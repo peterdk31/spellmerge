@@ -50,6 +50,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# and a damage number's start (twice).
 		"res://gameplay/ai/dummy_look.gd": {"_reaction_moment": 1},
 		"res://gameplay/actor/damage_numbers.gd": {"start_position": 2},
+		# Where the dealer of a blow and the body stand as it lands (`node_of`, `Actor.place_of`, `.place()`).
+		"res://gameplay/player/staff_look.gd": {"_damaged_moment": 3},
 		# The seat whose spell a reaction or a kill is (`home_of_seat`, `seat_of`): the codex's
 		# finds (meta progression MP12).
 		"res://hud/panels/codex_keeper.gd": {"_seat_of": 2},

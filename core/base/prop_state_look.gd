@@ -122,6 +122,8 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s: layer %d is empty." % [name, i])
 			continue
 		found.append_array(layers[i].problems("%s, layer %d" % [name, i]))
+		if layers[i].on_body and (i == 0 or fade > 0.0):
+			found.append("%s, layer %d: on the body, so not the body's own (layer 0) nor in a look that fades." % [name, i])
 		if layers[i].has_mask() and (i == 0 or layers[i].frames > 1):
 			found.append("%s, layer %d: a mask is read once, so it is a still layer of its own, never the body's (layer 0) nor one of several frames." % [name, i])
 	if fade < 0.0:

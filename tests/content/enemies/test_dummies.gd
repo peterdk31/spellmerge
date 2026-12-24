@@ -59,6 +59,30 @@ func _step(dummy: Actor, seconds: float) -> void:
 	dummy.step(seconds)
 
 
+## The hub's look: a hit jolts him through the strip's frames and back to rest, and left alone he peeks.
+func test_a_hit_jolts_the_wizard_of_straw_and_left_alone_he_peeks() -> void:
+	var dummy: Actor = _training()
+	var look: DummyLook = _look(dummy)
+	var body := dummy.get_node("Sprite") as Sprite2D
+	look._alone = 0.0
+	_step(dummy, 0.02)
+	check_equal(body.frame, 0, "at rest")
+	combat.call("hit", -1, dummy, 5.0)
+	var seen: Array[int] = []
+	for i in 60:
+		_step(dummy, 0.02)
+		if seen.is_empty() or body.frame != seen[-1]:
+			seen.append(body.frame)
+	check_equal(seen.filter(func(f: int) -> bool: return f > 0), [1, 2, 3, 4, 5, 6], "jolted, his hat off and on, swaying out")
+	check_equal(body.frame, 0, "and at rest again")
+	seen.clear()
+	for i in roundi((DummyLook.PEEK_EVERY + DummyLook.PEEK_SECONDS) / 0.02) + 5:
+		_step(dummy, 0.02)
+		if seen.is_empty() or body.frame != seen[-1]:
+			seen.append(body.frame)
+	check_equal(seen, [0, DummyLook.PEEK_HALF, DummyLook.PEEK_OPEN, DummyLook.PEEK_HALF, 0] as Array[int], "an eye opens, looks and shuts")
+
+
 func test_the_data_names_its_scene() -> void:
 	check_equal(TrainingData.id, &"training_dummy", "training dummy id")
 	check_equal(ShootingData.id, &"shooting_dummy", "shooting dummy id")

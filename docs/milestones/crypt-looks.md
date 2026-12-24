@@ -22,16 +22,18 @@ The place under the wizards' castle where worn-out staffs and forgotten things w
 
 | Thing | Drawings |
 |---|---|
-| Pillar (crypt pillar) | two, the second with roots grown up it; each with its own cracking, splitting and falling |
-| Cracked pillar, crate | one, drawn again with its stages |
+| Pillar (crypt pillar) | one shaft with a carved band, and the tower's roots over it as a layer of their own: three ways down, and none; they fall with it |
+| Cracked pillar | two: square blocks, and a statue of the wizard with his face knocked off; each cracks and falls its own way |
+| Crate | one, drawn again with its stages |
 | Burial jar | two (a jar, a pot), each with its own shattering |
-| Sarcophagus | three: closed, its lid pushed aside, with candles and things left on it |
+| Sarcophagus | three: closed, its lid pushed aside, with candles and things left on it. In three places a workbench or a rack of worn-out staffs stands instead, on the same 64 x 32 wall |
 | Candles | four: a cluster, a stand, on a skull, burnt to stubs |
 | Skulls, rubble, bone piles | three of each |
 | New | staff heap, staffs put away, books, papers, shards, a drain, claw marks |
+| New, along the rim | a broken wall, two low courses, a niche with old staffs, shelves, stairs up to nothing, steps down off the slab |
 | New, large, on the floor | a runner, a carved ring, a medallion, a nest (`art/grounds/crypt_floor/`) |
 
-Which of its drawings a prop shows follows from where it stands (`PropLayer.others`, `drawing_at`), so it is the same for every player and after a rejoin. Two neighbouring pillars or jars differ about two times in three, not always. The art laid by hand in a room is chosen room by room.
+Which of its drawings a prop shows follows from where it stands (`PropLayer.others`, `drawing_at`), so it is the same for every player and after a rejoin. Two neighbouring jars differ about two times in three, not always; the pillars' six (three with roots, three bare) are in the order that puts the fewest alike side by side over the crypt's rooms. The art laid by hand in a room is chosen room by room.
 
 **The mood** is data in each crypt room's `.tres`: `soft_light` 1, `body_lift` 1.6 and `ambient` 0.55 (0.65 before), and the crypt's mist is thinner (0.32, from 0.5), so the rim shows. Warm pools of light, a cool dark between them, bodies clear of the floor.
 
@@ -55,6 +57,15 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 | Secret | the staff heap nobody was meant to find |
 | The broom's hall | its swept ring (its own session's; only its light changed here) |
 
+## The rim
+
+The slabs had no edge but mist. Now what is left of the crypt's walls stands along them, where nobody walks: `RoomBase.rim` names a `RoomRim` (`content/rooms/crypt/crypt_rim.tres`, shared by every crypt room but the broom's hall; the bridges, corners and seams between rooms have none), and `gameplay/feel/rim_ruins.gd` lays its pieces as a room is laid.
+
+- **On the room's own lip, any way up.** The lip is read from the laid piece's edge walls, so a room mirrored top to bottom has walls on its own top lip. Pieces saved in the rooms' scenes would have ended up hanging under it. A new room has a rim by naming the file.
+- **Only where it fits:** over an even stretch of lip (8 px at most between its highest and lowest), clear of the sockets on that side, a picture seldom twice before the others have been, and one flight of steps down at most.
+- **Quieter than a body:** the pieces are drawn at the floor's depth, under the mist and in the room's dark, with no light of their own and the staffs' gems dulled.
+- **View only:** the same room always has the same rim, and nothing in the simulation reads it.
+
 ## What holds
 
 - **Drawing only.** Every prop keeps its size, place, health and states; replays and snapshots are the same. Everything laid is a decal: nothing new blocks.
@@ -64,19 +75,21 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 
 ## Texture pages
 
-The new art takes about 187 rows of 2048 on the shared page (350 allowed). With the one page of today that is more than fits, so part of it goes to a second page. With a page a place (#1574) the crypt's page is 796 of 2048 rows and all is on one again.
+The crypt's page is 842 of 2048 rows: about 187 for the first part and 38 more for the second (350 allowed for both). The roots as a layer take less than the second whole pillar they replace. The graveyard borrows crypt rooms, so the pillars are on its page too: 1528 rows, where `test_shared_pages.gd` stops at 1700.
 
 ## Measured
 
-The benchmark's fight room (arena_19, `play_frames.gd`, one player, 1280x720, drawn in software on 4 cores), old and new by turns, two runs each. The first old run (164 and 135 ms a frame) is left out: its shaders were not cached yet and other work ran beside it. So there is one old run to compare with:
+**Draw calls.** The first part raised them (41 to 49 standing in arena_19, 88 to 101 in a fight). The flames were why: a flame's frames are cuts of one strip, the shared page took whole pictures only, and so each of the four kinds of candle drew from a small page of its own, breaking the batch at every candle. The page now takes such frames too (`TexturePage.SharedBuild._take`), and `decal_pages.gd` no longer stops at a wax that is on the page already. Any prop or decal whose `SpriteFrames` cut a strip gains by it.
 
-| | Before | After (two runs) | Draw calls |
-|---|---|---|---|
-| Standing in the room | 50.0 ms | 53.6, 48.4 ms | 41 to 49 |
-| A fight with 12 foes | 59.4 ms | 62.4, 66.9 ms | 88 to 101 |
+The benchmark (`play_frames.gd`, arena_19, one player, 1280x720, drawn in software on 4 cores), the update this was built on (two runs) and this change (three):
 
-Standing still shows no difference beyond the runs' own spread. The fight measured 5% and 13% slower; in the slower run the parts this change does not touch were about a tenth slower too (the simulation 5.45 to 6.14 ms), so how much is the art's is not settled by two runs. Primitives are up by less than 1%. The draw calls are up by 8 and 13; how many of them come from the second texture page was not measured.
+| | Draw calls before | after | Frame before (two runs) | after (three runs) |
+|---|---|---|---|---|
+| Standing in the room | 47, 46 | 42, 42, and 42 in the last version | 54.9, 63.6 ms | 59.1, 61.6, 54.6 ms |
+| A fight with 12 foes | 93, 94 | 91, 90, and 87 in the last version | 106.0, 85.7 ms | 86.0, 87.9, 85.4 ms |
+
+The frame times differ by no more than the runs of one version do. Rooms at rest, everything drawn: arena_02 26 calls (27 before any of this work), arena_06 27 (28), arena_19 29 (29), the rim included.
 
 ## Tests
 
-`tools/test_crypt_art.py` (the files are what the tool draws; every strip starts as the look before it ends), `tests/gameplay/feel/test_flame_lean.gd`, `tests/gameplay/actor/test_prop_look.gd` (a prop's drawings, the hit cue), `tests/content/rooms/`.
+`tools/test_crypt_art.py` (the files are what the tool draws; every strip starts as the look before it ends), `tests/gameplay/feel/test_flame_lean.gd`, `tests/gameplay/feel/test_rim_ruins.gd` (every room's rim, in all four mirrorings), `tests/gameplay/feel/test_decal_pages.gd` (every candle on the crypt's page), `tests/gameplay/actor/test_prop_look.gd` (a prop's drawings, a pillar's roots from whole to heap, the hit cue), `tests/content/rooms/`.

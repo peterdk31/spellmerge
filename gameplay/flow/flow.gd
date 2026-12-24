@@ -448,6 +448,8 @@ var run_props: RunProps = RunProps.new()
 var graves: Graves = Graves.new()
 ## The broken props that rise again while their room's fight lasts (`RoomBase.regrowth`).
 var regrowth: Regrowth = Regrowth.new()
+## The props a boss's phase is setting, each in its turn (`EnemyPhase.props`).
+var prop_calls: PropCalls = PropCalls.new()
 var _biome_reveal: int = 0
 ## The room kinds the party's map shows from a biome's start (their `RoomKind.shown_by` run stat above
 ## 0 as the run began: the perks Cartographer and Dowsing Rod, meta progression MP14), sorted.
@@ -567,6 +569,7 @@ func _ready() -> void:
 	events.burst_requested.connect(_on_burst_requested)
 	events.prop_state_changed.connect(_on_prop_state_changed)
 	events.props_raise_requested.connect(_on_props_raise_requested)
+	events.props_set_requested.connect(_on_props_set_requested)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
@@ -594,6 +597,7 @@ func step(delta: float) -> void:
 		_step_entrances()
 		_step_graves(delta)
 		_step_regrowth(delta)
+		prop_calls.step(delta, contents.bodies, _room_at, events)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -2262,6 +2266,7 @@ func _forget_enemies() -> void:
 	entrances.clear()
 	graves.clear()
 	regrowth.clear()
+	prop_calls.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -2587,6 +2592,13 @@ func _on_props_raise_requested(actor: int, count: int) -> void:
 	regrowth.call_up(room, count, players, func(row: int) -> Vector2:
 		var broken := actors.node_of(regrowth.actors[row]) as Actor
 		return broken.place() if broken != null else Vector2.INF)
+
+
+## The phase `phase` of `actor` sets props of its room (`PropCalls`): for a body Flow stood.
+func _on_props_set_requested(actor: int, props: PhaseProps, phase: int) -> void:
+	var caller: Actor = _enemy_of(actor) if props != null and world != null and state != State.IDLE else null
+	if caller != null:
+		prop_calls.add(caller, props, phase, _room_at(caller.place()))
 
 
 ## The broken props' step, while their rooms' fights last: the due ones rise in the order they broke, no more

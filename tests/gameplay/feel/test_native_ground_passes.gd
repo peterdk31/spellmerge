@@ -53,7 +53,10 @@ func test_the_native_marks_and_pits_are_the_gdscripts_in_every_room() -> void:
 			var native: Dictionary = kernel.call(&"draw_marks", ground.duplicate(true), spec)
 			_check_same("%s %s: its marks" % [room.id, mirror], native, plain)
 			check(not shape.has("marks") or native["fine_floor"] != ground["fine_floor"], "%s %s: its marks are drawn" % [room.id, mirror])
-			_check_same("%s %s: its pits" % [room.id, mirror], kernel.call(&"draw_pits", native, spec), PitsScript.draw(plain, spec))
+			var under: int = hash(plain["fine_under"])
+			plain = PitsScript.draw(plain, spec)
+			check(not shape.has("pits") or hash(plain["fine_under"]) != under, "%s %s: its pits are drawn" % [room.id, mirror])
+			_check_same("%s %s: its pits" % [room.id, mirror], kernel.call(&"draw_pits", native, spec), plain)
 	check(marked >= 30 and pitted >= 14, "the rooms have marks and pits: %d, %d" % [marked, pitted])
 
 
@@ -80,3 +83,55 @@ func test_an_image_held_elsewhere_too_is_not_written() -> void:
 		check_equal(hash(ground[key]), sums[i], "the first drawing's %s is as it was" % key)
 		check(drawn[key] != ground[key], "and the %s handed back is drawn on" % key)
 		i += 1
+
+
+## Marks and pits on the very border of rooms of every small size, some half void, in every mirroring: made
+## up, the same each time, for no room of the game has them there.
+func test_they_are_the_same_at_the_borders_of_the_smallest_rooms() -> void:
+	var kernel: Object = _kernel_or_say()
+	if kernel == null:
+		return
+	var room := _registry().get_resource(&"rooms", &"arena_07") as RoomBase
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for i in 160:
+		var size := Vector2i([16, 32, 72, 128][dice.randi() % 4], [16, 32, 72, 128][dice.randi() % 4])
+		var shape: Dictionary = (room.ground_shape.data as Dictionary).duplicate()
+		shape.merge({"size": [size.x, size.y], "seed": i, "marks": [], "pits": []}, true)
+		for k in 3 if i % 2 == 0 else i % 3:
+			if i % 2 == 0:
+				shape["marks"].append({
+					"kind": ["path", "stain", "sunk", "lifted", "gone", "inlay", "roots"][dice.randi() % 7], "at": [_border(size, dice), _border(size, dice), _border(size, dice)],
+					"width": dice.randi_range(8, 40), "radii": [dice.randi_range(6, 60), dice.randi_range(6, 60)], "of": "moss",
+					"radius": dice.randi_range(12, 60), "pattern": ["star", "moon", "squares", "cross", "sun", "rosette"][dice.randi() % 6]})
+			else:
+				var at: Array = _border(size, dice)
+				shape["pits"].append({
+					"centre": [mini(at[0], size.x - 1), mini(at[1], size.y - 1)], "radii": [dice.randi_range(8, 40), dice.randi_range(8, 40)], "seed": i,
+					"shaft": [{"kind": ["beam", "stair", "roots", "pillar"][dice.randi() % 4], "at": dice.randi_range(1, 99)}]})
+		var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _registry(), MIRRORINGS[i / 2 % 4])
+		spec["shape"] = shape
+		var ground: Dictionary = _plain_ground(size, i % 5 == 0)
+		var plain: Dictionary = PitsScript.draw(MarksScript.draw(ground.duplicate(true), spec), spec)
+		_check_same("%d, %s" % [i, size], kernel.call(&"draw_pits", kernel.call(&"draw_marks", ground, spec), spec), plain)
+
+
+## A place on the picture's border, one past it, or anywhere, each way.
+func _border(size: Vector2i, dice: RandomNumberGenerator) -> Array:
+	return [[0, size.x - 1, size.x, dice.randi_range(0, size.x)][dice.randi() % 4], [0, size.y - 1, size.y, dice.randi_range(0, size.y)][dice.randi() % 4]]
+
+
+## Flagstones with joints between them, all over or (`half`) void on the left.
+func _plain_ground(size: Vector2i, half: bool) -> Dictionary:
+	var floor_1x := PackedByteArray()
+	floor_1x.resize(size.x * size.y * 4)
+	var fine := PackedByteArray()
+	fine.resize(size.x * size.y * 16)
+	var under: PackedByteArray = fine.duplicate()
+	for y in size.y * 2:
+		for x in range(size.x if half else 0, size.x * 2):
+			var word: int = 0xFF503C3C if x % 37 != 0 and y % 29 != 0 else 0xFF281E1E
+			fine.encode_u32((y * size.x * 2 + x) * 4, word)
+			if (x | y) & 1 == 0:
+				floor_1x.encode_u32((y / 2 * size.x + x / 2) * 4, word)
+	return {"width": size.x, "height": size.y, "floor": floor_1x, "fine_floor": fine, "fine_under": under}

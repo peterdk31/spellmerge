@@ -36,6 +36,8 @@ extends ActorComponent
 ##
 ## **A phase that opens or shuts what the body carries before it** (`EnemyPhase.front`, `FrontGuard.take_phase`).
 ##
+## **A phase that sets its charges** (`EnemyPhase.charges`, `SkyCall.take_phase`).
+##
 ## **A phase that clears the air** (`EnemyPhase.clears_air`): before anything else of it, the body's live
 ## spells end (`Spells.clear_air`) and the adds of its earlier phases are let go.
 ##
@@ -152,6 +154,8 @@ func begin(index: int) -> void:
 		actor.inventory.replace_hands(staffs, cards, levels)
 	if actor.front_guard != null:
 		actor.front_guard.take_phase(phase.front)
+	if actor.sky_call != null:
+		actor.sky_call.take_phase(phase.charges)
 	if phase.look != null and phase.look.size > 0.0:
 		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
 		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the

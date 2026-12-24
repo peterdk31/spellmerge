@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof/castle_roof_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
+[ext_resource type="Resource" path="res://content/props/copper_rod/copper_rod.tres" id="copper_rod"]
+[ext_resource type="Resource" path="res://content/props/roof_chimney/roof_chimney.tres" id="roof_chimney"]
+[ext_resource type="Resource" path="res://content/bosses/lightning_rod/lightning_rod.tres" id="lightning_rod"]
+
+[node name="CastleRoof" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Rod1" type="Node2D" parent="Props"]
+position = Vector2(314, 274)
+script = ExtResource("prop")
+prop = ExtResource("copper_rod")
+
+[node name="Rod2" type="Node2D" parent="Props"]
+position = Vector2(518, 274)
+script = ExtResource("prop")
+prop = ExtResource("copper_rod")
+
+[node name="Rod3" type="Node2D" parent="Props"]
+position = Vector2(314, 394)
+script = ExtResource("prop")
+prop = ExtResource("copper_rod")
+
+[node name="Rod4" type="Node2D" parent="Props"]
+position = Vector2(518, 394)
+script = ExtResource("prop")
+prop = ExtResource("copper_rod")
+
+[node name="Chimney1" type="Node2D" parent="Props"]
+position = Vector2(160, 182)
+script = ExtResource("prop")
+prop = ExtResource("roof_chimney")
+
+[node name="Chimney2" type="Node2D" parent="Props"]
+position = Vector2(672, 182)
+script = ExtResource("prop")
+prop = ExtResource("roof_chimney")
+
+[node name="Chimney3" type="Node2D" parent="Props"]
+position = Vector2(160, 416)
+script = ExtResource("prop")
+prop = ExtResource("roof_chimney")
+
+[node name="Chimney4" type="Node2D" parent="Props"]
+position = Vector2(672, 416)
+script = ExtResource("prop")
+prop = ExtResource("roof_chimney")
+
+[node name="Foes" type="Node2D" parent="."]
+
+[node name="Boss" type="Node2D" parent="Foes"]
+position = Vector2(416, 330)
+script = ExtResource("enemy")
+enemy = ExtResource("lightning_rod")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(220, 280)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(220, 324)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(176, 280)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(176, 324)

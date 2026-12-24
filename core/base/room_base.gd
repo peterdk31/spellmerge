@@ -128,6 +128,9 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## walls and niches of a floating room, laid along its lip by Feel's gameplay/feel/rim_ruins.gd. Rooms of
 ## one biome share a file beside them. Null (the default): a bare lip. Drawn only.
 @export var rim: RoomRim = null
+## The storm over it (docs/milestones/boss-lightning-rod.md; `RoomWeather`): rain, wet slates, and clouds past its
+## walls, by Feel's gameplay/feel/storm_weather.gd. Null (the default): none. Drawn only.
+@export var weather: RoomWeather = null
 ## Its props that rise again after they broke, while its fight lasts (`PropRegrowth`; graveyard GY10).
 ## Null (the default): what breaks stays broken.
 @export var regrowth: PropRegrowth = null
@@ -238,6 +241,9 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(mist.problems(String(id)))
 	if rim != null:
 		found.append_array(rim.problems(String(id)))
+	if weather != null:
+		for line: String in weather.problems():
+			found.append("%s: %s" % [id, line])
 	if regrowth != null:
 		found.append_array(regrowth.problems(String(id)))
 	if tide != null:

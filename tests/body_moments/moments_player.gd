@@ -75,6 +75,7 @@ func play(id: StringName, at: Vector2 = Vector2.ZERO) -> void:
 	pose.aim = now.aim.normalized()
 	pose.passage = moments.entrance if now.enters else null
 	pose.floor_y = at.y
+	pose.charges = now.charges
 	for part in parts:
 		part.take_rest()
 		for at_phase in (now.phase - 1 if now.changes else now.phase):
@@ -135,6 +136,7 @@ func step(delta: float) -> bool:
 	var change: BodyGesture = _change()
 	pose.progress = share
 	pose.pose = _pose_now(share, moving, change != null)
+	pose.charges = now.charges if now.charges_to < 0 or into < cast_at else now.charges_to
 	pose.hurting = now.pose == BodyPose.Pose.HURT and into > 0.15 and into < 0.4
 	pose.daze = move_toward(pose.daze, 1.0 if now.dazed and into < now.seconds - 0.5 else 0.0, BodyPose.DAZE_RATE * delta)
 	pose.time += delta

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/roof_chimney/standing@2x.png" id="standing"]
+
+[sub_resource type="Resource" id="stands"]
+script = ExtResource("state")
+state_id = &"standing"
+
+[sub_resource type="Resource" id="its_states"]
+script = ExtResource("states")
+list = Array[ExtResource("state")]([SubResource("stands")])
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("layer")
+texture = ExtResource("standing")
+offset = Vector2(0, 5)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("body")])
+light_reach = 72.0
+light_strength = 0.8
+light_at = Vector2(0, -56)
+light_flicker = 0.12
+light_tint = Color(1, 0.66, 0.36, 1)
+
+[resource]
+script = ExtResource("base")
+id = &"roof_chimney"
+display_name = "Chimney"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(30, 50)
+offset = Vector2(0, -26)
+footprint_size = Vector2(34, 16)
+footprint_offset = Vector2(0, -7)
+blocks_light = true
+shaft_size = Vector2(36, 60)
+shaft_offset = Vector2(0, -30)
+states = SubResource("its_states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

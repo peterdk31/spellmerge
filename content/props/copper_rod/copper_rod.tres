@@ -1,0 +1,159 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Resource" path="res://content/props/copper_rod/copper_rod_states.tres" id="states"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/standing@2x.png" id="standing"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/loose@2x.png" id="loose"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/looser@2x.png" id="looser"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/falling@2x.png" id="falling"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/rising@2x.png" id="rising"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/burnt@2x.png" id="burnt"]
+[ext_resource type="Texture2D" path="res://content/props/copper_rod/planting@2x.png" id="planting"]
+
+[sub_resource type="Resource" id="ash"]
+script = ExtResource("motes")
+kind = &"ember"
+rate = 9.0
+from = 2
+at = Vector2(0, -5)
+size = Vector2(12, 8)
+colours = Array[StringName]([&"fire", &"spark"])
+stop = 3.0
+
+[sub_resource type="Resource" id="standing_body"]
+script = ExtResource("layer")
+texture = ExtResource("standing")
+offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="fence_staff"]
+script = ExtResource("staff")
+id = &"copper_rod"
+display_name = "Fence"
+slots = 6
+draw = 1
+wind_up = 1.0
+wind_cue = &"rod_fence"
+cooldown = 0.3
+damage_mult = 1.5
+spread = 0.0
+max_mana = 400.0
+mana_regen = 400.0
+
+[sub_resource type="Resource" id="fence_cards"]
+script = ExtResource("cards")
+staff = SubResource("fence_staff")
+cards = Array[StringName]([&"hold", &"pierce", &"pierce", &"pierce", &"lightning", &"beam"])
+
+[sub_resource type="Resource" id="loose_body"]
+script = ExtResource("layer")
+texture = ExtResource("loose")
+offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="looser_body"]
+script = ExtResource("layer")
+texture = ExtResource("looser")
+offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="falling_body"]
+script = ExtResource("layer")
+texture = ExtResource("falling")
+offset = Vector2(0, 7)
+frames = 7
+fps = 16.0
+loop_from = 6
+blend = 0.4
+
+[sub_resource type="Resource" id="rising_body"]
+script = ExtResource("layer")
+texture = ExtResource("rising")
+offset = Vector2(0, 7)
+frames = 16
+fps = 8.0
+loop_from = 15
+blend = 0.4
+
+[sub_resource type="Resource" id="burnt_body"]
+script = ExtResource("layer")
+texture = ExtResource("burnt")
+offset = Vector2(0, 7)
+motes = Array[ExtResource("motes")]([SubResource("ash")])
+
+[sub_resource type="Resource" id="planting_body"]
+script = ExtResource("layer")
+texture = ExtResource("planting")
+offset = Vector2(0, 7)
+frames = 6
+fps = 4.0
+loop_from = 5
+blend = 0.4
+
+[sub_resource type="Resource" id="standing_look"]
+script = ExtResource("look")
+state_id = &"standing"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("standing_body")])
+
+[sub_resource type="Resource" id="loose_look"]
+script = ExtResource("look")
+state_id = &"loose"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("loose_body")])
+
+[sub_resource type="Resource" id="looser_look"]
+script = ExtResource("look")
+state_id = &"looser"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("looser_body")])
+
+[sub_resource type="Resource" id="fallen_look"]
+script = ExtResource("look")
+state_id = &"fallen"
+layers = Array[ExtResource("layer")]([SubResource("falling_body")])
+
+[sub_resource type="Resource" id="rocking_look"]
+script = ExtResource("look")
+state_id = &"rocking"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("rising_body")])
+
+[sub_resource type="Resource" id="rising_look"]
+script = ExtResource("look")
+state_id = &"rising"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("standing_body")])
+
+[sub_resource type="Resource" id="burnt_look"]
+script = ExtResource("look")
+state_id = &"burnt"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("burnt_body")])
+
+[sub_resource type="Resource" id="planting_look"]
+script = ExtResource("look")
+state_id = &"planting"
+fade = 0.1
+layers = Array[ExtResource("layer")]([SubResource("planting_body")])
+
+[resource]
+script = ExtResource("base")
+id = &"copper_rod"
+display_name = "Copper rod"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(12, 32)
+offset = Vector2(0, -16)
+footprint_size = Vector2(14, 10)
+footprint_offset = Vector2(0, -1)
+area_size = Vector2(26, 22)
+area_offset = Vector2(0, -1)
+staffs = Array[ExtResource("cards")]([SubResource("fence_cards")])
+warns_for_boss = true
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("standing_look"), SubResource("loose_look"), SubResource("looser_look"), SubResource("fallen_look"), SubResource("rocking_look"), SubResource("rising_look"), SubResource("burnt_look"), SubResource("planting_look")])

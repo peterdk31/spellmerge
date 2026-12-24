@@ -5,6 +5,9 @@ extends Object
 ## the hit sprites' squash (`_react`, `_step_reactions`), and a death's break into motes and its
 ## remnant. Methods working on Feel (`feel`), whose members hold all of it.
 
+## Drawn this tall (px), a body still takes a hit's whole squash.
+const SQUASH_TALL: float = 64.0
+const DRAWN_TALL: StringName = &"drawn_tall"
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const HitRepeatsScript := preload("res://gameplay/feel/hit_repeats.gd")
@@ -122,9 +125,18 @@ func _react(target: Node) -> void:
 		_react_written[at] = sprite.scale
 	_react_left[at] = seconds
 	_react_total[at] = seconds
-	_react_amount[at] = amount
+	_react_amount[at] = amount * _squash_share(sprite)
 	# One material shared by every flashing sprite (its flash is the shader's): nothing per flash.
 	sprite.material = feel._hit_flash_material
+
+
+## How much of the squash a body takes: all of it up to SQUASH_TALL, less the taller it is drawn, so that a tall
+## one's head goes down no farther than theirs (and stays under its eyes). Measured at its first hit.
+static func _squash_share(sprite: Sprite2D) -> float:
+	if not sprite.has_meta(DRAWN_TALL):
+		sprite.set_meta(DRAWN_TALL, maxf(-BodyPart.reach_of(sprite, sprite.get_transform(), -1.0), 1.0))
+	var share: float = minf(SQUASH_TALL / float(sprite.get_meta(DRAWN_TALL)), 1.0)
+	return share * share
 
 
 ## The reaction of the sprite with instance id `sprite` (of the actor `actor`, -1 for none), or -1.

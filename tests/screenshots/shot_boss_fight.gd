@@ -11,7 +11,8 @@ extends "res://tests/support/screenshot.gd"
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
 ## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
-## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
+## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
+## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
 ## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health that many times as much, as it is met deeper in a run), `--clip=FROM,TO` (every `--every`-th frame,
@@ -34,6 +35,8 @@ const CLOSE := Vector2i(130, 125)
 const CLOSE_UP: float = 78.0
 ## A frame slower than this is told (microseconds).
 const SLOW: int = 60000
+## How far down the boss bar reaches (px of the picture).
+const BAR: float = 36.0
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -61,7 +64,10 @@ var _hits: Dictionary = {}
 var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
+## Ticks its eyes were out of the picture or under the boss bar, all told and while it wound up.
+var _hidden: Array[int] = [0, 0]
 var _seed: int = 0
+var _run: StringName = &""
 var _scale: float = 1.0
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
@@ -120,6 +126,7 @@ func take() -> void:
 		match arg.get_slice("=", 0):
 			"--boss": wanted = StringName(value)
 			"--room": template = registry.call("get_resource", &"rooms", StringName(value)) as RoomBase
+			"--run": _run = StringName(value)
 			"--players": _players = clampi(value.to_int(), 1, 4)
 			"--limit": _limit = value.to_float()
 			"--every": _every = maxi(value.to_int(), 1)
@@ -160,7 +167,7 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	# (A run of one room is at the first depth.)
 	var depth: int = data.min_depth
 	data.min_depth = 0
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
+	_flow.set("run_id_to_play", _run if _run != &"" else PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	if _seed != 0:
 		seed(_seed)
 	_flow.call("start_run", 0)
@@ -180,8 +187,9 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 
 
 func _find(id: StringName) -> bool:
-	for enemy: Node in _flow.get("_enemies"):
-		var actor := enemy as Actor
+	# One a room stands itself is among its bodies.
+	for enemy: Variant in (_flow.get("_enemies") as Array) + Array(_flow.get("contents").bodies):
+		var actor: Actor = enemy as Actor if is_instance_valid(enemy) else null
 		if actor != null and actor.data != null and actor.data.id == id:
 			_boss = actor
 	return _boss != null and _flow.call("get_wizard", _players - 1) != null
@@ -231,6 +239,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			var red: float = _panels.call("get_vignette").get("strength")
 			_red[0] += int(red > 0.2)
 			_red[1] += int(red > 0.5)
+		if is_instance_valid(_boss):
+			_count_hidden()
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
 			if _ticks % ReaderScript.LOOK_EVERY == 0:
@@ -279,8 +289,21 @@ func _fight(data: EnemyBase, limit: float) -> void:
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
+	_say("its eyes were out of the picture or under the boss bar for %.0f%% of the time (%.0f%% while it wound up)" % [100.0 * _hidden[0] / maxi(_ticks, 1), 100.0 * _hidden[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
 	_say("its adds were hurt by %s" % _adds_hurt)
+
+
+## Counts a tick its eyes cannot be seen in: past the picture's edge, or behind the boss bar at its top.
+func _count_hidden() -> void:
+	var eyes: Face = _boss.get_node_or_null("Face")
+	if eyes == null:
+		return
+	var at: Vector2 = root.canvas_transform * (eyes.global_position + Vector2(0.0, eyes.anchor.y + eyes.middle.y * 0.5))
+	var clear: Rect2 = root.get_visible_rect().grow_side(SIDE_TOP, -BAR)
+	if not clear.has_point(at):
+		_hidden[0] += 1
+		_hidden[1] += int(_boss.controller.telegraph_progress() > 0.0)
 
 
 ## Whether the boss followed stands, or another of its team, who is followed from then on.

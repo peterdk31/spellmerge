@@ -79,6 +79,8 @@ var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
+var _charges: int = -1
+var _strikes_at: Vector2 = Vector2.INF
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
@@ -398,6 +400,16 @@ func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
 
 
+## How many charges the storm gave it (`SkyCall.charges`; -1 for a body that has no call).
+func charges() -> int:
+	return _charges if _of != null and _of.detached else (_body.sky_call.charges if _body.sky_call != null else -1)
+
+
+## Where the strike it calls will land (`SkyCall.strikes_at`), INF while it calls none.
+func strikes_at() -> Vector2:
+	return _strikes_at if _of != null and _of.detached else (_body.sky_call.strikes_at() if _body.sky_call != null else Vector2.INF)
+
+
 ## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
 func guard_stops() -> int:
 	return _guard_stops if _of != null and _of.detached else (_body.front_guard.stops if _body.front_guard != null else 0)
@@ -711,6 +723,9 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_guard_shut = body.front_guard.shut()
 		_guard_stops = body.front_guard.stops
 		_guard_stop_at = body.front_guard.stop_at
+	if body.sky_call != null:
+		_charges = body.sky_call.charges
+		_strikes_at = body.sky_call.strikes_at()
 	var life: Health = body.health
 	if life != null:
 		_health = life.health

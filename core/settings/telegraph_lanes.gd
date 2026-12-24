@@ -23,8 +23,10 @@ static func is_boss_kind(kind: StringName) -> bool:
 	return BOSS_KINDS.has(kind)
 
 
-## The kind of a lane (`Kind`) of a body of stagger kind `stagger` and data `data` (null: none).
-static func kind_of(stagger: StringName, data: EnemyBase) -> Kind:
+## The kind of a lane (`Kind`) of a body of stagger kind `stagger` and data `data`, a prop's `prop` (null: none).
+static func kind_of(stagger: StringName, data: EnemyBase, prop: PropBase = null) -> Kind:
+	if prop != null and prop.warns_for_boss:
+		return Kind.BOSS
 	if data != null and data.shows_lanes:
 		return Kind.ALWAYS
 	return Kind.BOSS if is_boss_kind(stagger) else Kind.ENEMY

@@ -1,0 +1,71 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://art/grounds/castle_roof/castle_roof_ground_floor.png" id="1_floor"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+
+[sub_resource type="CanvasItemMaterial" id="GlowAdd"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="Box_64x416"]
+size = Vector2(64, 416)
+
+[sub_resource type="RectangleShape2D" id="Box_832x64"]
+size = Vector2(832, 64)
+
+[node name="Floor" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+texture = ExtResource("1_floor")
+centered = false
+metadata/ground_inputs = "3eb326c3475bbf02"
+
+[node name="Detail" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_roof/castle_roof_ground_floor@2x.png"
+
+[node name="Glow" type="Sprite2D" parent="."]
+material = SubResource("GlowAdd")
+z_as_relative = false
+z_index = -1
+texture_filter = 2
+scale = Vector2(2, 2)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_roof/castle_roof_ground_glow.png"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="WallArt" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_roof/castle_roof_ground_wall@2x.png"
+
+[node name="Underside" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_roof/castle_roof_ground_under@2x.png"
+
+[node name="W1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(416, 32)
+shape = SubResource("Box_832x64")
+
+[node name="W2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(32, 272)
+shape = SubResource("Box_64x416")
+
+[node name="W3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(800, 272)
+shape = SubResource("Box_64x416")
+
+[node name="W4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(416, 512)
+shape = SubResource("Box_832x64")

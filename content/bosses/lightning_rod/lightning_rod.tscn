@@ -1,0 +1,315 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/sky_call.gd" id="sky_call"]
+[ext_resource type="Script" path="res://gameplay/actor/rod_fences.gd" id="rod_fences"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/vane_body.gd" id="vane_body"]
+[ext_resource type="Script" path="res://gameplay/actor/vane_part.gd" id="vane_part"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="body_gesture"]
+[ext_resource type="Script" path="res://gameplay/actor/vane_gesture.gd" id="vane_gesture"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="creature_look"]
+[ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/wire@2x.png" id="art_wire"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/body@2x.png" id="art_body"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/neck@2x.png" id="art_neck"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/head@2x.png" id="art_head"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/jaw@2x.png" id="art_jaw"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/throat@2x.png" id="art_throat"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/wing@2x.png" id="art_wing"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/feather@2x.png" id="art_feather"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/feather_green@2x.png" id="art_feather_green"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/tail@2x.png" id="art_tail"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/eyes@2x.png" id="art_eyes"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/brows@2x.png" id="art_brows"]
+
+[sub_resource type="Resource" id="Resource_face"]
+script = ExtResource("face_art")
+eyes = ExtResource("art_eyes")
+brows = ExtResource("art_brows")
+frame = Vector2i(80, 56)
+eyes_origin = Vector2(0, 0)
+brows_origin = Vector2(0, 0)
+dazed_row = 3
+
+[sub_resource type="Resource" id="Gesture_fork"]
+script = ExtResource("vane_gesture")
+cue = &"rod_fork"
+back = 8.0
+strike = 24.0
+lift = 2.0
+quiver = 0.6
+follows = 0.35
+crows = 0.25
+opens = 0.35
+
+[sub_resource type="Resource" id="Gesture_clap"]
+script = ExtResource("vane_gesture")
+cue = &"rod_clap"
+back = -4.0
+strike = 5.0
+lift = -7.0
+quiver = 1.2
+follows = 0.45
+crows = 0.3
+opens = 1.0
+
+[sub_resource type="Resource" id="Gesture_call"]
+script = ExtResource("vane_gesture")
+cue = &"rod_call"
+back = 3.0
+strike = -3.0
+lift = 8.0
+quiver = 1.6
+follows = 0.7
+crows = 1.0
+opens = 1.0
+
+[sub_resource type="Resource" id="Gesture_burst"]
+script = ExtResource("vane_gesture")
+cue = &"rod_burst"
+back = -4.0
+strike = 5.0
+lift = -7.0
+quiver = 2.0
+follows = 0.45
+crows = 0.5
+opens = 1.0
+
+[node name="LightningRod" type="Node2D"]
+script = ExtResource("actor")
+body_offset = Vector2(0, -80)
+hand_offset = Vector2(0, -126)
+staff_reach = 34.0
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 26.0
+offset = Vector2(0, -34)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("footprint")
+radius = 14.0
+
+[node name="SkyCall" type="Node" parent="."]
+script = ExtResource("sky_call")
+call_cue = &"rod_call"
+spend_cue = &"rod_burst"
+takes = &"copper_rod"
+lying = Array[StringName]([&"fallen", &"rocking", &"rising"])
+struck = &"burnt"
+reach = 200.0
+daze_takes = 2.0
+
+[node name="RodFences" type="Node" parent="."]
+script = ExtResource("rod_fences")
+rod = &"copper_rod"
+stands = Array[StringName]([&"standing", &"loose", &"looser"])
+at_once = PackedInt32Array(1, 2, 3)
+every = PackedFloat32Array(7, 6, 5)
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("creature_look")
+sprite = NodePath("../Sprite")
+full_speed = 160.0
+hops = false
+steady = true
+stiff = true
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Shaft" type="Sprite2D" parent="Sprite" groups=["sky_shade"]]
+position = Vector2(0, 0)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -100)
+script = ExtResource("vane_body")
+leans = 7.0
+lean = 5.0
+gestures = true
+sway = 1.2
+sway_rate = 0.23
+shudder = 1.5
+slump_turn = 6.0
+
+[node name="Wire" type="Sprite2D" parent="Sprite/Shaft"]
+show_behind_parent = true
+position = Vector2(8, -148)
+texture = ExtResource("art_wire")
+offset = Vector2(26, 26)
+script = ExtResource("vane_part")
+hangs = true
+lean = -26.0
+swish = 9.0
+swish_rate = 2.2
+sway = 6.0
+sway_rate = 0.37
+phase = 0.3
+
+[node name="Bird" type="Sprite2D" parent="Sprite/Shaft"]
+position = Vector2(0, -164)
+texture = ExtResource("art_body")
+offset = Vector2(-2.48, -44.8)
+script = ExtResource("vane_part")
+swings = true
+lean = 5.0
+sway = 1.4
+sway_rate = 0.23
+phase = 0.2
+slump_turn = 5.0
+on_crow = 7.0
+on_pitch = -3.0
+
+[node name="Tail" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+show_behind_parent = true
+position = Vector2(26.88, -50.4)
+texture = ExtResource("art_tail")
+offset = Vector2(26.92, 23.92)
+script = ExtResource("vane_part")
+lag = 0.6
+sway = 2.4
+sway_rate = 0.31
+phase = 0.55
+slump_turn = 22.0
+on_crow = -6.0
+
+[node name="Feather1" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+show_behind_parent = true
+position = Vector2(22.88, -56.4)
+texture = ExtResource("art_feather_green")
+offset = Vector2(52.92, -30.24)
+script = ExtResource("vane_part")
+rotation = 0.6632
+sway = 2.6
+sway_rate = 0.27
+phase = 0.5
+slump_turn = 26.0
+on_crow = -5.0
+charge = 1
+on_charge = -84.0
+fans = 1.0
+
+[node name="Feather2" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+show_behind_parent = true
+position = Vector2(22.88, -56.4)
+texture = ExtResource("art_feather")
+offset = Vector2(52.92, -30.24)
+script = ExtResource("vane_part")
+rotation = 0.8727
+sway = 2.6
+sway_rate = 0.27
+phase = 0.59
+slump_turn = 20.0
+on_crow = -5.0
+charge = 2
+on_charge = -72.0
+fans = 1.0
+
+[node name="Feather3" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+show_behind_parent = true
+position = Vector2(22.88, -56.4)
+texture = ExtResource("art_feather_green")
+offset = Vector2(52.92, -30.24)
+script = ExtResource("vane_part")
+rotation = 1.0821
+sway = 2.6
+sway_rate = 0.27
+phase = 0.68
+slump_turn = 14.0
+on_crow = -5.0
+charge = 3
+on_charge = -58.0
+fans = 1.0
+
+[node name="Neck" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+position = Vector2(-21.84, -58.8)
+texture = ExtResource("art_neck")
+offset = Vector2(-14.76, -19.84)
+script = ExtResource("vane_part")
+lean = 9.0
+sway = 2.0
+sway_rate = 0.23
+phase = 0.35
+slump_turn = -84.0
+on_crow = 12.0
+on_pitch = -9.0
+
+[node name="Head" type="Sprite2D" parent="Sprite/Shaft/Bird/Neck"]
+position = Vector2(-31.92, -48.72)
+texture = ExtResource("art_head")
+offset = Vector2(-17.92, -9.48)
+script = ExtResource("vane_part")
+lean = -10.0
+sway = 3.0
+sway_rate = 0.23
+phase = 0.6
+slump_turn = -34.0
+on_crow = 50.0
+on_pitch = -10.0
+carries_face = true
+
+[node name="Crown" type="Marker2D" parent="Sprite/Shaft/Bird/Neck/Head" groups=["sky_crown"]]
+position = Vector2(-58, 9)
+
+[node name="Throat" type="Sprite2D" parent="Sprite/Shaft/Bird/Neck/Head"]
+position = Vector2(-11.76, 5.04)
+texture = ExtResource("art_throat")
+offset = Vector2(-16, 0.52)
+script = ExtResource("vane_part")
+lit_by_crow = true
+
+[node name="Jaw" type="Sprite2D" parent="Sprite/Shaft/Bird/Neck/Head"]
+position = Vector2(-10.08, 6.72)
+texture = ExtResource("art_jaw")
+offset = Vector2(-22.08, 5.28)
+script = ExtResource("vane_part")
+lean = -9.0
+on_crow = -46.0
+slump_turn = -12.0
+
+[node name="Wing" type="Sprite2D" parent="Sprite/Shaft/Bird"]
+position = Vector2(-10.08, -58.8)
+texture = ExtResource("art_wing")
+offset = Vector2(27.56, 12.2)
+script = ExtResource("vane_part")
+lag = 0.6
+sway = 1.6
+sway_rate = 0.23
+phase = 0.5
+slump_turn = 34.0
+on_open = -62.0
+swish = 5.0
+swish_rate = 2.6
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 3
+resting_mood = 0
+anchor = Vector2(-42, -155)
+middle = Vector2(20, 16)
+glow = Color(0.86, 0.85, 0.8, 1)
+art = SubResource("Resource_face")

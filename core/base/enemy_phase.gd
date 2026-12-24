@@ -33,6 +33,9 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 @export var tides: Array[RoomTide] = []
 ## What the body carries before it from this phase on.
 @export var front: Front = Front.KEEP
+## How many charges it has as the phase starts, for a body the storm charges (gameplay/actor `SkyCall`; below 0: as
+## it was).
+@export_range(-1, 8) var charges: int = -1
 ## The intensity of the body's music from this phase on (boss plan OB15, `MusicTrack`: how many of
 ## its layers play, or which entry or mix): 0, one more than the phase before (the body starts at 1).
 @export_range(0, 4) var intensity: int = 0

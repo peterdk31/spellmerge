@@ -266,6 +266,17 @@ Then you play it, alone and with others.
 | **LR3** | Art, animation, effects, sound, intro and ending | LR2 |
 | **LR4** | Its place in the castle | the castle's CS8 |
 
+**LR1 as built** (2026-12-24):
+
+- **Health is 260** on the roof, and 90% more for each extra player. Dodging bots take about 57 s alone (they lose two fights of three), 111 s as two and 58 s as four; their spells make each of them anything from half to twice that. The roof trial has none of the castle's growth. It is sized again when the Rod joins the castle.
+- **It stays level with its players, or below them** (`AIProfile.most_below` 15), and stands off 48 px from the one it is after. It calls from about y 351 of the roof: the picture stops at the room's edge, and a call made 16 px farther north had its eyes under the boss bar.
+- **The call is warned of for 2.15 s:** the staff's 2.0, the longest a staff may wind up, and the card's own 0.15.
+- **A fallen rod takes the strike within 200 px,** not about 100: the farthest rod stands about 130 px from where it calls, and it may stop up to 64 px beside that place when a pool lies there.
+- **A fence does not push.** It only hurts.
+- **There are four small rods.** A fifth from phase 2 is left for LR2.
+- **The strike costs about a third of a life.** Dazed by a strike on a fallen rod, it takes double damage.
+- **The rain is 700 drops, and the wet slates are a shader** over the whole view, not a part of the floor's picture. The table under "What it costs to draw" is the plan's. Measured as built, with four players and the web's way of drawing, on a 4-core machine with no graphics card: 27.1 ms a frame without the storm and 32.4 ms with it (middle values), one draw call more. On the web build (`tools/web_budget.py`, row `4p roof web`, its last phase, three runs and more each, in turn) the storm's cost to the processor is too small to tell: 29 to 38 ms at the 95th percentile with it, 32 to 38 without. That tool leaves the pixels out, and a real graphics card is not measured.
+
 ## Answered by the owner, 2026-12-24
 
 | Question | Answer |

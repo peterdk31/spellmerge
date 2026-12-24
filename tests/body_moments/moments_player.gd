@@ -138,6 +138,7 @@ func step(delta: float) -> bool:
 	pose.hurting = now.pose == BodyPose.Pose.HURT and into > 0.15 and into < 0.4
 	pose.daze = move_toward(pose.daze, 1.0 if now.dazed and into < now.seconds - 0.5 else 0.0, BodyPose.DAZE_RATE * delta)
 	pose.time += delta
+	pose.whole = lerpf(now.whole.x, now.whole.y, clampf(into / now.seconds, 0.0, 1.0))
 	pose.floor_y = global_position.y
 	pose.into = into
 	pose.move(velocity, FULL_SPEED, Vector2.ZERO, delta)

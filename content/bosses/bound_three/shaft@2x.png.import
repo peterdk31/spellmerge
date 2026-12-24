@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqhya52bl3n4c"
-path="res://.godot/imported/flare_eyes@2x.png-ec27ce8bd093655a6ba206e81be5fcdc.ctex"
+uid="uid://bl1jii8u24kng"
+path="res://.godot/imported/shaft@2x.png-ae3b384cd27df1fa67bef51fee502b28.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/bound_three/flare_eyes@2x.png"
-dest_files=["res://.godot/imported/flare_eyes@2x.png-ec27ce8bd093655a6ba206e81be5fcdc.ctex"]
+source_file="res://content/bosses/bound_three/shaft@2x.png"
+dest_files=["res://.godot/imported/shaft@2x.png-ae3b384cd27df1fa67bef51fee502b28.ctex"]
 
 [params]
 

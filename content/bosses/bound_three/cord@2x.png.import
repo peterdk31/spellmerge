@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jfr6x1dys8qd"
-path="res://.godot/imported/binding@2x.png-18b18e2c7d2622c44bf502c83eb99300.ctex"
+uid="uid://cecljn7onsjfd"
+path="res://.godot/imported/cord@2x.png-5b74f80b5aeab26accbab2db8fbc56b9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/bound_three/binding@2x.png"
-dest_files=["res://.godot/imported/binding@2x.png-18b18e2c7d2622c44bf502c83eb99300.ctex"]
+source_file="res://content/bosses/bound_three/cord@2x.png"
+dest_files=["res://.godot/imported/cord@2x.png-5b74f80b5aeab26accbab2db8fbc56b9.ctex"]
 
 [params]
 

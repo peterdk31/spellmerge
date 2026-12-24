@@ -71,6 +71,8 @@ var progress: float = 0.0
 var motion: StaffMotion = null
 ## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
 var hurting: bool = false
+## How much of its health is left (0 to 1; 1 for a body with none).
+var whole: float = 1.0
 ## The way it aims (for a body whose eyes follow it).
 var aim: Vector2 = Vector2.DOWN
 ## How dazed it is, eased (0 to 1: a full stagger meter's daze, gameplay/combat/README.md), and
@@ -172,6 +174,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		return
 	time += delta
 	aim = seen.aim
+	whole = clampf(seen.health / seen.max_health, 0.0, 1.0) if seen.max_health > 0.0 else 1.0
 	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
 	faded = 1.0 - seen.fade_shown()

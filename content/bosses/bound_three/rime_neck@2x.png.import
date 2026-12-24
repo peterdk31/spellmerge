@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ytp84jfws1xc"
-path="res://.godot/imported/foot@2x.svg-5b0d62fda29a26f6b648bf029dce5709.ctex"
+uid="uid://bn2r81xwa4v4m"
+path="res://.godot/imported/rime_neck@2x.png-a97c0971a9957e226ee23742fdf4ef11.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/bound_three/foot@2x.svg"
-dest_files=["res://.godot/imported/foot@2x.svg-5b0d62fda29a26f6b648bf029dce5709.ctex"]
+source_file="res://content/bosses/bound_three/rime_neck@2x.png"
+dest_files=["res://.godot/imported/rime_neck@2x.png-a97c0971a9957e226ee23742fdf4ef11.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

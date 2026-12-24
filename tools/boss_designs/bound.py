@@ -17,22 +17,56 @@ def _rope(points: list[Point], r: float) -> Part:
 
 
 # --- the heads, each about (0, 0), looking right ----------------------------------------------------
+# A head's moods: "" (its own tired look), "fierce" (its turn), "asleep", "dazed"; with "_left" it looks left.
+
+def _look(mood: str, look: Point) -> Point:
+    return (-look[0], look[1]) if mood.endswith("left") else look
+
+
+def _lids(mood: str, rest: tuple[tuple[float, float], tuple[float, float]]) -> list[tuple[float, float] | None]:
+    """How far down each eye's lid is: a frown opened wide when it is fierce, shut when it sleeps."""
+    if mood == "dazed":
+        return [None, None]
+    if mood == "asleep":
+        return [(1.0, 1.0), (1.0, 1.0)]
+    if mood.startswith("fierce"):
+        return [(0.0, 0.3), (0.3, 0.0)]
+    return list(rest)
+
+
+def flare_mane(blown: float = 0.0) -> list[Part]:
+    """Its fire, blown back like a mane; `blown` (turns) is how far through its flicker."""
+    def lick(points: list[Point], far: float) -> list[Point]:
+        out = []
+        for i, (x, y) in enumerate(points):
+            k = far * math.sin(math.tau * blown + i * 2.4) if i % 2 and i < len(points) - 1 else 0.0
+            n = math.hypot(x, y) or 1.0
+            out.append((x + x / n * k, y + y / n * k))
+        return out
+    mane = [(4, -12), (-2, -24), (-7, -17), (-16, -31), (-17, -19), (-30, -25), (-24, -12), (-35, -8), (-23, -2), (-27, 7), (-14, 8), (0, 6)]
+    inner = [(3, -10), (-3, -18), (-8, -12), (-15, -22), (-15, -12), (-24, -14), (-17, -6), (-23, -2), (-12, 3), (0, 4)]
+    core = [(2, -7), (-6, -12), (-9, -7), (-15, -8), (-10, -2), (0, 2)]
+    return [
+        relit(mass(lick(mane, 4.0), rim=5, lean=0.4, smooth=False, material="Fire", seam=False), -0.3, 2.0),
+        mass(lick(inner, 2.6), rim=2, lean=0, smooth=False, colour="#ffa23c", seam=False),
+        mass(lick(core, 1.4), rim=2, lean=0, smooth=False, colour="#fff3a6", seam=False),
+    ]
+
 
 def flare(mood: str = "") -> list[Part]:
     """A charred knot with its fire blown back like a mane."""
+    return flare_mane() + flare_knot(mood)
+
+
+def flare_knot(mood: str = "") -> list[Part]:
+    """The knot alone, its fire left out."""
     out: list[Part] = []
-    mane = [(4, -12), (-2, -24), (-7, -17), (-16, -31), (-17, -19), (-30, -25), (-24, -12), (-35, -8), (-23, -2), (-27, 7), (-14, 8), (0, 6)]
-    out.append(relit(mass(mane, rim=5, lean=0.4, smooth=False, material="Fire", seam=False), -0.3, 2.0))
-    inner = [(3, -10), (-3, -18), (-8, -12), (-15, -22), (-15, -12), (-24, -14), (-17, -6), (-23, -2), (-12, 3), (0, 4)]
-    out.append(mass(inner, rim=2, lean=0, smooth=False, colour="#ffa23c", seam=False))
-    core = [(2, -7), (-6, -12), (-9, -7), (-15, -8), (-10, -2), (0, 2)]
-    out.append(mass(core, rim=2, lean=0, smooth=False, colour="#fff3a6", seam=False))
     out.append(mass([(-11, -5), (-6, -12), (4, -13), (13, -8), (16, 1), (12, 10), (2, 13), (-8, 9), (-12, 3)], rim=4.5, lean=0.7, seed=4, **WOOD, cracks=[[(-8, 2), (-4, 5), (-5, 9)], [(2, 9), (6, 7)]]))
     # Embers in its cracks.
     out += [limb([(-9, 3), (-5, 6), (-6, 10)], [0.9, 0.5], material="Fire", colour="#ffa23c", seam=False), limb([(3, 11), (7, 8), (11, 9)], [0.8, 0.5], colour="#e0592f", seam=False)]
-    lid = None if mood else (0.52, 0.2)
-    out += eye((-1, -2), 4.6, 4.6, (0.6, 0.2), lid and (0.18, 0.5), white="#fff3a6", shade="#ffa23c", dazed=mood == "dazed")
-    out += eye((9, -1.6), 4.2, 4.6, (0.6, 0.2), lid, white="#fff3a6", shade="#ffa23c", dazed=mood == "dazed")
+    lids = _lids(mood, ((0.18, 0.5), (0.52, 0.2)))
+    out += eye((-1, -2), 4.6, 4.6, _look(mood, (0.6, 0.2)), lids[0], white="#fff3a6", shade="#ffa23c", dazed=mood == "dazed")
+    out += eye((9, -1.6), 4.2, 4.6, _look(mood, (0.6, 0.2)), lids[1], white="#fff3a6", shade="#ffa23c", dazed=mood == "dazed")
     return out
 
 
@@ -50,8 +84,9 @@ def rime(mood: str = "") -> list[Part]:
         out.append(poly([(px - 3.4, py), (px + 3.4, py), (px + 0.6, py + long)], material="Ice", surface="streak", bevel=1.0))
     out.append(mass([(-6, -8), (4, -10), (12, -5), (13, 3), (8, 9), (-2, 9), (-7, 3)], rim=4, lean=0.6, material="Ice", surface="streak"))
     dz = mood == "dazed"
-    out += eye((-0.6, -1.4), 4.4, 4.0, (0.5, 0.3), None if dz else (0.42, 0.55), lid_material="Ice", dazed=dz)
-    out += eye((8.2, -1.0), 3.8, 3.8, (0.5, 0.3), None if dz else (0.55, 0.42), lid_material="Ice", dazed=dz)
+    lids = _lids(mood, ((0.42, 0.55), (0.55, 0.42)))
+    out += eye((-0.6, -1.4), 4.4, 4.0, _look(mood, (0.5, 0.3)), lids[0], lid_material="Ice", dazed=dz)
+    out += eye((8.2, -1.0), 3.8, 3.8, _look(mood, (0.5, 0.3)), lids[1], lid_material="Ice", dazed=dz)
     return out
 
 
@@ -67,8 +102,12 @@ def cairn(mood: str = "") -> list[Part]:
     for cx in (-5.0, 9.0):
         if dz:
             out += [ring((cx, 1), 3.6, 2.2, colour="#f2c230", seam=False), ball((cx, 1), 0.8, 0.8, colour="#f2c230", seam=False)]
+        elif mood == "asleep":
+            out.append(limb([(cx - 3.4, 1.0), (cx, 2.0), (cx + 3.4, 1.0)], [0.6, 0.6], colour="#a87a1c", seam=False))
         else:
-            out += [ball((cx, 0.8), 4.0, 3.2, colour="#f2c230", seam=False), ball((cx + 1.1, 1.0), 1.4, 2.4, colour=OUTLINE, seam=False)]
+            wide = 0.6 if mood.startswith("fierce") else 0.0
+            pupil = cx + (-1.1 if mood.endswith("left") else 1.1)
+            out += [ball((cx, 0.8), 4.0 + wide, 3.2 + wide, colour="#fff3a6" if wide else "#f2c230", seam=False), ball((pupil, 1.0), 1.4, 2.4, colour=OUTLINE, seam=False)]
     out += [ball((-13, 11), 1.6, 1.6, material="Spark", glint=True), ball((14, 12), 1.6, 1.6, material="Spark", glint=True)]
     out += tuft((-10, -20.4), 7, -0.3, 3)
     return out

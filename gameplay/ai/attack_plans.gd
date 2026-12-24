@@ -25,7 +25,7 @@ static func current(brain: AIBrain) -> AttackPlan:
 ## Starts its attacks afresh (its profile is new): the one that opens is next, else one is drawn as it
 ## comes to begin.
 static func restart(brain: AIBrain) -> void:
-	brain.attack_due = brain.clock
+	brain.attack_due = brain.clock + (brain.profile.attack_first if brain.profile != null else 0.0)
 	brain.attack_waits.clear()
 	brain.attack_next = -1
 	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])
@@ -215,8 +215,14 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 	for n in plan.staffs.size():
 		if plan.seconds - left < plan.gap * n:
 			continue
+		if plan.each_another and n >= brain.attack_aimed.size():
+			# It has not aimed yet: the one before it still winds up.
+			continue
 		var hand: int = hand_of(brain, plan.staffs[n])
 		if hand < 0:
+			continue
+		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
+			# It has cast.
 			continue
 		if not intent.is_held(hand):
 			intent.press(hand)

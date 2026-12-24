@@ -318,6 +318,7 @@ func problems() -> PackedStringArray:
 			for line: String in phase.stats.problems():
 				found.append("%s: phase %d stats: %s" % [id, at, line])
 		if phase.profile != null:
+			found.append_array(_loose_staffs(at, phase.profile))
 			for line: String in phase.profile.relic_plan_problems(relics) + phase.profile.place_problems(move_speed) + phase.profile.attack_plan_problems(entries_in(at), MAX_STAFFS, phase.circle_staffs()):
 				found.append("%s: phase %d: %s" % [id, at, line])
 		if phase.adds.size() > Phases.ADDS_MOST:
@@ -360,3 +361,17 @@ func problems() -> PackedStringArray:
 ## The most staffs a list may have beside `by`, the profile that plays them.
 static func _most_staffs(by: AIProfile) -> int:
 	return MAX_LISTED if by != null and not by.attack_plans.is_empty() else MAX_STAFFS
+
+
+## The staffs the attacks of phase `at` (its `later` profile) have that its body holds before then with attacks of
+## its own that do not: a behaviour would cast them till then, in no attack. Such a staff comes with its phase.
+func _loose_staffs(at: int, later: AIProfile) -> PackedStringArray:
+	var found := PackedStringArray()
+	if profile == null or profile.attack_plans.is_empty():
+		return found
+	var then: Array[StaffCards] = entries_in(at)
+	for n in staffs.size():
+		var there: int = then.find(staffs[n])
+		if profile.planned_staffs() & (1 << n) == 0 and there >= 0 and later.planned_staffs() & (1 << there) != 0:
+			found.append("%s: staff %d is in the attacks of phase %d but in none before it, so it is cast by itself till then: list it in the phase's staffs only." % [id, n, at])
+	return found

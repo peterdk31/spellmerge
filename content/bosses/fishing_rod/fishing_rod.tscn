@@ -60,6 +60,7 @@ manner = ExtResource("12_manner")
 
 [node name="LineLook" type="Node2D" parent="." node_paths=PackedStringArray("tip", "reel", "crown")]
 script = ExtResource("16_line")
+whirls_as = &"flail"
 tip = NodePath("../Sprite/Shaft/Head/Tip1/Tip2/Tip3")
 tip_end = Vector2(24, 10)
 hook = ExtResource("t_hook")

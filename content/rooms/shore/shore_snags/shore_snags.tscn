@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shore_snags/shore_snags_ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
@@ -13,6 +14,12 @@
 [node name="Floor" parent="." instance=ExtResource("ground")]
 
 [node name="Decor" type="Node2D" parent="."]
+
+[node name="Beam1" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(800, 200)
+
+[node name="Beam2" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(880, 430)
 
 [node name="Props" type="Node2D" parent="."]
 

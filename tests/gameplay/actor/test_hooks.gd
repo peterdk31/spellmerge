@@ -145,6 +145,7 @@ func test_each_staff_takes_another_player_and_one_alone_takes_both() -> void:
 		# (Its second attack too: it starts at the nearest again.)
 		_run(3.4 + 4.0)
 		check_equal(hooked.size(), 4, "%d players: two attacks of two hooks" % players)
+		check(not hooked.has(-1), "%d players: every hook took somebody (%s)" % [players, hooked])
 		for first in range(0, hooked.size() - 1, 2):
 			check((hooked[first] != hooked[first + 1]) == (players > 1), "%d players: attack %d takes %s" % [players, first / 2 + 1, hooked])
 
@@ -152,6 +153,24 @@ func test_each_staff_takes_another_player_and_one_alone_takes_both() -> void:
 func test_a_stuck_hook_lets_go_of_everybody() -> void:
 	var rod: Actor = _rod()
 	fx.players[0].set_place(START + Vector2(150.0, 0.0))
-	_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS))
+	check(_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS)), "somebody is towed")
+	_run(line.bite + 0.1)
 	rod.hooks._stick(1)
 	check(not rod.hooks.states.has(Hooks.State.TOWS), "nobody is towed while it is stuck")
+	var from: float = _far(rod)
+	_run(0.5)
+	check(absf(_far(rod) - from) < 4.0, "and who was slides no further (%.1f px)" % absf(_far(rod) - from))
+
+
+func test_who_is_towed_as_its_caster_goes_slides_no_further() -> void:
+	var rod: Actor = _rod()
+	fx.players[0].set_place(START + Vector2(150.0, 0.0))
+	check(_run(3.0, func() -> bool: return rod.hooks.states.has(Hooks.State.TOWS)), "somebody is towed")
+	_run(line.bite + 0.1)
+	rod.hooks.detach()
+	rod.hooks.states.fill(Hooks.State.NONE)
+	var from: Vector2 = fx.players[0].place()
+	for i in 30:
+		fx.players[0].tick_step(STEP)
+		fx.combat.step(STEP)
+	check(fx.players[0].place().distance_to(from) < 4.0, "slid %.1f px" % fx.players[0].place().distance_to(from))

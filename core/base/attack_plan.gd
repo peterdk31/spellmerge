@@ -31,6 +31,9 @@ extends Resource
 ## nearest first; with none left (one plays alone) at the same one again. Give the staffs a `gap` as long as a
 ## wind-up, so each is seen to aim.
 @export var each_another: bool = false
+## Each of its staffs casts one time, though its cooldown ends before the attack does (a daze in the middle of one
+## holds the attack, not the cooldown). One of `each_another` always does.
+@export var once: bool = false
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -104,3 +107,8 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if not (weight > 0.0) or not is_finite(weight) or not (absf(far_lean) <= 1.0):
 		found.append("weight %s (above 0), far_lean %s (-1 to 1)." % [weight, far_lean])
 	return found
+
+
+## Whether each of its staffs casts one time at most.
+func casts_once() -> bool:
+	return once or each_another

@@ -14,6 +14,9 @@ const VIEW_ONLY: bool = true
 const SAND: Array[Color] = [Color("e6d3a0"), Color("b89a62"), Color("8a6f44")]
 const WATER: Array[Color] = [Color("f4f1ea"), Color("6fdcc0"), Color("1e9c8c")]
 const LIGHT := Color("fff3a6")
+## What all of it is edged with, so that it shows on bright sand as on dark.
+const EDGE := Color("4a3520")
+const EDGED: float = 0.6
 const GROOVE := Color("3e2f1c")
 ## The furrow: its points, how far apart (px), how long each lies and how long it fades (s), and half its width.
 const FURROW: int = 96
@@ -39,12 +42,14 @@ const FALLS: float = 420.0
 var _over: Node2D = null
 var _furrow_at: PackedVector2Array = PackedVector2Array()
 var _furrow_age: PackedFloat32Array = PackedFloat32Array()
-## Whether each point goes on from the one before it.
-var _furrow_joined: PackedByteArray = PackedByteArray()
+## The point each goes on from (-1: none; two may be ploughed at once, so not always the one before it).
+var _furrow_from: PackedInt32Array = PackedInt32Array()
 ## How wide it is there (a share): no two alike, and narrow where it starts.
 var _furrow_wide: PackedFloat32Array = PackedFloat32Array()
 var _furrow_next: int = 0
+## Where each hook's furrow has come to, and its last point.
 var _last: PackedVector2Array = PackedVector2Array()
+var _last_point: PackedInt32Array = PackedInt32Array()
 var _arc_at: PackedVector2Array = PackedVector2Array()
 var _arc_age: PackedFloat32Array = PackedFloat32Array()
 ## Whether each point goes on from the one before it.
@@ -81,7 +86,9 @@ func _init(over_z: int = 0) -> void:
 	_furrow_at.resize(FURROW)
 	_furrow_age.resize(FURROW)
 	_furrow_age.fill(INF)
-	_furrow_joined.resize(FURROW)
+	_furrow_from.resize(FURROW)
+	_furrow_from.fill(-1)
+	_last_point.resize(Hooks.MOST)
 	_furrow_wide.resize(FURROW)
 	_last.resize(Hooks.MOST)
 	_last.fill(Vector2.INF)
@@ -137,7 +144,7 @@ func is_wet(at: Vector2) -> bool:
 func drag(row: int, at: Vector2, way: Vector2) -> void:
 	if _last[row] == Vector2.INF:
 		_last[row] = at
-		_add_furrow(at, false)
+		_add_furrow(row, at, -1)
 		return
 	var gone: float = _last[row].distance_to(at)
 	if gone < APART:
@@ -145,7 +152,7 @@ func drag(row: int, at: Vector2, way: Vector2) -> void:
 	var from: Vector2 = _last[row]
 	var steps: int = mini(floori(gone / APART), 8)
 	for n in steps:
-		_add_furrow(from.lerp(at, float(n + 1) / steps), true)
+		_add_furrow(row, from.lerp(at, float(n + 1) / steps), _last_point[row])
 	_last[row] = at
 	for n in 2:
 		var side: Vector2 = way.orthogonal() * (1.0 if n == 0 else -1.0)
@@ -239,6 +246,15 @@ func live_drops() -> int:
 	return found
 
 
+## The longest stretch between two points of a furrow as it is drawn (px).
+func longest_stretch() -> float:
+	var longest: float = 0.0
+	for n in FURROW:
+		if _furrow_from[n] >= 0 and _furrow_age[n] < LIES + FADES and _furrow_age[_furrow_from[n]] >= _furrow_age[n]:
+			longest = maxf(longest, _furrow_at[n].distance_to(_furrow_at[_furrow_from[n]]))
+	return longest
+
+
 func furrow_points() -> int:
 	var found: int = 0
 	for n in FURROW:
@@ -252,12 +268,13 @@ func _roll() -> float:
 	return fposmod(sin(float(_rolls) * 12.9898) * 43758.5453, 1.0)
 
 
-func _add_furrow(at: Vector2, joined: bool) -> void:
+func _add_furrow(row: int, at: Vector2, from: int) -> void:
 	_furrow_at[_furrow_next] = at
 	_furrow_age[_furrow_next] = 0.0
-	_furrow_joined[_furrow_next] = 1 if joined else 0
-	var before: float = _furrow_wide[posmod(_furrow_next - 1, FURROW)] if joined else 0.0
-	_furrow_wide[_furrow_next] = minf(before + 0.3, lerpf(0.65, 1.15, _roll())) if joined else 0.2
+	_furrow_from[_furrow_next] = from
+	_last_point[row] = _furrow_next
+	var before: float = _furrow_wide[from] if from >= 0 else 0.0
+	_furrow_wide[_furrow_next] = minf(before + 0.3, lerpf(0.65, 1.15, _roll())) if from >= 0 else 0.2
 	_furrow_next = (_furrow_next + 1) % FURROW
 
 
@@ -286,8 +303,9 @@ func _add_ring(at: Vector2, size: float, color: Color) -> void:
 
 func _draw() -> void:
 	for n in FURROW:
-		var before: int = posmod(n - 1, FURROW)
-		if _furrow_joined[n] == 0 or _furrow_age[n] >= LIES + FADES or _furrow_age[before] >= LIES + FADES:
+		var before: int = _furrow_from[n]
+		# (One younger than what goes on from it was taken for another since.)
+		if before < 0 or _furrow_age[n] >= LIES + FADES or _furrow_age[before] < _furrow_age[n]:
 			continue
 		var from: Vector2 = _furrow_at[before]
 		var to: Vector2 = _furrow_at[n]
@@ -311,11 +329,18 @@ func _draw_ring(on: CanvasItem, n: int, flat: float) -> void:
 	var through: float = _ring_age[n] / RING_LIFE
 	var wide: float = _ring_size[n] * (1.0 - (1.0 - through) * (1.0 - through))
 	on.draw_set_transform(_ring_at[n], 0.0, Vector2(1.0, flat))
+	on.draw_arc(Vector2.ZERO, wide, 0.0, TAU, 28, Color(EDGE, EDGED * (1.0 - through)), lerpf(5.0, 3.0, through))
 	on.draw_arc(Vector2.ZERO, wide, 0.0, TAU, 28, Color(_ring_color[n], 1.0 - through), lerpf(3.0, 1.0, through))
 	on.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_over() -> void:
+	for n in ARC:
+		var before: int = posmod(n - 1, ARC)
+		if _arc_joined[n] == 0 or n == _arc_next or _arc_age[before] >= SHINES or _arc_age[n] >= SHINES:
+			continue
+		var left: float = 1.0 - _arc_age[before] / SHINES
+		_over.draw_line(_arc_at[before], _arc_at[n], Color(EDGE, EDGED * left), THICK * left + 4.0)
 	for n in ARC:
 		var before: int = posmod(n - 1, ARC)
 		if _arc_joined[n] == 0 or n == _arc_next or _arc_age[before] >= SHINES or _arc_age[n] >= SHINES:
@@ -331,4 +356,6 @@ func _draw_over() -> void:
 			continue
 		var left: float = 1.0 - _drop_age[n] / _drop_life[n]
 		var side: float = 2.0 if n % 3 != 0 else 3.0
-		_over.draw_rect(Rect2((_drop_at[n] - Vector2(0.0, _drop_high[n].x) - Vector2(side, side) * 0.5).snappedf(0.5), Vector2(side, side)), Color(_drop_color[n], minf(left * 3.0, 1.0)))
+		var box := Rect2((_drop_at[n] - Vector2(0.0, _drop_high[n].x) - Vector2(side, side) * 0.5).snappedf(0.5), Vector2(side, side))
+		_over.draw_rect(box.grow(0.5), Color(_drop_color[n].darkened(EDGED), minf(left * 3.0, 1.0)))
+		_over.draw_rect(box, Color(_drop_color[n], minf(left * 3.0, 1.0)))

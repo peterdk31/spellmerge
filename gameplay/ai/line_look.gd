@@ -40,7 +40,10 @@ extends ActorLook
 ## From this phase on its second hook hangs there too (-1: from the start).
 @export var second_from: int = 0
 @export var line_color: Color = Color("f4f1ea")
-@export var line_shade: Color = Color("a39fb8")
+## What the line is edged with, so that it shows on bright sand as on dark.
+@export var line_shade: Color = Color("4a3520")
+## The form its staff takes as it whirls its hook round (`StaffPoses.staff_form_id`; empty: it never does).
+@export var whirls_as: StringName = &""
 @export var spark: Color = Color("fff3a6")
 
 ## Over the bodies and the beams, as what it pulls is.
@@ -127,6 +130,11 @@ var _heaved: float = 0.0
 var _rings: float = 0.0
 ## What holds a hook and hops with it (null: nothing), and which hooks were dipped in water.
 var _held: PropLook = null
+## Whose look `_look_of` found last.
+var _held_id: int = -1
+var _held_look: PropLook = null
+## Its line went with its body as that died (`leave_to`).
+var _left: bool = false
 var _wet: PackedByteArray = PackedByteArray()
 var _drips: float = 0.0
 ## How much of it has come out of the ground, and the parts held back at the floor meanwhile (empty: it is out).
@@ -164,6 +172,7 @@ func setup(owner_actor: Actor) -> void:
 	for part in _loaded:
 		part.line_from = StringName(tip.name) if tip != null else &""
 		part.line_end = tip_end
+		part.line_look = self
 	if actor.events != null and not ViewLater.hears(actor.events.tide_told, _on_tide_told):
 		ViewLater.hear(actor.events.tide_told, _on_tide_told)
 		ViewLater.hear(actor.events.tide_moved, _on_tide_moved)
@@ -246,6 +255,8 @@ func _exit_tree() -> void:
 
 
 func step(delta: float) -> void:
+	if _left:
+		return
 	_clock += delta
 	var wanted: float = 0.0
 	var turning: float = 0.0
@@ -347,13 +358,30 @@ func _drip(delta: float) -> void:
 
 ## The look of the prop `id` (null: it is none).
 func _look_of(id: int) -> PropLook:
-	var body := actor.actors.node_of(id) as Actor if actor.actors != null else null
+	var body := actor.actors.view.node_of(id) as Actor if actor.actors != null else null
 	if body == null:
 		return null
-	for child in body.get_children():
-		if child is PropLook:
-			return child as PropLook
-	return null
+	if id != _held_id or not is_instance_valid(_held_look) or _held_look.actor != body:
+		_held_id = id
+		_held_look = null
+		for child in body.get_children():
+			if child is PropLook:
+				_held_look = child as PropLook
+	return _held_look
+
+
+## Its body dies: its hooks and what they left on the ground go on with `going`, from where they are.
+func leave_to(going: PulledAway) -> void:
+	if _left:
+		return
+	_left = true
+	_hop(null, 0.0)
+	remove_child(_marks)
+	for row in Hooks.MOST:
+		remove_child(_hooks[row])
+	going.take_line(_marks, _hooks, _hook_at, line_color.lerp(spark, 0.5), line_shade)
+	_hooks.clear()
+	queue_redraw()
 
 
 ## `look` holds its hook, `share` of a hop still to go (1: it was jerked just now); whatever held it before stands
@@ -425,7 +453,7 @@ func _turn(delta: float) -> void:
 
 ## Where its hook whirls (a flail's cast) in the world; INF: it does not.
 func _whirled() -> Vector2:
-	if pose_dir().is_zero_approx() or shown_poses().staff_form_id(actor.id) != &"flail":
+	if whirls_as == &"" or pose_dir().is_zero_approx() or shown_poses().staff_form_id(actor.id) != whirls_as:
 		return Vector2.INF
 	var point: Vector2 = shown_poses().staff_land_point(actor.id)
 	return BodyView.drawn_of(actor) + actor.hand_offset + point if point.is_finite() else Vector2.INF
@@ -494,6 +522,8 @@ func _hang(row: int, delta: float, rest: Vector2) -> void:
 
 
 func _draw() -> void:
+	if _left:
+		return
 	var end: Vector2 = to_local(_end())
 	for row in Hooks.MOST:
 		if _there[row] > 0.0:
@@ -511,7 +541,7 @@ func _draw_line(row: int, from: Vector2, to: Vector2) -> void:
 		var belly: float = sin(along * PI)
 		_points[n] = from + way * along + Vector2(0.0, slack * belly) + across * sings * belly * sin(_clock * SING_RATE)
 	var alpha: float = _there[row]
-	draw_polyline(_points, Color(line_shade, alpha * 0.55), 2.0)
+	draw_polyline(_points, Color(line_shade, alpha * 0.8), 3.0)
 	draw_polyline(_points, Color(line_color.lerp(spark, 0.5 * _taut[row]), alpha), 1.0)
 	if _taut[row] <= 0.5 or way.length_squared() < 400.0:
 		return

@@ -47,6 +47,8 @@ func attach() -> void:
 
 
 func detach() -> void:
+	for row in MOST:
+		_release(row)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.lash_struck.is_connected(_on_lash_struck):
 		actor.events.lash_struck.disconnect(_on_lash_struck)
 
@@ -121,7 +123,6 @@ func _tow(row: int) -> void:
 	var way: Vector2 = actor.place() - body.place()
 	var far: float = way.length()
 	if far <= line.lets_go or ages[row] > line.bite + line.longest or _falls_ahead(body, way):
-		_hold(body, Vector2.ZERO)
 		_back(row)
 		return
 	_hold(body, way / far * line.tow_speed if ages[row] >= line.bite else Vector2.ZERO)
@@ -140,9 +141,19 @@ func _hold(body: Actor, velocity: Vector2) -> void:
 
 
 func _back(row: int) -> void:
+	_release(row)
 	states[row] = State.BACK
 	who[row] = ActorsScript.NONE
 	ages[row] = 0.0
+
+
+## Whoever the hook of `row` tows stands still at once: nobody slides on, least of all into a hole.
+func _release(row: int) -> void:
+	if states[row] != State.TOWS or actor.actors == null:
+		return
+	var body := actor.actors.node_of(who[row]) as Actor
+	if body != null and not body.is_dying():
+		_hold(body, Vector2.ZERO)
 
 
 func _is_dazed() -> bool:

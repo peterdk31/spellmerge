@@ -11,8 +11,9 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const TRIAL: StringName = &"rod_trial"
 const STEP: float = 1.0 / 60.0
-## Behind the lower of the room's two near pieces of driftwood, from the boss (`shore_snags.tscn`).
-const BEHIND_DRIFTWOOD := Vector2(-160.0, 103.0)
+## How far behind its driftwood a wizard stands (px), and how long its name is read before it winds up (s).
+const BEHIND: float = 45.0
+const READ: float = 3.0
 
 var flow: FlowScript
 var tick: TickScript
@@ -58,6 +59,15 @@ func _wizard(seat: int) -> Actor:
 	return flow.get_wizard(seat) as Actor
 
 
+func _nearest_driftwood() -> Actor:
+	var found: Actor = null
+	for id in boss.actors.ACTORS:
+		var body := boss.actors.node_of(id) as Actor
+		if body != null and body.prop != null and body.prop.id == &"driftwood" and (found == null or body.place().distance_to(boss.place()) < found.place().distance_to(boss.place())):
+			found = body
+	return found
+
+
 ## Seconds until `there` holds, or -1 after `most`.
 func _until(there: Callable, most: float) -> float:
 	for i in roundi(most / STEP):
@@ -70,6 +80,9 @@ func _until(there: Callable, most: float) -> float:
 func test_its_data_is_sound() -> void:
 	var data: EnemyBase = root.get_node("Registry").call("get_resource", &"bosses", &"fishing_rod") as EnemyBase
 	check_equal(data.problems(), PackedStringArray(), "no problems")
+	var loose := data.duplicate() as EnemyBase
+	loose.staffs = data.phases[0].staffs
+	check(loose.problems().size() == 1 and "staff 2" in loose.problems()[0], "its second hook held from the start is told (%s)" % [loose.problems()])
 	check(data.lore.length() <= 60, "its story fits its card")
 
 
@@ -80,6 +93,12 @@ func test_it_brings_who_stands_in_the_open_to_its_feet() -> void:
 	check(_until(func() -> bool: return not boss.hooks.states.has(Hooks.State.TOWS), 3.0) >= 0.0, "and lets it go")
 	var far: float = _wizard(0).place().distance_to(boss.place())
 	check(far > 20.0 and far < 60.0, "at its feet (%.0f px)" % far)
+
+
+func test_its_name_can_be_read_before_its_first_warning() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var first: float = _until(func() -> bool: return [0, 1, 2].any(func(hand: int) -> bool: return boss.caster.is_winding(hand)), 8.0)
+	check(first >= READ, "it winds up %.1f s after it stands" % first)
 
 
 func test_every_cast_is_seen_coming() -> void:
@@ -103,10 +122,18 @@ func test_every_cast_is_seen_coming() -> void:
 
 
 func test_driftwood_holds_its_hook() -> void:
-	_begin([BEHIND_DRIFTWOOD] as Array[Vector2])
-	var stuck: float = _until(func() -> bool: return boss.hooks.states.has(Hooks.State.STUCK), 12.0)
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var log: Actor = _nearest_driftwood()
+	var hides: Callable = func() -> bool:
+		_wizard(0).set_place(log.place() + (log.place() - boss.place()).normalized() * BEHIND)
+		return boss.hooks.states.has(Hooks.State.STUCK)
+	var stuck: float = _until(hides, 16.0)
 	check(stuck >= 0.0, "the driftwood holds it")
 	check(boss.combat.dazed_left(boss.id) > 2.0, "it can do nothing meanwhile")
+	check(_until(func() -> bool: return boss.combat.dazed_left(boss.id) <= 0.0, 4.0) > 0.0, "it comes loose")
+	for i in 60:
+		tick.run(STEP)
+		check(not boss.caster.is_winding(0), "loose again it does not cast again at once (%.2f s)" % (i * STEP))
 
 
 func test_two_hooks_take_two_players_and_nobody_ends_in_a_wall_or_a_hole() -> void:
@@ -135,10 +162,21 @@ func test_two_hooks_take_two_players_and_nobody_ends_in_a_wall_or_a_hole() -> vo
 				_wizard(seat).set_place(grid.nearest_ground(boss.place() + off, 12.0))
 	var pairs: int = 0
 	for n in range(1, took.size()):
-		if took[n].y - took[n - 1].y < 1.2:
+		if took[n].y - took[n - 1].y < 1.5:
 			check(took[n].x != took[n - 1].x, "its two hooks took one player at %.1f s, with four there" % took[n].y)
 			pairs += 1
 	check(pairs >= 2, "two casts of two hooks that both took somebody (%s)" % [took])
+
+
+func test_two_furrows_at_once_never_run_into_each_other() -> void:
+	var marks: LineMarks = own(LineMarks.new()) as LineMarks
+	root.add_child(marks)
+	for n in 120:
+		marks.drag(0, Vector2(100.0 + n * 5.0, 100.0), Vector2.RIGHT)
+		marks.drag(1, Vector2(700.0 - n * 5.0, 400.0), Vector2.LEFT)
+		marks.step(STEP)
+	check(marks.longest_stretch() < 12.0, "the longest stretch is %.0f px" % marks.longest_stretch())
+	check(marks.furrow_points() > 40, "and both are there")
 
 
 func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> void:
@@ -165,15 +203,19 @@ func test_its_look_pops_out_of_the_sand_ploughs_it_and_is_taken_out_to_sea() -> 
 	check(shaft.sunk == 0.0 and shaft.ground_cut() == null, "and stands")
 	var ploughed: int = 0
 	var bent: float = 0.0
-	for i in 60 * 6:
+	for i in 60 * 7:
+		if not boss.hooks.is_busy():
+			_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
 		await physics_frame
 		ploughed = maxi(ploughed, look.marks().furrow_points())
 		bent = maxf(bent, look.bent())
 	check(ploughed > 10 and bent > 0.6, "who is dragged ploughs a furrow (%d), its tip bends (%.2f)" % [ploughed, bent])
+	var marks: LineMarks = look.marks()
 	var going: PartLeaving = shaft.depart()
 	check(going is PulledAway, "it is pulled off the beach")
 	root.add_child(going)
 	going.global_position = Vector2(500.0, 300.0)
+	check(marks.get_parent() == going and going.find_children("Hook*", "Sprite2D", false, false).size() == Hooks.MOST, "its hooks and what they ploughed go on with it")
 	var steps: int = 0
 	while going.step(STEP) and steps < 600:
 		steps += 1

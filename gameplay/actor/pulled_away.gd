@@ -30,6 +30,9 @@ const SKIP_RATE: float = 2.6
 ## Where its line goes under, from its foot (px), and how fast it runs out there (px a second).
 const FAR_OUT: Vector2 = Vector2(560.0, -8.0)
 const RUNS_OUT: float = 2600.0
+## How far its other hook hangs from its tip (px), and how fast it swings there (its share a second).
+const HANGS: float = 22.0
+const SWINGS: float = 8.0
 ## The drops that fly from its foot, and how long each does (s).
 const SPRAY: int = 22
 const SPRAY_LIFE: float = 0.55
@@ -42,8 +45,6 @@ var _speed: float = 0.0
 var _lean: float = 0.0
 var _bent: float = 0.0
 var _bent_speed: float = 0.0
-var _out: float = 0.0
-var _from_tip: Vector2 = Vector2.ZERO
 var _tip: Node2D = null
 var _tip_end: Vector2 = Vector2.ZERO
 var _faces: float = 1.0
@@ -56,6 +57,13 @@ var _lift_rests: PackedVector2Array = PackedVector2Array()
 var _lifts: PackedFloat32Array = PackedFloat32Array()
 var _spun: Array[Node2D] = []
 var _lines: Node2D = null
+var _line_color: Color = Color("fff3a6")
+var _line_shade: Color = Color("4a3520")
+var _points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+## Its look's hooks and marks, taken over (`take_line`): the first hook is bitten and goes out, the other hangs.
+var _hooks: Array[Sprite2D] = []
+var _hook_at: PackedVector2Array = PackedVector2Array()
+var _marks: LineMarks = null
 
 
 ## The leaving of the whole body `part` holds, out to the side `to_sea` (-1 left, 1 right); its line from `tip_end`
@@ -117,7 +125,6 @@ func step(delta: float) -> bool:
 		return false
 	if _age >= BITES:
 		_faces = move_toward(_faces, sea, delta * 2.0 / TURNS)
-		_out = minf(_out + RUNS_OUT * delta, 1.0e4)
 	var tugged: float = 0.0
 	var pulled: float = 0.25
 	var leans: float = 0.0
@@ -149,20 +156,64 @@ func step(delta: float) -> bool:
 	for one in _spun:
 		one.rotation -= (34.0 if _age >= BITES else 0.0) * delta
 	modulate.a = 1.0 - smoothstep(SECONDS - FADES, SECONDS, _age)
+	_step_hooks(delta)
+	if _marks != null:
+		_marks.step(delta)
 	_lines.queue_redraw()
 	return true
 
 
-func _draw_lines() -> void:
-	if _age < BITES or _tip == null:
+## Its look's marks and hooks are its own from here on, the hooks from `places` (the world), the line in `color`, edged with `shade`.
+func take_line(marks: LineMarks, hooks: Array[Sprite2D], places: PackedVector2Array, color: Color, shade: Color) -> void:
+	_marks = marks
+	add_child(marks)
+	_hook_at = places.duplicate()
+	_line_color = color
+	_line_shade = shade
+	for row in hooks.size():
+		var shown: Sprite2D = hooks[row]
+		_hooks.append(shown)
+		shown.top_level = true
+		shown.position = places[row]
+		add_child(shown)
+
+
+func _step_hooks(delta: float) -> void:
+	if _tip == null:
 		return
-	var from: Vector2 = to_local(_tip.global_transform * _tip_end)
-	var under: Vector2 = to_local(_start + Vector2(sea * FAR_OUT.x, FAR_OUT.y) + Vector2(sea * _shift, 0.0))
-	var way: Vector2 = (under - from).limit_length(_out / maxf(absf(global_scale.x), 0.001))
-	var sings: Vector2 = way.orthogonal().normalized() * sin(_age * 60.0) * 1.2
-	var middle: Vector2 = from + way * 0.5 + sings
+	var tip: Vector2 = _tip.global_transform * _tip_end
+	for row in _hook_at.size():
+		if row == 0 and _age >= BITES:
+			_hook_at[row] = _hook_at[row].move_toward(_under(), RUNS_OUT * delta)
+			if row < _hooks.size() and _hook_at[row].is_equal_approx(_under()):
+				# It is under the water.
+				_hooks[row].visible = false
+		elif row > 0 or _age < BITES:
+			_hook_at[row] = _hook_at[row].lerp(tip + Vector2(0.0, HANGS), 1.0 - exp(-SWINGS * delta))
+		if row < _hooks.size():
+			_hooks[row].position = _hook_at[row]
+			_hooks[row].rotation = lerp_angle(_hooks[row].rotation, (_hook_at[row] - tip).angle() - PI * 0.5, minf(delta * 25.0, 1.0))
+
+
+## Where its line goes under: far out, and further as it is taken.
+func _under() -> Vector2:
+	return _start + Vector2(sea * (FAR_OUT.x + _shift), FAR_OUT.y)
+
+
+func _draw_lines() -> void:
 	var one: float = 1.0 / maxf(absf(global_scale.x), 0.001)
-	_lines.draw_polyline(PackedVector2Array([from, middle, from + way]), Color("fff3a6"), one)
+	if _tip != null:
+		var from: Vector2 = to_local(_tip.global_transform * _tip_end)
+		for row in _hook_at.size():
+			if row < _hooks.size() and row > 0 and not _hooks[row].visible:
+				continue
+			var way: Vector2 = to_local(_hook_at[row]) - from
+			var sings: float = sin(_age * 60.0) * 1.2 if row == 0 and _age >= BITES else 0.0
+			_points[0] = from
+			_points[1] = from + way * 0.5 + way.orthogonal().normalized() * sings
+			_points[2] = from + way
+			_lines.draw_polyline(_points, Color(_line_shade, 0.8), one * 3.0)
+			_lines.draw_polyline(_points, _line_color, one)
 	_draw_spray(one)
 
 

@@ -42,6 +42,8 @@ var faces: float = 1.0
 var sea: float = -1.0
 var line_from: StringName = &""
 var line_end: Vector2 = Vector2.ZERO
+## The look its line is drawn by.
+var line_look: LineLook = null
 
 
 func swings() -> bool:
@@ -72,4 +74,9 @@ func move_by(motion: StaffMotion) -> void:
 
 
 func depart() -> PartLeaving:
-	return PulledAway.of(self, sea, line_from, line_end) if pulled_off else super.depart()
+	if not pulled_off:
+		return super.depart()
+	var going: PulledAway = PulledAway.of(self, sea, line_from, line_end)
+	if line_look != null:
+		line_look.leave_to(going)
+	return going

@@ -286,6 +286,7 @@ Then you play it, alone and with others.
 - **Fork** has the Electric Fence card: `on_expire fence plus_two slow lightning bolt · plus_two bolt`. Lightning runs between its bolts once they are 40 px apart, some 80 to 150 px out, so close to the bird there is no net yet.
 - **Ball lightning,** from the second phase on, about every 10 s: a slow ball that hunts the nearest player, swells as it flies, zaps what comes near and bursts in a ring where it runs out (`on_expire homing slow zap bigger bigger bigger growth lightning bolt · bigger lightning pulse`). A small rod in its way puts it out.
 - **In the last phase three balls come,** joined by lightning (`on_expire fence plus_two homing slow bigger bigger growth lightning bolt · bigger lightning pulse`), in place of the plan's two.
+- **Its intro:** the three lines above, in the Arc green. The portrait is the bird from close by, made of its own parts: a still black weathercock, two eyes that open, then the crow with the lightning in its throat.
 
 ## Answered by the owner, 2026-12-24
 

@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/bosses/lightning_rod/lightning_rod.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/portrait@2x.png" id="portrait"]
 
 [sub_resource type="Resource" id="Staff_fork"]
 script = ExtResource("staff")
@@ -347,11 +349,19 @@ intensity = 3
 transition = 1.8
 clears_air = true
 
+[sub_resource type="Resource" id="Intro"]
+script = ExtResource("intro")
+portrait = ExtResource("portrait")
+lines = Array[String](["What? Speak up! I had thunder in this ear.", "You came up by the stairs? Nobody comes up by the stairs.", "Stand back a bit. It always says hello to me first."])
+accent = &"arc"
+reveal_cue = &"rod_intro_reveal"
+
 [resource]
 script = ExtResource("base")
 id = &"lightning_rod"
 display_name = "The Lightning Rod"
 lore = "It crowed at every flash until the wizard threw it out. The storm followed it down."
+boss_intro = SubResource("Intro")
 max_health = 260.0
 health_per_player = 0.9
 move_speed = 46.0

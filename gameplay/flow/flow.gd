@@ -857,6 +857,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
+	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
 	if mode == MODE_RUN:
@@ -3835,7 +3836,7 @@ func _enter_biome_room(room: int) -> void:
 		# Its placed enemies (a dummy, a stand-in) stand now, as the party first comes (connected
 		# biomes CB8); the start room's stood with the world.
 		contents.problems.clear()
-		contents.stand_enemies(world, biome.room_places(room), _actor_services())
+		entrances.lay_placed(contents.stand_enemies(world, biome.room_places(room), _actor_services()))
 		_stand_run_props(room)
 		for problem in contents.problems:
 			push_warning("Flow: the room's bodies: %s" % problem)

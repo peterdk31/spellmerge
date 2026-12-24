@@ -6,8 +6,8 @@ extends BodyPart
 ##
 ## - `length`, `wide`: px; `joints`: how many pieces it bends in.
 ## - `falls`: px a second² it is pulled down; `drag`: how fast the air stops it (a share a second); `stirs`: px a
-##   second² the air moves it by; `flies`: how hard its own way through the air ripples it (a share of its speed),
-##   so that one pulled along flies and is never a stiff strip.
+##   second² the air moves it by; `flies`: how hard it ripples as its tie is pulled along (a share of that speed),
+##   so that it flies, and is never a stiff strip. It dies down once its tie is still.
 ## - `unrolls`: px it is longer by the end of a wind-up, rolled up again after.
 ## - `winds`: as its body's phase begins its free end is carried so many times round the point `winds_round` (px
 ##   from its tie) between the seconds `winds_in`, `winds_wide` px out: it ties up what the phase brings
@@ -37,6 +37,8 @@ const PULLS: int = 3
 ## The wave its flight makes: radians a second, radians from one point to the next; and the speed it is highest at.
 const WAVES := Vector2(26.0, 1.1)
 const FASTEST: float = 600.0
+## How fast the wave dies down (a share a second).
+const CALMS: float = 5.0
 const LONGEST: float = 1.0 / 30.0
 const MOVED: float = 90.0
 ## How fast it unrolls and rolls up (a share a second).
@@ -46,6 +48,8 @@ var _at: PackedVector2Array = PackedVector2Array()
 var _was: PackedVector2Array = PackedVector2Array()
 var _clock: float = -1.0
 var _unrolled: float = 0.0
+## How fast its tie was pulled along, dying down (px/s).
+var _pulled: float = 0.0
 var _wound_since: float = NAN
 
 
@@ -89,13 +93,14 @@ func _hang(tie: Vector2) -> void:
 
 func _step(tie: Vector2, delta: float, time: float) -> void:
 	var keeps: float = exp(-drag * delta)
+	_pulled = maxf(minf(tie.distance_to(_at[0]) / delta, FASTEST), _pulled * exp(-delta * CALMS))
 	for i in range(1, _at.size()):
 		var now: Vector2 = _at[i]
 		var air := Vector2(sin(time * 2.3 + float(i) * 0.7 + phase * TAU), 0.0) * stirs
 		var gone: Vector2 = now - _was[i]
 		# Across the way it lies, a wave that runs down it: the faster it is pulled, the higher.
 		var across: Vector2 = (now - _at[i - 1]).normalized().orthogonal()
-		air += across * sin(time * WAVES.x - float(i) * WAVES.y) * minf(gone.length() / delta, FASTEST) * flies * float(i) / float(joints)
+		air += across * sin(time * WAVES.x - float(i) * WAVES.y) * _pulled * flies * float(i) / float(joints)
 		_at[i] = now + gone * keeps + (Vector2(0.0, falls) + air) * delta * delta
 		_was[i] = now
 	_at[0] = tie

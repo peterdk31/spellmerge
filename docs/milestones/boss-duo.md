@@ -154,7 +154,7 @@ Asked for by the owner, 2026-12-24: "please build the bosses with a high level o
 
 ## What it costs
 
-Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 33 ms a frame (median; 51 at the 95th percentile), 10.6 ms a tick and 131 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 275. The pick-up played by both at once, again and again, every six seconds, takes no more: 27 and 39 ms, 8.2 ms a tick, 132 draw calls. (Rows made for the measuring and not kept; 2026-12-24.)
+Nothing until they stand: no node, texture or step of theirs is in a run without them, and each body is an item of its own. On the web, four players in four equal panels against the two of them take 41 ms a frame (median; 60 at the 95th percentile), 12.4 ms a tick and 131 draw calls, where `tools/web_budget.py` allows its four-player row 63, 95, 29 and 275. The pick-up played by both at once, again and again, every six seconds, takes no more: 34 and 50 ms, 10.3 ms a tick, 133 draw calls. (Rows made for the measuring and not kept; 2026-12-24.)
 
 ## Left out for now
 

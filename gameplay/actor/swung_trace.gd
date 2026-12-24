@@ -44,11 +44,16 @@ func show_pose(body: BodyPose) -> void:
 	_now = body.time
 	var place: Vector2 = global_position
 	var bright: float = 0.0
+	if not _is_worn():
+		# Not there yet: it was nowhere before it came.
+		_kept = 0
+		_newest = -1
+		return
 	if _newest >= 0 and place.distance_to(_at[_newest]) > MOVED:
 		# Moved there, not swung (a blink): no light across the room.
 		_kept = 0
 		_newest = -1
-	if _newest >= 0 and delta > 0.0 and body.acting != null and _is_worn():
+	if _newest >= 0 and delta > 0.0 and body.acting != null:
 		bright = smoothstep(speeds.x, speeds.y, place.distance_to(_at[_newest]) / delta)
 	_newest = (_newest + 1) % PLACES
 	_kept = mini(_kept + 1, PLACES)

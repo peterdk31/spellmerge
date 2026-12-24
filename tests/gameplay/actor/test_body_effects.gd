@@ -120,10 +120,13 @@ func test_no_light_on_what_is_not_there_yet() -> void:
 	for held: bool in [false, true]:
 		if held:
 			part.texture = ImageTexture.create_from_image(Image.create_empty(8, 8, false, Image.FORMAT_RGBA8))
+			(part.get_parent() as Node2D).position.x += 40.0
 		for i in 5:
 			body.time += STEP
 			(part.get_parent() as Node2D).position.x += 12.0
 			trace.show_pose(body)
+			if held and i == 0:
+				check(not trace.is_bright(), "none from where it was before it came")
 		check_equal(trace.is_bright(), held, "light once a phase brought it: %s" % held)
 
 
@@ -156,6 +159,44 @@ func test_a_ribbon_hangs_from_its_tie_no_longer_than_it_is() -> void:
 	check(points[0].distance_to(ribbon.global_position) < 0.01, "tied")
 	var far: float = points[0].distance_to(points[points.size() - 1])
 	check(far < 44.0 and points[points.size() - 1].y > points[0].y + 30.0, "it hangs down again (%s)" % far)
+
+
+func test_a_ribbon_flies_as_it_is_pulled_and_comes_to_rest() -> void:
+	for long: float in [16.0, 24.0, 30.0]:
+		var bent: Array[float] = []
+		for flies: float in [0.0, 26.0]:
+			var ribbon := RibbonPart.new()
+			ribbon.length = long
+			ribbon.flies = flies
+			ribbon.phase = 0.4
+			_hung(ribbon)
+			var body := BodyPose.new()
+			var most: float = 0.0
+			for i in 60:
+				body.time += STEP
+				(ribbon.get_parent() as Node2D).position.x += 6.0
+				ribbon.show_pose(body)
+				most = maxf(most, _bend(ribbon.points()))
+			bent.append(most)
+			for i in 300:
+				body.time += STEP
+				ribbon.show_pose(body)
+			var fastest: float = 0.0
+			for i in 120:
+				var before: Vector2 = ribbon.points()[-1]
+				body.time += STEP
+				ribbon.show_pose(body)
+				fastest = maxf(fastest, before.distance_to(ribbon.points()[-1]) / STEP)
+			check(fastest < 14.0, "%s px long: calm once its tie is still (%s px/s)" % [long, fastest])
+		check(bent[1] > bent[0] + 1.0, "%s px long: it ripples as it is pulled (%s)" % [long, bent])
+
+
+## How far a ribbon's points lie off the straight line between its ends, at most.
+func _bend(points: PackedVector2Array) -> float:
+	var most: float = 0.0
+	for at in points:
+		most = maxf(most, at.distance_to(Geometry2D.get_closest_point_to_segment(at, points[0], points[-1])))
+	return most
 
 
 func test_light_is_left_only_by_what_swings() -> void:

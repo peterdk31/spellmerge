@@ -199,7 +199,7 @@ func leaving_gap(actor: int) -> float:
 ## Another carrier of the same cast whose spell's animation does not play (one began this step for
 ## another spell) keeps its own pace: (1, 1).
 func leave_rates(actor: int, spell: CompiledSpell, strike: float, follows: bool) -> Vector2:
-	if actor >= 0 and actor < SpellRuntime.ACTORS and _pose_start[actor] == _now() and _pose_spell[actor] != spell:
+	if actor >= 0 and actor < SpellRuntime.ACTORS and _pose_start[actor] == _now() and (_pose_spell[actor] == null or _pose_spell[actor].as_compiled() != spell.as_compiled()):
 		return Vector2.ONE
 	return rates_for(spell.staff_pose, strike, leaving_gap(actor), follows)
 

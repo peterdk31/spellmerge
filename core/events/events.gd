@@ -875,6 +875,12 @@ signal floor_strike_requested(caster: int, target: Node, element: StringName, da
 ## a restore every cell whose state the view was last told otherwise. Read the arrays while it is
 ## sent; they are reused. Heard by feel (the tufts' look, `cover.gd`).
 signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Array)
+## Sender: the cover area (the gardens' flower beds, docs/milestones/castle-gardens.md). `lends` says
+## which cells of room `room` lend an element to the spells that cross them; it is the cover area's own,
+## kept up to date as its cells change (read only), sent when the room is laid and again after a restore.
+## Null: the room lends nothing any more. Never sent for a room with no cover that lends. Heard by
+## core/spells (`SpellBeds`).
+signal floor_lends_told(room: int, lends: FloorLends)
 ## Sender: ai (an actor's brain; ground cover GC7, rule 8). The actor `actor` looks at where the floor
 ## within `reach` of `at` would harm a body standing on it: the cover area fills `sight` at once
 ## (`CoverSight`: a window of the room's cover cells, each marked where its state gives a status, as

@@ -76,7 +76,7 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 	var carried: HitProfile = null
 	if chain > 0 and by_ray:
 		var from: int = rt._ray.zap_slot
-		carried = _rec_own_hit[from] if from >= 0 and rt._same(from) else rt._ray.hit
+		carried = _rec_own_hit[from] if from >= 0 and rt._same(from) else rt._ray.hit_now(projectiles)
 	# The chain's last body, by its key (N5): what the next jump must not go back to (looked up only
 	# for a chain: the lookup walks the targets).
 	var struck: int = projectiles.key_of(target) if chain > 0 else 0
@@ -109,7 +109,7 @@ func _on_hit_effects(spell: CompiledSpell, tag: int, actor: int, target: Node, p
 			_job_launches._carrier_of(spell).on_hit(spell, tag, actor, target, position, slot)
 			# A shot the hit spent ends here: its elements touch the floor (ground cover GC5).
 			if ended:
-				_job_strikes._touch_end(spell, actor, position, tag)
+				_job_strikes._touch_end(spell, actor, position, tag, slot)
 		return
 	var refund: float = spell.behaviour(ModifierBase.Behaviour.SIPHON)
 	if refund > 0.0:
@@ -128,7 +128,7 @@ func _on_hit_effects(spell: CompiledSpell, tag: int, actor: int, target: Node, p
 		_job_launches._carrier_of(spell).on_hit(spell, tag, actor, target, position, slot)
 	# A spent shot's blast goes off where it hit; a pulling one's waits for the arrival.
 	if spent and not pulled:
-		_job_strikes._touch_end(spell, actor, position, tag)
+		_job_strikes._touch_end(spell, actor, position, tag, slot)
 		_job_strikes._blast(spell, tag, actor, position, slot)
 
 
@@ -218,7 +218,7 @@ func _on_expired(actor: int, position: Vector2, tag: int, shot: int) -> void:
 	var spell: CompiledSpell = _profiles.get(tag)
 	# Every carrier blasts at its end point (rules R1d): a pulling shot that missed, where it ended.
 	if spell != null:
-		_job_strikes._touch_end(spell, actor, position, tag)
+		_job_strikes._touch_end(spell, actor, position, tag, shot)
 		_job_strikes._blast(spell, tag, actor, position, shot)
 	# A shot that ends on a wall meets that wall and ends: its `on wall` and `on expire` both fire.
 	if rt.projectiles.expired_on_wall:

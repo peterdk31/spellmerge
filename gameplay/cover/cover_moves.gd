@@ -47,6 +47,15 @@ var danger_table: PackedByteArray = PackedByteArray()
 ## For each kind, state and element (as `to_table`): 1 when that element's row names the state itself,
 ## which renews it (its seconds from 0, nothing moved; the floor's first slice: water on a wet cell).
 var renew_table: PackedByteArray = PackedByteArray()
+## `to_table` and `renew_table` for an element that only passes over the floor (`floor_passed`): the
+## rows that fire on a landing alone are left out (`CoverTrigger.landing`: a flower bed).
+var pass_to_table: PackedInt32Array = PackedInt32Array()
+var pass_renew_table: PackedByteArray = PackedByteArray()
+## The elements the kinds' states lend (`CoverState.lends`), and for each kind and state the one it
+## lends, its index here plus 1 (0: none), and whether any state of a kind lends.
+var lent: Array[StringName] = []
+var lends_table: PackedByteArray = PackedByteArray()
+var kind_lends: PackedByteArray = PackedByteArray()
 
 
 ## The tables of `kinds` (a layout's, in its order).
@@ -82,8 +91,15 @@ func _build(kinds: Array[CoverKind]) -> void:
 	danger_table.fill(0)
 	renew_table.resize(rows * elements.size())
 	renew_table.fill(0)
+	pass_to_table = to_table.duplicate()
+	pass_renew_table = renew_table.duplicate()
+	lends_table.resize(rows)
+	lends_table.fill(0)
+	kind_lends.resize(kinds.size())
+	kind_lends.fill(0)
 	for k in kinds.size():
 		var kind: CoverKind = kinds[k]
+		kind_lends[k] = 1 if kind.lends() else 0
 		for s in kind.states.size():
 			var state: CoverState = kind.states[s]
 			var row: int = k * width + s
@@ -92,11 +108,18 @@ func _build(kinds: Array[CoverKind]) -> void:
 				continue
 			harms_table[row] = 1 if state.gives() else 0
 			danger_table[row] = 1 if state.is_danger() else 0
+			if state.lends != &"":
+				if not lent.has(state.lends) and lent.size() < FloorLends.ELEMENTS_MOST:
+					lent.append(state.lends)
+				lends_table[row] = lent.find(state.lends) + 1
 			for e in elements.size():
 				var then: StringName = state.on_element(elements[e])
 				var to: int = kind.state_at(then) if then != &"" else -1
 				to_table[row * elements.size() + e] = to if to != s else -1
 				renew_table[row * elements.size() + e] = 1 if to == s else 0
+				if not state.on_landing_only(elements[e]):
+					pass_to_table[row * elements.size() + e] = to_table[row * elements.size() + e]
+					pass_renew_table[row * elements.size() + e] = renew_table[row * elements.size() + e]
 			if state.spreads != &"" and state.spread_chance > 0.0:
 				spread_table[row] = elements.find(state.spreads)
 				chance_table[row] = state.spread_chance

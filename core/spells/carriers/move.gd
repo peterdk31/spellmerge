@@ -77,6 +77,11 @@ func hit_caster(caster: int, actor: int) -> int:
 	return CasterMoves.moved_by(caster, actor)
 
 
+## It takes a flower bed's element only where it lands.
+func moved_spell(spell: CompiledSpell, _tag: int, _actor: int, at: Vector2, _caster: int) -> CompiledSpell:
+	return kit.beds().lent_at(spell, at)
+
+
 ## The way (x, y) and distance (z) of the move about to start, cast from `origin`, of what is at
 ## `from` (the body's anchor, the shot), along `way` for `distance` (a teleport's homing changes
 ## them); a distance below 0: it does not move at all (a homing teleport with nothing in reach).

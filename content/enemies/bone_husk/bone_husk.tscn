@@ -23,7 +23,7 @@ script = ExtResource("19_motes")
 kind = &"pit_dust"
 rate = 1.6
 from = 2
-at = Vector2(0, -8)
+at = Vector2(0, -11)
 size = Vector2(12, 3)
 way = Vector2(0, 1)
 spread = 40.0
@@ -68,9 +68,9 @@ position = Vector2(0, -14)
 
 [node name="Blade" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(1, -5.5)
+position = Vector2(1, -7.5)
 texture = ExtResource("p_blade")
-offset = Vector2(10, 15)
+offset = Vector2(8, 12)
 script = ExtResource("10_part")
 whip = 9.0
 opens = -62.0
@@ -86,13 +86,13 @@ fling = 2.0
 use_parent_material = true
 position = Vector2(0, 8)
 texture = ExtResource("p_shaft")
-offset = Vector2(0, -13)
+offset = Vector2(0, -16)
 script = ExtResource("10_part")
 fling = 0.8
 
 [node name="Skull" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, -11)
+position = Vector2(0, -14)
 texture = ExtResource("p_skull")
 offset = Vector2(0, -15)
 script = ExtResource("10_part")
@@ -132,5 +132,5 @@ metadata/mote_follow = true
 script = ExtResource("9_face")
 style = 4
 resting_mood = 2
-anchor = Vector2(-4, -32)
+anchor = Vector2(-4, -35)
 glow = Color(0.769, 0.965, 0.949, 1)

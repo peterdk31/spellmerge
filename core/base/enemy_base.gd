@@ -79,7 +79,7 @@ extends Resource
 const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 @export var hit_color: Color = DEFAULT_HIT_COLOR
 ## True for one whose wind-ups always draw their lane on the floor, whatever the telegraph settings
-## say (`TelegraphLanes`): a foe whose whole choice is that line. Drawing only.
+## say (`TelegraphLanes`): a foe whose whole choice is where that is. Drawing only.
 @export var shows_lanes: bool = false
 
 # Enemy AI (docs/milestones/M2-enemy-ai.md, "The enemy's data"): an enemy holds 1-4 staffs of

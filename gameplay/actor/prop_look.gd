@@ -126,6 +126,9 @@ func setup(owner_actor: Actor) -> void:
 	# stands hundreds of props at its start (over a second of a 3-biome start, 2026-12-23).
 	if actor.events != null and actor.prop != null and actor.prop.talks():
 		ViewLater.hear(actor.events.speech_changed, _on_speech_changed)
+	if actor.prop != null and actor.prop.is_tall():
+		# What goes over its head (a damage number) goes over all of it, not over what hits meet.
+		actor.take_drawn(-actor.prop.body_rect().position.y, null)
 	_drawn_for = seen.place_seen()
 	sync()
 
@@ -159,9 +162,9 @@ func _show(look: PropStateLook, entered: bool) -> void:
 		_show_frames()
 		set_process(_animated())
 	if entered and look != null and look.cue != &"" and actor.events != null:
-		var reach: float = seen.hurt_radius()
-		var size: float = reach if reach >= 0.0 else 8.0
-		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.body_offset, Vector2.UP, size, Color.WHITE, 0)
+		# From the middle of its whole body and as big, however little of it hits meet (`PropBase.hurt_rect`).
+		var size: float = actor.prop.body_rect().size.length() * 0.5 * seen.size if actor.prop != null and actor.prop.is_box() else maxf(seen.hurt_radius(), 8.0)
+		actor.events.cue_shown.emit(actor.id, look.cue, seen.place_seen() + actor.hand_offset, Vector2.UP, size, Color.WHITE, 0)
 
 
 ## What is shown made anew for `look` (null: nothing); `entered`: just entered, so its layers play

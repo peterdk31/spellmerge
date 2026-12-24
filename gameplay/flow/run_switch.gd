@@ -104,7 +104,7 @@ func tell(in_hub: bool, contents: RoomContents, registry: RegistryScript, chosen
 		return
 	var stone: Actor = _stone(in_hub, contents)
 	var stands: bool = stone != null
-	var at: Vector2 = Actor.local_place_of(stone) + Vector2(0.0, stone.prop.hurt_rect().position.y) if stands else Vector2.ZERO
+	var at: Vector2 = Actor.local_place_of(stone) + Vector2(0.0, stone.prop.body_rect().position.y) if stands else Vector2.ZERO
 	var run: StringName = chosen if stands else &""
 	if stands == _stands_sent and at == _at_sent and run == _run_sent:
 		return

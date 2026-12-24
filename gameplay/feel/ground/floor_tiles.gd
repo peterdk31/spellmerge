@@ -4,8 +4,8 @@ extends Node
 ## frame sends a whole floor's art to the graphics card (up to 17 MB at once before; the short hitches
 ## of a walk, #1582).
 ##
-## - **One target a floor**, so a floor in view is one draw call. A target a tile was tried first: some
-##   eight draws a frame more with four players, 0.9 ms a frame and 2.4 at p95 on the web (2026-12-24).
+## - **One target a floor**, so a floor in view is one draw call. A target a tile was tried first: 7
+##   draws a frame more with four players, 0.7 ms a frame on the web (2026-12-24).
 ## - **A tile** (`cut`) is TILE bake pixels, the last of a row or a column what is left. Its copies lie
 ##   under a holder that clips them to it (`lay_next`), and the target is cleared before the first tile
 ##   alone, so each tile's pixels are drawn once and those drawn before stay.

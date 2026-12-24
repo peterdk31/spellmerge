@@ -138,7 +138,7 @@ func test_a_floor_is_cut_in_tiles() -> void:
 		check_equal(area, size.x * size.y, "%s covered" % size)
 
 
-## One target a floor (a draw a floor in view, not one a tile: 0.9 ms a frame on the web with four
+## One target a floor (a draw a floor in view, not one a tile: 0.7 ms a frame on the web with four
 ## players): cleared before its first tile alone, a tile's copies there till a frame was drawn with them.
 func test_the_tiles_are_drawn_into_one_target() -> void:
 	var layout: Node = own(_built(_room()))

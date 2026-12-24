@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## What bounds the ground is kept as sets of things joined to each other (`_join`): the posts, and all
 ## walls and pits as one. An arc between two things of one set would close a ring, so it is not made;
-## the shortest are made first, so what stays open is a ring's widest place. Never too narrow to walk
+## the shortest are made first, so what stays open is a ring's widest place. The arcs between wizards'
+## own posts are made whatever they close, and may cross or pass a wall, so all of them count as walls. Never too narrow to walk
 ## through: such posts are WAY apart at least (`SpellFences._crowded`: one nearer to another is no post), and an
 ## arc that would pass another arc, a post or a wall nearer than that is not made either.
 ##
@@ -17,23 +18,26 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const WAY: float = 40.0
 ## How far apart the spots along an arc are that are tested for a wall beside it.
 const SPOT: float = 16.0
+## What sorts after every arc, past the count of a list.
+const LAST: int = 0x7FFFFFFFFFFFFFFF
 
-const DERIVED: Array[StringName] = [&"_set_of", &"_kept", &"_waiting"]
+const DERIVED: Array[StringName] = [&"_set_of", &"_kept", &"_kept_count", &"_waiting"]
 
 ## By post, the thing it is joined to (itself: the head of its set); the last is every wall.
 var _set_of: PackedInt32Array = PackedInt32Array()
 ## The arcs kept so far, and those to be tried, shortest first (their squared length in whole
 ## pixels over their key's place in the list).
 var _kept: PackedInt64Array = PackedInt64Array()
+var _kept_count: int = 0
 var _waiting: PackedInt64Array = PackedInt64Array()
 
 
-## Takes out of `keys` (older post x `key` + younger, sorted; it stays sorted) every arc with a post in
-## `foe` that would leave no way out. `at` is where each post is.
-func sift(keys: PackedInt64Array, key: int, at: PackedVector2Array, foe: PackedByteArray, projectiles: ProjectilesScript) -> void:
+## Takes out of the first `count` of `keys` (older post x `key` + younger, sorted; they stay sorted)
+## every arc with a post in `foe` that would leave no way out; returns how many stay. `at` is where each post is.
+func sift(keys: PackedInt64Array, count: int, key: int, at: PackedVector2Array, foe: PackedByteArray, projectiles: ProjectilesScript) -> int:
 	var posts: int = 0
-	for arc: int in keys:
-		posts = maxi(posts, arc % key + 1)
+	for n in count:
+		posts = maxi(posts, keys[n] % key + 1)
 	var wall: int = posts
 	if _set_of.size() <= posts:
 		_set_of.resize(posts + 1)
@@ -45,25 +49,36 @@ func sift(keys: PackedInt64Array, key: int, at: PackedVector2Array, foe: PackedB
 		for j in i:
 			if at[i].distance_squared_to(at[j]) < WAY * WAY:
 				_join(i, j)
-	_kept.clear()
-	_waiting.clear()
-	for n in keys.size():
+	if _kept.size() < count:
+		_kept.resize(maxi(count, _kept.size() * 2))
+		_waiting.resize(_kept.size())
+	_kept_count = 0
+	_waiting.fill(LAST)
+	var waiting: int = 0
+	for n in count:
 		@warning_ignore("integer_division")
 		var a: int = keys[n] / key
 		var b: int = keys[n] % key
 		if foe[a] == 0 and foe[b] == 0:
-			_join(a, b)
-			_kept.append(keys[n])
+			_join(a, wall)
+			_join(b, wall)
+			_kept[_kept_count] = keys[n]
+			_kept_count += 1
 		else:
-			_waiting.append(roundi(at[a].distance_squared_to(at[b])) * key + n)
+			_waiting[waiting] = roundi(at[a].distance_squared_to(at[b])) * key + n
+			waiting += 1
 	_waiting.sort()
-	for entry: int in _waiting:
-		var arc: int = keys[entry % key]
+	for n in waiting:
+		var arc: int = keys[_waiting[n] % key]
 		if _leaves_way(arc, key, posts, at, projectiles):
-			_kept.append(arc)
+			_kept[_kept_count] = arc
+			_kept_count += 1
+	for n in range(_kept_count, _kept.size()):
+		_kept[n] = LAST
 	_kept.sort()
-	keys.clear()
-	keys.append_array(_kept)
+	for n in _kept_count:
+		keys[n] = _kept[n]
+	return _kept_count
 
 
 ## True when the arc `arc` may be made, and then joins what it touches.
@@ -78,7 +93,8 @@ func _leaves_way(arc: int, key: int, posts: int, at: PackedVector2Array, project
 	for i in posts:
 		if i != a and i != b and Geometry2D.get_closest_point_to_segment(at[i], from, to).distance_squared_to(at[i]) < WAY * WAY:
 			return false
-	for other: int in _kept:
+	for n in _kept_count:
+		var other: int = _kept[n]
 		@warning_ignore("integer_division")
 		var c: int = other / key
 		var d: int = other % key

@@ -134,10 +134,10 @@ Engine work: the event, and an any-team sweep of shots against shots in the proj
 - **Which posts:** the nearest in reach; of two as near, the older shot. Two posts share one arc between them. Who is joined is looked at again every `SpellLimits.FENCE_PAIR` steps, among each caster's oldest `FENCE_POSTS` (32) shots.
 - **Walls:** an arc never passes a wall. Ghost on a post takes its arcs through. A Wall card's wall is a post, and its own stones are not in its arcs' way (`ProjectileManager.shots_clear`).
 - **The hit:** an arc strikes as soon as a body touches it, and then once every `SpellLimits.BEAM_TICK` while one does: all that stand on its line, at `SpellLimits.ZAP_DAMAGE` of a post's damage with that post's infusions. The two ends take turns, so an arc between a fire post and a frost post sets off Thaw on what stands in it. So **the arc takes its shots' elements**, and is drawn in them.
-- **It hits every body,** as a beam's line does, its caster too, who is spared only until they are clear of an arc that formed on them. It does not hold anybody back: it is crossed at a price.
-- An arc's hit sets off `on hit` and chains, as a zap's does.
+- **It hits every body,** as a beam's line does, its caster too, and so the casters of both its ends, who are spared only until they are clear of an arc that formed on them. It does not hold anybody back: it is crossed at a price.
+- An arc's hit sets off `on hit`. It chains nowhere, as a flying shot's zap does not.
 - More cards add arcs a post (two cards: four).
-- **An enemy's fence never shuts anybody in** (`FenceGaps`): an arc with an end an enemy cast is made only where it closes no ring with the other arcs and the walls, and passes nothing nearer than 40 px, so there is always a way out wide enough to walk. Wizards' own arcs have no such rule.
+- **An enemy's fence never shuts anybody in** (`FenceGaps`): an arc with an end an enemy cast is made only where it closes no ring with the walls, the wizards' arcs (all counted as walls) and the enemies' other arcs, and passes nothing nearer than 40 px, so there is always a way out wide enough to walk. Wizards' own arcs have no such rule.
 - **Its look:** Zap's own arc shader, held: a crackling line in its posts' infusions, the enemies' colour when either end is theirs. It grows from post to post (`FENCE_GROW`, 0.12 s; it strikes once grown) and draws back when it breaks. Its sound is the zap's crack.
 - **Nearest card:** Zap, which hits foes near one shot, by chance. A fence hits what is between two shots, always.
 

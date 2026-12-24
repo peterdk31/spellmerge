@@ -15,7 +15,8 @@ extends RefCounted
 ##   touches, friend and foe, as soon as one does and then once a beat (SpellLimits.BEAM_TICK). It is a hit of the
 ##   end whose turn it is, a zap's (`CompiledSpell.zap_hit`): its infusions, `on hit`, its caster. The
 ##   ends take turns, so a fire post and a frost post react on what stands between them.
-## - **Its caster** is spared only until they are clear of it, as by any shot (`CarrierTraits.ATTACHED`).
+## - **Its casters,** those of both ends, are spared only until they are clear of it, as by any shot
+##   (`CarrierTraits.ATTACHED`). While both stand in it since it formed, it waits.
 ## - **No cage:** an arc with an end cast by another team than the wizards' is only made where it
 ##   leaves a way out (`FenceGaps`).
 ##
@@ -36,9 +37,10 @@ const BUCKETS: int = SIDE * SIDE
 const RINGS: int = SIDE / 2 - 1
 ## An arc's key in the pairing is its older end x KEY + its younger, so sorted keys are sorted arcs.
 const KEY: int = 1 << 20
+const NO_KEY: int = 0x7FFFFFFFFFFFFFFF
 
 ## Not state: scratch, filled anew by each use (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_near", &"_gaps", &"_at", &"_reach", &"_from", &"_foe", &"_ghost", &"_posts_of", &"_head", &"_next_in", &"_keys", &"_pick", &"_pick_far", &"_new_a", &"_new_a_seq", &"_new_b", &"_new_b_seq", &"_new_born", &"_new_beat", &"_new_turn", &"_new_spare"]
+const DERIVED: Array[StringName] = [&"_near", &"_gaps", &"_at", &"_reach", &"_from", &"_foe", &"_ghost", &"_posts_of", &"_head", &"_next_in", &"_keys", &"_key_count", &"_pick", &"_pick_far", &"_new_a", &"_new_a_seq", &"_new_b", &"_new_b_seq", &"_new_born", &"_new_beat", &"_new_turn", &"_new_spare"]
 
 var kit: CarrierKit = null
 ## The shots with the card (the first `_posts`): slot and sequence number, oldest first.
@@ -47,7 +49,8 @@ var _post_seq: PackedInt64Array = PackedInt64Array()
 var _posts: int = 0
 ## The arcs (the first `_arcs`), sorted by their older end and then their younger: each end's slot
 ## and sequence number; when it formed and when it may strike next (`CarrierKit.clock`); which end's
-## turn it is (0 or 1); and 1 while its caster has not been clear of it since it formed.
+## turn it is (0 or 1); and which ends' casters (bit 1 the first's, bit 2 the second's) have not been
+## clear of it since it formed.
 var _a: PackedInt32Array = PackedInt32Array()
 var _a_seq: PackedInt64Array = PackedInt64Array()
 var _b: PackedInt32Array = PackedInt32Array()
@@ -75,8 +78,9 @@ var _posts_of: PackedInt32Array = PackedInt32Array()
 ## The grid's lists: the first post in each, and the one after each post.
 var _head: PackedInt32Array = PackedInt32Array()
 var _next_in: PackedInt32Array = PackedInt32Array()
-## The arcs being made, by key; and the nearest of the post looked at, with how far (squared).
+## The arcs being made, by key (the first `_key_count`); and the nearest of the post looked at, with how far (squared).
 var _keys: PackedInt64Array = PackedInt64Array()
+var _key_count: int = 0
 var _pick: PackedInt32Array = PackedInt32Array()
 var _pick_far: PackedFloat32Array = PackedFloat32Array()
 ## The arcs a pairing makes, before they take the old ones' place.
@@ -175,10 +179,13 @@ func _stands(n: int) -> bool:
 
 func _pair() -> void:
 	var taken: int = _take_posts()
-	_keys.clear()
+	_key_count = 0
 	if taken > 1:
 		for i in taken:
 			_pick_nearest(i)
+		# Past the count every key sorts last, so the array keeps its room.
+		for n in range(_key_count, _keys.size()):
+			_keys[n] = NO_KEY
 		_keys.sort()
 		_drop_blocked()
 	_renew_arcs()
@@ -264,17 +271,21 @@ func _pick_nearest(i: int) -> void:
 			var across: int = 1 if absi(cy - y) == ring else 2 * ring
 			for cx in range(x - ring, x + ring + 1, across):
 				found = _pick_in(_head[_bucket(cx, cy)], i, at, most, found)
+	if _key_count + found > _keys.size():
+		_keys.resize(maxi(_keys.size() * 2, _key_count + found))
 	for p in found:
-		_keys.append(mini(i, _pick[p]) * KEY + maxi(i, _pick[p]))
+		_keys[_key_count] = mini(i, _pick[p]) * KEY + maxi(i, _pick[p])
+		_key_count += 1
 
 
 ## Puts the posts of the list from `j` in their place among the nearest `most` of post `i`: nearer
-## first, then older. `found` are there; returns how many are after.
+## first, then older. One on the very same spot (itself, runes laid on each other) is nothing to join.
+## `found` are there; returns how many are after.
 func _pick_in(j: int, i: int, at: Vector2, most: int, found: int) -> int:
 	var far: float = _reach[i] * _reach[i]
 	while j >= 0:
 		var d: float = at.distance_squared_to(_at[j])
-		if j != i and d <= far:
+		if d > 0.0 and d <= far:
 			var p: int = found
 			while p > 0 and (_pick_far[p - 1] > d or (_pick_far[p - 1] == d and _pick[p - 1] > j)):
 				if p < most:
@@ -296,26 +307,27 @@ func _drop_blocked() -> void:
 	var kept: int = 0
 	var last: int = -1
 	var foes: bool = false
-	for key: int in _keys:
+	for n in _key_count:
+		var key: int = _keys[n]
 		if key == last:
 			continue
 		last = key
 		@warning_ignore("integer_division")
 		var i: int = key / KEY
 		var j: int = key % KEY
-		if _at[i] == _at[j] or (_ghost[i] == 0 and _ghost[j] == 0 and not projectiles.shots_clear(_post_slot[_from[i]], _post_slot[_from[j]])):
+		if _ghost[i] == 0 and _ghost[j] == 0 and not projectiles.shots_clear(_post_slot[_from[i]], _post_slot[_from[j]]):
 			continue
 		foes = foes or _foe[i] != 0 or _foe[j] != 0
 		_keys[kept] = key
 		kept += 1
-	_keys.resize(kept)
+	_key_count = kept
 	if foes:
-		_gaps.sift(_keys, KEY, _at, _foe, projectiles)
+		_key_count = _gaps.sift(_keys, _key_count, KEY, _at, _foe, projectiles)
 
 
 ## The arcs become those of the keys: one that was there goes on as it was, any other is new.
 func _renew_arcs() -> void:
-	var count: int = _keys.size()
+	var count: int = _key_count
 	if _new_a.size() < count:
 		var room: int = maxi(count, _new_a.size() * 2)
 		for column: Variant in [_new_a, _new_a_seq, _new_b, _new_b_seq, _new_born, _new_beat, _new_turn, _new_spare]:
@@ -343,7 +355,7 @@ func _renew_arcs() -> void:
 			_new_born[n] = now
 			_new_beat[n] = now + SpellLimits.FENCE_GROW
 			_new_turn[n] = 0
-			_new_spare[n] = 1
+			_new_spare[n] = 3
 	# Copied back, not traded: what lies past the count is then this object's own past alone, the
 	# same after a snapshot (the scratch is not in one).
 	if _a.size() < count:
@@ -380,20 +392,32 @@ func _strike() -> void:
 		var from: Vector2 = projectiles.get_position_of(_a[n])
 		var to: Vector2 = projectiles.get_position_of(_b[n])
 		var found: int = projectiles.targets_in(from, SpellLimits.FENCE_HALF_WIDTH, projectiles.hits_of(actor), _near, to)
-		var spared: Node = null
-		if _spare[n] != 0:
-			spared = kit.body_node(actor)
-			if spared == null or not _near.has(spared):
-				spared = null
-				_spare[n] = 0
+		var spared: Node = _spared(n, 1, _a[n]) if _spare[n] != 0 else null
+		var other: Node = _spared(n, 2, _b[n]) if _spare[n] != 0 else null
+		if spared == null:
+			spared = other
+		elif other != null and other != spared:
+			continue
 		if found > (0 if spared == null else 1):
 			_beat[n] = now + SpellLimits.BEAM_TICK
 			_turn[n] = 1 - _turn[n]
 			_strike_along(slot, actor, from, to, spared)
 
 
+## The caster of arc `n`'s post in `slot` while they stand in the arc as it formed (`bit` of its
+## `_spare`); null, for good, once they are clear of it. `_near` is what the arc touches now.
+func _spared(n: int, bit: int, slot: int) -> Node:
+	if _spare[n] & bit == 0:
+		return null
+	var body: Node = kit.body_node(kit.projectiles.get_actor_of(slot))
+	if body != null and _near.has(body):
+		return body
+	_spare[n] &= ~bit
+	return null
+
+
 ## A strike of the shot in `slot` along the arc `from`-`to`, sparing the body `spared` (null: none):
-## a ray through every body on it, a zap's in every way (`SpellZaps._zap_ray`).
+## a ray through every body on it, as a flying shot's zap is (`SpellZaps._zap_ray`): it chains nowhere.
 func _strike_along(slot: int, actor: int, from: Vector2, to: Vector2, spared: Node) -> void:
 	var projectiles: ProjectilesScript = kit.projectiles
 	var tag: int = projectiles.get_tag_of(slot)

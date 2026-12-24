@@ -80,6 +80,38 @@ func test_bolts_that_linger_hold_a_net() -> void:
 	check(lost[0] >= lost[1] + 30, "far more with the card than without (%s)" % [lost])
 
 
+## Runes laid on one spot are nothing to each other, and leave each other's arcs alone.
+func test_posts_laid_on_each_other_still_join_the_others() -> void:
+	var here := Vector2(-28.0, 0.0)
+	var there := Vector2(32.0, 0.0)
+	var arena := _posts([here, here, here, there] as Array[Vector2])
+	arena.run(0.5)
+	check(_arcs(arena) >= 3, "each of the three is joined to the one 60 px off (%d arcs)" % _arcs(arena))
+	arena.free_all()
+
+
+## An arc that forms on a caster spares them, whichever end is theirs, until they have left it.
+func test_an_arc_that_forms_on_its_caster_waits_until_they_leave() -> void:
+	for seat in 2:
+		var arena := ArenaScript.new(root)
+		arena.place_caster(0, Vector2(-28.0, 0.0))
+		arena.place_caster(1, Vector2(52.0, 0.0))
+		for n in 2:
+			arena.install_cards(n, 0, RUNES)
+			arena.cast(n, 0)
+		arena.move_caster(seat, Vector2(40.0, 0.0))
+		var body: Node2D = arena.add_guard(seat, Vector2(40.0, 0.0))
+		arena.run(1.0)
+		check_equal(_arcs(arena), 1, "seat %d stands in the arc" % seat)
+		check_equal(arena.lost(body), 0, "seat %d is spared where it formed" % seat)
+		arena.move_caster(seat, Vector2(40.0, 60.0))
+		arena.run(0.2)
+		arena.move_caster(seat, Vector2(40.0, 0.0))
+		arena.run(0.5)
+		check(arena.lost(body) > 0, "seat %d walks back into it and is zapped" % seat)
+		arena.free_all()
+
+
 func test_out_of_reach_or_alone_there_is_no_arc() -> void:
 	var arena := _posts([Vector2(-28.0, 0.0), Vector2(72.0, 0.0)] as Array[Vector2])
 	arena.run(0.5)
@@ -142,10 +174,10 @@ func test_an_enemys_ring_has_a_way_out() -> void:
 			keys.append(mini(n, (n + 1) % count) * SpellFences.KEY + maxi(n, (n + 1) % count))
 		keys.sort()
 		var whole: PackedInt64Array = keys.duplicate()
-		gaps.sift(keys, SpellFences.KEY, at, foe, arena.projectiles)
+		keys.resize(gaps.sift(keys, keys.size(), SpellFences.KEY, at, foe, arena.projectiles))
 		check(keys.size() < count, "a ring of %d is left open (%d arcs)" % [count, keys.size()])
 		foe.fill(0)
-		gaps.sift(whole, SpellFences.KEY, at, foe, arena.projectiles)
+		whole.resize(gaps.sift(whole, whole.size(), SpellFences.KEY, at, foe, arena.projectiles))
 		check_equal(whole.size(), count, "a wizard's ring of %d is whole" % count)
 	arena.free_all()
 
@@ -174,9 +206,43 @@ func test_no_enemy_fence_shuts_anybody_in() -> void:
 				if at[i].distance_to(at[j]) <= 96.0 and arena.projectiles.line_clear(at[i], at[j]):
 					keys.append(i * SpellFences.KEY + j)
 		var most: int = keys.size()
-		gaps.sift(keys, SpellFences.KEY, at, foe, arena.projectiles)
+		keys.resize(gaps.sift(keys, keys.size(), SpellFences.KEY, at, foe, arena.projectiles))
 		check(keys.size() > 0 and keys.size() < most, "round %d: some arcs are made (%d of %d)" % [round_n, keys.size(), most])
 		check_equal(_pieces(arena, keys, at), 1, "round %d: the ground is one piece" % round_n)
+	arena.free_all()
+
+
+## The same where wizards' arcs stand too, which pass a wall and each other as they like: an enemy's
+## add no piece of ground to those the wizards' own make.
+func test_no_enemy_fence_closes_what_a_wizards_left_open() -> void:
+	var gaps := FenceGaps.new()
+	var arena := ArenaScript.new(root)
+	arena.add_wall(Rect2(150.0, 60.0, 40.0, 40.0))
+	arena.add_wall(Rect2(240.0, 220.0, 40.0, 40.0))
+	arena.run(0.05)
+	var rng := RandomNumberGenerator.new()
+	var mixed: int = 0
+	for round_n in 12:
+		rng.seed = round_n
+		var at := PackedVector2Array()
+		var foe := PackedByteArray()
+		for n in 50:
+			var spot := Vector2(rng.randf_range(20.0, 380.0), rng.randf_range(20.0, 380.0))
+			if n < 12 or _nearest(spot, at) >= FenceGaps.WAY:
+				at.append(spot)
+				foe.append(0 if n < 12 else 1)
+		var keys := PackedInt64Array()
+		var own := PackedInt64Array()
+		for i in at.size():
+			for j in range(i + 1, at.size()):
+				if at[i].distance_to(at[j]) <= 96.0 and arena.projectiles.line_clear(at[i], at[j]):
+					keys.append(i * SpellFences.KEY + j)
+					if foe[i] == 0 and foe[j] == 0:
+						own.append(i * SpellFences.KEY + j)
+		keys.resize(gaps.sift(keys, keys.size(), SpellFences.KEY, at, foe, arena.projectiles))
+		mixed += keys.size() - own.size()
+		check(_pieces(arena, keys, at) <= _pieces(arena, own, at), "round %d: an enemy's arcs shut nothing in" % round_n)
+	check(mixed > 12, "enemies' arcs are made there too (%d)" % mixed)
 	arena.free_all()
 
 

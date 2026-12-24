@@ -2108,11 +2108,12 @@ func lob_looks() -> LobLooksScript:
 	return _lob_looks
 
 
-## The thunderbolts' look (tests).
+## The fence arcs' look (tests).
 func fence_looks() -> FenceLooksScript:
 	return _fence_looks
 
 
+## The thunderbolts' look (tests).
 func thunderbolt_looks() -> ThunderboltLooksScript:
 	return _thunderbolt_looks
 

@@ -278,8 +278,8 @@ func _discover() -> void:
 ## `donor` (the target on the line cast an infused shot just before), `weak` (that target dies of
 ## any one hit: WEAK_HEALTH), `status` (that target has a status the carrier's infusion reacts with), `hurt` (the
 ## wizard is hurt now and then), `repeat` (the wizard keeps casting whenever its staff is ready),
-## `with` (a modifier of that behaviour joins both casts), `with_cards` (these cards do), `at_end` (three
-## targets on the line where the carrier's flight ends), `step_back` (the wizard walks back once
+## `with` (a modifier of that behaviour joins both casts), `with_cards` (these cards do), `friend_post` (a
+## teammate lays a rune with Electric Fence past where the carrier hangs, a target between), `step_back` (the wizard walks back once
 ## its carrier is out). `open` is nothing at all.
 const LINE: Dictionary = {"name": "target", "line": true}
 const OPEN: Dictionary = {"name": "open"}
@@ -313,9 +313,11 @@ const WALL_TARGET: Dictionary = {"name": "target behind a wall", "wall": 0.4, "b
 ## goes on from the target (a payload's ring where its shot hit it, which the target itself shadows
 ## straight behind) meets the wall.
 const WALL_PAST: Dictionary = {"name": "wall past the target, one behind it off the line", "wall": 1.05, "behind": true, "behind_y": 30.0, "line": true}
-## Shots fanned out that hang where their flight ends (`with_cards` join both casts), and bodies there
-## (`at_end`): what is between shots that stay shows.
-const HANGING_FAN: Dictionary = {"name": "a fan that hangs, targets at its end", "with_cards": [&"linger", &"plus_three"], "at_end": true}
+## The crowd with a ring of shots cast at once (Nova joins both casts): what is between them shows.
+const RING_CROWD: Dictionary = {"name": "a crowd, a ring of shots, cast again", "line": true, "crowd": true, "side": true, "repeat": true, "with": ModifierBase.Behaviour.NOVA}
+## A shot that hangs where its flight ends (Linger, in `with_cards`), a teammate's fenced rune past it,
+## and a target between the two (`friend_post`).
+const FRIENDS_POST: Dictionary = {"name": "a teammate's post past a target", "with_cards": [&"linger"], "friend_post": true}
 const SHIELDED: Dictionary = {"name": "enemy shooter, shield", "shooter": true, "with": ModifierBase.Behaviour.SHIELD}
 const WEAK: Dictionary = {"name": "target dies", "line": true, "weak": true}
 ## The weak target's health: any hit takes it, an atom's speck too.
@@ -342,7 +344,7 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [SIDE_TARGET, SIDE_AGAIN]
 		ModifierBase.Behaviour.FENCE:
 			# One shot is a post, joined to the next casts' or to those cast with it.
-			return [CROWD_AGAIN, HANGING_FAN]
+			return [CROWD_AGAIN, RING_CROWD, FRIENDS_POST]
 		ModifierBase.Behaviour.CHAIN:
 			return [TWO_TARGETS]
 		ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT:
@@ -989,9 +991,12 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		world.add_enemy(&"C", Vector2(r + CROWD, 0.0))
 		world.add_enemy(&"D", Vector2(r, CROWD))
 		world.add_enemy(&"F", Vector2(r, -CROWD))
-	if scene.get("at_end", false):
-		for n in 3:
-			world.add_enemy(StringName("H%d" % n), Vector2(maxf(carrier_card.speed * carrier_card.lifetime, r) - 20.0 * n, 0.0))
+	if scene.get("friend_post", false):
+		var fenced: Array[StringName] = [&"fence", &"rune"]
+		# A lingering shot slows down to where it hangs, short of its full flight.
+		var hangs: float = maxf(carrier_card.speed * carrier_card.lifetime * 0.7, r)
+		world.add_courier(Vector2(hangs + 60.0, 28.0), fenced, Vector2.UP, COURIER_STEP)
+		world.add_enemy(&"P", Vector2(hangs + 30.0, 0.0))
 	if scene.get("second", false):
 		world.add_enemy(&"B", Vector2(r, SECOND))
 	if scene.get("side", false):

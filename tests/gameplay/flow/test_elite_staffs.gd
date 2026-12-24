@@ -195,6 +195,29 @@ func test_an_elite_s_staffs_each_have_a_part() -> void:
 	check_equal(EliteStaffs.style_of(registry.call(&"get_resource", &"enemies", SPITTER) as EnemyBase), StaffRecipe.FAR, "a spitter keeps its range")
 
 
+## Each staff is filled from a recipe of its own part: with one marked recipe a role, all but the wild ones
+## hold the mark of a role their plan names.
+func test_each_staff_is_filled_for_its_part() -> void:
+	var marks: Dictionary[StringName, StringName] = {StaffRecipe.PATTERN: &"nova", StaffRecipe.AIMED: &"plus_two", StaffRecipe.GROUND: &"curl", StaffRecipe.CLOSE: &"spiral"}
+	var recipes: Array[StaffRecipe] = []
+	for role: StringName in marks:
+		var recipe := StaffRecipe.new()
+		recipe.id = role
+		recipe.role = role
+		recipe.slots = PackedStringArray([marks[role], "bolt"])
+		recipes.append(recipe)
+	var builder := StaffBuilder.new(_builder().cards, recipes)
+	for style: StringName in StaffRecipe.STYLES:
+		var plan: Array = EliteStaffs.PLANS[style][2]
+		var fits: int = 0
+		for at in 40:
+			var rows: Array = EliteStaffs.rows_of(_rules(), builder, Sim.seeded(at + 1), EAST, EliteStaffs.THIRD_AT, 0, style)
+			for staff in rows.size():
+				var held: StringName = StaffRow.stack_of(rows[staff], registry).cards[0]
+				fits += int((plan[staff] as Array).any(func(role: StringName) -> bool: return marks[role] == held))
+		check(fits >= 85, "%s: all but the wild ones fit their part (%d of 120)" % [style, fits])
+
+
 ## A build takes its own rolls alone: the same staff numbers whatever is built on them, and the same build again.
 func test_the_same_rolls_give_the_same_staffs_and_the_build_shifts_no_other_roll() -> void:
 	var rules: Dictionary = _rules()

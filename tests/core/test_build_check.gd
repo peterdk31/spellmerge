@@ -65,3 +65,11 @@ func test_a_build_that_heals_the_foe_helps_it() -> void:
 func test_a_cast_that_takes_too_much_is_harsh() -> void:
 	check_equal(_problems([&"rocket"]), NONE, "a rocket")
 	check(_problems([&"rocket"], _numbers(200.0, 30.0, 4.0)).has(BuildCheck.HARSH), "one that does four times as much")
+
+
+## Many small hits of one cast are weighed together, and what each of them sets off with them.
+func test_a_cast_whose_hits_add_up_to_too_much_is_harsh() -> void:
+	var strong: StaffNumbers = _numbers(200.0, 30.0, 2.0)
+	check_equal(_problems([&"bolt"], strong), NONE, "a strong bolt")
+	check_equal(_problems([&"on_hit", &"bolt", &"bolt"], strong), NONE, "and one it sets off")
+	check(_problems([&"plus_three", &"on_hit", &"bolt", &"bolt"], strong).has(BuildCheck.HARSH), "four of them, each setting one off")

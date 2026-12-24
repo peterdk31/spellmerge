@@ -7,9 +7,8 @@ extends "res://tests/support/card_rig.gd"
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WayThrough := preload("res://tests/support/way_through.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
-## How often each recipe is filled, and played by an enemy.
+## How often each recipe is filled.
 const FILLS: int = 24
-const PLAYS: int = 1
 ## The fastest a pattern's shot may be (pixels a second).
 const FASTEST: float = 500.0
 
@@ -50,8 +49,8 @@ func test_every_recipe_is_sound_and_named_as_its_file() -> void:
 		check(recipe.least_cards() <= EliteStaffs.BUILD_CARDS[recipe.least_tier], "%s: its tier's staffs hold its cards" % id)
 
 
-## For either way to fight there is a recipe of each role its staffs are planned by, from the first tier an
-## elite's staff may be.
+## For either way to fight there is a recipe of each role its staffs are planned by, from uncommon up (a
+## common staff's two cards make no pattern: it takes a recipe of another role).
 func test_every_plan_has_recipes() -> void:
 	for style: StringName in EliteStaffs.PLANS:
 		for plan: Array in EliteStaffs.PLANS[style]:
@@ -84,10 +83,13 @@ func test_however_a_recipe_is_filled_every_card_works() -> void:
 func test_an_enemy_s_brain_plays_every_recipe() -> void:
 	for recipe: StaffRecipe in _builder.recipes:
 		for style: StringName in recipe.suits:
-			for at in PLAYS:
-				var stack: ItemStack = _filled(recipe, at)
-				if stack.cards.is_empty():
-					continue
+			var at: int = 0
+			var stack: ItemStack = _filled(recipe, at)
+			while stack.cards.is_empty() and at < FILLS:
+				at += 1
+				stack = _filled(recipe, at)
+			check(not stack.cards.is_empty(), "%s: filled" % recipe.id)
+			if not stack.cards.is_empty():
 				var casts: int = _played(stack, style)
 				check(casts >= 2, "%s (%s): %s cast again and again (%d in ten seconds)" % [recipe.id, style, stack.cards, casts])
 

@@ -104,7 +104,8 @@ static func _strikes_caster(group: CompiledGroup) -> bool:
 
 
 ## What one cast of `group` may take of one body: each spell's hit by as many of its shots as may land
-## there, and what its triggers cast.
+## there, and what its triggers cast: once for each shot that hits it, once for any other trigger (what a
+## shot lets go where it ends, or on its way, leaves apart from the others').
 static func _lands(group: CompiledGroup) -> float:
 	if group == null:
 		return 0.0
@@ -113,7 +114,8 @@ static func _lands(group: CompiledGroup) -> float:
 		if spell.hit != null and spell.has_trait(CarrierTraits.HIT) and spell.hit.heal <= 0:
 			total += spell.hit.damage * float(_times(spell))
 		for trigger: CompiledSpell.Trigger in spell.triggers:
-			total += _lands(trigger.payload)
+			# Each shot that lands lets its own go; one that fires over time counts once.
+			total += _lands(trigger.payload) * float(_times(spell) if trigger.event == TriggerBase.Event.HIT else 1)
 	return total * float(maxi(group.repeats, 1))
 
 

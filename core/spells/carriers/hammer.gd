@@ -17,6 +17,8 @@ extends Carrier
 ## haft, halved. Its footprint is a disc this wide round the end's middle (`face_reach`), the same
 ## whichever way the drawn haft is turned.
 const FACE_HALF: float = 5.5
+## The seconds of a blow's burst its telegraph's ring covers (`landing_radius`).
+const BURST_HEED: float = 0.5
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
@@ -398,6 +400,25 @@ func hit_radius(spell: CompiledSpell) -> float:
 
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length + face_reach(spell)
+
+
+## An enemy's telegraph of a blow that bursts all round (On expire with a Nova): a ring where it comes down,
+## for its lane would end short of the burst. As wide as the burst is within `BURST_HEED` seconds, before
+## anyone can step out of its way; past that it is slow shots, seen coming. 0 for any other blow (a lane).
+func landing_radius(spell: CompiledSpell) -> float:
+	var wide: float = 0.0
+	for trigger in spell.triggers:
+		if trigger.event != TriggerBase.Event.EXPIRE or trigger.payload == null:
+			continue
+		for shot in trigger.payload.spells:
+			if shot.nova_ways() > 1:
+				wide = maxf(wide, shot.radius + shot.speed * minf(BURST_HEED, shot.lifetime))
+	return maxf(wide, face_reach(spell)) if wide > 0.0 else 0.0
+
+
+## How far out that ring's middle is; only a landing's telegraph reads it.
+func pass_length(spell: CompiledSpell) -> float:
+	return spell.ray_length
 
 
 ## How far round its impact `spell`'s slam strikes: half the width of its head's striking end as its

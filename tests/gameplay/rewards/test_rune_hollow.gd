@@ -41,7 +41,7 @@ func before_each() -> void:
 	_chests.clear()
 	_world.bus.dust_taken.connect(func(seat: int, amount: int) -> void: _taken.append([seat, amount]))
 	_world.bus.rune_shrine_changed.connect(func(room: int, at: Vector2, waiting: int, shown: bool) -> void: _shrines.append([room, at, waiting, shown]))
-	_world.bus.reward_item_changed.connect(func(_player: int, offer: int, _at: Vector2, _lying: bool, _tier: int) -> void: _chests.append(offer))
+	_world.bus.reward_item_changed.connect(func(_player: int, offer: int, _at: Vector2, _lying: bool, _tier: int, _table: StringName) -> void: _chests.append(offer))
 
 
 func after_each() -> void:
@@ -107,6 +107,11 @@ func _pile_index(seat: int) -> int:
 		if row[at][0] == PILE:
 			return at
 	return -1
+
+
+## Seat `seat`'s wizard is in room `room` now.
+func _wizard_to(seat: int, room: int) -> void:
+	(_world.table.node_of(_world.table.home_of_seat(seat)) as Actor).room = room
 
 
 func _pick(seat: int, offer: int, choice: int) -> void:
@@ -303,6 +308,32 @@ func test_a_pocket_closed_takes_its_shrine_and_keeps_the_pick() -> void:
 	check_equal(_shrines.back(), [3, Vector2.ZERO, 0, false], "the shrine goes")
 	var waiting: Array[Dictionary] = _rewards.waiting_of(0)
 	check(waiting.size() == 1 and not bool(waiting[0]["lying"]), "the pick waits")
+
+
+## A chamber run's party leaves a room for good (docs/milestones/chamber-runs.md, CH1e): the shrine goes and
+## its pick waits, a chest there too; another room's lies on.
+func test_a_chamber_left_takes_its_shrine_and_keeps_the_pick() -> void:
+	_party(1)
+	_hollow(3)
+	_world.bus.room_rewards_due.emit(3, &"treasure", SPOTS)
+	_tick()
+	_wizard_to(0, 4)
+	_world.bus.room_rewards_due.emit(4, &"treasure", SPOTS)
+	_tick()
+	_world.bus.chamber_left.emit(3)
+	check_equal(_shrines.back(), [3, Vector2.ZERO, 0, false], "the shrine goes")
+	var lying: Array = _rewards.waiting_of(0).map(func(offer: Dictionary) -> bool: return offer["lying"])
+	check_equal(lying, [false, false, true], "the pick and the chest wait; the other room's chest lies")
+
+
+## A clear not yet rolled as the party leaves its room: rolled at the next step, waiting.
+func test_a_clear_due_in_a_chamber_left_waits() -> void:
+	_party(1)
+	_world.bus.room_rewards_due.emit(3, &"treasure", SPOTS)
+	_world.bus.chamber_left.emit(3)
+	_tick()
+	var waiting: Array[Dictionary] = _rewards.waiting_of(0)
+	check(waiting.size() == 1 and not bool(waiting[0]["lying"]), "rolled, and it waits")
 
 
 ## MP5d (the owner, 2026-12-16: "I think this should inheritly just be random"): the pile is always

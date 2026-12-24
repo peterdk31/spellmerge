@@ -1194,7 +1194,8 @@ class Solid:
 var _core: PackedColorArray = PackedColorArray()
 ## The packed look layers of each shot (0 none), see `set_look`.
 var _look: PackedInt32Array = PackedInt32Array()
-## The simulation time each shot was born at (`sim_time`), for the rune's trace.
+## The simulation time each shot was born at (`sim_time`), for the rune's trace: never after it
+## (`ProjectileRows.born_at`), so no shot is drawn with an age below 0.
 var _born: PackedFloat32Array = PackedFloat32Array()
 ## The batches (BATCH_*): each one's node, the shots its MultiMesh and buffer have room for now
 ## (see `_fit_batch`) and its buffer (the GDScript's; the native kernel writes its own).
@@ -2937,7 +2938,7 @@ func get_floor_of(slot: int) -> float:
 
 
 ## The shot ignores walls: it neither ends nor bounces on one. Any shot that moves (a circling one too).
-## The shot in `slot` hits with a profile of its own (Spells' relays and infusions): its hits in a step
+## The shot in `slot` hits with a profile of its own (Spells' echoes and infusions): its hits in a step
 ## are sent alone, never merged with its spell's other shots'. False for a dead slot.
 func set_hits_alone(slot: int) -> bool:
 	if slot < 0 or slot >= _alive.size() or _alive[slot] == 0:

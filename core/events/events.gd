@@ -507,7 +507,7 @@ signal shot_deflected(caster: int, position: Vector2, tag: int, shot: int)
 signal reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int)
 ## Sender: core/spells (meta progression MP12b). The staffs of the actor `caster` make the combo `combo` (a `ComboRecipe` id, `Registry.combos`: each of its runs of cards a contiguous run on one of its staffs), told as one of those staffs is built (`Spells.install_staff`), again each time. Heard by the HUD's codex keeper (a seat's: the codex's combos page).
 signal combo_cast(caster: int, combo: StringName)
-## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for each body zapped, next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
+## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for the body zapped (a discharge zaps one, picked at random), next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
 signal discharge_arc(caster: int, from: Vector2, to: Vector2)
 ## Sender: combat. The actor `caster` (or NO_PLAYER) dealt `amount` damage to `target`.
 signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
@@ -977,6 +977,12 @@ signal altar_changed(seats: int)
 signal altar_placed(standing: bool, at: Vector2)
 ## Sender: flow. In the hub: whether a teleporter stone stands (`standing`, a prop of the role `run_start`), and `at`, the top middle of the first one's area in room pixels (where something drawn over it sits). Sent as it changes; (false, zero) when the hub is left. For the view only. Heard by hud (the "to begin" prompts over the lit stone, `hud/panels/stone_prompts.gd`).
 signal start_stone_placed(standing: bool, at: Vector2)
+## Sender: flow (chamber runs CH1c, `RunSwitch`; for the trial, deleted after it). In the hub: whether
+## the run switch stands (`standing`), `at`, the top middle of its stone in room pixels, the run the
+## circle starts now (`run`, a run definition's id) and the one the next hit on the stone gives
+## (`next`). Sent as it changes; (false, zero, empty, empty) when the hub is left. For the view only.
+## Heard by hud (its sign, `run_switch_sign.gd`).
+signal run_switch_changed(standing: bool, at: Vector2, run: StringName, next: StringName)
 ## Sender: flow. In a biome (connected biomes CB7): gather door `door` (the doors of the biome's gated
 ## rooms, by number, then the portal home after them), its `rule` (`RoomKind.DOOR_GATHER`,
 ## `DOOR_GATE`, or `portal` for the portal home), its `area` in world pixels (a door's mouth, the
@@ -991,12 +997,16 @@ signal gather_door_shown(door: int, rule: StringName, area: Rect2, gathered: int
 ## just inside the lip), the `way` out through it, the `kind` of the room it leads to, whether it is
 ## `lit` (its room cleared), and the seats at it, a bit each. Sent as it changes; door -1 (the rest
 ## empty): every door forgotten (the party moved on, the run gone; a restore, with `lit` true: what is
-## told next is drawn as it stands). For the view only. Heard by feel (the doors, their symbols and lamps).
+## told next is drawn as it stands). For the view only. Heard by feel (the doors, their signs and lamps, the held map).
 signal chamber_door_shown(door: int, area: Rect2, way: Vector2, kind: StringName, lit: bool, seats: int)
 ## Sender: flow. In a chamber run: the vote's count: the door most wizards are at (-1: no count runs),
 ## how much of the count is over (0 to 1; 1: the party goes), and whether a revive holds it. Sent as it
-## changes, in steps of 1/32. For the view only. Heard by feel (the count round the door's floor).
+## changes, in steps of 1/32. For the view only. Heard by feel (the count round the door's sign and floor).
 signal chamber_vote_shown(door: int, share: float, held: bool)
+## Sender: flow. In a chamber run (docs/milestones/chamber-runs.md, CH1e): the party leaves room `room` for
+## good, through a door, and nothing comes back to it. Once a room left, before its wizards are moved.
+## Heard by rewards (an offer still lying there waits for its player instead).
+signal chamber_left(room: int)
 ## Sender: flow (connected biomes CB11; CB12 made its look). In a biome: key door
 ## `door` (by number), its `area` in world pixels (its mouth), `open` once a key opened it, and the
 ## `room` it shuts (the map's number, as `gates_shown`'s; -1 with door -1). Sent as
@@ -1040,7 +1050,7 @@ signal key_needed_shown(player: int, at: Vector2, needed: bool)
 signal teleport_rooms_shown(player: int, rooms: PackedInt32Array, at: PackedVector2Array)
 ## Sender: flow (the orchestrator's call on #1213, 2026-12-08). Why seat `player`'s wizard may not
 ## teleport from the map now (`why`: `MapTeleport.WHY_FIGHT` in a fight or sealed in, `WHY_DOWN` down or
-## leaving, `WHY_DRIVING` driving another body; `WHY_NONE` when nothing stops it, or with no room
+## leaving, `WHY_DRIVING` driving another body, `WHY_DOORS` in a chamber run; `WHY_NONE` when nothing stops it, or with no room
 ## cleared to go to, or out of a biome). Sent as it changes; `WHY_NONE` for every seat as the biome is
 ## left and after a restore. For the view only. Heard by hud (the large map's line).
 signal teleport_reason_shown(player: int, why: StringName)
@@ -1062,10 +1072,11 @@ signal view_fade_told(player: int, darkness: float)
 ## `boss_join_requested`).
 signal boss_join_offered(player: int, room: int, seconds: float)
 ## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
-## a player has left the biome's start room), so it has no wizard until the run ends; or no more
-## (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
+## a player has left the biome's start room), so it has no wizard until the run ends, or, with
+## `next_room`, until the party's next move (a chamber run, docs/milestones/chamber-runs.md, CH1e); or no
+## more (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it
 ## stands after a snapshot is restored. For the view only. Heard by hud (its corner panel says why).
-signal join_held(player: int, held: bool)
+signal join_held(player: int, held: bool, next_room: bool)
 ## Sender: flow. The room `room_id` a run is in was stood (items I6): the items its scene places
 ## (`ItemStandIn`'s data, each a `StaffItem` or anything `ItemKinds.stack_of` makes a stack of) and
 ## where each lies, in the scene's order. Sent for every room as a world is made, at the run's start.
@@ -1168,13 +1179,17 @@ signal shelf_near_changed(player: int, item: int, at: Vector2, view: Dictionary)
 ## restored, said again for every one (and gone for those no longer lying). `tier` is its rarity tier
 ## (`LootTier`: its best choice's, `RewardOffer.tier`), said again when a reroll changes it; gone with
 ## the tier `GONE_QUIETLY`, it was not picked (lost with its world, or forgotten by a restore), so its
-## look goes with no burst. For the
-## view only. Heard by feel (the chest's look by tier, its edge marker and Y map icon).
-signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int)
+## look goes with no burst. `table` is the reward table it was rolled from (content/rewards; empty for
+## one forgotten): what kind of chest it stands as. For the
+## view only. Heard by feel (the chest's look by tier and kind, its edge marker and Y map icon).
+signal reward_item_changed(player: int, offer: int, at: Vector2, lying: bool, tier: int, table: StringName)
 ## Sender: rewards. Seat `player`'s own reward item in reach of the standing body it drives is offer
 ## `offer`, lying at `at`, or none (-1). Sent when it changes, at a run's start (-1) and after a
 ## snapshot is restored. Heard by hud (the hint; A opens that offer's reward menu).
 signal reward_near_changed(player: int, offer: int, at: Vector2)
+## Sender: hud (the reward menu). Seat `player`'s reward menu opened (`open`) on its offer `offer`, or
+## closed on it (picked, or left unspent). For the view only. Heard by feel (the chest opens, and shuts).
+signal reward_menu_shown(player: int, offer: int, open: bool)
 ## Sender: rewards. `player` asked to buy shop item `item` and could not: too few coins in their own
 ## coin stack (their wizard's currency bag), or no room for it. Nothing changed. Heard by hud (the hint's red shake).
 signal shelf_refused(player: int, item: int)

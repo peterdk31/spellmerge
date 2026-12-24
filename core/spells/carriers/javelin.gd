@@ -274,9 +274,9 @@ func _lunge(at: int) -> void:
 	_line_nodes[last] = _line_nodes[found - 1]
 	_line_points[last] = _line_points[found - 1]
 	_line_heads[last] = _line_heads[found - 1]
-	var took: HitProfile = _jv_hit[at]
+	var with: HitProfile = _jv_hit[at]
 	if found > 1:
-		took = kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, found - 1, _struck, origin, _jv_chain[at], _jv_prev[at], took)
+		kit.strike_bodies(spell, tag, actor, _line_nodes, _line_points, _line_heads, found - 1, _struck, origin, _jv_chain[at], _jv_prev[at], with)
 	if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
 		_clear_line(found)
 		return
@@ -286,7 +286,7 @@ func _lunge(at: int) -> void:
 	_last_nodes[0] = last_node
 	_last_points[0] = last_point
 	_last_heads[0] = last_head
-	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, _struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, took))
+	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, _struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, with))
 	_clear_line(found)
 
 
@@ -310,10 +310,10 @@ func _find_line(at: int, length: float) -> int:
 	return found
 
 
-## The hit the last body on the line takes: `took` (its spell's own when null) driving LAST_KNOCK
+## The hit the last body on the line takes: `with` (its spell's own when null) driving LAST_KNOCK
 ## times as hard. A copy: the shared one is never written.
-static func _driving(spell: CompiledSpell, took: HitProfile) -> HitProfile:
-	var base: HitProfile = took if took != null else spell.hit
+static func _driving(spell: CompiledSpell, with: HitProfile) -> HitProfile:
+	var base: HitProfile = with if with != null else spell.hit
 	if base == null:
 		return null
 	var made: HitProfile = base.copy()

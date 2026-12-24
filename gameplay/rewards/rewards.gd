@@ -322,6 +322,7 @@ func _ready() -> void:
 	events.room_rewards_due.connect(_on_room_rewards_due)
 	events.room_dust_due.connect(_on_room_dust_due)
 	events.pocket_closed.connect(_on_pocket_closed)
+	events.chamber_left.connect(_on_chamber_left)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
 	events.enemy_died.connect(_on_enemy_died)
@@ -576,7 +577,7 @@ func rebuild_derived() -> void:
 	for number: int in _said_rewards.keys():
 		if not _lies(number):
 			_said_rewards.erase(number)
-			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY)
+			events.reward_item_changed.emit(-1, number, Vector2.ZERO, false, EventsScript.GONE_QUIETLY, &"")
 	for offer: RewardOffer in _offers:
 		if offer.lying:
 			_say_reward_item(offer, true)
@@ -1903,8 +1904,7 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 			changed |= 1 << offer.seat
 			if offer.shrine:
 				# A shrine's pick is never lost (MP5c, rule 4): it waits on its seat's corner panel.
-				offer.lying = false
-				offer.at = Vector2.ZERO
+				_let_wait(offer)
 				at += 1
 				continue
 			_say_reward_item(offer, false, true)
@@ -1923,6 +1923,37 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 			_say_reward_near(seat)
 	if changed != 0:
 		_say_rewards_left(false)
+
+
+## The party left room `room` of a chamber run for good (`chamber_left`, Flow's; docs/milestones/chamber-
+## runs.md, CH1e): every offer still lying there waits on its seat's corner panel instead (rule 4), and a
+## clear there not yet rolled will.
+func _on_chamber_left(room: int) -> void:
+	var due: int = _due_rooms.find(room)
+	if due >= 0:
+		for seat in SEATS:
+			_due_spots[due * SEATS + seat] = Vector2.INF
+	var changed: int = 0
+	for offer: RewardOffer in _offers:
+		if offer.lying and offer.room == room:
+			changed |= 1 << offer.seat
+			_let_wait(offer)
+	if shrines.remove(room):
+		_say_shrine_gone(room)
+	if changed == 0:
+		return
+	for seat in SEATS:
+		if changed & (1 << seat) != 0:
+			_say_waiting(seat)
+	_look_at_rewards()
+	_say_rewards_left(false)
+
+
+## `offer` lies nowhere from now on: its look goes, and it waits on its seat's corner panel.
+func _let_wait(offer: RewardOffer) -> void:
+	_say_reward_item(offer, false, true)
+	offer.lying = false
+	offer.at = Vector2.ZERO
 
 
 ## Whether offer number `number` lies as an item.
@@ -2230,7 +2261,7 @@ func _say_reward_item(offer: RewardOffer, lying: bool, quietly: bool = false) ->
 		_said_rewards.erase(offer.number)
 	if events != null:
 		var tier: int = EventsScript.GONE_QUIETLY if quietly and not lying else offer.tier(registry, spells)
-		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier)
+		events.reward_item_changed.emit(offer.seat, offer.number, offer.at, lying, tier, offer.table)
 
 
 func _say_reward_near(seat: int) -> void:

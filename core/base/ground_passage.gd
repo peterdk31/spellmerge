@@ -20,6 +20,9 @@ const MAX_SECONDS: float = 8.0
 @export var wisps_from: float = 110.0
 ## The stage the ground breaks in (empty: over the entrance's first part).
 @export var breaks_in: StringName = &""
+## What lies heaped against the body while it is in the ground (null: nothing), its bottom at the floor's line:
+## it sinks and thins away as the ground breaks.
+@export var mound: Texture2D = null
 ## The stage light seeps in out of the props that lend it (`PropBase.lends_light`) and streams along
 ## the ground into it (empty: none), and from how far (px).
 @export var lent_in: StringName = &""

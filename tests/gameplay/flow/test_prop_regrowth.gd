@@ -252,3 +252,15 @@ func test_the_games_rooms_name_what_is_there() -> void:
 		own(stone)
 		for status: StringName in [&"burn", &"chill", &"static"]:
 			check_equal(stone.prop.stats.resist_of(status), 1.0, "%s: %s" % [id, status])
+
+
+func test_it_may_rise_from_more_than_one_state() -> void:
+	var rule := PropRegrowth.new()
+	rule.props = [STONE] as Array[StringName]
+	rule.also_broken = [&"cracked"] as Array[StringName]
+	for state: StringName in [&"rubble", &"cracked", &"intact"]:
+		check_equal(rule.takes(STONE, state), state != &"intact", "from %s" % state)
+	var known: Callable = func(folder: StringName, name: StringName) -> Resource: return root.get_node("Registry").call("get_resource", folder, name)
+	check_equal(rule.problems("a room", known), PackedStringArray(), "states its prop has")
+	rule.also_broken = [&"nowhere"] as Array[StringName]
+	check_equal(rule.problems("a room", known).size(), 1, "one it has not is named")

@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## across the pit of `FIGHT_ROOM`: shots, foes and numbers over a hole are read first.
 
 const FIGHT_ROOM: StringName = &"arena_13"
-const FIGHT_FRAMES: int = 90
+const FIGHT_FRAMES: int = 24
 ## How far south of the pit's own edge the wizard stands, in px.
 const BESIDE: float = 26.0
 
@@ -34,7 +34,7 @@ func take() -> void:
 		return
 	for index in 4:
 		input.call("send_virtual_aim", index, Vector2.UP)
-		input.call("send_virtual", index, &"staff_1", 1.0)
+		input.call("send_virtual", index, &"staff_2", 1.0)
 	await settle(FIGHT_FRAMES)
 	await shot("crypt_hole_fight")
 

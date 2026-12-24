@@ -337,6 +337,7 @@ func test_a_mirrored_room_is_drawn_again_not_flipped() -> void:
 			var solid: PackedByteArray = art["solid"]
 			check(solid == _mirrored(plain["solid"], w, h, mirror, 1), "%s: the floor a body stands on is the unmirrored one's mirror" % what)
 			# A pit's own edge is its cells', broken a little (test_ground_pits.gd holds it).
+			var walled: bool = (case["shape"] as Dictionary).get("void", "") == "wall"
 			var pits: PackedByteArray = _round_the_pits(case["shape"], w, h, mirror)
 			var floor_art: PackedByteArray = art["floor"]
 			var opaque: bool = true
@@ -344,7 +345,7 @@ func test_a_mirrored_room_is_drawn_again_not_flipped() -> void:
 				opaque = opaque and (pits[p] != 0 or floor_art[p * 4 + 3] == (255 if solid[p] != 0 else 0))
 			check(opaque, "%s: the floor art is opaque exactly where a body stands" % what)
 			check(floor_art != _mirrored(plain["floor"], w, h, mirror, 4), "%s: the floor is drawn again, not flipped" % what)
-			check(_hangs_below(art["under"], solid, pits, w, h), "%s: the rock face hangs below the floor's edges (lit from above)" % what)
+			check(_hangs_below(art["under"], solid, pits, walled, w, h), "%s: the rock face hangs below the floor's edges (lit from above)" % what)
 			var d: int = art["detail"]
 			var fine_solid: PackedByteArray = _upsampled(solid, w, h, d)
 			var fine_pits: PackedByteArray = _upsampled(pits, w, h, d)
@@ -353,7 +354,7 @@ func test_a_mirrored_room_is_drawn_again_not_flipped() -> void:
 			for p in fine_solid.size() if fine_opaque else 0:
 				fine_opaque = fine_opaque and (fine_pits[p] != 0 or fine_floor[p * 4 + 3] == (255 if fine_solid[p] != 0 else 0))
 			check(fine_opaque, "%s: the 2x floor is opaque exactly where its 1x pixel is" % what)
-			check(_hangs_below(art["fine_under"], fine_solid, fine_pits, w * d, h * d), "%s: the 2x rock face hangs below the floor's edges" % what)
+			check(_hangs_below(art["fine_under"], fine_solid, fine_pits, walled, w * d, h * d), "%s: the 2x rock face hangs below the floor's edges" % what)
 
 
 ## 1 at every world pixel of the cells of `shape`'s pits and of the cells round them, mirrored as
@@ -382,22 +383,20 @@ func _upsampled(mask: PackedByteArray, w: int, h: int, d: int) -> PackedByteArra
 
 
 ## Whether every pixel of the rock face `under` hangs from solid ground above it in its column.
-func _hangs_below(under: PackedByteArray, solid: PackedByteArray, pits: PackedByteArray, w: int, h: int) -> bool:
+func _hangs_below(under: PackedByteArray, solid: PackedByteArray, pits: PackedByteArray, walled: bool, w: int, h: int) -> bool:
 	var drawn: int = 0
 	for x in w:
 		for y in h:
-			if under[(y * w + x) * 4 + 3] == 0:
+			if under[(y * w + x) * 4 + 3] == 0 or pits[y * w + x] != 0:
 				continue
 			drawn += 1
-			if pits[y * w + x] != 0:
-				continue
 			var up: int = y - 1
 			while up >= 0 and under[(up * w + x) * 4 + 3] != 0:
 				up -= 1
 			if up < 0 or solid[up * w + x] == 0:
 				return false
-	# A pit's shaft is drawn at 2x alone (GroundPits): at 1x a walled room with a pit has none.
-	if drawn > 0 or pits.has(1):
+	# A room inside masonry walls has none of its own: its floor ends at a wall.
+	if drawn > 0 or walled:
 		return true
 	# No rock face: only right when the floor has no south edge inside the frame (a north-south
 	# walkway runs to the template's edge at both ends, connected biomes CB11).

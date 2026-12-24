@@ -3,12 +3,12 @@ extends "res://tests/support/suite.gd"
 ## tools/ground_pits.py; the owner, 2026-12-23): in every room with a pit, however it is mirrored, the
 ## opening drawn is the cells a body falls through (`RoomPlaces.hole_rects`) to within a broken corner,
 ## every pixel is floor or shaft, and the light still comes from the upper left. That an unmirrored
-## room's pits are the baked art's, pixel for pixel, is test_ground_drawing.gd's.
+## room's pits are the baked art's, pixel for pixel, is test_ground_drawing.gd's; that they are drawn quickly
+## is test_ground_layout.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const PitsScript := preload("res://gameplay/feel/ground/ground_pits.gd")
-const NativeScript := preload("res://core/native/native.gd")
 
 const MIRRORINGS: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 ## The most the opening may stray from its cells' sides, in art pixels (`GroundPits.CORNER`).
@@ -130,19 +130,3 @@ func test_a_ground_with_no_pit_is_left_as_drawn() -> void:
 	var art: Dictionary = {"width": 64, "height": 64, "floor": PackedByteArray(), "fine_floor": PackedByteArray(), "fine_under": PackedByteArray()}
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64]}, "styles": [{}, {"shaft": {}}]}), art), "no pit")
 	check(is_same(PitsScript.draw(art, {"shape": {"size": [64, 64], "pits": [{}]}, "styles": [{}, {}]}), art), "a style with no shaft")
-
-
-func test_what_the_pits_cost() -> void:
-	# On a worker thread as a wizard comes near, once a template and mirroring; never a frame's cost.
-	if not NativeScript.loaded():
-		return
-	var room: RoomBase = _shared_room(&"arena_20")
-	var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, _shared, Vector2i(1, 0))
-	var kernel: Object = NativeScript.ground_kernel()
-	var start: int = Time.get_ticks_usec()
-	var art: Dictionary = kernel.call(&"draw", spec)
-	var ground: int = Time.get_ticks_usec() - start
-	start = Time.get_ticks_usec()
-	PitsScript.draw(art, spec)
-	print("  arena_20 (five pits): the ground %d us, its pits %d us" % [ground, Time.get_ticks_usec() - start])
-	check(true, "timed")

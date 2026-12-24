@@ -629,11 +629,11 @@ func _below(left: int, top: int, right: int, bottom: int) -> void:
 	var cy: int = top + (bottom - top) * 74 / 100
 	var rx: int = maxi(8, (right - left) * 34 / 100)
 	var ry: int = maxi(5, (bottom - top) * 17 / 100)
-	for y in range(maxi(top, cy - ry), mini(bottom, cy + ry + 1)):
+	for y in range(maxi(_y0, cy - ry), mini(_y1, cy + ry + 1)):
 		var down: int = ((y - cy) * (y - cy) * 100) / (ry * ry)
 		var ragged: int = 0
 		var ragged_at: int = -1
-		for x in range(maxi(left, cx - rx), mini(right, cx + rx + 1)):
+		for x in range(maxi(_x0, cx - rx), mini(_x1, cx + rx + 1)):
 			# Its edge ragged by blocks of 4 by 2 pixels.
 			if x / 4 != ragged_at:
 				ragged_at = x / 4

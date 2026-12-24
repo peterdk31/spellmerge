@@ -5,7 +5,7 @@ by line, the same bytes.
 
 A pit is a place where the floor has fallen in. It is drawn from its **hole cells** (the 8 px cells a
 body falls through), not from the shape's oval, so the edge one sees is the edge one falls from, to a
-few pixels: a stone of the lip ends within two world pixels of its cells' sides, and the opening's
+few pixels: a stone of the lip ends within `JUTS` art pixels of its cells' sides, and the opening's
 corners are broken off by four at most. Everything is worked
 out in whole art pixels (2 a world pixel) and hashes of whole numbers:
 
@@ -197,7 +197,7 @@ class Pits:
             a += size
 
     def _jut(self, stone: Stone) -> None:
-        """The opening as `stone` leaves it: broken back, or jutting over, by two world pixels at most;
+        """The opening as `stone` leaves it: broken back, or jutting over, by `JUTS` art pixels at most;
         not at the ends of its run, which the corners' cuts shape (`_cut_corners`)."""
         a0, a1 = max(stone.a0, stone.first + CORNER), min(stone.a1, stone.last - CORNER)
         if a0 >= a1 or stone.jut == 0:

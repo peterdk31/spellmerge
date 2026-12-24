@@ -603,6 +603,8 @@ class PitLookTest(unittest.TestCase):
         magic = gs.Drawing({**self.shape, "pit_edge": "magic"}, [], HALL_CLEAR)
         for p in range(magic.w * magic.h):
             self.assertEqual(magic.floor[p * 4 + 3] != 0, bool(magic.solid[p]), "a style with no shaft: the ground's own drawing alone")
+        dry = gs.Drawing({k: v for k, v in self.shape.items() if k != "pits"}, [], HALL_CLEAR)
+        self.assertFalse(any(dry.fine.under[3::4]), "no pit: no shaft")
 
 
 class FloatingHallTest(unittest.TestCase):

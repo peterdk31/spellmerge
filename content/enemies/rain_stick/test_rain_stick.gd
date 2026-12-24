@@ -50,33 +50,43 @@ func test_its_rain_falls_on_the_ring_not_on_itself() -> void:
 	check(_world.players[0].health.health < 10000.0, "and it hurts who stays")
 
 
-## The choice in numbers: a thicket burnt down beside you is a wall again in seconds, not in some twenty.
+## The choice in numbers: a thicket burnt down near you is a wall again in seconds under its rain, not
+## in some twenty, as it is left alone or with only the throw's own splash on you.
 func test_its_rain_regrows_a_burnt_thicket() -> void:
-	var seconds: Dictionary[bool, float] = {}
-	for rains: bool in [false, true]:
-		_world.free_all()
-		_world = AiFixture.new(root)
-		_world.players[0].health.max_health = 10000.0
-		_world.players[0].health.health = 10000.0
-		var cover: CoverScript = _floor()
-		_world.players[0].set_local_place(Vector2(176.0, 112.0))
-		var thicket: Actor = PropBody.make(THICKET)
-		thicket.position = Vector2(207.0, 110.0)
-		_world.wire(thicket)
-		root.add_child(thicket)
-		thicket.state_triggers.enter(&"burnt")
-		if rains:
-			_foe(Vector2(100.0, 112.0))
-		var took: float = 0.0
-		while thicket.state_triggers.state_id() != &"thick" and took < 30.0:
-			_world.run_all(1)
-			cover.step(AiFixture.STEP)
-			thicket.step(AiFixture.STEP)
-			took += AiFixture.STEP
-		seconds[rains] = took
-		thicket.free()
-	check(seconds[false] > 20.0, "left alone it takes its time (%.1f s)" % seconds[false])
-	check(seconds[true] < 12.0, "rained on, it is back in %.1f s" % seconds[true])
+	var alone: float = _regrown([])
+	var splash: float = _regrown([&"homing", &"water", &"lob"])
+	var rain: float = _regrown(FOE.staffs[0].cards)
+	check(alone > 20.0 and splash > 20.0, "without rain it takes its time (%.1f s, %.1f s)" % [alone, splash])
+	check(rain < 10.0, "rained on, it is back in %.1f s" % rain)
+
+
+## The seconds a burnt thicket 44 px behind the wizard takes to stand again, with a foe of `cards` in the
+## fight (none: no foe).
+func _regrown(cards: Array[StringName]) -> float:
+	_world.free_all()
+	_world = AiFixture.new(root)
+	_world.players[0].health.max_health = 10000.0
+	_world.players[0].health.health = 10000.0
+	var cover: CoverScript = _floor()
+	_world.players[0].set_local_place(Vector2(176.0, 112.0))
+	var thicket: Actor = PropBody.make(THICKET)
+	thicket.position = Vector2(220.0, 110.0)
+	_world.wire(thicket)
+	root.add_child(thicket)
+	thicket.state_triggers.enter(&"burnt")
+	if not cards.is_empty():
+		var data := FOE.duplicate(true) as EnemyBase
+		data.staffs[0].cards.assign(cards)
+		var body: Actor = _world.enemy(data.scene, data, Vector2(100.0, 112.0))
+		AiFixture.ai(body).profile = data.profile
+	var took: float = 0.0
+	while thicket.state_triggers.state_id() != &"thick" and took < 30.0:
+		_world.run_all(1)
+		cover.step(AiFixture.STEP)
+		thicket.step(AiFixture.STEP)
+		took += AiFixture.STEP
+	thicket.free()
+	return took
 
 
 ## The game's own floor under the fight, for its water.

@@ -42,18 +42,19 @@ func _lost(seconds: float) -> float:
 func test_its_one_dart_is_fast_and_hits_hard() -> void:
 	_world.players[0].set_local_place(Vector2(140.0, 0.0))
 	_foe()
-	var lost: float = 0.0
+	var hits: Array[float] = []
+	_world.bus.hit_landed.connect(func(_by: int, _to: Node, amount: float, _at: Vector2, _kind: StringName, _tag: int, _card: StringName) -> void: hits.append(amount))
 	var fastest: float = 0.0
 	var together: int = 0
-	for i in 16:
-		lost += _lost(0.5)
+	for i in 128:
+		_lost(AiFixture.STEP)
 		together = maxi(together, int(_world.projectiles.get_count()))
 		for slot in _world.projectiles.get_high():
 			if _world.projectiles.is_alive(slot):
 				fastest = maxf(fastest, _world.projectiles.get_velocity_of(slot).length())
 	check_equal(together, 1, "one dart at a time")
 	check(fastest >= 300.0, "faster than any other foe's bolt (%.0f px/s)" % fastest)
-	check(lost >= 11.0, "two darts at least, each worth dodging (%.1f)" % lost)
+	check(hits.size() >= 2 and hits.min() >= 8.0, "each worth dodging (%s)" % [hits])
 
 
 ## The choice in numbers: a wall of thicket keeps every dart off; burnt down, they come.
@@ -71,6 +72,17 @@ func test_a_thicket_between_keeps_its_darts_off() -> void:
 	check_equal(_lost(10.0), 0.0, "behind it, nothing")
 	for thicket in wall:
 		thicket.state_triggers.enter(&"burnt")
-	check(_lost(10.0) >= 16.0, "burnt down, it sees you")
+	check(_lost(10.0) >= 16.0, "burnt down, they come")
+	# Behind it the foe holds its fire; grown back in front of a dart already blown, it stops that too.
+	_world.projectiles.clear()
+	for i in 200:
+		_world.run_all(1)
+		if _world.projectiles.get_count() == 1:
+			break
+	check_equal(_world.projectiles.get_count(), 1, "a dart is on its way")
+	for thicket in wall:
+		thicket.state_triggers.enter(&"thick")
+	check_equal(_lost(1.0), 0.0, "stopped on its way")
+	check_equal(_world.projectiles.get_count(), 0, "and gone")
 	for thicket in wall:
 		thicket.free()

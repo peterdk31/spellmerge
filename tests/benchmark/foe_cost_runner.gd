@@ -63,7 +63,7 @@ func _run() -> void:
 				_finish("no wizard came")
 				return
 			await get_tree().physics_frame
-		_stand(BEACH if turn % 2 == 0 else CRYPT)
+		await _stand(BEACH if turn % 2 == 0 else CRYPT)
 		_tick.set_physics_process(false)
 		_feel.set_process(false)
 		_measure("the beach's" if turn % 2 == 0 else "the crypt's")
@@ -79,6 +79,11 @@ func _stand(kinds: Array[EnemyBase]) -> void:
 	wizard.health.max_health = FOREVER
 	wizard.health.health = FOREVER
 	wizard.set_place(Vector2(320.0, 300.0))
+	# The room's own foes and dummies out, so each set stands alone.
+	for body: Variant in (_flow.get("_enemies") as Array).duplicate() + (_flow.call("dummies") as Array):
+		if is_instance_valid(body):
+			(body as Node).queue_free()
+	await get_tree().physics_frame
 	for i in EACH:
 		var foe: Actor = _flow._stand_enemy(_flow.world, kinds[i % kinds.size()], Vector2(200.0 + 60.0 * (i % 6), 180.0 + 70.0 * (i / 6)))
 		foe.health.max_health = FOREVER

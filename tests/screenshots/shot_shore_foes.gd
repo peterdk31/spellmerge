@@ -61,18 +61,21 @@ func _strip(data: EnemyBase, staff: int) -> void:
 	_wizard.get_parent().add_child(foe)
 	foe.set_place(SAND_AT + Vector2(-gap, 0.0))
 	foe.mover.speed = 0.0
-	await settle(30)
+	var casts: Array[int] = [0]
+	foe.caster.cast_done.connect(func(at: int, _origin: Vector2, _way: Vector2) -> void: casts[0] += 1 if at == staff else 0)
+	# Caught before its first wind-up begins (a held spray has no second one).
+	await settle(3)
 	var images: Array[Image] = [await _cell(middle)]
-	if not await wait_for(func() -> bool: return foe.caster.is_winding(staff), 900):
+	if not await wait_for(func() -> bool: return foe.caster.is_winding(staff), 1200):
 		fail("%s did not wind up staff %d" % [data.id, staff])
 		return
-	var cast: Array[bool] = [false]
-	foe.caster.cast_done.connect(func(at: int, _origin: Vector2, _way: Vector2) -> void: cast[0] = cast[0] or at == staff)
 	var frames: int = int(data.staffs[staff].staff.wind_up * 60.0)
 	for part in 4:
-		await settle(maxi(frames / 4 - 5, 1))
+		await settle(maxi(frames / 4 - 3, 1))
 		images.append(await _cell(middle))
-	await wait_for(func() -> bool: return cast[0], 200)
+	if not await wait_for(func() -> bool: return casts[0] > 0, 300):
+		fail("%s did not let staff %d go" % [data.id, staff])
+		return
 	var gone: int = 0
 	for at in AFTER:
 		await settle(at - gone)

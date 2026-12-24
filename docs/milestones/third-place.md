@@ -73,8 +73,8 @@ New, each in a folder of its own:
 | Enemy | What it does | Cards | The choice |
 | --- | --- | --- | --- |
 | **Paddle** | An oar. Splashes a cone of water, and swats whoever comes close | `water spray`; `bigger hammer` | Stay dry, or let it soak the floor for your lightning |
-| **Blowpipe** | A bamboo tube at the back. Draws a line, then one fast dart | `plus_two sniper bolt` | Leave a thicket standing between you |
-| **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
+| **Blowpipe** | A bamboo tube at the back. Takes aim, then one fast dart | `faster sniper bolt` | Leave a thicket standing between you |
+| **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `on_expire homing water lob`, casting `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
 | **Long Line** | A fishing rod. Casts a long line that pulls what it hooks | `reach whip` | Break its line of sight before it throws |
 | **Coconut Club** | Lobs a coconut that bursts in a ring | `on_expire slow lob nova slow bolt` | Step in, not back |
 

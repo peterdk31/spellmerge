@@ -39,7 +39,13 @@ func test_it_splashes_from_its_reach_and_swats_who_is_close() -> void:
 	var casts: Array[int] = [0, 0]
 	body.caster.cast_done.connect(func(at: int, _origin: Vector2, _way: Vector2) -> void: casts[at] += 1)
 	_world.run_all(240)
-	check(casts[0] >= 5 and casts[1] >= 2, "it splashes and swats (%s)" % [casts])
+	check(casts[0] >= 5 and casts[1] >= 2, "close by, it splashes and swats (%s)" % [casts])
+	body.mover.speed = 0.0
+	_world.players[0].set_place(body.place() + Vector2(70.0, 0.0))
+	_world.run_all(30)
+	casts.fill(0)
+	_world.run_all(160)
+	check(casts[0] > 0 and casts[1] == 0, "from further off it only splashes (%s)" % [casts])
 
 
 func test_who_stands_in_its_splash_is_soaked() -> void:

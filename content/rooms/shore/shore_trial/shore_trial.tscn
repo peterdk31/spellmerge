@@ -226,7 +226,7 @@ script = ExtResource("enemy")
 enemy = ExtResource("blowpipe")
 
 [node name="Foe3" type="Node2D" parent="Foes"]
-position = Vector2(560, 420)
+position = Vector2(704, 470)
 script = ExtResource("enemy")
 enemy = ExtResource("paddle")
 

@@ -1,5 +1,5 @@
 extends Node
-## A fighter bot against FOES of one kind in the crypt's plain start room, SEEDS times a kind, its health
+## A fighter bot against FOES of one kind in the crypt's antechamber, SEEDS times a kind, its health
 ## out of reach so every fight is fought to its end. For each kind it prints a `DUEL:` line: what the
 ## three cost the wizard (its health is 100 in play), how long they stood, and both a room-budget point
 ## (`EnemyBase.cost`). A new enemy should land among the others of its cost. Prints `DUELS OK` and quits

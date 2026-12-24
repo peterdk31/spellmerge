@@ -47,4 +47,4 @@ script = ExtResource("9_face")
 style = 4
 resting_mood = 2
 anchor = Vector2(-5, -20)
-glow = Color(0.769, 0.965, 0.949, 1)
+glow = Color(0.435, 0.863, 0.753, 1)

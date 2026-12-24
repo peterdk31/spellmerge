@@ -143,10 +143,10 @@ def spitter() -> list[Part]:
 
 
 def paddle() -> list[Part]:
-    """The Paddle: an oar stood on its grip, its blade up, bleached pale so it stands out on sand; a
-    band of sea paint across the blade's tip, a wet rope round its neck."""
+    """The Paddle: an oar stood on its grip, its blade up, bleached pale and its shaft grey, so it
+    stands out on sand; a band of sea paint across the blade's tip, a wet rope round its neck."""
     return [
-        rod((16.0, 15.0), (16.0, 28.0), 1.7, 1.4, material="Wood", surface="grain", seed=21),
+        rod((16.0, 15.0), (16.0, 28.0), 1.7, 1.4, material="Stone", surface="grain", seed=21),
         rod((12.8, 28.4), (19.2, 28.4), 1.3, material="Bone", surface="pores"),
         poly([(16.0, 1.2), (19.6, 2.0), (21.6, 4.8), (22.0, 10.4), (20.6, 14.8), (17.8, 17.4), (14.2, 17.4), (11.4, 14.8), (10.0, 10.4), (10.4, 4.8), (12.4, 2.0)], material="Bone", surface="grain", bevel=0.9, seed=22),
         poly([(12.6, 2.4), (16.0, 1.6), (19.4, 2.4), (21.2, 5.0), (10.8, 5.0)], material="Water", bevel=0.6),

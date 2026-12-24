@@ -26,12 +26,13 @@ const RED_STEP: float = 0.02
 var _red_at: float = 0.0
 
 
-func show_pose(body: BodyPose) -> void:
-	# One that rides another flame's spring has none of its own to step.
-	if _swings or grows:
-		super.show_pose(body)
-	var motion: StaffMotion = body.motion
-	if motion == null or not visible:
+func moves_by_itself() -> bool:
+	return true
+
+
+func move_by(motion: StaffMotion) -> void:
+	super.move_by(motion)
+	if not visible:
 		return
 	# Two rates that never meet, so it does not beat like a clock.
 	var turn: float = (motion.time * lick_rate - phase) * TAU

@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile@2x.svg" id="5_bones"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble@2x.svg" id="6_rubble"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull@2x.svg" id="7_skull"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/sarcophagus@2x.svg" id="8_sarcophagus"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="10_prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar.tres" id="12_pillar"]
 [ext_resource type="Resource" path="res://content/props/cracked_pillar/cracked_pillar.tres" id="13_cracked"]
@@ -24,6 +23,7 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_heap@2x.png" id="cl_staff_heap"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/workbench@2x.png" id="cl_workbench"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_64x32"]
 size = Vector2(64, 32)
@@ -44,7 +44,7 @@ shape = SubResource("RectangleShape2D_64x32")
 texture_filter = 1
 position = Vector2(160, 368)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("8_sarcophagus")
+texture = ExtResource("cl_workbench")
 centered = false
 
 [node name="Shade" type="Node2D" parent="."]

@@ -633,20 +633,20 @@ func test_only_a_prop_that_talks_hears_the_speech_box() -> void:
 
 
 ## docs/milestones/crypt-looks.md: a prop with other drawings shows one of them by where it stands, the
-## same one in every state, and two standing as the crypt's rooms stand them often differ.
+## same one in every state (the block pillar and the statue).
 func test_a_prop_shows_one_of_its_drawings_by_where_it_stands() -> void:
-	var pillar: PropBase = load("res://content/props/crypt_pillar/crypt_pillar.tres") as PropBase
+	var pillar: PropBase = load("res://content/props/cracked_pillar/cracked_pillar.tres") as PropBase
 	check_equal(pillar.look_problems(), PackedStringArray(), "its drawings are of one size")
 	var layer: PropLayer = pillar.look_of(&"intact").layers[0]
 	var shown: Dictionary[String, bool] = {}
 	for column in 4:
 		var body: Actor = _barrel(pillar, Vector2(144.0 + 128.0 * float(column), 200.0))
 		var own_drawing: bool = layer.drawing_at(body.global_position) == layer.texture
-		for state: StringName in [&"intact", &"cracked", &"split", &"rubble"]:
+		for state: StringName in [&"intact", &"cracked", &"rubble"]:
 			if state != &"intact":
 				_enter(body, state)
 				ViewLater.run()
-			check_equal(_body_art(body).contains("_rooted"), not own_drawing, "pillar %d, %s: the same drawing" % [column, state])
+			check_equal(_body_art(body).contains("_statue"), not own_drawing, "pillar %d, %s: the same drawing" % [column, state])
 		shown[_body_art(body)] = true
 	check_equal(shown.size(), 2, "both drawings in a row of four")
 	var alone := PropLayer.new()
@@ -654,6 +654,29 @@ func test_a_prop_shows_one_of_its_drawings_by_where_it_stands() -> void:
 	check_equal(alone.drawing_at(Vector2(333.0, 77.0)), layer.texture, "a layer with no others shows its own")
 	alone.others = [load("res://content/props/crate/idle@2x.svg") as Texture2D]
 	check(not alone.problems("it").is_empty(), "another drawing of another size is a problem")
+
+
+## The crypt pillar's roots are a layer over it (`PropLayer.others` with empty places): some pillars have
+## none, the others each one way down, the same as it cracks, splits and falls.
+func test_a_pillar_s_roots_are_its_own_from_whole_to_heap() -> void:
+	var pillar: PropBase = load("res://content/props/crypt_pillar/crypt_pillar.tres") as PropBase
+	check_equal(pillar.look_problems(), PackedStringArray(), "an empty place among a layer's drawings is no problem")
+	var ways: Dictionary[String, bool] = {}
+	for column in 12:
+		var body: Actor = _barrel(pillar, Vector2(120.0 + 21.0 * float(column), 200.0))
+		var first: String = _way_of(body)
+		ways[first] = true
+		for state: StringName in [&"cracked", &"split", &"rubble"]:
+			_enter(body, state)
+			ViewLater.run()
+			check_equal(_way_of(body), first, "pillar %d, %s: the same roots" % [column, state])
+	check_equal(ways.size(), 4, "none, and each of three ways: %s" % [ways.keys()])
+
+
+## Which way the roots of `body` go down it: the letter in its second layer's file ("": none).
+func _way_of(body: Actor) -> String:
+	var texture: Texture2D = (_look(body)._sprites[1] as Sprite2D).texture
+	return TexturePage.source_of(texture).resource_path.get_file().trim_prefix("roots_").left(1) if texture != null else ""
 
 
 ## A pillar that is hit lets dust fall from its top (`PropStateLook.hit_cue`), its state unchanged.

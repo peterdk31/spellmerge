@@ -53,6 +53,8 @@ func test_a_props_stand_in_draws_what_the_game_draws() -> void:
 			var stand_in := own(PropStandIn.new()) as PropStandIn
 			stand_in.prop = data
 			stand_in.state = state.state_id
+			# Both at one place: which of its drawings a prop shows is by where it stands.
+			stand_in.position = Vector2(100, 100)
 			stand_in.show_look()
 			var body: Actor = _world.add(PropBody.make(data), Vector2(100, 100))
 			if state != data.states.list[0]:

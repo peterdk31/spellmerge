@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0yaljknpkdff"
-path="res://.godot/imported/collapsing_rooted@2x.png-a1b93edb17c9d9c702081ac9bdf427bb.ctex"
+uid="uid://d221q2c816ka1"
+path="res://.godot/imported/rim_niche@2x.png-8208a1d20e8c4602667ade51c6b23348.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/crypt_pillar/collapsing_rooted@2x.png"
-dest_files=["res://.godot/imported/collapsing_rooted@2x.png-a1b93edb17c9d9c702081ac9bdf427bb.ctex"]
+source_file="res://art/tilesets/crypt/rim_niche@2x.png"
+dest_files=["res://.godot/imported/rim_niche@2x.png-8208a1d20e8c4602667ade51c6b23348.ctex"]
 
 [params]
 

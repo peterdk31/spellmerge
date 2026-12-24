@@ -26,7 +26,8 @@ extends Resource
 @export var texture: Texture2D = null
 ## The same strip in other drawings, each as big as `texture` with as many frames: a prop shows one of
 ## them all its life, picked by where it stands (`drawing_at`), so two of a kind side by side seldom
-## look alike. Every state's layer lists its drawings in the same order. Empty: `texture` alone.
+## look alike. Every state's layer lists its drawings in the same order. An empty place among them: a prop
+## that picks it goes without this layer (a pillar no roots grow down). Empty: `texture` alone.
 @export var others: Array[Texture2D] = []
 ## Where its bottom middle stands from the prop's feet, in pixels.
 @export var offset: Vector2 = Vector2.ZERO
@@ -210,7 +211,7 @@ func lean(sprite: Sprite2D, motion: Vector3) -> void:
 const DRAWING_ALONG: Vector2 = Vector2(0.161, 0.122)
 
 
-## The drawing a prop standing at `place` shows: `texture`, or one of its `others`.
+## The drawing a prop standing at `place` shows: `texture`, or one of its `others` (null: it goes without).
 func drawing_at(place: Vector2) -> Texture2D:
 	if others.is_empty():
 		return texture
@@ -251,8 +252,10 @@ func problems(owner: String) -> PackedStringArray:
 	elif ArtDetail.of(texture) > 1 and (frame_px().x % ArtDetail.of(texture) != 0 or frame_px().y % ArtDetail.of(texture) != 0):
 		found.append("%s: its %s px frames at %dx detail are not whole world units." % [owner, frame_px(), ArtDetail.of(texture)])
 	for other in others:
-		if other == null or texture == null or other.get_size() != texture.get_size() or ArtDetail.of(other) != ArtDetail.of(texture):
-			found.append("%s: each of its others is a picture as big as its texture." % owner)
+		if other == null:
+			continue
+		if texture == null or other.get_size() != texture.get_size() or ArtDetail.of(other) != ArtDetail.of(texture):
+			found.append("%s: each of its others is empty or a picture as big as its texture." % owner)
 	if frames < 1:
 		found.append("%s: frames is %d; at least 1." % [owner, frames])
 	if fps < 0.0:

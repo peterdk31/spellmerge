@@ -177,6 +177,7 @@ const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
+const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
@@ -770,6 +771,7 @@ var _unseen: UnseenDarkScript = null
 ## 2026-11-21).
 var _unseen_rooms: UnseenRoomsScript = UnseenRoomsScript.new()
 ## Each laid room's decals (the candles, a torch) drawn from one page each (`decal_pages.gd`).
+var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
@@ -1407,6 +1409,7 @@ func _ready() -> void:
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
+	_rim_ruins.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()

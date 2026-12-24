@@ -33,6 +33,8 @@ const NativeScript := preload("res://core/native/native.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
+const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
+
 const VIEW_ONLY: bool = true
 
 ## Where its floor marks and its ball are drawn among the rest: on the floor, under every body (as a
@@ -66,6 +68,8 @@ var _none: LobView = LobView.new()
 var _view: LobView = _none
 ## The node that draws the balls in the air.
 var _balls: Node2D = null
+## Where each ball is and over what ground, so a tall prop it passes behind hides it.
+var _flown: FlownPointsScript = FlownPointsScript.new()
 ## The lobs drawn last frame: how many, their ids and where each ball was drawn; and this frame's.
 ## `_hint` is where the next lob's search of last frame's lists starts (`_last_of`): just past the
 ## last one found, as the lobs come in the same order frame after frame.
@@ -106,6 +110,7 @@ func _init() -> void:
 	_balls.z_index = AIR_Z
 	_balls.z_as_relative = false
 	_balls.draw.connect(_draw_balls)
+	_balls.material = _flown.plain
 	add_child(_balls)
 	_ramp.resize(SPARE + 1)
 	_ramp_frame.resize(SPARE + 1)
@@ -178,6 +183,11 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float
 	_next_id = ids
 	_next_at = ats
 	_last_count = _view.lobs
+	if _view.lobs > 0:
+		_flown.clear()
+		for lob in mini(_view.lobs, FlownPointsScript.MOST):
+			_flown.add(ball_at(_view, lob), _view.ground(lob).y)
+		_flown.hand()
 	queue_redraw()
 	_balls.queue_redraw()
 

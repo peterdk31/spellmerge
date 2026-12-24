@@ -28,6 +28,7 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The parts (the kind in the custom data, Feel's KIND_SHELL and on less KIND_SHELL) and their
 // seconds (Feel's SHELL_SECONDS and on; keep the two equal).
@@ -210,6 +211,7 @@ void vertex() {
 	c0 = k0;
 	c1 = k1;
 	c2 = k2;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 // ---- Fragments ----
@@ -268,4 +270,5 @@ void fragment() {
 		colour = pop ? vec4(q < 1.5 ? c0.rgb : c1.rgb, 1.0) : (gone ? vec4(0.0) : vec4(rgb, 1.0));
 	}
 	COLOR = colour;
+	COLOR *= tops_shown();
 }

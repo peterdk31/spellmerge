@@ -19,6 +19,7 @@ render_mode blend_premul_alpha;
 uniform float glow_strength = 1.0;
 
 #include "res://core/projectiles/staff_chakram.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The square's half-width at size 1 (world units): StandInRings.HALF.
 const float RINGS_HALF = 16.0;
@@ -33,6 +34,7 @@ void vertex() {
 	numbers = INSTANCE_CUSTOM;
 	// The mesh is a quad from 0 to 1 (its UV the same): the square's own coordinates.
 	local = (UV - 0.5) * 2.0 * RINGS_HALF * INSTANCE_CUSTOM.x;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 vec4 unpacked(float bits) {
@@ -44,4 +46,5 @@ void fragment() {
 	int count = numbers.z < 0.0 ? 0 : (numbers.w < 0.0 ? 1 : 2);
 	vec4 ring = staff_chakram_colour(local, numbers.x, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
 	COLOR = ring * ring_light.a;
+	COLOR *= tops_shown();
 }

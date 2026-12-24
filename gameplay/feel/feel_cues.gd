@@ -127,6 +127,7 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 	context.shot = shot
 	context.surface = surface
 	context.body = body_color
+	context.height = feel._cue_height
 	context.follow = follow if follow != null and is_instance_valid(follow) else null
 	# Of an event's moment for this caster: its anchor is the moment's, as the event was sent.
 	context.sent = caster != ActorsScript.NONE and caster == feel._moment_caster
@@ -369,7 +370,9 @@ func cue_of(id: StringName) -> CueBase:
 ## body then (`_cue_moment`).
 func _on_cue_shown(caster: int, cue: StringName, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	begin_moment(caster, body, place, anchor)
+	feel._cue_height = PropTops.height_at(instance_from_id(body), at) if body != 0 else -1.0
 	play_cue(cue, caster, at, direction, size, tint, look, ActorsScript.NONE, -1, -1, tag)
+	feel._cue_height = -1.0
 	end_moment()
 
 

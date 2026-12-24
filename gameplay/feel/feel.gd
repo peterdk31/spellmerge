@@ -101,6 +101,7 @@ const ARC_SHADER: Shader = preload("res://core/projectiles/shot_arc.gdshader")
 const STATUS_SHADER: Shader = preload("res://core/projectiles/shot_status.gdshader")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const PropTopsScript := preload("res://gameplay/feel/prop_tops.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -678,6 +679,8 @@ var _leap_look: LeapLook = LeapLook.new()
 ## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
 ## (the jump, the shadows, the light's blockers, the dark's hiding) instead of every body of the world.
 var _near_bodies: NearBodiesScript = NearBodiesScript.new()
+## What the tall props near hide of all that flies (`prop_tops.gd`).
+var _prop_tops: PropTopsScript = PropTopsScript.new()
 ## The places near the views, gathered once a frame (`near_places.gd`): the mouths, their signs and
 ## the rooms out of view read a far place only on its turn.
 var _near_places: NearPlacesScript = NearPlacesScript.new()
@@ -938,6 +941,8 @@ var _flash_light: PackedFloat32Array = PackedFloat32Array()
 ## Whether the cue whose parts are playing now lights by its own `light` part (`play_cue`), so the
 ## flashes it shows are unlit.
 var _cue_unlit: bool = false
+## How high over its ground the cue being shown is (`CueContextScript.height`; below 0: not said).
+var _cue_height: float = -1.0
 ## Where a followed flash sits from its node (a status rises above it, a poof sits on the staff).
 var _flash_offset: PackedVector2Array = PackedVector2Array()
 ## The actor whose staff tip each flash sits on, turning with its live aim (a wind-up's ring:
@@ -1794,6 +1799,7 @@ func step(real_delta: float) -> void:
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_near_places.gather(grid_now, _spectacle.view_boxes())
+	_prop_tops.step(table_now.view if table_now != null else null, _near_bodies)
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)

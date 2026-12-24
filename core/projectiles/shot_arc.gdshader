@@ -12,6 +12,7 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 const float ARC_MARGIN = 12.0;
 const float ARC_ACROSS = 56.0;
@@ -135,6 +136,9 @@ void vertex() {
 	sparks0 = vec4(spark_points(0.0, len, age, L.seed), spark_points(1.0, len, age, L.seed));
 	sparks1 = vec4(spark_points(2.0, len, age, L.seed), spark_points(3.0, len, age, L.seed));
 	sparks2 = vec4(spark_points(4.0, len, age, L.seed), spark_points(5.0, len, age, L.seed));
+	// A jump runs from one body to the next: each of its pixels is on a line of its own.
+	vec2 tops_place = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	TOPS_PLACE(tops_place, tops_place.y);
 }
 
 // How far `p` is from the fork packed in `f` (its three pieces).
@@ -236,4 +240,5 @@ vec4 arc(vec2 uv) {
 
 void fragment() {
 	COLOR = arc(UV);
+	COLOR *= tops_shown();
 }

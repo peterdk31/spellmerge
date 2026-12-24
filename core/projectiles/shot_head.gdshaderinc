@@ -21,6 +21,7 @@
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
 const float HF_LIVE = 1.0;
@@ -139,6 +140,7 @@ void vertex() {
 	c1 = k1;
 	c2 = k2;
 	c3 = k3;
+	TOPS_PLACE(VERTEX, MODEL_MATRIX[3].y);
 }
 
 // ---- Fragments ----
@@ -210,4 +212,5 @@ void fragment() {
 	// Only the box's pixels: the rest of the triangle is outside the quad.
 	bool inside = all(greaterThanEqual(c, box.xy)) && all(lessThan(c, box.zw));
 	COLOR = inside ? colour : vec4(0.0);
+	COLOR *= tops_shown();
 }

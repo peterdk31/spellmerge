@@ -127,5 +127,6 @@ void fragment() {
 			colour = shed_light(union_glow(u, glow) * beam_light(u, me) * light_scale(me) * glow_strength, 0.0, glare_at(P));
 		}
 	}
-	COLOR = colour;
+	// It passes a prop on the line of its own middle, straight across from here.
+	COLOR = u.mine ? colour * tops_shown_at(P, piece_middle(me, P).y) : colour;
 }

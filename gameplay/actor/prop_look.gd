@@ -133,6 +133,19 @@ func setup(owner_actor: Actor) -> void:
 	sync()
 
 
+## The sprites of what it shows that stand among the bodies (never a slab on the floor nor a mask) put into
+## `found` from `at` on, as many as it has room for; how many it holds then. They hide what flies behind it
+## (gameplay/feel/prop_tops.gd), which asks every frame: nothing is made here.
+func stand_into(found: Array[Sprite2D], at: int) -> int:
+	for i in _sprites.size():
+		if at >= found.size():
+			break
+		if _sprites[i] != null and (shown.layers[i].drawn == PropLayer.Drawn.AMONG_BODIES or shown.layers[i].drawn == PropLayer.Drawn.OVER_BODIES):
+			found[at] = _sprites[i]
+			at += 1
+	return at
+
+
 ## Show the look of the state the body is in now, with no cue (set up, or a snapshot gave the body
 ## its state back).
 func sync() -> void:

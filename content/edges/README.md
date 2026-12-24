@@ -25,7 +25,7 @@ How the edge of a room's ground looks, as data (hub rework, [docs/milestones/hub
 | `drip.kind`, `drip.per_100px` | The mote kind falling off the bottom of the rock face, and how many a second for every 100 px of it. |
 | `shaft` | A pit style's (`pit_edge`): its pits drawn as holes one sees are deep, over the finished ground ("A pit's shaft"). |
 
-**A pit's shaft** (`shaft`; the owner, 2026-12-23: the holes redesigned). Drawn by `tools/ground_pits.py` and in the game by `gameplay/feel/ground/ground_pits.gd`, the same bytes, after the ground's own drawing: change one and you change the other. It is drawn from the hole's own 8 px cells, not from the shape's oval, so **the edge one sees is the edge one falls from**: the broken lip wanders 4 px at most from its cells' sides. A style with a `shaft` leaves out `seam`, `rock` and `glow`, gives its `lip` no `width`, and its rooms' shapes run no cracks from their pits. Lengths are art pixels (2 a world pixel); shares are per cent.
+**A pit's shaft** (`shaft`; the owner, 2026-12-23: the holes redesigned). Drawn by `tools/ground_pits.py` and in the game by the native module (`native/src/ground_pits.cpp`), whose reference is `gameplay/feel/ground/ground_pits.gd`, the same bytes, after the ground's own drawing: change one and you change all three. It is drawn from the hole's own 8 px cells, not from the shape's oval, so **the edge one sees is the edge one falls from**: the broken lip wanders 4 px at most from its cells' sides. A style with a `shaft` leaves out `seam`, `rock` and `glow`, gives its `lip` no `width`, and its rooms' shapes run no cracks from their pits. Lengths are art pixels (2 a world pixel); shares are per cent.
 
 | `shaft.` | What it is |
 |---|---|
@@ -36,7 +36,9 @@ How the edge of a room's ground looks, as data (hub rework, [docs/milestones/hub
 | `things` | The colours (light, middle, dark) of what a pit may name in its shaft: `wood` (a `beam`), `stone` (a `stair`'s stump, a broken `pillar`) and `root` (`roots`: two). |
 | `below` | The storey far below: the cold light on it (`glow`, three colours, the edge first) and the stones fallen there (`rubble`: top, side). |
 
-A pit of a room's shape names what sticks out of its shaft: `"shaft": [{"kind": "beam", "at": 25}]`, `at` how far along the pit (per cent; it leans toward the middle, and is mirrored with the room). Every pit has something of its own, no two alike (`test_ground_pits.gd`).
+A pit that runs out of its room (an island's gap) opens out into the void: no lip and no wall where there is no floor beyond its cells.
+
+A pit of a room's shape names what sticks out of its shaft: `"shaft": [{"kind": "beam", "at": 25}]`, `at` how far along the pit (per cent; it leans toward the middle, and is mirrored with the room). A pit drawn by `points` names a `centre` too, a place inside it, for this alone. Every pit has something of its own, no two alike (`test_ground_pits.gd`).
 
 A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb`. The hub's styles may go past docs/STYLE.md's palette (the owner, 2026-11-16).
 

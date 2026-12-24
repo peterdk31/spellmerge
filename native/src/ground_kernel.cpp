@@ -10,6 +10,7 @@
 // it: the drawing is view only, so a platform's last digit may differ (native/README.md).
 
 #include "ground_kernel.h"
+#include "ground_tools.h"
 #include "jobs.h"
 #include "packed.h"
 
@@ -30,7 +31,6 @@ using namespace godot;
 
 namespace {
 
-constexpr double TURN = 6.283185307179586;
 constexpr double HALF_TURN = 3.141592653589793;
 constexpr int64_t CELL = 8;
 constexpr double PIN_EASE = 12.0;
@@ -43,49 +43,6 @@ constexpr int64_t DETAIL = 2;
 constexpr int64_t ROWS_A_SPAN = 8;
 
 // -- GroundNoise --
-
-// Each step's `& 0xFFFFFFFF` is a 32-bit number's own wrap, so the hash is worked out in 32 bits.
-inline uint32_t fnv(uint32_t x, int64_t v) { return (x ^ (uint32_t)v) * 16777619u; }
-inline int64_t finish(uint32_t x) {
-	x ^= x >> 13;
-	x *= 0x5BD1E995u;
-	return (int64_t)(x ^ (x >> 15));
-}
-inline int64_t hash2(int64_t a, int64_t b) { return finish(fnv(fnv(2166136261u, a), b)); }
-inline int64_t hash3(int64_t a, int64_t b, int64_t c) { return finish(fnv(fnv(fnv(2166136261u, a), b), c)); }
-inline int64_t hash4(int64_t a, int64_t b, int64_t c, int64_t d) { return finish(fnv(fnv(fnv(fnv(2166136261u, a), b), c), d)); }
-inline double unit2(int64_t a, int64_t b) { return (double)hash2(a, b) / 4294967296.0; }
-inline double unit3(int64_t a, int64_t b, int64_t c) { return (double)hash3(a, b, c) / 4294967296.0; }
-inline double unit4(int64_t a, int64_t b, int64_t c, int64_t d) { return (double)hash4(a, b, c, d) / 4294967296.0; }
-inline double smooth(double t) { return t * t * (3.0 - 2.0 * t); }
-inline int64_t posmod_i(int64_t x, int64_t y) {
-	int64_t v = x % y;
-	if ((v < 0 && y > 0) || (v > 0 && y < 0)) {
-		v += y;
-	}
-	return v;
-}
-inline double fposmod_f(double x, double y) {
-	double v = std::fmod(x, y);
-	if ((v < 0 && y > 0) || (v > 0 && y < 0)) {
-		v += y;
-	}
-	v += 0.0;
-	return v;
-}
-inline double absf(double x) { return std::fabs(x); }
-inline int64_t absi(int64_t x) { return x < 0 ? -x : x; }
-
-double noise1(double s, int64_t seed, int64_t period = 0) {
-	const int64_t i = floori(s);
-	const double t = smooth(s - (double)i);
-	int64_t a = i, b = i + 1;
-	if (period > 0) {
-		a = posmod_i(a, period);
-		b = posmod_i(b, period);
-	}
-	return unit2(seed, a) * (1.0 - t) + unit2(seed, b) * t;
-}
 
 double noise2(double x, double y, double scale, int64_t seed) {
 	const double fx = x / scale, fy = y / scale;
@@ -181,11 +138,6 @@ double fbm2(double x, double y, const std::vector<double> &scales, int64_t seed)
 
 inline double length_of(double dx, double dy) { return std::sqrt(dx * dx + dy * dy); }
 
-// The GDScript's `round_even` (a half to the even number) is the machine's own rounding to the
-// nearest, ties to even (`nearbyint` in the default rounding mode: one instruction on the desktop's
-// x86-64-v2 and the web's wasm), the same number for every finite x.
-inline int64_t round_even(double x) { return (int64_t)std::nearbyint(x); }
-
 int64_t mix(int64_t a, int64_t b, double t) {
 	const int64_t ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
 	const int64_t r = round_even((double)ar + (double)(((b >> 16) & 0xFF) - ar) * t);
@@ -193,53 +145,6 @@ int64_t mix(int64_t a, int64_t b, double t) {
 	const int64_t bl = round_even((double)ab + (double)((b & 0xFF) - ab) * t);
 	return (r << 16) | (g << 8) | bl;
 }
-
-// -- reading the spec (JSON: every number a double) --
-
-inline double num(const Dictionary &d, const char *key, double fallback) {
-	return d.has(key) ? (double)d[key] : fallback;
-}
-inline int64_t inum(const Dictionary &d, const char *key, int64_t fallback) {
-	return d.has(key) ? (int64_t)(double)d[key] : fallback;
-}
-inline Dictionary dict(const Dictionary &d, const char *key) {
-	if (!d.has(key)) {
-		return Dictionary();
-	}
-	const Variant v = d[key];
-	return v.get_type() == Variant::DICTIONARY ? (Dictionary)v : Dictionary();
-}
-inline Array arr(const Dictionary &d, const char *key) {
-	if (!d.has(key)) {
-		return Array();
-	}
-	const Variant v = d[key];
-	return v.get_type() == Variant::ARRAY ? (Array)v : Array();
-}
-inline double at(const Array &a, int64_t i) { return (double)a[i]; }
-std::vector<double> numbers(const Array &a) {
-	std::vector<double> out;
-	for (int64_t i = 0; i < a.size(); i++) {
-		out.push_back((double)a[i]);
-	}
-	return out;
-}
-
-// `GroundNoise.colour`: `#rrggbb` or a palette material's shade.
-int64_t colour(const String &spec, const Dictionary &palette) {
-	if (spec.begins_with("#")) {
-		return spec.substr(1).hex_to_int();
-	}
-	const String name = spec.get_slice(".", 0);
-	const String shade_name = spec.get_slice(".", 1);
-	const int64_t shade = shade_name == "shadow" ? 0 : (shade_name == "base" ? 1 : (shade_name == "light" ? 2 : -1));
-	const PackedInt32Array shades = palette.has(name) ? (PackedInt32Array)palette[name] : PackedInt32Array();
-	if (shade < 0 || shades.size() != 3 || spec.get_slice_count(".") != 2) {
-		return -1;
-	}
-	return shades[shade];
-}
-inline int64_t colour_of(const Variant &spec, const Dictionary &palette) { return colour((String)spec, palette); }
 
 // An image the drawing writes and hands back as it is: a PackedByteArray written through its
 // pointer, so nothing is copied into one at the end.
@@ -281,124 +186,6 @@ constexpr int64_t WAY_X[4] = { 1, -1, 0, 0 };
 constexpr int64_t WAY_Y[4] = { 0, 0, 1, -1 };
 
 // -- GroundGeometry --
-
-std::vector<double> outline_points(const Dictionary &spec, double step = 2.0) {
-	// A polygon, its corners in `points`, taken as they are (a walkway's turn, connected biomes CB13).
-	if (spec.has("points")) {
-		const Array corners = arr(spec, "points");
-		std::vector<double> points;
-		for (int64_t i = 0; i < corners.size(); i++) {
-			const Array corner = corners[i];
-			points.push_back(at(corner, 0));
-			points.push_back(at(corner, 1));
-		}
-		return points;
-	}
-	const Array centre = arr(spec, "centre");
-	const Array radii = arr(spec, "radii");
-	const double cx = at(centre, 0), cy = at(centre, 1), rx = at(radii, 0), ry = at(radii, 1);
-	const int64_t seed = inum(spec, "seed", 0);
-	const double mean = (rx + ry) * 0.5;
-	const int64_t count = maxi(64, (int64_t)(TURN * mean / step));
-	const Array waves = arr(spec, "waves");
-	const Array rough = arr(spec, "rough");
-	std::vector<int64_t> periods;
-	for (int64_t j = 0; j < rough.size(); j++) {
-		periods.push_back(maxi(1, round_even(TURN * mean / at((Array)rough[j], 0))));
-	}
-	std::vector<double> points((size_t)(count * 2));
-	for (int64_t i = 0; i < count; i++) {
-		const double a = (double)i / (double)count * TURN;
-		double r = 1.0;
-		for (int64_t k = 0; k < waves.size(); k++) {
-			const Array wave = waves[k];
-			r += at(wave, 1) * std::sin(at(wave, 0) * a + at(wave, 2));
-		}
-		for (int64_t j = 0; j < rough.size(); j++) {
-			const int64_t period = periods[j];
-			r += at((Array)rough[j], 1) * 2.0 * (noise1(a / TURN * (double)period, seed + 17 * j, period) - 0.5);
-		}
-		points[i * 2] = cx + std::cos(a) * rx * r;
-		points[i * 2 + 1] = cy + std::sin(a) * ry * r;
-	}
-	return points;
-}
-
-void fill_polygon(std::vector<uint8_t> &mask, int64_t w, int64_t h, const std::vector<double> &points, uint8_t value) {
-	const int64_t count = (int64_t)points.size() / 2;
-	if (count == 0) {
-		return;
-	}
-	double low = INFINITY, high = -INFINITY;
-	for (int64_t i = 0; i < count; i++) {
-		low = minf(low, points[i * 2 + 1]);
-		high = maxf(high, points[i * 2 + 1]);
-	}
-	const int64_t top = maxi(0, (int64_t)low);
-	const int64_t bottom = mini(h - 1, (int64_t)high + 1);
-	if (bottom < top) {
-		return;
-	}
-	// Where each side crosses each row's middle, by the GDScript's test and sum, each side asked only
-	// of the rows near it (a row it is far from fails the test): counted, then gathered row by row.
-	// A row's crossings are sorted below, so the order they are gathered in is no matter.
-	const int64_t rows = bottom - top + 1;
-	std::vector<int64_t> starts(rows + 1, 0);
-	std::vector<double> crossings;
-	for (int64_t pass = 0; pass < 2; pass++) {
-		for (int64_t i = 0; i < count; i++) {
-			const double x1 = points[i * 2], y1 = points[i * 2 + 1];
-			const int64_t k = i + 1 < count ? i + 1 : 0;
-			const double x2 = points[k * 2], y2 = points[k * 2 + 1];
-			const int64_t from = maxi(top, floori(minf(y1, y2)) - 1), to = mini(bottom, floori(maxf(y1, y2)) + 1);
-			for (int64_t y = from; y <= to; y++) {
-				const double sy = (double)y + 0.5;
-				if ((y1 <= sy && sy < y2) || (y2 <= sy && sy < y1)) {
-					if (pass == 0) {
-						starts[y - top + 1]++;
-					} else {
-						crossings[starts[y - top]++] = x1 + (sy - y1) * (x2 - x1) / (y2 - y1);
-					}
-				}
-			}
-		}
-		if (pass == 0) {
-			for (int64_t r = 0; r < rows; r++) {
-				starts[r + 1] += starts[r];
-			}
-			crossings.resize(starts[rows]);
-		} else {
-			// Each row's start moved on to the next row's: put back.
-			for (int64_t r = rows; r > 0; r--) {
-				starts[r] = starts[r - 1];
-			}
-			starts[0] = 0;
-		}
-	}
-	std::vector<double> xs;
-	for (int64_t y = top; y <= bottom; y++) {
-		xs.assign(crossings.begin() + starts[y - top], crossings.begin() + starts[y - top + 1]);
-		// Sorted, as the GDScript's `sort` (equal numbers are the same number).
-		for (size_t i = 1; i < xs.size(); i++) {
-			const double v = xs[i];
-			size_t j = i;
-			while (j > 0 && xs[j - 1] > v) {
-				xs[j] = xs[j - 1];
-				j--;
-			}
-			xs[j] = v;
-		}
-		const int64_t row = y * w;
-		for (int64_t k = 0; k + 1 < (int64_t)xs.size(); k += 2) {
-			const int64_t start = maxi(0, ceili(xs[k] - 0.5));
-			const int64_t end = mini(w - 1, floori(xs[k + 1] - 0.5));
-			for (int64_t x = start; x <= end; x++) {
-				mask[row + x] = value;
-			}
-		}
-	}
-}
-
 struct Geometry {
 	int64_t width = 0, height = 0;
 	std::vector<uint8_t> land, material, pit, pit_side;
@@ -2282,6 +2069,8 @@ PackedByteArray bytes(const std::vector<uint8_t> &from) {
 
 void GroundKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("draw", "spec"), &GroundKernel::draw);
+	ClassDB::bind_method(D_METHOD("draw_marks", "art", "spec"), &GroundKernel::draw_marks);
+	ClassDB::bind_method(D_METHOD("draw_pits", "art", "spec"), &GroundKernel::draw_pits);
 	ClassDB::bind_method(D_METHOD("cover_walk", "bodies", "start", "count", "now", "prev", "low", "high", "footprint", "cells", "columns", "rows", "origin", "cell", "times"),
 			&GroundKernel::cover_walk);
 }

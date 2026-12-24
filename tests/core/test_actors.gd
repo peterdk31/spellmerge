@@ -414,3 +414,21 @@ func test_rebuild_derived_empties_the_rows_of_ids_not_open() -> void:
 	check_equal(_actors.body_flags[other], 0, "the id not open: empty")
 	check_equal(_actors.places[other], Vector2.ZERO, "no place")
 	check_equal(_actors.places[id], Vector2(7.0, 8.0), "the open id's row kept")
+
+
+## An id given back and taken again keeps its body's birth (a far prop's, `FarProps`): no birth is counted for
+## it, and yet it is told as an opening (the views' hand-over at the tick's close follows those).
+func test_a_birth_kept_is_counted_once() -> void:
+	var first: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+	var kept: int = _actors.birth_of(first)
+	_actors.close(first)
+	var reserved: int = _actors.reserve_birth()
+	check_equal(reserved, kept + 1, "a birth reserved is the next one")
+	var openings: int = _actors.openings
+	var again: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY, ActorsScript.NONE, kept)
+	check_equal(again, first, "the lowest free id")
+	check_equal(_actors.birth_of(again), kept, "the birth it had")
+	check_equal(_actors.births(), reserved, "none counted")
+	check(_actors.openings > openings and _actors.opened_at(again) > openings, "told as opened since")
+	var next: int = _actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)
+	check_equal(_actors.birth_of(next), reserved + 1, "the next body's birth is new")

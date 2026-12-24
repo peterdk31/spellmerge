@@ -146,6 +146,15 @@ static func _rank(order: PhaseProps.Order, at: Vector2, from: Vector2) -> float:
 	return 0.0
 
 
+## Whether a call may still set a prop of the kind `prop` in `room`: it is listed, or will be as the call's
+## round begins.
+func may_set(prop: StringName, room: int) -> bool:
+	for row in callers.size():
+		if rooms[row] == room and entries[row].prop == prop:
+			return true
+	return false
+
+
 func _forget(row: int) -> void:
 	callers.remove_at(row)
 	entries.remove_at(row)

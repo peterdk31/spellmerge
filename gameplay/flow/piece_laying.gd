@@ -483,6 +483,14 @@ func ready_at(point: Vector2, laid_now: PackedByteArray) -> bool:
 	return true
 
 
+## True when one of the first `count` of `points` is within LAY_DISTANCE of piece `piece`: a view may show it.
+func is_within_reach(piece: int, points: PackedVector2Array, count: int) -> bool:
+	for at in mini(count, points.size()):
+		if reaches(points[at], _rects[piece], LAY_DISTANCE):
+			return true
+	return false
+
+
 ## How many pieces lie within `reach` of `points` (a benchmark's and a test's count).
 func reach_count(points: PackedVector2Array, reach: float) -> int:
 	if reach != LAY_DISTANCE:

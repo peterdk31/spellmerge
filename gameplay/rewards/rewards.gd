@@ -1655,9 +1655,13 @@ func _drop_relics(body: Actor) -> void:
 			body.inventory.drop(ItemKinds.bag_of(ItemKinds.RELIC), relic)
 
 
-## The actor key `body`'s rolls are keyed by (0 with no table or id).
+## What `body`'s rolls are keyed by (0 with no table or id): its actor key, or a prop's with its birth alone. A
+## far prop gives its id back and takes another as its piece is laid again (gameplay/flow/README.md), so
+## a key with the id in it would change what it drops with how often a player came by.
 func _key_of(body: Actor) -> int:
-	return actors.key_of(body.id) if actors != null and body.id != ActorsScript.NONE else 0
+	if actors == null or body.id == ActorsScript.NONE:
+		return 0
+	return actors.birth_of(body.id) * ActorsScript.ACTORS if body.prop != null else actors.key_of(body.id)
 
 
 ## The meta's changes of the run stats (the run's ruling's `stats` section, worked out at its start):

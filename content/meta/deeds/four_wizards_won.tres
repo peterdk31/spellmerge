@@ -16,6 +16,6 @@ at_least = 4
 [resource]
 script = ExtResource("1_deed")
 id = &"four_wizards_won"
-display_name = "Win with four wizards"
+display_name = "Win with four players"
 description = "Win a run with four players."
 conditions = Array[ExtResource("2_condition")]([SubResource("Resource_won"), SubResource("Resource_players")])

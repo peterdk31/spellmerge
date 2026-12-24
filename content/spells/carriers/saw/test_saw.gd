@@ -72,7 +72,7 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.carrier, &"saw", "it is a saw")
 	check(card.speed > 0.0 and card.radius > 0.0 and card.lifetime > 0.0, "it has a speed, a size and a life")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
-	check(card.description.length() <= 60, "its builder description is short (%d)" % card.description.length())
+	check(card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder description is short (%d)" % card.description.length())
 	check(card.staff_form == &"", "a ranged cast pose of its own keys, no staff form")
 
 

@@ -73,7 +73,7 @@ func test_the_card_is_a_valid_modifier() -> void:
 	check(card.mana_mult > 1.0 and card.mana_mult < 1.3, "a little more mana (%s)" % card.mana_mult)
 	check_equal(card.behaviour, ModifierBase.Behaviour.NONE, "numbers only: no behaviour")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
-	check(card.description != "" and card.description.length() <= 60, "a builder line of at most 60 characters")
+	check(card.description != "" and card.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its builder line fits")
 
 
 func test_its_hit_carries_the_factor_on_every_hitting_carrier() -> void:

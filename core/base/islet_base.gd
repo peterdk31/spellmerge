@@ -86,7 +86,7 @@ func is_raised(meta: RunMeta) -> bool:
 
 func view(meta: RunMeta) -> RowView:
 	var made: RowView = RowView.make(RAISE, "Raise %s" % _named())
-	made.detail = "Call it up out of the void, its bridge of runes lit to the coast."
+	made.detail = "Raises the islet and its bridge for good."
 	made.why_not = _why_not(meta)
 	made.enabled = made.why_not == ""
 	made.done = is_raised(meta)
@@ -107,7 +107,7 @@ func _why_not(meta: RunMeta) -> String:
 	if is_raised(meta):
 		return "Raised"
 	if not is_ready(meta):
-		return "Nobody has come for it yet"
+		return "Rescue its owner in a run first"
 	return ""
 
 

@@ -196,7 +196,7 @@ func target(where: Vector2, stirs: StirsScript, now: float) -> float:
 ## The bodies near the views that moved since the last frame, and how fast.
 func _read_bodies(table: ActorsView, near: NearBodiesScript, stirs: StirsScript, delta: float) -> void:
 	_moving_count = 0
-	# With the "Environment interaction" setting off nothing stirs them.
+	# With the "Moving plants and props" setting off nothing stirs them.
 	if table == null or near == null or (stirs != null and not stirs.enabled):
 		return
 	var body_places: PackedVector2Array = table.places

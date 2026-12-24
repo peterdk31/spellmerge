@@ -28,7 +28,7 @@ extends RefCounted
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 ## How the description says when a trigger fires, by `TriggerBase.Event`.
-const WHEN: Array[String] = ["on hit", "when it ends", "every %s s", "when its shield blocks", "on a kill", "at once", "on a wall", "when you are hurt", "on a reaction", "when its staff is pressed again", "when a foe comes near", "whenever any of your staffs casts"]
+const WHEN: Array[String] = ["on hit", "when it ends", "every %s s", "when its shield blocks", "on a kill", "at once", "on a wall", "when you are hurt", "on a reaction", "when you cast the staff again", "when an enemy comes near", "when you cast any staff"]
 
 ## Test only (tests/core/test_card_rules.gd): true keeps every card the waste table would drop on
 ## its carrier (a behaviour, numbers, an infusion, a trigger that "never fires"), so the runtime

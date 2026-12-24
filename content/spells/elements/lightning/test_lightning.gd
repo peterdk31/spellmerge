@@ -53,4 +53,4 @@ func test_its_description_says_whom_a_charged_foe_zaps() -> void:
 	check(arena.was_given(struck, &"static"), "the foe was charged")
 	check(own_hits > 0 and foe_hits > 0, "now its caster, now the foe beside (%d, %d)" % [own_hits, foe_hits])
 	arena.free_all()
-	check(_card().description.contains("zaps someone near, even you"), "its description says so: %s" % _card().description)
+	check(_card().description.contains("zaps someone nearby, even you"), "its description says so: %s" % _card().description)

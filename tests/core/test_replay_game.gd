@@ -267,7 +267,7 @@ func _check_replay(start: StringName, bots: int, scripted: int) -> void:
 	check(false, "%s: the replay parts from the run it recorded: %s" % [start, Desync.compare(recorded2, played2)])
 
 
-## "Hit stop" flipped in a run (`hit_stop_requested`, the owner's of 2026-12-14: at once, as a
+## "Pause on big hits" flipped in a run (`hit_stop_requested`, the owner's of 2026-12-14: at once, as a
 ## command): recorded with its tick, so the replay plays to the same hashes at every tick, and a
 ## snapshot taken after the flip resumes the same (the run's rule is state).
 func test_a_hit_stop_flip_in_a_run_replays_and_survives_a_snapshot() -> void:

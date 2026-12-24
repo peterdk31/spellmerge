@@ -64,7 +64,7 @@ func _at(slot: int) -> Vector2:
 func test_the_card() -> void:
 	check_equal(HOLE.carrier, &"black_hole", "the card names the black hole carrier")
 	check_equal(HOLE.rarity, 4, "fabled (the owner's answer 6 of 2026-12-03)")
-	check(HOLE.description.length() <= 60, "its description fits the builder")
+	check(HOLE.description.length() <= StoryValidator.MAX_DESCRIPTION_CHARS, "its description fits the builder")
 	check(HOLE.pull_reach > HOLE.radius and HOLE.pull_strength > 0.0, "its pull reaches past its core")
 	var problems: Array[Dictionary] = SpellValidator.check_component(HOLE, SpellValidator.load_manifest())
 	check(problems.is_empty(), "the validator takes it: %s" % [problems])

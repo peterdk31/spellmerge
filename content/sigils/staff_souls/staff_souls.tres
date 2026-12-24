@@ -8,10 +8,10 @@
 script = ExtResource("1_script")
 id = &"staff_souls"
 display_name = "Staff Souls"
-description = "Put on a staff: it stops taking orders from you. Its ghosts gather round, one every few seconds, up to four for each such staff, and fight with it themselves."
+description = "Put it on a staff. Up to 4 ghosts appear, one every few seconds, and cast the staff for you. You can't cast it yourself."
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 when = &"souls"
 amount = 2.5
 tier = 2
-words = "Cast by its souls, never by you"
+words = "Only its ghosts can cast it"

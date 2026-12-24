@@ -57,7 +57,7 @@ const MOST_A_STAFF: int = 3
 ## tiers"), what its look on the ground and in a chest shows.
 @export_range(1, 2) var tier: int = 1
 ## Its words for the HUD and the builder, after "By itself" ("when hurt"); a sigil that summons, its whole
-## line ("Cast by its souls, never by you").
+## line ("Only its ghosts can cast it").
 @export var words: String = ""
 
 

@@ -216,7 +216,7 @@ const PORTAL_GROUND: float = 16.0
 ## `GatherDoors.PORTAL_SIZE`).
 const LAST_GATE_SPREAD: float = 10.0
 ## Why a rift shard's use is refused (open-world OW13, `_refuse_pocket`): the shard is laid back down.
-const POCKET_REFUSED: String = "No rift will open here."
+const POCKET_REFUSED: String = "You can't open a rift here."
 ## The run modes (`mode`): a run in a biome, the hub.
 const MODE_RUN: StringName = &"run"
 const MODE_HUB: StringName = &"hub"

@@ -36,7 +36,9 @@ How the edge of a room's ground looks, as data (hub rework, [docs/milestones/hub
 | `things` | The colours (light, middle, dark) of what a pit may name in its shaft: `wood` (a `beam`), `stone` (a `stair`'s stump, a broken `pillar`) and `root` (`roots`: two). |
 | `below` | The storey far below: the cold light on it (`glow`, three colours, the edge first) and the stones fallen there (`rubble`: top, side). |
 
-A pit of a room's shape names what sticks out of its shaft: `"shaft": [{"kind": "beam", "at": 25}]`, `at` how far along the pit (per cent; it leans toward the middle, and is mirrored with the room). Every pit has something of its own, no two alike (`test_ground_pits.gd`).
+A pit that runs out of its room (an island's gap) opens out into the void: no lip and no wall where there is no floor beyond its cells.
+
+A pit of a room's shape names what sticks out of its shaft: `"shaft": [{"kind": "beam", "at": 25}]`, `at` how far along the pit (per cent; it leans toward the middle, and is mirrored with the room). A pit drawn by `points` names a `centre` too, a place inside it, for this alone. Every pit has something of its own, no two alike (`test_ground_pits.gd`).
 
 A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb`. The hub's styles may go past docs/STYLE.md's palette (the owner, 2026-11-16).
 

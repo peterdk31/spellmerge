@@ -672,6 +672,7 @@ func step(delta: float) -> void:
 		# with a foe pressed against it.
 		intent.pressed_bits = held_heal(intent.pressed_bits)
 		intent.held_bits = held_heal(intent.held_bits)
+	intent.pressed_bits = held_moves(intent.pressed_bits, intent)
 	send(intent)
 
 
@@ -801,6 +802,19 @@ func held_fire(bits: int) -> int:
 	for at in brain.staff_count:
 		var sense: CastSense = brain.senses[at]
 		if sense != null and not sense.empty and sense.harms() and not sense.moves_caster:
+			bits &= ~(1 << at)
+	return bits
+
+
+## `bits` (a staff a bit) less the staffs whose next cast would move the caster to end over a hole or in
+## a hazard along the way it truly goes: the brain asked it (`AIBrain.move_ends_well`) of the way it
+## wanted, which the bot's own route and the move keys' eight ways (`_axes`) may have changed since.
+func held_moves(bits: int, wanted: ActorIntent) -> int:
+	var way: Vector2 = _axes(wanted.move)
+	if way == Vector2.ZERO:
+		way = wanted.aim
+	for at in brain.staff_count:
+		if bits & (1 << at) and not brain.move_ends_well(at, way):
 			bits &= ~(1 << at)
 	return bits
 

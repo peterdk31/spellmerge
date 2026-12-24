@@ -80,7 +80,27 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
 			var strike: float = StaffPoses.strike_of(carrier, spell, lifetime)
 			rt._poses.start(actor, spell, tag, 0.0, strike, direction.normalized(), StaffPoses.up_side(direction), false, rt._poses.leave_rates(actor, spell, strike, false).y)
+	if rt._beds.live and _lent_as_cast(carrier):
+		return _launch_lent(carrier, spell, tag, actor, origin, direction, source, lifetime, carried, prev)
 	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
+
+
+## True for a carrier that takes a flower bed's element where its caster stands as it is cast: what
+## stays on its caster (a swing, a slam, a spray), a wave out from it, a strike from the sky. The others
+## take it on their way or where they land (docs/CARRIERS.md, "Flower beds").
+static func _lent_as_cast(carrier: Carrier) -> bool:
+	return carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.SKY) or (carrier.has(CarrierTraits.ATTACHED) and not carrier.has(CarrierTraits.MOVEMENT))
+
+
+## `_launch`'s launch by `carrier`, with what the bed its caster stands in lends (an echo's stays an echo).
+func _launch_lent(carrier: Carrier, spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	var echo: CompiledSpell = rt._echo_spell
+	var given: CompiledSpell = rt._beds.lent_at(spell, rt._kit.caster_place(actor, origin))
+	if echo == spell:
+		rt._echo_spell = given
+	var made: int = carrier.launch(given, tag, actor, origin, direction, source, lifetime, chain, prev)
+	rt._echo_spell = echo
+	return made
 
 
 ## The carrier that runs `spell` (`Carrier`, by its id; one that runs nothing for an id no carrier
@@ -594,7 +614,9 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 	var flies_on: bool = chain > 0 and _carrier_of(spell).has(CarrierTraits.FLIES)
 	# A shot of an element touches the floor as it passes (the floor's first slice; an
 	# echo's hit is the spell's own elements).
-	var trails: bool = not spell.element_ids.is_empty()
+	# With flower beds in the world every shot is watched, to take what one lends (`SpellStrikes._trail_shots`).
+	var beds: bool = rt._beds.live
+	var trails: bool = beds or not spell.element_ids.is_empty()
 	var made: int = 0
 	for n in count:
 		var slot: int = slots[n]
@@ -638,7 +660,25 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 			_magnets[rt._magnet_count] = slot
 			rt._magnet_count += 1
 			_rec_magnet[slot] = 1
+		if beds:
+			if is_finite(projectiles.get_floor_of(slot)):
+				_lend_falling(slot, tag)
+			else:
+				# Let go or placed in a bed, it has its element at once.
+				rt._beds.lend_shot(slot, tag, rt._beds.at(projectiles.get_position_of(slot)))
 	return made
+
+
+## The shot in `slot` falls (Skyfall): it crosses no bed in the air, and takes what the one it lands in
+## lends, known as it falls.
+func _lend_falling(slot: int, tag: int) -> void:
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	var at: Vector2 = projectiles.get_position_of(slot)
+	var way: Vector2 = projectiles.get_velocity_of(slot)
+	var down: float = projectiles.get_floor_of(slot) - at.y
+	if way.y > 0.0 and down > 0.0:
+		at += way * (down / way.y)
+	rt._beds.lend_shot(slot, tag, rt._beds.at(at))
 
 
 ## The shot in `slot` (born `seq`) was cast by the body of the actor `body`, not its own actor's: the

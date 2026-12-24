@@ -138,6 +138,19 @@ body {
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+// The GPU's name, for the performance report (F7): Chrome tells the game only "WebKit WebGL". The
+// game reads it as `CommandLine.web_gpu()` and sends it nowhere.
+try {
+	const gl = document.createElement('canvas').getContext('webgl2');
+	const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+	if (info) {
+		GODOT_CONFIG.args.push('--web-gpu=' + gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+	}
+	const lose = gl && gl.getExtension('WEBGL_lose_context');
+	if (lose) {
+		lose.loseContext();
+	}
+} catch (e) {}
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {

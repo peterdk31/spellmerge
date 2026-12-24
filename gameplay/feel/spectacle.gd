@@ -225,9 +225,13 @@ var billows_shown: float = 3.0
 ## The first room's light where nothing lights it (`RoomBase.ambient`, from `room_entered`; P3b), kept
 ## for a light made later. Read only.
 var ambient: float = 1.0
+## Whether dark halls are drawn dim (the "Dim dark halls" setting, `set_dark_halls_dim`): `ambient` is then
+## the first room's own light still, and `ambient_now` what is drawn. Read only.
+var dark_halls_dim: bool = DarkHallsSetting.DEFAULT_DIM
+var _room: RoomBase = null
 ## The colour of the room's dark (`RoomBase.shade`; atmosphere A), kept with the ambient. Read only.
 var shade: Color = Color.WHITE
-## How softly light falls off in the room (`RoomBase.soft_light`), kept with the ambient. Read only.
+## How light falls in the room (`RoomBase.light_fall`), kept with the ambient. Read only.
 var soft_light: float = 0.0
 ## The hub's dark (`hub_dark.gd`, hub awakening HA5): while on, the light where nothing lights it is
 ## DARK_AMBIENT in DARK_SHADE, whatever the room's (`set_dark`). Read only.
@@ -1839,11 +1843,18 @@ func _free_mist() -> void:
 	_mist_share = 0.0
 
 
-## The shadows and the mist eased toward their settings, `delta` seconds on (a whole layer from none
+## The "Dim dark halls" setting: the halls ease there with the other layers (`_fade_layers`).
+func set_dark_halls_dim(on: bool) -> void:
+	dark_halls_dim = on
+
+
+## The shadows, the mist and the dark halls' dark eased toward their settings, `delta` seconds on (a whole layer from none
 ## to full over LAYER_FADE_SECONDS); before the blockers are stepped, so a changed share is handed to
 ## the light this frame.
 func _fade_layers(delta: float) -> void:
 	var most: float = delta / LAYER_FADE_SECONDS
+	if room_lights.set_dim(move_toward(room_lights.dim, 1.0 if dark_halls_dim else 0.0, most)):
+		_light_rooms()
 	if shadows != null:
 		_shadows_share = move_toward(_shadows_share, 1.0 if shadows_on else 0.0, most)
 		shadows.share = _shadows_share
@@ -2048,7 +2059,9 @@ func _light_rooms() -> void:
 
 ## The light where nothing lights it now, and the colour of its dark: the first room's, or the hub's dark.
 func ambient_now() -> float:
-	return DARK_AMBIENT if dark else ambient
+	if dark:
+		return DARK_AMBIENT
+	return DarkHallsSetting.ambient_of(_room, room_lights.dim) if _room != null else ambient
 
 
 func shade_now() -> Color:
@@ -2064,9 +2077,10 @@ func use_room(room: RoomBase) -> void:
 	_surface_colors = room.surface_colors(GroundArtScript.wear_walls_now.bind(registry)) if room != null else PackedColorArray()
 	_surface_ids = room.surface_kinds if room != null else ([] as Array[StringName])
 	_take_surface_kinds()
+	_room = room
 	ambient = room.ambient if room != null else 1.0
 	shade = room.shade if room != null else Color.WHITE
-	soft_light = room.soft_light if room != null else 0.0
+	soft_light = room.light_fall() if room != null else 0.0
 	room_lights.one_lift = room.body_lift if room != null else 1.0
 	air.use(room.air if room != null else null)
 	_mist_data = room.mist if room != null else null

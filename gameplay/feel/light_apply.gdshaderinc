@@ -9,7 +9,8 @@
 // (`RoomBase.shade`; white: an even dark), multiplied together.
 uniform float ambient = 1.0;
 uniform vec3 shade = vec3(1.0);
-// How softly the light falls off there (`RoomBase.soft_light`): 0 in `bands`, 1 with no steps.
+// How softly the light falls off there (`RoomBase.soft_light`): 0 in `bands`, 1 with no steps. Past 1 it is
+// a dark hall's (`RoomBase.light_fall`): no steps, and what is over 1 is how much stronger light falls there.
 uniform float soft_light = 0.0;
 // Where a world's rooms are lit apart (SpellLight.set_dark_map; gameplay/feel/room_lights.gd): the dark by
 // place, ambient times shade already, and its softness (a), in place of the three above; `dark_map_at` the world's corner of the
@@ -96,7 +97,7 @@ float gain_of(float most) {
 vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float most = max(shine.r, max(shine.g, shine.b));
 	vec4 place = dark_mapped ? textureLod(dark_map, (world_at - dark_map_at.xy) * dark_map_at.zw, 0.0) : vec4(vec3(ambient) * shade, soft_light);
-	float gain = mix(gain_of(most), smooth_gain_of(most), place.a);
+	float gain = mix(gain_of(most), smooth_gain_of(most), min(place.a, 1.0)) * max(place.a, 1.0);
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
 	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;

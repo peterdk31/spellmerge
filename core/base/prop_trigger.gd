@@ -76,6 +76,8 @@ const DRY: StringName = &"dry"
 ## TIMER: only while no body that walks stands on its ground (its footprint, blocking or not): one held
 ## up so is asked again at the next whole number of its seconds.
 @export var clear: bool = false
+## TOUCHED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no foe).
+@export var by_player: bool = false
 ## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels).
 @export var neighbour: StringName = &""
 @export var within: float = 0.0
@@ -97,7 +99,8 @@ static func make(when_kind: When, cast_staff: int = 0, then_state: StringName = 
 
 ## True when this row fires on a moment of `kind` with `name` (the element, status or reaction it
 ## is about, or REFUSED's `DRY`; empty for the others) and `amount` (a hit's damage, the health
-## share it fell to, the staff number that cast or was refused, TIMER the seconds in its state now).
+## share it fell to, the staff number that cast or was refused, TIMER the seconds in its state now,
+## TOUCHED 1 for a body a player drives and 0 for any other).
 ## HEALTH_BELOW is handed the share it fell from too (`before`): it fires on the hit that crosses its
 ## share; TIMER the seconds it had been in its state before this step: it fires on each step that
 ## passes a whole number of its `seconds`. NEIGHBOUR is handed the state's name and how far off the
@@ -120,6 +123,8 @@ func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> 
 			return int(amount) == staff and (not dry or name == DRY)
 		When.TIMER:
 			return seconds > 0.0 and floori(amount / seconds + TIMER_SLACK) > floori(before / seconds + TIMER_SLACK)
+		When.TOUCHED:
+			return not by_player or amount > 0.0
 		When.NEIGHBOUR:
 			return name == neighbour and amount <= within
 	return true
@@ -175,6 +180,8 @@ func problems(staffs: int, state_ids: PackedStringArray, known: Dictionary = {})
 				found.append("%s hears staff %d; the prop holds %d." % [when_name(), staff, staffs])
 	if clear and when != When.TIMER:
 		found.append("%s: clear is a timer's." % when_name())
+	if by_player and when != When.TOUCHED:
+		found.append("%s: by_player is a touch's." % when_name())
 	return found
 
 

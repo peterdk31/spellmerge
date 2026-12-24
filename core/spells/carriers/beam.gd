@@ -37,7 +37,7 @@ const SWEEP_MOST: int = 64
 ## What `beam_elements` gives for a beam with no spell.
 const NO_ELEMENTS: Array[StringName] = []
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_own_rows", &"_steer_call", &"_zap_near", &"_gate_outs", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
+const DERIVED: Array[StringName] = [&"_own_rows", &"_steer_call", &"_zap_near", &"_gate_outs", &"_near_along", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_bm_source", &"_bm_due_body"]
 
@@ -127,6 +127,8 @@ var _bm_floor: PackedFloat32Array = PackedFloat32Array()
 ## What steers live beam `at` when it homes: its own spell, or, for a leg out of a homing portal
 ## whose beam does not home, that portal's spell (a portal's homing steers what comes out of it).
 var _bm_steer: Array[CompiledSpell] = []
+## How far along its beam the last `_nearest_on_line` was (scratch).
+var _near_along: float = 0.0
 ## The gates a portal leads to (scratch, refilled before every use).
 var _gate_outs: PackedInt32Array = PackedInt32Array()
 ## A live beam's `zap` (rules as a shot's, `Spells._step_zaps`): what its zaps hit with when not
@@ -142,6 +144,12 @@ var _bm_zapped_count: PackedInt32Array = PackedInt32Array()
 var _bm_due_body: Array[Node2D] = []
 var _bm_due_at: PackedFloat64Array = PackedFloat64Array()
 var _bm_due_count: PackedInt32Array = PackedInt32Array()
+## The flower beds live beam `at` crosses (`_find_beds`, as its path is laid): how many parts it has
+## past its own first, and for each, `RayHit.PARTS_MOST` a row, how far along its path it begins and its spell from there
+## on (`SpellBeds.lent`). It hits, passes over the floor and ends as the part there is.
+var _bm_parts: PackedInt32Array = PackedInt32Array()
+var _bm_part_from: PackedFloat32Array = PackedFloat32Array()
+var _bm_part_spell: Array[CompiledSpell] = []
 ## These rows' own columns as a view, to copy a viewer's from (`read_view`).
 var _own_rows: BeamView = BeamView.new()
 ## Steps run (which half of the zap beams looks this step, SpellLimits.ZAP_EVERY), and the bodies in
@@ -236,8 +244,10 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep, _bm_curl]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep, _bm_curl, _bm_parts]:
 		column.resize(rows)
+	_bm_part_from.resize(rows * RayHit.PARTS_MOST)
+	_bm_part_spell.resize(rows * RayHit.PARTS_MOST)
 	_fit_recent(rows)
 	_bm_zapped.resize(rows * SpellRuntime.ZAP_MEMORY)
 	_bm_zapped_at.resize(rows * SpellRuntime.ZAP_MEMORY)
@@ -255,6 +265,8 @@ func clear() -> void:
 	_bm_spell.fill(null)
 	_bm_source.fill(null)
 	_bm_zap_hit.fill(null)
+	_bm_parts.fill(0)
+	_bm_part_spell.fill(null)
 	_bm_due_count.fill(0)
 	_bm_due_body.fill(null)
 	for recent: RecentHits in _bm_recent:
@@ -424,7 +436,10 @@ func _zap(at: int, aim: Vector2) -> void:
 	var spell: CompiledSpell = _bm_spell[at]
 	var hit: HitProfile = _bm_zap_hit[at] if _bm_zap_hit[at] != null else spell.zap_hit
 	kit.cast_as(_bm_caster[at], _bm_caster_seq[at])
-	kit.zap(spell, _bm_tag[at], _nearest_on_line(at, aim), aim, _bm_chain[at], _bm_prev[at], hit)
+	var from: Vector2 = _nearest_on_line(at, aim)
+	if _bm_parts[at] > 0:
+		hit = kit.beds().hit_as(spell, _spell_along(at, _near_along), hit)
+	kit.zap(spell, _bm_tag[at], from, aim, _bm_chain[at], _bm_prev[at], hit)
 	kit.cast_done()
 
 
@@ -434,6 +449,7 @@ func _nearest_on_line(at: int, point: Vector2) -> Vector2:
 	var best: Vector2 = _bm_points[base]
 	var best_sq: float = best.distance_squared_to(point)
 	var walked: float = 0.0
+	_near_along = 0.0
 	for n in _bm_count[at] - 1:
 		if walked >= _bm_reach[at]:
 			break
@@ -446,6 +462,7 @@ func _nearest_on_line(at: int, point: Vector2) -> Vector2:
 		if on.distance_squared_to(point) < best_sq:
 			best = on
 			best_sq = on.distance_squared_to(point)
+			_near_along = walked + a.distance_to(on)
 		walked += piece
 	return best
 
@@ -632,7 +649,7 @@ func _beam_step(at: int, delta: float) -> void:
 		_bm_shield[at] = kit.guard_path(spell, tag, _bm_actor[at], _bm_points, at * _bm_stride, _bm_count[at], _bm_reach[at], _beam_width(at), _bm_shield[at], id())
 	# Its end pours onto the floor every step (the floor's first slice).
 	if _bm_on[at] != 0 and _bm_spell[at] == spell and _bm_tag[at] == tag:
-		kit.pass_floor(spell, tag, _bm_actor[at], _bm_end[at], _bm_end[at])
+		kit.pass_floor(_end_spell(at), tag, _bm_actor[at], _bm_end[at], _bm_end[at])
 
 
 ## True when live beam `at` turns by itself and so hits what it sweeps over (the class doc, "A beam that
@@ -815,7 +832,7 @@ func _flush_walks() -> void:
 		_bm_gate[at] = -1
 		_bm_gate_heading[at] = Vector2.ZERO
 		_bm_gate_left[at] = 0.0
-		kit.pass_floor(_bm_spell[at], _bm_tag[at], _bm_actor[at], _bm_end[at], _bm_end[at])
+		kit.pass_floor(_end_spell(at), _bm_tag[at], _bm_actor[at], _bm_end[at], _bm_end[at])
 
 
 ## Puts live beam `at` where its caster holds it now (`_held_way`) and turns it: along what holds it, or
@@ -866,6 +883,78 @@ func _held_way(at: int) -> Vector2:
 	return Vector2.INF
 
 
+## Lays the path of live beam `at` (`_lay_path`) and finds the flower beds along it.
+func _beam_path(at: int) -> void:
+	_lay_path(at)
+	_find_beds(at)
+
+
+## The parts of live beam `at` past the flower beds it crosses (`_bm_parts`), along its path as laid or
+## walked. A leg out of a portal goes on with what its beam had there. What it crosses in the air (Skyfall)
+## lends nothing. With no bed in the world, and none it had, nothing is looked at.
+func _find_beds(at: int) -> void:
+	var beds: SpellBeds = kit.beds()
+	if not beds.live and _bm_parts[at] == 0:
+		return
+	_clear_parts(at)
+	if not beds.live:
+		return
+	var spell: CompiledSpell = _bm_spell[at]
+	var parent: int = _bm_parent[at]
+	if parent >= 0 and _bm_on[parent] != 0 and _bm_born[parent] == _bm_parent_born[at]:
+		for element: StringName in _end_spell(parent).element_ids:
+			spell = _add_part(at, 0.0, spell, element)
+	var base: int = at * _bm_stride
+	var walked: float = 0.0
+	var air: float = _air(at)
+	for n in _bm_count[at] - 1:
+		if walked >= _bm_length[at]:
+			break
+		var a: Vector2 = _bm_points[base + n]
+		var b: Vector2 = _bm_points[base + n + 1]
+		var met: int = beds.crossings(a, b)
+		for k in met:
+			if walked + beds.found_at[k] >= air:
+				spell = _add_part(at, walked + beds.found_at[k], spell, beds.found[k])
+		walked += a.distance_to(b)
+
+
+## From `along` on, live beam `at`, there `spell`, has `element` too: its spell from there on (`spell` when
+## that adds nothing).
+func _add_part(at: int, along: float, spell: CompiledSpell, element: StringName) -> CompiledSpell:
+	var now: CompiledSpell = kit.beds().lent(spell, element)
+	if now == spell:
+		return spell
+	var first: int = at * RayHit.PARTS_MOST
+	var n: int = _bm_parts[at]
+	if n > 0 and (n == RayHit.PARTS_MOST or _bm_part_from[first + n - 1] == along):
+		n -= 1
+	else:
+		_bm_part_from[first + n] = along
+	_bm_part_spell[first + n] = now
+	_bm_parts[at] = n + 1
+	return now
+
+
+func _clear_parts(at: int) -> void:
+	for n in _bm_parts[at]:
+		_bm_part_spell[at * RayHit.PARTS_MOST + n] = null
+	_bm_parts[at] = 0
+
+
+## The spell of live beam `at` `along` pixels along its path.
+func _spell_along(at: int, along: float) -> CompiledSpell:
+	for n in range(_bm_parts[at] - 1, -1, -1):
+		if along >= _bm_part_from[at * RayHit.PARTS_MOST + n]:
+			return _bm_part_spell[at * RayHit.PARTS_MOST + n]
+	return _bm_spell[at]
+
+
+## The spell of live beam `at` where it ends now.
+func _end_spell(at: int) -> CompiledSpell:
+	return _spell_along(at, _bm_reach[at]) if _bm_parts[at] > 0 else _bm_spell[at]
+
+
 ## The path live beam `at` follows (`_bm_points`): straight along its way for its `ray_length`,
 ## or, when it homes, bent onto a target in front of it (picked by `Projectiles.homing_point` and
 ## kept while it can), then for each pierce it has bent on from there toward another, as a homing
@@ -875,7 +964,7 @@ func _held_way(at: int) -> Vector2:
 ## and `beam_end` keep its first curve. Where each
 ## leg's target is in the path goes to `_steer_goals`, for `_beam_steer`: a homing beam that turns
 ## at a wall homes again from there with the legs it has not reached.
-func _beam_path(at: int) -> void:
+func _lay_path(at: int) -> void:
 	var spell: CompiledSpell = _bm_spell[at]
 	var origin: Vector2 = _bm_origin[at]
 	var way: Vector2 = _bm_dir[at]
@@ -1041,6 +1130,10 @@ func _picked_before(at: int, leg: int) -> bool:
 ## ray, `_ray_begin`, that `_on_hit` reads); without, only how far it gets. With `ticks` false it is no
 ## tick of the beam's (one that turns, between them): it hits bodies, and nothing else hears of it.
 func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
+	if hit and kit.beds().live and kit.bounces(_bm_spell[at]) > 0:
+		# It turns at walls, so where it goes, and what it crosses there, is known once it is walked.
+		_beam_cast(at, false, false)
+		_lay_path(at)
 	var spell: CompiledSpell = _bm_spell[at]
 	var tag: int = _bm_tag[at]
 	var actor: int = _bm_actor[at]
@@ -1073,6 +1166,9 @@ func _beam_cast(at: int, hit: bool, ticks: bool) -> void:
 	# Kept: a hit handler may end this beam or reuse its row.
 	var with: HitProfile = _bm_hit[at]
 	var ray: RayHit = kit.ray_begin(tag, _bm_dir[at], _bm_chain[at], _bm_prev[at], with, -1)
+	for n in _bm_parts[at]:
+		var part: CompiledSpell = _bm_part_spell[at * RayHit.PARTS_MOST + n]
+		ray.add_part(_bm_part_from[at * RayHit.PARTS_MOST + n], kit.beds().hit_as(spell, part, with) if with != null else part.hit)
 	kit.projectiles.ray_gates = true
 	kit.projectiles.ray_wells = true
 	kit.projectiles.ray_air = _air(at)
@@ -1169,7 +1265,7 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 	_bm_echoed[at] = _bm_echoed[parent]
 	_bm_hit[at] = _bm_hit[parent]
 	_bm_zap_hit[at] = _bm_zap_hit[parent]
-	var portal: CompiledSpell = kit.spell_of(kit.projectiles.gate_tag(gate))
+	var portal: CompiledSpell = kit.gate_spell(gate)
 	_take_portal(at, portal)
 	_bm_zap_rolls[at] = 0
 	_bm_zapped_count[at] = 0
@@ -1225,7 +1321,7 @@ func _take_portals(at: int, leg: int) -> void:
 		return
 	if _bm_on[parent] != 0 and _bm_born[parent] == _bm_parent_born[leg]:
 		_take_portals(at, parent)
-	_take_portal(at, kit.spell_of(kit.projectiles.gate_tag(_bm_gate_in[leg])))
+	_take_portal(at, kit.gate_spell(_bm_gate_in[leg]))
 
 
 ## A leg out of a portal starts where its beam comes out of its gate, going the way the gates turn
@@ -1264,6 +1360,7 @@ func _beam_keep_path(at: int) -> void:
 	for n in count:
 		_bm_points[base + n] = kit.projectiles.ray_path[n]
 	_bm_count[at] = count
+	_find_beds(at)
 
 
 ## How far either side of its line live beam `at` hits: half its carrier's size, times its
@@ -1343,9 +1440,10 @@ func _end_beam(at: int, finished: bool) -> void:
 	# What an end sets off comes after the walks of the beams before it.
 	_flush_walks()
 	_bm_on[at] = 0
-	var spell: CompiledSpell = _bm_spell[at]
+	var spell: CompiledSpell = _end_spell(at)
 	var tag: int = _bm_tag[at]
 	var actor: int = _bm_actor[at]
+	_clear_parts(at)
 	_bm_parent[at] = -1
 	_bm_gate[at] = -1
 	_bm_spell[at] = null
@@ -1399,6 +1497,9 @@ func _grow_beams() -> void:
 	_bm_hit_at.resize(size)
 	for column: Variant in [_bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_curl]:
 		column.resize(size)
+	_bm_parts.resize(size)
+	_bm_part_from.resize(size * RayHit.PARTS_MOST)
+	_bm_part_spell.resize(size * RayHit.PARTS_MOST)
 	_bm_zap_hit.resize(size)
 	_bm_zap_rolls.resize(size)
 	_bm_zapped_count.resize(size)
@@ -1570,6 +1671,20 @@ func beam_elements(at: int) -> Array[StringName]:
 	return _bm_spell[at].element_ids if _bm_spell[at] != null else NO_ELEMENTS
 
 
+## How many flower beds changed live beam `at` along its path, where it changed the `n`th time (pixels
+## along it) and its spell from there on (tests).
+func beam_parts(at: int) -> int:
+	return _bm_parts[at]
+
+
+func beam_part_from(at: int, n: int) -> float:
+	return _bm_part_from[at * RayHit.PARTS_MOST + n]
+
+
+func beam_part_spell(at: int, n: int) -> CompiledSpell:
+	return _bm_part_spell[at * RayHit.PARTS_MOST + n]
+
+
 ## The packed look kinds of live beam `at` (`CompiledSpell.look`), so it shows its cards.
 func beam_look(at: int) -> int:
 	return _bm_spell[at].look if _bm_spell[at] != null else 0
@@ -1615,6 +1730,9 @@ func read_view(view: BeamView, own: bool) -> void:
 	rows.life = _bm_life
 	rows.span = _bm_span
 	rows.spell = _bm_spell
+	rows.parts = _bm_parts
+	rows.part_from = _bm_part_from
+	rows.part_spell = _bm_part_spell
 	if own:
 		view.copy(rows)
 

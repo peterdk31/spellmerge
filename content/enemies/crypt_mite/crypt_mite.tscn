@@ -11,10 +11,10 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
 [ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
-[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/legs@2x.png" id="11_legs"]
-[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/body@2x.png" id="12_body"]
-[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/fang@2x.png" id="13_fang"]
-[ext_resource type="Resource" path="res://content/enemies/manners/scuttling.tres" id="20_manner"]
+[ext_resource type="Resource" path="res://content/enemies/manners/hopping.tres" id="20_manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/splints@2x.png" id="p_splints"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/stick@2x.png" id="p_stick"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/fang@2x.png" id="p_fang"]
 
 [node name="CryptMite" type="Node2D"]
 script = ExtResource("1_actor")
@@ -52,35 +52,35 @@ manner = ExtResource("20_manner")
 texture_filter = 1
 position = Vector2(0, -14)
 
-[node name="Legs" type="Sprite2D" parent="Sprite"]
+[node name="Splints" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(0, 9)
-texture = ExtResource("11_legs")
-offset = Vector2(0, 1)
+position = Vector2(0, -4)
+texture = ExtResource("p_splints")
+offset = Vector2(0, -7)
 script = ExtResource("10_part")
 whip = 10.0
-flutter = 5.0
-flutter_rate = 2.6
 opens = -10.0
 snap = -420.0
 flinch = 260.0
 stiffness = 260.0
 damping = 7.0
+flutter = 2.0
+flutter_rate = 0.9
 fling = 1.8
 
-[node name="Body" type="Sprite2D" parent="Sprite"]
+[node name="Stick" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
 position = Vector2(0, 11)
-texture = ExtResource("12_body")
-offset = Vector2(0, -14)
+texture = ExtResource("p_stick")
+offset = Vector2(0, -13)
 script = ExtResource("10_part")
 fling = 0.9
 
 [node name="Fang" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
-position = Vector2(1.5, 11)
-texture = ExtResource("13_fang")
-offset = Vector2(5, -7)
+position = Vector2(1.5, 8.5)
+texture = ExtResource("p_fang")
+offset = Vector2(6, -9)
 script = ExtResource("10_part")
 whip = 5.0
 opens = 34.0
@@ -94,5 +94,5 @@ fling = 2.4
 script = ExtResource("9_face")
 style = 5
 resting_mood = 2
-anchor = Vector2(-2, -10)
+anchor = Vector2(-2, -18)
 glow = Color(1, 0.953, 0.651, 1)

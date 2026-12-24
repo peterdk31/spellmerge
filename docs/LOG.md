@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: The beach's sand and sea
+
+What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.4 ms less over five pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
+
 ## 2026-12-24: The Lost Shore joins the chamber runs
 
 The beach and jungle is the third place of both chamber runs (docs/milestones/third-place.md, BJ4), the Fishing Rod halfway and the Castaway at its end. Foes grow by the same step a row as before, so the last level is harder than the Graveyard, and `scale_depth` may now be up to 64 (three levels of 16 rows). The breakwater's rocks are driftwood. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.

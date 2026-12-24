@@ -186,5 +186,15 @@
 			],
 			"seed": 67, "shaft": [{"kind": "beam", "at": 28}, {"kind": "roots", "at": 72}]
 		}
+	],
+	"areas": [
+		{"ground": "setts", "centre": [130, 256], "radii": [50, 60], "rough": [[44, 0.22], [14, 0.08]], "seed": 35},
+		{"ground": "flagstone_broad", "centre": [416, 440], "radii": [80, 30], "rough": [[44, 0.22], [14, 0.08]], "seed": 36}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[339, 158], [743, 236], [83, 299]]},
+		{"kind": "lifted", "at": [[704, 301], [662, 272]]},
+		{"kind": "gone", "at": [[461, 400]]},
+		{"kind": "stain", "of": "soot", "at": [[710, 256]], "radii": [30, 18]}
 	]
 }

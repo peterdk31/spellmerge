@@ -4,6 +4,8 @@
 
 **The pits redesigned (2026-12-23).** The owner: "the "holes" in the crypt are looking very bad with the cracks. This needs to be completely redesigned." It wins over what this page says of how a pit looks: no Mana seam, no glow, no rock face and no cracks from a pit; a hole is thick flagstones broken off over a shaft whose far wall goes down in courses of stone into the dark, cold light on the storey far below, and in each something of its own (a beam, a stair's stump, roots, a broken pillar) (content/edges/README.md, "A pit's shaft"). Its outline follows the cells a body falls through, its corners broken off, not the shape's soft oval (rule 3), so the edge one sees is the edge one falls from. Where the holes are and how one falls did not change.
 
+**The floors given character (2026-12-23).** The same wish: "Also redo the crypt props and in general just the look and feel." Every crypt room's floor has its own worn paths, patches of older setts or broad slabs, sunk, lifted and missing stones, stains and roots, and an inlaid pattern where it has a middle (content/grounds/README.md, "Marks").
+
 ## What is rough today
 
 Seen in `tests/screenshots/shot_rooms.gd`'s shots on main (2026-11-16, `room_arena_01` to `room_boss_broom`), next to `shot_hub.gd`'s:

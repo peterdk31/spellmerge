@@ -14,6 +14,7 @@ extends RefCounted
 
 const NativeScript := preload("res://core/native/native.gd")
 const DrawingScript := preload("res://gameplay/feel/ground/ground_drawing.gd")
+const MarksScript := preload("res://gameplay/feel/ground/ground_marks.gd")
 const PitsScript := preload("res://gameplay/feel/ground/ground_pits.gd")
 const NoiseScript := preload("res://gameplay/feel/ground/ground_noise.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -65,11 +66,11 @@ static func draw(ground_spec: Dictionary, native: bool = true) -> Dictionary:
 	return draw_with(NativeScript.ground_kernel() if native else null, ground_spec)
 
 
-## The same, drawn by `kernel` (the native module's `GroundKernel`; null: by the GDScript), then the
-## pits over it (`GroundPits`, neither's own). On any thread: it reads only `ground_spec`.
+## The same, drawn by `kernel` (the native module's `GroundKernel`; null: by the GDScript), then its
+## marks and its pits over it (`GroundMarks`, `GroundPits`, neither's own). On any thread: it reads only `ground_spec`.
 static func draw_with(kernel: Object, ground_spec: Dictionary) -> Dictionary:
 	var art: Dictionary = kernel.call(&"draw", ground_spec) if kernel != null else DrawingScript.draw(ground_spec)
-	return PitsScript.draw(art, ground_spec)
+	return PitsScript.draw(MarksScript.draw(art, ground_spec), ground_spec)
 
 
 ## Where the template's things stand, as circles a crack keeps clear of (`placements`): every node

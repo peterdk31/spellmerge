@@ -65,6 +65,7 @@ import zlib
 from pathlib import Path
 
 import ground_materials
+import ground_marks
 import ground_pits
 import ground_walls
 
@@ -659,7 +660,16 @@ class Drawing:
         self.glow_w, self.glow_h, self.glow = self._draw_glow()
         self.walls, self.holes = self._grid_rects()
         self.wall_art = self._draw_wall_art()
+        self._draw_marks()
         self._draw_pits()
+
+    def _draw_marks(self) -> None:
+        """What time and hands left on the floor (the shape's `marks`; ground_marks.py: a pass of its own,
+        which the native drawing knows nothing of)."""
+        marks = self.ground.shape.get("marks", [])
+        if marks:
+            ground_marks.Marks(self.w, self.h, self.floor, self.fine.floor, int(self.ground.shape.get("seed", 0)),
+                               self.grounds[0]["marks"], lambda c: colour(c, self.mats), hash32).draw(marks)
 
     def _draw_pits(self) -> None:
         """The pits, where their edge style says how one looks (`shaft`), over the finished floor and rock
@@ -1414,6 +1424,7 @@ def inputs_hash(shape_path: Path) -> str:
     digest.update(f"ground_shape {VERSION}\n".encode())
     digest.update(Path(__file__).read_bytes())
     digest.update(Path(ground_materials.__file__).read_bytes())
+    digest.update(Path(ground_marks.__file__).read_bytes())
     digest.update(Path(ground_pits.__file__).read_bytes())
     digest.update(Path(ground_walls.__file__).read_bytes())
     if "field" in shape:

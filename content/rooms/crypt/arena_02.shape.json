@@ -15,5 +15,15 @@
 		"bays": [[736, 300, 20], [600, 32, 18], [92, 360, 30], [28, 300, 22]],
 		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor"]}
 	},
-	"pits": [{"centre": [90, 304], "radii": [34, 17], "rough": [[30, 0.12], [10, 0.05]], "seed": 8, "shaft": [{"kind": "roots", "at": 40}]}]
+	"pits": [{"centre": [90, 304], "radii": [34, 17], "rough": [[30, 0.12], [10, 0.05]], "seed": 8, "shaft": [{"kind": "roots", "at": 40}]}],
+	"areas": [
+		{"ground": "setts", "centre": [640, 220], "radii": [80, 50], "rough": [[44, 0.22], [14, 0.08]], "seed": 5}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[276, 94], [481, 275], [669, 100], [234, 144]]},
+		{"kind": "lifted", "at": [[462, 149], [624, 130]]},
+		{"kind": "gone", "at": [[436, 98], [383, 97]]},
+		{"kind": "inlay", "pattern": "moon", "at": [[384, 244]], "radius": 58},
+		{"kind": "path", "width": 32, "at": [[32, 192], [220, 215], [520, 222], [736, 192]]}
+	]
 }

@@ -242,6 +242,25 @@ func test_the_same_seed_makes_the_same_map() -> void:
 	check(two.room_scales[1] > one.room_scales[1], "only how hard it is")
 
 
+## A level may weigh its boss by the players: its boss's room alone, never the enemies' aim, nor a lone
+## player's fight when the curve starts at 1.
+func test_a_level_weighs_its_boss_by_the_players() -> void:
+	_run.chambers[1].boss_per_player = null
+	var plain: Array[ChamberMap] = [_map(3), _map(3, 4)]
+	_run.chambers[1].boss_per_player = ScaleCurve.make(1.0, 0.5)
+	var weighed: Array[ChamberMap] = [_map(3), _map(3, 4)]
+	check(weighed[0].same_as(plain[0]), "one player's run is the same")
+	var boss: int = plain[1].first_room(2) - 1
+	check_equal(plain[1].room_kinds[boss], &"boss", "the second level's boss")
+	check(is_equal_approx(weighed[1].room_scales[boss], plain[1].room_scales[boss] * 0.5), "half as hard with four")
+	check_equal(weighed[1].room_levels, plain[1].room_levels, "no aim changes")
+	for room in plain[1].rooms():
+		if room != boss:
+			check_equal(weighed[1].room_scales[room], plain[1].room_scales[room], "room %d as it was" % room)
+	_run.chambers[1].boss_per_player = ScaleCurve.make(1.0, -1.0)
+	check("\n".join(_run.biome_problems(_content, _shapes)).contains("boss_per_player: end"), "a curve below 0 is named")
+
+
 func test_one_level_never_shifts_another() -> void:
 	var before: ChamberMap = _map(5)
 	_run.chambers[1].doors_most = 2

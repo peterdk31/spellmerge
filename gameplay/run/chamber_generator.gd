@@ -19,7 +19,7 @@ extends RefCounted
 ##    doorway and the doors the others (east first), so a party always comes in from the left.
 ## 4. **The places**: every room ROOM_GAP clear of every other (below).
 ## 5. **The fill**: as a biome's room of its depth is filled (`BiomeGenerator.room_fill`), its depth its
-##    row counted from the run's start.
+##    row counted from the run's start; a level may weigh its boss by the players (`ChamberRules.row_scale`).
 ##
 ## **Where the rooms stand** (gameplay/run/README.md, "Where the rooms stand"): in columns, half a
 ## view apart, so nobody at a room's edge comes near another. The party's room is the only one laid because
@@ -70,7 +70,7 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 			for at in rooms.size():
 				var dice := MapDice.new(sim, FILL_PURPOSE, _key(level, row, at), BiomeGenerator.Step.size())
 				var filled: Array = BiomeGenerator.room_fill(map, rooms[at], definition, rules.rules, content, players, dice)
-				map.fill_room(rooms[at], filled[0], filled[1], filled[2], filled[3])
+				map.fill_room(rooms[at], float(filled[0]) * rules.row_scale(row, players), filled[1], filled[2], filled[3])
 	return map
 
 

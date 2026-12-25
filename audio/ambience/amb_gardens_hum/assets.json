@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_gardens_hum/amb_gardens_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_hum/amb_gardens_hum.sound.json",
+			"recipe_hash": "sha256:684eb97e7c212f43f42557fb41910f9ef2ee98c93ddec92925f614c9f8a4e97f",
+			"audio_hash": "sha256:53deb61eddd1c30fd8eb87465fe6d675a34598c9d104eee9be4ce63dde9583ec",
+			"loudness": -36.0,
+			"peak": -21.1
+		}
+	]
+}

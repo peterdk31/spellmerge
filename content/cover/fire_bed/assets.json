@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A strip of 48 frames of 16x24 units, two clumps of 24: a pointed tulip in Fire, open; burning, burnt, budding, opening, freezing, thawing, watered and closing."
+			"tool": "Claude (drawn per pixel by tools/gardens_flowers_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A strip of 80 frames of 24x24 units, two clumps: 24 frames each of four flowers of several sizes and tilts, in rows offset like bricks over leaves, a tulip of three pointed petals in Fire with a small Spark heart, a warm glow at its feet, open; burning, burnt, budding, opening, freezing, thawing, watered and closing (at rest: a few leaves and nubs); then 16 frames each of the open clump alive: its petals sway a little. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque."
 		}
 	]
 }

@@ -1,7 +1,7 @@
 class_name FeelStatuses
 extends Object
-## Feel's statuses and names: a status shown on its character until it ends (a following flash,
-## its card's glow and motes), an element reaction's cue and rising name, a discharge's arc and a
+## Feel's statuses and names: which status a character's smoke and sound are (the things on its body are
+## `status_looks.gd`'s), an element reaction's cue and rising name, a discharge's arc and a
 ## downed wizard's note. Methods working on Feel (`feel`), whose members hold all of it.
 
 const FeelScript := preload("res://gameplay/feel/feel.gd")
@@ -11,12 +11,10 @@ const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_flashes", &"_rng", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_flash_kind", &"_flash_seconds", &"_flash_follow", &"_flash_core", &"_reaction_heard", &"_label_id", &"_element_sounds"]
+const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_reaction_heard", &"_label_id", &"_element_sounds"]
 
 var feel: FeelScript = null
 var _job_cues: FeelCues = null
-var _job_flashes: FeelFlashes = null
-var _rng: RandomNumberGenerator
 var _labels: Array[Label]
 var _label_left: PackedFloat32Array
 var _label_total: PackedFloat32Array
@@ -29,10 +27,6 @@ var _status_next_poll: PackedFloat32Array
 var _status_cards: Dictionary
 var _reaction_cues: Dictionary
 var _reaction_names: Dictionary
-var _flash_kind: PackedInt32Array
-var _flash_seconds: PackedFloat32Array
-var _flash_core: PackedColorArray
-var _flash_follow: Array[Node2D]
 var _reaction_heard: Dictionary
 var _label_id: Array[StringName]
 var _element_sounds: ElementSoundsScript
@@ -138,6 +132,8 @@ func arc(caster: int, from: Vector2, to: Vector2) -> void:
 func _on_status_applied(_player: int, target: Variant, _status_id: StringName, status: StringName) -> void:
 	if not is_instance_valid(target) or not target is Node or feel.combat == null:
 		return
+	if feel._status_looks != null:
+		feel._status_looks.ask_now()
 	var id: int = target.get_instance_id()
 	var known: int = _status_enemies.find(id)
 	if known >= 0:
@@ -177,7 +173,7 @@ func _status_moment(args: Array) -> Array:
 	return [_status_of(target, feel.combat, feel.preset.status_order)]
 
 
-## Read the statuses now and then; end the flash of a status that ended.
+## Read the statuses now and then; end one that ran out.
 func _step_statuses(real_delta: float) -> void:
 	var at: int = _status_enemies.size() - 1
 	while at >= 0:
@@ -231,9 +227,8 @@ static func _status_of(enemy: Node, seen: Object, order: Array[StringName]) -> S
 	return &""
 
 
-## Keep status `at` shown: a flash that follows its character, a glow in its card's colour
-## (`status_color`), started again if a crowd of other flashes took its slot. Hidden while the
-## character's sprite is. Its motes are `_status_motes`'.
+## Whether status `at` shows (`_status_effect`: 0, or -1 for hidden): it goes with its character's sprite, and
+## its smoke and its sound with it. The things it puts on the body are `StatusLooks`'.
 func _pose_status(at: int) -> void:
 	var enemy := instance_from_id(_status_enemies[at]) as Node2D
 	var card: Array = _status_card(_status_shown[at])
@@ -246,20 +241,7 @@ func _pose_status(at: int) -> void:
 	if enemy == null or card.is_empty() or shown <= 0.0 or (sprite != null and not sprite.is_visible_in_tree()):
 		_end_status_effect(at)
 		return
-	var slot: int = _status_effect[at]
-	if slot >= 0 and slot < feel.effect_slots and _flash_seconds[slot] > 0.0 and _flash_follow[slot] == enemy:
-		_flash_core[slot] = _faded_status(at, shown)
-		return
-	var layer: int = card[ElementBase.STATUS_LOOK_LAYER] as int
-	var bits: int = ProjectileManagerScript.pack_look(PackedInt32Array([layer])) if layer > 0 else 0
-	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, BodyView.drawn_of(enemy), Vector2.RIGHT, _faded_status(at, shown), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
-
-
-## The colour of the shown status `at`'s glow on a body of which `shown` (0 to 1) shows: the glow is
-## light, so a darker one is a fainter one.
-func _faded_status(at: int, shown: float) -> Color:
-	var color: Color = status_color(_status_shown[at])
-	return color if shown >= 1.0 else color.darkened(1.0 - shown)
+	_status_effect[at] = 0
 
 
 ## How status `id` is shown (spell spectacle 2, S6 item 11): the `status_look()` of the element
@@ -282,42 +264,6 @@ func _status_card(id: StringName) -> Array:
 				break
 	_status_cards[from] = found
 	return found
-
-
-## Whether status `id` is shown at full depth (`FeelPreset.deep_statuses`: freeze).
-func _status_deep(id: StringName) -> bool:
-	return feel.preset.deep_statuses.has(id)
-
-
-## The colour status `id` glows in and its motes cool from: its card's tint, `status_deep_white` of
-## the way to white for a deep one (freeze); white for a status with no card.
-func status_color(id: StringName) -> Color:
-	var card: Array = _status_card(id)
-	if card.is_empty():
-		return Color.WHITE
-	var tint: Color = card[ElementBase.STATUS_LOOK_TINT] as Color
-	tint.a = 1.0
-	return tint.lerp(Color.WHITE, feel.preset.status_deep_white) if _status_deep(id) else tint
-
-
-## The shown statuses' motes over `real_delta` seconds (S6 item 11; the status shader's particles
-## until then): each gives off its card's motes round its character, `status_mote_rate` a second
-## (`status_deep_motes` times that for a deep one), in its colour.
-func _status_motes(real_delta: float) -> void:
-	if real_delta <= 0.0 or not feel._spectacle.motes_on():
-		return
-	for at in _status_enemies.size():
-		if _status_effect[at] < 0:
-			continue
-		var enemy := instance_from_id(_status_enemies[at]) as Node2D
-		var id: StringName = _status_shown[at]
-		var card: Array = _status_card(id)
-		if enemy == null or card.is_empty():
-			continue
-		var rate: float = feel.preset.status_mote_rate * (feel.preset.status_deep_motes if _status_deep(id) else 1.0)
-		var count: int = floori(rate * real_delta + _rng.randf())
-		if count > 0:
-			feel._spectacle.status_motes(card[ElementBase.STATUS_LOOK_CARD] as StringName, card[ElementBase.STATUS_LOOK_LAYER] as int, BodyView.drawn_of(enemy), 4.0 * FeelScript.STATUS_ZOOM, status_color(id), count, id)
 
 
 ## The shown statuses' loops (`ElementSounds`, one a status for all its bodies): told each body that
@@ -352,13 +298,8 @@ func _throw_fall_motes(at: Vector2, count: int) -> void:
 	feel._spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, FallLook.MOTE_COLOUR, count)
 
 
-## End the flash that shows status `at`, if it still shows it.
+## Status `at` shows no more.
 func _end_status_effect(at: int) -> void:
-	var slot: int = _status_effect[at]
-	var enemy := instance_from_id(_status_enemies[at]) as Node2D
-	if slot >= 0 and slot < feel.effect_slots and _flash_kind[slot] == FeelScript.KIND_STATUS and _flash_follow[slot] == enemy:
-		_flash_seconds[slot] = 0.0
-		_flash_follow[slot] = null
 	_status_effect[at] = -1
 
 
@@ -372,7 +313,10 @@ func status_shown(enemy: Node) -> StringName:
 
 ## Statuses showing right now (for tests).
 func live_statuses() -> int:
-	return _job_flashes._count_flashes(FeelScript.KIND_STATUS)
+	var count: int = 0
+	for effect in _status_effect:
+		count += 1 if effect >= 0 else 0
+	return count
 
 
 ## Is the name of `reaction_id` already rising near `position`?

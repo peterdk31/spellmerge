@@ -14,9 +14,19 @@ extends RefCounted
 ## hashes it once (core/sim/README.md).
 const FROZEN: bool = true
 
+## The share of its reach an AI counts on.
+const REACH_SURE: float = 0.95
+
 ## How far it goes along the aim (the carriers' `reach_of`, as the telegraph shows it); 0 when it
 ## is not aimed (a nova, an orbit, a totem) or does nothing.
 var reach: float = 0.0
+## Where along the aim it strikes, from the nearest to the farthest of its carriers that strike, each with what it
+## bursts into there (`Carrier.strikes_from`, `reach_of`, `burst_past`): 0 to its `reach` for a cast that strikes all
+## along its way; a blow that comes down on one spot (a slam) misses who stands nearer. An AI asks `strikes_at`.
+var strikes_from: float = 0.0
+var strikes_to: float = 0.0
+## How far along the aim such a blow comes down, when all it strikes with does; 0 for any other cast.
+var blow_at: float = 0.0
 ## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit's
 ## circle, a circling beam's length past it, a swing or slam's length); for an aimed cast its `reach`.
 var close_reach: float = 0.0
@@ -92,6 +102,8 @@ var drop_creep: float = 0.0
 var drop_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
+## True when it comes down on its target from above, wherever the walls are (a homing thunderbolt or bell).
+var from_above: bool = false
 ## True when it makes a body of its own that stays (a totem).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
@@ -126,6 +138,12 @@ func harms() -> bool:
 	return damage > 0.0 or blast > 0.0
 
 
+## True when an aimed cast strikes a body `far` along its aim, `wide` its hurt circle's radius: no farther than it
+## reaches, and no nearer than its blow comes down.
+func strikes_at(far: float, wide: float) -> bool:
+	return far <= maxf(reach, strikes_to) * REACH_SURE + wide and far >= strikes_from - wide
+
+
 ## The summary of `cast`.
 static func of(cast: CompiledCast) -> CastSense:
 	var sense := CastSense.new()
@@ -152,12 +170,35 @@ func _read_group(group: CompiledGroup) -> void:
 	# The aimed numbers (`radius`, `speed`) are the first aimed carrier's: one that acts all round
 	# its caster (`CarrierTraits.WAVE`) is not aimed.
 	var first_carrier: bool = true
+	var from: float = INF
+	var blow: float = INF
 	for spell: CompiledSpell in group.spells:
 		_read_spell(spell, repeats, first_carrier)
+		if _strikes(spell):
+			var carrier: Carrier = Carriers.of(spell.carrier)
+			var near: float = carrier.strikes_from(spell)
+			var past: float = carrier.burst_past(spell)
+			from = minf(from, maxf(near - past, 0.0))
+			blow = minf(blow, (near + carrier.reach_of(spell)) * 0.5 if near > 0.0 else 0.0)
+			strikes_to = maxf(strikes_to, carrier.reach_of(spell) + past)
 		if not spell.has_trait(CarrierTraits.WAVE):
 			first_carrier = false
 	if close_reach <= 0.0:
 		close_reach = reach
+	# Cast every way at once, circling or falling, it is not aimed: judged by its `close_reach` alone.
+	if reach > 0.0 and is_finite(from):
+		strikes_from = from
+		blow_at = blow
+		strikes_to = maxf(strikes_to, reach)
+	else:
+		strikes_to = 0.0
+
+
+## True when `spell` itself strikes someone: its hit hurts or heals, or it explodes.
+static func _strikes(spell: CompiledSpell) -> bool:
+	if spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
+		return true
+	return spell.hit != null and spell.has_trait(CarrierTraits.HIT) and (spell.hit.damage > 0.0 or spell.hit.heal > 0)
 
 
 ## What `spell`, flying `flight` along its aim, places where it ends (`drops`).
@@ -218,13 +259,18 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		blast = maxf(blast, spell.behaviour(ModifierBase.Behaviour.BLAST))
 		# Round its cast point, or ending nearer than its own blast (Point Blank): it catches its caster.
 		var blast_of: float = spell.behaviour(ModifierBase.Behaviour.BLAST)
-		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell_reach > 0.0 and spell_reach < blast_of)):
+		if blast_of > 0.0 and (spell.has_trait(CarrierTraits.WAVE) or (spell.has_trait(CarrierTraits.SHUTS) and spell.homing_range <= 0.0) or (spell_reach > 0.0 and spell_reach < blast_of)):
 			blast_on_caster = true
 			_ward_caster(spell)
 	if circles or ways > 1 or spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0:
 		_ward_caster(spell)
 	if spell.homing_range > 0.0:
 		homing = true
+	# A strike from the sky comes down on its caster but for one that homes, on a foe in its reach.
+	var sky_reach: float = spell.homing_range * spell.reach_scale if spell.has_trait(CarrierTraits.SKY) and ways <= 1 else 0.0
+	from_above = from_above or sky_reach > 0.0
+	# What shuts a place in (a bell) on its caster is cover: it catches nobody, and hurts nobody by itself.
+	var covers: bool = spell.has_trait(CarrierTraits.SHUTS) and sky_reach <= 0.0
 	# Totem: a move it casts moves the totem, never its caster.
 	if spell.has_trait(CarrierTraits.MOVEMENT) and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0:
 		moves_caster = true
@@ -291,7 +337,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		if spell.homing_range > 0.0 and carrier.landing_strike(spell) > 0.0:
 			# A homing jump lands on a target anywhere in its homing reach, whatever its own length.
 			near = spell.homing_range
-		near = maxf(near, carrier.steered_reach(spell))
+		near = maxf(near, maxf(carrier.steered_reach(spell), sky_reach))
 	close_reach = maxf(close_reach, near if spell_reach <= 0.0 else spell_reach)
 	var hit: HitProfile = spell.hit
 	var shots: float = float(maxi(spell.shots, 1) * ways)
@@ -300,7 +346,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			# A heal does nothing else (owner 2026-11-12): no damage, and its infusions' statuses never land.
 			heals = true
 		else:
-			if spell.has_trait(CarrierTraits.HIT):
+			if spell.has_trait(CarrierTraits.HIT) and not covers:
 				damage += hit.damage * shots * repeats
 			if hit.status_id != &"":
 				status = true

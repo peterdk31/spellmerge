@@ -99,12 +99,14 @@ class Cost:
 ## only with the reason. Later that day the bots' share was taken out of the frames, and out of the rows whose
 ## bots fight (the median of three runs, median and p95): 1.0 and 1.2 ms of one player's, 3.3 and 6.6 of four
 ## apart, 2.0 and 2.3 at the Spade (2.2 of its worst second), 5.1 and 6.0 on the beach.
+## The four apart were set anew that night on a map of their own (bench/play_frames_runner.gd,
+## `FOUR_ROOMS`), by the slower of two sets of three: 48.0 / 68.9 ms, 22.2 a tick, 251 draws.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
     "1p far web": Cost(24.0, 37.8, 9.2, 99),
-    "4p apart equal web": Cost(59.7, 88.4, 29.0, 275),
+    "4p apart equal web": Cost(55.2, 79.2, 25.5, 275),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p rake web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),

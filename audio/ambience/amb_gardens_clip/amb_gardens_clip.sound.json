@@ -1,0 +1,123 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.2,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.1,
+  "seed": 4102
+ },
+ "layers": [
+  {
+   "name": "open",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.1,
+     3400
+    ]
+   ],
+   "wide": 0.3,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.12
+   },
+   "gain": -9
+  },
+  {
+   "name": "a",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1500,
+   "hardness": 0.7,
+   "ring": 0.5,
+   "start": 0.13,
+   "gain": 0
+  },
+  {
+   "name": "b",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1420,
+   "hardness": 0.7,
+   "ring": 0.5,
+   "start": 0.62,
+   "gain": -2
+  },
+  {
+   "name": "c",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1560,
+   "hardness": 0.7,
+   "ring": 0.5,
+   "start": 1.08,
+   "gain": -4
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 2400
+   },
+   "count": 12,
+   "over": 0.5,
+   "bunch": 0.8,
+   "hardness": 0.2,
+   "ring": 0.15,
+   "start": 0.2,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   },
+   {
+    "type": "low",
+    "hz": 5200,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "Shears at work behind a hedge, with nobody there when you look: three even snips and the cut leaves falling.",
+ "each": [
+  {
+   "notes": "three snips",
+   "layers": {}
+  },
+  {
+   "notes": "one, and a pause, and one",
+   "layers": {
+    "b": {
+     "start": 1.1
+    },
+    "c": null
+   }
+  },
+  {
+   "notes": "one alone",
+   "layers": {
+    "b": null,
+    "c": null
+   }
+  }
+ ]
+}

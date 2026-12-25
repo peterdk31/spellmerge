@@ -108,6 +108,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var last_texture: Texture2D = null
 @export var carries_face: bool = false
 @export var over_beams: bool = false
+## Where eyes of its own are drawn on it, in shares of its picture (empty: none); a `Face`'s are the face's.
+## What is drawn on a body keeps clear of them (`gameplay/feel/status_bodies.gd`).
+@export var eyes: Rect2 = Rect2()
 @export_group("Entrance")
 @export var comes: StringName = &""
 @export var buried: float = 0.0

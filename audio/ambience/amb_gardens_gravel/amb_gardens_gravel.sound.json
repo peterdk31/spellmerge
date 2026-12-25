@@ -1,0 +1,97 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.1,
+  "seed": 4101
+ },
+ "layers": [
+  {
+   "name": "one",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 1100,
+    "to": 3400
+   },
+   "count": 46,
+   "over": 0.62,
+   "bunch": 0.3,
+   "hardness": 0.45,
+   "ring": 0.18
+  },
+  {
+   "name": "two",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 1000,
+    "to": 3100
+   },
+   "count": 46,
+   "over": 0.66,
+   "bunch": 0.3,
+   "hardness": 0.45,
+   "ring": 0.18,
+   "start": 1.05,
+   "gain": -1.5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   },
+   {
+    "type": "low",
+    "hz": 5200,
+    "q": 0.6
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -5,
+ "notes": "Somebody out of sight rakes the gravel straight: two long strokes, and stops.",
+ "each": [
+  {
+   "notes": "two strokes",
+   "layers": {}
+  },
+  {
+   "notes": "one stroke, longer",
+   "layers": {
+    "one": {
+     "count": 70,
+     "over": 1.0
+    },
+    "two": null
+   }
+  },
+  {
+   "notes": "slow steps on it",
+   "layers": {
+    "one": {
+     "count": 17,
+     "over": 0.16,
+     "bunch": 0.8
+    },
+    "two": {
+     "count": 17,
+     "over": 0.16,
+     "bunch": 0.8,
+     "start": 0.72
+    }
+   }
+  }
+ ]
+}

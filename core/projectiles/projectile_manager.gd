@@ -1204,6 +1204,8 @@ class Solid:
 	## as its shot's radius (0: a row of stones). What struck it since its carrier last asked
 	## (`STRUCK_*`, `take_struck`), and where it was struck first.
 	var rim: float = 0.0
+	## False for one that never lies in the grid, so nothing meets it (a bell stacked under another).
+	var lies: bool = true
 	var struck: int = 0
 	var struck_at: Vector2 = Vector2.INF
 	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
@@ -2207,8 +2209,8 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 
 
 ## See `ProjectileWalls.set_round_solid`.
-func set_round_solid(slot: int, rim: float) -> bool:
-	return _job_walls.set_round_solid(slot, rim)
+func set_round_solid(slot: int, rim: float, lies: bool = true) -> bool:
+	return _job_walls.set_round_solid(slot, rim, lies)
 
 
 ## See `ProjectileWalls.take_struck`.

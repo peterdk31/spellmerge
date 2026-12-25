@@ -48,6 +48,9 @@ enum Look { TUFTS, FLAT }
 @export var frame_size: Vector2i = Vector2i(16, 16)
 ## How many tufts a covered cell holds (scattered by `CoverLayout.hash4` of the cell, GC3).
 @export_range(1, 8) var tufts_per_cell: int = 3
+## True: planted. Its tufts stand in the middle of their cells, in rows and are never mirrored, so what a frame shows goes on into the
+## next cell's (the gardens' flower beds); not scattered.
+@export var in_rows: bool = false
 ## How far its tufts sway in the wind at a state's full `sway`, in pixels at their tips.
 @export var sway: float = 1.0
 ## How long a cell of it walked through lies flat after the last body left it, then how long it

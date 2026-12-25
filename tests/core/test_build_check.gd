@@ -49,6 +49,7 @@ func test_a_cast_that_hurts_nobody_is_harmless() -> void:
 
 func test_a_cast_on_its_own_caster_is_none_for_an_enemy() -> void:
 	check(_problems([&"thunderbolt"]).has(BuildCheck.SELF), "the sky strikes where it stands")
+	check_equal(_problems([&"bell"]), [BuildCheck.HARMLESS] as Array[StringName], "a bell hurts nobody by landing: cover alone, as a wall or a field")
 	check(not _problems([&"on_hit", &"bolt", &"thunderbolt"]).has(BuildCheck.SELF), "where a shot hits it does not")
 
 

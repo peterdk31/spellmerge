@@ -3,8 +3,6 @@
 """The Shears: closed, its two handles are one long shaft and its blades one great leaf. Every half has one eye."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from finish import dressed, knot, steel
 from shapes import *  # noqa: F403
 
@@ -12,22 +10,9 @@ SIZE = (180, 200)
 FLOOR = 192.0
 SCALE = 0.86
 
-
-@dataclass(frozen=True)
-class Look:
-    """How far its art is calmed: its lids, and how much it carries."""
-
-    lid: float  # The upper lid of both eyes, as a share of the eye's height.
-    frown: float  # How much further down that lid comes at the nose.
-    leaves: int  # What is left of its own clippings round the pin.
-    corded: bool  # Tied with a gardener's red twine where it was sawn, or wrapped in cloth between two brass rings.
-    bark: bool  # Its one brow is a ridge of bark, or a seed pod.
-
-
-LIGHT = Look(lid=0.14, frown=0.06, leaves=4, corded=False, bark=False)
-FIRM = Look(lid=0.23, frown=0.1, leaves=2, corded=True, bark=True)
-LOOK = FIRM
-
+# The upper lid of both eyes, as a share of the eye's height, and how much further down it comes at the nose.
+LID = 0.23
+FROWN = 0.1
 
 # Where a blade can be hit, pointing up from the pin: Left and Right.
 BLADE: dict[int, Box] = {-1: (-16, -82, 2, -14), 1: (-2, -82, 16, -14)}
@@ -61,15 +46,15 @@ def _face(upper: bool, dazed: bool, look: Point, narrow: bool = False) -> dict[s
     s = 1 if upper else -1
     at = (4.0, -10.0 * s)
     return {"socket": [knot(ball((3, -9 * s), 15, 14, material="Wood", seed=6 + s), at)],
-            "eye": eye(at, 9.6, 9.2, look, dazed=dazed) + ([] if dazed else _upper_lid(at, s, 0.4 if narrow else LOOK.lid)),
+            "eye": eye(at, 9.6, 9.2, look, dazed=dazed) + ([] if dazed else _upper_lid(at, s, 0.4 if narrow else LID)),
             "lid": [] if dazed else lidded(at, 9.6, 9.2, (0.08, 0.36) if upper else (0.06, 0.2), "Wood"),
-            "brow": [limb([(-10, -21), (4, -21), (18, -13)], [2.2, 3.8, 3.0], material="Oil" if LOOK.bark else "Leaf", surface="calm")] if upper else []}
+            "brow": [limb([(-10, -21), (4, -21), (18, -13)], [2.2, 3.8, 3.0], material="Oil", surface="calm")] if upper else []}
 
 
 def _upper_lid(at: Point, s: int, down: float) -> list[Part]:
     """The lid it looks out from under. The blade points along +x, so that is up; the nose is at y 0."""
     x, y = at
-    edge = lambda py: x + 9.2 - 18.4 * (down + LOOK.frown * s * (py - y) / 9.6)  # noqa: E731
+    edge = lambda py: x + 9.2 - 18.4 * (down + FROWN * s * (py - y) / 9.6)  # noqa: E731
     lid = clip(ball(at, 10.5, 10.1, material="Wood", surface="calm"), lambda px, py: px > edge(py))
     return [lid, clip(ball(at, 9.6, 9.2, colour=OUTLINE, seam=False), lambda px, py: edge(py) - 0.9 < px <= edge(py))]
 
@@ -99,20 +84,16 @@ def _half(line: list[Point], side: int, open_by: float, dazed: bool, look: Point
 def _garland(at: Point) -> list[Part]:
     """What it cut and never shook off, caught round the pin."""
     parts: list[Part] = []
-    for x, y, a, k in ((-13, 10, 2.7, 0.9), (13, 10, 0.4, 0.9), (-8, 14, 2.1, 0.8), (8, 14, 1.0, 0.8))[: LOOK.leaves]:
+    for x, y, a, k in ((-13, 10, 2.7, 0.9), (13, 10, 0.4, 0.9)):
         parts += _sprig(at[0] + x * 0.6, at[1] + y * 0.6, a, k)
     return parts
 
 
 def _tie(line: list[Point]) -> list[Part]:
-    """What holds the two sawn halves together."""
-    if LOOK.corded:
-        turns = [band(line, 0.415 + n * 0.031, 9.6, 1.7, material="Fire", surface="calm") for n in range(5)]
-        (x, y), _ = along(line, 0.54)
-        return [limb([(x + 5, y - 3), (x + 8, y + 5), (x + 6, y + 10)], [1.3, 1.3, 1.0], material="Fire", surface="calm"), *turns]
-    cloth = stretch(line, 0.4, 0.56, 10.4, material="Fire", surface="calm")
-    folds = [band(line, t, 9.6, 0.4, slant=2.4, colour=sr.PALETTE["Fire"][0], seam=False) for t in (0.44, 0.48, 0.52)]
-    return [cloth, *folds] + [band(line, t, 10.8, 1.3, colour=sr.PALETTE["Spark"][0]) for t in (0.395, 0.565)]
+    """What holds the two sawn halves together: five turns of a gardener's twine, and its loose end."""
+    turns = [band(line, 0.415 + n * 0.031, 9.6, 1.7, material="Fire", surface="calm") for n in range(5)]
+    (x, y), _ = along(line, 0.54)
+    return [limb([(x + 5, y - 3), (x + 8, y + 5), (x + 6, y + 10)], [1.3, 1.3, 1.0], material="Fire", surface="calm"), *turns]
 
 
 def leaf(pose: str = "still", gaze: float | None = None) -> Staff:

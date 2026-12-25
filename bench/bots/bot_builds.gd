@@ -11,7 +11,7 @@ extends RefCounted
 ## with one enters the cheat code for it (bot_hub.gd, CODE) until the Armory (run loop RL8) gives
 ## builds. A hand past the build's list keeps its cards (a premade staff used as it is). A bot sends
 ## each staff as one `staff_cards_requested`, as the builder does (`bot.gd`, `send_build`), from its
-## card bag, so the bag must hold them: a run the bots play with these builds starts with `bag()` as
+## card bag, so the bag must hold them: a run whose bots build so starts with `bag()` as
 ## Play's bag, which the hub hands out too (`stock`, the runners'; the cheat code's bag holds every
 ## card besides). The run from the hub's stone takes the whole player along, the premade staff and
 ## the builds with it.

@@ -145,8 +145,8 @@ var _pocket_opened_at: int = -1
 ## `--run=<id>`: the run definition played (empty: the game's own).
 var _run_id: StringName = &""
 ## By level of a chamber run: ticks in a fight under way, and ticks in all.
-var _fight_ticks: PackedInt32Array = PackedInt32Array([0, 0])
-var _level_ticks: PackedInt32Array = PackedInt32Array([0, 0])
+var _fight_ticks: PackedInt32Array = PackedInt32Array()
+var _level_ticks: PackedInt32Array = PackedInt32Array()
 var _build: bool = false
 var _plain: bool = false
 ## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
@@ -847,6 +847,9 @@ func _watch() -> void:
 	if map is ChamberMap:
 		var here: int = (_flow.get("chamber_doors") as ChamberDoors).room
 		var level: int = map.biome_of(here)
+		while _level_ticks.size() <= level:
+			_level_ticks.append(0)
+			_fight_ticks.append(0)
 		_level_ticks[level] += 1
 		_fight_ticks[level] += 1 if life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED) else 0
 	for room: int in _started_at:

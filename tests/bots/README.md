@@ -5,7 +5,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 ## Files
 
 - `bot.gd`: one bot, one seat (a `FrameSource`: it fills its seat's input frames as a gamepad would). A fighter plays by the enemies' own AI (`AIBrain`) with `bot_profile.tres`; an idler stands still and opens its builder.
-- `bot_builds.gd`: the bots' starting builds (below); `grown_builds.gd`: what each has grown to by each boss of a world run, for measuring a boss (`shot_boss_fight.gd --grown=N`) and for whether a run can be finished (`playtest.gd --grown`); `test_grown_builds.gd`.
+- `bot_builds.gd`: the bots' starting builds (below); `grown_builds.gd`: what each has grown to by each boss of a run (four steps: a world run has three bosses, a chamber run four), for measuring a boss (`shot_boss_fight.gd --grown=N`) and for whether a run can be finished (`playtest.gd --grown`); `test_grown_builds.gd`.
 - `bot_hub.gd`: a bot's errand in the hub before a run (below).
 - `bot_shop.gd`: a bot's shopping out of a fight: take, buy, merge, sell (below).
 - `bot_route.gd`: the walk over the wall grid between rooms (and in the hub).
@@ -89,7 +89,7 @@ godot --headless --path . --script res://tests/bots/run_measures_report.gd
 - **The table** (`bot_builds.gd`) is the bots' own, never player content: a build is its premade staff (`premade`) and the cards of each hand's staff (RB, RT, then LB). `FIGHTERS` put a strong attack on RT and a dash on RB. `MENDER` heals on RB, dashes on RT and holds the Firebolt on LB. `FIGHTER_STAFFS` gives each seat a different premade staff (P4 none).
 - **Picking the staff:** the brain plays every hand by what each staff casts next (`CastSense`), never by its button.
 - **The draw:** `Sim.chance_int`, purpose `bot_build`, the seat the key, counter 0, from the hub's dice. In a team of two or more fighting bots, P2 (`MEND_SEAT`) carries `MENDER`.
-- **Building:** `bot.draw(team)` picks the build, `send_build()` sends each hand's staff as one `staff_cards_requested`; `build_drawn(team)` is both. `take_premade()` then puts the build's ready-made staff on its hand where no hub hands it out (a boss fight alone, `shot_boss_fight.gd`): without it P2 mends and has no attack. A bot run starts with `bot_builds.bag()` as Play's bag (`stock` returns the old bag to put back). `holds_build(wizard)` checks it.
+- **Building:** `bot.draw(team)` picks the build, `send_build()` sends each hand's staff as one `staff_cards_requested`; `build_drawn(team)` is both. A fight that starts without the hub, whose errand hands out the build's ready-made staff, puts the whole build on its hands with `grown_builds.gd`'s `grow(wizard, bot.build, 0)` instead (`shot_boss_fight.gd`, `mini_boss_fights.gd`, `elite_fights.gd`): with `build_drawn` alone P2 mends there and has no attack. A run whose bots build with `send_build` starts with `bot_builds.bag()` as Play's bag (`stock` returns the old bag to put back). `holds_build(wizard)` checks it.
 - **Valid:** `test_bot_builds.gd` compiles every build on the staffs it goes on (no card wasted, one cast a staff, the attack hurts, the dash moves, the mend heals and hurts nobody) and holds every premade staff of a build to a starter's mana and a cooldown.
 
 ## The mend staff

@@ -27,10 +27,12 @@ static func pixels_of(texture: Texture2D, region: Rect2i = Rect2i(), step: int =
 	if image == null:
 		return found
 	var area: Rect2i = _area_of(image, region)
+	var texels: PackedInt32Array = _texels(image)
+	var width: int = image.get_width()
 	var n: int = 0
 	for y in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
-			if image.get_pixel(x, y).a >= 0.5:
+			if texels[y * width + x] < 0:
 				if n % maxi(step, 1) == 0:
 					found.append(Vector2(x - area.position.x, y - area.position.y))
 				n += 1
@@ -54,11 +56,13 @@ static func count_colours(texture: Texture2D, counts: Dictionary, region: Rect2i
 	if image == null:
 		return counts
 	var area: Rect2i = _area_of(image, region)
+	var texels: PackedInt32Array = _texels(image)
+	var width: int = image.get_width()
 	for y in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a >= 0.5:
-				var rgba: int = Color(pixel.r, pixel.g, pixel.b, 1.0).to_rgba32()
+			var texel: int = texels[y * width + x]
+			if texel < 0:
+				var rgba: int = (texel & 0xFF) << 24 | (texel & 0xFF00) << 8 | (texel & 0xFF0000) >> 8 | 0xFF
 				counts[rgba] = int(counts.get(rgba, 0)) + 1
 	return counts
 
@@ -107,17 +111,30 @@ static func most_common(counts: Dictionary) -> int:
 	return best
 
 
-## `texture`'s image to read (decompressed), or null when there is none.
+## `texture`'s image to read (decompressed; not to change: a texture may hand out the one it keeps), or null
+## when there is none. What reads art while playing reads it here: from memory where it is on a
+## shared page (`TexturePage.kept_image_of`), else from its own picture. `get_image` of a region would fetch its whole page back
+## from the GPU (about 90 ms in a browser, 2026-12-25).
 static func image_of(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
-	# A region of a texture page is read from its own art (the same pixels), never the whole page.
-	var image: Image = TexturePage.source_of(texture).get_image()
+	var image: Image = TexturePage.kept_image_of(texture)
+	if image == null:
+		image = TexturePage.source_of(texture).get_image()
 	if image == null or image.is_empty():
 		return null
 	if image.is_compressed():
 		image.decompress()
 	return image
+
+
+## `image`'s pixels, an int each, row by row: red in the lowest byte, alpha in the highest, so a pixel that
+## shows (an alpha of a half or more) is a negative number. Read far faster than `get_pixel`.
+static func _texels(image: Image) -> PackedInt32Array:
+	if image.get_format() != Image.FORMAT_RGBA8:
+		image = image.duplicate() as Image
+		image.convert(Image.FORMAT_RGBA8)
+	return image.get_data().slice(0, image.get_width() * image.get_height() * 4).to_int32_array()
 
 
 static func _area_of(image: Image, region: Rect2i) -> Rect2i:

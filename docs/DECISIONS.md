@@ -12,7 +12,7 @@ Why things were decided, so they aren't reversed by accident. Newest first.
 
 - **The owner said yes to:** "You go under the ground, steer for up to about a second and a half while nothing can hit you, and come up and hit whatever is there. Enemies see the earth move, and you can't cast below.", with "a long wait between uses, so it isn't too safe" and "The Spade uses it too". It came from the Spade, the graveyard's mini boss.
 - **What follows from it:** it can be hit as it digs in (0.25 s) and as it comes up; its whole way is 1.6 s and never over 2.2 s; its staff rests at least 1.5 s after it, whatever cards it wears; it goes only where its body could walk.
-- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade still goes by its own doors (`BurrowMove`) until it is moved onto the card.
+- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade goes by its own doors (`BurrowMove`), not by the card: "Keep its own way" (the owner, 2026-12-24), as shutting its graves is what beats it.
 - docs/CARRIERS.md, "Burrow".
 
 ## 2026-12-24: the Lost Shore is the chamber runs' third place; the world run waits

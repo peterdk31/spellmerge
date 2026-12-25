@@ -41,6 +41,10 @@ extends Resource
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
+## How high it stands for the long shade it casts away from a low sun (px; 0: none), drawn live and eased
+## to this over `fade` as its state is entered (`CastShade`): for a thing that changes; one that never does has
+## its shade baked into the floor.
+@export_range(0.0, 128.0, 1.0) var casts: float = 0.0
 @export var cue: StringName = &""
 ## The looks played on the way into this state from another (hub awakening HA3, the great rune
 ## circle: a circle lit while still asleep wakes on the way, and one left sinks its column of light
@@ -128,6 +132,8 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s, layer %d: a mask is read once, so it is a still layer of its own, never the body's (layer 0) nor one of several frames." % [name, i])
 	if fade < 0.0:
 		found.append("%s: fade is %s; 0 (at once) or more." % [name, fade])
+	if casts < 0.0:
+		found.append("%s: casts is %s; 0 (no shade) or more." % [name, casts])
 	if light_reach < 0.0:
 		found.append("%s: light_reach is %s; 0 (none) or more." % [name, light_reach])
 	if light_reach > 0.0:

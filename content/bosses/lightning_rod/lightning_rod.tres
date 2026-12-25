@@ -94,7 +94,7 @@ cards = Array[StringName]([&"nova", &"slow", &"curl", &"lightning", &"bolt"])
 script = ExtResource("staff")
 id = &"lightning_rod"
 display_name = "Ball Lightning"
-slots = 13
+slots = 12
 draw = 1
 wind_up = 0.8
 wind_cue = &"rod_ball"
@@ -107,13 +107,13 @@ mana_regen = 300.0
 [sub_resource type="Resource" id="Cards_ball"]
 script = ExtResource("cards")
 staff = SubResource("Staff_ball")
-cards = Array[StringName]([&"on_expire", &"homing", &"slow", &"zap", &"bigger", &"bigger", &"bigger", &"growth", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
+cards = Array[StringName]([&"on_expire", &"homing", &"slow", &"zap", &"bigger", &"bigger", &"bigger", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
 
 [sub_resource type="Resource" id="Staff_balls"]
 script = ExtResource("staff")
 id = &"lightning_rod"
 display_name = "Balls Joined"
-slots = 13
+slots = 12
 draw = 1
 wind_up = 0.8
 wind_cue = &"rod_ball"
@@ -126,7 +126,7 @@ mana_regen = 300.0
 [sub_resource type="Resource" id="Cards_balls"]
 script = ExtResource("cards")
 staff = SubResource("Staff_balls")
-cards = Array[StringName]([&"on_expire", &"fence", &"plus_two", &"homing", &"slow", &"bigger", &"bigger", &"growth", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
+cards = Array[StringName]([&"on_expire", &"fence", &"plus_two", &"broadside", &"slow", &"bigger", &"bigger", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
 
 [sub_resource type="Resource" id="Plan_fork_1"]
 script = ExtResource("plan")

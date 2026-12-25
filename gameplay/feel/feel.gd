@@ -627,6 +627,9 @@ var _lob_looks: LobLooksScript = null
 var _sky_strikes: SkyStrikes = null
 ## The storms over the rooms that have one (`storm_weather.gd`), lit by those strikes.
 var _storms: StormWeather.Laying = StormWeather.Laying.new()
+## The rings a boss crows out over such a room (`storm_rings.gd`), and ball lightning (`orb_looks.gd`).
+var _storm_rings: StormRings = StormRings.new()
+var _orb_looks: OrbLooks = null
 ## The thunderbolts (`thunderbolt_looks.gd`, the Thunderbolt card): each bolt from the sky, its
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
@@ -1198,6 +1201,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(StormStrike.SLATES, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1213,6 +1217,9 @@ func _ready() -> void:
 	_sky_strikes = SkyStrikes.new()
 	add_child(_sky_strikes)
 	_sky_strikes.play_cue = _play_look_cue
+	_storm_rings.play_cue = _play_look_cue
+	_orb_looks = OrbLooks.new()
+	add_child(_orb_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
@@ -1366,6 +1373,7 @@ func _ready() -> void:
 	_loot_landings.audio = audio
 	_job_cues.add_cue_part(&"held", _job_casts._play_held)
 	_job_cues.add_cue_part(&"sky_strike", _sky_strikes.play_part)
+	_job_cues.add_cue_part(&"storm_ring", _storm_rings.play_part)
 	_numbers = DamageNumberDrawerScript.new()
 	_numbers.name = "DamageNumbers"
 	_numbers.events = events
@@ -1884,13 +1892,17 @@ func step(real_delta: float) -> void:
 		var bolts: ThunderboltView = seen.bolts() if seen != null else null
 		_sky_strikes.flashes = flash_enabled
 		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
-		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled, _sky_strikes.torn())
+		_storm_rings.step(_actor_view(), real_delta)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled, _sky_strikes.torn(), _storm_rings)
 		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:
 		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
 	if _fence_looks != null:
 		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
+	if _orb_looks != null:
+		_orb_looks.flashes = flash_enabled
+		_orb_looks.step(projectiles.shot_view if projectiles != null and is_instance_valid(projectiles) else null, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:

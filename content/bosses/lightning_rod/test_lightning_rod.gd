@@ -118,6 +118,17 @@ func test_each_later_phase_has_its_ball() -> void:
 		boss.phases.begin(at)
 		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
 		check_equal(boss.phases.list[at].staffs.back().cards.has(&"fence"), at == 1, "phase %d: joined" % at)
+		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
+		check(not boss.phases.list[at].staffs.back().cards.has(&"growth"), "phase %d: it keeps its size" % at)
+		var looks: OrbLooks = own(OrbLooks.new()) as OrbLooks
+		var many: int = 3 if at == 1 else 1
+		check(await _until(func() -> bool:
+			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
+			return looks.shown() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+		if many > 1:
+			await _until(func() -> bool: return false, 1.5)
+			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
+			check(looks.shown() < 2 or boss.projectiles.shot_view.get_position_of(looks._slots[0]).distance_to(boss.projectiles.shot_view.get_position_of(looks._slots[1])) > looks._rows[12] * 2.0, "with room between them")
 
 
 func _winds(boss: Actor, cue: StringName) -> bool:

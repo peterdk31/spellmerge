@@ -20,6 +20,10 @@ On the web, the start stands about as long with three places as it did with two 
 
 The determinism, snapshot and threaded tests hash the whole state at every tick, and that was most of their time. The walk over plain values now runs in C++ (`BodyKernel.state_members`, `native/src/state_walk.cpp`), the same leaves in the same order; whatever is not plain data goes back to `StateWalk`, which holds the rules and stays the reference. A hash of the scripted fight takes 7.4 ms instead of 10.6, of the storm 2.3 instead of 3.5.
 
+## 2026-12-25: The content folders are listed once a process
+
+The Registry walked `res://content` and `res://audio` at every scan, 29 ms, and a test world makes a registry: 2,662 times in one of the four parts of the pit rooms' test alone. The game's own folders do not change while it runs, so they are walked once a process; any other folder, and every one in the editor, is walked at each scan. Making a test world takes 10 ms instead of 40.
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

@@ -267,6 +267,85 @@ func test_a_phase_calls_it_off() -> void:
 	check(not fx.combat.own_dazed(body, body.id) and body.ambush.stage != Ambush.Stage.WHIPS, "and strikes nobody")
 
 
+## Trodden on, and whoever did it gone.
+func _sprung() -> Actor:
+	var body: Actor = _waiter()
+	var wizard: Actor = fx.players[0]
+	wizard.set_place(START + Vector2(160.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	wizard.set_place(body.place() + body.ambush.way * 60.0)
+	check(_until(body, Ambush.Stage.SPRUNG, 0.1), "trodden on")
+	wizard.set_place(body.place() + body.ambush.way.orthogonal() * 200.0)
+	_run(0.3)
+	check_equal(body.ambush.stage, Ambush.Stage.SPRUNG, "its blow winds up")
+	return body
+
+
+## What breaks off its blow has it get up, never whip up nor tremble for a miss it did not make.
+func test_a_blow_broken_off_is_no_miss() -> void:
+	var breaks: Dictionary[String, Callable] = {
+		"a stagger": func(body: Actor) -> void: fx.spells.interrupt_winds(body.id),
+		"a daze": func(body: Actor) -> void: fx.combat.daze(body, 0.4),
+		"another driver": func(body: Actor) -> void:
+			var home: ActorController = body.controller
+			body.drive(null)
+			body.drive(home),
+	}
+	for name: String in breaks:
+		var body: Actor = _sprung()
+		breaks[name].call(body)
+		check(_until(body, Ambush.Stage.UP, 0.1), "%s: it gets up (%d)" % [name, body.ambush.stage])
+		check(not fx.projectiles.lies_low(body), "%s: and can be hit" % name)
+		_run(0.45)
+		for i in 60:
+			_run(STEP)
+			if fx.combat.own_dazed(body, body.id) or body.ambush.stage == Ambush.Stage.WHIPS:
+				check(false, "%s: no blow and no daze of its own after it" % name)
+				break
+		after_each()
+		before_each()
+
+
+func test_a_phase_as_it_whips_up_judges_nobody() -> void:
+	var body: Actor = _sprung()
+	check(_until(body, Ambush.Stage.WHIPS, 1.0), "it whips up")
+	body.ambush.cancel()
+	_run(0.6)
+	check(not fx.combat.own_dazed(body, body.id), "called off, it is not dazed")
+
+
+func test_it_does_not_wait_flat_for_a_blow_that_never_comes() -> void:
+	var body: Actor = _sprung()
+	fx.spells.cancel_winds(body.id)
+	# (Nobody's thinking: its attack is over.)
+	for i in ceili(Ambush.WAITS / STEP) + 1:
+		body.ambush.step(STEP)
+	check_equal(body.ambush.stage, Ambush.Stage.UP, "it gets up")
+
+
+## Snapshotted as it lies and as its blow winds up, it plays on as it did.
+func test_a_snapshot_of_it_lying_plays_on_the_same() -> void:
+	for stage: Ambush.Stage in [Ambush.Stage.LIES, Ambush.Stage.SPRUNG]:
+		var body: Actor = _waiter()
+		var wizard: Actor = fx.players[0]
+		wizard.set_place(START + Vector2(160.0, 0.0))
+		check(_until(body, Ambush.Stage.LIES), "it lies")
+		if stage == Ambush.Stage.SPRUNG:
+			wizard.set_place(body.place() + body.ambush.way * 60.0)
+			check(_until(body, stage, 0.1), "trodden on")
+		var world := {"body": body, "wizard": wizard}
+		var taken := Snapshot.take(fx.areas(world))
+		_run(1.0)
+		var after: Array = [body.ambush.stage, body.ambush.age, wizard.health.health, wizard.place()]
+		check_equal(taken.restore(fx.areas(world)), PackedStringArray(), "restored")
+		check_equal(body.ambush.stage, stage, "as it was")
+		check(fx.projectiles.lies_low(body), "still low on the floor")
+		_run(1.0)
+		check_equal([body.ambush.stage, body.ambush.age, wizard.health.health, wizard.place()], after, "and the same comes of it")
+		after_each()
+		before_each()
+
+
 func test_unsound_numbers_are_named() -> void:
 	check_equal(lie.problems(), PackedStringArray(), "the default is sound")
 	lie.turns = 10.0

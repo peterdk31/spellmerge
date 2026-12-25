@@ -2019,6 +2019,8 @@ func drive(guest: ActorController) -> void:
 	if caster != null:
 		# A cast the old driver wound up was its decision: it leaves no more (cast timing).
 		caster.cancel_winds()
+	if ambush != null:
+		ambush.cancel()
 	if controller != null:
 		controller.driving = self
 		controller.started(self)

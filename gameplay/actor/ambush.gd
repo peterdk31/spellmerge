@@ -7,7 +7,8 @@ extends ActorComponent
 ##     LIES    it lies there: shots fly over it, and what is on the floor reaches it where it lies (`Hurtbox.lie`). Any
 ##             weight on it springs it: somebody's foot, whoever's, or a hard push. A while with none has it get up.
 ##     SPRUNG  its attack's staff winds up (its brain presses it, `AIBrain`). It still lies.
-##     WHIPS   the blow has left: whom it strikes is counted, and after `LieInWait.judged_after` it laughs, or is dazed
+##             A blow broken off (a stagger), a daze, a phase or another driver has it get up, judged by nobody.
+##     WHIPS   the blow has left (`cast_left`): whom it strikes is counted, and after `LieInWait.judged_after` it laughs, or is dazed
 ##             if that was nobody.
 ##     LAUGHS  it laughs.
 ##     UP      nothing came, or a phase called it off: it gets up.
@@ -20,6 +21,9 @@ enum Stage { NONE, DOWN, LIES, SPRUNG, WHIPS, UP, LAUGHS }
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## The ways it looks for room to lie, from the one it aims at outward (degrees).
 const TRIES: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0, 135.0, -135.0, 180.0]
+
+## Sprung, it gets up again after so many seconds with no blow wound up (its attack was over).
+const WAITS: float = 1.0
 
 ## Scratch: the ids of a step.
 const DERIVED: Array[StringName] = [&"_ids"]
@@ -44,12 +48,16 @@ func attach() -> void:
 	if actor.events != null and not actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.connect(_on_damage_dealt)
 		actor.events.body_pressed.connect(_on_body_pressed)
+		actor.events.cast_left.connect(_on_cast_left)
+		actor.events.cast_interrupted.connect(_on_cast_interrupted)
 
 
 func detach() -> void:
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.disconnect(_on_damage_dealt)
 		actor.events.body_pressed.disconnect(_on_body_pressed)
+		actor.events.cast_left.disconnect(_on_cast_left)
+		actor.events.cast_interrupted.disconnect(_on_cast_interrupted)
 
 
 func at_rest() -> bool:
@@ -80,17 +88,13 @@ func is_flat() -> bool:
 	return stage == Stage.LIES or stage == Stage.SPRUNG
 
 
-## The staff it was sprung for let its cast go.
-func whip() -> void:
-	if stage == Stage.SPRUNG:
-		_enter(Stage.WHIPS)
-
-
-## Called off (a phase begins): it gets up from where it is.
+## Called off (a phase, a daze, another driver): it gets up from where it is, and a blow that has left is not judged.
 func cancel() -> void:
 	if stage == Stage.DOWN or is_flat():
 		gave_up = true
 		_enter(Stage.UP)
+	elif stage == Stage.WHIPS or stage == Stage.LAUGHS:
+		_enter(Stage.NONE)
 
 
 ## The way it goes as it lies, for its mover (at most 1 long; none unless it creeps).
@@ -104,8 +108,7 @@ func step(delta: float) -> void:
 	if stage == Stage.NONE:
 		return
 	if actor.combat != null and actor.combat.own_dazed(actor, actor.id):
-		if stage != Stage.WHIPS:
-			cancel()
+		cancel()
 		return
 	age += delta
 	match stage:
@@ -122,6 +125,9 @@ func step(delta: float) -> void:
 				gave_up = true
 				_enter(Stage.UP)
 				_tell(lie.up_cue, Vector2.ZERO)
+		Stage.SPRUNG:
+			if age >= WAITS and (actor.caster == null or not actor.caster.is_casting()):
+				cancel()
 		Stage.WHIPS:
 			if age >= lie.judged_after:
 				_enter(Stage.LAUGHS if struck else Stage.NONE)
@@ -243,6 +249,16 @@ func _on_damage_dealt(caster: int, target: Node, _amount: float, _position: Vect
 
 func _on_body_pressed(body: int) -> void:
 	pressed = pressed or (stage == Stage.LIES and body == actor.id)
+
+
+func _on_cast_left(caster: int, _staff: int) -> void:
+	if stage == Stage.SPRUNG and caster == actor.id:
+		_enter(Stage.WHIPS)
+
+
+func _on_cast_interrupted(caster: int, _staff: int, _tag: int) -> void:
+	if stage == Stage.SPRUNG and caster == actor.id:
+		cancel()
 
 
 func _enter(next: Stage) -> void:

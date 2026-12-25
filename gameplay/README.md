@@ -65,8 +65,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `discharge_arc` | `combat` | `feel` |
 | `damage_dealt` | `combat` | `feel`, `ai` (`DummyLook` only) |
 | `status_applied` | `combat` | `feel` |
-| `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |
-| `cast_interrupted` | `core/spells` | `feel` |
+| `cast_left` | `core/spells` | `actor` (`PropStateTriggers`, `Ambush`), `feel` |
+| `cast_interrupted` | `core/spells` | `actor` (`Ambush`), `feel` |
 | `prop_state_changed` | `actor` (`PropStateTriggers`) | none yet |
 | `enemy_died` | `combat` | `feel`, `flow`, `rewards`, `progression`, `tide` |
 | `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run`, `progression` |

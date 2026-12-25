@@ -403,10 +403,12 @@ func show_pose(body: BodyPose) -> void:
 		stretch.y *= 1.0 - body.away
 	if gestures and laid != null:
 		stretch.y *= laid.long
+	if gestures:
 		# Flat on the floor it lies under everybody's feet.
-		var layer: int = PartToppling.LIES_Z if laid.flat > 0.5 else _own_z
-		if z_index != layer:
-			z_index = layer
+		if laid != null and laid.flat > 0.5:
+			z_index = PartToppling.LIES_Z
+		elif z_index == PartToppling.LIES_Z:
+			z_index = _own_z
 	var wall: float = body.wall_share()
 	if wall > 0.0 and wall_squash > 0.0:
 		# Squashed along the way it hit, then stretched, dying away.

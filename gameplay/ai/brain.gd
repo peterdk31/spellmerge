@@ -616,6 +616,9 @@ func think(delta: float, intent: ActorIntent) -> void:
 	if profile.most_below > 0.0 or profile.has_rest() or AIStation.goes_next(self):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
+	if actor.lies_flat():
+		# (It drags itself the way it lies, or not at all.)
+		return
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
 
@@ -1896,8 +1899,8 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	AIAttackPlans.hold(self, _state_left, intent)
 
 
-## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and lets its blow
-## go once that has wound up. Returns true while there is nothing to wind up; one nobody trod on is over at once.
+## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and is up again
+## as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
 func _lies_there(intent: ActorIntent) -> bool:
 	var ambush: Ambush = actor.ambush
 	_locked_aim = ambush.way
@@ -1907,8 +1910,6 @@ func _lies_there(intent: ActorIntent) -> bool:
 		return true
 	if ambush.gave_up:
 		_state_left = 0.0
-	elif attack_wound != 0 and _leaves_none():
-		ambush.whip()
 	return false
 
 

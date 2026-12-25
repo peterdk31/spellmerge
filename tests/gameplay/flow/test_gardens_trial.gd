@@ -49,10 +49,10 @@ func test_the_room_has_all_there_is_to_try_and_its_beds_lend() -> void:
 	check(spells._beds.live, "the spells know of beds")
 	for bed: Array in [[Vector2(368, 144), &"fire"], [Vector2(368, 416), &"lightning"], [Vector2(608, 240), &"frost"], [Vector2(300, 288), &""]]:
 		check_equal(spells._beds.at(bed[0]), bed[1], "what the floor lends at %s" % bed[0])
-	var soils: Array[Node] = root.find_children("Soil", "Sprite2D", true, false)
+	var soils: Array[Node] = root.find_children("Bed*", "Sprite2D", true, false)
 	check_equal(soils.size(), 5, "five beds of soil")
 	for bed in soils:
-		check((bed as Sprite2D).z_index <= RoomBase.FLOOR_Z, "the soil lies under its flowers, which are drawn with the floor's marks")
+		check((bed as Sprite2D).z_index + (bed.get_parent() as Node2D).z_index <= RoomBase.FLOOR_Z, "the soil lies under its flowers, which are drawn with the floor's marks")
 	var kinds: Array[StringName] = []
 	for body: Node in flow.contents.bodies:
 		if body is Actor and (body as Actor).data != null:

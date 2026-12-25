@@ -267,11 +267,18 @@ to = 1.6
 cue = &"spade_shakes"
 shake = 0.3
 
+[sub_resource type="Resource" id="Up"]
+script = ExtResource("13_stage")
+id = &"up"
+from = 1.6
+to = 1.7
+cue = &"spade_up"
+
 [sub_resource type="Resource" id="Entrance"]
 script = ExtResource("11_entrance")
 near = 200.0
 seconds = 1.8
-stages = Array[ExtResource("13_stage")]([SubResource("Rise")])
+stages = Array[ExtResource("13_stage")]([SubResource("Rise"), SubResource("Up")])
 accent = &"wood"
 ground = 26.0
 breaks_in = &"rise"
@@ -301,7 +308,7 @@ breaks_in = &"rise"
 
 [sub_resource type="Resource" id="Music"]
 script = ExtResource("14_track")
-layers = Array[StringName]([&"boss_bound_three", &"boss_bound_three_burst"])
+layers = Array[StringName]([&"boss_spade", &"boss_spade_hurry"])
 stacked = true
 fade = 1.0
 
@@ -310,7 +317,9 @@ script = ExtResource("1_base")
 id = &"spade"
 display_name = "The Spade"
 lore = "After forty holes and no treasure, the wizard threw it down the last one."
-death_sound = &"bound_fall"
+death_sound = &"spade_fall"
+vanish_cue = &"spade_under"
+appear_cue = &"spade_up"
 max_health = 200.0
 health_per_player = 0.3
 move_speed = 46.0

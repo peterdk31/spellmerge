@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"clod_breaks"
+sound = &"clod_break"
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"surface", "count": 9, "radius": 20.0, "spread": 360.0, "up": 1.2, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"grit", "count": 9, "radius": 16.0, "spread": 360.0, "up": 1.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dead_leaf", "count": 3, "radius": 16.0, "spread": 360.0, "up": 1.0, "color": Color(0.627, 0.678, 0.333, 1)}])

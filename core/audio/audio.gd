@@ -75,8 +75,9 @@ const PER_SOUND: int = 3
 ## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
 ## joins it here: a stagger's fizzle and daze (gameplay/combat/README.md, "Stagger"), which one blast
 ## starts on every body it breaks, and the Thunderbolt's crack, which a storm of strikes starts dozens
-## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?").
-const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack"]
+## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?"), and a grave filled in, since every one is
+## as the Spade falls.
+const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack", &"spade_filled"]
 ## The world's sounds that start at most one voice in so many seconds (`Voices.once_in`): the warnings of
 ## the Last Mourner's ring, which up to eight staffs give together, a few frames apart.
 const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2}

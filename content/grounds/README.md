@@ -40,6 +40,7 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `causeway_ns` | the crypt's north-south walkways and a corner walkway's north arm (connected biomes CB13) | the causeway laid the other way: the same stones, each wider than tall, so the courses still run across the walkway; the light still from the upper left |
 | `sand`, `wet_sand`, `shallows` | the beach's rooms (docs/milestones/third-place.md) | bright noon sand, the darker sand the sea has just left, and the sea's edge. A ground as pale as these (`GroundGlare.GLARE_FROM`) makes the shots over it lay their light down dark, so they show: check a new pale ground with `tests/screenshots/shot_ground_contrast.gd` |
 | `jungle_moss`, `jungle_path` | the jungle's rooms (docs/milestones/third-place.md, BJ2) | deep moss in green shade, quieter than the leaves on it, and the damp earth feet have worn through it |
+| `lawn`, `lawn_light`, `raked_gravel`, `garden_kerb` | the castle gardens' rooms (docs/milestones/castle-gardens.md, CG3) | mown grass in two greens, laid as straight stripes 32 units wide; pale honey gravel (pale enough to glare: the shots' light is drawn dark on it, as on sand), its raked lines lying on it (`content/rooms/gardens/lying/`); the narrow edging along the walks |
 
 How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
 

@@ -1,0 +1,63 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.35,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 2404
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 800,
+    "to": 6000
+   },
+   "last": 0.007,
+   "gain": -1.5
+  },
+  {
+   "name": "sod",
+   "source": "sharp_tap",
+   "pitch": 175,
+   "ring": 0.07,
+   "gain": 0
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 320,
+    "to": 1200
+   },
+   "count": 9,
+   "over": 0.2,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.3,
+   "start": 0.012,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.12,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 13
+ },
+ "gain": -6,
+ "notes": "A sod breaks on the ground: one soft thump and its lumps rolling apart. Several land at once, so it is short and quiet."
+}

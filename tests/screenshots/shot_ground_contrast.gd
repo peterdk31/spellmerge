@@ -1,13 +1,14 @@
 extends "res://tests/support/screenshot.gd"
 ## How well shots read on bright ground (docs/milestones/third-place.md, "Bright sand"): every element's
-## bolts, beam and slam, on the crypt's floor, dry sand, wet sand and moss, on the sand
+## bolts, beam and slam, on the crypt's floor, dry sand, wet sand and moss, the gardens' raked gravel and lawn, on the sand
 ## with the ground's glare handed to the shots' looks and without it.
 ##
 ## Prints `CONTRAST: <ground> <element> <shot>` with how far the shot's pixels are from the bare ground's
 ## (OKLab distance): the mean over the tenth farthest, and how much of it there is (the sum over the
-## picture). Saves `contrast_<shot>`: a row an element, the crypt, dry sand without and with, wet sand, moss.
+## picture). Saves `contrast_<shot>`: a row an element, the crypt, dry sand without and with, wet sand, moss, gravel, lawn.
 
 const TRIAL: RoomBase = preload("res://content/rooms/shore/shore_trial/shore_trial.tres")
+const GARDENS: RoomBase = preload("res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres")
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const DUMMY: EnemyBase = preload("res://content/enemies/shooting_dummy/shooting_dummy.tres")
 const ELEMENTS: Array[StringName] = [&"", &"fire", &"frost", &"lightning", &"storm", &"void", &"mend", &"water", &"oil"]
@@ -17,6 +18,8 @@ const GAP: int = 4
 const DRY: Vector2 = Vector2(400.0, 300.0)
 const WET: Vector2 = Vector2(60.0, 330.0)
 const MOSS: Vector2 = Vector2(720.0, 330.0)
+const GRAVEL: Vector2 = Vector2(350.0, 236.0)
+const LAWN: Vector2 = Vector2(480.0, 324.0)
 ## The least change of a pixel that is the shot's (a drifting mote, a blade of grass is under it).
 const LEAST: float = 0.04
 
@@ -52,12 +55,18 @@ func take() -> void:
 	var sand: Dictionary = await _shots("sand", DRY)
 	var wet: Dictionary = await _shots("wet_sand", WET)
 	var moss: Dictionary = await _shots("moss", MOSS)
+	_flow.call("stop_run")
+	await settle(10)
+	if not await _enter(GARDENS):
+		return
+	var gravel: Dictionary = await _shots("gravel", GRAVEL)
+	var lawn: Dictionary = await _shots("lawn", LAWN)
 	for shot_id in SHOTS:
 		var images: Array[Image] = []
 		for element in ELEMENTS:
-			for from: Dictionary in [crypt, plain, sand, wet, moss]:
+			for from: Dictionary in [crypt, plain, sand, wet, moss, gravel, lawn]:
 				images.append(from["%s %s" % [element, shot_id]])
-		save(_sheet(images, 5), "contrast_%s" % shot_id)
+		save(_sheet(images, 7), "contrast_%s" % shot_id)
 
 
 func _glare() -> GroundGlare:

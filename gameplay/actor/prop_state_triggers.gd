@@ -31,8 +31,7 @@ extends ActorComponent
 ##
 ## **While it cannot be hit** Combat holds no row for it, so no status is put on it; one asked of it
 ## then (`Events.status_requested`: the wet floor under burnt thicket) is heard as put on it by its
-## `status` rows, and an element that lands on its ground (`Events.floor_touched`: fire on a cut hedge's
-## clippings) as a hit of it, by its `element_hit` rows.
+## `status` rows.
 ##
 ## One hit is up to three moments, in the order its health tells them: `health_below`, `death`, then
 ## the hit itself (`element_hit`), each read against the state it finds.
@@ -160,10 +159,8 @@ func attach() -> void:
 		actor.events.well_engulfed.connect(_on_well_engulfed)
 	if _hears_neighbours() and not actor.events.prop_state_changed.is_connected(_on_prop_state_changed):
 		actor.events.prop_state_changed.connect(_on_prop_state_changed)
-	if _hears_while_unhit(PropTrigger.When.STATUS) and not actor.events.status_requested.is_connected(_on_status_requested):
+	if _hears_asked_statuses() and not actor.events.status_requested.is_connected(_on_status_requested):
 		actor.events.status_requested.connect(_on_status_requested)
-	if _hears_while_unhit(PropTrigger.When.ELEMENT_HIT) and not actor.events.floor_touched.is_connected(_on_floor_touched):
-		actor.events.floor_touched.connect(_on_floor_touched)
 	_lay_touch()
 
 
@@ -184,8 +181,6 @@ func detach() -> void:
 		actor.events.prop_state_changed.disconnect(_on_prop_state_changed)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.status_requested.is_connected(_on_status_requested):
 		actor.events.status_requested.disconnect(_on_status_requested)
-	if actor.events != null and is_instance_valid(actor.events) and actor.events.floor_touched.is_connected(_on_floor_touched):
-		actor.events.floor_touched.disconnect(_on_floor_touched)
 
 
 ## In the state it starts in, its health as told (props W2: a fresh prop rests), its clock at 0.
@@ -326,12 +321,12 @@ func _hears_neighbours() -> bool:
 	return actor.events != null and states != null and actor.prop != null and states.listens(PropTrigger.When.NEIGHBOUR)
 
 
-## Whether a state it cannot be hit in listens for `kind`.
-func _hears_while_unhit(kind: PropTrigger.When) -> bool:
+## Whether a state it cannot be hit in listens for a status.
+func _hears_asked_statuses() -> bool:
 	if actor.events == null or states == null:
 		return false
 	for state: PropState in states.list:
-		if state != null and not state.hittable and state.listens(kind):
+		if state != null and not state.hittable and state.listens(PropTrigger.When.STATUS):
 			return true
 	return false
 
@@ -358,17 +353,6 @@ func _on_status_requested(_by: int, target: Node, status: StringName, _seconds: 
 	var now: PropState = current()
 	if now != null and not now.hittable:
 		_moment(PropTrigger.When.STATUS, status, 0.0)
-
-
-## An element landed on the floor within `radius` of `at`: on its ground, while it cannot be hit, it is a hit
-## of that element (the class doc).
-func _on_floor_touched(_by: int, element: StringName, at: Vector2, radius: float, _tag: int) -> void:
-	var now: PropState = current()
-	if now == null or now.hittable or actor.footprint == null or not now.listens(PropTrigger.When.ELEMENT_HIT):
-		return
-	var ground: Rect2 = actor.footprint.rect_at(actor.state_position())
-	if at.distance_squared_to(at.clamp(ground.position, ground.end)) <= radius * radius:
-		_moment(PropTrigger.When.ELEMENT_HIT, element, 0.0)
 
 
 ## Another prop came into a state: one of its kind is a neighbour, at its middle's distance.

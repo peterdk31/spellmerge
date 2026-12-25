@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_base")
 id = &"spade_smack"
-sound = &"crutch_slam"
+sound = &"spade_smack"
 duck = -4.0
 shake = 0.35
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"surface", "count": 60, "radius": 70.0, "spread": 360.0, "up": 3.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"grit", "count": 70, "radius": 84.0, "spread": 360.0, "up": 2.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"grit", "count": 34, "radius": 110.0, "spread": 70.0, "way": &"aim", "up": 1.4, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dead_leaf", "count": 14, "radius": 60.0, "spread": 360.0, "up": 2.0, "color": Color(0.627, 0.678, 0.333, 1)}, {"part": &"motes", "kind": &"dust", "count": 16, "radius": 96.0, "spread": 50.0, "way": &"aim", "up": 0.1, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dust", "count": 14, "radius": 70.0, "spread": 60.0, "way": &"back", "up": 0.1, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dust", "count": 12, "radius": 60.0, "spread": 360.0, "up": 0.1, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"plume", "kind": &"pale_dust", "radius": 20.0, "seconds": 0.6}])

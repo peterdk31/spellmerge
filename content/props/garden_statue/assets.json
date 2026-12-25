@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/garden_statue/still@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A grey stone statue on a stepped plinth: a long bearded wizard in a pointed hat, a staff in one hand, one finger raised, looking wise; moss on its north side and a small brown bird on the brim. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+		}
+	]
+}

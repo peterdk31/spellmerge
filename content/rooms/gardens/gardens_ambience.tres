@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Ambience" format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/ambience_accent.gd" id="accent"]
+
+[sub_resource type="Resource" id="evening"]
+script = ExtResource("layer")
+sound = &"amb_gardens_evening"
+volume = 0.0
+
+[sub_resource type="Resource" id="hum"]
+script = ExtResource("layer")
+sound = &"amb_gardens_hum"
+volume = 2.0
+
+[sub_resource type="Resource" id="rake"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_gardens_gravel"])
+volume = -1.0
+volume_spread = 3.0
+pitch_spread = 0.06
+gap_min = 24.0
+gap_max = 70.0
+wide = 320.0
+
+[sub_resource type="Resource" id="shears"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_gardens_clip"])
+volume = -4.0
+volume_spread = 3.0
+pitch_spread = 0.06
+gap_min = 20.0
+gap_max = 60.0
+wide = 320.0
+
+[sub_resource type="Resource" id="water"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_gardens_water"])
+volume = -4.0
+volume_spread = 3.0
+pitch_spread = 0.06
+gap_min = 14.0
+gap_max = 45.0
+wide = 320.0
+
+[resource]
+script = ExtResource("ambience")
+layers = Array[ExtResource("layer")]([SubResource("evening"), SubResource("hum")])
+accents = Array[ExtResource("accent")]([SubResource("rake"), SubResource("shears"), SubResource("water")])
+volume = -8.0
+fade = 2.0

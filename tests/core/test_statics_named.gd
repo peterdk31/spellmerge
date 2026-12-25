@@ -156,6 +156,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/caster.gd:_near_radii": [TICK, "as `_near`"],
 	"res://gameplay/actor/elite_look.gd:_rings": [FRAME, "a look's cache by texture frame, filled as the look steps: in the frame's looks pass, or a step by hand (no Tick's step steps a look, perf plan T4-11e)"],
 	"res://gameplay/actor/face.gd:_shared": [FRAME, "a look's shared sheets, made by the first face set up (on the main thread: a body entering play in a step has its looks set up at the close, `Actor._set_up_looks`, T4-11i)"],
+	"res://gameplay/actor/face.gd:_eyes_measured": [FRAME, "the eyes' boxes in a sheet, measured by the first drawn frame that asks (`eyes_box`, the status looks)"],
 	"res://gameplay/actor/face.gd:_shared_page": [FRAME, "as `_shared`"],
 	"res://gameplay/actor/staff_springs.gd:native": [BEFORE, "a test's switch", []],
 	"res://gameplay/actor/staff_springs.gd:_kernel": [FRAME, "the native module's kernel, asked for as a look first steps its springs (`kernel`): in the frame's looks pass, or a step by hand (as `elite_look.gd:_rings`)"],

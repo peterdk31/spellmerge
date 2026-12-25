@@ -368,6 +368,27 @@ func test_it_keeps_an_eye_on_who_comes_near() -> void:
 	check(pose.shut > 0.99 and pose.peek > 0.99, "one of them opens")
 
 
+func test_grass_stirred_again_and_again_never_jumps() -> void:
+	var grass := own(LyingPart.new()) as LyingPart
+	grass.texture = PlaceholderTexture2D.new()
+	root.add_child(grass)
+	var body := BodyPose.new()
+	body.lying = LyingPose.new()
+	body.lying.flat = 1.0
+	var was: float = 0.0
+	var most: float = 0.0
+	for i in 90:
+		body.time = i / 60.0
+		if i % 7 == 0 and i < 60:
+			grass.stir(grass.global_position)
+		grass.show_pose(body)
+		check(absf(grass.global_rotation - was) < 0.3, "from %.2f to %.2f in a frame" % [was, grass.global_rotation])
+		was = grass.global_rotation
+		most = maxf(most, absf(was))
+	check(most > 0.2, "it sways")
+	check_equal(was, 0.0, "and stands still again")
+
+
 func test_unsound_numbers_are_named() -> void:
 	check_equal(lie.problems(), PackedStringArray(), "the default is sound")
 	lie.turns = 10.0
@@ -383,6 +404,7 @@ func test_drawn_it_never_jumps() -> void:
 		var turned: float = 0.0
 		var most: float = 0.0
 		var over: float = 0.0
+		var rang: float = 0.0
 		for one: Array in stages:
 			var seconds: float = one[1]
 			for i in roundi(seconds / delta):
@@ -390,6 +412,8 @@ func test_drawn_it_never_jumps() -> void:
 				pose.step(one[0], share, share if one[0] == Ambush.Stage.SPRUNG else 0.0, way, one[0] == Ambush.Stage.NONE, false, delta)
 				most = maxf(most, absf(wrapf(pose.turn - turned, -180.0, 180.0)))
 				turned = pose.turn
+				check(absf(pose.ringing() - rang) < 0.1, "it does not ring all at once")
+				rang = pose.ringing()
 				over = maxf(over, pose.rise)
 		check(most < 30.0, "%s: at most %.1f degrees in a 120th of a second" % [way, most])
 		check(over > 120.0, "%s: it whips well over its foot (%.0f degrees)" % [way, over])

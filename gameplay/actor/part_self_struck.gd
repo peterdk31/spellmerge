@@ -39,8 +39,9 @@ var springs_cue: StringName = &""
 var _t: float = 0.0
 var _began: Transform2D = Transform2D.IDENTITY
 var _free: float = 1.0
-## The pieces of its shaft over the foot, and how each was turned.
+## The pieces of its shaft over the foot, how each was turned as it died, and how it is at rest.
 var _bends: Array[Sprite2D] = []
+var _bent: PackedFloat32Array = PackedFloat32Array()
 var _rests: PackedFloat32Array = PackedFloat32Array()
 var _face: Vector2 = Vector2.ZERO
 var _fan: Sprite2D = null
@@ -51,6 +52,8 @@ var _loose: Array[Loose] = []
 var _tipping: bool = false
 var _flat_for: float = -1.0
 var _pinged: int = 0
+## What of its body lies about still and outlives it, each stepped by its own `step(delta)`.
+var _outlives: Array[Callable] = []
 
 
 ## One piece on its own way: thrown, it falls to the floor, hops once and lies; a leaf drifts down.
@@ -99,7 +102,8 @@ static func from(part: BodyPart, over_floor: float, free: float, bends: Array[St
 		var piece: Sprite2D = going._copy_of(one)
 		if piece != null:
 			going._bends.append(piece)
-			going._rests.append(piece.rotation)
+			going._bent.append(piece.rotation)
+			going._rests.append((part.find_child(String(one), true, false) as BodyPart).rest_rotation)
 	going._fan = going._copy_of(fan)
 	for one in springy:
 		var piece: Sprite2D = going._copy_of(one)
@@ -111,6 +115,12 @@ static func from(part: BodyPart, over_floor: float, free: float, bends: Array[St
 
 func is_flat() -> bool:
 	return _flat_for >= 0.0
+
+
+## `node` (its look, taken from it) stays till this is over: `steps` is its step.
+func outlive(node: Node2D, steps: Callable) -> void:
+	add_child(node)
+	_outlives.append(steps)
 
 
 func side() -> float:
@@ -152,6 +162,8 @@ func step(delta: float) -> bool:
 		_is_struck()
 	for one in _loose:
 		one.step(delta)
+	for steps in _outlives:
+		steps.call(delta)
 	if _t >= TREADS and _t < STRUCK and not _loose.is_empty():
 		_fan_flips()
 	return goes_on
@@ -177,7 +189,7 @@ func _stand(at: float = _t) -> void:
 	rotation = turn
 	scale = _began.get_scale().lerp(Vector2.ONE * absf(_began.get_scale().x), up)
 	for n in _bends.size():
-		_bends[n].rotation = _rests[n] + bend
+		_bends[n].rotation = lerp_angle(_bent[n], _rests[n], up) + bend
 
 
 func _fan_drops() -> void:

@@ -8,16 +8,8 @@ extends ActorLook
 ##
 ## Drawn only.
 
-## The most slots of shots looked through a frame, and those struck at once.
+## The most slots of shots looked through a frame.
 const LOOKED: int = 160
-const MOST: int = 4
-const STARS: int = 4
-## The stars go round so far over a head (px), so wide and so deep, so often a second.
-const OVER: float = 40.0
-const ROUND: Vector2 = Vector2(15.0, 5.0)
-const RATE: float = 1.1
-const COLOURS: Array[Color] = [Color(0.95, 0.76, 0.19), Color(1.0, 0.953, 0.651)]
-
 @export var grass: Array[LyingPart] = []
 ## Where a shot is over it: so far along the way it lies, so near (px).
 @export var over_at: float = 76.0
@@ -27,40 +19,40 @@ const COLOURS: Array[Color] = [Color(0.95, 0.76, 0.19), Color(1.0, 0.953, 0.651)
 ## How long whom it struck sees stars (s).
 @export var stars_for: float = 1.6
 
-var _struck: Array[Actor] = []
-var _left: PackedFloat32Array = PackedFloat32Array()
-var _time: float = 0.0
+var _stars: DizzyStars = null
 var _quiet: float = 0.0
 var _slot: int = 0
 
 
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
-	top_level = true
-	z_as_relative = false
-	z_index = RoomBase.LIT_Z
+	if _stars == null:
+		_stars = DizzyStars.new()
+		add_child(_stars)
 	if actor.events != null and not ViewLater.hears(actor.events.damage_dealt, _on_struck):
 		ViewLater.hear_at(actor.events.damage_dealt, _on_struck, _struck_moment)
 
 
 func step(delta: float) -> void:
-	_time += delta
 	_quiet -= delta
 	if seen.ambush_stage() == Ambush.Stage.LIES:
 		_look_over()
-	var had: bool = not _struck.is_empty()
-	for n in range(_struck.size() - 1, -1, -1):
-		_left[n] -= delta
-		if _left[n] <= 0.0 or not is_instance_valid(_struck[n]):
-			_struck.remove_at(n)
-			_left.remove_at(n)
-	if had:
-		queue_redraw()
+	if _stars != null:
+		_stars.step(delta)
+
+
+## The stars on their own from here on (its body dies): whoever takes them steps and frees them. Null once taken.
+func hand_over() -> DizzyStars:
+	var going: DizzyStars = _stars
+	_stars = null
+	if going != null:
+		remove_child(going)
+	return going
 
 
 ## How many see stars now.
 func dizzy() -> int:
-	return _struck.size()
+	return _stars.count() if _stars != null else 0
 
 
 ## Whom it strikes (a prop sees no stars): null leaves the event.
@@ -73,16 +65,8 @@ func _struck_moment(sent: Array) -> Variant:
 
 func _on_struck(_caster: int, _target: Node, _amount: float, _position: Vector2, who: int) -> void:
 	var body := instance_from_id(who) as Actor
-	if body == null or not (seen.ambush_stage() in [Ambush.Stage.SPRUNG, Ambush.Stage.WHIPS]):
-		return
-	var at: int = _struck.find(body)
-	if at < 0:
-		if _struck.size() >= MOST:
-			return
-		_struck.append(body)
-		_left.append(0.0)
-		at = _struck.size() - 1
-	_left[at] = stars_for
+	if body != null and _stars != null and seen.ambush_stage() in [Ambush.Stage.SPRUNG, Ambush.Stage.WHIPS]:
+		_stars.over(body, stars_for)
 
 
 ## Looks through the shots, so many a frame, for one over it.
@@ -101,20 +85,3 @@ func _look_over() -> void:
 			for part in grass:
 				part.stir(at)
 			return
-
-
-func _draw() -> void:
-	for n in _struck.size():
-		if not is_instance_valid(_struck[n]):
-			continue
-		var there: float = smoothstep(0.0, 0.25, _left[n]) * (1.0 - smoothstep(stars_for - 0.15, stars_for, _left[n]))
-		var middle: Vector2 = BodyView.drawn_of(_struck[n]) - Vector2(0.0, OVER)
-		for k in STARS:
-			var turn: float = TAU * (_time * RATE + float(k) / STARS)
-			var near: float = 0.5 + 0.5 * sin(turn)
-			var size: float = roundf(lerpf(2.0, 3.5, near) * there * 2.0) * 0.5
-			var at: Vector2 = ((middle + Vector2(cos(turn), sin(turn)) * ROUND) * 2.0).round() * 0.5
-			var colour: Color = Color(COLOURS[k % 2], there)
-			draw_rect(Rect2(at - Vector2(size, 0.5), Vector2(size * 2.0, 1.0)), colour)
-			draw_rect(Rect2(at - Vector2(0.5, size), Vector2(1.0, size * 2.0)), colour)
-			draw_rect(Rect2(at - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), colour)

@@ -47,6 +47,8 @@ const SHUTS: float = 3.0
 const OPENS: float = 14.0
 ## And how fast one eye opens for somebody near, and shuts again.
 const PEEKS: Vector2 = Vector2(5.0, 2.5)
+## How fast its ringing swells and dies (shares a second).
+const RINGS: float = 9.0
 ## This near to upright and this slow it is still.
 const STILL: Vector2 = Vector2(0.15, 1.0)
 
@@ -75,11 +77,12 @@ var _side: float = 1.0
 var _stage: int = Ambush.Stage.NONE
 var _from: float = UPRIGHT
 var _tremble: float = 0.0
+var _rings: float = 0.0
 
 
 ## Whether it stands as any staff does: nothing to draw by it.
 func is_still() -> bool:
-	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0 and shut == 0.0
+	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0 and _rings == 0.0 and shut == 0.0
 
 
 ## How fast it whips up (degrees a second; 0 while it falls or lies).
@@ -89,7 +92,7 @@ func whips() -> float:
 
 ## How loud it still rings from its blow (0 to 1).
 func ringing() -> float:
-	return maxf(smoothstep(300.0, 900.0, whips()), _tremble / TREMBLE_FOR)
+	return _rings
 
 
 func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, near: bool, delta: float) -> void:
@@ -136,6 +139,7 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 		var left: float = _tremble / TREMBLE_FOR
 		wanted += TREMBLES * left * left * sin(_tremble * TREMBLE_RATE)
 	_bend_to(wanted, delta)
+	_rings = move_toward(_rings, maxf(smoothstep(300.0, 900.0, whips()), _tremble / TREMBLE_FOR), RINGS * delta)
 	_draw()
 
 

@@ -200,10 +200,34 @@ func test_whom_it_hits_sees_stars_and_a_shot_over_it_rustles() -> void:
 	check_equal(look.furrows().dents(), 1, "and the lawn keeps a dent")
 
 
+func test_a_comb_that_is_broken_off_raises_no_lawn() -> void:
+	_begin([Vector2(-150.0, 0.0)] as Array[Vector2])
+	check(_until(func() -> bool: return boss.caster.is_winding(COMB), 40.0) >= 0.0, "it combs")
+	for i in 60 * 3:
+		if boss.seen.telegraph_progress() > 0.93 or not boss.caster.is_winding(COMB):
+			break
+		await physics_frame
+	check(boss.caster.is_winding(COMB) and look.furrows().lying() == 6, "nearly drawn back")
+	check(boss.spells.interrupt_winds(boss.id) > 0, "and broken off")
+	for i in 20:
+		await physics_frame
+		check_equal(look.furrows().surging(), 0, "no wave runs with no shots")
+
+
 func test_its_last_joke_is_on_itself() -> void:
 	_begin([Vector2(-150.0, 0.0)] as Array[Vector2])
+	await physics_frame
+	await physics_frame
 	var shaft: SelfStruckPart = boss.get_node("Sprite/Shaft") as SelfStruckPart
+	check_equal(look.furrows().beds.size(), 3, "it knows the flower beds before its first cast")
+	var bent: Array[Node2D] = [shaft.get_node("Middle") as Node2D, shaft.get_node("Middle/Top") as Node2D]
 	for free: float in [-1.0, 1.0]:
+		if look.furrows() == null:
+			# (Its first death took them along.)
+			look.setup(boss)
+		# (The second time it dies bowed, as somebody has trodden on it.)
+		for piece in bent:
+			piece.rotation = 0.0 if free < 0.0 else 0.6
 		var beds: Array[Rect2] = [Rect2(shaft.global_position + Vector2(-60.0 - free * 90.0, -80.0), Vector2(120.0, 160.0))]
 		look.furrows().beds = beds
 		LookCues.clear()
@@ -219,6 +243,8 @@ func test_its_last_joke_is_on_itself() -> void:
 		var was: Transform2D = going.global_transform
 		while time < 10.0 and going.step(STEP):
 			time += STEP
+			if time > 0.5 and time < 1.0:
+				check(absf(going.find_child("Top", true, false).get("rotation") as float) < 0.4, "it straightens up as it staggers")
 			most = maxf(most, going.global_position.distance_to(was.origin) + 60.0 * absf(angle_difference(going.global_rotation, was.get_rotation())))
 			was = going.global_transform
 			for cue: StringName in _asked():

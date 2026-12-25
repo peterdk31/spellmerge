@@ -14,13 +14,17 @@ enum Shows { FLAT, SHUT }
 @export_range(0.0, 1.0) var from_size: float = 0.35
 @export var peeks: bool = false
 
-## Stirred, it leans so far (radians) and back, so often a second, over so many seconds; so near a shot stirs it (px).
+## Stirred, it leans so far (radians) and back, so often a second, for so many seconds, and comes to it and to rest so fast
+## (shares a second); so near a shot stirs it (px).
 const STIRS: float = 0.5
 const STIR_RATE: float = 5.0
-const STIR_FOR: float = 0.55
+const STIR_FOR: float = 0.35
+const STIR_EASES: float = 5.0
 const STIR_NEAR: float = 46.0
 
 var _stirred: float = 0.0
+var _sways: float = 0.0
+var _swaying: float = 0.0
 var _clock: float = 0.0
 
 
@@ -32,8 +36,11 @@ func stir(at: Vector2) -> void:
 
 func show_pose(body: BodyPose) -> void:
 	var laid: LyingPose = body.lying
-	_stirred = maxf(_stirred - maxf(body.time - _clock, 0.0), 0.0)
+	var delta: float = clampf(body.time - _clock, 0.0, 0.1)
 	_clock = body.time
+	_stirred = maxf(_stirred - delta, 0.0)
+	_sways = move_toward(_sways, 1.0 if _stirred > 0.0 else 0.0, STIR_EASES * delta)
+	_swaying = _swaying + delta if _sways > 0.0 else 0.0
 	var share: float = 0.0
 	if laid != null:
 		share = laid.flat if shows == Shows.FLAT else laid.shut * (1.0 - laid.peek if peeks else 1.0)
@@ -47,4 +54,4 @@ func show_pose(body: BodyPose) -> void:
 		return
 	scale *= lerpf(from_size, 1.0, share)
 	self_modulate.a = share
-	global_rotation = STIRS * _stirred / STIR_FOR * sin((STIR_FOR - _stirred) * STIR_RATE * TAU)
+	global_rotation = STIRS * _sways * sin(_swaying * STIR_RATE * TAU)

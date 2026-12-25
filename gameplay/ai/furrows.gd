@@ -14,6 +14,8 @@ const VIEW_ONLY: bool = true
 
 const MOST: int = 48
 const DENTS: int = 4
+## A dent sinks in within so long (s).
+const SINKS: float = 0.1
 ## The most beds one furrow is cut by.
 const GAPS: int = 4
 ## How long each lies and how long it fades (s), and half its width (px).
@@ -148,7 +150,7 @@ func step(delta: float) -> void:
 		if _dent_age[n] < LIES + FADES:
 			_dent_age[n] += delta
 			live = true
-			moving = moving or _dent_age[n] > LIES
+			moving = moving or _dent_age[n] > LIES or _dent_age[n] < SINKS + delta
 	if moving or (_drawn and not live):
 		queue_redraw()
 	_drawn = live
@@ -328,9 +330,9 @@ func _draw_dent(n: int) -> void:
 	var there: float = 1.0 - smoothstep(LIES, LIES + FADES, _dent_age[n])
 	if there <= 0.0:
 		return
-	var wide: float = _dent_wide[n]
+	var wide: float = _dent_wide[n] * sunk(_dent_age[n])
 	draw_set_transform(_dent_at[n])
-	var rows: int = ceili(wide * 0.5 / 1.5)
+	var rows: int = maxi(ceili(wide * 0.5 / 1.5), 1)
 	for k in range(-rows, rows + 1):
 		var across: float = float(k) / float(rows)
 		var half: float = _half(wide * 0.5 * sqrt(maxf(1.0 - across * across, 0.0)) * lerpf(0.88, 1.06, _rough(n + 60, k)))
@@ -343,6 +345,11 @@ func _draw_dent(n: int) -> void:
 		var far: float = wide * lerpf(0.52, 0.74, _rough(n + 81, k))
 		var lump := Vector2(_half(2.0 + 4.0 * _rough(n + 82, k)), _half(2.0 + 1.5 * _rough(n + 83, k)))
 		draw_rect(Rect2(Vector2(cos(turn), sin(turn) * 0.62) * far - lump * 0.5, lump), Color(CLODS[k % CLODS.size()], there))
+
+
+## How much of its size a dent has `age` seconds after its blow.
+static func sunk(age: float) -> float:
+	return smoothstep(0.0, SINKS, age)
 
 
 ## To a whole art pixel (half a px of the world).

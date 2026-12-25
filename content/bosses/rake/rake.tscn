@@ -132,13 +132,14 @@ rustle_cue = &"rake_rustles"
 texture_filter = 1
 position = Vector2(0, -14)
 
-[node name="Shaft" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("ground")]
+[node name="Shaft" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("ground", "around")]
 use_parent_material = true
 position = Vector2(0, 12)
 texture = ExtResource("t_shaft_1")
 offset = Vector2(-2, -24)
 script = ExtResource("struck")
 ground = NodePath("../../FurrowLook")
+around = NodePath("../../AmbushLook")
 bends = Array[StringName]([&"Middle", &"Top", &"Head"])
 fan = &"TinesLeft"
 springy = Array[StringName]([&"TinesMiddle", &"TinesRight", &"Bar"])

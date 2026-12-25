@@ -46,3 +46,22 @@ func test_a_blow_dents_the_lawn_and_no_flower_bed() -> void:
 	check_equal(furrows.dents(), 1, "one in the lawn")
 	furrows.step(Furrows.LIES + Furrows.FADES + 0.1)
 	check_equal(furrows.dents(), 0, "gone after a while")
+	furrows.dent(Vector2(20.0, 0.0), 40.0)
+	check(Furrows.sunk(0.0) < 0.3 and Furrows.sunk(0.05) < 1.0 and Furrows.sunk(Furrows.SINKS) == 1.0, "it sinks in, and is not there at once")
+
+
+func test_stars_come_and_go_and_stay_when_told_again() -> void:
+	var stars := own(DizzyStars.new()) as DizzyStars
+	var body := own(Actor.new()) as Actor
+	stars.over(body, 1.0)
+	var was: float = 0.0
+	for i in 150:
+		if i in [20, 25, 40]:
+			stars.over(body, 1.0)
+		stars.step(1.0 / 60.0)
+		var now: float = stars.shown_over(body)
+		check(absf(now - was) < 0.1, "never in one jump")
+		if i > 15 and i < 95:
+			check_equal(now, 1.0, "all there")
+		was = now
+	check_equal(stars.count(), 0, "gone")

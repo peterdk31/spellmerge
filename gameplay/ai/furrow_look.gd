@@ -42,10 +42,10 @@ var _staff: int = -1
 var _ways: PackedVector2Array = PackedVector2Array()
 var _rows: PackedInt32Array = PackedInt32Array()
 ## How its shots fly: their speed at first and at last (px a second), how that eases, and how long (s); how long the
-## wave has run with them; and whether its furrows were whole when last seen.
+## wave has run with them; and whether these furrows still wait for it.
 var _pace: Vector4 = Vector4.ZERO
 var _runs: float = 0.0
-var _whole: bool = false
+var _waits: bool = false
 ## The furrows a wave runs along, and how far each wave threw up turf last.
 var _surging: PackedInt32Array = PackedInt32Array()
 var _thrown: PackedFloat32Array = PackedFloat32Array()
@@ -64,18 +64,47 @@ func setup(owner_actor: Actor) -> void:
 		add_child(_furrows)
 	if actor.events != null and not ViewLater.hears(actor.events.cast_winding, _on_cast_winding):
 		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _winding_moment)
+		ViewLater.hear(actor.events.cast_left, _on_cast_left)
+		ViewLater.hear_at(actor.events.boss_shown, _on_boss_shown, _shown_moment)
 
 
 func furrows() -> Furrows:
 	return _furrows
 
 
+## The furrows on their own from here on (its body dies): whoever takes them steps and frees them. Null once taken.
+func hand_over() -> Furrows:
+	var going: Furrows = _furrows
+	_furrows = null
+	if going != null:
+		remove_child(going)
+	return going
+
+
+func _know(beds: Array[Rect2]) -> void:
+	_furrows.beds.clear()
+	for bed in beds:
+		_furrows.beds.append(bed.grow(border))
+
+
 func step(delta: float) -> void:
+	if _furrows == null:
+		return
 	_furrows.step(delta)
 	_comb()
 	_throw(delta)
 	_drag()
 	_dent()
+
+
+## The flower beds there are as this body, a boss, is announced: null leaves the event.
+func _shown_moment(sent: Array) -> Variant:
+	return [actor.spells.flower_beds()] if actor != null and sent[0] == actor.id else null
+
+
+func _on_boss_shown(_actor: int, _boss_name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool, beds: Array[Rect2]) -> void:
+	if _furrows != null:
+		_know(beds)
 
 
 ## The ways of the cast that winds up, if it is this body's: null leaves the event.
@@ -90,16 +119,16 @@ func _winding_moment(sent: Array) -> Variant:
 
 
 func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, beds: Array[Rect2]) -> void:
-	_furrows.beds.clear()
-	for bed in beds:
-		_furrows.beds.append(bed.grow(border))
+	if _furrows == null:
+		return
+	_know(beds)
 	if cue != combs or combs == &"":
 		return
 	_tag = tag
 	_staff = staff
 	_ways = ways
 	_pace = pace
-	_whole = false
+	_waits = true
 	_rows.clear()
 
 
@@ -109,19 +138,23 @@ func _comb() -> void:
 	var view: SpellsView = SpellsView.of(actor.spells)
 	if view == null or not view.is_winding(actor.id, _staff) or not seen.is_telegraphing():
 		_tag = 0
-		if _whole:
-			_surge()
 		return
 	var share: float = smoothstep(from, to, seen.telegraph_progress())
 	if share <= 0.0:
 		return
-	_whole = share >= 0.98
 	if _rows.is_empty():
 		@warning_ignore("integer_division")
 		for n in _ways.size() / 2:
 			_rows.append(_furrows.begin(_ways[n * 2]))
 	for n in _rows.size():
 		_furrows.grow(_rows[n], _ways[n * 2].lerp(_ways[n * 2 + 1], share))
+
+
+## A cast that was broken off never leaves, and no wave runs.
+func _on_cast_left(caster: int, staff: int) -> void:
+	if actor != null and caster == actor.id and staff == _staff and _waits and _furrows != null:
+		_waits = false
+		_surge()
 
 
 ## Its shots are off: a wave runs along each furrow under its own.

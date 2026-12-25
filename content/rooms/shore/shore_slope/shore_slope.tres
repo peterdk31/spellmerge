@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/beach_ambience.tres" id="ambience"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 [ext_resource type="Script" path="res://core/base/room_tide.gd" id="tide_script"]
+[ext_resource type="Resource" path="res://content/rooms/shore/shore_sea.tres" id="sea"]
+[ext_resource type="Resource" path="res://content/rooms/shore/rim/beach_rim.tres" id="rim"]
 
 [sub_resource type="Resource" id="tide"]
 script = ExtResource("tide_script")
@@ -25,10 +27,14 @@ ground_shape = ExtResource("shape")
 depth_from = 0.3
 depth_to = 0.7
 tide = SubResource("tide")
-ambient = 1.0
+ambient = 0.92
+body_lift = 1.05
+shade = Color(0.97, 1, 0.94, 1)
 soft_light = 1.0
 kind_tint = 0.0
 ambience = ExtResource("ambience")
 music = ExtResource("music")
 floor_mark_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
 debris_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
+sea = ExtResource("sea")
+rim = ExtResource("rim")

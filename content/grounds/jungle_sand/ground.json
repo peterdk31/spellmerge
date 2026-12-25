@@ -1,0 +1,7 @@
+{
+	"about": "Where the beach's sand runs out under the first trees (docs/milestones/third-place.md, \"White noon, green cave\"): sand in green shade, trodden brown, old leaves in it. Dark enough that light still shows on it.",
+	"base": "#7c6240",
+	"patches": {"colour": "#8a6f4a", "scales": [70, 26, 9], "above": 0.55},
+	"speckle": [["#5d4a33", 0.018], ["#a08457", 0.008], ["#6f7a40", 0.004]],
+	"fine": {"grains": [["#a48a5e", "#5d4a33", 0.012]]}
+}

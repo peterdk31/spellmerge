@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shore_lying_art as sla  # noqa: E402
+from shore_paint import CLEAR, ROOT  # noqa: E402
 
 
 class ShoreLyingArtTest(unittest.TestCase):
@@ -16,15 +17,20 @@ class ShoreLyingArtTest(unittest.TestCase):
         self.assertEqual(sla.main(["--check"]), 0, "run tools/shore_lying_art.py and commit its files")
 
     def test_every_file_is_listed(self) -> None:
-        listed = {asset["path"] for asset in json.loads((sla.HERE / "assets.json").read_text())["assets"]}
-        self.assertEqual(listed, {str(path.relative_to(sla.gs.ROOT)) for path in sla.looks()})
+        for folder in {path.parent for path in sla.looks()}:
+            listed = {asset["path"] for asset in json.loads((folder / "assets.json").read_text())["assets"]}
+            self.assertLessEqual({str(path.relative_to(ROOT)) for path in sla.looks() if path.parent == folder}, listed)
 
-    def test_a_palms_shade_starts_at_its_pictures_middle(self) -> None:
-        sheet = sla.palm_shade()
-        shaded = [i for i, pixel in enumerate(sheet.pixels) if pixel != sla.CLEAR]
-        self.assertTrue(any(abs(i % sheet.w - sheet.w // 2) <= 4 and abs(i // sheet.w - sheet.h // 2) <= 4 for i in shaded))
-        for i in shaded:
-            self.assertTrue(i % sheet.w > sheet.w // 2 - 8 and i // sheet.w > sheet.h // 2 - 8, "to the lower right alone")
+    def test_the_folder_lists_nothing_that_is_gone(self) -> None:
+        listed = {ROOT / asset["path"] for asset in json.loads((sla.HERE / "assets.json").read_text())["assets"]}
+        self.assertEqual([str(path) for path in listed if not path.exists()], [])
+
+    def test_a_shadow_is_one_shade(self) -> None:
+        for path in ("staff_shade@2x.png", "hat_shade@2x.png", "leaf_shade@2x.png"):
+            sheet = sla.looks()[sla.HERE / path]()
+            shades = {pixel[:3] for pixel in sheet.pixels if pixel != CLEAR}
+            self.assertEqual(shades, {sla.SHADE}, path)
+            self.assertTrue(all(pixel[3] < 160 for pixel in sheet.pixels), f"{path}: the sand shows through it")
 
 
 if __name__ == "__main__":

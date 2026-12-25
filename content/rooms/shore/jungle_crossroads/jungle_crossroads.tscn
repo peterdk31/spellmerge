@@ -5,13 +5,26 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
-[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
 [ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
 [ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
 [ext_resource type="Resource" path="res://content/props/great_trunk/great_trunk.tres" id="great_trunk"]
 [ext_resource type="Resource" path="res://content/props/palm/palm.tres" id="palm"]
 [ext_resource type="Resource" path="res://content/props/thicket/thicket.tres" id="thicket"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/fringe@2x.png" id="lying_fringe"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter@2x.png" id="lying_litter"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter_b@2x.png" id="lying_litter_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss@2x.png" id="lying_moss"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="lying_moss_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/roots@2x.png" id="lying_roots"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/shrooms@2x.png" id="lying_shrooms"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still@2x.png" id="lying_still"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still_b@2x.png" id="lying_still_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/sun_star@2x.png" id="lying_sun_star"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="lying_tuft_c"]
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shafts/sun_shafts.tscn" id="shafts"]
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -29,29 +42,281 @@ colours = Array[StringName]([&"leaf"])
 
 [node name="Decor" type="Node2D" parent="."]
 
-[node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
-position = Vector2(416, 272)
-metadata/mote_source = SubResource("leaves")
+[node name="Shafts" parent="Decor" instance=ExtResource("shafts")]
+position = Vector2(416, 288)
 
 [node name="Sun1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(416, 300)
+position = Vector2(416, 288)
 metadata/light_tint = Color(1, 0.94, 0.72, 1)
 metadata/light_reach = 150.0
-metadata/light_strength = 0.4
+metadata/light_strength = 0.55
 metadata/light_flicker = 0.0
-
-[node name="Beam1" parent="Decor" instance=ExtResource("beam")]
-position = Vector2(416, 300)
 
 [node name="Sun2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(150, 350)
 metadata/light_tint = Color(1, 0.94, 0.72, 1)
-metadata/light_reach = 90.0
-metadata/light_strength = 0.4
+metadata/light_reach = 70.0
+metadata/light_strength = 0.3
 metadata/light_flicker = 0.0
 
-[node name="Beam2" parent="Decor" instance=ExtResource("beam")]
-position = Vector2(150, 350)
+[node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(416, 272)
+metadata/mote_source = SubResource("leaves")
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Fringe1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(145, 50)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_fringe")
+
+[node name="Fringe2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(588, 45)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_fringe")
+
+[node name="Fringe3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(145, 496)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_fringe")
+
+[node name="Fringe4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(668, 499)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_fringe")
+
+[node name="Moss1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(170, 120)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_moss")
+
+[node name="MossB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(690, 430)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_moss_b")
+
+[node name="Moss2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(260, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_moss")
+
+[node name="MossB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(560, 120)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_moss_b")
+
+[node name="Roots1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(176, 166)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_roots")
+
+[node name="Roots2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(664, 419)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_roots")
+
+[node name="StillB1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(716, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_still_b")
+
+[node name="Still1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(121, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_still")
+
+[node name="Litter1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(300, 200)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_litter")
+
+[node name="LitterB1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(540, 390)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_litter_b")
+
+[node name="Shrooms1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(250, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shrooms")
+
+[node name="TuftB1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(452, 248)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="TuftC1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(503, 346)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="Tuft1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(228, 326)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftB2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(281, 263)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="TuftC2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(458, 302)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="TuftC3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(382, 61)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="Tuft2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(439, 418)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="Tuft3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(611, 260)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftC4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(443, 187)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="Tuft4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(385, 166)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="Tuft5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(639, 336)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="Tuft6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(600, 327)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftB3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(756, 307)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="TuftB4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(312, 258)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="Tuft7" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(482, 240)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftB5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(589, 266)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="Tuft8" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(716, 324)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="Tuft9" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(383, 378)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="Tuft10" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(260, 264)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftB6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(399, 242)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="TuftB7" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(404, 259)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="Tuft11" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(326, 321)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft")
+
+[node name="TuftC5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(443, 285)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="TuftC6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(115, 256)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_c")
+
+[node name="TuftB8" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(376, 431)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="TuftB9" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(71, 315)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_tuft_b")
+
+[node name="SunStar1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(416, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_sun_star")
 
 [node name="Props" type="Node2D" parent="."]
 

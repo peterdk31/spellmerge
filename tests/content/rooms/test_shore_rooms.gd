@@ -1,13 +1,12 @@
 extends "res://tests/support/suite.gd"
 ## The beach and jungle's rooms (docs/milestones/third-place.md, BJ2, BJ4), found by their biome: eight
-## fights and a rest, a light and a sound for each half, the sea on the sand and none under the trees,
+## fights and a rest, light that goes step by step from noon to a green cave, a sound for each half, the sea on the sand and none under the trees,
 ## and no ring of thicket shut (whoever cannot burn it still gets in). Each template's own rules are
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's; how deep each stands,
 ## tests/gameplay/run/test_rooms_by_depth.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
-const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BIOME: StringName = &"shore"
 const THICKET: StringName = &"thicket"
@@ -16,6 +15,8 @@ const FIGHT_MOST := Vector2(960.0, 576.0)
 ## A cell of the walk that looks for a way round the thickets, and half a wizard's footprint.
 const CELL: float = 8.0
 const HALF_BODY: float = 8.0
+## What a room is known by, in content/rooms/shore/lying.
+const LANDMARKS: PackedStringArray = ["staff_shade", "hat_shade", "leaf_shade", "keel", "spiral", "bones", "tallies", "sun_round", "sun_star", "sun_slash", "sun_way"]
 
 var _registry: RegistryScript = null
 
@@ -50,15 +51,31 @@ func test_it_has_eight_fights_and_a_rest() -> void:
 		check(facings.has(RoomSocket.Facing.WEST) and facings.has(RoomSocket.Facing.EAST), "%s is entered from the west, mirrored or not" % room.id)
 
 
-func test_each_half_has_one_light_and_one_sound() -> void:
+func test_each_half_has_its_light_and_its_sounds() -> void:
 	var first: Dictionary = {}
 	for room: RoomBase in _rooms(&"fight"):
 		var like: RoomBase = first.get_or_add(_in_jungle(room), room)
-		check_equal([room.ambient, room.shade, room.soft_light, room.body_lift, room.kind_tint], [like.ambient, like.shade, like.soft_light, like.body_lift, like.kind_tint], "%s: its half's light" % room.id)
 		check(room.ambience != null and room.ambience == like.ambience, "%s: its half's sounds" % room.id)
 		check(room.music != null and room.music == _rooms(&"rest")[0].music, "%s: the place's music" % room.id)
+		check(room.rim != null and room.rim == like.rim, "%s: its half's rim" % room.id)
+		check(room.sea == null if _in_jungle(room) else room.sea != null, "%s: a look for the sea it has" % room.id)
 	check_equal(first.size(), 2, "a beach and a jungle")
-	check((first[true] as RoomBase).ambient < (first[false] as RoomBase).ambient, "shade under the trees")
+
+
+## The way from the noon beach to the green cave is a gradual one: every room under the trees is darker than every
+## one by the sea, no two of the jungle alike, and what fights there is lifted out of the dark the more of it there is.
+func test_the_light_goes_step_by_step() -> void:
+	var rooms: Array[RoomBase] = _rooms(&"fight")
+	rooms.sort_custom(func(a: RoomBase, b: RoomBase) -> bool: return a.ambient > b.ambient)
+	for i in range(1, rooms.size()):
+		var brighter: RoomBase = rooms[i - 1]
+		var room: RoomBase = rooms[i]
+		check(not _in_jungle(brighter) or _in_jungle(room), "%s is by the sea and darker than %s" % [room.id, brighter.id])
+		check(room.body_lift >= brighter.body_lift, "%s: its bodies are lifted as much as %s's" % [room.id, brighter.id])
+		check(brighter.ambient - room.ambient < 0.3, "%s is a step darker than %s, not a jump" % [room.id, brighter.id])
+		if _in_jungle(room):
+			check(room.ambient < brighter.ambient, "%s has a light of its own" % room.id)
+	check(rooms[0].ambient == 1.0 and rooms[-1].ambient < 0.6, "from noon to a cave")
 
 
 func test_the_place_has_its_own_sounds() -> void:
@@ -142,34 +159,23 @@ func test_what_lies_on_the_sand_is_baked_into_the_floor() -> void:
 		check_equal(lying.z_index, RoomBase.FLOOR_Z, "%s: at the floor's own height" % room.id)
 		var within := Rect2(Vector2.ZERO, room.places().size).grow(-16.0)
 		for thing: Sprite2D in BakeScript.lying(layout):
-			if not String(thing.name).begins_with("PalmShade"):
-				check(within.encloses(thing.transform * thing.get_rect()), "%s: %s lies inside the room" % [room.id, thing.name])
+			check(within.encloses(thing.transform * thing.get_rect()), "%s: %s lies inside the room" % [room.id, thing.name])
 	check(dressed >= 5, "the beach's rooms are dressed (%d)" % dressed)
 
 
-## A palm's shade starts at its foot however the room is mirrored (a sprite is moved, never flipped).
-func test_a_palms_shade_starts_at_its_foot_in_a_mirrored_room() -> void:
-	var seen: int = 0
+## Every room of the place has its own landmark on the floor: one big thing no other room has.
+func test_every_room_has_a_landmark_of_its_own() -> void:
+	var held: Dictionary[String, StringName] = {}
 	for item: Resource in _registry.get_all(&"rooms"):
 		var room := item as RoomBase
-		if room == null or room.biome != BIOME or room.scene == null:
+		if room == null or room.biome != BIOME or not (room.hosts(&"fight") or room.hosts(&"rest") or room.hosts(&"boss") or room.hosts(&"lair")):
 			continue
-		for mirror in 4:
-			var layout := own(room.build()) as Node2D
-			var lying: Node = layout.get_node_or_null(NodePath(BakeScript.LYING))
-			if lying == null:
-				break
-			layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, mirror >> 1))
-			var extent: Vector2 = PieceShape.extent_of(layout)
-			var feet := PackedVector2Array()
-			for placed: Node in layout.get_node(^"Props").get_children():
-				if String(placed.name).begins_with("Palm"):
-					var at: Vector2 = (placed as Node2D).position
-					feet.append(Vector2(extent.x - at.x if mirror & 1 else at.x, extent.y - at.y if mirror & 2 else at.y))
-			MirroredArtScript.place(layout)
-			for thing: Node in lying.get_children():
-				if String(thing.name).begins_with("PalmShade"):
-					var shade: Vector2 = (thing as Node2D).position
-					check(Array(feet).any(func(foot: Vector2) -> bool: return foot.distance_to(shade) < 12.0), "%s mirrored %d: %s at a palm's foot" % [room.id, mirror, thing.name])
-					seen += 1
-	check(seen >= 12, "palms' shades seen (%d)" % seen)
+		var lying: Node = (own(room.build()) as Node).get_node_or_null(NodePath(BakeScript.LYING))
+		var own_marks: int = 0
+		for thing: Node in lying.get_children() if lying != null else []:
+			var file: String = (thing as Sprite2D).texture.resource_path.get_file()
+			if LANDMARKS.has(file.trim_suffix("@2x.png")):
+				own_marks += 1
+				check(not held.has(file), "%s: its %s is %s's too" % [room.id, file, held.get(file, &"")])
+				held[file] = room.id
+		check(own_marks >= 1, "%s has a landmark" % room.id)

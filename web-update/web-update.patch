@@ -1,0 +1,68 @@
+diff -ru a/ci/build/web_shell.html b/ci/build/web_shell.html
+--- a/ci/build/web_shell.html	2026-12-25 03:40:56.902860188 +0000
++++ b/ci/build/web_shell.html	2026-12-25 03:40:56.919172969 +0000
+@@ -136,6 +136,25 @@
+ 
+ 		<script src="$GODOT_URL"></script>
+ 		<script>
++// A build published since the last visit: its worker waits while a page of the old one is open, and the
++// old worker goes on serving the old files. Let it take over and load the page again, before the game starts.
++async function newerWorker() {
++	if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { return false; }
++	const wait = (ms) => new Promise((resolve) => { setTimeout(() => resolve(false), ms); });
++	const registration = await navigator.serviceWorker.getRegistration();
++	await Promise.race([registration.update().catch(() => {}), wait(5000)]);
++	const worker = registration.installing || registration.waiting;
++	if (!worker) { sessionStorage.removeItem('spellmerge-update-reload'); return false; }
++	if (sessionStorage.getItem('spellmerge-update-reload')) { return false; }
++	sessionStorage.setItem('spellmerge-update-reload', '1');
++	const taken = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true }); });
++	const ask = () => { if (worker.state === 'installed') { worker.postMessage('claim'); } };
++	worker.addEventListener('statechange', ask);
++	ask();
++	if (!await Promise.race([taken, wait(10000)])) { return false; }
++	window.location.reload();
++	return true;
++}
+ const GODOT_CONFIG = $GODOT_CONFIG;
+ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+ // The GPU's name, for the performance report (F7): Chrome tells the game only "WebKit WebGL". The
+@@ -237,7 +256,7 @@
+ 		}
+ 	} else {
+ 		setStatusMode('progress');
+-		engine.startGame({
++		newerWorker().catch(() => false).then((reloading) => reloading || engine.startGame({
+ 			'onProgress': function (current, total) {
+ 				if (current > 0 && total > 0) {
+ 					statusProgress.value = current;
+@@ -249,7 +268,7 @@
+ 			},
+ 		}).then(() => {
+ 			setStatusMode('hidden');
+-		}, displayFailureNotice);
++		}, displayFailureNotice));
+ 	}
+ }());
+ 		</script>
+diff -ru a/index.service.worker.js b/index.service.worker.js
+--- a/index.service.worker.js	2026-12-25 03:40:56.904590277 +0000
++++ b/index.service.worker.js	2026-12-25 03:40:56.906438464 +0000
+@@ -21,7 +21,7 @@
+ const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
+ 
+ self.addEventListener('install', (event) => {
+-	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));
++	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES.map((file) => new Request(file, { cache: 'no-cache' })))));
+ });
+ 
+ self.addEventListener('activate', (event) => {
+@@ -72,7 +72,7 @@
+ 	let response = await event.preloadResponse;
+ 	if (response == null) {
+ 		// Or, go over network.
+-		response = await self.fetch(event.request);
++		response = await self.fetch(event.request, isCacheable ? { cache: 'no-cache' } : {});
+ 	}
+ 
+ 	if (ENSURE_CROSSORIGIN_ISOLATION_HEADERS) {

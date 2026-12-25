@@ -5,7 +5,6 @@ extends "res://tests/support/suite.gd"
 ## bed in place of the hub's until the reveal; the blinks ticking in the dark only; the rings' chimes,
 ## one a place a pulse, never more than four ringing at once and started apart; and the chime's four
 ## voices in Audio. A frame is a tick (`Tick.run`) and Feel's step, at 60 a second.
-# unit-test-heavy
 
 const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")

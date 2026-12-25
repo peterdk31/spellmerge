@@ -51,6 +51,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "state_walk.h"
+
 namespace godot {
 
 class BodyKernel : public RefCounted {
@@ -178,6 +180,12 @@ public:
 	// Each refuses with -1 (numbers not the grid's, or arrays that do not fit its size), writing nothing:
 	// the caller runs the GDScript.
 
+	// The state hash's walk over plain values (src/state_walk.h, `StateWalker::plan` and `members`): the twin of
+	// `StateWalk._members_of` (core/sim/state_walk.gd).
+	void state_plan(Object *script, const Array &names, const PackedByteArray &how, bool plain, bool idles);
+	bool state_members(Object *walk, const String &path, Object *object, Object *script, const PackedByteArray &skip, const Array &values,
+			const Dictionary &seen);
+
 protected:
 	static void _bind_methods();
 
@@ -193,6 +201,7 @@ private:
 	// `relay_middles`' scratch (`RoomGrid._inside`), let go after each call. Like `_boxes`, it is kept on
 	// the kernel: its calls come from the one thread that lays the grid (core/sim/README.md, "Laying").
 	mutable std::vector<uint8_t> _inside;
+	StateWalker _state;
 };
 
 } // namespace godot

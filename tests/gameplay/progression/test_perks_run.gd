@@ -6,7 +6,6 @@ extends "res://tests/support/suite.gd"
 ## with the hub's meta: its `Sim.meta` has it, its ruling has its row, and its reader acts on it (the
 ## party's map shows the special rooms from the start under Cartographer, every Rune Hollow under
 ## Dowsing Rod; each wizard holds a key under Pocket Key); the perks set are told again after a restore.
-# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
